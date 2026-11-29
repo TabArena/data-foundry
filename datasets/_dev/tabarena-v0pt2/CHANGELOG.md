@@ -13,7 +13,11 @@ and the panel's reports are in each record's `## Review`.
   tumour category "S" reads "solitary", and the metric reference, the risk count (the field's 5 cm cutoff, four
   factors), the volume, time-basis (with the facts for and against a stable relation), group-basis, double-entry and
   cohort notes are corrected. Issue 8 (keep, or retire as trivial: only logistic regression clearly beats the count)
-  is open. selection.md's SEL-7 case row is rewritten.
+  is open. SEL-7 is amended (Lennart): it now covers any label already known when the features are recorded, not
+  only a respondent's answer in the same interview; it retires a dataset when no feature can be dated before the label,
+  drops a group of rows the source names (here the recurrent presentations), and does not apply when the source leaves
+  the timing unstated. Its case rows are rewritten for pheochromocytoma_paraganglioma_metastasis and dated for
+  stroke_prediction and wild_type_attr_cardiac_amyloidosis.
 - deafness_gene_carrier_hearing_loss (Lennart, issues 8 B, 9 A, 10 B): the agreed fixes are applied (use case at
   prenatal or recurrence-risk counselling, fit reason, `known`, the selection, block and community-screening notes,
   the transfer sentence and the overlap left, the metric reason, the three warnings accepted with reasons); the time
