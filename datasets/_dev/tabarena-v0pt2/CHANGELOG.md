@@ -1,5 +1,18 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-29, breast_cancer_prediction: the radiologist's assessment is an input again (task change; container not rebuilt)
+
+- `breast_cancer_prediction` takes the BI-RADS assessment back as an input, Lennart's decision in a second round
+  (review issue 3, B), which changes Andrej's of 2026-11-27 (issue 2, B) and waits for his approval. The task is the
+  decision after the read: the follow-up the category leaves open, from the read and the risk factors, as the BCSC's
+  example question 4 asks ("using patient characteristics and mammography assessment"). The field check that led to
+  the drop compared the score with a risk model from before the read; post-read models reach ROC AUC 0.965 (Ayer et
+  al. 2010), so 0.93 is in line. The registries follow the women sent back to routine screening, so their label is an
+  outcome. The read is restored as before (levels 1-5 ordered, 0 missing by the placement rule); fit approximate.
+  Check 0 errors, 0 warnings; untuned task probe linear ROC AUC 0.923 (the read alone 0.915; flags `one_feature`,
+  settled 2026-10-15, and `no_spread`). README regenerated. `bcsc_risk_estimation` stays the risk before the read.
+- `task_probes.md`: the TP-11 case row of breast_cancer_prediction says what changed and why.
+
 ## 2026-11-29, the review of the 33 unreviewed datasets: Lennart's sign-off (no container built)
 
 - ames_housing: the accepted window-count reason names the five windows beyond the 13 correctly, March-April 2008

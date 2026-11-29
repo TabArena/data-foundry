@@ -64,7 +64,7 @@ CC (2026-11-27, Andrej): the declared split (random, 1 x 3 folds over the women,
 
 ## Review
 
-**Outcome:** added. The BCSC Risk Estimation Dataset, one exam per woman: 1,007,660 women, 7,319 cancers within a year (0.73%), twelve risk factors known at the screening visit, before the radiologist assesses the mammogram; the risk task `breast_cancer_prediction` cannot carry (its review issue 2, open). The full review panel recommends shipping after changes, all applied: the age band 75-79 restored (it had been set to missing), the fit set to approximate, a "not menopausal" level, and corrected notes. Logistic regression and regularised LightGBM beat age alone by 0.04 to 0.05 ROC AUC on every fold, and nothing leaks: the 91.2% of test women whose exact profile is in training gain nothing from those women's outcomes.
+**Outcome:** added. The BCSC Risk Estimation Dataset, one exam per woman: 1,007,660 women, 7,319 cancers within a year (0.73%), twelve risk factors known at the screening visit, before the radiologist assesses the mammogram; the risk task `breast_cancer_prediction` does not carry (its review issue 3, 2026-11-29: the read is an input there). The full review panel recommends shipping after changes, all applied: the age band 75-79 restored (it had been set to missing), the fit set to approximate, a "not menopausal" level, and corrected notes. Logistic regression and regularised LightGBM beat age alone by 0.04 to 0.05 ROC AUC on every fold, and nothing leaks: the 91.2% of test women whose exact profile is in training gain nothing from those women's outcomes.
 
 **Main points:** Nothing is left open: the forced time tag stays (issue 1, A), `Outdated` is a note (issue 2, B), and the citation carries both wordings (issue 3, B), all 2026-11-27.
 
