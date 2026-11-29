@@ -180,7 +180,7 @@ water-point releases ships.
   curves up to 9 June 2020), multiclass (15 catalogue classes, 24 to 37,901 rows each). Grouped 3-fold by star (the
   ZTF ids of one star, 1.5 arcseconds apart; `L-FILL.unit`, `RetrospectiveFillIn`); fallback `log_loss`. The
   catalogue name and id, `ra`, `dec` and the source's unused columns dropped; -999 placeholders and `sgscore1 == 0.5`
-  (not in the Pan-STARRS1 point-source catalogue) set to missing; `groups_labels_constant` accepted (3 two-class
+  (not in the Pan-STARRS1 point-source catalogue) set to missing; `task_group_labels_mismatch` accepted (3 two-class
   groups from separate cross-matches).
 - bacteremia_vienna: the public derivation set (Zenodo, CC BY 4.0, 2023) of the Vienna General Hospital blood-culture
   cohort (Ratzinger et al. 2014, January 2006 to July 2010); 14,691 patients x 51 features (age, sex, 49 laboratory
