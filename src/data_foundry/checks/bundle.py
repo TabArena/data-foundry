@@ -1803,6 +1803,99 @@ def _check_splits_feature_missing_in_test(ctx: _Ctx) -> Iterator[CheckResult]:
         )
 
 
+RARE_MODE_SHARE = 0.9
+"""A feature is mostly one value when that value holds at least this share of a train side's recorded rows."""
+
+RARE_SHIFT = 0.5
+"""... and its other values shift when their share in the test window is under half, or more than one and a half
+times, their share on the train side."""
+
+RARE_MIN_ROWS = 20
+"""The test window must expect at least this many rows of the other values (their train share times the window's
+recorded rows), so that a small window's noise does not warn."""
+
+
+def _dominant(values: pd.Series) -> tuple[object, float]:
+    """The most common value of ``values`` (no missing values) and its share; a number at least half the rows hold is
+    their median, so a numeric column needs no count of its values.
+    """
+    if pd.api.types.is_numeric_dtype(values) and not pd.api.types.is_bool_dtype(values):
+        middle = values.median()
+        share = float((values == middle).mean())
+        if share >= 0.5:
+            return middle, share
+    counts = values.value_counts()
+    return counts.index[0], float(counts.iloc[0] / len(values))
+
+
+def _rare_shifts(on_train: pd.DataFrame, on_test: pd.DataFrame) -> dict[str, str]:
+    """The columns mostly one value on ``on_train`` whose other values are much rarer or more common on ``on_test``,
+    each with its two shares.
+    """
+    shifts = {}
+    for column in on_train.columns:
+        seen = on_train[column].dropna()
+        if seen.empty:
+            continue
+        value, share = _dominant(seen)
+        other_train = 1.0 - share
+        tested = on_test[column].dropna()
+        if share < RARE_MODE_SHARE or other_train * len(tested) < RARE_MIN_ROWS:
+            continue
+        other_test = float((tested != value).mean())
+        if other_test < other_train * RARE_SHIFT or other_test > other_train * (1 + RARE_SHIFT):
+            shifts[column] = (
+                f"{other_train:.2%} of the train rows other than {value}, {other_test:.2%} of the test rows"
+            )
+    return shifts
+
+
+@_check
+def _check_splits_feature_rare_rate_shift(ctx: _Ctx) -> Iterator[CheckResult]:
+    """Temporal splits: a feature that is mostly one value whose other values become much rarer or more common in a
+    test window.
+
+    A zero-coded column that is recorded less often from some date on has no missing value for
+    ``splits_feature_missing_in_test`` and, nine tenths one value, no deciles the window statistics' PSI can tell
+    apart: lt_vehicle_loan_default_prediction's seven guarantor-account columns are non-zero on 3.51% of the rows
+    before 5 October 2018 and on 1.07% after (review of 2026-11-27; this check, Lennart, 2026-11-29). Each side reads
+    up to :data:`FEATURE_SAMPLE_ROWS` rows. An info, not a warning: it also fires on real shifts of the population
+    (bank_marketing's `pdays`, 8.7% to 42% of the rows), on most temporal tables.
+    """
+    if ctx.regime != "temporal_non_iid" or ctx.df is None or not ctx.flat_splits:
+        return
+    from data_foundry.curation_container import feature_columns  # noqa: PLC0415 - it imports the schema this uses
+
+    columns = [c for c in feature_columns(ctx.container) if ctx.has_column(c)]
+    if not columns:
+        return
+    rng = np.random.default_rng(0)
+
+    def sample(rows: np.ndarray) -> pd.DataFrame:
+        if len(rows) > FEATURE_SAMPLE_ROWS:
+            rows = np.sort(rng.choice(rows, FEATURE_SAMPLE_ROWS, replace=False))
+        return ctx.df.iloc[rows][columns]
+
+    found: dict[str, list[str]] = {}
+    for repeat_i, fold_i, train, test in ctx.flat_splits:
+        if not train.size or not test.size:
+            continue
+        for column, shift in _rare_shifts(sample(train), sample(test)).items():
+            found.setdefault(column, []).append(f"r{repeat_i}f{fold_i} {shift}")
+    if found:
+        listed = "; ".join(f"`{c}` ({found[c][0]})" for c in list(found)[:5])
+        yield CheckResult(
+            "splits_feature_rare_rate_shift",
+            "info",
+            f"{len(found)} feature(s) mostly one value whose other values become much rarer or more common in a test "
+            f"window: {listed}" + (f"; and {len(found) - 5} more" if len(found) > 5 else "") + ".",
+            hint="A change of recording (a zero-coded column filled less often from some date on, which the missing "
+            "check cannot see) or of the population (a real shift the windows should test). For a change of "
+            "recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, "
+            "drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).",
+        )
+
+
 @_check
 def _check_splits_groups(ctx: _Ctx) -> Iterator[CheckResult]:
     """Grouped splits: no group may appear in both train and test of a fold."""

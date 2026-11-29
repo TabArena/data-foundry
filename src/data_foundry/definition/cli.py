@@ -121,6 +121,7 @@ WINDOW_COLUMNS = (
     "psi_max",
     "psi_median",
     "top_drift",
+    "drift_not_measured",
     "unseen_categories",
 )
 """The columns ``dataset windows`` prints; ``--csv`` writes every column."""

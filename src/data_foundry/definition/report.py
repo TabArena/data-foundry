@@ -670,6 +670,7 @@ WINDOW_REPORT_COLUMNS = (
     "target_train",
     "psi_max",
     "top_drift",
+    "drift_not_measured",
     "unseen_categories",
 )
 
@@ -696,11 +697,13 @@ def _window_section(result: CurationResult) -> list[str]:
         n_rows=WINDOW_REPORT_ROWS,
     )
     shown = stats[[c for c in WINDOW_REPORT_COLUMNS if c in stats.columns]]
-    shown = shown.loc[:, [c for c in shown.columns if c != "weekdays" or shown[c].astype(bool).any()]]
+    optional = ("weekdays", "drift_not_measured")  # shown only when a window has one
+    shown = shown.loc[:, [c for c in shown.columns if c not in optional or shown[c].astype(bool).any()]]
     intro = (
         "Each test window against its train side, by statistics of the data, never of a model: the target, and the "
         "population stability index (PSI) of each feature, its largest value and the features that drift most "
-        "(below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side "
+        "(below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift "
+        "a PSI cannot measure (when there are any), and the share of test rows with a category the train side "
         f"never shows. Up to {WINDOW_REPORT_ROWS:,} rows per side. The candidates the windows were chosen from: "
         f"`{CLI_COMMAND} dataset windows {container.dataset_metadata.unique_name}`."
     )
