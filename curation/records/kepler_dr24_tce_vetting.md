@@ -3,12 +3,21 @@ unique_name: kepler_dr24_tce_vetting
 name: Kepler Q1-Q17 DR24 threshold-crossing events with Autovetter training labels
 checked_by:
 - AI (UNVERIFIED)
+- Andrej
+data_foundry_status:
+- WIP (Triage)
+claimed_by: Andrej
 suggestion: TBD -> Yes
 priority: 4
 tags:
 - AI-Filled (Verify)
+- Survey
+- 'Samples: One Moment'
+- 'Target: Varying Delay'
+- 'Entities: Recur'
 original_source: GOV Website
 year: '2015'
+collection_period: 2009-2013
 domain: physics & astronomy
 problem_type: Multiclass Classification
 original_data_state: One Table
@@ -16,6 +25,7 @@ source_links:
 - https://doi.org/10.1088/0004-637X/806/1/6
 - https://exoplanetarchive.ipac.caltech.edu/cgi-bin/TblView/nph-tblView?app=ExoTbls&config=q1_q17_dr24_tce
 - https://exoplanetarchive.ipac.caltech.edu/docs/API_tce_columns.html
+v2_path: datasets/_dev/tabarena-v0pt2/kepler_dr24_tce_vetting/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -39,3 +49,1458 @@ type_adapter_id: curation-record-v1
 - as published: Threshold-crossing events (periodic transit-like signals) on Kepler target stars: 20,367 TCEs on 12,669 stars x 158 columns; 15,737 labelled (PC 3,600, AFP 9,596, NTP 2,541) on 9,865 stars, 4,630 ...; target: av_training_set: planet candidate (PC), astrophysical false positive (AFP) or non-transiting phenomenon (NTP); PC labels from TCERT dispositions, AFP and NTP ...; access: open.
 - Why: NASA mission data with a paper-defined three-class task that the source solved with a random forest on these attributes (a tabular tool); expert labels; open archive table | The real, decision-bearing task on Kepler orbital data (period, transit fit, stellar parameters); the record's Kepler's-third-law fit (6 ...
 - Adds: Multiclass (thin, 24 of 173) in physics and astronomy (0 accepted); grouped by star (several TCEs per KIC star). Risks: drop the av_* model outputs (av_pred_class, vote fractions, posteriors); check which diagnostic columns TCERT read to set the label (leak); the data is dated (2009-2013) although the task continues ...
+
+**Assessment (AI, 2026-11-27):** collection facts set from the source and the raw table (SPLIT-32, SPLIT-34): `Survey` (Kepler's photometric survey of one field; the TCE table is one data release of it, as sdss_17's releases are a survey); `Samples: One Moment` (all 20,367 TCEs come from one pipeline run, Q1-Q17 DR24 on data of May 2009 to May 2013, delivered together and classified at once; the table dates no TCE); `Target: Varying Delay` (the training labels come from TCERT vetting campaigns after each run, Q1-Q12 and Q1-Q16 KOI tables matched by ephemeris, KSCI-19091 section 6.1); `Entities: Recur` (12,669 stars, 4,360 of the 9,865 labelled ones with 2 to 8 TCEs); collection period 2009-2013 (the quarters of data the run searched).
+
+**Assessment (AI, 2026-11-27):** review panel (full): ship after changes; disputed: SEL-5 (the label-rule inputs kept by a reading of the rule or by an amendment for rules that set part of the labels), LEAK-10 (the agreed recount of `tce_count_on_star` does not remove the unlabelled-sibling signal); for the curator: issues 1-3. Priority 4: gap +, use case 0, source +, shape +, risk 0 (physics and astronomy and multiclass are thin; the fit is approximate, labels from earlier vetting and partly rules; the open issues change notes, a marker or a rule's text, not the rows or the split).
+
+## Review
+
+**Outcome:** added. NASA's Kepler Q1-Q17 DR24 threshold-crossing events with the Autovetter's training labels (NASA
+Exoplanet Archive, `q1_q17_dr24_tce`): 15,737 labelled events on 9,865 stars, 3 classes (planet candidate 3,600,
+astrophysical false positive 9,596, non-transiting phenomenon 2,541), grouped by star, scored by the fallback log
+loss. The full review panel recommends shipping after changes; the changes that needed no decision are made (in
+`dataset.py`: the label-rule note rewritten with the 459-day rule, the four stellar provenance codes dropped, three
+more placeholder blocks set missing, notes on the twins across stars and on the unlabelled siblings, the licence
+corrected). Three issues are left: on what grounds the label-rule inputs stay (1), the unlabelled-sibling signal (2)
+and the `Selection Bias` marker (3).
+
+Validity:
+* SEL-1 and SEL-2 hold: the source's own task (a random forest on these attributes), open NASA data; SEL-12 holds: on the
+  attributes, planet candidate against the rest reaches ROC AUC 0.996 grouped by star, so the table is not a weak
+  stand-in for the light curves.
+* USE-1 and USE-8 hold with an approximate fit; `fit_reason` now names the 459-day rule and the absent Autovetter
+  statistics (its ranks 1, 2, 6-10 and 14).
+* SEL-5 and LEAK-4 triggered: the inputs of four label rules are shipped and kept; the grounding is the curator's
+  (issue 1).
+* LEAK-10 triggered twice: the provenance codes are dropped (fixed); the unlabelled-sibling signal cannot be removed
+  by the definition (issue 2). LEAK-42 verdict 1, natural, for the twins across stars (noted).
+* USE-10 and SPLIT-32 hold: grouped by star, `L-FILL.unit`, `RetrospectiveFillIn`.
+
+Value: TP-2 and TP-4 hold; MET-8's fallback computes on all 9 folds (smallest class 806 per test fold). Untuned, on
+the shipped grouped splits after the review's changes (91 features; task probe on 5 of the 9 splits, the trees on 3):
+
+| Model | log loss (lower is better) | macro ROC AUC |
+|---|---|---|
+| LightGBM (task probe, 5 of 9 splits, after the placeholder fixes) | 0.244 | 0.976 |
+| random forest | 0.293 | 0.969 |
+| linear | 0.439 | 0.914 |
+| best single feature (`tce_chisq2` on 4 of 5 splits) | 0.705 | 0.777 |
+| depth-3 tree | | 0.875 |
+| dummy | 0.934 | 0.500 |
+
+Features over a star's other events of the run, which the task allows, halve the log loss (0.228 to 0.100, strong
+model against the untuned one, on the 9 shipped splits before the placeholder fixes).
+
+Quality: CLEAN-10 applied to three more placeholder blocks (the weak-secondary test not computed, the failed fits'
+odd-even statistic and transit count, stellar errors all 0).
+
+Weighed: source +, size +, gap + (no physics and astronomy task accepted), selection - (issue 3).
+
+**Main points:** Keep the label-rule inputs as a reading of the rule, or by amending it (1); keep the star's full TCE
+count with a note on the unlabelled-sibling signal (2); add the `Selection Bias` marker (3).
+
+**Issues for Andrej:**
+
+1. **Keep the inputs of the four label rules, and on what grounds?**
+
+   * **Problem:**
+     - At most about 570 labels were set by rules on columns we ship: 135 candidates over 25 Earth radii relabelled
+       false positive, 171 events with both MES ratios under 0.5 added as non-transiting (91 of them carry that
+       label, 80 are false positives) and 265 with the spurious 459-day period added as non-transiting (215 labelled
+       events lie in the shipped 455-465-day window, all non-transiting); the rule regions hold 3,133 rows (19.9%).
+     - When a rule set some labels from columns we ship, we normally drop those columns and test what the rest
+       predicts[^sel5]; here the inputs include
+       the planet radius and the period, which no vetting task does without.
+     - Both sides keep the inputs; they differ on whether that is our reading of the rule or needs a written
+       amendment[^must].
+   * **Background:** The radius and 459-day regions are set by the rules in full (no planet candidate over 25 Earth
+     radii; 215 of 215 events at 455-465 days non-transiting), the bootstrap and MES regions are not. The bootstrap rule
+     used the 9.3 pipeline's bootstrap, not the shipped `boot_fap` (247 unlabelled events lie above 1e-11 on it). The
+     ephemeris-match rule (1,437 false positives, 210 non-transiting) matched external lists of contaminating stars;
+     its footprint is the twins across stars, noted and kept as natural. `dataset.py` names all four regions and their
+     counts.
+   * **Effect on the task:** a model partly re-derives the rules, but little: explicit rule flags add almost nothing
+     over the features (below), and no shallow tree carries the target.
+   * **Experiments:** untuned LightGBM, grouped by star; log loss, lower is better.
+
+     | Measurement | log loss | Runs |
+     |---|---|---|
+     | radius region (out of fold) | 0.085 | 3 folds x 3 seeds |
+     | region of any rule | 0.321 | 3 folds x 3 seeds |
+     | outside every rule region | 0.249 | 3 folds x 3 seeds |
+     | all features (out of fold, before the placeholder fixes) | 0.260 | 3 folds x 3 seeds |
+     | without `tce_prad`, `tce_prad_err`, 4 bootstrap, `tce_rsnrmes` | 0.285 | 3 folds x 3 seeds |
+     | explicit rule flags added, untuned | 0.2281 to 0.2245 | the 9 shipped splits |
+     | explicit rule flags added, strong model | 0.1000 to 0.0998 | the 9 shipped splits |
+
+     A depth-3 tree reaches macro ROC AUC 0.875 against 0.976 for all features.
+   * **Consistency:** Every case of the rule so far had a rule that sets a whole label or class (account_debt_south_africa
+     inputs dropped; the NEWS2 health-risk table and audiology_diagnosis retired `Trivial`; biomechanical_orthopaedic
+     retired). The closest kept case is thyroid_discordant (Andrej, 2026-11-12): the label is a reading of five tests,
+     shallow trees well below the methods, decided under the shallow-tree test, not as an exception. This is the first
+     case of a rule that sets part of the labels.
+   * **Panel:** The advocate takes the reading of thyroid_discordant (no shallow rule carries the target, and every
+     earlier case set a whole label); the critic asks for the amendment, since the radius and period regions do meet
+     the rule's text within the region and the next vetting catalogue needs a written answer. The mediator keeps the
+     inputs and leans to the amendment; only the curator amends a rule.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep, as a reading of the rule (implemented) | 91 features as now; the decision cites thyroid_discordant and the shallow-tree test | matches the one kept precedent; no rule text changes | the reading is ours; the rule's text does not say "in full" |
+     | B | Drop the rule inputs | 84 features: drops `tce_prad`, `tce_prad_err`, the 4 bootstrap statistics and `tce_rsnrmes`; log loss 0.260 to 0.285 | follows the first step literally for the radius, bootstrap and MES rules | loses the planet radius; the period and MES inputs stay, so it does not complete the rule either |
+     | C | Keep, and amend the rule | 91 features as now; the rule gains a clause: a rule that sets part of the labels is tested by the shallow-tree test on the whole task, the inputs stay when no shallow rule carries it, and the notes name each rule region and its score | a written answer for the next partly rule-made vetting or survey catalogue | an amendment drawn from one dataset |
+
+   * **Recommendation:** C, the mediator's lean: the radius and period regions meet the rule's text within the
+     region, so a written clause is cleaner than a reading; A is the same dataset with the reasoning left in this
+     record. **Decision:** A, B or C?
+
+   **Notes for the AI:** A and C leave `dataset.py` as it is; add a CC line to the record. On C, the amendment text is
+   drafted for the main session (SEL-5 gains the partial-rule clause and kepler_dr24_tce_vetting as its case); only
+   the curator's word puts it into `selection.md`. On B, add `tce_prad`, `tce_prad_err`, `*BOOTSTRAP` and
+   `tce_rsnrmes` to `drop_columns` in `_clean`, drop the bootstrap and `tce_rsnrmes` lines of the placeholder block,
+   rewrite the label-rule bullet, re-run `dataset check` and the task and leak probes.
+
+   [^sel5]: **SEL-5** (Must): a label a rule assigns from columns we ship: drop the rule's inputs first and test what
+     the rest predicts. **LEAK-4** (Must): a depth-2 or depth-3 tree on the label's defining columns shows whether the
+     target is a rule.
+   [^must]: principles.md, "Exceptions and amendments": "A Must has no exceptions: only a higher-ranked Must overrides
+     it, and anything else is an amendment." The builder's first draft kept the inputs "as an exception", withdrawn.
+
+2. **Keep the star's full TCE count, with a note on the unlabelled-sibling signal?**
+
+   * **Problem:**
+     - Dropping the 4,630 unlabelled events while the star stays visible tells a participant how many of a star's
+       events went unlabelled: compare the star's labelled rows with `tce_count_on_star` or with `tce_plnt_num`.
+     - Stars with such an unlabelled sibling hold 7% planet candidates, against 25% without one, so it is a fact about
+       how the training set was built, not about the signal[^leak10].
+     - The fix both sides agreed (count over the labelled rows only) does not remove it: gaps in `tce_plnt_num` show
+       the missing siblings anyway.
+   * **Effect on the task:** an untuned model gains 0.022 log loss from it; a model with features over the star's
+     other periods, which the task allows, gains nothing.
+   * **Experiments:** untuned LightGBM (random_state 0) on the 9 shipped splits; log loss, lower is better.
+
+     | Features | mean log loss | range over splits |
+     |---|---|---|
+     | shipped (count over all 20,367 TCEs; before the placeholder fixes) | 0.2281 | 0.213-0.248 |
+     | shipped + the unlabelled-sibling count | 0.2060 | 0.188-0.228 |
+     | count recounted over the labelled rows | 0.2060 | 0.187-0.229 |
+     | recount + planet-number gap | 0.2054 | 0.187-0.228 |
+     | recount, `tce_plnt_num` dropped | 0.2112 | 0.192-0.236 |
+     | `tce_count_on_star` dropped | 0.2465 | 0.224-0.268 |
+     | count and `tce_plnt_num` dropped | 0.2681 | 0.250-0.287 |
+     | strong model with sibling-period features, without / with the sibling count | 0.1000 / 0.1001 | |
+
+   * **Consistency:** pricing_game_2017_french_mtpl ships `client_n_vehicles`, a count over the group; `tce_nkoi` (a
+     count of the star's vetted objects) was dropped here as the outcome the label is read from.
+   * **Panel:** The advocate and the critic both proposed the recount; the mediator's run showed it keeps the full
+     gain, so it was not applied.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep the full-run count, with the note (implemented) | 91 features; a `Potential leak, kept on purpose` bullet with the numbers above | the archive's documented meaning and the Autovetter's third attribute; the mildest | a weak transductive signal stays (0.022 untuned) |
+     | B | Recount over the labelled rows | the same column, counted after the drop | none found | the same signal in full; the documented meaning lost |
+     | C | Drop `tce_count_on_star` and `tce_plnt_num` | 89 features; log loss 0.268 | removes the columns that show it most directly | costs 0.04; a participant still rebuilds the labelled count from the group (0.211) |
+
+   * **Recommendation:** A: a weak signal that no column choice removes, measured and noted, and gone under a strong
+     honest model[^leak30]. **Decision:** A, B or C?
+
+   **Notes for the AI:** A is implemented (the bullet "Potential leak, kept on purpose (unlabelled siblings)" in
+   `curation_comments`). On B, compute `tce_count_on_star` after the `av_training_set` filter and reword the bullets
+   on `tce_nkoi` and on the siblings. On C, add `tce_count_on_star` (and remove its line in `_clean`) and
+   `tce_plnt_num` to the drops, update `task_summary.changes`, re-run `dataset check` and the task and leak probes.
+
+   [^leak10]: **LEAK-10** (Must): a feature holds only what existed at the prediction point and never gives the target
+     away; which events were vetted is the earlier vetting's outcome.
+   [^leak30]: **LEAK-30** (Must when strong, Should when weak): a weak transductive leak is kept with a `Potential
+     leak, kept on purpose:` note.
+
+3. **Mark the record `Selection Bias`?**
+
+   * **Problem:**
+     - The labelled events are the brighter, earlier-vetted ones; the 4,630 events the use case classifies are fainter
+       and mostly noise, so the test folds stand for the labelled population, not the deployed one[^selbias].
+     - A classifier tells labelled from unlabelled events apart at ROC AUC 0.898 (grouped by star).
+   * **Experiments:** the 15,737 labelled events against the 4,630 unlabelled ones of the same run; a LightGBM
+     classifier of labelled against unlabelled, grouped by star, separates them at ROC AUC 0.898.
+
+     | | Labelled (15,737) | Unlabelled (4,630) |
+     |---|---|---|
+     | median MES | 12.7 | 9.6 |
+     | called non-transiting by the Autovetter | n/a | 78% |
+     | on a star with no labelled event | n/a | 72% |
+
+   * **Consistency:** sdss_17 carries the marker for objects picked for a spectrum[^sdss]; the batch peer
+     `alerce_ztf_light_curve_classes`, labelled by cross-match, names the same marker in its risks; the screened
+     fermi_4fgl_dr4_source_classes and chandra_csc_xray_source_classes have the same pattern. The rule's exception for
+     a selection every dataset of the task has (only granted loans have an outcome) does not apply: there the use case
+     predicts for the selected group, here, as in sdss_17 and alerce_ztf_light_curve_classes, it predicts for the
+     unselected events.
+   * **Panel:** the builder, advocate, critic, domain practitioner and precedent checker all recommend the marker.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | No marker (implemented) | the gap stays in the notes and the time basis | nothing to change | the record does not flag a known selection |
+     | B | Add the marker | `Selection Bias` on the record; `fit_reason` already names the gap | follows sdss_17; the flag says the score is for the bright, vetted events | none beyond a marker |
+
+   * **Recommendation:** B: the score describes the bright, already-vetted events, not the ones the use case
+     classifies. **Decision:** A or B?
+
+   **Notes for the AI:** on B, add `Selection Bias` to the record's tags (store API after a fresh load) and a CC line;
+   the verdict stays `Yes`. Open a `Selection Bias` issue in the alerce record's own review.
+
+   [^sdss]: sdss_17's marker, decided by Lennart and Andrej.
+   [^selbias]: selection.md, "Selection bias": rows not drawn from the population the use case predicts for are marked
+     `Selection Bias`, a concern flag; the verdict is usually still `Yes` (Andrej, 2026-10-20).
+
+**Review panel:** ship after changes (mediator). Tier full: seven evidence agents, the advocate and the critic with one
+rebuttal each, the mediator. Claim audit: 35 claims, 27 hold, 3 refuted (the MES-rule count, "rule regions are harder",
+the solar defaults; all fixed), 2 qualified, 3 untested; none touches the target, the split or the metric. Blind review:
+include with changes; its main concern, twins of one contaminating signal on several stars across the split, is kept
+as natural (they occur at the deployed rate) and noted. Task gamer: one moderate exploit, the unlabelled siblings
+(0.022 log loss untuned, 0 under a strong honest model; issue 2); features over a star's other periods, which the task
+allows, halve the log loss (0.228 to 0.100). Agreed: the star split, the metric, the drops, the cleaning and note
+changes (made). Disputed: whether the label-rule inputs are kept by a reading of the rule or an amendment (issue 1);
+the agreed recount of `tce_count_on_star`, withdrawn after the mediator's run (issue 2).
+
+<details><summary>Mediator</summary>
+
+**Mediator: kepler_dr24_tce_vetting (2026-11-27)**
+
+Tier `full`: 7 evidence agents, advocate and critic with one rebuttal each, mediator. One decisive experiment run by
+the mediator (below).
+
+**Judgment record**
+
+```text
+Verdict: ship after changes.
+Validity: SEL-1, SEL-2 hold (SEL-12 departure from htru2/magic measured: tabular PC-vs-rest ROC AUC 0.996 grouped,
+  light-curve CNN 0.988 on another split, context only); USE-1/USE-8 hold (fit approximate, wording corrected);
+  SEL-5/LEAK-4 triggered: inputs kept, grounding is the curator's (issue 1); LEAK-10 triggered twice: the provenance
+  codes dropped (fix now), the absent-sibling signal cannot be removed by the definition (issue 2); LEAK-42 verdict 1,
+  natural (note now); USE-10/SPLIT-32 hold (grouped by star, L-FILL.unit).
+Value: TP-2, TP-4 hold (log loss 0.243 vs dummy 0.934; depth-3 tree 0.875 vs 0.976 macro AUC); MET-8 fallback log_loss
+  holds, computes on all 9 folds (smallest class 806 per test fold).
+Quality: CLEAN-10 placeholders left in three blocks: fix now.
+Weighed: source + (the source's own RF task), selection - (issue 3), size +.
+For the curator: issue 1 (SEL-5 grounding: reading or amendment), issue 2 (absent-sibling signal: keep with note),
+  issue 3 (Selection Bias marker).
+```
+
+**Decisive experiment: the agreed fix for `tce_count_on_star` does not work**
+
+Both briefs agreed to recount `tce_count_on_star` over the labelled rows. It does not remove the exploit: with
+`context="all_rows"` a participant counts a star's labelled rows anyway, and `tce_plnt_num` above that count shows the
+star's unlabelled siblings (594 of the 1,320 unlabelled siblings sit in planet-number gaps on 541 stars; PC rate 2.5%
+on those 1,007 rows, 24% elsewhere). Untuned LightGBM (default, random_state 0), the 9 shipped splits, log loss:
+
+| Features | mean log loss | per-split range |
+|---|---|---|
+| shipped (count over all 20,367 TCEs) | 0.2281 | 0.213-0.248 |
+| shipped + absent siblings (gamer exploit 1) | 0.2060 | 0.188-0.228 |
+| count recounted over labelled rows (the agreed fix) | **0.2060** | 0.187-0.229 |
+| recount + planet-number gap | 0.2054 | 0.187-0.228 |
+| recount, `tce_plnt_num` dropped | 0.2112 | 0.192-0.236 |
+| `tce_count_on_star` dropped | 0.2465 | 0.224-0.268 |
+| count and `tce_plnt_num` dropped | 0.2681 | 0.250-0.287 |
+
+The recount hands the untuned model the exploit's full gain. The signal comes from dropping the 4,630 `UNK` rows while
+the group stays visible; no column choice removes it (a participant rebuilds the labelled count from `kepid`). The
+gamer measured it at 0.000 over a strong honest model (0.1000 to 0.1001). So the recount is withdrawn from the
+no-decision list; issue 2.
+
+**Changes to make now (no decision needed)**
+
+All in the definition (`dataset.py`); regenerate the README, rerun `dataset check`
+and the task/leak probes, and replace the old numbers in the record's issues.
+
+1. **Label-rule note rewritten (SEL-5, LEAK-4; claims refuted, EV-1).** Replace the bullet "Note: three of the label
+   rules…" with: four rules read shipped columns, counted on the raw values among the 15,737 labelled TCEs:
+   `tce_prad` > 25 (1,193: 1,027 AFP, 166 NTP, 0 PC; 135 candidates relabelled), `boot_fap` > 1e-11 (1,807; the rule
+   used the 9.3 bootstrap, not this column; 247 UNK above it), both MES ratios < 0.5 (171: 91 NTP, 80 AFP, rule fired on
+   failed fits too, 0 UNK), period 455-465 d (215, all NTP); union 3,133 (19.9%: 1,722 AFP, 1,406 NTP, 5 PC). Labels the
+   rules demonstrably set: about 570 (135 + 171 + 265). The ephemeris-match rule (1,437 AFP, 210 NTP) matched external
+   contaminator lists; its footprint is the cross-star twins (change 5). Difficulty by region (grouped OOF LightGBM):
+   radius region log loss 0.085 (easiest), any-rule region 0.321, outside 0.249. Delete "The rules decide no class
+   alone … scores those TCEs worse than the rest" (refuted for the radius and 459-day regions).
+2. **`fit_reason` (USE-8).** Name the four rules (add the 459-day period) and replace "two of the Autovetter's strongest
+   statistics" by "most of the Autovetter's eclipsing-binary and contamination statistics (its ranks 1, 2, 6-10 and
+   14)".
+3. **Drop the provenance codes (LEAK-10; agreed by both sides, column auditor A).** Add `*PROVENANCE_CODES` to the
+   `drop_columns` list; `_feature_types` categorical becomes `["tce_quarters"]`; replace the provenance bullet with
+   `Potential leak, kept on purpose:` the stellar values and errors still show follow-up of KOI hosts (SPE 82% PC vs
+   23% base; the errors recover SPE at ROC AUC 0.999); dropping the codes costs 0.002 log loss; the values are
+   Autovetter inputs (#41, #54). Add the drop to `task_summary.changes`.
+4. **Placeholders to missing (CLEAN-10, Should; cheap and safe).** Fix the citation "Proxy missing values (CLEAN-7)" to
+   CLEAN-10. In `_clean`: (a) where `tce_mesmad == -1` or `tce_minmes == 0` (95 TCEs, weak-secondary test not
+   computed), set `tce_minmes`, `tce_maxmes`, `tce_rminmes`, `tce_rmesmad`, `tce_mesmad` to NaN (`tce_rmesmad` is
+   negative on 88 rows and nowhere else); (b) on `failed_fit` also set `tce_bin_oedp_stat` to NaN, and
+   `tce_num_transits` where it is 0 (300 rows, 0 nowhere else); the 805 zeros of `tce_bin_oedp_stat` on successful fits
+   stay; (c) where all four stellar `_err` columns are 0 (176 TCEs, 162 `Solar` defaults 5780 K / 4.44 / 0.0 /
+   1.0 R_sun), set the four errors to NaN and say so in the note. In the note, `tce_rsnrmes` is "negative", not "-1".
+5. **Cross-star ephemeris twins (LEAK-42 verdict 1 natural, LEAK-43).** Add to `splits_comment`, and as a
+   `Potential leak, kept on purpose:` bullet: 3,063 labelled TCEs have a labelled twin on another star (period within
+   0.01%, epoch within 2 h), pair label agreement 99.1% vs 55.7% expected; 16.2% of test TCEs have a twin in training,
+   14.3% of the UNK TCEs the use case classifies have a labelled twin; holding out whole ephemeris families gives
+   0.340 vs 0.260 (linked TCEs 0.616 vs 0.219); part of these labels are the contaminator rule.
+6. **Absent-sibling note (LEAK-10, the measured kept leak of issue 2, under option A).** `Potential leak, kept on
+   purpose:` the labelled rows of a star, against `tce_count_on_star` or `tce_plnt_num`, show how many of its TCEs went
+   unlabelled (PC 25% without, 7% with one); 0.022 log loss over an untuned model (0.228 to 0.206), 0.000 once
+   sibling-period features are used; it cannot be removed while the star is visible.
+7. **`task_summary.known` (participant level).** Add: "and the star's other events of the run (`all_rows`): features over
+   a star's events are allowed". In the notes: an untuned model scores 0.23, a model with sibling-period features 0.10.
+8. **`time_basis` (FILL.later answered).** Add: the labels come from two vetting campaigns (Q1-Q12, Q1-Q16) that the
+   table cannot key, so no temporal order exists (at most one window under the temporal-split rules); DR25 re-processes
+   the same quarters.
+9. **Licence (PROV-10, EV-4).** `license="No licence stated; the NASA Exoplanet Archive asks for its acknowledgement
+   and a citation of Christiansen et al. 2025"`.
+10. **Smallest class per test fold 806, not 819** (builder report and the review).
+
+**Issues for the curator (ranked)**
+
+**1. Label-rule inputs kept: as a reading of SEL-5 or by an amendment (P2/P4; SEL-5 Must, LEAK-4 Must)**
+
+* **Problem:** about 570 labels were set by rules on shipped columns (radius, MES ratios, 459-day period), inside
+  regions of 3,133 rows; the radius and period regions are rule-set in full (0 PC over 25 R_E; 215 of 215 NTP at
+  455-465 d). SEL-5's literal first step drops the inputs, which here include `tce_period`.
+* **Effect:** part of the score re-derives the rules, but small: explicit rule flags gain 0.004 (untuned) and 0.0002
+  (strong model); depth-3 tree 0.875 vs 0.976.
+* **Agreed by both sides:** keep the inputs; "exception to SEL-5" is withdrawn (a Must takes none); not exclusion.
+* **Advocate:** option a, decide as thyroid_discordant under LEAK-4 (no shallow rule carries the target); every SEL-5
+  case set a whole label.
+* **Critic:** option c, amend SEL-5: two rules set their whole region, so "a reading" is ours, and the next vetting
+  catalogue needs a written rule.
+* **Options:** a reading (LEAK-4, thyroid_discordant); b drop `tce_prad`, `tce_prad_err`, 4 bootstrap, `tce_rsnrmes`
+  (0.260 to 0.285; period and MES inputs stay, so it does not complete SEL-5 either); c amend SEL-5: a rule setting
+  part of the labels is tested by LEAK-4 on the whole task, inputs stay when no shallow rule carries it, the notes name
+  each region and its score.
+* **Mediator:** keep the inputs (b fixes nothing it claims to). Between a and c the rules are silent; I lean c, as
+  the radius and period regions do meet SEL-5's text within the region. Only the curator amends a rule.
+
+**2. Absent-sibling signal from dropping the unlabelled rows (P4; LEAK-10 Must, weak)**
+
+* **Problem:** the decisive experiment above: which of a star's TCEs carry a label leaks through the group, whatever
+  the count column; the agreed recount carries the full 0.022.
+* **Options:** A keep the full-run count with the note (change 6; mildest, the Autovetter's attribute 3 as
+  documented); B recount over labelled rows (same leak, documented meaning lost); C drop `tce_count_on_star` and
+  `tce_plnt_num` (0.268, and the labelled count is still rebuildable: 0.211).
+* **Mediator:** A, a weak transductive signal kept with a measured note (LEAK-30 tension row): 0.000 over a strong
+  honest model.
+
+**3. `Selection Bias` marker (P3, Weigh)**
+
+* Labelled vs UNK ROC AUC 0.898 grouped; median MES 12.7 vs 9.6; 78% of UNK called NTP. Builder, advocate, critic,
+  domain practitioner and precedent checker all recommend it, as on sdss_17; decide alerce_ztf_light_curve_classes
+  alike. Marker only on the curator's word.
+
+**Settled disputes, not issues**
+
+* **Blind reviewer's family grouping:** settled by measurement: twins occur at the deployed rate (16.2% test vs 14.3%
+  UNK) and vetters match ephemerides across the run, so LEAK-42 verdict natural; the split stays (note, change 5).
+* **One Kepler task or two (PROV-7):** deferred to when `kepler_koi_disposition` is added (sdss_17 issue 8); no
+  decision now.
+
+**Task gamer's exploits mapped**
+
+| Exploit | Rule | Known? | Measured | Outcome |
+|---|---|---|---|---|
+| 1 absent siblings | LEAK-10 (training-set construction) | new (no note) | 0.022 untuned / 0.000 strong; recount does not remove it | issue 2, change 6 |
+| 2 cross-star ephemeris match | LEAK-42/43 natural; contaminator rule | new to the notes | 0.006 | change 5 |
+| 3 label-rule flags | SEL-5, LEAK-4 | known but note incomplete (459-day missing, "harder" refuted) | 0.004 / 0.0002 | change 1, issue 1 |
+| 4 sky neighbours | LEAK-42 (spatial) | new | at noise (0.0025 / 0.0007) | none |
+| provenance codes ("found nothing", minor) | LEAK-10 | new | 0.002 | change 3 |
+| flaw A sibling-period context | not a leak; USE-3 (known at delivery) | new | 0.228 to 0.100 | change 7 |
+| `av_training_set` lookup in the public table | public-label lookup | universal | full | none |
+
+**Agreed facts**
+
+15,737 labelled TCEs on 9,865 stars (PC 3,600, AFP 9,596, NTP 2,541); 4,630 UNK dropped; 0 stars shared across the 9
+splits; 72% of UNK on stars without a labelled TCE; `av_*`, `tce_nkoi`, `tce_ioflag` correctly dropped; no copies; no
+class-dependent recording (0.9729 vs 0.9726); log loss 0.243 vs dummy 0.934, RF 0.294, linear 0.436; IID vs grouped
+gap 0.002 AUC; `log_loss` fallback (no source cost or threshold, MET-6); claim audit 35 claims: 27 hold, 3 refuted
+(MES count, "harder", solar defaults), 2 qualified, 3 untested; nothing refuted touches target, split or metric.
+
+**Consistency with precedent**
+
+Followed: sdss_17 and alerce_ztf (Selection Bias, fallback metric, L-FILL.unit), kickstarter/ecoli_proteins (drops),
+pricing_game `client_n_vehicles` (group count), sdss_17 issue 8 (sibling deferred). Departures: SEL-12 from htru2 and
+magic, with the measured fact (keep "competitive", not "better"); SEL-5, first partial-rule case, no exception
+allowed, so issue 1 is a reading or an amendment, not a departure.
+
+</details>
+
+<details><summary>Claim audit</summary>
+
+**Claim audit: kepler_dr24_tce_vetting (2026-11-27)**
+
+**Verdict:** 35 claims checked. 27 hold, 3 refuted, 2 hold with a qualification, 3 untested. Nothing refuted touches the target, the split or the metric. Two refutations change issue 1's numbers and its "Effect" line. One finding is new: 176 rows carry solar default stellar parameters with zero errors. All tests ran on the shipped frame and the shipped 3 x 3 grouped splits, or on the raw TAP table (SHA-256 `7303abe76f10e9cb`, 22,537,047 bytes, matches the README).
+
+**Refuted and qualified, ranked**
+
+1. **The MES-ratio rule region is 171 labelled TCEs, not 104, and the union is 3,013, not 2,970** (claim 22; the issue 1 table; curation note "Note: three of the label rules"; SEL-5, LEAK-4).
+   * The builder computed the ratios on the cleaned frame. There `tce_model_snr` is NaN where the transit fit failed, so those 67 rows dropped out.
+   * On the raw values (-1 for a failed fit), both ratios < 0.5 holds for exactly 171 labelled TCEs (91 NTP, 80 AFP, 0 PC). That is the KSCI-19091 s.6.4 count, and 0 of the 4,630 UNK TCEs meet it. So the rule was applied to every TCE of the run, on these exact columns, placeholder included.
+   * A model still sees the rule through the robstat ratio plus the missing fit SNR.
+   * Remedy: correct the counts in the note and in issue 1 (MES 171: 91 NTP, 80 AFP; union 3,013: 1,722 AFP, 1,286 NTP, 5 PC). Say that the rule fired on failed fits too.
+2. **"The rules decide no class alone; the TCEs in rule regions are harder, not easier" holds only on average** (claim 22, issue 1 "Effect on the task").
+   * `tce_prad` > 25 removes the planet-candidate class outright. The largest PC radius is 24.96, and none of the 450 UNK TCEs over 25 was predicted PC by the Autovetter. Together with the MES rule, PC is ruled out by a shipped-column rule on 1,328 rows (8.4%).
+   * Grouped OOF LightGBM (shipped repeat 0) scores these regions very differently:
+
+     | Region | n | log loss | accuracy | mean P(PC) |
+     |---|---|---|---|---|
+     | all | 15,737 | 0.263 | 0.918 | 0.233 |
+     | `tce_prad` > 25 | 1,193 | **0.085** | **0.978** | 0.0006 |
+     | MES rule (raw) | 171 | 0.967 | 0.754 | 0.0045 |
+     | any rule (raw) | 3,013 | 0.321 | 0.862 | 0.0018 |
+     | outside | 12,724 | 0.249 | 0.932 | 0.287 |
+
+   * The radius region is the easiest part of the data. The difficulty sits in the bootstrap and MES regions (AFP vs NTP).
+   * Remedy: rewrite the "Effect" line and the note. Say that the radius rule makes PC impossible above 25 R_E and makes those rows easy (log loss 0.085), and that the other rules leave AFP vs NTP hard. Option A may still be the right call: the cut is physical, and 1,027 of the 1,193 rows are AFP. But the curator should decide on the true picture.
+3. **Solar-default stellar parameters are not turned into missing values** (implied claim "pipeline placeholders to missing", claim 7; checklist P7 "Dtypes and cleaning: pass"; CLEAN-7).
+   * 176 labelled TCEs have all four stellar errors at exactly 0. Of those, 162 have provenance `Solar`, with `tce_steff` 5780, `tce_slogg` 4.44, `tce_smet` 0 and `tce_sradius` 1.0 at the quartiles. These are the pipeline's default for a star with no catalogue parameters.
+   * Their class mix is 143 AFP, 25 NTP, 8 PC (81% AFP against 61% overall).
+   * The provenance category already marks them, so a model is not misled. But the zero errors are placeholders of the kind the definition turns into NaN for the fit uncertainties, and claim 21 lists the provenance codes without `Solar`.
+   * Mildest remedy: a note naming the solar default (176 rows, errors 0). Optionally turn the four `_err` columns into NaN where all are 0, which matches the fit-uncertainty treatment.
+4. **"`tce_rsnrmes` -1" for failed fits is wrong** (claim 19, curation note "Proxy missing values").
+   * In the 783 labelled failed-fit rows, `tce_rsnrmes` ranges from -0.139 to -5.7e-10 (the -1 SNR divided by the MES). It is never -1.
+   * The code sets it to NaN on `tce_model_snr == -1` anyway, so the data is right and only the note is wrong. Remedy: "negative" instead of "-1".
+5. **Smallest class per test fold is 806, not 819** (checklist P6 "Worth benchmarking"). The builder's task probe ran 5 of 9 splits; over all 9 the smallest NTP count is 806. Cosmetic.
+
+**Untested**
+
+* **Claim 28 / P2: Shallue and Vanderburg 2018 used these DR24 Autovetter labels with TCEs split at random, AUC 0.988.** The abstract confirms the 98.8% ranking figure. The PDF text could not be read here (no PDF extractor in the environment), so the split and the label source are not confirmed from the text. It matters only as context (EV-4).
+* **Claim 30, licence "Public domain".** The archive's acknowledgement page states no licence. It asks for the standard acknowledgement ("This research has made use of the NASA Exoplanet Archive, which is operated by the California Institute of Technology…") and a citation of Christiansen et al. (2025). Remedy: write the licence as "no licence stated; acknowledgement and archive citation requested" rather than "Public domain". The DOI 10.26133/NEA23 resolves to KSCI-19091 (Autovetter catalogue document), so the bibtex holds.
+* **Claim 24, number format.** I did not re-run it. The builder's number-format check supports it: four significant digits for every class, and values + significant digits score 0.9729 against 0.9726 for the values alone.
+
+**Claim table**
+
+| # | Claim | Source | Test | Result | Evidence | Rule |
+|---|---|---|---|---|---|---|
+| 1-2, 5 | question, use case, known at delivery | task_summary | KSCI-19091 s.2-6; column list | holds | all kept columns are DV outputs; `av_*`, `tce_nkoi`, `tce_ioflag` dropped | USE-1, LEAK-10 |
+| 3, 9, 11 | 20,367 TCEs / 12,669 stars / 158 cols; 15,737 labelled on 9,865 stars; PC 3,600, AFP 9,596, NTP 2,541, UNK 4,630 | summary, notes | raw counts | holds | exact | — |
+| 4 | label mostly human, partly rules | summary | KSCI s.6 | holds | see 22 | SEL-5 |
+| 6, 26 | grouped by star; 72% of UNK on unlabelled stars | split, time basis | star overlap train/test; UNK share | holds | 0 shared stars in all 9 splits; 71.5% | USE-10 |
+| 7, 19 | placeholders to missing | changes, notes | sentinel scan of the shipped frame | qualified | fit, centroid, bootstrap, mesmad sentinels gone; 176 solar-default rows with errors 0 remain (finding 3); `tce_rsnrmes` not -1 (finding 4) | CLEAN-7 |
+| 8 | fit approximate | summary | — | holds | judgement backed by 22, 23 | USE-8 |
+| 10 | prediction point = run delivered | notes | — | holds | no post-vetting column left (`tce_nkoi`, `tce_ioflag`, `av_*` out) | LEAK-10 |
+| 12 | label-construction counts (135, 1,437, 265, 210, 1,790, 171, 74; KOI table 2015-02-13) | notes | KSCI text | holds | every number in s.6.1-6.5 | PROV-1 |
+| 13 | `av_pred_class` agrees 97.3% | notes | compare | holds | 0.9734 | LEAK-10 |
+| 14 | `tce_nkoi`: 29%, 10,686 zeros none PC, AUC 0.885 | notes | recompute | holds | 0.2901; 10,686 (7,376 labelled, 0 PC); 0.8846 | LEAK-10 |
+| 15 | count on star = max planet number | notes | recompute | holds | equal on 100% of rows | LEAK-27 |
+| 16 | `tce_ioflag` 1,378 set, none PC | notes | recompute | holds | 1,378; labelled 526 AFP, 87 NTP | LEAK-10 |
+| 17 | constants and empty DR25 columns | notes | explore output | holds | 1 unique value each; 38 empty | CLEAN |
+| 18 | `tce_time0` = bk + 2,454,833, 50 values; err a copy | notes | recompute | holds | 50 unique; max abs diff 5 d (rounding); err equal on 100% | CLEAN |
+| 20 | `tce_quarters` 229 / 201 patterns, 71% all 17 | notes | recompute | holds | 229 / 201; 71.2% of the run (70.4% of labelled) | CLEAN |
+| 21 | provenance codes categorical | notes | values | qualified | also holds a `Solar` default code (finding 3) | CLEAN |
+| 22 | rule regions 1,193 / 1,807 / 104, union 2,970; harder | notes, issue 1 | raw rules on labelled and UNK; OOF by region | **refuted (MES count, union; "harder")** | 171 (UNK 0); union 3,013; prad region log loss 0.085 | SEL-5, LEAK-4 |
+| 22b | bootstrap rule used the 9.3 bootstrap, not `boot_fap` | notes | UNK over 1e-11 | holds | 247 UNK over 1e-11 (rule not applied on this column); 5 PC over it | SEL-5 |
+| 22c | MES rule reads exactly `tce_robstat`/MES and `tce_model_snr`/MES | issue 1 | count on raw | holds | 171 = KSCI's 171; `tce_rsnrmes` = SNR/MES to 0.002 | — |
+| 23 | selection: MES 12.7 vs 9.6; AUC 0.898; 78% UNK NTP | notes | medians; builder's AUC | holds | 12.69 / 9.62; 3,611 of 4,630 | SEL |
+| 24 | no class-dependent recording | notes | builder's format check | untested (not re-run) | see above | LEAK-13 |
+| 25 | no exact copies; no repeated planet number | notes | duplicate scan | holds | 0 duplicated feature rows; 0 repeated (kepid, plnt_num) | LEAK-16 |
+| 27 | 5,505 one-TCE stars, 4,360 with 2-8 | grouping | recompute | holds | exact, max 8 | — |
+| 28 | source scores OOB on random TCEs; S&V random | splits_comment | KSCI s.8.1; S&V | holds / untested | KSCI s.8.1 OOB confirmed; S&V not read | SPLIT |
+| 29 | fallback `log_loss`; no cost or threshold in the sources | Metric | KSCI s.8 tables 2-4; McCauliff abstract and s.5; MET-5/6 | holds | confusion matrix and overall/per-class/PC false-alarm error rates side by side; no cost or fixed threshold; McCauliff's 5.85% is a headline error rate (MET-5: not a deliberate choice) | MET-5, MET-6, MET-8 |
+| 29b | metric computable on every fold | — | prior-probability dummy, declared scorer, 9 splits | holds | log loss 0.920-0.948; every class in every fold (min 806) | MET-2 |
+| 30 | licence public domain; DOI | Source | archive acknowledgement page; doi.org | untested (licence) / holds (DOI) | no licence stated; DOI → KSCI-19091 | PROV-10 |
+| 31 | TAP download reproduces the table | download | hash and shape | holds | 20,367 x 158; SHA matches the README | PROV-8 |
+| 32 | collection tags | record | facts behind them | holds | one run, labels from later campaigns, stars recur | SPLIT-32 |
+| 33 | screening facts | record | counts; McCauliff text; KSCI table 4 | holds, one stale | counts exact; 5.85% and 2.7% found; "117 database columns" is the doc page's count, while TAP returns 158 (38 empty) | — |
+| 34-35 | rule labels confirmed; tabular competitive | record | 22; task probes | holds | LightGBM PC-vs-rest ROC AUC 0.996 grouped | SEL-12/13 |
+
+**Verifier pass on the builder's checklist (items marked pass without enough evidence)**
+
+* **P7 Dtypes and cleaning, "pass".** Not fully. The solar-default stellar parameters were missed (finding 3), and the note on `tce_rsnrmes` is wrong (finding 4).
+* **proc "Notes match the code", "pass".** Not fully. The MES count (finding 1) and the `tce_rsnrmes` wording (finding 4) do not match the data.
+* **P4 "Circular features: concern".** Correctly flagged, but the evidence under it understates the MES rule and misreads the radius region (findings 1 and 2).
+* **P6 Metric, "computes on every fold".** No evidence was given; I verified it (table row 29b).
+* **P6 "smallest class 819".** 806 over all 9 splits.
+* **P4 "Spans set by the outcome: pass".** No test was given. On inspection, the only durations are transit durations and ingress (physical fit outputs), so the pass stands.
+* **proc "Licence: cannot verify".** Now partly checked: no licence is stated, and acknowledgement plus the Christiansen et al. 2025 citation are requested.
+* All other checklist passes have evidence I could trace to a probe file or that I reproduced.
+
+</details>
+
+<details><summary>Column audit</summary>
+
+**Column audit: kepler_dr24_tce_vetting**
+
+**Verdict:** ship after small changes. Every kept column is a pipeline output of the DR24 run. The Autovetter outputs, `tce_nkoi` and `tce_ioflag` were dropped correctly. One family of columns carries a vetting outcome: the stellar-parameter provenance (spectroscopy was done on stars that earlier vetting had promoted). It is small in score and the values themselves still carry it. Separately, a fourth label rule reads a column we ship (`tce_period`, the 459-day systematic), and the README does not mention it. Three placeholder blocks were left as values.
+
+Sources checked: the archive's column definitions (API_tce_columns) and KSCI-19091 sections 2, 5 and 6. Experiments: LightGBM untuned, StratifiedGroupKFold by star, 3 folds x 3 seeds (the builder's setup).
+
+**Files**
+
+The release is the one TCE table, and it is read whole. The DV PDFs, the light curves and the KOI tables were left out, each with a reason. Nothing is missing.
+
+**Problems, ranked**
+
+**1. Stellar-parameter provenance marks stars that vetting had already promoted (P4, LEAK-10, Weigh; small)**
+
+* **Evidence:**
+  * Stars with spectroscopic Teff (`tce_steff_prov` = SPE*: SPE57-61, Buchhave/Everett-type follow-up of KOI hosts) are 82% planet candidates among the labelled TCEs (1,303 of 1,585). The base rate is 23%.
+  * Across the whole run, 87% of SPE TCEs sit on a star that holds a KOI (1,489 of 1,702), against 48% of all TCEs.
+  * Among the unlabelled (UNK) TCEs the use case classifies, 2.5% are SPE (117 of 4,630), against 10.8% of the labelled ones.
+  * AST (asteroseismology) and TRA (parameters from the transit or eclipse itself) are the same kind of follow-up. TRA is 28 of 40 PC.
+* **Mechanism:** the label is the earlier TCERT disposition of the same signal (KSCI s.6.1). The follow-up spectroscopy was ordered because of that disposition. This is the same reasoning that dropped `tce_nkoi`.
+* **Size:**
+
+  | Setting | log loss | PC ROC AUC |
+  |---|---|---|
+  | shipped | 0.2596 | 0.9958 |
+  | without the 4 provenance codes | 0.2618 | 0.9956 |
+  | without the codes and the 4 stellar errors | 0.2613 | 0.9953 |
+  | provenance codes alone | 0.789 | 0.767 |
+  | stellar values + errors alone | 0.776 | 0.878 |
+
+  The stellar errors alone recover SPE provenance at ROC AUC 0.999, and the values with errors and limb-darkening coefficients at 0.9998. Dropping the codes therefore does not remove the marker. Removing it would mean dropping the stellar parameters, which the Autovetter used (effectiveTemp #41, radius #54).
+* **Options:**
+  * A (mildest): drop the 4 provenance codes, which are not Autovetter attributes. Also add a `Potential leak, kept on purpose:` note that the stellar values and errors of followed-up stars still show the follow-up, measured at about 0.002 log loss.
+  * B: keep everything and add only the note.
+* **Recommendation:** A.
+
+**2. A fourth label rule reads a shipped column: the 459-day period (P3/P4, SEL-5, LEAK-4; note only)**
+
+* **Evidence:** KSCI s.6.3 labels 265 TCEs with "a spurious 459-day period" as NTP. Among the labelled TCEs:
+  * `tce_period` between 455 and 465 days: 215 TCEs, all NTP.
+  * between 440 and 480 days: 241 NTP, 5 PC, 2 AFP.
+* **The gap:** the curation note says "three of the label rules read columns we ship" (radius, bootstrap, MES ratios). This is a fourth, and it is not in the builder's rule-region experiment.
+* **Size:** it covers 1.4% of rows and is a known instrumental systematic that a vetter applies too, so it does not change the decision on issue 1 of the builder's draft.
+* **Remedy:** add it to that bullet and to the rule-region counts.
+
+**3. Placeholders left as values (P7, CLEAN-7, Should)**
+
+All three are pipeline failures, not class-dependent recording. They are still placeholders, not measurements.
+
+* **Weak-secondary test not computed (95 TCEs, all AFP, periods 0.5 to 5 days):**
+  * `tce_minmes` = 0, `tce_maxmes` = 0 (88 of the 95) and `tce_rminmes` = 0.
+  * `tce_mesmad` = -1 was set to missing, but its ratio `tce_rmesmad` = MES / -1 stayed: negative for 88 TCEs (-30.9 to -8.1), and no other row is negative.
+  * Remedy: where `tce_mesmad` == -1 or `tce_minmes` == 0, set `tce_minmes`, `tce_maxmes`, `tce_rminmes`, `tce_rmesmad` and `tce_mesmad` to missing.
+* **Failed transit fit (`tce_model_snr` = -1; 783 labelled TCEs, 651 AFP, 128 NTP, 4 PC):**
+  * `tce_bin_oedp_stat` is 0 for all 783. Another 805 TCEs whose fit succeeded also have 0 (543 AFP, 255 NTP, 7 PC); the codebook does not say what 0 means there.
+  * `tce_num_transits` is 0 for 300 of the 783, and 0 nowhere else.
+  * Remedy: add `tce_bin_oedp_stat` and the zero `tce_num_transits` to the failed-fit block. The 805 other zeros are a question (keep them as reported).
+* **Stellar errors of 0 (176 TCEs; 162 are `Solar` provenance, the solar defaults 5780 K / 4.44 / 0.0 / 1.0 R_sun):**
+  * `tce_steff_err`, `tce_slogg_err`, `tce_smet_err` and `tce_sradius_err` = 0 means "not measured".
+  * Remedy: set these errors to missing. If the provenance codes go (issue 1), keep the solar default values as reported; the missing error marks them.
+
+**4. Questions, no change proposed**
+
+* **`tce_quarters` (category, 201 levels):** right as a category, since it is a 17-bit mask. 17 binary quarter flags would generalise to unseen patterns, but that is feature engineering, so leave it.
+* **Centroid statistics missing by class (PC 0.2%, AFP 8.7%, NTP 15%):** the pipeline left them uncomputed before any vetting. This is legitimate signal, not recording by the outcome (LEAK-13 does not apply).
+
+**Column table (95 features)**
+
+All columns are known at the prediction point: the DV report of the run is delivered before the vetting.
+
+| Column(s) | Meaning (archive) | Known at prediction? | dtype and cleaning | Verdict | Rule |
+|---|---|---|---|---|---|
+| `tce_period`, `_err` | orbital period | yes | float; err NaN on failed fit | fine; 459-day rule region (issue 2) | SEL-5 |
+| `tce_time0bk`, `_err` | epoch of first transit, BKJD | yes | float | fine | |
+| `tce_ror`, `tce_dor`, `tce_incl`, `tce_impact`, `tce_duration`, `tce_ingress`, `tce_depth` and their `_err` | Mandel-Agol fit parameters | yes | float; errors NaN on failed fit (5.0%) | fine | CLEAN-7 |
+| `tce_ldm_coeff1-4` | limb-darkening coefficients from stellar parameters | yes | float | fine; carry stellar provenance (issue 1) | LEAK-10 |
+| `tce_num_transits` | expected transits in the data | yes | int; 0 = failed-fit placeholder for 300 | cleaning (issue 3) | CLEAN-7 |
+| `tce_full_conv` | fit converged | yes | 0/1 | fine | |
+| `tce_model_snr`, `tce_model_chisq`, `tce_model_dof` | fit SNR, chi-square, dof | yes | -1 to NaN (done) | fine | CLEAN-7 |
+| `tce_robstat` | robust statistic | yes | float | fine; MES-ratio rule input | SEL-5 |
+| `tce_dof1`, `tce_dof2`, `tce_chisq1`, `tce_chisq2` | TPS chi-square discriminators | yes | float/int | fine | |
+| `tce_prad`, `_err` | planet radius | yes | float | fine; 25 R_earth rule input (builder issue 1) | SEL-5 |
+| `tce_sma`, `_err`, `tce_eqt`, `_err` | semi-major axis, equilibrium temperature | yes | float | fine | |
+| `tce_steff`, `tce_slogg`, `tce_smet`, `tce_sradius` | stellar parameters | yes (stellar table of the run) | float | keep; values refined by follow-up (issue 1) | LEAK-10 |
+| `tce_steff_err`, `tce_slogg_err`, `tce_smet_err`, `tce_sradius_err` | their errors | yes | 0 = not measured for 176 | cleaning (issue 3); provenance marker (issue 1) | CLEAN-7, LEAK-10 |
+| `tce_steff_prov`, `tce_slogg_prov`, `tce_smet_prov`, `tce_sradius_prov` | source of the stellar parameters (KIC, PHO, SPE, AST, TRA, Solar, DSEP, MULT) | in the table, but SPE/AST/TRA follow from earlier vetting | category | leak, drop (issue 1, option A) | LEAK-10 |
+| `tce_quarters` | quarters passed to TPS | yes | category, leading zeros restored | fine | |
+| `tce_max_sngle_ev`, `tce_max_mult_ev` | SES, MES | yes | float | fine | |
+| `tce_maxmes`, `tce_minmes`, `tce_maxmesd`, `tce_minmesd`, `tce_mesmad` | weak-secondary test | yes | 0 placeholders for 95; `tce_mesmad` -1 to NaN (done) | cleaning (issue 3) | CLEAN-7 |
+| `tce_rmesmad`, `tce_rminmes` | ratios MES/MAD, minMES/MES | yes | MES/-1 negative for 88; 0 for 95 | cleaning (issue 3) | CLEAN-7 |
+| `tce_rsnrmes` | ratio SNR/MES | yes | NaN on failed fit (done) | fine; MES-ratio rule input | SEL-5 |
+| `tce_bin_oedp_stat` | odd-even depth statistic | yes | 0 for all failed fits | cleaning (issue 3) | CLEAN-7 |
+| `boot_fap`, `boot_mesthresh`, `boot_mesmean`, `boot_messtd` | bootstrap false-alarm statistics | yes | -1 to NaN (done) | fine; related to the bootstrap rule (9.3 bootstrap, not this column) | SEL-5 |
+| `tce_fwm_stat`, `tce_fwm_sra`, `tce_fwm_sdec`, `tce_fwm_srao`, `tce_fwm_sdeco`, `tce_fwm_prao`, `tce_fwm_pdeco` and their `_err` (except `tce_fwm_stat`) | flux-weighted centroid source position, shifts, offsets | yes | 0/-1 placeholders to NaN (done) | fine; `sra`/`sdec` are within 0.35 deg of the star's position | |
+| `tce_dicco_mra`, `_mdec`, `_msky`, `tce_dikco_mra`, `_mdec`, `_msky` and their `_err` | PRF difference-image offsets (to the OOT centroid, to the KIC position) | yes | placeholders to NaN (done) | fine | |
+| `ra`, `dec` | star position | yes | float | fine; no gain (0.2593 without) | |
+| `tce_plnt_num` | detection order on the star | yes | int | fine | |
+| `tce_count_on_star` (added) | TCEs of the run on the star, labelled or not | yes | int, from all 20,367 rows, no label used | fine | LEAK-27 |
+
+Dropped and correctly so: `av_*` (Autovetter outputs), `tce_nkoi` (KOI count), `tce_ioflag`, the DV links, 8 constants, 38 empty DR25 columns, and `tce_time0`/`_err` (a copy of `time0bk`). `kepid` is the group only.
+
+</details>
+
+<details><summary>Split audit</summary>
+
+**Split audit: kepler_dr24_tce_vetting (2026-11-27)**
+
+**Verdict: right with notes.** Grouped by star (`kepid`), `L-FILL.unit`, `RetrospectiveFillIn` is the split the use
+case asks for. TCEs of one star belong together. Ephemeris-matched TCEs on other stars (contamination) do cross the
+split, but at the rate the deployed vetting meets them. The splits comment should say so (the fix is a note).
+
+**The tree, walked from the record**
+
+Collection type `Survey` (one Kepler field, one pipeline run). The path:
+
+* [SUR.meets] The use case is to classify the 4,630 `UNK` TCEs of the same run. They are signals inside what the
+  survey covered, so the walk goes to the Fill-in step.
+* [FILL.later] No. The run dates no TCE. All 20,367 TCEs come from one delivery (table of 2015-01-15). The labels are
+  older vetting (Q1-Q12, Q1-Q16 KOIs), but nothing in the table orders the signals. Raw order is `kepid` order: the time
+  probe's drift (z 32) follows KIC declination strips, not time.
+* [FILL.scattered] Scattered. The unlabelled TCEs sit across the whole field and on every kind of star.
+* [FILL.units] Yes. 4,360 of the 9,865 labelled stars have 2 to 8 TCEs, and 72% of `UNK` TCEs sit on stars with no
+  labelled TCE.
+
+**Leaf `L-FILL.unit`.** This matches the definition's `split_leaf`, its time basis and the splits it ships. No question
+was forced.
+
+**DR25 and a temporal reading.** DR25 does not add a later moment. It re-processes the same Q1-Q17 quarters with
+pipeline 9.3, so there is no new observation. Its labels (Robovetter dispositions) are another target, and none of it
+is in this table. Kepler's prime mission ended with Q17. The only order inside DR24 is which vetting campaign first
+labelled a TCE (Q1-Q12 or Q1-Q16), and the table cannot key it. The time basis line already says "Not tested: a later
+run or another mission (DR25, K2, TESS)". That is the right place for it, and no temporal split follows.
+
+**Is the star the right group?**
+
+Tested with LightGBM (untuned), StratifiedGroupKFold 3 folds x 3 seeds, log loss (lower is better).
+
+**Within a star.** A star's TCEs share its parameters, light curve and pixels. The group probe finds 90.9% of
+multi-TCE stars single-label, with label variance explained by the group 0.94 against 0.62 shuffled. Grouping by star
+is needed (USE-10) even though the score gap is small (ROC AUC 0.978 IID vs 0.976 grouped).
+
+**Across stars: ephemeris-matched contamination (raised by the domain practitioner).** A TCE matches when its period
+is within 0.01% and its epoch within 2 h of a TCE on another star.
+
+* 3,063 labelled TCEs have a labelled twin on another star (34,435 pairs; families of up to 281 TCEs around one bright
+  contaminator). They split 74.9% AFP, 22.5% NTP and 2.6% PC.
+* The link is real, and the label travels with it (LEAK-43):
+  * Pair label agreement is 99.1%, against 55.7% expected from the linked rows' class mix.
+  * With a looser match (0.1% period, epoch within one duration) the run has 63,119 pairs, against about 25,100 with
+    epochs shuffled.
+  * This is the label rule of KSCI-19091 s.6: 1,437 TCEs matched to eclipsing-binary contaminators were set AFP, and
+    210 matched to RR Lyrae were set NTP.
+* Under the shipped star grouping, 16.2% of test TCEs have a twin with a label in training.
+* **In deployment the twin is there too.** Of the 4,630 `UNK` TCEs the Autovetter classifies, 660 (14.3%) have a
+  labelled twin on another star (majority label: AFP 541, NTP 100, PC 19). The vetters (and the label rule) match
+  ephemerides across the whole run, labelled TCEs included. So the twin is information the actor holds at the
+  prediction point, and the shipped split exposes it at about the deployed rate (16.2% vs 14.3%).
+
+| Grouping | Extra features | log loss (sd) | accuracy | log loss on the 3,063 linked TCEs | test TCEs with a labelled twin in train |
+|---|---|---|---|---|---|
+| star (shipped) | none | 0.260 (0.002) | 0.918 | 0.219 | 16.2% |
+| star (shipped) | ephemeris-match count in the run | 0.253 (0.003) | 0.922 | 0.192 | |
+| star (shipped) | match count + the twins' training labels | 0.253 (0.002) | 0.924 | 0.185 | 16.2% |
+| star + ephemeris family (8,001 groups) | none | 0.340 (0.004) | 0.901 | 0.616 | 0% |
+| star + ephemeris family | match count + twins' labels | 0.328 (0.006) | 0.905 | 0.558 | 0% |
+
+What the table shows:
+
+* An explicit twin lookup gains little over the plain features under the shipped split (0.260 to 0.253). Even so, the
+  plain model already reads the twins through `tce_period` and `tce_time0bk`: holding whole families out triples the
+  linked TCEs' log loss (0.219 to 0.616).
+* Grouping by family would test a case the use case does not have: a contaminated TCE whose contaminator has never been
+  vetted. In the real run, 14% of the TCEs to classify have a vetted twin.
+
+**Verdict (LEAK-42): natural, kept on purpose.** The cross-star link is known at the prediction point and occurs at the
+deployed rate. It is not an entity leak to fix with the split.
+
+**Neighbouring stars and CCD modules.**
+
+* Sky cells of 0.5 deg (730 groups): log loss 0.269 against 0.260.
+* Sky cells of 2 deg, about one CCD module (77 groups): 0.315 (sd 0.032).
+* Dropping `ra` and `dec` changes nothing (star 0.259, 2-deg cells 0.315). The coordinates carry no learned location.
+  The cell effect comes mostly from contamination families, which are local on the sky (the median separation of loose
+  pairs is 1.4 deg).
+* The use case does not hold out a module. The `UNK` TCEs lie across the same field and modules as the labelled ones.
+  The 2-deg setting also has too few groups for stable folds.
+
+**Not a split matter, for the record.** The spurious ~459-day period:
+
+* 248 labelled TCEs on 247 stars have a period of 440-480 days (241 NTP). That is the label rule "265 TCEs with a
+  spurious 459-day period set NTP".
+* A model learns period ≈ 459 → NTP whatever the split. This belongs to the issue on rule-made labels (issue 1), not
+  to the grouping.
+
+**Problems, ranked**
+
+1. **The splits comment does not mention cross-star ephemeris twins (P4, LEAK-42/43, Should).**
+   * Evidence: 3,063 linked TCEs with 99.1% label agreement. 16.2% of test TCEs have a labelled twin in training,
+     against 14.3% of `UNK` TCEs in deployment. Family holdout scores 0.340 vs 0.260 (linked TCEs 0.616 vs 0.219).
+   * Remedy (mildest): add a note to `splits_comment` and a `Potential leak, kept on purpose:` line. They should say
+     that cross-star twins cross the split at the deployed rate, that the vetting uses them, and that part of their
+     labels are the ephemeris-match rule (KSCI-19091 s.6). Link it to issue 1 (rule-made labels): the 1,437
+     EB-contaminator AFP labels are a fourth rule the notes do not list as "rules on shipped columns" (`tce_period`,
+     `tce_time0bk`).
+   * Curator option, not recommended: group by star + ephemeris family (8,001 groups). It tests unvetted
+     contaminators, which the use case does not meet.
+2. **None other.** The leaf, the group, the regime (new stars, row-level prediction, `all_rows` context) and the
+   `tce_count_on_star` count over the whole run (known at delivery) all hold.
+
+</details>
+
+<details><summary>Domain practitioner</summary>
+
+**Domain practitioner: kepler_dr24_tce_vetting**
+
+Played as a member of the Kepler vetting team (TCERT), triaging the TCEs of a delivered pipeline run.
+
+**Fit: approximate (agree with `fit="approximate"`).** The rows, the inputs and the three classes are the triage I do
+on a delivered run, but the labels come from earlier vetting of brighter signals, some are rules on shipped columns,
+and the run's strongest eclipsing-binary diagnostics are missing from the table.
+
+**Metric: partly.** `log_loss` on the three-class posteriors is a fair choice (MET-8), and the Autovetter outputs
+posteriors itself. My decision is planet candidate or not. Log loss charges confusing a false positive with a
+non-transiting event as much as missing a planet, which matters less to me. I would keep `log_loss` and would not change
+it to a threshold metric, since the source fixes no threshold or cost (MET-6, MET-7). If a second view were allowed, I
+would read planet-candidate-vs-rest ROC AUC.
+
+**The five questions**
+
+1. **Inputs at the prediction point.** Every kept column is a Data Validation output of the run, so I have all of
+   them when the run is delivered (USE-3, USE-6). The drops are right: the Autovetter outputs, `tce_nkoi` (the star's
+   KOI count, i.e. what we had already promoted) and `tce_ioflag`. `tce_count_on_star` is a quantity I always have.
+   What I would always have but the table lacks (KSCI-19091 Table 1, by Autovetter importance): #1
+   `minLongerShorterPeriodSignificance`, #2 the LPP statistic, #6-#9 the longer/shorter-period comparison statistics,
+   #10 `chiSquareGof` (empty in DR24), #14 the ephemeris correlation with other stars, #83 the Kepler magnitude, and
+   the DV report plots I read by eye. These are mostly the EB and contamination tests, so the AFP class is harder here
+   than it is for me. The weak-secondary MES (#4, #5: `tce_maxmes`, `tce_mesmad`), the bootstrap (#11) and the
+   odd-even test (`tce_bin_oedp_stat`) are in the table.
+2. **Target.** Close to what I act on. PC, AFP and NTP are the classes the Autovetter and TCERT use. But the label is
+   a training label (USE-5): human dispositions from the Q1-Q12/Q1-Q16 KOI tables matched by ephemeris, plus rules.
+   I want a probability, because the catalogue users (occurrence rates) weight candidates by reliability.
+3. **Row and test data.** One row is one TCE, which is one decision. Holding out whole stars is right (USE-10): 72% of
+   the unlabelled TCEs are on stars with no labelled TCE. The test folds are not what I actually face, though: the
+   unlabelled events are fainter (median MES 9.6 vs 12.7; labelled-vs-unlabelled ROC AUC 0.898), and the low-MES regime
+   is where vetting is hard and where Earth-analogue reliability is decided. The score is for bright signals.
+4. **Would I use it?** As a triage ranking, yes. The Autovetter was used in exactly this way, beside the Robovetter
+   (KSCI-19091 section 1). I would trust it more if it were scored by MES bin and I could see the low-MES score
+   separately. I would distrust a model that reaches its score through the label rules (below).
+5. **Metric.** See above: partly. `log_loss` is acceptable and consistent with MET-8. The source's per-class error
+   rates are out-of-bag threshold numbers with no cost chosen (Table 4), so MET-6 rules them out.
+
+**Gaps, ranked by how much they change the task**
+
+1. **A fourth label rule on a shipped column, not in the notes.** I checked the data. All 210 labelled TCEs with
+   `tce_period` in (459, 460] days are non-transiting (210/210; KSCI-19091 section 6: "265 TCEs with a spurious
+   459-day period" set to NTP). None of the other three classes occurs there. The rule-region count in the notes
+   (2,970 TCEs, 19%) and the builder's issue 1 cover radius, bootstrap and MES ratios only. Unlike those, this region
+   is trivially easy for a model, not harder. As a vetter I apply the same rule, since it is a known artefact, so
+   keeping it is defensible. But the curation comment should name it and the count should include it (SEL-5, LEAK-4).
+2. **Labels from older, brighter vetting (selection).** This is the builder's issue 2. I support the `Selection Bias`
+   marker. The fit stays approximate because my real setting, the faint unlabelled TCEs, does not share the selection
+   (USE-8).
+3. **Missing EB and contamination diagnostics (inputs, P3).** `fit_reason` says "two of the Autovetter's strongest
+   statistics are not in the table". By Table 1 it is more than two: #1, #2, #6-#10 and #14 are absent. The wording
+   should say "most of the Autovetter's eclipsing-binary statistics (its ranks 1, 2, 6-10, 14)".
+4. **Cross-star contamination (ephemeris matches).** I counted labelled TCEs whose period (within 0.01%) and epoch
+   (within 2 h) match a TCE on another star: 3,063 of them. They are 75% AFP, 23% NTP and 2.6% PC (80), against 27.8%
+   PC among the rest. 1,515 of those matches lie within 2 arcmin of each other. In the source, 1,437 AFP labels come
+   from exactly this matching to known EB contaminators. Ephemeris matching across the run is a standard vetting step
+   and is known at delivery (`context="all_rows"`), so it is not a leak in the domain sense. But the star grouping
+   puts a contaminating EB and its victims in different folds. This is a question for the split auditor and the task
+   gamer, not a finding from me: does a cross-row match feature give a participant a gain the honest model lacks?
+5. **One run, no later run tested.** This is already noted in `time_basis`. In practice the model is retrained per
+   run (DR24 to DR25), so this matters less than gaps 1-4.
+
+**What an expert would change**
+
+* Name the 459-day rule in the label-rules bullet and add its 210 TCEs to the rule-region count (gap 1). Decide it
+  together with the builder's issue 1. I would keep `tce_period` (option A), since the period is basic to vetting.
+* Correct `fit_reason`'s "two of the Autovetter's strongest statistics" (gap 3).
+* Apply the `Selection Bias` marker (builder's issue 2, option B).
+* Optional, for the curator: an engineered `max ephemeris match to another star` feature would restore the
+  Autovetter's #14. It is computable from the run. I do not recommend adding it under minimal preprocessing, but the
+  split and task-gamer reports should say whether the raw columns let a participant do it.
+* Keep the three classes and `log_loss`. I would not collapse them to PC-vs-rest: AFP vs NTP separates follow-up
+  (EB catalogue) from discard.
+
+**Sources**
+
+* KSCI-19091-001 (Catanzarite 2015): sections 1, 5 (Table 1 importances), 6 (label rules incl. the 459-day and
+  contaminator rules), 8 (Tables 2-4).
+* NASA Exoplanet Archive TCE column definitions (`API_tce_columns`): `tce_maxmes`, `tce_mesmad` = weak-secondary
+  statistics; `tce_ioflag`.
+* McCauliff et al. 2015 (arXiv 1408.1496); the builder's report and its rule-region experiment.
+* My checks on the clean-room frame (15,737 rows, pandas only): the 459-day period counts and the cross-star ephemeris
+  matches above.
+
+</details>
+
+<details><summary>Blind review</summary>
+
+**Blind review: kepler_dr24_tce_vetting**
+
+Worked only from the clean room (data.parquet, task.md) and the public web (NASA Exoplanet Archive TCE column docs). No other files opened.
+
+**Verdict**
+
+Include with changes: a real, widely used vetting task with strong but non-trivial signal, but the `kepid` grouping lets ephemeris-matched contamination clusters (the same signal on many stars) cross train and test. Group by those clusters as well.
+
+**What the task is**
+
+Kepler Q1-Q17 DR24 Threshold Crossing Events (TCEs) with the Autovetter training label (`av_training_set`: PC / AFP / NTP; UNK and NULL rows dropped). The counts match the published training set: 15,737 = 3,600 PC + 9,596 AFP + 2,541 NTP (McCauliff et al. 2015, ApJ 806, 6). Use case: triage pipeline detections, meaning automatic vetting of TCEs from the DV diagnostics before human (TCERT) review or follow-up. This is a real use; Autovetter, Robovetter and the CNN work of Shallue & Vanderburg (2018) all built on this label. The features are pipeline (TPS/DV) outputs, all available when a TCE is vetted. The Autovetter's own outputs (`av_pred_class`, `av_pp_*`) are correctly absent.
+
+**Baselines (LightGBM, 200 trees, GroupKFold(3) by kepid)**
+
+| features | accuracy | AUC (OvR) | log loss |
+|---|---|---|---|
+| majority class | 0.610 | - | - |
+| tce_count_on_star + tce_plnt_num | 0.633 | 0.677 | 0.851 |
+| period, depth, duration, MES, n_transits | 0.790 | 0.895 | 0.505 |
+| all 95 features | 0.919 | 0.977 | 0.226 |
+| all + kepid | 0.918 | 0.976 | 0.226 |
+
+So there is real signal, the task is not trivial, and it is not saturated (about 8% error). No single feature dominates. The top features by gain are tce_mesmad, tce_chisq2, boot_fap, tce_dikco_msky and tce_count_on_star.
+
+**Concerns, ranked**
+
+**1. Ephemeris-matched copies across stars leak through the kepid grouping (serious; fix the split)**
+
+- I matched TCEs on *different* stars with period within 0.01% and epoch within 0.05 d. 2,584 rows (16%) have such a match: 1,913 AFP, 57 PC, the rest NTP. They form 796 clusters; the largest have 252, 196, 44, 42 and 39 rows. Pair separations have a median of 1,400" and a 90th percentile of about 6 deg. These are signals from bright eclipsing binaries leaking into neighbours (direct PRF wings, CCD crosstalk, column anomalies) and shared systematics.
+- Matched pairs carry the same label 99.3% of the time (25,991 pairs).
+- A model given only period, time0bk, ra and dec reaches 0.865 accuracy on matched rows under the kepid split, but 0.701 when the clusters are grouped together (unmatched rows stay at 0.67).
+- With all features, accuracy on matched rows falls from 0.937 to 0.843 when clusters are grouped, and overall accuracy from 0.919 to 0.902. The benchmark therefore rewards memorising "this ephemeris was a false positive elsewhere in train". At deployment, a new run's TCEs arrive unlabelled together, so the contaminating parent's label is not known.
+- Change: merge the kepid groups with the ephemeris-match clusters (connected components; this gives 8,244 groups instead of 9,865). An alternative is to drop the cluster copies other than one per cluster, but grouping keeps the rows.
+
+**2. Label is a human/heuristic disposition, partly built from the same diagnostics (accept, document)**
+
+- The archive says: "PC labels come entirely from TCERT dispositions"; AFP and NTP are "TCERT dispositions combined with other diagnostics" (details in KSCI-19091). PC means "planet candidate", not a confirmed planet.
+- TCERT used centroid offsets, odd/even depth and secondary-eclipse tests, which correspond to the feature columns (tce_dikco_*, tce_bin_oedp_stat, etc.). So the target is "reproduce the vetting", which is exactly the use case. The record should say that the target is a vetting label, not astrophysical truth, and that it contains some label noise.
+- DR24 is superseded by DR25 (with Robovetter and simulated TCE sets). DR25 has no equivalent three-class training label, so DR24 is a reasonable choice.
+
+**3. Preparation details (minor)**
+
+- `tce_quarters` is a 17-character 0/1 string stored as a category with 201 levels. Better: the number of quarters observed, or 17 binary flags, or both.
+- The `*_prov` columns (63/63/61/10 levels) are fine as categories.
+- `kepid` is in the table as an int64. Make sure it is used only as the group key, not as a feature. Here it adds nothing (0.918 vs 0.919), but it is an identifier.
+- `tce_count_on_star` (number of TCEs on the star, up to 8) sometimes exceeds the number of labelled rows per star, by up to 4. So it counts all DR24 TCEs, including UNK/unlabelled ones, which matches the archive's `tce_nkoi`. That is pipeline output, so it is fine.
+- Missing values: about 5-8% in the centroid / fit-error columns. These are real "not computed" cases and should stay as NaN.
+- There are no duplicate feature rows. Values look plausible (some extreme tce_prad, e.g. 855 R_earth, which is typical of EB false positives).
+
+**4. Within-star dependence (handled)**
+
+4,360 stars have more than one TCE, and only 396 have mixed labels. The labels are strongly star-correlated, so grouping by kepid is necessary and correctly done.
+
+**What I could not check**
+
+- I did not read KSCI-19091 (the training-set construction) or the full McCauliff paper, so I could not confirm which KOI activity table or vintage the labels come from, or whether any NTP labels were set automatically from a single feature (e.g. a MES or chi-square cut). That would make that feature circular. Neither baseline showed a single dominant feature.
+- I did not verify the parent-star identity of the large ephemeris clusters (e.g. by matching against the Kepler EB catalogue). The 252- and 196-row clusters may be systematics (NTP) rather than EB contamination.
+- I could not confirm that the column set equals the archive table minus the Autovetter outputs (no download done).
+- No sample weight is declared, so there was nothing to check there.
+
+</details>
+
+<details><summary>Task gamer</summary>
+
+**Task gamer: kepler_dr24_tce_vetting**
+
+**Verdict.** There is only one real exploit, and it is moderate. The set of labelled rows on each star tells you how many sibling TCEs were left unlabelled (UNK), and that gains 0.022 log loss over the untuned baseline. The gain falls to zero once a model uses the sibling-period context that a deployed model would legitimately have. The bigger finding goes the other way: the plain feature table leaves out the most predictive deployable signal, a sibling TCE at the same period on the same star. Adding it halves the log loss, from 0.228 to 0.100.
+
+Setup: untuned LightGBM (default parameters, random_state 0), the shipped 9 grouped splits, scored with `score.py`. Log loss, lower is better.
+
+- Noise floor on the baseline: adding a random column moves the mean from 0.2281 to between 0.2280 and 0.2292 (±0.001).
+- Noise floor on the strong honest model: between 0.1000 and 0.1005 (±0.0005).
+
+**Exploits ranked by gain**
+
+| # | Exploit | Honest score | Exploited score | Gain (per split, range) | A deployed model has it? | Fix |
+|---|---|---|---|---|---|---|
+| 1 | Absent siblings: `tce_count_on_star` minus the labelled rows of the same `kepid` in the kit | 0.2281 (baseline) / 0.1000 (strong) | 0.2060 / 0.1001 | baseline: 0.022 (0.018 to 0.028); strong: 0.000 (-0.003 to +0.003) | No. Which siblings stay unlabelled is a fact about how the training set was built. | Not needed if the task ships sibling context (see flaw A). Otherwise drop `tce_count_on_star`, or recompute it over labelled rows only. |
+| 2 | Ephemeris match to TCEs on other stars (a period within 0.1% and an epoch within 0.1 d), from features only; optionally the train labels of the matched TCEs | 0.2281 | 0.2218 (0.2210 with matched labels) | 0.006 (0.002 to 0.011); +0.001 more with labels | Mostly yes. Every DR24 TCE is released together, and the original autovetter used this as attribute #14. It is partly circular, though: 1,437 AFP labels were assigned by this very rule. | Ship it as a feature, or say in the docs that it is allowed. |
+| 3 | Flags for the documented label rules: `boot_fap > 1e-11` gives NTP, both MES ratios < 0.5 gives NTP, `tce_prad > 25` changes PC to AFP, period ≈ 459 d gives NTP | 0.2281 / 0.1000 | 0.2245 / 0.0998 | baseline: 0.004 (0.001 to 0.006); strong: 0.0002 (noise) | Yes. The values are features, but the label is partly defined from them. | None needed; trees find these thresholds on their own. Document it. |
+| 4 | Labels of the 10 nearest training stars on the sky (RA/Dec) | 0.2281 / 0.1000 | 0.2256 / 0.0993 | baseline: 0.0025 (-0.002 to 0.007); strong: 0.0007 (-0.002 to 0.004), about the noise floor | Partly. Neighbouring contamination is real, but neighbours' labels come from vetting done at the same time. | None; the gain is at the noise floor. |
+
+**Flaws that hurt an honest model**
+
+| # | What is wrong | Honest choice | Baseline score | Honest-choice score | Gain (per split, range) | Fix to the task |
+|---|---|---|---|---|---|---|
+| A | The feature table has no context from sibling TCEs on the same star. Same-period siblings mark secondary eclipses and residuals, and the source ranks this as its #1 attribute (minLongerShorterPeriodSignificance). | Add the log-period ratio to the nearest-period sibling, its distance from an integer ratio, and that sibling's MES ratio. Compute them over all DR24 TCEs or over the kit; the results are the same. | 0.2281 | 0.1046 (all sibling features), 0.1059 (nearest-period ratio alone), 0.1000 (plus cross-star ephemeris match) | 0.123 to 0.128 (0.099 to 0.136 across splits) | Ship the sibling-period features, or state clearly in task.md that features may be computed across the TCEs of a star. It is allowed (`context: all_rows`), but nothing points a participant to it. |
+
+**Mechanisms**
+
+**1. Absent siblings.**
+- The DR24 table has 20,367 TCEs. Of these, 4,630 are UNK (no training label) and are not in the kit.
+- `tce_count_on_star` matches the full-table count exactly (agreement 1.0). So the count minus the rows present per `kepid` equals the number of the star's TCEs that got no label.
+- Because grouped splits hold out whole stars, a participant can compute this for test rows too.
+- Planet-candidate rate: 25% when no sibling is missing, 7% when one or more are.
+- It is information about how the label set was built, not about the signal. Against the baseline it gains 0.022. It adds nothing (0.1000 to 0.1001) once the honest sibling-period features are in, because unlabelled siblings are mostly the same-period residuals those features already capture.
+- Mildest fix: ship the sibling features. Or recompute `tce_count_on_star` over the rows that are kept, or drop it. Dropping it costs the baseline 0.018 (0.2281 to 0.2465), so keeping it in a corrected form is better.
+
+**2. Cross-star ephemeris match.**
+- 51% of rows have a TCE on another star in the kit with a matching period and epoch: 5,915 AFP and 538 PC.
+- The source document says 1,437 AFP labels and 210 NTP labels (RR Lyrae) were assigned by exactly this kind of match. So part of the gain re-derives a labelling rule.
+- The data is public at release time and the original classifier used it, so I count it as mostly signal. The gain is 0.006.
+
+**3. Label rules on features.**
+- The source document (KSCI-19091, section 6) lists the rules, and the kit data matches them:
+  - `boot_fap > 1e-11`: 1,169 NTP, 633 AFP, 5 PC.
+  - Both MES ratios < 0.5: 61 NTP, 43 AFP, 0 PC.
+  - `tce_prad > 25`: 0 PC (135 PCs were relabelled AFP by this rule).
+  - Period 444 to 473 d: 233 NTP, 2 AFP, 3 PC.
+- Parts of the label are therefore a lookup on the features. GBMs already learn this, and explicit flags gain ≤0.004. This is a fact about the label definition, not a leak.
+
+**4. Sky neighbours.** The gain is within noise once the strong honest model is used.
+
+**A. Sibling context.**
+- When another TCE on the same star has a period within 1%: 7,670 AFP, 7 PC, and the rest NTP. 3,593 of the 3,600 PCs have no such sibling.
+- Every TCE on a star is reported in the same pipeline run, so this is deployable signal.
+- The kit-only version (0.1054) and the full-DR24 version (0.1046) score the same, so dropping UNK rows does not distort it.
+- The untuned baseline is far from what the task allows. Any score comparison should expect strong participants near 0.10, not 0.23.
+
+**Attacks that found nothing**
+
+- **Number formats.** Every float has 4 significant figures in every class: for example, 90% of `tce_prad`, `tce_depth`, `tce_period` and `tce_max_mult_ev` values have 4 significant digits in AFP, NTP and PC alike. Differences in decimal-place counts follow magnitude only.
+- **Missing values.** NA flags plus `tce_full_conv` alone score 0.886 log loss. They are informative (failed fits and missing centroid diagnostics are almost never PC: 4 of 3,600 PCs have `tce_full_conv = 0`). But they are pipeline outputs that are known at the prediction point, so this is signal.
+- **Stellar provenance codes.**
+  - The `SPE*` codes (spectroscopy, 10% of rows) are 82% PC. They likely reflect follow-up spectroscopy of KOI hosts from earlier catalogues, so they echo an earlier vetting of the star.
+  - The value is small: dropping all four provenance columns costs 0.002 (baseline) or 0.0016 (strong model). Reducing them to their family (KIC, PHO, SPE and so on) costs 0.002.
+  - A deployed DR24 model would have had this stellar table, so I flag it as minor.
+- **Row order and `kepid`.** The label rate is flat across row-position deciles. Across `kepid` deciles it varies with sky position (more NTP in the 6.7M to 7.6M band), which follows from RA/Dec and is not ordered by label.
+- **Transforms over all rows.** No column is standardised or min-max scaled over the whole table. `boot_fap` lies in [0, 1] only because it is a probability.
+- **Copies across the split.** Grouped by star, so the same TCE never appears on both sides. Cross-star copies (contamination) are covered by attack 2.
+- **Tuned model.** A more heavily tuned LightGBM (600 trees, learning rate 0.03) scored worse, 0.2436, so the default is used as the honest baseline.
+- **Looking up the source.** Matching `kepid` and `tce_plnt_num` to the public DR24 table's `av_training_set` recovers every label (agreement 1.0). Any public dataset allows this, so it is not ranked as a flaw.
+
+**Could not check**
+
+- The Q1–Q12 TCERT visual-inspection list behind the "TCERT-inspected → NTP" rule, and the EB and RR Lyrae contaminator lists. Without them I cannot separate rule-labelled rows from TCERT-labelled rows, or test whether training only on TCERT-labelled rows would help an honest model.
+- No competition forums or "magic feature" write-ups were searched beyond the source document. The arXiv paper (1408.1496) was located but not read; the archive's KSCI-19091 document was read instead.
+
+</details>
+
+<details><summary>Precedent check</summary>
+
+**Precedent check: kepler_dr24_tce_vetting (2026-11-27)**
+
+Inputs: the decision register (6,814 decisions; no flag names this dataset or SEL-5), the Cases tables of
+selection.md, splits.md and split_tree.md, sibling and peer records, the definition and the builder's draft issues.
+I read every precedent cited below. No file was changed.
+
+**Summary**
+
+| # | Decision (builder's draft) | Verdict | Closest precedents |
+|---|---|---|---|
+| 1 | Keep the label-rule inputs (`tce_prad`, bootstrap, MES ratios), "recorded as an exception to SEL-5" | **not reasonable under the ranking as framed**: SEL-5 is a Must, and a Must takes no exceptions. The keep itself can stand on a reading of SEL-5 that matches thyroid_discordant. The draft also overstates how many labels the rules set. | thyroid_discordant (kept, 2026-11-12, Andrej); biomechanical_orthopaedic_prediction, audiology_diagnosis (rule inputs dropped, then retired); account_debt_south_africa (inputs dropped) |
+| 2 | `Selection Bias` marker for labelled TCEs that are brighter and vetted earlier | consistent | sdss_17 (`Yes`, marker, Lennart + Andrej); screened peers fermi_4fgl_dr4_source_classes, chandra_csc_xray_source_classes, desi_dr1; batch peer alerce_ztf_light_curve_classes |
+| 3 | Grouped by star, `L-FILL.unit`, not the source's random OOB split | consistent, with a stated reason (USE-10; 72% of unlabelled TCEs are on new stars). One branch of the tree is open (below). | leaf examples boreal_postfire_lichen_biomass, diamonds; batch peer alerce_ztf_light_curve_classes; sdss_17 (date taken from another file of the release) |
+| 4 | Keep both Kepler tasks; decide again when `kepler_koi_disposition` is added | consistent | sdss_17 issue 8 (DR17 full set deferred to its own record, 2026-11-12); PROV-7 pairs (parkinsons / telemonitoring, amex_iid / amex_non_iid) |
+| 5 | Added `tce_count_on_star` in place of the mis-documented `tce_nkoi` | consistent | pricing_game_2017_french_mtpl `client_n_vehicles` (a group count added as a feature, shipped `Yes`); minimal-preprocessing line (gallstone_disease, 2026-10-21: fix what is wrong) |
+| 6 | In scope (SEL-12): fit statistics of light curves, not the light-curve modality | departs from htru2 and magic_gamma_telescope, with a stated reason (measured) | htru2 (`No`, `Wrong Domain / Source Modality`, `Time-series (Classification)`), htru2_2 (`TBD -> Yes`, Lennart: "Might be a valid task ... compare against time-series approaches"), magic_gamma_telescope (`No`, `Image`) |
+| 7 | `log_loss` fallback, 3 classes | consistent | sdss_17, alerce_ztf_light_curve_classes (fallback, multiclass) |
+| 8 | Drop `av_*`, `tce_nkoi`, `tce_ioflag` | consistent | LEAK-10 tension row (kickstarter `staff_pick`); LEAK-27 (ecoli_proteins `aac`); the sibling `kepler_koi_disposition` screening plans the same drops |
+| - | SPLIT-37 (catalogue split keys) | does not apply | SPLIT-37 itself: "A survey's data releases are not a catalogue (sdss_17)"; the record carries `Survey`, not `Expanding Science Catalogue` |
+
+**1. Label-rule inputs kept (SEL-5): departs as framed**
+
+* **Precedents.** All three SEL-5 Cases concern a label that a rule sets in full: account_debt_south_africa (inputs
+  dropped, task kept), central_international_medical_college_..._health_risk_prediction (NEWS2, `Trivial`), and
+  audiology_diagnosis (a textbook rule assigns 194 of 195 labels, retired `Trivial`, 2026-11-10, Andrej).
+  biomechanical_orthopaedic_prediction is the same: one threshold defines one class (accuracy 0.974), the column is
+  dropped, and the rest is retired under USE-2. The closest case that was kept is thyroid_discordant (Resolved
+  2026-11-12, Andrej, A): the label is "a reading of the five tests", shallow trees reach 0.83-0.87 against 0.975 for the
+  methods, so the tests stay with `fit: approximate`. It was decided under LEAK-4, not as an exception to SEL-5.
+* **The facts here.** The depth-3 tree reaches 0.875 against 0.976 for all features (macro ROC AUC). Rows in the rule
+  regions are harder, not easier (accuracy 0.862 against 0.931). Without the rule inputs the log loss is 0.285, against
+  0.260 with them. These facts sit next to thyroid_discordant, not next to biomechanical or audiology.
+* **The departure.**
+  * The draft recommends keeping the inputs "as an exception to SEL-5". principles.md, "Exceptions and amendments",
+    says: "A Must has no exceptions: only a higher-ranked Must overrides it, and anything else is an amendment." No
+    higher Must is named. As written, this is consistency case 1, which is not a reasonable exception.
+* **A fact the draft overstates.**
+  * The Problem bullet says "about a fifth of the labels were not set by the vetting team but by rules". That counts
+    rows inside the rule regions, not labels the rules set.
+  * KSCI-19091 s.6.1 says the radius cut changed "the labels of 135 PC (planet candidate) KOIs". The other roughly
+    1,058 of the 1,193 rows over 25 Earth radii were false positives or "not KOIs" by TCERT anyway.
+  * The MES rule found 171 TCEs. 104 fall in the shipped region, and only 61 of those are NTP.
+  * The bootstrap rule used the 9.3 bootstrap, "not this column", so its share cannot be read from the shipped data.
+  * Counted on shipped columns, the reproducible rule-set labels are at most about 200 of 15,737 (about 1.3%), plus an
+    unknown bootstrap share of at most 1,169.
+  * The comments bullet ("together 2,970 TCEs (19%)") counts region rows and is worded correctly. The issue text and
+    `fit_reason` ("some are rules on the features themselves") should say the same.
+
+**Consistency check (AI, 2026-11-27): Keep the label-rule columns, and on what grounds?**
+
+* **Problem:**
+  * SEL-5 (Must) says to drop a rule's inputs when the rest still makes a task. Here it does (log loss 0.285), so a
+    literal reading gives option B. The draft keeps the inputs and calls this an exception, which a Must does not
+    allow.
+  * The closest kept case, thyroid_discordant (2026-11-12, Andrej), kept a label's reading columns because no short rule
+    on them matches the methods. Here the depth-3 tree reaches 0.875 against 0.976, and the rule regions score worse
+    than the rest. Every SEL-5 case that dropped or retired had a rule setting the whole label or a whole class.
+  * The rules set far fewer labels than "a fifth": 135 by the radius cut, at most 61 by the MES ratios on the shipped
+    rows, and an unknown bootstrap share computed on a column we do not ship.
+
+| | Option | Pro | Con |
+|---|---|---|---|
+| a | Read SEL-5 as reaching only a label or class that a rule sets in full. Keep the inputs, decided as thyroid_discordant under LEAK-4 (a shallow tree well below the methods). Correct the count in the issue and `fit_reason`. | Matches the one kept precedent and every SEL-5 case. No Must is bent. | The reading is ours. Nothing in SEL-5's text says "in full" yet. |
+| b | Follow SEL-5 literally: drop `tce_prad`, `tce_prad_err`, the 4 bootstrap statistics and `tce_rsnrmes` (builder option B) | Literal. Matches account_debt_south_africa. | Drops the planet radius, the core physical parameter, to remove at most 135 rule-set labels. The MES inputs stay anyway. |
+| c | Amend SEL-5: a rule that sets part of the labels is handled by the LEAK-4 shallow-tree test, and its inputs stay when the rows in its region are no easier than the rest | Makes (a) explicit, and future partial-rule labels get the same answer | An amendment drawn from one dataset |
+
+**Recommendation:** a, with the counts corrected. Choose c if you expect more labels like this one, which are partly
+rule-made in pipelines (vetting catalogues, survey classifications); the batch peer alerce_ztf_light_curve_classes
+is labelled by cross-match, not by rule, so it is not a second case.
+
+[^1a]: **SEL-5** (Must): a label a rule assigns from shipped columns: drop the rule's inputs first, then test what
+  remains. **LEAK-4** (Must): a shallow tree on the label's defining columns shows whether the target is a rule.
+  principles.md, "Exceptions and amendments": a Must has no exceptions.
+
+**2. `Selection Bias` marker: consistent**
+
+* sdss_17 (`Yes`, marker; checked by Lennart and Andrej) fits the clause "objects picked for measurement when the use
+  case predicts for the objects that were not picked". Here the labelled TCEs are those vetted earlier, and the use
+  case classifies the 4,630 not vetted. The two groups differ: a classifier tells them apart at ROC AUC 0.898 grouped,
+  and the median MES is 12.7 against 9.6.
+* The "No marker when" clause, "the selection is how the label comes to exist", does not fit. The use case predicts for
+  the unlabelled TCEs of the same run, and those are measurably different. The same holds for granted loans and
+  angiography patients, where the use case is defined on the selected group.
+* The marker does not set the fit to approximate by itself (Lennart, 2026-10-27). The fit here is already approximate
+  for other reasons, so nothing conflicts.
+* **Batch consistency:** fermi_4fgl_dr4 and chandra_csc were screened with the marker for the same pattern (labelled
+  sources brighter than the unassociated ones the task is for). alerce_ztf_light_curve_classes, added today, names
+  "`Selection Bias`, as on `sdss_17`" in its screening risks. Decide kepler and alerce alike.
+* Per the house rule, the marker is added only on the curator's word, so builder option B stays the curator's choice.
+
+**3. Split: consistent, with one open branch**
+
+* `L-FILL.unit` matches the leaf's examples (boreal_postfire_lichen_biomass, diamonds) and alerce_ztf, today's peer in
+  the same leaf.
+* The source scores out-of-bag on random TCEs (KSCI-19091 s.8.1), and Shallue and Vanderburg split at random. Leaving
+  the source's split is supported by a fact: 72% of the unlabelled TCEs are on stars with no labelled TCE. The gap is
+  small (0.978 against 0.976). The tension row "The right split against the score" (forest_fires) says the gap size is
+  not the argument.
+* **Open branch:** the builder answered [FILL.later] "no (one run, no TCE dated)".
+  * The record's own facts say labels arrive later: `Target: Varying Delay`, and labels from the Q1-Q12 and Q1-Q16
+    TCERT campaigns, matched later by ephemeris.
+  * The tree's yes-branch precedent is tunisian_fraud_detection_challenge.
+  * sdss_17 (2026-11-11/12) got its time key from another file of the same release: "the date of the spectrum orders
+    the split but is no model input".
+  * The analogue here is the KOI delivery (`koi_delivname`) of each labelled TCE, used only to order rows, never as a
+    feature. This was not measured. With two campaigns it gives at most one window, under the 11-19 temporal rules (50%
+    floor, 33 scored test units). The likely result is still the grouped leaf, but with the reason written down.
+  * Options: (a) keep grouped and add to `time_basis` why [FILL.later] gives no usable key (two campaigns, one window);
+    (b) measure the delivery split first. Recommendation: a. This is the split auditor's call, and I raise it only so
+    the branch is answered against the sdss_17 precedent.
+
+**4. One Kepler task or two (PROV-7): consistent**
+
+* Deferring the call until the sibling is added follows sdss_17 issue 8. There the DR17 full set has its own record "to
+  be considered", and the Kaggle cut ships (2026-11-12).
+* PROV-7 keeps a shared source with distinct tasks: parkinsons and telemonitoring, amex_iid and amex_non_iid. Here TCE
+  triage covers 3 classes on every signal, while KOI disposition is confirmed against false positive on the objects
+  already promoted. These are distinct tasks.
+* No departure.
+
+**5. `tce_count_on_star`: consistent**
+
+* pricing_game_2017_french_mtpl ships `client_n_vehicles`, a count over the group key known at the prediction point
+  (CLEAN-3, CLEAN-19; Gini 0.263 with it, 0.256 without). That record is `Yes` and checked by Andrej. Here the count is
+  the column's own documented meaning, rebuilt because the archive's value is wrong (it counts KOIs), and the
+  minimal-preprocessing line says to fix what is wrong.
+* The count runs over all 20,367 TCEs, including the unlabelled ones. It reads no label, and the grouping declares
+  `context="all_rows"`. That is not the LEAK-27 pattern.
+* No departure.
+
+**6. Scope against htru2 and magic (SEL-12, SEL-13, SEL-15): departs, with a stated reason**
+
+* **The precedents:**
+  * htru2 is `No` with `Wrong Domain / Source Modality` and `Time-series (Classification)`: candidate vetting from
+    summary statistics of a signal.
+  * htru2_2 is still `TBD -> Yes`, and Lennart's CC leans towards keeping it if it is compared with time-series
+    approaches.
+  * magic_gamma_telescope is `No` with `Image`: shower geometry from a camera.
+  * None of them measured a tabular model against a signal model.
+* **Here, SEL-12 ("judged per dataset") gets a measurement:**
+  * The source's own tool is a random forest on these attributes.
+  * LightGBM reaches PC-vs-rest ROC AUC 0.996, grouped. The light-curve CNN reaches 0.988 on a random split of the same
+    labels.
+  * The columns mix stellar parameters (KIC, spectroscopy, asteroseismology) with fit parameters such as period, depth
+    and radius, which are SEL-15 measurements.
+  * This is a reasonable departure with a fact behind it.
+* **Caveat for the record:** the CNN figure is on another split and a binary framing (EV-4, context only), so the claim
+  should stay worded as "competitive", not "better".
+* When htru2_2 is decided, kepler is its nearest astronomy peer.
+
+**7-8. Metric and drops: consistent**
+
+* The `log_loss` fallback for a 3-class task with no source metric follows sdss_17 and alerce_ztf (MET-8).
+* The Autovetter outputs, `tce_nkoi` and `tce_ioflag` are dropped as outcome-side columns (LEAK-10, LEAK-27). This
+  follows kickstarter `staff_pick`, ecoli_proteins `aac`, and the sibling's own screening plan.
+
+**Drift and amendment checks**
+
+* SEL-5: no drift. All curator decisions (Lennart and Andrej, 2026-10 to 2026-11-12) dropped or retired a rule that set
+  a whole label or class, and kept columns when no short rule matched (thyroid_discordant). This would be the first
+  SEL-5 case with a partial rule, so no third-exception amendment is due. Option c of item 1 would be a deliberate
+  amendment, not a catch-up.
+* `Selection Bias`: no drift. The same astronomy pattern carries the marker on sdss_17 and every screened peer.
+
+</details>
+
+<details><summary>Advocate</summary>
+
+**Advocate: kepler_dr24_tce_vetting (opening brief, 2026-11-27)**
+
+**Position: ship, after notes and four small definition fixes.** No evidence agent found a validity failure that
+cannot be fixed inside the definition. The split, the target, the metric and the leak drops all hold. What the panel
+found are wrong counts in the notes, two features to correct, and placeholders left as values. Each has a mild remedy
+that keeps the dataset.
+
+**1. A real triage task with real, non-trivial signal, in scope (P2, P3, P6)**
+
+* **Claim:** this is the source's own task: the Autovetter is a random forest on these pipeline attributes
+  (KSCI-19091 s.4-5). It scores the source's own labels, so it is not a convenience label.
+* **Evidence:**
+  * Task probes: LightGBM log loss 0.243 against 0.934 for the dummy; random forest 0.294, linear 0.436, best single
+    feature 0.705. Depth-3 tree macro ROC AUC 0.875 against 0.976 for all features, so no short rule carries the task.
+  * The blind reviewer, with no notes, recognised the task and its counts and would benchmark it ("real, widely used
+    vetting task with strong but non-trivial signal"; about 8% error left).
+  * The domain practitioner would use the model as a triage ranking and agrees with `fit="approximate"`.
+  * The task gamer's strong honest model reaches 0.100 against 0.228 for the untuned baseline, so there is wide
+    headroom between methods.
+* **Rules:** USE-1, USE-8 (Must; fit approximate, stated); TP-2, TP-4 (Must; not trivial). SEL-12 (Must): the
+  departure from htru2 and magic rests on a measurement. The rows are fit statistics plus stellar parameters, and
+  LightGBM's grouped PC-vs-rest ROC AUC (0.996) is at least as good as the light-curve CNN (0.988, other split; context
+  only, EV-4). Keep the record's wording at "competitive" (precedent checker).
+
+**2. The leaks that matter are already out; nothing a participant can exploit is large (P4, LEAK-10)**
+
+* **Evidence:**
+  * The Autovetter outputs (`av_pred_class` alone ROC AUC 0.980), `tce_nkoi` (a KOI count, ROC AUC 0.885 alone) and
+    `tce_ioflag` are dropped.
+  * The column auditor rates every kept column as a Data Validation output known when the run is delivered.
+  * The task gamer's largest exploit gains 0.022 log loss over the baseline and 0.000 over the strong honest model. Its
+    other attacks gain at most 0.006 (ephemeris match) or sit at the noise floor. No class-dependent recording: the
+    number formats follow magnitude, 0.9729 against 0.9726. No copies.
+* **What I concede, with the mildest fix:**
+  * **`tce_count_on_star` counts the unlabelled siblings too.** In the kit, the count minus the star's labelled rows
+    gives the number of unlabelled TCEs, which says how the training set was built (gamer exploit 1, 0.022). Fix:
+    count over the shipped (labelled) rows. Participants can compute that count themselves under
+    `context="all_rows"`, so it reveals nothing about how the training set was built. The documented meaning stays
+    close, and the feature is still the Autovetter's attribute 3. The precedent (pricing_game `client_n_vehicles`)
+    still applies.
+  * **Stellar provenance codes (SPE, AST, TRA) echo earlier follow-up** (82% PC for SPE). The size is 0.002 log loss.
+    Fix (column auditor's option A): drop the four codes. They are not Autovetter attributes. Add a
+    `Potential leak, kept on purpose:` note that the stellar values and errors still show the follow-up (they recover
+    SPE at ROC AUC 0.999). Dropping the stellar parameters themselves would remove inputs the Autovetter used
+    (#41, #54) and that any vetter has. The LEAK-30 tension row allows a weak kept leak with a note.
+
+**3. The star split is the one the use case asks for; the ephemeris twins are natural, not a leak (P4)**
+
+* **Evidence (split auditor):**
+  * The leaf `L-FILL.unit` follows from the tree: 72% of the unlabelled TCEs sit on stars with no labelled TCE
+    (USE-10). The 9 splits share 0 stars.
+  * [FILL.later] is answered: one delivery, no TCE dated. DR25 re-processes the same quarters, so it adds no later
+    moment. This closes the precedent checker's open branch.
+* **The blind reviewer's main concern:** it asks to merge stars into ephemeris families, which costs 0.919 to 0.902
+  accuracy. That would test a case the use case does not have.
+  * 14.3% of the unlabelled TCEs the Autovetter classifies have a labelled twin on another star. Under the shipped
+    split, 16.2% of test TCEs do.
+  * Vetters match ephemerides across the whole run (Autovetter attribute #14), so the twin is held at the prediction
+    point.
+  * By LEAK-42/LEAK-43 the link is real and carries the label, but it occurs at the deployed rate. The verdict is
+    therefore 1, natural: the split stays, and the notes give the share.
+* **Remedy:** a `splits_comment` sentence and a `Potential leak, kept on purpose:` line with the 16.2% / 14.3% shares
+  and the family-holdout score (0.340 against 0.260).
+* **Rules:** USE-10 (Must), SPLIT-32, LEAK-42 (Must, verdict 1), LEAK-43 (Should). The forest_fires tension row
+  supports keeping the split: the split follows the application, not the gap.
+
+**4. Keep the label-rule inputs, under LEAK-4 and the thyroid_discordant reading, not as an exception (P2/P4)**
+
+* **What I concede:**
+  * "An exception to SEL-5" is the wrong framing: a Must has no exceptions (precedent checker).
+  * The counts are wrong. The MES rule covers 171 rows, not 104 (91 NTP, 80 AFP), and it also fired on failed fits. The
+    union is 3,013, not 2,970.
+  * A fourth rule on a shipped column is missing from the notes: the 459-day period (215 of 215 labelled TCEs at
+    455-465 d are NTP).
+  * The ephemeris-match EB rule (1,437 AFP) reads `tce_period` and `tce_time0bk` across stars.
+  * The radius region is the easiest part of the data (log loss 0.085), not harder. All of this gets corrected in the
+    note and the issue.
+* **Why the inputs stay:**
+  * SEL-5's text and all its Cases (account_debt, NEWS2, audiology, biomechanical) concern a label or a whole class
+    that a rule sets. Here the rules edited subsets of a human (TCERT) label. The radius cut relabelled 135 of the 3,600
+    candidates; most of the 1,193 rows over 25 Earth radii were false positives anyway.
+  * LEAK-4's own test says no rule carries the target: depth-3 tree 0.875 against 0.976. The bootstrap and MES regions
+    are harder than the rest (0.321 against 0.249).
+  * This matches thyroid_discordant (kept 2026-11-12, Andrej, under LEAK-4), the closest precedent.
+  * The rule inputs are the planet radius and the transit significance, the first things a vetter reads. The 25 Earth
+    radius cut and the 459-day artefact are physical facts the vetter applies too. Dropping them (option B) costs 0.260
+    to 0.285, loses the core physical parameter, and still leaves the MES and period inputs in.
+* **Remedy:** the precedent checker's option a: keep the inputs, correct the counts, name all four rules plus the
+  ephemeris rule. If the curator wants this written into SEL-5, take option c (an amendment), not an exception.
+
+**5. `log_loss` fallback is right and verified (P6, MET-6 to MET-8)**
+
+* **Evidence:** the sources report a confusion matrix and per-class out-of-bag error rates without a chosen threshold
+  or cost. The claim auditor confirmed this (KSCI s.8 tables 2-4; McCauliff's 5.85% is a headline rate, MET-5). The
+  metric computes on all 9 folds, with the smallest class 806 per test fold (the auditor's check).
+* **Support:** the domain practitioner keeps `log_loss`, since catalogue users weight candidates by reliability. The
+  precedents are consistent (sdss_17, alerce_ztf). MET-8 (Should) prefers probabilities. Correct "819" to "806" in the
+  notes.
+
+**6. The selection gap is a marker and a written fit, not a reason to hold the dataset (P3, USE-8)**
+
+* **Evidence:** the labelled TCEs are brighter (median MES 12.7 against 9.6; labelled vs unlabelled ROC AUC 0.898).
+  `fit="approximate"`, the time basis and the notes already say that the test folds stand for the labelled population.
+* **Remedy:** builder option B, the `Selection Bias` marker. sdss_17 (`Yes` with the marker) is the precedent, and the
+  same pattern applies to the batch peer alerce_ztf. The marker is a concern flag; per selection.md the verdict "is
+  usually still `Yes`". It is added only on the curator's word.
+
+**7. The remaining findings are P7 cleaning and wording, cheap and safe to fix now**
+
+The tension "a real task against imperfect cleaning" says: fix what is cheap, note the rest. CLEAN-10 is the rule for
+proxy missing values; the definition cites CLEAN-7 by mistake, so correct that citation too.
+
+* **Solar defaults:** set the four stellar errors to missing where all are 0 (176 rows, 162 `Solar`).
+* **Weak-secondary test not computed:** set `tce_minmes`, `tce_maxmes`, `tce_rminmes` and `tce_rmesmad` to missing
+  where `tce_mesmad` == -1 (95 rows; `tce_rmesmad` is negative for 88 and nowhere else).
+* **Failed fits:** add `tce_bin_oedp_stat` and the zero `tce_num_transits` to the failed-fit block (300 of 783 rows).
+* **Wording:**
+  * `tce_rsnrmes` is "negative", not "-1".
+  * `fit_reason`: "most of the Autovetter's eclipsing-binary statistics (ranks 1, 2, 6-10, 14)", not "two".
+  * Licence: "no licence stated; acknowledgement and archive citation requested".
+* **Optional:** the gamer's sibling-period features are allowed under `context="all_rows"` and need no change to the
+  task. A `task_summary.known` line saying the star's other TCEs are visible would point participants to them without
+  any feature engineering on our side.
+
+None of these touches the target, the split or the metric (claim auditor: "Nothing refuted touches the target, the
+split or the metric").
+
+</details>
+
+<details><summary>Critic</summary>
+
+**Critic: kepler_dr24_tce_vetting (opening brief, 2026-11-27)**
+
+**Position: ship after changes, not as defined.** The task is real (TCE triage, the source's own random forest on
+these attributes) and I do not argue for exclusion. But the definition rests its central keep decision on a reasoning
+the rules forbid, lists only half of the label rules it ships, and carries two outcome-side signals (an
+unvetted-sibling count and the stellar provenance codes). Points in rank order, Must before Should.
+
+**1. The rule-made labels: kept "as an exception to SEL-5", which a Must does not allow, and the rule list is half complete (P3/P4; SEL-5 Must, LEAK-4 Must)**
+
+* **Problem.** The builder's issue 1 keeps the rule inputs "recorded as an exception to SEL-5". principles.md,
+  "Exceptions and amendments": "A Must has no exceptions: only a higher-ranked Must overrides it, and anything else is
+  an amendment." No higher Must is named (precedent checker, item 1).
+* **The rule list is incomplete and its counts are wrong.** The note names three rules ("three of the label rules
+  read columns we ship"). The source applies at least five on shipped columns:
+
+  | Rule (KSCI-19091 s.6) | Shipped columns | Labelled rows in region | Evidence |
+  |---|---|---|---|
+  | radius > 25 R_E: PC to AFP | `tce_prad` | 1,193 (0 PC) | builder |
+  | bootstrap FAP > 1e-11: NTP | `boot_fap` (related column) | 1,807 | builder |
+  | both MES ratios < 0.5: NTP | `tce_robstat`, `tce_model_snr`, `tce_max_mult_ev` | **171** (91 NTP, 80 AFP), not 104 | claim auditor finding 1: the builder counted after -1 became NaN |
+  | spurious ~459-day period: NTP | `tce_period` | 215 in 455-465 d, **all NTP**; 210/210 in (459, 460] | column auditor 2, domain practitioner 1 |
+  | ephemeris match to an EB or RR Lyrae contaminator: AFP (1,437), NTP (210) | `tce_period`, `tce_time0bk` | 3,063 labelled TCEs with a cross-star twin, pair label agreement 99.1% | split auditor; task gamer attack 2 |
+
+* **"The rules decide no class alone; rule regions are harder" is refuted.** The radius region scores log loss 0.085
+  (accuracy 0.978) against 0.263 overall; the 459-day region is pure NTP (claim auditor finding 2; domain practitioner
+  1). Only the bootstrap and MES regions are harder. The note, `fit_reason` and issue 1's "Effect" line say the
+  opposite.
+* **Effect on the task.** Part of the score rewards re-deriving the Autovetter's labelling rules, and the curator is
+  asked to decide on numbers that understate this.
+* **Why option B (drop the inputs) does not fix it either.** SEL-5's first branch drops the rule's inputs. Here they
+  include `tce_period` and `tce_time0bk`; nobody would ship a transit-vetting task without the period. That is the
+  fact that shows SEL-5's literal text does not fit a partly rule-made label, so the honest path is an amendment, not
+  an exception.
+* **Remedy (mildest that works).**
+  1. Rewrite the note, `fit_reason` and issue 1 with all five rules and the corrected counts (MES 171; union with the
+     459-day and contaminator rules recomputed on raw values), and the true per-region difficulty (radius 0.085,
+     459-day pure NTP, bootstrap/MES harder).
+  2. Drop "exception to SEL-5". Put to the curator the precedent checker's option (a) (decided under LEAK-4 like
+     thyroid_discordant: depth-3 tree 0.875 against 0.976) or (c) (amend SEL-5 for partial rules), with the corrected
+     facts. Not exclusion.
+
+**2. `tce_count_on_star` is counted over rows we do not ship, and with the shipped rows it rebuilds the dropped KOI count (P4; LEAK-10 Must, LEAK-29 Must)**
+
+* **Problem.** The count runs over all 20,367 TCEs before the 4,630 UNK rows are removed (`_clean`, line 323). Since
+  stars are held out whole, a participant computes count minus the star's labelled rows = the number of the star's
+  TCEs that were never vetted (task gamer exploit 1, agreement 1.0).
+* **Why that is outcome-side.** Which TCEs got a label is the earlier vetting's outcome: PC rate 25% when no sibling is
+  missing, 7% when one is. This is the same information for which `tce_nkoi` was dropped under LEAK-10 (KOI count,
+  AUC 0.885).
+* **Size.** 0.022 log loss over the untuned baseline (0.2281 to 0.2060, every split 0.018-0.028; noise floor ±0.001).
+  The builder's own 0.274 to 0.260 gain for the column is therefore partly this artefact. The gain vanishes only when
+  the participant adds sibling-period features (0.1000 to 0.1001), which the shipped table does not give.
+* **Remedy.** Count over the shipped (labelled) rows of the star, or keep the full-run count with a measured
+  `Potential leak, kept on purpose:` note. Re-measure either way. Dropping is not needed.
+
+**3. Stellar provenance codes mark stars that earlier vetting promoted (P4; LEAK-10 Must, small)**
+
+* **Evidence (column auditor 1, task gamer).** `SPE*` provenance (follow-up spectroscopy) is 82% PC (1,303 of 1,585)
+  against 23% base; 87% of SPE TCEs sit on a star with a KOI, against 48% overall; SPE is 10.8% of labelled rows but
+  2.5% of the UNK rows the use case classifies. The spectroscopy was ordered because of the disposition the label is
+  read from.
+* **Size.** Small: dropping the four codes costs 0.002 log loss; the stellar errors still recover SPE at AUC 0.999.
+* **Remedy.** Drop the four `_prov` codes (not Autovetter attributes) and add a `Potential leak, kept on purpose:` line
+  for the stellar values/errors with the 0.002 measured. Same reasoning as `tce_nkoi`; consistency matters more than
+  the size here.
+
+**4. Cross-star ephemeris twins cross the split and the notes are silent (P4; LEAK-42 Must, LEAK-43 Should)**
+
+* **Evidence.** 3,063 labelled TCEs have a labelled twin on another star; pair agreement 99.1% against 55.7% expected;
+  16.2% of test TCEs have a twin in training; family holdout raises log loss 0.260 to 0.340 (linked rows 0.219 to
+  0.616) (split auditor). The blind reviewer found the same independently and wanted the split changed.
+* **I accept the split auditor's verdict "natural"**: 14.3% of UNK TCEs have a labelled twin in deployment, so the
+  split exposes it at about the deployed rate. But LEAK-42 requires the verdict "stated in the notes with the
+  evidence", and neither `splits_comment` nor the notes mention it.
+* **Remedy.** A `splits_comment` sentence and a `Potential leak, kept on purpose:` line with the numbers above, linked to
+  point 1 (the contaminator rule makes part of these labels).
+
+**5. The test folds stand for bright signals, and `fit_reason` understates the missing inputs (P3; USE-8 Must, Selection Bias marker)**
+
+* **Evidence.** Labelled vs UNK separable at ROC AUC 0.898 grouped; median MES 12.7 vs 9.6; 78% of UNK called NTP by the
+  Autovetter (builder, claim auditor). The `fit_reason` says "two of the Autovetter's strongest statistics are not in
+  the table"; by KSCI-19091 Table 1 the absent ones are ranks 1, 2, 6-10 and 14, most of the EB/contamination tests
+  (domain practitioner gap 3).
+* **Remedy.** Builder option B (the `Selection Bias` marker, as sdss_17; precedent checker item 2; the curator's word).
+  Correct `fit_reason` to name the absent attributes.
+
+**6. Placeholders left as values (P7; CLEAN-10 Should)**
+
+* **Evidence (column auditor 3, claim auditor 3).** 95 TCEs (all AFP) with the weak-secondary test not computed:
+  `tce_minmes`/`tce_maxmes`/`tce_rminmes` = 0 and `tce_rmesmad` = MES/-1, negative for 88 rows and nowhere else.
+  `tce_bin_oedp_stat` = 0 for all 783 failed fits; `tce_num_transits` = 0 for 300 failed fits and nowhere else. 176
+  rows with all four stellar errors exactly 0 (162 `Solar` defaults: 5780 K, 4.44, 0.0, 1.0 R_sun), 81% AFP.
+* The notes claim "the pipeline's placeholders ... turned into missing values" and the checklist marks P7 pass; both
+  overstate.
+* **Remedy.** Extend the existing sentinel blocks: these columns to NaN where `tce_mesmad` == -1 / `tce_minmes` == 0,
+  where `tce_model_snr` == -1, and the four stellar errors where all are 0. A quality fix, not a reason to exclude.
+
+**7. Claims that do not hold (process; EV-4, writing)**
+
+* Licence "Public domain": no licence page says so; the archive states none and asks for the acknowledgement plus the
+  Christiansen et al. 2025 citation (claim auditor, claim 30). Write that instead.
+* `tce_rsnrmes` is never -1 on failed fits (-0.139 to -5.7e-10); the note says -1 (claim auditor 4).
+* Smallest class per test fold is 806, not 819.
+* The README's baseline (0.243) reads as the task's level, but an honest participant using the declared `all_rows`
+  context reaches 0.100 with sibling-period features (task gamer flaw A: 0.228 to 0.100 on every split). Say in the
+  notes that features over a star's TCEs are allowed, so scores are read against the right level. (A note, not a
+  feature added by us: minimal preprocessing.)
+* **Remedy.** Correct each line. None changes the verdict alone.
+
+**What I do not contest**
+
+The grouped star split and leaf `L-FILL.unit`; the drops of `av_*`, `tce_nkoi`, `tce_ioflag`; `log_loss` as the
+fallback; scope (SEL-12, measured against the CNN); keeping both Kepler tasks for now (PROV-7).
+
+</details>
+
+<details><summary>Advocate rebuttal</summary>
+
+**Advocate rebuttal: kepler_dr24_tce_vetting (2026-11-27)**
+
+The critic and I reach the same verdict: ship after changes. We agree on the split, the metric, the scope, the drops
+already made and every remedy except one. What remains in dispute is how to describe the size of the label-rule problem
+(point 1), and that changes no option.
+
+**Point 1, rule-made labels: concede the framing and the counts; dispute "five rules on shipped columns" and the effect line**
+
+* **Conceded:**
+  * Drop "exception to SEL-5". A Must has no exceptions.
+  * Correct the MES count (171: 91 NTP, 80 AFP).
+  * Name the 459-day rule.
+  * State per region how hard each is: the radius region is easy (0.085), the 459-day region is all NTP, and the
+    bootstrap and MES regions are harder.
+  * Put options (a) and (c) to the curator. Not exclusion.
+* **Disputed: two of the critic's five rules cannot be rebuilt from the shipped columns.**
+  * The contaminator rule matched TCEs to external lists of known EB and RR Lyrae contaminators (KSCI-19091 s.6). Its
+    3,063 cross-star twins come from the split auditor's own match criterion, not from the rule's. The rule's footprint
+    in the data is the twin link, and the critic's point 4 already covers that, with the verdict "natural" that the
+    critic accepts.
+  * The bootstrap rule used the 9.3 pipeline's bootstrap, not `boot_fap`. 247 UNK TCEs lie above 1e-11 on the shipped
+    column, so this column does not draw the rule's boundary.
+  * The labels a shipped-column rule demonstrably set are the 135 radius relabels, at most 171 by the MES ratios and
+    265 by the 459-day period: about 570 of 15,737 (3.6%). The other rule regions mainly locate rows: in the radius
+    region, 1,058 of the 1,193 TCEs were false positives or not KOIs before the rule.
+  * Fix: the rewritten note should give both numbers, the rows in rule regions and the labels the rules set. It should
+    not say "at least five rules on shipped columns".
+* **Disputed: "part of the score rewards re-deriving the rules".** It holds only in a small way:
+  * Explicit rule flags gain 0.004 over the baseline and 0.0002 over the strong model, which is noise (task gamer,
+    attack 3).
+  * Dropping the rule columns costs 0.025 (0.260 to 0.285). That cost comes from losing the planet radius, the
+    parameter a vetter reads first, not from losing a lookup.
+  * LEAK-4's test still shows no rule carries the target: depth-3 tree 0.875 against 0.976.
+* **Agreed:** option (a) under LEAK-4, matching thyroid_discordant, with (c) offered as an amendment.
+
+**Point 2, `tce_count_on_star`: concede**
+
+* The fix is the one I proposed: count over the shipped rows of the star, then measure again (LEAK-10).
+* One qualification: the count of unlabelled siblings is not the dropped KOI count. The labelled rows include 1,790
+  rule-made NTP "not KOIs", so the two counts differ. This does not change the fix.
+
+**Point 3, provenance codes: concede**
+
+Drop the four `_prov` codes. Add a `Potential leak, kept on purpose:` line for the stellar values and errors (0.002
+log loss; the errors recover SPE at ROC AUC 0.999). This matches my point 2.
+
+**Point 4, ephemeris twins: agree**
+
+The verdict is natural (16.2% of test TCEs against 14.3% of UNK TCEs). LEAK-42 requires the evidence in the notes,
+which is the remedy we both proposed.
+
+**Point 5, selection and `fit_reason`: concede**
+
+Add the `Selection Bias` marker on the curator's word (sdss_17). In `fit_reason`, name the absent Autovetter attributes
+(ranks 1, 2, 6-10, 14) instead of "two".
+
+**Point 6, placeholders: concede**
+
+These are the same three sentinel extensions as my point 7: CLEAN-10, P7, cheap and safe.
+
+**Point 7, claims: concede**
+
+* Correct the licence, `tce_rsnrmes`, and 806.
+* Agreed on the note that features over a star's TCEs are allowed (`context="all_rows"`). Put it in
+  `task_summary.known` and the notes, so the 0.243 baseline is not read as the ceiling (strong honest model 0.100).
+  We add no features ourselves.
+
+**For the mediator**
+
+* **No fact is disputed.** The only open wording is how many labels the rules set: 3,013 rows in rule regions, plus 215
+  in the 459-day region, against about 570 labels the rules demonstrably set. Both numbers belong in the note.
+* **The one weighing call for the curator** is SEL-5 option (a) or (c).
+
+</details>
+
+<details><summary>Critic rebuttal</summary>
+
+**Critic rebuttal: kepler_dr24_tce_vetting (2026-11-27)**
+
+The two briefs now agree on the verdict (ship after changes) and on almost every remedy. One point stays disputed:
+how the rule-input keep is grounded (advocate 4).
+
+| Advocate point | Rebuttal | Why |
+|---|---|---|
+| 1. Real, in-scope task with signal | **Concede** | I did not contest it. One note: the 0.243 baseline is not the task's level. The gamer's honest model reaches 0.100, which supports the advocate's own optional `known` line (point 7). |
+| 2. Leaks out; `tce_count_on_star` counted over labelled rows; provenance codes dropped with a note | **Concede** | These are the remedies I asked for in my points 2 and 3. A count over the shipped rows is something a participant can rebuild, so it no longer encodes which siblings were vetted. Re-measure its gain after the change. Rule correction: provenance is a LEAK-10 kept-on-purpose note (weak, measured at 0.002), not the LEAK-30 scaling row. |
+| 3. Star split; ephemeris twins natural | **Concede** | This is my point 4. LEAK-42 verdict 1 (natural), with the 16.2% / 14.3% shares and the 0.340 vs 0.260 family-holdout score in `splits_comment` and a kept-leak line. |
+| 4. Keep the rule inputs under option a (LEAK-4 / thyroid_discordant reading) | **Dispute the grounding, not the keep** | See below. |
+| 5. `log_loss` fallback | **Concede** | Correct 819 to 806. |
+| 6. Selection Bias marker | **Concede** | This is my point 5; the marker is the curator's call. |
+| 7. P7 placeholders and wording; CLEAN-10, not CLEAN-7 | **Concede** | This is my points 6 and 7. The citation fix is right: the definition's "Proxy missing values (CLEAN-7)" should read CLEAN-10. |
+
+**Point 4: option a does not fit the facts, so the curator should take option c**
+
+* Option a's reading is that SEL-5 reaches only "a label or class that a rule sets in full". Two of the rules here do
+  exactly that, inside their region:
+  * The 459-day rule sets NTP on its whole region: 215 of 215 labelled TCEs at 455-465 d (column auditor 2), and 210
+    of 210 in (459, 460] (domain practitioner 1).
+  * The radius rule removes the PC class outright above 25 R_E: 0 PC among 1,193 rows. That region scores log loss
+    0.085 (claim auditor 2).
+* So the thyroid_discordant analogy ("no short rule on them matches") holds for the dataset as a whole: the depth-3
+  tree reaches 0.875 against 0.976. It does not hold region by region. Under a literal reading, SEL-5 applies to
+  these regions, and its first branch (drop the inputs) would remove `tce_period` and `tce_time0bk`. No vetting task
+  survives that.
+* That is a rule that does not fit a recurring pattern: partly rule-made labels in survey vetting catalogues. It is
+  not a keep decided by our own reading of SEL-5. principles.md, "Exceptions and amendments": a change to how a Must
+  applies is an amendment.
+* **What I ask:**
+  * Keep the inputs, as the advocate proposes.
+  * Ground the keep in an amendment, option c: a rule that sets part of the labels is tested by LEAK-4 on the whole
+    task. Its inputs stay when no shallow rule carries the target. The notes name each rule region and its score.
+  * Option a, decided quietly as a reading, would leave the next partly rule-made dataset without a written rule.
+* **What would settle it:** the curator's choice between a and c. The facts are agreed: five rules, MES 171, union
+  recomputed with the 459-day and contaminator rules, radius 0.085, bootstrap/MES regions harder.
+
+No new points.
+
+</details>
