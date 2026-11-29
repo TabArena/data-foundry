@@ -134,8 +134,10 @@ the test class balance (Provost et al. 1998), and is coarse on small folds. Most
 accuracy because the field did, not because the decision called for it: "In many cases, like all that used accuracy,
 the author did not know better" (Lennart, 2026-10-21). Be critical, judge each case by the use case, and declare the
 fallback when the paper's threshold metric is a habit. Competitions fall under MET-4. Cases: ljubljana_breast_cancer,
-heart_disease, clock_protein_toxicity, credit_approval (accuracy or error rate, no threshold or costs:
-fallback proposed), covertype (a single deliberate accuracy, hard labels per map cell: kept, proposed).
+clock_protein_toxicity, credit_approval (accuracy or error rate, no threshold or costs: fallback proposed),
+heart_disease (reliability with accuracy over thresholds: log loss from context since 2026-11-25, confirmed by Lennart
+on 2026-11-29; the MET-6/7/8/11 Cases row), covertype (a single deliberate accuracy, hard labels per map cell: kept,
+proposed).
 
 **MET-7 (Should).** When the source fixes a cost matrix, a single treatment threshold or a k from its decision, declare
 that metric (`cost_matrix`, `precision_at_k`): the costs are the use case. A threshold probability p_t at which an

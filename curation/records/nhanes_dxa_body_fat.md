@@ -104,11 +104,17 @@ CC (2026-11-26, Andrej): the declared split (temporal on `survey_cycle`, four on
 
 CC (2026-11-26, Andrej): `task_time_on_few_unique` accepted: eight two-year survey cycles are the release's only time key (no exam dates are public), so the cycle is the time step and each window tests one whole cycle.
 
+CC (2026-11-29, Lennart): second round, Review issue 7, A: the 893 scans with an invalid region stay dropped.
+
+CC (2026-11-29, Lennart): second round, Review issue 6, B ("Option B: Five windows."): 2005-2006, the cycle the source validated on (relative fat mass fitted on 1999-2004, validated on 2005-2006), is a fifth test window, so the windows start 2017, 2015, 2013, 2011 and 2005, each training on every earlier cycle, no gap. The 2005-2006 window trains on 43.6% of the people (16,893 of 38,708), under the half-the-data floor: the curator's exception, since it is the source's own split and the only window that tests people aged 60-69 (428 of its 4,875 test people). `splits_train_under_half` is accepted with this reason; a sixth window, 2003-2004, would train on 28.7%, under the 30% minimum.
+
+**Assessment (AI, 2026-11-29):** issue 6 B applied and measured on the definition (38,708 people, 11 features, `ds.make_splits`). Windows: test 3,294, 4,357, 4,908, 4,381 and 4,875 people (2017, 2015, 2013, 2011, 2005), training 35,414, 31,057, 26,149, 21,768 and 16,893 (91.5%, 80.2%, 67.6%, 56.2% and 43.64%). Test people aged 60-69: 428 in 2005-2006 (oldest 69), none in the four newer windows (oldest 59). The share is 43.6% on today's 38,708 people; the horizon block's 42.7% is the same 16,893 over the 39,601 people before issue 1's drop, and the mediator's 42.8% predates the 90-person filter. `dataset check`: 0 errors, 0 warnings, 1 info (2 conflicting duplicate rows); `splits_dimensions_off_protocol` (5 of 9), `splits_train_under_half` and `task_time_on_few_unique` accepted. Task probe (2026-11-29, five windows): LightGBM RMSE 3.382 against 4.231 for linear regression and 8.602 for the dummy, ahead of the dummy on 5 of 5 windows; no flags.
+
 ## Review
 
-**Outcome:** added; the curator's verdict is ship (2026-11-26), nothing open. 38,708 people of NHANES 1999-2006 and 2011-2018 with a whole-body DXA percent fat CDC measured on a scan with every body region valid, 11 inputs from a tape, a scale and the interview (sex, age, ethnicity, weight, height, BMI, waist and upper-arm circumference, upper-leg and upper-arm length, the survey cycle), RMSE in percent-fat points (fallback). Split: one two-year cycle per window, the four newest (2017-2018, 2015-2016, 2013-2014, 2011-2012), each training on every earlier cycle (91.5% to 56.2% of the people), no gap. Validity: no leak (only the target and the region validity codes are read from the scan file); the label is CDC's measured value, imputed scans dropped, also 90 people whose flag said measured but whose value differs across CDC's five imputation records. Value: LightGBM RMSE 3.40 against 4.28 for linear regression and 8.57 for the training mean (percent-fat points, lower is better), ahead of the mean on all four windows. Weighed: the reference-method label, the size and the source's own forward validation against a sample that thins the heaviest people and tests no one over 59 (issue 3). The panel's five changes are applied: the 90-row filter, four windows, the no-gap reason, a non-Hispanic Asian level from 2011, and the notes on weighting, selection and the tested ages. Replaces `body_density_prediction`'s task with another reference method; the two scores are not comparable. Decided 2026-11-25: the four one-cycle windows (H, as implemented); both eras keep only scans with every region valid, the 893 newer-scanner scans with an invalid region dropped (issue 1, b); the `Selection Bias` marker (issue 3, B). Decided 2026-11-26: the sagittal diameter, briefly back as the one era-only input (issue 2, d), is dropped again, so all six era-only measures stay out (issue 4, B); the declared metric is checked; the four windows stay after the stationary-relation test, which `splits_comment` now notes: flat on the three newest cycles, not flat across the change of scanner (issue 5, a), so the declared split is checked. `dataset check`: 0 errors, 1 warning (8 distinct cycles); `splits_below_target` accepted.
+**Outcome:** added; the curator's verdict is ship (2026-11-26), nothing open. 38,708 people of NHANES 1999-2006 and 2011-2018 with a whole-body DXA percent fat CDC measured on a scan with every body region valid, 11 inputs from a tape, a scale and the interview (sex, age, ethnicity, weight, height, BMI, waist and upper-arm circumference, upper-leg and upper-arm length, the survey cycle), RMSE in percent-fat points (fallback). Split: one two-year cycle per window, the five newest (2017-2018, 2015-2016, 2013-2014, 2011-2012, 2005-2006), each training on every earlier cycle (91.5% to 43.6% of the people), no gap. Validity: no leak (only the target and the region validity codes are read from the scan file); the label is CDC's measured value, imputed scans dropped, also 90 people whose flag said measured but whose value differs across CDC's five imputation records. Value: LightGBM RMSE 3.38 against 4.23 for linear regression and 8.60 for the training mean (percent-fat points, lower is better, task probe of 2026-11-29), ahead of the mean on all five windows. Weighed: the reference-method label, the size and the source's own forward validation against a sample that thins the heaviest people and tests no one over 69, people aged 60-69 only in 2005-2006 (issue 3). The panel's five changes are applied: the 90-row filter, four windows, the no-gap reason, a non-Hispanic Asian level from 2011, and the notes on weighting, selection and the tested ages. Replaces `body_density_prediction`'s task with another reference method; the two scores are not comparable. Decided 2026-11-25: the four one-cycle windows (H, as implemented); both eras keep only scans with every region valid, the 893 newer-scanner scans with an invalid region dropped (issue 1, b); the `Selection Bias` marker (issue 3, B). Decided 2026-11-26: the sagittal diameter, briefly back as the one era-only input (issue 2, d), is dropped again, so all six era-only measures stay out (issue 4, B); the declared metric is checked; the four windows stay after the stationary-relation test, which `splits_comment` now notes: flat on the three newest cycles, not flat across the change of scanner (issue 5, a), so the declared split is checked. `dataset check`: 0 errors, 1 warning (8 distinct cycles); `splits_below_target` accepted. Decided 2026-11-29 (Lennart, second round): a fifth window, 2005-2006, the source's validation cycle, trained on 1999-2004 (43.6% of the people, the curator's exception; 428 test people aged 60-69; issue 6, B); the 893 scans stay dropped (issue 7, A). `dataset check`: 0 errors, 0 warnings.
 
-**Main points:** Settled: the windows (H), the 893 newer-scanner scans with an invalid region dropped so both eras keep only fully valid scans (issue 1, b), `Selection Bias` (issue 3) and the eleven features every cycle shares, the sagittal diameter dropped again because every 2017-2018 test row lacks it (issue 4, B, 2026-11-26, superseding issue 2's d), the declared metric, and the declared split: the four windows stay, with the stationary-relation test noted in `splits_comment` (flat within the newer scanner, not flat across its change; issue 5, a). Nothing is open.
+**Main points:** Settled: the windows (H), the 893 newer-scanner scans with an invalid region dropped so both eras keep only fully valid scans (issue 1, b), `Selection Bias` (issue 3) and the eleven features every cycle shares, the sagittal diameter dropped again because every 2017-2018 test row lacks it (issue 4, B, 2026-11-26, superseding issue 2's d), the declared metric, and the declared split: the four windows stay, with the stationary-relation test noted in `splits_comment` (flat within the newer scanner, not flat across its change; issue 5, a). Nothing is open. Second round (2026-11-29, Lennart): 2005-2006, the source's validation cycle, is a fifth test window at 43.6% training share, the curator's exception, which puts 428 people aged 60-69 in a test window (issue 6, B); the 893 scans with an invalid region stay dropped (issue 7, A).
 
 **Record judgment:** valid. CDC's whole-body DXA, the reference measurement body-fat equations replace, with the exam's tape-and-scale measures of the same day; the relative fat mass equation was built and validated forward on these files. The sample thins the heaviest people and tests ages 8-59 only.
 
@@ -407,6 +413,94 @@ CC (2026-11-26, Andrej): `task_time_on_few_unique` accepted: eight two-year surv
    **Andrej (2026-11-26, change):** Option a: Keep the four windows, note the measurement.
 
    **Resolved (2026-11-26, Andrej):** a: the four one-cycle windows stay (2017-2018, 2015-2016, 2013-2014, 2011-2012, each training on every earlier cycle, no gap). `splits_comment` gains two sentences: the relation reads flat on the three newest cycles for LightGBM and TabPFN v3.5 (pooled gaps +0.018 and +0.016 RMSE points against floors of about 0.05, under 1% of the RMSE) and not flat across the change of scanner (2011-2012: +0.077 and +0.104 against floors of 0.053 and 0.054). Nothing else in the definition changes; the record carries the decision and the page-read split line in CC. `dataset check`: 0 errors, 1 warning (8 distinct cycles), `splits_below_target` accepted; the windows and their counts are unchanged.
+
+6. **Add 2005-2006, the cycle the source validated on, as a fifth test window?**
+
+   * **Problem:**
+     - The definition tests four cycles and stops at the half-the-data floor, but a fifth window, 2005-2006, is the cycle on which the relative fat mass equation was validated after being fitted on 1999-2004, and it trains on 43.6% of the people, inside the range down to 30% that the curator may open.
+     - It is also the only cycle that could put people aged 60 to 69 in a test window (CDC scanned ages 8-69 in 2005-2006 and 8-59 from 2011), the group the `Selection Bias` marker says is never tested.
+     - On kickstarter and anes_voting_2026 Lennart took windows under half to come closer to the target count, while here the horizon was signed off at four windows with no words on the fifth.
+   * **Reopens:** the horizon (H), signed off by Andrej on 2026-11-25 with four windows (2017, 2015, 2013, 2011).
+   * **Background:** the horizon (H) offered five windows as option D with one con, "below half the data: the curator's exception"; it did not say that 2005-2006 is the source's validation cycle or that it holds people over 59. Andrej signed off A, four windows, on 2026-11-25 ("As implemented"). The target is nine windows; a sixth, 2003-2004, would train on about 28%, under the 30% minimum, so five is the most the data allow.
+   * **Effect on the task:** with four windows the score covers the newer scanner and ages 8-59 only; a fifth adds one window inside the older scanner's era (trained on that scanner too) and the only scored people aged 60 to 69, the group where the domain practitioner says BMI misleads most.
+   * **Experiments:** the test windows on today's 38,708 people (issue 4's rebuild, and for 2005-2006 the definition's own share; issue 1 changed only 2011-2018 rows, so the 2005-2006 count of the sign-off holds):
+
+     | Test cycle | Test people | Training share | In option |
+     |---|---|---|---|
+     | 2017-2018 | 3,294 | 91.5% | A, B |
+     | 2015-2016 | 4,357 | 80.2% | A, B |
+     | 2013-2014 | 4,908 | 67.6% | A, B |
+     | 2011-2012 | 4,381 | 56.2% | A, B |
+     | 2005-2006 | 4,875 | 43.6% | B |
+     | 2003-2004 | not counted | about 28%, under the 30% minimum | none |
+
+     At the sign-off the 2005-2006 cycle's largest feature drift was age (PSI 0.76), as in the three newest cycles (0.77 to 0.79).
+   * **Unknown:** how many of the 2005-2006 test people are aged 60 to 69; counting them on the frame settles how much the window adds to the tested ages.
+   * **Consistency:** kickstarter took nine launch years, three of them under half, to reach the count a random split of its size gets, and anes_voting_2026 keeps nine election windows, four under half; the panel's precedent check offered five windows here on that ground[^r6a]. Following the source's own split is a default as well[^r6b]. Against it, the precedent check noted that exceptions to the half floor already stand on five datasets, a count at which the rules ask for an amendment rather than further exceptions[^r6c].
+   * **Panel:** the split auditor, the precedent checker, the advocate and the critic agreed on four windows over three; none weighed the fifth for its ages or as the source's validation cycle.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Four windows (implemented) | 2017-2018 back to 2011-2012, every window tested on the newer scanner | every training side above half; every window tests the scanner kind clinics use today | no scored person over 59; leaves out the source's own validation cycle; four windows of a target of nine |
+     | B | Five windows | A plus 2005-2006, trained on 1999-2004; `splits_train_under_half` accepted with your CC line | the source's own forward validation; the only scored people aged 60-69; closer to the target, as on kickstarter and anes_voting_2026 | one window trains on 43.6%, your exception; that window tests the older scanner |
+
+   * **Recommendation:** B: two facts set the fifth window apart from an exception taken only to reach the count, it is the split the source itself used and it scores the ages the marker says are missing; A if every window should test today's scanner kind. **Decision:** keep A, or change to B?
+
+   **Notes for the AI:** on B, set `n_windows=5` in the `TemporalSplits` on `survey_cycle`; accept `splits_train_under_half` with the CC date and the reason (the source's validation cycle, the only test cycle with ages 60-69); rewrite the `splits_dimensions_off_protocol` reason (five of nine; a sixth, 2003-2004, would train under 30%), `task_summary.split`, the splits comment (the 2005-2006 window lies inside the older scanner's era) and the tested-ages sentences of `use_case`, `fit_reason` and the Selection Bias note, with the count of test people aged 60-69; a CC line and a CHANGELOG entry; re-run `dataset check`, `dataset windows` and the task probe.
+
+   [^r6a]: **SPLIT-15** (Should for the windows other than the newest): "The number of windows aims at the splits an IID split of the dataset would get ... within them, as many windows as reach the target." **SPLIT-14** (Must): every window trains on at least 50% of the data; under that, the curator's exception, never below 30%. kickstarter, issue 1 (Lennart, 2026-11-11, reply b): "Nine years, 2017 to 2025"; anes_voting_2026 (CC 2026-11-11, Lennart; exception signed 2026-11-19, Andrej).
+   [^r6b]: **SPLIT-19** (Should): "When the source defines the split (a competition's or a paper's official periods), follow it." Woolcott and Bergman 2018: "NHANES 1999-2004 data (n = 12,581) were used for model development and NHANES 2005-2006 data (n = 3,456) were used for model validation".
+   [^r6c]: principles.md, "Exceptions and amendments": when the same reason has produced three exceptions, the next pass proposes an amendment. The precedent check: the register's "amendment due" flag on SPLIT-14 (exceptions on 5 datasets).
+
+   **Lennart (2026-11-29, change):** Option B: Five windows.
+
+   **Resolved (2026-11-29, Lennart):** B: 2005-2006, the source's validation cycle, is a fifth test window, the curator's exception under the half-the-data floor. `dataset.py`: `n_windows=5` on `survey_cycle` (windows 2017, 2015, 2013, 2011, 2005); `splits_train_under_half` accepted with the reason (the 2005-2006 window trains on 43.6%, 16,893 of 38,708 people, measured with `ds.make_splits`; the source's own split and the only window that tests people aged 60-69, 428 of its 4,875 test people); `splits_dimensions_off_protocol` now reads five of nine (a sixth, 2003-2004, would train on 28.7%, under 30%); `task_summary` (`use_case`, `split`), the splits comment and the curation notes (tested ages, the era-only measures) rewritten. The record carries the CC line and the measurement. `dataset check`: 0 errors, 0 warnings; task probe on five windows: LightGBM RMSE 3.382 against 8.602 for the dummy, ahead on 5 of 5 windows, no flags.
+
+7. **Keep the 893 newer-scanner scans with an invalid region out, or bring them back?**
+
+   * **Problem:**
+     - The panel had leaned the other way: the mediator, both auditors who measured it and the advocate recommended keeping them with a note, and only the critic leaned to dropping.
+     - The drop takes heavy people out of the newest test window: of the examined adults aged 20-59 with BMI 40 or more in 2017-2018, 28% now have a kept scan, against 49% with these scans.
+   * **Reopens:** issue 1, settled by Andrej on 2026-11-25 as option b: every 2011-2018 scan with an invalid body region is dropped, as CDC's analysts do, so both eras keep only fully valid scans.
+   * **Background:** CDC publishes a whole-body percent fat for these scans although one region is invalid (149 of the 2017-2018 ones have the trunk coded for noise from morbid obesity); for 1999-2006 CDC imputed such scans instead, and the task drops imputed labels. The panel gave its view before the AI found that CDC's own analysts drop these scans when they compare the eras (Stierman et al. 2021); the AI then recommended b, and Andrej took it.
+   * **Effect on the task:** under b the test windows hold fewer of the heaviest people, the part of the sample that is already thinned; under a, 893 labels (364 in 2017-2018) include a region CDC set to missing.
+   * **Experiments:** untuned LightGBM, 3 seeds, RMSE in percent-fat points (lower is better), on the four windows (issue 1's answer); b is scored on its own, smaller test windows:
+
+     | Window | a Keep | b Drop all 893 (implemented) | c Drop the trunk-noise scans |
+     |---|---|---|---|
+     | 2017-2018 | 3.398 | 3.350 | 3.398 |
+     | 2015-2016 | 3.324 | 3.301 | 3.317 |
+     | 2013-2014 | 3.371 | 3.369 | 3.371 |
+     | 2011-2012 | 3.427 | 3.434 | 3.426 |
+
+     Share of the examined adults aged 20-59 in 2017-2018 with a kept scan (the record's Selection line):
+
+     | Rows kept | BMI 40 or more | BMI under 30 |
+     |---|---|---|
+     | b, as now | 28% | 70% |
+     | a, with these scans | 49% | 74% |
+
+   * **Consistency:** a note is the mildest remedy where it settles the problem[^r7a], and a cleaning rule should hold for both eras alike, which b gives and a does not[^r7b]. sdss_dr17_star_galaxy_quasar drops the labels its source flags as unreliable (issue 1, B, Andrej, 2026-11-25), the same direction as b.
+   * **Panel:** the advocate would keep them, since the label is CDC's published value and dropping thins a tail that is already under-covered; the critic would drop them, as the one rule that treats both eras alike; the mediator leaned to keeping and called it a weighing call that no rule settles.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Drop all 893 (implemented) | a 2011-2018 scan counts only when every region is valid, as in 1999-2006 | the source's own alignment of the eras (CDC's analysts, 2021); one rule in both eras; scores within 0.05 of B | the heaviest test people thinned further (28% against 49% at BMI 40 or more in 2017-2018) |
+     | B | Keep them with a note | issue 1's a: 39,601 people, the eras' different rules stated in the notes | CDC's published total; keeps the heavy tail | two rules across the eras; 149 labels include a trunk CDC calls noisy |
+     | C | Drop the trunk-noise scans only | keeps the other 739, drops the 154 with the trunk coded for obesity noise | removes the labels CDC flags as least accurate | still two rules across the eras |
+
+   * **Recommendation:** A: CDC's analysts align the eras this way, the scores move by at most 0.05, and the `Selection Bias` marker names the thinner tail; B if you weigh keeping the heaviest test people above one cleaning rule for both eras. The point is raised because the decision went against the panel's lean and nearly halves the share of the heaviest people kept in the newest window. **Decision:** keep A, or change to B or C?
+
+   **Notes for the AI:** on B, stop dropping 2011-2018 scans by the region invalidity codes in `dataset.py` (39,601 people; 4,521, 5,056, 4,598 and 3,658 in the 2011 to 2017 cycles); on C, drop only the scans with the trunk code 3. Then update the curation notes, `row`, `changes`, the Selection Bias note, the splits comment and the `splits_dimensions_off_protocol` reason with the new counts and training shares, add a CC line and a CHANGELOG entry, and re-run `dataset check`, `dataset windows` and the leak and task probes.
+
+   [^r7a]: principles.md, "The remedy ladder": take the mildest remedy that resolves the problem; a documented note comes before excluding rows.
+   [^r7b]: **CLEAN-1** (Should): adopt the cleaning rules "that hold for the train and the test period alike". **USE-5** (Must): check how the source built its label before accepting it.
+
+   **Lennart (2026-11-29, ok):** As implemented (A).
+
+   **Resolved (2026-11-29, Lennart):** A: the 893 newer-scanner scans with an invalid region stay dropped (issue 1, b), as CDC's analysts do. Nothing changes in `dataset.py`.
 
 **Review panel:** ship after changes (mediator). Full panel. Claims: 27 tested, 21 hold, 2 refuted (the 90 people with a varying imputed label, fixed; the eras' different scan rules, issue 1), 4 untested or open (the no-gap reason and the metric's weighting, both fixed in the notes). Blind review: include with changes; its main concern, how the imputed scans were handled, is answered by the filter. Task gamer: no exploit above noise. Agreed: no leak, the split leaf, four windows, the 90-row filter, the non-Hispanic Asian level, the notes. Disputed: the 893 scans with an invalid region (issue 1), the measures taken in some cycles only (issue 2). The reports cite the builder's draft issues: its issue 1, the scanner break, is now the horizon (H); its issue 2 is issue 2; its issue 3, the children, stays as built (kept) and is not raised.
 

@@ -105,11 +105,13 @@ CC (2026-11-26, Andrej): verdict ship; nothing open in the review. The DESI cons
 
 **Assessment (AI, 2026-11-25):** the three windows hold 52,526 (2019-2020), 179,009 (2016) and 447,141 (2013) objects, none cut by the 500,000 test cap, and train on 4,197,395 (98.8%), 3,564,868 (83.9%) and 2,769,428 (65.2%); quasars are 50.3%, 42.4% and 15.6% of the test windows against 17.3%, 13.3% and 9.6% of their training sides. `dataset check`: 0 errors, 0 warnings. Task probe (3 of 3 windows, log loss): LightGBM 0.232, random forest 0.252, logistic regression 0.346, the best single feature 0.520, the class shares 1.130; LightGBM ahead in every window.
 
+CC (2026-11-29, Lennart): second round, Review issue 4, a: no gap before the test windows (the survey team has the classes within days; a yearly window already ages each prediction by up to a year); the split's wording now says refit at the start of each window.
+
 ## Review
 
 **Outcome:** added as `sdss_dr17_star_galaxy_quasar_1m`; the horizon is signed off as implemented and the spectra DR17 flags are dropped (issue 1, B, 2026-11-25, Andrej); the imaging's object type and the dust extinction join the inputs (issue 2, d, 2026-11-25, Andrej); three test windows, one per targeting era (issue 3, B, 2026-11-25, Andrej). 4,249,921 objects with a spectrum in SDSS DR17 whose class the pipeline does not flag (`zWarning` = 0; February 2000 to March 2020), the target the spectroscopic pipeline's class (galaxy 61.60%, star 20.73%, quasar 17.68%), inputs the sky position, the camera column, the model and PSF magnitudes in five bands, the imaging pipeline's object type (`photo_type`) and the extinction in five bands; redshift, plate and fibre dropped as in `sdss_17`, the date no input. Split: three windows, one per targeting era, 2019-2020 together (52,526 objects), 2016 (179,009) and 2013 (447,141), each trained on every earlier spectrum (98.8%, 83.9%, 65.2%), no gap; metric the fallback log loss. Validity: no column leaks (all features AUC 0.973 in the leak probe, the best single one `photo_type` 0.812; missing indicators 0.50, number formats 0.52; no exact copy across the split); the one exploit, reading the test window's other rows, is closed by a protocol line. Value: on the three windows, untuned LightGBM 0.232 log loss, random forest 0.252, logistic regression 0.346, the best single feature 0.520, the class shares 1.130. `dataset check`: 0 errors, 0 warnings. Not built.
 
-**Main points:** Verdict ship, metric and split checked (2026-11-26). Nothing open (the DESI consistency check is not pursued). Horizon signed off (one year, no gap), the flagged spectra dropped (issue 1, B) and the imaging's object type and dust extinction added as inputs, both known to a practitioner at training and prediction time (issue 2, d), and three test windows, one per targeting era, the count the size calls for (issue 3, B).
+**Main points:** Verdict ship, metric and split checked (2026-11-26). Nothing open (the DESI consistency check is not pursued). Horizon signed off (one year, no gap), the flagged spectra dropped (issue 1, B) and the imaging's object type and dust extinction added as inputs, both known to a practitioner at training and prediction time (issue 2, d), and three test windows, one per targeting era, the count the size calls for (issue 3, B). Second round (2026-11-29, Lennart): no gap, as implemented, with the split's wording fixed (issue 4, a). Nothing open.
 
 **Record judgment:** The panel changed the definition in two places and the builder's draft in one. The spectra whose fibre carried no light are dropped by the source's own flags (18,513 UNPLUGGED, and 1,068 NODATA that the mediator found, all labelled galaxy): a class fitted to no light is a missing label, so this needed no weighing. The PSF magnitudes are added: the feature set of `sdss_17` came from the Kaggle file, not from a choice against them, and they lowered the log loss by 0.09 to 0.15 in four tests (the task probe now 0.354 against the builder's 0.489). The rest is writing in the definition: the no-gap reason (a window's length is not a gap), the number of splits an IID split would get at this size (3, not 9), the reason for merging 2019 and 2020 (eight plates of one programme), the sky position note with its cost, the re-observed objects, the 492,959 primary spectra with no photometric object, the linear baseline quoted from one run, and the protocol line against reading the test window's other rows. "Task easier" is gone from issue 1 as a reason. The record's screening named DESI DR1 as `TBD -> Yes`; it is suspended (Comments, Assessment of 2026-11-25). Retiring `sdss_17` is decided in its own review.
 
@@ -328,6 +330,71 @@ CC (2026-11-26, Andrej): verdict ship; nothing open in the review. The DESI cons
    **Andrej (2026-11-25, change):** Implement B.
 
    **Resolved (2026-11-25, Andrej):** B: `WINDOWS` in `dataset.py` replaces the eight yearly window starts with three windows, newest first, each trained on every spectrum before its start, no gap, the test cap of 500,000 as before: 1 January 2019 to 24 March 2020 (52,526 objects, training on 4,197,395, 98.8%), the calendar year 2016 (179,009, training on 3,564,868, 83.9%) and the calendar year 2013 (447,141, training on 2,769,428, 65.2%); no window is cut. The splits comment now gives the count 3 against the target of 3, why one window per targeting era (BOSS until June 2014, eBOSS until 1 March 2019, then eFEDS; the class mix follows the programme), and each window's test rows and training share; the wrong sentence about the floor is gone. `task_summary` (split, changes), the row-budget note and the baselines are rewritten. `dataset check`: 0 errors, 0 warnings. Task probe (3 of 3 windows, log loss): LightGBM 0.232, random forest 0.252, logistic regression 0.346, the best single feature 0.520, the class shares 1.130; LightGBM ahead in every window.
+
+4. **Keep no gap before each test window, now that a six-month gap fits the training floor?**
+
+   * **Problem:**
+     - The horizon was signed off with no gap partly because a gap of six months or more pushed the 2012 window under the half-the-data floor, but issue 3 then dropped 2012, and the oldest window left, 2013, trains on 65.2% with no gap.
+     - The reason left for no gap is that the survey team has its classes within days, while the split auditor names a planning lead nobody measured (plates drilled weeks to months ahead, and eBOSS chose its targets once before the programme began).
+     - The definition's own task summary says the classifier is "refit at a data release and used on the objects observed next", which is the public user's position, whose newest spectra are 0.5 to 3.5 years old at a window's start.
+   * **Reopens:** the horizon (H), signed off by Andrej on 2026-11-25 with no gap, when the windows still included 2012.
+   * **Background:** the mediator handed this to the curator as "whether the use case is the survey team (no gap) or the public catalogue user (a gap)"; the advocate and the critic both kept no gap for the survey team. Andrej signed off A on 2026-11-25 ("As implemented"), when the eight yearly windows still included 2012, and chose the three windows of issue 3 the same day; the gap was not looked at again. The use case names both readings: "to choose targets for spectroscopy or to build catalogues".
+   * **Effect on the task:** with no gap, each window's model trains on the spectra of the days just before it; if the deployed classifier is fixed months earlier (plates planned ahead, targets chosen before a programme, or a public release), the score is better than in practice, most where a new programme starts.
+   * **Experiments:** the cost of a gap as the split auditor measured it, on the eight yearly windows before the flagged spectra were dropped (untuned LightGBM, 300 trees, 1M training rows, a random 100k test rows a window; mean log loss, lower is better):
+
+     | Gap | Mean log loss |
+     |---|---|
+     | none (implemented) | 0.450 |
+     | 6 months | 0.495 |
+     | 18 months | 0.590 |
+     | the public release at each window's start | 0.635 |
+
+     Per window the 18-month gap cost 0.03 to 0.40, most in 2012 (+0.40), 2017 (+0.26) and 2013 (+0.19), where it removes the first data of a new programme. Training shares of today's three windows, with a six-month gap given as a floor: the share without a gap minus all of the previous calendar year's objects (2012: 546,222; 2015: 135,619; 2018: 253,228; of 4,249,921):
+
+     | Test window | No gap | Six-month gap, at least | 18-month gap |
+     |---|---|---|---|
+     | 2019-2020 | 98.8% | 92.8% | not counted |
+     | 2016 | 83.9% | 80.7% | not counted |
+     | 2013 | 65.2% | 52.3% | 48.0% |
+
+   * **Consistency:** a planning gap the use case has is a gap too[^r4s]; the gap follows the use case and is not shortened to keep a window, and only where it breaks the floor does keeping it need an exception[^r4t]. sdss_17's "no gap" was checked by Andrej on 2026-11-17 without its cost measured. phreshphish_phishing_pages, fugaku_hpc_job_failure_1m and ga_merchandise_store_sessions carry a one-day gap for the time a refit takes to build.
+   * **Panel:** the advocate and the critic would keep no gap for the survey team, which plans the next plates from spectra it has within days; the split auditor called no gap defensible for that user but named the unmeasured planning lead; the mediator left the choice of user to the curator.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | No gap (implemented) | each window trains on every spectrum before its first day | the survey team's position as the panel read it; the most training data | ignores the planning lead the split auditor names; the task summary's refit at a data release says otherwise |
+     | B | Six-month gap | each training side ends six months before its window | stands in for planning plates and targets ahead; every window stays above half (2013 at 52.3% or more) | the length of the lead is assumed, no source gives it |
+     | C | The public release at each window's start | each training side ends at the newest spectra public when the window opens | the public astronomer building a catalogue; matches the task summary's wording | the release cutoffs are from memory and need checking against the release papers; 2013 trained on about 46% at the sign-off (before the flagged spectra were dropped), your exception |
+
+   * **Recommendation:** B, medium confidence: the rules count a planning lead as a gap, the floor that ruled it out applied to a window that no longer exists, and six months is the shortest gap measured that covers plates and targets planned ahead; A if you read the user as the survey team re-targeting from spectra of the last days, and then the task summary's split sentence should say so. **Decision:** keep A, or change to B or C?
+
+   **Notes for the AI:** on B, add `gap=6, gap_unit="months"` to the `TemporalSplits` declaration (check that the cutoffs form takes a gap), count the training shares, rewrite the no-gap paragraph of the splits comment and `task_summary.split`, add a CC line and a CHANGELOG entry, and re-run `dataset check` and the task probe. On C, check each window's release cutoff against the release papers first (DR9 to DR16), end each training side there, raise the 2013 window under half as the curator's exception if it falls there, then the same edits. On A, reword `task_summary.split` ("refit before each period and used on the objects observed next"), so it matches the no-gap reason.
+
+   [^r4s]: **SPLIT-10** (Should): "A planning gap the use case has (a forecast made a day ahead) is a gap too."
+   [^r4t]: **SPLIT-15**: "the window length, the step and the gap follow SPLIT-12 and SPLIT-10 and are never shortened or dropped to reach the count; then SPLIT-14's floor". principles.md, Tensions: where the gap a case needs breaks SPLIT-14's floor, the departure is an exception. **SPLIT-12** (Should): the curator signs off the horizon and the gap of every new temporal dataset.
+
+   **Lennart (2026-11-29, discuss):** Could one have the data for the labels at refit time? like do we only get the labels after the gap, or could I just refit my model every day while we are running the operaiton?
+
+   **Answer (AI, 2026-11-29):** The labels arrive within days, so the survey team could refit daily; the gap in option B stood for the planning lead of target selection, not for late labels, and the yearly windows already age every prediction by up to a year, so keeping no gap is the better reading.
+
+   * **Problem:**
+     - The class is the spectroscopic pipeline's fit of each night's reduced spectra, which the survey team has within days (the horizon's gap bullet); the definition's `time_of="label"` says the spectrum's date arrives with its class, so nothing makes a label wait months.
+     - A refit can therefore follow the data daily; what a gap would add is the time between choosing a target and observing it (plates drilled weeks to months ahead; eBOSS chose its targets once before the programme began), which no source measures.
+     - Each window is one calendar year with one refit at its start, so a test spectrum taken in December is already predicted by a model that ends in January: the shipped split ages each prediction by 0 to 12 months, about 6 on average, before any gap.
+   * **Background:** the classes are revised when the pipeline is rerun for a later release (`Target: Revised Later`; a flagged class changed 62 times as often as a clean one between DR12 and DR17, and the flagged spectra are dropped since issue 1), so the survey team at the time saw an earlier pipeline's class, a small difference on the clean spectra that ship.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | No gap, as implemented | issue 4's A: each window trains on every spectrum before its first day | labels arrive within days; the yearly window already makes each prediction 0 to 12 months stale, more than a refit-as-you-go team would be | does not model a target list fixed months ahead |
+     | b | Six-month gap | issue 4's B | stands in for plates planned ahead | the lead is unmeasured, and for eBOSS (targets chosen once before 2014) far longer than any gap the half floor allows, so six months represents neither use well; costs 0.045 mean log loss |
+
+   * **Recommendation:** a: with labels in days, the yearly windows are already the conservative part of the split, and a fixed six-month gap would model a planning lead nobody measured; the definition's `task_summary.split` should then say "refit at the start of each year on every spectrum to date" instead of "refit at a data release". **Decision:** a (keep no gap, fix the wording) or b (a six-month gap)?
+
+   **Lennart (2026-11-29, discuss):** Reply (a): No gap, as implemented
+
+   **Resolved (2026-11-29, Lennart):** a: no gap, as implemented: the survey team has each night's classes within days, so no label waits, and the yearly windows already age each prediction by up to a year. `task_summary.split` and the splits comment now say the classifier is refit at the start of each window on every spectrum to date, in place of "refit at a data release" (text only; no `dataset check` was run here, as the raw data is not on this machine).
 
 **Review panel:** ship after changes (mediator). Claims: 23, 21 hold, none refuted, 2 untested (the Kaggle containment, the probe numbers); two findings from the data (the unplugged fibres, the cost of the sky position). Blind review: would include, with changes; its main concern the sky position as a shortcut to the survey programme. Debate: agreed on dropping the no-light spectra, adding the PSF magnitudes, keeping no gap with a rewritten reason, keeping the position with a note and the protocol line; disputed: whether the flagged spectra must go (ruled a weighing call: issue 1) and whether the position is a leak or a shift (ruled a shift). The mediator's issue 2 (confirm no gap) is the Horizon above, its issue 3 is issue 2.
 

@@ -106,6 +106,8 @@ dataset stays:
   (Lennart, 2026-11-02);
 - the folder leaves the TabArena v0.2 working copy and `v2_path` is cleared; the definition stays in the git history.
 
+CC (2026-11-29, Lennart): the retirement stands with a new reason (aquatic_toxicity_lunghini_consensus, Review issue 3, a): that set holds 805 of these 908 chemicals at the same values, a cut of the same collection, and since 2026-11-29 ships them with the Daphnia and algae values as inputs; the task on the structure alone leaves the benchmark. The marker `Duplicate` stays.
+
 ## Review
 
 **Outcome:** added, then retired on 2026-11-26 (verdict dont, issue 5, B): replaced by

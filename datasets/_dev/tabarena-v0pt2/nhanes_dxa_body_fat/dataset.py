@@ -78,8 +78,8 @@ class NhanesDxaBodyFat(AbstractCuratedDataset):
         use_case=(
             "A clinician, a screening programme or a gym estimates body fat, and so body-fat obesity, from weight, "
             "height and a few tape measures instead of a DXA scan, as the relative fat mass equation built on these "
-            "files does (Woolcott and Bergman 2018). The tested population is aged 8-59: no one older was scanned "
-            "after 2010."
+            "files does (Woolcott and Bergman 2018). The tested people are aged 8-69 in 2005-2006 and 8-59 from 2011, "
+            "the ages DXA was offered at."
         ),
         row=(
             "One person aged 8 or over examined by the US National Health and Nutrition Examination Survey in one of "
@@ -92,8 +92,10 @@ class NhanesDxaBodyFat(AbstractCuratedDataset):
             "circumference, and upper-leg and upper-arm length."
         ),
         split=(
-            "Each of the four newest cycles (2011-2012, 2013-2014, 2015-2016, 2017-2018) is the test data once, with "
-            "every earlier cycle for training, so the test people stand for people met after the equation was fitted."
+            "Each of the five newest cycles (2005-2006, 2011-2012, 2013-2014, 2015-2016, 2017-2018) is the test data "
+            "once, with every earlier cycle for training, so the test people stand for people met after the equation "
+            "was fitted; 2005-2006 is the cycle the relative fat mass equation was validated on after being fitted on "
+            "1999-2004."
         ),
         changes=(
             "We keep only measured scans with every body region valid, the rule CDC's analysts apply to both eras, "
@@ -203,7 +205,7 @@ class NhanesDxaBodyFat(AbstractCuratedDataset):
           waist circumference), sex, age in years, race and ethnicity and the cycle's first year. BMI is weight over
           height squared as CDC computes it, kept as released.
         - Left out, each because it was taken in some cycles only: thigh and calf circumference and the triceps and
-          subscapular skinfolds (1999-2006 only: missing in every test row of every window), hip circumference
+          subscapular skinfolds (1999-2006 only: missing in every test row of the four newest windows), hip circumference
           (2017-2018 only: missing in every training row) and the sagittal abdominal diameter (`BMDAVSAD`, 2011-2016
           only). The diameter is the one such measure some windows hold on both sides (2013-2014 and 2015-2016, where
           it gains 0.004 and 0.012 RMSE points), but every 2017-2018 test row lacks it while 38% of that window's
@@ -226,7 +228,8 @@ class NhanesDxaBodyFat(AbstractCuratedDataset):
           The break is the scanner and software: a Hologic QDR-4500A in 1999-2006 (software 8.26, then Discovery 12.4
           from 2005), Hologic Discovery A with Apex in 2011-2018.
         - Ages: DXA was offered at 8-85 in 1999-2004, 8-69 in 2005-2006 and 8-59 in 2011-2018 (the documentation of each
-          cycle), so the test cycles hold ages 8-59 and the older people are in training only. Children and
+          cycle), so the 2005-2006 test window holds ages 8-69 (428 of its 4,875 people are aged 60-69), the four newer
+          ones ages 8-59, and the 70-85-year-olds of 1999-2004 are in training only. Children and
           adolescents are kept: the paediatric relative fat mass was built on these files (Woolcott and Bergman 2019).
         - Note: this task replaces body_density_prediction's (252 men of 1985, body density by underwater weighing) with
           another reference method for the same use case; the two scores are not comparable.
@@ -252,7 +255,7 @@ class NhanesDxaBodyFat(AbstractCuratedDataset):
     split_leaf = "L-ORDER.windows"
     temporal = Temporal(
         on="survey_cycle",
-        splits=TemporalSplits(window=1, unit="unique", n_windows=4),
+        splits=TemporalSplits(window=1, unit="unique", n_windows=5),
         horizon=2,
         horizon_unit="years",
         time_unit="years",
@@ -260,20 +263,23 @@ class NhanesDxaBodyFat(AbstractCuratedDataset):
     splits_comment = """
         Leaf L-ORDER.windows: a body-fat equation is fitted on the people examined so far and used on people met later
         (the relative fat mass was developed on NHANES 1999-2004 and validated on 2005-2006, Woolcott and Bergman 2018),
-        and the survey cycle orders the people. Each test window is one two-year cycle; the windows are the four newest
-        cycles, newest first: 2017-2018 (3,294 people), 2015-2016 (4,357), 2013-2014 (4,908) and 2011-2012 (4,381),
-        training on every earlier cycle: 35,414, 31,057, 26,149 and 21,768 people (91.5%, 80.2%, 67.6% and 56.2%).
-        Every window tests on the Discovery A scanner of 2011-2018. The first three train on both eras; the 2011-2012
-        window trains on the old scanner's cycles alone and so tests across the change of scanner and of sampling (the
-        largest feature drift of the candidate windows, by the window statistics), a change in data collection that a
-        deployed equation meets; there the "Non-Hispanic Asian" level (13.9% of the test people) has no training row,
-        since 1999-2006 do not code it. Four
-        windows against the nine a random split of 38,708 people would get: only eight cycles exist, and a fifth
-        window, 2005-2006, would train on 43.6% of the people, below the floor of half the data. No gap: the scan and the measures are taken at the same examination, so a person's label exists when
-        they are examined. The 2011-2018 values as released are CDC's re-analysis with the Apex software (every
-        2011-2018 DXX file: "First Published: March 2020"); the gap rests on the same-day scan, not on release dates.
-        The test cycles hold ages 8-59 only (DXA eligibility from 2011); the 60-85-year-olds of 1999-2006 train only.
-        The stationary-relation test (2026-11-26, five seeds, a forward model on the earlier cycles against a
+        and the survey cycle orders the people. Each test window is one two-year cycle; the windows are the five newest
+        cycles, newest first: 2017-2018 (3,294 people), 2015-2016 (4,357), 2013-2014 (4,908), 2011-2012 (4,381) and
+        2005-2006 (4,875), training on every earlier cycle: 35,414, 31,057, 26,149, 21,768 and 16,893 people (91.5%,
+        80.2%, 67.6%, 56.2% and 43.6%). The four newest windows test on the Discovery A scanner of 2011-2018. The first
+        three train on both eras; the 2011-2012 window trains on the old scanner's cycles alone and so tests across the
+        change of scanner and of sampling (the largest feature drift of the candidate windows, by the window
+        statistics), a change in data collection that a deployed equation meets; there the "Non-Hispanic Asian" level
+        (13.9% of the test people) has no training row, since 1999-2006 do not code it. The 2005-2006 window lies
+        inside the older scanner's era and is the source's own forward validation: the equation fitted on 1999-2004,
+        tested on 2005-2006. It trains on 43.6% of the people, under the floor of half the data, as the curator's
+        exception (2026-11-29): it is the split the source used, and the only window with test people aged 60-69 (428
+        of its 4,875; DXA was offered at 8-69 in 2005-2006, at 8-59 from 2011). Five windows against the nine a random
+        split of 38,708 people would get: only eight cycles exist, and a sixth window, 2003-2004, would train on 28.7%,
+        under the 30% minimum. No gap: the scan and the measures are taken at the same examination, so a person's label
+        exists when they are examined. The 2011-2018 values as released are CDC's re-analysis with the Apex software
+        (every 2011-2018 DXX file: "First Published: March 2020"); the gap rests on the same-day scan, not on release
+        dates. The 70-85-year-olds of 1999-2004 train only. The stationary-relation test (2026-11-26, five seeds, a forward model on the earlier cycles against a
         contemporaneous one on as many rows) reads the relation flat on the three newest cycles for LightGBM and
         TabPFN v3.5: pooled gaps of +0.018 and +0.016 RMSE points against floors of about 0.05, under 1% of the RMSE.
         It reads not flat across the change of scanner: the 2011-2012 window costs +0.077 (LightGBM) and +0.104
@@ -281,9 +287,15 @@ class NhanesDxaBodyFat(AbstractCuratedDataset):
     """
     accepted_check_warnings = {
         "splits_dimensions_off_protocol": (
-            "Four of the nine windows an IID split of 38,708 people would get (SPLIT-33): the release holds eight "
-            "cycles, and a fifth window, 2005-2006, would train on 43.6% of the people, below the half-the-data floor "
+            "Five of the nine windows an IID split of 38,708 people would get (SPLIT-33): the release holds eight "
+            "cycles, and a sixth window, 2003-2004, would train on 28.7% of the people, under the 30% minimum "
             "(splits comment)."
+        ),
+        "splits_train_under_half": (
+            "Accepted (Lennart, 2026-11-29): the 2005-2006 window trains on 43.6% of the people (16,893 of 38,708, "
+            "1999-2004), the curator's exception under the half-the-data floor: it is the source's own validation "
+            "cycle (relative fat mass fitted on 1999-2004, validated on 2005-2006) and the only window that tests "
+            "people aged 60-69 (428 of its 4,875 test people)."
         ),
         "task_time_on_few_unique": (
             "Accepted (Andrej, 2026-11-26): eight two-year survey cycles, the release's only time key (no exam "

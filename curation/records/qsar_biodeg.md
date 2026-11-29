@@ -9,8 +9,6 @@ data_foundry_status:
 - TabArena (v0.1)
 - BeyondArena
 suggestion: No (Retired)
-decision_markers:
-- Duplicate
 tags:
 - Non-IID (Grouped)
 - 'Samples: Over Time'
@@ -103,6 +101,8 @@ its chemicals with the same class"):
   5,183 chemicals scores 0.938 on these 1,055, as high as one trained here under this dataset's own split;
 - the folder leaves the TabArena v0.2 working copy and `v2_path` is cleared; the definition stays in the git history.
 
+CC (2026-11-29, Lennart): second round, Review issue 6, B: retired as replaced by a larger set for the same task, not as a `Duplicate` (the two sets end at different original sources); the marker is removed.
+
 ## Review
 
 **Outcome:** added, then retired on 2026-11-26 (verdict dont, issue 5, C): replaced by
@@ -134,7 +134,7 @@ condition the decision of 2026-11-12 set for retiring this one (issue 1, B), and
 times the chemistry while separating methods three times as far (untuned LightGBM over a linear model +0.076 ROC AUC
 against +0.025 here); marker `Duplicate`, the folder removed. Settled before, on 2026-11-12: kept until that set was
 added (issue 1, B); whole chemical series are held out again, on the source's scope (issue 4, replacing the split
-by test year of issue 2), so the time-column question (issue 3) is moot. Time basis `UnseenGroup` since 2026-11-13.
+by test year of issue 2), so the time-column question (issue 3) is moot. Time basis `UnseenGroup` since 2026-11-13. Second round (2026-11-29, Lennart): retired as replaced, the `Duplicate` marker removed (issue 6, B).
 
 **Record judgment:** valid. The record carries the v0.2 changes (CC and Assessment of 2026-11-01 and 2026-11-02);
 Andrej's dispute of 2026-10-15 is not on the record.
@@ -497,6 +497,35 @@ Andrej's dispute of 2026-10-15 is not on the record.
    fallback on 6,139 chemicals and 1,308 scaffolds against 1,055 and 209, keeps the ambiguous chemicals Mansouri's
    curation removed, and separates methods three times as far (untuned LightGBM over a linear model +0.076 ROC AUC
    against +0.025 here); a model trained on its other 5,183 chemicals already scores 0.938 on these 1,055.
+
+6. **Record the retirement as replaced by a larger set, or as a `Duplicate`?**
+
+   * **Problem:**
+     - qsar_biodeg was retired with the marker `Duplicate`, on the reading that both sets are cuts of the same registry data, although issue 5's own footnote read the rules the other way.
+     - The two sets end at different original sources: NITE/MITI through Mansouri et al. 2013 (OECD 301C alone) here, REACH dossiers and the literature (the OECD 301 series and 310) in the larger set.
+     - The better-data pattern makes a larger dataset for the same task a record of its own and not a `Duplicate`, and the other retirements of this batch carry the marker of their own reason.
+   * **Reopens:** issue 5, settled by Andrej on 2026-11-26 as option C; the marker was set in its Resolved turn.
+   * **Effect on the task:** none on the data; the marker is what the decision register and the dashboard count as the reason for the retirement, so `Duplicate` records a reading of the duplicate rule that later retirements will cite.
+   * **Experiments:** issue 5's overlap: the larger set holds 1,011 of these 1,055 chemicals (95.8%) and gives 976 of them the same class; its labels pool OECD 301 F (24%), 301 B (24%), 301 C (18%), 301 D (18%) and the rest 301 A/E and 310, where this set is OECD 301C alone.
+   * **Consistency:** the duplicate rules[^b6a]; the better-data pattern[^b6b]. In the same batch body_density_prediction retired as `Outdated`, polish_companies_bankruptcy, website_phishing and sdss_17 as `Selection Bias`, mic and online_shoppers_purchasing_intention_dataset as `Class-dependent Recording`. qsar_fish_toxicity also carries `Duplicate`, where its 908 values sit in the larger set at the same numbers, which is closer to a cut of one dataset.
+   * **Panel:** no panel weighed the retirement; issue 5's footnote said this record "retires as replaced, not as a `Duplicate`".
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | `Duplicate` (implemented) | the shared chemicals read as one underlying dataset | one marker for both molecule retirements of the batch | the sets end at different sources and label different test sets; departs from the pattern without a recorded reason |
+     | B | Retired as replaced, no `Duplicate` | the marker leaves; the CC line keeps "replaced by a larger set for the same task" | follows the duplicate rules and the pattern as written | the reason is no marker the dashboard can filter on |
+
+   * **Recommendation:** B: the two compilations end at different original sources and label different tests, the case the pattern calls a record of its own. A if you read the shared registry chemicals as one dataset; then that reading is written as a Cases row of the duplicate rule. **Decision:** keep A, or change to B?
+
+   **Notes for the AI:** on B, drop `Duplicate` from `decision_markers` through the store API and add a CC line; nothing else changes (the folder stays removed).
+
+   [^b6a]: **PROV-4** (Must): two records are duplicates only when they end at the same original source. **PROV-6** (Must): versions or cuts of one underlying dataset are duplicates when neither adds a distinct task.
+   [^b6b]: selection.md, pattern "Small or dated, and the task is still done today": a larger or newer public dataset with the same target and use case, and features of the same kind, is its own record and not a `Duplicate`; the old record keeps the verdict its own data earn until the curator decides.
+
+   **Lennart (2026-11-29, change):** Option B: Retired as replaced, no Duplicate.
+
+   **Resolved (2026-11-29, Lennart):** B: the marker `Duplicate` leaves the record; the retirement stands as replaced by a larger set for the same task, ready_biodegradability_huang_zhang, whose chemicals come from REACH dossiers and the literature rather than NITE/MITI. What sets it apart from qsar_fish_toxicity, which keeps `Duplicate`: there the shared chemicals carry the same values (r 0.995 on the shared chemicals, as that record measures), a cut of one collection; here the larger set labels the chemicals from other test records (OECD 301 A to F and 310 against 301C alone), so the dataset is replaced, not copied. Not checked: whether some REACH records reach back to the same Japanese tests. The folder stays removed.
 
 ## Reference
 

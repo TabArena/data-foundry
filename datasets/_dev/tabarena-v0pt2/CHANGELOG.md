@@ -1,5 +1,32 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-29, second round of the review of the better-data datasets (Lennart; no container built)
+
+Lennart re-reviewed the datasets of this branch that Andrej had settled; 12 issues were opened on 9 records for him.
+- nhanes_dxa_body_fat (issue 6, B): 2005-2006, the cycle the relative fat mass equation was validated on, is a fifth
+  test window, training on 1999-2004 (43.6% of the people), the curator's exception under the half-the-data floor; it
+  is the only window that tests people aged 60-69 (428 of its 4,875). `splits_train_under_half` is accepted and the
+  window count reads 5 of 9. The 893 scans with an invalid region stay dropped (issue 7, A).
+- craigslist_used_vehicles_f150 (issue 4, B): the drop of a relisted truck's earlier copies from the whole file is
+  replaced by a filter per window (`truck_key`, `exclude_test_entities_on`); the rows grow from 97,291 to 105,134,
+  every window scores its whole scrape, and the mean untuned LightGBM RMSLE goes from 0.321 to 0.317. The Mar 2020
+  window now trains on 48.8%, kept as the curator's exception as the only pre-COVID test market
+  (`splits_train_under_half` accepted).
+- qsar_biodeg (issue 6, B): retired as replaced by a larger set for the same task, without the `Duplicate` marker.
+- heart_disease: log loss from context, Andrej's change of 2026-11-25, confirmed (issue 1, A, in a review added for
+  the second round); `metrics.md`'s MET-6 case list follows.
+- aquatic_toxicity_lunghini_consensus (issue 3, B, confirmed after a consistency check): the file's Daphnia 48-hour
+  and algae 72-hour values ship as two numeric inputs (`EC50 - DAPHNIA`, `EC50 - ALGA`), shifted by +3 like the target
+  and missing where the file has none (47.1% and 31.3%, 55.5% with at least one), following qsar_bioconcentration's
+  measured logKOW; untuned LightGBM RMSE 0.719 to 0.694, no new flag, rows and splits unchanged. The precedent is a
+  USE-6 Cases row; qsar_fish_toxicity's retirement keeps its marker with a new reason (its task on the structure alone
+  leaves the benchmark).
+- sdss_dr17_star_galaxy_quasar (issue 4, a): no gap, as implemented; `task_summary.split` and the splits comment say
+  the classifier is refit at the start of each window, not at a data release (text only).
+- Kept as decided: gusto_i_mi_mortality's log loss, phreshphish_phishing_pages' metric, ga_merchandise_store_sessions'
+  masked Referral visits and eight windows (now for the holiday month and the lowest buy rate), aquatic's fit
+  `direct`. Nothing is left open.
+
 ## 2026-11-28, the better-data work ported to the restructured package (no container built)
 
 - Main (the codebase-review stack #138 to #161) merged into this branch. The nine new definitions import

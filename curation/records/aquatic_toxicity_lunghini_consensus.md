@@ -82,9 +82,15 @@ CC (2026-11-26, Andrej): the declared split (grouped on the Bemis-Murcko scaffol
 
 CC (2026-11-26, Andrej): verdict ship; nothing open in the review (issue 1 was decided on 2026-11-25 and issue 2 on 2026-11-26, and both are applied).
 
+CC (2026-11-29, Lennart): second round, Review issue 4, A: the fit stays `direct` (qsar_fish_toxicity, the same endpoint, is the closer precedent); nothing changes.
+
+CC (2026-11-29, Lennart): second round, Review issue 3, B, confirmed after the consistency check (a): "Reply (a): B, with the fact recorded". The Daphnia 48-hour and algae 72-hour values ship as two numeric inputs, missing where the file has none, following qsar_bioconcentration's measured logKOW (Lennart, 2026-10-26); and the case is recorded: a test the assessor holds earlier, by the regulatory order (REACH Annex VII before Annex VIII), is an input even when it is another dataset's target (Lennart, 2026-11-29). qsar_fish_toxicity stays retired as replaced data, its reason to be rewritten.
+
+**Assessment (AI, 2026-11-29):** issue 3 (B) applied. `dataset.py`: `_clean` keeps the file's `pEC50 - DAPHNIA` and `pEC50 - ALGA` as `EC50 - DAPHNIA` and `EC50 - ALGA`, numeric, missing where the file has none; 1,030 of the 2,186 chemicals carry the Daphnia value (47.1%), 685 the algae value (31.3%), 1,214 at least one (55.5%), 972 neither. Units checked on the file: both fields are -log10(mmol/L) like the fish field (median of -log10(mg/L / MW) minus the field 0.000, median absolute difference 0.0003 for fish 2,199 compounds, Daphnia 2,107, algae 1,440), so the target's +3 shift and the 3-decimal rounding apply to the inputs too, and a decision table says so; the 13 Daphnia compounds with a mg/L value of 0 carry a pEC50 of 5.9 to 9.8, so the pEC50 is the field to use. The target is unchanged (2,186 rows, 1,764 scaffold groups, 30 splits). `use_case` gets the dossier wording back, `row`, `known`, `changes` and `fit_reason` name the inputs, their coverage and the gap against the real dossier moment (nearly every substance holds both), and `curation_comments` rewrites the prediction point, adds the precedent and the units, and dates the structure-only figures (the `DB` effect, the distance bands, the label floor). The fit stays `direct` (issue 4, A). `dataset check`: 0 errors, 0 warnings, 1 info (the grouping is not clustered, as before; 28 checks). Task probe (30 splits, untuned LightGBM): RMSE 0.694 against 0.719 on the structure alone (training mean 1.281, random forest 0.759, selected linear 0.927; single feature 0.968), best family lightgbm beats the dummy on 100% of the splits, no flag; on issue 1's nine splits 0.6856 against 0.7167. Leak probe: no exact copy of a test row in training (0.0%), missing-value flags alone score R2 -0.008 (algae) and -0.012 (Daphnia), 1-NN R2 0.114, no leak flag. Group probe: IID 0.710, grouped 0.710, gap 0.000. Open for the main session: qsar_fish_toxicity's retirement reason (it names the structure alone as the shared single feature) and the column and split auditors' re-run on the new inputs, which Issue 1's notes ask for.
+
 ## Review
 
-**Outcome:** added, and settled. The fish 96-hour LC50 of the Lunghini et al. 2020 consensus collection: 2,186 chemicals, the structure as the only feature, grouped on the Bemis-Murcko scaffold (1,764 groups, 10 repeats of 3 folds, 666 to 816 test chemicals a fold), `rmse` as the source's own criterion. The review panel recommends shipping after changes, and the changes are applied. Andrej settled the prediction point on 2026-11-25 (issue 1, A: the untested substance) and the metric's origin on 2026-11-26 (issue 2, b: `rmse` recorded as the source's own criterion), and both are applied; on 2026-11-26 he read the page, checked the declared metric and the declared split, and gave the verdict ship, so nothing stays open. Judgment record:
+**Outcome:** added, and settled. The fish 96-hour LC50 of the Lunghini et al. 2020 consensus collection: 2,186 chemicals, the structure plus (since 2026-11-29) the file's Daphnia and algae values as two sparse inputs, grouped on the Bemis-Murcko scaffold (1,764 groups, 10 repeats of 3 folds, 666 to 816 test chemicals a fold), `rmse` as the source's own criterion. The review panel recommends shipping after changes, and the changes are applied. Andrej settled the prediction point on 2026-11-25 (issue 1, A: the untested substance) and the metric's origin on 2026-11-26 (issue 2, b: `rmse` recorded as the source's own criterion), and both are applied; on 2026-11-26 he read the page, checked the declared metric and the declared split, and gave the verdict ship, so nothing stays open. Judgment record:
 
 ```text
 Verdict: ship after changes (applied).
@@ -106,7 +112,7 @@ Decided: issue 1 (A, the untested substance, 2026-11-25) and issue 2 (b, `rmse` 
   criterion, 2026-11-26). Nothing stays open.
 ```
 
-**Main points:** Verdict ship, with the declared metric and the declared split checked (2026-11-26); nothing stays open. Both calls are settled. The dataset predicts for the untested substance, with the structure as its one feature, and the file's Daphnia and algae values stay out (issue 1, A). `rmse` is recorded as the source's own criterion rather than as the regression fallback (issue 2, b): the article compares models by RMSE whenever it ranks one against another, while the criterion it selects models by is the cross-validated determination coefficient, whose formula sits in a supporting table the publisher gates, so the metric states the identity instead of resting on it. No score and no row changes. Applied without a decision: the three substances the file draws under two molecular formulas are repaired from the chemical registry instead of dropped whole (2,183 rows to 2,186), the target is rounded back to the three decimals the file publishes, the use case is narrowed to the screening moment, and the statements about the source, the split and the sibling overlap are rewritten from the article - which is open and was read - and from the shipped frame. The record's `Time: Lost` becomes `Time: Dated`, since a parent source dates most of these entries.
+**Main points:** Verdict ship, with the declared metric and the declared split checked (2026-11-26); nothing stays open. Both calls are settled. The dataset first predicted for the untested substance, with the structure as its one feature and the file's Daphnia and algae values left out (issue 1, A); issue 3 (B, 2026-11-29) replaced that with the structure plus the two values as inputs. `rmse` is recorded as the source's own criterion rather than as the regression fallback (issue 2, b): the article compares models by RMSE whenever it ranks one against another, while the criterion it selects models by is the cross-validated determination coefficient, whose formula sits in a supporting table the publisher gates, so the metric states the identity instead of resting on it. No score and no row changes. Applied without a decision: the three substances the file draws under two molecular formulas are repaired from the chemical registry instead of dropped whole (2,183 rows to 2,186), the target is rounded back to the three decimals the file publishes, the use case is narrowed to the screening moment, and the statements about the source, the split and the sibling overlap are rewritten from the article - which is open and was read - and from the shipped frame. The record's `Time: Lost` becomes `Time: Dated`, since a parent source dates most of these entries. Second round (2026-11-29, Lennart): issue 3 is decided (B: the Daphnia and algae values ship as two inputs, missing where the file has none, 47.1% and 31.3% coverage, applied; the RMSE of the untuned LightGBM probe goes from 0.719 to 0.694), which replaces the structure-only reading of issue 1 for the inputs; issue 4 is resolved (A, the fit stays `direct`).
 
 **Issues for Andrej:**
 
@@ -211,6 +217,103 @@ Decided: issue 1 (A, the untested substance, 2026-11-25) and issue 2 (b, `rmse` 
    **Andrej (2026-11-26, reply (b)):** rmse as the source's.
 
    **Resolved (2026-11-26, Andrej):** b: `rmse` is recorded as the source's own criterion, not as the regression fallback. `dataset.py` replaces `Metric.fallback(reason=...)` with `Metric.source("rmse", original="the cross-validated determination coefficient the genetic algorithm maximises; the models are then reported and compared by r2 and RMSE", reference=the open route to the article, definition=...)`, whose definition carries the three places where the article compares models by RMSE (the abstract, p. 668 and p. 669), the identity (1 - MSE/Var(y) ranks every pair of models exactly as rmse does on a fixed test set, a squared Pearson correlation does not) and the fact that Table S5, which holds the formula, is gated and unread. The record gains a `curation_comments` metric bullet with that evidence and the source's own fish figures, and the article bullet points at the metric's definition rather than a reason. `dataset check`: 0 errors, 0 warnings, 0 info (28 checks); the metric reads `rmse`, origin source. No score and no row changes - 2,186 chemicals, one feature, 1,764 scaffold groups, 30 splits.
+
+3. **Ship the Daphnia and algae values as inputs, as qsar_bioconcentration ships the measured logKOW?**
+
+   * **Problem:**
+     - The dataset predicts for the untested substance and leaves out the file's `pEC50 - DAPHNIA` and `pEC50 - ALGA`, which lower RMSE from 0.7167 to 0.6856 on 9 of 9 splits.
+     - Issue 1 weighed the two moments without the closest precedent: qsar_bioconcentration ships the measured logKOW because the assessor of the use case holds it before any fish test (Lennart, 2026-10-26, kept 2026-11-02).
+     - Under REACH the Daphnia and algae tests also come before the fish test, so the same reading would keep them.
+   * **Reopens:** issue 1, settled by Andrej on 2026-11-25 as option A (the untested substance, the structure alone).
+   * **Background:** issue 1 recommended A only weakly ("B is the better answer if this dataset should be more than a larger `qsar_fish_toxicity`"), and it was marked as implemented without a note. Issue 1's own consistency bullet gives the order of the tests: Daphnia and algae from 1 t/y under REACH Annex VII, the short-term fish test from 10 t/y under Annex VIII.
+   * **Effect on the task:** with the two values the task becomes the structure plus two sparse measured inputs (47.1% and 31.4% of the rows, 55.6% with at least one), a mixed task no other molecule dataset covers; without them it is a larger `qsar_fish_toxicity`.
+   * **Experiments:** issue 1's nine shipped splits, untuned LightGBM (2026-11-25):
+
+     | Inputs | RMSE, all test rows | RMSE, rows with a value |
+     |---|---|---|
+     | The structure alone (implemented) | 0.7167 | 0.6616 |
+     | Structure and the two values | 0.6856 (better on 9 of 9) | 0.5808 (9 of 9) |
+     | Structure and only flags for which value is present | 0.7154 (better on 6 of 9) | not measured |
+
+     The flags alone add nothing above noise, so the gain is chemistry, not a record of what the collection covered.
+   * **Consistency:** qsar_bioconcentration adds a measured property the assessor holds before the fish test[^a3a]; a value known at the prediction point is a legitimate input, and one that is missing ships missing[^a3b]. Facts that could set this case apart: each value is the target of a dataset of its own (the deposit's two other endpoints), and here the values exist for 55.6% of the substances, against essentially all at the real dossier moment.
+   * **Panel:** the domain practitioner argued for the dossier moment; the advocate and the column auditor for the screening moment; no reviewer cited qsar_bioconcentration.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | The structure alone (implemented) | the untested substance; the two columns stay out | the moment the single feature matches and the source aims at; the two endpoints stay datasets of their own | departs from the qsar_bioconcentration reading without a recorded reason; gives up 0.031 RMSE |
+     | B | Ship the two values | two numeric inputs, missing where the file has none, the coverage named in the fit reason | follows qsar_bioconcentration; a mixed task no sibling covers | 55.6% coverage against all substances at the real moment; the inputs and the text are reworked |
+
+     Effort: B is issue 1's option B, with its notes.
+   * **Recommendation:** B, weakly: the precedent reads the assessor's desk the same way, and the gain is chemistry. A stays right if you take the partial coverage, or that each value is another dataset's target, as the fact that sets this case apart; then that fact goes into the notes and next to qsar_bioconcentration as a case. **Decision:** keep A, or change to B?
+
+   **Notes for the AI:** on B, follow issue 1's notes for B (keep both columns in `_clean` as numbers, missing where absent; restore the dossier wording in `use_case`; name the coverage in `known` and `fit_reason`; re-run `dataset check` and the leak, task and group probes). On A, write the distinguishing fact into `curation_comments` and add a Cases row next to qsar_bioconcentration.
+
+   [^a3a]: qsar_bioconcentration, CC (2026-10-26, Lennart): "add the logKOW with its measured/predicted flag from the authors' 2015 table (USE-6, USE-3: the assessor of the use case holds it before any fish test)"; kept on 2026-11-02 without the flag.
+   [^a3b]: **USE-6** (Must): anything known at the prediction point is a legitimate input. **USE-7**: a value missing at the prediction point ships missing.
+
+   **Lennart (2026-11-29, change):** Option B: Ship the two values.
+
+   **Consistency check (AI, 2026-11-29):** B takes away the reason qsar_fish_toxicity was retired; keep B and settle that record too, or go back to A?
+
+   * **Problem:**
+     - qsar_fish_toxicity was retired on 2026-11-26 as replaced by this dataset, on the same use case and "the same single feature (the structure as a SMILES)"; under B that reason no longer holds, and the structure-only task leaves the benchmark.
+     - qsar_bioconcentration is alike only in part: its logKOW is a physical property present for 774 of 776 chemicals, which its class is read against, while here the two values are other endpoints present for 55.5% of the rows, each the target of a dataset of its own.
+     - No dataset ships another endpoint's measured value as an input yet, so B sets a new precedent.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | B, with the fact recorded | ship the two values; a Cases row says that a test the assessor holds earlier, by the regulatory order, is an input, missing where absent; qsar_fish_toxicity's retirement gets a new reason | a deliberate precedent the next set with several endpoints follows | the structure-only task leaves the benchmark |
+     | b | Back to A | the structure alone; a Cases row says that a co-measured endpoint that is its own dataset's target stays out | qsar_fish_toxicity's retirement holds as written | gives up 0.031 RMSE |
+     | c | B, and restore qsar_fish_toxicity | both ship: the structure-only task there, this one with the two values | each task once | a second dataset on the same endpoint, with 805 of its 908 chemicals shared |
+
+   * **Recommendation:** a if you want the dossier task here; then qsar_fish_toxicity stays retired as replaced data (805 of its 908 chemicals at the same values) and its reason is rewritten. b if the structure-only task should stay in the benchmark. **Decision:** a, b or c?
+
+   **Lennart (2026-11-29, change):** Reply (a): B, with the fact recorded
+
+   **Resolved (2026-11-29, Lennart):** B with the fact recorded: the Daphnia and algae values ship as inputs. `dataset.py` keeps `pEC50 - DAPHNIA` and `pEC50 - ALGA` in `_clean` as the numeric columns `EC50 - DAPHNIA` and `EC50 - ALGA`, missing where the file has none (1,030 of 2,186 chemicals carry the Daphnia value, 47.1%; 685 the algae value, 31.3%; 1,214 at least one, 55.5%); both fields are -log10(mmol/L) like the fish field (median absolute difference 0.0003 against -log10(mg/L / MW) on all three), so the target's +3 shift and rounding apply to them too, and a decision table and a note say so. The dossier wording is back in `use_case`; `row`, `known`, `changes` and `fit_reason` name the two inputs, their coverage and the gap against the real dossier moment, where nearly every substance holds both; `curation_comments` records the precedent (a test the assessor holds earlier, by the regulatory order, REACH Annex VII before Annex VIII, is an input even when it is another dataset's target; follows qsar_bioconcentration's measured logKOW, Lennart, 2026-10-26) and dates the structure-only figures. `dataset check`: 0 errors, 0 warnings. Task probe, untuned LightGBM over 30 splits: RMSE 0.694 against 0.719 on the structure alone, no flag; leak probe clean (no exact copies, missing-value flags alone R2 below 0); group probe gap 0.000. qsar_fish_toxicity stays retired as replaced data, and its reason is rewritten by the main session.
+
+4. **Call the fit approximate, since the source measured its industrial chemicals scoring much worse?**
+
+   * **Problem:**
+     - The fit is `direct`, kept by the mediator and applied without a curator's word, although the precedent checker called it a weighing call for the curator.
+     - The source's consensus fish model scores RMSE 0.97 on its confidential industrial set against 0.61 on its external public set, and the cut shipped is the public data from before the industrial extension, while the use case names the industrial substance.
+     - qsar_oral_toxicity ships `approximate` on a gap between the test chemicals and the ones a screener faces (Lennart, 2026-10-21); qsar_fish_toxicity ships `direct` (Andrej, 2026-11-12).
+   * **Background:** the mediator kept `direct` because the precedents against it rest on undocumented labels, while this label rule is documented in the article, and added that a direct-against-approximate question for the QSAR family belongs in that family's rule row; the split auditor called the move "a weighing call for the curator" and recommended `direct`. Neither went to Andrej as an issue.
+   * **Effect on the task:** no row or score changes; the fit word and its reason tell a user how far a score here carries to the substances the use case names.
+   * **Experiments:** the source's own scores on the fish endpoint (Table 4 p. 666, Table 5 p. 668), and the error by distance under the shipped split (untuned LightGBM, the panel's run):
+
+     | Set | Fish, All-Public: r2, RMSE, coverage | Fish, ECHA: r2, RMSE, coverage |
+     |---|---|---|
+     | consensus, external test set | 0.73, 0.61, 66% | 0.65, 0.56, 65% |
+     | consensus, confidential industrial set | 0.54, 0.97, 67% | 0.58, 0.92, 64% |
+
+     | Nearest training chemical (Tanimoto) | RMSE |
+     |---|---|
+     | 0.40 or less (1,995 of 6,549 scored test rows) | 0.87 |
+     | above 0.9 | 0.49 |
+
+   * **Consistency:** qsar_oral_toxicity is `approximate` because the test chemicals sit closer to training than those a screener faces[^a4a]; qsar_fish_toxicity, the same endpoint, is `direct` with its spread in a CC line; drug_induced_autoimmunity_prediction is `approximate` on an unverified label[^a4b].
+   * **Panel:** the mediator kept `direct`; the precedent checker set out both precedent rows for the curator; the domain practitioner said the population measured is not the population faced, as the source says itself ("industrial data performances were noticeably lower than those on public data").
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | `direct` (implemented) | the gap stays named in the fit reason | follows qsar_fish_toxicity, the same endpoint; the label rule is documented | the source's own industrial figures say a score here overstates the use case |
+     | B | `approximate` | the fit reason names the source's industrial-set figures as the known gap | follows qsar_oral_toxicity on the same kind of gap, in the source's own numbers | qsar_fish_toxicity stays `direct` unless it is weighed again too |
+
+   * **Recommendation:** B, weakly: the source measured the substances the use case names scoring far worse (0.97 against 0.61), the kind of gap qsar_oral_toxicity's `approximate` rests on. A if you hold qsar_fish_toxicity, the same endpoint, as the closer precedent. **Decision:** keep A, or change to B?
+
+   **Notes for the AI:** on B, `fit="approximate"` and a `fit_reason` that quotes the source's industrial-set figures; a CC line; `dataset check` for the README. On A, nothing changes.
+
+   [^a4a]: qsar_oral_toxicity, CC (2026-10-21, Lennart): fit `approximate`, "this is a more simulated use case than a direct real case"; the fit reason names that the random test chemicals are closer to training than the untested chemicals a screener faces. **USE-8**: the fit reason names the population a model fitted here is good for.
+   [^a4b]: drug_induced_autoimmunity_prediction: `approximate`, "an unverified label definition"; diabetes_3 (Lennart, 2026-10-21): "keep the data and just mark it as approximate".
+
+   **Lennart (2026-11-29, ok):** As implemented (A).
+
+   **Resolved (2026-11-29, Lennart):** A: the fit stays `direct`; qsar_fish_toxicity, the same endpoint, is the closer precedent than qsar_oral_toxicity, and the fit reason already names the authors' finding that industrial data scored noticeably lower. Nothing changes in `dataset.py`.
 
 **Review panel:** ship after changes (mediator). Claim audit: the companion article is open and was read, which refutes two of the definition's statements about the source; the sibling-overlap figures are refuted on the shipped frame, and the claims about the data, the target and the splits hold. Column audit: no leak a probe missed, and two of the three two-formula pairs are repairable from the registry rather than droppable (the mediator resolved the third). Split audit: the split is right, its description was not. Blind review: "not a tabular task" - settled against it, since the harness read the SMILES as a categorical string where the benchmark encodes it as a structure. Task gamer: no exploit above the +-0.0005 noise floor, and the benzene carve-out leaves three fifths of the rows as singletons. Precedent check: 5 findings, three departures corrected and two citations fixed. Debate: agreed on the repair, the rounding, the wording and that no re-split is called for; disputed: which prediction point ships (issue 1), the metric's origin (issue 2), and a `Selection Bias` marker, settled against adding one.
 

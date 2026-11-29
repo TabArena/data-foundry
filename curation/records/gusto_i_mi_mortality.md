@@ -93,6 +93,8 @@ CC (2026-11-26, Andrej): review issue 2, B: "Option B: In place of mic." This da
 
 **Assessment (AI, 2026-11-25):** issue 3 (b) applied. `dataset.py`: `Metric.from_context("log_loss", ...)` replaces the roc_auc fallback; the reason quotes the case study's sentence on the c statistic, names the c statistic as the original, and gives the absolute-risk decision and the regions' death rates (5.3% to 8.4%); the probe note gives the log-loss figures. Check: 0 errors, 0 warnings (2 accepted), 3 info; metric `log_loss` (origin context). Task probe on the 8 region folds, log loss: linear 0.2006, random forest 0.2039, LightGBM 0.2044, age alone 0.2322, class shares 0.2547 (linear beats the class shares on every split, by 21.2% of their loss); no flag. heart_disease changed in the same round (its own record).
 
+CC (2026-11-29, Lennart): second round, Review issue 5, A: log loss from context stays (Andrej's decision of 2026-11-25 confirmed).
+
 ## Review
 
 **Outcome:** added; the curator's verdict is ship (2026-11-26), in place of `mic` (issue 2, B), nothing open. The GUSTO-I trial's 40,826 patients with an ST-elevation heart attack, death by day 30 from what is known at presentation, held out by whole region (16 regions, two per test fold in one round of 8 folds, Andrej 2026-11-25); the review panel recommends shipping after changes, which are applied; the three ages of 108 to 110 stay with a note, and the task is scored by log loss (Andrej). Judgment record:
@@ -117,7 +119,7 @@ Decided: issue 1 (1 x 8 folds), issue 3 (log loss, from context, with heart_dise
   issue 2 (in place of mic, which is retired). Verdict ship (2026-11-26). Nothing open.
 ```
 
-**Main points:** Andrej chose one round of 8 folds of 2 regions (issue 1) and kept the three ages of 108 to 110 with a note (issue 4), and chose log loss from context for this dataset and heart_disease together (issue 3: the source scores calibration next to the c statistic and argues the c statistic misses it; heart_disease's source scored calibration and accuracy, never ROC AUC). Verdict ship and the split checked (2026-11-26). It ships in place of `mic` (issue 2, B, 2026-11-26), which is retired the same day with `Class-dependent Recording`; nothing stays open. Applied without a decision: `height` dropped (its fills leak the outcome), the five flags kept as released (the builder had dropped them), impossible pulse and pressure values set to missing, `groups_test_groups_few` accepted with its reason, and the wording of the use case, fit and split. The record now carries `Outdated` and `Class-dependent Recording` (the height fills), both for the curator to confirm.
+**Main points:** Andrej chose one round of 8 folds of 2 regions (issue 1) and kept the three ages of 108 to 110 with a note (issue 4), and chose log loss from context for this dataset and heart_disease together (issue 3: the source scores calibration next to the c statistic and argues the c statistic misses it; heart_disease's source scored calibration and accuracy, never ROC AUC). Verdict ship and the split checked (2026-11-26). It ships in place of `mic` (issue 2, B, 2026-11-26), which is retired the same day with `Class-dependent Recording`; nothing stays open. Applied without a decision: `height` dropped (its fills leak the outcome), the five flags kept as released (the builder had dropped them), impossible pulse and pressure values set to missing, `groups_test_groups_few` accepted with its reason, and the wording of the use case, fit and split. The record now carries `Outdated` and `Class-dependent Recording` (the height fills), both for the curator to confirm. Second round (2026-11-29, Lennart): log loss stays (issue 5, A).
 
 **Issues for the curator:**
 
@@ -332,6 +334,44 @@ Decided: issue 1 (1 x 8 folds), issue 3 (log loss, from context, with heart_dise
    **Andrej (2026-11-25, ok):** As implemented (A).
 
    **Resolved (2026-11-25, Andrej):** A: the ages 108, 108 and 110 stay as recorded, and the notes' bullet on impossible values names them. `dataset.py` is unchanged for this issue.
+
+5. **Keep log loss for GUSTO-I, against the ROC AUC precedent of heart_disease?**
+
+   * **Problem:**
+     - GUSTO-I scores log loss from context in place of the binary fallback, a step the mediator and the issue's first recommendation did not take.
+     - The fact that sets it apart is the case study's own sentence that the c statistic "is insensitive to systematic errors in calibration".
+     - The precedent it departs from, heart_disease's ROC AUC, was your call, and the same decision changed heart_disease too (that record's issue 1).
+   * **Reopens:** issue 3, settled by Andrej on 2026-11-25 as option b (log loss for GUSTO-I and heart_disease, decided together).
+   * **Background:** issue 3 first recommended ROC AUC by the rule's default; Andrej asked why not the practitioner's metric, and the first answer recommended log loss on the source's argument; the second answer recommended deciding GUSTO-I alone and leaving heart_disease to you (option a), and Andrej chose b.
+   * **Effect on the task:** on the 8 region folds the threshold-free metrics agree on the order; log loss ties the top pair (0.19960 against 0.19965) where ROC AUC splits them by 0.0008, and it penalises default LightGBM's too-extreme risks more.
+   * **Experiments:** issue 3's first answer, the shipped inputs on the 8 region folds; "better" counts the folds on which a model beats a plain logistic regression:
+
+     | Model | ROC AUC | Better on | Log loss | Better on |
+     |---|---|---|---|---|
+     | Logistic regression | 0.8234 | - | 0.2008 | - |
+     | Logistic regression with splines | 0.8264 | 7 of 8 | 0.1997 | 7 of 8 |
+     | LightGBM, lightly tuned | 0.8272 | 7 of 8 | 0.1996 | 5 of 8 |
+     | LightGBM, defaults | 0.8200 | 3 of 8 | 0.2032 | 2 of 8 |
+
+   * **Consistency:** heart_disease's ROC AUC (Lennart, 2026-10-21) and gallstone_disease's fallback for papers that report several metrics[^g5a]; a context metric needs a context that makes it obvious[^g5b]; 2 of the collection's 83 binary tasks score log loss.
+   * **Panel:** the mediator held ROC AUC as the rule's default; the critic and the domain practitioner asked for log loss; the advocate held ROC AUC by precedent and would not oppose log loss.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Log loss from context (implemented) | the c statistic named as the source's original | the source argues against the c statistic alone; scores the risk level the treatment choice acts on; adds diversity | departs from your heart_disease call; no published log loss to compare with |
+     | B | ROC AUC, the fallback | the c statistic the case study reports | the rule's default; comparable with the published 0.812 | blind to the calibration the source scores and calls the c statistic blind to |
+
+   * **Recommendation:** A: the source's own sentence against the c statistic alone is a fact heart_disease's record did not carry when you set ROC AUC there, and log loss separates the methods as well on these folds. B only if a source that reports several measures side by side always goes to the fallback for you. **Decision:** keep A, or change to B?
+
+   **Notes for the AI:** on B, `Metric.fallback(...)` with `roc_auc` and the case study's c statistic as the reference; a CC line; re-run `dataset check` and the task probe. heart_disease is decided in its own record either way.
+
+   [^g5a]: heart_disease (Lennart, 2026-10-21): "proposal accepted: roc_auc (fallback) for the heart_disease_* datasets, not log_loss", kept as declared on 2026-10-27; gallstone_disease (Lennart, 2026-10-21): papers that report several metrics go to the fallback. **MET-5** (Should), **MET-8** (Should).
+   [^g5b]: **MET-11** (Must), its context origin: the source defines no metric, but the task makes one obvious, so the default would score the wrong thing. **MET-10** (Weigh): when the call stays in doubt, the metric that adds diversity wins (Andrej, 2026-11-02).
+
+   **Lennart (2026-11-29, ok):** As implemented (A).
+
+   **Resolved (2026-11-29, Lennart):** A: log loss from context stays; the case study's own sentence that the c statistic misses calibration is the fact that sets this case apart, and heart_disease now scores log loss too (its issue 1, A). Nothing changes.
 
 **Review panel:** ship after changes (mediator). Claim audit: about 30 claims, none that bears on validity or value refuted; 3 small ones refuted (the 40,830 count, the "mostly Killip IV" note, the warning not accepted in the definition), all fixed. Column audit: a new leak, the filled-in heights mark patients who died (fixed by dropping `height`). Split audit: right, with notes (leaf confirmed; accept the warning; name the US to non-US transfer). Blind review: would include; main concern the small spread between methods. Task gamer: the height-fill flag worth +0.007, no other exploit. Debate: agreed on `ttr`, `height`, the five flags, the split leaf and the wording; disputed: the fold layout (issue 1), the metric (issue 3), the mic option (issue 2) and the ages (issue 4).
 

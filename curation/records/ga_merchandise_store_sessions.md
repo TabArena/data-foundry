@@ -81,11 +81,15 @@ CC (2026-11-26, Andrej): verdict ship; nothing open in the review. The build is 
 
 **Assessment (AI, 2026-11-25):** for the metric, untuned LightGBM leads logistic regression and a random forest on roc_auc in all eight windows (by 0.006 to 0.042); for review issue 2 (six or eight windows, a question, open), December 2016 and January 2017 measured against the six (one-day gap, the definition's frame): LightGBM 0.824 and 0.865 against 0.868 to 0.887; the random forest trails logistic regression by 0.027 and 0.030 there (bootstrap SE 0.004 and 0.005), against -0.005 to +0.005 in the six, and trained on as few rows the six still give -0.008 to +0.007; buy rates 4.5% and 2.9% against 3.2% to 4.5%; no dataset.py change.
 
+CC (2026-11-29, Lennart): second round, Review issue 3, A: the masked Referral visits (16% of visits, 44% of buyers) stay, named in the fit reason as probably staff, unconfirmed.
+
+CC (2026-11-29, Lennart): second round, Review issue 4, A: the eight windows stay; December 2016 and January 2017 are tested for the holiday season and the lowest buy rate (data statistics), not for the separation of model families recorded with issue 2.
+
 ## Review
 
 **Outcome:** added; verdict ship (2026-11-26, Andrej), split checked; and both of your choices of the split are applied: one-month windows with a one-day gap (H) and eight test months, December 2016 to July 2017, with January and December as your exception under half (issue 1), kept against six windows (issue 2, b, 2026-11-26). Task: at a visit's third pageview, before any checkout step, will the visit buy (305,819 visits of 240,212 visitors, August 2016 to July 2017, 3.7% buy; Google's obfuscated GA360 sample of the Google Merchandise Store, queried in BigQuery). Validity: every feature is the visit's start, the visitor's earlier visits in the sample, or a count over the visit's hits up to the cut; the finished-visit totals, which score 0.977 against 0.873 at the cut, never ship, and the 234 visits that reached checkout before the cut are dropped. Applied after the panel: the visitor's history as three columns (earlier visits, earlier purchases, days since the last visit), the masked traffic source set to missing, `events` split by action and `/home-2` counted as home, a protocol line against reading other test rows, and two gaps named in the fit (purchase, not uplift; a masked Referral group with 44% of the buyers). Value: in the task probe on the eight windows, untuned LightGBM scores ROC AUC 0.877, logistic regression 0.863, a random forest 0.863 and the best single feature (country) 0.693, with 694 to 1,385 buyers per test month; no reviewer found an exploit. `dataset check`: 0 errors, 2 warnings (category values that rarely buy, all known at visit start; no licence stated); the windows under half and the 8 windows against a target of 9 are accepted with your CC lines.
 
-**Main points:** Verdict ship (2026-11-26); nothing open. On the split: the eight test windows stay (issue 2, b, 2026-11-26), as December and January are the only months where two model families separate beyond the training size. Decided and applied: the horizon (one month, a one-day gap), the metric (roc_auc, the fallback) and the eight test windows (January 46.0%, December 35.7% as your exception); the two remaining check warnings (rare category values, no licence) were left for your acceptance.
+**Main points:** Verdict ship (2026-11-26); nothing open. On the split: the eight test windows stay (issue 2, b, 2026-11-26), for the holiday month and the lowest buy rate (the reason as restated in the second round, issue 4). Decided and applied: the horizon (one month, a one-day gap), the metric (roc_auc, the fallback) and the eight test windows (January 46.0%, December 35.7% as your exception); the two remaining check warnings (rare category values, no licence) were left for your acceptance. Second round (2026-11-29, Lennart): the masked Referral visits stay with their note (issue 3, A), and the eight windows stay, December and January tested for the holiday month and the lowest buy rate (issue 4, A).
 
 **Horizon:**
 
@@ -286,6 +290,79 @@ CC (2026-11-26, Andrej): verdict ship; nothing open in the review. The build is 
    **Andrej (2026-11-26, ok):** As recommended (b).
 
    **Resolved (2026-11-26, Andrej):** b, the eight test windows stay (December 2016 to July 2017, January on 46.0% and December on 35.7% of the visits as the curator's exception): they are the only test months where two model families separate beyond the training size, and the holiday month is tested. Nothing changed in the definition.
+
+3. **Keep the masked Referral visits, probably Google's own staff and 44% of the buyers, in the task?**
+
+   * **Problem:**
+     - In the Referral channel the export masks the source in 72% to 84% of the visits every month, and these 48,947 visits (16% of the rows) buy at 10.3% against 1.4% for the visible referrers and hold about 44% of all buyers.
+     - The panel takes them to be Google's employee-only store link, which is missing from all 198 source values, and a store makes no offers to its own staff, so part of what a model learns here is whether the visitor works for Google.
+     - The definition keeps the rows with a note in the fit, as the whole panel agreed, but no curator has decided it, and this dataset replaces online_shoppers, retired in part as not representative of the in-visit decision.
+   * **Background:** the identity is a hypothesis: a third-party analysis of the store's 2016 data names the employee-only referral as its best-converting source, and the sample cannot confirm it. The masked visits are 93% from the United States (44% of the visible referrals) and more often returning. Where the channel is not Direct the definition sets the masked source and medium to missing, so a model still sees the group (a Referral visit with no source). `fit_reason` names the group and says its identity is a hypothesis.
+   * **Effect on the task:** with the rows kept, a large part of the ranking is telling the likely staff group from the public, a group a public store's offer model would leave out; with them dropped, the task stands for public visitors, but about 44% of the buyers and real purchases go on a guessed identity.
+   * **Experiments:** the panel's counts (claim and column audits, the domain practitioner), on the 305,819 cut visits:
+
+     | Group | Visits | Buy rate | Share of buyers | From the United States |
+     |---|---|---|---|---|
+     | Referral, source masked | 48,947 (16%) | 10.3% (6.5% on first visits) | about 44% | 93% |
+     | Referral, source visible | | 1.4% (0.4% on first visits) | | 44% |
+     | Organic search, masked against visible | | 2.3% against 2.4% | | |
+
+     How the masked values are read, untuned LightGBM, ROC AUC over the six windows then shipped: as published 0.8739, set to missing (shipped) 0.8740, `source` and `medium` dropped about 0.002 lower. Not measured: the score without the group, or of the group's mark alone.
+   * **Consistency:** no record decides on a store's own staff in its traffic; online_shoppers was retired as not representative for another reason, rows that sum up the finished visit (Andrej, 2026-11-26)[^gr1].
+   * **Panel:** the column auditor, the domain practitioner, the advocate and the critic all keep the rows with a note ("these are real paying visits"); none asked to drop them.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep with a note (implemented) | The rows stay; `fit_reason` and the notes name the group and mark its identity a hypothesis | real purchases of the store as published; known at visit start; no drop on a guessed identity | about 44% of the buyers are probably staff a public store would not target; part of the score is recognising them |
+     | B | Drop the masked Referral visits | Rows whose channel is Referral and whose source is masked go (48,947 visits) | the task stands for the public visitors the use case names | rests on an unconfirmed identity; about 44% of the buyers and real purchases go; a selection of ours |
+
+   * **Recommendation:** A: the visits are real, the group is known when the visit starts, and its identity is not confirmed, so the note is the mildest remedy; it is raised because it shapes almost half of what the benchmark scores and was never put to a curator. **Decision:** keep A, or change to B?
+
+   **Notes for the AI:** on B, drop in `_clean` (before the masked values are set to missing) the rows with `channel == "Referral"` and the masked source ("(direct)" / "(none)"); recount the windows' visits and buyers and the train shares (January and December are exceptions under half), rewrite the anomaly bullet, `fit_reason`, `task_summary` (rows, changes) and the splits comment; re-run `dataset check` and the task probe; a CC line and a CHANGELOG entry.
+
+   [^gr1]: **USE-8** (Must): the fit names its known gaps; an approximate fit is a stand-in with a known gap, named as such. **USE-5** (Must): predict what the actor would act on. `Not Representative` marks a task or setup that does not represent the real application; a selective sample is `Selection Bias`.
+
+   **Lennart (2026-11-29, ok):** As implemented (A).
+
+   **Resolved (2026-11-29, Lennart):** A: the masked Referral visits stay, with the note in `fit_reason` and the notes that they are probably Google's employee store link, a hypothesis the sample cannot confirm. Nothing changes in `dataset.py`.
+
+4. **Keep the eight test months, now that the argument that kept them was a comparison of model scores?**
+
+   * **Problem:**
+     - Issue 2 kept eight windows because December 2016 and January 2017 are "the only test months where two model families separate beyond the training size", a reason taken from model scores on a few test windows, which the rules bar for choosing windows.
+     - Your stated preference was six windows that all train on at least half the visits, and the data reasons for eight (the holiday month, the year's lowest buy rate) stand without the scores; the definition already gives the holiday season as its reason.
+     - The two windows are exceptions under half (January 46.0%, December 35.7%, December trained on four months with no earlier December), in a run of such exceptions already flagged as due for a rule change.
+   * **Reopens:** issue 2, settled by Andrej on 2026-11-26 as option b, the AI's recommendation.
+   * **Background:** Issue 1 had chosen eight on 2026-11-25 for the holiday season and the precedents. Andrej's note on issue 2: "I would generally prefer 6 splits with at least half of the data in train for all splits, what do we actually gain from also having december as a test split?"; the answer gave the model-family separation first. The record's CC line of issue 2 and this review's main points carry that reason; the definition's accepted warning and splits comment give the holiday season.
+   * **Effect on the task:** with eight, two windows test the holiday season, which no training side has seen, and the month after it, and they weigh a quarter of the mean; with six, every window trains on more than half the visits and no holiday month is tested.
+   * **Experiments:** data statistics only (issue 2's measurements, one-day gap); "test vs. train AUC" is how well a model tells the test month from its training side:
+
+     | Months | Train share | Test visits | Buyers | Buy rate | Test vs. train AUC | Median feature shift |
+     |---|---|---|---|---|---|---|
+     | February to July 2017 (the six) | 53.8% to 91.5% | 21,919 to 25,115 | 704 to 1,099 | 3.2% to 4.5% | 0.71 to 0.85 | 0.003 to 0.007 |
+     | January 2017 | 46.0% | 24,276 | 694 | 2.9% | 0.79 | 0.005 |
+     | December 2016 | 35.7% | 30,716 | 1,385 | 4.5% | 0.77 | 0.014 |
+
+   * **Consistency:** windows under half were added to come closer to the count on anes_voting_2026, mercedes_benz_greener_manufacturing, maps_router_eta_1m, cooking_time and ieee_fraud_detection (four signed off by Andrej on 2026-11-19); you chose test windows by holidays and seasons on aeolus_rebuilt and nyc_taxi_trip_duration (2026-11-10)[^gw1]; the rules choose windows from statistics of the data, never from a model's score[^gw2].
+   * **Panel:** the advocate, the critic and the precedent checker asked for eight (the season, the precedents); the builder and the split auditor for six, or seven with December only, pointing to the traffic drop of January 2017.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Eight windows (implemented) | December 2016 to July 2017, January and December as your exception under half | tests the holiday month and the month after it; 8 of the target's 9; follows five precedents | two exceptions under half, December on four months of training; the recorded reason rests on model scores |
+     | B | Six windows | February to July 2017, every window trains on at least half the visits | no exception; your stated preference; 6 of 9, accepted as the floor stops more | no holiday or post-holiday month tested |
+
+   * **Recommendation:** A, on the data reasons alone: the holiday season is a period a store's model must handle, and the precedents add such windows under half; the model-family separation should carry no weight. B if the half-the-rows floor is to hold for every window, as your note on issue 2 prefers. **Decision:** keep A, or change to B?
+
+   **Notes for the AI:** on A, add a CC line that restates issue 2's reason as the holiday season and the lowest buy rate (data statistics), not the model-family separation; no change to `dataset.py`. On B, set `cutoffs` to the six months 2017-07-01 to 2017-02-01, drop `splits_train_under_half` from `accepted_check_warnings` and rewrite the `splits_dimensions_off_protocol` reason (6 against 9; January would train on 46.0%, under half), rewrite `task_summary.split` and the splits comment, re-run `dataset check` and the task probe; a CC line naming issue 4 as reversing issues 1 and 2, and a CHANGELOG entry.
+
+   [^gw1]: **SPLIT-15** (Must for the newest window, Should for the others): the other windows are argued from the use case, "which periods a deployed model must handle (other years, seasons, holidays, events, a change of rules or of the data collection)"; fewer windows than the target are accepted when the splits comment names what stops more. **SPLIT-14** (Must): a window under 50% is the curator's exception, down to 30%.
+   [^gw2]: **SPLIT-15**: "The evidence is statistics of the data, never a model's score." **SPLIT-21** (Must): "Decide neither the training history nor the windows from a comparison over a few test windows."
+
+   **Lennart (2026-11-29, ok):** As implemented (A).
+
+   **Resolved (2026-11-29, Lennart):** A: the eight windows stay, December 2016 and January 2017 as exceptions under half, for the data reasons: the holiday month and the month with the lowest buy rate. The separation of model families recorded with issue 2 carries no weight in this decision. Nothing changes in `dataset.py`.
 
 **Review panel:** ship after changes (mediator). Claim audit: 24 claims, the validity claims all hold; the masking claim was refuted beyond organic search and the returning-visitor ranges were stale (both fixed), the operating-system count off by one (fixed). Blind review: would include with changes; its concerns (the cut and the row filter) are answered by the query. Task gamer: no exploit. Debate: agreed on every point after the rebuttals; the visitor history (applied) and the eight windows (issue 1) were conceded. For the curator: issue 1 and H.
 

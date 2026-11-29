@@ -80,11 +80,17 @@ CC (2026-11-26, Andrej): verdict ship; nothing open in the review. The build is 
 
 **Assessment (AI, 2026-11-26):** issues 1 (b), 2 (c) and the horizon applied. The relisting drop removes 7,843 rows (7.5%; 4,415 from the training-only scrapes, 2,258, 192, 591 and 387 from the Mar 2020 to Dec 2020 windows, none from May 2021), leaving 97,291 trucks; no window's test row has an earlier copy by VIN or by title, model year and mileage (12.6%, 18.0%, 2.2%, 5.4% and 3.2% by VIN before). Windows: 10,829, 9,823, 5,814, 8,244 and 12,008 test trucks, training on 52.0%, 63.1%, 73.2%, 79.2% and 87.7% (42.4% to 85.2% without the 2018 scrape); every window stays above the 50% floor, the windows are unchanged. The shipped title: 0 numbers of 1,000 or more that are no model year, 0 "<n>k", 0 runs of 7 or more digits, 42 model years equal to the price, 133 missing. Untuned LightGBM RMSLE, mean of the five windows: 0.314 as implemented before, 0.321 after the drop, 0.302 with the title (5.0% to 6.6% lower per window than without it).
 
+CC (2026-11-29, Lennart): second round, Review issue 4, B: "Option B: Filter per window." Issue 4 reverses issue 2's c: the drop of a relisted truck's earlier copies from the whole file goes; the truck key (VIN, or title, model year and mileage) stays as `truck_key`, which the split reads (`Temporal(exclude_test_entities_on="truck_key")`) and the frame drops, so each window's training side loses only the earlier copies of the trucks it tests, and no row leaves the file.
+
+**Assessment (AI, 2026-11-29):** issue 4 applied as B in `dataset.py`; the windows are unchanged. 105,134 rows ship (97,291 under the drop; the 7,843 dropped rows return). Test rows: 13,087, 10,015, 6,405, 8,631 and 12,008 for the Mar 2020 to May 2021 windows (each its whole scrape); the filter takes 3,633, 4,059, 493, 785 and 763 rows out of their training sides, which train on 48.8%, 60.9%, 73.8%, 79.6% and 87.9% of the rows (52.0%, 63.1%, 73.2%, 79.2% and 87.7% under the drop; 39.5% to 85.7% without the 2018 scrape); ten rows, of four trucks in every window scrape, are in no training side. Mar 2020 falls under the 50% floor: `dataset check` gives 0 errors, 1 warning (`splits_train_under_half`, window 4 on 48.8%, not accepted: a new question for the curator in issue 4), 2 info. Untuned LightGBM RMSLE, mean of the five windows: 0.317 without the title (0.321 under the drop, 0.313 with every relisting in training), 0.298 with it (0.301 under the drop). Task probe: LightGBM skill +0.871, RMSLE 0.308, beats the dummy on every split, no flags; leak probe: no test row copies a training row on all columns, no single feature leaks (year alone R^2 0.75).
+
+CC (2026-11-29, Lennart): second round, Review issue 4, a (after B): the Mar 2020 window stays as the curator's exception at 48.8% training share under the filter per window, as the only test of a pre-COVID market; `splits_train_under_half` accepted.
+
 ## Review
 
-**Outcome:** added. Ford F-150 asking prices from nine nationwide Craigslist scrapes on Kaggle (2018 to May 2021, 97,291 trucks), split into five later-scrape windows; the AI recommends shipping it. Validity: every input is in the advert when it is written, and no test truck is in training: a truck relisted in a later scrape, linked by VIN or by title, model year and mileage, keeps only its copies from its last test scrape (issue 2, c, decided 2026-11-26; 7,843 rows dropped). Value: the advert's title ships as text without any number that could be a price (issue 1, b, decided 2026-11-26) and lowers untuned LightGBM's RMSLE by 5.0% to 6.6% per window (mean 0.302 against 0.321 without it). The panel's changes are applied: one row per truck also across Craigslist sites, RMSLE from context as for every other asking-price task, charm prices such as 9,999 kept, impossible and placeholder values set missing, the seller type (owner or dealer) shipped, and the notes corrected. The split stays the earlier-scrapes windows, the safest against leakage (issue 3, a), with its use case named as ours, a price guide refit once per scrape; the horizon (one scrape, five windows, Mar 2020 to May 2021) is signed off as implemented (H, 2026-11-26), every window still training on 52.0% or more. `dataset check`: 0 errors, 0 warnings, 1 info (one exact duplicate row); the four warnings of the build-up stay accepted with reasons. Not built.
+**Outcome:** added. Ford F-150 asking prices from nine nationwide Craigslist scrapes on Kaggle (2018 to May 2021, 105,134 rows, one per truck within a scrape), split into five later-scrape windows; the AI recommends shipping it. Validity: every input is in the advert when it is written, and no test truck is in training: a truck relisted in a later scrape, linked by VIN or by title, model year and mileage, leaves the training side of each window that tests it (issue 4, B, decided 2026-11-29, in place of issue 2's drop of 7,843 rows from the whole file). Value: the advert's title ships as text without any number that could be a price (issue 1, b, decided 2026-11-26) and lowers untuned LightGBM's RMSLE by 5.3% to 7.0% per window (mean 0.298 against 0.317 without it). The panel's changes are applied: one row per truck also across Craigslist sites, RMSLE from context as for every other asking-price task, charm prices such as 9,999 kept, impossible and placeholder values set missing, the seller type (owner or dealer) shipped, and the notes corrected. The split stays the earlier-scrapes windows, the safest against leakage (issue 3, a), with its use case named as ours, a price guide refit once per scrape; the horizon (one scrape, five windows, Mar 2020 to May 2021) is signed off as implemented (H, 2026-11-26); under issue 4's filter the Mar 2020 window trains on 48.8%, under the floor, and is open again. `dataset check`: 0 errors, 1 warning (`splits_train_under_half`, not accepted), 2 info; the four warnings of the build-up stay accepted with reasons. Not built.
 
-**Main points:** Verdict ship (2026-11-26). All decided on 2026-11-26, the metric and the split checked: the title ships as text without numbers of 1,000 or more and "<n>k" (issue 1, b), a relisted truck's earlier copies are dropped so no test truck is in training (issue 2, c), the earlier-scrapes split stays (issue 3, a), and the five one-scrape windows are signed off (H); the oldest, Mar 2020, trains on 52.0% only with the inferred-date 2018 scrape in training (42.4% without it).
+**Main points:** Verdict ship (2026-11-26). All decided on 2026-11-26, the metric and the split checked: the title ships as text without numbers of 1,000 or more and "<n>k" (issue 1, b), no test truck is in training (issue 2, c, a drop on the whole file, replaced on 2026-11-29 by issue 4's filter per window), the earlier-scrapes split stays (issue 3, a), and the five one-scrape windows are signed off (H); the oldest, Mar 2020, trains on 52.0% only with the inferred-date 2018 scrape in training (42.4% without it). Second round (2026-11-29, Lennart): issue 4, B, the relisting drop replaced by a filter per window (105,134 rows ship), and the Mar 2020 window kept as the curator's exception at 48.8% training share (issue 4, a). Nothing open.
 
 **Horizon:**
 
@@ -463,6 +469,98 @@ CC (2026-11-26, Andrej): verdict ship; nothing open in the review. The build is 
    **Andrej (2026-11-26, discuss):** Agree. In this case, since the use case is made up anyway, we can pick the one where we are the safest regarding leakage, which would be a.
 
    **Resolved (2026-11-26, Andrej):** a, the earlier-scrapes split as declared: five one-scrape windows, Mar 2020 to May 2021, each trained on every earlier scrape; no split code changes. `task_summary` now says the source names no use case and names ours, a price guide refit once per scrape (`use_case` and `split`), and `splits_comment` records what the undeclared same-scrape design (b) would score (RMSLE 0.296 against 0.314 on average, 2.5% to 12.3% lower per window). `dataset check`: 0 errors, 0 warnings, 1 info.
+
+4. **Keep each window's test trucks out of that window's training side only, instead of dropping rows from the whole file by their later scrapes?**
+
+   * **Problem:**
+     - Issue 2's drop runs once on the whole file, so a truck listed again in any later window scrape loses its earlier rows for every split, also where those rows are the test rows of an earlier window (17.3% of the Mar 2020 window's trucks, and 1.9% to 9.2% of the Jun, Sep and Dec 2020 windows).
+     - So which trucks an earlier window is scored on, and which trucks every window trains on, depends on what happened after that window (whether a truck was still unsold and posted again), which no price guide knows when it prices the window.
+     - The framework has a filter per window, which takes each window's test trucks out of that window's training side only, as lending_club and alfa_battle_2_0_task_2 do; it meets your test ("no test truck appears in train") with no row chosen by a later scrape.
+   * **Reopens:** issue 2, settled by Andrej on 2026-11-26 as option c.
+   * **Background:** The answer that led to it offered five drops on the whole file (a to e) and no filter per window; the panel had reviewed the earlier definition, which kept the relistings, so no reviewer saw the drop that ships. Under c a truck seen in a window scrape keeps only its rows from its last window scrape on: a truck in the Mar 2020 scrape that is posted again in Jun 2020 leaves the Mar 2020 test, and its rows in the training-only scrapes go too. Under a filter per window, each window scores its whole scrape (after the cross-site step), only the earlier copies of that scrape's own trucks leave its training side, and a row that is a test row of one window stays a training row of the later ones, as a deployed guide would have it. The truck key (VIN, or title, model year and mileage) is the same in both.
+   * **Effect on the task:** under c the earlier windows are scored without the trucks that come back later, most likely those priced above what the market paid, and every training side lacks the trucks that will be relisted, which a deployed guide always trains on; how far this moves the scores is not measured.
+   * **Experiments:** the rows c drops, counted when it was applied (issue 2's resolution), and the options of issue 2's answer (untuned LightGBM, RMSLE, the five windows, without the title):
+
+     | Scrape | Rows before the drop | Dropped by c | Share | Why they go |
+     |---|---|---|---|---|
+     | Oct 2018 to Jan 2020 (training only) | 54,988 | 4,415 | 1.0% to 16.4% per scrape | the truck reappears in a window scrape |
+     | Mar 2020 (window) | 13,087 | 2,258 | 17.3% | the truck reappears in a later window |
+     | Jun 2020 (window) | 10,015 | 192 | 1.9% | the same |
+     | Sep 2020 (window) | 6,405 | 591 | 9.2% | the same |
+     | Dec 2020 (window) | 8,631 | 387 | 4.5% | the same |
+     | May 2021 (window) | 12,008 | 0 | 0% | the newest scrape |
+
+     | Option of issue 2's answer | Rows kept | Training share, Mar 2020 | Mean RMSLE | Test rows chosen by a later scrape |
+     |---|---|---|---|---|
+     | a, relistings kept | 105,134 | 52.3% | 0.314 | none |
+     | c, earlier copies dropped (implemented) | 97,300 | 52.0% | 0.321 | yes |
+     | d, later copies dropped | 98,946 | 55.6% | 0.324 | none |
+
+   * **Unknown:** the scores and the Mar 2020 training share under a filter per window; it takes the earlier copies of Mar 2020's own relisted trucks (16.6% of its test rows were linked by VIN or title before the drop) out of a training side that held 52.3% before any drop, so the share may land near the half-the-rows floor.
+   * **Consistency:** a filter per window keeps a test entity's rows out of its own window's training side in alfa_battle_2_0_task_2 (Lennart, 2026-10-21) and lending_club (Andrej, 2026-11-11, on a borrower key rebuilt from the features, as the truck key here)[^cw1]; a filter that removes a shortcut must read what was known when the window starts[^cw2]. No definition drops rows from the whole file by a later period.
+   * **Panel:** not reviewed; the panel had agreed to keep relistings as reposts a dealer knows, and the task gamer measured their gain at 0.9%[^cw3].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Drop on the whole file (implemented) | Issue 2's c: a truck's rows before its last window scrape go, for every split; 97,291 rows | no test truck in training; declared as it is | earlier windows lose the trucks that come back later (17.3% of Mar 2020); training rows chosen by later scrapes |
+     | B | Filter per window | The truck key stays as a column for the split and leaves the frame after it; each window's training side loses the earlier copies of its own test trucks; no row leaves the file | no test truck in training; no row chosen by a later scrape; every window scores its whole scrape; as lending_club and alfa_battle_2_0_task_2 | Mar 2020's training share not measured, possibly near the floor; a truck's rows count in training for some windows and not others |
+     | C | Drop the later copies | Issue 2's d: a row of a window scrape whose truck was seen in an earlier scrape goes | the drop reads only earlier scrapes; training-only scrapes whole; Mar 2020 trains on 55.6% | the test keeps only first adverts (a quarter of Jun 2020 lost); relisted trucks are never tested |
+
+     Effort: B needs the truck key kept in `_clean` and one argument on `Temporal`, which the framework has.
+   * **Recommendation:** B: it meets your test exactly, with the filter the framework has for this, and lets no later scrape choose a window's rows; A stays defensible if the share chosen by later scrapes is judged small, but it is the only design here where a later event picks test rows. If B puts Mar 2020 under half, that window becomes your exception or leaves the test. **Decision:** keep A, or change to B or C?
+
+   **Notes for the AI:** on B, in `_clean` replace the drop line (`df = df[~(df["scrape_date"] < window.groupby(truck).transform("max"))]`) by `df["truck_key"] = truck` and declare `exclude_test_entities_on="truck_key"` on `Temporal`; rewrite the notes' "No test truck in training" bullet, the READ comment above `WINDOW_CUTOFFS`, `task_summary` (rows, changes), `fit_reason` and the splits comment with the new counts and training shares; re-run `dataset check` (the floor, and the reason of the accepted `splits_dimensions_off_protocol`) and the task probe; issue 1's condition ("with issue 2's drop") is met by B, since no test truck is in its own window's training side. On C, drop instead each row of a window scrape whose truck has a row in an earlier scrape. Either way add a CC line naming issue 4 as reversing issue 2's c, and a CHANGELOG entry.
+
+   [^cw1]: **SPLIT-9** (Must): a training row whose label tells a test row's outcome must not be in train; alfa_battle_2_0_task_2 removes from each training side the products of the window's clients, "an evaluation stand-in for an as-of filter" (2026-10-21, Lennart); lending_club drops each window's repeat borrowers from its training side (Review issue 2, B, 2026-11-11, Andrej).
+   [^cw2]: **SPLIT-9** (Must), its check: "for hotel_booking_demand, filtering on the status date does not, filtering on the arrival date does" remove the shortcut: the filter reads what was known at the prediction point.
+   [^cw3]: **LEAK-42** (Must), verdicts 2 and 3: copies of one unit go down to one row; a temporal split fits when the use case sees the unit again at prediction time; a key rebuilt from the features and every drop are discussion points for the curator, with the share dropped and the target's distribution before and after. **SPLIT-13** (Should): an entity that recurs across the cutoff is part of the task when the model predicts for known entities.
+
+   **Lennart (2026-11-29, change):** Option B: Filter per window.
+
+   **Answer (AI, 2026-11-29):** B is implemented, but it puts the Mar 2020 window at 48.8% of the rows in training, under the half-the-rows floor (52.0% under the drop); the windows are unchanged and the check's warning is not accepted, so the AI asks whether Mar 2020 stays as your exception (a, recommended), leaves the test (b), or whether the drop on the whole file comes back (c).
+
+   * **Problem:**
+     - Under B every window scores its whole scrape and keeps every earlier row except the earlier copies of its own test trucks. The 7,843 rows the drop removed return (105,134 rows ship), but they return to the training-only scrapes and the test sides more than to the training side of Mar 2020: its 13,087 test trucks (2,258 more than under the drop) take 3,633 earlier rows out of a training side of 54,988, so it trains on 51,355 of 105,134 rows, 48.8%.
+     - Without the inferred-date 2018 scrape it would train on 39.5% (42.4% under the drop). The other windows stay above half: 60.9%, 73.8%, 79.6% and 87.9%.
+     - The windows are the curator's call (SPLIT-14[^cw4]); the AI changed none and accepted no warning.
+   * **Experiments:** the definition with B (`truck_key`, `exclude_test_entities_on`), `ds.make_splits`; untuned LightGBM (500 trees, learning rate 0.05, 63 leaves), RMSLE, the title as binary word columns (words in 20 or more training rows), fitted per window on its training side. The same code reproduces issue 2's figures for a and c (0.313 and 0.321; 0.314 and 0.321 then).
+
+     | Window | Test rows | Rows the filter takes out of training | Training share, B | Under the drop (A) | Relistings kept (issue 2's a) | B without the 2018 scrape |
+     |---|---|---|---|---|---|---|
+     | Mar 2020 | 13,087 | 3,633 | **48.8%** | 52.0% | 52.3% | 39.5% |
+     | Jun 2020 | 10,015 | 4,059 | 60.9% | 63.1% | 64.8% | 53.7% |
+     | Sep 2020 | 6,405 | 493 | 73.8% | 73.2% | 74.3% | 69.0% |
+     | Dec 2020 | 8,631 | 785 | 79.6% | 79.2% | 80.4% | 75.9% |
+     | May 2021 | 12,008 | 763 | 87.9% | 87.7% | 88.6% | 85.7% |
+
+     Ten rows, of four trucks listed in every scrape from late 2019 on, are in no training side. Jan 2020 as a window would train on 36.1%.
+
+     | Window | RMSLE, B | Under the drop (A) | Relistings kept | B with the title | A with the title |
+     |---|---|---|---|---|---|
+     | Mar 2020 | 0.314 | 0.327 | 0.307 | 0.297 | 0.310 |
+     | Jun 2020 | 0.300 | 0.300 | 0.292 | 0.279 | 0.280 |
+     | Sep 2020 | 0.350 | 0.351 | 0.350 | 0.331 | 0.332 |
+     | Dec 2020 | 0.300 | 0.302 | 0.295 | 0.279 | 0.280 |
+     | May 2021 | 0.324 | 0.324 | 0.321 | 0.302 | 0.302 |
+     | Mean | 0.317 | 0.321 | 0.313 | 0.298 | 0.301 |
+
+     A scores fewer test rows in the four earlier windows, so its column is not on the same rows. Task probe on B (with the title): LightGBM RMSLE 0.308, skill +0.871, no flags; leak probe: no test row copies a training row on all columns.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Mar 2020 as your exception (B as implemented) | Keeps the five windows; `splits_train_under_half` accepted with 48.8% and your CC date | the only pre-COVID test market stays; 1.2 points under the floor, far above the 30% the exception allows | the floor is met by four windows only; Mar 2020 leans on the inferred-date 2018 scrape (39.5% without it) |
+     | b | Drop the Mar 2020 window | Four windows, Jun 2020 to May 2021 | every window at 60.9% or more | loses 13,087 test rows and the pre-COVID market; the horizon signed off as five windows (H) is reopened |
+     | c | Back to the drop on the whole file (A) | Restores issue 2's c and its 97,291 rows | Mar 2020 at 52.0% | a later scrape chooses test and training rows again, the reason you changed to B |
+
+   * **Recommendation:** a: the shortfall is small, the window is the one test of a pre-COVID market, and B is the design you chose for validity; b costs a market for a rule the exception covers, and c undoes the change. **Decision:** a, b or c?
+
+   [^cw4]: **SPLIT-14** (Must): every window trains on at least 50% of the data; a window under 50% is the curator's exception, down to 30%.
+
+   **Lennart (2026-11-29, change):** Reply (a): Mar 2020 as your exception (B as implemented)
+
+   **Resolved (2026-11-29, Lennart):** a: the filter per window stays (issue 4, B) and the Mar 2020 window stays as the curator's exception at 48.8% training share, 1.2 points under the half floor: it is the only test of a pre-COVID market. `dataset.py` accepts `splits_train_under_half` with that reason and date; `dataset check`: 0 errors, 0 warnings (5 accepted), 2 info.
 
 **Review panel:** ship after changes (mediator). Claims: 22, 15 hold, 6 refuted (all fixed), 1 untested (version 1's calendar date). Blind review: would benchmark with changes; its main concern, one listing in several scrapes, is refuted (no listing id appears in two periods). Task gamer: a relisted truck's earlier price gains 0.9%, near noise. Agreed: the split, the relistings kept, RMSLE, the cleaning fixes, the seller type. Disputed: the advert's title as an input (issue 1); the horizon (H). Agreed by both sides but left to the curator: the cross-site drop, a key rebuilt from the features (issue 2).
 

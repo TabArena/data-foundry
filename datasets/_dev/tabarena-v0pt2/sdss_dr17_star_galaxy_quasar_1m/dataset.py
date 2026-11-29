@@ -81,8 +81,9 @@ class SdssDr17StarGalaxyQuasar1m(AbstractCuratedDataset):
         ),
         split=(
             "Later spectra: three periods, one in each targeting programme, are each predicted by a model trained on "
-            "every spectrum taken before it, as the survey's classifier would be refit at a data release and used "
-            "on the objects observed next: January 2019 to March 2020 (the end of eBOSS, then eFEDS), the year 2016 "
+            "every spectrum taken before it, as the survey team, which has each night's classes within days, would "
+            "refit its classifier at the start of the period and use it on the objects observed next: January 2019 "
+            "to March 2020 (the end of eBOSS, then eFEDS), the year 2016 "
             "(eBOSS) and the year 2013 (BOSS)."
         ),
         changes=(
@@ -272,8 +273,10 @@ class SdssDr17StarGalaxyQuasar1m(AbstractCuratedDataset):
     splits_comment = """
         Three windows, newest first, one per targeting era: 1 January 2019 to 24 March 2020 (the end of eBOSS on 1
         March 2019, then eFEDS), the calendar year 2016 (eBOSS) and the calendar year 2013 (BOSS) (2026-11-25,
-        Andrej). Each trains on every spectrum taken before it, as a classifier refit at a yearly data release (DR8,
-        January 2011, to DR16, December 2019) would. Three is the target for this size: SPLIT-15 aims the number of
+        Andrej). Each trains on every spectrum taken before it, as the survey team would refit its classifier at the
+        start of a window: it has each spectrum's class within days, so no label waits, and a yearly window already
+        ages each prediction by up to a year (Review issue 4, a, 2026-11-29, Lennart). A public user, who waits for
+        the next data release (DR8, January 2011, to DR16, December 2019), would train on older spectra. Three is the target for this size: SPLIT-15 aims the number of
         windows at the splits an IID split would get, SPLIT-33's count for two thirds of the 4,249,921 objects, one
         repeat of 3 folds. The eight yearly windows of `sdss_17` (2012 to 2018, 2019-2020) came from its 100,000 rows,
         whose target is 9. The windows are spread over the eras because the targeting programme sets the class mix:
