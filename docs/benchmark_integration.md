@@ -99,7 +99,9 @@ that reads the container files without Data Foundry takes the feature list from 
 ## Folds and the row budget
 
 `task.folds()` yields the shipped splits. Never re-split or shuffle them: they encode the regime (IID, temporal,
-grouped). A container with a row budget (a `<name>_1m` version, `task.row_budget`) caps its test sides and keeps
+grouped). A fold's fit and predictions read only its train side and each test row's own features: no step may use
+other test rows, nor the rows of the frame outside the fold, which for a temporal window inside the history are
+the rows after it (a unit's later row can give its label away; LEAK-9). A container with a row budget (a `<name>_1m` version, `task.row_budget`) caps its test sides and keeps
 every row a train side may use; `fold.train` is the default sample of the train side, at most
 `row_budget.train` rows, drawn by the sampler the container records (`experiment_metadata.train_sampling`: for a
 temporal side the newest year, extended back in time until it holds that many rows, then sampled at random; whole

@@ -1497,6 +1497,48 @@ def test_duplicate_rows_compare_the_model_inputs_not_the_scoring_columns():
     assert "dataset_conflicting_duplicate_rows" in found
 
 
+def _rare_container(train_share: float, test_share: float, *, n: int = 2000, test_rows: int = 500):
+    """A temporal container whose `guarantor` is 0 but on ``train_share`` of the train rows and ``test_share`` of the
+    test window's, beside a `steady` column at 4% on both sides.
+    """
+    rng = np.random.default_rng(0)
+    cut = n - test_rows
+    share = np.where(np.arange(n) < cut, train_share, test_share)
+    df = pd.DataFrame(
+        {
+            "ts": pd.date_range("2020-01-01", periods=n, freq="h"),
+            "guarantor": (rng.random(n) < share).astype(float),
+            "steady": (rng.random(n) < 0.04).astype(float),
+            "target": rng.normal(size=n),
+        }
+    )
+    splits = PredictiveMLSplitsMetadata(
+        splits_comment="One window.", splits={0: {0: (list(range(cut)), list(range(cut, n)))}}, time_horizon=1,
+        time_horizon_unit="days",
+    )  # fmt: skip
+    return make_temporal_container(dataset=df, experiment_metadata=splits)
+
+
+def test_a_feature_mostly_one_value_whose_other_values_fall_or_rise_warns():
+    """A zero-coded column recorded less often from a date on (lt_vehicle_loan_default_prediction: 3.51% to 1.07%
+    non-zero) is no missing value and no PSI drift; the rare-rate check finds it, falling or rising, and not a column
+    that stays at its share, nor a window too small to tell.
+    """
+    fall = run_bundle_checks(_rare_container(0.04, 0.01), verbose=False)
+    result = next(r for r in fall.results if r.slug == "splits_feature_rare_rate_shift")
+    assert result.severity == "info"  # it fires on real population shifts too (Lennart, 2026-11-29)
+    assert "`guarantor`" in result.message
+    assert "`steady`" not in result.message
+    assert "of the train rows other than 0.0" in result.message
+    assert "splits_feature_missing_in_test" not in {r.slug for r in fall.results}  # no missing value to see
+    rise = run_bundle_checks(_rare_container(0.04, 0.09), verbose=False)
+    assert "splits_feature_rare_rate_shift" in {r.slug for r in rise.results}
+    same = run_bundle_checks(_rare_container(0.04, 0.04), verbose=False)
+    assert "splits_feature_rare_rate_shift" not in {r.slug for r in same.results}
+    small = run_bundle_checks(_rare_container(0.04, 0.0, test_rows=300), verbose=False)  # 12 rare rows expected
+    assert "splits_feature_rare_rate_shift" not in {r.slug for r in small.results}
+
+
 def test_a_feature_missing_in_a_test_window_warns():
     """A column that stops being recorded within the history warns; one that keeps being recorded does not."""
     clean = make_temporal_container()

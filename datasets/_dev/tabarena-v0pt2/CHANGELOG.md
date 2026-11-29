@@ -1,5 +1,21 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-29, the review of the 33 unreviewed datasets: Lennart's sign-off (no container built)
+
+- ames_housing: the accepted window-count reason names the five windows beyond the 13 correctly, March-April 2008
+  back to July-August 2007 (46.8% down to 33.6% training share); it had named them from January-February 2008. Text
+  only.
+- numerai_v5_2's issue 13 is resolved: the exact copy of 2026-10-06 is on hand and backed up by the curator; the
+  definition stays.
+- The three cross-dataset items of this review (Lennart, 2026-11-29):
+  - rows after an inner test window: LEAK-9 says the protocol reads only a fold's train side and each test row's own
+    features, so the rows after a window too; the benchmark guide says so; the sweep over the temporal datasets is
+    #164;
+  - zero-coded columns recorded less often: a new info, `splits_feature_rare_rate_shift`, and the README's window
+    table names the numeric features whose drift a PSI cannot measure (`drift_not_measured`); both show at the next
+    `dataset check`, with no acceptance needed;
+  - the Zindi download instructions stay as they are.
+
 ## 2026-11-29, home_credit_default_stability_1m prepares its input under polars 2 (no container built)
 
 - The loader stopped under polars 2, which removed two things it used: `scan_parquet(..., rechunk=True)` (the

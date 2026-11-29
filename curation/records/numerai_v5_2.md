@@ -74,13 +74,15 @@ CC (2026-11-17, Andrej): the declared split (temporal on `era`, windows of 52 va
 
 CC (2026-11-26, Lennart): accepted `splits_dimensions_off_protocol` (SPLIT-15) after the rebuild of 2026-11-26: three windows against SPLIT-33's 30; older windows would test eras that built the v5.0 features. Also accepted: `task_feature_looks_like_exposure` (a random-word name of an anonymised feature) and `task_target_value_dominant` (the five-level target is 0.5 on half the rows by construction).
 
+CC (2026-11-29, Lennart): Review issue 13: the curator backs up the three files of the 2026-10-06 download (checksums in the review's answer of 2026-11-29); the definition stays as it is, since it can still be built from that copy and shared if needed later.
+
 ## Review
 
 **Outcome:** added as `numerai_v5_2_1m`. Resolved on 2026-11-10: the test windows stay the three newest years, eras
 1184-1235, 1132-1183 and 1080-1131 (issue 12), one year of 52 weekly eras each, as Numerai ranks a model by its
 one-year average score; `splits_comment` now gives that reason and why the windows walk back from the newest.
 
-**Main points:** Open since the re-audit of 2026-11-27: issue 13, the source no longer serves this version and no exact copy is on hand. Earlier, open: none. Resolved on 2026-11-10: the three newest years stay the test windows, one year each
+**Main points:** Resolved 2026-11-29 (Lennart): issue 13, the source no longer serves this version; the exact copy of 2026-10-06 is on hand and backed up by the curator. Earlier, open: none. Resolved on 2026-11-10: the three newest years stay the test windows, one year each
 (issue 12).
 
 **Horizon:**
@@ -267,6 +269,10 @@ advice to retrain at major releases as the reason.
      | b | Leave as is | nothing changes | no work | reproducible only while this machine's copy lasts |
 
    * **Recommendation:** a: the copy exists and the rebuild of 2026-11-26 shows it rebuilds the shipped container; recording the checksums costs nothing, and only the durable store needs your choice. **Decision:** a (and which store), or b?
+
+   **Lennart (2026-11-29, chat):** I will back it up, and we can ignore it here as we can still build it and share it if needed later.
+
+   **Resolved (2026-11-29, Lennart):** a, kept by the curator: Lennart backs up the three files of the 2026-10-06 download (sizes and sha256 in the answer above) outside the repository; the definition stays as it is. It can still be built from that copy, and the copy shared if needed later.
 
 ## Reference
 

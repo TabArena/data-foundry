@@ -695,12 +695,11 @@ class AmesHousing(AbstractCuratedDataset):
     """
     accepted_check_warnings = {
         "splits_dimensions_off_protocol": (
-            "Thirteen windows against the 30 an IID split of 2,837 sales would get (SPLIT-33): a fourteenth two-month "
-            "window (March-April 2008) would train on 47% of the sales, below the floor of half the data, and monthly "
-            "windows would hold only 19 to 109 sales. The splits comment names the target, the count reached and what "
-            "stops more (SPLIT-15; Lennart, 2026-11-26). Five further two-month windows, from January-February 2008 "
-            "back, would train on 33.6% to 46.8% of the sales, under the half floor, and every window kept clears both "
-            "floors; the curator keeps the 13 and the exception stays untaken (Andrej, 2026-11-27)."
+            "Thirteen windows against the 30 an IID split of 2,837 sales would get (SPLIT-33): the next five two-month "
+            "windows, March-April 2008 back to July-August 2007, would train on 46.8% down to 33.6% of the sales, below "
+            "the floor of half the data, and monthly windows would hold only 19 to 109 sales. The splits comment names "
+            "the target, the count reached and what stops more (SPLIT-15; Lennart, 2026-11-26). Every window kept "
+            "clears both floors; the curator keeps the 13 and the exception stays untaken (Andrej, 2026-11-27)."
         ),
     }
 
