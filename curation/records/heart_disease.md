@@ -79,6 +79,59 @@ CC (2026-10-31, Lennart): marks on the review board of PR #37 (ordinal scales in
 
 **Assessment (AI, 2026-10-31):** better data: the data-scouting run of 2026-10-30/31 found better data for the same task: `promise_cta_obstructive_cad` (TBD -> Yes, priority 3). Each is screened in its own record; this record's verdict stays the curator's.
 
+CC (2026-11-25, Andrej): metric log loss for heart_disease, decided together with gusto_i_mi_mortality's Review issue 3 (b); this reverses the roc_auc fallback set on 2026-10-21 (Lennart).
+- **What the source scored:** Detrano et al. 1989 tested the model "for reliability and clinical utility" (abstract): reliability is the mean predicted probability of disease against the observed rate, overall and by fifths of the patients (p. 306); clinical utility is the percent correctly classified over the thresholds 0.2 to 0.8 (p. 307). No ROC curve and no c statistic (ROC AUC) is in the paper.
+- **Why log loss:** the study's main finding is that a model misjudges how common the disease is at a new hospital ("Both algorithms overpredicted the probability of disease at the Hungarian and American centers", abstract), which the split by hospital tests and ROC AUC ignores; log loss scores the predicted probability, so it scores that miss and the ranking together. Declared from context, since the source fixes no single metric.
+
+**Assessment (AI, 2026-11-25):** metric changed to `Metric.from_context("log_loss", ...)` (Andrej's decision above). Evidence: on the three held-out hospitals a logistic regression (C 0.3) predicts a disease rate of 0.26 for Cleveland's 0.46 and 0.45 for Long Beach's 0.74; it is third of four models by ROC AUC (0.824, mean over the hospitals) but last by log loss (0.711; random forest 0.538, lightly tuned LightGBM 0.545). Check: 0 errors, 0 warnings (4 accepted), 1 info; metric `log_loss` (origin context). Task probe by log loss: linear 0.509, random forest 0.521, LightGBM 0.658, the training disease rate 0.746; flag `unstable` as before (standard error of the best family's mean skill 0.105, the curation notes' Long Beach note). The Decision on the split by hospital now says log loss scores the misjudged disease rate. Correction to the CC of 2026-10-21 ("found that the model ranks patients well"): the full text has no ROC analysis and no ranking claim; the study found its probabilities off at the new hospitals (overestimated by 10 points in Budapest and 5 in Long Beach, underestimated by 7 in Switzerland), as the assessment of 2026-10-27 noted. Other records with the same roc_auc fallback from Lennart's line of 2026-10-21: heart_disease_cleveland, heart_disease_hungary and heart_disease_va_long_beach, all retired as duplicates of this dataset; not changed.
+
+CC (2026-11-29, Lennart): second round, Review issue 1, A: log loss from context stays; Andrej's change of 2026-11-25 is confirmed and replaces the roc_auc fallback set on 2026-10-21, because Detrano et al. 1989 scores reliability and accuracy over thresholds with no ROC analysis, and its finding, a disease rate misjudged at a new hospital, is what the split by hospital tests and ROC AUC ignores.
+
+## Review
+
+**Outcome:** added. Shipped since the review of PR #20 (verdict ship, Lennart, 2026-10-27); on 2026-11-25 its metric moved from the ROC AUC fallback to log loss from context (Andrej), decided together with gusto_i_mi_mortality's issue 3. This review holds the second round's question on that change.
+
+**Main points:** Second round (2026-11-29, Lennart): log loss from context stays, confirming the change of 2026-11-25 (issue 1, A). Nothing open.
+
+**Issues for Lennart:**
+
+1. **Keep log loss, which replaced your ROC AUC on 2026-11-25, or go back to ROC AUC?**
+
+   * **Problem:**
+     - Andrej moved this dataset to log loss together with gusto_i_mi_mortality, where the AI had recommended deciding GUSTO-I alone and leaving this metric to you.
+     - Your calls of 2026-10-21 (ROC AUC, "not log_loss") and 2026-10-27 (kept as declared) recorded no reason, so the change rests on a reading of the source you have not seen.
+     - The source, Detrano et al. 1989, scores reliability (the predicted against the observed disease rate) and the share correctly classified over thresholds 0.2 to 0.8, and has no ROC analysis.
+   * **Background:** gusto_i_mi_mortality's issue 3, second answer (2026-11-25): "heart_disease's right metric is a probability metric (log loss), not ROC AUC". Its options were a (GUSTO-I now, this metric in its own review; recommended), b (both together; chosen) and c (ROC AUC for both). This record's CC line of 2026-11-25 states the reversal.
+   * **Effect on the task:** by log loss, logistic regression falls from third of four models to last, because it misjudges a new hospital's disease rate (0.26 predicted against 0.46 observed in Cleveland, 0.45 against 0.74 in Long Beach), the miscalibration the source measured; by ROC AUC it sits within 0.011 of the best.
+   * **Experiments:** as shipped (796 patients, 13 inputs, each hospital held out in turn), means over the three hospitals (gusto_i_mi_mortality's issue 3, 2026-11-25):
+
+     | Model | ROC AUC | Log loss | Brier |
+     |---|---|---|---|
+     | Training disease rate | 0.500 | 0.746 | 0.276 |
+     | Logistic regression | 0.824 | 0.711 | 0.209 |
+     | Random forest | 0.835 | 0.539 | 0.180 |
+     | LightGBM, lightly tuned | 0.827 | 0.545 | 0.183 |
+     | LightGBM, defaults | 0.795 | 0.661 | 0.207 |
+
+   * **Consistency:** gallstone_disease sends a paper with several metrics to the fallback (Lennart, 2026-10-21); the rule on probabilities cites this very paper as a source that "asked for probabilities"[^h1a]; gusto_i_mi_mortality scores log loss on its source's own argument against the c statistic alone (its issue 5).
+   * **Panel:** no review panel weighed this metric; the review of PR #20 settled it in one line.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Log loss from context (implemented) | scores the predicted risk; the source's reliability named as the original | scores the miscalibration at a new hospital the source found and the split by hospital poses | reverses your call; no published log loss to compare with |
+     | B | ROC AUC, the fallback | your call of 2026-10-21 | the rule's default for a source with two measures side by side | blind to the reliability the source scores; the definition's own reason said ROC AUC does not score it |
+
+   * **Recommendation:** A: the source scores calibration and its finding is miscalibration at new hospitals, which the split by hospital is built to test; B if you read the two measures side by side as the several-metrics case that goes to the fallback, as gallstone_disease. **Decision:** keep A, or back to B?
+
+   **Notes for the AI:** on B, restore the `roc_auc` fallback the definition declared before 2026-11-25 (its git history), with its reason; a CC line and a CHANGELOG entry; `dataset check`. gusto_i_mi_mortality keeps its own metric (its issue 5).
+
+   [^h1a]: **MET-8** (Should): with no unique metric, score by a strictly proper rule or a ranking metric, the fallback `roc_auc` for binary tasks; "A source that scores calibration together with hard-label accuracy (Detrano 1989's reliability and percent correctly classified) asked for probabilities." **MET-11** (Must), its context origin. **MET-5** (Should): several metrics side by side have no unique original.
+
+   **Lennart (2026-11-29, ok):** As implemented (A).
+
+   **Resolved (2026-11-29, Lennart):** A: log loss from context stays, on Detrano et al. 1989's reliability and the miscalibration at new hospitals it found; this confirms Andrej's change of 2026-11-25, which replaces the roc_auc fallback of 2026-10-21. Nothing changes in `dataset.py`.
+
 ## Reference
 
 @article{detrano1989international,
