@@ -74,13 +74,15 @@ CC (2026-11-17, Andrej): the declared split (temporal on `era`, windows of 52 va
 
 CC (2026-11-26, Lennart): accepted `splits_dimensions_off_protocol` (SPLIT-15) after the rebuild of 2026-11-26: three windows against SPLIT-33's 30; older windows would test eras that built the v5.0 features. Also accepted: `task_feature_looks_like_exposure` (a random-word name of an anonymised feature) and `task_target_value_dominant` (the five-level target is 0.5 on half the rows by construction).
 
+CC (2026-11-29, Lennart): Review issue 13: the curator backs up the three files of the 2026-10-06 download (checksums in the review's answer of 2026-11-29); the definition stays as it is, since it can still be built from that copy and shared if needed later.
+
 ## Review
 
 **Outcome:** added as `numerai_v5_2_1m`. Resolved on 2026-11-10: the test windows stay the three newest years, eras
 1184-1235, 1132-1183 and 1080-1131 (issue 12), one year of 52 weekly eras each, as Numerai ranks a model by its
 one-year average score; `splits_comment` now gives that reason and why the windows walk back from the newest.
 
-**Main points:** Open: none. Resolved on 2026-11-10: the three newest years stay the test windows, one year each
+**Main points:** Resolved 2026-11-29 (Lennart): issue 13, the source no longer serves this version; the exact copy of 2026-10-06 is on hand and backed up by the curator. Earlier, open: none. Resolved on 2026-11-10: the three newest years stay the test windows, one year each
 (issue 12).
 
 **Horizon:**
@@ -111,7 +113,7 @@ sense and is justifiable keep it and resolve them"); issue 12's answer gives why
 says the declared horizon is checked, and `splits_comment` gives Numerai's ranking by the one-year score and its
 advice to retrain at major releases as the reason.
 
-**Issues for Lennart:**
+**Issues for Andrej and Lennart:**
 
 12. **Keep the three newest years of eras, or spread the windows over the ten eligible years?**
 
@@ -224,6 +226,53 @@ advice to retrain at major releases as the reason.
    `task_summary.split` names the ranking. The record has the decision and the horizon sign-off as CC lines. `dataset
    check`: 0 errors; its 2 warnings come from checks of the data that are not about the windows (a feature name read
    as an exposure, the target's middle bin at 50% of the rows) and are not settled here.
+
+13. **The source no longer serves this version. Archive the one exact copy, or rebuild on a version Numerai still serves?**
+
+   * **Problem:**
+     - Numerai retired dataset versions 5.0 to 5.3 on 2026-10-16, ten days after this definition's files were downloaded, and its download API now answers that the files do not exist.
+     - The one exact copy is the download of 2026-10-06, which is not in the shared data warehouse, so the definition cannot be rebuilt or its checksums verified from here.
+     - A public mirror exists, but it holds validation eras only to 1206, so it cannot rebuild eras 1207 to 1235, which hold the newest test window.
+   * **Effect on the task:** Nothing about the shipped definition is known to be wrong, but nobody can currently reproduce it, re-run its checks or confirm its numbers. A re-audit on 2026-11-27 could only read the definition and record, not the data, and found the record's 2,025,745 rows and the notes' 6,881,281 cannot both describe the same frame.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Locate the 2026-10-06 download and archive it with its checksums | whoever built the definition restores the files to the warehouse and a durable store | the definition becomes reproducible again exactly as shipped | depends on that copy still existing somewhere |
+     | B | Rebuild from the public mirror | uses the copy that is reachable | no lost download needed | cannot rebuild the newest test window, so the split would change |
+     | C | Rebuild on a version Numerai still serves | a new definition on current data | reproducible from the source | a new dataset with its own review, not a repair of this one |
+     | D | Leave it as it is (implemented) | nothing changes | no work | the dataset cannot be rebuilt or checked by anyone without the lost copy |
+
+   * **Recommendation:** A first, since it costs nothing if the copy exists; C if it does not. **Decision:** A, B, C or D?
+
+   **Notes for the AI:** once the data is back, re-run the round's audit: `dataset check`, the probes, the row-count question above, and the Horizon table's missing test-windows column.
+
+   **Answer (AI, 2026-11-29):** The exact copy exists: the download of 2026-10-06 is in the local warehouse of the machine the working copy was rebuilt on, and the rebuild of 2026-11-26 used it, so option A needs only an archive and the checksums written down.
+
+   * **Problem:**
+     - The three files of the 2026-10-06 download are on the curator's machine (Lennart), dated 2026-10-06 22:26 to 22:29, and the container of 2026-11-26 (`01a218ca-2052-7ea4-b72c-31e63d9ade2b`, checksum `v2:1672385d…c364f`) was built from them.
+     - That build has 6,881,281 rows and 2,377 features, which the generated README records; the 2,025,745 rows of the Assessment of 2026-10-26 predate the current frame, so the two counts describe different versions of the definition, not one frame.
+     - What is left is where the files are kept beyond this machine, which is the curator's call.
+   * **Background:** the files and their checksums (sha256, computed 2026-11-29):
+
+     | File | Bytes | sha256 |
+     |---|---|---|
+     | `features.json` | 323,414 | `64cd254cba63c0966eeeb71c7c83c99cacb81d4acd8b36524195d20c92dd5c35` |
+     | `train.parquet` | 2,597,791,287 | `73b41e084c91e50618227aca3759be46f59367a4506d0f3f43a5112fb83bbeca` |
+     | `validation.parquet` | 4,417,740,944 | `04f74ad99dd1afcee046a12c52d1a98b51dab4bf978fa042aa3f5fbaeb4601c0` |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Archive the copy | write the three checksums into `download_description`; keep the files in the warehouse and in the raw-file backup (`minimal_inputs.py`), and copy them to a durable store you name | the definition is reproducible and checkable exactly as shipped | 6.6 GB to keep; the store needs Numerai's terms to allow keeping the files |
+     | b | Leave as is | nothing changes | no work | reproducible only while this machine's copy lasts |
+
+   * **Recommendation:** a: the copy exists and the rebuild of 2026-11-26 shows it rebuilds the shipped container; recording the checksums costs nothing, and only the durable store needs your choice. **Decision:** a (and which store), or b?
+
+   **Lennart (2026-11-29, chat):** I will back it up, and we can ignore it here as we can still build it and share it if needed later.
+
+   **Resolved (2026-11-29, Lennart):** a, kept by the curator: Lennart backs up the three files of the 2026-10-06 download (sizes and sha256 in the answer above) outside the repository; the definition stays as it is. It can still be built from that copy, and the copy shared if needed later.
 
 ## Reference
 

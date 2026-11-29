@@ -196,7 +196,7 @@ publish without explicit human authorization.
 | The checks (bundle, task, definition, saved files) and the registry of their slugs | [`src/data_foundry/checks/`](src/data_foundry/checks/) · [`check_slugs.md`](.claude/skills/knowledge-data-foundry/references/check_slugs.md) |
 | Collections + cache helpers | [`src/data_foundry/collections/`](src/data_foundry/collections/) |
 | Add a dataset: its v2 folder, checks, probes and the review panel ("is X ready?" too) | [`.claude/skills/add-dataset/SKILL.md`](.claude/skills/add-dataset/SKILL.md) · [`src/data_foundry/definition/`](src/data_foundry/definition/) |
-| Review a batch of added datasets (the review page) | [`.claude/skills/review-added-datasets/SKILL.md`](.claude/skills/review-added-datasets/SKILL.md) |
+| Review a batch of added datasets (the review page; a second round on datasets another curator settled) | [`.claude/skills/review-added-datasets/SKILL.md`](.claude/skills/review-added-datasets/SKILL.md) |
 | Rebuild the TabArena v0.2 working copy and verify the build | [`rebuild.md`](.claude/skills/knowledge-data-foundry/references/rebuild.md) |
 | Load / browse / benchmark shipped datasets (both formats: `container.task()` gives the folds within the row budget, the inputs, the weights, the scorer and the error) | [`docs/benchmark_integration.md`](docs/benchmark_integration.md) · [`CLAUDE.md`](CLAUDE.md) (*Using shipped datasets*) · [`examples/`](examples) · [`src/data_foundry/task.py`](src/data_foundry/task.py) |
 | Pull requests: the body, one PR per independent change, stacked PRs with `gh stack` | [`pull_requests.md`](.claude/skills/knowledge-data-foundry/references/pull_requests.md) |

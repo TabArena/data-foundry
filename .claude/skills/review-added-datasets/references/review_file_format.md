@@ -90,7 +90,8 @@ The options table has the columns `| | Option | What it does | Pro | Con |`, one
 first column, `(implemented)` on the row the definition has now (the page names it on the "As implemented" button
 and highlights it when that mark is set). Every issue has two rows or more. Several points in
 one cell are separated by `; `: the page shows them as bullets (green for Pro, red for Con) and tags the implemented
-row and the row the `**Recommendation:**` names by its letter. A rule ID belongs in
+row and the row the `**Recommendation:**` names by its letter. The work an option needs (a new metric, an
+encoding, framework code) is no Con: state it under the table as an effort note. A rule ID belongs in
 a footnote or the notes for the AI, never in the bullets or the title. The page shows the problem, then every other
 bullet before the options in a closed box "Details" (its summary lists their leads), then the options and the
 recommendation. It shows the footnotes in a closed box "Rules and references" (a click on a reference opens it) and the
@@ -120,6 +121,13 @@ a turn needs a blank line before and after it; without one, the lines around it 
 The number is the key of the curator's mark (`items.<N>` on the page). Numbers are unique in the review and never
 change; gaps are fine. A new issue takes the next number after the highest the review has had, so an old mark never
 lands on it.
+
+A second round ([SKILL.md](../SKILL.md), "A second round") never reopens a closed issue in place: it opens a new one,
+whose `**Reopens:**` bullet, right after the problem, names the closed issue, its decision, who took it and when
+(`Issue 2, settled by Andrej on 2026-11-26 as option c.`). Its options table marks that decision `(implemented)`, so
+"As implemented" keeps it. The review's `**Main points:**` line then ends with `Second round (<date>, for
+<curator>): issues N and M (<short names>).` An issue a second round opens on a point no one raised before has no
+`**Reopens:**` bullet.
 
 The parser stops on text before the first issue, a heading inside the issues and a number used twice. A bold label
 that is not one of the review's blocks (`**Split:**` at the start of a line) is text of the issue it stands in, and
