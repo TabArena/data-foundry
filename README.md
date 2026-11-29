@@ -2,7 +2,7 @@
 
 Who is working on which dataset right now. A claim covers the dataset's curation record and its dataset folder. One file per claim under `claims/`, written by `data-foundry-curation claims` (claim, release, renew); do not edit by hand. An expired claim can be taken over.
 
-As of 2026-11-27 17:24 UTC: 236 claim(s) (Andrej 205, Lennart 12, Myunghwan 19).
+As of 2026-11-29 12:07 UTC: 237 claim(s) (Andrej 206, Lennart 12, Myunghwan 19).
 
 ## Andrej
 
@@ -190,6 +190,7 @@ As of 2026-11-27 17:24 UTC: 236 claim(s) (Andrej 205, Lennart 12, Myunghwan 19).
 | `superconductivity` | review | 2026-11-11 | 2026-11-18 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `swan_sf_solar_flare` | add | 2026-11-27 | 2026-12-04 | add-dataset (gap batch 2026-11-27, full panel) |
 | `taiwanese_bankruptcy_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
+| `tanzania_rural_water_points_2015` | add | 2026-11-29 | 2026-12-06 | add-dataset (gap batch, open alternative to pump_it_up) |
 | `tcga_brca_tumor_vs_normal_rnaseq` | triage | 2026-11-25 | 2026-12-02 | TabBench-Bio re-screening on the current rules (Andrej) |
 | `tcga_hnsc_tumor_vs_normal_rnaseq` | triage | 2026-11-25 | 2026-12-02 | TabBench-Bio re-screening on the current rules (Andrej) |
 | `tdc_ames` | triage | 2026-11-25 | 2026-12-02 | TabBench-Bio re-screening on the current rules (Andrej) |
