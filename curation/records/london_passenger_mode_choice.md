@@ -4,6 +4,9 @@ name: London Passenger Mode Choice (LPMC)
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
+data_foundry_status:
+- WIP (Triage)
+claimed_by: Andrej
 suggestion: TBD -> Yes
 priority: 5
 tags:
@@ -26,6 +29,7 @@ source_links:
 - https://doi.org/10.1680/jsmic.17.00018
 - https://transp-or.epfl.ch/data/lpmc.dat
 - https://transp-or.epfl.ch/documents/technicalReports/CS_LPMC.pdf
+v2_path: datasets/_dev/tabarena-v0pt2/london_passenger_mode_choice/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -54,24 +58,19 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-11-27):** review panel (full): ship after changes (text only, applied: LEAK-9 protocol line for co-travellers read from test rows, the late-read level of service relabelled a kept potential leak, the congestion-charge note, four sentences fixed); disputed: the window layout (SPLIT-12, SPLIT-15), the rule for the joint trips (LEAK-9, not LEAK-30) and the LEAK-10 reasoning (one later tariff, not no change), the last two settled; for the curator: issues H and 2. Priority 5: gap +, use case +, source +, shape +, risk 0 (the data file's licence is read only as "for research", no verdict by EV-4; the co-traveller channel is closed by the protocol line).
 
-CC (2026-11-30, Andrej): the declared horizon (two months, no gap, windows starting 2015-02-01, 2014-12-01, 2014-10-01, 2014-08-01, 2014-06-01, 2014-04-01, 2014-02-01, 2013-12-01 and 2013-10-01) is checked, as the source names no refit cadence (it tests one held-out survey year), a model a year stale scores within 0.0025 log loss of a fresh one, so the length sets the count and not the difficulty, and nine two-month windows reach the target count with every window training on half the trips or more, as on sberbank_housing_market_forecasting ("Option B: Nine two-month windows."). The short newest period (every March is a fieldwork low) is accepted as a season.
-
-CC (2026-11-30, Andrej): the data file's licence is accepted as read: ship with the note that the article is CC BY 4.0 and names the full dataset as its supplementary material, while the EPFL file's own terms say only "can be used for research" (issue 2, A).
-
-**Assessment (AI, 2026-11-30):** `dataset check` on the nine two-month windows: 0 errors, 0 warnings (`time_newest_period_short` accepted), 81,086 rows, 23 features, 9 splits of 1 fold; test windows Feb-Mar 2015 back to Oct-Nov 2013 hold 2,623 / 4,397 / 5,097 / 4,306 / 5,330 / 4,567 / 2,822 / 4,303 / 5,121 trips and train on 96.8% / 91.3% / 85.1% / 79.7% / 73.2% / 67.5% / 64.1% / 58.8% / 52.4% of them, so none under half. Untuned LightGBM log loss 0.643 (SD 0.039) over the nine windows, against 0.643 (SD 0.037) on the six quarters; logistic regression 0.683 (SD 0.034). The co-traveller probe (0.638 to 0.607) was measured on the six quarters and is dated so in the definition.
-
 ## Review
 
-**Outcome:** added; ship (issues 3 and 4 open). 81,086 London trips of 2012-2015 with the mode each traveller took and the times and costs of
-all four modes, tested on nine two-month windows (Oct-Nov 2013 to Feb-Mar 2015, decided 2026-11-30) and scored by log
-loss, the source's own metric. Validity: a direct fit to the planner's simulation the source built it for; no label
-crosses the split and every household sits on one date; the late-read journey-planner values and the co-travellers in
-the test rows are kept under potential-leak notes, the latter with a protocol line. Value: a clear signal (a linear model
-0.685 against 1.143 for always guessing the class shares). Quality: about 1,000 wrong congestion charges noted, four
-wrong sentences fixed. The data file's licence ships with its note (issue 2, A).
+**Outcome:** added; ship after text-only changes (applied). 81,086 London trips of 2012-2015 with the mode each
+traveller took and the times and costs of all four modes. Validity: a direct fit to the planner's simulation the source
+built it for; no label crosses the split and every household sits on one date; the late-read journey-planner values and
+the co-travellers in the test rows are kept under potential-leak notes, the latter with a protocol line. Value: a clear
+signal (a linear model 0.685 against 1.143 for always guessing the class shares), scored by log loss, the source's own
+metric. Quality: about 1,000 wrong congestion charges noted, four wrong sentences fixed. Weighed: size +, source +,
+gap +, data-file licence unread. Left for you: the window layout (H) and the data file's licence (2).
 
-**Main points:** Keep the journey-planner columns, read around 2016-17 for trips of 2012-15, on a ground the late-read
-rule does not name (3)? Keep the co-traveller channel open under a protocol line (4)? Settled: nine two-month windows (H, B) and the licence note (2, A).
+**Main points:** Sign off the window layout: six quarters as built, nine two-month windows (the mediator's lean, as on
+sberbank), windows of the source's year, or half-years? And ship with the data file's licence read only as "can be used for
+research"?
 
 **Record judgment:** valid. A peer-reviewed dataset built for the planner's mode-choice simulation, with the source's
 own later-year test and metric; no leak crosses the split, and every household sits on one date.
@@ -141,16 +140,6 @@ the record, re-run `dataset check` and regenerate the README.
 [^h-floor]: **SPLIT-14** (Must): at least three windows, each training on at least half the data (30% only as the
   curator's exception), with at least 33 scored units per test window.
 
-**Andrej (2026-11-30, change):** Option B: Nine two-month windows.
-
-**Resolved (2026-11-30, Andrej):** B: nine two-month windows, no gap, Feb-Mar 2015 back to Oct-Nov 2013, each trained
-on every earlier day. `dataset.py` now declares `TemporalSplits(window=2, unit="months", n_windows=9,
-min_train_fraction=0.5)`, accepts `time_newest_period_short` (every March is a fieldwork low) with the date of this
-decision, and its `task_summary.split` and `splits_comment` name the nine windows and the reason (no cadence known, the
-count decides, as on sberbank); the co-traveller probe's figures are dated to the six quarters. `dataset check`: 0
-errors, 0 warnings, 81,086 rows, 23 features, 9 windows of 2,623 to 5,330 trips training on 52.4% to 96.8% (none under
-half); untuned LightGBM 0.643 (SD 0.039) over the nine windows. The record carries the horizon's CC line.
-
 **Issues for Andrej:**
 
 2. **Ship with the data file's licence read only as "can be used for research"?**
@@ -177,86 +166,6 @@ half); untuned LightGBM 0.643 (SD 0.039) over the nine windows. The record carri
 
    [^l-ev4]: **EV-4** (Must): a licence, another benchmark's use or a model's pretraining data is no evidence for a verdict on
      the task.
-
-   **Andrej (2026-11-30, ok):** As implemented (A).
-
-   **Resolved (2026-11-30, Andrej):** A: ship with the licence note as it stands (the article CC BY 4.0, naming the full
-   dataset as its supplement; the EPFL file "can be used for research"; the supplement unread). No change to
-   `dataset.py`; the record carries the CC line.
-
-3. **Keep the journey-planner columns, read around 2016-17 for trips of 2012-15, on a ground the late-read rule does not name?**
-
-   * **Problem:**
-     - One later tariff and network stand for all three years: the times were read from Google's directions API "two
-       weeks after the request" (Hillel et al. 2018, 2.1.4), the 10.5 GBP congestion charge (the Auto Pay rate from
-       June 2014) sits on charged trips of 2012-13 too, and the full single bus fare is 1.50 on all 26,575 such trips.
-     - The late-read rule[^l10-3] keeps such values only where the data shows they did not change, which fails here
-       (the charge changed in June 2014), or with a note where the traceable part shows no gain, which was never tested.
-     - The panel kept the columns on a third ground (a model output that no traveller's chosen mode feeds, read the
-       same way by the planner's own model) and applied it as a text change (change 2 below) without asking you.
-   * **Background:** the definition carries the note now (`Potential leak, kept on purpose (read after the
-     outcome)`, with "revisit if dated level-of-service data is found"). Precedents for a kept late read: sberbank
-     issue 4 (2026-11-11, Andrej, B: a district read of unknown date, kept with that bullet), house_sales (values as of
-     July 2015), tunisian_fraud_detection_challenge (registry fields read at extraction, 2026-11-05, Lennart: no
-     mechanism ties a change to the outcome).
-   * **Effect on the task:** these columns are the inputs the task exists for (the times and costs of the four modes).
-     A gain from a late read needs a channel from the outcome to the value; a 2016 query cannot see a 2013 trip's mode,
-     and the only channel left is the network reacting to aggregate demand (a route added where use grew), which no
-     row's own label drives. What the late read does cost: no window tests a response to a price or network change.
-   * **Options:**
-
-     | | Option | What it does | Pro | Con |
-     |---|---|---|---|---|
-     | A | Keep with the note (implemented) | ship as built; the CC line names the keep as a departure from the rule's text, on the ground above | matches the sberbank, house_sales and tunisian keeps; the values are what a planner's model reads | the ground is not in the rule; a later case could cite it for a value that does carry the outcome |
-     | B | Keep after a no-gain test on the traceable part | price the 2012-13 trips at the rates of their own day (the charge before June 2014, each year's fares), refit, keep only if the score does not move | puts the keep on the rule's own late-pull clause, as onlinenewspopularity | the traceable part is the tariff only, a near-constant shift a model hardly uses, so the test would pass and still say nothing about the durations, which cannot be dated |
-     | C | Drop the level-of-service columns | the rule read strictly | removes the times and costs the task exists for; date, purpose, person and distance alone are a different, weaker task, so in practice a retirement |
-
-   * **Recommendation:** A: no channel carries a trip's outcome into a later journey-planner query, B's test is weak by
-     construction, and C ends the task. If the ground should bind later cases, the rule's late-pull clause would need a
-     sentence for model outputs that no row's outcome feeds; that is a guideline change of its own.
-     **Decision:** A, B or C?
-
-   **Notes for the AI:** on A, add a CC line (kept, a departure from the rule's text, the ground). On B, the charge
-   before June 2014 was 10 GBP standard and 9 GBP Auto Pay (TfL), and each survey year's fares come from TfL's fare
-   archives; recompute `cost_driving_ccharge` and `cost_transit` for the trips before the change, run the nine windows
-   on the cluster, and report the log-loss change with its spread across windows; keep only if it lies within the noise. On
-   C, drop the columns, re-run the signal checks, and bring the result back before retiring.
-
-   [^l10-3]: **LEAK-10** (Must): attributes looked up after the outcome go unless the data shows they did not change; a
-     value read at a later pull that cannot be located row by row goes when it may carry a gain and stays with a note
-     only when the part that can be traced shows none.
-
-4. **Keep the co-traveller channel in the test rows open under a protocol line?**
-
-   * **Problem:**
-     - 32.5% of trips share date, start time and distance with another trip (household members travelling together),
-       and 99.7% of such groups share one mode.
-     - A method that groups the unlabelled test rows this way lowers log loss from 0.638 to 0.607 (0.024 to 0.035 per
-       split, noise ±0.0025; tuned LightGBM on the six quarterly windows), with no label crossing the split.
-     - The definition keeps this under a `Potential leak, kept on purpose:` note with a protocol line (each test trip
-       predicted from the training rows and its own features only)[^l9-4]; the panel applied it without asking you.
-   * **Effect on the task:** an honest method is unaffected; a method that reads other test rows gains about 0.03 log
-     loss and is called out rather than prevented.
-   * **Consistency:** spanish_motor_insurance_coverage_level_2022_2024 (2026-11-09, Andrej) and
-     loan_default_prediction_imperial_college (2026-11-10, Andrej) keep such channels with the same protocol line.
-   * **Options:**
-
-     | | Option | What it does | Pro | Con |
-     |---|---|---|---|---|
-     | A | Protocol line (implemented) | rows and features as now; the note and the protocol sentence in `curation_comments` and `splits_comment` | follows the two precedents; keeps every trip and the start time | relies on participants keeping the protocol |
-     | B | One trip per household and day | keep one trip of each co-travelling group (the rest go) | closes most of the channel in the data | drops up to a third of the trips and changes the task's rows; persons stay rebuildable from date and profile |
-     | C | Coarsen the start time | round `start_time` (e.g. to the hour) so groups no longer match exactly | keeps every trip | costs real signal (time of day drives the mode); distance and date still narrow the match |
-
-   * **Recommendation:** A: it is the remedy both precedents took, and B and C each cost the task more than the
-     channel is worth to an honest method. **Decision:** A, B or C?
-
-   **Notes for the AI:** on A, add a CC line. On B, keep the trip with the lowest `trip_id` per (date, start time,
-   distance) group, re-run `dataset check` and the probes, and record the new row count; on C, measure the cost of
-   the rounding on the nine windows before applying it.
-
-   [^l9-4]: **LEAK-9** (Should): an evaluation leak, where a model can read other test rows, is fixed in the scoring
-     or by a protocol line the benchmark checks, not in the data; a method that learns from the test block is called
-     out and not benchmarked.
 
 **Review panel:** ship after changes (mediator). Claim audit: 42 claims, 35 hold, none refuted on substance, 3 wording
 slips (fixed), 4 untested (the data file's licence among them, issue 2). Blind review: would include with small changes;

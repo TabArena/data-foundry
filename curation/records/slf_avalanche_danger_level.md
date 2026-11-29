@@ -4,6 +4,9 @@ name: Weather, snowpack and danger ratings data for automated avalanche danger l
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
+data_foundry_status:
+- WIP (Triage)
+claimed_by: Andrej
 suggestion: TBD -> Yes
 priority: 3
 tags:
@@ -25,6 +28,7 @@ source_links:
 - https://doi.org/10.16904/envidat.330
 - https://doi.org/10.5194/nhess-22-2031-2022
 - https://renkulab.io/gitlab/deapsnow/predictions_avalanche_danger-level_switzerland
+v2_path: datasets/_dev/tabarena-v0pt2/slf_avalanche_danger_level/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1

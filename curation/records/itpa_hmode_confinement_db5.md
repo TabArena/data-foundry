@@ -4,6 +4,9 @@ name: ITPA Global H-mode Confinement Database (HDB5.2.3)
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
+data_foundry_status:
+- WIP (Triage)
+claimed_by: Andrej
 suggestion: TBD -> Yes
 priority: 4
 tags:
@@ -23,6 +26,7 @@ source_links:
 - https://doi.org/10.11578/1814950
 - https://datacommons.princeton.edu/discovery/catalog/doi-10-11578-1814950
 - https://indico.ukaea.uk/event/449/contributions/1660/attachments/578/978/EPS_proceedings_2026.pdf
+v2_path: datasets/_dev/tabarena-v0pt2/itpa_hmode_confinement_db5/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -53,17 +57,15 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-11-27):** review panel (full): ship after changes (made: `PLTH` replaced by the planned loss power `POHM + PNBI + PICRH + PECRH - PFLOSS`, `PHASE` and `HYBRID` dropped, four sentinel codes read as missing, notes on `Q95`, the published scaling laws and the ASDEX Upgrade targets, "in-sample" in the metric's original); disputed: LEAK-41 (`PLTH`, settled by the mediator's rebuild), USE-5 (the ASDEX Upgrade target), SPLIT-14/SPLIT-36 (JET and ASDEX Upgrade in one test fold); for the curator: issues 1-5. Priority 4: gap +, use case +, source +, shape +, risk - (a quarter of ASDEX Upgrade's targets follow an undocumented rule; two of nine splits train on a fifth of the rows).
 
-**Assessment (AI, 2026-11-30):** answer to the curator's question on issue 1 (a temporal split by campaign): the shot date (`DATE`) is valid on every shipped row but 79 of JT-60U's 100, 1982 to 2017; only JET (1988-2016) and ASDEX Upgrade (1995-2017) run past 2006, D3D ends in 2004, JT-60U in 2006, the other nine tokamaks by 1998. Expanding windows by campaign year from 2002 (seven, training on 51.1% to 89.9%) never test an unseen tokamak: LightGBM (400 trees, seeds 0-2) 0.151 and least squares on the eight IPB98(y,2) logs 0.206 RMSE of ln tau, against 0.539 and 0.350 with whole tokamaks held out (the shipped 9 splits, reproduced) and 0.115 on random rows. The split tree gives `L-PLACE.groups` for the design use case; the choice is put to the curator as issue 6, and issue 1 stays open.
-
 ## Review
 
 **Outcome:** added. The PPPL release (CC BY 4.0, 2021) of the ITPA global H-mode confinement database DB5.2.3: 6,014
 steady time slices of ELMy H-mode discharges from 13 conventional tokamaks (the DB5 standard set without the spherical
 tokamaks), the natural log of the thermal energy confinement time as the target, 57 engineering and operating
 parameters as features, whole tokamaks held out (3 folds x 3 repeats), scored by RMSE on ln tau, the scale the scaling
-laws are fitted and quoted on. The AI recommends shipping it; the panel's changes are made (judgment record below). Six calls are
-left: the ASDEX Upgrade target, the split (whole tokamaks or campaign year, issue 6), the fold assignment, the form of
-the `PLTH` fix, the row selection and the metric's origin label.
+laws are fitted and quoted on. The AI recommends shipping it; the panel's changes are made (judgment record below). Five calls are
+left: the ASDEX Upgrade target, the fold assignment, the form of the `PLTH` fix, the row selection and the metric's
+origin label.
 
 ```text
 Verdict: ship after changes (made).
@@ -97,11 +99,8 @@ best single feature `IP` (R^2 0.26 across devices), 1-NN R^2 -0.13 on the closes
 and `unstable`, as before, and no longer `one_feature`.
 
 **Main points:** Keep the released ASDEX Upgrade targets and ask the database contacts, or use the codebook's WTH/PLTH
-(1; your question on a split by campaign is answered there); hold out whole tokamaks or split by campaign year (6,
-new: a split by year tests only ASDEX Upgrade and JET on later shots, LightGBM 0.151 against 0.539); keep JET and
-ASDEX Upgrade in different test folds (2); keep the planned loss power or drop it (3); add the Std5 selection to the
-question for the contacts (4); and the metric's origin label (5); keep, drop or replace `Q95`, fitted
-with the dropped beta (7).
+(1); keep JET and ASDEX Upgrade in different test folds (2); keep the planned loss power or drop it (3); add the Std5
+selection to the question for the contacts (4); and the metric's origin label (5).
 
 **Record judgment:** valid. The record fields agree with the definition. The collection-facts line of 2026-11-27 said
 "19 tokamaks"; that counts the release, and 13 ship: a correction line is added below it.
@@ -153,43 +152,6 @@ with the dropped beta (7).
    [^i1-use5]: **USE-5** (Must): "Check how the source built its label before accepting it. [...] A label from a
      named publication whose construction is undocumented (the quantity, its scale or the rule that sets it) and cannot
      be checked may ship with `fit="approximate"` and a note naming the gap; decide the details case by case."
-
-   **Andrej (2026-11-30, discuss):** If there are campaign differences like that, why don't we use a temporal split by
-   campaign?
-
-   **Answer (AI, 2026-11-30):**
-
-   - Asked: why the split holds out whole tokamaks rather than splitting by campaign, given that the departing ASDEX
-     Upgrade targets cluster in campaigns.
-   - What the data has on time: every row has its shot date (`DATE`, dropped as a feature), 1982 to 2017. The 79
-     JT-60U rows have no valid date. The release has no campaign column. A device's hardware era (`DIVNAME`: ASDEX
-     Upgrade DIV-I to DIV-IId, JET MARK0 to ILW) and the database release flags (DB2, DB3, DB4) come closest.
-   - Which tokamaks span how long: only JET (1988-2016, 19 years with rows) and ASDEX Upgrade (1995-2017, 20 years)
-     run past 2006. D3D runs 1987-2004 and JT-60U 1994-2006. The other nine tokamaks hold 1 to 6 years each, and five
-     of them a single year or two. Every tokamak but ASDEX Upgrade, JET, D3D and JT-60U ends by 1998.
-   - A split by campaign year is possible: expanding windows on the shot date (2002, 2003, 2004-2010, 2011-2012,
-     2013-2014, 2015, 2016-2017) train on 51.1% to 89.9% of the rows. But no test window holds a tokamak missing
-     from its training side. Before 2002 too few rows lie earlier (46.0% before 2000). D3D is tested only up to 2004
-     and the dated JT-60U rows up to 2006, so from 2011 on only ASDEX Upgrade and JET are tested. So the split tests a later campaign on ASDEX Upgrade and JET,
-     machines it has trained on. The use case is a machine not yet built.
-   - Measured with the review's models and seeds (LightGBM 400 trees, seeds 0-2; least squares on the eight
-     IPB98(y,2) logs) in the table of issue 6: by campaign year, LightGBM scores 0.151 and least squares 0.206. Holding
-     out whole tokamaks, they score 0.539 and 0.350. The year split comes close to the random-row score (0.115), and it
-     reverses the ranking: LightGBM beats the scaling law by recalling the device.
-   - It does not settle this issue. Under the year split the 1998-99 rows (404 of the 523) train the model and the
-     2016-17 rows (100) are scored in the newest window. The undocumented rule stays in the label either way. LightGBM
-     on the departing ASDEX Upgrade rows: 0.420 to 0.461 on the three device splits with ASDEX Upgrade in test, 0.203
-     on the 100 of 2016-17 in the newest year window.
-   - Tree walk[^i1-tree]: Experimental results, "what does the model meet in use?" A machine the data does not contain
-     leads to the place step, and 13 tokamaks are enough to hold out, so the leaf is `L-PLACE.groups`, as shipped. A
-     later campaign on a machine the data contains is the tree's other branch ("later samples"). It fits a device
-     team projecting its own next campaign, not the design use case. The time basis already names it as untested.
-   - The choice of split is a new decision: issue 6. This issue (the released targets against the codebook's formula)
-     stays open, with its options as they were.
-
-   [^i1-tree]: **SPLIT-36** (Should): walk the split decision tree from the record's collection type. Its rule for a
-     use case that meets both: "A use case that meets both another place and a later time takes the place step; its
-     time basis names the later time as untested."
 
 2. **Keep JET and ASDEX Upgrade in different test folds?**
 
@@ -345,83 +307,6 @@ with the dropped beta (7).
      [...] A paper that reports several metrics side by side [...] without naming the one that decides has no unique
      original: declare the fallback." The R² of a least-squares fit is its RMSE rescaled by the target's spread
      (precedent checker), which is the case for A.
-
-6. **Hold out whole tokamaks, or split by campaign year?**
-
-   * **Problem:**
-     - Every row but 79 JT-60U rows carries its shot date (1982 to 2017), so a split by campaign year can be built.
-     - Windows that train on half the rows or more start in 2002, when only ASDEX Upgrade, JET, D3D (to 2004) and
-       JT-60U (to 2006) still have shots, all four also in training.
-     - Such a split tests later campaigns of machines the model has seen, while the use case is a planned machine
-       (ITER, SPARC) with no rows[^i6-tree].
-   * **Effect on the task:** the shipped split scores extrapolation to an unseen tokamak. A split by campaign year
-     would score interpolation on two known machines. The task gets about four times easier, and the ranking of the
-     models reverses.
-   * **Experiments:** RMSE of ln tau, lower is better, untuned. LightGBM (400 trees, seeds 0-2, seed sd 0.003 to
-     0.012) and least squares on the eight IPB98(y,2) logs, as in the review's outcome table. The year windows leave
-     out the 79 undated JT-60U rows.
-
-     | Split | Test splits | Training share | Unseen tokamaks in test | Training mean | Least squares | LightGBM | LightGBM on the departing ASDEX Upgrade rows |
-     |---|---|---|---|---|---|---|---|
-     | whole tokamaks held out (implemented) | 9 (3 x 3 device folds) | 19.3% to 95.2% | all | 1.078 | 0.350 | 0.539 | 0.420 to 0.461 (all 523 in test in 3 splits) |
-     | campaign year, expanding windows | 7 (2002, 2003, 2004-10, 2011-12, 2013-14, 2015, 2016-17) | 51.1% to 89.9% | none | 0.612 | 0.206 | 0.151 | 0.203 on the 100 of 2016-17 (404 of 1998-99 in training) |
-     | random rows (builder's baseline, for scale) | 3 | 66.7% | none | | | 0.115 | |
-
-   * **Consistency:** the definition already weighed the database release (DB2, DB3/4, DB5) as a time key and did not
-     take it, for the same reason. Its time basis names "a later period on the same machines" as not tested.
-   * **Options:**
-
-     | | Option | What it does | Pro | Con |
-     |---|---|---|---|---|
-     | A | Whole tokamaks held out (implemented) | `Grouping` on `device`, 3 x 3 folds; the fold assignment is issue 2 | the design use case: a machine with no rows; the leaf the tree gives; the scaling law beats LightGBM, as the field expects | uneven folds (issue 2); a later campaign stays untested |
-     | B | Campaign year | `temporal` on the shot date, seven expanding windows from 2002; `DATE` kept as the time column; the 79 undated JT-60U rows dropped | uses the dates; every window trains on half the rows or more | tests only ASDEX Upgrade and JET (and D3D, JT-60U early) on their own later shots, which the design use case never meets; close to a random-row score; changes the use case to a device team's next campaign |
-
-   * **Recommendation:** A. The use case is a machine not yet built, and a split by campaign year never tests an
-     unseen tokamak. It would also leave the label question of issue 1 open: the departing rows train the model or
-     are scored in the newest window. **Decision:** A or B?
-
-   **Notes for the AI:** on B, add `DATE` as a datetime column in `_clean` (parse `YYYYMMDD`; drop the 79 rows
-   without a valid date), replace `grouping` by `Temporal(on="shot_date", splits=TemporalSplits(window=..., cutoffs=(
-   "2016-01-01", "2015-01-01", "2013-01-01", "2011-01-01", "2004-01-01", "2003-01-01", "2002-01-01")))` with windows
-   that end at the next cutoff, set the time basis and `split_leaf` to the order-and-windows leaf with the departure
-   from `L-PLACE.groups` in `splits_comment`, rewrite `task_summary` (use case, split, fit), drop issue 2's fold
-   question, then re-run `dataset check` and the task and time probes.
-
-   [^i6-tree]: **SPLIT-36** (Should): the split is decided by walking the tree from the record's collection type.
-     For Experimental results, "another laboratory, site or instrument" leads to the place step, and several groups
-     give `L-PLACE.groups`. A use case that meets both another place and a later time takes the place step, and its
-     time basis names the later time as untested.
-
-7. **Keep `Q95`, from the equilibrium fit that also gives the dropped beta?**
-
-   * **Problem:**
-     - `Q95` comes from the equilibrium fit, and on ASDEX Upgrade the codebook multiplies it by (1 + 0.5 `BEILI2`^2),
-       a function of the dropped beta.
-     - Within a device, log(`Q95` / cylindrical q from `IP`, `BT`, `AMIN`, `RGEO`, `KAPPA`) correlates 0.49 with
-       `BEILI2`.
-     - The definition keeps it under a `Potential leak, kept on purpose:` note[^i7-10]; the panel applied it without
-       asking you.
-   * **Effect on the task:** no measured gain: least squares on the eight scaling logs 0.309 without it and 0.435 with
-     it, LightGBM 0.547 without and 0.549 with (measured with `PLTH` and `PHASE` still in).
-   * **Background:** neither IPB98(y,2) nor ITPA20 uses q95; operators set it through current and field, so it is a
-     design quantity read through a fit.
-   * **Options:**
-
-     | | Option | What it does | Pro | Con |
-     |---|---|---|---|---|
-     | A | Keep with the note (implemented) | `Q95` as released | a quantity operators plan with | carries a trace of the stored energy for no measured gain |
-     | B | Drop `Q95` | one feature fewer | no measured cost; removes the beta trace | loses a familiar design quantity |
-     | C | Replace by cylindrical q | compute q_cyl from `IP`, `BT`, `AMIN`, `RGEO`, `KAPPA` in `_clean` | the design quantity without the fit's beta term | our own construction; a function of shipped columns, so it adds little a model cannot build |
-
-   * **Recommendation:** B: the note keeps a trace of the outcome for nothing measurable, and q_cyl adds nothing the
-     shipped columns lack. **Decision:** A, B or C?
-
-   **Notes for the AI:** on A, add a CC line. On B, remove `Q95` from `NUMERIC_FEATURES`, move the note to the
-   dropped list, re-run `dataset check` and the probes on the current features. On C, add `q_cyl` with its formula in
-   the notes and measure it against B.
-
-   [^i7-10]: **LEAK-10** (Must): among the values that go, "a value fitted from the same measurement that gives the
-     label"; the rule names no exception for it.
 
 **Review panel:** ship after changes (mediator). Claim audit: 30 claims, 24 hold, 3 partly refuted (fixed: the
 JET-fold sentence, `PL` = `PLTH` + `PFLOSS` on 91% of rows, the metric's "in-sample"), 3 untested. Blind review: include

@@ -4,6 +4,9 @@ name: 'Ofsted state-funded school inspections and outcomes: management informati
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
+data_foundry_status:
+- WIP (Triage)
+claimed_by: Andrej
 suggestion: TBD -> Yes
 priority: 4
 decision_markers:
@@ -30,6 +33,7 @@ source_links:
 - https://assets.publishing.service.gov.uk/media/5f6b4b76d3bf7f72337b6ef7/Management_information_-_state-funded_schools_1_September_2015_to_31_August_2019.csv
 - https://assets.publishing.service.gov.uk/media/5a757ca240f0b6397f35ece5/Management_information_-_schools_-_1_Sept_2005_to_31_August_2015.xlsx
 - https://www.bi.team/publications/using-data-science-in-policy/
+v2_path: datasets/_dev/tabarena-v0pt2/ofsted_school_inspection_outcomes/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -61,15 +65,11 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-11-27):** review panel (full): ship after changes (planned kind of inspection dropped, exempt-school visits without a grade kept as "No", a 2-month gap beside the publication filter: all three applied); disputed: USE-6 against USE-3 on the planned kind (settled in the debate: dropped), USE-8 direct against approximate (settled: direct once the kind is dropped); for the curator: issues H, 1-7. Priority 4: gap 0, use case +, source +, shape +, risk 0 (gap: education is not thin among the accepted definitions; risk: the one leak is fixed, the open items are sign-offs and confirmations).
 
-CC (2026-11-30, Andrej): the declared horizon (one school term of 4 months, a 2-month gap beside the publication filter, windows starting 2024-05-01, 2024-01-01, 2023-09-01, 2023-05-01, 2023-01-01, 2022-09-01, 2022-05-01, 2022-01-01 and 2021-09-01) is checked, as Ofsted schedules inspections within the term and publishes no cadence for its risk assessment, so a refit before each term is the proposal signed off; the filter keeps only training inspections whose report was out before the term, and the gap removes the last two months, where only the fast, mostly good reports are out (Review horizon, ok: A).
-
-**Assessment (AI, 2026-11-30):** `dataset check` on the definition as it stands: 0 errors, 0 warnings; nine term windows of 1,376 to 2,702 inspections (May-Jul 2024 back to Sep-Dec 2021), training on 22,645 to 37,464 rows (55.7% to 92.2%), none under half; nothing in `dataset.py` changed with the sign-off.
-
 ## Review
 
 **Outcome:** added. Ofsted's records of state-funded school inspections in England, September 2015 to July 2024:
 whether a routine inspection ends "requires improvement" or "inadequate", 40,651 inspections, nine school-term
-windows 2021/22-2023/24 (signed off 2026-11-30), fallback ROC AUC. The review panel recommends shipping after changes, and the three task
+windows 2021/22-2023/24, fallback ROC AUC. The review panel recommends shipping after changes, and the three task
 changes it agreed on are applied, each as an issue you can reverse (issues 1-3). Validity: the target is what BIT's model and Ofsted's own first-stage risk model predict ("less than
 good" at the next inspection). The planned kind of inspection is chosen by that same risk assessment, so it is
 dropped (issue 1). Exempt-school visits that gave no grade are kept as "No", so no row is chosen by its outcome
@@ -79,8 +79,8 @@ splits), best single feature 0.64-0.68, dummy 0.5; smallest class in a test wind
 corrected (pupil numbers, IDACI version, the metric's wording, counts). Weighed: the grade was retired in September
 2024 (-), an official source with a documented use case (+), no performance data (-).
 
-**Main points:** The term windows with the 2-month gap are signed off (H, A). Sign off the fallback ROC AUC (BIT gives
-two cut-offs, top 10% and 20%, so no single one is fixed); confirm or reverse the three applied
+**Main points:** Sign off the term windows with the new 2-month gap (H) and the fallback ROC AUC (BIT gives two
+cut-offs, top 10% and 20%, so no single one is fixed); confirm or reverse the three applied
 changes (issues 1-3); ship the 2015-2024 span (issue 4); add `Outdated` as a note (issue 5); leave the Department
 for Education's performance data for later (issue 6); keep the short inspections that did not convert as "No"
 (issue 7).
@@ -137,13 +137,6 @@ for Education's performance data for later (issue 6); keep the short inspections
   predicts, the refit cadence); choose the test windows to match it and write the reasoning down.
 [^split15]: **SPLIT-15** (Must for the newest window, Should for the others): the newest window is always a test
   window; the other windows are the curator's choice, argued from the periods a deployed model must handle.
-
-**Andrej (2026-11-30, ok):** As implemented (A).
-
-**Resolved (2026-11-30, Andrej):** A: nine school terms of 4 months (May-Jul 2024 back to Sep-Dec 2021), a refit
-before each term, a 2-month gap beside the publication filter. Nothing in `dataset.py` changed; `dataset check`: 0
-errors, 0 warnings, test windows of 1,376 to 2,702 inspections training on 55.7% to 92.2% of the rows. The record
-carries the horizon's CC line.
 
 **Issues for Andrej:**
 

@@ -4,6 +4,9 @@ name: Kepler Q1-Q17 DR24 threshold-crossing events with Autovetter training labe
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
+data_foundry_status:
+- WIP (Triage)
+claimed_by: Andrej
 suggestion: TBD -> Yes
 priority: 4
 tags:
@@ -22,6 +25,7 @@ source_links:
 - https://doi.org/10.1088/0004-637X/806/1/6
 - https://exoplanetarchive.ipac.caltech.edu/cgi-bin/TblView/nph-tblView?app=ExoTbls&config=q1_q17_dr24_tce
 - https://exoplanetarchive.ipac.caltech.edu/docs/API_tce_columns.html
+v2_path: datasets/_dev/tabarena-v0pt2/kepler_dr24_tce_vetting/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -94,9 +98,7 @@ odd-even statistic and transit count, stellar errors all 0).
 Weighed: source +, size +, gap + (no physics and astronomy task accepted), selection - (issue 3).
 
 **Main points:** Keep the label-rule inputs as a reading of the rule, or by amending it (1); keep the star's full TCE
-count with a note on the unlabelled-sibling signal (2); add the `Selection Bias` marker (3); keep
-the stellar values and errors that still show follow-up spectroscopy (4); keep the star split despite the cross-star
-ephemeris twins (5).
+count with a note on the unlabelled-sibling signal (2); add the `Selection Bias` marker (3).
 
 **Issues for Andrej:**
 
@@ -253,65 +255,6 @@ ephemeris twins (5).
    [^sdss]: sdss_17's marker, decided by Lennart and Andrej.
    [^selbias]: selection.md, "Selection bias": rows not drawn from the population the use case predicts for are marked
      `Selection Bias`, a concern flag; the verdict is usually still `Yes` (Andrej, 2026-10-20).
-
-4. **Keep the stellar values and errors, which still show follow-up spectroscopy of a star?**
-
-   * **Problem:**
-     - Stars with spectroscopic parameters (provenance `SPE`) are 82% planet candidates among the labelled TCEs
-       (1,303 of 1,585) against 23% overall, because follow-up was ordered after an earlier vetting of the star.
-     - The four provenance codes are dropped, but the four stellar errors alone still tell an `SPE` star from the rest
-       at ROC AUC 0.999 (with the values and limb-darkening coefficients 0.9998).
-     - The definition keeps them under a `Potential leak, kept on purpose:` note[^k4-10]; the panel applied it without
-       asking you.
-   * **Effect on the task:** small: shipped 0.2596 log loss, without the codes 0.2618, without the codes and the
-     errors 0.2613; the stellar values and errors alone score 0.776 (PC ROC AUC 0.878).
-   * **Consistency:** `tce_nkoi` was dropped on the same mechanism (an earlier vetting of the star); kickstarter
-     `staff_pick` and ecoli_proteins `aac` were dropped as outcomes of an earlier judgment.
-   * **Options:**
-
-     | | Option | What it does | Pro | Con |
-     |---|---|---|---|---|
-     | A | Keep values and errors with the note (implemented) | provenance codes dropped, the rest as now | the Autovetter used the stellar values (ranks 41 and 54); cost of the marker about 0.002 | the follow-up marker stays readable from the errors |
-     | B | Drop the four stellar errors too | values stay, errors go | no measured cost (0.2618 to 0.2613); removes the strongest route | not measured whether the values alone still show `SPE` |
-     | C | Drop the stellar values and errors | no stellar parameters | closes the route | removes inputs the vetters and the Autovetter read; cost not measured |
-
-   * **Recommendation:** A: the marker carries about 0.002 log loss, and the values are what a vetter reads; B if you
-     want the route narrowed at no measured cost. **Decision:** A, B or C?
-
-   **Notes for the AI:** on A, add a CC line. On B, drop `tce_steff_err`, `tce_slogg_err`, `tce_smet_err`,
-   `tce_sradius_err` (both signs if split), measure how well the values alone recover `SPE`, re-run `dataset check` and
-   the probes. On C, drop the values too and measure the cost on the grouped folds before applying.
-
-   [^k4-10]: **LEAK-10** (Must): a feature holds only what existed at the prediction point and never gives the target
-     away; attributes looked up after the outcome go unless the data shows they did not change.
-
-5. **Keep the cross-star ephemeris twins split by star only?**
-
-   * **Problem:**
-     - 3,063 labelled TCEs have a labelled twin on another star (period within 0.01%, epoch within 2 hours), a
-       contaminating star's signal seen on its neighbours, and twin labels agree for 99.1% of pairs (55.7% expected).
-     - 16.2% of test TCEs have a twin in training, and holding out whole ephemeris families raises log loss from 0.260
-       to 0.340 (on linked TCEs from 0.219 to 0.616).
-     - The definition keeps the star split under a `Potential leak, kept on purpose:` note, read as a natural
-       overlap[^k5-42]; the blind reviewer asked for family grouping and the panel settled it without asking you.
-   * **Effect on the task:** under the star split a model reads a twin's label for about one test TCE in six; the use
-     case has the same help, since 14.3% of the unlabelled TCEs it classifies have a labelled twin and vetters matched
-     ephemerides across the run.
-   * **Options:**
-
-     | | Option | What it does | Pro | Con |
-     |---|---|---|---|---|
-     | A | Star split with the note (implemented) | groups by star; twins may sit on both sides | the deployed rate (16.2% vs 14.3%); vetters use such matches | part of the twin labels come from the ephemeris-match rule, so the help partly echoes a label rule |
-     | B | Group by star and ephemeris family | 8,001 groups; a family stays on one side | tests a TCE without a labelled twin; LightGBM 0.340 | tests a case the use case rarely has; harder by 0.08 log loss for that reason |
-
-   * **Recommendation:** A: the test matches the share of twins the vetting team meets. **Decision:** A or B?
-
-   **Notes for the AI:** on A, add a CC line. On B, build the families as in the split audit (period within 0.01%,
-   epoch within 2 hours, connected components with the star), declare them as the grouping, re-run `dataset check`
-   and the probes.
-
-   [^k5-42]: **LEAK-42** (Must): repeats of a unit the data does not record get a verdict; "natural" (distinct units
-     that look alike) keeps the split, and the notes give the share of test rows with a look-alike in training.
 
 **Review panel:** ship after changes (mediator). Tier full: seven evidence agents, the advocate and the critic with one
 rebuttal each, the mediator. Claim audit: 35 claims, 27 hold, 3 refuted (the MES-rule count, "rule regions are harder",

@@ -164,6 +164,89 @@
   probabilities are left out; the infarct on CT is missing without a CT; `Outdated` on the record (care before
   thrombolysis and thrombectomy). Reviewed by the full panel; one issue for the curator (four classes or
   dead-or-dependent), in the record's `## Review`.
+||||||| parent of fa9e2abd (Add thirteen gap datasets to the TabArena v0.2 working copy, each with a full review)
+## 2026-11-27 to 11-29, thirteen gap datasets added with full review panels (no container built)
+
+Datasets for thin areas of v0.2 (physics and astronomy, education and social science, multiclass, clinical), each
+built from its record and reviewed by a full panel; the open questions are in each record's `## Review`.
+`pump_it_up_tanzania_water_points` was built on 2026-11-29 from DrivenData's own copy (its rules forbid
+redistribution, kept as a note), and `tanzania_rural_water_points_2015`, the Ministry of Water's register, was added
+the same day as its open alternative. Left out: `siab_long_term_unemployment` and
+`pecarn_pediatric_head_trauma_citbi` (data only on application or under a data use agreement). Two questions that
+span a pair of datasets are raised in both records of each pair: the two NCES siblings, and which of the two
+water-point releases ships.
+- alerce_ztf_light_curve_classes: the labelled set of the ALeRCE light-curve classifier (Sanchez-Saez et al. 2021,
+  Zenodo 4279623, CC BY 4.0); 123,496 ZTF sources with at least six detections x the paper's 152 features (light
+  curves up to 9 June 2020), multiclass (15 catalogue classes, 24 to 37,901 rows each). Grouped 3-fold by star (the
+  ZTF ids of one star, 1.5 arcseconds apart; `L-FILL.unit`, `RetrospectiveFillIn`); fallback `log_loss`. The
+  catalogue name and id, `ra`, `dec` and the source's unused columns dropped; -999 placeholders and `sgscore1 == 0.5`
+  (not in the Pan-STARRS1 point-source catalogue) set to missing; `groups_labels_constant` accepted (3 two-class
+  groups from separate cross-matches).
+- bacteremia_vienna: the public derivation set (Zenodo, CC BY 4.0, 2023) of the Vienna General Hospital blood-culture
+  cohort (Ratzinger et al. 2014, January 2006 to July 2010); 14,691 patients x 51 features (age, sex, 49 laboratory
+  values), binary bacteremia (8.0% Yes). Random split, `ForcedIIDFromTemporal` (`L-FORCED.random`); `roc_auc`, the
+  paper's. The ID dropped (the gaps between IDs carry the label); 25 impossible values set to missing; the owner's
+  privacy changes measured and noted. Open: windows on the ID order, and the fit.
+- crash2_trauma_early_death: the CRASH-2 trial (274 hospitals, 40 countries, CC BY 3.0 release of 2015); death in
+  hospital within 28 days; 20,124 patients x 12 entry-form features, binary (15.3% died). Random split,
+  `ForcedIIDFromGrouped` and `ForcedIIDFromTemporal` (`L-PLACE.random`: the release withholds the hospital; the tree
+  branch waits for a reviewer); fallback `roc_auc`. Outcome-form columns, trial numbers, entry route and date dropped;
+  80 patients without an outcome form and 3 deaths without a date left out; heart and respiratory rates swapped back
+  in 6 rows; impossible GCS totals missing.
+- els2002_bachelors_attainment: NCES ELS:2002 public-use file (CC0); a bachelor's degree by the 2012 interview for
+  students whose first college was a four-year one; 6,473 students x 40 features known at college entry, binary.
+  Random split, `ForcedIIDFromTemporal` (`L-FORCED.random`; grouping by high school measured 0.756 against 0.758);
+  fallback `roc_auc`. After the panel: the IEP flag dropped, the out-of-state flag read from the 2004 address, notes
+  fixed. Open: the target horizon, the feature scope shared with HSLS:09, race as a feature.
+- hsls09_postsecondary_enrollment: NCES HSLS:09 public-use student file (CC0); whether a 9th-grader of fall 2009,
+  seen at the end of 11th grade, attends any postsecondary school by February 2016; 17,323 students x 1,981
+  features, binary (75.3% Yes; 12 imputed labels dropped). Whole schools held out (934 rebuilt; `L-PLACE.groups`,
+  `UnseenGroup`); fallback `roc_auc`. After the panel: grade 9-11 GPA and credits from the transcripts added; reserve
+  codes read per column (a first version masked half the values of 43 standardised scores).
+- itpa_hmode_confinement_db5: ITPA global H-mode confinement database DB5.2.3 (PPPL, CC BY 4.0); 6,014 ELMy H-mode
+  time slices of 13 conventional tokamaks x 57 engineering parameters, regression on ln of the thermal confinement
+  time. Whole tokamaks held out, 3 folds x 3 repeats (`L-PLACE.groups`, `UnseenGroup`); `rmse`, the source's. After
+  the panel: the measured loss power `PLTH` replaced by the planned `P_loss_planned`; `PHASE` and `HYBRID` dropped
+  (outcomes of the discharge); sentinels of four columns missing. Open: record review issues 1-5.
+- kepler_dr24_tce_vetting: NASA Exoplanet Archive, Kepler Q1-Q17 DR24 threshold-crossing events with the
+  Autovetter's training labels; 15,737 events on 9,865 stars x 91 features, multiclass (3). Grouped 3-fold by star
+  (`L-FILL.unit`, `RetrospectiveFillIn`); fallback `log_loss`. 4,630 unlabelled events dropped; the Autovetter's
+  outputs, `tce_nkoi`, `tce_ioflag`, four stellar provenance codes and empty or copied columns dropped; pipeline
+  placeholders missing; `tce_count_on_star` added. Open: label-rule inputs, unlabelled siblings, `Selection Bias`.
+- london_passenger_mode_choice: London Passenger Mode Choice (Hillel et al. 2018, CC BY 4.0); 81,086 trips of the
+  London Travel Demand Survey, April 2012 to March 2015, x 23 features; the mode (walk, cycle, public transport,
+  drive), multiclass. Temporal, six quarterly windows from October 2013, no gap (`L-ORDER.windows`); `log_loss`, the
+  paper's. Ids dropped (the household id runs in date order). After the panel, notes only: journey-planner values
+  read after June 2014 and co-travellers in the test rows kept on purpose, 1,028 rule-breaking congestion charges.
+- ofsted_school_inspection_outcomes: Ofsted management information (OGL v3.0); "requires improvement or inadequate"
+  after a routine inspection, 40,651 inspections September 2015 to July 2024 x 26 features, binary. Temporal, nine
+  school-term windows 2021/22 to 2023/24, trained on reports published before the term, with a 2-month gap
+  (`L-ORDER.windows`); fallback `roc_auc`. After the panel: the planned kind of inspection left out (the risk
+  assessment chooses it), the 144 exempt-school visits without a grade kept as No, the 2-month gap added.
+- pump_it_up_tanzania_water_points: DrivenData's "Pump it Up" competition (2015) on the Tanzanian national
+  water-point mapping of 2011-2013, from DrivenData's own GitHub copy (md5-identical to the competition's original
+  files); status functional / needs repair / non functional, 59,339 points x 28 features plus the point's name as
+  text. Whole districts held out (125 `lga`, `L-FILL.whole`, `RetrospectiveFillIn`); `accuracy`, the competition's
+  classification rate. Dropped what the mapping visit read (water quantity and quality, the outlet type; the visit
+  date kept as a non-feature), `id`, a constant and a renamed copy; extraction columns kept with a measured note;
+  blank zeros, `population` 1 and organisation placeholders as missing; exact copies dropped.
+- slf_avalanche_danger_level: SLF, EnviDat (Pérez-Guillén et al. 2022, WSL Data Policy); 292,837 station-days of 130
+  IMIS stations, winters 1997/98 to 2019/20, x 68 weather and snowpack features; the bulletin's dry-snow danger
+  level, 4 ordered classes (5 merged into 4 as the source did), multiclass. Temporal, nine one-winter windows
+  2011/12 to 2019/20 (`L-ORDER.windows`); `f1_macro`, the source's. `elevation_th` dropped (issued with the level).
+  After the panel, notes only. Open: the horizon, the previous-day level, a 2200 m cut, the metric, the licence.
+- swan_sf_solar_flare: SWAN-SF (Angryk et al. 2020, CC0); an M- or X-class flare from an active region in the next
+  24 hours, from 12 hours of SHARP magnetic-field statistics and flare history; 309,907 hourly instances, May 2010 to
+  February 2016, x 128 features, binary (1.96% Yes). Temporal, five six-month windows September 2013 to February
+  2016 with a 24-hour gap (`L-ORDER.windows`); fallback `roc_auc`. After the panel, notes only: a protocol line on
+  a region's later test rows, the definitive against the near-real-time series, flare counts per window.
+- tanzania_rural_water_points_2015: the Ministry of Water's rural water-point register of July 2015 (the
+  government portal's datastore dump, pinned in the World Bank's waterdash repository); 81,991 points x 10 features,
+  functional / needs repair / not functional. Random 3 x 3 folds (`L-FORCED.random`, `ForcedIIDFromTemporal`);
+  fallback `log_loss`. The visit's hardware problem, water quantity and quality, the outlet type, points under
+  construction and 192 copies dropped; the point's name (40.5% "KWA <name>") replaced by a stable id. Recommended
+  `Duplicate` of `pump_it_up_tanzania_water_points`: on the same points its inputs lose on every fold.
+
 ## 2026-11-30, later rows that tell a test row's label: the LEAK-9 sweep (issue #164; no container built)
 
 - A new probe, `data-foundry probe later-rows`, reads each temporal dataset's shipped frame with no model: does a

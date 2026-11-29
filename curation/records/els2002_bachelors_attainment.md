@@ -4,6 +4,9 @@ name: Education Longitudinal Study of 2002 (ELS:2002), base year to third follow
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
+data_foundry_status:
+- WIP (Triage)
+claimed_by: Andrej
 suggestion: TBD -> Yes
 priority: 3
 tags:
@@ -22,6 +25,7 @@ source_links:
 - https://doi.org/10.1177/23328584241258741
 - https://arxiv.org/abs/2301.03784
 - https://nces.ed.gov/datalab/onlinecodebook
+v2_path: datasets/_dev/tabarena-v0pt2/els2002_bachelors_attainment/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -50,22 +54,13 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-11-27):** review panel (full): ship after changes; disputed: SEL-6, LEAK-23, LEAK-24 and USE-5 (the degree read at one date, six- to nine-year windows), USE-3 (the feature scope against the HSLS sibling); for the curator: issues 1-3. Priority 3: gap 0, use case +, source +, shape +, risk - (gap: education is not thin among the accepted definitions; risk: an open Must issue on the label window).
 
-CC (2026-11-30, Andrej): the target is a bachelor's degree within 72 months of the first entry into college, not the degree held at the 2012 interview (review issue 1, B: "Bachelor's within 72 months of entry."); entrants of 2003 to 2005 only, the 36 without an entry year dropped, the 44 early starters kept with a note.
-
-CC (2026-11-30, Andrej): the split is aligned with the NCES sibling `hsls09_postsecondary_enrollment`, both grouped by school, and each keeps its input policy (review issue 2, B: "Align the split, keep the input policies."); here the 40 columns a college holds at entry stay.
-
-CC (2026-11-30, Andrej): the declared split (grouped on `high_school`, the base-year high school from the student id, 733 schools, 3 repeats of 3 folds, about 2,120 test students a fold, `ForcedGroupedFromTemporal`) is checked, changed from random students by review issue 2, B.
-
-**Assessment (AI, 2026-11-30):** on the public file, `F3PS2BA` is -3 for every student without a bachelor's and set (33 to 100 months, none imputed) for every student with one; the new label keeps 6,357 students (entry 2003 105, 2004 5,960, 2005 292), 3,899 Yes (61.3%; by entry year 41%, 63%, 26%); 353 of the 4,252 degree holders by 2012 on these rows finished after 72 months. `dataset check`: 0 errors, 0 warnings, 40 features, 9 grouped splits. Group probe (LightGBM, 3 x 3 folds): ROC AUC 0.740 random and 0.740 grouped by high school, gap 0.000; task probe: random forest 0.751, linear 0.748, LightGBM 0.740, best single feature (`hs_gpa_band`) 0.705, dummy 0.5; leak probe: no feature alone above 0.705, missingness at most 0.519, no shared high school across a split, no gain of an entry year's own training rows. Race (issue 3) stays open after a consistency check.
-
 ## Review
 
 **Outcome:** added. The AI recommends shipping it after the panel's changes, which are made. The data is the public
-student file of NCES's Education Longitudinal Study of 2002: 6,357 students whose first college was a four-year
-institution, entered 2003 to 2005 (94% in 2004), with 40 features known at college entry (the 2002 and 2004 waves, the
-high-school record, the entry facts). Since 2026-11-30 the target is a bachelor's degree within 72 months of entry
-(61.3% Yes; issue 1, B) and whole high schools are held out, as in the HSLS sibling (issue 2, B); the score is ROC
-AUC. Race as a feature (issue 3) is open.
+student file of NCES's Education Longitudinal Study of 2002: 6,473 students whose first college was a four-year
+institution, entered 2003 to 2006 (92% in 2004), with 40 features known at college entry (the 2002 and 2004 waves, the
+high-school record, the entry facts). The target is a bachelor's degree or higher by the 2012 interview (66.1% Yes),
+as Gándara et al. (AERA Open 2024) label it; the split is random students, the score ROC AUC.
 
 Validity: the source is public, de-identified federal data and the use case (a four-year college's student-success
 model at entry) fits approximately, as the source names it. No leak: the best single feature, the GPA band, reaches
@@ -87,11 +82,12 @@ response; all are fixed. After the changes `dataset check` passes and the leak a
 Weighed: size and source for it, no gap (education is not thin among the accepted definitions); the narrow feature scope against the sibling
 `hsls09_postsecondary_enrollment` stays open (issue 2).
 
-For the curator: race as a feature (issue 3). Decided 2026-11-30: the 72-month label (issue 1, B) and the split by
-high school with the inputs as built (issue 2, B); on the new rows LightGBM scores 0.740 grouped and random alike.
+For the curator: the target horizon (issue 1), the feature scope shared with the HSLS sibling (issue 2), and race as a
+feature (issue 3).
 
-**Main points:** Keep race and ethnicity as a feature, or drop it as an exception or an amendment of the rule on a
-factor the actor may no longer use (issue 3, open after a consistency check).
+**Main points:** Keep the source's label "bachelor's by 2012", or a fixed 72 months from entry (issue 1); keep the
+narrow at-entry feature list or widen it like the HSLS sibling (issue 2); keep race and ethnicity as a feature
+(issue 3).
 
 **Record judgment:** valid. The record's fields agree with the definition (the source year 2015, `GOV Website`,
 `Binary Classification`, education). The screening's reading that Gándara et al.'s n = 15,244 matches the four-year
@@ -170,100 +166,57 @@ Appendix C variable list was not found.
      horizon, over the rows followed that long"; **LEAK-24** (Must): a target right-censored in the newest periods "is
      cut where follow-up is complete".
 
-   **Andrej (2026-11-30, change):** Option B: Bachelor's within 72 months of entry.
-
-   **Resolved (2026-11-30, Andrej):** B. The target is `bachelors_within_72_months`: `F3PS2BA` (months from the first
-   postsecondary entry to the bachelor's) from 0 to 72. `F3PS2BA` is -3 for every student without a bachelor's, and
-   every student with one has a value (33 to 100 months, none imputed). The rows keep the entrants of 2003 to 2005; the
-   80 of 2006 and the 36 without an entry year leave, and the 44 early starters stay with a note (their months count
-   from the 2003 entry). The result: 6,357 students, 3,899 Yes (61.3%); 353 of the 4,252 degree holders by 2012 on
-   these rows finished after 72 months. `question`, `predicted`, `row`, `changes`, the rows and target bullets and the
-   time basis are rewritten, and the counts in the notes are measured again on the new rows. `dataset check`: 0 errors,
-   0 warnings. Task probe (5 of 9 splits): random forest 0.751, LightGBM 0.740, best single feature 0.705; the leak
-   probe flags nothing.
-
-2. **Treat this dataset and its NCES sibling `hsls09_postsecondary_enrollment` alike on inputs, split and protected attributes?**
+2. **Keep the 40 columns a college holds at entry, or widen to the public 2002 and 2004 waves like the HSLS sibling?**
 
    * **Problem:**
-     - Two NCES surveys of a school cohort with one design, added in the same batch and reviewed by separate panels,
-       ship opposite policies on the same facts: here 40 columns a college holds at entry and a random split, in
-       `hsls09_postsecondary_enrollment` all 1,981 public columns of its 2009 and 2012 waves and a split by school.
-     - The school effect is small in both (here 0.758 random against 0.756 grouped by high school, there 0.887
-       against 0.887), so the split difference has no use-case reason behind it.
-     - Both ship race and sex; here race is asked as issue 3, while HSLS keeps race, sex and the parents' race with a
-       note and asks about religion in its own review.
-   * **Background:**
-     - Inputs: this dataset keeps 40 columns by the actor test, since a college does not hold the study's parent,
-       teacher or school questionnaires[^s-use3]; HSLS's actor is a district or college-access programme at the end
-       of 11th grade, which holds school-side records about its own students.
-     - Colleges run entering-student surveys that ask degree aspirations (the CIRP Freshman Survey, BCSSE), so the
-       two expectation scales pass the actor test (an inference, not measured); the IEP flag failed it and is dropped.
-     - Split: the first college's id is suppressed in the public file, so only the high school can group this
-       dataset.
-   * **Effect on the task:** two tasks from one survey family are built on different input and split policies; a
-     reader of the benchmark cannot tell which choice reflects the use case and which reflects the panel that
-     happened to run.
-   * **Experiments:** LightGBM ROC AUC; this dataset 3 folds x 3 seeds (the builder's run; the IEP rows from the
-     column auditor's run), HSLS from its own panel (school-grouped folds).
+     - This dataset ships 40 columns by the actor test (a college does not hold the study's parent, teacher or school
+       questionnaires), while the sibling `hsls09_postsecondary_enrollment`, reviewed in the same batch, ships 1,975
+       with the teacher and counselor questionnaires[^s-use3].
+     - Widening by rewording the use case, as was done for another dataset, is closed here: the rows are chosen by
+       events at college entry[^s-el].
+     - A cross-dataset item in the working copy's review covers both NCES siblings (feature scope, protected
+       attributes, and the split: random here, grouped by school there, on the same facts).
+   * **Background:** HSLS's actor is a district or college-access programme in 11th grade, which holds school-side
+     records about its own students; a wider use case for ELS at 12th grade would select its rows on the future
+     (first college four-year, entry 2003 to 2006). Colleges run entering-student surveys that ask degree aspirations
+     (the CIRP Freshman Survey, BCSSE), so the two expectation scales pass the actor test (an inference, not
+     measured); the IEP flag failed it and is dropped.
+   * **Experiments:** LightGBM ROC AUC, 3 folds x 3 seeds, on the builder's run (first two rows) and the column
+     auditor's run (last two rows).
 
-     | Comparison | This dataset | `hsls09_postsecondary_enrollment` |
-     |---|---|---|
-     | all columns / actor-test list | 0.771 (all 2,249 public 2002 and 2004 columns) / 0.758 (41 columns) | 0.880 / 0.868 (28 columns a counselor holds; before the grades 9-11 were added) |
-     | random / school-grouped split | 0.758 / 0.756 (grouped by high school) | 0.887 / 0.887 (after its review's fixes) |
-     | with / without protected attributes | 0.758 / 0.758 (race) | 0.880 / 0.881 (sex, race, the parents' race and religion) |
-
-     | Features (this dataset, auditor's run) | ROC AUC |
+     | Features | ROC AUC |
      |---|---|
-     | 41 columns (before the IEP drop) | 0.7610 |
-     | 40 columns without the IEP flag (shipped) | 0.7599 (within 1 SE) |
+     | 41 columns (before the IEP drop) | 0.758 |
+     | all public 2002 and 2004 columns (2,249) | 0.771 |
+     | 41 columns, auditor's run | 0.7610 |
+     | 40 columns without the IEP flag (shipped), auditor's run | 0.7599 (within 1 SE) |
 
-   * **Consistency:** keeping every column follows `early_learning_predictors` (issue 7 A, 2026-11-13), where the use
-     case was reworded to fit the columns[^s-el]; this dataset's rows are chosen by events at college entry (first
-     college four-year, entry 2003 to 2006), which closes that route here, so the actor differs (a college at entry
-     against a district at the end of 11th grade).
-   * **Panel:** the advocate and the mediator keep the narrow list, a college's record at entry; the precedent
-     checker wants the wide one, so the siblings match; the critic said the expectation scales fail the actor test,
-     which the mediator settled for the advocate; the HSLS panel agreed on grouping by school there.
-   * **Sibling:** `hsls09_postsecondary_enrollment` asks the same question; decide once, the sibling's issue 1 carries
-     the same options.
+   * **Consistency:** departs from `early_learning_predictors` (every column kept) and from the HSLS sibling;
+     follows the actor test as the HSLS record applies it to a different actor.
+   * **Panel:** the advocate and the mediator keep the narrow list, a college's record at entry; the precedent checker
+     wants the wide one, so the siblings match; the critic said the expectation scales fail the actor test, which the
+     mediator settled for the advocate.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Keep both as built, each with its reason recorded (implemented) | this dataset: actor-test list, random split; HSLS: all columns, grouped split | each follows its own use case | the family looks inconsistent; the split difference has no use-case reason |
-     | B | Align the split, keep the input policies | both grouped by high school (or both random), inputs as built | the split difference had no fact behind it | this dataset changes its folds |
-     | C | Align inputs and split on the actor test | HSLS ships the counselor-held columns plus grades; both grouped by school | one policy for the family | HSLS loses most of its width (0.880 to 0.868) |
-     | D | Align inputs and split on all columns | this dataset ships all 2002 and 2004 columns; both grouped by school | follows early_learning | this dataset's actor (a college) does not hold them |
+     | A | Narrow list, exception recorded (implemented) | 40 columns; the fact that sets ELS apart written into this record | matches the actor; small and typed | +0.013 AUC left; the siblings differ in width |
+     | B | Widen to the 2002 and 2004 student, parent, teacher and school files | about 2,249 columns, the IEP flag back | consistent with HSLS and early_learning | answers a college never holds; the rows still need the college-entry filter |
+     | C | Narrow plus the student's own 2004 questionnaire | what an entering-student survey asks | closest to what colleges collect | a hand cut of our own |
 
-   * **Recommendation:** B with both grouped by high school: the inputs differ for a stated reason (the actor), the
-     split does not; race and sex stay in both with a note in each record (race here is issue 3), and religion is
-     decided in HSLS's own issue 3. **Decision:** A, B, C or D?
+   * **Recommendation:** A, with the distinguishing fact written into this record; the cross-dataset item decides
+     whether the siblings align. **Decision:** A, B or C?
 
-   **Notes for the AI:** mark the same letter in both records. On B: this dataset gets a `Grouping` on its
-   high-school key (the one its split audit used, 0.756) with leaf and time basis set as in HSLS, then
-   `dataset check` and the group probes; both records get a CC line and a CHANGELOG entry. On A and on B, add to the
-   features bullet: "Narrower than the sibling `hsls09_postsecondary_enrollment` on purpose: the rows are chosen by
-   events at college entry, so the actor is the college and its record at entry sets the columns (review issue 2)".
-   On C, this dataset keeps its 40 columns and is grouped by high school as on B; HSLS's issue 1 carries its cut. On
-   D, read every public `BY*` and `F1*` column by prefix as HSLS does (dropping weights, flags and IDs), add the IEP
-   flag back, rewrite `known`, `changes` and the features bullet, group by high school as on B, and re-run
-   `dataset check`, the leak, task and group probes.
+   **Notes for the AI:** on A, add to the features bullet: "Narrower than the sibling `hsls09_postsecondary_enrollment`
+   on purpose: the rows are chosen by events at college entry, so the actor is the college and its record at entry
+   sets the columns (review issue 2, A)".
+   On B, read every public `BY*` and `F1*` column by prefix as HSLS does (dropping weights, flags and IDs), add the
+   IEP flag back, rewrite `known`, `changes` and the features bullet, and re-run `dataset check`, the leak and task
+   probes.
 
    [^s-el]: early_learning_predictors, issue 7 (Andrej, 2026-11-13): every column kept, use case reworded.
    [^s-use3]: **USE-3** (Must): "Name the prediction point: when the model is used and what is known then." The actor
      test: a feature ships when the actor of the use case holds it at the prediction point.
-
-   **Andrej (2026-11-30, change):** Option B: Align the split, keep the input policies.
-
-   **Resolved (2026-11-30, Andrej):** B, both grouped by school. This dataset gets a `Grouping` on `high_school`, the
-   base-year high school (the student id's first four digits, anonymised; 733 schools, 1 to 40 students, median 7),
-   with `split_leaf` `L-FORCED.groups` and the time basis `ForcedGroupedFromTemporal`: the use case scores a college's
-   next entering class, which has no usable windows, so the tree's forced step holds out whole schools; the HSLS sibling
-   keeps its own leaf (`L-PLACE.groups`). The 40 inputs stay, and the features bullet says why they are narrower than
-   the sibling's. Group probe on the new label (LightGBM, 3 x 3 folds): ROC AUC 0.740 random and 0.740 grouped, gap
-   0.000; random forest 0.752 across groups. The leak probe finds no high school on both sides of a split. `dataset
-   check`: 0 errors, 0 warnings, 9 grouped splits of about 2,120 test students. The sibling's issue 1 records the same
-   decision.
 
 3. **Keep race and ethnicity as a feature?**
 
@@ -275,8 +228,8 @@ Appendix C variable list was not found.
      - Some states' public universities bar it in risk scores (the practitioner's reading, states not named), and
        Texas A&M asked its vendor to remove it after public criticism.
    * **Experiments:** LightGBM ROC AUC 0.758 with and without it (3 folds x 3 seeds): the score does not decide.
-   * **Consistency:** kept in `cps88wages`, `diabetes_130_us` and the HSLS sibling (`X1RACE`); issue 2,
-     shared with the sibling's issue 1, covers both siblings.
+   * **Consistency:** kept in `cps88wages`, `diabetes_130_us` and the HSLS sibling (`X1RACE`); the cross-dataset
+     item of issue 2 covers both siblings.
    * **Panel:** the advocate and the precedent checker keep it; the domain practitioner drops it (Title VI risk,
      EAB's and Texas A&M's practice).
    * **Sources:** Gándara et al., Brookings summary
@@ -301,36 +254,6 @@ Appendix C variable list was not found.
    [^r-tension]: principles.md, "Tensions", a rating factor known at the prediction point against a factor the actor
      may no longer use (P3 and P4; USE-1, USE-6): the factor leaves the features when today's law bars it for the
      actor (amended 2026-11-09, Andrej).
-
-   **Andrej (2026-11-30, change):** Option B: Drop.
-
-   **Answer (AI, 2026-11-30):** a consistency check before B is applied; race stays in the definition until you answer.
-   - **The departure:** the rule on a factor known at the prediction point against a factor the actor may no longer
-     use takes a factor out of the features only when today's law bars it for the actor[^r-a1]. No law bars race in a
-     college's advising model after entry: the 2025 guidance that extended the admissions ruling to "all aspects of
-     student life" was vacated, and "admissions" left the use case. So B departs from that rule.
-   - **The precedents:** race and ethnicity are kept as inputs in `cps88wages`, `diabetes_130_us`,
-     `nhanes_dxa_body_fat` and the HSLS sibling (`X1RACE`, its issue 1 asks about it now, issue 4 there); the one drop
-     of a protected factor so far, `sex` in bemtpl97 and the EU motor tables, rests on a law (Test-Achats).
-   - **The fact that could set this case apart:** what colleges do in practice. Texas A&M removed race from its
-     vendor's (EAB's) risk score after The Markup's reporting (2021-03-30); the domain practitioner reads Title VI as a
-     risk that keeps colleges from using it and cites EAB's and Texas A&M's practice; Gándara et al. study exactly the
-     bias such a factor brings. No such practice is recorded for the precedents above.
-   - **The score does not decide:** LightGBM 0.758 with and without race (3 x 3 folds, measured before the new label).
-   - **The question:**
-
-     | | Option | What it means |
-     |---|---|---|
-     | A | Keep race (implemented) | the rule as written; the precedents hold |
-     | B1 | Drop as an exception | `**Exception to**` the rule for this dataset, the fact being what colleges do in practice (Texas A&M, EAB); the rule and the precedents stay |
-     | B2 | Drop as an amendment | the rule gains "or the actors of the use case have widely stopped using it, even without a law"; then the HSLS sibling (issue 4 there) and the precedents are read again against it |
-
-   - **Recommendation:** B1 if you want the drop: the practice is specific to college student-success scores and is
-     documented, so it sets this case apart without changing how insurance, health or wage tasks are judged; B2 would
-     reopen the precedents. **Decision:** A, B1 or B2?
-
-   [^r-a1]: principles.md, "Tensions", the row on a rating factor known at the prediction point against a factor the
-     actor may no longer use (USE-1, USE-6; amended 2026-11-09, Andrej).
 
 **Review panel:** ship after changes (mediator). Claim audit: 30 claims, 26 hold (two with a wording fix), 3 refuted or partly refuted (minor, fixed), 1 untested. Blind review: include with changes; main concern the cohort filter, answered by the code (first institution four-year). Task gamer: no exploit. Debate: agreed on the split, the metric, no leak and the nine fixes; disputed: the target horizon (issue 1) and the feature scope (issue 2); race (issue 3) left to the curator.
 

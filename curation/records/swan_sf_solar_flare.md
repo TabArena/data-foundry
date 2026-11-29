@@ -4,6 +4,9 @@ name: 'SWAN-SF: Multivariate time series dataset for space weather data analytic
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
+data_foundry_status:
+- WIP (Triage)
+claimed_by: Andrej
 suggestion: TBD -> Yes
 priority: 3
 decision_markers:
@@ -28,6 +31,7 @@ original_data_state: Other
 source_links:
 - https://doi.org/10.1038/s41597-020-0548-x
 - https://doi.org/10.7910/DVN/EBCFKM
+v2_path: datasets/_dev/tabarena-v0pt2/swan_sf_solar_flare/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1

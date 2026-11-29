@@ -4,6 +4,9 @@ name: 'Bacteremia: blood-culture cohort of Vienna General Hospital'
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
+data_foundry_status:
+- WIP (Triage)
+claimed_by: Andrej
 suggestion: TBD -> Yes
 priority: 4
 tags:
@@ -24,6 +27,7 @@ source_links:
 - https://hbiostat.org/data/repo/Cbacteremia.html
 - https://hbiostat.org/data/repo/cbacteremia
 - https://doi.org/10.3390/ijerph18084259
+v2_path: datasets/_dev/tabarena-v0pt2/bacteremia_vienna/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -54,12 +58,6 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-11-27):** review panel (full): ship after changes (text fixes made: 25 impossible values, the ID and lab-timing bullets, the sex-coding and privacy-noise notes, the exclusions, the time basis without the refuted "nothing dated checks the order"); disputed: SPLIT-22/SPLIT-8 (accept the ID order as time: windows, random or a person's stationary relation), USE-8/USE-5 (fit direct or approximate); for the curator: issues 1-3 (3: one question to the owner). Priority 4: gap 0, use case +, source +, shape +, risk 0 (no leak reaches a model; the open calls change the split and the fit, not whether it ships).
 
-CC (2026-11-30, Andrej): issue 2: "Option B: approximate now." The fit is approximate: the paper does not say which culture request of a patient with several gives the laboratory values, nor whether the label is that request's culture or any culture of the stay; back to direct if the owner confirms the index request.
-
-CC (2026-11-30, Andrej): issue 3: the question to the owner is not sent (as implemented, A); the row rule, the ID numbering and the sex coding stay noted as open.
-
-**Assessment (AI, 2026-11-30):** `fit` set to approximate with the label gap named in `fit_reason` and the one-row-per-patient note; `dataset check` 0 errors, 0 warnings (14,691 rows, 51 features, random 3 x 3 folds). For issue 1, the stationary-relation test on the ID rank (LightGBM, 5 seeds, ROC AUC) reads flat on tenths (newest three gaps -0.001, -0.005, -0.005, floor 0.003) and not flat on fifths (newest fifth: forward 0.778 against contemporaneous 0.787, gap +0.009 ± 0.004); a model trained on the first half of the rank scores the second half as random training of the same size does (0.783 both); the label rate is flat by fifths (p 0.17). At the curator's request, issue 4 opens the question whether to take the ID order as time at all.
-
 ## Review
 
 **Outcome:** added. The public version (Zenodo 10.5281/zenodo.7554815, version S2, CC BY 4.0, 2023) of the Vienna
@@ -67,12 +65,12 @@ General Hospital blood-culture cohort of Ratzinger et al. (2014): 14,691 adults 
 July 2010, the study's derivation set; the later validation patients are not public), age, sex and 49 routine
 laboratory values, and whether the culture grew a bacterial pathogen (1,180 Yes, 8.0%), scored by ROC AUC, the paper's
 metric. The ID is dropped, because the gaps between IDs carry the label. The AI recommends shipping it; the panel's
-text fixes are made, and the fit is approximate (decided 2026-11-30); the split is left to the curator.
+text fixes are made, and two definition calls are left to the curator: the split and the fit.
 
 ```text
 Verdict: ship after changes (made).
 Validity: SEL-1/SEL-2 hold; USE-3 holds (labs drawn with the request: inclusion rule and the Discussion's contrast
-with a 72-hour lag); USE-5/USE-8: fit approximate (which request and culture make a row is unverified, issue 2, decided); LEAK-22
+with a 72-hour lag); USE-5/USE-8 open (which request and culture make a row is unverified, issue 2); LEAK-22
 triggered, fixed (ID dropped, rows reordered; the ID gap adds +0.012 ROC AUC when used); LEAK-13/LEAK-39 hold
 (missingness = ordering, number format = the value 0); LEAK-42 holds (no hidden repeat patients); SPLIT-22 premise
 refuted and removed from the time basis, leaf a judgement call (issue 1); PROV-3 holds with a note (privacy noise
@@ -85,12 +83,12 @@ runs of 2 or 3; the lab-timing sentence); sex coding contested by the paper (not
 Weighed: source + (owner DOI, CC BY 4.0, paper reproduced: 0.767), gap + (lab-only bacteremia rule-out),
 documentation - (privacy change and row rule undocumented).
 For the curator: issue 1, the split (A random as implemented / B windows on the ID rank / C a person's stationary
-relation, with the stationary-relation test's answer); issue 4, whether the ID order is taken as time.
+relation); issue 2, the fit; issue 3, one question to the owner.
 ```
 
-**Main points:** Decided: the fit is approximate (2), no question to the owner (3). Open: accept the ID order as time
-and split into five windows on it, or keep the random split (1, the stationary-relation test reads flat on tenths and
-not flat on fifths of the ID rank); whether to take the ID order as time at all (4).
+**Main points:** Accept the ID order as time and split into five windows on it, or keep the random split (1); keep the
+fit `direct` or make it `approximate` until the owner says which request and culture make a row (2); and whether to send
+the owner one question (3).
 
 **Issues for Andrej:**
 
@@ -197,60 +195,6 @@ not flat on fifths of the ID rank); whether to take the ID order as time at all 
      judgment from the source. **SPLIT-32** (Should): `AssumedStationaryRelation` is set by a person with a reason
      from the domain or the use case; the AI only offers it.
 
-   **Andrej (2026-11-30, discuss):** Do a stationary relation test
-
-   **Answer (AI, 2026-11-30):**
-   * You asked for the stationary-relation test on the ID order.
-   * What was run: the rules' test[^7] with the ID's rank as the time order and the ID kept out of the features. Per
-     window, a random half of the period is the test half; a forward LightGBM (regularised) trained on every row
-     before the period is scored against a contemporaneous one trained on as many rows (the period's other half,
-     filled up from earlier rows); 5 seeds; ROC AUC; the floor is 1% of the contemporaneous model's distance from the
-     constant (0.5). No calendar sets the periods, so the rank was cut two ways: tenths (1,469 rows, the window size
-     of option B) and fifths (2,938 rows). Beside it, a plain check: a model trained on the first half of the rank,
-     scored on a random half of the second half, against one trained on as many random rows outside that test half.
-     No foundation model was run: a not-flat reading of one model already decides a cut.
-   * Found: the reading depends on the cut. On tenths it is flat; on fifths it is not flat, from the newest fifth,
-     where the forward model scores 0.009 below the contemporaneous one (about 3 floors, above 2 SD). Either way the
-     relation moves by at most about 0.01 ROC AUC, and the plain early-to-late check shows no loss:
-
-     | Cut | Window | Forward | Contemporaneous | Gap ± SD | Floor | Reading |
-     |---|---|---|---|---|---|---|
-     | tenths | 10th (newest) | 0.794 | 0.793 | -0.001 ± 0.012 | 0.003 | flat |
-     | tenths | 9th | 0.760 | 0.755 | -0.005 ± 0.010 | 0.003 | flat |
-     | tenths | 8th | 0.807 | 0.802 | -0.005 ± 0.014 | 0.003 | flat |
-     | tenths | pooled | | | -0.004 ± 0.007 | 0.003 | flat; verdict flat |
-     | fifths | 5th (newest) | 0.778 | 0.787 | +0.009 ± 0.004 | 0.003 | not flat |
-     | fifths | 4th | 0.785 | 0.790 | +0.005 ± 0.005 | 0.003 | flat |
-     | fifths | 3rd | 0.779 | 0.777 | -0.002 ± 0.011 | 0.003 | flat |
-     | fifths | pooled | | | +0.004 ± 0.004 | 0.003 | flat; verdict not flat (one window) |
-     | halves | first half → second half | 0.783 | 0.783 (random rows) | -0.001 ± 0.009 | | |
-
-   * The label and the features along the rank: the label rate moves between tenths (6.7% to 10.3%, chi-square p
-     0.004; a factor of 1.5, below the factor 2 the test counts as a change in recording) but not between fifths (7.3%
-     to 8.8%, p 0.17); the medians move little, and the strongest single predictors keep their strength:
-
-     | Feature | Median, ID fifths 1 → 5 | Spearman with the rank (p) | Single-feature ROC AUC, fifths 1 → 5 |
-     |---|---|---|---|
-     | phosphate | 1.03, 1.01, 0.99, 0.97, 0.96 | -0.07 (3e-17) | |
-     | neutrophil share % | 78.0, 78.0, 78.1, 78.5, 78.8 | 0.02 (0.009) | 0.692, 0.684, 0.733, 0.705, 0.667 |
-     | CRP | 8.6, 8.2, 8.5, 8.7, 9.1 | 0.01 (0.09) | 0.568, 0.595, 0.631, 0.586, 0.603 |
-     | age | 58, 58, 58, 59, 59 | 0.02 (0.01) | 0.585, 0.618, 0.612, 0.601, 0.631 |
-     | white cells | 9.6, 9.5, 9.6, 9.6, 9.8 | 0.01 (0.19) | |
-
-   * What it means for the options: there is no flat reading to offer for sign-off without a caveat, since one
-     reasonable cut reads not flat. Under B the reading only goes into the notes, since a split with buildable windows
-     is temporal however flat the relation[^8]. Under A or C the order is not taken as time, so a reading on it
-     cannot count as a measurement: C stays a person's reason (`AssumedStationaryRelation`), and the newest fifth's
-     gap weighs slightly against assuming the relation stable. The recommendation stays B. Whether to take the order
-     as time at all is now issue 4 (your record note).
-
-   [^7]: **SPLIT-32** (Should): the stationary-relation test reads the newest three periods: per period a forward
-     model trained on the rows before it against a contemporaneous model trained on as many rows of the period itself,
-     scored on the same test half over five seeds; a period is not flat when the mean gap exceeds two SD and the floor,
-     and the relation is not flat when one period or the pooled gap is not flat for one model.
-   [^8]: **SPLIT-32** (Should): "Where the windows can be built, the split is temporal however flat the relation, and
-     the measurement goes in the notes as what the windows cost" (amended 2026-11-17, Andrej).
-
 2. **Keep the fit `direct`, or make it `approximate` until the owner says which request and culture make a row (depends on issue 1)?**
 
    * **Problem:**
@@ -312,15 +256,6 @@ not flat on fifths of the ID rank); whether to take the ID order as time at all 
    [^6]: **EV-6** (Should): a claim is proven by a test that could have refuted it; a reading without such a test is
      circumstantial.
 
-   **Andrej (2026-11-30, change):** Option B: approximate now.
-
-   **Resolved (2026-11-30, Andrej):** B: the fit is `approximate`. `dataset.py`: `fit="approximate"`; `fit_reason`
-   now names the gap (the paper keeps one row per patient without saying which request of a patient with several
-   gives the values, nor whether the label is that request's culture or any of the stay), shortened to stay within
-   the summary's length; the one-row-per-patient bullet of `curation_comments` says the fit goes back to direct if
-   the owner confirms the index request and its culture. `dataset check`: 0 errors, 0 warnings; 14,691 rows, 51
-   features, random 3 x 3 folds, unchanged. The record has the CC line.
-
 3. **Send the owner one question on the row rule, the ID numbering and the sex coding?**
 
    * **Problem:**
@@ -345,71 +280,6 @@ not flat on fifths of the ID rank); whether to take the ID order as time at all 
 
    **Notes for the AI:** the question goes out only in Andrej's name and on his word; record his answer as a CC line
    and the owner's reply as an Assessment line, then revisit issues 1 and 2 and the `sex` note.
-
-   **Andrej (2026-11-30, ok):** As implemented (A).
-
-   **Resolved (2026-11-30, Andrej):** A: the question is not sent. The row rule, the ID numbering and the sex coding
-   stay noted as open in the definition; nothing changed in `dataset.py`. The record has the CC line.
-
-4. **Take the ID order as time, or not?**
-
-   * **Problem:**
-     - The definition records the decision "ID order is not used as time" and the record keeps `Time: Lost`, although
-       the order agrees with the paper's two dated periods[^req4].
-     - Whether the order is time decides which splits are open (windows on it, or a random split) and whether a
-       measurement on it, such as the stationary-relation test of issue 1, counts.
-     - Issue 1 asks which split; this issue asks only whether the order is taken as time, with the case for and
-       against.
-   * **Background:** the IDs run from 1 to 62,455 for 14,691 patients, while the data dictionary says "1-14691" and
-     the paper numbered its patients consecutively; the owner changed the public file for privacy without saying how,
-     and does not say how the IDs were assigned. The question to the owner was not sent (issue 3, A). A file order is
-     taken as time only on a check against something dated, and then as a judgement written down with what would
-     overturn it[^9].
-   * **Effect on the task:** taken as time, the order makes later patients testable, and the tree reaches windows on
-     the ID rank (issue 1 B)[^10]; not taken, the split stays random, forced (issue 1 A) or with a person's reason
-     (issue 1 C), and no reading on the order can count as a measurement.
-   * **Experiments:** the evidence, for and against (issue 1 and its answer):
-
-     | Evidence | Reading | Points to |
-     |---|---|---|
-     | The paper's dated Table 2 against the ID fifths | 7 of 7 missing-share shifts of at least 1 point agree in direction (sign test p about 0.008); 3 of 3 moving medians agree | time |
-     | Cholinesterase's reporting pattern (last digit 0) | changes once, after the second ID fifth | time (a step in practice) |
-     | The ID's gaps | the gap to the nearest ID carries the label (5.1% Yes at gap 1, 14.7% at 6 to 10; ROC AUC 0.62 alone) | a numbering the label shaped (one reading: dropped requests around positives) |
-     | Positives at neighbouring IDs | runs of 2 or 3 positives (105 and 4 runs), not the same patients | unexplained; repeat requests around a positive fit it |
-     | The data dictionary | "1-14691" against 1 to 62,455 in the file | the IDs are not documented |
-     | Stationary-relation test on the rank | flat on tenths; not flat on fifths (newest fifth +0.009 ± 0.004 ROC AUC) | a small drift, if the order is time |
-     | Early half → late half | 0.783 against 0.783 for random training of the same size | no loss along the order |
-     | Bacteremia rate by fifth | 7.3% to 8.8%, p 0.17 | nothing to confirm or refute |
-
-   * **Consistency:** diabetes_130_us's order was accepted against dated facts outside the file, as here; wine_quality's
-     on evidence inside the file only; gallstone_disease and hepatitis_c_prediction kept a forced random split because
-     their orders were checked against nothing dated.
-   * **Unknown:** the owner's account of the IDs, or a date per row, would settle it either way.
-   * **Options:**
-
-     | | Option | What it does | Pro | Con |
-     |---|---|---|---|---|
-     | A | Not taken as time (implemented) | the decision "ID order is not used as time" stays, with the reason in your words in the time basis; record `Time: Lost`; issue 1 chooses between A and C | no reliance on an undocumented ID whose gaps the label shaped; the source's own dated validation showed no drop (0.80 against 0.767) | the check against a dated source came out positive and is set aside; the use case's later patients stay untested though the order can test them |
-     | B | Taken as time | the decision becomes "ID order taken as time", with the Table 2 check, the cholinesterase step and what would overturn it (row dates, the owner's account); record `Time: Inferred`; issue 1 then reaches windows (its B) | follows the rule for a checked order and diabetes_130_us; tests later patients, as the use case and the paper's validation do; the windows cost nothing in score | a judgement on period aggregates of ordering practice, not row dates; the gaps between IDs show the numbering is not a plain count of requests |
-     | C | Taken as time for the notes only | the order's evidence and the test's reading go into the time basis and the notes as a drift measurement; the split stays random | records what the order shows without building on it | a checked order with buildable windows would still ship a random split, against the rule that makes such a split temporal; needs an exception |
-
-   * **Recommendation:** B: the order passed a check against a dated source that could have refuted it, nothing in
-     the data contradicts it, and the doubts (undocumented IDs, gaps shaped by exclusions) concern how the IDs were
-     numbered, not their order; if you reject it, A, with your reason in the time basis. **Decision:** A, B or C?
-
-   **Notes for the AI:** on B, apply together with issue 1 B's notes (the windows, the horizon block, `split_leaf`,
-   the tags) and rename the decision to "ID order taken as time" with the order's reasoning; on A, add Andrej's reason
-   to the time basis and the decision; on C, write the exception to the rule that makes the split temporal, with the
-   fact that sets the case apart, in the record and the notes.
-
-   [^9]: **SPLIT-22** (Should): the raw file order can be the time order without a timestamp; "check against
-     something dated independent of the order where the data or its surroundings hold any, else against evidence only
-     a time order explains, which makes the order a judgement call written into `splits_comment` with what would
-     overturn it". Cases: diabetes_130_us, wine_quality.
-   [^10]: **SPLIT-8** (Must): a temporal task ships forced from temporal only "when the release cannot give the
-     windows SPLIT-14 asks for"; **SPLIT-36** (Should): the split follows the decision tree's leaf.
-   [^req4]: The curator asked for this issue (Andrej, 2026-11-30): "Regarding your decisions: ID order is not used as
-     time: Open an issue for that where you weigh the pros and cons of using it or not."
 
 **Review panel:** ship after changes (mediator). Claim audit: 36 claims; the task's claims hold; refuted and fixed:
 the impossible-value count and wording and the runs of positives; contested and noted: the sex coding; one stale date
