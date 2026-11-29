@@ -122,6 +122,13 @@ The number is the key of the curator's mark (`items.<N>` on the page). Numbers a
 change; gaps are fine. A new issue takes the next number after the highest the review has had, so an old mark never
 lands on it.
 
+A second round ([SKILL.md](../SKILL.md), "A second round") never reopens a closed issue in place: it opens a new one,
+whose `**Reopens:**` bullet, right after the problem, names the closed issue, its decision, who took it and when
+(`Issue 2, settled by Andrej on 2026-11-26 as option c.`). Its options table marks that decision `(implemented)`, so
+"As implemented" keeps it. The review's `**Main points:**` line then ends with `Second round (<date>, for
+<curator>): issues N and M (<short names>).` An issue a second round opens on a point no one raised before has no
+`**Reopens:**` bullet.
+
 The parser stops on text before the first issue, a heading inside the issues and a number used twice. A bold label
 that is not one of the review's blocks (`**Split:**` at the start of a line) is text of the issue it stands in, and
 an issue ends only at the next `N. ` line or the next block label of the table above. An issue with a bold

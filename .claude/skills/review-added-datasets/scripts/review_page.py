@@ -7,13 +7,18 @@ Usage, from the repository root::
     .venv/bin/python .claude/skills/review-added-datasets/scripts/review_page.py build --out <dir> [the same]
         [--title "New Datasets Review"] [--subtitle <text>] [--date <YYYY-MM-DD>] [--tldr <yaml>]
         [--root datasets/_dev/tabarena-v0pt2] [--records curation/records]
+    .venv/bin/python .claude/skills/review-added-datasets/scripts/review_page.py debated [--names a,b]
+        [--min-score 1] [--json] [--records curation/records]
 
-Both read every record's ``## Review`` through ``data_foundry.curation.review`` (the one parser; the format is
-``references/review_file_format.md``) and stop with the record and the line on a review that breaks it. They leave
-out a record with nothing left to decide (``review.is_settled``) unless ``--keep-settled``, print the counts and warn
-on stderr about an open issue out of shape. ``check`` stops there; ``build`` writes ``<out>/data.json`` and
-``<out>/review_page.html``
-(``assets/review_page.html`` with the data embedded).
+``debated`` is the start of a second round (SKILL.md, "A second round"): it lists each record's closed issues, the
+most debated first (``debate``: the curator's change and discuss marks, consistency checks, rounds of answers, a call
+against the recommendation, the issue's length), for the agents that re-review records another curator settled.
+
+``check`` and ``build`` read every record's ``## Review`` through ``data_foundry.curation.review`` (the one parser;
+the format is ``references/review_file_format.md``) and stop with the record and the line on a review that breaks
+it. They leave out a record with nothing left to decide (``review.is_settled``) unless ``--keep-settled``, print the
+counts and warn on stderr about an open issue out of shape. ``check`` stops there; ``build`` writes
+``<out>/data.json`` and ``<out>/review_page.html`` (``assets/review_page.html`` with the data embedded).
 
 Per record the page embeds the review, the definition's ``dataset.py``, ``task_summary``, declared ``metric`` (with
 its scoring columns) and split (from the README's front matter and Splits section; the Use case tab shows both) and
@@ -1070,6 +1075,100 @@ def select(args: argparse.Namespace) -> tuple[list[rv.Review], Marks, list[str]]
     return reviews, marks, settled
 
 
+DEBATE_WEIGHTS = {
+    "change": 3,
+    "consistency check": 3,
+    "discuss": 2,
+    "kept against the recommendation": 2,
+    "answer": 1,
+    "parked": 1,
+    "no curator words": 1,
+}
+"""What each sign that a closed issue was debated adds to its score (``debate``): a curator who picked another option
+or a consistency check that flagged the call weigh most, then a discussion and a call against the AI's
+recommendation, then each round of answers; a decision with no curator words in the review counts a little, as it
+was never argued on the page."""
+LONG_ISSUE = 4000
+"""Characters of an issue's text per point of its score: a long issue was argued at length."""
+
+
+@dataclass
+class Debate:
+    """A closed issue and the signs that it was debated: the second round re-reviews the most debated first."""
+
+    record: str
+    number: int
+    title: str
+    state: str
+    decided_by: str
+    signals: dict[str, int]
+    score: int
+    length: int
+
+
+def debate(review: rv.Review) -> list[Debate]:
+    """The closed (resolved or deferred) issues of a review with the signs that each was debated, most debated first.
+
+    The signs, from the issue's turns and its options table: the curator's ``change`` and ``discuss`` marks, the AI's
+    consistency checks and answers, a curator who kept the implemented option although the recommendation named
+    another, a parked issue, a decision with no curator turn in the review, and the issue's length (one point per
+    ``LONG_ISSUE`` characters). The score weighs them by ``DEBATE_WEIGHTS``.
+    """
+    out = []
+    for issue in review.issues:
+        if issue.state == "open":
+            continue
+        turns = issue.turns
+        marks = [t.mark.split(",")[0].strip().lower() for t in turns if t.who == "curator"]
+        signals = {
+            "change": sum(m.startswith("change") for m in marks),
+            "consistency check": sum(t.kind == "consistency check" for t in turns),
+            "discuss": sum(m.startswith("discuss") for m in marks),
+            "answer": sum(t.kind == "answer" for t in turns),
+            "parked": int(issue.state == "deferred"),
+            "no curator words": int(not marks),
+        }
+        opts = rv.options(issue.original)
+        kept = any(m in {"ok", "as implemented"} for m in marks) and not signals["change"]
+        signals["kept against the recommendation"] = int(
+            kept and bool(opts["recommended"]) and opts["recommended"] != opts["implemented"]
+        )
+        signals = {k: v for k, v in signals.items() if v}
+        score = sum(DEBATE_WEIGHTS[k] * v for k, v in signals.items()) + len(issue.text) // LONG_ISSUE
+        closers = [t.by for t in turns if t.who == "closed" and t.by]
+        deciders = closers or [t.by for t in turns if t.who == "curator"]
+        out.append(
+            Debate(
+                record=review.name,
+                number=issue.number,
+                title=issue.title,
+                state=issue.state,
+                decided_by=", ".join(dict.fromkeys(deciders)),
+                signals=signals,
+                score=score,
+                length=len(issue.text),
+            )
+        )
+    return sorted(out, key=lambda d: (-d.score, d.number))
+
+
+def _report_debated(reviews: list[rv.Review], min_score: int, *, as_json: bool) -> None:
+    """Print each record's closed issues that reach ``min_score``, most debated first (``debated``)."""
+    found = {r.name: [d for d in debate(r) if d.score >= min_score] for r in reviews}
+    if as_json:
+        print(json.dumps({name: [vars(d) for d in ds] for name, ds in found.items()}, ensure_ascii=False, indent=1))
+        return
+    for review in reviews:
+        n_closed = sum(1 for i in review.issues if i.state != "open")
+        shown = found[review.name]
+        print(f"{review.name}: {_plural(n_closed, 'closed issue')}, {len(shown)} with a score of {min_score} or more")
+        for d in shown:
+            signs = ", ".join(f"{k} {v}" if v > 1 else k for k, v in d.signals.items())
+            long = f"; {d.length:,} characters" if d.length >= LONG_ISSUE else ""
+            by = f" ({d.decided_by})" if d.decided_by else ""
+            print(f"  {d.score:>3}  #{d.number} {d.title}{by} [{d.state}: {signs or 'no signs'}{long}]")
+
+
 def _report_reviews(reviews: list[rv.Review], settled: list[str]) -> None:
     """The counts of what the page shows, the settled records left out, and the shape warnings (on stderr)."""
     n_folders = sum(1 for r in reviews if r.folder)
@@ -1084,6 +1183,18 @@ def _report_reviews(reviews: list[rv.Review], settled: list[str]) -> None:
         print(f"left out {_plural(len(settled), 'settled record')} (--keep-settled keeps them): {', '.join(settled)}")
     for warning in (w for r in reviews for w in rv.shape_warnings(r)):
         print(f"warning: {warning}", file=sys.stderr)
+
+
+def _debated(args: argparse.Namespace) -> int:
+    """``debated``: the named records' closed issues, the most debated first; 1 on a review that breaks the format."""
+    names = [n.strip() for n in args.names.split(",") if n.strip()] if args.names else None
+    try:
+        reviews = rv.read_reviews(args.records, names)
+    except rv.ReviewFormatError as error:
+        print(f"error: {error}\nThe format: {FORMAT}", file=sys.stderr)
+        return 1
+    _report_debated(reviews, args.min_score, as_json=args.json)
+    return 0
 
 
 def make_parser() -> argparse.ArgumentParser:
@@ -1104,6 +1215,13 @@ def make_parser() -> argparse.ArgumentParser:
     build.add_argument("--subtitle", help="Default: the working copy, the number of records and the date.")
     build.add_argument("--date", default=dt.date.today().isoformat(), help="The page's date (YYYY-MM-DD).")
     build.add_argument("--tldr", type=Path, help="YAML of hand-written summaries for records without task_summary.")
+    debated = commands.add_parser(
+        "debated", help="Rank the closed issues by how much they were debated, for a second round (SKILL.md)."
+    )
+    debated.add_argument("--records", type=Path, default=Path(RECORDS_DIR), help="The curation records.")
+    debated.add_argument("--names", help="Comma-separated unique names: only these records.")
+    debated.add_argument("--min-score", type=int, default=1, help="Leave out issues below this score (default 1).")
+    debated.add_argument("--json", action="store_true", help="Print JSON: {record: [issue, ...]}.")
     return parser
 
 
@@ -1111,6 +1229,8 @@ def main(argv: list[str] | None = None) -> int:
     """``check``: read and check the reviews; ``build``: also write data.json and the page."""
     parser = make_parser()
     args = parser.parse_args(argv)
+    if args.command == "debated":
+        return _debated(args)
     if args.command == "build":
         try:
             dt.date.fromisoformat(args.date)
@@ -1126,7 +1246,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "check":
         return 0
     if not reviews:
-        print("nothing left to decide: no page written (--keep-settled writes one)")
+        print(
+            "nothing left to decide: no page written. For a curator who has not reviewed these records, run a second "
+            'round (SKILL.md, "A second round"; `debated` ranks the past decisions); --keep-settled writes a page '
+            "that only looks back"
+        )
         return 0
     try:
         data = build_data(

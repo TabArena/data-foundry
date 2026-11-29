@@ -912,6 +912,55 @@ HORIZON_BLOCK = """\
 """
 
 
+def _issue(number: int, turns: str, *, recommended: str = "A") -> rv.Issue:
+    """A closed issue as the parser gives it (text dedented): a problem, two options, the recommendation, turns."""
+    text = (
+        "* **Problem:**\n  - One sentence.\n* **Options:**\n\n"
+        "  | | Option | What it does | Pro | Con |\n  |---|---|---|---|---|\n"
+        "  | A | Keep (implemented) | as now | simple | none |\n  | B | Drop | the change | cleaner | work |\n\n"
+        f"* **Recommendation:** {recommended}. **Decision:** keep or drop?\n\n{turns}"
+    )
+    return rv.Issue(number, f"Question {number}?", text)
+
+
+def test_debated_ranks_the_closed_issues_by_how_much_they_were_debated(rp, capsys):
+    """A second round starts from the past decisions that were argued (Lennart, 2026-11-29): a curator's change or
+    discuss marks, a consistency check, a call against the recommendation and rounds of answers rank an issue up; an
+    open issue is not a past decision, and a decision with no curator words counts a little.
+    """
+    quiet = _issue(1, "**Resolved (2026-11-26, Andrej):** kept.")
+    changed = _issue(2, "**Andrej (2026-11-26, change):** Option B.\n\n**Resolved (2026-11-26, Andrej):** dropped.")
+    argued = _issue(
+        3,
+        "**Andrej (2026-11-25, discuss):** why?\n\n**Answer (AI, 2026-11-25):** because.\n\n"
+        "**Andrej (2026-11-26, discuss):** and B?\n\n**Consistency check (AI, 2026-11-26):** B departs.\n\n"
+        "**Andrej (2026-11-26, ok):** keep.\n\n**Resolved (2026-11-26, Andrej):** kept.",
+        recommended="B",
+    )
+    parked = _issue(4, "**Lennart (2026-11-20, discuss):** later.\n\n**Deferred (2026-11-20):** parked.")
+    still_open = _issue(5, "**Andrej (2026-11-26, discuss):** not yet.")
+    review = rv.Review("x", Path("x.md"), "x", "added", "", issues=[quiet, changed, argued, parked, still_open])
+
+    ranked = rp.debate(review)
+    assert [d.number for d in ranked] == [3, 2, 4, 1]
+    by_number = {d.number: d for d in ranked}
+    assert by_number[3].signals == {
+        "consistency check": 1, "discuss": 2, "answer": 1, "kept against the recommendation": 1,
+    }  # fmt: skip
+    assert by_number[3].score == 3 + 2 * 2 + 1 + 2
+    assert (by_number[2].signals, by_number[2].score) == ({"change": 1}, 3)
+    assert (by_number[4].state, by_number[4].signals) == ("deferred", {"discuss": 1, "parked": 1})
+    assert (by_number[1].signals, by_number[1].score, by_number[1].decided_by) == ({"no curator words": 1}, 1, "Andrej")
+    long = _issue(6, "**Resolved (2026-11-26, Andrej):** kept.\n\n" + "x" * 2 * rp.LONG_ISSUE)
+    assert rp.debate(rv.Review("y", Path("y.md"), "y", "added", "", issues=[long]))[0].score >= 3
+
+    # The command reads the records with the one parser and prints JSON per record on request.
+    assert rp.main(["debated", "--records", str(REVIEW_FILES / "records"), "--json", "--min-score", "0"]) == 0
+    printed = json.loads(capsys.readouterr().out)
+    assert set(printed) == {r.name for r in rv.read_reviews(REVIEW_FILES / "records")}
+    assert rp.main(["debated", "--records", str(REVIEW_FILES / "records"), "--names", "no_such_record"]) == 1
+
+
 def test_split_table_is_the_first_table_only(rp):
     """A temporal README follows the table of splits with a table of per-window statistics.
 

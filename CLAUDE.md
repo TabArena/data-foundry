@@ -24,7 +24,8 @@ skills in `.claude/skills/`. Read AGENTS.md first.
   * `/add-dataset`: the v2 folder (`dataset.py` + generated `README.md`), checks and probes, then a review panel of
     agents (`.claude/agents/`); the open questions go into the record's `## Review`; also "is X ready?";
   * `/review-added-datasets`: the curator decides on the review page built from the records' `## Review` sections;
-    the decisions are checked for consistency and applied;
+    the decisions are checked for consistency and applied; on datasets another curator settled, a second round
+    reviews them again and reopens the debated decisions;
   * `/review-split-tree`: the split decision tree as a page to read and review.
 * **Claims (who works on what):** a live board on the remote's `claims` branch
   (`data-foundry-curation claims list|claim|release`,
