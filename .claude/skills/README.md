@@ -84,6 +84,11 @@ Two stages, and in each one the AI works first and you verify:
   You mark a verdict per dataset and each question; Claude reads the marks back, checks them for consistency and
   applies them (to `dataset.py`, the record, the CHANGELOG). Each settled question stays in the record's review with
   your mark and a Resolved line that says what was done, so the record keeps how the dataset was decided.
+* **A second round:** for datasets you have not looked at that another curator already settled (a colleague's PR),
+  Claude does the review again instead of showing closed issues. On the current branch, with today's rules, agents
+  re-read each dataset, double-check the earlier findings, start from the past decisions that were argued most
+  (`review_page.py debated` ranks them) and reopen as new issues only the ones you could reasonably decide otherwise.
+  Your page then holds just those, with the earlier decision as the implemented option.
 * **Next:** a build and a commit, when you ask ("rebuild X and Y", "commit this"). A ship verdict does not request
   a build: building is a separate ask, and it can come later.
 
@@ -98,6 +103,7 @@ Two stages, and in each one the AI works first and you verify:
 | get a dataset you accepted into the benchmark | `/add-dataset <name>` |
 | know whether a dataset is ready | `/add-dataset <name>` on its folder (a re-check) |
 | apply your marks from the review page | `/review-added-datasets` ("apply my review") |
+| review datasets a colleague added and settled | `/review-added-datasets <names or PR>` (a second round) |
 | rebuild containers | ask in words: "rebuild X" or "rebuild everything" |
 | ask whether a dataset belongs, or why a rule says so | just ask; Claude answers from the knowledge skills |
 

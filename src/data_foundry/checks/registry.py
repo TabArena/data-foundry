@@ -424,6 +424,13 @@ _TABLE: tuple[tuple[str, tuple[Severity, ...], Stage, str], ...] = (
         "splits",
         "A feature is recorded on one side of a window and missing on the other.",
     ),
+    (
+        "splits_feature_rare_rate_shift",
+        ("info",),
+        "splits",
+        "A feature that is mostly one value (90% of a train side) has its other values at under half, or more than "
+        "one and a half times, their train share in a test window: often a zero-coded column recorded less often.",
+    ),
     ("splits_group_leakage", ("error",), "splits", "A group is on both sides of a fold."),
     ("splits_index_out_of_bounds", ("error",), "splits", "A split indexes outside the frame."),
     ("splits_rows_never_tested", ("warning",), "splits", "Rows that cross-validation never tests."),
