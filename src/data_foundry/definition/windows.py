@@ -9,8 +9,10 @@ without any model. For each window it reports:
 * the target: the class shares (the event's share and count of a binary target) or the mean and quantiles, on the
   test window and on its train side;
 * the drift: the population stability index of each feature between the window and its train side, its maximum and
-  median, the features that drift most, and the largest share of test rows with a category the train side never
-  shows.
+  median, the features that drift most, the numeric features it cannot measure (nine tenths or more of the train side
+  on one value, so every decile is that value: ``drift_not_measured``; the bundle check
+  ``splits_feature_rare_rate_shift`` watches their other values), and the largest share of test rows with a category
+  the train side never shows.
 
 :func:`candidate_windows` lists the windows of a declared length walking back from the newest data, each train side
 keeping at least ``min_train_fraction`` of the rows; :func:`window_stats` describes any windows. A definition gets both
@@ -212,13 +214,21 @@ def _drift(train: pd.DataFrame, test: pd.DataFrame, features: list[str]) -> dict
             psi = dict(zip(features, pool.map(lambda c: _psi(train[c], test[c]), features), strict=True))
     else:
         psi = {column: _psi(train[column], test[column]) for column in features}
+    unmeasured = [c for c, v in psi.items() if np.isnan(v)]
+    not_measured = (
+        f"{len(unmeasured)}: " + ", ".join(unmeasured[:TOP_DRIFT]) + (", ..." if len(unmeasured) > TOP_DRIFT else "")
+        if unmeasured
+        else ""
+    )
+    psi = {c: v for c, v in psi.items() if not np.isnan(v)}
     if not psi:
-        return {"psi_max": np.nan, "psi_median": np.nan, "top_drift": ""}
+        return {"psi_max": np.nan, "psi_median": np.nan, "top_drift": "", "drift_not_measured": not_measured}
     ranked = sorted(psi.items(), key=lambda item: -item[1])
     return {
         "psi_max": round(ranked[0][1], 3),
         "psi_median": round(float(np.median(list(psi.values()))), 3),
         "top_drift": ", ".join(f"{c} ({v:.2f})" for c, v in ranked[:TOP_DRIFT]),
+        "drift_not_measured": not_measured,
     }
 
 
@@ -275,11 +285,16 @@ def _level_bins(values: pd.Series, levels: pd.Index) -> np.ndarray:
 
 
 def _psi(train: pd.Series, test: pd.Series) -> float:
-    """The population stability index of ``test`` against ``train``; missing values are a bin of their own."""
+    """The population stability index of ``test`` against ``train``; missing values are a bin of their own. NaN for a
+    numeric feature whose train deciles are all one value: the index would put that value and every other value in
+    one bin, and so read a change of the other values as no drift.
+    """
     numeric = pd.api.types.is_numeric_dtype(train) and not pd.api.types.is_bool_dtype(train)
     if numeric and not isinstance(train.dtype, pd.CategoricalDtype):
         a, b = train.to_numpy(dtype=float), test.to_numpy(dtype=float)
         edges = np.unique(np.nanquantile(a, np.linspace(0, 1, PSI_BINS + 1)[1:-1])) if np.isfinite(a).any() else []
+        if len(edges) == 1:
+            return float("nan")
         bins_a = np.where(np.isnan(a), len(edges) + 1, np.searchsorted(edges, a, side="right"))
         bins_b = np.where(np.isnan(b), len(edges) + 1, np.searchsorted(edges, b, side="right"))
         n_bins = len(edges) + 2

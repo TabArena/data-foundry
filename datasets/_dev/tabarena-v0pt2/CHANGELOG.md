@@ -1,5 +1,21 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-29, the review of the 33 unreviewed datasets: Lennart's sign-off (no container built)
+
+- ames_housing: the accepted window-count reason names the five windows beyond the 13 correctly, March-April 2008
+  back to July-August 2007 (46.8% down to 33.6% training share); it had named them from January-February 2008. Text
+  only.
+- numerai_v5_2's issue 13 is resolved: the exact copy of 2026-10-06 is on hand and backed up by the curator; the
+  definition stays.
+- The three cross-dataset items of this review (Lennart, 2026-11-29):
+  - rows after an inner test window: LEAK-9 says the protocol reads only a fold's train side and each test row's own
+    features, so the rows after a window too; the benchmark guide says so; the sweep over the temporal datasets is
+    #164;
+  - zero-coded columns recorded less often: a new info, `splits_feature_rare_rate_shift`, and the README's window
+    table names the numeric features whose drift a PSI cannot measure (`drift_not_measured`); both show at the next
+    `dataset check`, with no acceptance needed;
+  - the Zindi download instructions stay as they are.
+
 ## 2026-11-29, home_credit_default_stability_1m prepares its input under polars 2 (no container built)
 
 - The loader stopped under polars 2, which removed two things it used: `scan_parquet(..., rechunk=True)` (the
@@ -74,6 +90,26 @@ Lennart re-reviewed the datasets of this branch that Andrej had settled; 12 issu
   `working_copy.md` say so, and `compare_builds.py` names a pandas version mismatch between two builds.
 - No container changes: with the new code, a pandas 2 build of 16 definitions (chicago_traffic_crashes, which reads
   its CSV as `string[pyarrow]`, among them) gives the checksums of 2026-11-26.
+
+## 2026-11-27, review of the 33 unreviewed datasets: Andrej's marks applied (containers not rebuilt)
+
+- The split rule on a row's own entity now asks for a measured link rather than an asserted absence, and its case row
+  for `lt_vehicle_loan_default_prediction` is corrected (the dataset's window change is in its own pull request).
+- `g_research_crypto_forecasting_1m` declares the ordinary windows leaf; the crash window stays as a window choice.
+- Text only, no data or split change: `ames_housing` prices a recorded sale given its type and condition (its
+  13-window warning accepted); `bias_correction_r_bias_correction_r_2` names the next-day-row channel with a protocol
+  line and keeps its newest-summer windows as an exception; `churn_telco_south_asia` corrects its Decision on the
+  September columns; `college_scorecard` gets the `Selection Bias` marker and a narrower actor; `house_sales` softens
+  "declared by the parties" and fixes two stale counts; `pkdd_15_taxi_trip_time_prediction_ii_1m` restates its
+  one-day gap as the refit's latency; `rain_in_australia` adds a protocol line against reading other test rows and
+  names the three stations that stop reporting; `chicago_traffic_crashes` states the collision type's share in the fit
+  reason and the corridor ranking in the metric's reason; `perth_house_prices` says what a missing garage count means
+  before and after October 2019.
+- Shipped as defined with their metric and split checks: brazilian_ecommerce, diabetes_3,
+  differentiated_thyroid_cancer_recurrence, distribution_transformers_at_cauca_department, expresso_churn_prediction,
+  fraud_detection_in_electricity_and_gas_consumption, huntprohibited, melbourne_housing_market, mobile_churn,
+  onlinenewspopularity, tunisian_fraud_detection_challenge, bemtpl97, caracas_cervical_cancer, college_scorecard,
+  numerai28_6; zillow_prize kept as it is.
 
 ## 2026-11-26, notes on three definitions of the BeyondArena set after a second reading (no container built)
 

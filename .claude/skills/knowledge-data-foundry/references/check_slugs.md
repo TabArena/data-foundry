@@ -136,6 +136,7 @@ Errors a definition may accept:
 | `splits_dimensions_off_protocol` | warning | yes | The splits are not the v2 protocol's: IID or grouped repeats and folds other than SPLIT-33's for the data's size, or a temporal split with fewer windows than an IID split of its scored units would get, or under 3 (SPLIT-15). |
 | `splits_duplicate_indices` | error | no | A split's index list repeats rows. |
 | `splits_feature_missing_in_test` | warning | yes | A feature is recorded on one side of a window and missing on the other. |
+| `splits_feature_rare_rate_shift` | info | yes | A feature that is mostly one value (90% of a train side) has its other values at under half, or more than one and a half times, their train share in a test window: often a zero-coded column recorded less often. |
 | `splits_group_leakage` | error | no | A group is on both sides of a fold. |
 | `splits_index_out_of_bounds` | error | no | A split indexes outside the frame. |
 | `splits_rows_never_tested` | warning | yes | Rows that cross-validation never tests. |
@@ -210,4 +211,4 @@ Errors a definition may accept:
 |---|---|---|---|
 | `check_crashed` | error | no | A check raised an exception: a bug in the check or an unexpected bundle. |
 
-164 slugs; 96 can be errors, 61 warnings, 18 infos.
+165 slugs; 96 can be errors, 61 warnings, 19 infos.
