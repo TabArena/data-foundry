@@ -22,6 +22,20 @@
 - No rows, splits or metrics changed; the generated READMEs of the nine new datasets, fiat_500 and heart_disease are
   this branch's and change at the next `dataset check`.
 
+## 2026-11-28, the working copy is built with pandas 2 (no container built)
+
+- A pandas 3 build of 15 definitions gave three other checksums than the pandas 2 rebuild of 2026-11-26:
+  - coffee_rating_prediction: under pandas 3, `.map` of a column parsed with the `string` dtype is Arrow-backed
+    (`double[pyarrow]`). The definition framework now stores Arrow-backed columns in the dtype pandas 2 gives
+    (`canonical_dtypes`), and the pandas 3 build matches.
+  - fiat_500 and airqo_low_cost_air_quality_monitor_calibration_challenge: pandas 3 parses a CSV's floats exactly
+    where pandas 2 rounds some in the last bit (468 of fiat_500's 1,538 latitudes), so their containers differ under
+    pandas 3 for that reason alone.
+- The working copy is built with pandas 2, as the `.venv` does; the README's Rebuild section, `rebuild.md` and
+  `working_copy.md` say so, and `compare_builds.py` names a pandas version mismatch between two builds.
+- No container changes: with the new code, a pandas 2 build of 16 definitions (chicago_traffic_crashes, which reads
+  its CSV as `string[pyarrow]`, among them) gives the checksums of 2026-11-26.
+
 ## 2026-11-26 (late), loose ends of the better-data work
 
 - ready_biodegradability_huang_zhang and aquatic_toxicity_lunghini_consensus: the notes name qsar_biodeg and
