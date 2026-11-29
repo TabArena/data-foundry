@@ -17,15 +17,16 @@
 A second full review panel on both definitions (Lennart reviewing PR #135); the round-2 issues, the curator's turns
 and the panel's reports are in each record's `## Review`.
 
-- pheochromocytoma_paraganglioma_metastasis (Lennart, issues 4 B, 5 A, 7 A; issue 6 moot): the 221 patients who came
+- pheochromocytoma_paraganglioma_metastasis (Lennart, issues 4 B, 5 A, 7 A, 8 A; issue 6 moot): the 221 patients who came
   in with an earlier tumour are dropped with `previous_ppgl`, reversing the keep of 2026-11-26 (Andrej): the paper's
   appendix counts metastases from the first tumour on and draws plasma at presentations "with primary, recurrent
   and/or metastatic PPGL", so a recurrent row's label can predate it. The task is the source's first diagnosis: 567
   patients, 67 metastatic, 20 x 3 folds. Age is rounded to whole years (the converted-plasma rows' last mark),
   tumour category "S" reads "solitary", and the metric reference, the risk count (the field's 5 cm cutoff, four
   factors), the volume, time-basis (with the facts for and against a stable relation), group-basis, double-entry and
-  cohort notes are corrected. Issue 8 (keep, or retire as trivial: only logistic regression clearly beats the count)
-  is open. SEL-7 is amended (Lennart): it now covers any label already known when the features are recorded, not
+  cohort notes are corrected. Issue 8 A: the task is kept on step 2 of the
+  trivial-task rule (logistic regression beats the field's count by +0.023 on 56 of 60 splits; task_probes.md TP-4
+  case row). SEL-7 is amended (Lennart): it now covers any label already known when the features are recorded, not
   only a respondent's answer in the same interview; it retires a dataset when no feature can be dated before the label,
   drops a group of rows the source names (here the recurrent presentations), and does not apply when the source leaves
   the timing unstated. Its case rows are rewritten for pheochromocytoma_paraganglioma_metastasis and dated for
