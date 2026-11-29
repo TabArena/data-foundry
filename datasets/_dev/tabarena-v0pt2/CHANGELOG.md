@@ -1,5 +1,17 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-29, home_credit_default_stability_1m prepares its input under polars 2 (no container built)
+
+- The loader stopped under polars 2, which removed two things it used: `scan_parquet(..., rechunk=True)` (the
+  concatenation now rechunks) and the cast of a date string to a date (a string column now goes through
+  `str.to_date()`). The entry of 2026-11-26 below found the first.
+- Checked on the prepared input (`merged_input_data.parquet`, 1,526,659 rows x 718 columns), rebuilt from the raw
+  tables into a scratch folder: under polars 1.41 the new code gives a file identical to the old code's; under polars
+  2.2 it differs in 30 values of two standard-deviation columns, in the last bit (at most 1.7e-16), which is polars'
+  arithmetic, not the code. Today's polars 1.41 also differs from the file prepared on 2026-10-06 in 36 values of
+  one of those columns, in the last bit, so a rebuild may give another checksum for that reason alone.
+- The changed code re-runs the preparation at the next `dataset check`. No container built.
+
 ## 2026-11-29, second round of the review of the better-data datasets (Lennart; no container built)
 
 Lennart re-reviewed the datasets of this branch that Andrej had settled; 12 issues were opened on 9 records for him.
@@ -62,6 +74,37 @@ Lennart re-reviewed the datasets of this branch that Andrej had settled; 12 issu
   `working_copy.md` say so, and `compare_builds.py` names a pandas version mismatch between two builds.
 - No container changes: with the new code, a pandas 2 build of 16 definitions (chicago_traffic_crashes, which reads
   its CSV as `string[pyarrow]`, among them) gives the checksums of 2026-11-26.
+
+## 2026-11-26, notes on three definitions of the BeyondArena set after a second reading (no container built)
+
+The curator's decisions on a second reading of `climate_model_weather_forecasting_1m`, `delivery_eta_1m` and
+`home_credit_default_stability_1m` against their source files. No row, column, split or metric changes, so the
+containers are untouched; each definition gains what the data showed.
+
+- `climate_model_weather_forecasting_1m`: `task_summary.row` says a row is one forecast, not one measurement, and
+  names the 1,948 stations the data hold in place of 1,864, a count left over from the superseded build. A
+  `Repeated measurements:` bullet gives the structure: 95.7% of rows share a station and a measurement time,
+  5,141,583 measurements behind 16,951,828 rows, one target value in all but 63 of the 4,412,203 repeated groups,
+  98,285 / 94,935 / 90,882 measurements in the scored windows, no measurement spanning a train side and a window,
+  and the inner folds cut by the time column.
+- `delivery_eta_1m`: the quantile-transform bullet names the fit set, TabReD's own training period (the orders
+  before 11 December 2023), measured from the marginals, with what it means per window; the sentence that waited for
+  the TabReD authors is gone.
+- `home_credit_default_stability_1m`: the no-gap reason no longer argues from the labels looking final. It gives the
+  undocumented observation span, the one-year horizon of the bureau score `riskassesment_302T` that 21 months of
+  applications cannot hold as a gap, the labels being final at release, and what the newest labels add at equal
+  training size (0.8251, 0.7947, 0.7814 against 0.8214, 0.7856, 0.7433). A `Repeat applicants:` bullet gives the
+  recovered client key, the 29,764 of 566,701 keyed applications it matches, the 3.2% to 4.5% per window, the label
+  evidence and the verdict that the temporal split already treats it.
+- `dataset check` passed for `climate_model_weather_forecasting_1m` (0 errors, 0 warnings, duplicate checks skipped
+  over the cell budget) and `delivery_eta_1m` (0 errors, 0 warnings, the accepted
+  `splits_feature_missing_in_test`), and regenerated both READMEs, which until now described the builds of
+  2026-10-06: the pages now carry the current windows, the gap and the frame (16,807,722 rows for the weather set,
+  whose station column reads 1,948). Both builds stay stale, as no container was built.
+- `home_credit_default_stability_1m` could not be checked: its `read_tables` helper calls
+  `pl.scan_parquet(..., rechunk=True)`, an argument polars removed in 2.0, and every environment here runs polars
+  2.x. The failure is in code this entry does not touch (its edits are comment text), and it reproduces on the
+  unmodified definition, so the loader needs a polars 2 migration of its own before the dataset can be rebuilt.
 
 ## 2026-11-26 (late), loose ends of the better-data work
 
