@@ -1,5 +1,29 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-29, second review of the two Shaktah datasets applied (no container built)
+
+A second full review panel on both definitions (Lennart reviewing PR #135); the round-2 issues, the curator's turns
+and the panel's reports are in each record's `## Review`.
+
+- pheochromocytoma_paraganglioma_metastasis (Lennart, issues 4 B, 5 A, 7 A; issue 6 moot): the 221 patients who came
+  in with an earlier tumour are dropped with `previous_ppgl`, reversing the keep of 2026-11-26 (Andrej): the paper's
+  appendix counts metastases from the first tumour on and draws plasma at presentations "with primary, recurrent
+  and/or metastatic PPGL", so a recurrent row's label can predate it. The task is the source's first diagnosis: 567
+  patients, 67 metastatic, 20 x 3 folds. Age is rounded to whole years (the converted-plasma rows' last mark),
+  tumour category "S" reads "solitary", and the metric reference, the risk count (the field's 5 cm cutoff, four
+  factors), the volume, time-basis (with the facts for and against a stable relation), group-basis, double-entry and
+  cohort notes are corrected. Issue 8 (keep, or retire as trivial: only logistic regression clearly beats the count)
+  is open. selection.md's SEL-7 case row is rewritten.
+- deafness_gene_carrier_hearing_loss (Lennart, issues 8 B, 9 A, 10 B): the agreed fixes are applied (use case at
+  prenatal or recurrence-risk counselling, fit reason, `known`, the selection, block and community-screening notes,
+  the transfer sentence and the overlap left, the metric reason, the three warnings accepted with reasons); the time
+  basis becomes `ForcedIIDFromTemporal`. The dataset is kept on step 2 of the trivial-task rule, its gain over the
+  field's graded reading stated by group (task_probes.md TP-4 case row). The two certain alias sets are merged by the
+  maximum per person into `GJB2_c.512insAACG` and `SLC26A4_c.917insG` (123 sites, 335 genotypes; cleaning_features.md
+  CLEAN-12 case row), which reorders the rows and so changes the shipped folds; the figures in the notes are measured
+  again. leak_checks.md gains a LEAK-39 case row for the 53-carrier block.
+- Both READMEs are regenerated on the current package; new checksums, nothing built.
+
 ## 2026-11-28, the working copy is built with pandas 2 (no container built)
 
 - A pandas 3 build of 15 definitions gave three other checksums than the pandas 2 rebuild of 2026-11-26:

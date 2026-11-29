@@ -2,16 +2,16 @@
 report_format: data-foundry-report-v2
 unique_name: pheochromocytoma_paraganglioma_metastasis
 container_format: 2
-checksum: v2:3074cc56b44cd6d4d79d27024c6be754ba0468bd16850a7e43d49ae23ab1de20
+checksum: v2:98a8c998ef776a822839c7cacd5dbe030afb91ec31fb441671cebaaffc1d6500
 build: null
 build_stale: false
 raw_files:
   DataZonodo.xlsx: 1664e87d500e6144e64e843bdb24594c33e4a42c57e1a9d13777ad05069dfef1
 data:
-  n_rows: 788
-  n_features: 10
+  n_rows: 567
+  n_features: 9
   dtypes:
-    category: 6
+    category: 5
     float64: 5
   n_test_dataset_rows: null
 task:
@@ -28,19 +28,32 @@ task:
   group_time_on: null
   grouping: null
 splits:
-  n_repeats: 10
+  n_repeats: 20
   n_folds: 3
   random_state: 4267
   time_horizon: null
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: 'The folds are random over the 567 first presentations, stratified on the
+    outcome, on the forced random leaf
+
+    L-PLACE.random (curator''s decision, 2026-11-25, Andrej); the row count sets 20
+    x 3 folds. The source trains on
+
+    the 493 patients of its training cohorts and tests once on the 295 of the PMT
+    trial (346 and 221 at their first
+
+    tumour, 17 of the 221 metastatic); that split was weighed and not taken, as it
+    gives a single training side and
+
+    two cohorts are too few groups to test transfer to a centre.'
   n_train:
-    min: 525
-    max: 526
+    min: 378
+    max: 378
   n_test:
-    min: 262
-    max: 263
+    min: 189
+    max: 189
 bundle_checks:
   ok: true
   errors: []
@@ -48,8 +61,9 @@ bundle_checks:
   infos: []
   accepted: {}
 decisions:
+- Patients with an earlier tumour dropped
 - Plasma values with decimals only among metastatic patients
-- Tumour volume missing mostly for metastatic patients
+- Tumour volume missing for 7 first presentations
 - The two cohorts
 ---
 
@@ -57,27 +71,27 @@ decisions:
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Binary classification of `metastatic`, scored with `roc_auc` on IID splits. 788 rows and 10 features. Source: Other (2023).
+Binary classification of `metastatic`, scored with `roc_auc` on IID splits. 567 rows and 9 features. Source: Other (2023).
 
-Not built yet. The current definition gives checksum `v2:3074cc56b44cd6d4d79d27024c6be754ba0468bd16850a7e43d49ae23ab1de20`.
+Not built yet. The current definition gives checksum `v2:98a8c998ef776a822839c7cacd5dbe030afb91ec31fb441671cebaaffc1d6500`.
 
 ## In brief
 
-**Question.** Does a patient with a pheochromocytoma or paraganglioma have, or go on to develop, distant metastases?
+**Question.** Does a patient with a newly diagnosed pheochromocytoma or paraganglioma have, or go on to develop, distant metastases?
 
-**Use case.** At presentation with a first or a recurrent tumour, before surgery, an endocrinologist estimates the chance of metastatic disease to decide on functional imaging before the operation and how intensive and long the follow-up should be (the source's stated use).
+**Use case.** At the first diagnosis of a pheochromocytoma or paraganglioma, before surgery, an endocrinologist estimates the chance of metastatic disease to decide on functional imaging before the operation and how intensive and long the follow-up should be (the source's stated use).
 
-**One row.** One patient of seven tertiary centres in the USA and Europe at presentation with a first or a recurrent tumour (788; 221 with an earlier tumour): 493 from earlier cohorts, 295 from the prospective PMT trial.
+**One row.** One patient of seven tertiary centres in the USA and Europe at the first diagnosis of a tumour (567): 346 from the source's training cohorts, 221 from the prospective PMT trial.
 
-**Predicted.** Whether metastases in tissues where chromaffin tissue is normally absent were found, at diagnosis or during follow-up of varying length (223 patients, 28%).
+**Predicted.** Whether metastases in tissues where chromaffin tissue is normally absent were found, at diagnosis or during follow-up of varying length (67 patients, 12%).
 
-**Known at prediction time.** At presentation with a first or a recurrent tumour: sex, age at the first tumour, the plasma levels of normetanephrine, metanephrine and methoxytyramine, whether the patient had an earlier tumour, the primary tumour's location, size and focality, and the germline SDHB test result, or that no test was done.
+**Known at prediction time.** At the first diagnosis, before surgery: sex, age, the plasma levels of normetanephrine, metanephrine and methoxytyramine, the tumour's location, size and focality, and the germline SDHB test result, or that no test was done (the source: SDHB results are "usually not available preoperatively at initial tumor diagnosis").
 
 **What the test data stands for.** Random patients, so the test data stands for new patients of the same centres.
 
-**Our changes to the source.** We leave out the trial investigator's own prediction and the 24 risk ratings of 12 specialists, the source's comparators, and do not tell the model which cohort a patient came from.
+**Our changes to the source.** We keep only the patients at their first tumour (the source's 788 include 221 who came in with an earlier one), leave out the trial investigator's own prediction and the 24 risk ratings of 12 specialists, the source's comparators, and do not tell the model which cohort a patient came from.
 
-> **Use case fit: approximate (a stand-in with a known gap).** The features are the preoperative findings the source names, but the label has no fixed horizon: metastases count at diagnosis or during follow-up, shorter for the negatives (PMT trial 49 against 100 months), so some 'No' are not final. Rows are first or recurrent presentations; for a recurrence, age, location and volume describe the first tumour, the plasma values the later one. Transfer to a new centre is untested.
+> **Use case fit: approximate (a stand-in with a known gap).** The features are the source's preoperative findings at its moment, the first diagnosis, but the label has no fixed horizon: metastases count at diagnosis or during follow-up, shorter for the negatives (PMT 49 against 100 months), so some 'No' are not final. A later visit with metastases only may still count as a first presentation, its label known (0 to 67 positives). Transfer to a new centre is untested.
 
 ## Files in this folder
 
@@ -125,7 +139,7 @@ Only curators run `build`, when the dataset ships.
 | license | CC BY 4.0 |
 | data_tags | IID, ForcedIIDFromTemporal, ForcedIIDFromGrouped |
 | reference | pamporaki2023prediction |
-| rows x columns | 788 x 11 |
+| rows x columns | 567 x 10 |
 | task.target | metastatic |
 | task.problem_type | binary_classification |
 | task.metric | roc_auc |
@@ -139,13 +153,13 @@ Only curators run `build`, when the dataset ships.
 | name | `roc_auc` (standard; takes proba; higher is better) |
 | origin | source: the source's metric |
 | original | AUC |
-| reference | Pamporaki et al. 2023, Methods: candidate and top models selected according to AUC |
+| reference | Pamporaki et al. 2023, Methods: candidate and top models selected according to AUC, with consideration of MCC and balanced accuracy; the final model chosen by MCC and balanced accuracy among the five top ENS models (appendix, Supplementary Table 4) |
 | definition | area under the ROC curve |
 
 <details>
-<summary>Feature types: 6 categorical, 0 string, 0 datetime</summary>
+<summary>Feature types: 5 categorical, 0 string, 0 datetime</summary>
 
-- categorical (6): `sex`, `previous_ppgl`, `primary_tumour_location`, `sdhb_variant`, `tumour_category`, `metastatic`
+- categorical (5): `sex`, `primary_tumour_location`, `sdhb_variant`, `tumour_category`, `metastatic`
 - string (0): none
 - datetime (0): none
 
@@ -180,115 +194,161 @@ Dropped as no features (declared in `non_features`): `cohort` (provenance).
 
 ## Sample rows
 
-The first 5 of 788 rows of the final frame (random rows: the frame is shuffled). Cells are cut at 40 characters.
+The first 5 of 567 rows of the final frame (random rows: the frame is shuffled). Cells are cut at 40 characters.
 
-| metastatic | sex | age_at_first_diagnosis | plasma_normetanephrine | plasma_metanephrine | plasma_methoxytyramine | previous_ppgl | primary_tumour_location | sdhb_variant | tumour_category | primary_tumour_volume |
-|---|---|---|---|---|---|---|---|---|---|---|
-| No | female | 30.9 | 2120 | 95 | 57 | No | adrenal | No | bilateral | 89.7 |
-| No | female | 45.8 | 142 | 53 | 7 | No | adrenal | No | single | 18.7 |
-| No | male | 10.7 | 372 | 24 | 9 | No | adrenal | No | single | 11.7 |
-| Yes | female | 50.3 | 1227 | 18 | 54 | Yes | extra-adrenal | Yes | single | 42.9 |
-| No | female | 68.3 | 227 | 75 | 8 | No | adrenal | not tested | single | nan |
+| metastatic | sex | age_at_first_diagnosis | plasma_normetanephrine | plasma_metanephrine | plasma_methoxytyramine | primary_tumour_location | sdhb_variant | tumour_category | primary_tumour_volume |
+|---|---|---|---|---|---|---|---|---|---|
+| No | male | 56 | 1842 | 35 | 19 | adrenal | No | solitary | 42.4 |
+| No | male | 27 | 559 | 682 | 17 | adrenal | not tested | solitary | 43.1 |
+| No | male | 75 | 10144 | 3386 | 174 | adrenal | not tested | solitary | 298.5 |
+| Yes | female | 59 | 2314 | 83 | 40 | extra-adrenal | Yes | solitary | 0.6 |
+| No | female | 41 | 3656 | 2678 | 19 | adrenal | No | solitary | 211.1 |
 
 ## Curation notes
 
-We start with `DataZonodo.xlsx` from Zenodo 7749613, the data of Pamporaki et al. (2023, Lancet Digit Health): one sheet, 788 patients, 14 named columns, 2 empty ones and 24 columns of specialists' risk ratings. The release has this one file.
+We start with `DataZonodo.xlsx` from Zenodo 7749613, the data of Pamporaki et al. (2023, Lancet Digit Health): one sheet, 788 patients, 14 named columns, 2 empty ones and 24 columns of specialists' risk ratings. The release has this one file. We keep the 567 patients at their first tumour (below).
 
-- Prediction point: the presentation with a first or a recurrent tumour, before surgery. The source says "at first diagnosis" ("these models allow for predictions at first diagnosis of PPGL by utilizing clinical features routinely and preoperatively available", Discussion), but some patients enter at a recurrent presentation, with plasma values taken then. The ten features are the paper's nine plus SDHB status.
-- We drop the 24 specialist columns (`1M` to `12M`, without and with SDHB status) and `Predictions for metastatic disease`: they are the paper's comparators, risk calls made by people on the same features (Methods, objectives 1 and 3), not inputs a model has at diagnosis. The prediction column exists only for the 295 PMT patients, and its value "false negative" marks the 28 PMT patients whose biochemical tests were negative (Methods; 9 metastatic).
-- We drop `Patient ID`: the file is sorted by cohort and, within each cohort, by the outcome (IDs 1-295 the PMT cohort, its 57 metastatic patients last; IDs 623-788 are the earlier cohorts' 166 metastatic patients), so the ID encodes the label.
-- The cohort flag (`Internal Testing (IT)/External Validatio (EV)`, kept as `cohort`) is no feature (curator's decision, 2026-11-25, Andrej): 493 patients of the earlier cohorts (34% metastatic) and 295 of the prospective PMT trial (19%). It says which study enrolled the patient, not anything known about the patient, and a new patient belongs to neither. We declare it a provenance non-feature, so no task uses it as an input and a later task can hold the PMT trial out.
-- `sdhb_variant` keeps "not tested" as its own value (curator's decision, 2026-11-25, Andrej): 80 patients, as many as Table 1 counts without genetic testing (60 + 17 + 2 + 1). The paper's best model (AUC 0.942) does not use SDHB status, and one with it scores 0.940; the Discussion calls it "often not available at initial diagnosis".
-- Class-dependent recording (record marker `Class-dependent Recording`): 14 patients, all metastatic and all in the earlier cohorts (IDs 626-788), carry plasma values with decimals (methoxytyramine 8.35, 16.70, 41.46; metanephrine 23.4), apparently converted from nmol/L (0.05 and 0.1 nmol/L of methoxytyramine are 8.35 and 16.7 pg/mL); every other value is a whole number. We round the three plasma values to whole pg/mL, which removes the format; the rounded values 8 and 17 occur in both classes (31 and 20 patients). The format alone scores ROC AUC 0.531 on the raw values, and rounding leaves the models' scores unchanged (random forest 0.9445 either way, 10 x 3 folds), so the fix costs nothing and closes the shortcut.
-- `primary_tumour_volume` is the file's "spherical volume of primary tumor(s)", unit not stated (0 to 2,368, which fits cubic centimetres of a sphere up to about 16.5 cm across); the paper's Table 1 reports size in cm. Missing for 36 patients, 29 of them metastatic (13% of the metastatic against 1.2% of the others) and 29 of them with an earlier tumour (27 of the metastatic); we keep it missing as published (decision table). The missing indicator alone scores ROC AUC 0.559, and filling the 36 with the median moves no model by more than 0.001 (random forest 0.9445 against 0.9436), so models do not read the outcome off the gap. One volume of 0.0 cm³ (under 0.05, extra-adrenal, not metastatic) is kept: unusual for a tumour, not impossible, and next to values of 0.1.
-- `age_at_first_diagnosis` (1 patient), `plasma_metanephrine` (6), `plasma_normetanephrine` and `plasma_methoxytyramine` (1 each) are missing as published. Methoxytyramine is 0 for 4 PMT patients (below the assay's limit, presumably) and kept.
-- Note: `previous_ppgl` (221 patients, "local recurrence and/or new tumor", Table 1) marks patients who are not at their first tumour; their metastases may have shown before this presentation. It is one of the paper's nine features and stays. 156 of the 221 are metastatic (54% in the PMT trial, 79% in the earlier cohorts); without the column the random forest falls from 0.945 to 0.899, and on the 567 first-tumour patients alone (67 metastatic) the models score 0.87 to 0.92.
-- Note: follow-up differs by outcome (geometric means 82.8 against 95.6 months in the earlier cohorts, 49.3 against 99.7 in the PMT trial, Table 1), so some patients labelled non-metastatic may develop metastases later (the paper's stated limitation).
+- Prediction point: the first diagnosis of a tumour, before surgery, the source's own ("these models allow for predictions at first diagnosis of PPGL by utilizing clinical features routinely and preoperatively available", Discussion; "Availability of ML models at initial tumor diagnosis is important to guide pre-operative patient stratification", appendix p 17). The nine features are the paper's nine plus SDHB status, less the earlier-tumour flag, which is "NO" in every kept row.
+- Dropped (curator's decision, 2026-11-29, Lennart, reversing the keep of 2026-11-26, Andrej): the 221 patients who came in with an earlier tumour (`Previous history of PPGLs?` YES, "local recurrence and/or new tumor", Table 1), and the column with them. They held 156 of the 223 metastatic patients (116 of 147 in the training cohorts, 40 of 74 in the PMT trial). The appendix counts metastases from the first tumour on (synchronous: "diagnosed within a year after initial diagnosis of primary tumors", p 2) and drew plasma "when patients presented with primary, recurrent and/or metastatic PPGL" (p 2), so a recurrent patient's label can count metastases found before the presentation the row stands for: at least 19 of the 156 (Supplementary Table 1's synchronous metastases, 63 and 23, less the 50 and 17 metastatic first-tumour patients) if the recurrence came more than a year after the first tumour, and the file has no dates to tell. The training cohorts come "mainly from the NIH, a tertiary referral center that specializes in patients with recurrent and metastatic PPGL" (p 7). With these patients the tumour category also counted the later tumours (multifocal 29% against 5% of first presentations), and the missing tumour volume followed the outcome (27 of 156 metastatic against 2 of 65). Measured on all 788 patients before 2026-11-29: models scored ROC AUC 0.94-0.95 on all patients and 0.89-0.91 on the first presentations, and the earlier-tumour flag alone ordered 62% of the pairs ROC AUC counts.
+- We drop the 24 specialist columns (`1M` to `12M`, without and with SDHB status) and `Predictions for metastatic disease`: they are the paper's comparators, risk calls made by people on the same features (Methods, objectives 1 and 3), not inputs a model has at diagnosis. The prediction column exists only for the 295 PMT patients, and its value "false negative" marks the 28 PMT patients whose biochemical tests were negative (Methods; 9 metastatic, all with an earlier tumour; 9 of the 28 are kept, none metastatic).
+- We drop `Patient ID`: the file is sorted by cohort and, within each cohort, by the outcome (IDs 1-295 the PMT cohort, its 57 metastatic patients last; IDs 623-788 are the training cohorts' 166 metastatic patients), so the ID encodes the label.
+- The cohort flag (`Internal Testing (IT)/External Validatio (EV)`, kept as `cohort`) is no feature (curator's decision, 2026-11-25, Andrej): of the first presentations, 346 come from the source's training cohorts (50 metastatic, 14%; NIH and Groningen, enrolled under NIH protocol 00-CH-0093 and the Dutch PRESCRIPT trial by the Zenodo description) and 221 from the prospective PMT trial (17, 8%). It says which study enrolled the patient, not anything known about the patient, and a new patient belongs to neither. We declare it a provenance non-feature, so no task uses it as an input and a later task can hold the PMT trial out.
+- `sdhb_variant` keeps "not tested" as its own value (curator's decision, 2026-11-25, Andrej): 71 of the 567 (68 in the training cohorts, 3 in the PMT trial); the file's 80 are as many as Table 1 counts without genetic testing (60 + 17 + 2 + 1). The paper's best model (AUC 0.942) does not use SDHB status, and one with it scores 0.940; the Discussion calls it "often not available at initial diagnosis", the appendix "usually not available preoperatively at initial tumor diagnosis" (p 17).
+- Class-dependent recording (record marker `Class-dependent Recording`): 14 patients of the file, all metastatic and all in the training cohorts (IDs 626-788), carry plasma values with decimals (methoxytyramine 8.35, 16.70, 41.46; metanephrine 23.4), apparently converted from nmol/L (0.05 and 0.1 nmol/L of methoxytyramine are 8.35 and 16.7 pg/mL); every other value is a whole number. 5 of them are first presentations (IDs 659, 676, 734, 787 and 788). 13 of the 14, all 5 kept among them, also have an age in whole years, where most patients of the training cohorts carry one decimal (whole ages in 7 of the 45 other metastatic and 44 of the 296 non-metastatic first presentations there). We round the three plasma values to whole pg/mL and the age to whole years (the source's models used "Age (integer value)", appendix p 3), so these rows are written at the precision of every other row; the rounded methoxytyramine values 8 and 17 occur in both classes (23 and 14 patients). On the 567, the plasma format alone scores ROC AUC 0.537 on the raw values, and rounding plasma and age changes logistic regression, a random forest and LightGBM by at most 0.0012 (60 splits). Measured on all 788 patients before 2026-11-29: a flag for a whole-year age added +0.002 to a random forest (ahead on 21 of 30 splits), the trace the age rounding removes.
+- `primary_tumour_volume` is the tumour's volume in cm³, which the source computes as an ellipsoid, pi/6 · x · y · z, from at least two recorded diameters (the third the mean of the other two when missing), taken from imaging and/or pathology records (appendix pp 2-3); the file's header calls it "spherical". It runs from 0 to 2,243 cm³ among the kept rows. Missing for 7 of the 567 (2 of 67 metastatic against 5 of 500, Fisher p = 0.20), kept missing as published (decision table). One volume of 0.0 cm³ (under 0.05, extra-adrenal, PMT trial, not metastatic) is kept: unusual for a tumour, not impossible, and next to values of 0.1.
+- `plasma_metanephrine` is missing for 3 patients as published (1 metastatic); the other features are complete. Methoxytyramine is 0 for 2 PMT patients (below the assay's limit, presumably; neither metastatic) and kept; the lowest value in the training cohorts is 1 (the assays differ; time basis).
+- Note: follow-up differs by outcome (geometric means 82.8 against 95.6 months in the training cohorts, 49.3 against 99.7 in the PMT trial, Table 1, over all 788 patients), so some patients labelled non-metastatic may develop metastases later (the paper's stated limitation).
+- Note: a patient sampled at a later visit with metastases only, without a local recurrence or a new tumour, may still be coded "NO" for an earlier tumour and so be kept, with a label already known at the row's moment: 0 to 67 of the 67 positives, which the file cannot tell apart.
 - No duplicate rows, and no test row has an exact copy of its features in training.
-- Note: one patient is probably entered twice (curator's decision, 2026-11-26, Andrej: both rows kept): raw `Patient ID` 468 and 475, both of the earlier cohorts, match on all six fields that stay fixed across enrolments: men, age 54.9 at the first tumour, adrenal, no SDHB variant, bilateral tumours of volume 159.5 (no other row has it), and both have no earlier tumour and are not metastatic. Their plasma values differ, and row 475's metanephrine equals its normetanephrine (537), a likely entry error. A six-field match is expected 0.13 times by chance (age and volume shuffled within sex and location, 200 draws); no pair across the two cohorts matches on all six (the 47 that match on the other five all differ in volume). Without a patient key we cannot tell which row is right, and one pair with the same label cannot move a score.
-- Note: the cohort is not hidden in the features: they tell the PMT patients from the others with ROC AUC 0.71-0.72. Adding the cohort flag gains at most 0.002 (random forest 0.9463 against 0.9445), and a model trained on the earlier cohorts alone scores 0.93-0.95 on the PMT trial (95% CI about ±0.03 on 295 patients), as random folds score on its patients (0.943-0.947), so the random split does not flatter a transfer the source tested.
-- Note: an untrained count of five risk factors (extra-adrenal location, an earlier tumour, an SDHB variant, methoxytyramine over 33 pg/mL, volume over 33.5 cm³) scores ROC AUC 0.904 against 0.94-0.95 for trained models (TP-4). The methoxytyramine cutoff is 0.2 nmol/L, the level above which Eisenhofer et al. (2012, Eur J Cancer 48:1739) report a higher likelihood of metastases; the volume cutoff, a sphere 4 cm across, is chosen by us (that paper uses 5 cm). Paired on the 30 shipped splits, LightGBM gains 0.033 (SE 0.002) over the count and is ahead on all 30 splits (random forest +0.040, logistic regression on logged plasma values +0.044, each ahead on 30 of 30).
-- Time basis: ForcedIIDFromTemporal: the patients were enrolled over years (earlier cohorts, then the prospective PMT trial) and the file carries no date of diagnosis or enrolment, so the time is lost; the two cohorts differ in place as well as time and are too few periods. A dated release would test patients diagnosed later, under later imaging and genetic testing.
-- Group basis: ForcedIIDFromGrouped (Andrej, 2026-11-25): the source's use is at other centres (it trains on the earlier cohorts and validates on the PMT trial), which whole centres held out would stand for, but the file names no centre, only two cohorts, too few groups to hold out; the cohort flag is no feature. Overlap left: every test fold holds patients of both cohorts and of centres seen in training; trained on the earlier cohorts alone, models score 0.93-0.95 on the PMT trial (95% CI about ±0.03 on 295 patients), about what random folds give its patients. About 10-18 pairs across the cohorts match on sex, age, SDHB status, location and category beyond chance (possibly patients enrolled twice, at most about 2% of rows); without IDs they cannot be linked, and the score from the earlier cohorts to the PMT trial shows no effect.
+- Note: one patient is perhaps entered twice (curator's decision, 2026-11-26, Andrej: both rows kept), a link rebuilt from the features and not confirmed: raw `Patient ID` 468 and 475, both first presentations of the training cohorts and both kept, match on all six fields that stay fixed across enrolments: men, age 54.9 at the first tumour (the raw value; 55 as shipped), adrenal, no SDHB variant, bilateral tumours of volume 159.5 (no other row has it), and both are not metastatic. A six-field match is expected 0.09 times by chance among the 567 (age and volume shuffled within sex and location, 200 draws; 0.13 among all 788). Their normetanephrine (2,317 and 537) and metanephrine (339 and 537) differ, methoxytyramine is equal (16), and row 475's metanephrine equals its normetanephrine; metanephrine equals normetanephrine in 3 of the 567 rows against 0.4 expected by chance (5 of 788 against 0.8), possible copy errors, kept as published (CLEAN-11). Without a patient key we cannot tell which row is right.
+- Note: the cohort is not hidden in the features: they tell the PMT patients from the others with ROC AUC 0.71-0.73. Adding the cohort flag gains about +0.001 (-0.0001 to +0.0024 by model, 60 splits), and trained on the training cohorts' 346 first presentations, models score 0.91-0.95 on the PMT trial's 221 (17 metastatic; 95% CI about ±0.04 to ±0.07), as random folds score its patients (0.89-0.94), so the random split does not flatter a transfer the source tested.
+- Note: an untrained count of four risk factors with the field's cutoffs (extra-adrenal location, an SDHB variant, methoxytyramine over 0.2 nmol/L = 33 pg/mL, a tumour over 5 cm across = a sphere of 65.4 cm³; Eisenhofer et al. 2012, Eur J Cancer 48:1739: "optimal cut-offs of 5 cm for tumor diameter ... and 0.2 nmol/L for plasma methoxytyramine") scores ROC AUC 0.900 on the 60 shipped splits (TP-4). The count over all 788 patients had a fifth factor, an earlier tumour, which no kept row has. Paired per split, logistic regression on logged plasma values gains +0.023 over it (SE 0.001, ahead on 56 of 60 splits; 0.923), a random forest +0.0005 (SE 0.002, 33 of 60; 0.900) and LightGBM -0.015 (SE 0.003, 19 of 60; 0.885). A column of random numbers moves the two tree models by +0.006 (ahead on 44 and 45 of 60), more than the forest's gain over the count, so these default trees overfit; with more regularisation (leaves of at least 10 rows; four leaves per LightGBM tree; settings chosen after seeing these splits) they beat the count by +0.014 and +0.011 (ahead on 48 and 47 of 60). Measured on all 788 patients before 2026-11-29: the five-factor count scored 0.912, and every model beat it on 30 of 30 splits (+0.030 to +0.036).
+- Time basis: ForcedIIDFromTemporal: the patients were enrolled over years at seven centres, with no date of diagnosis or enrolment per patient, so the time is lost; the two cohorts are studies that may overlap in time (PRESCRIPT, named for the training cohorts, ran 2012-2017; the PMT trial began in 2010) and are too few periods to test. Kept as forced rather than assumed stationary (curator's decision, 2026-11-29, Lennart). For a stable relation: the tumour biology, and models trained on the training cohorts score the PMT trial about as random folds do, which says little about time while the cohorts overlap. Against: the plasma assays differ (liquid chromatography with electrochemical detection, and with tandem mass spectrometry; the lowest methoxytyramine is 0 in the PMT trial and 1 in the training cohorts), germline testing became routine (SDHB not tested for 68 of the 346 first presentations in the training cohorts against 3 of 221 in the PMT trial), and the imaging that finds metastases and the referral patterns probably changed (not checked). A dated release would test patients diagnosed later, under later imaging and genetic testing.
+- Group basis: ForcedIIDFromGrouped (Andrej, 2026-11-25): the source's use is at other centres (it trains on its training cohorts and validates on the PMT trial), which whole centres held out would stand for, but the file names no centre, only two cohorts, too few groups to hold out; the cohort flag is no feature. Overlap left: every test fold holds patients of both cohorts (59 to 88 of its 189 from the PMT trial) and of centres seen in training; trained on the training cohorts' first presentations, models score 0.91-0.95 on the PMT trial's (95% CI about ±0.04 to ±0.07, 17 metastatic of 221), about what random folds give its patients. The look-alikes across the cohorts are natural (LEAK-42, verdict 1): 25 pairs match on sex, age, SDHB status, location and category against 22.9 expected with age permuted within sex and location (p = 0.36), their labels agree at chance (23 against 23.0), and all 25 differ in volume. 0-1.1% of test rows (mean 0.5%) have a training row equal on the six fixed fields with ages in whole years: the pair 468 and 475 (curation notes) and raw IDs 518 and 553, aged 33.0 and 33.4, which the rounding makes equal.
 
 ## Splits
 
-Default splits: repeated 3-fold cross-validation over all 788 patients, stratified on the outcome, on the
-forced random leaf L-PLACE.random (curator's decision, 2026-11-25, Andrej). The source trains on the 493
-patients of the earlier cohorts and tests once on the 295 of the PMT trial; that split was weighed and not
-taken, as it gives a single training side and two cohorts are too few groups to test transfer to a centre.
+Repeated 3-fold cross-validation over the rows, stratified on `metastatic`: 20 repeat(s) x 3 folds, 60 splits, the repeats set by the 567 rows (SPLIT-33).
 
-10 repeat(s) x 3 fold(s) with seed 4267; train 525 to 526 rows, test 262 to 263 rows.
+The folds are random over the 567 first presentations, stratified on the outcome, on the forced random leaf
+L-PLACE.random (curator's decision, 2026-11-25, Andrej); the row count sets 20 x 3 folds. The source trains on
+the 493 patients of its training cohorts and tests once on the 295 of the PMT trial (346 and 221 at their first
+tumour, 17 of the 221 metastatic); that split was weighed and not taken, as it gives a single training side and
+two cohorts are too few groups to test transfer to a centre.
+
+20 repeat(s) x 3 fold(s) with seed 4267; train 378 rows, test 189 rows.
 
 <details>
-<summary>Show all 30 splits</summary>
+<summary>Show all 60 splits</summary>
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
-| 0 | 0 | 525 | 263 |
-| 0 | 1 | 525 | 263 |
-| 0 | 2 | 526 | 262 |
-| 1 | 0 | 525 | 263 |
-| 1 | 1 | 525 | 263 |
-| 1 | 2 | 526 | 262 |
-| 2 | 0 | 525 | 263 |
-| 2 | 1 | 525 | 263 |
-| 2 | 2 | 526 | 262 |
-| 3 | 0 | 525 | 263 |
-| 3 | 1 | 525 | 263 |
-| 3 | 2 | 526 | 262 |
-| 4 | 0 | 525 | 263 |
-| 4 | 1 | 525 | 263 |
-| 4 | 2 | 526 | 262 |
-| 5 | 0 | 525 | 263 |
-| 5 | 1 | 525 | 263 |
-| 5 | 2 | 526 | 262 |
-| 6 | 0 | 525 | 263 |
-| 6 | 1 | 525 | 263 |
-| 6 | 2 | 526 | 262 |
-| 7 | 0 | 525 | 263 |
-| 7 | 1 | 525 | 263 |
-| 7 | 2 | 526 | 262 |
-| 8 | 0 | 525 | 263 |
-| 8 | 1 | 525 | 263 |
-| 8 | 2 | 526 | 262 |
-| 9 | 0 | 525 | 263 |
-| 9 | 1 | 525 | 263 |
-| 9 | 2 | 526 | 262 |
+| 0 | 0 | 378 | 189 |
+| 0 | 1 | 378 | 189 |
+| 0 | 2 | 378 | 189 |
+| 1 | 0 | 378 | 189 |
+| 1 | 1 | 378 | 189 |
+| 1 | 2 | 378 | 189 |
+| 2 | 0 | 378 | 189 |
+| 2 | 1 | 378 | 189 |
+| 2 | 2 | 378 | 189 |
+| 3 | 0 | 378 | 189 |
+| 3 | 1 | 378 | 189 |
+| 3 | 2 | 378 | 189 |
+| 4 | 0 | 378 | 189 |
+| 4 | 1 | 378 | 189 |
+| 4 | 2 | 378 | 189 |
+| 5 | 0 | 378 | 189 |
+| 5 | 1 | 378 | 189 |
+| 5 | 2 | 378 | 189 |
+| 6 | 0 | 378 | 189 |
+| 6 | 1 | 378 | 189 |
+| 6 | 2 | 378 | 189 |
+| 7 | 0 | 378 | 189 |
+| 7 | 1 | 378 | 189 |
+| 7 | 2 | 378 | 189 |
+| 8 | 0 | 378 | 189 |
+| 8 | 1 | 378 | 189 |
+| 8 | 2 | 378 | 189 |
+| 9 | 0 | 378 | 189 |
+| 9 | 1 | 378 | 189 |
+| 9 | 2 | 378 | 189 |
+| 10 | 0 | 378 | 189 |
+| 10 | 1 | 378 | 189 |
+| 10 | 2 | 378 | 189 |
+| 11 | 0 | 378 | 189 |
+| 11 | 1 | 378 | 189 |
+| 11 | 2 | 378 | 189 |
+| 12 | 0 | 378 | 189 |
+| 12 | 1 | 378 | 189 |
+| 12 | 2 | 378 | 189 |
+| 13 | 0 | 378 | 189 |
+| 13 | 1 | 378 | 189 |
+| 13 | 2 | 378 | 189 |
+| 14 | 0 | 378 | 189 |
+| 14 | 1 | 378 | 189 |
+| 14 | 2 | 378 | 189 |
+| 15 | 0 | 378 | 189 |
+| 15 | 1 | 378 | 189 |
+| 15 | 2 | 378 | 189 |
+| 16 | 0 | 378 | 189 |
+| 16 | 1 | 378 | 189 |
+| 16 | 2 | 378 | 189 |
+| 17 | 0 | 378 | 189 |
+| 17 | 1 | 378 | 189 |
+| 17 | 2 | 378 | 189 |
+| 18 | 0 | 378 | 189 |
+| 18 | 1 | 378 | 189 |
+| 18 | 2 | 378 | 189 |
+| 19 | 0 | 378 | 189 |
+| 19 | 1 | 378 | 189 |
+| 19 | 2 | 378 | 189 |
 
 </details>
 
 ## Decisions
 
-### 1. Plasma values with decimals only among metastatic patients
+### 1. Patients with an earlier tumour dropped
 
-Values converted from nmol/L carry decimals in 14 rows, all metastatic; rounding to whole pg/mL removes the format.
+Their label counts metastases from the first tumour on, so it can predate the presentation the row stands for; the first presentations are the source's moment (curator's decision, 2026-11-29, Lennart).
 
-| cohort | metastatic | whole numbers | with decimals |
-|---|---|---|---|
-| EV | NO | 238 | 0 |
-| EV | YES | 57 | 0 |
-| IT | NO | 327 | 0 |
-| IT | YES | 152 | 14 |
+| cohort | previous_ppgl | NO | YES | All |
+|---|---|---|---|---|
+| EV | earlier tumour | 34 | 40 | 74 |
+| EV | first tumour | 204 | 17 | 221 |
+| IT | earlier tumour | 31 | 116 | 147 |
+| IT | first tumour | 296 | 50 | 346 |
+| All |  | 565 | 223 | 788 |
 
-### 2. Tumour volume missing mostly for metastatic patients
+### 2. Plasma values with decimals only among metastatic patients
 
-Kept missing as published; most of these patients had an earlier tumour.
+Values converted from nmol/L carry decimals in 5 kept rows, all metastatic, which also have whole-year ages; every row gets whole pg/mL and whole years.
 
-| metastatic | patients | volume missing | volume missing, earlier tumour |
-|---|---|---|---|
-| NO | 565 | 7 | 2 |
-| YES | 223 | 29 | 27 |
+| cohort | metastatic | patients | plasma with decimals | age in whole years |
+|---|---|---|---|---|
+| EV | NO | 204 | 0 | 18 |
+| EV | YES | 17 | 0 | 1 |
+| IT | NO | 296 | 0 | 44 |
+| IT | YES | 50 | 5 | 12 |
 
-### 3. The two cohorts
+### 3. Tumour volume missing for 7 first presentations
+
+Kept missing as published; the gap does not follow the outcome (2 of 67 against 5 of 500).
+
+| metastatic | patients | volume missing |
+|---|---|---|
+| NO | 500 | 5 |
+| YES | 67 | 2 |
+
+### 4. The two cohorts
 
 The cohort flag is no feature; the split is random over both cohorts.
 
 | cohort | NO | YES | All |
 |---|---|---|---|
-| EV | 238 | 57 | 295 |
-| IT | 327 | 166 | 493 |
-| All | 565 | 223 | 788 |
+| EV | 204 | 17 | 221 |
+| IT | 296 | 50 | 346 |
+| All | 500 | 67 | 567 |
 
 ## Bundle checks
 
@@ -299,63 +359,55 @@ The cohort flag is no feature; the split is random over both cohorts.
 
 ### Feature summary
 
-<details>
-<summary>Show the table (11 rows)</summary>
-
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
 | sex | category | 0 | 0 | 2 | female, male |
-| previous_ppgl | category | 0 | 0 | 2 | No, Yes |
 | primary_tumour_location | category | 0 | 0 | 2 | adrenal, extra-adrenal |
-| sdhb_variant | category | 0 | 0 | 3 | No, Yes, not tested |
-| tumour_category | category | 0 | 0 | 3 | single, multifocal, bilateral |
+| sdhb_variant | category | 0 | 0 | 3 | No, not tested, Yes |
+| tumour_category | category | 0 | 0 | 3 | solitary, bilateral, multifocal |
 | metastatic | category | 0 | 0 | 2 | No, Yes |
-| primary_tumour_volume | float64 | 36 | 4.57 | 501 | 4.2, 14.0, 18.7, 9.5, 2.1, 1.8, 1.9, 0.6, 14.3, 2.2 |
-| plasma_metanephrine | float64 | 6 | 0.76 | 365 | 17.0, 23.0, 31.0, 22.0, 35.0, 37.0, 14.0, 18.0, 34.0, 30.0 |
-| age_at_first_diagnosis | float64 | 1 | 0.13 | 459 | 56.3, 54.9, 46.5, 27.4, 56.1, 42.3, 47.7, 59.6, 44.2, 50.0 |
-| plasma_normetanephrine | float64 | 1 | 0.13 | 635 | 34.0, 1073.0, 48.0, 132.0, 390.0, 217.0, 271.0, 254.0, 77.0, 230.0 |
-| plasma_methoxytyramine | float64 | 1 | 0.13 | 167 | 10.0, 7.0, 5.0, 8.0, 3.0, 6.0, 20.0, 14.0, 9.0, 4.0 |
-
-</details>
+| primary_tumour_volume | float64 | 7 | 1.23 | 403 | 4.2, 18.7, 14.0, 0.6, 2.2, 1.9, 9.5, 0.1, 12.5, 8.1 |
+| plasma_metanephrine | float64 | 3 | 0.53 | 327 | 22.0, 31.0, 34.0, 23.0, 37.0, 32.0, 18.0, 17.0, 30.0, 28.0 |
+| age_at_first_diagnosis | float64 | 0 | 0 | 76 | 56.0, 42.0, 52.0, 46.0, 28.0, 48.0, 44.0, 54.0, 55.0, 33.0 |
+| plasma_normetanephrine | float64 | 0 | 0 | 494 | 37.0, 217.0, 1073.0, 839.0, 271.0, 3356.0, 77.0, 32.0, 1578.0, 1300.0 |
+| plasma_methoxytyramine | float64 | 0 | 0 | 122 | 10.0, 7.0, 5.0, 8.0, 3.0, 14.0, 6.0, 20.0, 9.0, 17.0 |
 
 ### Target distribution
 
 | metastatic | count | pct |
 |---|---|---|
-| No | 565 | 71.7 |
-| Yes | 223 | 28.3 |
+| No | 500 | 88.18 |
+| Yes | 67 | 11.82 |
 
 ### Numeric features
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
-| age_at_first_diagnosis | 787 | 44.0264 | 17.3975 | 4.2 | 83.2 |
-| plasma_normetanephrine | 787 | 1732.81 | 4065.75 | 23 | 67004 |
-| plasma_metanephrine | 782 | 411.79 | 866.808 | 1 | 6889 |
-| plasma_methoxytyramine | 787 | 149.464 | 856.536 | 0 | 12003 |
-| primary_tumour_volume | 752 | 102.24 | 218.252 | 0 | 2368 |
+| age_at_first_diagnosis | 567 | 46.9524 | 17.1836 | 4 | 82 |
+| plasma_normetanephrine | 567 | 1802.91 | 4220.88 | 23 | 67004 |
+| plasma_metanephrine | 564 | 485.007 | 913.942 | 2 | 6547 |
+| plasma_methoxytyramine | 567 | 67.8307 | 263.242 | 0 | 3511 |
+| primary_tumour_volume | 560 | 84.9723 | 196.49 | 0 | 2243.4 |
 
 ### Categorical features
 
 <details>
-<summary>Show the table (14 rows)</summary>
+<summary>Show the table (12 rows)</summary>
 
 | column | rank | value | count | pct |
 |---|---|---|---|---|
-| metastatic | 1 | No | 565 | 71.7 |
-| metastatic | 2 | Yes | 223 | 28.3 |
-| previous_ppgl | 1 | No | 567 | 71.95 |
-| previous_ppgl | 2 | Yes | 221 | 28.05 |
-| primary_tumour_location | 1 | adrenal | 529 | 67.13 |
-| primary_tumour_location | 2 | extra-adrenal | 259 | 32.87 |
-| sdhb_variant | 1 | No | 596 | 75.63 |
-| sdhb_variant | 2 | Yes | 112 | 14.21 |
-| sdhb_variant | 3 | not tested | 80 | 10.15 |
-| sex | 1 | female | 411 | 52.16 |
-| sex | 2 | male | 377 | 47.84 |
-| tumour_category | 1 | single | 634 | 80.46 |
-| tumour_category | 2 | multifocal | 93 | 11.8 |
-| tumour_category | 3 | bilateral | 61 | 7.74 |
+| metastatic | 1 | No | 500 | 88.18 |
+| metastatic | 2 | Yes | 67 | 11.82 |
+| primary_tumour_location | 1 | adrenal | 443 | 78.13 |
+| primary_tumour_location | 2 | extra-adrenal | 124 | 21.87 |
+| sdhb_variant | 1 | No | 451 | 79.54 |
+| sdhb_variant | 2 | not tested | 71 | 12.52 |
+| sdhb_variant | 3 | Yes | 45 | 7.94 |
+| sex | 1 | female | 307 | 54.14 |
+| sex | 2 | male | 260 | 45.86 |
+| tumour_category | 1 | solitary | 490 | 86.42 |
+| tumour_category | 2 | bilateral | 47 | 8.29 |
+| tumour_category | 3 | multifocal | 30 | 5.29 |
 
 </details>
 

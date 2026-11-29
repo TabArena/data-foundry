@@ -56,13 +56,23 @@ CC (2026-11-26, Andrej): the declared metric (ROC AUC, the source's: Pamporaki e
 
 CC (2026-11-26, Andrej): the declared split (random, 10x3 folds, `ForcedIIDFromTemporal` and `ForcedIIDFromGrouped`) is checked and stays as declared.
 
+CC (2026-11-29, Lennart): issue 4 B ("Option B: Keep only the 567 first presentations."): the 221 patients who came in with an earlier tumour and the earlier-tumour column are dropped, and the use case is back at the source's own moment, the first diagnosis. This reverses issue 3 A (2026-11-26, Andrej): the paper's appendix counts metastases from the first tumour on and drew plasma at presentations "with primary, recurrent and/or metastatic PPGL", so a recurrent patient's label can predate the presentation the row stands for (at least 19 of the 156 recurrent positives), and the training cohorts come mainly from a referral centre for recurrent and metastatic disease.
+
+CC (2026-11-29, Lennart): issue 5 A ("Option A: Apply the bundle."): age rounded to whole years (the converted rows' last mark), tumour category "S" decoded as "solitary", the metric's reference extended to the final pick by MCC and balanced accuracy among five tied ENS models, the risk count at the field's 5 cm cutoff, and the volume, time basis, group basis, double-entry and cohort notes corrected.
+
+CC (2026-11-29, Lennart): issue 7 A ("As implemented (A)."): the split stays random under `ForcedIIDFromTemporal`, not `AssumedStationaryRelation`; the facts for a stable relation (tumour biology, the cross-cohort score) and against it (assays, routine germline testing, imaging and referral) are written into the time basis.
+
+**Assessment (AI, 2026-11-29):** review panel (full, second review): ship after changes (mediator); disputed: USE-1, USE-3, USE-5 and the concern behind SEL-7 (the 221 recurrent patients, issue 4), LEAK-10 and LEAK-6 (the missing tumour volume, issue 6), SPLIT-32 (the forced time tag, issue 7); for the curator: issues 4-7. Applied after Lennart's decisions of 2026-11-29: 567 first presentations, 67 metastatic (12%; 346 with 50 in the training cohorts, 221 with 17 in the PMT trial), nine features, 20 x 3 folds (22-23 positives per test fold); dataset check 0 errors, 0 warnings; the task probe flags nothing (linear 0.912, random forest 0.897, LightGBM 0.885; location, the best single feature, 0.774). The four-factor risk count with the field's cutoffs (Eisenhofer et al. 2012) scores ROC AUC 0.900 on the 60 shipped splits; logistic regression on logged plasma values gains +0.023 (SE 0.001, ahead on 56 of 60), a random forest +0.0005 (33 of 60), LightGBM -0.015 (19 of 60), and more regularised trees +0.011 to +0.014 (47 and 48 of 60): whether that keeps the task is open as issue 8. Issue 6 is moot under 4 B (volume missing for 2 of 67 metastatic first presentations against 5 of 500, p = 0.20). Five of the 14 converted-plasma rows remain, all metastatic and all with whole-year ages; their plasma format alone scores 0.537, and rounding plasma and age moves no model by more than 0.0012. Cohort: the features tell it at 0.71-0.73, the flag gains -0.0001 to +0.0024 by model, and trained on the training cohorts' first presentations models score 0.91-0.95 on the PMT trial's (95% CI about ±0.04 to ±0.07). Corrections, nothing deleted: the screening's "NIH protocol 00-CH-0093, the PRESCRIPT trial" holds, its source the Zenodo description, not the paper; issue 3's background "metastatic in 71% of cases against 12%" is pooled over both cohorts (PMT trial: 54% against 8%); round 1's reading that Table 2 contradicts the Discussion's final pick by MCC and balanced accuracy is retracted (Table 2 compares the best model of each algorithm; the final model was picked among five ENS models, Supplementary Table 4). Priority 3: gap 0, use case + (the source names the endocrinologist and the decision at the first diagnosis; fit approximate), source + (paper, appendix and CC BY deposit), shape 0 (567 patients, 9 features), risk 0 (no leak; issue 8 is a value call, recommended keep).
+
+CC (2026-11-29, Lennart): the declared split (random, 20x3 folds over the 567 first presentations, `ForcedIIDFromTemporal` and `ForcedIIDFromGrouped`) is checked and stays as declared; it replaces the 10x3 folds of 2026-11-26, as issue 4 B leaves fewer rows (the regime, the stratification on the outcome and the time and group bases are unchanged).
+
 ## Review
 
-**Outcome:** added. 788 patients of Pamporaki et al. 2023 (Zenodo 7749613), metastatic disease (223, 28%) from ten preoperative features, repeated 3-fold cross-validation on random patients as decided (issues 1 and 2). Valid: no leak found, and no exploit beats adding a column of random numbers (+0.002 ROC AUC). Value: trained models beat an untrained count of five risk factors on all 30 splits (ROC AUC 0.945 for a random forest against 0.904). The panel recommends shipping after changes, made except for one question: 221 patients (28%, 156 of the 223 positives) came in with an earlier tumour, not at the first diagnosis the use case still names (issue 3).
+**Outcome:** added. 567 patients of Pamporaki et al. 2023 (Zenodo 7749613) at the first diagnosis of a pheochromocytoma or paraganglioma, the source's own moment: metastatic disease (67, 12%) from nine preoperative features, repeated 3-fold cross-validation on random patients (20 x 3; issues 1 and 2). Andrej kept all 788 patients on 2026-11-26 (issue 3). A second review (2026-11-29, a full panel) read the paper's appendix, which counts metastases from the first tumour on, and Lennart then dropped the 221 patients who came in with an earlier tumour (issue 4), applied the agreed fixes, among them age rounded to whole years (issue 5), and kept the forced time tag with its reasons written down (issue 7); the volume question fell away with the recurrent patients (issue 6). Valid: no leak found, and the task probe flags nothing. Value: against the field's untrained risk count (ROC AUC 0.900), logistic regression gains +0.023 and is ahead on 56 of 60 splits, while a default random forest and LightGBM match or trail it (+0.0005 and -0.015) and more regularised trees gain +0.011 to +0.014. Whether that gain keeps the task is open (issue 8); the AI recommends keeping it.
 
-**Main points:** Keep the 221 patients with an earlier tumour under reworded framing, or keep only the first-tumour patients (issue 3)?
+**Main points:** Keep the first-presentation task, where of the three default models only logistic regression clearly beats the field's risk count, or retire it as trivial (issue 8)?
 
-**Issues for Andrej:**
+**Issues for Andrej (1-3) and Lennart (4-8):**
 
 
 1. **Keep SDHB status as a feature?**
@@ -166,7 +176,180 @@ CC (2026-11-26, Andrej): the declared split (random, 10x3 folds, `ForcedIIDFromT
    [^use11]: **USE-11** (Must): when the use case is the first event of each entity, one row per entity; take one row per entity only when the use case is that row.
    [^source]: Source task before our own: the source's own task and split are tested first and preferred when valid.
 
-**Review panel:** ship after changes (mediator). Claims: 25 tested, 20 hold, 3 refuted and reworded (the metric's origin, the "false negative" reason, one count), 1 untested. Blind review: include with changes; its main concern is the recurrent patients. Task gamer: not gameable, no exploit above noise. Agreed: no leak, the random split (the source's cohort split scores the same, CI about ±0.03), SDHB, the cleaning. Disputed: none left open; the recurrent patients go to you as issue 3.
+4. **Keep the 221 patients who came in with an earlier tumour, now that the paper's appendix is read? (second review)**
+
+   * **Problem:**
+     - Round 1 kept all 788 patients, among them the 221 who came in with a recurrence or a new tumour (156 of the 223 metastatic), and moved the moment of prediction from the source's first diagnosis to "presentation with a first or a recurrent tumour"[^p4r1].
+     - The paper's appendix, which round 1 could not reach, counts metastases from the first tumour on and says plasma was drawn when patients "presented with primary, recurrent and/or metastatic PPGL", so a recurrent patient's label can include metastases already found when the row's blood was drawn, a label partly known at the moment of prediction[^p4use].
+     - Between 19 (if their recurrence came more than a year after the first tumour) and all 156 recurrent metastatic patients may be such cases, at most 70% of all metastatic patients, and the file has no dates to tell which.
+   * **Background:** the earlier cohorts (493 patients, 116 of the 156 recurrent metastatic ones) come "mainly from the NIH, a tertiary referral center that specializes in patients with recurrent and metastatic PPGL" (appendix p 7). A predecessor paper on the NIH series says of its patients whose metastases were found after follow-up that "most of these were enrolled with established metastases or suspected recurrent disease" (Eisenhofer et al. 2012; the overlap with this cohort is likely, not proven). In the PMT trial the investigators recorded their own risk call at entry for 55 of its 74 recurrent patients, so there a recurrent visit was a real moment of prediction. The guideline already orders functional imaging for recurrent disease, as it does for large and extra-adrenal first tumours (Endocrine Society 2014), so for these patients the prediction mostly sets how long follow-up lasts. The use case still ends "(the source's stated use)", though the source states its use "at initial tumor diagnosis": A drops the phrase, and B makes it true again. The lower bound of 19 is the appendix's count of metastases found within a year of the first tumour, less the file's metastatic first-tumour patients:
+
+     | Cohort | Metastatic | Metastases within a year of the first tumour (appendix) | Metastatic first-tumour patients (file) | Recurrent patients with such metastases |
+     |---|---|---|---|---|
+     | earlier cohorts | 166 | 63 | 50 | 13-63 |
+     | PMT trial | 57 | 23 | 17 | 6-23 |
+     | both | 223 | 86 | 67 | 19-86 |
+
+   * **Effect on the task:** ROC AUC is the share of (metastatic, non-metastatic) patient pairs a model ranks the right way round. Under A, 62% of those pairs set a recurrent metastatic patient against a first-tumour patient without metastases, which the earlier-tumour flag alone ranks correctly. So the score rewards a distinction the endocrinologist already knows, and part of it may rest on labels already known. Under B the score measures the source's own moment, but only logistic regression clearly beats the untrained count (table).
+   * **Experiments:** ROC AUC (higher is better) on the 30 shipped splits, and on 20 x 3 folds for the first presentations alone; the count is the untrained five-factor risk count with the field's cutoffs (5 cm, 0.2 nmol/L).
+
+     | Rows | Logistic regression | Random forest | LightGBM | Count |
+     |---|---|---|---|---|
+     | all 788 (A) | 0.950 | 0.943 | 0.941 | 0.912 |
+     | first presentations, trained on all | 0.913 | 0.905 | 0.893 | |
+     | first presentations only (B) | 0.920 | 0.902 | 0.883 | 0.900 |
+     | A: gain over the count, splits ahead of 30 | +0.036, 30 | +0.032, 30 | +0.030, 30 | |
+     | B: gain over the count, splits ahead of 60 | +0.020, 51 | +0.002, 32 | -0.017, 14 | |
+
+   * **Consistency:** A follows differentiated_thyroid_cancer_recurrence, which kept 34 of 108 positives that may have had the outcome at staging, with the score without them in a note[^p4thy]; The mediator sets this case apart from the thyroid one on three facts. The thyroid rows sit at the source's own moment (staging), and these rows at one we chose. The thyroid doubt was whether the label was broader than stated, while here the appendix shows the label counting from before the row. The thyroid test (leaving out as many other top-ranked positives) cannot run with 156 of 223 positives in doubt. B follows wild_type_attr_cardiac_amyloidosis, retired by Andrej on 2026-11-26, the day he kept these patients, because its diagnosis could predate the features[^p4wt]. The reason round 1 recorded for treating this case differently (metastases found by imaging, plasma taken at that presentation) does not hold. The retired case's label also came from a separate test, and plasma timing at a recurrence is shown only for the PMT trial, which holds 40 of the 156 recurrent metastatic patients.
+   * **Panel:** for A (advocate, precedent check): a known label is shown only for at least 19 of 156 recurrent metastatic patients, and only if their recurrence came a year or more later; the PMT investigators did predict at recurrent visits; and the thyroid case kept a like doubt. For B (critic, domain practitioner, mediator narrowly): every recurrent row's label counts from the first tumour; the earlier cohorts come mostly from a referral centre for metastatic disease; and the source names only the first diagnosis. The claim, column and split audits find round 1's reasoning weakened, the precedent check finds its outcome holds on precedent, and neither side asks to drop the dataset.
+   * **Unknown:** when each recurrent patient's metastases were first found; per-patient dates of the first tumour, the recurrence and the first metastasis, or the authors' count of recurrent patients with metastases documented at entry, would settle it (option C).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep all 788 (implemented), reworded | rows and split as now; still to do: the use case stops calling the moment the source's; the row and fit notes say some patients presented with metastases already found (at least 19), that plasma timing at a recurrence is shown for the PMT trial only, and that for recurrent patients the tumour category counts the later tumours; the fact that sets this case apart from the retired amyloidosis case written into the rule's cases; issue 6 applies | the source's data and all 223 positives; models beat the count on every split; follows the thyroid case | some labels known at the prediction point, share unknown; a moment the source does not name; departs from the retired amyloidosis case |
+     | B | Keep only the 567 first presentations | 221 rows and the earlier-tumour column dropped; the use case back to "at first diagnosis"; 20 x 3 folds; the task probe and the paired count re-run before shipping | the source's own moment; drops every row whose label is shown to count from before it; matches the retired case; issue 6 falls away | 67 positives, about 22 per test fold; only logistic regression clearly beats the count; patients who came back with metastases only may remain (0 to 67); departs from Andrej's decision and the thyroid case |
+     | C | Ask the authors first | nothing changes until they send the dates of first tumour, recurrence and first metastasis per patient, or their count of recurrent patients with metastases documented at entry; then A or B | decides on the fact | nothing ships until a reply, which may not come |
+
+   * **Recommendation:** B, narrowly: for every recurrent patient the label counts metastases from the first tumour on, before the presentation the row stands for; the earlier cohorts come mostly from a referral centre for metastatic disease; and a problem the definition can fix by dropping rows takes that fix over a note. Choose A if you read the thyroid case as alike despite the three facts above, then with the wording in its row. **Decision:** A, B or C?
+
+   **Notes for the AI:** On A: drop "(the source's stated use)" from `use_case`; `row` names presentations with metastatic disease; `fit_reason` names the at least 19 positives whose metastases may predate their row, that plasma timing at a recurrence is shown for PMT only, and that `tumour_category` counts the later tumours for recurrent rows; rewrite the SEL-7 Cases row in selection.md with the real distinguishing fact (every feature taken at a presentation before surgery, the doubtful rows a named subset, plasma timing shown for PMT only, the thyroid case alike) and record it as the answer to the consistency with wild_type_attr_cardiac_amyloidosis; keep the first-presentation score in a note in the thyroid form; issue 6 applies. On B: filter `previous_ppgl == "No"` in `_clean`, drop the column, set `use_case`, `row` and `known` to the first diagnosis, update every count (567, 67), add a note that a later visit with metastases only may still be coded "No" (0 to 67), re-run `dataset check`, `data-foundry probe task` and the paired count (5 cm cutoff); SPLIT-33 gives 20 x 3; issue 6 is moot. Either way: the decision register reads wild_type_attr_cardiac_amyloidosis issue 3 as `keep`, though it was retired; SEL-7 has now been applied beyond its letter three times (stroke_prediction, wild_type_attr_cardiac_amyloidosis, this dataset), so draft a scope amendment for the curator. Evidence: the round-2 mediator's issue 1, and the round-2 claim and column audits.
+
+   [^p4use]: **USE-3** (Must): name the prediction point, when the model is used and what is known then. **USE-5** (Must): predict what the actor would act on. **USE-1** (Must): a use case is an actor, a moment and a decision. **SEL-7** (Must) by its concern: a label already known at the prediction point is predicted by nobody; its letter covers an answer given in the same interview.
+   [^p4thy]: differentiated_thyroid_cancer_recurrence (Lennart, 2026-10-26): kept as the paper's cohort under **LEAK-22** and **LEAK-36** (Must), ROC AUC 0.928 on all test rows against 0.901 without the doubtful patients.
+   [^p4wt]: wild_type_attr_cardiac_amyloidosis issue 3 (Andrej, 2026-11-26): retired, `No Good Target / Scientific Discovery`, because no feature could be shown to precede the diagnosis.
+   [^p4r1]: Issue 3 A (Andrej, 2026-11-26): all 788 kept, the use case reworded; its recorded reason (metastases found by imaging, plasma taken at that presentation) is the SEL-7 Cases row this issue reopens.
+
+   **Lennart (2026-11-29, change):** Option B: Keep only the 567 first presentations.
+
+   **Resolved (2026-11-29, Lennart):** B, reversing issue 3 A (2026-11-26, Andrej). `_clean` keeps `previous_ppgl == "NO"` and drops the column: 567 patients, 67 metastatic (346 with 50 in the training cohorts, 221 with 17 in the PMT trial), nine features, 20 x 3 folds (22-23 positives per test fold). `use_case`, `row`, `known`, `changes` and `fit_reason` name the first diagnosis, so "(the source's stated use)" is true again; the fit stays approximate for the open label horizon, and `fit_reason` and a note say that a later visit with metastases only may still count as a first presentation (0 to 67 positives; the file cannot tell). A `Dropped` note gives the reason (the appendix's label clock and sampling sentence, the NIH referral pattern) and keeps the scores on all 788 dated; every count in the notes, the decision tables and the time and group bases is measured again on the 567 (the double entry, raw IDs 468 and 475, stays: both are first presentations). `dataset check`: 0 errors, 0 warnings; the task probe flags nothing (linear 0.912, random forest 0.897, LightGBM 0.885). The paired count, re-run, goes to you as issue 8. Not rebuilt.
+
+5. **Apply the fixes both sides of the second review agree on? (second review)**
+
+   * **Problem:**
+     - The 14 patients whose plasma values were converted from nmol/L are all metastatic; round 1 rounded those values so they no longer stand out, but 13 of the 14 also have an age in whole years where most others carry a decimal (19 of 152 other metastatic patients of the earlier cohorts), so age still marks them[^p5l13].
+     - Four notes misstate the sources: they call the volume a sphere of unknown unit (the appendix gives an ellipsoid in cubic centimetres from recorded diameters), count 10-18 look-alike pairs across the cohorts beyond chance (the count is at chance), put the earlier cohorts before the PMT trial (PRESCRIPT ran 2012-2017, PMT from 2010), and say the double entry's plasma values differ (methoxytyramine is equal).
+     - The metric's citation says the source chose models by ROC AUC but leaves out that it took the final one among five tied models by two threshold scores (Matthews correlation and balanced accuracy), and the untrained count used a 4 cm volume cutoff where the field's source gives 5 cm[^p5met].
+   * **Experiments:** ROC AUC on the 30 shipped splits; cross-cohort look-alikes: 47 pairs against 43.0 by chance (p = 0.08), labels at chance.
+
+     | Change in ROC AUC | Random forest | LightGBM | Logistic regression |
+     |---|---|---|---|
+     | a whole-age flag added | +0.0020 (ahead on 21 of 30) | +0.0001 | -0.0002 |
+     | age rounded to whole years | -0.0001 | +0.0003 | 0.0000 |
+     | gain over the count at 5 cm (0.912; at 4 cm 0.904), splits ahead | +0.032, 30 of 30 | +0.030, 30 of 30 | +0.036, 30 of 30 |
+
+   * **Panel:** the advocate and the critic agree on every item; the mediator adds the 5 cm cutoff and the look-alike share.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Apply the bundle | age rounded to whole years; the tumour category's "S" read as "solitary"; the metric's citation, the count and five notes corrected; the corrections to round 1 added to this record | every note says what the data and the sources show; the converted rows lose their last mark | a new build and checksum |
+     | B | Leave as is (implemented) | nothing | no change | refuted notes ship; a recording mark stays |
+
+   * **Recommendation:** A: every item is a correction or a free fix, and only the age rounding changes what a model can learn (it and the "solitary" label give a new checksum). **Decision:** A or B?
+
+   **Notes for the AI:** The bundle (the round-2 mediator's section 3): (1) round `age_at_first_diagnosis` to whole years in `_clean`; reword bullet 6 and decision 1's `why` (drop "removes the format / closes the shortcut", name the age trace and its fix; the double-entry note's age is a raw value). (2) `reference`: "Pamporaki et al. 2023, Methods: candidate and top models selected according to AUC, with consideration of MCC and balanced accuracy; the final model chosen by MCC and balanced accuracy among the five top ENS models (appendix, Supplementary Table 4)". (3) the five-factor count at the field's 5 cm cutoff (Eisenhofer 2012), its note updated (0.912; models +0.030 to +0.036, 30 of 30). (4) the volume note: cm³, an ellipsoid pi/6·x·y·z from at least two recorded diameters, the third the mean of the other two when missing, from imaging and/or pathology records; drop the median-fill sentence ("random forest 0.9445 against 0.9436" does not reproduce) whatever issue 6 decides, since under issue 4 B issue 6 falls away and the refuted number would stay. (5) `tumour_category` "S" decoded as "solitary". (6) `time_basis`: drop "earlier cohorts, then the prospective PMT trial" (PRESCRIPT 2012-2017, PMT from 2010); "enrolled over years at seven centres, no date per patient". (7) `group_basis`: natural look-alikes (LEAK-42 verdict 1), 47 against 43.0 (p = 0.08), labels at chance; 0-0.8% of test rows (mean 0.3%) have a training row equal on the six fixed fields, after the age rounding. (8) the double-entry note: an unconfirmed link rebuilt from the features (one six-field match against 0.13 by chance); normetanephrine and metanephrine differ, methoxytyramine equal; metanephrine equals normetanephrine in 5 rows against 0.8 expected (kept, CLEAN-11); drop "one pair cannot move a score". (9) the cohort note: "about +0.002 (+0.001 to +0.0025 by model)". (10) corrections added to this record, nothing deleted: the screening's "NIH 00-CH-0093, PRESCRIPT" holds, its source the Zenodo description; issue 3's background "71% against 12%" is pooled (PMT: 54% against 8%); round 1's "Table 2 contradicts the Discussion" retracted. (11) optional: `known` says the SDHB result is "usually not available preoperatively at initial tumor diagnosis" (appendix p 17). Then `dataset check` and a CHANGELOG entry.
+
+   [^p5l13]: **LEAK-13** (Must): class-specific recording conventions are harmonised; write every row at the precision of the measured values. **LEAK-6** (Must): a confirmed leak goes even when small.
+   [^p5met]: **MET-5** (Should): a paper's metric is the source's only when it is one deliberate choice it ranks, tunes or selects by. **TP-4** (Must): take the rule from the field's sources.
+
+   **Lennart (2026-11-29, change):** Option A: Apply the bundle.
+
+   **Resolved (2026-11-29, Lennart):** A, items (1) to (11) and the round-2 mediator's section 3, measured on the 567 first presentations of issue 4 B. (1) `_clean` rounds `age_at_first_diagnosis` to whole years; 5 of the 14 converted rows remain, all metastatic and all with whole-year ages; their plasma format alone scores 0.537, and rounding plasma and age moves no model by more than 0.0012; bullet 6 and decision 1 name the age trace and its fix, and the double-entry note gives its age as the raw value. (2) The metric's `reference` reads as the notes give it. (3) The count uses the field's 5 cm cutoff; under B it has no earlier-tumour factor (no kept row has one), so it counts four factors and scores 0.900 (results in issue 8). (4) The volume note says cm³, the ellipsoid from at least two recorded diameters, from imaging and/or pathology records; the median-fill sentence is gone. (5) `tumour_category` "S" reads "solitary". (6) `time_basis` drops the order of the cohorts. (7) `group_basis`: natural look-alikes, 25 cross-cohort pairs against 22.9 by chance (p = 0.36), labels at chance; 0-1.1% of test rows (mean 0.5%) have a training row equal on the six fixed fields after the age rounding (the 468/475 pair, and one pair, raw IDs 518 and 553, that whole years make equal). (8) The double-entry note: an unconfirmed link (one six-field match against 0.09 by chance among the 567); normetanephrine and metanephrine differ, methoxytyramine equal; metanephrine equals normetanephrine in 3 rows against 0.4 expected (kept); "one pair cannot move a score" is gone. (9) The cohort note: the flag gains about +0.001 (-0.0001 to +0.0024 by model). (10) The three corrections are in the record's 2026-11-29 Assessment, nothing deleted. (11) `known` quotes the appendix on SDHB. `dataset check`: 0 errors, 0 warnings. Not rebuilt.
+
+6. **If every patient stays (issue 4 A), write the missing tumour volume as a potential leak kept on purpose? (second review)**
+
+   * **Problem:**
+     - The tumour volume is missing for 36 patients, and among the recurrent patients its absence goes with metastases even once the other features are taken into account (table), so a model can read part of the outcome off the gap[^p6l10].
+     - The source computes volume from at least two recorded diameters of the first tumour, so a gap most likely means those records were not on file for a patient seen later, though it may also be blank because the patient was referred with metastases, the open fact of issue 4.
+     - Round 1 kept the gap because filling it with the median moved no model, but that tests what the column is worth, not whether its gaps give the outcome away, and its number does not reproduce.
+   * **Effect on the task:** a missing-volume flag adds +0.0006 to +0.0015 ROC AUC, below the spread of a column of random numbers (+0.0018).
+   * **Experiments:** volume missing, by earlier tumour and outcome; odds ratio 6.4 for metastases given the other features (p = 0.00014).
+
+     | Patients | Metastatic | Not metastatic | p |
+     |---|---|---|---|
+     | earlier tumour | 27 of 156 | 2 of 65 | 0.004 |
+     | first tumour | 2 of 67 | 5 of 500 | 0.20 |
+
+   * **Consistency:** kick and expresso_churn_prediction dropped fields whose missingness followed the outcome, with gains of +0.066 and more on side fields; the thyroid case kept a small possible leak (+0.001) with a `Potential leak, kept on purpose:` note[^p6prec].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep, as a plain note (implemented) | the note as now | no change | the note's reason is wrong; the mechanism is not named |
+     | B | Keep, as a potential leak kept on purpose | the counts, the mechanism (records missing for patients referred later, possibly because they came with metastases), the gain and when to revisit; named in `fit_reason` | follows the thyroid note; says what the gap is | a kept possible leak |
+     | C | Drop the volume column | `primary_tumour_volume` dropped, nine features left, as kick dropped its field | no gap that follows the outcome | loses one of the source's nine features, worth ROC AUC 0.74-0.78 alone, for a gain below noise |
+
+   * **Recommendation:** B: the gap's gain is below what a column of random numbers gets by chance, and no smaller fix exists (a fill over all rows would carry the test rows into training); the note then says what the gap may mean, in place of a reason that does not hold. The issue falls away if issue 4 is B. **Decision:** A, B or C?
+
+   **Notes for the AI:** On B: rewrite the volume bullet in `curation_comments` as `Potential leak, kept on purpose:` with the table by earlier tumour and outcome, the odds ratio, the flag gain (+0.0006 to +0.0015; the task gamer's +0.0013, ahead on 24 of 30), both readings of the cause (records not on file; blank because the patient was referred with metastases), and "revisit if per-patient dates become available"; name it in `fit_reason`; rewrite decision 2's `why`. A fill over all rows is barred (LEAK-29). On C: drop `primary_tumour_volume`, re-run `dataset check`.
+
+   [^p6l10]: **LEAK-10** (Must): a feature never gives the target away; missingness that encodes the outcome is out, fixed the smallest way. **LEAK-6** (Must): measure before acting; a slight optimism with a known cause can stay with a note; a confirmed leak goes even when small.
+   [^p6prec]: kick `WheelType` and expresso_churn_prediction `REGION` (Lennart, 2026-10-22); differentiated_thyroid_cancer_recurrence `M` (Lennart, 2026-10-26).
+
+   **Resolved (2026-11-29, Lennart):** moot under issue 4 B: the gap that followed the outcome sat among the 221 recurrent patients, now dropped; among the 567 first presentations the volume is missing for 2 of 67 metastatic against 5 of 500 others (p = 0.20), so the column stays as published with no potential-leak note. The volume note is reworded under issue 5 (cm³, the ellipsoid, the median-fill sentence gone), and decision 2 now shows the gap by outcome among first presentations.
+
+7. **Keep the forced time tag, with the reasoning for it written down? (second review)**
+
+   * **Problem:**
+     - The patients were enrolled over years and the file has no dates, so the split is random under `ForcedIIDFromTemporal` (random because time cannot be tested); `AssumedStationaryRelation` would instead record a person's judgement that earlier and later patients are interchangeable.
+     - The split rules ask the review of a forced split to weigh, with facts for and against, whether the use case can be taken as stable over time, and to offer the second tag for a person to decide, which round 1 did not do[^p7s32].
+   * **Background:** for a stable relation: tumour biology; training on the earlier cohorts scores the PMT trial as well as random folds do, though the cohorts overlap in time (issue 5), so this says little about time. Against: the plasma assays differ (liquid chromatography with electrochemical detection, and with tandem mass spectrometry; the lowest methoxytyramine value is 0 in PMT and 1 in the earlier cohorts); germline testing became routine (SDHB not tested for 77 of 493 against 3 of 295); and the imaging that finds metastases and the referral patterns probably changed (not checked).
+   * **Effect on the task:** none on the split or the score: the folds stay random under either tag, and the tag records only why.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep `ForcedIIDFromTemporal` (implemented) | the tag as now; still to do: the facts for and against written into the time note | the facts against are real; no claim of stability | none found |
+     | B | Tag `AssumedStationaryRelation` | a person's call that the relation is stable | tumour biology | the assay and testing changes argue against it |
+
+   * **Recommendation:** A: the changes in assays and genetic testing argue against calling the relation stable, and the split is random under either tag. **Decision:** A or B?
+
+   **Notes for the AI:** On A: add the facts above to `time_basis`' reason; the split does not change.
+
+   [^p7s32]: **SPLIT-32** (Should; amended 2026-11-18): how the data was collected is information for the split; a forced split reasons, with facts for and against, whether the use case can be taken as stationary, the tag offered for a person to decide.
+
+   **Lennart (2026-11-29, ok):** As implemented (A).
+
+   **Resolved (2026-11-29, Lennart):** A: `ForcedIIDFromTemporal` stays, and `time_basis`' reason now carries the facts: for a stable relation, the tumour biology and the cross-cohort score (trained on the training cohorts' first presentations, models score the PMT trial's 0.91-0.95, as random folds score its patients, 0.89-0.94), which says little about time while the cohorts overlap; against, the two plasma assays (lowest methoxytyramine 0 in the PMT trial, 1 in the training cohorts), routine germline testing (SDHB not tested for 68 of 346 first presentations in the training cohorts against 3 of 221 in the PMT trial) and the imaging and referral changes (not checked). The split does not change. `dataset check`: 0 errors, 0 warnings.
+
+8. **Keep the first-presentation task, where only logistic regression clearly beats the field's risk count? (after issue 4 B)**
+
+   * **Problem:**
+     - On the 567 first presentations, the field's untrained risk count (extra-adrenal location, an SDHB variant, methoxytyramine over 0.2 nmol/L, a tumour over 5 cm) scores ROC AUC 0.900 on the 60 shipped splits, and of the three default models only logistic regression beats it clearly (+0.023, ahead on 56 of 60)[^p8tp4].
+     - A default random forest matches the count and LightGBM trails it, so whether the gain over the count matters is a value call for you (step 2), not a test.
+     - The count over all 788 had a fifth factor, an earlier tumour; no kept row has one, so it counts four.
+   * **Background:** the count is the field's rule, its cutoffs from Eisenhofer et al. 2012 ("optimal cut-offs of 5 cm for tumor diameter ... and 0.2 nmol/L for plasma methoxytyramine"), written before any score and scored as it stands on every test fold; it takes five values, so it ties many patients, which the models can order. The decision it informs is functional imaging before surgery and the length of follow-up. The task probe flags nothing (linear 0.912, random forest 0.897, LightGBM 0.885; location, the best single feature, 0.774; 22-23 positives per test fold).
+   * **Experiments:** ROC AUC (higher is better) on the 60 shipped splits, each model paired with the count per split; SE over the 20 repeats. The regularised settings were chosen after seeing these splits (three tried), so their gain reads a little high.
+
+     | Model | ROC AUC | Gain over the count | SE | Splits ahead of 60 |
+     |---|---|---|---|---|
+     | the count, four factors, 5 cm | 0.900 | | | |
+     | logistic regression, logged plasma values | 0.923 | +0.023 | 0.001 | 56 |
+     | random forest, default (leaves of 2 rows) | 0.900 | +0.0005 | 0.002 | 33 |
+     | LightGBM, default (8 leaves) | 0.885 | -0.015 | 0.003 | 19 |
+     | random forest, leaves of at least 10 rows | 0.914 | +0.014 | 0.001 | 48 |
+     | LightGBM, 4 leaves, stronger penalty | 0.910 | +0.011 | 0.002 | 47 |
+     | a column of random numbers added: random forest, LightGBM | | +0.006 over each model's own score | 0.001 | 44, 45 |
+
+   * **Effect on the task:** the shipped score ranks how well a method orders patients beyond a five-valued clinical count; with 67 positives the default tree models overfit (a random column helps them by +0.006), so the task rewards regularisation as much as signal.
+   * **Consistency:** keeping follows deafness_gene_carrier_hearing_loss, kept with a gain over the field's reading of +0.013 outside its selection-shaped groups, ahead on 21 of 30 splits; retiring follows sepsis_survival_minimal_clinical_records, retired as trivial at about +0.001 over a clinician's rule, with the methods within 0.0015 of each other[^p8prec]. Here the best gain is about 20 times sepsis's and above deafness's, with the methods spread (0.885 to 0.923).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep (implemented) | the 567 first presentations ship as defined; the count and the gains in a note | a real gain for logistic regression (56 of 60) and for regularised trees (47-48 of 60); the methods spread; the source's own moment | default trees only match the count; 67 positives, 22-23 per test fold |
+     | B | Retire as trivial | `No (Retired)`, `Trivial`; the folder removed | no task whose default trees cannot beat a five-valued count | drops a clinical task with a gain larger than a kept precedent's; the clear gain of one model family is set aside |
+
+   * **Recommendation:** A: the best method beats the field's count by +0.023 on 56 of 60 splits, above the nearest keep (+0.013, 21 of 30) and far above the nearest retirement (about +0.001), and regularised trees beat it too, so the default trees' tie is a setting matter, not a ceiling. Choose B if you hold that a gain of about 0.02 ROC AUC over a count the endocrinologist already applies would not change the imaging or follow-up decision. **Decision:** A or B?
+
+   **Notes for the AI:** On A: nothing in `dataset.py` changes (the TP-4 note has the numbers); add a TP-4 Cases row in task_probes.md (kept, step 2, the gain and the precedents) and a CC line. On B: set `suggestion` to `No (Retired)` with `Trivial`, clear `v2_path`, remove the folder, add the CHANGELOG entry and the TP-4 Cases row (retired, step 2). Evidence: the paired run on the 60 shipped splits (models as in the round-2 mediator's m1 and m3, the regularised settings added), and the task probe.
+
+   [^p8tp4]: **TP-4** (Must; amended 2026-11-12): `Trivial` needs proof; a rule not fitted on the data, taken from the field's sources, against the best methods paired per split; when the methods beat it on most splits the gain is real, and step 2 asks whether it matters, case by case, the curator's call.
+   [^p8prec]: deafness_gene_carrier_hearing_loss (kept 2026-11-26, Andrej; restated 2026-11-29, Lennart); sepsis_survival_minimal_clinical_records (retired 2026-11-10, Andrej; restated 2026-11-12, Lennart), both TP-4 step 2.
+
+**Review panel:** ship after changes (mediator). Claims: 25 tested, 20 hold, 3 refuted and reworded (the metric's origin, the "false negative" reason, one count), 1 untested. Blind review: include with changes; its main concern is the recurrent patients. Task gamer: not gameable, no exploit above noise. Agreed: no leak, the random split (the source's cohort split scores the same, CI about ±0.03), SDHB, the cleaning. Disputed: none left open; the recurrent patients go to you as issue 3. Second review (2026-11-29, full panel, the sections marked "Round 2" below): ship after changes (mediator); claims: 40 tested, 7 refuted or partly refuted (among them the source's stated use, the label window, the age format and the volume unit), 3 untested, the rest hold or hold with a concern (the screening's cohorts, refuted by the claim audit, hold on the Zenodo description); blind review include with changes; task gamer not gameable; agreed: the split, the metric, the bundle of fixes (issue 5), the volume note if all patients stay (issue 6), the forced time tag (issue 7); disputed: the recurrent patients (issue 4: the critic, the domain practitioner and the mediator, narrowly, for first presentations only; the advocate and the precedent check for all 788).
 
 <details><summary>Mediator</summary>
 
@@ -1057,5 +1240,673 @@ The advocate and I agree on the verdict (ship after changes), on the remedies, a
   1. the two kinds of presentation (gone under B);
   2. the plasma sampling time;
   3. the open label horizon.
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Mediator</summary>
+
+Read: principles.md, both briefs, `dataset.py`, the README, the record (round 1 with its panel), the 11 round-2 reports, the appendix text, the Zenodo record's metadata, the Eisenhofer 2012 text and the rule texts cited. Four small experiments run (m1-m4 below).
+
+**1. Recommendation**
+
+```text
+Verdict: ship after changes.
+Validity: SEL-3 holds. LEAK-10 holds (dropped: the 24 specialist calls, the PMT investigator's call, the
+  label-sorted Patient ID).
+  LEAK-13 triggered: the plasma rounding works, but age still carries a trace (13 of the 14 converted rows have
+  whole-number ages, against 19 of 152 other earlier-cohort positives). Fix: round age to whole years (free; the
+  source's models used "Age (integer value)").
+  USE-1, USE-3, USE-5 and the concern behind SEL-7 triggered for the 221 recurrent rows, on new evidence: the label is
+  counted from the first tumour, and plasma was drawn at presentations "with primary, recurrent and/or metastatic
+  PPGL" (appendix p 2); at least 19 of the 156 recurrent positives had metastases diagnosed before a later
+  presentation, if it came more than a year after the first tumour. Fix: reword with a note (A) or keep only first
+  presentations (B). The curator decides (issue 1).
+  LEAK-10 / LEAK-6: missing tumour volume follows the outcome given the other features (odds ratio 6.4), almost all in
+  the recurrent rows. Gone under B; under A kept as a potential leak with a note (issue 2).
+  LEAK-42: the cross-cohort look-alikes are natural (verdict 1); the 468/475 link stays kept on the curator's call;
+  reword its note.
+  SPLIT-36: the forced L-PLACE.random leaf holds (R2). SPLIT-32: the stationarity reasoning is missing; keep
+  ForcedIIDFromTemporal (issue 3).
+Value: TP-4 holds under A: models beat the five-factor count with the field's own cutoffs by +0.030 to +0.036, 30 of
+  30 splits. Under B only logistic regression beats it (+0.020, 51 of 60); the tree models match or lose. TP-5 holds
+  under both (B: 22-23 positives per test fold). MET-5: roc_auc is the source's metric; extend its reference.
+Quality: five notes refuted or imprecise (volume formula, cohort order, look-alikes, double entry, metric reasoning).
+  Decode "S" as "solitary" (CLEAN-12).
+Weighed: source + (Lancet Digit Health, CC BY, appendix); size 0 (788; under B 567 with 67 positives, -); use case +
+  (named actor and decision); headroom + under A, thin under B.
+For the curator: issue 1, a weighing call (A or B for the recurrent rows); issue 2, only under A (consistency with
+  kick); issue 3, sign off the forced time tag.
+```
+
+**2. Round-1 decisions**
+
+| | Round 1 | Verdict | Why |
+|---|---|---|---|
+| R1 | keep the 221 recurrent patients, use case reworded (A) | reopen | round 1 said the appendix would settle it; read now: the label clock starts at the first tumour, plasma drawn at presentations "with ... metastatic PPGL", the NIH "specializes in patients with recurrent and metastatic PPGL"; round 1's written reason (the SEL-7 Cases row) fails on both facts, "(the source's stated use)" is false; round 1 cited breast_cancer_prediction for B (does not apply) and missed thyroid (points to A) and wild_type (points to B) |
+| R2 | random 10 x 3, not IT to EV | holds | IT to EV 0.924-0.952 (CI about ±0.03), random folds on PMT rows 0.937-0.953; the prevalence gap adds at most +0.002; the "source task first" footnote cites no rule; SPLIT-5 and SPLIT-19 let the leaf decide |
+| R3 | `Metric.source("roc_auc")` | holds | AUC picked the shortlist at both stages; MCC and balanced accuracy broke a tie among five ENS models at 0.940-0.944 (Supplementary Table 4); "contradicted by Table 2" is a misreading |
+| R4 | plasma rounded; volume gaps kept | rounding holds but incomplete; the volume keep holds, its reason does not | whole-number ages still mark the converted rows (round age); the volume gap is a conditional mechanism inside the recurrent rows (27 of 29 missing positives); "most had an earlier tumour" does not explain it; the median-fill number does not reproduce |
+| R5 | label with varying follow-up, approximate | holds | at most +0.002; no follow-up per row, so no fixed horizon |
+| R6 | double entry kept with a note | holds | the only six-field match (0.13 by chance); reword (methoxytyramine equal too; "cannot move a score" is no reason, LEAK-43) |
+
+**3. Changes to make now (one bundle, no decision needed; both sides agree except those marked "(mediator)", which apply a rule directly)**
+
+1. LEAK-13 (Must): round `age_at_first_diagnosis` to whole years in `_clean` (RF -0.0001, LightGBM +0.0003, LR 0.0000); reword bullet 6 and decision 1's `why` (drop "removes the format / closes the shortcut", name the age trace and its fix); the double-entry note's age is a raw value, say so. Needed under B too (5 of the 14 converted rows are first-tumour patients).
+2. MET-5: `reference` = "Pamporaki et al. 2023, Methods: candidate and top models selected according to AUC, with consideration of MCC and balanced accuracy; the final model chosen by MCC and balanced accuracy among the five top ENS models (appendix, Supplementary Table 4)"; value and origin stay.
+3. TP-4 (mediator): the count's volume cutoff should be the field's 5 cm, not our 4 cm (Eisenhofer 2012: "optimal cut-offs of 5 cm for tumor diameter ... and 0.2 nmol/L for plasma methoxytyramine"); with 5 cm the count scores 0.912 (4 cm 0.904); paired on the 30 shipped splits the models still win (LightGBM +0.030, RF +0.032, LR +0.036, each 30 of 30).
+4. Volume note (EV-2, P7): cm3, an ellipsoid pi/6·x·y·z from at least two recorded diameters (the third the mean of the other two when missing), from imaging and/or pathology records; the file's header says "spherical"; the median-fill claim replaced by the measured gap (issue 2).
+5. CLEAN-12: decode `tumour_category` "S" as "solitary".
+6. SPLIT-32, `time_basis`: drop "earlier cohorts, then the prospective PMT trial" (PRESCRIPT 2012-2017, PMT from 2010); write "enrolled over years at seven centres, no date per patient".
+7. LEAK-42 / LEAK-43, `group_basis`: replace "about 10-18 pairs ... beyond chance" with natural look-alikes (verdict 1): five-field cross-cohort matches 47 against 43.0 expected with age permuted within sex and location (p = 0.08), labels agree at chance; add the share verdict 1 asks for (mediator): 0-0.8% of test rows (mean 0.3%) have a training row equal on the six fixed fields including volume, after the age rounding; the maximum is the 468/475 pair.
+8. Double-entry note (LEAK-42): an unconfirmed link rebuilt from the features (one six-field match against 0.13 by chance); NMN and MN differ, MTY equal; MN equals NMN in 5 rows against 0.8 expected (possible copy errors, kept, CLEAN-11); both rows stay on the curator's call; drop "one pair cannot move a score".
+9. Cohort note: "gains at most 0.002" becomes "about +0.002 (+0.001 to +0.0025 by model)".
+10. SPLIT-32: the stationarity reasoning, with facts for and against, into the review (issue 3).
+11. Corrections to the record (delete nothing): the screening's "NIH 00-CH-0093, PRESCRIPT" holds, with the Zenodo description as its source; issue 3's background "71% against 12%" is pooled over both cohorts (PMT: 54% against 8%); round 1's "Table 2 contradicts the Discussion" is retracted.
+12. Optional: in `known`, the SDHB result is "usually not available preoperatively at initial tumor diagnosis" (appendix p 17); issue 1 A of round 1 stands.
+13. Re-run `dataset check` after the bundle (the age rounding changes the checksum).
+
+Whichever answer issue 1 gets, "(the source's stated use)" must change: A drops it, B makes it true again.
+
+**4. Issues for Lennart, ranked**
+
+Issue 1. Keep the 221 patients who came in with an earlier tumour (A), or only the 567 first presentations (B)? (P3/P4: USE-1, USE-3, USE-5 and the concern behind SEL-7; a weighing call.) Is a row whose label may already have been known at its presentation acceptable when that is true of an unknown share of the recurrent rows (at least 19, at most all 156 positives)?
+
+- Problem: 221 rows (28%) are a "loco-regional recurrence and/or a new PPGL", holding 156 of 223 positives (70%). New from the appendix: metastases counted from the first tumour (synchronous: within a year of it); plasma drawn when patients "presented with primary, recurrent and/or metastatic PPGL"; the earlier cohorts "mainly from the NIH, a tertiary referral center that specializes in patients with recurrent and metastatic PPGL". Bound (Supplementary Table 1 against the file's 50 and 17 first-tumour positives): 19-86 recurrent positives had metastases diagnosed within a year of the first tumour, so before their row's presentation if the recurrence came more than a year later (not stated per patient); the other 70-137 were diagnosed later, before, at or after the recurrent visit. The source states its use "at initial tumor diagnosis".
+
+| Test rows | ROC AUC |
+|---|---|
+| all patients (A) | 0.941-0.950 |
+| first-tumour rows, trained on all | 0.892-0.913 |
+| first-tumour rows only, 20 x 3 (B; mediator) | LR 0.920, RF 0.902, LightGBM 0.883 |
+| untrained count with the field's cutoffs | A 0.912, B 0.900 |
+
+- Under A, 62% of the pairs ROC AUC counts are a recurrent positive against a first-tumour negative, ordered by the history flag. Against the field's count under B: LR +0.020 (SE 0.002, 51 of 60), RF +0.002 (32 of 60), LightGBM -0.017 (14 of 60).
+- Options: A (all 788; minimum wording both sides agree on: drop "(the source's stated use)"; `row` names presentations with metastatic disease; `fit_reason` names the at least 19 positives whose metastases may predate the row, that the plasma timing at a recurrence is shown for PMT only, and that for recurrent rows `tumour_category` counts the later tumours (multifocal 29% against 5%); the first-tumour score in a note; issue 2's volume note; the SEL-7 Cases row rewritten with the real distinguishing fact; the wild_type prompt answered); pro: the source's data and nine features, PMT's entry-time call for 55 of 74 recurrent patients, all 223 positives, a clear TP-4 margin; con: some labels known at the prediction point, share unknown; the moment is ours, not the source's; wild_type retired the same day. B (`previous_ppgl == "No"`, column dropped; use case back to "at first diagnosis"; 20 x 3 folds; fit approximate; task probe and paired TP-4 re-run; note: a later visit with metastases only may still be coded "No"); pro: the source's stated moment, drops every row whose label window demonstrably starts before the row, removes issue 2 and the later-tumour `tumour_category`, matches wild_type; con: 67 positives, thin margin (only LR beats the field's rule), departs from the thyroid keep and Andrej's decision. Shipping both is not an option (a slice of the same cohort is a duplicate, PROV-6).
+- Best evidence for A: PMT's entry calls at recurrent presentations (55 of 74); the known share proven only for at least 19 of 156 (12%), and only if the recurrences came more than a year later; differentiated_thyroid_cancer_recurrence (Lennart, 2026-10-26: 34 of 108 positives possibly with the outcome at staging, kept, the score without them in a note); the earlier cohorts' recurrent group is the hardest (0.85-0.88), pooled and within-presentation rank alike (tau 1.00).
+- Best evidence for B: the appendix's label clock and sampling sentence; the NIH referral pattern and its protocol's enrolment of metastatic patients; Eisenhofer 2012 ("most of these were enrolled with established metastases or suspected recurrent disease"; overlap likely, not proven); the source's stated moment is B's; Endocrine Society Rec 2.4 already orders functional imaging for recurrent disease (the advocate's counter holds in part: it covers large and extra-adrenal first tumours too); model rankings differ on first-tumour rows (tau 0.43; the top four within 0.01).
+- Why rank does not settle it: SEL-7's letter does not reach this case; USE-1 and USE-5 fail only for the rows whose metastases were known at the presentation (19 to 156); the rules give no share at which a partly known label fails; the thyroid keep (31% possibly known) and the stroke_prediction and wild_type retirements (every positive in doubt) bracket it. If A breaks a Must for those rows, B is the definition fix the remedy ladder takes before a note, and B's lower value does not outweigh it (P3/P4 over P6, as with forest_fires).
+- What would settle it: per patient, the dates of the first tumour, the recurrence and the first metastasis; or the authors' count of recurrent patients (above all NIH) with metastases documented before the sampled presentation.
+- Recommendation: B, narrowly: the label window starts before every recurrent row's moment, the training cohort comes mostly from a centre taking in patients with metastatic disease, B is the source's own moment, a shown problem fixable in the definition takes the fix over a note, B removes issue 2, and it matches wild_type. This departs from the thyroid precedent on three facts: thyroid's rows sat at the source's own staging point; thyroid's doubt was an unverified label breadth, here the appendix documents a clock that starts before the row; thyroid's test (leaving out as many other top-ranked positives) cannot run here (156 of 223 positives in doubt, only 67 others). Choose A if you read the thyroid case as alike; A then ships with the wording above.
+- Consistency check, needed under A: keeping the recurrent rows differs from wild_type_attr_cardiac_amyloidosis issue 3 (retired 2026-11-26 by Andrej: a diagnosis may predate the features, timing not shown). What sets this case apart? (a) every feature taken at a presentation before surgery, the doubtful rows a named subset (the thyroid line), recorded as the distinguishing fact; (b) treat it like wild_type for those rows: option B; (c) reopen wild_type; (d) amend SEL-7's scope.
+
+Issue 2 (only under A). Keep the volume gap as a potential leak with a note? (P4: LEAK-10 through the conditional test, LEAK-6; a consistency check against kick and expresso_churn_prediction.) Facts: missing for 27 of 156 recurrent positives against 2 of 65 recurrent negatives (p = 0.004); first-tumour 2 of 67 against 5 of 500 (p = 0.20); odds ratio 6.4 given the other features (p = 0.00014); mechanism: volume needs at least two recorded diameters of the first tumour, not on file for patients seen later at referral centres; a flag is worth +0.0006 to +0.0015 (gamer +0.0013, 24 of 30), below a random column's band (+0.0018). Options: (a) keep with a `Potential leak, kept on purpose:` note (counts, mechanism, gain, when to revisit), named in `fit_reason`, decision 2's `why` rewritten; (b) drop `primary_tumour_volume` (kick's remedy; loses a main feature, 0.74-0.78 alone). Dropping the rows (the source's complete-case analysis) is barred (USE-7). Set apart from kick and expresso: the gain is below noise (kick +0.066 on a side field); a fill over all rows is barred (LEAK-29), so no smaller fix; the cause is known in part; if the records are missing because the patient was referred with metastases, that is USE-3's "blank because the outcome already happened", issue 1's open fact: the note should say so. Recommendation: (a), with that fact recorded.
+
+Issue 3. Keep `ForcedIIDFromTemporal` rather than `AssumedStationaryRelation`? (P4; SPLIT-32, amended 2026-11-18: a forced split needs written reasoning, the tag offered for a person to decide; applies under A and B.) For stationarity: tumour biology; the cross-cohort reading is flat (IT to EV scores like the random folds). Against: the assays changed (LC-ECD and LC-MS/MS; methoxytyramine floor 0 in PMT, 1 in the earlier cohorts); germline testing became routine (SDHB not tested for 77 of 493 against 3 of 295); the imaging that finds metastases and referral patterns changed. Recommendation: keep `ForcedIIDFromTemporal` and record the reasoning.
+
+Across datasets (not this record): SEL-7 applied beyond its letter three times (stroke_prediction, wild_type, pheo): propose a scope amendment; the decision register records wild_type issue 3 as `keep` (read from its title; it was retired, option d), which is why no consistency flag fired; round 1's footnote "source task before our own" cites no rule: write it as a rule or stop citing it.
+
+**5. Disputed points**
+
+| Point | Advocate | Critic | Outcome |
+|---|---|---|---|
+| R1 remedy | A, on the thyroid line | B, the label's timing fails row by row | to the curator (issue 1): no rule sets a share |
+| round 1's "typically known" test | not met (12-55%) | not the test; USE-5 row by row | round 1's wording, not a rule; the row-by-row failure applies only to rows whose label was known, a share that is unknown: back to the weighing |
+| "9%-39% of positives" as the upper bound | yes | no | critic right: it bounds only the synchronous part; the share known at entry runs from 19 (if recurrences came more than a year later) to 156 |
+| "the hardest group shows no shortcut" | shows it | cannot | both in part: it shows the score within the recurrent group is not inflated, not that the label was unknown at entry |
+| guidelines leave no decision at a recurrence | proves too much | recurrence alone triggers imaging | advocate right on Rec 2.4's scope; follow-up length still depends on risk; a factor for B, not decisive |
+| age rounding | optional | required | required: LEAK-13 writes every row at the measured precision, the fix is free |
+| the volume gap's "known cause" | records not on file | may be "blank because the outcome happened" | remedy agreed (the note); the note names both readings |
+
+**6. Factual conflicts settled from the files**
+
+1. PRESCRIPT and NIH 00-CH-0093: the Zenodo description says "493 patients with PPGL enrolled under clinical protocols in National Institutes of Health (00-CH-0093) and the Netherlands (PRESCRIPT trial)"; the paper's main text and appendix name neither (the appendix names the centres, Groningen and NIH). Both audits are right about their own sources; the screening's claim holds with Zenodo as its source.
+2. "19-86" against "at least 70": two sides of one split of the 156 recurrent positives (recomputed): synchronous 19-86 (IT 13-63, PMT 6-23), metachronous 70-137 (IT 53-103, PMT 17-34). Only the synchronous group demonstrably predates a later presentation.
+3. Median-fill effect: -0.001 to +0.003 depending on missing-value handling, all within noise; the definition's "0.9445 against 0.9436" does not reproduce.
+4. Whole-number ages: both audits hold; by class within a cohort the share is similar (IT: 19% of positives, 15% of negatives), but whole ages concentrate in the converted rows (13 of 14 against 19 of 152 and 50 of 327).
+5. Look-alikes: LEAK-43 asks for a chance rate that keeps the data's structure; permuting age within sex and location does, round 1's shifted-age control did not. Natural.
+6. New: the count with our 4 cm cutoff understated the field's rule (0.904 against 0.912 with 5 cm); the verdict does not move.
+
+**7. Task gamer's exploits, mapped** (the definition has no `Potential leak, kept on purpose:` note and no accepted warnings)
+
+| Exploit | Gain | Rule | Note in the definition | New or known |
+|---|---|---|---|---|
+| cohort recovered by matching to Zenodo | +0.0025 LightGBM (21/30), +0.0023 LR (25/30) | SPLIT-36 / group basis | cohort note: "at most 0.002" | known; slightly above the note, inside noise; change 9 rewords it |
+| volume-missing flag | +0.0013 LR (24/30) | LEAK-10 / LEAK-6 | volume bullet | known; the mechanism is new (issue 2) |
+| all missing-value flags; median fill | +0.0008; -0.0004 | LEAK-13 | volume bullet | known |
+| whole-age flag | LR -0.0002 (RF +0.002 in the audits) | LEAK-13 | none | new; fixed by change 1 |
+| MTY = 10 or 17 flags | -0.0005 / -0.0003 | LEAK-13 | decimal bullet | known; the rounding works |
+| number-format features | 0.595 alone; -0.0035 added | LEAK-13 | decimal bullet | known |
+| volume on a 0.1 cm diameter grid | -0.0010 | LEAK-13 | none | new; nil |
+| nearest-neighbour labels, train-test classifier, value counts, a hand rule | no gain | LEAK-30 and others | none | known from round 1 |
+
+Honest models beat the baseline by +0.010 to +0.013, more than any attack.
+
+**8. Agreed facts.** 788 patients, 223 metastatic; earlier cohorts 493 (166), PMT 295 (57); 221 with an earlier tumour (147 and 74), holding 156 positives (116 and 40); counts match Table 1 and Supplementary Table 1. Comparator columns and Patient ID dropped correctly. No exploit beats a random column. R2: IT to PMT scores like the random folds, the prevalence gap at most +0.002, one fixed split separates 1 of 3 model pairs. R3: ROC AUC the source's. R5: approximate, bias at most +0.002. Plasma rounding: no decimals remain; the age trace real and free to fix. Volume: 36 missing, 29 metastatic, 27 of those recurrent; odds ratio 6.4; a flag at most +0.0015. SDHB stays settled (dropping it costs 0.002-0.003). First-tumour rows 0.89-0.92, all rows 0.94-0.95. R6 still the only six-field match. Neither side asks for exclusion; both options ship.
+
+**9. Consistency with precedent**
+
+| Decision | Precedent | Reading |
+|---|---|---|
+| R1 under A | differentiated_thyroid_cancer_recurrence (keep) | alike in mechanism; set apart by three facts (issue 1) |
+| R1 under B | wild_type_attr_cardiac_amyloidosis (retired, same curator, same day) | alike in timing; B cuts the rows instead of retiring |
+| R1 | breast_cancer_prediction; stroke_prediction, cdc_diabetes_health_indicators | not alike |
+| R2 | deafness_gene_carrier_hearing_loss, bcsc_risk_estimation (unmerged) | consistent; heart_disease set apart |
+| R3 | forest_fires, open_soil_spectral_library, deafness, bcsc | consistent |
+| R4 rounding | hepatitis_c_prediction, gallstone_disease (LEAK-13) | consistent; the age rounding extends it |
+| R4 volume | kick, expresso_churn_prediction (dropped); thyroid's `M` note (kept) | the A branch needs the fact written down (issue 2) |
+| R5 | thyroid, alfa_battle_2_0_task_2 | consistent |
+| R6 | drop-to-one cases (hepatitis_c_prediction, indian_liver_patient_dataset, heart_disease, mortgage) | set apart: not copies of one record, the link rebuilt from features (LEAK-42, the curator's call) |
+
+Experiments: `m1_option_b` (the bound counts; option B on 20 x 3 against the 4 cm count), `m2_count_5cm` (the count with the field's 5 cm cutoff; paired gains under B; pooled under A), `m3_option_a_count` (option A on the 30 shipped splits against both counts), `m4_lookalikes` (share of test rows with a look-alike in training).
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Claim audit</summary>
+
+**What was done.** Data through the definition (`from_definition(..., raw=True)`), raw cohort and Patient ID joined by lineage (md5 ba4001d3... matches); a constant prediction scored on every fold with `data_foundry.metrics.scorer`; RF, logistic regression on logged values and LightGBM on the 30 shipped splits. The paper read from the PMC XML; the Lancet appendix was reachable this time (https://ars.els-cdn.com/content/image/1-s2.0-S2589750023000948-mmc1.pdf, 22 pages; page numbers below are its printed pages).
+
+**What the paper and appendix say on R1 and R3**
+
+R1, did recurrent patients come in with metastases already known? No sentence says so per patient, but the appendix gives three facts round 1 did not have:
+
+1. When the blood was drawn (appendix p 2): "Recurrent disease was defined as the presence of loco-regional recurrence and/or a new PPGL. Samples of plasma ... were collected when patients presented with primary, recurrent and/or metastatic PPGL." So some rows were sampled at a presentation with metastatic disease.
+2. The label's clock starts at the first tumour (appendix p 2): "Synchronous metastatic disease was defined in patients in whom metastases were diagnosed within a year after initial diagnosis of primary tumors. Metachronous ... a year or more after initial tumor diagnosis." Supplementary Table 1 (p 6) counts synchronous metastases in 63 of 166 earlier-cohort positives and 23 of 57 PMT positives.
+3. Where the training cohort came from (p 7): "derived mainly from the NIH, a tertiary referral center that specializes in patients with recurrent and metastatic PPGL."
+
+A bound from the data: the earlier cohorts have 50 first-tumour positives against 63 synchronous, the PMT trial 17 against 23, so at least 13 + 6 = 19 of the 156 recurrent positives (12%), and up to 86 (55%), had metastases diagnosed within a year of their first tumour; if the recurrence came more than a year after the first tumour (not stated per patient), those metastases were known before the presentation the row stands for. The source's stated use is the first diagnosis (p 17: "Availability of ML models at initial tumor diagnosis is important to guide pre-operative patient stratification and management, including decisions to carry out or not to carry out functional imaging studies"; the Discussion: "predictions at first diagnosis").
+
+R3, how the final model was chosen: candidate models, then the top models after external validation, "according to AUC, with consideration of MCC and balanced accuracy" (Methods). Appendix p 9 and Supplementary Table 4: the five top ENS models after external validation have AUC 0.940-0.944; "Among the five top performing ENS ML models, we selected as the final ML model that with misclassification cost one, ... AUC of 0.942 ..., an MCC of 0.852 and a balanced accuracy of 87.8%": the highest MCC and balanced accuracy of the five, not the highest AUC (R2P9_MC20, 0.944). AUC built the shortlist at both stages; MCC and balanced accuracy picked the final model among five tied on AUC. Table 2 compares the best model of each algorithm, so a decision tree's higher MCC there does not contradict the Discussion: round 1's "contradicted by Table 2" is wrong, and the screening's reading of the final step was right.
+
+**Claims**
+
+| # | Claim | Source | Test | Result | Evidence | Rule |
+|---|---|---|---|---|---|---|
+| 1 | 788 patients, 223 metastatic (28%); 493 earlier (34%), 295 PMT (19%); 221 with an earlier tumour | `row`, `predicted`, cohort bullet | crosstab | holds | 166/493, 57/295; earlier tumour: 147 earlier, 74 PMT | |
+| 2 | Seven tertiary centres in the USA and Europe | `row` | appendix p 2 | holds | PMT: Dresden, Würzburg, Munich, Nijmegen, Warsaw; earlier cohorts: Groningen, NIH | PROV |
+| 3 | Use case "at presentation with a first or a recurrent tumour ... (the source's stated use)" | `use_case` | Discussion; appendix p 17 | refuted | the source states "at initial tumor diagnosis"; adding recurrences is our choice | USE-1, USE-3 |
+| 4 | A row is a patient "at presentation with a first or a recurrent tumour" | `row`, `known` | appendix p 2 | partly refuted | plasma sampled at presentation "with primary, recurrent and/or metastatic PPGL"; metastatic presentations left out of the wording | USE-3 |
+| 5 | Label: metastases found "at diagnosis or during follow-up" | `predicted` | appendix p 2, p 6 | partly refuted | the window starts at the first tumour, so recurrent rows count metastases diagnosed before their presentation: at least 19 of 156 recurrent positives | USE-5, SEL-7 |
+| 6 | Size known before surgery | `known` | appendix p 2 | weak concern | "dimensions ... based on imaging studies and/or histopathological records": some sizes from the resected tumour; same quantity | USE-3 |
+| 7 | SDHB known before surgery | `known` | appendix p 4, p 17 | concern; settled by the curator | "test results are usually not available preoperatively at initial tumor diagnosis"; dropping SDHB costs 0.002-0.003 | USE-3 |
+| 8 | Random split stands for new patients of the same centres; changes as listed | `split`, `changes` | definition, folds | holds | every test fold has 87-113 PMT patients; no overlap | SPLIT-36 |
+| 9 | Fit approximate, gaps named | `fit`, `fit_reason` | appendix; claims 4-5 | holds, incomplete | missing gap: some positives already known at the presentation | USE-8 |
+| 10 | One sheet, 14 named, 2 empty and 24 specialist columns; ten features = the paper's nine + SDHB | bullets 0-1 | raw; appendix p 3 | holds | 40 columns | |
+| 11 | Prediction column PMT only; "false negative" marks 28 with negative biochemistry, 9 metastatic | bullet 2 | raw; appendix p 7 | holds | 28 of 28 below all three limits; 9 metastatic, all with an earlier tumour; 24 extra-adrenal | LEAK-10 |
+| 12 | Patient ID sorted into blocks by cohort and outcome | bullet 3 | raw | holds | 1-238, 239-295, 296-622, 623-788 | |
+| 13 | SDHB "not tested" 80; best model 0.942 without SDHB, 0.940 with | bullet 5 | raw; paper | holds | exact | |
+| 14 | 14 earlier-cohort metastatic patients (IDs 626-788) with plasma decimals; format alone 0.531; rounding leaves RF unchanged | bullet 6, Assessment | raw; RF on 30 splits | holds | RF 0.9432 raw and rounded; flag 0.531 | LEAK-13 |
+| 15 | Rounding "removes the format ... closes the shortcut" | bullet 6, decision 1 | the other columns' format in the 14 rows | partly refuted | 13 of 14 have whole-number ages against 19 of 152 other earlier-cohort positives (Fisher p = 6e-10); a whole-age flag: RF +0.0020 ± 0.0005 (21 of 30), LightGBM +0.0001; a random column -0.0004 ± 0.0005; the 14 also stand out by profile (0.85) but models rank them low (hard positives) | LEAK-13, LEAK-39 (not triggered) |
+| 16 | Volume unit "not stated" | bullet 7 | appendix p 2-3 | refuted | "Tumor volume (cm3)", an ellipsoid pi/6·xyz, not a sphere | P7 |
+| 17 | Volume missing for 36: 29 metastatic, 29 with an earlier tumour (27 metastatic); indicator alone 0.559 | bullet 7, Assessment | raw | holds | 0.5588 | |
+| 18 | Median-filling the volume moves no model by more than 0.001 | bullet 7, Assessment | RF on 30 splits | number not reproduced; conclusion holds | RF 0.9432 with -1 fill, 0.9460 with median fill; the indicator on top +0.0014 ± 0.0005 | LEAK-13 |
+| 19 | Missing age 1, MN 6, NMN 1, MTY 1; MTY = 0 for 4 PMT; one 0.0 volume | bullets 7-8 | raw | holds | MTY zeros 3 negative, 1 positive | |
+| 20 | Earlier tumour: 156 of 221 metastatic (54% PMT, 79% earlier); first-tumour rows 0.87-0.92 | bullet 9 | OOF predictions | holds | all rows 0.937-0.948; first-tumour 0.885-0.912; recurrent alone 0.865-0.888 | USE-3 |
+| 21 | Follow-up 82.8 against 95.6 and 49.3 against 99.7 months | bullet 10 | Table 1 | holds | exact | |
+| 22 | No duplicate rows, no copy across the split | bullet 11 | processed frame | holds | 0 duplicate feature vectors | LEAK-16 |
+| 23 | Probable double entry: raw IDs 468 and 475 | bullet 12 | raw | holds | the only six-field match; MN = NMN = 537 in row 475; apart in 14 of 30 splits | LEAK-17 |
+| 24 | Features reveal the cohort at 0.71-0.72; cohort flag gains at most 0.002; earlier to PMT 0.93-0.95 (±0.03); random folds score PMT patients 0.943-0.947 | bullet 13, `group_basis` | CV; source split with bootstrap CI | holds | cohort 0.70-0.74; flag +0.0023 ± 0.0004; earlier to PMT RF 0.925, LR 0.947, LightGBM 0.943 (CI ±0.03-0.035); random folds on PMT rows 0.937, 0.948, 0.950 | SPLIT-36 |
+| 25 | Five-factor count 0.904; models ahead +0.033, +0.040, +0.044, 30 of 30; cutoffs 0.2 nmol/L and 5 cm (Eisenhofer 2012) | bullet 14 | recomputed, paired | holds | 0.9041; +0.0330 / +0.0395 / +0.0442; cutoffs against the abstract only | TP-4 |
+| 26 | Time basis: no date; two cohorts too few periods | `time_basis` | raw; appendix p 3 | holds | PMT began 2010 in Dresden | SPLIT-35 |
+| 27 | About 10-18 cross-cohort pairs match beyond chance | `group_basis` | | untested | only the 47 five-field pairs reproduced | LEAK-42 |
+| 28 | Metric computable, meaning the same | metric spec | constant scored per fold; units per fold | holds | 0.5 on 30 of 30; 74-75 positives and 17-28 first-tumour positives per test fold; per row, no inputs | MET-2, MET-3 |
+| 29 | ROC AUC is the source's: "candidate and top models selected according to AUC" | `Metric.source`, reference | Methods; Figure 2; appendix p 9 | holds; reference incomplete | AUC the named shortlist criterion twice; final pick by MCC and balanced accuracy among five tied on AUC (threshold metrics, costs 1-20 tuned, no threshold fixed; the appendix's management bands <10%, 10-20%, 20-60%, >60% give no single threshold); either reading gives `roc_auc` | MET-5, MET-6, MET-7 |
+| 30 | Screening: patients from "NIH protocol 00-CH-0093, the PRESCRIPT trial" | record screening | paper and appendix | refuted | the appendix names Groningen and NIH; "PRESCRIPT" and "00-CH" appear nowhere | PROV-16 |
+| 31 | Screening: 40 columns, value lists, SDHB 596/112/80 | record screening | raw | holds | exact | |
+| 32 | Screening: final model chosen on "the best MCC and balanced accuracy" | record screening | appendix p 9 | holds as a reading | Supplementary Table 4 | MET-5 |
+| 33 | Round 1: "the Discussion sentence is contradicted by Table 2" | mediator, claim audit, critic | Table 2 against Supplementary Table 4 | refuted | Table 2 compares algorithms; the five top models are all ENS | EV-2 |
+| 34 | Round 1: metastases known at entry "cannot be checked from the release or the paper's main text" | issue 3 | appendix | superseded | partly settled: at least 19 of 156 | EV-1, EV-2 |
+| 35 | Issue 3 table 0.938 / 0.886 / 0.87-0.92 | issue 3 | OOF | holds | gap 0.036-0.052 by model | |
+| 36 | Issue 3 background: in the prospective trial biochemically negative 13% against 2% and 52% against 21%, "metastatic in 71% against 12%" | issue 3 | crosstab | partly refuted | shares hold; 71% against 12% is pooled, in PMT 54% against 8% | wording |
+| 37 | Methoxytyramine median 23 against 52 pg/mL (recurrent against first-tumour positives) | mediator, advocate | raw | holds | | |
+| 38 | 85 five-field pairs, 47 across cohorts | issue 3 answer | raw | holds | | |
+| 39 | `previous_ppgl` means a tumour before this presentation | implied | header; appendix p 2 | untested | the header says "Previous history"; the appendix gives no timing; if it counted recurrences over follow-up, LEAK-10 | LEAK-10 |
+| 40 | Arasteh and Shaktah splits and scores | record screening | | untested | third-party | EV-4 |
+
+**Refuted and untested claims, ranked**
+
+1. Recurrent rows: positives already known at the prediction point (claims 3, 4, 5, 9, 34, 39; P3/P4, USE-1, USE-3, SEL-7, all Must). Issue 3's deciding fact, left open in round 1, is now partly answered from the source's primary document, and it points towards B: at least 19 recurrent positives carry metastases diagnosed before the presentation the row stands for, and blood was sampled at presentations "with ... metastatic PPGL". Whether this is "typical" is not settled (12% to 55%). The SEL-7 Cases row's distinguishing fact ("metastases are found by imaging and the plasma values are taken at that presentation") does not address whether they were known at entry. The same-benchmark sibling wild_type_attr_cardiac_amyloidosis was retired because an undated past diagnosis could not be cut; here B cuts the undated part. Untested claim 39 does not rescue A (if the field counted later recurrences, it is LEAK-10 instead). Mildest remedy: B (filter `previous_ppgl == "No"`, drop the column: 567 rows, 67 positives, 17-28 per test fold; models trained on all rows score 0.885-0.912 on them). If A stays, at minimum: drop "(the source's stated use)", add metastatic presentations to `row`, name in `fit_reason` that at least 19 of 156 recurrent positives had metastases diagnosed before this presentation, correct the SEL-7 Cases row.
+2. The converted-plasma route survives in age (claim 15; LEAK-13, weak here): "removes the format" and "closes the shortcut" overstate; the gain is at noise (RF +0.002, LightGBM +0.000). Mildest remedy: round `age_at_first_diagnosis` to whole years (the source's models used "Age (integer value)", appendix p 3); costs nothing (RF -0.0001 ± 0.0002, LightGBM +0.0003 ± 0.0005, LR 0.0000) and removes the mark; reword bullet 6 and decision 1's why.
+3. The metric's reasoning (claims 29, 33; MET-5, MET-6): no score changes; extend the reference to "Methods: candidate and top models selected according to AUC, with consideration of MCC and balanced accuracy; the final model chosen by MCC and balanced accuracy among the five top ENS models (appendix, Supplementary Table 4)"; retract round 1's "contradicted by Table 2".
+4. Wording and quality (P5/P7): volume unit cm3, ellipsoid formula (16); size from imaging and/or the resected tumour (6); median fill moves RF by about 0.003, upwards (18); PRESCRIPT and 00-CH-0093 in the screening replaced by Groningen and NIH (30); issue 3 background attribution (36); SDHB in `known` "usually not available preoperatively" (7, settled, no reopening).
+
+Untested: claims 27, 39, 40; the full text of Eisenhofer 2012 (abstract only); the interval between first tumour and recurrence (the bound assumes more than a year).
+
+**Round-1 decisions**
+
+| Decision | Round 1 | Test | Verdict | Evidence |
+|---|---|---|---|---|
+| R1 keep the 221 recurrent patients, reword | issue 3 A | appendix; bound from synchronous counts; subgroup ROC AUCs | weakened (the open fact leans to B) | plasma sampled at presentation "with primary, recurrent and/or metastatic PPGL"; synchronous 63/166 and 23/57 against 50 and 17 first-tumour positives, so at least 19 (12%) and up to 86 (55%) of 156; NIH "specializes in ... recurrent and metastatic PPGL"; source's use "at initial tumor diagnosis"; all rows 0.937-0.948, first-tumour 0.885-0.912, recurrent 0.865-0.888 |
+| R2 random 10 x 3, not earlier to PMT | random | source split with bootstrap CI against random folds on PMT rows | holds | earlier to PMT 0.925 / 0.947 / 0.943 (±0.03-0.035); random folds on PMT 0.937 / 0.948 / 0.950 |
+| R3 `Metric.source("roc_auc")` | selection by AUC | Methods, Figure 2, Supplementary Table 4 | holds (value, origin); round-1 reason refuted | AUC shortlisted twice; final model highest MCC (85.2) and balanced accuracy (87.8) of five ENS models at 0.940-0.944, not the highest AUC; the MCC step could not be declared anyway (MET-6) |
+| R4 plasma rounded; volume missingness kept | kept | route recognisability; whole ages; flag gain; cost of rounding age; volume indicator with and without `previous_ppgl` | weakened (rounding); holds (volume) | 13 of 14 whole ages against 19 of 152; flag RF +0.0020; rounding age costs about 0; 27 of 29 missing positives are recurrent; indicator +0.0014 with `previous_ppgl`, +0.0126 without: part of R1, not a separate artefact |
+| R5 label with varying follow-up | approximate | appendix definitions; OOF false positives by cohort | holds | 61% of positives metachronous; negatives above the top-28% cut PMT against earlier RF 7.6% / 6.7%, LR 6.7% / 7.6%, LightGBM 4.2% / 7.3%; for recurrent rows the label window starts before the row's presentation (feeds R1) |
+| R6 double entry kept with a note | kept | six-field match | holds | the only six-field group |
+
+Sources: Pamporaki et al. 2023 (PMC10565306); Lancet Digit Health appendix (mmc1.pdf); Eisenhofer et al. 2012 (PubMed 22036874); Univ. Florence repository abstract.
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Column audit</summary>
+
+**Summary.** The paper's Supplementary Appendix (Elsevier CDN, `1-s2.0-S2589750023000948-mmc1.pdf`), which round 1 could not get, settles the fact round 1 left open: the plasma samples "were collected when patients presented with primary, recurrent and/or metastatic PPGL", so some rows were sampled at a presentation where metastatic disease was already there. That weakens R1. R4's rounding holds. R4's volume missingness can stay, but its stated reason is wrong. Frame through `from_definition(raw=True)`; LightGBM, random forest (NaN as -1) and logistic regression on logged values on the 30 shipped splits, paired per split. Baseline ROC AUC: LightGBM 0.9408, RF 0.9448, LR 0.9484 (the three scores below are in this order).
+
+**Files, probes, periods.** Zenodo 7749613: one version, one file (`DataZonodo.xlsx`, 250,154 bytes, md5 matches), one visible sheet; `_load_raw` reads A:N, the 2 empty and 24 specialist columns left out with reasons; no file left out. Dtype probe re-run: 0 of 10 flagged, no codebook. No training weight. Not temporal; by cohort no column starts or stops being recorded (all 9 missing plasma and age cells in the earlier cohorts; volume missing for 5.1% of PMT and 4.3% of earlier-cohort patients).
+
+**What the appendix settles (quotes)**
+
+- Plasma timing: "Samples of plasma ... were collected when patients presented with primary, recurrent and/or metastatic PPGL." Assays LC-ECD or LC-MS/MS.
+- Volume: "Tumor volume was calculated according to the equation for an ellipsoid: volume = pi/6 * (x * y * z) ... at least two recorded diameters. When the third dimension was unavailable it was determined as the mean of the two other dimensions."; "Location and dimensions of tumors were determined based on imaging studies and/or histopathological records."; the feature list says "Tumor volume (cm3)".
+- Tumour category: "Tumor category (solitary, bilateral, multifocal)". Recurrence: "Recurrent disease was defined as the presence of loco-regional recurrence and/or a new PPGL."
+- Timing of metastases: synchronous within a year of the initial diagnosis, metachronous a year or more later; Suppl. Table 1: synchronous 63 of 166 (earlier) and 23 of 57 (PMT), so 137 of 223 positives are metachronous.
+- Referral: the training cohort is "derived mainly from the NIH, a tertiary referral center that specializes in patients with recurrent and metastatic PPGL".
+- SDHB: results "are usually not available preoperatively at initial tumor diagnosis". Prediction point: "Availability of ML models at initial tumor diagnosis is important to guide pre-operative patient stratification".
+- Analysis set: the specialists rated 743 of the 788, and Suppl. Table 9 scores ENS on those 743 (198 metastatic); 32 of the 41 rows with any missing value are among the 45 unrated; patients with incomplete data "must be excluded" from ML analyses.
+- Centres: PMT Dresden, Würzburg, Munich, Nijmegen, Warsaw; earlier cohorts Groningen and NIH. The Zenodo text confirms NIH 00-CH-0093 and PRESCRIPT.
+
+**Columns**
+
+| Column | Meaning | Known at prediction? | Dtype and cleaning | Verdict | Rule |
+|---|---|---|---|---|---|
+| `sex` | F/M | yes | category, none missing | fine | |
+| `age_at_first_diagnosis` | "age at initial tumor(s) diagnosis"; for a recurrent row the age at the first tumour | yes (history) | float 4.2-83.2; 1 missing (metastatic, earlier cohort); the whole-number share follows the cohort (8-10% PMT, 15-19% earlier), not the class within a cohort | fine | |
+| `plasma_normetanephrine` | plasma free NMN, pg/mL | at the row's presentation; for a recurrent row the later one, which may be one with metastatic disease (problem 1) | rounded to whole pg/mL (7 decimal cells, all metastatic, earlier cohort); 1 missing (`#N/A`, metastatic) | cleaning fine; timing is problem 1 | USE-3, SEL-7 |
+| `plasma_metanephrine` | MN | as above | 13 decimal cells rounded; 6 missing, all earlier cohort (3 `#N/A`, all metastatic; 3 blank, 2 negative, 1 positive); both codes NaN | as above | |
+| `plasma_methoxytyramine` | MTY | as above | 12 decimal cells rounded (8.35, 16.70 = 0.05, 0.1 nmol/L); 1 missing; 4 zeros in PMT (LC-MS/MS), earlier cohorts' minimum 1: the assay floor differs by cohort | fine | |
+| `previous_ppgl` | an earlier "loco-regional recurrence and/or a new PPGL" | yes at the reworded point; always No at the source's "initial tumor diagnosis" | category | the value is known; the rows it marks are problem 1 | USE-3, USE-11 |
+| `primary_tumour_location` | initial tumour adrenal or extra-adrenal | yes; the first tumour in recurrent rows | category | fine | |
+| `sdhb_variant` | germline SDHB variant; 80 "not tested" | fixed at birth, but the result is "usually" unavailable before surgery at a first diagnosis | category, 3 levels | settled (issue 1 A); new quote, gain inside noise | USE-3 |
+| `tumour_category` | solitary, bilateral or multifocal (bilateral only adrenal) | first-tumour rows yes; recurrent rows count the later tumours: multifocal 63/221 (29%) recurrent against 30/567 (5%) first-tumour | unordered category (right); S decoded "single", the source says "solitary" | part of problem 1; label nit | USE-3, CLEAN-12 |
+| `primary_tumour_volume` | ellipsoid volume of the initial tumour(s), cm3, from at least two recorded diameters | yes from imaging; some from the resected specimen (same tumour, not outcome-driven) | float, 36 missing; missingness follows the outcome (problem 2); 0.0 kept; the note's "unit not stated, spherical" is wrong | keep; correct the note | LEAK-10 / LEAK-6 (weak); EV-2 |
+| `metastatic` (target) | metastases where chromaffin cells are normally absent, by imaging or lymph-node histology; 86 synchronous, 137 metachronous | | No/Yes | fine; its timing relative to the row is problem 1 | CLEAN-25 |
+| `cohort` (non-feature) | earlier cohorts (NIH, Groningen) or PMT | | provenance NonFeature, not in the container | fine | LEAK-33 |
+
+Dropped: `Patient ID` (sorted by cohort and outcome), `Predictions for metastatic disease` and the 24 specialist ratings (comparators): correct.
+
+**Problems, ranked**
+
+1. Recurrent rows include presentations with metastatic disease (P3/P4, USE-3, SEL-7, Must): reopen issue 3.
+   - The appendix sampling sentence, and NIH as a referral centre for recurrent and metastatic PPGL; in the earlier cohorts 116 of 147 recurrent patients are metastatic.
+   - First-tumour rows hold 67 positives and 137 positives are metachronous, so at least 70 of the 156 recurrent positives (45%) had their metastases diagnosed a year or more after the first tumour (53-103 of 116 earlier, 17-34 of 40 PMT).
+   - Fingerprints in the recurrent rows: recurrent and solitary means 83% metastatic (120/144) against 47% (36/77) otherwise; dropping `tumour_category` costs -0.0093, -0.0046, -0.0302 on recurrent test rows and only -0.0017, +0.0010, -0.0025 on first-tumour rows; volume missingness follows the outcome only in recurrent rows; 7 of the 14 converted-plasma rows are below all three reference limits against 13 of 107 other recurrent positives of the earlier cohorts.
+
+   | Test rows | ROC AUC |
+   |---|---|
+   | all patients | 0.941-0.948 |
+   | first-tumour, trained on all | 0.892-0.913 |
+   | trained and tested on first-tumour only | 0.888-0.923 |
+   | all patients, without `previous_ppgl` | 0.894-0.896 (0 of 30 ahead) |
+
+   - The reworded use case assumes metastatic status unknown at the presentation, which does not hold for a presentation "with metastatic PPGL"; "(the source's stated use)" is inaccurate (the source says "at initial tumor diagnosis" in the main text and the appendix).
+   - Mildest remedy: B (`previous_ppgl == "No"`, column dropped: 567 patients, 67 positives, about 22 per test fold), the source's stated point, following breast_cancer_prediction. What B leaves: a later presentation with metastases only, and no local recurrence or new tumour, may be coded No (0 to 67 such positives; the file cannot tell). If A stays: `fit_reason` names an unknown share of positives (at least 70 metachronous) whose metastases may have been present and known when sampled; drop "(the source's stated use)"; add `tumour_category` to the columns describing the later tumours; correct the SEL-7 Cases row (selection.md: "the plasma values are taken at that presentation", but that presentation can be the metastatic one).
+2. Volume missingness follows the outcome given the other features (P4; LEAK-10 "missingness that encodes the outcome"; weak, LEAK-6 lets it stay with a note).
+
+   | Cohort | Metastatic | Non-metastatic |
+   |---|---|---|
+   | PMT | 10/57 (17.5%) | 5/238 (2.1%) |
+   | earlier | 19/166 (11.4%) | 2/327 (0.6%) |
+
+   Recurrent patients 27/156 (17.3%) against 2/65 (3.1%), Fisher p = 0.004; first-tumour 2/67 against 5/500, p = 0.20; a logistic model of missingness on the outcome plus `previous_ppgl`, location, cohort, SDHB, multifocal and age: odds ratio 6.4 for the outcome, likelihood-ratio p = 0.00014. A recording route, not part of the task: the source needs at least two recorded diameters of the initial tumour, so a missing volume means those records are not on file for patients seen later at referral centres, mostly recurrent ones; the recurrent positives without a volume have plasma values like the others (NMN median 667 against 559, MTY 24 against 22); a large unmeasured tumour would still have imaging diameters. Worth to a model: an explicit flag +0.0006, +0.0015, +0.0013 (SE 0.0003-0.0004); a median fill (diagnostic) -0.0010, +0.0012, 0; both below a random column's noise band (+0.002). Remedy: keep the column; reword the decision's why ("most of these patients had an earlier tumour" does not explain 17% against 3%); name it as a kept potential leak with its gain. Gone under B.
+3. The 14 converted plasma rows: the rounding holds (LEAK-13). No decimals remain; unrounded against rounded +0.0001, 0.0000, 0.0000; the format as an explicit flag would have added +0.0015, +0.0032, +0.0053. A model still picks the 14 out from the other earlier-cohort positives on rounded values (0.832), through traits that make them look less metastatic (11 of 14 extra-adrenal, 5 of 14 without a volume, 7 of 14 biochemically negative; 27% of the non-metastatic look like them); out of fold they score below the other positives (mean probability 0.52-0.64 against 0.68-0.76; against all negatives 0.908-0.925 against 0.945-0.952). The number format alone scores 0.5927 raw and 0.5823 as shipped (the rest from missing-value flags).
+4. Volume note wording (P7, EV-2): "spherical volume, unit not stated" becomes cm3, ellipsoid pi/6·x·y·z from at least two recorded diameters (the third the mean of the other two when unrecorded), from imaging or pathology records; this also explains the factor of about 2 against Table 1's sizes round 1 found.
+5. SDHB timing (settled by issue 1 A): the appendix is stronger than the main text ("usually not available preoperatively at initial tumor diagnosis"); the source's SDHB model left out the 80 not tested. Dropping it costs -0.0027, -0.0022, -0.0010 on all rows, -0.0016, -0.0005, -0.0004 on first-tumour rows. Not reopened; under B the source's nine-feature model would be the consistent choice.
+6. Small points (P7): decode S as "solitary" (CLEAN-12); R6 note: "their plasma values differ" holds only for NMN and MN (methoxytyramine equal); MN equals NMN in 5 rows against 0.8 expected by chance (95th percentile 2): possible copy errors, keep (CLEAN-11) with one line.
+
+For other roles: metric: the appendix says "Performance was determined by comparing the AUCs, with consideration of the MCC and balanced accuracy values" and "in the final selection ... we took into consideration ... balanced accuracy and MCC"; split: the source ran 10 x 5-fold CV on the training cohort; analysis set: our 788 keep 45 rows outside the source's 743-patient comparison set (25 of them metastatic).
+
+**Round-1 decisions**
+
+| Decision | Round 1 | Test | Verdict | Evidence |
+|---|---|---|---|---|
+| R1 keep the 221 recurrent patients, reword | A; the Supplementary Methods would settle it | appendix; each column's moment; score by presentation type | weakened | plasma sampled at presentations "with primary, recurrent and/or metastatic PPGL"; NIH specialises in recurrent and metastatic disease; at least 70 of 156 recurrent positives metachronous; category and volume-gap signals sit only in recurrent rows; 0.941-0.948 all against 0.892-0.913 first-tumour; the use case misquotes the source |
+| R1, column side | age, location, volume first tumour; plasma later | appendix, Table 1 footnotes, category by presentation | holds, with an addition | `tumour_category` counts the later tumours (29% against 5% multifocal); the fit reason should say so |
+| R4a round the 14 converted values | rounding removes the format | format flag, unrounded values, route detector, OOF scores of the 14 | holds | no decimals left; the removed flag was worth up to +0.0053; what remains makes the rows look less metastatic |
+| R4b volume missing by class, kept | indicator 0.559; median fill under 0.001 | outcome given the other features; explicit flag gain | holds as a keep; reason weakened | odds ratio 6.4, p = 0.00014; recurrent 27/156 against 2/65; first-tumour p = 0.20; flag at most +0.0015; a recording route tied to the recurrent rows |
+| R6 double entry kept | six-field match | re-checked | holds (wording nit) | MTY also equal |
+
+Sources: Pamporaki et al. 2023 (PMC10565306); Supplementary appendix (Elsevier mmc1.pdf); Zenodo 7749613.
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Split audit</summary>
+
+**Verdict:** right, with notes. Random 10 x 3-fold CV over 788 patients, stratified on the outcome, on `L-PLACE.random` with `ForcedIIDFromGrouped` and `ForcedIIDFromTemporal`, the leaf I reach walking the tree myself. R2 (random over the source's split) holds on fresh numbers, the prevalence difference checked directly; R5 (follow-up) does not bias the random split beyond noise; first-tumour patients score 0.89-0.92 on the shipped splits (R1). Nothing calls for a re-split; four notes follow. All numbers from the definition (`data_foundry.probes.inputs.from_definition(raw=True)`), cohort and Patient ID from the raw rows; regularised LightGBM, a random forest, logistic regression on logged values.
+
+**Tree walk (SPLIT-36).** Clinical Study (`Samples: Over Time`, `Time: Lost`, `Target: Varying Delay`). [CLI.meets] another hospital or site (the model is for preoperative use "in patients with PPGL", validated "in a separate cohort of patients from the PMT-trial" "to confirm reproducibility", generalisability from the "international multicentric design"; it meets later patients too, so the place step, with later time untested). [PLACE.several] no: no centre or country column; the cohort flag names two studies holding seven centres, unassigned in the main text; two groups cannot fill 3 folds of whole groups (borderline: the cohort mixes place, era and protocol). [PLACE.units] no: one row per patient, one probable double entry inside IT, cross-cohort look-alikes at chance. Leaf `L-PLACE.random` (`Random · ForcedIIDFromGrouped`). Time basis: [CLI.dated] no; [ORDER.order] no (the raw Patient ID is a sort key: within cohort and outcome sorted by sex, then location; enrolment periods not given and may overlap); [FORCED.test] nothing measurable; [FORCED.reason], [FORCED.risk], [FORCED.groups] no: `L-FORCED.random` (`ForcedIIDFromTemporal`). All matches `split_leaf`, the `splits_comment` and the tags; split_tree.md lists this definition as an example of the leaf.
+
+**R2: random 10 x 3 against the source's split (IT 493 to EV 295)**
+
+| Split | LightGBM | Random forest | Logistic |
+|---|---|---|---|
+| Shipped 10 x 3, pooled (mean, range) | 0.941 (0.920-0.965) | 0.943 (0.920-0.968) | 0.950 (0.928-0.972) |
+| Shipped 10 x 3, ROC AUC over pairs within one cohort | 0.938 | 0.942 | 0.950 |
+| Shipped 10 x 3, PMT test rows only | 0.948 | 0.939 | 0.953 |
+| Source split IT to EV [95% bootstrap CI] | 0.938 [0.903, 0.968] | 0.924 [0.886, 0.956] | 0.952 [0.926, 0.974] |
+| Reverse EV to IT | 0.923 [0.896, 0.947] | 0.941 [0.919, 0.961] | 0.938 [0.914, 0.960] |
+
+- The 34% against 19% prevalence does not flatter the random split: pooled minus within-cohort ROC AUC +0.0023, -0.0005, +0.0009 (SD about 0.003); the cohort flag adds +0.001 to LightGBM (SD 0.003); every test fold mixes both cohorts (PMT 33-43%, 13-25 PMT positives).
+- Training on the other cohort costs nothing measurable on PMT: trained on IT against trained on half of PMT filled up from IT, both scored on the other half of PMT, 5 seeds: LightGBM gap +0.0008 (SD 0.008, floor 0.0044), logistic -0.006. One cohort, not a period; no foundation model; cannot support a `StationaryRelation` tag.
+- One fixed split cannot rank the models: on the 30 shipped splits all three pairs separate (logistic minus LightGBM +0.009, repeat SE 0.001, 26 of 30; logistic minus RF +0.006, 24 of 30; RF minus LightGBM +0.003, 18 of 30); IT to EV separates only logistic against RF (+0.028 [0.012, 0.047]) and ranks RF and LightGBM the other way (-0.014 [-0.032, 0.003]).
+- The brief's "the source's own task and split are tested first and preferred when valid" is a footnote found only in records, with no rule ID; the current rules (SPLIT-19, SPLIT-36, split_tree.md "How to walk it") let a source's split fill in the leaf only where it matches it; here it does not.
+- The closest precedent, which round 1 did not cite, is heart_disease (three hospitals, leave one out, the source's transfer design). Set apart: three groups give three splits, two cohorts one split plus a reverse on 295 patients; hospitals are places, these cohorts are studies differing in era and protocol and may share centres. The deafness precedent (same curator, same leaf) agrees.
+- Calibration: models trained on IT over-predict the PMT rate (mean 0.24-0.27 against 0.19; 0.10-0.12 against 0.077 for first-tumour patients); ROC AUC unaffected.
+
+**R5: the cohorts' different follow-up.** Patients without metastases: 49 months in PMT against 83 in IT (geometric means, Table 1). On a random split every fold carries the same mix on both sides; the one bias route (a model learns "PMT-like patients are rarely metastatic", partly censoring, rewarded by test labels with the same artefact) is bounded by the cross-cohort part of the pooled ROC AUC (at most +0.002) and the cohort-flag gain (+0.001). The source split gives the largest mismatch: long-follow-up training labels, shortest-follow-up test labels. No follow-up per patient, so censoring cannot be told from case mix. No split fixes it; the approximate fit and its note stay.
+
+**R1, the split side: first-tumour patients on the shipped splits**
+
+| Test rows | LightGBM | Random forest | Logistic |
+|---|---|---|---|
+| All | 0.941 | 0.943 | 0.950 |
+| First-tumour, trained on all | 0.893 | 0.905 | 0.913 |
+| First-tumour, trained on first-tumour only | 0.888 | 0.903 | 0.921 |
+| Recurrent, trained on all | 0.888 | 0.865 | 0.899 |
+| ROC AUC over pairs within the same presentation | 0.892 | 0.896 | 0.909 |
+
+- About 0.045 of the pooled ROC AUC comes from ranking recurrent patients above first-tumour ones.
+- Within cohort and presentation (out of fold): PMT first 0.90-0.92, PMT recurrent 0.91-0.92, IT first 0.89-0.91, IT recurrent 0.85-0.88: the IT recurrent patients are the hardest group, not the easiest.
+- First-tumour patients only would give 20 x 3 by SPLIT-33 (training side 378), 17-28 positives per test fold; the source split would test 221 PMT patients with 17 positives (0.90-0.94, CI about ±0.07).
+
+**Notes, ranked (none needs a re-split)**
+
+1. New evidence for R1 (USE-3, SEL-7): Eisenhofer et al. 2012 (Eur J Cancer, PMC3372624), NIH and Dresden patients tested 1994-2009 (275 at the NIH), says of its metastatic patients "most of these were enrolled with established metastases or suspected recurrent disease". If IT draws on this NIH series, part of IT's 116 recurrent positives entered with metastases already known. Circumstantial (another paper on an overlapping series); the 2023 supplement could not be reached (PMC reCAPTCHA, Lancet and ScienceDirect 403). On the split side the score does not rest on these rows: the IT recurrent cell is the hardest, and IT to EV (prospective PMT patients enrolled at biochemical screening) scores as the random folds.
+2. Time basis wording (SPLIT-32): the definition calls IT "the earlier cohorts", then "the prospective PMT trial", but the main text gives no enrolment years; PRESCRIPT, named among the IT cohorts, ran January 2012 to December 2017 at nine Dutch sites, so IT may overlap PMT in time. Remedy: "the training cohorts (IT)", "enrolled over years at seven centres, no date per patient", without the order.
+3. The group basis overstates the cross-cohort look-alikes (LEAK-42, LEAK-43): it says "10-18 pairs beyond chance (possibly patients enrolled twice)", from an age-shift null. Under a null that permutes age within sex and location, the 5-field matches are 47 against 43.0 expected (p = 0.08); the PMT row is recurrent in 10 of 47 against 7.3 (p = 0.17); labels agree 32 against 30 (p = 0.29). Only pairs positive on both sides exceed chance (6 against 2.5, p = 0.014), which shared young SDHB-positive profiles can produce. Volumes differ in all 44 pairs with both volumes (1 within 10%), though volume describes the fixed first tumour. Natural, not repeated patients: reword the sentence.
+4. `AssumedStationaryRelation` reasoning missing (SPLIT-32, amended 2026-11-18): the review does not reason, with facts for and against, whether the use case can be taken as stationary, which the amended rule calls an open review issue for a forced split. Arguable here (the place leaf makes the split random either way). For: tumour biology; the cohort reading is flat. Against: SDHB "not tested" for 77 of 493 IT against 3 of 295 PMT (a change in how a feature is recorded); newer functional imaging changes how metastases are found (not checked); referral patterns and assays. Recommendation: keep `ForcedIIDFromTemporal` and add the reasoning to the review.
+
+**Round-1 decisions**
+
+| Decision | Round 1 | Test | Verdict | Evidence |
+|---|---|---|---|---|
+| R1 keep the 221 recurrent patients | 0.938 all against 0.886 first-tumour; known-at-entry left open | shipped splits on first-tumour patients, trained on all and first-tumour only; cells by cohort and presentation; literature on the NIH cohort | weakened (split side holds; the open fact now leans against) | first-tumour 0.89-0.92; IT recurrent hardest (0.85-0.88), so known labels do not inflate the score; Eisenhofer 2012 (circumstantial); option B gives 20 x 3, the source split 17 test positives |
+| R2 random 10 x 3, not IT to EV | source split scores the same | both with bootstrap CIs and the reverse; pooled against within-cohort; cohort flag; forward against contemporaneous; paired model differences | holds | IT to EV 0.924-0.952 against random 0.941-0.950; prevalence gain at most +0.002; flag +0.001; one split separates 1 of 3 model pairs; heart_disease set apart |
+| R5 label with varying follow-up | note only | cohort mix per fold; cross-cohort share; calibration | holds | PMT 33-43% per fold; bias route at most +0.002; censoring not measurable per patient |
+| R6 probable double entry kept with a note | kept, note | note against the raw rows and splits | holds | both IT, six fixed fields equal, volume unique to the pair, row 475 metanephrine equal to normetanephrine; opposite sides in 14 of 30 splits, same label |
+
+Sources: Pamporaki et al. 2023 (PMC10565306); Eisenhofer et al. 2012 (PMC3372624); PRESCRIPT trial (PMC7261201, NCT01379898); DOAJ entry for the Lancet Digit Health article; ESMO news item.
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Domain practitioner</summary>
+
+**Verdict:** fit approximate, on a narrower basis than the definition states. For a first tumour, the features are the preoperative findings I would have and the label the outcome I act on (with no horizon). For the 221 recurrent patients (28% of rows, 156 of the 223 positives), the decisions the use case names are already fixed by the guidelines, and new evidence says that in the earlier cohorts they often entered with metastases established: for those rows the fit is close to none (USE-1, USE-3, USE-8). Metric: partly. ROC AUC is the right kind and the source's own, but 62% of the pairs it counts are settled by the history flag alone, and models rank differently on the patients I decide on (Kendall tau 0.43 against the pooled ranking).
+
+**New evidence for R1.** The 2023 Supplementary Methods stay unread (PMC serves `NIHMS1920618-supplement-7.docx` behind a reCAPTCHA, thelancet.com 403, a PDF download from the EJC site denied and not worked around). The cohorts' own sources instead:
+
+| Source | What it says |
+|---|---|
+| Eisenhofer et al. 2012, Eur J Cancer 48:1739 (PMC3372624, Methods): same group, NIH plus European centres, 1994-2009, same sphere-volume formula and the same "age at initial diagnosis / primary location / multifocal" fields as the Zenodo file | of 105 metastatic patients, "Thirty-five ... were diagnosed with metastases at initial presentation ... and 70 after follow-up ... most of these were enrolled with established metastases or suspected recurrent disease"; "a relatively high proportion (29%) reflecting disproportionate referral of patients with metastases to the NIH" |
+| NIH protocol 00-CH-0093 (NCT00004847), eligibility | enrols "known, sporadic or familial PHEO/PGL"; "Patients with metastatic disease must also have an outside oncologist": established metastases enrolled by design |
+| PMT study registry NL-OMON36293 | inclusion "suspected" PPGL, criterion "(i) patients with a previous history of PPGLs"; no exclusion for known metastatic disease; follow-up "minimum of two and a maximal five years" |
+| Spanish series, Front Endocrinol 2023 (PMC10753179) | of 24 recurrences after resection, 21 metastatic: a recurrence work-up is usually the staging that finds the metastases |
+| Endocrine Society 2014 (Lenders et al., JCEM 99:1915) | Rec 2.4: functional imaging at "increased risk for metastatic disease due to large size ... extra-adrenal, multifocal ..., or recurrent disease"; Rec 4.4: "lifelong annual biochemical testing" for all; ESE 2016: at least 10 years for everyone, lifelong for high risk |
+
+Caveat: the overlap of the 2012 cohort with the 493 earlier patients is likely but not proven without the 2023 supplement.
+
+**Answers as the clinician (R1)**
+
+- A real decision moment at a recurrent presentation? The moment is real (a patient under surveillance with a suspected recurrence), the decision is not: a recurrence is itself a guideline trigger for functional imaging, and the patient is already on lifelong follow-up, so the prediction changes neither named decision. The rewording fits the use case to the rows, the factor USE-9 weighs against ("a use case rephrased only to excuse a gap").
+- Does a recurrent row describe what I know then? Partly: age at first tumour, the primary's site, size and focality, today's plasma values. It leaves out what I always have: whether metastases are already documented, where the new lesion is (adrenal bed, or bone, liver, lymph node), the time since the first tumour.
+- Would I usually already know of metastases? In the earlier cohorts (116 of 147 recurrent patients metastatic, 79%), often yes, by the predecessor paper's account and the NIH's enrolment of metastatic patients. In PMT (40 of 74, 54%), the metastases are usually found by the imaging that confirms the recurrence. Round 1 recommended B "if recurrent patients typically entered with metastases already known"; the evidence now leans that way.
+- Wording error: `use_case` ends "(the source's stated use)", but the source states "at first diagnosis ... preoperatively" (Discussion); under A that parenthesis is wrong.
+
+**Measurements** (raw file, same cleaning, random forest, 10 x 3 folds):
+
+| Quantity | Value |
+|---|---|
+| positive-negative pairs: recurrent positive against first-tumour negative | 78,000 of 125,995 (61.9%), all settled by `previous_ppgl` |
+| pairs within first-tumour / within recurrent / first-tumour positive against recurrent negative | 26.6% / 8.0% / 3.5% |
+| `previous_ppgl` alone | ROC AUC 0.792 |
+| random forest: pooled / first-tumour rows / recurrent rows | 0.942 / 0.904 (SD 0.023) / 0.860 |
+| first-tumour rows by cohort: PMT (17 positives) / earlier (50) | 0.894 / 0.901 |
+| first-tumour non-metastatic patients classed low-risk at 90% / 95% sensitivity (threshold on the test fold, optimistic) | 71% / 62% |
+| 7 models, ranking under pooled against first-tumour ROC AUC | tau 0.43; same best model on 15 of 30 splits; naive Bayes tied 2nd on first-tumour rows, 6th pooled (0.754 on recurrent rows); the top four within 0.01 on first-tumour rows, partly noise |
+| pooled against the mean of the two within-group ROC AUCs | tau 1.00; same best model on 26 of 30 splits |
+| tumour volume missing among positives: recurrent / first-tumour | 27 of 156 / 2 of 67 (R4's asymmetry is almost entirely the recurrent rows) |
+
+**Questions 1-5, briefly.** (1) Inputs: all present at a first presentation, except SDHB, usually not back before surgery (settled, issue 1 A; costs about 0.002); size from pathology where available, close to my preoperative CT; missing although I always have them: the exact extra-adrenal site (head-and-neck against thoraco-abdominal, which metastasise very differently; the paper's own limitation), local invasion on CT/MRI, family history, and for a recurrence the items above. (2) Target: the right event (synchronous metastases for preoperative imaging, metachronous for follow-up); I want a ranked probability; a proxy only in horizon (R5). (3) One patient at one presentation; random patients of the same tertiary centres are what a referral centre meets; a general hospital sees about 10-20% metastatic and fewer recurrent or SDHB patients, so the ranking may carry over, not the probabilities. (4) Would I use it? Yes, for first-tumour patients: about 0.90 within that group helps decide functional imaging and de-escalate follow-up; I distrust the 0.94 headline and the calibration to 28% prevalence.
+
+**Gaps, ranked:** (1) recurrent presentations (R1): 62% of scored pairs, 70% of positives, the label often known or found by the same work-up (USE-1, USE-3, SEL-7; USE-11 and breast_cancer_prediction point to B); (2) the label has no horizon and is censored by cohort (R5): a PMT "No" means nothing found within 2-5 years, while metachronous metastases appear 5 months to 44 years after the first tumour (mean 8 years) in the predecessor cohort; the noise falls on the PMT first-tumour negatives (204), the group that matters (USE-5, USE-8); (3) extra-adrenal site too coarse; (4) transfer to a new centre untested, probabilities tuned to a referral prevalence; (5) SDHB usually not available before surgery (settled, small).
+
+**What an expert would change**
+
+- Reopen issue 3 and take B: the 567 first-tumour patients (67 positives, about 22 per test fold), `previous_ppgl` dropped; this also removes R4's volume asymmetry (2 of 67 positives missing).
+- If A stays: restore "at first diagnosis" as the source's use, name the recurrent rows in `fit_reason` as a population whose label may be known at entry, keep the first-tumour score (0.90) in the notes, update SEL-7's Cases row (its distinguishing fact "metastases found by imaging" does not say when they were found, which is what matters).
+- Ask the authors, or get the Supplement by hand, for the share of recurrent patients metastatic at entry: that settles it.
+
+**Metric: partly.** The source selects by AUC ("according to AUC, with consideration of MCC and balanced accuracy", Methods, at both stages); the Discussion's "best MMC and balanced accuracy" picks among five top models of similar AUC, so `Metric.source("roc_auc")` holds (MET-5, R3). No single threshold fixed (the specialists' categories carry probability intervals, MET-6, MET-7); log loss would score calibration to a referral prevalence that does not transfer (MET-8); not top-k, so no AUPRC (MET-9). The problem is the population, not the metric: the metric I would choose is ROC AUC on first-tumour patients, which B gives. If A stays, a stratified ROC AUC ranks models as the pooled one does (tau 1.00), not worth a custom metric (MET-13); keep pooled ROC AUC, report the first-tumour score in the notes.
+
+**Round-1 decisions**
+
+| Decision | Round 1 | Test | Verdict | Evidence |
+|---|---|---|---|---|
+| R1 keep the 221 recurrent patients, use case reworded | A, deciding fact open | predecessor paper, NIH and PMT eligibility, guidelines; pair composition and stratified ROC AUCs | weakened (leans to B) | Eisenhofer 2012: metachronous metastatic patients "mostly enrolled with established metastases or suspected recurrent disease"; the NIH protocol enrols metastatic patients; guidelines already image and follow every recurrence; 61.9% of pairs settled by the flag; first-tumour 0.904 against 0.942; cohort overlap and the 2023 supplement unproven or unread |
+| R3 `Metric.source("roc_auc")` | AUC the source's criterion | re-read Methods and Discussion | holds (origin); scores the decision only partly | Methods select by AUC at both stages, MCC and balanced accuracy break ties; tau 0.43 pooled against first-tumour |
+| R4 tumour volume kept missing | kept | missingness by presentation | holds, with a clinical reading | 27 of the 29 missing positives are recurrent (records from a referral after earlier surgery); part of the R1 population; B removes it |
+| R5 label with varying follow-up, approximate | approximate | PMT registry follow-up; first-tumour rates by cohort | holds | registry follow-up 2-5 years; metachronous metastases up to 44 years (mean 8); first-tumour metastatic share adrenal 3% against 4%, extra-adrenal 29% against 48% (PMT against earlier); ranking bias small, calibration bias unscored by ROC AUC |
+
+Sources: Pamporaki et al. 2023 (PMC10565306); Eisenhofer et al. 2012 (PMC3372624); NCT00004847; PMT registry NL-OMON36293; Lenders et al. 2014 (PubMed 24893135); Plouin et al. 2016 ESE guideline (summary); Front Endocrinol 2023 (PMC10753179); PMIDs 30097498, 33001846, 35500459.
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Blind review</summary>
+
+**Verdict:** include with changes. The data is real and matches the published study exactly, and the signal is solid (not trivial). The changes are mostly about describing the task honestly. The paper calls this a first-diagnosis, preoperative prediction, but the strongest feature only exists for patients seen at a recurrence. The table also pools two cohorts that the source keeps apart, and no column says which cohort a row came from.
+
+**What I checked.** 788 rows: 223 metastatic, 565 not. No exact duplicate rows and no duplicates among the features. The counts match Table 1 of Pamporaki et al. 2023 exactly: previous PPGL "Yes" 221 = 31+116+34+40; extra-adrenal 259 = 55+118+53+33; SDHB variant "Yes" 112, "not tested" 80; multifocal + bilateral 93+61 = 154, the paper's "multifocal" 67+33+41+13; metastatic 223 = 166+57. The 45 missing cells (1 age, 1 normetanephrine, 6 metanephrine, 1 methoxytyramine, 36 tumour volume) equal the "30 + 15" missing values of the Nature Communications 2024 re-analysis. The data is genuine, not generated, with the right target.
+
+**Baselines** (10x3-fold stratified CV):
+
+| Model | ROC AUC | Log loss |
+|---|---|---|
+| Logistic regression on log-transformed values | 0.948 | 0.255 |
+| Random forest | 0.946 | 0.270 |
+| Tuned LightGBM | 0.944 | not measured |
+| Default LightGBM | 0.936 | 0.356 |
+| Default HistGradientBoosting | 0.935 | 0.347 |
+| kNN | 0.923 | 0.704 |
+
+The ROC AUC standard deviation across folds is about 0.01; the published external-validation AUC is 0.942.
+
+**Concerns, most serious first**
+
+1. The intended use does not match the strongest feature, and the measurement timing is unclear.
+   - The paper says the model is for "predictions at first diagnosis of PPGL", "a preoperative approach to predict metastases", but `previous_ppgl` is "local recurrence and/or new tumor" (Table 1 footnote): patients at first diagnosis cannot have it, yet 28% of rows do.
+   - It is the strongest single feature: 156 of 221 with it are metastatic (71%) against 67 of 567 (12%); alone ROC AUC 0.79; dropping it lowers logistic regression from 0.949 to 0.904 and LightGBM from 0.944 to 0.897; it covers 70% of metastatic patients against 10-14% of the others in both cohorts.
+   - For these patients the blood markers were probably drawn at recurrence, so they likely reflect metastases that already exist; the source never says when samples were taken. Follow-up was much longer for metastatic patients (about 49 against 100 months in the external cohort), so some "No" may be metastases not yet found.
+   - Not strict leakage (the feature is known at the blood test), but the honest task is "at presentation with biochemically positive PPGL, new or recurrent, does the patient have or develop distant metastases?", to decide on functional imaging and follow-up. The task holds for first diagnosis alone: the 567 without previous PPGL (67 positive) give ROC AUC 0.913.
+   - Change: write that framing into the task description; keep the feature (one of the paper's nine, known at presentation); optionally a first-diagnosis variant without it.
+2. Two cohorts are pooled with no cohort column, and the split ignores the source's external validation.
+   - The source trains on 493 retrospective patients (NIH 00-CH-0093, PRESCRIPT) and validates on 295 prospective PMT patients. The cohorts differ: 34% against 19% metastatic, SDHB variants in 50% against 27% of metastatic patients.
+   - No cohort column, rows shuffled (first 493 rows 27.6% metastatic, last 295 29.5%): the cohort cannot be recovered.
+   - Random CV on the pooled data is defensible for comparing methods, but scores are not comparable to the published 0.942 and it hides the shift between cohorts.
+   - Change: bring the cohort label over as metadata, not a feature, so the source's split can be an alternative split; at minimum say that two cohorts are pooled.
+3. Missing tumour volume carries signal because of how records were kept: 29 of the 36 rows without `primary_tumour_volume` are metastatic (81%, against 28% overall), and 29 of the 36 have previous PPGL; a newly diagnosed patient would always have a tumour size. Small (4.6% of rows; missingness alone ROC AUC 0.56). Change: keep the NaN and document why it is missing.
+4. Little room for methods to separate: 788 rows, 223 positives, plain logistic regression is best; the ROC AUC spread (0.92-0.95) is a few fold standard deviations, log loss separates better (0.25-0.36). Change: report log loss alongside.
+5. SDHB goes beyond the paper's model: the paper's nine features leave it out (it went to the specialists only); germline results often arrive after surgery, and "not tested" reflects testing habits. Dropping it moves logistic regression from 0.949 to 0.947. Change: keep it, note it may not be known before surgery.
+6. Possibly the same patient twice: two rows (male, 54.9 years at first diagnosis, bilateral adrenal, volume 159.5, methoxytyramine 16), other normetanephrine and metanephrine. Negligible; no patient ID to check.
+7. Undocumented units and conventions: markers look like pg/mL (medians 621, 61, 14); methoxytyramine has 4 zeros (below quantification?); `primary_tumour_volume` is a spherical volume in cm3 from the diameter (Nature Communications 2024), the paper reports diameter; `tumour_category` splits the paper's "multifocal" into multifocal (93) and bilateral (61). Change: add units, name the positive class.
+
+Column types are fine (5 categorical, 5 float, missing values as NaN). No training weight.
+
+**Could not check:** the raw Zenodo file (download blocked, the fetch tool could not parse the xlsx); the Lancet supplement (publisher page 403), which holds the missing-data handling and the timing of samples; patient overlap across cohorts; the full text of Shaktah et al. 2026 (abstract only).
+
+Sources: Zenodo 7749613; Pamporaki et al. 2023 (PMC10565306); Tayebi Arasteh et al. 2024, Nature Communications (PMC10881983); Crossref 10.1186/s12911-026-03654-3; ESMO news summary.
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Task gamer</summary>
+
+**Not gameable: no exploit beats the noise band of a random column.** (Reconstructed by the main session from the task gamer's saved per-split scores and scripts in its kit's `work/` folder: the agent ran its attacks but could not hand back a report from its sandbox in three attempts. The numbers below are the agent's own runs, read from its `.npy` outputs; the readings are the main session's.)
+
+Honest baseline: untuned LightGBM on the kit's features, ROC AUC 0.9354 (SD 0.0098) on the 30 shipped splits. A random column added to it gains +0.0018 on average (per seed -0.0002 to +0.0051; SD of the paired differences 0.0059): the noise band.
+
+| Attack (script) | Model | ROC AUC | Paired gain | SE | Splits ahead | Reading |
+|---|---|---|---|---|---|---|
+| true cohort, recovered by matching the kit to the Zenodo file (`exploits.py`, `match_src.py`) | LightGBM | 0.9379 | +0.0025 | 0.0007 | 21/30 | inside the noise band; needs the source file, which a deployed model would not use; round 1 measured +0.002 |
+| true cohort, same | logistic regression | 0.9503 | +0.0023 | 0.0005 | 25/30 | same |
+| missing-value indicators (all numeric columns) | logistic regression | 0.9489 | +0.0008 | 0.0003 | 20/30 | nil |
+| volume-missing indicator only | logistic regression | 0.9494 | +0.0013 | 0.0002 | 24/30 | small, consistent, below the noise band: the volume gap the column audit measured |
+| median fill instead of NaN (removes the missingness signal) | LightGBM | 0.9350 | -0.0004 | 0.0009 | 17/30 | nil |
+| median fill plus indicators, against median fill | LightGBM | 0.9359 | +0.0008 | 0.0006 | 19/30 | nil |
+| number-format features alone (decimals, whole ages, volume grid, last digits, MTY 10/17) | LightGBM | 0.5952 | | | | the format alone barely ranks (0.594 without the NA flags) |
+| baseline plus format features | LightGBM | 0.9319 | -0.0035 | 0.0010 | 6/30 | hurts |
+| whole-age flag | logistic regression | 0.9479 | -0.0002 | 0.0004 | 17/30 | nil (the column audit and claim audit saw +0.002 with RF) |
+| MTY = 10 / 17 flags (converted values) | logistic regression | 0.9475 / 0.9478 | -0.0005 / -0.0003 | 0.0002 | 12-13/30 | nil: the rounding removed the route |
+| volume on a 0.1 cm diameter grid | logistic regression | 0.9471 | -0.0010 | 0.0007 | 18/30 | nil |
+| nearest-neighbour labels, train-against-test classifier, value counts over all rows, a hand rule (`more_attacks.py`) | | | | | | no gain (scores not saved; the script's output went to the agent's console only) |
+
+Honest models beat the baseline by more than any attack: logistic regression on logged values 0.9480 (+0.0127, 29/30), random forest 0.9477 (+0.0123), LightGBM with stumps 0.9449 (+0.0096), slow LightGBM 0.9415, extra trees 0.9426. So the task's ranking rewards modelling, not exploits.
+
+Fixes: none needed. The cohort is the only signal outside the features, it needs the published source, and it is worth less than a random column's spread.
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Precedent check</summary>
+
+Files read, light pandas counts on the raw sheet, the paper's main text re-read (PMC XML through e-utils); the Supplementary Methods could not be fetched (PMC bot page; Europe PMC "not open access"), so R1's deciding fact is still unread. No model trained.
+
+| # | Decision | Verdict | Prompt |
+|---|---|---|---|
+| R1 | keep the 221 patients with an earlier tumour; use case reworded | consistent with differentiated_thyroid_cancer_recurrence (round 1 missed it); set apart from breast_cancer_prediction; departs, with a stated reason that only partly holds, from wild_type_attr_cardiac_amyloidosis (same curator, same day, opposite outcome) | yes |
+| R2 | random 10 x 3, not IT to EV | consistent | no |
+| R3 | `Metric.source("roc_auc")` | consistent; one round-1 argument corrected | no |
+| R4a | plasma values rounded (14 converted rows) | consistent | no |
+| R4b | tumour volume missingness kept as published | departs, with a reason the rules do not accept alone; a distinguishing fact is evident but not written | yes |
+| R5 | label at diagnosis or varying follow-up; approximate | consistent | no |
+| R6 | probable double entry kept with a note | departs from the drop-to-one practice; one of two reasons holds, the distinguishing fact is evident; the note's wording should change | no (wording) |
+
+Register notes: no flag names this dataset. It misses one real pair: wild_type issue 3 was resolved "d: retired", but the register records `keep` (from the title "Keep an undated past diagnosis..."), so the opposite outcomes of pheo issue 3 and wild_type issue 3 (both SEL-7/USE-3, Andrej, 2026-11-26) were never flagged. Decisions after 2026-11-26 on unmerged branches are not in the register; read with `git diff origin/main...<branch>` (task/breast-cancer-risk, better-data-review, task/review33-data-split-changes, review/unreviewed-33).
+
+**R1: the 221 patients with an earlier tumour**
+
+| Precedent | Curator, date | Facts | Points to |
+|---|---|---|---|
+| breast_cancer_prediction (CC 2026-10-15; USE-11 Cases) | Lennart, 2026-10-15 | one exam per woman, her earliest in the sample, chosen among several rows (3,133 of 36,714 women had 2-4); no woman dropped; 35,840 of the 36,714 kept exams (97.6%) are returning screens with a prior mammogram, 9,533 had a prior biopsy, both kept as features | neither: USE-11 picks one row among an entity's rows; pheo already has one row per patient, and B would drop 221 patients, which the precedent never did; it kept later visits with their history as features: a fact sets pheo apart |
+| bcsc_risk_estimation (task/breast-cancer-risk, unmerged) | Andrej, 2026-11-27 | the source's random exam per woman accepted as "closer to 'any screening visit' than the earliest exam"; prior breast cancer excluded by the source | the source's population |
+| differentiated_thyroid_cancer_recurrence (CC 2026-10-26; dataset.py lines 117-120) | Lennart, 2026-10-26 | all 34 patients with ATA high risk or M1 recurred (34 of 108 positives); they "may have the outcome at staging"; kept as the paper's cohort (LEAK-22, LEAK-36); note gives 0.928 on all test rows against 0.901 without them; `M` carries a `Potential leak, kept on purpose:` note | A: same mechanism, same remedy (keep the source's cohort, give the score without the doubtful rows) |
+| wild_type_attr_cardiac_amyloidosis (issue 3) | Andrej, 2026-11-26 | retired as an undated past diagnosis ("can we make sure that the target is predicted based on information that is available before the diagnosis?"); one unordered code list per patient, 52% with the companion code I43 | B for rows whose timing cannot be shown |
+| stroke_prediction, cdc_diabetes_health_indicators (SEL-7 Cases) | Lennart, 2026-10-26 and 2026-10-15 | the whole positive class a past diagnosis | not alike: here only part of the positives is in doubt |
+
+What sets pheo apart from wild_type, from the data: every feature has a defined time (the presentation, before surgery); no feature comes from the metastasis work-up; a clean first-tumour subset exists (567). But the written reason (selection.md, the SEL-7 Cases row) uses two facts that do not carry it: "metastases are found by imaging" (wild_type's label was also found by an independent measurement, and it was retired), and "the plasma values are taken at that presentation" (measured only for PMT):
+
+| Cohort | Earlier tumour | Of them metastatic | Biochemically negative, earlier against first tumour |
+|---|---|---|---|
+| PMT (EV) | 74 | 40 | 36% against 6% |
+| earlier cohorts (IT) | 147 | 116 | 16% against 9% (adrenal 9% against 6%, extra-adrenal 20% against 18%) |
+
+So for 116 of the 156 recurrent positives nobody has shown when the plasma was drawn. Against the ranking: on present evidence A breaks no Must (SEL-7 by its letter covers interview answers; USE-3 holds per row once reworded), and the rewording follows the curator's earlier widenings to fit the source's rows (mortgage, Lennart 2026-10-22, issue 10 a; force_2020, Lennart 2026-10-21; heart_disease 2026-10-27); "a use case rephrased only to excuse a gap" does not apply because the fit stays approximate. Wording: `use_case` ends "(the source's stated use)", but the source states "at first diagnosis"; better "(the source's stated decision; the source names first diagnosis)". Amendment due: SEL-7's letter is "asked in the same interview", now applied beyond it three times (stroke_prediction, wild_type, pheo), while the closest kept case (thyroid) sits under LEAK-22 and LEAK-36: four like cases over two rules; the next pass should propose an amendment of SEL-7's scope.
+
+Reflection prompt, drafted: Keep all 788 patients, with the reason rewritten as the fact that sets this case apart from wild_type_attr_cardiac_amyloidosis, retired the same day? Background table: wild_type (Andrej 11-26; all positives possibly known; features not dated; retired); stroke_prediction (Lennart 10-26; all positives; not dated; retired); differentiated_thyroid_cancer_recurrence (Lennart 10-26; 34 of 108 positives; dated at staging; kept, 0.928, 0.901 without them); this dataset (Andrej 11-26; part of 156 of 223 positives, share unknown; dated at presentation, plasma timing shown for PMT only; kept, 0.938, 0.886 on first-tumour rows). Options: (a) keep all, the fact written precisely: every feature taken at a defined presentation before surgery, none from the metastasis work-up; whether part of the recurrent positives were known at entry is open, as for the thyroid case's high-risk patients; plasma timing shown for PMT only (pro: follows the thyroid keep, sets the retired case apart on its real fact; con: up to 70% of positives carry the open question against 31% in thyroid); (b) keep only the 567 first-tumour patients (the retired case's standard: a row only when its timing is shown; con: 67 positives, departs from the source's task and the thyroid keep); (c) settle the fact first: ask the authors or obtain the Supplementary Methods (inclusion rules of the NIH protocol, PRESCRIPT and PMT for patients with known metastases), then a or b (con: the PR waits); (d) amend the selection rule's scope: retire when no feature can be dated before the label, keep the source's cohort with the score without the doubtful rows when the features are dated. Recommendation: a, with c if the authors can be asked cheaply.
+
+**R2.** Consistent: deafness (same leaf, Andrej; two recruiting files, both benchmark papers kept the file split, random taken) and bcsc_risk_estimation (Andrej 11-27, unmerged: the source's 75/25 flag tested, scored the same, random kept). SPLIT-36: a source split that differs from the leaf loses ("differing, the leaf decides (SPLIT-5)"); split_tree.md lists no definition shipping another split. The "source task before our own" footnote has no rule ID anywhere in the knowledge files. The prevalence difference adds nothing new. Holds.
+
+**R3.** Consistent. Methods, twice: "according to ... AUC, and with consideration of MCC and balanced accuracy"; Results: "Comparisons of the AUC, with additional considerations of MCC and balanced accuracy ... revealed five top performing ML models, all involving ENS"; Figure 2A legend: the five similar "in terms of AUC", the final one "did not utilize SDHB ... and presented with high MCC and balanced accuracy". AUC selected the five; MCC, balanced accuracy and the SDHB-free feature set broke the tie. MET-5 counts a metric named as the selection criterion as the source's: forest_fires, open_soil_spectral_library, deafness (Andrej 11-26), the aquatic-toxicity rmse call (better-data-review, a looser case), bcsc (11-27); unlike gallstone_disease and the flights record (review33 branch), whose papers report metrics side by side. Even the screening's reading gives `roc_auc` (MCC and balanced accuracy need a threshold, MET-6); only the origin label would change. Correction to round 1: "Table 2 contradicts the Discussion" is a misreading (Table 2 gives each algorithm's best model, TC MCC 0.863 against ENS 0.851; the Discussion compares the five top ENS models, Supplementary Table 4).
+
+**R4a, rounding.** Consistent with LEAK-13 (hepatitis_c_prediction, gallstone_disease); unlike the LEAK-39 drops (gallstone 0.993; deafness's block), because the route is aligned:
+
+| Converted value, rounded | Converted rows | Native rows not metastatic / metastatic |
+|---|---|---|
+| methoxytyramine 8 (8.35 = 0.05 nmol/L) | 3 | 24 / 4 |
+| methoxytyramine 17 (16.7 = 0.1 nmol/L) | 5 | 12 / 3 |
+
+The rounded values land among mostly non-metastatic rows; the format scored 0.531 before rounding, nothing after. Holds.
+
+**R4b, volume missingness.** The closest precedents are kick `WheelType` and expresso_churn_prediction `REGION` (Lennart 2026-10-22; LEAK-38's conditional test, then LEAK-10: missingness that differs by outcome given what is known means the field goes) and mic (a blank because the outcome happened moves the prediction point). Conditional test:
+
+| Earlier tumour | Outcome | Volume missing |
+|---|---|---|
+| yes | metastatic | 27 / 156 |
+| yes | not metastatic | 2 / 65 |
+| no | metastatic | 2 / 67 |
+| no | not metastatic | 5 / 500 |
+
+The stated reason (median filling moves no model by more than 0.001) is a worth argument, which LEAK-10's clauses say never decides alone. Evident but unwritten: no fix in `_clean` (a median over all rows is barred by LEAK-29, dropping volume drops a main feature), the gain is nil, and whether the blank is a records gap or a mark of metastases already known is R1's open fact. The house form for a kept possible leak is thyroid's `M` note (+0.001, kept, Lennart 2026-10-26). Reflection prompt, drafted: Write the missing tumour volume as a potential leak kept on purpose, as the thyroid case's `M`? Options: (a) keep, as a `Potential leak, kept on purpose:` note with the counts, the nil gain and when to revisit, named in `fit_reason`; (b) treat like kick: drop `primary_tumour_volume` (con: drops a feature worth 0.74-0.78 alone to remove a 0.001 effect); (c) decide with the recurrent-patient question (under its first-tumour option 7 blanks remain among 567: 5 not metastatic, 2 metastatic). Recommendation: a.
+
+**R5.** Consistent with differentiated_thyroid_cancer_recurrence (Lennart 10-21: unverified label and follow-up make the fit approximate; "without dates this cannot be tested") and alfa_battle_2_0_task_2 (Lennart 10-26: kept with a right-censoring note); set apart from heart_failure_followup_survival and fosp_cancer_registry_survival (follow-up time per row, so a fixed horizon was built; none here, so LEAK-23, LEAK-24 cannot apply). Holds.
+
+**R6.** The practice keeps one row per record entered twice (hepatitis_c_prediction, Andrej 11-10, 7 donor panels with all 10 lab values equal; indian_liver_patient_dataset, 11-11, 13 exact copies; heart_disease, one patient with the same dates and readings; mortgage, Lennart 10-22 b). Pheo departs; of its reasons, "one pair cannot move a score" is not admissible (LEAK-43: the size of a score gap does not set the verdict), and "cannot tell which row is right" did not stop the precedents. The distinguishing fact is evident: the link is weak (one six-field match against 0.13 by chance; normetanephrine and metanephrine differ, row 475 at 0.23 and 1.58 times row 468): LEAK-42's verdict 1 or 4, not "entered twice". The note is imprecise ("their plasma values differ", yet methoxytyramine is equal; two random earlier-cohort rows tie on it 2.8% of the time). Wording: an unconfirmed link (one match against 0.13 by chance), not recoverable, both rows kept; normetanephrine and metanephrine differ, methoxytyramine is equal.
+
+**Drift and third exceptions.** No drift for Andrej (metric origin, the split on `L-PLACE.random`, the class-dependent rows decided alike across pheo, deafness, bcsc and the other 2026-11-26/27 decisions). SEL-7 applied beyond its letter for the third time: an amendment is due. Pheo is the first keep of an identified pair under LEAK-42, not a third.
+
+**Round-1 decisions**
+
+| Decision | Round 1 | Test | Verdict | Evidence |
+|---|---|---|---|---|
+| R1 keep the recurrent patients, reword | A; breast_cancer_prediction cited for B | precedents incl. thyroid and wild_type; breast_cancer's kept rows; plasma timing by cohort | holds on precedent; written reason weakened | thyroid keep (same mechanism); breast_cancer 97.6% returning screens, USE-11 n/a; imaging fact shared with wild_type; plasma timing shown for PMT only (74 of 221) |
+| R2 random split | random | SPLIT-36, leaf table, deafness, bcsc | holds | no definition ships a source split |
+| R3 metric origin | source | Methods, Results, Figure 2 | holds; one argument corrected | AUC selects the five, MCC and balanced accuracy break the tie |
+| R4 rounding | kept, rounded | converted against native values by class | holds | rounded values sit among mostly non-metastatic rows |
+| R4 volume missingness | kept (AI assessment) | conditional test by earlier tumour; kick and expresso | weakened (form) | 27 of 156 against 2 of 65; worth argument not admissible alone |
+| R5 label horizon | approximate | thyroid, alfa, heart_failure, fosp | holds | no follow-up time per row |
+| R6 double entry kept | keep with note | pair values; drop-to-one precedents | holds as a decision; note weakened | methoxytyramine equal; 1 match against 0.13 by chance |
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Advocate (brief and rebuttal)</summary>
+
+**Opening brief.**
+
+**Position:** ship as Andrej defined it, after wording fixes. No round-2 evidence breaks a Must the definition leaves unfixed; the one real new fact (when plasma was drawn) is answered by rewording, not by changing rows. (One crosstab of the raw sheet run: PMT investigator calls by earlier tumour and outcome.)
+
+1. **The random split (R2) holds on every fresh measurement, and so does the label horizon's effect on it (R5).** Source split against random folds (LightGBM / RF / LR): earlier to PMT 0.938 [0.903, 0.968] / 0.924 [0.886, 0.956] / 0.952 [0.926, 0.974]; random folds on their PMT rows 0.948 / 0.939 / 0.953; the claim audit reproduces the source split (0.925 / 0.947 / 0.943). The prevalence gap adds almost nothing (pooled minus within-cohort +0.0023 / -0.0005 / +0.0009; the cohort flag +0.001 to +0.0025, inside the random-column band of +0.0018, per seed up to +0.0051). One fixed split separates 1 of 3 model pairs and ranks RF and LightGBM the other way; the 30 random splits separate all three. R5 bias at most +0.002, every fold 33-43% PMT. SPLIT-36: the split audit reached `L-PLACE.random` on its own; SPLIT-5 and SPLIT-19: a prescribed split that differs from the leaf loses. The objection rests on the "source task first" footnote (no rule ID in any knowledge file) and a prevalence gap of at most 0.002. Precedents agree (deafness, bcsc); heart_disease is set apart (three hospitals against two studies).
+2. **No leak, nothing to game, the plasma rounding works (R4a).** Every gamer attack stays inside the random-column band (converted-value flags MTY 10 / 17 -0.0005 / -0.0003; number-format features -0.0035). Unrounded against rounded +0.0001 / 0 / 0; the removed format flag would have been worth up to +0.0053. Out of fold the 14 converted rows score below the other positives (0.52-0.64 against 0.68-0.76): models do not learn the route as the class. Counts match Table 1; the untrained five-factor count scores 0.904, models beat it by +0.033 to +0.044 on 30 of 30. LEAK-10, LEAK-13 hold; LEAK-39 not triggered; TP-4 holds. Concession: 13 of 14 converted rows have whole-number ages (against 19 of 152); the trace is noise (RF +0.002, LightGBM +0.0001, LR -0.0002); rounding age to whole years is free and the source's encoding ("Age (integer value)"), not opposed; "closes the shortcut" gets reworded.
+3. **ROC AUC is the source's metric (R3).** Appendix p 9: performance "determined by comparing the AUCs, with consideration of the MCC and balanced accuracy values"; AUC built the shortlist at both stages; MCC, balanced accuracy and an SDHB-free feature set broke the tie among five ensembles at 0.940-0.944. MET-5 counts the named selection criterion as the source's; MET-6 bars MCC and balanced accuracy anyway (no threshold fixed; costs 1-20 tuned). Log loss would score calibration to a referral prevalence (MET-8). Concession: extend `reference` with the tie-break; retract round 1's "contradicted by Table 2".
+4. **Keep all 788 patients (R1).** The new evidence narrows round 1's open fact but does not meet round 1's own test ("typically entered with their metastases already known"). Round 2: plasma sampled at presentations "with primary, recurrent and/or metastatic PPGL"; claim-audit bound at least 19 of 156 recurrent positives (12%), up to 86 (55%), the 19 only if each recurrence came more than a year after the first tumour; the column audit's "at least 70" counts metastases found a year or more after the first tumour, including those found by the recurrent visit's own work-up, the case the use case predicts; Eisenhofer 2012's overlap is "likely but not proven". So "typically" is not shown; as a share of all positives the possibly known labels are 9% to 39%. Precedent differentiated_thyroid_cancer_recurrence (Lennart, 2026-10-26): 34 of 108 positives (31%) "may have the outcome at staging", kept as the paper's cohort (LEAK-22, LEAK-36), the score without them in a note (0.928 against 0.901): same mechanism, overlapping share, same remedy. breast_cancer_prediction is not alike (USE-11 picks one row among several; it kept 97.6% returning screens); wild_type is set apart (undated claims history; here every feature is taken at a defined presentation before surgery, none from the metastasis work-up). Measurement (EV-2 outranks inference): if known metastases made recurrent positives easy, they would score highest; the earlier-cohort recurrent group is the hardest (0.85-0.88 against 0.89-0.92); pooled and within-presentation ROC AUC rank models the same (tau 1.00); `previous_ppgl` settling 62% of pairs reflects a risk factor known at the presentation (USE-6; Endocrine Society 2014, Rec 2.4). The source's design: the PMT protocol targets "the presence or subsequent occurrence of metastatic disease" and enrols patients with an earlier tumour; its entry-time metastasis call exists for 55 of the 74 recurrent PMT patients (raw file), based almost only on methoxytyramine: the decision moment exists in the source's design. The blind reviewer, without our definition, proposed A's framing. On present evidence A breaks no Must (SEL-7's letter covers a label reported in the same interview; USE-3 holds per row once reworded; "a use case rephrased to excuse a gap" is a Weigh factor against a direct fit, and this fit stays approximate). Concessions (USE-8, wording): drop "(the source's stated use)"; say in `row` that some presentations were with metastatic disease; say in `fit_reason` that at least 19 recurrent positives had metastases diagnosed before this presentation, possibly more, and that for recurrent rows `tumour_category` describes later tumours (29% against 5% multifocal); keep the first-tumour score (0.89-0.92) in a note, the thyroid form; correct the SEL-7 Cases row's distinguishing fact. If the curator holds the fact typical, B (567 patients, 67 positives, 17-28 per test fold, TP-5 fine) is the mild fix and still ships: R1 is a framing call, not a reason to hold the dataset.
+5. **The volume gaps stay, written as a kept potential leak (R4b).** 27 of 29 metastatic patients without a volume are recurrent; among first-tumour patients the gap is even (2 of 67 against 5 of 500, p = 0.20); the source computes volume from at least two recorded diameters of the first tumour, so a gap means that record is not on file. A flag adds +0.0006 to +0.0015 (column audit) or +0.0013 (gamer), below a random column; a median fill -0.0010 / +0.0012 / 0. LEAK-6: "a slight optimism with a known cause can stay with a note"; LEAK-7: the smallest fix; the alternatives are worse (a median over all rows is transductive, LEAK-29; dropping the column removes one of the source's nine features, worth 0.74-0.78 alone); kick's WheelType was a side field worth +0.066. Concession: the written reason argues from worth alone, which LEAK-10's clauses and LEAK-43 do not accept; rewrite it as a `Potential leak, kept on purpose:` note with the counts, the cause and the gain, named in `fit_reason`. Same open fact as R1; gone under B.
+6. **The double entry (R6) holds; two notes need rewording.** Rows 468 and 475 are the only six-field match; reword as an unconfirmed link (one match against 0.13 by chance; NMN and MN differ, MTY equal; both kept); LEAK-42's drop applies to identified copies. `group_basis`: "10-18 pairs beyond chance" becomes natural look-alikes (47 against 43.0, p = 0.08; LEAK-42 verdict 1), which supports the random split. `time_basis`: drop the order "earlier cohorts, then PMT" (PRESCRIPT 2012-2017, PMT from 2010); add the SPLIT-32 stationarity reasoning to the review; the split does not change.
+7. **Everything else is wording** (principles step 3; keep with a documented note): volume unit cm3, an ellipsoid, size from imaging and/or pathology; decode `S` as "solitary"; the screening's PRESCRIPT and NIH 00-CH-0093 (the claim audit finds neither in the paper, the column audit says the Zenodo text confirms both).
+
+Summary: ship after wording changes. Validity: SEL-3 holds; USE-1, USE-3 hold at the reworded prediction point; USE-8 approximate, `fit_reason` extended (recurrent positives possibly known at entry, 9%-39% of positives, as in differentiated_thyroid_cancer_recurrence); SEL-7 not triggered by its letter; LEAK-10, LEAK-13 hold (age rounding optional); LEAK-39 not triggered; SPLIT-36 forced leaf holds, R5 bias at most +0.002. Value: TP-4 holds; MET-5 `roc_auc` the source's (reference extended). Quality: volume note as a kept potential leak; unit, double-entry, look-alike and time-basis wording. For the curator: R1, A against B, a framing call; both ship.
+
+**Rebuttal.**
+
+Concedes the critic's points 2 to 6 (wording fixes plus rounding age to whole years in `_clean`); disputes point 1 on the remedy: keep all 788 patients (A) rather than first-tumour patients only (B), with every wording fix point 1 asks for under A.
+
+1. **The 221 recurrent patients: remedy disputed, wording conceded.** Round 1's condition ("typically entered with their metastases already known") is not met: the bound is 19 to 86 of 156 recurrent positives (12%-55%), the 19 only if each recurrence came more than a year after the first tumour; the NIH referral sentence and Eisenhofer 2012 are circumstantial (cohort overlap "likely but not proven"); "weakened, leaning to B" is not "typically", and the precedent report marks R1 holding on precedent. The like case is differentiated_thyroid_cancer_recurrence (Lennart, 2026-10-26: 34 of 108 positives, 31%, "may have the outcome at staging", kept as the paper's cohort under LEAK-22 and LEAK-36, the score without them in a note): features dated at one visit, only part of the positives in doubt (9%-39% of all 223 here), a clean subset to report; the retired cases differ on exactly those facts (stroke_prediction: every positive in doubt; wild_type: undated features that could not be cut). "No decision at a recurrence" proves too much: Endocrine Society Rec 2.4 also orders functional imaging for "large size, extra-adrenal, multifocal" tumours, so the 124 extra-adrenal first-tumour patients B keeps would have no decision either; the risk grade still sets how long follow-up lasts (ESE 2016). The score shows no known-label shortcut: the earlier-cohort recurrent group is the hardest (0.85-0.88 against 0.89-0.92); the 61.9% of pairs settled by `previous_ppgl` and their 0.045 come from a risk factor known at the presentation (USE-6); pooled and within-presentation ROC AUC rank models the same (tau 1.00); the tau of 0.43 against first-tumour rows is among models within 0.01, "partly noise". USE-1, USE-3, USE-5 hold per row once reworded; SEL-7 is applied beyond its letter, which calls for an amendment, the curator's rule change, not a Must broken today. B has costs: on the 567 an untrained five-factor count scores 0.888 against models 0.888-0.921 (unpaired), so B's value must be proved again with the task probe and a paired TP-4 run (A passes TP-4 on 30 of 30); under B 0 to 67 later metastasis-only visits may still be coded "No". Conceded under A: drop "(the source's stated use)"; name metastatic presentations in `row`; say in `fit_reason` that 19 to 86 recurrent positives may have had metastases found before the visit, that plasma timing at the recurrent visit is shown for PMT only, and that `tumour_category` describes the later tumours; keep the first-tumour score (0.89-0.92) in a note, the thyroid form. A against B is a weighing call for the curator; both ship; B only after the task probe and a paired TP-4 run.
+2. **The SEL-7 Cases row and the wild_type consistency: conceded, no change to the remedy.** Rewrite the row with the real distinguishing fact (every feature dated at a visit before surgery; known at entry open; plasma timing shown for PMT only; thyroid as the like case); put the consistency prompt to the curator; flag the register's `keep` for wild_type; propose a SEL-7 scope amendment (third application beyond its letter). The prompt has precedents pulling both ways, so it does not by itself settle B.
+3. **Missing tumour volume: conceded on the form.** The written reason measures only worth, and its number does not reproduce (RF 0.9432 with -1 fill, 0.9460 with median fill). No drop; a `Potential leak, kept on purpose:` note with the odds ratio 6.4, the mechanism (the first tumour's diameters not on file), the gain (+0.0006 to +0.0015) and when to revisit, named in `fit_reason`; decision 2's reason rewritten. On USE-3: the mechanism is missing records, not a blank written because the outcome happened; whether the outcome was known is point 1's open fact; gone under B.
+4. **Whole-number ages: conceded.** Round `age_at_first_diagnosis` to whole years in `_clean` (free, the source's "Age (integer value)"); reword bullet 6 and decision 1; needed under B too.
+5. **The metric's reference: conceded.** Extend it with the tie-break (Supplementary Table 4); retract "contradicted by Table 2"; `roc_auc` and its origin stay.
+6. **The other refuted notes: all conceded** (volume in cm3, ellipsoid, imaging and/or pathology; the double entry as an unconfirmed link without "cannot move a score"; the look-alikes natural; the time basis without the cohort order; the stationarity reasoning added, `ForcedIIDFromTemporal` kept; `S` as "solitary"). None changes a score.
+
+Verdict: ship after changes (wording; age rounded). Agreed: R2, R5, R3 (reference extended), R4a plus age rounding, R4b as a kept potential leak, R6 reworded, no exploit. Open for the curator: R1, A (all 788, thyroid precedent, reworded) or B (567, after the task probe and a paired TP-4 run), both ship; the SEL-7 consistency prompt and amendment; the register's wild_type entry.
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Critic (brief and rebuttal)</summary>
+
+**Opening brief.**
+
+**Verdict asked for:** ship after changes, above all option B of issue 3 (first-tumour patients only); the rest are one-line fixes in `_clean` and the notes. No exclusion.
+
+**Conceded:** R2 (the source's split 0.924-0.952, CI about ±0.03; random folds score the PMT rows 0.937-0.953; prevalence gains at most +0.002); R5 (approximate fit, bias route at most +0.002); the metric (`roc_auc` as the source's, MET-5); the plasma rounding (no decimals left; rounded 8 and 17 sit among native negatives); no exploit beats a random column; the dropped columns, the data against Table 1, SDHB. Not relied on: USE-11 and breast_cancer_prediction (already one row per patient).
+
+1. **The 221 recurrent patients: part of their label predates the row, and the named decisions do not rest on the prediction (R1; validity, Must).**
+   - The label is counted from the first tumour (appendix p 2: "within a year after initial diagnosis of primary tumors" synchronous, "a year or more after" metachronous); a recurrent row's plasma comes from a later visit, sampled when patients "presented with primary, recurrent and/or metastatic PPGL" (p 2; quotes checked in `mmc1.txt`). So for these rows the label counts metastases found before the moment the row stands for.
+   - Supplementary Table 1: synchronous 63 of 166 (earlier) and 23 of 57 (PMT) against 50 and 17 first-tumour positives: at least 19 and up to 86 of the 156 recurrent positives had metastases within a year of the first tumour, known before the recurrent visit if it came more than a year later (not stated per patient). The earlier cohorts come "mainly from the NIH, a tertiary referral center that specializes in patients with recurrent and metastatic PPGL" (p 7); the NIH protocol enrols metastatic patients by design (NCT00004847); Eisenhofer 2012: "enrolled with established metastases or suspected recurrent disease" (circumstantial).
+   - No decision at a recurrence: Endocrine Society 2014 orders functional imaging for "recurrent disease" (Rec 2.4) and lifelong follow-up for all (Rec 4.4).
+   - "(the source's stated use)" is false: the source says "at initial tumor diagnosis" (p 17; Discussion).
+   - Effect: 61.9% of the pairs ROC AUC counts are a recurrent positive against a first-tumour negative, all ordered by the history flag; about 0.045 of the pooled score comes from ranking the two groups; all rows 0.941-0.948, first-tumour rows 0.885-0.913; models rank differently there (Kendall tau 0.43).
+   - Round 1's own condition ("choose B if you hold that these patients typically entered with their metastases already known") is now met: four reports mark R1 weakened, leaning to B.
+   - Rules: USE-5, USE-3, USE-1 (Must); SEL-7 by its concern (applied beyond its letter, as for stroke_prediction and wild_type).
+   - Remedy: B (`previous_ppgl == "No"`, column dropped; 567 patients, 67 positives, 17-28 per test fold, TP-5 holds; 20 x 3 by SPLIT-33); `use_case`, `row`, `known` back to the source's "at first diagnosis"; fit stays approximate. Disclose: the margin over a simple count is thinner (five-factor count 0.888 on the 567, not paired; models trained and tested there 0.921 LR, 0.903 RF, 0.888 LightGBM), so B needs the task probe and a paired TP-4 re-run before it ships; a later visit with metastases only may be coded "No" (0 to 67; needs a note). If A is kept: drop "(the source's stated use)", name metastatic presentations in `row`, say in `fit_reason` that 19 to 86 recurrent positives may have had metastases found before the visit, add `tumour_category` to the fields describing the later tumours (multifocal 29% against 5%).
+2. **The written reason for A (the SEL-7 Cases row) does not hold; the same-day opposite call on wild_type was never flagged (Must; consistency).** The row ("metastases are found by imaging and the plasma values are taken at that presentation", selection.md) fails on both parts: how a label is found says nothing about when (wild_type's label also came from a separate measurement, and it was retired); plasma at the recurrent visit is shown for PMT only (biochemically negative 36% against 6%), hardly in the earlier cohorts (16% against 9%), which hold 116 of 156 recurrent positives, and that visit can be the metastatic one. The same question was decided two ways the same day by the same curator (wild_type issue 3 retired, this issue 3 kept, both Andrej 2026-11-26); the register records wild_type as `keep`, so no flag fired. Rules: principles.md "Treat like cases alike", consistency checks 2 and 4 (SEL-7 beyond its letter a third time: amendment due). Remedy: under B the Cases row records a keep of first presentations with the recurrent rows dropped (matching wild_type); under A rewrite it with the real distinguishing fact (every feature dated at a visit before surgery; known-at-entry open; plasma timing shown for PMT only), put the consistency prompt to the curator, propose a SEL-7 scope amendment. Either way flag the register's misreading of wild_type.
+3. **Missing tumour volume follows the outcome given the other features (R4b; LEAK-10, weak).** Odds ratio 6.4 given `previous_ppgl`, location, cohort, SDHB, multifocal and age (p = 0.00014); recurrent 27 of 156 positives against 2 of 65 (p = 0.004), first-tumour 2 of 67 against 5 of 500 (p = 0.20); mechanism: the first tumour's diameters not on file for patients referred later. The stated reason only measures worth, and its number was not reproduced (RF 0.9432 with -1 fill, 0.9460 with median); worth never decides alone (LEAK-10); decision 2's reason does not explain 17% against 3% within the recurrent rows. Effect small (flag +0.0006 to +0.0015; +0.0013, 24 of 30), below a random column's band. Rules: LEAK-10, USE-3 ("a field that is blank because the outcome already happened"), LEAK-6, LEAK-7; kick and expresso dropped their fields after the same test, with larger gains. Remedy: gone under B; under A no drop (volume alone 0.74-0.78) but a `Potential leak, kept on purpose:` note with the conditional numbers, the mechanism, the gain and when to revisit, named in `fit_reason`, decision 2's reason rewritten.
+4. **The converted rows still carry a format: whole-number ages (R4a; LEAK-13, weak).** 13 of the 14 converted rows have a whole-number age, against 19 of 152 positives and 50 of 327 negatives among the other earlier-cohort patients (Fisher p = 6e-10): "removes the format ... closes the shortcut" is refuted. Effect weak (whole-age flag RF +0.0020 ± 0.0005, 21 of 30; LightGBM +0.0001; LR -0.0002); moves no ranking. Rules: LEAK-13, LEAK-6 (a confirmed route goes even when small). Remedy: round `age_at_first_diagnosis` to whole years in `_clean` (the source's own "Age (integer value)", appendix p 3; costs nothing: RF -0.0001, LightGBM +0.0003, LR 0.0000); reword bullet 6 and decision 1. Needed under B too (5 of the 14 converted rows are first-tumour patients).
+5. **The metric's reference is incomplete (R3; MET-5, wording).** The final model was picked from five ENS models tied on AUC (0.940-0.944) for the highest MCC (0.852) and balanced accuracy (87.8%), not the highest AUC (R2P9_MC20, 0.944; appendix p 9, Supplementary Table 4); round 1's "contradicted by Table 2" is wrong. Remedy: extend the reference ("Methods: candidate and top models selected according to AUC, with consideration of MCC and balanced accuracy; the final model chosen by MCC and balanced accuracy among the five top ENS models (appendix, Supplementary Table 4)"); add the correction to the review.
+6. **Notes the round-2 evidence refutes (P7; EV-2; no score changes).** Volume: cm3, an ellipsoid from at least two recorded diameters, from imaging and/or pathology records, not "unit not stated ... spherical". Double entry (R6): methoxytyramine is equal, so "plasma values differ" holds for NMN and MN only; "one pair cannot move a score" is not admissible (LEAK-43); write an unconfirmed link (one six-field match against 0.13 by chance), both kept. Group basis: "10-18 pairs beyond chance" does not hold (47 against 43.0 expected under an age permutation within sex and location, p = 0.08; labels at chance; LEAK-42 verdict 1). Time basis: "earlier cohorts, then the prospective PMT trial" states an order the paper does not give (PRESCRIPT 2012-2017, PMT from 2010); write "enrolled over years at seven centres, no date per patient" (SPLIT-32). Stationarity reasoning missing (SPLIT-32 amended 2026-11-18): add the facts for and against (SDHB "not tested" for 77 of 493 earlier against 3 of 295 PMT); keep `ForcedIIDFromTemporal`. Decode `tumour_category` "S" as "solitary" (CLEAN-12).
+
+The critic's own numbers (count 0.888 on first-tumour rows, whole-age counts, 5 first-tumour converted rows) come from one inline pandas run on the raw file.
+
+**Rebuttal.**
+
+Concedes the advocate's points 1, 2, 3, 6, 7 and most of 5; point 4 (R1) is the one dispute. One more check run: the PMT investigator's calls by earlier tumour and outcome (raw file).
+
+1. **Split (R2) and label horizon (R5): conceded.**
+2. **No leak, plasma rounding (R4a): conceded, one correction.** The age rounding is not "optional": the route is confirmed (13 of 14 against 19 of 152); LEAK-13 asks for every row at the precision of the measured values, LEAK-6 says "a confirmed leak goes even when small". In `_clean`, needed under B too (5 of the 14 converted rows are first-tumour patients).
+3. **Metric (R3): conceded** (reference extended, round 1's "contradicted by Table 2" retracted).
+4. **Keep all 788 (R1): disputed.**
+   - "Typically" is not the test (round 1's wording, not a rule). The rule tests are per row: the appendix starts the label's clock at the first tumour, so for a recurrent row the target by definition includes metastases found before the visit the row stands for, a mismatch built into the label for 28% of rows (USE-5, USE-3, Must), not a question of share. A Must that can be fixed in the definition is fixed there (principles.md, Strengths); B is a filter.
+   - The 9%-39% share is no upper bound: the 19-86 bound counts only synchronous metastases; the 137 metachronous positives can also have had theirs found before the recurrent visit, which the NIH referral pattern suggests. Within the rows at issue the floor is 12% of recurrent positives, and the advocate concedes some labels were known at the prediction point.
+   - The thyroid precedent is set apart by four facts: (1) every thyroid row is at the source's own prediction point (initial staging), while the recurrent rows here sit at a moment the source does not name (the rewording is ours); (2) thyroid's doubt was an unverified label definition, while here the appendix documents that the label's clock starts before the row; (3) thyroid tested its doubt (leaving out as many other top-ranked positives also gave 0.901: the drop measured hardness, not a leak), no such test here; (4) the doubtful group holds 70% of the positives here, 31% in thyroid. The closer precedent on timing is wild_type (Andrej, the same day): order of label and prediction point not shown row by row, retired; here the order fails on the label's side, and B cuts the rows instead of retiring.
+   - The hardest-group measurement does not answer the question: within-group ROC AUC measures ranking among recurrent patients; no field records "metastases already known", so a known label need not make a row easy to rank; it answers "is the score inflated within the group", not "is there a prediction at all". The pooled score still takes about 0.045 from ordering the two groups; tau 1.00 shows a stratified metric would not help, not that the population fits (against first-tumour rows tau 0.43, same best model on 15 of 30).
+   - USE-6 and Rec 2.4 cut the critic's way: Rec 2.4 makes "recurrent disease" by itself a trigger for functional imaging, and everyone is on lifelong follow-up (Rec 4.4), so for these rows the named decision is taken on the flag without the model (USE-1, a decision on each row).
+   - The PMT entry-time call, conceded for PMT only: 55 of 74 recurrent PMT patients have a call; of the 40 recurrent PMT positives, 16 were called "NO" and 9 had no call ("false negative"); for recurrent PMT rows the visit looks like a real prediction moment. But PMT holds only 40 of the 156 recurrent positives; the doubt sits in the earlier cohorts (116 positives): no entry call, plasma not shown to be drawn at the recurrence (biochemically negative 16% against 9%), a referral centre for metastatic disease.
+   - The blind reviewer's framing carries little weight: it could not read the supplement or the raw file, and offered a first-diagnosis variant itself.
+   - SEL-7 beyond its letter: the critic rests on USE-5, USE-3, USE-1; an amendment is due. USE-9's factor not relied on.
+   - Remedy: B stands (567 first-tumour patients, `previous_ppgl` dropped, 20 x 3 folds), after a re-run task probe and a paired TP-4 (unpaired count 0.888 against 0.888-0.921). If the curator keeps A, both sides agree on the minimum wording: drop "(the source's stated use)"; add metastatic presentations to `row`; in `fit_reason` name the 19 or more recurrent positives whose metastases may have been found before the visit and that `tumour_category` describes later tumours; keep the first-tumour score in a note; correct the SEL-7 Cases row.
+5. **Volume gaps (R4b): remedy conceded, one word disputed.** LEAK-6's "known cause" is tied to R1's open fact: if the first tumour's records are missing because the patient was referred with metastases, that is USE-3's "a field that is blank because the outcome already happened"; the note should say so.
+6. **Double entry, group basis, time basis, SPLIT-32: conceded.**
+7. **Wording: conceded.** For PRESCRIPT and NIH 00-CH-0093 quote the Zenodo text (the column audit found it names both; the claim audit found neither in the paper).
 
 </details>

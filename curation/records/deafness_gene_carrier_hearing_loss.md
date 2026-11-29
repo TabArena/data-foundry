@@ -58,13 +58,25 @@ CC (2026-11-26, Andrej): the declared metric (ROC AUC, the source's: Luo et al. 
 
 CC (2026-11-26, Andrej): the declared split (random, 10x3 folds, `ForcedIIDFromGrouped`) is checked and stays as declared.
 
+CC (2026-11-29, Lennart): issue 8, B ("Option B: Apply the bundle."): the second review's agreed fixes are applied: `use_case` names the prenatal and recurrence-risk moment and the expert's graded reading; `fit_reason` the genotypes the field reads as no risk, mostly patients here because of who was recruited, and the hotspot panel's 43 of the 123 sites; `known` that a 0 at a site the panel does not read means not tested for the people it typed; the time basis is `ForcedIIDFromTemporal`, not taken as stationary; `splits_comment` and the group basis give the matched-size transfer result; the selection, block and community-screening notes, the metric's reason and the small wording are corrected; and the three build warnings are accepted with their reasons.
+
+CC (2026-11-29, Lennart): issue 9, A ("As implemented (A)."): the dataset is kept. The best methods' gain over every published rule on the shipped task is real, and the selection behind it is judged on the data and named in the fit reason; the call rests on step 2 of the trivial-task rule (TP-4, the curator's weighing), not on the spread rule (TP-3). The rule-baseline note is rewritten against the field's graded reading, with the gain by group.
+
+CC (2026-11-29, Lennart): issue 10, B ("Option B: Merge the two certain sets."): GJB2 c.508_511dup (three names) and SLC26A4 c.916dupG (two) are each one column, the maximum allele count per person, named as the paper's Table S3 names them (`GJB2_c.512insAACG`, `SLC26A4_c.917insG`): 123 sites, 335 genotypes. This reverses Andrej's issue 6 A of 2026-11-26 (the columns kept as released, on his line of minimal preprocessing): the merge is cheap and safe (28 people, never two names of a set for one person, no score moved), it is the reconstruction CLEAN-12 welcomes, and Andrej's later calls on credit_g and regensburg_pediatric_appendicitis made the same kind of fix; keeping the names apart would have needed a recorded exception with a fact about the data, and the lack of an effect is no such fact.
+
+CC (2026-11-29, Lennart): correction to the metric line of 2026-11-26 (issue 8, B): ROC AUC is the fallback, which Luo et al. evaluate by, choosing their model on sensitivity at a similar AUC; it is not the source's own metric. The declared metric stays as it is.
+
+**Assessment (AI, 2026-11-29):** review panel (full, second review): ship after changes, unless the curator retires it as trivial; disputed: TP-4 step 2 (whether the gain over the field's graded reading, which sits in the genotypes it reads as no risk, keeps the dataset; the advocate read TP-3 as ending the question, the mediator did not); for the curator: issues 8-10. Claims 52 tested, 41 hold, 8 refuted or overstated, 3 untested; agreed: the block drop, every person a row, the split, the metric, the bundle of fixes and merging the aliases. After the decisions of 2026-11-29 (bundle applied, dataset kept, aliases merged): 1,725 people (78.5% patients), 123 sites, 335 genotypes, 1,343 repeat rows, 85% of test people with a training genotype; on the 30 shipped splits the textbook rule scores ROC AUC 0.670, the graded reading 0.605, untuned gradient boosting 0.737, the per-genotype lookup 0.757, tuned LightGBM 0.752 and tuned random forest 0.755, the engineered LightGBM 0.809; outside both no-risk groups (1,014 people) the reading scores 0.865 against 0.821-0.822 for the tuned trees (0 of 30 splits ahead) and 0.875 for the engineered model (22 of 30). Priority 1: gap 0, use case - (approximate at its weak end: the no-risk genotypes are mostly patients because of who was recruited), source + (paper, supplement and CC BY deposit), shape 0 (sparse allele counts, 335 genotypes), risk - (the gain over the field's reading sits in recruited groups).
+
+**Assessment (AI, 2026-11-29):** record corrections from the second review's claim and column audits: the Mendeley record 6mh8mpnbgv was published as version 1 on 2021-03-02; version 2 (2021-03-16, "mutations" changed to "variants" in the title) holds the same two files, byte-identical, so the screening line's "published 2021-03-16" is version 2's date. Shaktah et al. 2026's Table 1 names RandomForest as the best model for this task, not Bagging as the screening line says (their AUCs are in a figure the audit did not read).
+
 ## Review
 
-**Outcome:** added. 1,778 carriers of GJB2, SLC26A4 or MT-RNR1 variants (Luo et al. 2021, Mendeley 6mh8mpnbgv), hearing loss (76%) from 126 allele counts, every person a row and 10 x 3-fold cross-validation on random people as decided (issues 1 and 2). Valid: no leak, and no attack moves the score beyond noise. Value: the methods beat the textbook rule on all 30 splits, but on the 1,220 people with a variant other than three benign-listed GJB2 polymorphisms gradient boosting only matches it (issue 5). The panel recommends shipping after changes; the wording changes are made, and four questions are yours: the recording marker for a block of 53 carriers (issue 3), the repeated genotypes you asked to reopen (issue 4), where the gain over the rule sits (issue 5) and the variant aliases (issue 6). Since 2026-11-26 the block is dropped (issue 3 c): 1,725 people.
+**Outcome:** added, nothing open: 1,725 carriers of GJB2, SLC26A4 or MT-RNR1 variants (Luo et al. 2021, Mendeley 6mh8mpnbgv), hearing loss (78.5%) from 123 allele counts, every person a row on random 10 x 3 folds with the 53-carrier block dropped (Andrej, issues 1-7), the second review's fixes applied, the dataset kept on step 2 of the trivial-task rule and the two certain alias sets merged (Lennart, issues 8-10, 2026-11-29).
 
-**Main points:** Mark the 53-carrier block `Class-dependent Recording` (issue 3); keep every person a row (issue 4, reopened); keep all rows although most of the gain over the textbook rule sits in the people with only benign-listed variants (issue 5); keep or merge the variant aliases (issue 6).
+**Main points:** Every issue is settled: the agreed fixes are in (issue 8), the dataset stays although its gain over the field's graded reading sits in genotypes that recruitment makes mostly patients (issue 9), and the alias columns are merged, reversing round 1's call (issue 10).
 
-**Issues for Andrej:**
+**Issues for Andrej (1-7) and Lennart (8-10):**
 
 
 1. **Keep people with the same genotype as separate rows?**
@@ -316,7 +328,126 @@ CC (2026-11-26, Andrej): the declared split (random, 10x3 folds, `ForcedIIDFromG
    [^b1]: **SPLIT-24** (Must): group on a true group id, or on one constructed from the data exactly or by a calibrated link whose match rule comes from how the data were recorded, never from the score.
    [^b2]: Folds that share one training side are one split; the training side must vary across folds.
 
-**Review panel:** ship after changes (mediator). Claims: 34 tested, 28 hold, 4 refuted (the 53-carrier block's cause, three sources not two, the collection period, the benign wording; all reworded), 2 untested. Blind review: include with changes. Task gamer: not gameable, no exploit above ±0.0024. Agreed: no leak, the split, every person a row, the marker for the 53-carrier block. Disputed: where the gain over the rule counts (issue 5); the mediator departs from the panel on the aliases (issue 6).
+8. **Apply the fixes both sides of the second review agree on? (second review)**
+
+   * **Problem:**
+     - The use case credits the source with a moment it does not name ("a relative or newborn whose hearing is not yet tested"; the source offers a tool for when sequencing data are available), and the fit reason names the recruited labels of the benign-only people but not the single-p.V37I group, that a model trained here ranks both above carriers of a pathogenic allele, or that the source's screening panel reads 43 of the 126 sites[^q8use].
+     - The time basis (whether the order in time matters for the split) says `Timeless`, against people seen from 2009 to 2020 and a label that depends on age and drug exposure, while pheochromocytoma_paraganglioma_metastasis, decided the same day on the same split, says `ForcedIIDFromTemporal`; and the splits comment's claim that the source's file split scores as random folds compares different test people[^q8split].
+     - Several notes are refuted (the panels' "96% site overlap", the block's "cause unknown", the order drift, `source_file` "kept", "63 double homozygotes" for 85, 63 of them with no other variant), the metric's reason says the source ranks its models by ROC AUC and the 2026-11-26 CC line calls it "the source's", though the paper chose its model on sensitivity and the declared fallback is right, and the three warnings the build check raises (repeated rows, genotypes with both labels, a genotype that is always a patient) were never accepted with a reason[^q8met].
+   * **Effect on the task:** none on rows, folds or the metric; the README's notes, its time-basis line and the record's metric line change.
+   * **Experiments:** the test behind the new transfer sentence: a held-out third of one file is scored by untuned gradient boosting trained on the same number of people from the same file, from both files mixed (as random folds do) or from the other file; ROC AUC gained over training on the other file, 30 repeats, splits ahead in brackets; the mixed column is what random folds overstate for a new source, which the bundle writes into the definition.
+
+     | Test third of | Training people | Same file | Both mixed | Same file, whole 15-row blocks of the raw order held out |
+     |---|---|---|---|---|
+     | validation (190) | 379 | +0.075 (29) | +0.026 (22) | +0.063 (24) |
+     | discovery (386) | 569 | +0.060 (29) | +0.039 (29) | +0.051 (27) |
+
+   * **Panel:** the advocate and the critic agree on every item after their rebuttals; the one disputed fact, whether the 103 people of the community screening in the validation file were all carriers typed another way (a second recording route for one class), the mediator settled as unknown: at most 64 of the 133 validation carriers have a genotype that screening's panel could give, so some of the 103 were patients or the panel read more sites.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave as is (implemented) | nothing | no change | refuted notes ship; the warnings stay unexplained |
+     | B | Apply the bundle | the items in the notes for the AI: use case, fit reason and known reworded; time basis `ForcedIIDFromTemporal`; the transfer sentence and the overlap left rewritten; the selection, block and recording notes corrected; the metric reason reworded and a CC line correcting the old one; the three warnings accepted with their reasons; the small wording fixes; `dataset check` re-run | every note says what the data and the sources show; the warnings accepted before a build | the time-basis tag changes the README's time-basis line |
+     | C | The bundle with `AssumedStationaryRelation` as the time basis | as B, but the time basis records a person's judgement that earlier and later people are interchangeable | a germline genotype does not change | the label depends on age and drug exposure, and the panels changed over time |
+
+   * **Recommendation:** B, whatever issue 9 decides: both sides agree on every item, and each corrects a note the data or the source contradicts; approving it also accepts the three warnings with the reasons in the notes for the AI; if issue 9 retires the dataset, only the record's corrections apply (the metric's CC line, the Mendeley date). **Decision:** A, B, C, or B without the items you name?
+
+   **Notes for the AI:** The bundle is the round-2 mediator's changes 1-13: (1) `use_case`: the prenatal or recurrence-risk moment for someone whose hearing cannot be tested yet, no "newborn", no "(the source's stated use)", the expert reading in graded tiers; (2) `fit_reason`: the no-risk genotypes (581 benign-only, 83% patients; 130 single-p.V37I, 74%) sit above c.235delC heterozygotes (34%) because of recruitment, so the model's ranking and probabilities do not transfer (78.5% patients); a hotspot panel reads 43 of the 126 shipped sites and none of the four polymorphisms; "the hearing test gives it cheaply" only for people who can be tested; (3) `known`: for people typed on the hotspot panel, an unknown and unmarked part of the validation file, a 0 at the 83 sites it does not read means not tested; (4) selection note: the NGS panel (Table S2) reads 44 of the 144 sites; 85 double homozygotes (63 with no other variant); the 103 screenees' class unknown; (5) block note: consistent with the Table S2 panel or targeted testing, not confirmed by the source; the screen-shaped mix (one p.V37I allele alone 36/53 against 20/238; one c.235delC allele alone 0/53 against 46/238); the probe still flags runs of 72 and 110 patients; (6) one sentence on the community screenees under the `Class-dependent Recording` bullet (at most 64 of 133 carriers fit the panel; polymorphism share 0.466 against 0.609, p 0.008; files told apart among carriers at 0.55; longest polymorphism-free run 5; nothing to drop; 0.029 lost in validation without the polymorphism columns); (7) is issue 9's; (8) `splits_comment` and `group_basis`: the matched-size result above, "random folds overstate a new source by about 0.02-0.04 (boosting), 0.01-0.02 (lookup)" into "Overlap left", and heart_disease set apart (three hospitals fill three folds); (9) `time_basis` `ForcedIIDFromTemporal` with its reasons (on C: `AssumedStationaryRelation`, set_by the curator); (10) the metric reason "evaluated by ROC/AUC; the SVM chosen over RF on sensitivity at a similar AUC; accuracy, sensitivity, precision and F1 reported with no threshold or cost", and a curator's CC line correcting the 2026-11-26 parenthetical; (11) `accepted_check_warnings` with the mediator's three reasons (duplicates: distinct people; conflicting duplicates: penetrance for p.V37I, MT-RNR1 and single alleles, recruitment and panel for the 553 polymorphism-only people; pure value: homozygous c.235delC, the textbook genotype); (12) `source_file` dropped (and out of `_feature_types`); "a lookup beats boosting" only at HGB's default leaf size; cite the supplement's Tables S1-S3; the record's Mendeley v1 date 2021-03-02; Shaktah names RandomForest; (13) a LEAK-39 Cases row for the block. Then `dataset check` and a CHANGELOG entry.
+
+   [^q8use]: **USE-1** (Must): a use case is an actor, a moment and a decision. **USE-8** (Must): the fit names its gap.
+   [^q8split]: **SPLIT-32** (Should): how the data was collected is information for the split; a time basis follows the collection facts. **SPLIT-35** (Should): a forced random split states the overlap it leaves.
+   [^q8met]: **MET-5** (Should): a paper's metric is the source's only when it is one deliberate choice. **MET-11** (Must): every metric has one origin.
+
+   **Lennart (2026-11-29, change):** Option B: Apply the bundle.
+
+   **Resolved (2026-11-29, Lennart):** B: the bundle is applied in `dataset.py`. `use_case` names the prenatal and recurrence-risk moment for someone whose hearing cannot be tested yet and the expert's graded reading; `fit_reason` (cut to the 70-word limit, its evidence moved into the notes) names the genotypes the field reads as no risk, 41% of the people and mostly patients because of who was recruited, the probabilities that do not carry over and the hotspot panel's 43 of the 123 sites; `known` says that for the panel-typed people a 0 at the 80 sites the panel does not read means not tested. The time basis is `ForcedIIDFromTemporal` ("not taken as stationary", note "`Timeless` before"). `splits_comment` gives the matched-size transfer result and the group basis's "Overlap left" its size, with the heart_disease clause; both were measured again on the merged columns, whose row order changes the random draws: other-file training costs untuned boosting 0.050-0.063 against same-file training (27 of 30 repeats in each file; 0.060-0.075 in the panel's draws), and random folds overstate a new source by about 0.02-0.03 for boosting and up to 0.02 for the lookup. The selection note has Table S2's 44 of 144 sites and the 85 double homozygotes (63 with no other variant), the block note the Table S2 reading, the screen-shaped mix and the order drift that remains, and a sentence on the community screenees; the metric's reason is reworded, `source_file` is dropped (not kept) and out of `_feature_types`, the supplement's Tables S1-S3 are cited, and the lookup leads boosting only at its default leaf size (random forest 0.758, small-leaf LightGBM 0.756, lookup 0.757). The three warnings are accepted with their reasons. The record has the metric correction (a CC line) and the Mendeley date and Shaktah's best model corrected (an Assessment line); the LEAK-39 Cases row is the main session's. `dataset check`: 0 errors, 0 warnings, the three accepted warnings ignored.
+
+9. **Keep the dataset, now that the gain over the field's own reading of the genotype sits in the genotypes it reads as no-risk? (second review)**
+
+   * **Problem:**
+     - On all 1,725 people the best methods beat every rule the field publishes on all 30 splits, so the trivial-task test passes and whether the gain is worth benchmarking is your call, which round 1 made (issue 5) on a reason that fails: outside the benign-only people the textbook rule matches every method in the hospital's own records[^q9tp4][^q9r1].
+     - The gain over the field's graded reading (five risk tiers, written from the field's sources before any score was seen) comes from two groups that reading calls no-risk, 41% of the people and mostly patients only because of who was recruited: people with only benign GJB2 polymorphisms (581, 83% patients) and people whose only other variant is one p.V37I allele (130, 74%).
+     - Outside both groups the graded reading beats tuned trees on the allele counts on all 30 splits, and only a model given features built like the reading's tiers leads it (by 0.010, on 25 of 30).
+   * **Background:**
+     - The graded reading's tiers, highest risk first (people, share of patients here): two pathogenic GJB2 alleles other than p.V37I, or two SLC26A4 alleles (477, 99%); two GJB2 alleles involving p.V37I, a mild variant of reduced penetrance (88, 78%); an MT-RNR1 variant that makes hearing sensitive to some antibiotics (104, 81%); one pathogenic allele, a carrier (475, 51%); only the polymorphisms p.V27I, p.E114G, p.I203T or p.T123N, which the field reads as benign (581, 83%).
+     - Patients entered the study whatever caused their hearing loss, people with normal hearing only as relatives of a patient with a pathogenic allele or through a screen; so the two no-risk groups are mostly patients while carriers of one c.235delC allele, the commonest pathogenic GJB2 variant, are 34%, and the gene panel the paper used for its screening reads none of the four polymorphisms.
+     - Scores on all people, 30 shipped splits (ROC AUC, higher is better); the graded reading scores below the textbook rule because it ranks the benign-only people last:
+
+       | Predictor | Fitted to the training side | ROC AUC |
+       |---|---|---|
+       | graded reading | no | 0.605 |
+       | textbook rule (two pathogenic alleles or an MT-RNR1 variant) | no | 0.670 |
+       | logistic regression | yes | 0.533 |
+       | untuned gradient boosting | yes | 0.736 |
+       | per-genotype lookup (each genotype's share of patients) | yes | 0.755 |
+       | five-number table (each tier's share of patients) | yes | 0.785 |
+       | six-number table (the five tiers, the single-p.V37I group apart) | yes | 0.798 |
+       | engineered LightGBM | yes | 0.810 |
+
+   * **Effect on the task:** a model trained here ranks a person with only benign polymorphisms above a carrier of one c.235delC allele, the reverse of the field's reading, and a genetic counsellor "would not use it" (domain practitioner); the critic reads the shipped score as mostly measuring how well a model learns these recruited shares, the advocate as measuring that only in the gap to the reading, as the methods differ among themselves by how well they represent two-allele (recessive) inheritance.
+   * **Experiments:** ROC AUC (higher is better) on the 30 shipped splits, by test group; in brackets the splits of 30 on which the method beats the graded reading; tuned means an 18-setting (LightGBM) or 6-setting (random forest) search by inner 3-fold cross-validation on each training side; the engineered model is a LightGBM on features the panel's task gamer built from the genotype (biallelic GJB2 with and without p.V37I, biallelic SLC26A4, any MT-RNR1, allele counts per gene); foundation models were not run.
+
+     | Test people | Graded reading | Tuned LightGBM | Tuned random forest | Engineered LightGBM |
+     |---|---|---|---|---|
+     | all 1,725 | 0.605 | 0.749 (30) | 0.754 (30) | 0.810 (30) |
+     | outside benign-only (1,144) | 0.820 | 0.799 (7) | 0.797 (5) | 0.857 (30) |
+     | also outside the single-p.V37I group (1,014) | 0.865 | 0.819 (0) | 0.819 (0) | 0.875 (25) |
+
+   * **Consistency:** keeping follows eryhemato_squamous_disease and the other kept case-control sets, as a selection alone never retires a dataset[^q9sel]; retiring departs from them and must name the fact that sets this case apart (here the selection sets the label of 41% of the people and carries all of the gain of methods on the allele counts over the field's reading; the critic adds that in eryhemato the selection only inflated one feature's link to the label); the one retirement on the size of the gain, sepsis_survival_minimal_clinical_records, had a gain of 0.001 and no spread of methods; B takes the form of open_university_learning_analytics_dataset, kept pending tuned results (Lennart, 2026-10-22) under the spread rule rather than this one; no precedent measures a gain inside and outside a selection-shaped group, so a row in the trivial-task rule's table of cases is due either way.
+   * **Panel:**
+     - The advocate holds keep: a model given the right features beats the field's reading in every group, the methods spread widely, and a spread of tuned methods keeps a dataset by rule[^q9tp3].
+     - The critic puts the call back to you: where the genotype carries the field's signal the best lead is 0.010, and on all people the score is mostly six patient shares, two of them set by recruitment.
+     - The mediator agrees the call is yours and holds that the spread rule answers only a probe flag this dataset did not raise; the domain practitioner would not use a model trained here and lists keep and retire without choosing; nobody supports keeping only the people outside the benign-only group (round 1's option B), which leaves the single-p.V37I group in.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep (implemented) | the rule-baseline note rewritten against the graded reading, with the gain by group; a row "gain concentrated in a selection-shaped group: kept" in the trivial-task rule's table of cases | every method ahead of the field's graded reading on all people, 30 of 30 splits (+0.13 untuned boosting to +0.20 engineered); a wide spread of methods | outside the no-risk groups, methods on the allele counts fall below the field's reading; on all people they fall below a five-number table of tier shares (0.736-0.755 against 0.785) |
+     | B | Keep pending the benchmark's tuned results | as A, plus: after the first benchmark run, score the tuned methods' predictions outside the two no-risk groups against the graded reading, and retire if none leads on most splits | decides on the strongest methods, foundation models included, which no one has run here | one more look after the build; the shipped score still rewards learning the recruited shares, as in A |
+     | C | Retire now as trivial | `No (Retired)` with `Trivial`; the selection and recording markers stay; the folder leaves the working copy | outside the no-risk groups the field's reading beats tuned trees on the allele counts on 30 of 30 splits; little lost at the record's lowest priority (1 of 5) | discards a real gain on the shipped task and a wide spread of methods; the engineered model still leads the reading there (25 of 30) |
+
+   * **Recommendation:** B, because the benchmark's strongest methods (tuned, foundation models included) have not been scored outside the no-risk groups, the one place where the field's reading beats every method tried on the allele counts; C is consistent with the rules if you give more weight to the use-case gap and the record's lowest priority. **Decision:** A, B or C?
+
+   **Notes for the AI:** On A or B: rewrite the rule-baseline note in `curation_comments` (the round-2 mediator's change 7: the tuned-raw table, binary 0.670, tier table 0.785, six-group table 0.798, engineered 0.810 / 0.857 / 0.875; remove "ahead of that rule on all 30 folds" and the hospital-file reason); add a TP-4 Cases row in task_probes.md; on B also note the revisit (score tuned per-row predictions outside the benign-only and single-p.V37I groups against the graded reading, the domain agent's tiers). On C: retire as records.md says (`No (Retired)`, marker `Trivial`, CC line, `v2_path` cleared, `sync-notebooks --check` clean, claim released by Andrej), a TP-4 Cases row with the fact that sets it apart from eryhemato (the selection sets the label of 41% of rows and carries all of the raw-column methods' gain over the field's reading). TP-3 does not decide step 2: it answers the `no_spread` flag, which the probe did not raise. Evidence: the round-2 mediator (issue 1, conflict 2), domain practitioner and claim audit (#28).
+
+   [^q9tp4]: **TP-4** (Must): `Trivial` needs proof; step 1 tests a rule from the field's sources against the best methods, paired per split; step 2, the curator's, states the gain against the decision it would change and looks at where the rule's misses go.
+   [^q9r1]: Round 1's reason (issue 5, resolved A by Andrej, 2026-11-26): "in the hospital's own records, where the benign-only people are patients at about the base rate, the methods still beat the rule on 28 to 30 of 30 splits". Outside the benign-only people, the hospital file's textbook rule scores 0.781 against 0.777-0.792 for the methods (claim audit #28).
+   [^q9sel]: **USE-8** (Must): a selection alone never makes the fit None. selection.md, "Selection bias": judge the model comparison on the data, not on the marker.
+   [^q9tp3]: **TP-3** (Must): if tuned methods spread, keep the dataset; no further discussion is needed. The mediator: it answers the probe's `no_spread` flag, not raised here, and step 2 of the trivial-task rule itself weighs the gain against the spread; reading TP-3 as ending step 2 would bind future cases and belongs in the rule text.
+
+   **Lennart (2026-11-29, ok):** As implemented (A).
+
+   **Resolved (2026-11-29, Lennart):** A: the dataset is kept, on step 2 of the trivial-task rule (the curator's weighing), not on the spread rule: the best methods' gain over every published rule on the shipped task is real, and the selection behind it is judged on the data and named in the fit reason. The rule-baseline note in `curation_comments` is rewritten against the field's graded reading with the gain by group, measured again after the alias merge on the 30 shipped splits (graded reading, tuned LightGBM, tuned random forest, engineered LightGBM, splits ahead of the reading in brackets): all people 0.605, 0.752 (30), 0.755 (30), 0.809 (30); outside the benign-only people 0.820, 0.799 (5), 0.799 (7), 0.857 (30); also outside the single-p.V37I group 0.865, 0.821 (0), 0.822 (0), 0.875 (22); textbook rule 0.670 (0.618 counting the polymorphisms), untuned boosting 0.737, lookup 0.757, five-number table 0.784, six-number table 0.797. "Ahead of that rule on all 30 folds" and round 1's hospital-file reason are gone; no revisit is noted, as A has none. The TP-4 Cases row is the main session's. `dataset check`: 0 errors, the three accepted warnings.
+
+10. **Merge the variant names that are the same allele, or record why they stay apart? (second review)**
+
+   * **Problem:**
+     - The files write two alleles under several column names (GJB2 c.508_511dup under three, SLC26A4 c.916dupG under two), and round 1 kept them apart on Andrej's line about minimal preprocessing, which no rule holds and whose cited origin, credit_g, Andrej reversed on 2026-11-10[^q10c12].
+     - Merging is cheap and safe: 28 people carry one of the names, and nobody carries two names of one set.
+     - It changes no score (untuned boosting unchanged on all 30 splits, the lookup +0.0009), and keeping the names apart needs a recorded exception naming a fact about the data, which the lack of an effect is not.
+   * **Background:** GJB2-style names inside the SLC26A4 block (3-4 patients, probably misfiled GJB2 alleles) stay as released with the note under every option: their origin cannot be checked, and moving them would flip the textbook rule's call for one person on a guess.
+   * **Consistency:** credit_g switched from the original typos to the source's corrected values (2026-11-10) and regensburg_pediatric_appendicitis unified spellings that separated no class (2026-11-16), both Andrej's calls; no exception to the reconstruction rule is recorded.
+   * **Panel:** every round-2 agent favours merging; round 1's mediator departed from four agents to keep them.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep as released (implemented) | the alias sets listed in the notes, as now, plus an exception line naming the fact (the source's own site list counts them as separate sites) | no feature change | the fact is weak, as credit_g's errors were the source's too; an exception for no gain |
+     | B | Merge the two certain sets | the maximum allele count per person, one column per allele (123 columns, 335 genotypes); the probable sets still listed | follows the reconstruction rule and Andrej's two later calls | changes the features after a curator's call |
+     | C | Change the rule to "fix only what separates the classes" | the reconstruction rule amended; columns as now | Andrej's line becomes a rule for all datasets | contradicts "always welcome"; fixes already made elsewhere then depart from it |
+
+   * **Recommendation:** B: cheap and safe, it follows the reconstruction rule and Andrej's later calls on credit_g and regensburg_pediatric_appendicitis, and keeping needs an exception for which the data gives no fact; moot if issue 9 retires the dataset. **Decision:** A, B or C?
+
+   **Notes for the AI:** On A: an `Exception to CLEAN-12 (<date>, <curator>)` line in the record and the notes, and a row of kind `exception` in the CLEAN-12 Cases table. On B: merge in `_clean` by the maximum per person (GJB2 `c.507insAACG`, `c.507_508insAACG`, `c.512insAACG`; SLC26A4 `c.915insG`, `c.915_916insG`), name the merged columns after Table S3, update the site counts, keep listing the probable sets, re-run `dataset check`. On C: amend CLEAN-12 in cleaning_features.md with the date, the curator and this case, run `decision_register.py --rule CLEAN-12` and reopen the decisions that rest on the old wording.
+
+   [^q10c12]: **CLEAN-12** (Should): reconstruction that restores what the file split is always welcome. Principles, how to decide, step 3: a quality problem is fixed when the fix is cheap and safe.
+
+   **Lennart (2026-11-29, change):** Option B: Merge the two certain sets.
+
+   **Resolved (2026-11-29, Lennart):** B, reversing Andrej's issue 6 A of 2026-11-26: `_clean` merges GJB2 `c.507insAACG`, `c.507_508insAACG` and `c.512insAACG` into `GJB2_c.512insAACG`, and SLC26A4 `c.915insG` and `c.915_916insG` into `SLC26A4_c.917insG` (Table S3's names), by the maximum allele count per person, and asserts that nobody carries two names of one set; the probable sets stay listed as released, and the alias note in `curation_comments` records the decision. 123 sites (92 carried by fewer than 5 people, 17 only by validation people, 71 only by discovery people), 335 genotypes (275 among the discovery people), 1,343 repeat rows, 71 patient-only sites against 67.5 expected; the 47 genotypes with both labels and the 1,054 people holding them do not change. On the splits before the merge it moves no score (untuned boosting and the textbook rule identical on all 30, the lookup -0.0003); the new columns reorder the rows, so the shipped folds change and every score the notes quote is measured again on them. `dataset check`: 0 errors, the three accepted warnings.
+
+**Review panel:** ship after changes (mediator). Claims: 34 tested, 28 hold, 4 refuted (the 53-carrier block's cause, three sources not two, the collection period, the benign wording; all reworded), 2 untested. Blind review: include with changes. Task gamer: not gameable, no exploit above ±0.0024. Agreed: no leak, the split, every person a row, the marker for the 53-carrier block. Disputed: where the gain over the rule counts (issue 5); the mediator departs from the panel on the aliases (issue 6). Second review (2026-11-29, full panel, the sections marked "Round 2" below): ship after changes, unless you retire it as trivial (mediator); claims 52 tested, 41 hold, 8 refuted or overstated (the use case's attribution, the panel overlap, the order drift, the metric's CC line), 3 untested; blind review include with changes, main concern the label rates set by recruitment; task gamer not gameable through the split; agreed: the block drop, every person a row, the split, the metric, the bundle of fixes (issue 8), and merging the aliases against round 1's call (issue 10); disputed: whether the gain over the field's reading keeps the dataset (issue 9).
 
 <details><summary>Mediator</summary>
 
@@ -1351,5 +1482,666 @@ I recommend (b); the advocate recommends (a).
 **Verdict (critic, after rebuttal):** ship after changes. These are the agreed definition fixes (alias merge, the
 marker, wording of sources, period, benign set, use case and `fit_reason`) and one open curator item, TP-4 step 2:
 rows (a) or (b).
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Mediator</summary>
+
+Every round-2 report and both rebuttals read against the definition, the README, the record and the rules. Two decisive experiments run: `m52` (where the 103 community screenees can sit) and `tuned_raw` (tuned raw-column methods against the field's graded reading).
+
+**Recommendation**
+
+```text
+Verdict: ship after changes, unless the curator retires it under TP-4 step 2 (issue 1).
+Validity: SEL holds (CC BY 4.0, real genotypes; Mendeley v1 and v2 files byte-identical). USE-1/USE-3 hold once the
+  moment is named (prenatal or recurrence-risk counselling); USE-8 approximate holds, at its weak end; use_case,
+  fit_reason and known reworded (changes 1-3). LEAK: no column leak; no exploit. LEAK-39: the 53-block drop holds and
+  is stronger (Table S2). The community screenees do not trigger LEAK-39 (no fingerprint; at most 64 of 133
+  validation carriers fit the panel); a note says why (change 6). LEAK-18/LEAK-42 natural: every person stays a row.
+  SPLIT-36 L-PLACE.random holds. SPLIT-32 departure fixed (Timeless -> ForcedIIDFromTemporal). SPLIT-35: the overlap
+  is stated (random folds overstate a new source by 0.02-0.04).
+Value: TP-4 step 1 passes on the shipped task (every method beats every unfitted rule on 30/30). Step 2 is the
+  curator's (issue 1): outside the no-risk genotypes, tuned raw-column trees fall below the field's graded reading
+  (0/30). TP-3 not triggered (no no_spread flag). MET-5: fallback roc_auc holds; the reason and the CC line are
+  corrected (MET-11).
+Quality: CLEAN-12 aliases have no measurable effect; merge, or an exception with a fact (issue 2). CLEAN-10 blank
+  cell holds.
+Weighed: source +, size 0, selection --, use-case fit -, priority 1.
+For the curator: issue 1 (TP-4 step 2: keep, keep pending tuned results, or retire), issue 2 (aliases), and approval
+  of the change bundle (it includes the three warning acceptances and a corrective CC line).
+```
+
+**Round-1 decisions**
+
+| # | Verdict | Why |
+|---|---|---|
+| R1 keep all rows | reopen | new evidence breaks round 1's stated reason (the hospital-file gain): outside benign-only the binary rule matches every method in the hospital file (0.781 against 0.777-0.792); the field's graded reading, never tested in round 1, beats untuned and inner-CV-tuned raw-column trees there; Table S2 shows the benign-only group can only come from the Sanger route; swapping in a new reason under the old decision would be the AI overriding a curator (principles, "Who decides"), so the curator decides step 2 again |
+| R2 every person a row | holds | the family link is real but the label goes the other way (0.48 against 0.63); grouped folds move ROC AUC by at most ±0.007; LEAK-18/42 natural; the "frequency table" worry belongs to R1 (a 5-number tier table, 0.785, beats the per-genotype lookup, 0.755) |
+| R3 drop the 53-carrier block | holds, stronger | all 9 block sites on the NGS panel (Table S2), which reports no polymorphism; recognised at 0.924; training with it costs the other hospital people 0.015-0.018; new: the block's genotype mix is a screen's, not the hospital carriers' (one p.V37I allele alone 36/53 against 20/238; one c.235delC allele alone 0/53 against 46/238); the 120 missing carriers (114 simple heterozygotes plus 6) do not bear on the drop (adding them back widens the lead) |
+| R4 aliases kept | reopen (consistency, not effect) | effect nil (merge: HGB/LightGBM 0.0000, lookup at most ±0.001); the stated reason is in no rule file; its cited origin (credit_g) was reversed on 2026-11-10; regensburg unified spellings on 2026-11-16; no exception recorded |
+| R5 random 10 x 3 | holds | two files cannot fill three folds, one file mixes two unmarked sources; only the transfer sentence is wrong (change 8) |
+| R6 metric | holds (fallback, roc_auc) | Luo et al. broke an AUC tie on sensitivity and report four threshold metrics (MET-5); the 2026-11-26 CC line's "the source's" and the reason's "rank by AUC" are wrong |
+| R7 use case, approximate | holds | a decision exists (prenatal, recurrence risk); "newborn" and "(the source's stated use)" go; `fit_reason` names the inverted no-risk classes and the panel gap (USE-8) |
+
+**Factual conflicts settled**
+
+1. Claim audit #52, where the 103 community screenees can sit:
+
+| Group | n | No p.V27I/E114G/I203T | Genotype the Table S2 panel can give | Share with a polymorphism |
+|---|---|---|---|---|
+| hospital carriers (block out) | 238 | 93 | 84 (0.353) | 0.609 |
+| hospital patients | 918 | 421 | 371 (0.404) | 0.541 |
+| validation carriers | 133 | 71 | 64 (0.481) | 0.466 |
+| validation patients | 436 | 213 | 193 (0.443) | 0.511 |
+| block | 53 | 53 | 53 (1.000) | 0.000 |
+
+   At most 64 validation carriers have a genotype the panel could produce, so if all 103 were typed on Table S2 alone, at least 39 were patients; if 103 of the 133 carriers had no polymorphism, carriers' polymorphism share would be about 0.14, not 0.466. The deficit points to about 31 carriers (95% bootstrap 8-51) and about 24 patients (interval includes 0) typed without polymorphisms, roughly 55 people. Validation carriers have the hospital carriers' genotype mix (one c.235delC allele alone 34/133; one p.V37I allele alone 14/133), not the block's screen shape. Settled: "the 103 are carriers typed on the Table S2 panel" is false; either part of them are patients or the panel reads more than Table S2 lists. This refutes the split audit's "about 77% of validation carriers come from another source" and the critic's class-specific second route; the measured residual (0.466 against 0.609, p 0.008; 0.029 lost in validation without the polymorphism columns) stands. The screenees' class is unknown; the `known` clause is conditional.
+
+2. Do tuned methods on the raw columns beat the graded reading outside the no-risk groups? LightGBM over an 18-config grid and RF over 6 configs, each tuned by inner 3-fold CV on every training side, scored on the 30 shipped splits:
+
+| Test people | Graded reading | Tuned LightGBM | Tuned RF | Diff (sd), splits ahead |
+|---|---|---|---|---|
+| all 1,725 | 0.605 | 0.749 | 0.754 | +0.144 / +0.149, 30/30 |
+| outside benign-only (1,144) | 0.820 | 0.799 | 0.797 | -0.022 (0.024) / -0.023 (0.018), 7 and 5 of 30 |
+| also outside the 130 with one p.V37I allele alone (1,014) | 0.865 | 0.819 | 0.819 | -0.046, 0 of 30 |
+
+   The domain result holds against tuned raw-column trees too. Only the gamer's engineered model beats the reading there (+0.036, 30/30; +0.010, 25/30), and its features are the reading's own building blocks (biallelic GJB2 with and without p.V37I, biallelic SLC26A4, any MT-RNR1). Foundation models untested (not installed): an early indication, not the benchmark's tuned results.
+
+3. Others: the domain agent's "subset step 1 proves Trivial" is not a step-1 test (step 1 is judged on the shipped task; subsets are step-2 diagnostics), both sides agree; the order-drift sentence is refuted (runs of 72 and 110 patients after the drop); 85 people are homozygous for both (83.5% patients), 63 of them with no other variant (84.1%); the definition's subgroup numbers (0.780, 20/30) and the issue-5 resolution's (0.783, 21/30) come from two setups; change 7 replaces both.
+
+**Disputed points, by rule**
+
+- R1 procedure: the advocate says R1 holds with a new reason; the critic says it reopens; the principles ("Who decides"; "Arguing a call") settle it for the critic: the curator decides again.
+- TP-3 against TP-4 step 2: no conflict. TP-3 answers the `no_spread` flag (all its Cases are that flag), and the probe raised none; TP-4 step 2 itself asks for the gain "against the spread of the tuned methods", pointless if a spread ended the question; no precedent used TP-3 to foreclose a TP-4 call. A spread is a factor for keep in step 2. If Lennart reads TP-3 as ending step 2, that reading binds future cases and belongs in the rule text.
+- "Subsets cut by the rule's tiers suit the rule": both partly right; no one proposes a filter, the groups are the field's, fixed before any score; they inform step 2 only.
+- Conflicting-duplicates reason and the recording-note residual: agreed after the rebuttals; text in the bundle.
+
+**Task gamer's exploits mapped** (the definition has no `Potential leak, kept on purpose:` note and no accepted warnings)
+
+| Exploit | Gain | Rule | Known? |
+|---|---|---|---|
+| identical-genotype label share | +0.015 on default LightGBM; -0.006 on the engineered model | LEAK-18/19 (the task itself) | known (repeats note); a capacity effect, not a leak |
+| rarest-variant label share | +0.008 / -0.003 | LEAK-42/43 | known (relatives note); nil |
+| folds keeping raw-order blocks together | 0 (0.808 against 0.810) | LEAK-42/43 | known; matches the note |
+| value counts over train and test, NaN indicator, rarity, adversarial validation, row position, neighbour labels | within noise | LEAK-30, CLEAN-10, order | known or new and nil |
+| lookup in the public Mendeley file | 0.887 | none | any public dataset |
+| engineered genotype features | +0.066-0.079 | none (honest modelling) | bears on TP-4 (issue 1), not a leak |
+
+None is an issue.
+
+**Changes to make now (one bundle for Lennart to approve; none changes rows, folds or metric)**
+
+1. `use_case` (USE-1, USE-3): name the prenatal or recurrence-risk moment for someone whose hearing cannot be tested yet; drop "newborn" and "(the source's stated use)"; say the expert reads in graded tiers.
+2. `fit_reason` (USE-8): the no-risk genotypes are 41% of rows (only benign polymorphisms, 581, 83% patients; one p.V37I allele as the only non-benign one, 130, 74%), both above c.235delC heterozygotes (34%) because carriers entered only through a pathogenic allele in the family or a screen; a model trained here ranks them above pathogenic carriers and its probabilities do not transfer (78.5% patients here); a hotspot panel reads 43 of the 126 shipped sites and none of the four polymorphisms; "the hearing test gives it cheaply" only for people who can be tested; fit stays approximate.
+3. `known` (USE-3): for people typed on the hotspot panel, an unknown and unmarked part of the validation file, a 0 at the 83 shipped sites it does not read means not tested.
+4. Selection note (EV-6): "96% of the sites overlap" becomes: the NGS panel (Table S2) reads 44 of the 144 sites, none of p.V27I, p.E114G, p.I203T or p.T123N; the paper's 96% is the share of the panel's sites found in the Sanger list; the double homozygotes as in conflict 3; the 103 screenees' class unknown.
+5. Block note (LEAK-39, EV-6): "cause unknown" becomes: consistent with the Table S2 panel (all 9 block sites on it, no polymorphism) or targeted testing, not confirmed by the source; add the screen-shaped genotype mix (36/53 against 20/238; 0/53 against 46/238); the order-drift clause becomes: the probe still flags runs of 72 and 110 patients, no date, rows shuffled.
+6. Community-screenee sentence under the `Class-dependent Recording` bullet: the 103 NGS-typed people are in the validation file, unmarked; at most 64 of its 133 carriers fit the panel, so part of them are patients or the panel reads more; carriers' polymorphism share 0.466 against 0.609 (p 0.008), about 30 carriers (8-51); files told apart among carriers at 0.55, the longest polymorphism-free carrier run 5, so LEAK-39 has nothing to drop; without the polymorphism columns validation would lose 0.029, the hospital file 0.001.
+7. Rule-baseline note (TP-4): rewrite against the graded reading with the gain by group (the conflict-2 table plus binary 0.670, tier table 0.785, 6-number table 0.798, engineered 0.810 / 0.857 / 0.875); remove "ahead of that rule on all 30 folds" and the hospital-file reason; the last sentence follows issue 1.
+8. `splits_comment` and `group_basis` (SPLIT-35): "close to the random split (0.737 against 0.738)" becomes the matched-size result (other-file training costs HGB 0.060-0.075, 29/30; 0.051-0.063 with raw-order blocks held out); "random folds overstate a new source by about 0.02-0.04 (boosting), 0.01-0.02 (lookup)" into "Overlap left"; one clause on heart_disease (three hospitals fill three folds; two files, one mixed, cannot).
+9. `time_basis` (SPLIT-32): `Timeless` becomes `ForcedIIDFromTemporal`, as the same-day, same-leaf sibling pheochromocytoma; reasons: people seen 2009-2020 with no date per person; the label depends on age and exposure; panels changed; a dated release would test later people and panels; `AssumedStationaryRelation` only a person may set; folds unchanged.
+10. Metric reason (MET-5, MET-11): "evaluated by ROC/AUC; the SVM chosen over RF on sensitivity at a similar AUC; accuracy, sensitivity, precision and F1 reported with no threshold or cost"; plus a curator's CC line correcting the 2026-11-26 parenthetical "the source's".
+11. `accepted_check_warnings` (the curator fills these): `dataset_duplicate_rows`: distinct people with common hotspot genotypes (15 genotypes hold 1,076 people), not copies of one record (LEAK-18, LEAK-42 natural; Andrej 2026-11-25/26); grouped folds move ROC AUC by at most ±0.007. `dataset_conflicting_duplicate_rows`: 47 genotypes held by 1,054 people carry both labels; for p.V37I (208), MT-RNR1 (74) and single pathogenic alleles (219) penetrance and missing context, the task's ambiguity (LEAK-20); for the 553 polymorphism-only people the mix reflects recruitment and panel. `dataset_pure_feature_value`: homozygous c.235delC (182 people, both files, all patients) is the textbook biallelic truncating GJB2 genotype with near-complete penetrance, line 1 of the paper's expert reading (Table S3); germline, the task's natural core (TP-4).
+12. Small wording: `source_file` dropped, not "kept" (and `_feature_types` still names it); "a lookup beats boosting" only at HGB's default leaf size (RF 0.755, small-leaf LightGBM 0.752); cite the supplement (Tables S1-S3) as the site codebook; record screening line: Mendeley v1 published 2021-03-02 (v2 2021-03-16, same files); Shaktah's Table 1 names RandomForest, not Bagging.
+13. Cases rows: a LEAK-39 row for the block (one-class route, no other-class rows identifiable; Andrej 2026-11-26); the TP-4 row and any CLEAN-12 exception row follow issues 1 and 2.
+14. Tooling, not the dataset: the README generator lists `HearingLoss` as the one categorical feature.
+
+**Issues for Lennart, ranked**
+
+Issue 1. TP-4 step 2: keep or retire, on the graded-reading table (P6, TP-4 Must; a weighing). The methods beat every field rule on the shipped task, but only through genotypes the field reads as no-risk, whose labels recruitment sets. Does that gain keep the task?
+
+- Options: (a) keep, the note rewritten (change 7), a TP-4 Cases row "gain concentrated in a selection-shaped group: kept"; (b) keep pending tuned results: after the first benchmark run, score the tuned methods' per-row predictions outside the two no-risk groups against the graded reading and retire as `Trivial` under step 2 if none leads on most splits (precedent: open_university, kept pending tuned results, Lennart, 2026-10-22); (c) retire now (`No (Retired)`, `Trivial`; `Selection Bias` and `Class-dependent Recording` stay), the reason step 2's, since USE-8 bars retiring on the selection alone. Round 1's filter (only the rows outside benign-only) is supported by no one: it leaves the p.V37I pocket and against raw-column methods ends in a match or loss.
+- To keep: on the shipped task methods beat every unfitted rule by +0.13 to +0.20 (30/30) and the fitted 5-tier table by +0.025 (30/30); methods spread from 0.533 (LR) to 0.810 (Shaktah: LR 0.534 against TabPFN 0.770), separated by whether they represent the recessive structure; selection does not retire on its own (USE-8; eryhemato kept); no step-2 retirement is near this gain (sepsis 0.001); foundation models untested.
+- To retire: outside benign-only the field's unfitted reading beats untuned HGB (1/30) and inner-CV-tuned LightGBM and RF (5-7/30); outside both no-risk groups on 0/30 (0.865 against 0.819); only a model handed the reading's own features leads there (+0.010, 25/30); a 6-number table of tier shares reaches 0.798; the counsellor would rank a benign-only person above a c.235delC carrier and "would not use it"; priority 1, approximate fit.
+- What would settle it: the benchmark's tuned methods, foundation models included, scored per row outside the no-risk groups (needs a build and a run); or a population sample with follow-up (none released).
+- TP-3 is not in question now (no flag) and does not decide step 2; its confirmation and the per-row tuned scores come only after a build.
+- Recommendation: (b), because the strongest benchmark methods are untested on the subsets; (c) is consistent with the rules if Lennart weighs the use-case gap and priority 1 more heavily. Either way a TP-4 Cases row is due.
+
+Issue 2. Variant aliases: merge, or an exception (P7, CLEAN-12 Should; a consistency check on Andrej's 2026-11-26 call). Options: (a) merge by maximum (GJB2 c.508_511dup from 3 columns, SLC26A4 c.916dupG from 2; 123 columns, 335 genotypes; keep listing the probable sets); (b) keep with an exception (the best available fact: the source's own site list, Table S1, counts them as separate sites; weak, since credit_g's errors were the source's too, and "no effect" is a size, not a fact); (c) amend CLEAN-12 to "fix only what separates the classes" (contradicts "always welcome" and fixes already made). For merging: 28 people, never two names of a set together, cheap and safe (P7); credit_g (2026-11-10), regensburg (2026-11-16); every round-2 agent agrees. For keeping: Andrej's line; nothing changes measurably. Sub-point: the GJB2-style names inside SLC26A4 (3-4 patients, probably misfiled) stay as released with the note (origin unreachable; moving them would flip the rule's call on a guess). Recommendation: (a); moot if issue 1 retires the dataset.
+
+**Agreed facts.** 1,725 people (1,354 patients; 371 carriers: 238 hospital, 133 validation); 126 germline allele-count features, no leak; 337 genotypes, 1,341 repeat rows, 84.3% of test people with a training genotype, 47 two-label genotypes held by 1,054 people; families: link real, label not carried, grouping ±0.007; block: 0/53 with a polymorphism against 0.609, 9/9 sites on Table S2, recognised at 0.924/0.933, harm 0.015-0.018; 120 missing carriers: 114 simple heterozygotes plus 6; Table 1 puts the 103 screenees (NGS, 2020) in the validation file; rules: binary 0.670 (0.618 counting polymorphisms, reproducing the paper's Fig 2c), graded 0.605 / 0.820 / 0.865, tier table 0.785; methods: LR 0.533, RF 0.698, HGB 0.736, LightGBM 0.731-0.751, lookup 0.755, engineered 0.810; the split leaf holds; matched-size transfer costs 0.060-0.075; `roc_auc` fallback right, 123-124 carriers per test fold; merging aliases nil; a decision exists, fit approximate.
+
+**Consistency with precedent.** Followed: R2 (ljubljana_primary_tumor, coil_2000, online_shoppers, tanzania, sepsis; LEAK-18); R3 (gallstone_disease); R5 (pheochromocytoma, covertype; heart_disease distinguished by its three hospitals); R6 (MET-5: gallstone, forest_fires; pheochromocytoma rightly `source`); warning reasons (coil_2000, boreal_postfire_lichen_biomass, fremtpl2, emscad, breast_cancer_prediction). Departures fixed by the bundle: `Timeless` against pheochromocytoma's `ForcedIIDFromTemporal`; the metric CC line. Departure for the curator: R4 against credit_g and regensburg (issue 2). New ground: no precedent measures a gain over a field rule inside and outside a selection-shaped group; keeping follows eryhemato and the kept case-control sets; retiring must name the fact that sets it apart (the selection sets the label of 41% of rows and carries all of the raw-column methods' gain over the field's reading); sepsis was retired at 0.001 with no spread, different on both counts. No longer a precedent: wild_type_attr_cardiac_amyloidosis (retired 2026-11-26 on another ground).
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Claim audit</summary>
+
+Every number re-measured on the shipped frame (`from_definition`, raw state included), the 30 shipped splits, the merged tree; HGB = untuned scikit-learn HistGradientBoosting. Sources read: Luo et al. 2021 in full (Europe PMC XML, its Fig 2 image, the supplement `mmc1.docx` with Tables S1-S3), the Mendeley API for both record versions, the DataCite metadata, Shaktah et al. 2026 (PMC13599330).
+
+**Overall: 52 claims tested; 41 hold, 8 refuted or overstated, 3 untested; none changes rows, split or metric.** Two facts are new since round 1, both bearing on R1 and R3:
+
+1. Table S2 of the supplement is the NGS hotspot panel: 44 of the 144 sites, none of p.V27I, p.E114G, p.I203T or p.T123N. All 9 sites the 53-carrier block carries are on it.
+2. Fig 2c (the paper's confusion matrices for its expert interpretation) can be reproduced on our files: the rule "at most one heterozygous site per gene, no homozygote, no MT-RNR1 means carrier" gives the paper's external matrix cell for cell on `Validation Set.xlsx` (66/67/92/344). On the discovery file it locates the 120 missing carriers: 114 have that simple-heterozygous genotype, 6 do not.
+
+**Claims**
+
+| # | Claim | Source | Test | Result | Evidence | Rule |
+|---|---|---|---|---|---|---|
+| 1 | Discovery 1,209 (918/291), validation 569 (436/133); 1,725 shipped (238 + 133 carriers) | CC, task_summary | recount | holds | exact | PROV |
+| 2 | Two header rows; 144 sites = 47 GJB2, 90 SLC26A4, 7 mtDNA = MT-RNR1 | CC | header; Methods | holds | | PROV |
+| 3 | Values 0/1/2; MT-RNR1 0/1 | CC, known | value set | holds | | |
+| 4 | Every row has 1 to 6 alleles | row, record | row sums | holds | | |
+| 5 | 16 constant sites and 2 copies dropped; 126 remain; 96 carried by fewer than 5; 18 validation-only; 73 discovery-only | CC | recount | holds | | CLEAN-5 |
+| 6 | One blank cell (`GJB2_c.235delC`, sheet row 497, a patient whose only other variant is SLC26A4 p.G222V), shipped missing | CC, known | raw | holds | | CLEAN-10 |
+| 7 | Imputing 0 would invent a value; a missing indicator gains 0.0000 | CC | HGB, 30 splits | holds, plus a fact | gain 0.0000; Fig 2c's internal patient count (169 called carrier) matches the release (170) only if this cell was 2 | CLEAN-10 |
+| 8 | 1,778 against the paper's 1,898; 120 discovery carriers missing, unexplained | CC | paper; Fig 2c against the release | holds, plus a fact | paper's internal set: 259 carriers the rule calls carrier, 152 patient; release: 145 and 146; so 114 simple heterozygotes and 6 others missing; Mendeley v1 and v2 identical files, silent | PROV |
+| 9 | 337 genotypes (276 among 1,156 discovery people); 1,341 repeat rows; 47 genotypes held by 1,054 people carry both labels | CC | recount | holds | the check's "47 rows" is the same 47 | LEAK-18/19 |
+| 10 | 84% of test people share their genotype with training | splits_comment | shipped splits | holds | 0.843 | LEAK-19 |
+| 11 | 22 clusters (49 people), 30 looser (67); grouping leaves ROC AUC unchanged | CC | rebuilt from raw order | holds | HGB 0.737 grouped against 0.736 | LEAK-42/43 |
+| 12 | 558 benign-only people 83% patients, others 76%; with p.T123N 581, 83.1% against 76.1% | CC | recount | holds | | SEL |
+| 13 | "our 63 double homozygotes are 84% patients" | CC | recount | overstated | 85 are homozygous for both (83.5%); 63 is the count with no other variant (84.1%) | EV-6 |
+| 14 | Patient-only sites 73 against 69.4; carrier-only 10 against 13.4 | CC | hypergeometric | holds | | |
+| 15 | The 103 community screenees are in the validation file | CC, group_basis | Table 1; external matrix reproduced exactly | holds | the validation file is the paper's external set | PROV |
+| 16 | "96% of the sites overlap" / "NGS hotspot, 96% site overlap" | CC selection note, time_basis | Table S2 | overstated | the panel reads 44 of the 144 sites (31%), none of the four polymorphisms; 96% is the share of the panel's 45 sites found in the Sanger list | EV-6, PROV |
+| 17 | `known`: "how many copies of each variant ... at the sites seen" | task_summary | Table S1 against S2 | refuted for a subgroup | for the at least 103 unmarked NGS-panel people a 0 at the 100 off-panel sites means "not tested"; no class fingerprint in validation (polymorphism carriers 0.466 against 0.511 patients; panel-sites-only 48% against 44%) | LEAK-39, P4 |
+| 18 | Block: 53 carriers, sheet rows 3-55; 36 one p.V37I allele only, 9 one c.919-2A>G allele only; none with the polymorphisms against 61% of other hospital carriers and 54% of patients | CC | raw | holds | P(53 in a row at 39%) about 2e-22 | LEAK-39 |
+| 19 | Block cause unknown ("the community NGS screening is in the validation file") | CC | Table S2 | weakened | every block site is on the NGS panel, which lacks exactly the polymorphisms; round 1's "the block carries rare non-hotspot sites" is refuted (p.G4D, p.V63L, p.M195V, p.S49R, p.D661E, p.R409H are on Table S2) | LEAK-39, EV-6 |
+| 20 | Models recognise the block at 0.92 | CC | HGB and LR, 5-fold | holds | 0.924 / 0.933 | LEAK-39 |
+| 21 | The block pulls the one-p.V37I-allele genotype from 77% (60/78) to 53%; training with it costs other hospital test people 0.011 | CC | 10 x 3 over 1,778 | holds | 0.526; 0.713 against 0.728 (-0.015, worse on 27/30) | |
+| 22 | 291 to 238 hospital carriers; patients 76.2% to 78.5% | CC | recount | holds | | |
+| 23 | "The rest of both files mixes the classes ... the order drift was this block and a run of patients in the validation file" | CC | next-row label match after the drop | refuted | 0.735 against 0.662 (probe still flags it); without the 110-patient run 0.719 against 0.648 ± 0.009; discovery patient runs of 72 (sheet rows 361-432), 29, 28; no other carrier block; no effect (rows shuffled) | EV-6 |
+| 24 | Rule 0.618, 0.670 without the polymorphisms; HGB 0.738, lookup 0.762; ahead 30/30 | CC TP-4 | shipped splits | holds | 0.6175 / 0.6704; 0.736 / 0.756; the paper's Fig 2 expert reading equals the 0.618 variant, so 0.670 is the stronger comparator | TP-4 |
+| 25 | Without the 558 benign-only: rule 0.770, HGB 0.780 (20/30), lookup +0.036 (29/30) | CC | train and test restricted | holds roughly | 0.770 / 0.779 (20/30) / +0.026 (28/30) | TP-4 |
+| 26 | By file: hospital 0.685 / 0.726 / 0.747; validation 0.639 / 0.759 / 0.788 | CC | trained on all | holds | 0.685 / 0.722 / 0.739 (28, 30); 0.639 / 0.760 / 0.784 | TP-4 |
+| 27 | Benign-only patient share: hospital 0.816 (others 0.784), validation 0.857 (others 0.721) | CC | recount | holds | | SEL |
+| 28 | Issue 5's basis: "in the hospital's own records ... the methods still beat the rule on 28 to 30 of 30" | resolved issue 5 | hospital, by benign-only | holds as stated, weakened as a reason | outside the benign-only group every method only matches the rule (finding 2) | TP-4 |
+| 29 | Alias sets "do not separate the classes" | CC | co-occurrence; merged against released | holds | certain sets cover 22 + 6 people, never co-occurring; one carrier has both c.36insG and c.35_36insG; merging: HGB 0.0000 on 30/30, lookup -0.0003 | CLEAN-12 |
+| 30 | Discovery to validation 0.737 against 0.738 random; reverse 0.638, below the rule (0.685); file from genotype 0.59 | splits_comment | re-run | holds | 0.738 against 0.736; 0.636 against 0.685; 0.600 / 0.601 | SPLIT-36 |
+| 31 | Grouped by genotype: models 0.39-0.48, rule 0.61-0.67 | splits_comment | GroupKFold 10 x 3 | holds | HGB 0.474, LR 0.380; rule 0.607 / 0.677 | SPLIT-24 |
+| 32 | Three sources, two unmarked in one file | group_basis | runs and fingerprint by position | holds | validation carriers' panel-only share 0.42-0.56 in every fifth of the file | |
+| 33 | Discovery Oct 2009-Apr 2017; record Oct 2009-Aug 2020 | time_basis, record | Table 1 | holds | | |
+| 34 | `source_file` "is kept as a provenance column" | CC | API and README | refuted (wording) | `non_features` are dropped after `_clean`; the README lists it under "Dropped" | EV-6 |
+| 35 | `source_file` is no feature | non_features | | holds | 126 features | |
+| 36 | Target: failed screening plus diagnosis against passed carrier; 78% | task_summary | paper 2.1/2.2 | holds | 0.785 | USE-5 |
+| 37 | use_case "(the source's stated use)" | task_summary | paper | overstated | the paper's use is a "tool for HHL prediction when high throughput sequencing data are available" beating expert interpretation; an untested relative or newborn is our framing; everyone in the data had a hearing screening, which is the label | USE-1, EV-6 |
+| 38 | Metric reason: "rank their six models by ROC AUC ... so no one deliberate choice (MET-5)" | metric | paper 2.5, 3.1, 3.4, Conclusion | origin holds, reason overstated | SVM picked over RF on sensitivity at a similar AUC; "comprehensive evaluation"; Table 2 reports four threshold metrics; tuning criterion not stated; AUC chose the 11-site subset; like aeolus_rebuilt (AUC and accuracy side by side, fallback) | MET-5, MET-11 |
+| 39 | CC 2026-11-26: "the declared metric (ROC AUC, the source's ...)" | record CC | same | refuted (wording) | the declared origin is `fallback`, the right reading | MET-11 |
+| 40 | MET-2: per-row, no inputs, every fold scorable | metric | scorer dummy per fold | holds | 575 test rows, 451-452 patients, 123-124 carriers per fold; constant 0.500, random 0.44-0.55, perfect 1.0; every fold holds both files (33-55 validation carriers) | MET-2 |
+| 41 | Class balance against the source | MET-2 | counts | holds for ROC AUC | 78.5% shipped against 71.3% in the paper | MET-2 |
+| 42 | 280 patterns in 1,209 discovery rows; 341 genotypes, 1,390 repeats, 388 pairs (pre-drop) | record | recount | holds | | |
+| 43 | Record: "Mendeley 6mh8mpnbgv v1 ... published 2021-03-16" | record | Mendeley API | refuted (metadata) | v1 published 2021-03-02; v2 (2021-03-16) the same two files, title changed ("mutations" to "variants") | PROV |
+| 44 | License CC BY 4.0 | sources | DataCite | holds | | |
+| 45 | Luo: SVM 0.803 (10-fold CV), 0.751 (external) | record | paper | holds | | |
+| 46 | Shaktah kept the Arasteh split | record | Shaktah full text | holds | "used as provided, including predefined splits" | |
+| 47 | Shaktah "Bagging 0.758, LR 0.534, TabPFN 0.770" | record | Shaktah Table 1 | contradicted in part | Table 1 names RandomForest as best for hearing loss; AUCs in a figure not read | |
+| 48 | Arasteh Table 1 "1209 (76/24)", "569 (77/23)" | record | nature.com | untested | auth redirect | |
+| 49 | Every feature known at the prediction point | implied | germline | holds, with #17's caveat | | P4 |
+| 50 | The split mirrors "new carriers like these" | implied | #30-32 | holds | | SPLIT |
+| 51 | No row is a copy across the split | implied | #9 | holds as settled | repeats distinct people; relatives on both sides | LEAK-18 |
+| 52 | The 103 NGS people are locatable | implied | fingerprint | untested (cannot be) | at most 71 validation carriers lack all three polymorphisms, so if the 103 are in this file, at least 32 are patients, or Table S2 is not the whole panel | |
+
+**Findings that change something, ranked**
+
+1. The NGS panel and the block cause (P4, P5; LEAK-39 Must; claims 16, 17, 19). The block drop now rests on a recording route the source documents, not one only inferred: stronger. Still wrong: the notes present the panels as near-identical, and `known` is wrong for the at least 103 unmarked NGS-typed people (no leak measurable in validation). Remedy, wording only: the block note says "consistent with the NGS hotspot panel of Table S2 (no p.V27I, p.E114G, p.I203T or p.T123N; all 9 block sites on it) or with targeted testing of relatives" instead of "cause unknown"; "the NGS hotspot panel reads 44 of the 144 sites" instead of "96% site overlap"; one clause in `known` or the notes: for the community screenees a 0 at off-panel sites means not tested.
+2. R1's reason (P6; TP-4 Must; claim 28). In the hospital file, among the 787 people with a non-benign variant (78.4% patients), the rule scores 0.781 and every method only matches it (paired SD about 0.028):
+
+| Method | ROC AUC | Ahead of the rule |
+|---|---|---|
+| LightGBM | 0.792 | 21/30 |
+| random forest | 0.787 | 18/30 |
+| lookup | 0.791 | 20/30 |
+| HGB | 0.777 | 14/30 |
+
+   The hospital-file gain is the benign-only people, whom the rule ranks last; within that group the methods score only 0.52-0.55, so the gain is the base rate placed above the rule's "carrier" call, an effect of case-control sampling (USE-8). Dropping the three polymorphism columns costs 0.001 in the hospital file and 0.029 in validation. The lead outside the benign-only group lives in the validation file (+0.06, ahead on 29-30 of 30). Before the drop round 1's lookup led by +0.027 (26/30) in this group; not re-measured after it. TP-4 step 1 still passes on the task as shipped (30/30). Remedy: add this row to the rule-baseline note and put step 2 back to the curator.
+3. Metric wording (MET-5 Should, MET-11 Must; claims 38, 39): the fallback stands; reword the reason to the paper's facts and correct the CC parenthetical "the source's".
+4. Use-case attribution (claim 37): limit "(the source's stated use)" to "in place of the expert's reading".
+5. Smaller: remove or correct the order-drift sentence (#23); `source_file` dropped, not kept (#34); 85 double homozygotes, not 63 (#13); v1 date 2021-03-02 (#43); Shaktah names RandomForest, not Bagging (#47).
+
+Untested: Arasteh's Table 1 (#48); where the 103 community people sit (#52); why the release lacks the 120 carriers (Fig 2 shows their genotypes, not why). Outside the claims: the 3 check warnings are still not accepted, each with a reason available (pure value: homozygous c.235delC fully penetrant, 182 of 182; duplicates: distinct people, as decided; conflicting duplicates: the 47 genotypes with both labels reflect penetrance); the README generator lists `HearingLoss` as the one categorical feature (a tooling quirk).
+
+**Round-1 decisions**
+
+| Decision | Round 1 | Test | Verdict | Evidence |
+|---|---|---|---|---|
+| R1 keep all rows | A: the gain is real in the hospital rows too | subgroup scores after the drop, 5 methods; polymorphism columns dropped | weakened | hospital non-benign (787): rule 0.781, methods 0.777-0.792, ahead 14-21 of 30; the hospital gain is the benign-only base rate; polymorphisms carry signal only in validation; step 1 still passes on all rows (30/30) |
+| R2 every person a row | A | recount; seen share; family grouping; stronger models | holds | 337 genotypes, 1,341 repeats, 84.3% seen; family grouping 0.737 against 0.736; RF (0.755) and LightGBM with small leaves (0.752) reach the lookup (0.756): "a lookup beats boosting" holds only for HGB's default leaf size of 20 |
+| R3 drop the 53-carrier block | c | Table S2; recognition; the 120 placed by Fig 2c; 114 simple-heterozygous carriers added back (simulated) | holds, strengthened (cause wording weakened) | all 9 block sites on the NGS panel, which lacks the polymorphisms; recognition 0.924; the 120 missing are 114 simple heterozygotes plus 6, the class of 52 of the 53 block people (259 to 145 to 93 such carriers); with 114 added back the methods' lead over the rule grows (+0.065 to +0.088), so the missing carriers do not inflate it |
+| R4 aliases as released | A | merged against released; Table S1 | holds | HGB 0.0000 (30/30), lookup -0.0003; 28 people; the source's site list counts the aliases as separate sites |
+| R5 random 10 x 3 | A | file transfer both ways; file recognition | holds | discovery to validation 0.738 against 0.736 random; reverse 0.636, below the rule; file from genotype 0.60 |
+| R6 metric | fallback; CC "the source's" | paper 2.5, 3.1, 3.4, Conclusion; register (aeolus_rebuilt) | fallback holds; the CC line is wrong; the reason overstates | SVM over RF on sensitivity at a similar AUC; "comprehensive evaluation"; four threshold metrics reported |
+| R7 use case, approximate | approximate | the paper's stated use; what the label is | fit holds; attribution weakened | the untested-relative or newborn moment is our framing; everyone in the data had a hearing screening, and it is the label |
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Column audit</summary>
+
+**Summary.** No column is a leak: all 126 features are germline allele counts, known before the prediction point; dtypes right (the dtype probe flags 0 of 126 today); all three check warnings natural, with reasons drafted below. New evidence from the paper's supplement (Europe PMC `mmc1.docx`), which round 1 never obtained: Table S1, the 144-site Sanger list (matches the file headers except one site name); Table S2, the NGS hotspot panel (45 sites, 43 among the shipped columns, none of p.V27I, p.E114G, p.I203T or p.T123N); Table S3, the expert reading. R3 (the block) is much stronger now; R4 (aliases) holds on measurement; R1 and R7 gain a column-side question (problems 1, 2).
+
+**Files of the release.** Mendeley 6mh8mpnbgv has v1 (2021-03-02) and v2 (2021-03-16), both only `Discovery Set.xlsx` and `Validation Set.xlsx`, byte-identical (SHA-256 match the local files); `_load_raw` reads both. Minor: the record's screening says "v1, published 2021-03-16", v2's date; the supplement (Tables S1-S3) is the codebook for the site list and should be cited.
+
+**Columns (grouped)**
+
+| Column(s) | Meaning | Known at prediction? | Dtype and cleaning | Verdict | Rule |
+|---|---|---|---|---|---|
+| `HearingLoss` | failed the screening, diagnosed with hereditary hearing loss (Yes, 1,354) against passed, carrier (No, 371) | target | `Diagnoses` 0/1 decoded, Yes the event | fine | CLEAN-25 |
+| `source_file` | the recruiting source | n/a | `NonFeature("provenance")`, dropped from the container (README: "Dropped as no features"); `curation_comments` says "kept"; `_feature_types` still names it | wording fix (problem 4) | EV |
+| `GJB2_c.235delC` (479 carriers, 182 homozygous) | commonest Chinese GJB2 truncating allele | yes, germline | int counts; one blank cell becomes NaN (float64), the only missing cell; value 2 gives 182/182 patients | fine; accept the warning | CLEAN-10, CLEAN-14 |
+| GJB2 hotspots on both panels: `c.299_300delAT` (106), `c.176del16bp` (71), `p.V37I` (262, reduced penetrance), rare NGS-panel sites | allele count 0/1/2 | yes | numeric | fine | CLEAN-14 |
+| `GJB2_p.V27I` (830), `p.E114G` (645), `p.I203T` (128), `p.T123N` (40) | benign or contested polymorphisms | yes, but recorded only on the Sanger route: Table S2 never reports them, so a 0 means absent or not tested | numeric | fine as features, with a recording residual (problem 2) and a use-case question (problem 1) | LEAK-39 marker (set), USE-8 |
+| `GJB2_c.507insAACG` (17), `c.507_508insAACG` (3, discovery only), `c.512insAACG` (2, validation only) | one allele, c.508_511dup (Table S3: `c.512insAACG`) | yes | one allele over 3 columns, no co-carrier | merge cheap and safe, effect nil | CLEAN-12 |
+| `SLC26A4_c.919_2A>G` (169, 39 homozygous) | IVS7-2A>G | yes | numeric; homozygotes 39/39 patients (under the check's 100-row floor) | fine | |
+| `SLC26A4_c.915insG` (4), `c.915_916insG` (2) | c.916dupG (Table S3: `c.917insG`) | yes | one allele over 2 columns, no co-carrier | quality | CLEAN-12 |
+| `SLC26A4_c.1546insC` (1) / `c.1548insC` (4); `g.-1064A6602del7666` / `c.-2071_307+3801del7666` (1 + 1) | probable aliases (the insertion sits in a C run; the g. span is exactly 7,666 bp); Table S2 lists one name of each pair | yes | no co-carrier | note | CLEAN-12 |
+| `SLC26A4_c.36insG` (5) / `c.35_36insG` (1), `SLC26A4_c.508insAACG` (2), `SLC26A4_c.234_235delC` (1) | GJB2-style names inside the SLC26A4 block (GJB2 c.35dupG, c.508_511dup, c.235delC); Table S1 lists them under SLC26A4 too | yes | one carrier has both c.36insG names (a double entry); one patient has GJB2 `c.507_508insAACG` plus SLC26A4 `c.508insAACG`; read as GJB2 alleles, all 4 patients concerned become GJB2 compound heterozygotes | question: probable misfiling by the source | CLEAN-12 |
+| `SLC26A4_c.1550delCTT` (1) | Table S1 writes c.1350delCTT | yes | name mismatch, which is right unknown | note | PROV |
+| `MT-RNR1_A1555G` (99), `C1494T` (10) and four rare variants | aminoglycoside-susceptibility variants; c.1438G>A a haplogroup polymorphism | yes (hearing loss needs drug exposure) | 0/1 on the shared count scale; "c." should be "m." (cosmetic) | fine | CLEAN-14 |
+| dropped: 16 constant columns, `GJB2_p.G160S` (copy of `p.N206S`), `MT-RNR1_c.1541T>C` (copy of `c.1519_1520insCA`) | | | verified | fine | CLEAN-5 |
+
+Re-verified: 126 sites; 96 with fewer than 5 carriers; 18 validation-only and 73 discovery-only sites; 337 genotypes; 1,341 repeat rows; 47 genotypes with both labels, held by 1,054 people. Sites in one class only: 73 patient-only against 69.4 expected, 10 carrier-only against 13.4.
+
+**Check warnings: all natural (reasons for the curator to accept)**
+
+1. `dataset_duplicate_rows` (1,341, 77.7%): distinct people (Andrej, 2026-11-25/26), 1-6 alleles each, mostly at about ten common sites; 15 genotypes hold 1,076 people, 236 genotypes one person each (LEAK-18); rare-site repeats are 19 people in 9 genotypes, often side by side in the raw file (relatives); no copy of one record found.
+2. `dataset_conflicting_duplicate_rows` ("47 rows"): 47 genotypes held by 1,054 people carry both labels, the task's own ambiguity (LEAK-20's exception): polymorphisms only 553; p.V37I involved (reduced penetrance) 208; an MT-RNR1 variant (drug exposure) 74; one pathogenic allele (second allele outside the 144 sites, or another cause) 219. The polymorphism-only part is shaped by recruitment and panel.
+3. `dataset_pure_feature_value` (GJB2 c.235delC = 2, 182 people, both files, all patients): the causal genotype (biallelic truncating GJB2, near-complete penetrance), line 1 of the paper's expert reading (Table S3); germline. SLC26A4 c.919-2A>G homozygous (39/39) is the same below the check's floor.
+
+**Problems, ranked**
+
+1. P3, USE-8, for the curator: what the actor knows depends on the panel. The paper's own hotspot panel (Table S2, used for its 2020 community screening) reports 43 of the 126 shipped sites and none of the four polymorphisms; 1,013 of 1,725 people (59%) carry a site it does not report. The release excludes wild types, so someone with only the polymorphisms, typed on that panel, reads as having no variant and never enters the data: the 553 polymorphism-only people (32%) come from the Sanger route alone, and they hold most of the gain over the rule (R1). A newborn or relative tested with a hotspot panel, as in the stated use case, would not have those columns. Not a leak; say it in `fit_reason` and `known`, weigh it under R1 and R7.
+2. P4, LEAK-39 marker (set): leftover panel-dependent recording in the validation file. Polymorphism rate of validation carriers 0.466 against 0.609 for hospital carriers (z 2.67, p 0.008); patients 0.511 against 0.541 (p 0.30). About 31 validation carriers, and at most about 24 patients, plausibly typed without the polymorphisms; they cannot be picked out (35-44% of Sanger-typed people share the fingerprint; the longest polymorphism-free run in the validation file is 9, inside chance, 95th percentile 12). It lowers the polymorphism-only share among validation carriers (0.218 against 0.290), so part of the validation file's polymorphism-only gap (patient share 0.857 against 0.721) is the panel, not penetrance. Remedy: one note; reword "96% of the sites overlap" (the paper's figure is the NGS hotspots found among the Sanger sites; Table S2 covers 31% of the Sanger list).
+3. P4, R3 holds, stronger: all 9 sites the block carries are on Table S2; 0 of 53 with any polymorphism against 0.609 (chance about 1e-22); its fit to the NGS panel beyond the polymorphisms p about 0.004; it is a list sorted by variant (36 one-allele p.V37I carriers, a p.V37I homozygote, 9 c.919-2A>G carriers, 7 single rare sites); neighbours share the identical genotype at 0.827 against 0.483 shuffled (rest of the file 0.076 against 0.045); the boundary is sharp (polymorphisms reappear on sheet rows 56, 57, 59). Harm re-measured: with the block in training, HGB scores the hospital test people 0.018 lower (ahead on 1 of 30). Aligning instead (removing the four polymorphism columns for everyone) removes the harm (-0.0002) but costs HGB 0.010 overall and turns 553 people into all-zero rows; the drop is milder. The 120 missing carriers: no column bears on them. Remedy: reword "cause unknown" to cite the Table S2 evidence.
+4. P5, wording: `source_file` is not shipped though `curation_comments` says "kept"; nobody can rerun the file split from the container. Write "dropped", or give it a role if the curator wants it shipped.
+5. P5, nits: the DOI version and record date; the `c.1550delCTT` / `c.1350delCTT` mismatch (1 patient).
+6. P7, R4, aliases measured nil (merge each set by maximum, 30 shipped splits):
+
+| Merge | Columns | Genotypes | Repeat rows | Conflicting | HGB delta | LightGBM delta | Lookup delta | Rule delta |
+|---|---|---|---|---|---|---|---|---|
+| shipped | 126 | 337 | 1,341 | 47 | (0.7356) | (0.7349) | (0.7679) | (0.6704) |
+| certain sets | 123 | 335 | 1,343 | 47 | 0.0000 (0/30) | 0.0000 | +0.0009 (22 ahead, 0 behind) | 0 |
+| + probable | 120 | 335 | 1,343 | 47 | 0.0000 | 0.0000 | +0.0009 | +0.0013 (10/30) |
+| + `c.508insAACG`, `c.234_235delC` moved to GJB2 | 118 | 333 | 1,345 | 47 | -0.0008 (9/30) | -0.0005 | +0.0009 | +0.0017 |
+| + the `c.36insG` pair moved to GJB2 c.35insG | 117 | 332 | 1,345 | 48 | -0.0008 | -0.0005 | -0.0006 | +0.0028 (25/30) |
+
+   Option A holds on effect; its stated reason should be "no measurable effect", not only the minimal-preprocessing line. Merging the certain sets is still the cheap, safe fix P7 allows (the curator's call). If the columns stay, the note should add the Table S3 names (`c.917insG`, `c.512insAACG`), the misfiling evidence and the name mismatch.
+
+**Round-1 decisions**
+
+| Decision | Round 1 | Test | Verdict | Evidence |
+|---|---|---|---|---|
+| R3 drop the 53-carrier block | separate route, inferred | block against Table S2, order inside the block, boundary, harm, alignment alternative | holds (strengthened) | 9/9 block sites on the NGS panel; 0/53 with a polymorphism against 0.609; sorted list; HGB -0.018 on hospital test people with the block in training; aligning costs 0.010 and empties 553 rows |
+| R3 the 120 missing carriers | unexplained | column evidence | untestable | nothing in the columns links them to the block |
+| R4 aliases kept, listed | minimal preprocessing | inventory against Tables S1 and S3; 4 merge levels x 30 splits | holds on effect; reason weakened | HGB/LightGBM delta 0.0000 for certain and probable sets, at most 0.0008 for all |
+| Three check warnings | not accepted | per warning | natural, accept with the reasons above | above |
+| R1 all rows (column side) | gap from recruitment | panel fingerprint by file and class | weakened | the polymorphisms are not on the NGS panel; validation carriers' deficit (p 0.008); polymorphism-only people cannot arise from a hotspot screen |
+| R2 every person a row | LEAK-18 natural | duplicate structure | holds | 15 genotypes hold 1,076 people; 19 people in rare repeats |
+| R7 use case (column side) | approximate | which sites a hotspot panel reports | weakened | a hotspot test reports 43 of 126 shipped sites, none of the four polymorphisms |
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Split audit</summary>
+
+**Verdict:** right, with notes. Random 10 x 3 folds over 1,725 people, stratified on the label, on the forced leaf `L-PLACE.random` with `ForcedIIDFromGrouped`; the re-walked tree still ends there. Three fixes, all in what the definition states, not in the folds: the splits comment's claim that the source's file split scores about what random folds score is refuted at equal training size; the time basis `Timeless` does not fit the record's collection facts; the duplicate-rows warning was never accepted. One new fact from the paper for the claim and column roles: the 103 community screenees were added as carriers. Data through `data_foundry.probes.inputs.from_definition(raw=True)`; models: untuned HistGradientBoosting (HGB), default LightGBM, logistic regression, an exact-genotype lookup (logistic fallback), the textbook rule without the three benign polymorphisms.
+
+**Tree walk (SPLIT-36).** `Clinical Study`, `Samples: Over Time`, `Time: Lost`. [CLI.meets] another site (inferred, as in round 1: the source validates on other recruiting sources, the group basis says the use reaches other clinics and screening programmes; a use case meeting both takes the place step). [PLACE.several] no: two keyed groups (files), three sources (one unmarked inside the validation file), too few for 3 folds of whole groups. [PLACE.units] no: one row per person; same-genotype rows are distinct people (LEAK-18), relatives a group, not a unit. Leaf `L-PLACE.random` (Random · `ForcedIIDFromGrouped`), signed by Andrej 2026-11-25. Shipped kit: 30 splits, 575 test rows each, 78.4-78.6% patients per test fold; 10 repeats right for a 1,150-row training side (SPLIT-33); row order shuffled. Read as "same clinic, later patients", the walk ends at `L-FORCED.random` (`ForcedIIDFromTemporal`): both give random folds, only the tags differ.
+
+**Problems, ranked (all P4)**
+
+1. The transfer claim is refuted (SPLIT-35, SPLIT-5). The splits comment says "the transfer the source tested is close to the random split (0.737 against 0.738)", but that compares different test people (the validation file against everyone). On the validation file's own people, random folds give HGB 0.759 and lookup 0.784, against 0.738 and 0.763 trained on the discovery file. Matched test (a held-out third of one file; train on the same number of people from the other file, the same file, or both mixed; 30 repeats):
+
+| Test third of | Train n | HGB same / mixed / other | Lookup same / mixed / other | HGB same minus other (SE, splits ahead) | HGB mixed minus other | Same minus other, whole 15-row blocks held out (HGB / lookup) |
+|---|---|---|---|---|---|---|
+| validation (190) | 379 | 0.708 / 0.660 / 0.633 | 0.754 / 0.736 / 0.721 | +0.075 (0.008, 29/30) | +0.026 (22/30) | +0.063 (24/30) / +0.037 (26/30) |
+| discovery (386) | 569 | 0.688 / 0.667 / 0.628 | 0.730 / 0.709 / 0.703 | +0.060 (0.006, 29/30) | +0.039 (29/30) | +0.051 (27/30) / +0.010 (19/30) |
+
+   The rule scores 0.644 and 0.688 on these test sets. The source shift is real; not relatives entered together (holding out whole blocks of the raw order keeps it); not the common genotypes (the 14 genotypes with at least 10 people in each file, 1,039 people, have the same patient share in both files: likelihood-ratio chi-squared 13.9, df 14, p = 0.46). Random folds overstate a new source by about 0.02-0.04 ROC AUC for boosting and 0.01-0.02 for the lookup. Remedy (wording): replace the sentence in `splits_comment`, add the number to the group basis's "Overlap left". The forced split stands.
+2. The time basis `Timeless` contradicts the record (SPLIT-32 Q1; consistency). `Timeless` needs a fixed property and no time dimension; the record says `Samples: Over Time`, `Time: Lost`, 2009-2020; the definition's own fit reason says the label depends on age and exposure (p.V37I reduced penetrance, progressive SLC26A4 loss, aminoglycosides for MT-RNR1); the place step wants the time basis to name later time as untested. Of the 19 clinical studies in the working copy with `Samples: Over Time`, this is the only one tagged `Timeless`; its sibling on the same leaf (pheochromocytoma_paraganglioma_metastasis, Andrej, 2026-11-25) carries `ForcedIIDFromTemporal`. Mildest remedy: `ForcedIIDFromTemporal`, naming the time lost and later patients and panels as untested. The alternative `AssumedStationaryRelation` only a person may set (for: germline genotype, Mendelian mechanism; against: age- and exposure-dependent label, recruitment and panel changes such as the 2020 NGS batch). Recommend `ForcedIIDFromTemporal`, as the sibling.
+3. `dataset_duplicate_rows` unaccepted (LEAK-18, LEAK-42): 1,341 repeat rows (77.7%), natural (distinct people with common hotspot genotypes; a genotype is a value new people keep having, SPLIT-4, so SPLIT-29 is not triggered). Grouping the folds by every run of identical genotypes in the raw order (SPLIT-24's exact block, 121 runs, 261 people) moves nothing beyond noise (HGB -0.004 ± 0.006, lookup -0.007 ± 0.006). Remedy: accept with this reason.
+4. The community screenees are carriers (inferred from the paper; for the claim and column roles). Luo et al. (Methods) obtained the community NGS results "to reduce class imbalance", so most or all of the 103 are carriers: about 77% of the 133 validation carriers come from another source, panel and year than the validation patients. Training on discovery and testing on validation then tests a class-specific source change. No recording fingerprint: a model tells the files apart at ROC AUC 0.55 among carriers against 0.58 among patients (size-matched); polymorphisms recorded for 47% of validation carriers against 51% of validation patients; nothing supports a LEAK-39 drop. Benign-only people are 20% of validation carriers against 37% of validation patients (hospital file 29% against 33%), which bears on R1. Remedy: state their class in the group basis and the selection note once confirmed.
+5. Minor: order drift remains after the block drop. The note says the drift was the 53-carrier block plus one validation run; without the block the time probe still flags it (next-row label match 0.735 against 0.662, z 6.4): a 72-patient run in the discovery file, a 110-patient run in the validation file, validation carriers in the file's first 30%. Nothing dated, rows shuffled, so it does not reach participants. Fix the clause.
+
+**Other checks**
+
+- Regime: a new person (relative or newborn), one row each, possibly at another source: random over people fits the forced leaf; the new source stays untested.
+- Today's numbers: shipped folds HGB 0.736, LightGBM 0.731, lookup 0.755, rule 0.670 (counting the polymorphisms 0.618), logistic 0.533; discovery to validation HGB 0.738 ± 0.025, lookup 0.763, rule 0.639; validation to discovery HGB 0.636 ± 0.018, lookup 0.709, rule 0.685; file from genotype 0.59-0.60; test people sharing a training genotype 84.3% (81.7-86.3%); held out by genotype HGB 0.478, lookup and logistic 0.385, rule 0.671. These reproduce the splits comment within 0.002 (the lookup 0.007 under the record's 0.762).
+- Hidden families (LEAK-43): the link is real (neighbours within 3 rows sharing a variant carried by at most 30 people: 31 pairs against 3.1 by chance; variants carried by exactly 2 people: 28% of pairs within 3 rows against 0.4%). The label goes the other way: linked people agree 0.48 of the time against 0.63 for unlinked people sharing the variant (a patient beside two carrier parents); siblings with an identical rare genotype, 8-10 pairs, agree 0.88-0.90 against 0.82 expected (about 1% of rows). Grouped folds against random on the same seeds: 22 clusters (49 people) HGB -0.0003 ± 0.005, lookup +0.002; 24 clusters (53 people) +0.004. Natural, not material.
+- Double registration: two-person genotypes split across the files 12 times against 16.4 expected, label agreement at the base rate; no sign of the same person in both files. LEAK-44: no feature carries another row's label.
+- What the split measures (R2): on test people whose genotype is in training (84%), HGB 0.761, lookup 0.782, rule 0.667; on unseen genotypes (16%), HGB 0.601, lookup 0.528, rule 0.704. The score mostly ranks how well a model estimates common genotypes' patient shares, which matches a counsellor's case mix in this sample; whether that is worth benchmarking is a value question, not a split question. Under a file transfer 76-88% of test people still have a seen genotype.
+- The source's split as a departure (R5): two groups give one or two splits against SPLIT-33's 30; the reverse trains on half the people; the validation file mixes two unmarked sources; one split's bootstrap SE (about 0.025) is wider than the gaps between the benchmark papers' top methods (0.758, 0.770, 0.773). At most a candidate variant (SPLIT-31).
+
+**Round-1 decisions**
+
+| Decision | Round 1 | Test | Verdict | Evidence |
+|---|---|---|---|---|
+| R5 random 10 x 3 against the file split | random; "transfer close to random" | tree re-walk; both file directions; transfer at equal training size (30 repeats), with whole raw-order blocks held out | holds (split); weakened (reason) | leaf still `L-PLACE.random`; other-file training costs 0.060-0.075 HGB (29/30), 0.051-0.063 with blocks held out; random overstates a new source by 0.026-0.039; common genotypes agree across files (p 0.46) |
+| R2 every person a row | keep; families do not matter | LEAK-43 tests on 1,725 rows; folds grouped by families, identical-genotype runs and genotype; seen/unseen | holds | links real, label goes the other way (0.48 against 0.63); grouped folds within ±0.007; models 0.76-0.78 on seen genotypes, 0.53-0.60 on unseen against the rule's 0.70 |
+| R1 all rows despite the benign-only gain | keep | benign-only share by file and class | not tested (fact added) | validation carriers 20% benign-only against 37% of validation patients (hospital 29% against 33%); community screenees inferred carriers |
+| R3 the 53-block drop | dropped | raw-order label runs after the drop | not tested (wording) | order drift persists (z 6.4; runs of 72 and 110 patients); the note's wording is off |
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Domain practitioner</summary>
+
+**Verdict:** fit approximate. Round 1's call holds under the rules, but at the weak end. A real decision exists: a penetrance estimate for someone whose hearing cannot be tested yet (a fetus at prenatal diagnosis, a genotype-positive newborn who passed the hearing screen). The data stands in for it only through a case-control sample that recruited the two classes differently, and all of the methods' gain over the field's own graded reading comes from genotypes the field reads as carrying no risk. USE-8: a selection never makes the fit None on its own; USE-2 does not apply because a decision fits. Metric: partly; keep `roc_auc` (the problem is the case mix, not the metric).
+
+**New evidence round 1 did not have.** Round 1 tested only the binary textbook rule (TP-4). I tested a graded clinical reading written from the field's sources before looking at scores: tier 4 biallelic GJB2 without p.V37I, or biallelic SLC26A4; 3 biallelic GJB2 involving p.V37I; 2 MT-RNR1 m.1555A>G or m.1494C>T; 1 one pathogenic allele; 0 only the benign polymorphisms p.V27I, p.E114G, p.I203T or p.T123N. Outside the benign-only people it beats the untuned methods; on all rows it loses, because the field ranks benign-only people last while 83% of them are patients here.
+
+**Measurements** (ROC AUC, the 30 shipped splits, models trained on all rows of each fold):
+
+| Predictor | All 1,725 | Outside benign-only (1,144) | Hospital file, outside benign-only | Validation file, outside benign-only |
+|---|---|---|---|---|
+| Graded reading, tiers 0-4 (not fitted) | 0.605 | 0.820 | 0.828 | 0.800 |
+| Binary rule (round 1's) | 0.674 | 0.782 | 0.785 | 0.769 |
+| Untuned HistGradientBoosting | 0.736 | 0.782 | 0.778 | 0.780 |
+| Exact-genotype lookup (logistic fallback) | 0.755 | 0.802 | 0.794 | 0.811 |
+| Tier table: each tier's patient share in training (5 numbers) | 0.785 | 0.820 | 0.830 | 0.798 |
+| Logistic regression | 0.533 | 0.626 | 0.612 | 0.649 |
+
+| Paired difference (mean, sd, splits ahead) | Value |
+|---|---|
+| outside benign-only: boosting minus graded reading | -0.038 (0.020), 1 of 30 |
+| outside benign-only: lookup minus graded reading | -0.018 (0.020), 7 of 30 |
+| hospital file outside benign-only: boosting / lookup minus reading | -0.050 (1 of 30) / -0.034 (3 of 30) |
+| all rows: boosting / lookup minus reading | +0.130 (30 of 30) / +0.150 (30 of 30) |
+| all rows: 5-number tier table against lookup / boosting | +0.030 (lookup ahead 2 of 30) / +0.049 (boosting ahead 1 of 30) |
+
+Swapping tiers 2 and 3 changes nothing (0.821). Logistic regression at 0.533 matches Shaktah et al. 2026's 0.534. The tier table differs from the graded reading only in moving tier 0 from the bottom to second place; that one move is worth +0.18 on all rows.
+
+Within a tier the counsellor treats as one class, the models rank little (ROC AUC within tier, lookup / boosting): tier 0 0.544 / 0.517; tier 1 0.613 / 0.628; tier 2 0.524 / 0.572; tier 3 0.654 / 0.679. The only plausibly biological within-tier step is in tier 3: p.V37I homozygotes 88% patients, p.V37I with another GJB2 allele 66% (literature OR 7.1 against 3.6).
+
+| Counsellor's tier | People | Patients here | Outside this sample |
+|---|---|---|---|
+| 4 biallelic GJB2 (no p.V37I) or SLC26A4 | 477 | 99.4% (3 controls) | 25% of biallelic newborns pass the hearing screen (Dai 2019: 10 of 40) |
+| 3 biallelic with p.V37I | 88 | 78.4% | reduced, age-dependent penetrance; homozygous OR 7.14, compound OR 3.63 |
+| 2 m.1555A>G or m.1494C>T | 104 | 80.8% | 99% of carrier newborns pass (405 of 409); depends on aminoglycoside exposure |
+| 1 one pathogenic allele | 475 | 51.4% (c.235delC het 34%, one SLC26A4 allele 48%, p.V37I het as the only non-benign allele 74%) | carrier; p.V37I het alone raises no risk (meta-analysis) |
+| 0 benign polymorphisms only | 581 | 83.1% | population risk: no genetic finding |
+| All | 1,725 | 78.5% | 2.9% of genetic-positive newborns referred (240 of 8,136) |
+
+The pattern is ascertainment: patients entered whatever caused their hearing loss; carriers entered only through a pathogenic allele in the family (obligate-carrier parents) or a hotspot screen. So the no-risk genotypes (benign-only, 581; p.V37I het as the only allele, 131; together 41% of rows) sit at or above the base rate, and the model that learns this pattern best wins.
+
+**The questions, as the counsellor**
+
+1. Inputs: I have the allele counts. I always have, and the data lacks: age, proband or relative (and the family's known variant), the test used (full-gene Sanger or a hotspot panel, which decides whether a "monoallelic" patient has only one allele), aminoglycoside exposure for MT-RNR1 carriers, inner-ear CT for SLC26A4. No input is unavailable at prediction time.
+2. Target: "failed the screening at some age" is a proxy; I act on the lifetime or later-onset risk (SLC26A4 progressive, p.V37I age-dependent, MT-RNR1 after drug exposure). I would want a calibrated probability per genotype class; a case-control sample cannot give one (78.5% against about 3%), so only a ranking carries over, and gap 1 distorts it.
+3. Unit and test data: one person a row matches the decision. Test people come from the same recruitment, so they stand for "more people recruited this way", not the newborns or fetuses I counsel; genotype-positive people with normal hearing are nearly absent (3 controls in tier 4, 19 in tier 3, 20 in tier 2).
+4. Would I use it? No. A model trained here would tell me a benign-only newborn has a higher risk than a c.235delC carrier and about the same as an m.1555A>G carrier: the wrong direction. I would trust it only if it beat my graded reading where the genotype carries the signal; it does not (0.778-0.802 against 0.820).
+5. Metric: ROC AUC ignores the class prior, right for a case-control sample (precedent south_africa_coronary_heart_disease, MET-8). Log loss would reward calibration to a case share no population has; AUPRC is out (MET-9: positives are the majority, floor 0.785); no threshold or cost fixed (MET-6, MET-7). "Partly" (MET-1) because the all-rows score mostly measures the ranking of the benign-only pocket, a case-mix problem no metric fixes.
+
+**Gaps, ranked:** (1) recruitment sets the label of the no-risk genotypes (41% of rows); the whole gain over the field's reading comes from there, and it points the wrong way for the decision; (2) the case share makes probabilities unusable (MT-RNR1 81% here against 1% at birth; biallelic 99.4% against 75% failing the newborn screen); (3) label timing: hearing measured once at an unknown age, no age or exposure; (4) the population the decision serves is almost absent; (5) missing context (test method, proband or relative, exposure, imaging); (6) families without an id (round 1 measured no effect; low).
+
+**What an expert would change**
+
+- TP-4 baseline: report the field's graded reading ("take the rule from the field's sources", "look at where its misses go"): 0.605 on all rows, 0.820 outside benign-only, ahead of untuned boosting on 29 of 30. Rewrite the rule-baseline note and the "ahead of that rule on all 30 folds" sentence.
+- `fit_reason`: state that genotypes the field reads as no-risk are patients at or above the base rate, because carriers were recruited only through a pathogenic allele, and that the methods' gain over the field's reading sits there.
+- `use_case`: "in place of the expert's rule-based reading" understates practice: the expert reads in graded tiers.
+- Reopen issue 5 (TP-4 step 2), the curator's call: (a) keep, with the notes above (USE-8 allows it); (b) retire as `Trivial` under TP-4 step 2: the gain over the field's reading does not help the decision, it would mislead it, and where the genotype carries the signal the reading leads; (c) keep only the 1,144 outside benign-only: there the unfitted reading beats the untuned methods, TP-4 step 1's proof of `Trivial`, so (c) ends at (b).
+- Better data: a population-based concurrent newborn screening with follow-up (Beijing, Henan, Jiangxi); none releases rows.
+
+**Round-1 decisions**
+
+| Decision | Round 1 | Test | Verdict | Evidence |
+|---|---|---|---|---|
+| R7 use case and fit | approximate | looked for the decision where genotype is known and hearing is not (prenatal; genotype-positive newborns who passed the screen, Dai 2019); tier shares against population penetrance | holds (approximate), weakened | a decision exists (USE-2 n/a; USE-8); the data inverts the no-risk classes (benign-only 83%, p.V37I het alone 74%, above c.235delC het 34%); probabilities off by more than an order of magnitude; `fit_reason` should say so |
+| R1 keep all rows | A: gain "real in the hospital rows too" | graded field reading (not fitted), 30 shipped splits, by subset and file | weakened (round 1's reason fails) | the hospital rows' gain came from the binary rule tying carriers with benign-only people; outside benign-only the reading scores 0.820, boosting 0.782 (1 of 30), lookup 0.802 (7 of 30); hospital file 0.828 against 0.778 and 0.794; all of the gain over the field's reading is the benign-only pocket |
+| R2 every person a row; a frequency lookup | A | per-genotype lookup against the 5-tier pooled table | holds for the rows; the lookup reason weakened | repeated common genotypes are what I meet (LEAK-18); but the 5-number tier table beats the lookup (0.785 against 0.755; lookup ahead 2 of 30) and boosting (0.736) |
+| R6 the metric | `fallback` in the definition, "the source's" in the CC line | read Luo et al.'s evaluation | holds for `roc_auc`; origin wording inconsistent | Luo name ROC/AUC but pick the SVM over RF on sensitivity at similar AUC and tabulate accuracy, sensitivity, precision and F1: several metrics (MET-5), so `fallback` is defensible; reword the CC line |
+| R3 the 53-carrier block | dropped (LEAK-39) | domain observation | not tested | the block (36 of 53 p.V37I het only, no polymorphisms) is what a hotspot screen of normal-hearing people yields, the population side the use case lacks; the drop is defensible under LEAK-39 but pushes p.V37I het (no raised risk) further from its population risk (74% patients now) |
+
+Sources: Luo et al. 2021 (PMC8237285); Dai et al. 2019, AJHG 105:803 (PubMed 31564438); p.V37I pedigree and meta-analysis (PMC5542302); p.V37I in Chinese patients (PMC4463851); ClinVar 17023; Chinese concurrent newborn screening (PMC8763501, PMC8449278, Frontiers in Pediatrics 2022).
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Blind review</summary>
+
+**Verdict:** include with changes. The real public Luo et al. (EBioMedicine 2021) GJB2/SLC26A4/MT-RNR1 genotype table, with a moderate signal (ROC AUC about 0.76) and no leaking columns. But the preparation drops 53 control rows without saying so in the task card, and that changes the signal: restore them or say why they were removed. The task card should also state that the label rates reflect how the cohort was sampled.
+
+**What I checked.** Downloaded both Mendeley files (their sha256 match the Mendeley listing), rebuilt the pooled source table and compared it with `data.parquet` row by row and column by column. Baselines on the task's 10 x 3 folds: a smoothed genotype lookup, LightGBM, random forest, logistic regression. Read the paper (PMC8237285) and Arasteh et al. 2024 (Nature Communications); for Shaktah et al. 2026 only the publisher's summary.
+
+**Concerns, most serious first**
+
+1. 53 control rows are dropped, and the drop changes the signal.
+   - The source has 1,778 rows (Discovery 918 cases and 291 carriers; Validation 436 and 133), as Arasteh 2024 uses. The prepared table has 1,725: all 1,354 cases, 371 carriers, no row not in the source.
+   - The missing 53 are exactly the first 53 rows of the Discovery file, all carriers: 36 carry only GJB2 p.V37I on one copy, 9 only SLC26A4 c.919-2A>G on one copy.
+   - People whose only variant is one copy of V37I: hearing-loss rate 52.6% (n=114) in the source, 76.9% (n=78) as prepared. Lookup ROC AUC 0.778 on the full source against 0.760 as prepared.
+   - Fix: restore the rows, or, if the drop was intended, say so in the task card with the reason.
+2. The label rates come from recruitment, not from how often each genotype causes hearing loss, and the practical use is weak.
+   - The source: "patients and their immediate family members"; "Due to the way the data were collected, most samples were HHL"; "all wild-type genotypes were excluded". The target is "whether they passed the hearing screening test or not", measured directly and usually before genetic testing.
+   - Two pathogenic copies (V37I aside) 99.4% hearing loss (n=340); SLC26A4 two copies 99.3% (n=136); one pathogenic copy about 50% (one copy of c.235delC alone 37%, n=71: likely unaffected parents of affected children); only the common harmless GJB2 variants (V27I, E114G, I203T, T123N) 83% (n=581: mostly patients this panel does not explain).
+   - So the model partly learns who was recruited. A plain allele-count rule reaches ROC AUC 0.59. Still a coherent published task (the paper's SVM 0.803 in CV, 0.751 external), and the ascertainment is stable across the two sources (Discovery to Validation, LightGBM 0.746).
+   - Change: describe the task as classifying cases against carriers in a clinical cohort built around affected patients and their relatives, not as population risk.
+3. The effective input is one categorical variable, and relatives may sit in train and test.
+   - 337 distinct genotypes in 1,725 rows; 1,388 rows share their features with another row; 84.6% of test rows have their exact genotype in training. 99 of 126 columns have 5 or fewer carriers, 85 have 2 or fewer.
+   - Repeated genotypes are different people, not copies; but the cohort includes family members, and with no family id their spread over the splits cannot be measured.
+   - The ranking depends on handling the recessive interaction: smoothed lookup 0.760 ± 0.021, LightGBM 0.740 ± 0.017, random forest 0.695, logistic regression on the 0/1/2 coding 0.538, with one-copy/two-copy indicators 0.637.
+   - Change: none needed; note the low intrinsic dimension and the possible family overlap. A Discovery-to-Validation split is an alternative.
+4. Size gives noisy scores: 371 negatives, about 124 per test fold, ROC AUC SD about 0.02 across folds; differences under about 0.02 are not resolvable.
+5. Minor preparation and source issues.
+   - 18 of the 144 source columns dropped: 16 all zero, 2 exact copies of other columns (G160S equals N206S; MT-RNR1 c.1541T>C equals c.1519_1520insCA). No information lost.
+   - One blank source cell (GJB2_c.235delC, a case) became NaN, making the column float; fine.
+   - Inconsistent names for probably the same variant: GJB2 c.507insAACG and c.507_508insAACG; SLC26A4 c.915insG and c.915_916insG; the two 7666-bp SLC26A4 deletions; c.1546insC and c.1548insC; c.35_36insG and c.36insG. Some GJB2-looking variants (c.508insAACG, c.35_36insG) are filed under SLC26A4. Under 30 rows; merging optional.
+   - `mtDNA` renamed MT-RNR1, correct; target mapping correct (Yes = 1,354 = source code 1); the 0/1/2 coding is a standard choice.
+6. No training weight named, none needed.
+
+**Could not check:** family structure and which rows came from medical records, family members or the community screening (no ids); whether the 53-row drop was deliberate; why the files hold 120 fewer Discovery carriers than the paper (918 cases + 411 carriers, 1,898 in total, against 291 carriers, 1,778); sex and age, which Arasteh 2024's Table 1 lists but the files lack; the full text of Shaktah et al. 2026.
+
+Sources: Mendeley 6mh8mpnbgv v1; Luo et al. 2021 (PMC8237285); Arasteh et al. 2024 (Nature Communications, PMC10881983); Shaktah et al. 2026 (PMC13599330).
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Task gamer</summary>
+
+**Not gameable through the split: label lookups across the split do not beat an honest model; the gain lies in honest feature engineering.** (Reconstructed by the main session from the task gamer's saved outputs and scripts in its kit's `work/` folder; the agent ran its attacks but could not hand back a report from its sandbox. Scripts 14 and 17, which printed to the console only, were re-run unchanged by the main session. The readings are the main session's.)
+
+Honest baseline: untuned LightGBM on the kit's features, ROC AUC 0.7313 (SD 0.018) on the 30 shipped splits.
+
+**Honest models (genotypes only, what a deployed model has; `07_honest_models.py`, `honest_models.csv`)**
+
+| Model | ROC AUC |
+|---|---|
+| LightGBM default | 0.7313 |
+| LightGBM, min_child_samples 5 | 0.7508 |
+| LightGBM on engineered genotype features (allele counts per gene, biallelic GJB2 with and without p.V37I, biallelic SLC26A4, any MT-RNR1, polymorphism count; `feats.py`) | 0.7975 |
+| the same, small LightGBM (300 trees, lr 0.02, 8 leaves) | 0.8099 |
+| random forest raw / engineered | 0.6976 / 0.8074 |
+| logistic regression, one-hot plus engineered | 0.7973 |
+| SVM (C 1 / 10) | 0.6591 / 0.6772 |
+
+**Exploits (label lookups fitted on the training side; `11_lookup_exploit.py`, `lookup_scores.csv`)**
+
+| Added to | Feature | ROC AUC | Against its base |
+|---|---|---|---|
+| default LightGBM | identical-genotype label share | 0.7464 | +0.015 |
+| default LightGBM | label share of carriers of the row's rarest variant | 0.7397 | +0.008 |
+| default LightGBM | both | 0.7412 | +0.010 |
+| engineered LightGBM | identical-genotype share / rarest-variant share / both | 0.8041 / 0.8066 / 0.8006 | -0.006 / -0.003 / -0.009 |
+
+The lookups help only a model that cannot represent the genotype; on top of the engineered features they hurt. Folds keeping blocks of consecutive raw-file rows together (families sit in consecutive rows; `12_family_grouped_cv.py`, 15 block sizes x 30 folds): default 0.7307, engineered 0.8082, engineered plus lookups 0.7997, the same as row-random folds: families split across train and test give no gain.
+
+**Ascertainment (`14_ascertainment.py`, re-run)**
+
+| Group | People | Patient share |
+|---|---|---|
+| only benign polymorphisms (V27I, E114G, I203T) | 558 | 0.830 |
+| others | 1,167 | 0.763 |
+| no pathogenic allele (polymorphisms and/or p.V37I) | 736 | 0.819 |
+
+| Only-polymorphism people by file | Carriers | Patients |
+|---|---|---|
+| discovery (hospital, block dropped) | 68 | 301 |
+| validation | 27 | 162 |
+
+| Score (not fitted unless stated) | ROC AUC mean (min-max) |
+|---|---|
+| textbook rule: biallelic GJB2/SLC26A4 or any MT-RNR1 | 0.6704 (0.639-0.708) |
+| only-polymorphism flag alone | 0.5430 (0.512-0.593) |
+| rule plus only-polymorphism flag | 0.7516 (0.713-0.795) |
+| engineered LightGBM, all test rows | 0.8099 |
+| engineered LightGBM, test rows with a pathogenic variant only | 0.8547 |
+| the same, trained without the only-polymorphism rows | 0.8509 |
+
+The honest engineered model does not rest on the benign-only pocket: on the people with a pathogenic variant it scores 0.855, trained with or without the pocket.
+
+**Other attacks (`13_transductive_misc.py`, `15_sequencing_scope.py`, `16_order_knn.py`, `17_noise_and_source_lookup.py`):** value counts over train and test, a NaN indicator, rarity features, adversarial validation, row position, nearest-neighbour labels: no gain beyond noise (outputs to the console only, not re-run). Noise band of the engineered model: a random column -0.005 to -0.014, row/column subsampling seeds -0.0001 to +0.0008. Looking each genotype's label up in the published Mendeley file reaches 0.887 (SD 0.013): a lookup in the public source, available for any public dataset, not a flaw of the task.
+
+Fixes: none for the split. Note for the panel: the rule baseline that matters is not the untuned model; an engineered honest model reaches 0.81 overall and 0.855 outside the benign-only group.
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Precedent check</summary>
+
+The curator's round-1 decisions (Andrej, 2026-11-25/26) against the register as of today (5,735 decisions, 41 flags, none about this dataset), the knowledge files' Cases tables and the closest siblings' records. Since 2026-11-26 the register adds no case on TP-4 step 2, LEAK-39, CLEAN-12, MET-5 or the place leaf. The one later change that matters: wild_type_attr_cardiac_amyloidosis, which round 1 cited as a shipping precedent for keeping `Selection Bias` and the random split, was retired on 2026-11-26 as an undated past diagnosis; the retirement had nothing to do with selection or the split, but it no longer counts as a precedent.
+
+| # | Decision | Verdict | Closest precedents |
+|---|---|---|---|
+| R1 | keep all rows (TP-4 step 2) | consistent, with a stated reason; no precedent covers it yet (a Cases row is due) | eryhemato_squamous_disease (kept), differentiated_thyroid, thyroid_discordant; against: sepsis, ljubljana_breast_cancer |
+| R2 | every person a row (LEAK-18/19) | consistent | tanzania (Lennart 11-05), ljubljana_primary_tumor (Andrej 11-09), coil_2000 and online_shoppers (Andrej 11-11), sepsis |
+| R3 | 53-carrier block dropped (LEAK-39) | consistent | gallstone_disease (drop, Andrej 10-21); pheochromocytoma a different mechanism |
+| R4 | aliases kept, not merged (CLEAN-12) | departs; the stated reason sets nothing apart (reflection prompt below) | credit_g (Andrej 11-10), regensburg (Andrej 11-16), the CLEAN-5 drops (Andrej 11-10 to 11-12) |
+| R5 | random 10 x 3, not the file split | consistent, with a stated reason | pheochromocytoma (11-25), covertype; contrast heart_disease (Andrej 10-21, Lennart 10-27) |
+| R6 | metric | the declaration (`fallback`) is right; the CC line's "the source's" is wrong | MET-5: gallstone, forest_fires; pheochromocytoma `source` |
+| R7 | use case, fit approximate | consistent; wording to tighten | USE-8, early_stage_diabetes (retired), eryhemato, superconductivity |
+
+**R1, TP-4 step 2.** For keeping: `Selection Bias` does not retire on its own ("judge the model comparison on the data, not on the marker", selection.md); eryhemato_squamous_disease (2026-10-27, Lennart) kept with the selection inflating one feature's relation to the label; TP-4 step 2 keeps a real gain (differentiated_thyroid_cancer_recurrence +0.032 on 59 of 60 splits; thyroid_discordant, Andrej 11-12); Andrej kept other case-control sets (hepatitis_c_prediction, ljubljana_primary_tumor, indian_liver_patient_dataset). For retiring, and why they do not match: sepsis_survival (gain 0.001); ljubljana_breast_cancer (the published index matched the methods); early_stage_diabetes (USE-2, not selection). Here the gain outside the benign-only group is +0.013 for boosting (21 of 30) and about +0.036 for the lookup (29 of 30). New today, telling R1 apart from R3: within each file the three polymorphisms are recorded about equally in both classes (validation: carriers 46.6%, patients 51.1%; discovery without the block: 60.9%, 54.1%), so the benign-only group's 83% patients comes from who was recruited, not how they were recorded: `Selection Bias` as leak_checks.md defines it; the block (0 of 53) is the opposite case. No drift. Open: no precedent measured a gain over a rule inside and outside a selection-shaped group; a TP-4 Cases row is due.
+
+**R2, repeats.** LEAK-18 fits (distinct people, 1 to 6 alleles). Andrej's line is steady: keep distinct units with coarse features (ljubljana_primary_tumor, coil_2000, online_shoppers, labour_inspection), drop copies of one record (indian_liver, splice, forensic_glass Id 68, wine_quality). LEAK-42 "natural" needs the LEAK-43 tests, which round 1 ran (families recovered, label does not travel, grouping changes nothing: 0.740 against 0.738); the 47 genotypes with both labels are incomplete penetrance (LEAK-20, as tanzania). The keep rests on LEAK-18/42, not the use case, which only rules out genotype-grouped folds (a genotype is similarity, not a unit, SPLIT-24). The "frequency table" worry is a value question: sepsis was retired because the rule sat at the bound, video_game_fps was a deterministic lookup (R^2 0.99998); here the rule (0.670) sits well below the lookup (0.762, ceiling about 0.775). TP-3 on tuned results after the build closes it.
+
+**R3, block dropped.** Follows gallstone_disease (Andrej 10-21): a one-class route, recognised (0.92 against the other hospital carriers), not alignable. LEAK-39 is for routes found by a fingerprint without a source column and needs no confirmation from the paper (LEAK-14, which does, is for a whole class from another source). pheochromocytoma is a number format fixed by rounding (LEAK-13), rows kept. Selecting by position is justified: the fingerprint cannot pick members one by one (421 discovery patients and 93 other carriers also lack the polymorphisms); the longest run of polymorphism-free carriers is 53 at the very start of the discovery file and 5 in the validation file. The 120 missing carriers do not bear on the rule (the paper: "An internal 10-fold stratified cross-validation dataset included 918 HHL patients and 411 carrier controls collected from the Shanghai Ninth People's Hospital", Table 1: Sanger, 2009.10-2017.4); like cases kept the subset with a note (heart_disease Hungary 294 of 425; indian_liver 583 of 751). Residual: LEAK-39's second test (the other class's rows of the route) cannot run; after the drop, carriers are rarer among hospital people without a polymorphism (18.1% against 22.6%), the direction expected if same-route patients remain, not proof. A LEAK-39 Cases row for "a route with no other-class rows identified" is due.
+
+**R4, aliases.** The reason given, Andrej's minimal-preprocessing line, is in no rule file, and its cited origin (credit_g, keeping the Statlog typos, 2026-10-15) Andrej reversed on 2026-11-10 (UCI 573's corrected values kept after Lennart's "we want the right labels in all cases", 2026-10-31; CLEAN-12 Cases row). P7: a quality problem is fixed when the fix is cheap and safe; the certain sets are both: 28 shipped people carry one of the names, none carries two names of a set, so a merge by maximum loses nothing; distinct genotypes 337 to 335. Andrej applied like fixes that separated no classes (regensburg spellings 11-16; CLEAN-5 copy columns in in_vehicle_coupon, amazon, credit_approval, kdd_cup_09, blood_transfusion and this definition). "Small effect" is an effect size, not a distinguishing fact; no exception line recorded. Drift candidate. Side note: the GJB2-style names under SLC26A4 (3 people, all patients) may be misfiled GJB2 alleles; if `SLC26A4_c.508insAACG` is GJB2's c.508_511dup, one of its two carriers becomes biallelic GJB2 and the rule's call flips for that person; keeping it with a note fits "repair against cleaning around damage" when the origin cannot be reached.
+
+**R5, split.** Consistent with pheochromocytoma (same curator, day and leaf; the only two definitions on `L-PLACE.random`) and covertype. The real contrast is heart_disease (three hospitals held out "as the source's own transfer design"): three hospitals fill SPLIT-33's three folds, two files cannot, and one file mixes two unmarked sources; the record's reason is right but never names heart_disease; a clause in `group_basis` would close it. The benchmark papers' file split binds nothing (copies; SPLIT-19, SPLIT-5).
+
+**R6, metric.** The paper settles it, `fallback` is right: Methods 2.5 "evaluated by two important classifier performance evaluation indicators ... (ROC) and ... (AUC)"; Results "In clinical screening, we tend to sacrifice specificity for sensitivity. The AUC value of the SVM model in Fig. 3 is similar to that of the RF model, but the SVM model has a better sensitivity. Overall, the SVM model had the best detection performance."; Discussion "according to the comprehensive evaluation of ML algorithms". AUC tie broken by sensitivity: no one deliberate choice (MET-5); Pamporaki selected by AUC alone, so pheochromocytoma rightly declares `source`. Wrong: the CC parenthetical ("the source's: Luo et al. rank their models by AUC") and the metric reason's first clause ("rank their six models by ROC AUC"); both should say "evaluate by AUC, choose by AUC and sensitivity". Scoring unchanged.
+
+**R7, use case.** `approximate` fits USE-8. Set apart from early_stage_diabetes (symptoms prompt the test) by a person who cannot yet be tested: true for prenatal and recurrence-risk counselling, not for a newborn (universal hearing screening tests within days, and the label cannot capture later-onset loss). Name the prenatal or recurrence-risk moment, drop "newborn", limit "in the clinic the hearing test gives it cheaply" to people who can be tested. Context (inference): Table 1 lists the community screening as 103 Female, "/" Male, age 27 ± 4: carrier screening of women of childbearing age, the real setting.
+
+**Outside the list**
+
+1. The validation file's community-screening carriers: Table 1 puts them in the validation file (NGS hotspot panel, 103 people, added "to alleviate this imbalance"), probably most of its 133 carriers. By the marker's wording a class recorded differently, the block's mechanism, yet the definition files it under `Selection Bias` without saying why nothing was done. The distinguishing fact exists (no fingerprint) but is unwritten. Issue drafted below.
+2. No Cases rows for the new ground: TP-4 step 2 with the gain in a selection-shaped group; LEAK-39 with a one-class route and no other-class rows; a CLEAN-12 exception if R4 stays.
+3. `accepted_check_warnings` is still empty. Precedent reasons: duplicate rows (coil_2000, boreal_postfire_lichen_biomass, LEAK-18); conflicting duplicates (coil_2000, fremtpl2: genuine ambiguity, here penetrance); the pure value (breast_cancer_prediction's BI-RADS, huntprohibited_1m: natural category effects; c.235delC homozygous is the textbook deafness genotype, the natural core in TP-4's sense).
+4. The definition and the resolution give different numbers for the 1,167 people outside the benign-only group: notes 0.780, boosting ahead on 20 of 30, lookup +0.036; issue-5 resolution 0.783, 21 of 30, lookup 0.810. Two setups, apparently.
+
+**Drafted issues**
+
+1. Merge the two certain variant aliases, or record why they stay split? Consistency check: your call (aliases kept, a departure from CLEAN-12) differs from credit_g (corrected values kept, 2026-11-10) and regensburg_pediatric_appendicitis (spellings unified, 2026-11-16): one thing written several ways, fixed though it separated no class. What sets this case apart? Options: (a) keep, as an exception (best guess at the fact: nothing measurable changes, and the probable sets cannot be merged safely, since one carrier holds both c.36insG names): an `Exception to CLEAN-12` line and a Cases row; con: the fact is an effect size, no higher principle served. (b) merge the two certain sets by maximum, keep listing the probable ones: 28 people, one column per allele; follows CLEAN-12, P7, round 1's four agents and the newer credit_g call; con: a feature change before merge. (c) amend: quality fixes only where they separate the classes; con: conflicts with CLEAN-12's "always welcome" and fixes already made. Recommendation: b.
+2. Say in the recording note why the community-screening carriers stay, when the 53-carrier block went? The community screening (103, NGS hotspot panel) is in the validation file, added to offset the patients, so most validation carriers were typed on a panel no patient there went through: the block's mechanism, filed only under `Selection Bias`. Measured distinction: in the validation file 46.6% of carriers and 51.1% of patients carry a polymorphism (block 0 of 53), rows unmarked and spread out (longest polymorphism-free carrier run 5): LEAK-39 has no fingerprint to drop by. Options: (a) one sentence in the `Class-dependent Recording` note naming the route, the fingerprint test and why nothing was done; (b) leave as is. Recommendation: a.
+
+No reflection prompt is due for R1, R2, R3, R5, R6 or R7; R6 and R7 need wording fixes only. No third exception of a kind: the register has no CLEAN-12 exceptions; its `amendment_due` flags are on CLEAN-19, MET-1, SPLIT-10 and SPLIT-14, none touching these decisions.
+
+**Round-1 decisions**
+
+| Decision | Round 1 | Test | Verdict | Evidence |
+|---|---|---|---|---|
+| R1 | issue 5 A, all rows | Selection Bias and TP-4 step 2 precedents; polymorphism shares by class | holds (Cases row due) | eryhemato kept; gain well above sepsis's 0.001; polymorphisms recorded about equally in both classes within each file: selection, not recording |
+| R2 | issues 1/4 A | LEAK-18/42 precedents, Andrej's line | holds | ljubljana_primary_tumor, coil_2000, online_shoppers, tanzania; the rule far from the lookup bound, unlike sepsis |
+| R3 | issue 3 c, block dropped | LEAK-39 conditions, gallstone, the paper on the 120 missing | holds | gallstone drop; longest run 53 at the file's start against 5 elsewhere; the 120 missing a subset note; second test untestable |
+| R4 | issue 6 A, aliases kept | CLEAN-12/P7, credit_g, regensburg, CLEAN-5 drops; alias counts | weakened | 28 people, 337 to 335 genotypes; the cited line reversed 11-10; no exception recorded |
+| R5 | issues 2/7 A, random 10 x 3 | leaf siblings, heart_disease, SPLIT-19/33 | holds | 2 groups cannot fill 3 folds (heart_disease's 3 can); copies' file split binds nothing |
+| R6 | fallback; CC "the source's" | Luo et al. 2021 | holds (declaration); CC wording overturned | SVM chosen over RF on sensitivity at a similar AUC |
+| R7 | approximate | USE-8, early_stage_diabetes | holds, wording weakened | holds for prenatal and recurrence risk; "newborn" and "the hearing test gives it cheaply" cut against it |
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Advocate (brief and rebuttal)</summary>
+
+**Opening brief.**
+
+**Opening brief: ship as defined (1,725 people, every person a row, the 53-carrier block dropped, aliases kept, random 10 x 3 folds, ROC AUC).** The fixes change no rows, folds or metric: wording, one time-basis tag, three warnings to accept. Verdict: ship after wording changes. Validity: no leak; the LEAK-39 drop holds, now backed by the source; LEAK-42 natural; the SPLIT-36 leaf holds (time tag to fix); USE-8 approximate holds. Value: TP-4 step 1 passes against the best honest pipeline, on all rows and outside the benign-only group; step 2 is the curator's. Quality: CLEAN-12 aliases without measurable effect; merging the two certain sets or recording an exception is the curator's call.
+
+**New measurement (advocate's own, inline, 30 shipped splits; the domain agent's tiers and its 1,144-person subset; the task gamer's small LightGBM on its engineered genotype features, row-wise, no labels)**
+
+| Test people | Engineered LightGBM | Field's graded reading | Paired diff (sd) | Splits ahead |
+|---|---|---|---|---|
+| all 1,725 | 0.810 | 0.605 | +0.204 (0.022) | 30/30 |
+| outside benign-only (1,144) | 0.857 | 0.820 | +0.036 (0.008) | 30/30 |
+| same, trained without the benign-only people | 0.852 | 0.820 | +0.031 (0.010) | 30/30 |
+| hospital file, outside benign-only | 0.861 | 0.828 | +0.032 (0.011) | 30/30 |
+| validation file, outside benign-only | 0.846 | 0.800 | +0.046 (0.021) | 29/30 |
+| also outside the 130 whose only other allele is one p.V37I (1,014) | 0.875 | 0.865 | +0.010 (0.009) | 25/30 |
+| same 1,014, trained on them only | 0.870 | 0.865 | +0.005 (0.010) | 21/30 |
+| all rows, against the fitted 5-tier table | 0.810 | 0.785 | +0.025 (0.009) | 30/30 |
+
+1. **TP-4 step 1 passes, also where the critic wants it tested (R1).** The domain agent's claim (the reading at 0.820 beats boosting 0.782 and the lookup 0.802) holds only against untuned models on raw columns. TP-4 compares the rule "against the best methods, paired per split"; TP-1: an untuned run is a question, not a verdict; TP-2 step 2: hard to learn is no reason to retire. The chain "(c) ends at (b), `Trivial`" fails step 1's own test, which leaves step 2 to the curator. Conceded: about two-thirds of the +0.036 sits in the 130 people whose only other allele is one p.V37I (73.8% patients, a second no-risk group); outside both groups the lead is small (+0.010, 25/30; +0.005, 21/30 trained on them only); round 1's issue-5 reason is weakened. The rule-baseline note gets the graded reading and this table; "ahead of that rule on all 30 folds" and R1's stated reason get reworded. Not `Trivial`: cutting the test set by the rule's own tiers picks it to suit the rule, and the methods still lead on most splits there.
+2. **Validity holds.** All 126 features germline counts (dtype probe 0 flags); the gamer's label lookups add +0.008 to +0.015 only to a model that cannot represent the genotype and cost -0.003 to -0.009 on the engineered one; family-block folds score as random folds (0.808 against 0.810); family links real (31 pairs against 3.1) but the label goes the other way (0.48 against 0.63), grouped folds within ±0.007; the tree still ends at `L-PLACE.random`. LEAK-42 natural with the LEAK-43 tests run; SPLIT-36, SPLIT-35; validity outranks value and quality. Conceded (wording or tags): (a) the transfer sentence is wrong at equal training size (other-file training costs 0.060-0.075, 29/30; random overstates a new source by about 0.02-0.04): reword, number into the group basis's "Overlap left" (SPLIT-35); (b) `Timeless` contradicts `Samples: Over Time` and the age- and exposure-dependent label: change to `ForcedIIDFromTemporal`, as the sibling (SPLIT-32), folds unchanged; (c) `known`: for the NGS-typed community screenees a 0 at an off-panel site means "not tested".
+3. **The block drop is now backed by the source (R3).** Table S2 lists none of the four polymorphisms and all 9 block sites; 0 of 53 against 0.609 (p about 1e-22); recognised at 0.924-0.933; training with it costs the other hospital test people 0.015-0.018 (27/30); aligning instead costs 0.010 and empties 553 rows; of the 120 missing carriers 114 are simple heterozygotes, and adding them back would widen the methods' lead (+0.065 to +0.088). LEAK-39 (Must); precedent gallstone_disease. The domain remark that the block looks like the population side is a USE-8 gap, not a rule overriding a P4 Must. Conceded (wording): the validation file's community carriers come from the same panel and stay because LEAK-39 needs a fingerprint models recognise and there is none (46.6% of carriers against 51.1% of patients with a polymorphism; longest polymorphism-free run 5; file recognised among carriers at 0.55): write that in the recording note; reword "cause unknown" to cite Table S2; "96% site overlap" becomes "the panel reads 44 of the 144 sites".
+4. **Every person a row is LEAK-18's natural case, and the task is more than a frequency table (R2).** 15 genotypes hold 1,076 distinct people; "a lookup beats boosting" was true only at HGB's default leaf size (RF 0.755, small-leaf LightGBM 0.752 match the lookup); the 5-number tier table (0.785) beats the lookup, and the engineered model beats the tier table by +0.025 (30/30): representing the recessive structure is worth about 0.05 over a frequency table. LEAK-18, LEAK-42; precedents sepsis_survival, tanzania, ljubljana_primary_tumor, coil_2000, online_shoppers; genotype-grouped folds are not the use case (SPLIT-24, SPLIT-4). Fix: accept both duplicate warnings with the column audit's reasons (distinct people; the 47 two-label genotypes reflect penetrance, LEAK-20).
+5. **The selection is a named gap, not a reason to retire (R1, R7).** USE-8: "a selection alone never makes the fit None"; selection.md: `Selection Bias` is a concern flag, "the verdict is usually still Yes", "judge the model comparison on the data, not on the marker"; the domain agent agrees a decision exists (prenatal, recurrence risk). The pattern is stable (the 14 genotypes with at least 10 people per file share the patient share across files, p 0.46; polymorphisms recorded about equally in both classes within each file). Precedents: eryhemato_squamous_disease and other kept case-control sets. Conceded (USE-8 wording): `fit_reason` says the no-risk genotypes (41% of rows) are patients at or above the base rate, so a model trained here ranks them above c.235delC carriers and its probabilities do not transfer; `use_case` names the prenatal or recurrence-risk moment and drops "newborn"; "(the source's stated use)" limited to "in place of the expert's reading", the expert reading in graded tiers.
+6. **The metric and the random split stand (R5, R6).** `Metric.fallback` is right (Luo et al. break an AUC tie by sensitivity and report four threshold metrics: MET-5, MET-11); ROC AUC ignores the class prior, as a case-control sample needs (MET-8); every fold scorable (123-124 carriers, MET-2). Conceded: the CC line's "the source's" and the reason's "rank their six models by ROC AUC" are wrong; reword to "evaluate by AUC, choose by AUC and sensitivity". Split: two files cannot fill SPLIT-33's three folds, the validation file mixes two unmarked sources, one split's SE (about 0.025) is wider than the gaps between published methods; SPLIT-5: a paper's split is a claim to check, the benchmark papers are copies; heart_disease differs (three hospitals): name it in `group_basis`.
+7. **The aliases are a P7 item with no measurable effect (R4).** Merging changes HGB and LightGBM by 0.0000 on 30/30, the lookup by at most ±0.001; 28 people, none with two names of a certain set. CLEAN-12 (Should, P7): "a very real task carries cleaning imperfections when they are written down". Conceded: the stated reason sets nothing apart (credit_g reversed 2026-11-10; regensburg unified 2026-11-16); merging the two certain sets is cheap, safe and what the rule asks; keeping A needs an `Exception to CLEAN-12` line.
+
+Smaller fixes: remove or correct the order-drift sentence; `source_file` dropped, not "kept"; 85 double homozygotes, not 63; the Mendeley v1 date 2021-03-02; Shaktah names RandomForest, not Bagging; accept the pure-value warning (homozygous c.235delC, 182 of 182, the task's natural core).
+
+| Decision | Advocate's reading |
+|---|---|
+| R1 keep all rows | holds; the reason is replaced (point 1); step 2 is the curator's |
+| R2 every person a row | holds |
+| R3 block dropped | holds, stronger |
+| R4 aliases kept | holds on effect; reason weak (merge, or record an exception) |
+| R5 random 10 x 3 | holds; the transfer sentence reworded |
+| R6 metric | the declaration holds; the CC line is wrong |
+| R7 use case, approximate | holds; wording tightened |
+
+**Rebuttal.**
+
+Ship after the wording and tag changes both sides list; the only real dispute is point 4, where the rules point to keep. The critic asks for no exclusion, concedes R2, R3, R5, the metric, the approximate fit, no leak and TP-4 step 1 on all rows, and its table reproduces the advocate's number for number.
+
+1. **Use case, attribution, `known`, `fit_reason`: conceded in full** (`use_case` names the prenatal or recurrence-risk moment, drops "newborn" and "(the source's stated use)"; `fit_reason` names the no-risk genotypes at or above the base rate and the panel gap; "the hearing test gives it cheaply" limited to people who can be tested; `known` gets the "not tested" clause). Fit stays approximate (USE-8).
+2. **A second recording route: conceded as a note, no drop.** LEAK-39 does not trigger (files told apart among carriers at 0.55, no fingerprint). One sentence under `Class-dependent Recording` (the route, the fingerprint test, the 0.029 lost in validation without the polymorphism columns, why nothing was done); "44 of the 144 sites"; the block note cites Table S2; claim audit #52's conflict stays an open fact in the note.
+3. **`Timeless` and the transfer claim: conceded** (`ForcedIIDFromTemporal`; the splits-comment sentence rewritten, 0.02-0.04 into "Overlap left"; folds unchanged).
+4. **TP-4 step 2: the reopening conceded, not the framing.** Conceded: round 1's issue-5 reason is refuted; the rule-baseline note is rewritten against the graded reading with the gain by group; a TP-4 Cases row is due; step 2 goes to Lennart (TP-4 gives it to the curator). Disputed on four grounds:
+   - The +0.010 is the wrong measure: the 1,014-person subset is cut twice by the comparator's own tiers (tier 0 out, then part of tier 1), which picks the test set to suit the rule (round 1's objection to option B; the critic says B does not fix it). TP-4 judges on the shipped splits: the honest model beats the graded reading by +0.204 and the fitted 5-tier table by +0.025 (sd 0.009, 30/30); even in the most hostile subset the methods lead on 25 of 30. TP-4's Methods: "Methods ahead on most splits beat the rule, however small the gain."
+   - No step-2 precedent is near this gain: sepsis_survival was retired at +0.001 with tuned methods spanning 0.0015, at the bound; ljubljana_breast_cancer was a match (-0.004, ahead on 55%); here the smallest subset gain is ten times sepsis's, from an untuned fixed configuration that tuning can only widen.
+   - TP-3 (Must, before TP-4): "If tuned methods spread, keep the dataset. No further discussion is needed." The visible spread is large (LR 0.533, raw RF 0.698, untuned HGB 0.736, lookup 0.755, engineered 0.810); the published models spread too (Shaktah et al. 2026: LR 0.534 against TabPFN 0.770). What separates methods is whether they represent the two-allele (recessive) structure, a modelling question a benchmark should ask. The critic's own remedy checks the tuned results after the build; TP-3 then decides, keep if they spread.
+   - "The score mostly measures recruitment" holds for the gap between the methods and the reading, not for the ranking of the methods: the tier-0 move (+0.18) separates every method from the reading; the methods are separated from each other by gene-level structure (tier table beats lookup, 0.785 against 0.755; engineered beats the tier table, 30/30); without any polymorphism input the model still leads the reading outside benign-only (+0.040, 30/30).
+   - Selection does not retire by itself (USE-8, selection.md, eryhemato). Recommendation: keep; run TP-3 on the tuned results after the build; record the Cases row with the gain on all rows and in both subsets.
+5. **Metric reason: conceded** (reworded; a CC line corrects the 2026-11-26 one; `fallback`, `roc_auc` stand).
+6. **Check warnings: conceded, with the critic's sharper reason.** Accept all three before the build; the conflicting-duplicates reason reads "penetrance, plus recruitment and panel for the 553 polymorphism-only people" (LEAK-20's genuine-ambiguity clause still covers it: the ambiguity is in the task's data, no record entered twice).
+7. **Aliases and wording: conceded.** CLEAN-12 has no exception fact: merge the two certain sets by maximum (28 people, no effect) and keep listing the probable ones, or record an exception naming a real fact; the curator's call; P7 does not block shipping.
+
+Net: agreed on points 1-3 and 5-7 (wording, tags, accepted warnings), R2, R3, R5, R6 (declaration) hold. Open: point 4; the advocate holds that TP-3 and the precedents point to keep; Lennart's call.
+
+</details>
+
+<details><summary>Round 2 (2026-11-29): Critic (brief and rebuttal)</summary>
+
+**Opening brief.**
+
+**Verdict:** do not ship as defined; ship after changes 1-3 and 5-7 (wording or tags); point 4 goes back to the curator: keep or retire under TP-4 step 2, decided on the right comparator. No point asks for exclusion on a Must.
+
+**Conceded:** R2 every person a row (LEAK-18 natural; family grouping 0.737 against 0.736); R3 the block drop (stronger: all 9 block sites on Table S2's panel, which has no polymorphisms); R5 random 10 x 3; the metric (`roc_auc`, origin `fallback`); the fit approximate, not None (USE-8; USE-2 n/a); no feature leaks, no exploit; TP-4 step 1 passes on all rows (30/30), so no `Trivial` proof.
+
+**Own measurement** (in memory; the gamer's engineered LightGBM, 300 trees, 8 leaves, 30 shipped splits; the domain agent's graded reading, tiers 0-4, not fitted):
+
+| Test people | Graded reading | Engineered LightGBM | Paired diff (sd, splits ahead) | Same model, trained without the excluded group | Untuned HGB minus reading |
+|---|---|---|---|---|---|
+| all 1,725 | 0.605 | 0.810 | +0.204 (0.022, 30/30) | | |
+| outside benign-only (1,144) | 0.820 | 0.857 | +0.036 (0.008, 30/30) | +0.031 (30/30) | -0.038 (1/30, domain) |
+| outside benign-only and p.V37I-het-alone (1,014) | 0.865 | 0.875 | +0.010 (0.009, 25/30) | +0.006 (0.010, 21/30) | -0.061 (1/30) |
+
+Without any polymorphism input the model still leads outside benign-only (+0.040, 30/30). This settles the domain/gamer tension: the domain's route to `Trivial` fails (an honest method beats the field's reading in every subset, so step 1 never proves `Trivial`); the gamer's "does not rest on the benign-only pocket" is true, but most of the remaining lead comes from the 130 p.V37I-het-alone people (73.8% patients; the literature gives them no raised risk); where the genotype carries the field's signal the lead is +0.010.
+
+1. **The use case, its attribution, `known` and `fit_reason` misstate the task (P3; USE-1, USE-3, USE-8, Must).** The use case claims "the source's stated use" for "a relative or newborn whose hearing is not yet tested"; the source's use is a tool "when high throughput sequencing data are available", to beat expert interpretation; newborns get a universal hearing screen within days; everyone in the data had a screen, and it is the label; the paper's own hotspot panel reports 43 of the 126 shipped sites and none of the four polymorphisms, and 59% of people carry a site it does not report. Effect: a tested relative or fetus would lack those columns; the no-risk genotypes are patients at or above the base rate (benign-only 581, 83.1%; p.V37I-het-alone 74%; against 34% for a c.235delC heterozygote; together 41% of rows), so a model trained here points the wrong way for the counsellor ("Would I use it? No"); the case share (78.5% against about 3% at birth) makes probabilities unusable; `fit_reason` names none of this. Remedy (wording): `use_case` names the prenatal or recurrence-risk moment, drops "newborn" and "(the source's stated use)"; `fit_reason` states the recruitment-set labels of the no-risk genotypes and that the gain over the field's reading sits there, the panel gap, and limits "the hearing test gives it cheaply" to people who can be tested; `known`: for the NGS-typed community screenees a 0 at an off-panel site means "not tested". Fit stays approximate.
+2. **A second class-linked recording route is unaddressed, and the panel facts are wrong (P4; LEAK-39, the marker's "what was done, or why nothing was"; EV-6).** The 103 community screenees were typed on the NGS panel and added "to reduce class imbalance", so as carriers: the block's mechanism, filed only under `Selection Bias`. "96% of the sites overlap" is wrong (44 of 144, 31%); the block's "cause unknown" is explained by Table S2. Possible residual: validation carriers record polymorphisms at 0.466 against 0.609 for hospital carriers (p 0.008), about 31 maybe typed without them, lowering the benign-only share among validation carriers (part of the validation file's benign-only gap, 0.857 against 0.721, is the panel); dropping the three polymorphism columns costs 0.001 in the hospital file and 0.029 in validation; models tell the files apart only at 0.55 among carriers, so no drop is due; the facts also conflict (claim audit #52: at least 32 of the 103 would have to be patients). Remedy (notes): one sentence under `Class-dependent Recording` (the route, the fingerprint test, the 0.029, why nothing was done); "the hotspot panel reads 44 of the 144 sites"; the block note cites Table S2.
+3. **The time basis `Timeless` and the transfer claim are wrong (P4; SPLIT-32, SPLIT-35, Should).** `Timeless` needs a fixed property and no time dimension; the definition's own `fit_reason` makes the label depend on age and exposure; the record says `Samples: Over Time`, `Time: Lost` (2009-2020, a 2020 NGS batch); of 19 clinical studies tagged `Over Time` this is the only `Timeless`, while the same-leaf sibling signed the same day (pheochromocytoma) carries `ForcedIIDFromTemporal`; no exception recorded. "Close to the random split (0.737 against 0.738)" compares different test people; on matched test thirds other-file training costs HGB 0.060-0.075 (29/30), 0.051-0.063 with raw-order blocks held out; random folds overstate a new source by 0.02-0.04 (boosting), 0.01-0.02 (lookup). Remedy: `ForcedIIDFromTemporal`, naming later patients and panels as untested; rewrite the splits-comment sentence, put the 0.02-0.04 into the group basis's "Overlap left"; folds unchanged.
+4. **Round 1's reason for keeping all rows (issue 5, R1) is refuted, so TP-4 step 2 must be decided again (P6; TP-4 Must: "take the rule from the field's sources", "look at where its misses go").** Round 1 kept all rows because "in the hospital's own records the methods still beat the rule on 28-30 of 30"; among the 787 hospital people outside benign-only the binary rule scores 0.781 and every method only matches it (0.777-0.792, ahead on 14-21 of 30). Against the graded reading, untuned boosting loses there (0.782 against 0.820, 1 of 30); even the engineered model leads by only +0.010 once the p.V37I-het-alone pocket is out. A 5-number table (each tier's training patient share) scores 0.785 on all rows, ahead of the lookup (0.755) and boosting (0.736); moving tier 0 alone is worth +0.18. Effect: the shipped score mostly measures how well a model learns the patient share of recruitment-shaped genotype classes, not what the genotype does. Remedy: reopen TP-4 step 2 for Lennart, the rule-baseline note rewritten against the graded reading with the gain by group. For keeping: a real gain, the eryhemato precedent, selection does not retire by itself (USE-8). For retiring as `Trivial`: where the genotype carries the signal the gain is +0.010 (engineered) and negative for untuned models, and the rest would mislead the decision. Filtering out benign-only (round 1's option B) does not fix it (the p.V37I pocket stays). Either way a TP-4 Cases row is due; if kept, check the tuned results after the build for whether raw-feature methods beat the reading outside the pockets.
+5. **The metric reason contradicts itself (MET-11 Must, MET-5 Should).** "The fallback, ROC AUC, is the metric they rank by" would make the origin `source` under MET-5; the paper picked the SVM over RF on sensitivity at a similar AUC; the CC line of 2026-11-26 says "the source's". Remedy: reword the reason ("evaluated by ROC/AUC, the SVM chosen over RF on sensitivity at a similar AUC; accuracy, sensitivity, precision and F1 reported too"); a new CC line corrects the old one; scoring unchanged.
+6. **The three check warnings are still not accepted** (definitions.md, add-dataset step 6). Accept each with its reason before the build: duplicate rows (distinct people, LEAK-18); pure value (homozygous c.235delC the causal genotype, 182 of 182); conflicting duplicates: not "penetrance" alone, since 553 of the 1,054 people concerned are polymorphism-only genotypes shaped by recruitment and panel.
+7. **The aliases and smaller wording errors (P7; CLEAN-12, EV-6).** The round-1 reason is in no rule file, its cited origin (credit_g) was reversed on 2026-11-10, no exception recorded; merging the two certain sets by maximum is cheap and safe (28 people, never co-occurring; HGB 0.0000, lookup +0.0009): merge them and keep listing the probable ones, or record an exception naming a real fact (an effect size is not one). Wording: the order-drift sentence refuted; `source_file` dropped, not "kept"; 85 double homozygotes, not 63; v1 date 2021-03-02; Shaktah names RandomForest, not Bagging; "a lookup beats boosting" holds only at HGB's default leaf size (RF 0.755, small-leaf LightGBM 0.752).
+
+Round 1, the critic's reading: weakened R1 (reason refuted), R4 (reason not a rule), R7 (attribution, "newborn"); wording only R6; hold R2, R3, R5.
+
+**Rebuttal.**
+
+The advocate's table reproduces the critic's to the third decimal, so the facts are settled (EV-1). Three disputes remain: R1 (the advocate says it holds; the critic says it goes back to the curator because its stated reason failed); the +0.025 over the 5-tier table (half of it is the same p.V37I pocket); two pieces of wording (the duplicate-warning reason; the residual in the recording note). The rest is conceded.
+
+**New measurement** (in memory; 30 shipped splits; the gamer's engineered LightGBM): a 6-number table, the domain agent's 5-tier table with the 130 people whose only non-benign allele is one p.V37I given their own share, scores 0.798.
+
+| Comparison, all 1,725 | Paired diff (sd) | Splits ahead |
+|---|---|---|
+| 6-number table minus 5-tier table | +0.013 (0.004) | 29/30 |
+| engineered model minus 5-tier table | +0.025 (0.009) | 30/30 |
+| engineered model minus 6-number table | +0.012 (0.010) | 25/30 |
+
+1. **TP-4 step 1 passes; "cutting by the rule's tiers suits the rule": partly conceded, mostly disputed.** Conceded: step 1 passes, not `Trivial`. Disputed: nobody proposes cutting the test set (point 4 asked for no filter); the groups are a diagnostic, which TP-4 asks for ("look at where its misses go"; step 2: "state the gain ... against the decision it would change"). The cut does not suit the rule: the groups were fixed by the field before any score (benign status in DVD and ClinVar; tiers written before results); the comparison is paired on the same people, and the methods' score rises there too (0.810 to 0.875). R1 does not "hold": the advocate concedes +0.204 on all rows and +0.010 outside the two no-risk groups (25/30) and that round 1's reason is weakened; rewording the reason under the old decision is not enough (principles "Arguing a call": a documented decision is not a correct one; "Who decides": the curator's newer decision wins); Lennart decides step 2 again on the new table; a TP-4 Cases row either way.
+2. **Validity, transfer sentence, time basis, `known`: conceded.** The `use_case` and `fit_reason` changes fall under USE-1 and USE-8 (Must): required, not optional wording.
+3. **Block drop: conceded, one addition.** The community-carrier note must give the possible residual, not only the missing fingerprint (EV-6; LEAK-39's marker asks "how much it gives away"): validation carriers record polymorphisms at 0.466 against 0.609 for hospital carriers (p 0.008); dropping the polymorphism columns costs 0.029 in validation, 0.001 in the hospital file.
+4. **Every person a row: R2 conceded; the inference and the warning reason disputed.** "Representing the recessive structure is worth about 0.05": the biallelic/monoallelic structure is what the tier table already encodes (the lookup's 0.755 is per exact genotype); half of the +0.025 is the single p.V37I-het-alone split (73.8% patients, no raised risk in the meta-analysis); beyond six class shares the engineered model adds +0.012. So the shipped score is mostly six base rates, two set by recruitment, which bears on step 2, not on the rows. The duplicate-warning reason ("the 47 two-label genotypes reflect penetrance", LEAK-20) is only partly true: of the 1,054 people in two-label genotypes, 553 are polymorphism-only (recruitment and panel); LEAK-20's exception ("genuine label ambiguity the task has") fits the p.V37I (208), MT-RNR1 (74) and single-allele (219) parts, not the polymorphism-only part; the reason must say so.
+5. **Selection a named gap: the rules conceded, the precedent disputed.** USE-8 and selection.md conceded. The stability across files (p 0.46) shows two files recruited alike, not genetic label shares. eryhemato is not a like case: there the selection inflated one feature's relation to the label; here it sets the label share of 41% of rows and carries almost all of the gain over the field's reading; the precedent report found no precedent. A step-2 weighing, not a ground for exclusion.
+6. **Metric and random split: conceded** (plus the heart_disease clause in `group_basis`).
+7. **Aliases: conceded** (merge the two certain sets, or an `Exception to CLEAN-12` naming a real fact).
+
+After the rebuttal: ship after changes 1-3 and 5-7, which the advocate largely accepts, plus the two pieces of wording above. Point 4 goes back to Lennart as a new TP-4 step 2 decision on the graded-reading table, not a reworded round-1 reason.
 
 </details>
