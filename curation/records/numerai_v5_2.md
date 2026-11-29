@@ -245,6 +245,29 @@ advice to retrain at major releases as the reason.
 
    **Notes for the AI:** once the data is back, re-run the round's audit: `dataset check`, the probes, the row-count question above, and the Horizon table's missing test-windows column.
 
+   **Answer (AI, 2026-11-29):** The exact copy exists: the download of 2026-10-06 is in the local warehouse of the machine the working copy was rebuilt on, and the rebuild of 2026-11-26 used it, so option A needs only an archive and the checksums written down.
+
+   * **Problem:**
+     - The three files of the 2026-10-06 download are on the curator's machine (Lennart), dated 2026-10-06 22:26 to 22:29, and the container of 2026-11-26 (`01a218ca-2052-7ea4-b72c-31e63d9ade2b`, checksum `v2:1672385d…c364f`) was built from them.
+     - That build has 6,881,281 rows and 2,377 features, which the generated README records; the 2,025,745 rows of the Assessment of 2026-10-26 predate the current frame, so the two counts describe different versions of the definition, not one frame.
+     - What is left is where the files are kept beyond this machine, which is the curator's call.
+   * **Background:** the files and their checksums (sha256, computed 2026-11-29):
+
+     | File | Bytes | sha256 |
+     |---|---|---|
+     | `features.json` | 323,414 | `64cd254cba63c0966eeeb71c7c83c99cacb81d4acd8b36524195d20c92dd5c35` |
+     | `train.parquet` | 2,597,791,287 | `73b41e084c91e50618227aca3759be46f59367a4506d0f3f43a5112fb83bbeca` |
+     | `validation.parquet` | 4,417,740,944 | `04f74ad99dd1afcee046a12c52d1a98b51dab4bf978fa042aa3f5fbaeb4601c0` |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Archive the copy | write the three checksums into `download_description`; keep the files in the warehouse and in the raw-file backup (`minimal_inputs.py`), and copy them to a durable store you name | the definition is reproducible and checkable exactly as shipped | 6.6 GB to keep; the store needs Numerai's terms to allow keeping the files |
+     | b | Leave as is | nothing changes | no work | reproducible only while this machine's copy lasts |
+
+   * **Recommendation:** a: the copy exists and the rebuild of 2026-11-26 shows it rebuilds the shipped container; recording the checksums costs nothing, and only the durable store needs your choice. **Decision:** a (and which store), or b?
+
 ## Reference
 
 Website https://numer.ai/data/v5.2
