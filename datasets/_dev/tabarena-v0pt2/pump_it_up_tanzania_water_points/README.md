@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: pump_it_up_tanzania_water_points
 container_format: 2
-checksum: v2:fea84e6104b33637f8fc89bb795b4b9c969b81a6949aa36df26cd9a62835d823
+checksum: v2:f7105751e7f0616fb09504da2e04ab04f55998ad0003b71f741648ed8df4f65e
 build: null
 build_stale: false
 raw_files:
@@ -45,6 +45,11 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: 'Leaf L-FILL.whole: a model estimates the status of a district not checked,
+    from the rest of the same national mapping. The competition''s own test set was
+    a random sample of the same mapping (L-FILL.random); a split on the recording
+    date would mostly hold out whole regions mapped later (each region was mapped
+    in one or two campaigns), a test of a later campaign more than of time.'
   n_train:
     min: 36520
     max: 44665
@@ -72,7 +77,7 @@ decisions:
 
 Multiclass classification of `status_group`, scored with `accuracy` on grouped splits by `lga`. 59,339 rows and 29 features. Source: Other (2015).
 
-Not built yet. The current definition gives checksum `v2:fea84e6104b33637f8fc89bb795b4b9c969b81a6949aa36df26cd9a62835d823`.
+Not built yet. The current definition gives checksum `v2:f7105751e7f0616fb09504da2e04ab04f55998ad0003b71f741648ed8df4f65e`.
 
 ## In brief
 
@@ -230,7 +235,9 @@ We start with training_values.csv and training_labels.csv of the competition (th
 
 ## Splits
 
-Grouped 3-fold splits on the local government area (`lga`, leaf L-FILL.whole): all points of a district stay on one side, so a model estimates the status of a district not checked, from the rest of the same national mapping. The competition's own test set was a random sample of the same mapping (L-FILL.random); a split on the recording date would mostly hold out whole regions mapped later (each region was mapped in one or two campaigns), a test of a later campaign more than of time.
+Repeated 3-fold cross-validation keeping each group of `lga` whole (shuffled group k-fold, a new draw per repeat), stratified on `status_group`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 59,339 rows (SPLIT-33).
+
+Leaf L-FILL.whole: a model estimates the status of a district not checked, from the rest of the same national mapping. The competition's own test set was a random sample of the same mapping (L-FILL.random); a split on the recording date would mostly hold out whole regions mapped later (each region was mapped in one or two campaigns), a test of a later campaign more than of time.
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 36,520 to 44,665 rows, test 14,674 to 22,819 rows.
 
@@ -268,7 +275,7 @@ One group is a local government area (LGA, a district council; 125 in the data),
 | nearest neighbour in the same group | 91.0% of the rows (chance: 1.2%) |
 | label variance explained by the group | 0.10 (shuffled groups: 0.00) |
 
-The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `.claude/skills/knowledge-data-foundry/scripts/group_probes.py`.
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Decisions
 
@@ -346,7 +353,7 @@ Share of zeros by region (raw file): whole regions have 0 in all four, the surve
 
 ## Bundle checks
 
-0 error(s), 1 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 1 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `meta_license_unknown`: The license is None (unknown or missing) for ["DrivenData's own GitHub repository of winning solutions, folder data/"]. (hint: Record the license if one exists — downstream users need it to redistribute the data.)
 - **info** `dataset_conflicting_duplicate_rows`: 3 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)

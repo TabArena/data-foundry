@@ -4,9 +4,6 @@ name: CRASH-2 trial data (tranexamic acid in bleeding trauma patients)
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
-data_foundry_status:
-- WIP (Triage)
-claimed_by: Andrej
 suggestion: TBD -> Yes
 priority: 4
 tags:

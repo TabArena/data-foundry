@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: hsls09_postsecondary_enrollment
 container_format: 2
-checksum: v2:c9eb251068368c60176a90198f2f6be8e9a13b360dc3502299f99e646bc83a09
+checksum: v2:d7050b18793075453bddf2fa470899fddd69531dc7263756b871f44d844612be
 build: null
 build_stale: false
 raw_files:
@@ -43,6 +43,7 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: null
   n_train:
     min: 11268
     max: 11836
@@ -64,7 +65,7 @@ decisions: []
 
 Binary classification of `attended_college_by_2016`, scored with `roc_auc` on grouped splits by `school`. 17,323 rows and 1,981 features. Source: GOV Website (2018).
 
-Not built yet. The current definition gives checksum `v2:c9eb251068368c60176a90198f2f6be8e9a13b360dc3502299f99e646bc83a09`.
+Not built yet. The current definition gives checksum `v2:d7050b18793075453bddf2fa470899fddd69531dc7263756b871f44d844612be`.
 
 ## In brief
 
@@ -262,7 +263,7 @@ We start with the student file of the HSLS:09 public-use release of 2018 (`hsls_
 
 ## Splits
 
-Default splits.
+Repeated 3-fold cross-validation keeping each group of `school` whole (shuffled group k-fold, a new draw per repeat), stratified on `attended_college_by_2016`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 17,323 rows (SPLIT-33).
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 11,268 to 11,836 rows, test 5,487 to 6,055 rows.
 
@@ -305,11 +306,11 @@ prediction.
 | nearest neighbour in the same group | 71.3% of the rows (chance: 0.1%) |
 | label variance explained by the group | 0.16 (shuffled groups: 0.06) |
 
-The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `.claude/skills/knowledge-data-foundry/scripts/group_probes.py`.
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks

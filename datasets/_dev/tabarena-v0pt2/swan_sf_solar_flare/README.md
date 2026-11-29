@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: swan_sf_solar_flare
 container_format: 2
-checksum: v2:9b0ac9cbe1216931fb965a588fb747034cdc45cb64adf7637bfbd3783839cb4f
+checksum: v2:ea59a0b66c6eedd1d969a5983a00b20f158cc7ca7ef317c53949346599139f86
 build: null
 build_stale: false
 raw_files:
@@ -41,6 +41,56 @@ splits:
   time_horizon_unit: months
   time_gap: 24
   time_gap_unit: hours
+  reason: 'Leaf L-ORDER.windows: a panel of active regions on one calendar, and the
+    forecast centre predicts the next
+
+    hours of the regions on the disk now, both regions it has watched and new ones.
+    The gap of 24 hours: an
+
+    instance''s label is the largest flare in the 24 hours after its observation window,
+    so the last day before a
+
+    window still has open labels at its start. The source fixes no refit cadence;
+    six months is our proposal for
+
+    the curator''s sign-off: the windows hold 9, 12, 17, 23 and 24 flaring regions
+    with 25, 39, 61, 40 and 83 M or X flares (newest first; each flare
+
+    labels about 15 consecutive hourly rows), where shorter windows would leave a
+    score to a
+
+    handful of regions, and they follow the decline of the solar cycle from its 2014
+    maximum. Windows are
+
+    calendar cuts, not the source''s five partitions, which assign whole regions to
+    one partition but overlap in
+
+    time at their edges and would leave the newest test period
+
+    (partition 5, March 2015 to August 2018) mostly, by calendar span, to the thin
+    release after February 2016
+
+    (28% of its rows, 3 of its 23 flaring regions). A region that
+
+    crosses a cut has its earlier instances in training, as the forecaster has seen
+    them; its later instances are
+
+    tested. The windows train on 92%, 82%, 71%, 60% and 50.3% of the rows. Five of
+    the nine windows an IID split
+
+    of 309,907 rows would get: a sixth window of six months (March to August 2013)
+    would train on 40% of the
+
+    rows, and shorter windows would hold under ten flaring regions in the newest ones.
+    Protocol (LEAK-9): each
+
+    test row is predicted from the training rows and its own features only; a method
+    that reads other test rows
+
+    (a region''s later rows hold its outcome in their flare counts and in `xr_max_12h`)
+    is called out and not
+
+    benchmarked.'
   n_train:
     min: 155759
     max: 286021
@@ -52,8 +102,9 @@ bundle_checks:
   errors: []
   warnings:
   - dataset_pure_feature_value
-  - splits_below_target
-  infos: []
+  - splits_dimensions_off_protocol
+  infos:
+  - splits_feature_rare_rate_shift
   accepted: {}
 decisions:
 - The history ends in February 2016
@@ -65,7 +116,7 @@ decisions:
 
 Binary classification of `m_or_x_flare_24h`, scored with `roc_auc` on temporal splits by `obs_end`. 309,907 rows and 128 features. Source: Other (2020).
 
-Not built yet. The current definition gives checksum `v2:9b0ac9cbe1216931fb965a588fb747034cdc45cb64adf7637bfbd3783839cb4f`.
+Not built yet. The current definition gives checksum `v2:ea59a0b66c6eedd1d969a5983a00b20f158cc7ca7ef317c53949346599139f86`.
 
 ## In brief
 
@@ -276,13 +327,13 @@ We start with the 331,185 instance files of `partition1_instances.tar.gz` to `pa
 
 ## Splits
 
+Expanding-window temporal splits: 5 test window(s) of 6 months, starting at 2015-09-01, 2015-03-01, 2014-09-01, 2014-03-01, 2013-09-01, newest first; train is all earlier data up to a gap of 24 hours. The test windows by `obs_end`, as listed: 2015-09-01 to 2016-02-29 (23,788 test, 286,021 train rows); 2015-03-01 to 2015-08-31 (31,250 test, 254,807 train rows); 2014-09-01 to 2015-02-28 (36,327 test, 218,414 train rows); 2014-03-01 to 2014-08-31 (32,402 test, 186,065 train rows); 2013-09-01 to 2014-02-28 (30,242 test, 155,759 train rows).
+
 Leaf L-ORDER.windows: a panel of active regions on one calendar, and the forecast centre predicts the next
-hours of the regions on the disk now, both regions it has watched and new ones. Five test windows of six
-months (September 2013 to February 2016, newest first), each trained on every instance observed before it,
-minus a gap of 24 hours: an instance's label is the largest flare in the 24 hours after its observation
-window, so the last day before a window still has open labels at its start. The source fixes no refit
-cadence; six months is our proposal for the curator's sign-off: the windows hold 23,788 to 36,327 instances
-and 9, 12, 17, 23 and 24 flaring regions with 25, 39, 61, 40 and 83 M or X flares (newest first; each flare
+hours of the regions on the disk now, both regions it has watched and new ones. The gap of 24 hours: an
+instance's label is the largest flare in the 24 hours after its observation window, so the last day before a
+window still has open labels at its start. The source fixes no refit cadence; six months is our proposal for
+the curator's sign-off: the windows hold 9, 12, 17, 23 and 24 flaring regions with 25, 39, 61, 40 and 83 M or X flares (newest first; each flare
 labels about 15 consecutive hourly rows), where shorter windows would leave a score to a
 handful of regions, and they follow the decline of the solar cycle from its 2014 maximum. Windows are
 calendar cuts, not the source's five partitions, which assign whole regions to one partition but overlap in
@@ -310,15 +361,15 @@ benchmarked.
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows swan_sf_solar_flare`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows swan_sf_solar_flare`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Sep 2015 - Feb 2016 | 23788 | 0.923 | Yes 1.8% (about 419) | Yes 1.9% (about 5,363) | 0.13 | xr_max_12h (0.13), MEANGBT_std (0.06), MEANGBH_std (0.06) | nan |
-| 1 | Mar 2015 - Aug 2015 | 31250 | 0.822 | Yes 1.6% (about 484) | Yes 2.1% (about 5,249) | 0.079 | SHRGT45_median (0.08), xr_max_12h (0.08), EPSX_median (0.06) | nan |
-| 2 | Sep 2014 - Feb 2015 | 36327 | 0.705 | Yes 2.5% (about 897) | Yes 1.9% (about 4,183) | 0.876 | xr_max_12h (0.88), TOTFY_median (0.07), TOTFY_last (0.06) | nan |
-| 3 | Mar 2014 - Aug 2014 | 32402 | 0.6 | Yes 1.6% (about 520) | Yes 2.0% (about 3,656) | 0.388 | xr_max_12h (0.39), EPSY_median (0.11), EPSY_last (0.10) | nan |
-| 4 | Sep 2013 - Feb 2014 | 30242 | 0.503 | Yes 4.2% (about 1,273) | Yes 1.6% (about 2,562) | 0.624 | xr_max_12h (0.62), EPSY_median (0.23), EPSY_last (0.22) | nan |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Sep 2015 - Feb 2016 | 23788 | 0.923 | Yes 1.8% (about 419) | Yes 1.9% (about 5,363) | 0.13 | xr_max_12h (0.13), MEANGBT_std (0.06), MEANGBH_std (0.06) | 5: n_missing_steps, B_flares_12h, C_flares_12h, ... | nan |
+| 1 | Mar 2015 - Aug 2015 | 31250 | 0.822 | Yes 1.6% (about 484) | Yes 2.1% (about 5,249) | 0.079 | SHRGT45_median (0.08), xr_max_12h (0.08), EPSX_median (0.06) | 5: n_missing_steps, B_flares_12h, C_flares_12h, ... | nan |
+| 2 | Sep 2014 - Feb 2015 | 36327 | 0.705 | Yes 2.5% (about 897) | Yes 1.9% (about 4,183) | 0.876 | xr_max_12h (0.88), TOTFY_median (0.07), TOTFY_last (0.06) | 5: n_missing_steps, B_flares_12h, C_flares_12h, ... | nan |
+| 3 | Mar 2014 - Aug 2014 | 32402 | 0.6 | Yes 1.6% (about 520) | Yes 2.0% (about 3,656) | 0.388 | xr_max_12h (0.39), EPSY_median (0.11), EPSY_last (0.10) | 5: n_missing_steps, B_flares_12h, C_flares_12h, ... | nan |
+| 4 | Sep 2013 - Feb 2014 | 30242 | 0.503 | Yes 4.2% (about 1,273) | Yes 1.6% (about 2,562) | 0.624 | xr_max_12h (0.62), EPSY_median (0.23), EPSY_last (0.22) | 5: n_missing_steps, B_flares_12h, C_flares_12h, ... | nan |
 
 ## Decisions
 
@@ -349,10 +400,11 @@ From March 2016 on the release thins out and has holes of months; it holds three
 
 ## Bundle checks
 
-0 error(s), 2 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 2 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `dataset_pure_feature_value`: 1 feature value(s) determine the class on their own: C_flares_12h = 0.0: 284,073 rows, 99.5% m_or_x_flare_24h=No (overall 98.0%, obs_end 2010-05-01 11:48:00-2016-02-29 23:48:00). (hint: Often a leak: a column derived from the outcome or recorded after it. Check the column's documentation; drop it if so, otherwise accept the warning with the reason.)
-- **warning** `splits_below_target`: 5 window(s), against the 9 splits an IID split of 309,907 scored units would get (SPLIT-33). (hint: SPLIT-15 aims at that count and accepts fewer: the splits comment names the target, the count reached and what stops more windows (the use case's horizon or gap, the training floor, the least test window); then accept this warning with it.)
+- **warning** `splits_dimensions_off_protocol`: 5 test window(s) with their own training side, against the 9 splits an IID split of 309,907 scored units would get (SPLIT-33). (hint: SPLIT-15 aims at that count and accepts fewer: the splits comment names the target, the count reached and what stops more windows (the use case's horizon or gap, the training floor, the least test window); then accept this warning with it.)
+- **info** `splits_feature_rare_rate_shift`: 5 feature(s) mostly one value whose other values become much rarer or more common in a test window: `B_flares_12h` (r0f0 4.98% of the train rows other than 0.0, 8.03% of the test rows); `X_flares_12h` (r0f0 0.09% of the train rows other than 0.0, 0.00% of the test rows); `n_missing_steps` (r2f0 8.10% of the train rows other than 0.0, 14.70% of the test rows); `C_flares_12h` (r4f0 7.29% of the train rows other than 0.0, 11.01% of the test rows); `M_flares_12h` (r4f0 0.91% of the train rows other than 0.0, 2.45% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 

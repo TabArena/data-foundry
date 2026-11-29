@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: crash2_trauma_early_death
 container_format: 2
-checksum: v2:41ad78cdd92be1c3c65ec74654573063bf26eec89918843d723d6e1a4a42a9cd
+checksum: v2:c7b59b1b91cce4e3e81c04e84b0b9b65e6e6a3d03433183fc3ab8bb128ba3bd5
 build: null
 build_stale: false
 raw_files:
@@ -35,6 +35,7 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: null
   n_train:
     min: 13416
     max: 13416
@@ -58,7 +59,7 @@ decisions: []
 
 Binary classification of `died_within_28_days`, scored with `roc_auc` on IID splits. 20,124 rows and 12 features. Source: Other (2015).
 
-Not built yet. The current definition gives checksum `v2:41ad78cdd92be1c3c65ec74654573063bf26eec89918843d723d6e1a4a42a9cd`.
+Not built yet. The current definition gives checksum `v2:c7b59b1b91cce4e3e81c04e84b0b9b65e6e6a3d03433183fc3ab8bb128ba3bd5`.
 
 ## In brief
 
@@ -226,11 +227,11 @@ Biostatistics), made from the trials unit's CSV, read with the trials unit's dat
   level.
 - Note: the model of Perel et al. 2012 also uses the country's income level, which the release withholds.
 - Time basis: ForcedIIDFromTemporal: patients enrolled one by one from May 2005 to January 2010, each dated by randomisation; a model at the first assessment is used on later patients, but the use case's question is a new hospital, which the release cannot key (Group basis). Later patients are untested. Forward against contemporaneous training on the last three half-years moves ROC AUC by +0.001, -0.009 and -0.016 (SE about 0.004): the relation leans not flat, and the death rate falls from 19.0% (2005) to 14.7% (2009), so it is not taken as stationary. The randomisation date is dropped: in a random split it stands for a hospital's enrolment period, and it adds +0.001.
-- Group basis: the use case predicts for patients of hospitals the model has not seen (Perel et al. 2012 validate the model on another country's trauma registry), but the release withholds the hospital and the country, which the trials unit gives only on request. Each treatment box of eight packs went to one hospital, so a box is a fragment of a hospital: 2,719 boxes, median 8 patients, a patient's death correlating 0.16 with the death rate of the rest of their box. Overlap left: test patients have patients of their own hospital in training. Grouping by box moves ROC AUC by +0.001 (SE 0.002), noise; the training rows' death rate of the patient's box adds +0.004 (SE 0.001), a lower bound of the optimism for a new hospital. Calibration at a new hospital, where Perel's income term is missing, is not measured.
+- Group basis: ForcedIIDFromGrouped: the use case predicts for patients of hospitals the model has not seen (Perel et al. 2012 validate the model on another country's trauma registry), but the release withholds the hospital and the country, which the trials unit gives only on request. Each treatment box of eight packs went to one hospital, so a box is a fragment of a hospital: 2,719 boxes, median 8 patients, a patient's death correlating 0.16 with the death rate of the rest of their box. Overlap left: test patients have patients of their own hospital in training. Grouping by box moves ROC AUC by +0.001 (SE 0.002), noise; the training rows' death rate of the patient's box adds +0.004 (SE 0.001), a lower bound of the optimism for a new hospital. Calibration at a new hospital, where Perel's income term is missing, is not measured.
 
 ## Splits
 
-Default splits.
+Repeated 3-fold cross-validation over the rows, stratified on `died_within_28_days`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 20,124 rows (SPLIT-33).
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 13,416 rows, test 6,708 rows.
 
@@ -248,7 +249,7 @@ Default splits.
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 46 exact duplicate row(s) (0.2% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 1 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)

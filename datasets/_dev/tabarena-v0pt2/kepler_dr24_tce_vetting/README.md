@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: kepler_dr24_tce_vetting
 container_format: 2
-checksum: v2:a828a544570efae6787e0daab5363fccc326e1a977a318fb95b2397896c4f17a
+checksum: v2:990a4e1af28ee09e93cb6d20efa748212e8d202933b68dbcbf208bf4b2cb146b
 build: null
 build_stale: false
 raw_files:
@@ -43,6 +43,15 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: 'The source scores the random forest out-of-bag on random TCEs (KSCI-19091
+    section 8.1), which leaves the other TCEs of an eclipsing binary in training;
+    Shallue and Vanderburg 2018 split TCEs at random too. Twins across stars stay
+    split as they fall: 3,063 labelled TCEs share their period (within 0.01%) and
+    epoch (within 2 hours) with a labelled TCE on another star, the same contaminating
+    signal, and 16.2% of the test TCEs have a twin in training, against 14.3% of the
+    unlabelled TCEs the use case classifies; holding out whole families of twins gives
+    a log loss of 0.340 against 0.260 (0.616 against 0.219 on the linked TCEs; untuned
+    LightGBM, grouped 3-fold).'
   n_train:
     min: 10443
     max: 10548
@@ -64,7 +73,7 @@ decisions: []
 
 Multiclass classification of `disposition`, scored with `log_loss` on grouped splits by `kepid`. 15,737 rows and 91 features. Source: GOV Website (2015).
 
-Not built yet. The current definition gives checksum `v2:a828a544570efae6787e0daab5363fccc326e1a977a318fb95b2397896c4f17a`.
+Not built yet. The current definition gives checksum `v2:990a4e1af28ee09e93cb6d20efa748212e8d202933b68dbcbf208bf4b2cb146b`.
 
 ## In brief
 
@@ -286,7 +295,9 @@ were built are the Autovetter document (Catanzarite 2015, KSCI-19091-001, sectio
 
 ## Splits
 
-Grouped 3-fold splits on the star (`kepid`), the default repeats: every TCE of a star is on one side. The source scores the random forest out-of-bag on random TCEs (KSCI-19091 section 8.1), which leaves the other TCEs of an eclipsing binary in training; Shallue and Vanderburg 2018 split TCEs at random too. Twins across stars stay split as they fall: 3,063 labelled TCEs share their period (within 0.01%) and epoch (within 2 hours) with a labelled TCE on another star, the same contaminating signal, and 16.2% of the test TCEs have a twin in training, against 14.3% of the unlabelled TCEs the use case classifies; holding out whole families of twins gives a log loss of 0.340 against 0.260 (0.616 against 0.219 on the linked TCEs; untuned LightGBM, grouped 3-fold).
+Repeated 3-fold cross-validation keeping each group of `kepid` whole (shuffled group k-fold, a new draw per repeat), stratified on `disposition`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 15,737 rows (SPLIT-33).
+
+The source scores the random forest out-of-bag on random TCEs (KSCI-19091 section 8.1), which leaves the other TCEs of an eclipsing binary in training; Shallue and Vanderburg 2018 split TCEs at random too. Twins across stars stay split as they fall: 3,063 labelled TCEs share their period (within 0.01%) and epoch (within 2 hours) with a labelled TCE on another star, the same contaminating signal, and 16.2% of the test TCEs have a twin in training, against 14.3% of the unlabelled TCEs the use case classifies; holding out whole families of twins gives a log loss of 0.340 against 0.260 (0.616 against 0.219 on the linked TCEs; untuned LightGBM, grouped 3-fold).
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 10,443 to 10,548 rows, test 5,189 to 5,294 rows.
 
@@ -324,11 +335,11 @@ One group is a target star (its Kepler Input Catalog id): 9,865 stars hold the 1
 | nearest neighbour in the same group | 20.0% of the rows (chance: 0.0%) |
 | label variance explained by the group | 0.94 (shuffled groups: 0.63) |
 
-The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `.claude/skills/knowledge-data-foundry/scripts/group_probes.py`.
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks

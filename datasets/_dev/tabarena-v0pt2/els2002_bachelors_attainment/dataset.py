@@ -5,7 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
-from data_foundry.v2 import (
+
+from data_foundry.definition import (
     AbstractCuratedDataset,
     FeatureTypes,
     Metric,
@@ -737,8 +738,7 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
         )
     )
     splits_comment = """
-        Default splits (L-FORCED.random, ForcedIIDFromTemporal): random students, stratified on the target. Gándara
-        et al. split 80:20 at random, stratified by outcome and race, 30 times.
+        Gándara et al. split 80:20 at random, stratified by outcome and race, 30 times.
     """
 
     def _load_raw(self, raw_dir: Path) -> pd.DataFrame:

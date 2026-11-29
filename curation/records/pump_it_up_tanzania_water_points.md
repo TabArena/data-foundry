@@ -4,9 +4,6 @@ name: 'Pump it Up: Data Mining the Water Table (Tanzania water points)'
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
-data_foundry_status:
-- WIP (Triage)
-claimed_by: Andrej
 suggestion: TBD -> Yes
 priority: 4
 tags:
@@ -59,7 +56,7 @@ type_adapter_id: curation-record-v1
 CC (2026-11-29, Andrej): build it from a public re-upload of the competition files (chosen in chat over a permission
 request, an open-alternative search and leaving it out); the licence question stays open in the review.
 
-**Assessment (AI, 2026-11-29):** review panel (full): ship after changes (made: the water's quality, the outlet type and the visit date out of the features, the extraction columns kept with a measured note, blank zeros, a population of 1 and the organisations' placeholders set to missing, notes corrected); disputed: LEAK-38/LEAK-10 (extraction `other`), MET-4/MET-8 (accuracy or log loss), PROV-6 (which release of the register ships: the cross-dataset item with `tanzania_rural_water_points_2015`); for the curator: issues 1-6. Priority 4: gap +, use case +, source +, shape +, risk - (a second release of the same register, one of the two goes; householders' names in `wpt_name`).
+**Assessment (AI, 2026-11-29):** review panel (full): ship after changes (made: the water's quality, the outlet type and the visit date out of the features, the extraction columns kept with a measured note, blank zeros, a population of 1 and the organisations' placeholders set to missing, notes corrected); disputed: LEAK-38/LEAK-10 (extraction `other`), MET-4/MET-8 (accuracy or log loss), PROV-6 (which release of the register ships: issue 1, shared with `tanzania_rural_water_points_2015`'s issue 1); for the curator: issues 1-6. Priority 4: gap +, use case +, source +, shape +, risk - (a second release of the same register, one of the two goes; householders' names in `wpt_name`).
 
 ## Review
 
@@ -87,15 +84,17 @@ visit's own readings are dropped.
 
 **Issues for Andrej:**
 
-1. **Ship this release of the register or the Ministry's own, as the cross-dataset item on the two decides?**
+1. **Ship one of the two Tanzanian water-point releases, and which?**
 
    * **Problem:**
      - `tanzania_rural_water_points_2015` is the Ministry of Water's July 2015 release of the same water-point
-       register; 39,395 of this dataset's 57,588 points with coordinates (68.4%) match one of its points by name and
-       position, and the labels agree on 97.2%, with the same three classes and the same actor.
-     - Two cuts of one dataset ship only when each gives a distinct task[^prov6], so one is canonical; the choice is
-       written once, with both datasets' evidence, as the cross-dataset item "Ship one of the two Tanzanian water-point
-       releases, and which?" (section "From the add batch of 2026-11-27") in the working copy's `REVIEW.md`.
+       register with the same three-class label and actor: 39,395 of this dataset's 57,588 points with coordinates
+       (68.4%) match one of its points by name and position, the labels agree on 97.2%, and on 34,072 points matched
+       one to one they agree on 99.84%.
+     - Two cuts of one dataset ship only when each gives a distinct task[^prov6], so two copies of one task would
+       count twice in the benchmark.
+     - This release keeps the inputs known before a visit (extraction type, management, payment, funder, installer,
+       construction year and more), while the register has about 10 columns, mostly place.
    * **Background:**
 
      | | This dataset | `tanzania_rural_water_points_2015` |
@@ -103,22 +102,46 @@ visit's own readings are dropped.
      | Points | 59,339 | 81,991 (about 27,500 more) |
      | Features after this review's drops | 28 + name: funder, installer, construction year, extraction, management, payment, permit, scheme, altitude, place, source, population | 10: place, name, source, population |
      | Publication | DrivenData's competition cut, online by February 2015 | the Ministry's register, July 2015 |
+     | Licence | DrivenData's rules give the data for competition use only | the portal's terms allow reuse with attribution |
 
+     The licence is no reason for a verdict by itself; it is a release note (issue 6)[^ev4].
+   * **Effect on the task:** two copies of one task would count twice in the benchmark; the register alone is mostly
+     a neighbour lookup (skill 0.273 over the class prior with its place columns, 0.035 without, under random folds).
+   * **Experiments:** the pair test on the 34,017 matched points with one label (LightGBM, 5 folds x 2 seeds; log
+     loss, lower is better / accuracy):
+
+     | Split | Class prior | Register's inputs | This dataset's inputs (agreed drops) | Both |
+     |---|---|---|---|---|
+     | random points | 0.890 / 0.546 | 0.703 / 0.683 | 0.585 / 0.753 | 0.581 / 0.755 |
+     | held-out districts | 0.893 / 0.545 | 0.953 / 0.550 | 0.796 / 0.658 | 0.834 / 0.657 |
+
+     On the full register with tuned models, held-out districts reach log loss 0.853-0.856 against 0.875 for shuffled
+     labels: a small but real signal.
+   * **Consistency:** earlier pairs kept the larger release (ai4d_lab_tanzania_tourism_classification_challenge over
+     the 2020 cut tanzania_tourism_prediction; nci_aids_antiviral_screen over the challenge cut hiva_agnostic), where
+     the losing copy added nothing the task needed; here the smaller release carries the inputs that score the task,
+     which sets the case apart.
    * **Panel:** the advocate makes this release canonical for its build and operation columns; the critic, who first
-     argued for the larger release, conceded; the licence plays no part (it is a note, issue 6)[^ev4].
+     argued for the larger release, conceded.
+   * **Sibling:** `tanzania_rural_water_points_2015` asks the same question; decide once, the sibling's issue 1
+     carries the same options.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Keep this release, apply the cross-dataset item's answer (implemented) | this folder ships as built; the item decides the sibling | the register's build and operation history; the competition's metric | keeps a second release of the same register in play until the cross-dataset item decides |
-     | B | The sibling is canonical | this record gets `No` with `Duplicate`, the folder is retired | more and later points | loses eight register columns the use case names |
+     | A | Keep this dataset, the register `Duplicate` | the register's record goes `No` with `Duplicate` | the inputs that score the task; holds on new districts | competition terms forbid redistribution |
+     | B | Keep the register, this dataset `Duplicate` | this record goes `No` with `Duplicate`, the folder is retired | open terms, more points | mostly a neighbour lookup; near the prior on new districts |
+     | C | Keep both (implemented) | both folders built and shipped, decision open | none measured | one task counted twice |
 
-   * **Recommendation:** decide in the cross-dataset item; for this dataset the panel recommends A.
-     **Decision:** A, or B with the cross-dataset item's answer?
+   * **Recommendation:** A: the pair test favours this dataset's inputs on every fold of both splits; the licence
+     goes into this dataset's release notes (issue 6). **Decision:** A, B or C?
 
-   **Notes for the AI:** on B, set `suggestion: 'No'` with the `Duplicate` marker naming
+   **Notes for the AI:** mark the same letter in both records. On A, the register's record gets `suggestion: 'No'`
+   with `Duplicate`, a CC line naming this dataset, its folder removed from the working copy and a CHANGELOG entry;
+   this record names the register as the duplicate in a CC line citing review issue 1, and issue 4's question on the
+   sibling's split closes. On B, set `suggestion: 'No'` with the `Duplicate` marker naming
    `tanzania_rural_water_points_2015`, clear `v2_path`, remove the folder and add a CHANGELOG line and a CC line citing
-   review issue 1. On A, the sibling's record takes the marker by the cross item's answer.
+   review issue 1. On C, a PROV-7 line in both records saying why the tasks are distinct.
 
    [^prov6]: **PROV-6** (Must): different versions or cuts of one underlying dataset are duplicates when neither adds
      a distinct task. **PROV-7** (Must): records that share a source but give different tasks are not duplicates.
@@ -245,8 +268,8 @@ visit's own readings are dropped.
      On the district folds, dropping every place and date column changes accuracy by 0.007; under random folds they
      lift it from about 0.67 to 0.777.
    * **Consistency:** departs from testing and preferring the source's own split first[^split5]; what sets it apart is
-     the measured neighbour lookup. The sibling ships random folds (`L-FORCED.random`); settle it there in the same
-     cross-dataset item if both survive.
+     the measured neighbour lookup. The sibling ships random folds (`L-FORCED.random`); settle it in the sibling's own
+     review if both survive issue 1.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
@@ -331,7 +354,7 @@ visit's own readings are dropped.
    [^ev4b]: **EV-4** (Must): "a no-redistribution rule is a one-line note in the record ..., never the reason for a
      `No`"; terms that bear on shipping are items of the release checklist.
 
-**Review panel:** ship after changes (mediator), once the cross-dataset item names this release canonical. Claim
+**Review panel:** ship after changes (mediator), once issue 1 names this release canonical. Claim
 audit: about 30 claims, all data claims hold to the digit; uniqueness refuted (the sibling release), the water-quality
 cost understated (0.006, not 0.003), a second conflicting pair, the smallest test class 1,125 (fixed). Blind review:
 include with changes; main concerns the redistribution terms and the visit readings. Task gamer: no exploit above
@@ -432,7 +455,7 @@ All in `datasets/_dev/tabarena-v0pt2/pump_it_up_tanzania_water_points/dataset.py
    match `tanzania_rural_water_points_2015`, labels agree 97.2%; same target, actor, classes. This release keeps
    funder, installer, construction year, extraction, management, payment, permit, scheme and altitude after the
    drops; the sibling has about 27,500 more points and 10 features. Both sides: a cross item; the advocate says this
-   one canonical, the critic conceded. The licence cannot decide it (EV-4). Goes to the cross-dataset item.
+   one canonical, the critic conceded. The licence cannot decide it (EV-4). Goes to issue 1, shared with the sibling's issue 1.
 2. **Extraction `other` (LEAK-38, Should, against LEAK-10, Must).** The rule's tree test keeps them (max 85.8%); the
    join shows extraction `other` alone is graded. Against: they carry 0.038 accuracy and 74% of their `other` points
    are the stolen-pump rows the outlet pair marked. A: keep with the note (implemented by change 3, recommended). B:

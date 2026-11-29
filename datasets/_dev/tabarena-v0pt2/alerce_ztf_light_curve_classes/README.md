@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: alerce_ztf_light_curve_classes
 container_format: 2
-checksum: v2:e07a6f69b138c61bf3677880480765d4de2f809e020c64ab56953d571d2b5cc1
+checksum: v2:b4f7565a66038a8403bd01b41badf045d134a44c28dd2592be85a9997894952a
 build: null
 build_stale: false
 raw_files:
@@ -43,6 +43,21 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: "Almost every group is a single id, so the split is a random draw of sources;\
+    \ under a random split of ids\n9.5% of the objects would have their star's other\
+    \ id in training, with the same class in 99.95% of the pairs.\nThe source's random\
+    \ split of ids scores the same (log loss 0.2094 against 0.2090 grouped).\n\n-\
+    \ Potential leak, kept on purpose (same-star averaging): averaging the predicted\
+    \ probabilities of test rows\n  within 3.5 arcseconds of each other, which `gal_l`\
+    \ and `gal_b` rebuild exactly (one star's ids agree to\n  about 1e-5 degrees),\
+    \ lowers the log loss by 0.0048 to 0.0066 on all 9 splits (noise about 0.002).\
+    \ The\n  broker classifies each ZTF id from its own light curve, so one prediction\
+    \ is one id and the group context\n  stays `none`; the coordinates are the route,\
+    \ and they stay as in the source.\n- Young stellar objects cluster in star-forming\
+    \ regions: 540 of the 541 with a labelled neighbour under 1\n  arcminute share\
+    \ its class. They help a test object under fill-in as they help an unlabelled\
+    \ one in the\n  same region; a split by sky tile raises the YSO log loss from\
+    \ 0.52 to 0.91."
   n_train:
     min: 82273
     max: 82370
@@ -56,8 +71,8 @@ bundle_checks:
   infos:
   - groups_not_clustered
   accepted:
-    groups_labels_constant: 'Each ZTF id was cross-matched with the catalogues on
-      its own, so the labels are per id: 3 of the 5,780 groups of two or more ids
+    task_group_labels_mismatch: 'Each ZTF id was cross-matched with the catalogues
+      on its own, so the labels are per id: 3 of the 5,780 groups of two or more ids
       carry two classes (2 eclipsing binary against RR Lyrae, 1 AGN against blazar),
       real disagreements between catalogue entries, not one label per star by construction.'
 decisions: []
@@ -69,7 +84,7 @@ decisions: []
 
 Multiclass classification of `classALeRCE`, scored with `log_loss` on grouped splits by `sky_object`. 123,496 rows and 152 features. Source: Other (2020).
 
-Not built yet. The current definition gives checksum `v2:e07a6f69b138c61bf3677880480765d4de2f809e020c64ab56953d571d2b5cc1`.
+Not built yet. The current definition gives checksum `v2:b4f7565a66038a8403bd01b41badf045d134a44c28dd2592be85a9997894952a`.
 
 ## In brief
 
@@ -273,7 +288,8 @@ Sanchez-Saez et al. (2021).
 
 ## Splits
 
-Grouped 3-fold cross-validation on `sky_object`, stratified by class: the ids of one star stay on one side.
+Repeated 3-fold cross-validation keeping each group of `sky_object` whole (shuffled group k-fold, a new draw per repeat), stratified on `classALeRCE`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 123,496 rows (SPLIT-33).
+
 Almost every group is a single id, so the split is a random draw of sources; under a random split of ids
 9.5% of the objects would have their star's other id in training, with the same class in 99.95% of the pairs.
 The source's random split of ids scores the same (log loss 0.2094 against 0.2090 grouped).
@@ -323,17 +339,17 @@ One group is one star or galaxy on the sky: the ZTF object ids within 1.5 arcsec
 | nearest neighbour in the same group | 0.0% of the rows (chance: 0.0%) |
 | label variance explained by the group | 1.00 (shuffled groups: 0.95) |
 
-The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `.claude/skills/knowledge-data-foundry/scripts/group_probes.py`.
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
-- **info** `groups_not_clustered`: Rows are no closer to their own group than chance (0.0% of nearest neighbours vs 0.0%), and the group explains no more of the label than shuffled groups (1.00 vs 0.95). (hint: The grouping may not be needed: compare IID and grouped scores with `.claude/skills/knowledge-data-foundry/scripts/group_probes.py`.)
+- **info** `groups_not_clustered`: Rows are no closer to their own group than chance (0.0% of nearest neighbours vs 0.0%), and the group explains no more of the label than shuffled groups (1.00 vs 0.95). (hint: The grouping may not be needed: compare IID and grouped scores with `data-foundry probe group`.)
 
 Accepted on purpose:
 
-- `groups_labels_constant`: Each ZTF id was cross-matched with the catalogues on its own, so the labels are per id: 3 of the 5,780 groups of two or more ids carry two classes (2 eclipsing binary against RR Lyrae, 1 AGN against blazar), real disagreements between catalogue entries, not one label per star by construction.
+- `task_group_labels_mismatch`: Each ZTF id was cross-matched with the catalogues on its own, so the labels are per id: 3 of the 5,780 groups of two or more ids carry two classes (2 eclipsing binary against RR Lyrae, 1 AGN against blazar), real disagreements between catalogue entries, not one label per star by construction.
 
 ## Data checks
 

@@ -5,7 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
-from data_foundry.v2 import (
+
+from data_foundry.definition import (
     AbstractCuratedDataset,
     FeatureTypes,
     Metric,
@@ -194,8 +195,7 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
         future trips" (Hillel et al. 2018, 2.2). Windows of a survey year give two at most, the older on 33.9% of the
         trips, short of SPLIT-14's three; so the windows are calendar quarters, the time unit the decision is made in
         being a day and the source silent on a refit cadence (assumed: a refit as each quarter's diaries are
-        processed). The six newest quarters, October 2013 to March 2015, are every quarter that trains on half the
-        trips or more (52.4% for October to December 2013 up to 93.9% for January to March 2015); Oct-Dec and Jan-Mar
+        processed). The six windows are every quarter that trains on half the trips or more; Oct-Dec and Jan-Mar
         are tested twice, Apr-Jun and Jul-Sep once, every training side holds every season, and the windows cover
         the source's own test year. Six is below the target of nine (3 x 3 folds for about 54,000 training trips);
         shorter windows would reach nine (nine two-month windows all train on 52.4% to 96.8%), so the quarter is an

@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: tanzania_rural_water_points_2015
 container_format: 2
-checksum: v2:8481c457800e4f1cf4751853da99b352c644cefd89ef38cf5e9cb42331efd77f
+checksum: v2:efde91424d5d1b4aa15b6e4ff97a7195cd4a2529c974c825243e1802cf420c9d
 build: null
 build_stale: false
 raw_files:
@@ -36,6 +36,16 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: 'Random splits of the register''s points (leaf L-FORCED.random): the use
+    case re-scores the register''s own points and villages, and no date or order in
+    this extract allows a step forward, which stays untested. The score is mostly
+    a lookup of neighbours'' status from the same reading: 84.4% of test points have
+    a labelled training point within 1 km (median 0.34 km), and untuned LightGBM''s
+    skill over the class prior is 0.273 with the place columns (region to sub-village,
+    coordinates) and 0.035 without them. Alternatives weighed (log loss skill, LightGBM):
+    whole villages held out 0.132, whole wards 0.080, whole districts 0.023-0.026
+    after tuning (untuned below the prior), each for a framing of areas never checked
+    that the use case does not have.'
   n_train:
     min: 54660
     max: 54661
@@ -63,7 +73,7 @@ decisions:
 
 Multiclass classification of `status_group`, scored with `log_loss` on IID splits. 81,991 rows and 10 features. Source: GOV Website (2015).
 
-Not built yet. The current definition gives checksum `v2:8481c457800e4f1cf4751853da99b352c644cefd89ef38cf5e9cb42331efd77f`.
+Not built yet. The current definition gives checksum `v2:efde91424d5d1b4aa15b6e4ff97a7195cd4a2529c974c825243e1802cf420c9d`.
 
 ## In brief
 
@@ -214,7 +224,9 @@ We start with ckan-waterpoints.json, the portal's datastore dump of the Ministry
 
 ## Splits
 
-Random 3-fold splits of the register's points, 3 repeats (leaf L-FORCED.random): the use case re-scores the register's own points and villages, and no date or order in this extract allows a step forward, which stays untested. The score is mostly a lookup of neighbours' status from the same reading: 84.4% of test points have a labelled training point within 1 km (median 0.34 km), and untuned LightGBM's skill over the class prior is 0.273 with the place columns (region to sub-village, coordinates) and 0.035 without them. Alternatives weighed (log loss skill, LightGBM): whole villages held out 0.132, whole wards 0.080, whole districts 0.023-0.026 after tuning (untuned below the prior), each for a framing of areas never checked that the use case does not have.
+Repeated 3-fold cross-validation over the rows, stratified on `status_group`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 81,991 rows (SPLIT-33).
+
+Random splits of the register's points (leaf L-FORCED.random): the use case re-scores the register's own points and villages, and no date or order in this extract allows a step forward, which stays untested. The score is mostly a lookup of neighbours' status from the same reading: 84.4% of test points have a labelled training point within 1 km (median 0.34 km), and untuned LightGBM's skill over the class prior is 0.273 with the place columns (region to sub-village, coordinates) and 0.035 without them. Alternatives weighed (log loss skill, LightGBM): whole villages held out 0.132, whole wards 0.080, whole districts 0.023-0.026 after tuning (untuned below the prior), each for a framing of areas never checked that the use case does not have.
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 54,660 to 54,661 rows, test 27,330 to 27,331 rows.
 
@@ -322,7 +334,7 @@ Status shares in the districts where 10-90% of points (not under construction) r
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
