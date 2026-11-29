@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: slf_avalanche_danger_level
 container_format: 2
-checksum: v2:b302832783ca574cd7c72e31f41ef2e54f17b72b4881b58bbed35a93dbd3eb10
+checksum: v2:5800619e781359f18ac35cb00d9b4446e9504857f5660c79601f8da6d8e283c1
 build: null
 build_stale: false
 raw_files:
@@ -36,6 +36,22 @@ splits:
   time_horizon_unit: months
   time_gap: null
   time_gap_unit: null
+  reason: 'One winter per window (1 September to 31 August), each trained on every
+    earlier winter. A model is refit
+
+    between winters, when no bulletin is issued, and used for the next winter''s daily
+    levels; the source tested on
+
+    its two newest winters (2018/19 and 2019/20) after training on 21, and tuned on
+    blocks of consecutive winters
+
+    (Sec. 3.4, 4.1). Nine windows is the target an IID split of 292,837 rows would
+    get; the oldest window, 2011/12,
+
+    trains on 52.3% of the rows, and one more (2010/11) would train on 47.6%. No gap:
+    the label is published with
+
+    the day it describes, and the summer between winters holds no rows.'
   n_train:
     min: 153090
     max: 275390
@@ -47,7 +63,8 @@ bundle_checks:
   errors: []
   warnings:
   - meta_time_horizon_mismatch
-  infos: []
+  infos:
+  - splits_feature_rare_rate_shift
   accepted: {}
 decisions: []
 ---
@@ -58,7 +75,7 @@ decisions: []
 
 Multiclass classification of `dangerLevel`, scored with `f1_macro` on temporal splits by `datum`. 292,837 rows and 68 features. Source: Other (2022).
 
-Not built yet. The current definition gives checksum `v2:b302832783ca574cd7c72e31f41ef2e54f17b72b4881b58bbed35a93dbd3eb10`.
+Not built yet. The current definition gives checksum `v2:5800619e781359f18ac35cb00d9b4446e9504857f5660c79601f8da6d8e283c1`.
 
 ## In brief
 
@@ -203,13 +220,14 @@ We start with `data_rf1_forecast.csv` (D_forecast, 292,837 station-days, winters
 
 ## Splits
 
-Nine test windows, one winter each (1 September to 31 August; 2011/12 to 2019/20, newest first), each trained
-on every earlier winter. A model is refit between winters, when no bulletin is issued, and used for the next
-winter's daily levels; the source tested on its two newest winters (2018/19 and 2019/20) after training on 21,
-and tuned on blocks of consecutive winters (Sec. 3.4, 4.1). Nine windows is the target an IID split of 292,837
-rows would get; the oldest window, 2011/12, trains on 52.3% of the rows, and one more (2010/11) would train on
-47.6%. Each window holds 12,902 to 17,447 station-days. No gap: the label is published with the day it
-describes, and the summer between winters holds no rows.
+Expanding-window temporal splits: 9 test window(s) of 12 months, starting at 2019-09-01, 2018-09-01, 2017-09-01, 2016-09-01, 2015-09-01, 2014-09-01, 2013-09-01, 2012-09-01, 2011-09-01, newest first; train is all earlier data. The test windows by `datum`, as listed: 2019-11-11 to 2020-05-04 (17,447 test, 275,390 train rows); 2018-10-30 to 2019-05-20 (17,155 test, 258,235 train rows); 2017-11-11 to 2018-04-14 (13,908 test, 244,327 train rows); 2016-11-09 to 2017-05-08 (16,685 test, 227,642 train rows); 2015-11-20 to 2016-05-08 (15,820 test, 211,822 train rows); 2014-11-07 to 2015-05-03 (15,601 test, 196,221 train rows); 2013-11-28 to 2014-05-03 (16,155 test, 180,066 train rows); 2012-11-01 to 2013-05-05 (14,074 test, 165,992 train rows); 2011-12-07 to 2012-05-06 (12,902 test, 153,090 train rows).
+
+One winter per window (1 September to 31 August), each trained on every earlier winter. A model is refit
+between winters, when no bulletin is issued, and used for the next winter's daily levels; the source tested on
+its two newest winters (2018/19 and 2019/20) after training on 21, and tuned on blocks of consecutive winters
+(Sec. 3.4, 4.1). Nine windows is the target an IID split of 292,837 rows would get; the oldest window, 2011/12,
+trains on 52.3% of the rows, and one more (2010/11) would train on 47.6%. No gap: the label is published with
+the day it describes, and the summer between winters holds no rows.
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 153,090 to 275,390 rows, test 12,902 to 17,447 rows. Prediction horizon: 12 months.
 
@@ -228,25 +246,26 @@ describes, and the summer between winters holds no rows.
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows slf_avalanche_danger_level`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows slf_avalanche_danger_level`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Nov 2019 - May 2020 | 17447 | 0.94 | 1 Low 34.9%, 2 Moderate 33.6%, 3 Considerable 29.8%, 4 High 1.7% | 1 Low 20.0%, 2 Moderate 41.4%, 3 Considerable 36.3%, 4 High 2.3% | 0.308 | TSG (0.31), T_bottom (0.31), TA (0.26) | 0.0257 |
-| 1 | Oct 2018 - May 2019 | 17155 | 0.882 | 1 Low 24.0%, 2 Moderate 41.1%, 3 Considerable 30.8%, 4 High 4.1% | 1 Low 19.9%, 2 Moderate 41.8%, 3 Considerable 36.3%, 4 High 2.1% | 1.058 | base_pwl (1.06), sn38_pwl_100 (0.95), sn38_pwl (0.94) | 0.0273 |
-| 2 | Nov 2017 - Apr 2018 | 13908 | 0.834 | 1 Low 4.9%, 2 Moderate 46.5%, 3 Considerable 43.3%, 4 High 5.4% | 1 Low 20.9%, 2 Moderate 41.6%, 3 Considerable 35.8%, 4 High 1.7% | 0.378 | MS_Snow (0.38), Sn (0.35), zSs (0.28) | 0 |
-| 3 | Nov 2016 - May 2017 | 16685 | 0.777 | 1 Low 35.3%, 2 Moderate 31.5%, 3 Considerable 32.4%, 4 High 0.8% | 1 Low 19.9%, 2 Moderate 41.9%, 3 Considerable 36.5%, 4 High 1.7% | 0.433 | HS_mod (0.43), HS_meas (0.43), zSs (0.41) | 0 |
-| 4 | Nov 2015 - May 2016 | 15820 | 0.723 | 1 Low 34.3%, 2 Moderate 31.9%, 3 Considerable 32.8%, 4 High 1.0% | 1 Low 18.8%, 2 Moderate 42.7%, 3 Considerable 36.7%, 4 High 1.8% | 0.277 | SWE (0.28), zSn (0.26), HS_mod (0.26) | 0 |
-| 5 | Nov 2014 - May 2015 | 15601 | 0.67 | 1 Low 25.1%, 2 Moderate 35.4%, 3 Considerable 38.2%, 4 High 1.3% | 1 Low 18.4%, 2 Moderate 43.2%, 3 Considerable 36.4%, 4 High 2.0% | 0.283 | T_bottom (0.28), TSG (0.26), TS0 (0.18) | 0.0103 |
-| 6 | Nov 2013 - May 2014 | 16155 | 0.615 | 1 Low 34.3%, 2 Moderate 30.9%, 3 Considerable 33.8%, 4 High 1.0% | 1 Low 16.9%, 2 Moderate 44.2%, 3 Considerable 36.7%, 4 High 2.2% | 0.329 | ILWR (0.33), TA (0.33), TS2 (0.24) | 0.0083 |
-| 7 | Nov 2012 - May 2013 | 14074 | 0.567 | 1 Low 6.4%, 2 Moderate 53.3%, 3 Considerable 38.5%, 4 High 1.8% | 1 Low 17.1%, 2 Moderate 44.0%, 3 Considerable 36.8%, 4 High 2.1% | 0.277 | T_bottom (0.28), TSG (0.25), TS0 (0.18) | 0.0222 |
-| 8 | Dec 2011 - May 2012 | 12902 | 0.523 | 1 Low 12.5%, 2 Moderate 44.5%, 3 Considerable 39.7%, 4 High 3.3% | 1 Low 18.4%, 2 Moderate 43.4%, 3 Considerable 36.3%, 4 High 1.9% | 0.43 | zSs (0.43), HS_meas (0.33), HS_mod (0.33) | 0.0635 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Nov 2019 - May 2020 | 17447 | 0.94 | 1 Low 34.9%, 2 Moderate 33.6%, 3 Considerable 29.8%, 4 High 1.7% | 1 Low 20.0%, 2 Moderate 41.4%, 3 Considerable 36.3%, 4 High 2.3% | 0.308 | TSG (0.31), T_bottom (0.31), TA (0.26) | 3: Qr, MS_Rain, MS_SN_Runoff | 0.0257 |
+| 1 | Oct 2018 - May 2019 | 17155 | 0.882 | 1 Low 24.0%, 2 Moderate 41.1%, 3 Considerable 30.8%, 4 High 4.1% | 1 Low 19.9%, 2 Moderate 41.8%, 3 Considerable 36.3%, 4 High 2.1% | 1.058 | base_pwl (1.06), sn38_pwl_100 (0.95), sn38_pwl (0.94) | 2: Qr, MS_SN_Runoff | 0.0273 |
+| 2 | Nov 2017 - Apr 2018 | 13908 | 0.834 | 1 Low 4.9%, 2 Moderate 46.5%, 3 Considerable 43.3%, 4 High 5.4% | 1 Low 20.9%, 2 Moderate 41.6%, 3 Considerable 35.8%, 4 High 1.7% | 0.378 | MS_Snow (0.38), Sn (0.35), zSs (0.28) | 2: Qr, MS_SN_Runoff | 0 |
+| 3 | Nov 2016 - May 2017 | 16685 | 0.777 | 1 Low 35.3%, 2 Moderate 31.5%, 3 Considerable 32.4%, 4 High 0.8% | 1 Low 19.9%, 2 Moderate 41.9%, 3 Considerable 36.5%, 4 High 1.7% | 0.433 | HS_mod (0.43), HS_meas (0.43), zSs (0.41) | 2: Qr, MS_SN_Runoff | 0 |
+| 4 | Nov 2015 - May 2016 | 15820 | 0.723 | 1 Low 34.3%, 2 Moderate 31.9%, 3 Considerable 32.8%, 4 High 1.0% | 1 Low 18.8%, 2 Moderate 42.7%, 3 Considerable 36.7%, 4 High 1.8% | 0.277 | SWE (0.28), zSn (0.26), HS_mod (0.26) | 2: Qr, MS_SN_Runoff | 0 |
+| 5 | Nov 2014 - May 2015 | 15601 | 0.67 | 1 Low 25.1%, 2 Moderate 35.4%, 3 Considerable 38.2%, 4 High 1.3% | 1 Low 18.4%, 2 Moderate 43.2%, 3 Considerable 36.4%, 4 High 2.0% | 0.283 | T_bottom (0.28), TSG (0.26), TS0 (0.18) | 3: Qr, MS_Rain, MS_SN_Runoff | 0.0103 |
+| 6 | Nov 2013 - May 2014 | 16155 | 0.615 | 1 Low 34.3%, 2 Moderate 30.9%, 3 Considerable 33.8%, 4 High 1.0% | 1 Low 16.9%, 2 Moderate 44.2%, 3 Considerable 36.7%, 4 High 2.2% | 0.329 | ILWR (0.33), TA (0.33), TS2 (0.24) | 3: Qr, MS_Rain, MS_SN_Runoff | 0.0083 |
+| 7 | Nov 2012 - May 2013 | 14074 | 0.567 | 1 Low 6.4%, 2 Moderate 53.3%, 3 Considerable 38.5%, 4 High 1.8% | 1 Low 17.1%, 2 Moderate 44.0%, 3 Considerable 36.8%, 4 High 2.1% | 0.277 | T_bottom (0.28), TSG (0.25), TS0 (0.18) | 3: Qr, MS_Rain, MS_SN_Runoff | 0.0222 |
+| 8 | Dec 2011 - May 2012 | 12902 | 0.523 | 1 Low 12.5%, 2 Moderate 44.5%, 3 Considerable 39.7%, 4 High 3.3% | 1 Low 18.4%, 2 Moderate 43.4%, 3 Considerable 36.3%, 4 High 1.9% | 0.43 | zSs (0.43), HS_meas (0.33), HS_mod (0.33) | 3: Qr, MS_Rain, MS_SN_Runoff | 0.0635 |
 
 ## Bundle checks
 
-0 error(s), 1 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 1 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `meta_time_horizon_mismatch`: Declared horizon is 12 months (~365 days) but the first test window spans 176 days. (hint: Either the horizon does not describe the test windows, or the windows were built differently than documented.)
+- **info** `splits_feature_rare_rate_shift`: 3 feature(s) mostly one value whose other values become much rarer or more common in a test window: `MS_SN_Runoff` (r0f0 9.46% of the train rows other than 0.0, 14.81% of the test rows); `Qr` (r5f0 5.99% of the train rows other than 0.0, 10.70% of the test rows); `MS_Rain` (r5f0 9.82% of the train rows other than 0.0, 16.07% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 

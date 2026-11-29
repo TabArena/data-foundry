@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: ofsted_school_inspection_outcomes
 container_format: 2
-checksum: v2:8c35a918866e730af7b20a5816c0d62ef07b29de818824286ccd4773ea72e485
+checksum: v2:f483e3f14e6cd31c293defa10f8423f31670b2b60e8cfe2ffd27ce1a64242ce2
 build: null
 build_stale: false
 raw_files:
@@ -41,6 +41,21 @@ splits:
   time_horizon_unit: months
   time_gap: 2
   time_gap_unit: months
+  reason: 'Leaf L-ORDER.windows: a dated event log whose use case meets later inspections.
+    Ofsted''s risk assessment ranks the schools due an inspection before each term
+    and inspects during it, so a test window is one school term of four calendar months
+    (September-December, January-April, May-August), and nine windows cover the three
+    newest academic years with an overall grade, 2021/22 to 2023/24, newest first
+    (the nine splits an IID split of this size would get). The split step drops the
+    training rows still unpublished at the window start (inadequate reports take longest),
+    and the 2-month gap leaves out the last two months, in which only the fast reports,
+    mostly good outcomes, are out yet (0-10% Yes kept against 7-16% of all rows of
+    those months). The term length and the refit before each term are our proposal:
+    Ofsted publishes no cadence for its risk assessment. Windows before September
+    2021 would test on 2020/21 (69 inspections in the COVID-19 pause) or train below
+    half of the rows. All windows fall under the education inspection framework (from
+    September 2019), while the training sides hold the common inspection framework
+    of 2015-2019 too, as a model refit in those years would have.'
   n_train:
     min: 22645
     max: 37464
@@ -53,6 +68,7 @@ bundle_checks:
   warnings: []
   infos:
   - dataset_duplicate_rows
+  - splits_feature_rare_rate_shift
   accepted: {}
 decisions:
 - The kind of inspection is not a feature
@@ -65,7 +81,7 @@ decisions:
 
 Binary classification of `requires_improvement_or_inadequate`, scored with `roc_auc` on temporal splits by `inspection_start_date`. 40,651 rows and 26 features. Source: GOV Website (2015).
 
-Not built yet. The current definition gives checksum `v2:8c35a918866e730af7b20a5816c0d62ef07b29de818824286ccd4773ea72e485`.
+Not built yet. The current definition gives checksum `v2:f483e3f14e6cd31c293defa10f8423f31670b2b60e8cfe2ffd27ce1a64242ce2`.
 
 ## In brief
 
@@ -206,7 +222,7 @@ We start with six CSV files of Ofsted's management information on state-funded s
 - The time span ends in July 2024. Ofsted removed the single-word overall effectiveness judgement for inspections from September 2024 (gov.uk news, "Building a better Ofsted: the response to the Big Listen", 3 September 2024); the 2024/25 file has no overall effectiveness column, and from November 2025 report cards grade other areas on a five-point scale. Under the education inspection framework (2019-2024) an overall grade of 3 or 4 matches "any of the four key judgements 3 or 4" for 99.6% of 11,711 graded inspections, the label the 2024/25 file could give (not used; a question for the curator).
 - Files left out: the 2005-2015 one-off file (section 5 inspections only, no short inspections; grade 3 meant "satisfactory" before September 2012; no deprivation or pupil columns; its grades reach the task as the previous inspection of the first rows); the monthly "latest inspections" and "as at" snapshots (each school's latest inspection, copies of rows we read); the August files of 2021/22 to 2023/24 (the October files hold all their rows and the reports published later); the 2024/25 and 2025/26 files (no overall effectiveness); the monthly files before September 2015 (another framework).
 - Late reports (LEAK-24): the August "year to date" file of a year misses the reports published after 31 August, and the October file of the next autumn holds them (2021/22: 4,640 rows against 3,820). Inadequate outcomes take longest to publish (median 70-82 days from the visit start against 44-55 for the others in 2021/22 to 2023/24), so the August files under-count them; we read the October files. The 2015-2019 file holds every report published by January 2020; 2019/20 ended in March 2020 (COVID-19) and its file holds the reports published by August 2020. No later file holds 2023/24 inspections: 8-16 graded reports a year of 2021/22-2023/24 came out after the October file (latest-inspections file of October 2026), so the newest window misses a few late reports, mostly inadequate ones.
-- Leaks dropped (the same inspection): category of concern, the sub-judgements (quality of education or of teaching, behaviour, personal development, leadership, early years, sixth form, outcomes for pupils), safeguarding, the ungraded outcome, whether a short inspection converted, the inspection type grouping and event type grouping (they say whether it converted or was deemed graded), the end date and the publication date of the inspection (the publication date stays until the split step, which needs it), and the number of warning notices issued in the academic year (2015-2019 only, and it may follow the inspection).
+- Leaks dropped (the same inspection): category of concern, the sub-judgements (quality of education or of teaching, behaviour, personal development, leadership, early years, sixth form, outcomes for pupils), safeguarding, the ungraded outcome, whether a short inspection converted, the inspection type grouping and event type grouping (they say whether it converted or was deemed graded), the end date and the publication date of the inspection (the publication date stays for the split, `label_known_on`, which drops it afterwards), and the number of warning notices issued in the academic year (2015-2019 only, and it may follow the inspection).
 - Identifiers dropped: web link, URN (used only to find a school's earlier visits), LAESTAB, school name, postcode, inspection number, and the previous inspection's number, URN, LAESTAB and name.
 - Dropped as recorded only part of the time: the multi-academy trust and academy sponsor (from 2020/21), the statutory lowest and highest ages (from 2021/22), the parliamentary constituency (boundaries redrawn in 2024; the local authority and regions stay), the academic year (the date stays), and the previous sub-judgements of one framework only (common inspection framework: teaching, outcomes for pupils, personal development; education inspection framework: quality of education, behaviour, personal development), missing for most rows of the other framework. The previous overall effectiveness, leadership and management, early years, sixth form (16 to 19 study programmes before 2019), safeguarding and category of concern exist under both and stay.
 - History feature (from earlier rows of the files, never a row's own label): `latest_visit_kind`, `latest_visit_outcome` ("graded: Good", "School remains Good (Concerns) - S5 Next", "Taking effective action ...") and `days_since_latest_visit` describe the school's most recently published visit of any kind before the inspection starts, matched by URN with a report published before the start date. The files begin in September 2015, so the feature is present for 2% of the rows of 2015/16, 32% of 2018/19 and 71-78% of 2021/22 to 2023/24 (44% overall); visits before September 2015 and visits under a predecessor URN are not in it.
@@ -219,7 +235,9 @@ We start with six CSV files of Ofsted's management information on state-funded s
 
 ## Splits
 
-Leaf L-ORDER.windows: a dated event log whose use case meets later inspections. Ofsted's risk assessment ranks the schools due an inspection before each term and inspects during it, so a test window is one school term of four calendar months (September-December, January-April, May-August), and nine windows cover the three newest academic years with an overall grade, 2021/22 to 2023/24, newest first (the nine splits an IID split of this size would get). Each window trains on the inspections that started at least two months before it and whose report was published before it. The split step drops the training rows still unpublished at the window start (inadequate reports take longest), and the 2-month gap leaves out the last two months, in which only the fast reports, mostly good outcomes, are out yet (0-10% Yes kept against 7-16% of all rows of those months). The windows hold 1,376 to 2,702 inspections (9.3% to 17.5% Yes), and the training sides 55.7% (September 2021) to 92.2% (May 2024) of the rows. The term length and the refit before each term are our proposal: Ofsted publishes no cadence for its risk assessment. Windows before September 2021 would test on 2020/21 (69 inspections in the COVID-19 pause) or train below half of the rows. All windows fall under the education inspection framework (from September 2019), while the training sides hold the common inspection framework of 2015-2019 too, as a model refit in those years would have.
+Expanding-window temporal splits: 9 test window(s) of 4 months, starting at 2024-05-01, 2024-01-01, 2023-09-01, 2023-05-01, 2023-01-01, 2022-09-01, 2022-05-01, 2022-01-01, 2021-09-01, newest first; train is all earlier data up to a gap of 2 months. Each train side keeps only the rows whose label was known (by `publication_date`) before its window starts. The test windows by `inspection_start_date`, as listed: 2024-05-01 to 2024-07-23 (1,882 test, 37,464 train rows); 2024-01-23 to 2024-04-30 (2,236 test, 35,344 train rows); 2023-09-12 to 2023-12-15 (2,547 test, 33,075 train rows); 2023-05-04 to 2023-07-20 (2,040 test, 30,401 train rows); 2023-01-04 to 2023-04-26 (2,702 test, 28,002 train rows); 2022-09-13 to 2022-12-15 (2,215 test, 26,266 train rows); 2022-05-04 to 2022-07-21 (1,376 test, 24,769 train rows); 2022-01-11 to 2022-04-28 (1,461 test, 23,341 train rows); 2021-09-14 to 2021-12-09 (1,546 test, 22,645 train rows).
+
+Leaf L-ORDER.windows: a dated event log whose use case meets later inspections. Ofsted's risk assessment ranks the schools due an inspection before each term and inspects during it, so a test window is one school term of four calendar months (September-December, January-April, May-August), and nine windows cover the three newest academic years with an overall grade, 2021/22 to 2023/24, newest first (the nine splits an IID split of this size would get). The split step drops the training rows still unpublished at the window start (inadequate reports take longest), and the 2-month gap leaves out the last two months, in which only the fast reports, mostly good outcomes, are out yet (0-10% Yes kept against 7-16% of all rows of those months). The term length and the refit before each term are our proposal: Ofsted publishes no cadence for its risk assessment. Windows before September 2021 would test on 2020/21 (69 inspections in the COVID-19 pause) or train below half of the rows. All windows fall under the education inspection framework (from September 2019), while the training sides hold the common inspection framework of 2015-2019 too, as a model refit in those years would have.
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 22,645 to 37,464 rows, test 1,376 to 2,702 rows. Prediction horizon: 4 months. Gap between train and test: 2 months.
 
@@ -238,7 +256,7 @@ Leaf L-ORDER.windows: a dated event log whose use case meets later inspections. 
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows ofsted_school_inspection_outcomes`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows ofsted_school_inspection_outcomes`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -274,9 +292,10 @@ In the two months before a term only the fast reports are published, and fast re
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 1 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
+- **info** `splits_feature_rare_rate_shift`: 2 feature(s) mostly one value whose other values become much rarer or more common in a test window: `religious_ethos` (r0f0 2.03% of the train rows other than Does not apply, 3.20% of the test rows); `previous_safeguarding_effective` (r2f0 2.57% of the train rows other than Yes, 4.93% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 

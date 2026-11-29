@@ -6,7 +6,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from data_foundry.v2 import (
+
+from data_foundry.definition import (
     AbstractCuratedDataset,
     FeatureTypes,
     Grouping,
@@ -357,7 +358,7 @@ class KeplerDr24TceVetting(AbstractCuratedDataset):
         """,
     )
     splits_comment = """
-        Grouped 3-fold splits on the star (`kepid`), the default repeats: every TCE of a star is on one side. The source scores the random forest out-of-bag on random TCEs (KSCI-19091 section 8.1), which leaves the other TCEs of an eclipsing binary in training; Shallue and Vanderburg 2018 split TCEs at random too. Twins across stars stay split as they fall: 3,063 labelled TCEs share their period (within 0.01%) and epoch (within 2 hours) with a labelled TCE on another star, the same contaminating signal, and 16.2% of the test TCEs have a twin in training, against 14.3% of the unlabelled TCEs the use case classifies; holding out whole families of twins gives a log loss of 0.340 against 0.260 (0.616 against 0.219 on the linked TCEs; untuned LightGBM, grouped 3-fold).
+        The source scores the random forest out-of-bag on random TCEs (KSCI-19091 section 8.1), which leaves the other TCEs of an eclipsing binary in training; Shallue and Vanderburg 2018 split TCEs at random too. Twins across stars stay split as they fall: 3,063 labelled TCEs share their period (within 0.01%) and epoch (within 2 hours) with a labelled TCE on another star, the same contaminating signal, and 16.2% of the test TCEs have a twin in training, against 14.3% of the unlabelled TCEs the use case classifies; holding out whole families of twins gives a log loss of 0.340 against 0.260 (0.616 against 0.219 on the linked TCEs; untuned LightGBM, grouped 3-fold).
     """
 
     def _load_raw(self, raw_dir: Path) -> pd.DataFrame:

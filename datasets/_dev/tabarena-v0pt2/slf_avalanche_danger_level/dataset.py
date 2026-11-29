@@ -5,7 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
-from data_foundry.v2 import (
+
+from data_foundry.definition import (
     AbstractCuratedDataset,
     FeatureTypes,
     Metric,
@@ -125,13 +126,12 @@ class SlfAvalancheDangerLevel(AbstractCuratedDataset):
 
     # Splits
     splits_comment = """
-        Nine test windows, one winter each (1 September to 31 August; 2011/12 to 2019/20, newest first), each trained
-        on every earlier winter. A model is refit between winters, when no bulletin is issued, and used for the next
-        winter's daily levels; the source tested on its two newest winters (2018/19 and 2019/20) after training on 21,
-        and tuned on blocks of consecutive winters (Sec. 3.4, 4.1). Nine windows is the target an IID split of 292,837
-        rows would get; the oldest window, 2011/12, trains on 52.3% of the rows, and one more (2010/11) would train on
-        47.6%. Each window holds 12,902 to 17,447 station-days. No gap: the label is published with the day it
-        describes, and the summer between winters holds no rows.
+        One winter per window (1 September to 31 August), each trained on every earlier winter. A model is refit
+        between winters, when no bulletin is issued, and used for the next winter's daily levels; the source tested on
+        its two newest winters (2018/19 and 2019/20) after training on 21, and tuned on blocks of consecutive winters
+        (Sec. 3.4, 4.1). Nine windows is the target an IID split of 292,837 rows would get; the oldest window, 2011/12,
+        trains on 52.3% of the rows, and one more (2010/11) would train on 47.6%. No gap: the label is published with
+        the day it describes, and the summer between winters holds no rows.
     """
     split_leaf = "L-ORDER.windows"
     temporal = Temporal(

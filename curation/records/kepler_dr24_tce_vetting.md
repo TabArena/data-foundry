@@ -4,9 +4,6 @@ name: Kepler Q1-Q17 DR24 threshold-crossing events with Autovetter training labe
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
-data_foundry_status:
-- WIP (Triage)
-claimed_by: Andrej
 suggestion: TBD -> Yes
 priority: 4
 tags:

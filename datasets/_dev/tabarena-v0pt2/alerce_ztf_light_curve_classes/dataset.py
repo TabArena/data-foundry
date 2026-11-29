@@ -6,7 +6,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from data_foundry.v2 import (
+
+from data_foundry.definition import (
     AbstractCuratedDataset,
     FeatureTypes,
     Grouping,
@@ -261,7 +262,7 @@ class AlerceZtfLightCurveClasses(AbstractCuratedDataset):
     )
 
     accepted_check_warnings = {
-        "groups_labels_constant": "Each ZTF id was cross-matched with the catalogues on its own, so the labels are "
+        "task_group_labels_mismatch": "Each ZTF id was cross-matched with the catalogues on its own, so the labels are "
         "per id: 3 of the 5,780 groups of two or more ids carry two classes (2 eclipsing binary against RR Lyrae, 1 "
         "AGN against blazar), real disagreements between catalogue entries, not one label per star by construction.",
     }
@@ -290,7 +291,6 @@ class AlerceZtfLightCurveClasses(AbstractCuratedDataset):
         """,
     )
     splits_comment = """
-        Grouped 3-fold cross-validation on `sky_object`, stratified by class: the ids of one star stay on one side.
         Almost every group is a single id, so the split is a random draw of sources; under a random split of ids
         9.5% of the objects would have their star's other id in training, with the same class in 99.95% of the pairs.
         The source's random split of ids scores the same (log loss 0.2094 against 0.2090 grouped).

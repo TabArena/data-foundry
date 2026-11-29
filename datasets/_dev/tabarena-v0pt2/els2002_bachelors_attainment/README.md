@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: els2002_bachelors_attainment
 container_format: 2
-checksum: v2:2975be5ab3c6674a0eaf0fb8f3e1786879cd4853efcc446a0d45bdb4cfbf3657
+checksum: v2:c24de9a6239bc3f897dc7070b7f5963e50ef6cb0c54b39b55adcb4b8a79090af
 build: null
 build_stale: false
 raw_files:
@@ -35,6 +35,8 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: Gándara et al. split 80:20 at random, stratified by outcome and race, 30
+    times.
   n_train:
     min: 4315
     max: 4316
@@ -56,7 +58,7 @@ decisions: []
 
 Binary classification of `bachelors_by_2012`, scored with `roc_auc` on IID splits. 6,473 rows and 40 features. Source: GOV Website (2015).
 
-Not built yet. The current definition gives checksum `v2:2975be5ab3c6674a0eaf0fb8f3e1786879cd4853efcc446a0d45bdb4cfbf3657`.
+Not built yet. The current definition gives checksum `v2:c24de9a6239bc3f897dc7070b7f5963e50ef6cb0c54b39b55adcb4b8a79090af`.
 
 ## In brief
 
@@ -259,8 +261,9 @@ label below.
 
 ## Splits
 
-Default splits (L-FORCED.random, ForcedIIDFromTemporal): random students, stratified on the target. Gándara
-et al. split 80:20 at random, stratified by outcome and race, 30 times.
+Repeated 3-fold cross-validation over the rows, stratified on `bachelors_by_2012`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 6,473 rows (SPLIT-33).
+
+Gándara et al. split 80:20 at random, stratified by outcome and race, 30 times.
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 4,315 to 4,316 rows, test 2,157 to 2,158 rows.
 
@@ -278,7 +281,7 @@ et al. split 80:20 at random, stratified by outcome and race, 30 times.
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks

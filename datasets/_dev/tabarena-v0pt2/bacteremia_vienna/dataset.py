@@ -6,7 +6,9 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from data_foundry.v2 import (
+from sklearn.metrics import roc_auc_score
+
+from data_foundry.definition import (
     AbstractCuratedDataset,
     Decision,
     FeatureTypes,
@@ -16,7 +18,6 @@ from data_foundry.v2 import (
     TimeBasis,
     drop_columns,
 )
-from sklearn.metrics import roc_auc_score
 
 RAW_FILE = "Bacteremia_public_S2.csv"
 

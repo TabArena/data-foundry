@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: bacteremia_vienna
 container_format: 2
-checksum: v2:e9768326bd6fa73c6bc5c1bd296d4d5f090283cb3c23207aac9639449ecf362d
+checksum: v2:ddb1d5069d854694000cca32c73a4373344b3e1b2efec3317943ed8049382842
 build: null
 build_stale: false
 raw_files:
@@ -37,6 +37,7 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: null
   n_train:
     min: 9794
     max: 9794
@@ -62,7 +63,7 @@ decisions:
 
 Binary classification of `bacteremia`, scored with `roc_auc` on IID splits. 14,691 rows and 51 features. Source: Other (2023).
 
-Not built yet. The current definition gives checksum `v2:e9768326bd6fa73c6bc5c1bd296d4d5f090283cb3c23207aac9639449ecf362d`.
+Not built yet. The current definition gives checksum `v2:ddb1d5069d854694000cca32c73a4373344b3e1b2efec3317943ed8049382842`.
 
 ## In brief
 
@@ -273,7 +274,7 @@ codes only; it is not a model input. The Vanderbilt Biostatistics repository (hb
 
 ## Splits
 
-Default splits.
+Repeated 3-fold cross-validation over the rows, stratified on `bacteremia`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 14,691 rows (SPLIT-33).
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 9,794 rows, test 4,897 rows.
 
@@ -334,7 +335,7 @@ Haematocrit near 0 and one potassium of 36.62.
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks

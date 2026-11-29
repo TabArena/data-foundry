@@ -4,9 +4,6 @@ name: High School Longitudinal Study of 2009 (HSLS:09), base year to second foll
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
-data_foundry_status:
-- WIP (Triage)
-claimed_by: Andrej
 suggestion: TBD -> Yes
 priority: 4
 tags:
@@ -54,7 +51,7 @@ type_adapter_id: curation-record-v1
 
 **Collection facts (AI, 2026-11-27, from the public-use file):** `Survey`: one national cohort sampled by school (944 schools, then about 25 9th graders each) and followed in rounds. `Samples: One Moment`: every student is predicted at one point (here the end of 11th grade, spring 2012); no later cohort is in the data. `Target: Fixed Delay`: the outcome is read in the 2016 round for all students, about four years after the prediction point. No row recurs (one row per student); the school is suppressed but rebuilt from the administrator's and counselor's answers (934 patterns, each one school of the public-use school file).
 
-**Assessment (AI, 2026-11-27):** review panel (full): ship after changes (made: reserve codes per column, so 43 standardised scores keep their negative values; the GPA and credits of grades 9 to 11 added after a test of their missingness; 423 answer-scale columns ordered; the fit, the collection window, the outcome wording and the school-key note corrected); disputed: USE-8/CLEAN-22 (all columns or an actor-test list); SPLIT-24/SPLIT-36 (regime, leaf) and SEL-1 (race, sex) differ only from the `els2002_bachelors_attainment` panel; SEL-1 (religion); USE-3/USE-5 (the 263 early starters); for the curator: issues 1-3 (1: the cross-dataset item with `els2002_bachelors_attainment`). Priority 4: gap 0, use case +, source +, shape +, risk 0 (no leak; the open calls change the inputs, not whether it ships).
+**Assessment (AI, 2026-11-27):** review panel (full): ship after changes (made: reserve codes per column, so 43 standardised scores keep their negative values; the GPA and credits of grades 9 to 11 added after a test of their missingness; 423 answer-scale columns ordered; the fit, the collection window, the outcome wording and the school-key note corrected); disputed: USE-8/CLEAN-22 (all columns or an actor-test list); SPLIT-24/SPLIT-36 (regime, leaf) and SEL-1 (race, sex) differ only from the `els2002_bachelors_attainment` panel; SEL-1 (religion); USE-3/USE-5 (the 263 early starters); for the curator: issues 1-3 (1: shared with `els2002_bachelors_attainment`, its issue 2). Priority 4: gap 0, use case +, source +, shape +, risk 0 (no leak; the open calls change the inputs, not whether it ships).
 
 ## Review
 
@@ -75,9 +72,9 @@ Validity: USE-1, USE-5 hold (fit approximate; fit_reason now names the research-
   every negative value, fixed (each column's labelled reserve codes only; X1SES missing 52.4% -> 8.2%).
 Value: TP-2 holds (linear 0.777 to LightGBM 0.887 ROC AUC after the changes, +0.110; best single feature 0.783); roc_auc fallback (MET-5, MET-6).
 Quality: CLEAN-12/14 departure removed (423 answer-scale columns of 57 label families ordered in code order).
-Weighed: column scope (CLEAN-22 and early_learning 7 A against USE-8 and the ELS actor-test list), in the
-  cross-dataset item.
-For the curator: issue 1 (the cross-dataset item with ELS: inputs, split, race and sex); issue 2 (the 263 early
+Weighed: column scope (CLEAN-22 and early_learning 7 A against USE-8 and the ELS actor-test list), in
+  issue 1.
+For the curator: issue 1 (shared with ELS's issue 2: inputs, split, race and sex); issue 2 (the 263 early
   starters); issue 3 (religion).
 ```
 
@@ -103,61 +100,71 @@ For the curator: issue 1 (the cross-dataset item with ELS: inputs, split, race a
   June"; He et al. study "a close outcome"; a median of 18 students per school; the school-key note corrected; notes on
   the 263 early starters and on race and sex.
 
-**Main points:** One input policy, split regime and stance on race and sex for the two NCES cohorts, decided in the
-cross-dataset item (1); keep the 263 students who started college in 2011 or 2012 with a note, or drop some or all of
+**Main points:** One input policy, split regime and stance on race and sex for the two NCES cohorts, or each as
+built (1, the same options as ELS's issue 2); keep the 263 students who started college in 2011 or 2012 with a note, or drop some or all of
 them (2); keep or drop the parent's religion (3).
 
 **Issues for Andrej:**
 
-1. **Apply here what the cross-dataset item on the two NCES cohorts decides?**
+1. **Treat this dataset and its NCES sibling `els2002_bachelors_attainment` alike on inputs, split and protected attributes?**
 
    * **Problem:**
-     - Two choices differ between this dataset and its sibling (which columns are inputs, how the split treats
-       schools); both ship race and sex, but only ELS asks about it; the sibling `els2002_bachelors_attainment` is an
-       earlier NCES cohort with the same school-sampled design, and the panel asks for one answer for both.
-     - They are written once, with both datasets' evidence, as the cross-dataset item "Treat the two NCES siblings
-       alike on inputs, split and protected attributes?" (section "From the add batch of 2026-11-27") in the working
-       copy's `REVIEW.md`; its options B and D leave this dataset as built, and C cuts it to an actor-test list.
-   * **Effect on the task:** all columns score 0.012 above what a district could field; the split choice moves
-     nothing here.
+     - Two NCES surveys of a school cohort with one design, added in the same batch and reviewed by separate panels,
+       ship opposite policies on the same facts: here all 1,981 public columns of the 2009 and 2012 waves and a split
+       by school, in `els2002_bachelors_attainment` 40 columns a college holds at entry and a random split.
+     - The school effect is small in both (here 0.887 random against 0.887 grouped, there 0.758 against 0.756), so
+       the split difference has no use-case reason behind it.
+     - Both ship race and sex; here race, sex and the parents' race are kept with a note and religion is asked as
+       issue 3, while ELS asks about race as its issue 3.
    * **Background:**
-     - Inputs: here every column of the two known rounds ships (1,981)[^clean22]; ELS ships 40 chosen by what its
-       actor holds. About 1,100 columns here come from parent, 9th-grade teacher and school questionnaires that no
-       district holds per student[^use8].
-     - Split: here whole schools are held out; ELS splits at random. Here the school is rebuilt exactly from the
-       school's answers; in ELS the school id is suppressed (-5) in the public file, so grouping ELS would need a key
-       rebuilt the same way, if its data allows one. Another reading of the split rules gives the same folds under a
-       different tag.
+     - Inputs: here every column of the two known rounds ships, the study's student, parent, teacher, counselor and
+       administrator questionnaires plus the grades 9 to 11[^clean22]; about 1,100 of them come from parent,
+       9th-grade teacher and school questionnaires that no district holds per student[^use8].
+     - Split: here the school is rebuilt exactly from the school's answers (934 schools); in ELS the school id is
+       suppressed (-5) in the public file, so only its high school can group it, and another reading of the split
+       rules gives the same folds here under a different tag.
      - Race and sex: both ship here (student and parents), with no law barring them for advising outreach[^sel1].
-   * **Experiments:** ROC AUC, LightGBM, school-grouped folds (HSLS inputs: domain practitioner, 3 folds; HSLS split:
-     group probe after the changes, 9 folds; ELS: its panel):
+   * **Effect on the task:** two tasks from one survey family are built on different input and split policies; a
+     reader of the benchmark cannot tell which choice reflects the use case and which reflects the panel that
+     happened to run. Here all columns score 0.012 above what a district could field, and the split choice moves
+     nothing.
+   * **Experiments:** ROC AUC, LightGBM, school-grouped folds (this dataset's inputs: domain practitioner, 3 folds;
+     this dataset's split: group probe after the changes, 9 folds; ELS: its own panel):
 
-     | Comparison | HSLS | ELS |
+     | Comparison | This dataset | `els2002_bachelors_attainment` |
      |---|---|---|
-     | all columns / actor-test list | 0.880 / 0.868 (28 columns; before the grades) | 0.771 / 0.758 (40) |
-     | random / school-grouped split | 0.887 / 0.887 | 0.758 / 0.756 |
-     | with / without protected attributes | 0.880 / 0.881 | 0.758 / 0.758 |
+     | all columns / actor-test list | 0.880 / 0.868 (28 columns a counselor holds; before the grades 9-11 were added) | 0.771 (all 2,249 public 2002 and 2004 columns) / 0.758 (41 columns) |
+     | random / school-grouped split | 0.887 / 0.887 (after this review's fixes) | 0.758 / 0.756 (grouped by high school) |
+     | with / without protected attributes | 0.880 / 0.881 (sex, race, the parents' race and religion) | 0.758 / 0.758 (race) |
 
+   * **Consistency:** keeping every column follows `early_learning_predictors` (issue 7 A, 2026-11-13), where the use
+     case was reworded to fit the columns; ELS's rows are chosen by events at college entry, which closes that route
+     there, so the actor differs (a college at entry against a district at the end of 11th grade).
    * **Panel:** The advocate and the precedent checker keep every column (no rule removes a column for width); the
      critic and the domain practitioner would apply the actor test as ELS does. All agree on grouping by school here
      and on keeping race and sex with a note.
+   * **Sibling:** `els2002_bachelors_attainment` asks the same question; decide once, the sibling's issue 2 carries
+     the same options.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Keep as built (implemented) | all 1,981 columns; whole schools held out; race and sex kept | follows the earlier calls on width and on sex; no change here | differs from ELS on inputs and split if the item keeps ELS as built |
-     | B | Apply the cross-dataset item's answer | the answer for both cohorts, applied to this definition | one policy for one design | may cut this dataset to an actor-test list or change its tag |
+     | A | Keep both as built, each with its reason recorded (implemented) | ELS: actor-test list, random split; this dataset: all columns, grouped split | each follows its own use case | the family looks inconsistent; the split difference has no use-case reason |
+     | B | Align the split, keep the input policies | both grouped by high school (or both random), inputs as built | the split difference had no fact behind it | ELS changes its folds |
+     | C | Align inputs and split on the actor test | this dataset ships the counselor-held columns plus grades; both grouped by school | one policy for the family | this dataset loses most of its width (0.880 to 0.868) |
+     | D | Align inputs and split on all columns | ELS ships all 2002 and 2004 columns; both grouped by school | follows early_learning | ELS's actor (a college) does not hold them |
 
-   * **Recommendation:** decide in the cross-dataset item; for this dataset the panel recommends A on all three
-     (every column with the gap named in `fit_reason`, schools held out, race and sex kept with a note).
-     **Decision:** A, or B with the cross-dataset item's answer?
+   * **Recommendation:** B with both grouped by high school: the inputs differ for a stated reason (the actor), the
+     split does not; race and sex stay in both with a note in each record, and religion is decided here in issue 3.
+     **Decision:** A, B, C or D?
 
-   **Notes for the AI:** the split ships as `L-PLACE.groups` / `UnseenGroup`; the split auditor reads the tree as
-   `L-FORCED.groups` (`ForcedGroupedFromTemporal`) and the precedent checker raises `L-FILL.unit`
-   (`RetrospectiveFillIn`), all with the same folds. On B, apply the cross item's answer to `dataset.py` (a column
-   list in `_load_raw`, the `split_leaf` and `time_basis`, or a drop of the student's and parents' sex, race and
-   ethnicity columns), rewrite `fit_reason`, `known` and the notes, re-run `dataset check` and the leak and task
-   probes, and add a CC line citing review issue 1.
+   **Notes for the AI:** mark the same letter in both records. The split ships as `L-PLACE.groups` / `UnseenGroup`;
+   the split auditor reads the tree as `L-FORCED.groups` (`ForcedGroupedFromTemporal`) and the precedent checker
+   raises `L-FILL.unit` (`RetrospectiveFillIn`), all with the same folds. On A, B or D this definition stays as built
+   (B and D change ELS through its issue 2); on B, both records get a CC line and a CHANGELOG entry. On C, cut
+   `_load_raw` to the counselor-held columns plus the grades 9 to 11 (religion leaves with it, closing issue 3),
+   rewrite `fit_reason`, `known` and the notes, re-run `dataset check` and the leak and task probes, and add a CC line
+   and a CHANGELOG entry citing review issue 1.
 
    [^clean22]: **CLEAN-22** (Must): columns leave for what they are (a leak, an identifier, a copy, the measurement
      that defines the label), never for how many there are. early_learning_predictors issue 7 A (Andrej,
@@ -216,7 +223,7 @@ them (2); keep or drop the parent's religion (3).
    * **Experiments:** Dropping sex, race, the parents' race and religion together scores ROC AUC 0.881 against 0.880
      (LightGBM, 3 school-grouped folds, domain practitioner); religion alone was not measured.
    * **Panel:** The critic and the domain practitioner would drop it; the advocate would not resist a drop but would
-     decide it with race and sex. The mediator: decide it with the cross-dataset item; if the inputs follow the
+     decide it with race and sex. The mediator: decide it with issue 1; if the inputs follow the
      actor test, it leaves anyway.
    * **Options:**
 

@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: itpa_hmode_confinement_db5
 container_format: 2
-checksum: v2:737cc6fc5a539c45bcb9600f74e521583aacba68b1e1ff85d4575d5f2b7fa5e6
+checksum: v2:c4cf1ea8191bd5536d76ce7fd9a2ae4e60c8f7c6946b698772c87fba2b48ba55
 build: null
 build_stale: false
 raw_files:
@@ -44,6 +44,11 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: 'Every test fold holds tokamaks the model has not seen. The 13 devices are
+    very uneven (JET 2,652 rows, ASDEX Upgrade 2,133, then 431 and fewer down to TFTR''s
+    2), so the three folds differ widely in size. The database release (DB2, DB3/4,
+    DB5) was weighed as a temporal key and not taken: the use case is a new machine,
+    not a later campaign on the same ones.'
   n_train:
     min: 1159
     max: 5724
@@ -67,7 +72,7 @@ decisions: []
 
 Regression of `log_tau_th`, scored with `rmse` on grouped splits by `device`. 6,014 rows and 57 features. Source: Other (2021).
 
-Not built yet. The current definition gives checksum `v2:737cc6fc5a539c45bcb9600f74e521583aacba68b1e1ff85d4575d5f2b7fa5e6`.
+Not built yet. The current definition gives checksum `v2:c4cf1ea8191bd5536d76ce7fd9a2ae4e60c8f7c6946b698772c87fba2b48ba55`.
 
 ## In brief
 
@@ -213,7 +218,9 @@ We start with HDB5V2.3.xlsx (sheet DB5V2.3, 14,153 rows x 192 columns) of the PP
 
 ## Splits
 
-Grouped splits on the tokamak: all discharges of a device stay on one side, so every test fold holds machines the model has not seen. The 13 devices are very uneven (JET 2,652 rows, ASDEX Upgrade 2,133, then 431 and fewer down to TFTR's 2), so the three folds differ widely in size. The database release (DB2, DB3/4, DB5) was weighed as a temporal key and not taken: the use case is a new machine, not a later campaign on the same ones.
+Repeated 3-fold cross-validation keeping each group of `device` whole (shuffled group k-fold, a new draw per repeat): 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 6,014 rows (SPLIT-33).
+
+Every test fold holds tokamaks the model has not seen. The 13 devices are very uneven (JET 2,652 rows, ASDEX Upgrade 2,133, then 431 and fewer down to TFTR's 2), so the three folds differ widely in size. The database release (DB2, DB3/4, DB5) was weighed as a temporal key and not taken: the use case is a new machine, not a later campaign on the same ones.
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 1,159 to 5,724 rows, test 290 to 4,855 rows.
 
@@ -251,13 +258,13 @@ One group is a tokamak (the database's `TOK`): 13 conventional devices from COMP
 | nearest neighbour in the same group | 99.9% of the rows (chance: 33.0%) |
 | label variance explained by the group | 0.75 (shuffled groups: 0.00) |
 
-The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `.claude/skills/knowledge-data-foundry/scripts/group_probes.py`.
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Bundle checks
 
-0 error(s), 2 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 2 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
-- **warning** `groups_test_groups_few`: A test fold holds 4 groups (4-5 per fold, 13 groups in all): a score per group rests on few independent units, and a score per row on not many more. (hint: Keep the dataset only if its signal across groups is real (`.claude/skills/knowledge-data-foundry/scripts/group_probes.py`), and accept the warning with that reason.)
+- **warning** `groups_test_groups_few`: A test fold holds 4 groups (4-5 per fold, 13 groups in all): a score per group rests on few independent units, and a score per row on not many more. (hint: Few groups make a grouped split coarse and its scores vary. Keep the dataset only if its signal across groups is real (`data-foundry probe group`), and accept the warning with that reason.)
 - **warning** `groups_largest_share_high`: The largest group holds 44% of the rows; it dominates every score that counts rows and the fold it lands in. (hint: Check whether the group is real (one entity) or a catch-all value such as 'unknown'.)
 
 ## Data checks

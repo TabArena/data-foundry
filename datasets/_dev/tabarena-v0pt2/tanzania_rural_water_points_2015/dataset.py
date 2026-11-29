@@ -7,7 +7,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from data_foundry.v2 import (
+
+from data_foundry.definition import (
     AbstractCuratedDataset,
     Decision,
     FeatureTypes,
@@ -203,7 +204,7 @@ class TanzaniaRuralWaterPoints2015(AbstractCuratedDataset):
     """
 
     splits_comment = """
-        Random 3-fold splits of the register's points, 3 repeats (leaf L-FORCED.random): the use case re-scores the register's own points and villages, and no date or order in this extract allows a step forward, which stays untested. The score is mostly a lookup of neighbours' status from the same reading: 84.4% of test points have a labelled training point within 1 km (median 0.34 km), and untuned LightGBM's skill over the class prior is 0.273 with the place columns (region to sub-village, coordinates) and 0.035 without them. Alternatives weighed (log loss skill, LightGBM): whole villages held out 0.132, whole wards 0.080, whole districts 0.023-0.026 after tuning (untuned below the prior), each for a framing of areas never checked that the use case does not have.
+        Random splits of the register's points (leaf L-FORCED.random): the use case re-scores the register's own points and villages, and no date or order in this extract allows a step forward, which stays untested. The score is mostly a lookup of neighbours' status from the same reading: 84.4% of test points have a labelled training point within 1 km (median 0.34 km), and untuned LightGBM's skill over the class prior is 0.273 with the place columns (region to sub-village, coordinates) and 0.035 without them. Alternatives weighed (log loss skill, LightGBM): whole villages held out 0.132, whole wards 0.080, whole districts 0.023-0.026 after tuning (untuned below the prior), each for a framing of areas never checked that the use case does not have.
     """
 
     # Task

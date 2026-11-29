@@ -4,9 +4,6 @@ name: Water Points Location in Rural Water Supply - July 2015 (Tanzania Ministry
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
-data_foundry_status:
-- WIP (Triage)
-claimed_by: Andrej
 suggestion: TBD -> Yes
 priority: 3
 tags:
@@ -55,7 +52,7 @@ type_adapter_id: curation-record-v1
 
 CC (2026-11-29, Andrej): build the open alternative to pump_it_up if one exists (asked in chat).
 
-**Assessment (AI, 2026-11-29):** review panel (full): don't ship as its own task, `Duplicate` of `pump_it_up_tanzania_water_points` (made in either case: the point's name replaced by a stable id, placeholder names and the unknown source type missing, the two borehole spellings merged, a `splits_comment` and the measured neighbour reliance in `fit_reason`, notes corrected); disputed: PROV-6/PROV-7 (which release stays: the cross-dataset item with `pump_it_up_tanzania_water_points`; on the same 34,017 points Pump it Up's inputs win by 0.118 log loss under random folds and 0.157 under district folds), USE-10/USE-9 and TP-2 (the use-case reading and split if this record stays); for the curator: issues 1-2. Priority 3: gap +, use case -, source +, shape +, risk - (the use case is ours and overstates the fit; recommended `Duplicate`).
+**Assessment (AI, 2026-11-29):** review panel (full): don't ship as its own task, `Duplicate` of `pump_it_up_tanzania_water_points` (made in either case: the point's name replaced by a stable id, placeholder names and the unknown source type missing, the two borehole spellings merged, a `splits_comment` and the measured neighbour reliance in `fit_reason`, notes corrected); disputed: PROV-6/PROV-7 (which release stays: issue 1, shared with `pump_it_up_tanzania_water_points`'s issue 1; on the same 34,017 points Pump it Up's inputs win by 0.118 log loss under random folds and 0.157 under district folds), USE-10/USE-9 and TP-2 (the use-case reading and split if this record stays); for the curator: issues 1-2. Priority 3: gap +, use case -, source +, shape +, risk - (the use case is ours and overstates the fit; recommended `Duplicate`).
 
 ## Review
 
@@ -72,8 +69,8 @@ give skill 0.273 over the class prior, nearly all from neighbours' status, and h
 are missing, notes corrected. Weighed: the Ministry's own first-party release with 22,652 more points (+) against a
 copy of one register that carries none of the inputs that score the task (-).
 
-**Main points:** Which release of the register stays: decided in the cross-dataset item, recommended this record
-`Duplicate` (1); only if this record stays, the use case and split (2).
+**Main points:** Which release of the register stays, decided once with Pump it Up's issue 1, recommended this
+record `Duplicate` (1); only if this record stays, the use case and split (2).
 
 **Record judgment:** valid as data, not as its own task. A government register with a three-class status, real and
 tied to the portal's release by md5 at a pinned commit; the licence is the portal's general terms, a note for the
@@ -81,16 +78,16 @@ release checklist. Its rows are mostly the points Pump it Up was drawn from, wit
 
 **Issues for Andrej:**
 
-1. **Ship this release of the register or Pump it Up's, as the cross-dataset item on the two decides?**
+1. **Ship one of the two Tanzanian water-point releases, and which?**
 
    * **Problem:**
      - `pump_it_up_tanzania_water_points` is DrivenData's competition cut of the same water-point register, with the
-       same three-class label and the same actor; on 34,072 points matched one to one by name and position, the
-       labels agree on 99.84%.
+       same three-class label and the same actor: 68.4% of its located points match a point here by name and
+       position, the labels agree on 97.2%, and on 34,072 points matched one to one they agree on 99.84%.
      - Two cuts of one dataset ship only when each gives a distinct task, and nobody has stated one for this
-       release[^prov6]; the choice is written once, with both datasets' evidence, as the cross-dataset item "Ship one
-       of the two Tanzanian water-point releases, and which?" (section "From the add batch of 2026-11-27") in the
-       working copy's `REVIEW.md`.
+       release[^prov6], so two copies of one task would count twice in the benchmark.
+     - Pump it Up keeps the inputs known before a visit (extraction type, management, payment, funder, installer,
+       construction year and more), while this release has about 10 columns, mostly place.
    * **Background:**
 
      | | This dataset | `pump_it_up_tanzania_water_points` |
@@ -98,7 +95,10 @@ release checklist. Its rows are mostly the points Pump it Up was drawn from, wit
      | Points | 81,991 (22,652 more) | 59,339 |
      | Features after the agreed drops | 10: place, coordinates, name id, source type, population | 28 + name: also funder, installer, construction year, extraction, management, payment, permit, altitude |
      | Publication | the Ministry's register, July 2015 (first party) | the competition's cut, 2011-2013 readings |
+     | Licence | the portal's terms allow reuse with attribution | DrivenData's rules give the data for competition use only |
 
+   * **Effect on the task:** two copies of one task would count twice in the benchmark; this release alone is mostly
+     a neighbour lookup (skill 0.273 over the class prior with its place columns, 0.035 without, under random folds).
    * **Experiments:** the pair test on the 34,017 matched points with the same label (mediator): each release's
      inputs on the same rows and folds, 5 folds x 2 seeds, untuned LightGBM (300 trees); log loss (lower is better) /
      accuracy:
@@ -110,7 +110,8 @@ release checklist. Its rows are mostly the points Pump it Up was drawn from, wit
 
      Pump it Up's inputs win on every fold of both splits, and with logistic regression too (by 0.100 and 0.107 log
      loss); this release's columns add 0.004 on top of Pump it Up's under random folds and make it worse under
-     district folds.
+     district folds. On this full release with tuned models, held-out districts reach log loss 0.853-0.856 against
+     0.875 for shuffled labels: a small but real signal.
    * **Consistency:** earlier pairs kept the larger release (ai4d_lab_tanzania_tourism_classification_challenge over
      the 2020 cut tanzania_tourism_prediction; nci_aids_antiviral_screen, the NCI's own screen, over the challenge cut
      hiva_agnostic), where the losing copy added nothing the task needed; here the smaller copy carries the inputs that
@@ -118,6 +119,8 @@ release checklist. Its rows are mostly the points Pump it Up was drawn from, wit
    * **Panel:** the advocate argued for this release (more points, the Ministry's own) and the critic for Pump it Up
      (the register's build and operation columns); both named this pair test as the decider beforehand, and both
      conditions for `Duplicate` are met under either split.
+   * **Sibling:** `pump_it_up_tanzania_water_points` asks the same question; decide once, the sibling's issue 1
+     carries the same options.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
@@ -126,14 +129,14 @@ release checklist. Its rows are mostly the points Pump it Up was drawn from, wit
      | B | Keep this release, Pump it Up `Duplicate` | Pump it Up's record gets `No` | the Ministry's own release; 22,652 more points | carries none of the inputs that score the task; near the prior on new districts |
      | C | Keep both (implemented) | both folders built and shipped, decision open | none measured | one task counted twice |
 
-   * **Recommendation:** A, the same letter as the cross-dataset item: the pair test favours Pump it Up's inputs on
-     every fold of both splits, as both sides of the panel had agreed would settle it. **Decision:** A, B or C (marked
-     once, in the cross-dataset item)?
+   * **Recommendation:** A: the pair test favours Pump it Up's inputs on every fold of both splits, as both sides of
+     the panel had agreed would settle it; the licence goes into Pump it Up's release notes. **Decision:** A, B or C?
 
-   **Notes for the AI:** on A, set `suggestion: 'No'` with the `Duplicate` marker naming
-   `pump_it_up_tanzania_water_points`, clear `v2_path`, remove the folder, add a CHANGELOG line and a CC line citing
-   review issue 1 and the pair test; issue 2 then closes as moot. On B, Pump it Up's record takes the marker by the
-   cross item's answer, and issue 2 is decided. On C, a PROV-7 line in both records saying why the tasks are
+   **Notes for the AI:** mark the same letter in both records. On A, set `suggestion: 'No'` with the `Duplicate`
+   marker naming `pump_it_up_tanzania_water_points`, clear `v2_path`, remove the folder, add a CHANGELOG line and a
+   CC line citing review issue 1 and the pair test; Pump it Up's record names this one as the duplicate; issue 2 then
+   closes as moot. On B, Pump it Up's record gets `No` with `Duplicate` naming this one (its folder removed, a
+   CHANGELOG entry), and issue 2 is decided. On C, a PROV-7 line in both records saying why the tasks are
    distinct, and issue 2 is decided.
 
    [^prov6]: **PROV-6** (Must): different versions or cuts of one underlying dataset are duplicates when neither adds
@@ -323,7 +326,7 @@ register's drops).
 
 **Issues for the curator, ranked**
 
-**1. Which release of the register stays (PROV-6, Must; PROV-7, Must) — goes to the cross-dataset item**
+**1. Which release of the register stays (PROV-6, Must; PROV-7, Must) — goes to issue 1, shared with Pump it Up's issue 1**
 
 * **Problem.** One register, actor, target and three classes; on 34,072 one-to-one matched points, labels agree on
   99.84%. No distinct task is stated (PROV-7).

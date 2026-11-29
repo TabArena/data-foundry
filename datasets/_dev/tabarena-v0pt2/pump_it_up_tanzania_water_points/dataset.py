@@ -6,7 +6,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from data_foundry.v2 import (
+
+from data_foundry.definition import (
     AbstractCuratedDataset,
     Decision,
     FeatureTypes,
@@ -192,7 +193,7 @@ class PumpItUpTanzaniaWaterPoints(AbstractCuratedDataset):
         """,
     )
     splits_comment = """
-        Grouped 3-fold splits on the local government area (`lga`, leaf L-FILL.whole): all points of a district stay on one side, so a model estimates the status of a district not checked, from the rest of the same national mapping. The competition's own test set was a random sample of the same mapping (L-FILL.random); a split on the recording date would mostly hold out whole regions mapped later (each region was mapped in one or two campaigns), a test of a later campaign more than of time.
+        Leaf L-FILL.whole: a model estimates the status of a district not checked, from the rest of the same national mapping. The competition's own test set was a random sample of the same mapping (L-FILL.random); a split on the recording date would mostly hold out whole regions mapped later (each region was mapped in one or two campaigns), a test of a later campaign more than of time.
     """
 
     non_features = (

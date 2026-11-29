@@ -10,7 +10,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from data_foundry.v2 import (
+
+from data_foundry.definition import (
     AbstractCuratedDataset,
     Decision,
     FeatureTypes,
@@ -266,12 +267,10 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
     split_leaf = "L-ORDER.windows"
     splits_comment = """
         Leaf L-ORDER.windows: a panel of active regions on one calendar, and the forecast centre predicts the next
-        hours of the regions on the disk now, both regions it has watched and new ones. Five test windows of six
-        months (September 2013 to February 2016, newest first), each trained on every instance observed before it,
-        minus a gap of 24 hours: an instance's label is the largest flare in the 24 hours after its observation
-        window, so the last day before a window still has open labels at its start. The source fixes no refit
-        cadence; six months is our proposal for the curator's sign-off: the windows hold 23,788 to 36,327 instances
-        and 9, 12, 17, 23 and 24 flaring regions with 25, 39, 61, 40 and 83 M or X flares (newest first; each flare
+        hours of the regions on the disk now, both regions it has watched and new ones. The gap of 24 hours: an
+        instance's label is the largest flare in the 24 hours after its observation window, so the last day before a
+        window still has open labels at its start. The source fixes no refit cadence; six months is our proposal for
+        the curator's sign-off: the windows hold 9, 12, 17, 23 and 24 flaring regions with 25, 39, 61, 40 and 83 M or X flares (newest first; each flare
         labels about 15 consecutive hourly rows), where shorter windows would leave a score to a
         handful of regions, and they follow the decline of the solar cycle from its 2014 maximum. Windows are
         calendar cuts, not the source's five partitions, which assign whole regions to one partition but overlap in

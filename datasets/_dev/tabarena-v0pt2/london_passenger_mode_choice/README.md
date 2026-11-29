@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: london_passenger_mode_choice
 container_format: 2
-checksum: v2:51ed10852a855cae67474c73290c605de539073aeed3146d82b6a6954c77dc78
+checksum: v2:d54bdde5e3fa89046a1d39e7dbcca997c53e0c73e96a9767e4a44a42ee5bbbe9
 build: null
 build_stale: false
 raw_files:
@@ -37,6 +37,56 @@ splits:
   time_horizon_unit: months
   time_gap: null
   time_gap_unit: null
+  reason: 'Leaf L-ORDER.windows of the split tree (a survey; the use case predicts
+    trips of later survey days; the
+
+    travel date is recorded for every trip). The source tests a model trained on the
+    first two survey years
+
+    (April 2012 to March 2014) on the third (April 2014 to March 2015), "to emulate
+    the use case of predicting
+
+    future trips" (Hillel et al. 2018, 2.2). Windows of a survey year give two at
+    most, the older on 33.9% of the
+
+    trips, short of SPLIT-14''s three; so the windows are calendar quarters, the time
+    unit the decision is made in
+
+    being a day and the source silent on a refit cadence (assumed: a refit as each
+    quarter''s diaries are
+
+    processed). The six windows are every quarter that trains on half the trips or
+    more; Oct-Dec and Jan-Mar
+
+    are tested twice, Apr-Jun and Jul-Sep once, every training side holds every season,
+    and the windows cover
+
+    the source''s own test year. Six is below the target of nine (3 x 3 folds for
+    about 54,000 training trips);
+
+    shorter windows would reach nine (nine two-month windows all train on 52.4% to
+    96.8%), so the quarter is an
+
+    assumed cadence that the curator signs off. The window length sets the count,
+    not the difficulty: a model
+
+    trained on 12 months scores within 0.0025 log loss whether it predicts 0 or 4
+    quarters ahead (LightGBM 0.6776
+
+    to 0.6801, test quarters April 2014 to March 2015). No gap: the diary records
+    the mode on the travel day. Each
+
+    household is surveyed on one day (Hillel et al. 2018, 2.1.1; true of all 17,616
+    households in the file), so
+
+    a household''s and a person''s trips are always on one side. Protocol (LEAK-9):
+    each test trip is predicted
+
+    from the training rows and its own features only; no feature or model step may
+    use other test rows (they
+
+    reveal co-travellers and households), and a method that reads them is called out
+    and not benchmarked.'
   n_train:
     min: 42520
     max: 76103
@@ -47,7 +97,7 @@ bundle_checks:
   ok: true
   errors: []
   warnings:
-  - splits_below_target
+  - splits_dimensions_off_protocol
   - time_newest_period_short
   infos:
   - dataset_duplicate_rows
@@ -61,7 +111,7 @@ decisions: []
 
 Multiclass classification of `travel_mode`, scored with `log_loss` on temporal splits by `travel_date`. 81,086 rows and 23 features. Source: Other (2018).
 
-Not built yet. The current definition gives checksum `v2:51ed10852a855cae67474c73290c605de539073aeed3146d82b6a6954c77dc78`.
+Not built yet. The current definition gives checksum `v2:d54bdde5e3fa89046a1d39e7dbcca997c53e0c73e96a9767e4a44a42ee5bbbe9`.
 
 ## In brief
 
@@ -246,14 +296,15 @@ al. (2018); the codebook is the case study CS_LPMC.pdf. It is the only data file
 
 ## Splits
 
+Expanding-window temporal splits: 6 test window(s) of 3 months, walking back from the newest data, newest first; train is all earlier data. The test windows by `travel_date`, as listed: 2015-01-01 to 2015-03-31 (4,983 test, 76,103 train rows); 2014-10-01 to 2014-12-31 (7,134 test, 68,969 train rows); 2014-07-01 to 2014-09-30 (6,955 test, 62,014 train rows); 2014-04-01 to 2014-06-30 (7,248 test, 54,766 train rows); 2014-01-01 to 2014-03-31 (5,304 test, 49,462 train rows); 2013-10-01 to 2013-12-31 (6,942 test, 42,520 train rows).
+
 Leaf L-ORDER.windows of the split tree (a survey; the use case predicts trips of later survey days; the
 travel date is recorded for every trip). The source tests a model trained on the first two survey years
 (April 2012 to March 2014) on the third (April 2014 to March 2015), "to emulate the use case of predicting
 future trips" (Hillel et al. 2018, 2.2). Windows of a survey year give two at most, the older on 33.9% of the
 trips, short of SPLIT-14's three; so the windows are calendar quarters, the time unit the decision is made in
 being a day and the source silent on a refit cadence (assumed: a refit as each quarter's diaries are
-processed). The six newest quarters, October 2013 to March 2015, are every quarter that trains on half the
-trips or more (52.4% for October to December 2013 up to 93.9% for January to March 2015); Oct-Dec and Jan-Mar
+processed). The six windows are every quarter that trains on half the trips or more; Oct-Dec and Jan-Mar
 are tested twice, Apr-Jun and Jul-Sep once, every training side holds every season, and the windows cover
 the source's own test year. Six is below the target of nine (3 x 3 folds for about 54,000 training trips);
 shorter windows would reach nine (nine two-month windows all train on 52.4% to 96.8%), so the quarter is an
@@ -279,22 +330,22 @@ reveal co-travellers and households), and a method that reads them is called out
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows london_passenger_mode_choice`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows london_passenger_mode_choice`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Jan 2015 - Mar 2015 | 4983 | 0.939 | cycle 2.6%, drive 44.4%, public transport 34.9%, walk 18.1% | cycle 3.0%, drive 44.0%, public transport 35.5%, walk 17.5% | 0.015 | age (0.01), driving_traffic_percent (0.01), fueltype (0.01) | 0 |
-| 1 | Oct 2014 - Dec 2014 | 7134 | 0.851 | cycle 3.3%, drive 41.7%, public transport 38.9%, walk 16.1% | cycle 3.0%, drive 43.9%, public transport 35.4%, walk 17.7% | 0.019 | purpose (0.02), cost_driving_fuel (0.01), dur_walking (0.01) | 0 |
-| 2 | Jul 2014 - Sep 2014 | 6955 | 0.765 | cycle 3.7%, drive 41.2%, public transport 36.0%, walk 19.2% | cycle 2.9%, drive 44.6%, public transport 34.8%, walk 17.7% | 0.015 | purpose (0.02), age (0.01), car_ownership (0.01) | 0 |
-| 3 | Apr 2014 - Jun 2014 | 7248 | 0.675 | cycle 3.3%, drive 44.5%, public transport 34.3%, walk 18.0% | cycle 2.6%, drive 45.1%, public transport 34.7%, walk 17.5% | 0.004 | car_ownership (0.00), driving_traffic_percent (0.00), distance (0.00) | 0 |
-| 4 | Jan 2014 - Mar 2014 | 5304 | 0.61 | cycle 2.6%, drive 46.2%, public transport 34.4%, walk 16.8% | cycle 2.7%, drive 44.7%, public transport 35.1%, walk 17.5% | 0.016 | driving_traffic_percent (0.02), fueltype (0.01), age (0.01) | 0 |
-| 5 | Oct 2013 - Dec 2013 | 6942 | 0.524 | cycle 2.1%, drive 44.9%, public transport 35.6%, walk 17.5% | cycle 3.0%, drive 44.6%, public transport 35.0%, walk 17.5% | 0.014 | fueltype (0.01), purpose (0.01), age (0.01) | 0 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Jan 2015 - Mar 2015 | 4983 | 0.939 | cycle 2.6%, drive 44.4%, public transport 34.9%, walk 18.1% | cycle 3.0%, drive 44.0%, public transport 35.5%, walk 17.5% | 0.015 | age (0.01), driving_traffic_percent (0.01), fueltype (0.01) | 1: cost_driving_ccharge | 0 |
+| 1 | Oct 2014 - Dec 2014 | 7134 | 0.851 | cycle 3.3%, drive 41.7%, public transport 38.9%, walk 16.1% | cycle 3.0%, drive 43.9%, public transport 35.4%, walk 17.7% | 0.019 | purpose (0.02), cost_driving_fuel (0.01), dur_walking (0.01) |  | 0 |
+| 2 | Jul 2014 - Sep 2014 | 6955 | 0.765 | cycle 3.7%, drive 41.2%, public transport 36.0%, walk 19.2% | cycle 2.9%, drive 44.6%, public transport 34.8%, walk 17.7% | 0.015 | purpose (0.02), age (0.01), car_ownership (0.01) |  | 0 |
+| 3 | Apr 2014 - Jun 2014 | 7248 | 0.675 | cycle 3.3%, drive 44.5%, public transport 34.3%, walk 18.0% | cycle 2.6%, drive 45.1%, public transport 34.7%, walk 17.5% | 0.004 | car_ownership (0.00), driving_traffic_percent (0.00), distance (0.00) |  | 0 |
+| 4 | Jan 2014 - Mar 2014 | 5304 | 0.61 | cycle 2.6%, drive 46.2%, public transport 34.4%, walk 16.8% | cycle 2.7%, drive 44.7%, public transport 35.1%, walk 17.5% | 0.016 | driving_traffic_percent (0.02), fueltype (0.01), age (0.01) | 1: cost_driving_ccharge | 0 |
+| 5 | Oct 2013 - Dec 2013 | 6942 | 0.524 | cycle 2.1%, drive 44.9%, public transport 35.6%, walk 17.5% | cycle 3.0%, drive 44.6%, public transport 35.0%, walk 17.5% | 0.014 | fueltype (0.01), purpose (0.01), age (0.01) | 1: cost_driving_ccharge | 0 |
 
 ## Bundle checks
 
-0 error(s), 2 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 2 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
-- **warning** `splits_below_target`: 6 window(s), against the 9 splits an IID split of 81,086 scored units would get (SPLIT-33). (hint: SPLIT-15 aims at that count and accepts fewer: the splits comment names the target, the count reached and what stops more windows (the use case's horizon or gap, the training floor, the least test window); then accept this warning with it.)
+- **warning** `splits_dimensions_off_protocol`: 6 test window(s) with their own training side, against the 9 splits an IID split of 81,086 scored units would get (SPLIT-33). (hint: SPLIT-15 aims at that count and accepts fewer: the splits comment names the target, the count reached and what stops more windows (the use case's horizon or gap, the training floor, the least test window); then accept this warning with it.)
 - **warning** `time_newest_period_short`: The newest 30 days hold 28 rows a day against a median of 77 over the 30-day spans before (36%). (hint: Check whether the release cut the newest period before its outcomes were complete (a scrape that keeps only ended cases, a download before late reports): compare its target rate with earlier periods, and cut the data where follow-up is complete; or accept it with the reason (a seasonal low, a real decline).)
 - **info** `dataset_duplicate_rows`: 110 exact duplicate row(s) (0.1% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 
