@@ -31,7 +31,9 @@ def set_table_dtypes(df):
         if col in ["case_id", "WEEK_NUM", "num_group1", "num_group2"]:
             df = df.with_columns(pl.col(col).cast(pl.Int32))
         elif col in ["date_decision"] or col[-1] == "D":
-            df = df.with_columns(pl.col(col).cast(pl.Date))
+            # polars 2 removed the cast of a string to a date; str.to_date parses the same ISO dates in either version
+            is_text = df.collect_schema()[col] == pl.String
+            df = df.with_columns(pl.col(col).str.to_date() if is_text else pl.col(col).cast(pl.Date))
 
     # Type downcasting
     int_types = [pl.Int8, pl.Int16, pl.Int32, pl.Int64]
@@ -62,9 +64,11 @@ def read_tables(table_paths: Iterable):
     import polars as pl
 
     table_paths = list(table_paths)
+    # polars 2 removed `rechunk` from scan_parquet; the concatenation rechunks instead (the same values in either)
     res = pl.concat(
-        [pl.scan_parquet(p, low_memory=True, rechunk=True) for p in table_paths],
+        [pl.scan_parquet(p, low_memory=True) for p in table_paths],
         how="vertical_relaxed",
+        rechunk=True,
     )
 
     return res

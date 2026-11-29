@@ -1,5 +1,17 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-29, home_credit_default_stability_1m prepares its input under polars 2 (no container built)
+
+- The loader stopped under polars 2, which removed two things it used: `scan_parquet(..., rechunk=True)` (the
+  concatenation now rechunks) and the cast of a date string to a date (a string column now goes through
+  `str.to_date()`). The entry of 2026-11-26 below found the first.
+- Checked on the prepared input (`merged_input_data.parquet`, 1,526,659 rows x 718 columns), rebuilt from the raw
+  tables into a scratch folder: under polars 1.41 the new code gives a file identical to the old code's; under polars
+  2.2 it differs in 30 values of two standard-deviation columns, in the last bit (at most 1.7e-16), which is polars'
+  arithmetic, not the code. Today's polars 1.41 also differs from the file prepared on 2026-10-06 in 36 values of
+  one of those columns, in the last bit, so a rebuild may give another checksum for that reason alone.
+- The changed code re-runs the preparation at the next `dataset check`. No container built.
+
 ## 2026-11-28, the working copy is built with pandas 2 (no container built)
 
 - A pandas 3 build of 15 definitions gave three other checksums than the pandas 2 rebuild of 2026-11-26:
