@@ -712,9 +712,17 @@ source's rows: deduplicating with averaged targets is a different dataset. Cases
 group, against the class-share baseline, with a permutation test across groups. One untuned gradient-boosting run is
 not enough: on unseen groups its probabilities are overconfident. Cases: mice_protein.
 
-**SPLIT-28 (Must).** A regression task whose models all score below the mean on unseen groups has no signal across
-groups; then the use case has to allow known groups, or the dataset goes. Before recasting it as warm start, compare a
-model with the group's known value carried forward. Marker: `No Signal`. Cases: telemonitoring_parkinsons.
+**SPLIT-28 (Must; amended 2026-11-30, Lennart, issue #177).** A regression task whose models all score below the mean
+on unseen groups has no signal across groups; then the use case has to allow known groups, or the dataset goes. The
+models are ones specified for the problem, not only the probes' untuned families: a ridge whose penalty an inner
+grouped cross-validation chooses and a shrunk tree ensemble, or the tuned families of TP-3, on the shipped grouped
+splits. When every untuned family falls below the mean, try them (the group probe does so by itself), and try more
+where there is a reason: scores that climb toward the mean as the penalty rises (a sign of mis-specification, not of
+missing signal), many inputs per row, few rows per group. A specified model that clears the mean on most folds means
+the task has signal, and the rule does not fire. Retiring under this rule is the curator's call and needs a second
+check first: another family, specified or tuned, fails too, and the record names the models, their settings and their
+scores. Before recasting it as warm start, compare a model with the group's known value carried forward. Marker:
+`No Signal`. Cases: telemonitoring_parkinsons, maize_nam_flowering_time.
 
 ### Hidden groups in an IID task
 
@@ -836,7 +844,8 @@ Precedents: how a rule was applied. They never change a rule; an exception is li
 | SPLIT-25 | naticusdroid_android_permissions_dataset | test malware has siblings of its AMD family in training; the UCI file has no hash, package name or family, and the permission set may not stand in (SPLIT-24): retired; its `Selection Bias` was not the reason (Lennart, 2026-11-16) | applied |
 | SPLIT-26 | superconductivity | key: element shares from `unique_m.csv`, which the features are computed from; a formula string would split one composition written two ways | applied |
 | SPLIT-27 | mice_protein | LightGBM log loss 2.53 against a baseline of 2.07, while a random forest reached 1.12 | applied |
-| SPLIT-28 | telemonitoring_parkinsons | R^2 -0.17 to -0.31 grouped against 0.75 IID; as warm start 6.33 against 6.48 for the carried-forward value; retired (2026-10-02) | applied |
+| SPLIT-28 | telemonitoring_parkinsons | R^2 -0.17 to -0.31 grouped against 0.75 IID; as warm start 6.33 against 6.48 for the carried-forward value; retired (2026-10-02). Under the amendment of 2026-11-30 its best ridge reached pooled R^2 about +0.037 (issue #177), so the retirement rests on untuned models and wants the second check; not reopened by the amendment | applied |
+| SPLIT-28 | maize_nam_flowering_time | the group probe's untuned families and a ridge at a low penalty scored -0.84 to -0.136 on unseen families, climbing toward zero as the penalty rose; a ridge with its penalty by inner cross-validation +0.044 (20 of 21 folds above 0), shrunk LightGBM +0.056, a random forest of 300 trees +0.047, a ridge on markers centred within each family +0.057: signal, the rule does not fire (issue #177; Lennart, 2026-11-30) | applied |
 | SPLIT-29, SPLIT-31 | sarcoma | IID by patient kept over a split by tissue source site: the site is weakly visible from the features (one site against the rest ROC AUC 0.70-0.75, 0.69-0.73 within dedifferentiated liposarcoma) and holding sites out raises a random forest's log loss (0.64 to 0.77 before the merge of MFS and UPS, 0.46 to 0.58 after), but a lab types the tumours of new patients and one site holds 101 of the 201 rows; the optimism is stated in `splits_comment`. The reason is the use case, not a null gap: in glioma_grading (retired 2026-10-26 on USE-1) the features did not predict the site and a split by site scored like a random one (2026-10-22, Lennart) | applied |
 | Few groups (factor) | covertype | 3 wilderness areas: IID instead of grouped | applied |
 | Few groups (factor) | heart_disease | 3 hospitals, leave one out kept: the source built its model in Cleveland and applied it at the other hospitals, no class drops out (51 or more of each per test fold), and 7 of 15 pairs of model families separate (4 to 5 under a random 10 x 3 split); SPLIT-1, SPLIT-4 and SPLIT-23 outweigh the factor (2026-10-27, Lennart) | applied |
