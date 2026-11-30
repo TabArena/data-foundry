@@ -28,6 +28,18 @@ and the closing turns are in each record's `## Review`.
   on astrazeneca_chembl_logd74 and gse40279_methylation_age: 0 errors, 0 warnings, 0 info over 29 checks.
   genomic_prediction_soy_yield was not checked: its raw files are not in this warehouse.
 
+## 2026-11-30, breast_cancer_prediction retired as `Trivial` (folder removed)
+
+- `breast_cancer_prediction` is retired with `Trivial`, Lennart's and Andrej's decision after a second round (review
+  issue 3). The decision after the read, refining the radiologist's BI-RADS read with the woman's other data to set
+  her follow-up, is a real use case and the read a valid input for it; this file cannot measure it. On log loss no
+  model beats the read's category rates (0.0261 against 0.0263, ahead on 17 of 30 splits); on ROC AUC the models gain
+  0.017 by ordering women inside a category, where the file holds only nine coarse risk factors and few cancers. A
+  flattening learning curve says more rows of this kind would not change it. The question before the read stays with
+  `bcsc_risk_estimation`.
+- `task_probes.md`: a TP-4 case row and the TP-11 case row of breast_cancer_prediction; `selection.md` and
+  `principles.md` say the dataset was retired on another ground than the readings' scope.
+
 ## 2026-11-29, second review of the two Shaktah datasets applied (no container built)
 
 A second full review panel on both definitions (Lennart reviewing PR #135); the round-2 issues, the curator's turns
@@ -173,6 +185,26 @@ Lennart re-reviewed the datasets of this branch that Andrej had settled; 12 issu
   in the git history of this branch (`git show 0289fdcb:datasets/_dev/tabarena-v0pt2/REVIEW.md`). Its settled
   items are in the knowledge skills; the open ones (the no-signal rule's model clause, the metric in the blind
   reviewer's clean room, and the read of an extremely wide container) wait to become GitHub issues.
+
+## 2026-11-27, breast_cancer_prediction: the radiologist's assessment dropped (task change; container not rebuilt)
+
+- `breast_cancer_prediction` drops `birads_assessment`, Andrej's decision (review issue 2, B): the assessment is the
+  follow-up decision through which most cancers are found (women read 0, 4 or 5 hold 87% of them), so as a feature it
+  made the score the read's accuracy (ROC AUC 0.93). The task is now the risk at the screening visit, before the read,
+  as in `bcsc_risk_estimation` on other exams; fit approximate. Untuned task probe: linear ROC AUC 0.580, ahead of the
+  dummy on every split. README regenerated.
+
+## 2026-11-27, bcsc_risk_estimation added (new dataset; container not built)
+
+- `bcsc_risk_estimation`: the BCSC Risk Estimation Dataset (Barlow et al. 2006), the one-exam-per-woman file:
+  1,007,660 women, 7,319 cancers within one year after the exam, twelve risk factors known at the screening visit
+  before the radiologist assesses the mammogram (density is read from it). Aggregated cells expanded by their count;
+  `invasive` and the source's 75/25 `training` flag dropped; code 9 missing, except the age band 75-79 and a "not
+  menopausal" level for surgical menopause and hormone therapy. Random 3-fold IID splits, `ForcedIIDFromTemporal`
+  (leaf `L-FORCED.random`); metric ROC AUC (the paper's c statistic); fit approximate. Full review panel: ship after
+  changes, applied; three questions in the record's review.
+- Andrej's decisions (2026-11-27): the forced time tag stays; `Outdated` as a note in the record; the BibTeX note
+  also carries the main page's required citation sentence (P01CA154292, download date).
 
 ## 2026-11-27, data and split changes from the review of the 33 unreviewed datasets (containers not rebuilt)
 
