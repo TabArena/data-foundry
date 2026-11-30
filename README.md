@@ -2,7 +2,7 @@
 
 Who is working on which dataset right now. A claim covers the dataset's curation record and its dataset folder. One file per claim under `claims/`, written by `data-foundry-curation claims` (claim, release, renew); do not edit by hand. An expired claim can be taken over.
 
-As of 2026-11-30 11:11 UTC: 243 claim(s) (Andrej 212, Lennart 12, Myunghwan 19).
+As of 2026-11-30 11:22 UTC: 237 claim(s) (Andrej 206, Lennart 12, Myunghwan 19).
 
 ## Andrej
 
@@ -37,11 +37,8 @@ As of 2026-11-30 11:11 UTC: 243 claim(s) (Andrej 212, Lennart 12, Myunghwan 19).
 | `body_density_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `boreal_postfire_lichen_biomass` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
 | `brca1_variant_effect_evo2` | triage | 2026-11-25 | 2026-12-02 | TabBench-Bio re-screening on the current rules (Andrej) |
-| `breast_lesions_usg` | triage | 2026-11-30 | 2026-12-07 | screening |
-| `bus_bra_breast_ultrasound` | triage | 2026-11-30 | 2026-12-07 | screening |
 | `california_house_prices_2020` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `cardiotocography` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
-| `cbis_ddsm` | triage | 2026-11-30 | 2026-12-07 | screening |
 | `chembl2034_glucocorticoid_receptor` | triage | 2026-11-25 | 2026-12-02 | TabBench-Bio re-screening on the current rules (Andrej) |
 | `chembl206_estrogen_receptor` | triage | 2026-11-25 | 2026-12-02 | TabBench-Bio re-screening on the current rules (Andrej) |
 | `cirrhosis_patient_survival_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
@@ -55,7 +52,6 @@ As of 2026-11-30 11:11 UTC: 243 claim(s) (Andrej 212, Lennart 12, Myunghwan 19).
 | `credit_approval` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `credit_card_clients_default` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `credit_g` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
-| `danish_ed_triage_30day_mortality` | triage | 2026-11-30 | 2026-12-07 | screening |
 | `deafness_gene_carrier_hearing_loss` | add | 2026-11-25 | 2026-12-02 | add-dataset (Shaktah benchmark batch) |
 | `deeploc2_fungi_membrane_esm2` | triage | 2026-11-25 | 2026-12-02 | TabBench-Bio re-screening on the current rules (Andrej) |
 | `dementia_prediction` | review | 2026-11-11 | 2026-11-18 (expired) | BeyondArena v0.2 review page (Andrej) |
@@ -67,7 +63,6 @@ As of 2026-11-30 11:11 UTC: 243 claim(s) (Andrej 212, Lennart 12, Myunghwan 19).
 | `ecoli_proteins` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `electric_motor_temperature_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `els2002_bachelors_attainment` | add | 2026-11-27 | 2026-12-04 | add-dataset (gap batch 2026-11-27, full panel) |
-| `embed_breast_imaging` | triage | 2026-11-30 | 2026-12-07 | screening |
 | `emscad` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `eryhemato_squamous_disease` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `fiat_500` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
@@ -141,7 +136,6 @@ As of 2026-11-30 11:11 UTC: 243 claim(s) (Andrej 212, Lennart 12, Myunghwan 19).
 | `musk` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `naticusdroid_android_permissions_dataset` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `nci_aids_antiviral_screen` | review | 2026-11-11 | 2026-11-18 (expired) | BeyondArena v0.2 review page (Andrej) |
-| `nhamcs_ed_death_after_triage` | triage | 2026-11-30 | 2026-12-07 | screening |
 | `nhanes_dxa_body_fat` | add | 2026-11-25 | 2026-12-02 | add-dataset (better-data replacements, 2026-11-25) |
 | `noaa_afsc_bottom_trawl_survey_cpue` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
 | `noaa_storm_events_damage` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
