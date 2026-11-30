@@ -20,6 +20,7 @@ import pandas as pd
 import pytest
 from sklearn.metrics import mean_poisson_deviance
 
+from data_foundry.curation import review as rv
 from data_foundry.curation.cli import main as curation_main
 from data_foundry.curation.record import CurationRecord
 from data_foundry.curation.review import read_review
@@ -786,6 +787,81 @@ def test_closing_outcome(register, closing, outcome):
     parenthetical cannot leak a keyword.
     """
     assert register.closing_outcome(closing) == outcome
+
+
+OPTIONS_TABLE = """   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep the floor (implemented) | no change | simple | arbitrary |
+     | B | Floor at 0.1 EUR | `min_prediction` set in the metric | the game's own unit | a rebuild |
+     | C | Retire | `No (Retired)` with `Data Quality Issue` | no weak task | loses the dataset |
+"""
+
+
+@pytest.mark.parametrize(
+    ("closing", "outcome"),
+    [
+        ("B, `min_prediction` is 0.1 EUR.", "fix"),  # only the letter: the row changes the definition
+        ("(b). The metric takes the floor.", "fix"),  # a lowercase or bracketed letter names the same row
+        ("A. The floor stays at 1 EUR.", "keep"),  # the closing turn's own keyword wins
+        ("A: the definition has it already.", "keep"),  # the implemented row keeps the definition
+        ("C: the record and the folder follow.", "exclude"),  # a row that retires
+        ("B applied with issue 2's D.", "fix"),
+        ("B. New record `x_2026`: `No` / `Duplicate` of this one.", "other"),  # the `other` rules still hold
+        ("D: not in the table.", "other"),
+    ],
+)
+def test_closing_outcome_reads_the_named_option(register, closing, outcome):
+    """A closing turn that names only an option letter takes the outcome of that row of the options table."""
+    assert register.closing_outcome(closing, rv.options(OPTIONS_TABLE)) == outcome
+
+
+def test_options_carry_what_each_option_does():
+    """``review.options`` gives each row's "What it does" cell beside its name."""
+    found = rv.options(OPTIONS_TABLE)
+    assert found["implemented"] == "A"
+    assert found["options"][1] == {"key": "B", "name": "Floor at 0.1 EUR", "what": "`min_prediction` set in the metric"}
+    assert rv.options("| | Option | Pro |\n|---|---|---|\n| A | Keep | simple |\n")["options"][0]["what"] == ""
+
+
+def _issue_review(title: str, closing: str, footnotes: str) -> str:
+    return (
+        "**Outcome:** added.\n\n**Main points:** One question.\n\n**Issues for the curator:**\n\n"
+        f"1. **{title}**\n\n   * **Problem:** the label is known when the features are recorded (SEL-9).\n"
+        f"{OPTIONS_TABLE}\n{footnotes}\n   **Resolved (2026-11-26, Andrej):** {closing}\n"
+    )
+
+
+def test_resolved_issues_take_part_in_the_flags_by_their_footnotes(register, tmp_path):
+    """A resolved issue a curator closed is compared by its footnotes' rule IDs (not an ID named in its text), and an
+    issue that repeats a CC line of its dataset counts once.
+    """
+    records = tmp_path / "records"
+    sel7 = "   [^sel7]: **SEL-7** (Should): a label already known when the features are recorded retires the dataset.\n"
+    _record(
+        records,
+        "kept_recurrent",
+        suggestion="Yes",
+        comments="CC (2026-11-26, Andrej): issue 1 A: every patient kept (SEL-7).",
+        review=_issue_review("Keep the recurrent patients?", "A: every patient kept.", sel7),
+    )
+    _record(
+        records,
+        "retired_past",
+        suggestion="No (Retired)",
+        review=_issue_review("Keep an undated past diagnosis?", "C: the record and the folder follow.", sel7),
+    )
+    decisions = register.collect(records, tmp_path / "no_knowledge")
+    issues = {d.dataset: d for d in decisions if d.kind == "issue"}
+    assert (issues["kept_recurrent"].outcome, issues["retired_past"].outcome) == ("keep", "exclude")
+    assert issues["retired_past"].footnote_rule_ids == ["SEL-7"]
+    assert "SEL-9" in issues["retired_past"].rule_ids  # named in the text: grouped by it, not flagged by it
+    flags = {f.key: f for f in register.flags_for(decisions) if f.kind == "opposite_outcomes"}
+    assert set(flags) == {"SEL-7"}
+    assert [(k.dataset, k.kind, e.dataset, e.kind) for k, e in flags["SEL-7"].pairs] == [
+        ("kept_recurrent", "cc", "retired_past", "issue")  # the keep issue repeats the CC line: one pair, not two
+    ]
 
 
 def test_flags(register, tmp_path):
