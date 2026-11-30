@@ -2,7 +2,7 @@
 
 Who is working on which dataset right now. A claim covers the dataset's curation record and its dataset folder. One file per claim under `claims/`, written by `data-foundry-curation claims` (claim, release, renew); do not edit by hand. An expired claim can be taken over.
 
-As of 2026-11-30 11:58 UTC: 242 claim(s) (Andrej 211, Lennart 12, Myunghwan 19).
+As of 2026-11-30 12:04 UTC: 237 claim(s) (Andrej 206, Lennart 12, Myunghwan 19).
 
 ## Andrej
 
@@ -61,7 +61,6 @@ As of 2026-11-30 11:58 UTC: 242 claim(s) (Andrej 211, Lennart 12, Myunghwan 19).
 | `early_learning_predictors` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `early_stage_diabetes_risk_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej): retirement reassessed |
 | `ecoli_proteins` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
-| `ed_uti_urine_culture_prediction` | triage | 2026-11-30 | 2026-12-07 | screening |
 | `electric_motor_temperature_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `els2002_bachelors_attainment` | add | 2026-11-27 | 2026-12-04 | add-dataset (gap batch 2026-11-27, full panel) |
 | `emscad` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
@@ -105,7 +104,6 @@ As of 2026-11-30 11:58 UTC: 242 claim(s) (Andrej 211, Lennart 12, Myunghwan 19).
 | `immoscout_german_house_prices` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `in_vehicle_coupon_recommendation` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `indian_liver_patient_dataset` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
-| `international_stroke_trial_outcome` | triage | 2026-11-30 | 2026-12-07 | screening |
 | `itpa_hmode_confinement_db5` | add | 2026-11-27 | 2026-12-04 | add-dataset (gap batch 2026-11-27, full panel) |
 | `jm1` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `kdd_cup_09_appetency` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
@@ -137,7 +135,6 @@ As of 2026-11-30 11:58 UTC: 242 claim(s) (Andrej 211, Lennart 12, Myunghwan 19).
 | `mtp2` | triage | 2026-11-25 | 2026-12-02 | TabBench-Bio re-screening on the current rules (Andrej) |
 | `musk` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `naticusdroid_android_permissions_dataset` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
-| `nchs_infant_death_after_apgar` | triage | 2026-11-30 | 2026-12-07 | screening |
 | `nci_aids_antiviral_screen` | review | 2026-11-11 | 2026-11-18 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `nhanes_dxa_body_fat` | add | 2026-11-25 | 2026-12-02 | add-dataset (better-data replacements, 2026-11-25) |
 | `noaa_afsc_bottom_trawl_survey_cpue` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
@@ -150,7 +147,6 @@ As of 2026-11-30 11:58 UTC: 242 claim(s) (Andrej 211, Lennart 12, Myunghwan 19).
 | `peer_tem1_beta_lactamase_esm2` | triage | 2026-11-25 | 2026-12-02 | TabBench-Bio re-screening on the current rules (Andrej) |
 | `pheochromocytoma_paraganglioma_metastasis` | add | 2026-11-25 | 2026-12-02 | add-dataset (Shaktah benchmark batch) |
 | `phreshphish_phishing_pages` | triage | 2026-11-25 | 2026-12-02 | screening + add-dataset (dated phishing task) |
-| `pips2_clinician_survival_predictions` | triage | 2026-11-30 | 2026-12-07 | screening |
 | `polish_companies_bankruptcy` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `porto_seguro` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `predict_students_dropout_and_academic_success` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
@@ -192,7 +188,6 @@ As of 2026-11-30 11:58 UTC: 242 claim(s) (Andrej 211, Lennart 12, Myunghwan 19).
 | `splice` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `student_portuguese_performance` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `superconductivity` | review | 2026-11-11 | 2026-11-18 (expired) | BeyondArena v0.2 review page (Andrej) |
-| `support_physician_survival_estimate` | triage | 2026-11-30 | 2026-12-07 | screening |
 | `swan_sf_solar_flare` | add | 2026-11-27 | 2026-12-04 | add-dataset (gap batch 2026-11-27, full panel) |
 | `taiwanese_bankruptcy_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `tanzania_rural_water_points_2015` | add | 2026-11-29 | 2026-12-06 | add-dataset (gap batch, open alternative to pump_it_up) |
