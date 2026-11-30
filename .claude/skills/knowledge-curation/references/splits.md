@@ -561,8 +561,11 @@ lt_vehicle_loan_default_prediction).** When a label is known only some time afte
 processing time, an outcome after a follow-up), a model refit at a window's start knows only the rows whose label had
 arrived. Simulate that: train on the rows whose outcome is known by the window's start, with a gap of about the label's
 delay between train and test. The gap is part of the task and is stated with it. A planning gap the use case has (a
-forecast made a day ahead) is a gap too. Why: without the gap the newest training rows are the fast ones, and a model
-that sees the time as a number is biased. Cases: brazilian_ecommerce, sf_permit_time.
+forecast made a day ahead) is a gap too. A gap that is a data snapshot (the data a refit sees end a gap before the
+window, for extraction, training and roll-out) bounds the labels as well: a training row needs its outcome known by the
+end of training, not only by the window's start (`Temporal(label_known_by="train_end")`; meituan_food_delivery_time's
+21:00 snapshot before each test day; Lennart, 2026-11-30, #170). Why: without the gap the newest training rows are the
+fast ones, and a model that sees the time as a number is biased. Cases: brazilian_ecommerce, sf_permit_time.
 Amended 2026-11-04 and reworded 2026-11-05 (Lennart, on lt_vehicle_loan_default_prediction: "we argue from measurement
 and context that we dont see this pattern in the data as a problem, the gap is already accounted for by collection or
 other means"): the measurements decide, also where the source or the context documents late labels. A gap is set where a

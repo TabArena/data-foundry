@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: meituan_food_delivery_time
 container_format: 2
-checksum: v2:c96455c2f3890b177d4237860738d94f4bfc1c0cda3de63e29f204375bfd7326
+checksum: v2:7fa799e39ddabc77032c88824cb47b144a6ab3eb344bdcc9768a226f4d73f7e5
 build:
   uuid: 01a1c240-670c-7619-accd-dcfb6e721d9c
   checksum: v2:1c8113474925271ced300ea5c8142a758859f26f0fc76c69aa8306cf3a03c594
@@ -73,7 +73,7 @@ splits:
     in the gap (5,827 / 5,768 /
 
     5,179 for October 22 / 23 / 24) and the ones still undelivered at the snapshot
-    (1,556 / 1,325 / 1,301) are
+    (1,556 / 1,326 / 1,301) are
 
     left out. The label delay (p99 55-58 minutes, at most 652) still selects the last
     training hour before the
@@ -134,7 +134,7 @@ decisions:
 
 Regression of `remaining_minutes`, scored with `rmse` on temporal splits by `accepted_at`. 568,545 rows and 15 features. Source: GitHub (2024).
 
-Built as `01a1c240-670c-7619-accd-dcfb6e721d9c` on 2026-11-09, but `dataset.py` has changed since: it now gives checksum `v2:c96455c2f3890b177d4237860738d94f4bfc1c0cda3de63e29f204375bfd7326`, so the build is stale. See [Build](#build).
+Built as `01a1c240-670c-7619-accd-dcfb6e721d9c` on 2026-11-09, but `dataset.py` has changed since: it now gives checksum `v2:7fa799e39ddabc77032c88824cb47b144a6ab3eb344bdcc9768a226f4d73f7e5`, so the build is stale. See [Build](#build).
 
 ## In brief
 
@@ -299,7 +299,7 @@ The first 5 of 568,545 rows of the final frame (the oldest rows: the frame is so
 
 ## Splits
 
-Custom temporal splits (`_make_splits`): 3 test window(s), each with its own train side. The test windows by `accepted_at`, as listed: 2022-10-24 to 2022-10-25 (67,411 test, 494,654 train rows); 2022-10-23 00:00:01 to 2022-10-23 23:59:57 (77,719 test, 416,321 train rows); 2022-10-22 00:00:02 to 2022-10-22 23:59:56 (77,637 test, 338,395 train rows).
+Expanding-window temporal splits: 3 test window(s), each from its start to the next start, the newest to the end of the data (starts: 2022-10-24, 2022-10-23, 2022-10-22), newest first; train is all earlier data up to a gap of 3 hours. Each train side keeps only the rows whose label was known (by `delivered_at`) before the end of training (the window's start minus the gap). The test windows by `accepted_at`, as listed: 2022-10-24 to 2022-10-25 (67,411 test, 494,654 train rows); 2022-10-23 00:00:01 to 2022-10-23 23:59:57 (77,719 test, 416,321 train rows); 2022-10-22 00:00:02 to 2022-10-22 23:59:56 (77,637 test, 338,395 train rows).
 
 Leaf: L-ORDER.windows (dated event log, cases after the data: windows on the acceptance time, the gap by the
 gap rules). The source is silent on the horizon, the refit cadence and any deployment delay: a nightly refit
@@ -309,7 +309,7 @@ trained with per-split tuning and rolled out, so each training side is the data 
 window's midnight, after the evening peak. Training keeps the orders accepted and delivered before the
 snapshot; arrival is verified as the latest of all six actual event clocks, so every training event precedes
 the snapshot, and the test windows stay whole local days. The orders accepted in the gap (5,827 / 5,768 /
-5,179 for October 22 / 23 / 24) and the ones still undelivered at the snapshot (1,556 / 1,325 / 1,301) are
+5,179 for October 22 / 23 / 24) and the ones still undelivered at the snapshot (1,556 / 1,326 / 1,301) are
 left out. The label delay (p99 55-58 minutes, at most 652) still selects the last training hour before the
 snapshot: the kept orders are 1.8-2.2 minutes faster in remaining time than all orders of that hour, as at
 midnight, where training on the filtered side scored within 0.02 RMSE of every true label (2026-11-21). Cost
@@ -472,4 +472,4 @@ Accepted on purpose:
 | data_foundry_version | 0.0.5 |
 | git_sha | 3762163ad5c46702e89e5c9e4b7d51badc5395bb |
 | libraries | {'python': '3.12.3', 'pandas': '3.1.0', 'numpy': '2.5.4', 'pyarrow': '26.0.0', 'scikit-learn': '1.7.2', 'polars': '2.0.0'} |
-| stale | yes: the definition now gives checksum `v2:c96455c2f3890b177d4237860738d94f4bfc1c0cda3de63e29f204375bfd7326` |
+| stale | yes: the definition now gives checksum `v2:7fa799e39ddabc77032c88824cb47b144a6ab3eb344bdcc9768a226f4d73f7e5` |

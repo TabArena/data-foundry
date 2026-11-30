@@ -107,6 +107,54 @@ def test_label_known_on_keeps_the_train_rows_whose_label_was_known() -> None:
     assert by_function.split_columns == []  # a function reads the frame; nothing to drop
 
 
+def test_label_known_by_train_end_bounds_the_labels_by_the_end_of_training() -> None:
+    """A gap that is a data snapshot: a label known after the end of training does not train."""
+    df = DAILY.assign(known=DAILY["t"] + pd.to_timedelta(np.arange(60) % 3, unit="D"))
+    windows = TemporalSplits(window=5, unit="days", n_windows=3, gap=2)
+    at_start = Temporal(on="t", splits=windows, label_known_on="known")
+    at_train_end = Temporal(on="t", splits=windows, label_known_on="known", label_known_by="train_end")
+    dropped = 0
+    for (train, test), (start_train, _), (all_train, _) in zip(
+        (f[0] for f in at_train_end.window_splits(df).values()),
+        (f[0] for f in at_start.window_splits(df).values()),
+        (f[0] for f in windows.splits(df, "t").values()),
+        strict=True,
+    ):
+        cut = df["t"].iloc[test].min() - pd.Timedelta(days=2)
+        assert set(train) == {i for i in all_train if df["known"].iloc[i] < cut}
+        assert set(train) < set(start_train)  # stricter than the window's start
+        dropped += len(start_train) - len(train)
+    assert dropped
+    sentence = at_train_end.describe_train_filters()
+    assert sentence == (
+        " Each train side keeps only the rows whose label was known (by `known`) before the end of training (the "
+        "window's start minus the gap)."
+    )
+
+
+def test_label_known_by_train_end_on_distinct_time_values_cuts_at_the_first_value_after_training() -> None:
+    df = pd.DataFrame({"year": np.repeat(np.arange(2000, 2012), 3)})
+    df["known"] = df["year"] + np.tile([0, 1, 2], 12)
+    windows = TemporalSplits(window=1, unit="unique", n_windows=3, gap=1)
+    temporal = Temporal(
+        on="year",
+        splits=windows,
+        label_known_on="known",
+        label_known_by="train_end",
+        horizon=1,
+        horizon_unit="years",
+        gap=1,
+        gap_unit="years",
+    )
+    for (train, _), (all_train, _) in zip(
+        (f[0] for f in temporal.window_splits(df).values()),
+        (f[0] for f in windows.splits(df, "year").values()),
+        strict=True,
+    ):
+        first_after = df["year"].iloc[max(all_train) + 1]  # the gap's year: no longer trains
+        assert set(train) == {i for i in all_train if df["known"].iloc[i] < first_after}
+
+
 def test_exclude_test_entities_on_drops_the_tested_entities_from_training() -> None:
     df = DAILY.assign(key=pd.Series(np.arange(60) % 7, dtype="float").where(np.arange(60) % 11 != 0))
     temporal = Temporal(
@@ -142,6 +190,15 @@ def test_label_known_on_needs_the_time_zone_of_the_time_column(zones: tuple) -> 
         ({"exclude_test_entities_on": "key", "horizon": 1, "horizon_unit": "days"}, "declared windows"),
         ({"splits": TemporalSplits(window=1, n_windows=3), "label_known_on": "t"}, "cannot also be"),
         ({"splits": TemporalSplits(window=1, n_windows=3), "exclude_test_entities_on": ""}, "names a column"),
+        ({"splits": TemporalSplits(window=1, n_windows=3, gap=1), "label_known_by": "train_end"}, "set both"),
+        (
+            {"splits": TemporalSplits(window=1, n_windows=3), "label_known_on": "k", "label_known_by": "train_end"},
+            "no gap",
+        ),
+        (
+            {"splits": TemporalSplits(window=1, n_windows=3, gap=1), "label_known_on": "k", "label_known_by": "end"},
+            "is not one of",
+        ),
     ],
 )
 def test_train_filters_need_declared_windows_and_their_own_column(kwargs: dict, message: str) -> None:

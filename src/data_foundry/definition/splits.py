@@ -69,6 +69,17 @@ GapUnit = Literal["minutes", "hours", "days", "weeks", "months", "years"]
 _GAP_UNITS = ("minutes", "hours", *_CALENDAR_UNITS)
 
 
+LabelKnownBy = Literal["window_start", "train_end"]
+"""By when a training row's label must be known (``Temporal(label_known_by=...)``).
+
+* ``"window_start"``: before the test window starts (the default). The gap cuts only the time key: it is the label's
+  delay, so the newest training rows are not only the fast ones (SPLIT-10).
+* ``"train_end"``: before the end of training, the window's start minus the gap. The gap is a data snapshot taken
+  before the window (a nightly refit that is extracted, trained and rolled out), after which nothing is known, neither
+  new rows nor new labels.
+"""
+
+
 SampleBy = Literal["rows", "time"]
 """What a temporal version's per-window sampling to its ``row_budget`` draws (``TemporalSplits(sample_by=...)``).
 
@@ -461,6 +472,9 @@ class Temporal:
                  time_of="label", prediction_time="listed_on")   # split by sale, predicted at the listing
         Temporal(on="order_purchase_timestamp", splits=TemporalSplits(window=1, unit="months", gap=1,
                  min_train_fraction=0.5), label_known_on="order_delivered_customer_date")  # delivered before
+        Temporal(on="accepted_at", splits=TemporalSplits(window=None, unit="days", cutoffs=(...), gap=3,
+                 gap_unit="hours"), horizon=1, horizon_unit="days", label_known_on="delivered_at",
+                 label_known_by="train_end")   # delivered before a snapshot 3 hours before the window
         Temporal(on="issue_d", splits=TemporalSplits(window=3, unit="months", cutoffs=(...)),
                  exclude_test_entities_on="borrower_key")   # no loan of a borrower the window tests trains
 
@@ -496,6 +510,10 @@ class Temporal:
             before its window starts (a missing time: never known). A column (no model input: the split reads it
             and the frame drops it afterwards) or a function of the frame that returns the times (sf_permit_time
             rebuilds its issue date from the filing date and the target). Needs declared windows.
+        label_known_by: By when ``label_known_on`` must say a label is known (:data:`LabelKnownBy`):
+            ``"window_start"`` (the default), or ``"train_end"`` for a gap that is a data snapshot, so a label must be
+            known by the end of training, the window's start minus the gap. ``"train_end"`` needs ``label_known_on``
+            and a gap in the windows.
         exclude_test_entities_on: A column of entity keys (a borrower, a client) whose rows in a test window take
             the entity's rows out of that window's train side: an evaluation stand-in for an as-of filter on label
             dates the data does not have (lending_club, alfa_battle_2_0_task_2). A missing key matches nothing. No
@@ -517,6 +535,7 @@ class Temporal:
     time_of: TimeOf = "prediction"
     prediction_time: str | None = None
     label_known_on: str | Callable[[pd.DataFrame], pd.Series] | None = None
+    label_known_by: LabelKnownBy = "window_start"
     exclude_test_entities_on: str | None = None
 
     def __post_init__(self) -> None:
@@ -555,6 +574,7 @@ class Temporal:
             raise ValueError(msg)
         self._check_gap()
         self._check_train_filters()
+        self._check_label_known_by()
 
     def _check_train_filters(self) -> None:
         known, entities = self.label_known_on, self.exclude_test_entities_on
@@ -597,14 +617,37 @@ class Temporal:
             train = np.arange(b.train_stop)
             test = np.arange(b.test_start, b.test_stop)
             if known is not None:
-                # A calendar window starts at its bound; a window of time values or rows at its first test row's time.
-                start = b.start if self.splits.unit in _CALENDAR_UNITS else times.iloc[b.test_start]
-                train = train[(known.iloc[train] < start).to_numpy()]
+                train = train[(known.iloc[train] < self._label_cut(b, times)).to_numpy()]
             if entities is not None:
                 tested = entities.iloc[test].dropna().unique()
                 train = train[~entities.iloc[train].isin(tested).to_numpy()]
             splits[i] = {0: (train.tolist(), test.tolist())}
         return splits
+
+    def _label_cut(self, bounds: WindowBounds, times: pd.Series) -> Any:
+        """The time by which a training row's label must be known in one window (``label_known_by``).
+
+        A calendar window has its bounds as times: its start, or the end of training (the start minus the gap). A
+        window of time values or rows takes the time of its first test row, or of the first row after its train side.
+        """
+        calendar = self.splits.unit in _CALENDAR_UNITS
+        if self.label_known_by == "train_end":
+            return bounds.train_end if calendar else times.iloc[bounds.train_stop]
+        return bounds.start if calendar else times.iloc[bounds.test_start]
+
+    def _check_label_known_by(self) -> None:
+        if self.label_known_by not in ("window_start", "train_end"):
+            msg = f"Temporal.label_known_by={self.label_known_by!r} is not one of ('window_start', 'train_end')."
+            raise ValueError(msg)
+        if self.label_known_by == "train_end" and self.label_known_on is None:
+            msg = "Temporal(label_known_by='train_end') says by when `label_known_on` must know a label; set both."
+            raise ValueError(msg)
+        if self.label_known_by == "train_end" and self.splits is not None and not self.splits.gap:
+            msg = (
+                "Temporal(label_known_by='train_end') bounds the labels by the end of training, which is the window's "
+                "start when the windows have no gap: declare the gap, or keep the default 'window_start'."
+            )
+            raise ValueError(msg)
 
     def label_known_times(self, df: pd.DataFrame) -> pd.Series | None:
         """When each row's label became known (``label_known_on``), None without it.
@@ -635,7 +678,12 @@ class Temporal:
         if self.label_known_on is not None:
             known = self.label_known_on
             what = f"`{known}`" if isinstance(known, str) else f"`{getattr(known, '__name__', 'label_known_on')}`"
-            parts.append(f"only the rows whose label was known (by {what}) before its window starts")
+            when = (
+                "before the end of training (the window's start minus the gap)"
+                if self.label_known_by == "train_end"
+                else "before its window starts"
+            )
+            parts.append(f"only the rows whose label was known (by {what}) {when}")
         if self.exclude_test_entities_on is not None:
             parts.append(f"no row of an entity of `{self.exclude_test_entities_on}` that its window tests")
         if not parts:

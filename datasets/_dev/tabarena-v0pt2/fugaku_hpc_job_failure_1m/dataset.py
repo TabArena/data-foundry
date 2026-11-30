@@ -28,8 +28,8 @@ from data_foundry.definition.splits import sample_temporal_splits
 # priority), read beside the source's representations.
 SOURCE_INPUTS = ("usr", "jnam", "jobenv_req", "nnumr", "cnumr", "freq_req", "mszl")
 MSZL_UNLIMITED = 2.0**64
-# Three four-month windows on the submission time, with a one-day gap before each: the lag between building a model
-# and applying it (Andrej, 2026-11-24, review issue 7).
+# Three four-month windows on the submission time, with a one-day gap before each for the label's delay (Andrej,
+# 2026-11-24, review issue 7; read as the label's delay, not a data snapshot, Lennart, 2026-11-30, #170).
 WINDOWS = TemporalSplits(window=4, unit="months", n_windows=3, gap=1, gap_unit="days", min_train_fraction=0.5)
 
 RAW_FILES = {
@@ -255,8 +255,11 @@ class FugakuHpcJobFailure1m(AbstractCuratedDataset):
         day, with the label filter). The window count meets the target of 3 that SPLIT-15 takes from SPLIT-33.
         Training history: all earlier labelled history, as the source's authors also trained on all earlier months.
         Gap (SPLIT-10, Andrej, 2026-11-24, replacing the exception of 2026-11-03): one day between the newest training
-        submission and the window, the lag between building a model and applying it; 90% of the label delays (end
-        minus submission) are within 33 hours. At the May and January cutoffs the newest training day then keeps 99%
+        submission and the window, for the label's delay: 90% of the label delays (end minus submission) are within
+        33 hours, so a job trains when its end was recorded before the window starts. It is not a data snapshot (the
+        source describes no refit pipeline; Lennart, 2026-11-30, #170): bounding the labels at the end of training
+        too would drop 2,383-11,783 training rows and keep only 43-86% of the newest training day's jobs, a lean
+        toward fast jobs the gap is there to avoid. At the May and January cutoffs the newest training day keeps 99%
         of its jobs at the overall failure rate; at the September cutoff long failing jobs of late August 2023 stay
         under-represented at every gap up to seven days (kept 2.2% failed against 6.6%), a limitation, not a cut.
         Unavailable labels still leave under SPLIT-9.
