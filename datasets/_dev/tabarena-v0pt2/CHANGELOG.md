@@ -1,5 +1,25 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-30, maize_nam_flowering_time back in the working copy on Lennart's call (no container built)
+
+- Lennart reversed Andrej's withdrawal of 2026-11-27 (the record's issue 6, B, reopened from the second review of
+  genomic_prediction_soy_yield): the withdrawal rested on worth, and the written rules keep a task whose tuned
+  methods spread and whose gain changes the decision. The folder is restored from the log (the parent of the
+  withdrawal commit) and ported to today's package; the record reads `Yes`, priority 3. The three raw files,
+  downloaded again, match the archive's checksums.
+- Issue 5 is answered with its B: a bullet records the two routes to a perfect score (one fit on all rows, and a
+  lookup in the public archive), with the recipes and the file. Whether the refit half moves to the benchmark's
+  hand-off list is the record's issue 7.
+- A focused re-check panel (claim auditor, precedent checker, mediator) found no validity problem and corrected the
+  notes: the between-family part is nearly, not wholly, out of reach (which cells hold a non-call fingerprints the
+  family; the negative raw correlation with family means is the grouped split's training-mean shift), the
+  permutation null is about 24 SDs on a refit rather than 53, the split costs, the germplasm hold-out, the selection
+  gain and the best honest model (0.418) are measured again, and the field check is recorded (Ramstein et al.
+  2020's 0.405 for the same question).
+- `dataset check`: 0 errors, 0 warnings over 29 checks. Leak, task, group, time and dtype probes: no flags. The split
+  and the metric go to the curator as marks on the review page, the split mark also signing the few-groups
+  acceptance at 25 families.
+
 ## 2026-11-30, second review of the three TabBench-Bio datasets: Lennart's marks (no container built)
 
 A second round of `/review-added-datasets` on the datasets Andrej settled in PR #136 (Lennart reviewing): agents

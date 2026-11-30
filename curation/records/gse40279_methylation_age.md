@@ -691,6 +691,15 @@ fields agree with the definition and none needs a mark.
      the provenance rules. principles.md, "Exceptions and amendments": an amendment replaces the rule's text in place
      under the same ID, with the date, the curator and the case that prompted it.
 
+   **Lennart (2026-11-30, change):** the draft so (a), but again, make sure this is something judged in the end by
+   the human
+
+   **Resolved (2026-11-30, Lennart):** a. The dataset ships under the clause as written (applied). The draft goes to
+   Andrej as a cross-dataset item, with one sentence added at its end so that the exclusion stays a curator's
+   judgment: "The AI measures both sides and reports them with this reading; whether the dataset is excluded is the
+   curator's decision, and the AI never excludes a dataset on this clause itself." It replaces the clause's sentence
+   in EV-4 (with PROV-15 pointing to it) once Andrej agrees; until then the rules keep their text.
+
 **Review panel:** ship after changes (mediator). Full tier, eleven roles: claim auditor, column auditor, split
 auditor, domain practitioner, blind reviewer, task gamer, precedent checker, advocate, critic, mediator and review
 editor. Claim audit: 34 claims, 31 hold, 2 refuted in wording, 1 holds with a qualification, 3 untested; no claim that
