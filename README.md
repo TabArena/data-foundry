@@ -2,7 +2,7 @@
 
 Who is working on which dataset right now. A claim covers the dataset's curation record and its dataset folder. One file per claim under `claims/`, written by `data-foundry-curation claims` (claim, release, renew); do not edit by hand. An expired claim can be taken over.
 
-As of 2026-11-30 17:37 UTC: 242 claim(s) (Andrej 210, Lennart 13, Myunghwan 19).
+As of 2026-11-30 19:54 UTC: 238 claim(s) (Andrej 206, Lennart 13, Myunghwan 19).
 
 ## Andrej
 
@@ -35,7 +35,6 @@ As of 2026-11-30 17:37 UTC: 242 claim(s) (Andrej 210, Lennart 13, Myunghwan 19).
 | `blood_tests_drink_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `blood_transfusion` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `body_density_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
-| `bondora_p2p_loan_default` | add | 2026-11-30 | 2026-12-07 | add-dataset |
 | `boreal_postfire_lichen_biomass` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
 | `brca1_variant_effect_evo2` | triage | 2026-11-25 | 2026-12-02 | TabBench-Bio re-screening on the current rules (Andrej) |
 | `california_house_prices_2020` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
@@ -44,7 +43,6 @@ As of 2026-11-30 17:37 UTC: 242 claim(s) (Andrej 210, Lennart 13, Myunghwan 19).
 | `chembl206_estrogen_receptor` | triage | 2026-11-25 | 2026-12-02 | TabBench-Bio re-screening on the current rules (Andrej) |
 | `cirrhosis_patient_survival_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `clock_protein_toxicity` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
-| `cobranded_credit_card_default` | add | 2026-11-30 | 2026-12-07 | add-dataset |
 | `coffee_rating_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `coil_2000` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `concrete_compressive_strength` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
@@ -72,7 +70,6 @@ As of 2026-11-30 17:37 UTC: 242 claim(s) (Andrej 210, Lennart 13, Myunghwan 19).
 | `force_2020_well_well_log_and_lithofacies_dataset_for_machine_learning_competition` | review | 2026-11-12 | 2026-11-19 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `forensic_glass_identification` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `forest_fires` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
-| `freddie_mac_single_family_lgd` | add | 2026-11-30 | 2026-12-07 | add-dataset |
 | `frempl_french_motor_personal_line` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
 | `fusionai_gene_fusion_ntv2` | triage | 2026-11-25 | 2026-12-02 | TabBench-Bio re-screening on the current rules (Andrej) |
 | `ga_merchandise_store_sessions` | add | 2026-11-25 | 2026-12-02 | add-dataset (better-data replacements, 2026-11-25) |
@@ -156,7 +153,6 @@ As of 2026-11-30 17:37 UTC: 242 claim(s) (Andrej 210, Lennart 13, Myunghwan 19).
 | `pricing_game_2016_french_fleet` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
 | `pricing_game_2017_french_mtpl` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
 | `prism_stool_metabolomics_cd_vs_uc` | triage | 2026-11-25 | 2026-12-02 | TabBench-Bio re-screening on the current rules (Andrej) |
-| `prosper_loan_data` | add | 2026-11-30 | 2026-12-07 | add-dataset |
 | `protein_model_quality_rf_pcp` | review | 2026-11-12 | 2026-11-19 (expired) | Catalogue split keys (PR #81): collection facts and open split issues |
 | `pump_it_up_tanzania_water_points` | add | 2026-11-27 | 2026-12-04 | add-dataset (gap batch 2026-11-27, full panel) |
 | `pva_revenue_prediction_kddcup98` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
