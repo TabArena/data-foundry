@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: cobranded_credit_card_default
 container_format: 2
-checksum: v2:1aa0ddc429421c6af9fd6bd7eeff98ee39ad8f77557db1a511a4e8ff4c3410ad
+checksum: v2:442609022fe6c71a338069cacde6b71d4f1208c8f1ec2035dfd532907bf270ac
 build: null
 build_stale: false
 raw_files:
@@ -17,8 +17,8 @@ data:
 task:
   target: Default
   problem_type: binary_classification
-  metric: roc_auc
-  metric_origin: context
+  metric: budgeted_selection_score
+  metric_origin: source
   scoring_columns: null
   split_regime: grouped_non_iid
   stratify_on: Default
@@ -54,11 +54,19 @@ splits:
     and 62.9% by chance; on the linked rows LightGBM reaches ROC AUC 0.871 with random
     folds against 0.841 with
 
-    the pairs grouped (0.8403 on all rows either way). A temporal split on the application
-    number is not declared:
+    the pairs grouped (0.8403 on all rows either way). The application number is taken
+    as an order (Andrej,
 
-    the number has no calendar, so the 12-month label delay cannot be set as a gap
-    (time basis).'
+    2026-11-30): the later-numbered application of a repeat applicant carries the
+    higher enquiry score in 156 of
+
+    163 pairs, up to 5,000 numbers apart, in every third of the file; dated applications,
+    or pairs whose direction
+
+    reverses at long distances, would overturn it. A temporal split on it is not declared:
+    the number has no
+
+    calendar, so the 12-month label delay cannot be set as a gap (time basis).'
   n_train:
     min: 53319
     max: 53328
@@ -69,11 +77,15 @@ bundle_checks:
   ok: true
   errors: []
   warnings:
-  - task_group_labels_mismatch
   - meta_license_unknown
   infos:
   - groups_not_clustered
-  accepted: {}
+  accepted:
+    task_group_labels_mismatch: 'Labels per application: each application is one underwriting
+      decision with its own 12-month outcome; the group is the applicant rebuilt from
+      the features (184 applicants with 2 or 3 applications), held out whole so a
+      repeat applicant''s other label never sits in training; 9 of the 184 have both
+      labels.'
 decisions: []
 ---
 
@@ -81,9 +93,9 @@ decisions: []
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Binary classification of `Default`, scored with `roc_auc` on grouped splits by `applicant`. 79,984 rows and 47 features. Source: Other (2018).
+Binary classification of `Default`, scored with `budgeted_selection_score` on grouped splits by `applicant`. 79,984 rows and 47 features. Source: Other (2018).
 
-Not built yet. The current definition gives checksum `v2:1aa0ddc429421c6af9fd6bd7eeff98ee39ad8f77557db1a511a4e8ff4c3410ad`.
+Not built yet. The current definition gives checksum `v2:442609022fe6c71a338069cacde6b71d4f1208c8f1ec2035dfd532907bf270ac`.
 
 ## In brief
 
@@ -154,7 +166,7 @@ Only curators run `build`, when the dataset ships.
 | rows x columns | 79,984 x 49 |
 | task.target | Default |
 | task.problem_type | binary_classification |
-| task.metric | roc_auc |
+| task.metric | budgeted_selection_score |
 | task.split_regime | grouped_non_iid |
 | task.stratify_on | Default |
 | task.group_on | applicant |
@@ -164,10 +176,12 @@ Only curators run `build`, when the dataset ships.
 
 | field | value |
 |---|---|
-| name | `roc_auc` (standard; takes proba; higher is better) |
-| origin | context: obvious from the task: the source defines no metric |
-| definition | area under the ROC curve |
-| reason | Overruled original, pending the curator (MET-4): the competition's budgeted processing score (Evaluation criteria, github.com/prakharpartha/AmEx--Analyse-This-2018, Data/Evaluation criteria.docx): applications processed in the submitted order, least risky first, with a 0/1 default prediction each, until a $50,000 budget for the 25,000-row file runs out; $5 for a predicted and actual non-default, $10 otherwise; +100 points for a correct non-default or a correct default, -50 for a default predicted as none, 0 for a false default. It computes on our folds with the budget scaled to $2 per scored row (about 38% of the applications processed). Over 11 models it ranks as ROC AUC does at Kendall tau 0.82, with 5 of 55 pairs reversed (the largest by about 5 SE of the budgeted score), and it resolves models about three times worse (median paired \|t\| 7.0 against 22.6 for ROC AUC). ROC AUC is declared until the curator chooses between the budgeted score as the source metric (a new library metric) and ROC AUC from context, which needs an exception to MET-4: a company's campus recruiting game. |
+| name | `budgeted_selection_score` (custom; takes proba; higher is better) |
+| origin | source: the source's metric |
+| original | the competition's budgeted processing score: applications processed in the submitted order, each with a 0/1 default prediction, until a $50,000 budget for the 25,000-row file runs out; $5 for a predicted and actual non-default, $10 otherwise; +100 points for a correct non-default or a correct default, -50 for a default predicted as none, 0 for a false default; the leaderboard score is the points at that stop |
+| reference | https://github.com/prakharpartha/AmEx--Analyse-This-2018/blob/496b92fed8b5b644fd1d511bdc507e6e15e2031f/Data/Evaluation%20criteria.docx |
+| definition | points per scored row: each row labelled by the most expected points per expected dollar, the rows processed by that value (highest first) while the cumulative cost stays within budget_per_row x n, the processed rows' points summed and divided by n; costs and points are 2 x 2 (true x label); tied probabilities count by their block's mean cost and points |
+| params | {'budget_per_row': 2.0, 'costs': [[5, 10], [10, 10]], 'points': [[100, 0], [-50, 100]]} |
 
 <details>
 <summary>Feature types: 3 categorical, 0 string, 0 datetime</summary>
@@ -272,11 +286,19 @@ Data_Dictionary.csv names every column.
   20.9% against 21.3%; decile 9: 74.5% against 72.2%; the largest gap 2.9 points), and it is never filled for
   the 18,229 applicants with no derogatory record (severity 0, stress index 0, never missed), as a field
   read before the application would behave. Dropping it costs 0.0006 ROC AUC. Revisit if a source dates it.
+- Metric: the competition's own score, `budgeted_selection_score` (MET-4; Andrej, 2026-11-30). The official
+  "Evaluation criteria" process the submitted order until a $50,000 budget for the 25,000-row leaderboard file
+  runs out; on our folds the budget is scaled to $2 per scored row (MET-2), and the score is the points per
+  row. From probabilities each row takes the label with the more expected points per dollar (a default only
+  above p of about 0.45) and the rows are processed by that value, least risky first. On our folds the budget
+  reaches the lowest-risk ~38% of the applications and every model labels them all non-default, so the score
+  is the non-default share there. Over 11 models it ranks as ROC AUC does at Kendall tau 0.82 (5 of 55 pairs
+  reversed) and separates models about three times less (median paired |t| 7.0 against 22.6).
 - Note (probe 17): the number format alone reaches ROC AUC 0.759; its best columns are the missingness of
   `dues_collected_after_default` (0.655) and `n_mortgages_missed_two_payments` (0.624) and the exact zeros of
   `default_severity_any_loan` (0.652), values the bureau records for every row, not a recording that differs
   by class.
-- Time basis: ForcedGroupedFromTemporal: applications that arrive one by one (the competition: "thousands of residents in the city submitted their application forms"), released without a date. The application number runs contiguously over the file and orders an applicant's applications: of the repeat applicants (grouping), the later-numbered application carries the higher enquiry score in 156 of 163 pairs, 44 of 44 at 301 to 5,000 numbers apart, in every third of the file. Along the number the default rate rises from 21.8% to 27.8%, about 1.6 of the 6.0 points from the charge-card share (60% to 68%) and the rest from the applicants' features; a small drift remains beyond them (about 1 point from the first tenth to the last, z about 3.7), the features tell the second half from the first at ROC AUC 0.62, and `card_payments_previous_year` is missing for 17.8% and 14.9% of the first tenths and about 9% later. But the number has no calendar: neither a date nor a rate of numbers per month places the 12-month label delay on it, so no window gap can be set, and the forced step applies. The SPLIT-32 reading on the newest three tenths is flat for LightGBM (forward minus contemporaneous +0.0002 ROC AUC and +0.0001 log loss on average, within their spread and floor); the foundation-model arm was not run, so the reading is partial. Whether later applications may be taken as interchangeable is a person's call (AssumedStationaryRelation is set by a curator only); the application-time credit siblings (give_me_some_credit, home_credit_default_risk, heloc) were not taken as stationary on 2026-11-18, and no person has given a reason here. Whole applicants are held out instead of rows (the unit check). The leaderboard and evaluation files (no labels) carry numbers in two later blocks.
+- Time basis: ForcedGroupedFromTemporal: applications that arrive one by one (the competition: "thousands of residents in the city submitted their application forms"), released without a date. The application number runs contiguously over the file and is taken as an inferred order without a calendar (SPLIT-22): of the repeat applicants (grouping), the later-numbered application carries the higher enquiry score in 156 of 163 pairs, 44 of 44 at 301 to 5,000 numbers apart, in every third of the file; beyond 5,000 numbers it is unchecked (5 pairs). Along the number the default rate rises from 21.8% to 27.8%, about 1.6 of the 6.0 points from the charge-card share (60% to 68%) and the rest from the applicants' features; a small drift remains beyond them (about 1 point from the first tenth to the last, z about 3.7), the features tell the second half from the first at ROC AUC 0.62, and `card_payments_previous_year` is missing for 17.8% and 14.9% of the first tenths and about 9% later. But the number has no calendar: neither a date nor a rate of numbers per month places the 12-month label delay on it, so no window gap can be set, and the forced step applies. The SPLIT-32 reading on the newest three tenths is flat for LightGBM (forward minus contemporaneous +0.0002 ROC AUC and +0.0001 log loss on average, within their spread and floor); the foundation-model arm was not run, so the reading is partial. Whether later applications may be taken as interchangeable is a person's call (AssumedStationaryRelation is set by a curator only); the application-time credit siblings (give_me_some_credit, home_credit_default_risk, heloc) were not taken as stationary on 2026-11-18, and no person has given a reason here. Whole applicants are held out instead of rows (the unit check). The leaderboard and evaluation files (no labels) carry numbers in two later blocks.
 
 ## Splits
 
@@ -286,8 +308,11 @@ Grouped by the rebuilt applicant (LEAK-42 verdict 2; leaf L-FORCED.groups): 184 
 rest one row each. The link's chance rate: 130 pairs within 300 application numbers against 0 at lags of
 20,001 to 20,300; the labels of linked rows agree in 95.1% of pairs against 74.5% predicted from the features
 and 62.9% by chance; on the linked rows LightGBM reaches ROC AUC 0.871 with random folds against 0.841 with
-the pairs grouped (0.8403 on all rows either way). A temporal split on the application number is not declared:
-the number has no calendar, so the 12-month label delay cannot be set as a gap (time basis).
+the pairs grouped (0.8403 on all rows either way). The application number is taken as an order (Andrej,
+2026-11-30): the later-numbered application of a repeat applicant carries the higher enquiry score in 156 of
+163 pairs, up to 5,000 numbers apart, in every third of the file; dated applications, or pairs whose direction
+reverses at long distances, would overturn it. A temporal split on it is not declared: the number has no
+calendar, so the 12-month label delay cannot be set as a gap (time basis).
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 53,319 to 53,328 rows, test 26,656 to 26,665 rows.
 
@@ -335,11 +360,14 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 2 warning(s), 1 info (29 checks run, plus the dataset's own checks).
+0 error(s), 1 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
-- **warning** `task_group_labels_mismatch`: `labels='per_sample'`, yet 95.1% of the groups with two or more rows have a single label (9 of 184 have several). (hint: If the label is one per group by construction, declare `labels='per_group'`; otherwise say in the definition why it may differ within a group.)
 - **warning** `meta_license_unknown`: The license is None (unknown or missing) for ['Other publication', 'prakharpartha/AmEx--Analyse-This-2018 (2019): the three data files, the dictionary, the criteria']. (hint: Record the license if one exists — downstream users need it to redistribute the data.)
 - **info** `groups_not_clustered`: Rows are no closer to their own group than chance (0.1% of nearest neighbours vs 0.0%), and the group explains no more of the label than shuffled groups (1.00 vs 1.00). (hint: The grouping may not be needed: compare IID and grouped scores with `data-foundry probe group`.)
+
+Accepted on purpose:
+
+- `task_group_labels_mismatch`: Labels per application: each application is one underwriting decision with its own 12-month outcome; the group is the applicant rebuilt from the features (184 applicants with 2 or 3 applications), held out whole so a repeat applicant's other label never sits in training; 9 of the 184 have both labels.
 
 ## Data checks
 

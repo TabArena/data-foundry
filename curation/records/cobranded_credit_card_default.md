@@ -3,6 +3,7 @@ unique_name: cobranded_credit_card_default
 name: Co-branded credit card defaults
 checked_by:
 - AI (UNVERIFIED)
+- Andrej
 suggestion: TBD -> Yes
 priority: 2
 decision_markers:
@@ -12,7 +13,7 @@ tags:
 - 'Target: Fixed Delay'
 - Database Snapshot
 - 'Samples: Over Time'
-- 'Time: Lost'
+- 'Time: Inferred'
 - 'Entities: Recur'
 - Non-IID (Grouped)
 original_source: Other
@@ -51,6 +52,12 @@ Found as a public dataset of Baesens et al. 2026, "Tabular Foundation Models for
 **Assessment (AI, 2026-11-30):** collection facts corrected at /add-dataset: `Samples: Unknown` -> `Samples: Over Time`, `Time: Lost` added, and after the review panel `Entities: Recur`. The competition says the applications were submitted by "thousands of residents" for a card launched once (prediction point each application, T0; label at T12), so the rows' prediction points spread over the application period; the release keeps no date. `application_key` runs contiguously 230032-310031 in the file's order. It orders an applicant's applications: 184 applicants (369 rows) applied two or three times (rows agreeing on at least 44 of 47 features, 0 such pairs at chance lags), and the later-numbered application carries the higher enquiry score in 156 of 163 pairs, up to 5,000 numbers apart, in every third of the file. The default rise along the key (21.8% to 27.8%) is only about 1.6 of 6.0 points charge-card share, and a small residual drift remains. The key has no calendar, so the 12-month label delay cannot be placed on it. `Time: Lost` stays until the curator decides between `Lost` and `Inferred` (the panel recommends `Inferred`, SPLIT-22).
 
 **Assessment (AI, 2026-11-30):** review panel (full): ship after changes; disputed: LEAK-42 (the applicant rebuilt from the features as the split group, recommended by both sides, the curator's call), SPLIT-22 (`Time: Inferred` or `Time: Lost` for the application number's order), MET-4 (the competition's budgeted score as the source metric, or `roc_auc` from context as a recorded exception); for the curator: issues 1-3. Priority 2: gap 0, use case 0, source 0, shape +, risk 0 (gap: finance, binary classification and grouped are not thin among the accepted definitions; use case: the competition names the underwriter, the decision and the 12-month horizon, but the fit is approximate, an invented story around masked rows of unstated origin; source: the competition's dictionary and evaluation criteria survive only in participants' copies and the rows' origin is unstated; shape: 79,984 applications, 47 mixed inputs, grouped by applicant; risk: no leak left, the masked rows pass the generated-data tests, and the open issues raise no leak).
+
+CC (2026-11-30, Andrej): the split holds out whole applicants rebuilt from the features (Review issue 1, A); the group-label warning is accepted with it.
+
+CC (2026-11-30, Andrej): `Time: Inferred` (Review issue 2, B): the application number orders a repeat applicant's applications (156 of 163 pairs), as labour_inspection_compliance's row order; no calendar, so the split stays forced and grouped.
+
+CC (2026-11-30, Andrej): the competition's budgeted score is the metric (Review issue 3, A), added to the library as `budgeted_selection_score` with $2 per row; ROC AUC is no longer declared.
 
 ## Review
 
@@ -107,6 +114,8 @@ Found as a public dataset of Baesens et al. 2026, "Tabular Foundation Models for
    [^g1]: **LEAK-42** (Must): several observations of one unit, each with its own label, are grouped (verdict 2); a key rebuilt from the features is a point for the curator. **SPLIT-24** (Must): a calibrated link takes its rule from how the data were recorded, a chance rate shows that most links are real, and whether it holds is the curator's call. **LEAK-43** (Should): the chance rate, whether the label travels and the order set the verdict, not the size of a score gap.
    [^g2]: aps_failure: trucks rebuilt by a calibrated link, leaf `L-FORCED.groups`.
 
+   **Resolved (2026-11-30, Andrej):** A, as implemented: the split holds out whole applicants rebuilt from the features (at least 44 of 47 inputs equal, at least 20 present; 185 links, 184 applicants with 369 rows); the `dataset check` warning `task_group_labels_mismatch` (9 of the 184 have both labels) is accepted in the definition with this decision.
+
 2. **Tag the source's time `Time: Inferred` (an order without a calendar) instead of `Time: Lost`?**
 
    * **Problem:**
@@ -138,6 +147,10 @@ Found as a public dataset of Baesens et al. 2026, "Tabular Foundation Models for
 
    [^t1]: **SPLIT-22** (Should): a file order without a timestamp is checked against something dated, else against evidence only a time order explains, which makes the order a judgement call written into `splits_comment` with what would overturn it. **SPLIT-32** (Should): `Time: Inferred` when only an order that tracks time survives, with no calendar; else `Time: Lost`.
    [^t2]: give_me_some_credit (Andrej, 2026-11-09) and heloc kept `Time: Lost` on a file order without a check; labour_inspection_compliance and fremtpl2 are `Time: Inferred` from pairs.
+
+   **Andrej (2026-11-30, change):** Option B: Time: Inferred.
+
+   **Resolved (2026-11-30, Andrej):** B: the record's tag is `Time: Inferred` (an order without a calendar: the later-numbered application of a repeat applicant carries the higher enquiry score in 156 of 163 pairs); the split stays forced and grouped (`L-FORCED.groups`), because the 12-month label delay cannot be placed on the application number.
 
 3. **Score the task with the competition's budgeted processing score, as a new library metric, or keep ROC AUC as an exception?**
 
@@ -175,6 +188,10 @@ Found as a public dataset of Baesens et al. 2026, "Tabular Foundation Models for
    [^m1]: **MET-4** (Should): a competition's leaderboard metric is declared; one set by a company that acts on it is overruled only on evidence that it is biased or wrong for the use case; one from a competition of lesser standing (an old one, or one run by a community or a research group) may be replaced by the metric the task makes obvious when the measurements favour it (amended 2026-11-05, Lennart). **MET-11** (Must): a `context` metric names the overruled original; a stand-in only when the source's metric cannot be computed on our data.
    [^m2]: **MET-10** (Weigh): a new kind of score (a cost, a top-k) counts for it, the work of adding it counts against no option, and the resolution on our folds is a factor. Andrej, 2026-11-26, on phreshphish_phishing_pages: a new library metric over the implemented `roc_auc`.
    [^m3]: Principles, "Exceptions and amendments": a departure from a Should is recorded with the fact that sets the case apart.
+
+   **Andrej (2026-11-30, change):** Option A: Budgeted score as the source metric.
+
+   **Resolved (2026-11-30, Andrej):** A: the metric library has a general `budgeted_selection_score` (each row labelled by the larger expected points per dollar, a default only above p* = sqrt(6) - 2, about 0.45; rows processed by that value until the budget runs out; points per scored row), tested against a plain transcription of the competition's evaluation rules; the definition declares it as the source metric with $2 per row, costs 5/10 and points +100/+100/-50/0. On the shipped splits LightGBM scores 36.0 points per row (ROC AUC 0.838), the dummy 20.2.
 
 **Review panel:** ship after changes (mediator). Claim audit: 23 claims, 15 hold, 7 refuted or partly refuted (the stand-in label, the "same ranking as ROC AUC", the earliest copy, the missing-code counts, the charge-card share as the reason for the default rise, no residual trend, stale probe numbers), all corrected in the definition; 1 untested (the forward-against-contemporaneous table, read, not re-run). Column audit: no leak; two columns contradict the dictionary (noted), three placeholder incomes (set missing), `dues_collected_after_default` passes the within-decile test. Split audit: repeat applicants on both sides of the random split; now grouped by the rebuilt applicant. Domain practitioner: fit approximate; would choose models by ROC AUC. Blind review: include with changes; main concerns the licence and the duplicates. Task gamer: no exploit beats the honest model. Precedent check: the stand-in label departed (relabelled); copies, provenance and the licence consistent. Debate: agreed on the grouping, the time-basis rewrite, the note on the undated collections field and the provenance test readings; disputed: the metric (issue 3) and the time tag (issue 2).
 

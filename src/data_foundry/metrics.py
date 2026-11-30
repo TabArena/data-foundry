@@ -48,7 +48,8 @@ a ValueError in :func:`score`; a fold whose truth leaves the metric undefined (o
 gives NaN, and a group that cannot tell models apart is left out by a stated rule.
 
 The custom metrics (``kind="custom"``): ``cost_matrix``, ``precision_at_k``, ``average_precision_at_k``,
-``average_precision_at_base_rate``, ``rmspe``, ``net_revenue_at_cost``, ``gini_top_capture``, ``normalized_gini``,
+``average_precision_at_base_rate``, ``rmspe``, ``net_revenue_at_cost``, ``budgeted_selection_score``,
+``gini_top_capture``, ``normalized_gini``,
 ``normalized_weighted_gini``,
 ``ordered_lorenz_gini``, ``rescaled_mean_tweedie_deviance``, ``weighted_pearsonr``, ``mean_group_pearsonr``,
 ``mean_group_normalized_rmse``, ``hierarchical_balanced_accuracy``, ``gini_stability``, ``par_k``,
@@ -1015,6 +1016,56 @@ def _net_revenue_at_cost(y_true, y_pred, *, params, **_):
     return float(np.where(act, y - cost, 0.0).sum() / len(y))
 
 
+# budgeted_selection_score: process the rows in order of value per dollar until a budget per row runs out
+
+
+def _check_budgeted_selection_score(params: Mapping[str, Any]) -> None:
+    _require(params, "budget_per_row", "costs", "points")
+    budget = params["budget_per_row"]
+    if isinstance(budget, bool) or not isinstance(budget, (int, float)) or not math.isfinite(budget) or budget <= 0:
+        raise ValueError(f"budget_per_row is a finite number > 0, got {budget!r}.")
+    costs = np.asarray(params["costs"], dtype=float)
+    points = np.asarray(params["points"], dtype=float)
+    if costs.shape != (2, 2) or not np.isfinite(costs).all() or (costs <= 0).any():
+        raise ValueError(f"costs is a 2 x 2 matrix of finite numbers > 0 (true x predicted), got {params['costs']!r}.")
+    if points.shape != (2, 2) or not np.isfinite(points).all():
+        raise ValueError(f"points is a 2 x 2 matrix of finite numbers (true x predicted), got {params['points']!r}.")
+
+
+def _budgeted_selection_score(y_true, y_pred, *, labels=None, params, **_):
+    """Points per scored row when the rows are processed in order until a budget runs out.
+
+    ``costs[t][l]`` and ``points[t][l]`` are the cost and the points of processing a row of true class ``t`` labelled
+    ``l`` (0 the negative class, 1 the positive). From the positive probability ``p`` each row gets the label with
+    the more expected points per expected dollar, ``(points[0][l] (1 - p) + points[1][l] p) / (costs[0][l] (1 - p) +
+    costs[1][l] p)``, and the rows are processed by that value, highest first (lower ``p`` first on equal value),
+    while the cumulative cost stays within ``budget_per_row * n``: processing stops at the first row that does not
+    fit. The score is the points of the processed rows over all ``n`` scored rows, so folds of different sizes
+    compare (MET-7). Rows tied in ``p`` are one block: each counts the block's mean cost and mean points, the
+    expected values under a random order of the block, so the score does not depend on the row order; without ties
+    it is the plain rule.
+    """
+    positive = _binary_truth(np.asarray(y_true), labels).astype(np.int64)
+    p = _positive_proba(y_pred)
+    n = len(p)
+    costs = np.asarray(params["costs"], dtype=float)
+    points = np.asarray(params["points"], dtype=float)
+    q = 1.0 - p
+    value = [(points[0, k] * q + points[1, k] * p) / (costs[0, k] * q + costs[1, k] * p) for k in (0, 1)]
+    label = (value[1] > value[0]).astype(np.int64)
+    order = np.lexsort((p, -np.where(label == 1, value[1], value[0])))
+    p_sorted = p[order]
+    block = np.r_[0, np.cumsum(p_sorted[1:] != p_sorted[:-1])]
+    row_cost = costs[positive[order], label[order]]
+    row_points = points[positive[order], label[order]]
+    size = np.bincount(block)
+    mean_cost = (np.bincount(block, weights=row_cost) / size)[block]
+    mean_points = (np.bincount(block, weights=row_points) / size)[block]
+    budget = float(params["budget_per_row"]) * n
+    processed = np.cumsum(mean_cost) <= budget * (1.0 + 1e-12)
+    return float(mean_points[processed].sum() / n)
+
+
 # gini_top_capture: the AmEx default-prediction metric
 
 
@@ -1614,6 +1665,28 @@ _CUSTOM_METRICS = (
         "of the donation) is over $0.68'",
         params={"cost": "the cost of acting on one row (the KDD Cup 1998: $0.68 per mailed piece)"},
         check_params=_check_net_revenue_at_cost,
+        optimum=None,
+    ),
+    _custom(
+        "budgeted_selection_score",
+        _BIN,
+        "proba",
+        _HIGHER,
+        _budgeted_selection_score,
+        "points per scored row: each row labelled by the most expected points per expected dollar, the rows processed "
+        "by that value (highest first) while the cumulative cost stays within budget_per_row x n, the processed "
+        "rows' points summed and divided by n; costs and points are 2 x 2 (true x label); tied probabilities count "
+        "by their block's mean cost and points",
+        "American Express, Campus Analyze This 2018, 'Evaluation criteria' (no official code): 'Evaluation will be "
+        "done in the order of your submission file. Evaluation will stop once the budget runs out.' (copy: "
+        "https://github.com/prakharpartha/AmEx--Analyse-This-2018/blob/496b92fed8b5b644fd1d511bdc507e6e15e2031f/"
+        "Data/Evaluation%20criteria.docx)",
+        params={
+            "budget_per_row": "the budget over the rows it was set for (Analyze This: $50,000 for 25,000 rows, 2.0)",
+            "costs": "2 x 2 cost of processing a row, true class x label (Analyze This: [[5, 10], [10, 10]])",
+            "points": "2 x 2 points of a processed row, true class x label (Analyze This: [[100, 0], [-50, 100]])",
+        },
+        check_params=_check_budgeted_selection_score,
         optimum=None,
     ),
     _custom(

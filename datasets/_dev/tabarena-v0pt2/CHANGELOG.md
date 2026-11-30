@@ -1,5 +1,17 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-30, cobranded_credit_card_default: the curator's review marks (no container built)
+
+- Andrej's marks on the review: the split keeps whole applicants rebuilt from the features (issue 1 A), and the
+  `task_group_labels_mismatch` warning is accepted with it (9 of 184 applicants have both labels); the record's time
+  tag is `Time: Inferred` (issue 2 B), the split stays forced and grouped; the competition's budgeted score is the
+  metric (issue 3 A).
+- New library metric `budgeted_selection_score` (`src/data_foundry/metrics.py`): each row is labelled by the larger
+  expected points per dollar and processed by that value until a budget per row runs out; the score is points per
+  scored row. Tested against a plain transcription of the competition's rules, a hand-computed case and ties; 0.18 s
+  on 1M rows. Declared with $2 per row, costs 5/10 and points +100/+100/-50/0: LightGBM 36.0 points per row on the
+  shipped splits, the dummy 20.2. `dataset check`: 0 errors, the licence warning left.
+
 ## 2026-11-30, four credit datasets of a credit-risk TFM benchmark added (no container built)
 
 - From the public datasets of Baesens et al. 2026, "Tabular Foundation Models for Credit Risk Prediction" (arXiv

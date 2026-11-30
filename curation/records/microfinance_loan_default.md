@@ -62,3 +62,24 @@ Found as a public dataset of Baesens et al. 2026, "Tabular Foundation Models for
    **Notes for the AI:** on an answer, put the download link or DOI into `source_links` and update the screening (source, period, whether the columns are anonymised); if the data is private, set `Data Requested` while a request is pending and `Not Available (from Paper))` once it is refused.
 
    [^i1prov1]: **PROV-1** (Must): the data comes from a known source, so we can tell what it is. **PROV-8** (Must): the source is where the data was first published.
+
+   **Andrej (2026-11-30, verdict dont):** leave the record out.
+
+   **Answer (AI, 2026-11-30):** your `dont` leaves the record out on access alone, before anyone has asked the benchmark's authors; what sets it apart from heritage_health_prize, where access alone decided no verdict, and from the churn-paper records that kept `Data Requested` while a request was pending?
+
+   * **Problem:**
+     - The benchmark's README calls all 14 PD datasets public, and nobody has asked its authors (Goethals, Baesens) what their "algorithmwatch" file is, so "cannot be obtained", which `Not Available (from Paper))` needs, is not shown[^mr1].
+     - Your call of 2026-10-30 ("Data on request shall be a TBD") keeps a record on its merits until the data is in hand; the churn-paper records that are `No` with this marker rest on "too old to request", which does not hold for a 2026 benchmark[^mr2].
+     - One fact may set this case apart: Monedo, which held the data, has been insolvent since 2020, so there may be no holder left who could release it.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | `No` with `Not Available (from Paper))` as an exception | the record closes; the CC line names the fact: the holder insolvent since 2020, no public copy found | closes the record; names what sets it apart | the benchmark had a copy from somewhere, and its authors have not been asked |
+     | b | Ask first (issue option A) | write to Goethals and Baesens, set `Data Requested`, the record stays `TBD -> Yes` until they answer | follows the 2026-10-30 call; one e-mail settles public or private | the record stays open for weeks |
+     | c | Leave it out on the merits | `No`: application-time credit default is well covered by public data (home_credit_default_risk, bondora_p2p_loan_default, loan_default_prediction_challenge) | a verdict on the merits, not on access | no marker names "already covered"; never weighed in screening |
+
+   * **Recommendation:** b: one e-mail tests the README's "public"; a is fine if you weigh the insolvency as the fact that sets the case apart. **Decision:** a, b or c?
+
+   [^mr1]: The marker `Not Available (from Paper))`: a paper's data that is not public and cannot be obtained. **PROV-1** (Must): only the end of a search counts.
+   [^mr2]: **EV-4** (Must): access alone decides no verdict. The `Available on Request` marker (Andrej, 2026-10-30): "Data on request shall be a TBD".
