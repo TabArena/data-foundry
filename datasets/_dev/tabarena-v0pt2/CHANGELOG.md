@@ -1,5 +1,17 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-30, breast_cancer_prediction retired as `Trivial` (folder removed)
+
+- `breast_cancer_prediction` is retired with `Trivial`, Lennart's and Andrej's decision after a second round (review
+  issue 3). The decision after the read, refining the radiologist's BI-RADS read with the woman's other data to set
+  her follow-up, is a real use case and the read a valid input for it; this file cannot measure it. On log loss no
+  model beats the read's category rates (0.0261 against 0.0263, ahead on 17 of 30 splits); on ROC AUC the models gain
+  0.017 by ordering women inside a category, where the file holds only nine coarse risk factors and few cancers. A
+  flattening learning curve says more rows of this kind would not change it. The question before the read stays with
+  `bcsc_risk_estimation`.
+- `task_probes.md`: a TP-4 case row and the TP-11 case row of breast_cancer_prediction; `selection.md` and
+  `principles.md` say the dataset was retired on another ground than the readings' scope.
+
 ## 2026-11-29, second review of the two Shaktah datasets applied (no container built)
 
 A second full review panel on both definitions (Lennart reviewing PR #135); the round-2 issues, the curator's turns

@@ -486,7 +486,7 @@ Precedents: how a rule was applied. They never change a rule; an exception is li
 | SEL-7 | wild_type_attr_cardiac_amyloidosis | retired: the amyloidosis code sits in an undated, unordered claims history, so no history can be cut before the diagnosis (2026-11-26, Andrej) | applied |
 | SEL-8, SEL-9 | yearprediction_the_million_song_dataset | the Million Song Dataset Challenge, a song-recommendation task, though OpenML 4352 serves it as a regression; the regression re-framings are duplicates | applied |
 | SEL-13 | internet_advertisements, breast_w | image descriptors with a few non-visual columns, and a pathologist's grades of a slide: `No` | applied |
-| SEL-14 (SEL-2) | breast_cancer_prediction, heart_disease | the BI-RADS assessment and density, and the thallium-scan result, stay inputs: tabular models use them in practice | applied |
+| SEL-14 (SEL-2) | breast_cancer_prediction, heart_disease | the BI-RADS assessment and density, and the thallium-scan result, stay inputs: tabular models use them in practice (breast_cancer_prediction retired on 2026-11-30 as `Trivial`, on TP-4, not on this point) | applied |
 | SEL-15 | wbcatt | expert-annotated white-blood-cell morphology, on the `breast_w` boundary: kept only provisionally | applied |
 | SEL-15 | infrared_thermography_temperature | blackbody-compensated facial temperatures at named sites, read through a thermal camera used as a thermometer, the target the same quantity by mouth: kept as a measurement, not an image descriptor; the counter-cases satimage and wilt hold values that recognise image content (SEL-13) (2026-10-21, Lennart) | applied |
 | SEL-16 | Higgs, sonar | simulated physics with its own benchmarks; an outdated handcrafted toy experiment: out | applied |
