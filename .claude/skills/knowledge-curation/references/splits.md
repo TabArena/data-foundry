@@ -475,7 +475,12 @@ Which key stands for the use case is information from the use case and the sourc
 4. **The entry date replaces the family key** when the use case predicts for items the catalogue does not hold yet
    (not an inventory already collected, a closed study set or a designed experiment), the date is when the item entered
    this catalogue (not a registration number that predates it), and the labels are final (not `Target: Revised Later`,
-   where a split by date tests the delay of the label more than the items), and when either
+   where a split by date tests the delay of the label more than the items) or the date at which each row's label is
+   final can be rebuilt from the data and checked as SPLIT-22 asks (the year of the last measurement behind it, checked
+   against the documents' own years). The split then keys on the item's entry, its first date (step 1), and trains
+   only on the rows whose label is final before the window (`Temporal(label_known_on=...)`); keyed on the label's
+   final date instead, an old item measured again moves into the window with all its rows (papyrus_bioactivity: 18.8%
+   of the newest window's rows published before it; Lennart, 2026-11-30). This holds when either
    * **(a) arrival changes how the target is recorded, or which items are selected** (SPLIT-32, question 3): a
      new grading of the label, a programme that changed which items it takes in. A change in how the features are
      recorded (a later round's descriptor convention, the curves a newer well is logged with) does not move the split
@@ -760,6 +765,7 @@ Precedents: how a rule was applied. They never change a rule; an exception is li
 
 | Rule | Dataset | Decision (date, curator) | Kind |
 |---|---|---|---|
+| SPLIT-10 | fugaku_hpc_job_failure_1m | a one-day gap with the label filter: a job trains when submitted at least a day before the window and ended before it (90% of label delays within 33 hours); the lean toward fast jobs is gone at two of three cutoffs, and one cutoff's long failing jobs stay under-represented at every gap up to seven days | applied |
 | SPLIT-10 | ga_merchandise_store_sessions | a one-day gap before each monthly window for the lag between building a model and applying it, though the label (a purchase in the visit) needs none; the training side loses the previous month's last day (424 to 1,320 visits) at an unchanged ROC AUC (mean 0.8773 against 0.8770) | applied |
 | SPLIT-1 | airfoil_self_noise | grouped by setup, not by run: under the run split 91.5% of the test runs had their chord and angle in training at another speed, and a new angle or size is the query a tunnel cannot answer with one more run; treated like concrete_compressive_strength's mix (2026-10-20, Lennart) | applied |
 | SPLIT-4 | superconductivity | grouped by composition: a model is used for compositions nobody has measured, though a random split costs at most 0.009 R^2 (2026-10-06) | applied |
