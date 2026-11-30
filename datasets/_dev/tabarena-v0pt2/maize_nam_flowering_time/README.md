@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: maize_nam_flowering_time
 container_format: 2
-checksum: v2:8dd423af369893b1be54acecb20519477cee728a8fc6a6a9eb38b2d7ea66f39e
+checksum: v2:bf4d8436ef283d27b66719f7d362c2657dfa63e8e15041e5919cb14f6af3ca40
 build: null
 build_stale: false
 raw_files:
@@ -198,7 +198,7 @@ decisions: []
 
 Regression of `days_to_anthesis`, scored with `mean_group_pearsonr` on grouped splits by `family`. 4,699 rows and 1,106 features. Source: Other (2009).
 
-Not built yet. The current definition gives checksum `v2:8dd423af369893b1be54acecb20519477cee728a8fc6a6a9eb38b2d7ea66f39e`.
+Not built yet. The current definition gives checksum `v2:bf4d8436ef283d27b66719f7d362c2657dfa63e8e15041e5919cb14f6af3ca40`.
 
 ## In brief
 
@@ -292,7 +292,7 @@ Only curators run `build`, when the dataset ships.
 |---|---|
 | name | `mean_group_pearsonr` (custom; takes value; higher is better) |
 | origin | context: obvious from the task: the source defines no metric |
-| definition | mean over groups of the Pearson correlation within the group; method='numerai_corr' transforms first as Numerai's CORR |
+| definition | mean over groups of the Pearson correlation within the group; an optional method first ranks and gaussianizes the predictions and powers both sides, as a tournament's correlation does |
 | reason | The decision is which lines of one new cross to advance, a ranking inside the cross, and the split holds out whole families. The original from context is the pooled correlation, as Azodi et al. 2019 score this trait on another maize panel; Buckler et al. map flowering-time QTL and declare no prediction metric at all, and the closest published prediction work on this very population and these traits, Ogut et al. 2015 (Heredity 114:552-563), reports ability within each family and across families side by side and warns that the across-family figures run up to twice the within-family ones. Ramstein et al. 2020 (Genetics 215:215-230, Table 2) hold out one family at a time and average the within-family correlation over 24 families, which is this metric: a genomic BLUP reaches 0.405 for days to silking on testcrosses to PHZ51, in line with our best 0.418 (TP-11). MET-18 is what makes the declaration per family: 69.3% of the variance of the line values lies between the 25 families, and a predictor that knows nothing but each test family's own true mean scores a pooled r of 0.793, against 0.209 for a ridge at alpha 1,000 and 0.245 for an untuned LightGBM on the markers, while that same predictor scores exactly 0 within a family, which is this metric's convention for a prediction that does not vary inside a group. A pooled score would therefore rank models by how well they recover a ranking of the crosses that the breeder already holds: the non-recurrent founder's own days to tassel, measured in these very trials, predicts its family's mean at r = 0.965, and predicting held-out lines from that number alone scores a pooled r of 0.764 against the markers' 0.225. Per family, over all 60 shipped splits, the ridge at alpha 1,000 scores 0.351 (SE 0.005 over splits, 0.030 over the 25 families) and the untuned LightGBM 0.265, where the repo's untuned ridge at alpha 1 scores 0.164. The penalty of 1,000 is fixed, and a ridge with its penalty chosen by inner grouped cross-validation scores 0.370 (21 splits); the best honest model found is a ridge at alpha 3,000 on within-family centred inputs at 0.418. The metric is what the breeder buys: response to selection is intensity x accuracy x the within-family SD, and that SD is fixed at 1.99 days here, so ranking models by the within-family correlation ranks them by realised gain. Selecting the earliest fifth of each held-out cross returns 0.95 days for the ridge at alpha 1,000, 0.82 for a random forest and 1.18 for the best model, which is 37% (46% for the best) of the 2.57 days a perfect ranking would return, and the gain is positive in 95% of held-out crosses. |
 | inputs | group: `family` |
 

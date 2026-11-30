@@ -1,5 +1,15 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-30, the per-group correlation metric described without a tournament's name (no container built)
+
+- `mean_group_pearsonr` keeps its name and its `method` option; its description and reference now name the plain
+  per-group Pearson correlation, with the optional transform following a tournament's correlation, on Lennart's note
+  when he signed off maize_nam_flowering_time's metric. The description is stored in the task metadata, so the five
+  definitions that use the metric get new checksums with no data change: huesken_sirna_efficacy,
+  numerai_v5_2_1m and protein_model_quality_rf_pcp need a rebuild to match their built containers (Lennart: keep it,
+  rebuild later); genomic_prediction_soy_yield and maize_nam_flowering_time are not built. maize's README is
+  regenerated; the others show it at their next `dataset check`.
+
 ## 2026-11-30, every container says a model is fitted per split (no container built)
 
 - Lennart's mark on `maize_nam_flowering_time` issue 7 (B): the caveat that holds for every container moves out of
