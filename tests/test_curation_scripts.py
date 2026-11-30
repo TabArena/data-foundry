@@ -729,6 +729,48 @@ def test_register_counts_the_issues_the_parser_finds(register, tmp_path):
     assert sum(d.kind == "issue" for d in decisions) == 2
 
 
+def test_an_issues_outcome_comes_from_its_closing_turn(register, tmp_path):
+    """The title only asks: "Keep ...?" closed as retired is an exclude, and an open issue has no outcome yet."""
+    records = tmp_path / "records"
+    _record(
+        records,
+        "asked_keep",
+        suggestion="No (Retired)",
+        review=(
+            "**Outcome:** added; retired.\n\n**Main points:** Two questions.\n\n**Issues for Lennart:**\n\n"
+            "1. **Keep an undated past diagnosis?**\n   * **Problem:** p.\n\n"
+            "   **Resolved (2026-11-26, Andrej):** d: retired as an undated past diagnosis.\n\n"
+            "2. **Keep the column?**\n   * **Problem:** p.\n\n"
+            "3. **Drop the rows?**\n   x.\n\n   **Resolved (2026-11-26, Andrej):** A: every row kept.\n"
+        ),
+    )
+    issues = register.review_decisions({"asked_keep": load(records, "asked_keep")}, records)
+    assert [(d.text, d.state, d.outcome) for d in issues] == [
+        ("Keep an undated past diagnosis?", "resolved", "exclude"),
+        ("Keep the column?", "open", "other"),
+        ("Drop the rows?", "resolved", "keep"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("closing", "outcome"),
+    [
+        ("d: retired as an undated past diagnosis.", "exclude"),
+        ("B. The 654 rows stay as exact values; the notes say why.", "keep"),
+        ("A, as implemented: the forced tag stays (the CI excludes zero).", "keep"),
+        ("As implemented (A).", "keep"),
+        ("b: every scan with an invalid region is dropped, as CDC's analysts do.", "fix"),
+        ("moot: the dataset is retired.", "other"),
+        ("B, `min_prediction` is 0.1 EUR.", "other"),
+    ],
+)
+def test_closing_outcome(register, closing, outcome):
+    """The option label is skipped, a bare "as implemented" keeps, a moot closing decided nothing, and a cut
+    parenthetical cannot leak a keyword.
+    """
+    assert register.closing_outcome(closing) == outcome
+
+
 def test_flags(register, tmp_path):
     """Drift for one curator's clean switch, opposite outcomes across curators, thin exceptions, amendments."""
     flags = register.flags_for(register.collect(*_register_fixture(tmp_path)))
