@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: astrazeneca_chembl_logd74
 container_format: 2
-checksum: v2:c8b6b7adb5411830610370ad8feefb43377d8bf2577f62c4739b3da46ac13a24
+checksum: v2:11a75b599dc3094dd1bc8b9c70b67a16e8e6f0321aebf19f88bf817f2ab557f3
 build: null
 build_stale: false
 data:
@@ -15,8 +15,8 @@ data:
 task:
   target: logd74
   problem_type: regression
-  metric: mae
-  metric_origin: context
+  metric: rmse
+  metric_origin: fallback
   scoring_columns: null
   split_regime: grouped_non_iid
   stratify_on: null
@@ -28,7 +28,7 @@ task:
     prediction_unit: row
     aggregation: null
     context: none
-    n_groups: 2411
+    n_groups: 2410
     test_groups_per_fold:
       min: 803
       max: 804
@@ -42,12 +42,24 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: 'Grouped splits on the Bemis-Murcko scaffold: every compound of one series
+    stays on one side, so a model predicts compounds of a series it has not seen.
+    The scaffold is computed on the structure without its common salts and solvents
+    and without repeated identical fragments, so a salt, hydrate or stereoisomer form
+    of a compound shares a group with it and the two never land on opposite sides.
+    Compounds with similar but not identical scaffolds can be on both sides. A test
+    compound is a series this laboratory never measured, but not a chemical class
+    nobody has seen: 23.0% of test compounds still have a close training analog (Tanimoto
+    0.7 or more, Morgan radius 2, 2,048 bits; fold SD 0.9), against 45.4% over random
+    draws of the same test sizes, and on the folds before 2026-11-30 the model scored
+    RMSE 0.747 on the test compounds with no such analog against 0.570 on those with
+    one.'
   n_train:
-    min: 2735
-    max: 2844
+    min: 2710
+    max: 2861
   n_test:
-    min: 1346
-    max: 1455
+    min: 1329
+    max: 1480
 bundle_checks:
   ok: true
   errors: []
@@ -65,9 +77,9 @@ decisions:
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Regression of `logd74`, scored with `mae` on grouped splits by `scaffold`. 4,190 rows and 1 features. Source: Other (2015).
+Regression of `logd74`, scored with `rmse` on grouped splits by `scaffold`. 4,190 rows and 1 features. Source: Other (2015).
 
-Not built yet. The current definition gives checksum `v2:c8b6b7adb5411830610370ad8feefb43377d8bf2577f62c4739b3da46ac13a24`.
+Not built yet. The current definition gives checksum `v2:11a75b599dc3094dd1bc8b9c70b67a16e8e6f0321aebf19f88bf817f2ab557f3`.
 
 ## In brief
 
@@ -83,7 +95,7 @@ Not built yet. The current definition gives checksum `v2:c8b6b7adb5411830610370a
 
 **What the test data stands for.** Whole chemical series are held out: compounds that share a ring skeleton stay on one side, so a test compound belongs to a series this laboratory never measured.
 
-**Our changes to the source.** We take the assay's 4,200 activities from ChEMBL, the source of the deposit, rather than from MoleculeNet's mirror of them, which strips salts and restandardises tautomers. We drop the ten activities of the five compound pairs ChEMBL has merged onto one id since the deposit, split by chemical series instead of at random, and ship the structure as a SMILES string in RDKit's canonical form.
+**Our changes to the source.** We take the assay's 4,200 activities from ChEMBL, the deposit's source, rather than MoleculeNet's mirror, which strips salts and restandardises tautomers. We drop the ten activities of five compound pairs ChEMBL has since merged onto one id, restore the deposit's structure on four it has re-pointed onto a hydrate, split by chemical series instead of at random, and ship the structure as a SMILES string in RDKit's canonical form.
 
 > **Use case fit: direct (the rows, features and split mirror the use case).** The structure is all a chemist has before synthesis, and the prediction stands in for the assay, so the assay's reporting range is the range a user predicts in. Two limits, measured in the notes: the compounds are AstraZeneca's patent-disclosed lead-optimisation chemistry, narrower than a chemist's design space, and the model is shrunk at both ends of the range, where compounds are flagged.
 
@@ -111,10 +123,19 @@ mkdir -p local-data-warehouse/astrazeneca_chembl_logd74 && for off in 0 1000 200
 
 The deposit is release CHEMBL_20 of 2015-01-14; the endpoint answers from CHEMBL_37, and the two are not the
 same data. Between them ChEMBL re-pointed four of these 4,200 activities from the compound onto a hydrate
-record registered after the deposit (CHEMBL5483011, CHEMBL5416410, CHEMBL5315124, CHEMBL1355736), which
-MoleculeNet's 2015-era copy still carries under the parent id with the identical value; the other two
-multi-fragment records (CHEMBL3545252, CHEMBL1409) are the deposit's own. Nothing in the endpoint's answer
-dates a row, so the drift is found only by comparison.
+record (CHEMBL5483011, CHEMBL5416410, CHEMBL5315124, CHEMBL1355736; by their ids the first three records were
+registered after the deposit), which MoleculeNet's 2015-era copy still carries under the parent id with the
+identical value; the other two multi-fragment records (CHEMBL3545252, CHEMBL1409) are the deposit's own.
+Nothing in the endpoint's answer dates a row, so the drift is found only by comparison. The four take back
+the parent's structure from ChEMBL's own record of each parent (`RESTORED`), downloaded 2026-11-30 from the
+same release; on all four it is the structure MoleculeNet's copy carries:
+
+for id in CHEMBL190 CHEMBL33 CHEMBL1421 CHEMBL115; do curl -sS -L -o local-data-warehouse/astrazeneca_chembl_logd74/chembl_molecule_$id.json "https://www.ebi.ac.uk/chembl/api/data/molecule/$id.json"; done
+
+2520a6365aa7b461bda987d119a71289a9db0b14e51fb788717f03e519f907f0  chembl_molecule_CHEMBL190.json   (2,657 bytes)
+ba626048811be5cb251544144d8e455455ef54fa6fb4bccda0f83fb578bc369d  chembl_molecule_CHEMBL33.json    (4,592 bytes)
+61f5dd73c3509719050e9ec9c62fb041047bcbd83c08946c6811ccef7ed24042  chembl_molecule_CHEMBL1421.json  (5,279 bytes)
+2bfed10bb778463ff54a53b9d5e14ea3c3449477b0faa80af3b75df36f80e0e5  chembl_molecule_CHEMBL115.json   (5,838 bytes)
 
 The endpoint serves the current release, so it is not pinned: a later release can revise a structure or add
 an activity. `_clean` asserts the 4,200 activities, the one standard type, the five ids that carry two
@@ -159,7 +180,7 @@ Only curators run `build`, when the dataset ships.
 | rows x columns | 4,190 x 3 |
 | task.target | logd74 |
 | task.problem_type | regression |
-| task.metric | mae |
+| task.metric | rmse |
 | task.split_regime | grouped_non_iid |
 | task.group_on | scaffold |
 | task.group_labels | per_sample |
@@ -168,10 +189,10 @@ Only curators run `build`, when the dataset ships.
 
 | field | value |
 |---|---|
-| name | `mae` (standard; takes value; lower is better) |
-| origin | context: obvious from the task: the source defines no metric |
-| definition | mean(\|y - p\|) |
-| reason | Mean absolute error in log units, the criterion TDC declares for this data. The source fixes no metric: ChEMBL document CHEMBL3301361 and assay CHEMBL3301363 define the protocol and no task (read 2026-11-25), and where we looked beyond them (the deposit's report card, the GEO-style series page, the two benchmarks that made a task of it) there is no competition and no single source choice to take. The two later definers declare different metrics, and this definition takes TDC's: its ADMET benchmark group gives "Regression \| MAE \| Scaffold", which is the task design shipped here, the Bemis-Murcko scaffold hold-out and one prediction per compound. MoleculeNet's dataset table gives "Physical Chemistry \| Lipophilicity \| SMILES \| 1 \| Regression \| 4200 \| Random \| RMSE" under its rule that "for each dataset, we propose a metric and a splitting pattern that best fit the properties of the dataset"; its RMSE is not taken, because the pattern it pairs that metric with is the random split over its own reprocessed copy, and both are what this definition rejected as not the use case. The decision reads the error in log units too: a design round works in half-log bands, and a squared error punishes a large miss harder than the decision does. Neither definer is the source, so the origin is the context (MET-11): the metric a later definer declares for exactly this task, adopted here, not a source metric (MET-5), and the regression fallback it replaces is overruled rather than filled in. Little moves either way: over eight candidate models the ranking is identical under MAE, RMSE, median absolute error, the share within 0.5 and within 1.0 log, Spearman and a 3-band accuracy (per-fold Kendall tau 1.00 on 7 of the 9 folds, 0.929 on the other two), and an L1-trained LightGBM does not win on MAE either (0.567 against 0.542). The metric reads only the target and the prediction, so no scoring column is needed. |
+| name | `rmse` (standard; takes value; lower is better) |
+| origin | fallback: the default for the problem type: the source defines no metric the task would use in practice |
+| definition | sqrt(mean((y - p)^2)) |
+| reason | The source fixes no metric: ChEMBL document CHEMBL3301361 and assay CHEMBL3301363 define the protocol and no task (read 2026-11-25), and where we looked beyond them (the deposit's report card, the two benchmarks that made a task of it) there is no competition and no single source choice to take. The two later definers declare different metrics, and each says its choice follows a convention, not this data: MoleculeNet gives RMSE ("Physical Chemistry \| Lipophilicity \| SMILES \| 1 \| Regression \| 4200 \| Random \| RMSE") and chose its regression metrics "according to previous work on either same models or datasets"; TDC gives MAE ("Regression \| MAE \| Scaffold") and writes that "MAE is used for majority of benchmarks" (both read 2026-11-29). Neither is a deliberate choice for this task (MET-5), and nothing in the task makes another metric obvious (MET-11): no source sentence says what the score must measure, as at heart_disease and gusto_i_mi_mortality, and the field's practice is not uniform, as it is at gse40279_methylation_age. So the regression fallback scores it (Lennart, 2026-11-30, reversing TDC's MAE, taken from context on 2026-11-26). It also fits the decision: the review panel's domain practitioner held that below about 0.3 log a miss cannot be told from the assay, while past about 1 log a compound crosses a design band, so a large miss costs more than its size. Little moves either way: over eight candidate models the ranking is identical under MAE, RMSE, median absolute error, the share within 0.5 and within 1.0 log, Spearman and a 3-band accuracy (per-fold Kendall tau 1.00 on 7 of the 9 folds, 0.929 on the other two). The metric reads only the target and the prediction, so no scoring column is needed. |
 
 <details>
 <summary>Feature types: 0 categorical, 0 string, 0 datetime, smiles `SMILES`</summary>
@@ -204,11 +225,11 @@ The first 5 of 4,190 rows of the final frame (random rows: the frame is shuffled
 
 | logd74 | SMILES | scaffold |
 |---|---|---|
-| 1.3 | NC1(c2ccc(-c3ncc4nccn4c3-c3ccccc3)cc2)C… | c1ccc(-c2c(-c3ccc(C4CCC4)cc3)ncc3nccn23… |
-| 2.98 | O=C(c1cccc(Cl)c1Cl)N1CCN(c2ccccn2)CC1 | O=C(c1ccccc1)N1CCN(c2ccccn2)CC1 |
-| -1.1 | CC1Sc2c(C(=O)O)c(=O)c3cc(F)c(N4CCNCC4)c… | O=c1cc2n(c3cc(N4CCNCC4)ccc13)CS2 |
-| 1.2 | CCOC(=O)c1cc2ccc(O)cc2oc1=O | O=c1ccc2ccccc2o1 |
-| 0.7 | CS(=O)(=O)C1(c2cc(N3CCOCC3)nc(-c3cccc4\[… | c1cc(-c2nc(C3CCNCC3)cc(N3CCOCC3)n2)c2cc… |
+| 1.1 | CN(C)C(=O)Nc1ccc(Cn2\[nH\]c(=O)c3\[nH\]c4cc… | O=c1\[nH\]n(Cc2ccccc2)c(=O)c2c(=O)c3ccccc… |
+| 2.15 | CCC(c1nc2ccsc2c(=O)n1Cc1ccc(OC)cc1)N(CC… | O=C(NCc1nc2ccsc2c(=O)n1Cc1ccccc1)c1cccc… |
+| 2.78 | CNC(=O)C1(N2CCCCC2=O)CCN(CC\[C@H\](CN(C)C… | O=C(NCC(CCN1CCC(N2CCCCC2=O)CC1)c1ccccc1… |
+| 2.06 | Cc1ccc(NC(=O)c2cscn2)cc1-n1cnc2ccc(N3CC… | O=C(Nc1cccc(-n2cnc3ccc(N4CCNCC4)cc3c2=O… |
+| 2.9 | CCN(CC)Cc1cc(Nc2ccnc3cc(Cl)ccc23)ccc1O | c1ccc(Nc2ccnc3ccccc23)cc1 |
 
 ## Curation notes
 
@@ -219,38 +240,40 @@ We start with the 4,200 activities of assay CHEMBL3301363 in ChEMBL: AstraZeneca
 - The reporting range is a selection on the target, not censoring within the rows (decision table): every value falls inside -1.5 to 4.5, and the ends carry 1 and 4 compounds against 36 and 135 in the outermost half-log bands, so there is no pile-up at a bound. Compounds whose logD7.4 fell outside the assay's range are not in the deposit at all; a user predicts the number the assay would report, which is the same range.
 - Five merged pairs, dropped (decision table): five ids carry two activities each (CHEMBL1626, CHEMBL170, CHEMBL273575, CHEMBL499, CHEMBL517712). The assay did not measure one compound twice. In CHEMBL_20 each of the five was two separately registered compounds, a stereo-defined form and an undefined or differently defined one, each with its own value: clemastine with both centres defined (3.48) and with neither (3.04, CHEMBL315157), quinine (2.16, CHEMBL97) and quinidine (2.26, CHEMBL522505), the nomifensine racemate (2.08) and one of its enantiomers (2.11, CHEMBL51697), timolol undefined (-0.35, CHEMBL173706) and (S) (-0.22), atropine fully undefined (-0.09, CHEMBL9751) and its tropane-defined form (-0.66). Each pair was read off its 2D structure group: the partner is the member that no longer carries an activity of its own. The merge did not take in every stereoisomer of these structures, and the ones it left keep their row here: nomifensine's other enantiomer (CHEMBL400964, 2.11) and a third cinchona alkaloid (CHEMBL1294, 2.21) still have their own ChEMBL id and their own measurement. MoleculeNet's copy of that release still carries both members of every pair, under the two ids and with the two structures, which is how the pairing was read. ChEMBL has merged each pair onto one id and one structure since, so today's download answers with two activities, one SMILES and no way to tell which value is which compound. Averaging them would put two different compounds in one row and quinine would carry quinidine's measurement; keeping both would pair two now-identical structures with targets up to 0.57 apart. The two structures cannot be recovered from this download, so all ten activities are dropped: 0.24% of the deposit, and 4,200 activities become 4,190 compounds.
 - Dropping those ten rows against SPLIT-26 (2026-11-26, Andrej; revised 2026-11-26 after the pairs were identified): the rule keeps the source's rows, and ten of them are not shipped. What the rule protects against is a curator quietly reshaping the source's task; here the source's own rows can no longer be reconstructed from the source, because ChEMBL has merged the two registrations and serves one structure for both values. The three ways to ship them are all worse than dropping: one averaged row makes a compound that was never measured and gives quinine quinidine's value; two rows pair identical features with targets up to 0.57 apart, an error floor no model can avoid and one that scores five compounds twice; and restoring the two structures means reading them out of MoleculeNet's copy, the processed mirror this definition rejects for exactly that reason. The cost is bounded and named: 10 of 4,200 activities, 0.24%, five of them compounds a benchmark elsewhere does carry. The earlier reading of these five as protocol replicates, and the averaging it justified, was wrong on the facts; this bullet replaces it.
-- The fit is direct, and these are its limits (USE-8). The range is the assay's own: a compound outside -1.5 to 4.5 has no logD7.4 from this protocol, so the chemist who runs the shake flask instead of asking the model meets the same bound, and the decision the use case names is made at a threshold inside the range. The selection that does not mirror the setting is the population: these are the compounds AstraZeneca disclosed in patents from programmes it advanced that far (median molecular weight 388, three aromatic rings, TPSA 80, 82% of them within Lipinski's rule of five), so early exploratory ideas and newer modalities are under-represented. That shifts which structures a model is trained on, not what logD7.4 is of a given structure, and the scaffold split is what tests against it: on the nine shipped folds the model scores RMSE 0.747 on test compounds with no close training analog against 0.570 on those with one. The second limit is at the ends of the range, where the too-lipophilic and too-polar flags are set: an untuned LightGBM under-calls by 0.74 above logD 3.5 and over-calls by 1.00 below 0, and nothing above 4.5 exists in the deposit to teach it. Against those, a single measurement of this assay has an SD of 0.106, matching AstraZeneca's published 0.07 to 0.10: the shipped compounds hold 47 pairs differing only by having every stereocentre inverted, and the SD of their differences over root two is 0.106 with the one 1.55 pair left out that the stereoisomer decision argues is a label error (0.191 with it). The same model reaches RMSE 0.711, so the task is not noise-limited.
+- The fit is direct, and these are its limits (USE-8). The range is the assay's own: a compound outside -1.5 to 4.5 has no logD7.4 from this protocol, so the chemist who runs the shake flask instead of asking the model meets the same bound, and the decision the use case names is made at a threshold inside the range. The selection that does not mirror the setting is the population: these are the compounds AstraZeneca disclosed in patents from programmes it advanced that far (median molecular weight 388, three aromatic rings, TPSA 80, 82% of them within Lipinski's rule of five), so early exploratory ideas and newer modalities are under-represented. That shifts which structures a model is trained on, not what logD7.4 is of a given structure, and the scaffold split is what tests against it: on the nine folds shipped before 2026-11-30 the model scores RMSE 0.747 on test compounds with no close training analog against 0.570 on those with one. The second limit is at the ends of the range, where the too-lipophilic and too-polar flags are set: an untuned LightGBM under-calls by 0.74 above logD 3.5 and over-calls by 1.00 below 0, and nothing above 4.5 exists in the deposit to teach it. Against those, a single measurement of this assay has an SD of 0.106, matching AstraZeneca's published 0.07 to 0.10: the shipped compounds hold 47 pairs differing only by having every stereocentre inverted, and the SD of their differences over root two is 0.106 with the one 1.55 pair left out that the stereoisomer decision argues is a label error (0.191 with it). The same model reaches RMSE 0.711, so the task is not noise-limited.
 - Other assays of the same deposit (pKa, aqueous solubility, plasma protein binding, intrinsic clearance) are sibling tasks on the same compounds (PROV-7; `hepatocyte_clearance_astrazeneca`), not features: they are measurements that do not exist for a compound that has not been made.
 - Stereoisomers stay (molecules.md, LEAK-19 as applied to qsar_tid_11): 166 compounds in 76 groups share a 2D structure with another compound once the salts and solvents are off, and differ only in stereochemistry, each with its own measured value. All 4,190 full InChIKeys are distinct, so there are no tautomer copies either. They share a scaffold and never straddle the split; a 2D encoding cannot tell them apart, so their spread bounds the error such a model can reach on them. That bound is 0.5 or less: the median spread is 0.08, only three of the 105 within-group pairs exceed 0.5, and the largest spread, 1.55, is a label error rather than a floor (its two compounds are enantiomers, whose logD7.4 must be identical in an achiral system; decision table).
-- The structure ships as `SMILES` (CLEAN-24), in RDKit's canonical form (`canonical_smiles`), every fragment kept and stereochemistry kept, declared in `special_features` so a benchmark encodes it as a structure and never as text. Six records hold more than one fragment: four hydrates, one hemihydrate written as two parent molecules and a water (CHEMBL5315124), and one maleate salt (CHEMBL1409). The group key is the structure without them (`group_structures`): RDKit's `FragmentRemover` drops the common salts and solvents and keeps the organic counter-ion of the maleate, and the identical fragments of the hemihydrate are de-duplicated afterwards, so each of the six groups with its parent. `FragmentRemover` alone does not: it leaves the hemihydrate's two parent copies, so the scaffold is still the parent's scaffold written twice and the check run on 2026-11-25 reproduced the old 2,414 groups for that reason (LEAK-17).
-- The six multi-fragment records ship whole, so RDKit reads them whole, and for them the encoded descriptors are the substance's and not the compound's: MolLogP 0.79 against the compound's 3.26 for docetaxel trihydrate (CHEMBL3545252, logD 3.40), 2.26 against 1.54 for the hemihydrate, and 0.82 to 0.83 too low on each of the three remaining hydrates; the maleate's descriptors are the salt's, which is the substance the deposit records. MolLogP is one of the descriptors the recommended encoding computes, and on its own it is no model of this task: a random forest on MolLogP alone loses to the training mean on every one of the nine folds (R^2 -0.165). What matters here is that its value on these six rows is the substance's and not the compound's, so a benchmark that strips solvents itself will get other values on them. Four of the six are also not the deposit's structures: ChEMBL re-pointed those activities (CHEMBL5483011, CHEMBL5416410, CHEMBL5315124, CHEMBL1355736) onto hydrate records registered after CHEMBL_20, while MoleculeNet's 2015-era copy still carries them under the parent id with the identical value (download_description). They are kept whole and unrepaired by decision (2026-11-26): the six rows are 0.14% of the set and bound the effect on the score at about 0.0014 on the declared MAE per fold (about 0.001 RMSE) even if each were predicted a full log worse, the group key already reduces them to their parent so no split is affected, and a repair would add four parent structures that the download does not carry. The cost is named rather than removed: on those four rows the structure we publish is the hydrate ChEMBL now records and not the one the deposit published, and the descriptors a benchmark computes from them are the hydrate's.
-- Split (SPLIT-31, leaf L-EXP.kind): grouped on the Bemis-Murcko scaffold of the group structure (`scaffold_groups`), 2,411 groups over 4,190 compounds, 1,863 of them a single compound. The largest scaffold is the bare benzene ring with 76 compounds (1.8%), far below the tenth at which a scaffold is broken up, and five compounds have no ring. The groups are mostly small rather than deep series: 77.3% hold one compound, 88.2% at most two, 139 hold five or more, and 44.5% of the compounds are alone. What the split buys is measured on the nine shipped folds: 22.7% of the test compounds have a close training analog (Tanimoto 0.7 or more, Morgan radius 2, 2,048 bits; fold SD 1.4), against 45.9% (SD 1.7) over nine random draws of the same test sizes. There is nothing to look up either way: a 1-NN prediction over the same fingerprints scores RMSE 1.243, worse than the training mean's 1.202.
-- One recipe behind the measured numbers (decided 2026-11-26): every figure these notes quote as a measurement comes from one run on the shipped 4,190 compounds and the shipped nine folds (three repeats of three grouped folds on the scaffold, the dimensions the splits are built with), so the numbers agree with each other and with the data that ships. The model is an untuned LightGBM regressor at its defaults on the recommended encoding of the SMILES column (`rdkit2d-maccs-ecfp4`, 1,407 columns), the baselines are the training mean of the same fold and a 1-NN over Morgan fingerprints (radius 2, 2,048 bits) with a close analog at Tanimoto 0.7, and R^2 is taken against that training mean. The assay's noise floor is the SD of the differences of the stereocentre-inverted pairs over root two, the estimator for a single measurement from duplicates, which is what AstraZeneca's published 0.07 to 0.10 also reports. An earlier reading of these notes put the floor at 0.211 by taking the SD of the pair differences themselves, which is the difference's spread and not a single measurement's, and counted 43 pairs where the shipped compounds hold 47. The claim that did not survive the re-run is MolLogP's: it was called the task's strongest single feature, and alone it loses to the training mean on all nine folds.
+- The structure ships as `SMILES` (CLEAN-24), in RDKit's canonical form (`canonical_smiles`), every fragment kept and stereochemistry kept, declared in `special_features` so a benchmark encodes it as a structure and never as text. Two shipped records hold more than one fragment, docetaxel trihydrate (CHEMBL3545252) and fluvoxamine maleate (CHEMBL1409); before the restore below, four more did: three hydrates and a hemihydrate written as two parent molecules and a water (CHEMBL5315124). The group key is the structure without salts and solvents (`group_structures`): RDKit's `FragmentRemover` drops the common salts and solvents and keeps the organic counter-ion of the maleate, and identical fragments are de-duplicated afterwards, so a salt, hydrate or solvate form groups with its parent. `FragmentRemover` alone does not do that for a hemihydrate: it leaves the two parent copies, so the scaffold is still the parent's scaffold written twice and the check run on 2026-11-25 reproduced the old 2,414 groups for that reason (LEAK-17).
+- Four records take back the deposit's structure (decided 2026-11-30, Lennart, reversing Andrej's keep of 2026-11-26): ChEMBL re-pointed those activities (CHEMBL5483011, CHEMBL5416410, CHEMBL5315124, CHEMBL1355736) onto hydrate records after CHEMBL_20, while MoleculeNet's 2015-era copy still carries them under the parent id with the identical value (download_description). The repair comes from the origin (PROV-13): `_clean` reads each parent's structure from ChEMBL's own record of it (CHEMBL115, CHEMBL1421, CHEMBL33, CHEMBL190; `RESTORED`), and on all four it is, canonicalised, the structure MoleculeNet's copy carries (checked 2026-11-30). Shipped whole, the hydrates' encoded descriptors were the substance's and not the compound's (MolLogP 2.26 against 1.54 for the hemihydrate, and 0.82 to 0.83 too low on each of the three hydrates); they are the compound's now. Three of the four keep their group, since the group key already reduced them to their parent. Theophylline does not: the hydrate record draws it as the 9H tautomer and its parent as the 7H, so it now shares a scaffold with caffeine, dyphylline and pentoxifylline instead of standing alone and can no longer land opposite its own series (LEAK-17). That is one group fewer (2,410), and the folds are drawn anew; the regime and the key are unchanged. The two other multi-fragment records are the deposit's own and ship whole as it recorded them: docetaxel trihydrate (CHEMBL3545252, logD 3.40), whose MolLogP is 0.79 against the compound's 3.26, and fluvoxamine maleate (CHEMBL1409), whose descriptors are the salt's, the substance the deposit records. MolLogP is one of the descriptors the recommended encoding computes and the strongest single one (the task probe picks it on all nine splits, R^2 0.151 with its single-feature fit, 2026-11-30), though a random forest on it alone loses to the training mean on every fold (R^2 -0.165). The two rows are 0.05% of the set; a benchmark that strips solvents itself will get other descriptor values on them.
+- Split (SPLIT-31, leaf L-EXP.kind): grouped on the Bemis-Murcko scaffold of the group structure (`scaffold_groups`), 2,410 groups over 4,190 compounds, 1,862 of them a single compound. The largest scaffold is the bare benzene ring with 76 compounds (1.8%), far below the tenth at which a scaffold is broken up, and five compounds have no ring. The groups are mostly small rather than deep series: 77.3% hold one compound, 88.2% at most two, 139 hold five or more, and 44.4% of the compounds are alone. What the split buys is measured on the nine shipped folds: 23.0% of the test compounds have a close training analog (Tanimoto 0.7 or more, Morgan radius 2, 2,048 bits; fold SD 0.9), against 45.4% (SD 0.8) over nine random draws of the same test sizes (measured 2026-11-30; the folds before the restore gave 22.7%, SD 1.4). There is nothing to look up either way: on the folds before 2026-11-30 a 1-NN prediction over the same fingerprints scored RMSE 1.243, worse than the training mean's 1.202.
+- One recipe behind the measured numbers (decided 2026-11-26): every figure these notes quote as a measurement comes from one run on the 4,190 compounds and the nine folds as they shipped before the four structures were restored on 2026-11-30 (three repeats of three grouped folds on the scaffold, the dimensions the splits are built with), so the numbers agree with each other. The restore changed the features of four rows (0.1% of the set) and, through theophylline's group, the draw of the folds; the targets are the same. Where a figure was measured again it says so. The model is an untuned LightGBM regressor at its defaults on the recommended encoding of the SMILES column (`rdkit2d-maccs-ecfp4`, 1,407 columns), the baselines are the training mean of the same fold and a 1-NN over Morgan fingerprints (radius 2, 2,048 bits) with a close analog at Tanimoto 0.7, and R^2 is taken against that training mean. The assay's noise floor is the SD of the differences of the stereocentre-inverted pairs over root two, the estimator for a single measurement from duplicates, which is what AstraZeneca's published 0.07 to 0.10 also reports. An earlier reading of these notes put the floor at 0.211 by taking the SD of the pair differences themselves, which is the difference's spread and not a single measurement's, and counted 43 pairs where the shipped compounds hold 47. MolLogP is the task's strongest single feature (the task and leak probes pick it on all nine splits, R^2 0.151 and 0.147 with their single-feature fits, measured 2026-11-30), but no model on its own: a random forest on it alone loses to the training mean on all nine folds (R^2 -0.165).
 - Dropped: `molecule_chembl_id`, an identifier (CLEAN-3, CLEAN-22), `standard_type`, which is `LogD7.4` on every row, and `parent_molecule_chembl_id`, read only by the drift assert. The other fields of an activity record are never read: they describe the assay rather than the measurement. The censoring and quality fields are constant across all 4,200 (`units`, `standard_relation`, `relation`, `upper_value`, `standard_upper_value` and `data_validity_comment` null, `standard_flag` 1, `potential_duplicate` 0; checked 2026-11-25). The ones that do vary carry nothing for the task: `activity_id` and `record_id` are running numbers, `molecule_pref_name` is on 651 of the rows and is given long after the assay, and `parent_molecule_chembl_id` differs from the molecule id on exactly the six salt, hydrate and solvate records, which is how they are found.
 - The raw file is sorted by the target, which the shipped frame must not inherit: `activity_id` rises monotonically and the values form two long non-decreasing runs (Spearman of `activity_id` against logD -0.348; a 40-bin step function of the raw row position fits the target at R^2 0.757 in sample, above an honest model's 0.659). The ids are never read and the pipeline shuffles the rows with seed 42 before shipping (CLEAN-23), so the shipped order carries nothing (Spearman of row position against the target 0.029); the shuffle is load-bearing and not housekeeping.
 - The labels are publicly recoverable, which matters for a pretrained baseline and for nothing else (EV-4, PROV-15): MoleculeNet's CSV of the same assay gives the exact value for 4,157 of the 4,190 compounds by canonical SMILES, ChemPile carries the structure-value pairs as pretraining text, and Zueco et al. (NeurIPS 2026) report MAE 0.0069 by looking the compounds up in ChEMBL. A score from a model that may have read them is not a generalisation score. It changes no decision here: the same work's nearest-neighbour baseline (MAE 0.787) says the split itself is not easy.
-- The metric is TDC's MAE in log units and not MoleculeNet's RMSE (decided 2026-11-26): the two benchmarks that made a task of this deposit declare different metrics, neither is the source's, and the one taken is the definer whose task design this definition follows (the scaffold hold-out, one prediction per compound), while MoleculeNet pairs its RMSE with the random split over its own reprocessed copy, which was rejected here. The choice does not change what the benchmark ranks: over eight candidate models the ranking is identical under MAE, RMSE, median absolute error, the share within 0.5 and within 1.0 log, Spearman and a 3-band accuracy (per-fold Kendall tau 1.00 on 7 of the 9 folds, 0.929 on the other two), and an L1-trained LightGBM does not win on MAE either (0.567 against 0.542). Every error in log units quoted elsewhere in these notes and in the splits comment is an RMSE over the nine shipped folds and is labelled as one; on the declared metric the untuned LightGBM of that comparison scores MAE 0.542.
+- The metric is the regression fallback, RMSE in log units (decided 2026-11-30, Lennart, in the second review; it reverses TDC's MAE, taken from context on 2026-11-26, Andrej): the two benchmarks that made a task of this deposit declare different metrics, and both say theirs follows a convention, not this data (MoleculeNet chose its regression metrics "according to previous work on either same models or datasets"; TDC: "MAE is used for majority of benchmarks"), so neither is a deliberate choice and nothing makes another metric obvious (MET-5, MET-11; metric reason). The choice does not change what the benchmark ranks: over eight candidate models the ranking is identical under MAE, RMSE, median absolute error, the share within 0.5 and within 1.0 log, Spearman and a 3-band accuracy (per-fold Kendall tau 1.00 on 7 of the 9 folds, 0.929 on the other two). Every error in log units quoted in these notes and in the splits comment is an RMSE over the nine shipped folds unless it is labelled otherwise.
 - MoleculeNet's Lipophilicity.csv is not read (PROV-4, molecules.md: a benchmark is a processed copy, go to the primary). It is the same assay with 4,200 rows, 4,200 distinct compound ids and 4,200 distinct structures, downloaded here only to compare: it shares 4,180 ids with today's ChEMBL and on every one of them the value agrees exactly (four of those ids now carry a second activity as well, the value of the compound ChEMBL has merged into them). 20 of its ids no longer carry this activity and ChEMBL carries 15 it does not, which is the ids drifting between releases: six of the twenty are the members of the five merged pairs that lost their own id (`MERGED_IDS`), four are compounds whose activity ChEMBL now records on a salt or hydrate form (`SALT_FORMS`), and ten are other drift. Because it predates the merges, it is the only copy that still shows those five pairs as the ten compounds the deposit measured, which is what identified them. It drops the compound ids' link to the deposit's other assays.
 - Licence: ChEMBL is CC BY-SA 3.0 ("The ChEMBL data is made available on a Creative Commons Attribution-Share Alike 3.0 Unported License", ChEMBL interface documentation, read 2026-11-25). A licence is never a verdict reason (EV-4).
 - Time basis: UnseenGroup: A chemist asks for a compound that has not been made, usually from a series this laboratory has not measured, so the split holds out whole chemical series: what matters is which chemistry a model has seen, not when. The compounds do carry a time dimension, and the record's collection facts record it (`Samples: Over Time`, `Time: Dated`): a compound's first public disclosure is dated by the parent source and matched to the row by the molecule id. That year, read from a compound's other ChEMBL documents, follows the molecule id at Spearman 0.912 over the 146 datable of 160 sampled compounds (median year per eighth of the id range 1994 to 2013, span 1974-2022). What it dates is the compound's first disclosure and not its measurement: all 4,200 activities of this assay entered in one 2015 deposit, and this document carries no year of its own. Three measurements say that order does not earn a temporal split. Eight blocks of 524 compounds held out of it at the same training size score R^2 0.526 (the newest) to 0.705 (a middle one), and the score tracks the share of close training analogs (Pearson 0.81) rather than recency, so a forward split is harder only where the chemistry is isolated; the target does not move along the order (Spearman 0.028), as logD7.4 is a fixed property of the molecule under one protocol; and every value arrived in one 2015 batch (contiguous record ids, one document, one assay). That batch is what sets this deposit apart from qsar_tid_11, which read the same first-publication years and did change its split on them: there the catalogue grew with the years, while here a compound's literature year is not when its measurement entered. The split therefore cannot test how the model would age as the chemistry of a portfolio moves on.
 
 ## Splits
 
-Grouped splits on the Bemis-Murcko scaffold: every compound of one series stays on one side, so a model predicts compounds of a series it has not seen. The scaffold is computed on the structure without its common salts and solvents and without repeated identical fragments, so a salt, hydrate or stereoisomer form of a compound shares a group with it and the two never land on opposite sides. Compounds with similar but not identical scaffolds can be on both sides. A test compound is a series this laboratory never measured, but not a chemical class nobody has seen: 22.7% of test compounds still have a close training analog (Tanimoto 0.7 or more, Morgan radius 2, 2,048 bits; fold SD 1.4), against 45.9% over random draws of the same test sizes, and the model scores RMSE 0.747 on the test compounds with no such analog against 0.570 on those with one.
+Repeated 3-fold cross-validation keeping each group of `scaffold` whole (shuffled group k-fold, a new draw per repeat): 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 4,190 rows (SPLIT-33).
 
-3 repeat(s) x 3 fold(s) with seed 4267; train 2,735 to 2,844 rows, test 1,346 to 1,455 rows.
+Grouped splits on the Bemis-Murcko scaffold: every compound of one series stays on one side, so a model predicts compounds of a series it has not seen. The scaffold is computed on the structure without its common salts and solvents and without repeated identical fragments, so a salt, hydrate or stereoisomer form of a compound shares a group with it and the two never land on opposite sides. Compounds with similar but not identical scaffolds can be on both sides. A test compound is a series this laboratory never measured, but not a chemical class nobody has seen: 23.0% of test compounds still have a close training analog (Tanimoto 0.7 or more, Morgan radius 2, 2,048 bits; fold SD 0.9), against 45.4% over random draws of the same test sizes, and on the folds before 2026-11-30 the model scored RMSE 0.747 on the test compounds with no such analog against 0.570 on those with one.
+
+3 repeat(s) x 3 fold(s) with seed 4267; train 2,710 to 2,861 rows, test 1,329 to 1,480 rows.
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
-| 0 | 0 | 2735 | 1455 |
-| 0 | 1 | 2811 | 1379 |
-| 0 | 2 | 2834 | 1356 |
-| 1 | 0 | 2844 | 1346 |
-| 1 | 1 | 2774 | 1416 |
-| 1 | 2 | 2762 | 1428 |
-| 2 | 0 | 2761 | 1429 |
-| 2 | 1 | 2804 | 1386 |
-| 2 | 2 | 2815 | 1375 |
+| 0 | 0 | 2777 | 1413 |
+| 0 | 1 | 2782 | 1408 |
+| 0 | 2 | 2821 | 1369 |
+| 1 | 0 | 2861 | 1329 |
+| 1 | 1 | 2734 | 1456 |
+| 1 | 2 | 2785 | 1405 |
+| 2 | 0 | 2848 | 1342 |
+| 2 | 1 | 2822 | 1368 |
+| 2 | 2 | 2710 | 1480 |
 
 ## Group structure
 
@@ -271,14 +294,14 @@ whole series are held out. Each row is one prediction, made from the structure a
 
 | statistic | value |
 |---|---|
-| groups | 2,411 |
+| groups | 2,410 |
 | rows per group (min / median / max) | 1 / 1.0 / 76 |
 | largest group | 1.8% of the rows |
 | test groups per fold | 803 to 804 |
 | groups of two or more rows with a single label | 1.6% |
-| label variance explained by the group | 0.82 (shuffled groups: 0.57) |
+| label variance explained by the group | 0.82 (shuffled groups: 0.56) |
 
-The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `.claude/skills/knowledge-data-foundry/scripts/group_probes.py`.
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Decisions
 
@@ -325,14 +348,14 @@ A scaffold that holds more than a tenth of the set is broken into single compoun
 | index | count |
 |---|---|
 | compounds | 4190 |
-| scaffold groups | 2411 |
-| groups of one compound | 1863 |
+| scaffold groups | 2410 |
+| groups of one compound | 1862 |
 | compounds in the largest group | 76 |
 | share of the set in the largest group (%) | 1.8 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -342,14 +365,14 @@ A scaffold that holds more than a tenth of the set is broken into single compoun
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
 | logd74 | float64 | 0 | 0 | 553 | 3.1, 3.3, 2.9, 2.8, 3.0, 3.2, 2.7, 3.4, 2.5, 2.0 |
-| SMILES | string | 0 | 0 | 4190 | NC1(c2ccc(-c3ncc4nccn4c3-c3ccccc3)cc2)CCC1, O=C(c1cccc(Cl)c1Cl)N1CCN(c2ccccn2)C… |
-| scaffold | string | 0 | 0 | 2411 | c1ccccc1, c1ccc(-c2ccccc2)cc1, O=C(Cc1ccccc1)NC1CCN(CCC(c2ccccc2)c2ccccc2)CC1, … |
+| SMILES | string | 0 | 0 | 4190 | COC(Cn1c(=O)\[nH\]c2c(=O)n(CC(=O)NC(C(=O)C(F)(F)F)C(C)C)c(-c3ccccc3)cc2c1=O)OC, C… |
+| scaffold | string | 0 | 0 | 2410 | c1ccccc1, c1ccc(-c2ccccc2)cc1, O=C(Cc1ccccc1)NC1CCN(CCC(c2ccccc2)c2ccccc2)CC1, … |
 
 ### Target distribution
 
 | index | y_missing_count | non_positive_pct | skew_y | skew_log | var_y | var_log | log_used | aic_exponential | aic_lognormal | dist_hint |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 0 | 5.61 | -0.582 | nan | 1.444 | nan | log1p | 14679.6 | 7.27593e+17 | exponential |
+| 0 | 0 | 5.61 | -0.582 | nan | 1.444 | nan | log1p | 14679.6 | 6.42967e+16 | exponential |
 
 ### Numeric features
 
@@ -361,11 +384,11 @@ A scaffold that holds more than a tenth of the set is broken into single compoun
 
 | column | rank | value | count | pct |
 |---|---|---|---|---|
-| SMILES | 1 | NC1(c2ccc(-c3ncc4nccn4c3-c3ccccc3)cc2)CCC1 | 1 | 0.02 |
-| SMILES | 2 | O=C(c1cccc(Cl)c1Cl)N1CCN(c2ccccn2)CC1 | 1 | 0.02 |
-| SMILES | 3 | CC1Sc2c(C(=O)O)c(=O)c3cc(F)c(N4CCNCC4)cc3n21 | 1 | 0.02 |
-| SMILES | 4 | CCOC(=O)c1cc2ccc(O)cc2oc1=O | 1 | 0.02 |
-| SMILES | 5 | CS(=O)(=O)C1(c2cc(N3CCOCC3)nc(-c3cccc4\[nH\]ccc34)n2)CCNCC1 | 1 | 0.02 |
+| SMILES | 1 | COC(Cn1c(=O)\[nH\]c2c(=O)n(CC(=O)NC(C(=O)C(F)(F)F)C(C)C)c(-c3ccccc... | 1 | 0.02 |
+| SMILES | 2 | CN(C)C(=O)Nc1ccc(Cn2\[nH\]c(=O)c3\[nH\]c4cc(Cl)ccc4c(=O)c3c2=O)cc1 | 1 | 0.02 |
+| SMILES | 3 | CCC(c1nc2ccsc2c(=O)n1Cc1ccc(OC)cc1)N(CCCN)C(=O)c1ccc(C)cc1 | 1 | 0.02 |
+| SMILES | 4 | CNC(=O)C1(N2CCCCC2=O)CCN(CC\[C@H\](CN(C)C(=O)c2c(OC)c(C#N)cc3ccccc... | 1 | 0.02 |
+| SMILES | 5 | Cc1ccc(NC(=O)c2cscn2)cc1-n1cnc2ccc(N3CCN(C)CC3)cc2c1=O | 1 | 0.02 |
 | scaffold | 1 | c1ccccc1 | 76 | 1.81 |
 | scaffold | 2 | c1ccc(-c2ccccc2)cc1 | 36 | 0.86 |
 | scaffold | 3 | O=C(Cc1ccccc1)NC1CCN(CCC(c2ccccc2)c2ccccc2)CC1 | 28 | 0.67 |

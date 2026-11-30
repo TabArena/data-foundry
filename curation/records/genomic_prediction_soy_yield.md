@@ -184,6 +184,7 @@ Lennart's build and then rebuilt again on 19 environments, the few-groups warnin
 cells keep their true reason, the public copy of the target is recorded with its size, the computed line value has
 its exception, and the metric overrule is recorded as the application of the amended per-group rule. On the same day
 the declared metric and the declared split were signed off and the verdict set to ship; nothing is built yet.
+Second round (2026-11-29, for Lennart): issue 9 (worth, beside the maize NAM withdrawal).
 
 **Record judgment:** valid. The screening read the source correctly and its verdict stands. The build note of
 2026-11-25 counted 402 lines lost and a between-family share of 54.2%, which the panel corrects to 401 and 54.3% (on
@@ -952,6 +953,149 @@ matrices, are in the definition. The record's fields agree with the definition a
    still ours, so what the exception claims does not change, only the figures it is checkable against. One thing
    the notes for the AI asked for is not done here: the rule's own Cases table is untouched, this change being
    scoped to the dataset, so that row is still to be added.
+
+9. **Ship this dataset, when its maize NAM sibling was sent to 2nd Tier on worth the day after?**
+
+   * **Problem:**
+     - On 2026-11-27 Andrej withdrew `maize_nam_flowering_time`, the same genomic-selection task on the maize NAM
+       population, as not worth a benchmark slot, for reasons that read on this dataset almost word for word: a few
+       dozen crosses as the honest unit, a pooled headroom of a few percent over a constant, a few dozen effective
+       components, and a narrow genomic-prediction problem rather than a heterogeneous tabular one[^maize].
+     - This dataset's ship verdict was set the day before, so it was never weighed against those reasons, and nothing
+       in the record says what sets the two apart[^alike].
+     - On the declared within-family score this dataset is the weaker of the two, and it carries two burdens the
+       maize task did not: a target we compute ourselves (issue 8) and a public file that holds another derivation
+       of it (issue 7).
+   * **Background:** the rules keep a task that has a real signal under the split its use case needs, and let the
+     curator retire one case by case only when its gain is too small to change the decision the use case
+     makes[^tp2]. The maize call was a judgment of worth beside that rule; it followed the maize blind reviewer, who
+     judged on a pooled score, while the same kind of objection here was overruled by the mediator (issue 5).
+   * **Effect on the task:** the whole dataset; no finding on the data, the split or the metric is in doubt.
+   * **Experiments:** the two datasets on the points of the maize decision, as each record measured them (soy on the
+     values that ship over the 60 splits unless noted; maize over 21 of its splits).
+
+     | | maize_nam_flowering_time (2nd Tier) | genomic_prediction_soy_yield (ship) |
+     |---|---|---|
+     | honest unit | 25 crosses | 39 crosses, 13 per test fold |
+     | pooled R^2 on held-out crosses | +0.045 (ridge, penalty by inner cross-validation) to +0.057 (the best model) | -0.02 (ridge) and +0.094 (LightGBM), split auditor; +0.270 +- 0.055 (LightGBM, 3 x 3 folds), splits comment; +0.0016 (kernel ridge on the genotype values alone), blind reviewer; all on values before the ones that ship |
+     | effective width | 40 to 80 components of 1,106 markers | kernel effective rank 66 of 4,312 markers |
+     | within-family r, ridge | 0.369 (penalty by inner cross-validation) | 0.218 (fixed penalty; 0.226 at ten times it) |
+     | within-family r, best honest model | 0.424 (ridge on family-centred markers) | 0.296 (ridge on family-centred markers) |
+     | within-family label permutation | the score 53 null SDs above (200 runs) | the scores 41 to 78 null SDs above (500 runs) |
+     | breeder's realized gain | about 1.0 day a cycle at a fifth selected, 40% of a perfect ranking | 93 kg/ha at the top 10%, against 389 for a perfect ranking (values of 2026-11-25) |
+     | target | the line value the source publishes | a value we compute, filed as an exception (issue 8) |
+     | public copy of the labels | the same labels, a join scores 1.0 | another derivation, a blend reaches 0.399 and a clean join about 0.9 (issue 7) |
+     | external benchmark | none | TabBench-Bio's gp-soy-YLD |
+
+     The two soy LightGBM figures come from different runs and the record does not reconcile them; both read the
+     missing calls, whose pattern names the family and predicts a held-out family's mean at r 0.665 (blind
+     reviewer), while on the genotype values alone the pooled headroom is near zero, as for maize.
+   * **Field check:** the field reports no score I could find for this question, the ranking of an unseen cross's
+     lines by yield within the cross, so there is no gap above the field to explain[^tp11]. The nearest published
+     numbers for this population:
+
+     | source and design | what it reports | ours under the same design |
+     |---|---|---|
+     | Xavier et al. 2016 ([G3 6(8):2611](https://pmc.ncbi.nlm.nih.gov/articles/PMC4978914/)), yield in one Indiana environment, lines drawn at random so siblings sit in training | predictive ability r 0.423 (2013) and 0.399 (2014) | ridge pooled r 0.402 on a random split over lines; LightGBM 0.769, most of it the family mean that siblings and the missing-call pattern hand the model (within-family 0.329; split auditor, values of 2026-11-25) |
+     | Xavier and Rainey 2020 ([G3](https://pmc.ncbi.nlm.nih.gov/articles/PMC7003100/)), one family left out, yield components (pod and node counts), yield itself not predicted | predictive ability about 0.08 to 0.09 | within-family r 0.20 to 0.30 for yield on held-out crosses |
+
+     The second row is another trait, and the authors write that yield is easier to predict than its components,
+     so neither row is the field's number for this question; the one design the field does report for yield puts
+     our ridge in line with it.
+   * **Consistency:** the two calls are one curator's, a day apart, and point opposite ways unless a fact sets them
+     apart. The facts on record that could: 39 crosses against 25; the target is yield, what the selection is for,
+     where maize's was flowering time; this is the only genomic-selection task in the working copy (the maize NAM
+     task and the three Azodi cuts are 2nd Tier); and it is TabBench-Bio's entry. Lennart's own worth call under the
+     same rule retired forest_fires because its real gain on unseen days was too small to change the decision[^ff];
+     here the gain changes which lines a breeder advances.
+   * **Panel:** the blind reviewer voted to exclude this dataset on a pooled score and the mediator overruled it,
+     since the declared metric scores within the family; in the maize review the AI recommended shipping on the same
+     argument, and Andrej decided against it.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship as decided (implemented) | the folder stays, the verdict ship stands, nothing is written about the maize call | the rules keep a task with a measured signal and a gain that changes the decision | two calls of one curator a day apart read as contradictory |
+     | B | Ship, and write down what sets it apart from the maize withdrawal | a `CC` line naming the facts; nothing in the data changes | the record is consistent; keeps the collection's one genomic-selection task and the TabBench-Bio entry | the facts are judgments of worth too; the within-family signal is the weaker of the two |
+     | C | Send it to 2nd Tier, as maize | the folder leaves the working copy; the record becomes `TBD -> 2nd Tier`, priority 1; the review and the definition stay in the record and the log | follows the maize call; the computed target and the public lookup leave with it | drops a task whose signal and breeder's gain are measured; the reasons it follows are not in the rules |
+
+     Effort for C: the CHANGELOG entry, and the metric rule's text and Cases row, the missing-calls Cases row of the
+     leak rules and the TabBench-Bio coverage name this dataset and change with it.
+
+   * **Recommendation:** B. Under the written rules the task stays: its signal sits 41 to 78 standard deviations
+     above a within-family null, its models spread from 0.20 (untuned LightGBM) to 0.30 (ridge on family-centred
+     markers), and its gain changes which lines a breeder advances; on the record it differs from maize in the
+     number of crosses, the trait and its place in the collection. The point still deserves a look because the maize
+     reasons read on this dataset almost word for word and this verdict came first: if Lennart sees no fact that sets
+     the two apart, the consistent ways out are C here or a reopening of the maize withdrawal in that record's own
+     review, and the rules lean to the second. **Decision:** A, B or C?
+
+   **Notes for the AI:** on A, nothing. On B, one `CC` line in this record's comments: the ship verdict stands after
+   the second round, and what sets the dataset apart from `maize_nam_flowering_time` (2nd Tier, 2026-11-27), in the
+   facts Lennart names; no change to `dataset.py`. If Lennart's reason holds for maize as well, that is a new issue
+   in the maize record's review reopening its issue 4, not a line here. On C, as maize on 2026-11-27: the record's
+   suggestion to `TBD -> 2nd Tier` at priority 1 with a `CC` line naming Andrej's verdict it reverses, the folder
+   removed with a dated CHANGELOG entry, `metrics.md` (the MET-18 sentence that names this dataset as the only case
+   needing condition 3, and its Cases row), the LEAK-40 Cases row in `leak_checks.md`, and the TabBench-Bio coverage
+   count updated; this review stays in the record.
+
+   [^maize]: Andrej, 2026-11-27, `maize_nam_flowering_time` review issue 4, option C: "Honestly, I think the dataset
+     sucks. Put it back to 2nd Tier." His `CC` line of the same day: "the honest unit is 25 crosses rather than 4,699
+     lines, the pooled headroom over a constant is about 2%, 1,106 correlated markers carry some 40 to 80 effective
+     components, and the task is a narrow genomic-prediction problem rather than a heterogeneous tabular one." The AI
+     had recommended shipping (A) there.
+
+   [^alike]: principles.md, "Conflicts between rules": "Treat like cases alike: a precedent with the same facts is
+     followed unless a fact sets the new case apart."
+
+   [^tp2]: **TP-2** (Should), step 2: "A real signal keeps the task: being hard to learn is no reason to retire ...
+     The curator may, case by case, retire a task whose real gain is too small to change the decision the use case
+     makes." The principles' tension "The right split against the score" (P4 over P6): "a small signal under it is
+     no reason to retire".
+
+   [^ff]: Lennart, 2026-11-11, forest_fires: "retirement agreed with Andrej, now under step 2 of TP-2 (amended
+     2026-11-11): the signal on unseen days is real, but too small to change the use case's decision."
+
+   [^tp11]: **TP-11** (Must): check our best score against what the field reports for the same question; "A score
+     in line with the field needs nothing more; when the field reports nothing for the question, the review says
+     so."
+
+   **Lennart (2026-11-30, change):** Option B: Ship, and write down what sets it apart from the maize withdrawal.
+
+   **Consistency check (AI, 2026-11-30):** Do the facts set this dataset apart from `maize_nam_flowering_time`, or
+   should one of the two calls change?
+
+   * **Problem:**
+     - Three of maize's four reasons read on this dataset unchanged (the pooled headroom, the effective width, a
+       narrow genomic-prediction problem); the fourth, 39 crosses against 25, differs by degree only: both are below
+       the check's 20 groups per test fold and both raise `groups_test_groups_few`.
+     - Of the five facts option B names, two do not set it apart: maize also had a measured breeder's gain, larger
+       against a perfect ranking (about 40% against 93 of 389 kg/ha, 24%), and "the only genomic-selection task"
+       holds only because maize left. The trait is the one fact maize lacks: yield is what the selection is for.
+     - On the declared within-family score maize is the stronger of the two (ridge 0.369 against 0.218, the best
+       model 0.424 against 0.296). Its withdrawal names no rule, while the written rules keep a task whose tuned
+       methods spread[^s9a] and leave a retirement on worth to a gain too small to change the decision[^s9b]. Your
+       own worth calls (forest_fires retired; consumer_complaints and deafness_gene_carrier_hearing_loss kept) agree
+       with keeping this one, so the difference is between two curators' calls, not a drift in yours.
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Ship, set apart by the trait | the CC line names yield, the trait the selection is for, with 39 against 25 crosses as support, and leaves out the gain and "only task" facts | keeps your mark on a fact maize lacks | maize's other three reasons stay unanswered; the trait is a judgment of worth too |
+     | b | Treat like maize | `TBD -> 2nd Tier`, the folder removed (issue 9's option C) | one stance for both | drops a task the written rules keep, on reasons no rule holds |
+     | c | Ship, and reopen maize | ship with a's CC line; a new issue in maize's review reopens its issue 4 (Andrej, 2026-11-27, C) | follows the rules as written; maize is the stronger on the declared metric | reverses another curator's call of three days ago; the maize folder comes back from the log |
+     | d | Amend the rule | write maize's worth test (a floor on honest units, or narrow marker-matrix tasks to 2nd Tier) into the task-probe rules and apply it to both | the call becomes a rule, not two judgments | reaches shipped datasets too (gse40279_methylation_age at 9 plates, deafness_gene_carrier_hearing_loss) and needs both curators |
+
+   * **Recommendation:** c: ship this dataset with the trait written as what sets it apart, and reopen maize in its
+     own review, since its withdrawal is the call the written rules do not carry[^s9c]. a alone if you hold that the
+     maize withdrawal should stand. **Decision:** a, b, c or d?
+
+   [^s9a]: **TP-3** (Must): "If tuned methods spread, keep the dataset."
+   [^s9b]: **TP-2** (Should), step 2: "A real signal keeps the task ... The curator may, case by case, retire a task
+     whose real gain is too small to change the decision the use case makes ... Before retiring, check whether a
+     metric closer to the decision would show a larger gain." **MET-18**, as applied here (Andrej, 2026-11-26): a
+     pooled score pays for a family ranking the breeder already holds.
+   [^s9c]: principles.md, "Conflicts between rules": "Treat like cases alike ... A precedent that contradicts a rule
+     is flagged, not followed; one of the two is wrong."
 
 **Review panel:** ship after changes (mediator). Two of its points are closed by the rebuild of 2026-11-26: the
 check-only environment effects (issue 2) and the family founders in the check index. Full tier, 11 roles: claim

@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: gse40279_methylation_age
 container_format: 2
-checksum: v2:0de54fa9162052f63e0dac1c5bfcba427311d61ce1c0882bc9d8fe66db34db71
+checksum: v2:028b85c48bb60484040b1b06b800d26c3c1b23f5d0c3aa3b66a5b4d8ee0a6200
 build: null
 build_stale: false
 data:
@@ -41,6 +41,78 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: 'Every error in years quoted below is an RMSE over the splits it names,
+    which is how these comparisons were measured; the task''s declared metric is the
+    mean absolute error (metric reason).
+
+
+    Grouped by assay plate (the characteristic `plate`: 9 plates of 17 to 92 samples),
+    the leaf L-PLACE.groups of the split tree. The place the leaf means here is the
+    assay batch: the use case applies the clock to blood measured in a batch the model
+    never saw ([EXP.meets] another laboratory, site or instrument), and the series
+    holds nine such batches ([PLACE.several]). A test fold holds every sample of three
+    plates (146 to 267 rows over the 20 repeats x 3 folds; the 60 splits are 41 distinct
+    test sets and 41 distinct training sides, 18 of the 20 repeats a distinct partition),
+    so no test row keeps its own plate in training (0.0%) and no test sample shares
+    a BeadChip with a training sample (each of the 67 chips sits on one plate).
+
+
+    What the split withholds is plate membership itself, and that is measured. Plate
+    labels permuted inside cells of ethnicity x age quintile, so that each pseudo-plate
+    keeps its real plate''s size, its single ethnicity and its age histogram while
+    only about 29% of samples keep their real plate, cost a ridge over all probes
+    7.17 to 7.20 years (RMSE, three seeds) against 6.92 on folds of random people,
+    while the real plates cost 8.71: of the +1.79 years the plate split adds over
+    random people, +1.5 is plate membership and +0.25 the cohort composition the plates
+    carry. The batch is recoverable from the features (the plate at 0.891 accuracy
+    from 50 principal components against 14.0% by chance, and predicting the inferred
+    plate''s mean age alone scores 11.96 against the constant''s 14.73), so folds
+    of random people would hand a model a pure batch shortcut. A sample''s nearest
+    neighbour by Euclidean distance over the probes is on its own plate for 68.6%
+    of the samples against 12.1% by chance (60.4% by sample correlation). The plate
+    explains 0.446 of the variance of age against 0.011 for shuffled plates (the group
+    statistics below), which is the cohort''s age design that the plates carry, not
+    the batch signal itself. The plate is the level the batch acts on: holding out
+    whole BeadChips instead costs almost nothing (7.09 years), because a test chip''s
+    plate is still in training, and nothing binds above the plate either, as the 8
+    Sentrix lots are crossed by a plate in only 4 of the 8 cases and a lot-held-out
+    split is easier than the plate split (a 100-probe clock 5.93 against 6.12 in the
+    same comparison).
+
+
+    The plates are not nested in the recruitment sites and the sites are not nested
+    in the plates (plate 2 holds Utah, Boston and USC samples; the USC samples sit
+    on plates 2, 5 and 6), so the key is a choice between the assay batch and the
+    recruitment cohort, and it follows the application: every actor meets a new assay
+    batch, and only sometimes a new cohort. The plate key also holds out what it claims,
+    where the site key does not: measured on the shipped splitter the plate key leaves
+    0.0% of test rows with their own plate in training over 41 distinct training sides,
+    the site key 32.3% over 10, and the site key tests measurably less (a 100-probe
+    clock errs 5.55 years under it against 5.81 under the plate key, with a fold-to-fold
+    sd of 2.67 against 1.24). The 12-group plate x site pair key is the weakest of
+    the three rather than the stricter option: it breaks the plate blocks and leaves
+    25.2% of test rows with their own plate in training. The paper''s own validation,
+    the second cohort ("two different cohorts (N1 = 482, N2 = 174)", which the sites
+    UCSD + Utah and USC + Boston match exactly), shares plates 2 and 5 with its training
+    side and is one fold, so it is weaker than either and is not the shipped split
+    (SPLIT-5). This key departs from the datasets that grouped on the population unit
+    their source''s own validation held out; what sets this case apart is the measured
+    batch above.
+
+
+    Two transfers the use case meets stay untested. The step to another recruitment
+    cohort: 94.5% of test rows keep their own site in training under the shipped folds,
+    96.9% over all 84 possible three-plate folds, and 100% for UCSD''s 46% of the
+    rows, because UCSD has four plates and a fold holds three, so for nearly half
+    the data it is structurally untestable. The step to another laboratory or array
+    generation cannot be tested at all: one laboratory, one platform. Holding out
+    batch and cohort at once is unavailable at any finer key, because the plate-site
+    incidence graph has exactly two components ({UCSD; plates 1, 8, 9, 11} = 304 rows
+    and {Boston, USC, Utah; plates 2, 3, 5, 6, 10} = 352 rows). That two-group split
+    is the bound on what the shipped split cannot test, and its price is known (a
+    ridge 10.15 years with a fold-to-fold sd of 2.20 and the clock 6.30, against 8.71
+    and 5.81 here); it is not a split protocol, since two groups give one leave-one-out
+    pair and a 304-row test side.'
   n_train:
     min: 389
     max: 510
@@ -64,20 +136,19 @@ bundle_checks:
       two readings of one position, which the platform does not produce. Raising the
       budget to cover this frame would make every check of this width cost a pairwise
       pass over 310 million cells for a question the platform already answers.'
-    task_group_count_low: 'Nine plates are every assay batch the series has, and the
-      batch is the level a clock must generalize over: a test sample is always measured
-      in a batch of its own. The signal survives the key, so the few groups do not
-      hollow the task out: four model families beat the dummy on all 60 splits, and
-      shuffled ages on none of them over three seeds.'
-    groups_test_groups_few: A group is one assay plate of 17 to 92 samples, a batch
-      over which we want to generalize, and from the context a few such batches suffice,
-      as when generalizing over a few hospitals (heart_disease stayed grouped with
-      3). Each fold holds three plates and 146 to 267 rows. The 60 splits are 41 distinct
-      training sides, so the spread over repeats is descriptive rather than 60 independent
-      experiments; a 100-probe clock's per-split RMSE runs 4.62 to 6.66 with a fold-to-fold
-      sd of 1.24, and pooled over the folds the same model scores the declared MAE
-      of 4.57 against an RMSE of 6.14, which is the spread a score on this dataset
-      has to be read against.
+    groups_test_groups_few: 'Nine plates are every assay batch the series has, and
+      the batch is the level a clock must generalize over: a test sample is always
+      measured in a batch of its own. The signal survives the key, so the few groups
+      do not hollow the task out: four model families beat the dummy on all 60 splits,
+      and shuffled ages on none of them over three seeds. A group is one assay plate
+      of 17 to 92 samples, a batch over which we want to generalize, and from the
+      context a few such batches suffice, as when generalizing over a few hospitals
+      (heart_disease stayed grouped with 3). Each fold holds three plates and 146
+      to 267 rows. The 60 splits are 41 distinct training sides, so the spread over
+      repeats is descriptive rather than 60 independent experiments; a 100-probe clock''s
+      per-split RMSE runs 4.62 to 6.66 with a fold-to-fold sd of 1.24, and pooled
+      over the folds the same model scores the declared MAE of 4.57 against an RMSE
+      of 6.14, which is the spread a score on this dataset has to be read against.'
 decisions:
 - The values the authors imputed are set back to missing
 - Grouped by assay plate
@@ -89,7 +160,7 @@ decisions:
 
 Regression of `age`, scored with `mae` on grouped splits by `plate`. 656 rows and 473,035 features. Source: Other (2012).
 
-Not built yet. The current definition gives checksum `v2:0de54fa9162052f63e0dac1c5bfcba427311d61ce1c0882bc9d8fe66db34db71`.
+Not built yet. The current definition gives checksum `v2:028b85c48bb60484040b1b06b800d26c3c1b23f5d0c3aa3b66a5b4d8ee0a6200`.
 
 ## In brief
 
@@ -242,6 +313,8 @@ We start with the GEO series matrix of GSE40279 (656 whole-blood samples, one pe
 
 ## Splits
 
+Repeated 3-fold cross-validation keeping each group of `plate` whole (shuffled group k-fold, a new draw per repeat): 20 repeat(s) x 3 folds, 60 splits, the repeats set by the 656 rows (SPLIT-33).
+
 Every error in years quoted below is an RMSE over the splits it names, which is how these comparisons were measured; the task's declared metric is the mean absolute error (metric reason).
 
 Grouped by assay plate (the characteristic `plate`: 9 plates of 17 to 92 samples), the leaf L-PLACE.groups of the split tree. The place the leaf means here is the assay batch: the use case applies the clock to blood measured in a batch the model never saw ([EXP.meets] another laboratory, site or instrument), and the series holds nine such batches ([PLACE.several]). A test fold holds every sample of three plates (146 to 267 rows over the 20 repeats x 3 folds; the 60 splits are 41 distinct test sets and 41 distinct training sides, 18 of the 20 repeats a distinct partition), so no test row keeps its own plate in training (0.0%) and no test sample shares a BeadChip with a training sample (each of the 67 chips sits on one plate).
@@ -344,7 +417,7 @@ One group is a plate of the 450K assay (the GEO characteristic `plate`: 9 plates
 | nearest neighbour in the same group | 68.6% of the rows (chance: 12.1%) |
 | label variance explained by the group | 0.45 (shuffled groups: 0.01) |
 
-The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `.claude/skills/knowledge-data-foundry/scripts/group_probes.py`.
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Decisions
 
@@ -380,14 +453,13 @@ A laboratory's new samples come in a batch of their own; the plates carry a stro
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
 
 - `dataset_duplicates_skipped`: 310,312,272 cells against the checks' budget of 50,000,000, so the duplicate-column and duplicate-row checks do not run. That follows from the width, which is the dataset: 656 people against 473,035 probes. What the checks would have looked for is answered elsewhere and does not need them. Duplicate rows: every row is one person's array and the series lists 656 distinct samples, with no replicate among them. Duplicate columns: a probe is a fixed position on the 450K chip and appears once, and the frame is built by reading the manifest's probes in order, so two identical columns would be two readings of one position, which the platform does not produce. Raising the budget to cover this frame would make every check of this width cost a pairwise pass over 310 million cells for a question the platform already answers.
-- `task_group_count_low`: Nine plates are every assay batch the series has, and the batch is the level a clock must generalize over: a test sample is always measured in a batch of its own. The signal survives the key, so the few groups do not hollow the task out: four model families beat the dummy on all 60 splits, and shuffled ages on none of them over three seeds.
-- `groups_test_groups_few`: A group is one assay plate of 17 to 92 samples, a batch over which we want to generalize, and from the context a few such batches suffice, as when generalizing over a few hospitals (heart_disease stayed grouped with 3). Each fold holds three plates and 146 to 267 rows. The 60 splits are 41 distinct training sides, so the spread over repeats is descriptive rather than 60 independent experiments; a 100-probe clock's per-split RMSE runs 4.62 to 6.66 with a fold-to-fold sd of 1.24, and pooled over the folds the same model scores the declared MAE of 4.57 against an RMSE of 6.14, which is the spread a score on this dataset has to be read against.
+- `groups_test_groups_few`: Nine plates are every assay batch the series has, and the batch is the level a clock must generalize over: a test sample is always measured in a batch of its own. The signal survives the key, so the few groups do not hollow the task out: four model families beat the dummy on all 60 splits, and shuffled ages on none of them over three seeds. A group is one assay plate of 17 to 92 samples, a batch over which we want to generalize, and from the context a few such batches suffice, as when generalizing over a few hospitals (heart_disease stayed grouped with 3). Each fold holds three plates and 146 to 267 rows. The 60 splits are 41 distinct training sides, so the spread over repeats is descriptive rather than 60 independent experiments; a 100-probe clock's per-split RMSE runs 4.62 to 6.66 with a fold-to-fold sd of 1.24, and pooled over the folds the same model scores the declared MAE of 4.57 against an RMSE of 6.14, which is the spread a score on this dataset has to be read against.
 
 ## Data checks
 
@@ -400,7 +472,7 @@ Accepted on purpose:
 |---|---|---|---|---|---|
 | sex | category | 0 | 0 | 2 | female, male |
 | cg00374056 | float64 | 34 | 5.18 | 621 | 0.7826, 0.8535, 0.9047, 0.8422, 0.8566, 0.7606, 0.8173, 0.8483, 0.8367, 0.862 |
-| cg00973864 | float64 | 34 | 5.18 | 622 | 0.5387, 0.5504, 0.6452, 0.6298, 0.7772, 0.6095, 0.644, 0.6442, 0.5976, 0.6222 |
+| cg00973864 | float64 | 34 | 5.18 | 622 | 0.553, 0.5387, 0.5504, 0.6452, 0.6298, 0.7772, 0.6095, 0.644, 0.6442, 0.5976 |
 | cg02746108 | float64 | 34 | 5.18 | 614 | 0.0, 0.7337, 0.7619, 0.774, 0.0809, 0.7046, 0.6657, 0.68, 0.1233, 0.6031 |
 | cg03959986 | float64 | 34 | 5.18 | 575 | 0.0, 0.021, 0.0202, 0.0135, 0.3967, 0.1378, 0.012, 0.0063, 0.1671, 0.0214 |
 | cg06647026 | float64 | 34 | 5.18 | 618 | 0.9958, 0.9964, 0.9971, 0.9968, 0.9964, 0.997, 0.9978, 0.9967, 0.9964, 0.9958 |
@@ -408,56 +480,56 @@ Accepted on purpose:
 | cg13165109 | float64 | 34 | 5.18 | 616 | 0.0, 0.0182, 0.0301, 0.0183, 0.0326, 0.0171, 0.0314, 0.0145, 0.0277, 0.01 |
 | cg14063566 | float64 | 34 | 5.18 | 620 | 0.8303, 0.8511, 0.8668, 0.8602, 0.8815, 0.8523, 0.8528, 0.915, 0.8671, 0.8286 |
 | cg16515500 | float64 | 34 | 5.18 | 621 | 0.9966, 0.9687, 0.9904, 0.9961, 0.9883, 0.9923, 0.9906, 0.9866, 0.9956, 0.9922 |
-| cg20517099 | float64 | 34 | 5.18 | 622 | 0.8787, 0.8827, 0.8671, 0.8577, 0.8469, 0.8814, 0.8032, 0.8799, 0.8765, 0.8455 |
-| cg25749565 | float64 | 34 | 5.18 | 622 | 0.8645, 0.8512, 0.8529, 0.9108, 0.9447, 0.8594, 0.7103, 0.8579, 0.9521, 0.9053 |
-| cg26657539 | float64 | 34 | 5.18 | 622 | 0.9234, 0.9371, 0.9617, 0.855, 0.9549, 0.9534, 0.9828, 0.9632, 0.8788, 0.9673 |
-| cg04169483 | float64 | 33 | 5.03 | 623 | 0.4169, 0.4022, 0.3809, 0.4273, 0.4174, 0.3787, 0.3659, 0.3627, 0.4885, 0.4382 |
-| cg06924902 | float64 | 33 | 5.03 | 623 | 0.6488, 0.6466, 0.5499, 0.7413, 0.798, 0.5739, 0.6643, 0.5896, 0.6883, 0.6407 |
-| cg07649619 | float64 | 33 | 5.03 | 623 | 0.059, 0.0545, 0.0587, 0.0722, 0.0589, 0.0496, 0.0728, 0.0528, 0.0626, 0.0696 |
+| cg20517099 | float64 | 34 | 5.18 | 622 | 0.862, 0.8787, 0.8827, 0.8671, 0.8577, 0.8469, 0.8814, 0.8032, 0.8799, 0.8765 |
+| cg25749565 | float64 | 34 | 5.18 | 622 | 0.938, 0.8645, 0.8512, 0.8529, 0.9108, 0.9447, 0.8594, 0.7103, 0.8579, 0.9521 |
+| cg26657539 | float64 | 34 | 5.18 | 622 | 0.9767, 0.9234, 0.9371, 0.9617, 0.855, 0.9549, 0.9534, 0.9828, 0.9632, 0.8788 |
+| cg04169483 | float64 | 33 | 5.03 | 623 | 0.5043, 0.4169, 0.4022, 0.3809, 0.4273, 0.4174, 0.3787, 0.3659, 0.3627, 0.4885 |
+| cg06924902 | float64 | 33 | 5.03 | 623 | 0.5942, 0.6488, 0.6466, 0.5499, 0.7413, 0.798, 0.5739, 0.6643, 0.5896, 0.6883 |
+| cg07649619 | float64 | 33 | 5.03 | 623 | 0.0683, 0.059, 0.0545, 0.0587, 0.0722, 0.0589, 0.0496, 0.0728, 0.0528, 0.0626 |
 | cg07951602 | float64 | 33 | 5.03 | 609 | 0.0, 0.8576, 0.8216, 0.7964, 0.156, 0.8407, 0.8725, 0.1172, 0.8219, 0.8492 |
-| cg09268718 | float64 | 33 | 5.03 | 623 | 0.9848, 0.9819, 0.9488, 0.9662, 0.9912, 0.9358, 0.9635, 0.8963, 0.9813, 0.9558 |
-| cg12006118 | float64 | 33 | 5.03 | 623 | 0.597, 0.6139, 0.7659, 0.7921, 0.7727, 0.6588, 0.7527, 0.6809, 0.6274, 0.6239 |
+| cg09268718 | float64 | 33 | 5.03 | 623 | 0.9757, 0.9848, 0.9819, 0.9488, 0.9662, 0.9912, 0.9358, 0.9635, 0.8963, 0.9813 |
+| cg12006118 | float64 | 33 | 5.03 | 623 | 0.8194, 0.597, 0.6139, 0.7659, 0.7921, 0.7727, 0.6588, 0.7527, 0.6809, 0.6274 |
 | cg13116946 | float64 | 33 | 5.03 | 621 | 0.8539, 0.0, 0.8454, 0.8461, 0.8371, 0.8308, 0.8658, 0.8597, 0.8714, 0.8229 |
 | cg16970323 | float64 | 33 | 5.03 | 622 | 0.2139, 0.2364, 0.2698, 0.2387, 0.2352, 0.2339, 0.3251, 0.3155, 0.2366, 0.2574 |
 | cg17789193 | float64 | 33 | 5.03 | 621 | 0.0, 0.2663, 0.2914, 0.5189, 0.3693, 0.4075, 0.3708, 0.2728, 0.2541, 0.3509 |
 | cg22696546 | float64 | 33 | 5.03 | 621 | 0.0, 0.9402, 0.9453, 0.9107, 0.9323, 0.8957, 0.9172, 0.9535, 0.9553, 0.9239 |
-| cg01286959 | float64 | 32 | 4.88 | 376 | 0.0, 0.0012, 0.0058, 0.0132, 0.0024, 0.0097, 0.0044, 0.0088, 0.0047, 0.0124 |
-| cg01585717 | float64 | 32 | 4.88 | 624 | 0.8566, 0.8377, 0.7882, 0.8595, 0.8224, 0.8244, 0.8553, 0.8535, 0.8803, 0.8779 |
+| cg01286959 | float64 | 32 | 4.88 | 376 | 0.0, 0.0111, 0.0043, 0.0074, 0.0024, 0.0195, 0.0057, 0.0016, 0.0047, 0.0078 |
+| cg01585717 | float64 | 32 | 4.88 | 624 | 0.7946, 0.8566, 0.8377, 0.7882, 0.8595, 0.8224, 0.8244, 0.8553, 0.8535, 0.8803 |
 | cg02122981 | float64 | 32 | 4.88 | 623 | 0.924, 0.9327, 0.8515, 0.8865, 0.89, 0.9686, 0.9081, 0.8824, 0.9249, 0.9068 |
-| cg02793828 | float64 | 32 | 4.88 | 624 | 0.8076, 0.858, 0.8649, 0.8694, 0.8865, 0.8519, 0.7962, 0.8772, 0.8376, 0.8295 |
-| cg03079712 | float64 | 32 | 4.88 | 624 | 0.0756, 0.0969, 0.0603, 0.0775, 0.0719, 0.0773, 0.0947, 0.062, 0.0712, 0.0953 |
-| cg03930097 | float64 | 32 | 4.88 | 624 | 0.4049, 0.3939, 0.4334, 0.458, 0.513, 0.3316, 0.4255, 0.4218, 0.4534, 0.4662 |
-| cg04974804 | float64 | 32 | 4.88 | 624 | 0.9331, 0.9202, 0.8874, 0.8625, 0.8652, 0.8431, 0.9566, 0.8973, 0.8636, 0.9512 |
-| cg05608612 | float64 | 32 | 4.88 | 624 | 0.9076, 0.9173, 0.908, 0.8844, 0.9556, 0.9124, 0.9285, 0.934, 0.9357, 0.9025 |
+| cg02793828 | float64 | 32 | 4.88 | 624 | 0.8626, 0.8076, 0.858, 0.8649, 0.8694, 0.8865, 0.8519, 0.7962, 0.8772, 0.8376 |
+| cg03079712 | float64 | 32 | 4.88 | 624 | 0.0813, 0.0756, 0.0969, 0.0603, 0.0775, 0.0719, 0.0773, 0.0947, 0.062, 0.0712 |
+| cg03930097 | float64 | 32 | 4.88 | 624 | 0.4213, 0.4049, 0.3939, 0.4334, 0.458, 0.513, 0.3316, 0.4255, 0.4218, 0.4534 |
+| cg04974804 | float64 | 32 | 4.88 | 624 | 0.9188, 0.9331, 0.9202, 0.8874, 0.8625, 0.8652, 0.8431, 0.9566, 0.8973, 0.8636 |
+| cg05608612 | float64 | 32 | 4.88 | 624 | 0.9554, 0.9076, 0.9173, 0.908, 0.8844, 0.9556, 0.9124, 0.9285, 0.934, 0.9357 |
 | cg05751189 | float64 | 32 | 4.88 | 620 | 0.0, 0.1397, 0.1249, 0.1914, 0.179, 0.1007, 0.204, 0.1809, 0.1628, 0.2059 |
-| cg06398883 | float64 | 32 | 4.88 | 624 | 0.9716, 0.9566, 0.9734, 0.9629, 0.968, 0.9245, 0.9583, 0.9681, 0.968, 0.9477 |
+| cg06398883 | float64 | 32 | 4.88 | 624 | 0.9817, 0.9716, 0.9566, 0.9734, 0.9629, 0.968, 0.9245, 0.9583, 0.9681, 0.968 |
 | cg07119389 | float64 | 32 | 4.88 | 356 | 0.0, 0.0018, 0.0046, 0.0294, 0.0424, 0.0451, 0.0214, 0.0061, 0.0256, 0.044 |
 | cg08533162 | float64 | 32 | 4.88 | 623 | 0.3312, 0.3056, 0.3039, 0.2308, 0.2787, 0.2682, 0.2966, 0.2604, 0.2641, 0.1833 |
 | cg08662043 | float64 | 32 | 4.88 | 623 | 0.9774, 0.9426, 0.9262, 0.9474, 0.955, 0.9309, 0.9114, 0.982, 0.9543, 0.9344 |
-| cg10144558 | float64 | 32 | 4.88 | 624 | 0.8967, 0.8989, 0.8666, 0.8832, 0.8721, 0.8642, 0.8935, 0.8993, 0.8894, 0.8277 |
+| cg10144558 | float64 | 32 | 4.88 | 624 | 0.7054, 0.8967, 0.8989, 0.8666, 0.8832, 0.8721, 0.8642, 0.8935, 0.8993, 0.8894 |
 | cg10265690 | float64 | 32 | 4.88 | 623 | 0.2692, 0.2827, 0.3372, 0.202, 0.2199, 0.2091, 0.2104, 0.2264, 0.3014, 0.3288 |
-| cg10329418 | float64 | 32 | 4.88 | 624 | 0.1696, 0.2405, 0.2629, 0.2725, 0.2001, 0.2837, 0.3079, 0.1955, 0.2784, 0.2613 |
-| cg11057824 | float64 | 32 | 4.88 | 624 | 0.7256, 0.8214, 0.7706, 0.5987, 0.9327, 0.8705, 0.8182, 0.9686, 0.8685, 0.9236 |
+| cg10329418 | float64 | 32 | 4.88 | 624 | 0.1847, 0.1696, 0.2405, 0.2629, 0.2725, 0.2001, 0.2837, 0.3079, 0.1955, 0.2784 |
+| cg11057824 | float64 | 32 | 4.88 | 624 | 0.867, 0.7256, 0.8214, 0.7706, 0.5987, 0.9327, 0.8705, 0.8182, 0.9686, 0.8685 |
 | cg12261117 | float64 | 32 | 4.88 | 454 | 0.0, 0.0333, 0.0032, 0.0283, 0.025, 0.0475, 0.0424, 0.0293, 0.0015, 0.025 |
-| cg13408597 | float64 | 32 | 4.88 | 624 | 0.9324, 0.8979, 0.92, 0.8964, 0.9309, 0.9182, 0.9278, 0.9201, 0.9305, 0.9219 |
-| cg13685779 | float64 | 32 | 4.88 | 624 | 0.882, 0.9624, 0.9595, 0.9253, 0.9316, 0.9578, 0.9178, 0.9213, 0.9611, 0.8328 |
-| cg14248717 | float64 | 32 | 4.88 | 624 | 0.8583, 0.7237, 0.8434, 0.7439, 0.8851, 0.7628, 0.8087, 0.7969, 0.8798, 0.8499 |
-| cg14397171 | float64 | 32 | 4.88 | 624 | 0.8903, 0.9085, 0.9009, 0.7725, 0.8442, 0.8465, 0.8752, 0.8576, 0.7772, 0.8755 |
-| cg14740251 | float64 | 32 | 4.88 | 624 | 0.4397, 0.506, 0.479, 0.5565, 0.6073, 0.5171, 0.4788, 0.4292, 0.6102, 0.5162 |
-| cg15415945 | float64 | 32 | 4.88 | 624 | 0.5105, 0.6319, 0.5878, 0.6292, 0.5376, 0.6036, 0.5464, 0.534, 0.5116, 0.6358 |
-| cg17617720 | float64 | 32 | 4.88 | 624 | 0.895, 0.9388, 0.8876, 0.6403, 0.9559, 0.7889, 0.6211, 0.8237, 0.7806, 0.8565 |
+| cg13408597 | float64 | 32 | 4.88 | 624 | 0.9136, 0.9324, 0.8979, 0.92, 0.8964, 0.9309, 0.9182, 0.9278, 0.9201, 0.9305 |
+| cg13685779 | float64 | 32 | 4.88 | 624 | 0.9538, 0.882, 0.9624, 0.9595, 0.9253, 0.9316, 0.9578, 0.9178, 0.9213, 0.9611 |
+| cg14248717 | float64 | 32 | 4.88 | 624 | 0.8385, 0.8583, 0.7237, 0.8434, 0.7439, 0.8851, 0.7628, 0.8087, 0.7969, 0.8798 |
+| cg14397171 | float64 | 32 | 4.88 | 624 | 0.8882, 0.8903, 0.9085, 0.9009, 0.7725, 0.8442, 0.8465, 0.8752, 0.8576, 0.7772 |
+| cg14740251 | float64 | 32 | 4.88 | 624 | 0.5548, 0.4397, 0.506, 0.479, 0.5565, 0.6073, 0.5171, 0.4788, 0.4292, 0.6102 |
+| cg15415945 | float64 | 32 | 4.88 | 624 | 0.677, 0.5105, 0.6319, 0.5878, 0.6292, 0.5376, 0.6036, 0.5464, 0.534, 0.5116 |
+| cg17617720 | float64 | 32 | 4.88 | 624 | 0.9335, 0.895, 0.9388, 0.8876, 0.6403, 0.9559, 0.7889, 0.6211, 0.8237, 0.7806 |
 | cg18085990 | float64 | 32 | 4.88 | 623 | 0.9933, 0.9787, 0.9934, 0.977, 0.9939, 0.9935, 0.9616, 0.987, 0.9869, 0.9898 |
 | cg18111114 | float64 | 32 | 4.88 | 545 | 0.0, 0.0572, 0.182, 0.01, 0.0486, 0.0243, 0.0252, 0.0492, 0.1713, 0.3531 |
 | cg19746536 | float64 | 32 | 4.88 | 405 | 0.0, 0.0018, 0.0072, 0.0002, 0.0139, 0.0089, 0.0098, 0.0033, 0.0207, 0.0055 |
-| cg19850149 | float64 | 32 | 4.88 | 624 | 0.991, 0.9893, 0.9678, 0.9855, 0.9845, 0.98, 0.297, 0.9783, 0.9888, 0.9735 |
-| cg20697683 | float64 | 32 | 4.88 | 624 | 0.7775, 0.7565, 0.7809, 0.6615, 0.8264, 0.739, 0.7253, 0.6462, 0.7827, 0.6707 |
+| cg19850149 | float64 | 32 | 4.88 | 624 | 0.9878, 0.991, 0.9893, 0.9678, 0.9855, 0.9845, 0.98, 0.297, 0.9783, 0.9888 |
+| cg20697683 | float64 | 32 | 4.88 | 624 | 0.801, 0.7775, 0.7565, 0.7809, 0.6615, 0.8264, 0.739, 0.7253, 0.6462, 0.7827 |
 | cg22393360 | float64 | 32 | 4.88 | 623 | 0.062, 0.0654, 0.0789, 0.0444, 0.0852, 0.0479, 0.061, 0.1126, 0.0351, 0.0356 |
-| cg25711289 | float64 | 32 | 4.88 | 624 | 0.928, 0.9384, 0.8978, 0.8472, 0.9169, 0.917, 0.8993, 0.9179, 0.9191, 0.9754 |
-| cg26531700 | float64 | 32 | 4.88 | 624 | 0.1518, 0.1548, 0.2267, 0.2335, 0.2027, 0.2375, 0.2087, 0.2021, 0.2331, 0.2335 |
-| cg00022024 | float64 | 31 | 4.73 | 625 | 0.5793, 0.6269, 0.6675, 0.5903, 0.5954, 0.6208, 0.5786, 0.6952, 0.5343, 0.7315 |
-| cg00234616 | float64 | 31 | 4.73 | 625 | 0.2386, 0.2398, 0.1756, 0.3011, 0.3221, 0.2463, 0.2176, 0.2428, 0.3175, 0.2625 |
+| cg25711289 | float64 | 32 | 4.88 | 624 | 0.8759, 0.928, 0.9384, 0.8978, 0.8472, 0.9169, 0.917, 0.8993, 0.9179, 0.9191 |
+| cg26531700 | float64 | 32 | 4.88 | 624 | 0.3498, 0.1518, 0.1548, 0.2267, 0.2335, 0.2027, 0.2375, 0.2087, 0.2021, 0.2331 |
+| cg00022024 | float64 | 31 | 4.73 | 625 | 0.4281, 0.5793, 0.6269, 0.6675, 0.5903, 0.5954, 0.6208, 0.5786, 0.6952, 0.5343 |
+| cg00234616 | float64 | 31 | 4.73 | 625 | 0.2532, 0.2386, 0.2398, 0.1756, 0.3011, 0.3221, 0.2463, 0.2176, 0.2428, 0.3175 |
 | cg00443488 | float64 | 31 | 4.73 | 618 | 0.0, 0.0363, 0.0214, 0.0281, 0.0415, 0.0231, 0.0604, 0.0181, 0.063, 0.0707 |
-| cg00886571 | float64 | 31 | 4.73 | 625 | 0.1098, 0.1584, 0.1756, 0.1735, 0.2703, 0.2331, 0.1969, 0.1802, 0.3214, 0.1651 |
+| cg00886571 | float64 | 31 | 4.73 | 625 | 0.1374, 0.1098, 0.1584, 0.1756, 0.1735, 0.2703, 0.2331, 0.1969, 0.1802, 0.3214 |
 
 (472,977 more rows not shown)
 

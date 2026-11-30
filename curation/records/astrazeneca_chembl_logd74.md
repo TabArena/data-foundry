@@ -162,6 +162,10 @@ CC (2026-11-27, Andrej): `TabBench-Bio` added to `collections`, beside `ChemPile
 - The record is one of the benchmark's 40 and its External collections line already named it, but the field did not, so a filter on the collection returned 41 records and missed this one, which is one of the three the benchmark's screen actually produced.
 - Nothing else changes: the dataset, its verdict and its review are untouched.
 
+CC (2026-11-30, Lennart): issue 8 B (second round; reverses Andrej's issue 4 C of 2026-11-26): "Restore the parent on the four." The four activities ChEMBL re-pointed onto a hydrate after the deposit ship the parent's structure from ChEMBL's record of the parent; docetaxel trihydrate and fluvoxamine maleate stay as deposited.
+CC (2026-11-30, Lennart): issue 9 C (second round; reverses Andrej's issue 5 B of 2026-11-26): "rmse, the fallback." The metric is the regression fallback: both later definers say their metric follows a convention (MoleculeNet by previous work, TDC by its default), so neither is a deliberate choice for this task, and no source sentence or uniform field practice makes another metric obvious.
+**Assessment (AI, 2026-11-30):** applied the second-round marks. The five activity pages re-downloaded today match the 2026-11-25 checksums; the four parent records (CHEMBL190, CHEMBL33, CHEMBL1421, CHEMBL115) match MoleculeNet's 2015 structures. The restore moves theophylline (9H hydrate tautomer to the 7H parent) into the xanthine scaffold group with caffeine, dyphylline and pentoxifylline: 2,410 groups, folds redrawn. On the new folds: close-analog share 23.0% against 45.4% for random draws; task probe LightGBM RMSE 0.696 (dummy 1.203, 9 of 9 splits, no flags); no exact copies across the split; group gap 0.052. MolLogP is the strongest single feature (R^2 0.151), which corrects the notes' statement of 2026-11-26. dataset check 0/0/0. The consistency check found both marks in line with PROV-13, MET-5 and MET-11.
+
 ## Review
 
 **Outcome:** added. AstraZeneca's shake-flask logD7.4 assay as deposited in ChEMBL, 4,190 compounds with the
@@ -186,7 +190,8 @@ the definition, and the folder waits only for a build, since no container exists
 2026-11-26 the declared metric (`mae` in log units, TDC's choice rather than MoleculeNet's RMSE or the fallback it
 shipped until then) and the declared split (whole Bemis-Murcko scaffolds held out, 3x3 folds) were checked and the
 verdict set to ship. The five twice-measured compounds stay averaged into one row each, written down as the
-exception it is. Not built yet.
+exception it is. Not built yet. Second round (2026-11-29, for Lennart): issues 8 and 9 (the four re-pointed
+structures, the metric).
 
 **Record judgment:** valid. One company's deposit of one assay, with the protocol, the reporting range and the
 document quoted on the source's own page; the screening's reading of the source holds, two of its counted numbers do
@@ -728,6 +733,226 @@ Neither changes a field.
    the regenerated README carries `mae`. The errors in log units quoted elsewhere in the notes were measured as
    RMSEs over the nine shipped folds, are labelled as such and were not re-run; the one bound that was stated in
    the metric's own units, the six multi-fragment rows, now reads about 0.0014 on the declared MAE per fold.
+
+8. **Restore the deposit's structure on the four rows ChEMBL re-pointed onto a hydrate?**
+
+   * **Problem:**
+     - Issue 4 kept four rows whose structure ChEMBL now records as a hydrate, where the 2015 deposit carried the
+       parent compound, against the mediator's and the issue's recommendation to restore the parent from ChEMBL's
+       own molecule records.
+     - The rule for a damaged release asks for a repair wherever the origin still has the clean data[^r8a], and here
+       it does: each row names its parent, and four requests on ChEMBL fetch the four structures.
+     - Two arguments have moved since: nothing is built, so a repair needs no rebuild, and MolLogP, which issue 4
+       called the task's strongest single feature, loses to the training mean on its own (issue 7), so the repair
+       matters less to a model than the issue said.
+   * **Reopens:** Issue 4, settled by Andrej on 2026-11-26 as option C (all six multi-fragment rows ship whole, the
+     four re-pointed ones unrepaired); his turn names the option only.
+   * **Background:** MoleculeNet's 2015-era copy carries the four activities on the parent's id with the same value;
+     today's release carries them on a hydrate record. A hydrate is the same compound with crystal water, and logD7.4
+     is measured on the dissolved compound, so the value is the compound's either way; what differs is the structure
+     a benchmark encodes. The other two multi-fragment rows (docetaxel trihydrate, fluvoxamine maleate) are the
+     deposit's own records and stay as they are under both options.
+   * **Effect on the task:** on the four rows a benchmark's descriptors include the water (table below), and for the
+     hemihydrate the parent twice. The score moves by at most about 0.0014 MAE per fold even if each row were
+     predicted a full log worse, and the split does not move, since the group key already reduces all four to their
+     parent.
+   * **Experiments:** issue 4's descriptors (molecular weight / MolLogP / topological polar surface area), with the
+     parent and its value in MoleculeNet's copy from the mediator's check.
+
+     | Row as shipped | Parent | logD7.4 | Shipped | Parent's |
+     |---|---|---|---|---|
+     | CHEMBL5315124, levofloxacin hemihydrate | CHEMBL33 | -0.35 | 740.76 / 2.26 / 181.52 | 361.37 / 1.54 / 75.01 |
+     | CHEMBL5416410, dasatinib hydrate | CHEMBL1421 | 3.41 | 506.03 / 2.49 / 138.01 | 488.02 / 3.31 / 106.51 |
+     | CHEMBL5483011, indinavir hydrate | CHEMBL115 | 2.90 | 631.82 / 2.04 / 149.53 | 613.80 / 2.87 / 118.03 |
+     | CHEMBL1355736, theophylline monohydrate | CHEMBL190 | -0.09 | 198.18 / -1.86 / 104.18 | 180.17 / -1.04 / 72.68 |
+
+   * **Consistency:** Andrej repaired 19 rows of `ready_biodegradability_huang_zhang` from ECHA's dossiers the day
+     before, where the shipped structure was another substance; your own calls repaired from the origin at
+     `nci_aids_antiviral_screen` (the charge code, kept although the structures then differ from MoleculeNet's and
+     OGB's), SUPPORT2 and `framingham_heart_study_fhs`[^r8b]. The fact that could set this case apart is that a
+     hydrate is the same compound, a smaller damage than another substance, and `clock_protein_toxicity` kept a row
+     whose features were not the molecule's with a note.
+   * **Panel:** the mediator settled on repairing the four and keeping the two the deposit recorded; the advocate
+     argued for the repair in its rebuttal; the critic left the six rows' descriptors as a smaller call between
+     naming them and stripping the water.
+   * **Unknown:** ChEMBL does not record why the four activities moved; the 2015 copy is the only record of what the
+     deposit published.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep all six whole (implemented) | no data change; the notes name the four re-pointed rows, their parents and the bound on the score | the shipped SMILES is what the source serves today; no extra download | four rows carry a structure the deposit did not publish while the parent is one request away; departs from the repair-first rule and from both curators' repairs |
+     | B | Restore the parent on the four | the four rows take the parent's structure from ChEMBL's molecule records; docetaxel and the maleate stay as deposited | what the source published, checked against the 2015 copy (same id, same value); nothing to rebuild, since no container exists; the split is unchanged | four rows' feature values change; ChEMBL's later record of the hydrate is set aside |
+
+     B needs four requests on ChEMBL's molecule endpoint with their checksums in the download description, a
+     substitution in `_clean`, then `dataset check` and the probes.
+
+   * **Recommendation:** B. The origin is reachable at four requests, the repair moves neither the split nor the
+     score by anything that matters, and with nothing built it costs no rebuild; what it buys is that every row
+     ships the structure the source published. A if you read a hydrate of the same compound as another spelling of
+     the deposit rather than as damage, as `clock_protein_toxicity` kept its rows. **Decision:** keep A, or change
+     to B?
+
+   **Notes for the AI:** on B, follow issue 4's notes for its option A: read the parent structures from
+   `https://www.ebi.ac.uk/chembl/api/data/molecule/<id>` for `CHEMBL33`, `CHEMBL1421`, `CHEMBL190` and `CHEMBL115`,
+   add the four files with sha256 and size to the definition and to `download_description`, substitute them in
+   `_clean` before `canonical_smiles`, keep `SALT_FORMS` as the drift guard, and rewrite the multi-fragment bullet of
+   `curation_comments` (four restored, two kept as deposited), `task_summary.changes` and the drift paragraph of
+   `download_description`; then `dataset check` and the leak, task and group probes, and a CC line naming the
+   decision of Andrej's it changes. Nothing is built.
+
+   [^r8a]: **PROV-13** (Must): when a release is damaged, check whether the origin has the clean data before keeping
+     the damage, and repair or rebuild from the origin when it has them. **PROV-14** (Must): a repair stays under
+     its record even when the table then differs from the release. principles.md, tension "Repair against cleaning
+     around damage (P5 over P7)": repair or rebuild from the origin first; keep with a note or retire only when the
+     origin cannot be reached. **CLEAN-24** keeps the shipped SMILES whole, which a restored parent respects, since
+     the parent is the whole structure the deposit published.
+
+   [^r8b]: nci_aids_antiviral_screen (Lennart, 2026-11-02): "the charge code read as +1 stands (PROV-13; our
+     structures differ from MoleculeNet's and OGB's on the 690 repaired compounds, a problem of that copy,
+     PROV-15)"; SUPPORT2, cirrhosis_patient_survival_prediction and framingham_heart_study_fhs, "damaged values
+     restored from the origin, kept under their records" (Lennart, 2026-10-21); ready_biodegradability_huang_zhang
+     issue 3, B (Andrej, 2026-11-25). **CLEAN-11**: a row whose features are not the thing's can stay with a note
+     (clock_protein_toxicity).
+
+   **Lennart (2026-11-30, change):** Option B: Restore the parent on the four.
+
+   **Resolved (2026-11-30, Lennart):** B, reversing issue 4 C (2026-11-26, Andrej). `_clean` gives the four
+   activities of `RESTORED` the structure of ChEMBL's record of the parent (CHEMBL190, CHEMBL33, CHEMBL1421,
+   CHEMBL115; four files with their sha256 and size in `PARENT_SHA256` and `download_description`); on all four it is,
+   canonicalised, the structure MoleculeNet's 2015 copy carries under the parent id with the same value. Docetaxel
+   trihydrate and fluvoxamine maleate stay as deposited, and `SALT_FORMS` stays the drift guard. The five activity
+   pages downloaded today match the checksums of 2026-11-25 exactly. One point of the issue did not hold: the split
+   moves. Theophylline's hydrate record is drawn as the 9H tautomer and its parent as the 7H, so its scaffold changes
+   and it joins caffeine, dyphylline and pentoxifylline instead of standing alone; one group fewer, and the folds are
+   drawn anew (the regime and the key are the same, and the series is whole again).
+
+   | Measured 2026-11-30, on the new folds | Value |
+   |---|---|
+   | scaffold groups | 2,410 (was 2,411), 1,862 single |
+   | test compounds with a close training analog, shipped folds / random draws | 23.0% (SD 0.9) / 45.4% (SD 0.8); old folds 22.7% |
+   | task probe, `rmse`: LightGBM / linear / dummy | 0.696 / 0.966 / 1.203; LightGBM beats the dummy on 9 of 9 splits; no flags |
+   | leak probe: exact feature copies across the split / all features R^2 | 0.0% / 0.662 |
+   | group probe, LightGBM R^2 on random / grouped folds | 0.717 / 0.665 (gap 0.052) |
+   | strongest single feature (task and leak probes) | MolLogP on all splits, R^2 0.151 / 0.147 |
+
+   The notes date the figures measured on the old folds, and their sentence that MolLogP is not the strongest single
+   feature is corrected: it is, though a random forest on it alone loses to the mean. `curation_comments`,
+   `task_summary.changes` and `download_description` describe the restore. `dataset check`: 0 errors, 0 warnings,
+   0 info. Not built.
+
+9. **Score by MAE as TDC does, or return to the RMSE fallback?**
+
+   * **Problem:**
+     - Issue 5 moved the metric from the regression fallback, RMSE, to TDC's MAE, although every panel role that
+       spoke to the metric (the domain practitioner, the precedent checker, the advocate and the mediator) had kept
+       RMSE.
+     - Both benchmarks say their metric follows a convention rather than this task, which the issue did not know:
+       TDC uses MAE "for majority of benchmarks", and MoleculeNet chose its regression metrics "according to previous
+       work on either same models or datasets".
+     - The definition's reason also says a squared error punishes a large miss harder than a chemist's decision does,
+       where the panel's practitioner held that a large miss costs more than its size because it moves a compound
+       across a design band, and another argument the issue gave for MAE, the assay's repeats, fell with issue 6.
+   * **Reopens:** Issue 5, settled by Andrej on 2026-11-26 as option B (`mae` in log units, origin context, as TDC's
+     choice).
+   * **Background:** Andrej's guidance on issue 5 was that two definers who disagree are put to a person with every
+     argument rather than settled by the default; this issue adds what the two sources say about how they chose.
+
+     | | MoleculeNet (Wu et al., Table 1 and "Metrics") | TDC ADMET benchmark group |
+     |---|---|---|
+     | declares for this set | RMSE, with a random split | MAE, with a scaffold split (20% test) |
+     | how it chose | regression metrics "according to previous work on either same models or datasets": RMSE for its three physical-chemistry sets, MAE for its four quantum-mechanics sets | "MAE is used for majority of benchmarks", Spearman for those "that depend on factors beyond the chemical structure" |
+     | its design, here | rejected (random split over its reprocessed copy) | shipped (scaffold hold-out, one prediction per compound) |
+
+   * **Sources:** MoleculeNet, <https://arxiv.org/abs/1703.00564> (Table 1, Table 3, section "Metrics"); TDC,
+     <https://tdcommons.ai/benchmark/admet_group/overview/> and the leaderboard
+     <https://tdcommons.ai/benchmark/admet_group/05lipo/> (both read 2026-11-29).
+   * **Effect on the task:** which number a leaderboard reports, and how much a single large miss counts. On this
+     dataset no model's place moves (table below), so the call is about which reason the definition can defend.
+   * **Experiments:** from the record, on the nine shipped folds unless named.
+
+     | Measured | Value | Where |
+     |---|---|---|
+     | ranking of eight models under MAE, RMSE and five more measures | identical; per-fold Kendall tau 1.00 on 7 folds, 0.929 on 2 | issue 5 |
+     | share of the squared error in the worst 1% of predictions | 13.9% | domain practitioner, the panel's 4,195-row build |
+     | single-measurement SD of the assay | 0.106 | issue 7 |
+     | untuned LightGBM, MAE / RMSE | 0.542 / 0.711 | issue 7 |
+
+   * **Field check:** our score against what the field reports for the same question. It sits inside the field's
+     range, not above it, so the check asks for nothing more[^m9d]; our folds train on two thirds of the compounds,
+     TDC's on 80%.
+
+     | Metric | Ours, untuned LightGBM | The field |
+     |---|---|---|
+     | MAE, scaffold hold-out | 0.542 | TDC leaderboard, 21 entries: 0.456 (MiniMol) to 0.743, the tenth (MapLight) 0.539 |
+     | RMSE | 0.711 | MoleculeNet, random split: 0.655 (graph convolution), 0.799 (XGBoost) |
+
+   * **Consistency:** the molecule guide sends a group's house measure to the fallback (the Milano group's
+     non-error rate), and your 2026-10-21 call does the same for papers that report several metrics[^m9a]; you kept
+     Andrej's context metrics today at `heart_disease` and `gusto_i_mi_mortality`, each on a sentence of the source.
+     The other molecule regression sets score RMSE (`qsar_tid_11` and `aquatic_toxicity_lunghini_consensus` as their
+     source's, `qsar_aquatic_toxicity` as the fallback); across the working copy 6 regression definitions score
+     `mae` and 27 `rmse`, 11 of them as the fallback (counted on this branch, 2026-11-29).
+   * **Panel:** the domain practitioner kept RMSE on the merits (below about 0.3 log a miss cannot be told from the
+     assay, past about 1 log the compound crosses a design band, and MAE's usual case, heavy-tailed label noise, does
+     not hold here); the precedent checker and the mediator called the RMSE fallback consistent and settled; no role
+     argued for MAE.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | `mae` from context, as TDC's (implemented) | the metric and its reason as they stand | follows the benchmark whose split design ships here; a less common metric in the collection; the field check reads straight against TDC's numbers | the reason calls MAE TDC's criterion for this data where TDC uses it by default; the reason's claim about the decision's cost has no evidence and the panel read it the other way |
+     | B | `mae` from context, reason corrected | the same scorer; the reason names MAE as TDC's default, keeps the design argument and drops the sentence on the decision's cost | as A; the reason says only what the sources and the panel support | a context metric whose context is two conventions that disagree |
+     | C | `rmse`, the fallback | the problem type's default; the reason names both benchmarks, their conventions and the measured invariance | what the rules give when no deliberate choice exists and the task makes no metric obvious; the panel's call on the merits; the error figures in the notes are already RMSEs | reverses a call Andrej made after weighing both definers; adds to the most common metric |
+
+   * **Recommendation:** C. A later benchmark's metric counts only when it is a deliberate choice, and both sources
+     say theirs follows a convention; a metric from context needs a task that makes it obvious, and the one panel
+     role that argued the merits held that a large miss costs more than its size, so the doubt goes to the
+     fallback[^m9b]. It also meets Andrej's guidance, since on the practitioner's reading the squared error is the
+     right metric here and not only the default. B if you give the shared scaffold design and the rarer metric more
+     weight than the rule's default[^m9c]; the reason then still needs its correction. **Decision:** keep A, or
+     change to B or C?
+
+   **Notes for the AI:** on B, in the metric reason of `dataset.py` replace "the criterion TDC declares for this
+   data" with TDC's default (its overview page: "MAE is used for majority of benchmarks"), keep the task-design
+   argument, drop "The decision reads the error in log units too: a design round works in half-log bands, and a
+   squared error punishes a large miss harder than the decision does.", and align the metric bullet of
+   `curation_comments`; `dataset check` regenerates the README. On C, `metric = Metric.fallback(reason=...)`, the
+   reason naming MoleculeNet's RMSE and TDC's MAE with the two quoted conventions, where we looked and the measured
+   invariance; rewrite the metric bullet of `curation_comments`, put the six-row bound of the multi-fragment bullet
+   back in RMSE (about 0.001 per fold) and drop "on the declared metric the untuned LightGBM of that comparison scores
+   MAE 0.542"; `dataset check`, README regenerated, and a CC line naming the decision of Andrej's it changes. Under
+   every option the case row held since issue 5 (what the metric is when two later definers disagree) is a
+   cross-dataset item for `metrics.md`.
+
+   [^m9a]: **MET-5** (Should): a paper's metric is the source's only when it is one deliberate choice; "If papers
+     report multiple metrics, they did not have a unique one and then we should fall back" (Lennart, 2026-10-21).
+     molecules.md, "Metrics": "The Milano group reports the non-error rate (balanced accuracy) as its house measure,
+     not one deliberate choice, so the fallback applies (MET-5)."
+
+   [^m9b]: **MET-11** (Must), the context origin: the source defines no metric, but the task makes one obvious, so
+     the default would score the wrong thing; "Only when the context is clear; otherwise the fallback." **MET-8**
+     (Should): the regression fallback is `rmse`.
+
+   [^m9c]: **MET-10** (Weigh): when the call stays in doubt, the metric that adds diversity to the collection wins
+     (Andrej, 2026-11-02); its list is written for a call between a source's metric and the fallback.
+
+   [^m9d]: **TP-11** (Must, added since issue 5): the best score is checked against what the field reports for the
+     same question at the same prediction point; a score in line needs nothing more. **EV-4** (Must) keeps other
+     benchmarks' scores out of the evidence for a decision about the data, so the field's numbers here check
+     plausibility only.
+
+   **Lennart (2026-11-30, change):** Option C: rmse, the fallback.
+
+   **Resolved (2026-11-30, Lennart):** C, reversing issue 5 B (2026-11-26, Andrej). `metric` is
+   `Metric.fallback`, which resolves to `rmse`; its reason names both definers' conventions in their words, where we
+   looked, the measured invariance of the ranking, and what sets this case apart from the context metrics kept at
+   heart_disease and gusto_i_mi_mortality (a source sentence on what the score must measure) and at
+   gse40279_methylation_age (a uniform field practice): neither holds here. The metric bullet of `curation_comments`
+   is rewritten and the sentence on the untuned LightGBM's MAE dropped. The consistency check found the mark in line
+   with MET-5, MET-11 and your calls on the same rule. `dataset check`: 0 errors, 0 warnings, 0 info. The rule this
+   case has waited on since issue 5, what the metric is when two later definers disagree by convention, goes to both
+   curators as a cross-dataset item. Not built.
 
 **Review panel:** ship after changes (mediator). Full tier, all ten roles: a claim auditor, a column auditor, a split
 auditor, a domain practitioner, a blind reviewer, a task gamer and a precedent checker, then an advocate and a critic

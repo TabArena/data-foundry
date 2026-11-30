@@ -1,5 +1,33 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-30, second review of the three TabBench-Bio datasets: Lennart's marks (no container built)
+
+A second round of `/review-added-datasets` on the datasets Andrej settled in PR #136 (Lennart reviewing): agents
+re-read each record against today's rules and reopened four decisions as new issues; the issues, the curator's turns
+and the closing turns are in each record's `## Review`.
+
+- astrazeneca_chembl_logd74, issue 8 B (reverses issue 4 C, Andrej, 2026-11-26): the four activities ChEMBL
+  re-pointed onto a hydrate after the deposit ship the parent's structure, read from ChEMBL's record of each parent
+  (`RESTORED`, four raw files with their checksums); on all four it is the structure MoleculeNet's 2015 copy carries.
+  Theophylline's hydrate record drew it as another tautomer, so it now shares a scaffold with its xanthine series:
+  2,410 groups (was 2,411) and folds drawn anew, with the regime and the key unchanged. The close-analog share is
+  measured again (23.0% against 45.4% for random draws), the figures measured on the old folds are dated, and the
+  notes' statement that MolLogP is not the strongest single feature is corrected (the probes pick it on every split).
+  Task, leak and group probes: no flags (LightGBM RMSE 0.696 against the dummy's 1.203).
+- astrazeneca_chembl_logd74, issue 9 C (reverses issue 5 B, Andrej, 2026-11-26): the metric is the regression
+  fallback, `rmse`, instead of TDC's `mae` from context, since both later definers say their metric follows a
+  convention. The rule for two later definers who disagree goes to both curators as a cross-dataset item.
+- genomic_prediction_soy_yield, issue 9 (ship beside the maize NAM withdrawal): marked B; the consistency check asks
+  what sets it apart from `maize_nam_flowering_time` before the CC line is written. Nothing changed in the definition.
+- gse40279_methylation_age, issue 6 (the published clocks the panel left out): marked C, measure first. Measured on
+  the 60 splits in MAE: Horvath's 2018 skin and blood clock, which never saw the series, ties the best honest model
+  (3.875 against 3.851 years), and cAge and Zhang 2019, fitted on these rows, beat it on every split; the result goes
+  back to the curator as an answer in the issue, and nothing in the definition changes yet. The README is regenerated for the first time since the port of 2026-11-28 (the checksum
+  takes the merged warning acceptance; rows, missing and distinct counts unchanged).
+- The five ChEMBL activity pages, downloaded again on 2026-11-30, match the checksums of 2026-11-25. `dataset check`
+  on astrazeneca_chembl_logd74 and gse40279_methylation_age: 0 errors, 0 warnings, 0 info over 29 checks.
+  genomic_prediction_soy_yield was not checked: its raw files are not in this warehouse.
+
 ## 2026-11-29, second review of the two Shaktah datasets applied (no container built)
 
 A second full review panel on both definitions (Lennart reviewing PR #135); the round-2 issues, the curator's turns

@@ -92,7 +92,7 @@ and a protocol line (issue 1), `ethnicity` stays dropped and the plate key stays
 3), the metric becomes `mae` in years under the context origin (issue 4), and the two check-warning acceptances stand
 (issue 5). Nothing is left to decide: on the same day the declared metric and the declared split were signed off and
 the verdict set to ship, with the folder's own check still deferred, so its README stays stale against the
-definition.
+definition. Second round (2026-11-29, for Lennart): issue 6 (the published clocks the panel left out).
 
 **Record judgment:** valid. The screening read the source correctly, and the build met the risks it named: the KNN
 imputation (undone), the plate and age confound (the split key), the width (shipped), and the better data it found
@@ -452,6 +452,176 @@ fields agree with the definition and none needs a mark.
    `groups_test_groups_few` is reworded only to name its metric, now that the declared metric is `mae` (issue 4):
    it gives the clock's per-split RMSE range of 4.62 to 6.66 with a fold-to-fold sd of 1.24 as measured, and the
    same model's pooled MAE of 4.57 against RMSE 6.14.
+
+6. **Measure the published clocks the panel left out, before this ships?**
+
+   * **Problem:**
+     - Since the panel ran, a dataset goes out when a published model that never saw its rows beats our models on our
+       splits, and this dataset passed that test on three outside clocks, of which only Horvath's 2013 pan-tissue clock
+       predicts chronological age[^c6rule].
+     - Horvath's 2018 skin and blood clock, public and fitted without this series, was not measured, and the field
+       reports that a clock fitted on the other cohorts of its study predicts this series at an RMSE of 3.70 years,
+       against 5.28 for our best honest model.
+     - The kept-leak note names two clocks fitted on these rows and puts the floor at about 4.9 years, while at least
+       one more is public and unmeasured (the 2023 cAge clock, whose final model was trained on eleven cohorts with this
+       one among them), so the declared floor is Hannum's alone.
+   * **Reopens:** issue 1, settled by Andrej on 2026-11-26 as option C (the kept-leak note in eight parts and a
+     protocol line).
+   * **Background:** what the field reports for blood methylation age on this series, against our best honest score
+     (the comparison a score check asks for[^c6tp]):
+
+     | Model | Fitted on these rows? | Test rows | Correlation | RMSE, years | Other error, years |
+     |---|---|---|---|---|---|
+     | Hannum et al. 2013, primary cohort | yes, its fitting cohort | the same 482 | 0.96 | not given | 3.9, unnamed |
+     | Hannum et al. 2013, validation cohort | no | 174, on the definition's mapping sharing plates 2 and 5 with the fitting cohort | 0.91 | not given | 4.9, unnamed |
+     | cAge, Bernabeu et al. 2023, this cohort held out | no, fitted on the other ten cohorts | all 656 | 0.969 | 3.697 | median absolute error 2.074 |
+     | our best honest model (ridge, fold-honest top-5000) | no | the 60 plate splits | not measured | 5.279 | MAE not measured |
+
+     Our best honest score sits below the field, so the rule on a score above the field asks for no explanation; the
+     gap below has two plain causes, about 437 training rows against about 24,000 people, and a held-out plate whose
+     batch alone costs about 1.5 years (issue 3). The cAge row is not a measurement on our splits: its leave-one-out
+     model is not published, this series was the test set of the screening step that chose cAge's number of
+     features, and its missing values were mean-imputed within the held-out cohort[^c6src].
+   * **Effect on the task:** if the outside clock beats the honest models on our splits, the rule as written takes the
+     dataset out; if a clock fitted on these rows recalibrates below 4.9 years, the floor the note declares is too
+     high and a stacking entry gains more than the 0.791 years stated, while the protocol line already bars it.
+   * **Experiments:** RMSE in years over the 60 shipped splits, each clock alone recalibrated per split on the training
+     side, with no model of our features (the mediator's re-measure); the last three rows are public clocks the panel
+     did not run.
+
+     | Clock | Fitted on these rows? | RMSE |
+     |---|---|---|
+     | best honest model, for reference | no | 5.279 |
+     | Hannum et al. 2013 | yes | 4.949 |
+     | Lin et al. 2016 | yes | 5.517 |
+     | Horvath 2013, pan-tissue | treated as no (the open question of issue 1) | 5.976 |
+     | PhenoAge, Levine et al. 2018, a clock of phenotypic age | no | 8.202 |
+     | Zhang et al. 2017, a 10-CpG mortality score | no | 14.441 |
+     | Horvath et al. 2018, skin and blood (391 CpGs) | no: none of its ten training sets is this series | not measured |
+     | cAge, Bernabeu et al. 2023 | yes: "A final model was trained using all 11 datasets" | not measured |
+     | Zhang et al. 2019, elastic net | likely: its training sets are drawn from 14 cohorts that include this one[^c6zhang] | not measured |
+
+     The declared metric is MAE, while every number here is an RMSE, so the comparison has not been made on the score
+     the task ships.
+   * **Consistency:** the rule's other case, `brca1_variant_effect_evo2`, went out because a sequence model that never
+     saw the data beat the tabular models, a model of another kind[^c6brca]; here every clock is a linear model on the
+     same CpG table, fitted on more people, which no case has decided. The rule's case row for this dataset says the
+     outside route is worse, on the three clocks above. Read the strict way, the clause would also reach
+     `gse55763_methylation_age`, the better data the screening names, since neither cAge nor Zhang 2019 lists that
+     series among its training cohorts, so their published models are outside clocks there.
+   * **Panel:** the panel ran before the rule had its exclusion clause; the five clocks are the task gamer's choice,
+     and its control of three clocks fitted elsewhere is the one the case row cites.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep as decided (implemented) | the note names Hannum and Lin with a floor of about 4.9 years; the outside test rests on Horvath 2013, PhenoAge and the mortality score | Andrej's decision stands; nothing to run | the outside clock most likely to win is untested; the declared floor may be too high |
+     | B | Correct the text only | the note adds cAge, and Zhang 2019 if its release confirms it, as clocks fitted on these rows and says the 4.9-year floor is Hannum's, the others unmeasured; the case row names the outside clocks measured; the field's numbers go into the notes | the record says what is known | the exclusion test stays unrun on the clock most likely to trigger it |
+     | C | Measure, then decide | score the skin and blood clock, cAge and Zhang 2019 on the 60 splits, recalibrated per split as the panel did, in MAE and RMSE next to the best honest model; the note carries the measured floor; ship if the outside clock loses, back to you if it wins | applies the rule as written, on our splits and our metric | if the outside clock wins, the call turns on a case no rule has decided |
+     | D | Retire now | `No` on the field's leave-one-cohort-out number | follows what the clause is for | nothing was measured on our splits, which the rule requires; the field's number comes from another split and a test-cohort imputation |
+
+     Effort: C reuses the panel's recalibration on the 60 splits; the coefficients of all three clocks are public.
+   * **Recommendation:** C. The test is cheap next to the panel's own clock runs, and it is the one the rule now
+     makes decisive. If the outside clock wins, my view is to keep the dataset and put the clause to the cross-dataset
+     list: a clock of the same kind fitted on about 50 times the people shows that the field has more data, while
+     the task of learning age from about 437 arrays still separates methods (four families beat the dummy on all 60
+     splits). **Decision:** keep as decided, correct the text, measure first, or retire?
+
+   **Notes for the AI:** on B, rewrite the kept-leak bullet of `curation_comments`: part (i) adds Bernabeu et al. 2023
+   (cAge, final model trained on eleven cohorts including GSE40279, coefficients in the authors' public repository) and
+   Zhang et al. 2019 (elastic net and BLUP, training sets drawn from fourteen cohorts including GSE40279, once its
+   release says the published predictor holds this series); part (iv) says the floor of about 4.9 years is Hannum's
+   alone and the stronger clocks are unmeasured; add the field's numbers of the Background table; reword the EV-4 and
+   PROV-15 Cases rows (`evidence.md`, `provenance.md`) to name the three outside clocks measured. On C, take the skin
+   and blood coefficients from Horvath et al. 2018's supplement or a public clock package, cAge from the authors'
+   repository and Zhang 2019 from the authors' release; apply each with its own transform (Horvath's anti-log age
+   transform for the skin and blood clock, cAge's squared terms), fill the missing cells from the training side only,
+   recalibrate per split on the training side, and score the 60 splits in MAE and RMSE beside the best honest model
+   scored the same way; then write B's text with the measured numbers. If the skin and blood clock beats the best
+   honest model, the issue comes back to the curator with that number before anything else changes.
+
+   [^c6rule]: **EV-4** (Must) and **PROV-15** (Must), amended in the same pull request as this dataset: "The dataset is
+     excluded the other way round only: when a model or rule fitted on other data, which never saw this dataset,
+     scores better on it than the models we fit, because then the task is already solved from outside and adds nothing
+     (P6). The control decides, not the size of the gain, and both sides are measured on our own splits."
+   [^c6tp]: **TP-11** (Must): "When our best score is clearly above it, explain the gap before keeping the dataset ...
+     A score in line with the field needs nothing more."
+   [^c6src]: Hannum et al., Mol Cell 49(2):359-367, 2013, Results, "A predictive model for the aging methylome", as
+     the definition's metric reason quotes it. Bernabeu et al., "Refining epigenetic prediction of chronological and
+     biological age", Genome Medicine, 2023 (https://pmc.ncbi.nlm.nih.gov/articles/PMC9976489), Table 1, whose
+     footnote reads "MAE the median absolute error"; Methods: "we performed a screening using Generation Scotland as our
+     training cohort and GSE40279 ... as our test set", "Missing values were mean imputed per CpG and per cohort" and
+     "A final model was trained using all 11 datasets". Horvath et al., "Epigenetic clock for skin and blood cells
+     applied to Hutchinson Gilford Progeria Syndrome and ex vivo studies", Aging 10(7):1758-1775, 2018
+     (https://pmc.ncbi.nlm.nih.gov/articles/PMC6075434), Table 1.
+   [^c6zhang]: Zhang et al., "Improved precision of epigenetic clock estimates across tissues and its implication for
+     biological ageing", Genome Medicine 11:54, 2019 (https://pmc.ncbi.nlm.nih.gov/articles/PMC6708158), Table 1 lists
+     GSE40279 among the 14 cohorts its training sets are drawn from, and the Discussion names "Our age predictor from
+     the largest training set of 13,566 individuals"; the text read does not list the cohorts of that set, so whether
+     this series is in the published predictor is likely but not stated.
+   [^c6brca]: `brca1_variant_effect_evo2`, `No` with `Wrong Domain / Source Modality` in the same pull request, an AI
+     verdict a curator has not confirmed yet (Assessment, 2026-11-26): "a sequence model that never saw this data beats
+     the best honest tabular model on it".
+
+   **Lennart (2026-11-30, change):** Option C: Measure, then decide.
+
+   **Answer (AI, 2026-11-30):** The outside clock ties our best honest model: ship, retire, or ship and put the
+   exclusion clause to both curators?
+
+   * **Problem:**
+     - Measured on the 60 shipped splits in the declared MAE, Horvath's 2018 skin and blood clock, which never saw
+       this series, scores 3.875 years recalibrated against 3.851 for the best honest model: it loses by 0.025 (paired
+       SE 0.052) and wins 25 of the 60 splits. That is a tie, not a loss, and the clause takes a dataset out when the
+       outside model "scores better"[^c6r1].
+     - The tie turns on one CpG: cg01892695 (chrX) is absent from the deposited matrix, which holds no X or Y probe.
+       Read from the raw signal file, which a participant does not have, it makes the clock win by 0.032 (3.819).
+     - Two clocks fitted on these rows beat every honest model on every split (cAge by 1.56 years, Zhang 2019 by
+       0.96), so the kept-leak note's floor of about 4.9 years is too high whatever is decided.
+   * **Background:** mean +- SD over the 60 splits in years; recalibrated is a least-squares fit of age on the clock's
+     output on each training side (the panel's protocol, which reproduces its Hannum, Lin and Horvath 2013 RMSEs
+     exactly); missing cells filled from the training side.
+
+     | Model | Fitted on these rows? | MAE raw | MAE recalibrated | RMSE recalibrated | Splits it beats the honest model on (MAE, recalibrated) |
+     |---|---|---|---|---|---|
+     | best honest model (ridge on the 5,000 probes most correlated with age, all chosen on the training side) | no | 3.851 +- 0.462 | | 5.121 +- 0.528 (raw) | |
+     | Horvath et al. 2018, skin and blood (390 of 391 CpGs) | no | 4.383 +- 0.399 | 3.875 +- 0.277 | 5.180 +- 0.378 | 25 of 60 |
+     | the same with cg01892695 from the signal file (sensitivity only) | no | 4.305 +- 0.705 | 3.819 +- 0.267 | 5.133 +- 0.374 | 28 of 60 |
+     | cAge, Bernabeu et al. 2023 | yes | 2.262 +- 0.173 | 2.289 +- 0.194 | 3.259 +- 0.435 | 60 of 60 |
+     | Zhang et al. 2019, elastic net | likely | 3.315 +- 0.226 | 2.896 +- 0.175 | 4.019 +- 0.342 | 60 of 60 |
+     | Hannum et al. 2013 | yes | 5.492 +- 1.092 | 3.897 +- 0.397 | 4.949 +- 0.415 | 24 of 60 |
+     | Horvath 2013, pan-tissue | treated as no | 4.768 +- 0.407 | 4.489 +- 0.380 | 5.976 +- 0.527 | 2 of 60 |
+
+     The honest model here is stronger than the panel's (RMSE 5.121 against 5.279; the panel's script is not in this
+     warehouse, and a fixed penalty of about 600 to 1,000 reproduces its number). Against the panel's model the
+     outside clock would win on RMSE. The 60 splits are 41 distinct test sets, so the SE is descriptive.
+   * **Consistency:** the clause's one case, `brca1_variant_effect_evo2`, excluded a model of another kind that beat
+     the tabular models clearly; here a linear model on the same CpG table, fitted on about 50 times the people,
+     draws level, which no case has decided.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Ship, the measured text | the clause does not fire (the outside clock does not score better); the kept-leak note names cAge and Zhang 2019 as clocks fitted on these rows with their measured floor (MAE 2.26) and the outside clock's tie; the best honest model's figures are updated; the EV-4 and PROV-15 Cases rows name the clocks measured | the rule as written, on our splits and our metric | a tie by 0.025 years and one CpG the deposit lacks; a stronger model on either side flips it |
+     | b | Retire under the clause | `No` with the outside clock's result as the reason | follows what the clause is for: a public clock that never saw the data does as well as anything we fit | the clause asks for "better", which it is not; the same reading would reach `gse55763_methylation_age` |
+     | c | Ship as in a, and put the clause to both curators | a, plus a cross-dataset item: how a tie is read, and whether a model of the same kind fitted on far more people counts as the task solved from outside | decides this dataset on the written rule and makes the line the tie exposed a rule rather than a call | the dataset's place rests on a rule still to be settled |
+
+   * **Recommendation:** c. On the table that ships, the outside clock does not score better than what we fit, so the
+     clause as written keeps the dataset; but the margin is inside the noise, and whether a tie with a clock trained
+     on far more people means the task is solved is a question for the rule, not for one dataset[^c6r2].
+     **Decision:** a, b or c?
+
+   **Notes for the AI:** on a or c, rewrite the kept-leak bullet of `curation_comments` (cAge, final model trained on
+   all eleven cohorts including this one; Zhang 2019, likely; the measured floor; the outside clock's tie and the
+   chrX CpG), update the best honest model's figures where the notes quote 5.279, and reword the EV-4 and PROV-15
+   Cases rows; on c, also a draft of the clause's tie and same-kind reading for both curators. The run, its scripts,
+   sources with sha256 and per-split results are in `local-data-warehouse/_runs/2026-11-29_review2_pr136/gse40279_clocks/`.
+
+   [^c6r1]: **EV-4** (Must) and **PROV-15** (Must): "The dataset is excluded the other way round only: when a model or
+     rule fitted on other data, which never saw this dataset, scores better on it than the models we fit ... The
+     control decides, not the size of the gain, and both sides are measured on our own splits."
+   [^c6r2]: principles.md, "Exceptions and amendments": "A Must has no exceptions: only a higher-ranked Must overrides
+     it, and anything else is an amendment." EV-4 and PROV-15 are Musts, so a reading of the tie other than the
+     text's goes into the rule, not into this dataset alone.
 
 **Review panel:** ship after changes (mediator). Full tier, eleven roles: claim auditor, column auditor, split
 auditor, domain practitioner, blind reviewer, task gamer, precedent checker, advocate, critic, mediator and review
