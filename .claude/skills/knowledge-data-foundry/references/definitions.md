@@ -465,9 +465,9 @@ Still custom (2026-11-26), each for a reason none of these covers: windows compu
 (african_credit_scoring_challenge, medical_facility_operational_data), a label known within the test year
 (predict_students_dropout_and_academic_success), two filter columns and evidence recorded during the split
 (chicago_traffic_crashes), prediction points with their own test and train rules (hotel_booking_demand), the
-latest application per derived client (home_credit_default_risk), labels known by the data snapshot before the gap
-rather than by the window's start (meituan_food_delivery_time, 2026-11-30), and nine folds of whole countries in one
-repeat (economic_well_being_prediction_challenge).
+latest application per derived client (home_credit_default_risk), and nine folds of whole countries in one repeat
+(economic_well_being_prediction_challenge). meituan_food_delivery_time, custom until 2026-11-30 for its snapshot
+gap, declares it with `label_known_by="train_end"`.
 
 ### The splits comment
 

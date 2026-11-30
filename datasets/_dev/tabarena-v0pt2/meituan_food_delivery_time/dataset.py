@@ -13,9 +13,9 @@ from data_foundry.definition import (
     FeatureTypes,
     Metric,
     Source,
-    SplitPlan,
     TaskSummary,
     Temporal,
+    TemporalSplits,
 )
 
 OBSERVED_EVENT_COLUMNS = (
@@ -28,8 +28,9 @@ OBSERVED_EVENT_COLUMNS = (
 )
 TEST_DAYS = ("2022-10-24", "2022-10-23", "2022-10-22")
 """Window starts, newest first; each window is one local acceptance day, the newest to the end of the data."""
-GAP = pd.Timedelta(hours=3)
+GAP_HOURS = 3
 """Data snapshot before each window's midnight: time to extract, train with tuning and roll out the nightly refit."""
+GAP = pd.Timedelta(hours=GAP_HOURS)
 
 
 class MeituanFoodDeliveryTime(AbstractCuratedDataset):
@@ -130,7 +131,16 @@ class MeituanFoodDeliveryTime(AbstractCuratedDataset):
     metric = Metric.fallback(
         reason="The 2024 challenge background Sample Question 4, October 2024 supplement and 2025 data paper describe timing prediction but prescribe no single predictive scoring metric; use regression RMSE."
     )
-    temporal = Temporal(on="accepted_at", horizon=1, horizon_unit="days", gap=3, gap_unit="hours")
+    # One local acceptance day per window, newest first, the newest to the end of the data (00:23 on 25 October).
+    # Training keeps the orders accepted and delivered before the snapshot 3 hours before the window's midnight.
+    temporal = Temporal(
+        on="accepted_at",
+        splits=TemporalSplits(window=None, unit="days", cutoffs=TEST_DAYS, gap=GAP_HOURS, gap_unit="hours"),
+        horizon=1,
+        horizon_unit="days",
+        label_known_on="delivered_at",
+        label_known_by="train_end",
+    )
     split_leaf = "L-ORDER.windows"
     splits_comment = """
         Leaf: L-ORDER.windows (dated event log, cases after the data: windows on the acceptance time, the gap by the
@@ -141,7 +151,7 @@ class MeituanFoodDeliveryTime(AbstractCuratedDataset):
         window's midnight, after the evening peak. Training keeps the orders accepted and delivered before the
         snapshot; arrival is verified as the latest of all six actual event clocks, so every training event precedes
         the snapshot, and the test windows stay whole local days. The orders accepted in the gap (5,827 / 5,768 /
-        5,179 for October 22 / 23 / 24) and the ones still undelivered at the snapshot (1,556 / 1,325 / 1,301) are
+        5,179 for October 22 / 23 / 24) and the ones still undelivered at the snapshot (1,556 / 1,326 / 1,301) are
         left out. The label delay (p99 55-58 minutes, at most 652) still selects the last training hour before the
         snapshot: the kept orders are 1.8-2.2 minutes faster in remaining time than all orders of that hour, as at
         midnight, where training on the filtered side scored within 0.02 RMSE of every true label (2026-11-21). Cost
@@ -192,28 +202,8 @@ class MeituanFoodDeliveryTime(AbstractCuratedDataset):
     def _feature_types(self, df: pd.DataFrame) -> FeatureTypes:
         return FeatureTypes(
             categorical=["poi_id", "courier_id", "da_id", "is_prebook", "is_weekend"],
-            datetime=["accepted_at", "delivered_at"],
+            datetime=["accepted_at"],
         )
-
-    def _make_splits(self, df: pd.DataFrame) -> SplitPlan:
-        # One local acceptance day per window, newest first; the newest runs to the end of the data (00:23 on
-        # 25 October). Training keeps the orders accepted and delivered before the data snapshot, 3 hours before the
-        # window's midnight. The windows are built here because the snapshot bounds the delivery too:
-        # `Temporal(label_known_on="delivered_at")` checks a label against the window's start, so it would also train
-        # on the orders still undelivered at 21:00 (all delivered before midnight; checked on the data, 2026-11-30).
-        accepted = df["accepted_at"].to_numpy()
-        splits = {}
-        for repeat, start in enumerate(pd.Timestamp(day) for day in TEST_DAYS):
-            in_window = accepted >= start
-            if repeat:
-                in_window &= accepted < start + pd.Timedelta(days=1)
-            test = np.flatnonzero(in_window)
-            snapshot = start - GAP
-            train = np.flatnonzero((accepted < snapshot) & (df["delivered_at"] < snapshot).to_numpy())
-            assert len(train) >= len(df) / 2
-            assert df["delivered_at"].iloc[train].max() < snapshot < start <= df["accepted_at"].iloc[test].min()
-            splits[repeat] = {0: (train.tolist(), test.tolist())}
-        return SplitPlan(splits=splits, df=df.drop(columns="delivered_at"))
 
     def _decisions(self, raw: pd.DataFrame, df: pd.DataFrame) -> list[Decision]:
         a = raw.loc[raw["is_courier_grabbed"].eq(1)]

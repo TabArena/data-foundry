@@ -1,5 +1,16 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-30, meituan_food_delivery_time declares its split (no container built)
+
+- `meituan_food_delivery_time` drops its custom `_make_splits` for the declaration `Temporal(on="accepted_at",
+  splits=TemporalSplits(window=None, unit="days", cutoffs=TEST_DAYS, gap=3, gap_unit="hours"),
+  label_known_on="delivered_at", label_known_by="train_end")`, which `label_known_by` (#174, issue #170 B) makes
+  possible: a training order needs its delivery before the 21:00 snapshot, not only before the window's midnight.
+  On the data the splits and the frame are identical to the custom version (train 494,654 / 416,321 / 338,395, test
+  67,411 / 77,719 / 77,637). `delivered_at` is no longer typed as a feature; the split reads it and drops it.
+  `definitions.md` takes meituan off the list of splits still custom. The splits comment's count of orders
+  undelivered at the 23 October snapshot is corrected to 1,326 (the split reads `delivered_at`).
+
 ## 2026-11-30, papyrus_bioactivity dates a compound by its first document (no container built)
 
 - Lennart's decision (review issue 2 B, a second round on PR #59; it changes Andrej's issue 1 C of 2026-11-24): a
