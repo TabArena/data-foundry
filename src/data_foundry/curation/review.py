@@ -283,9 +283,9 @@ def cut_notes(text: str) -> tuple[str, str, list[tuple[str, str]]]:
 
 
 def options(text: str) -> dict:
-    """An issue's options from its first options table (a header with an ``Option`` column): each row's key and
-    option name (markdown), the key of the row marked ``(implemented)`` and the key the ``**Recommendation:**`` names.
-    Empty when the text has no such table.
+    """An issue's options from its first options table (a header with an ``Option`` column): each row's key, option
+    name and what it does (markdown; the cell of a ``What ...`` column, else empty), the key of the row marked
+    ``(implemented)`` and the key the ``**Recommendation:**`` names. Empty when the text has no such table.
     """
     tables: list[list[list[str]]] = [[]]
     for line in text.splitlines():
@@ -297,7 +297,9 @@ def options(text: str) -> dict:
     rows = next((t for t in tables if t and "option" in (h.lower() for h in t[0])), [])
     if not rows:
         return {"options": [], "implemented": "", "recommended": ""}
-    col = [h.lower() for h in rows[0]].index("option")
+    header = [h.lower() for h in rows[0]]
+    col = header.index("option")
+    what = next((i for i, h in enumerate(header) if h.startswith("what")), None)
     found, implemented = [], ""
     for cells in rows[2:]:
         if len(cells) <= col or not cells[0]:
@@ -305,7 +307,8 @@ def options(text: str) -> dict:
         key, name = re.sub(r"[*`]", "", cells[0]).strip(), cells[col]
         if IMPLEMENTED.search(name):
             name, implemented = IMPLEMENTED.sub("", name), implemented or key
-        found.append({"key": key, "name": name.strip()})
+        does = cells[what].strip() if what is not None and what < len(cells) else ""
+        found.append({"key": key, "name": name.strip(), "what": does})
     rec = RECOMMENDED.search(text)
     return {"options": found, "implemented": implemented, "recommended": rec.group(1) if rec else ""}
 

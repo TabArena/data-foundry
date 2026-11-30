@@ -14,14 +14,16 @@ Sources, one decision each:
   the next such label;
 * every record's ``## Review``, read by ``data_foundry.curation.review``: the titles of the numbered issues of its
   issues block (``issue``, with its ``state``: open, resolved or deferred; an open issue is the AI's and undated, a
-  closed one takes the date, the author and the outcome of its closing turn);
+  closed one takes the date, the author and the outcome of its closing turn, and the rule IDs of its footnotes as the
+  keys it is compared by in the flags);
 * the Cases tables of the knowledge files (``<knowledge>/**/*.md``): markdown tables whose header starts with
   ``| Rule |`` (``case``; their ``Kind`` column is kept as ``case_kind``). Missing files or tables are fine.
 
 Each decision gets an outcome from the keyword rules of ``OUTCOME_RULES``, read from its head: the bold lead or the
 first sentence, or for the AI's kinds the first sentence that says "recommend". An issue's title is a question, so a
 closed issue's outcome is read from its closing turn (the ``Resolved`` or ``Deferred`` text) and an open issue's is
-``other``. Rule IDs are the
+``other``; a closing turn that names only an option letter ("B, reversing issue 3 A ...") takes its outcome from that
+row of the issue's options table (``option_outcome``). Rule IDs are the
 ``SEL|USE|LEAK|SPLIT|PROV|TP|CLEAN|EV-<n>`` named anywhere in the text; the legacy "task_probes.md rule N" (or
 "rules N-M", "rules N and M") maps to ``TP-N``. Decisions are grouped by rule ID; those without one by their record's
 markers and by the mechanisms of ``MECHANISMS`` (a keyword list, easy to extend) they name anywhere.
@@ -31,8 +33,11 @@ in its head or the sentence after it (``reason_mechanisms``), not anywhere in it
 
 * ``exception_without_reason``: an exception line without a "Serves P<k>" (or "serves <rule ID>") part, or with
   fewer than ``MIN_REASON_WORDS`` words before it.
-* ``opposite_outcomes``: a rule ID or mechanism that the curators' CC decisions both keep and exclude on different
-  datasets; the pairs are listed.
+* ``opposite_outcomes``: a rule ID or mechanism that the curators' decisions both keep and exclude on different
+  datasets; the pairs are listed. The curators' decisions are their CC lines (by the rule IDs and reason mechanisms
+  they name) and the resolved issues of the reviews that a curator closed (by the rule IDs of the issue's footnotes,
+  which cite every rule weighed, and the mechanisms of its title and closing turn); an issue that repeats a CC line
+  of its dataset (same author, date and outcome) counts once.
 * ``drift``: such pairs by one curator with a clean switch over time (every keep at least ``DRIFT_MIN_DAYS`` days
   before every exclude, or the reverse): the curator's practice changed, so the earlier side may be due for another
   look. The pairs that make a drift are not repeated under ``opposite_outcomes``.
@@ -69,7 +74,7 @@ from data_foundry.curation.comments import (
     rule_ids_in,
     rule_strengths,
 )
-from data_foundry.curation.review import ReviewFormatError, read_review
+from data_foundry.curation.review import ReviewFormatError, cut_notes, options, read_review
 from data_foundry.curation.store import load_all
 
 if TYPE_CHECKING:
@@ -179,6 +184,8 @@ class Decision:
     case_kind: str | None = None
     state: str | None = None
     """An issue's state: ``open``, ``resolved`` or ``deferred``."""
+    footnote_rule_ids: list[str] = field(default_factory=list)
+    """An issue's keys in the flags: the rule IDs its footnotes cite."""
     full: str = field(default="", repr=False)
 
     @property
@@ -277,20 +284,47 @@ _OPTION_LABEL = re.compile(
     r"^\s*(?:[A-Za-z]\b(?:\s*\([^)]*\))?(?:\s*,\s*as implemented)?|as implemented)\s*(?:[.:,;]\s*|$)", re.IGNORECASE
 )
 _AS_IMPLEMENTED = re.compile(r"^\s*(?:[A-Za-z]\s*,\s*)?as implemented\b", re.IGNORECASE)
+_OPTION_NAMED = re.compile(r"^\s*\(?([A-Za-z])\)?(?:\s*[.:,;]|\s*$|\s+(?:applied|as implemented)\b)")
 
 
-def closing_outcome(text: str) -> str:
-    """The outcome of a closing turn: its head after the option label ("B:", "A, as implemented:") is read by the
-    keyword rules; a bare "as implemented" keeps the definition as it is, and a "moot" closing decided nothing.
+def option_outcome(closing: str, opts: dict) -> str | None:
+    """The outcome of the option a closing turn names first ("B:", "(a).", "B applied ..."), from its row of the
+    options table (``review.options``): an option that retires is ``exclude``, the row marked ``(implemented)`` keeps
+    the definition (``keep``), and another row changes it (its keyword outcome, else ``fix``). None when the turn names
+    no option of the table.
     """
-    text = _without_parentheticals(text)
+    named = _OPTION_NAMED.match(closing)
+    row = next((o for o in opts["options"] if named and o["key"].lower() == named.group(1).lower()), None)
+    if row is None:
+        return None
+    outcome = outcome_of(f"{row['name']}. {row.get('what', '')}")
+    if outcome == "exclude":
+        return outcome
+    if row["key"] == opts["implemented"]:
+        return "keep"
+    return outcome if outcome in ("keep", "fix") else "fix"
+
+
+def closing_outcome(closing: str, opts: dict | None = None) -> str:
+    """The outcome of a closing turn: its head after the option label ("B:", "A, as implemented:") is read by the
+    keyword rules; a bare "as implemented" keeps the definition as it is, and a "moot" closing decided nothing. A head
+    with no keyword (only the letter and what was changed) takes the outcome of the option it names from the issue's
+    options table ``opts`` (``review.options``, see ``option_outcome``); a head the ``other`` rules match stays
+    ``other``.
+    """
+    text = _without_parentheticals(closing)
     rest = _OPTION_LABEL.sub("", text, count=1)
     if re.match(r"\W*moot\b", rest, re.IGNORECASE):
         return "other"
     if not rest.strip() and _AS_IMPLEMENTED.match(text):
         return "keep"
-    outcome = outcome_of(head_of(rest, "cc"))
-    return "keep" if outcome == "other" and _AS_IMPLEMENTED.match(text) else outcome
+    head = head_of(rest, "cc")
+    outcome = outcome_of(head)
+    if outcome == "other" and _AS_IMPLEMENTED.match(text):
+        return "keep"
+    if outcome == "other" and opts and not any(p.search(head) for p in _OUTCOMES["other"]):
+        return option_outcome(closing, opts) or outcome
+    return outcome
 
 
 def mechanisms_in(text: str) -> list[str]:
@@ -351,8 +385,10 @@ def review_decisions(records: dict[str, CurationRecord], records_dir: Path) -> l
 
     Only the issues block counts, each issue with its state (``open``, ``resolved``, ``deferred``); a closed issue
     takes the date, the author and the outcome of its last closing turn, since its title only asks the question
-    ("Keep the rows?" closed as "retired" is an exclude). An open issue has no outcome yet (``other``). A review that
-    breaks the format is left out with a warning on stderr.
+    ("Keep the rows?" closed as "retired" is an exclude), and a closing turn that names only an option letter takes
+    the outcome of that row (``option_outcome``). An open issue has no outcome yet (``other``). The rule IDs of the
+    issue's footnotes are its keys in the flags, and its reason mechanisms are the ones its title and the head of its
+    closing turn name. A review that breaks the format is left out with a warning on stderr.
     """
     out = []
     for name in sorted(records):
@@ -381,7 +417,14 @@ def review_decisions(records: dict[str, CurationRecord], records_dir: Path) -> l
                 state=issue.state,
             )
             decision.mechanisms = sorted(set(decision.mechanisms) | set(mechanisms_in(body)))
-            decision.outcome = "other" if issue.state == "open" or not closing else closing_outcome(closing.text)
+            decision.footnote_rule_ids = sorted(
+                set(rule_ids_in(" ".join(text for _, text in cut_notes(issue.text)[2]))), key=id_key
+            )
+            decision.outcome = "other"
+            if issue.state != "open" and closing:
+                decision.outcome = closing_outcome(closing.text, options(issue.original))
+                closing_reason = mechanisms_in(reason_of(closing.text, "cc"))
+                decision.reason_mechanisms = sorted(set(decision.reason_mechanisms) | set(closing_reason))
             out.append(decision)
     return out
 
@@ -504,15 +547,38 @@ def _drift(author: str, key: str, pairs: list[tuple[Decision, Decision]]) -> Fla
     return Flag("drift", key, message, _involved(pairs), pairs)
 
 
+def _flag_keys(d: Decision) -> list[str]:
+    """The keys a curator's keep or exclude is compared by in ``drift`` and ``opposite_outcomes``: a CC line's rule
+    IDs, a resolved issue's footnote rule IDs (one a curator closed), and the reason mechanisms of both; none for any
+    other decision.
+    """
+    if d.outcome not in ("keep", "exclude"):
+        return []
+    if d.kind == "cc":
+        ids = d.rule_ids
+    elif d.kind == "issue" and d.state == "resolved" and d.author != "AI":
+        ids = d.footnote_rule_ids
+    else:
+        return []
+    return ids + [f"mechanism: {m}" for m in d.reason_mechanisms]
+
+
+def _same(d: Decision) -> tuple:
+    return d.dataset, d.author, d.date, d.outcome
+
+
 def _opposite_flags(decisions: list[Decision]) -> list[Flag]:
-    """``drift`` and ``opposite_outcomes`` over the curators' CC decisions, per rule ID and reason mechanism."""
+    """``drift`` and ``opposite_outcomes`` over the curators' decisions (CC lines and resolved issues), per rule ID
+    and reason mechanism; an issue that repeats a CC line of its dataset under the same key counts once.
+    """
     by_key: dict[str, list[Decision]] = defaultdict(list)
     for d in decisions:
-        if d.kind == "cc" and d.outcome in ("keep", "exclude"):
-            for key in d.rule_ids + [f"mechanism: {m}" for m in d.reason_mechanisms]:
-                by_key[key].append(d)
+        for key in _flag_keys(d):
+            by_key[key].append(d)
     flags = []
-    for key, items in sorted(by_key.items()):
+    for key, found in sorted(by_key.items()):
+        said = {_same(d) for d in found if d.kind == "cc"}
+        items = [d for d in found if d.kind == "cc" or _same(d) not in said]
         keeps = [d for d in items if d.outcome == "keep"]
         excludes = [d for d in items if d.outcome == "exclude"]
         pairs = [(k, e) for k in keeps for e in excludes if not k.datasets & e.datasets]
