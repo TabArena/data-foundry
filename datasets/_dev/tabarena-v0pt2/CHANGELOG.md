@@ -1,5 +1,28 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-30, four credit datasets of a credit-risk TFM benchmark added (no container built)
+
+- From the public datasets of Baesens et al. 2026, "Tabular Foundation Models for Credit Risk Prediction" (arXiv
+  2605.18147) and better data found for them, four definitions are added, each attacked by a full review panel; the
+  open questions are in each record's `## Review`.
+- `prosper_loan_data`: Prosper's loan export (Udacity's 2014 snapshot), funded loans listed 2011-2012, default within
+  the first 12 payment cycles (30,996 loans, 7.2%); temporal, nine monthly windows April-December 2012, no gap (at
+  equal training size the newest labels add +0.007 ROC AUC, 95% CI -0.008 to +0.021), repeat borrowers left out of
+  training by `MemberKey`. After the panel: the requested amount replaces the funded amount, the monthly payment is
+  recomputed (198 stored zeros were set after payoff), `LenderYield` (a copy of `BorrowerRate` - 0.01) dropped.
+- `bondora_p2p_loan_default`: Bondora's public loan dataset (Kaggle copy of its `LoanData.csv`), loans issued
+  2009-02 to 2023-04, default within 12 months of issue (300,246 loans, 20.6%), Bondora's own rating, PD and rate
+  left out; temporal, nine monthly windows December 2021-April 2023 with a 12-month gap (without it the newest labels
+  add +0.04 to +0.09 ROC AUC at equal size, and a rebuilt borrower key links test loans to earlier defaults). After
+  the panel: the code tables are decoded from Bondora's archived field table, kroon amounts before 2011 converted to
+  euro, changed category scales merged.
+- `cobranded_credit_card_default`: the training file of American Express's 2018 "Analyze This" campus competition,
+  default within 12 months of a co-branded card application (79,984 rows, 24.6%); a forced split grouped by a
+  rebuilt applicant (184 repeat applicants with 369 rows, labels agreeing in 95%); ROC AUC from context, the
+  competition's budgeted score named as overruled pending the curator.
+- `freddie_mac_single_family_lgd`: loss given default at the default month on Freddie Mac's loan-level sample; the
+  definition is drafted but not checked against data, which needs the curator's Clarity download.
+
 ## 2026-11-30, fugaku_hpc_job_failure_1m: the one-day gap is the label's delay (no container built)
 
 - Lennart's call on issue #170 for fugaku (option A): the one-day gap stands for the label's delay, not a data
