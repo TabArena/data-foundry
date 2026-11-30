@@ -2,7 +2,7 @@
 
 Who is working on which dataset right now. A claim covers the dataset's curation record and its dataset folder. One file per claim under `claims/`, written by `data-foundry-curation claims` (claim, release, renew); do not edit by hand. An expired claim can be taken over.
 
-As of 2026-11-29 12:07 UTC: 237 claim(s) (Andrej 206, Lennart 12, Myunghwan 19).
+As of 2026-11-30 11:04 UTC: 239 claim(s) (Andrej 208, Lennart 12, Myunghwan 19).
 
 ## Andrej
 
@@ -39,6 +39,7 @@ As of 2026-11-29 12:07 UTC: 237 claim(s) (Andrej 206, Lennart 12, Myunghwan 19).
 | `brca1_variant_effect_evo2` | triage | 2026-11-25 | 2026-12-02 | TabBench-Bio re-screening on the current rules (Andrej) |
 | `california_house_prices_2020` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `cardiotocography` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
+| `cbis_ddsm` | triage | 2026-11-30 | 2026-12-07 | screening |
 | `chembl2034_glucocorticoid_receptor` | triage | 2026-11-25 | 2026-12-02 | TabBench-Bio re-screening on the current rules (Andrej) |
 | `chembl206_estrogen_receptor` | triage | 2026-11-25 | 2026-12-02 | TabBench-Bio re-screening on the current rules (Andrej) |
 | `cirrhosis_patient_survival_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
@@ -136,6 +137,7 @@ As of 2026-11-29 12:07 UTC: 237 claim(s) (Andrej 206, Lennart 12, Myunghwan 19).
 | `musk` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `naticusdroid_android_permissions_dataset` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `nci_aids_antiviral_screen` | review | 2026-11-11 | 2026-11-18 (expired) | BeyondArena v0.2 review page (Andrej) |
+| `nhamcs_ed_death_after_triage` | triage | 2026-11-30 | 2026-12-07 | screening |
 | `nhanes_dxa_body_fat` | add | 2026-11-25 | 2026-12-02 | add-dataset (better-data replacements, 2026-11-25) |
 | `noaa_afsc_bottom_trawl_survey_cpue` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
 | `noaa_storm_events_damage` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
