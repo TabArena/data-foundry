@@ -13,7 +13,9 @@ Read first: `.claude/skills/knowledge-curation/references/principles.md` (above 
 panel's draft recommendations), and usually the output of
 `.claude/skills/knowledge-data-foundry/scripts/decision_register.py` (decisions grouped by rule, with flags; a
 review's issues appear as kind `issue` with their state, open, resolved or deferred, a closed one dated by its closing
-turn). The register's flags are candidates, not findings: read the cases behind each one.
+turn; a resolved one a curator closed takes part in the `drift` and `opposite_outcomes` flags by the rule IDs of its
+footnotes, which cite every rule weighed, not only the one decided on). The register's flags are candidates, not
+findings: read the cases behind each one.
 
 For each decision:
 
