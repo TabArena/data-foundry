@@ -434,6 +434,7 @@ repeat per time window, always fold `0` (`splits_temporal_layout`); split 0 is t
 | Windows of unequal length, each to the next start (sdss_17: calendar years with 2019 and 2020 merged; bank_marketing: campaigns and quarters on a file order; 2_month_survival_rate_prediction: half-years after a 60-day gap) | `TemporalSplits(window=None, unit="years", cutoffs=("2019-01-01", "2018-01-01", ...))`; the horizon is declared on `Temporal` |
 | Windows with their own ends, periods between them untested (sdss_dr17_star_galaxy_quasar_1m: one window per targeting era) | `TemporalSplits(window=None, unit="years", cutoffs=(("2019-01-01", None), ("2016-01-01", "2017-01-01"), ...))`: `(start, end)` pairs on a calendar unit, `None` for the end of the data; the horizon is declared on `Temporal` |
 | Train only on labels known before the window (brazilian_ecommerce: delivered orders; sf_permit_time: issued permits) | `Temporal(..., splits=TemporalSplits(...), label_known_on="order_delivered_customer_date")`, or a function of the frame (`label_known_on=_issued`) |
+| Train only on labels known by a data snapshot a gap before the window (meituan_food_delivery_time: delivered before 21:00, 3 hours before the test day) | `Temporal(..., splits=TemporalSplits(..., gap=3, gap_unit="hours"), label_known_on="delivered_at", label_known_by="train_end")` |
 | No training row of an entity the window tests (lending_club's borrowers, alfa_battle_2_0_task_2's clients) | `Temporal(..., splits=TemporalSplits(...), exclude_test_entities_on="borrower_key")` |
 
 ### The split declarations
@@ -451,6 +452,10 @@ comparison of positions in a review is not needed. Each replaced a custom split 
   starts (a calendar window's start, else the time of its first test row); a missing time is never known. A column is a
   split input only: the frame drops it after the split. A function of the frame (sf_permit_time's issue date, rebuilt
   from the filing date and the target) adds no column, so the row order does not change.
+  `label_known_by="train_end"` moves the cut to the end of training, the window's start minus the gap (a calendar
+  window's train end, else the time of the first row after the train side), for a gap that is a data snapshot: the
+  refit's data end a gap before the window, so a label that arrives in the gap is not known either (SPLIT-10). It
+  needs a gap in the windows; the default `"window_start"` keeps the label's delay reading of the gap.
 * `Temporal(exclude_test_entities_on=...)`: each train side leaves out the rows of every entity key its window tests
   (a missing key matches nothing), an evaluation stand-in for an as-of filter on label dates the data do not have. The
   frame drops the key after the split.
@@ -513,10 +518,11 @@ with `cutoffs` (the newest window's start among them; a choice without it is ref
 `Temporal(time_unit=...)`; the table then shows its values with the unit. The README's splits section shows the same
 statistics for the chosen windows ("The test windows").
 
-Labels that arrive late and training rows whose label is not yet known need `_make_splits`: train on the rows whose
-outcome is known by each window's start, with the gap declared on `Temporal` (brazilian_ecommerce, sf_permit_time,
-hotel_booking_demand). The training history the use case calls for is set in `_load_raw` or `_clean`, with a
-`History:` bullet (aeolus_1m: flights from 2023 on).
+Labels that arrive late: train on the rows whose outcome is known by each window's start,
+`Temporal(label_known_on=...)` (brazilian_ecommerce, sf_permit_time), or by the end of training when the gap is a data
+snapshot (`label_known_by="train_end"`); hotel_booking_demand keeps `_make_splits` for its prediction points. The
+training history the use case calls for is set in `_load_raw` or `_clean`, with a `History:` bullet (aeolus_1m:
+flights from 2023 on).
 
 ### Larger than the row budget: the `_1m` version
 
