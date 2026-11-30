@@ -1,5 +1,20 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-30, papyrus_bioactivity dates a compound by its first document (no container built)
+
+- Lennart's decision (review issue 2 B, a second round on PR #59; it changes Andrej's issue 1 C of 2026-11-24): a
+  compound's `entry_year` is its first document year, not its last, so a test window holds only compounds new to the
+  catalogue; a training row also needs its own label final before the window, `Temporal(label_known_on="label_year")`
+  with the last document behind its mean. Keyed on the last document, the newest window held 18.8% of rows whose
+  measurements were all published before 2022 (13.8% five or more years before), 24.7% from compounds first
+  documented three or more years earlier, and those pairs never trained. Andrej's windows and horizon stay.
+- `dataset check`: 0 errors, 0 warnings, 2 info. The windows test 31,892 / 37,279 / 38,422 rows (was 44,132 / 43,716
+  / 42,209), train on 94.8% / 89.1% / 83.2% of the rows and leave out 3,875 / 6,422 / 8,558 training rows in flight;
+  3,012 rows (0.4%) are in no split. README regenerated.
+- SPLIT-37 step 4 and the tree's `[CAT.entry-date]`, both added in this PR, are amended: with labels revised later
+  the split keys on the item's first date and the date each label is final filters the training rows; keying on the
+  label's final date moves an old item measured again into the window.
+
 ## 2026-11-30, fugaku_hpc_job_failure_1m declares its split; a `_1m` version may not build its own (no container built)
 
 - Lennart's decision on PR #59: main's refusal of a custom `_make_splits` on a version with a row budget stays (the
@@ -8,7 +23,9 @@
   label_known_on="edt")`. The prepared frame carries the end time `edt`, which only the split reads, in place of
   the lineage columns; the selection report in `selection.json` reuses the declaration. On the full-source metadata
   (25,866,900 rows) the old custom selection and the declaration keep the same 24,025,345 rows and the same three
-  splits.
+  splits. The full `dataset check` did not fit on a 121 GB machine (killed at 117 GB after the preparation); the
+  split step costs one copy of the frame in both versions (measured on a synthetic frame of the same shape), so the
+  check and the build need a larger node.
 - Whether a gap like fugaku's or meituan's bounds the labels too (a deployment snapshot) or only the time key (the
   label's delay, SPLIT-10's wording and the framework's reading) is issue #170.
 

@@ -79,24 +79,31 @@ def _known_endpoint_rows(raw: pd.DataFrame) -> pd.Series:
     return ~other & recognized & raw["relation"].eq("=")
 
 
-def _last_document_year(value: object) -> float:
-    """The newest year in a source ``all_years`` cell (the documents behind one row's mean)."""
+def _document_years(value: object) -> list[int]:
+    """The years in a source ``all_years`` cell (the documents behind one row's mean)."""
     if not isinstance(value, str):
-        return float("nan")
-    years = [int(part) for part in value.replace(";", ",").split(",") if part.strip().isdigit()]
-    return max(years) if years else float("nan")
+        return []
+    return [int(part) for part in value.replace(";", ",").split(",") if part.strip().isdigit()]
 
 
 def _entry_years(frame: pd.DataFrame) -> pd.Series:
-    """The year each compound's measurements end: its last document year, over every row of the compound.
+    """The year each compound enters the catalogue: its first document year, over every row of the compound.
 
     A compound is a source connectivity, so chemical aliases written as different structures are one compound and
     a later alias never tests against its own earlier entry. A compound with no dated document takes the earliest
     year of the data, so it always trains and never tests.
     """
-    last = frame["all_years"].map(_last_document_year)
-    entry = last.groupby(frame["connectivity"], observed=True).transform("max")
+    first = frame["all_years"].map(lambda value: min(_document_years(value), default=float("nan")))
+    entry = first.groupby(frame["connectivity"], observed=True).transform("min")
     return entry.fillna(entry.min()).astype("int64")
+
+
+def _label_years(frame: pd.DataFrame, entry: pd.Series) -> pd.Series:
+    """The year each row's label is final: the last document behind its mean, else (no dated document) the year its
+    compound enters the catalogue.
+    """
+    last = frame["all_years"].map(lambda value: max(_document_years(value), default=float("nan")))
+    return last.fillna(entry).astype("int64")
 
 
 class PapyrusBioactivity(AbstractCuratedDataset):
@@ -121,20 +128,21 @@ class PapyrusBioactivity(AbstractCuratedDataset):
             "classification, length and mutation identity. No assay result, source potency summary or outcome history."
         ),
         split=(
-            "Each compound is dated by the year its measurements end, the last document behind any of its means, and "
-            "three windows are tested on the compounds whose measurements ended earlier: 2022 with 2023, then 2021, "
-            "then 2020. Every protein pair of a compound goes with that year; proteins may recur."
+            "Each compound is dated by the year it enters the catalogue, its first document, and three windows test "
+            "the compounds first documented in them: 2022 with 2023, then 2021, then 2020. Every protein pair of a "
+            "test compound goes with it; training holds the earlier compounds' pairs whose labels were final before "
+            "the window. Proteins may recur."
         ),
         changes=(
             "We keep high-quality exact means composed solely of recognized potency types, join intrinsic protein "
-            "metadata, remove source/provenance and outcome-derived predictors, and split by the year each "
-            "compound's measurements end."
+            "metadata, remove source/provenance and outcome-derived predictors, and split by the year each compound "
+            "enters the catalogue, training only on labels final before the window."
         ),
         fit="approximate",
         fit_reason=(
             "Published mean log potency combines assay types and laboratories without a fixed experimental protocol. "
-            "The windows test the compounds the literature measures next, and every training label is final at its "
-            "cut; the test compound's own papers are held out, but its chemical analogues need not be. Structures "
+            "The windows test the compounds the literature first measures next, and every training label is final at "
+            "its cut; the test compound's own papers are held out, but its chemical analogues need not be. Structures "
             "omit stereochemistry, and exact reported potency measurements do not represent a complete prospective "
             "screening library."
         ),
@@ -204,21 +212,27 @@ class PapyrusBioactivity(AbstractCuratedDataset):
         - The windows span all proteins; proteins and close analogues may recur across windows, and a test
           compound is new to the catalogue's record, not necessarily a new chemical series. Assay IDs, outcome
           summaries/counts, quality/endpoint flags, document provenance and the split year never enter predictors.
-        - Split by the year a compound's measurements end (Andrej, 2026-11-24, issue 1 C). `entry_year` is the
-          newest document year over every row of a compound (the source `all_years`), taken per source
-          connectivity, so every row of a compound carries one year and aliases share it; it orders and splits the
-          rows and is no model input. The source `Year`, the first interaction document, is not label availability
-          (9,386 retained pairs have Year<2013 and contributing years>=2013), which is why the key is the last
-          document and not the first: at every cut, no training label takes in a document from the test year or
-          later (0 of 601,378, 645,094 and 681,528 training rows). 2,791 rows (1,667 compounds, 0.40%) have no
-          dated document at all; they take the earliest year, 1976, so they always train. Outcome-filtered
-          Papyrus++ is not used; broader source standardization is not certified independent of every label.
+        - Split by the year a compound enters the catalogue (Lennart, 2026-11-30, review issue 2 B, reopening
+          issue 1 C of 2026-11-24, Andrej). `entry_year` is the oldest document year over every row of a compound
+          (the source `all_years`), taken per source connectivity, so every row of a compound carries one year and
+          aliases share it; `label_year` is the newest document year behind each row's own mean. Both are no model
+          input. The first document is not label availability (9,386 retained pairs have Year<2013 and
+          contributing years>=2013), so a row trains only when its `label_year` lies before the window
+          (`label_known_on`): at the 2022 / 2021 / 2020 cuts that leaves out 3,875 / 6,422 / 8,558 rows of earlier compounds
+          whose means take in a document from the window or later. The last-document key of 2026-11-24 kept every
+          training label final too, but moved an old compound measured again into the window with all its pairs:
+          18.8% of the newest window's rows had all their measurements published before it (13.8% five or more
+          years before), and 24.7% came from compounds first documented three or more years earlier, at a lower
+          mean label (6.09 against 6.62 for the new compounds). 2,791 rows (1,667 compounds, 0.40%) have no dated
+          document at all; they take the earliest year, 1976, so they always train, and a row without a dated
+          document of a dated compound takes its compound's year. Outcome-filtered Papyrus++ is not used; broader
+          source standardization is not certified independent of every label.
         - The paper reports RMSE and Pearson without one primary score. Use fallback RMSE on the unchanged log scale.
         - PROV-7: this protein-conditioned interaction task differs from fixed-target QSAR: 129,427 multi-protein
           compounds supply 365,480 rows. Measured ChEMBL overlap is 1,616 IDs/2,257 rows, including 864 same-thrombin
           pairs. Pooling or a small overlap fraction alone does not establish uniqueness. Parent/stereo equivalence
           and comprehensive sibling overlap remain unverified; no legacy QSAR task is changed.
-        - Split walk (the split decision tree, SPLIT-36, from the record's collection type Expanding Science Catalogue): [CAT.next-items] the source aims at compounds the catalogue does not hold yet: yes → [CAT.entry-date] a compound's mean takes in later documents (`Target: Revised Later`), but the year its last measurement arrives, at which its label is final, is rebuilt from the documents' years: yes → [CAT.arrival] what the catalogue takes in shifts with that year (each forward window's mix of protein families is 0.15 from its training side's in total variation distance, against 0.01 for a random split; the newest window's protein classification drifts at PSI 0.41, with 2.5% of its rows in a category the training side never shows): yes → [CAT.windows] the curator's three windows train on 81.2-93.6% of the rows: yes → leaf L-CAT.entry-date, Temporal · entry date, the split this definition ships (`split_leaf`; Andrej, 2026-11-24, issue 1 C).
+        - Split walk (the split decision tree, SPLIT-36, from the record's collection type Expanding Science Catalogue): [CAT.next-items] the source aims at compounds the catalogue does not hold yet: yes → [CAT.entry-date] a compound enters the catalogue with its first document, and a mean that takes in later documents (`Target: Revised Later`) is final at its last one; both years are rebuilt from the documents' years, and training keeps only final labels: yes → [CAT.arrival] what the catalogue takes in shifts with the entry year (measured 2026-11-30 on the first-document key: each forward window's mix of top-level protein classes is 0.09-0.10 from its training side's in total variation distance, against 0.005-0.008 for a random split of the same sizes, and 0.28-0.34 against 0.03-0.04 on the full classification): yes → [CAT.windows] the curator's three windows train on 83.2-94.8% of the rows: yes → leaf L-CAT.entry-date, Temporal · entry date, the split this definition ships (`split_leaf`; Andrej, 2026-11-24, issue 1 C; first-document key with the label filter, Lennart, 2026-11-30, issue 2 B).
     """
     target = "mean_pchembl"
     problem_type = "regression"
@@ -240,18 +254,24 @@ class PapyrusBioactivity(AbstractCuratedDataset):
         horizon_unit="years",
         time_unit="years",
         time_of="label",
+        label_known_on="label_year",  # a row trains only once the last document behind its mean is out
     )
     split_leaf = "L-CAT.entry-date"
     splits_comment = """
-        Windows on the year each compound's measurements end (`entry_year`, no input), leaf L-CAT.entry-date of the
-        split tree, with no gap: a published measurement is known when its paper appears, and the key makes every
-        training label final at its cut. The windows are the curator's (Andrej, 2026-11-24): the newest joins 2022
-        and 2023, because the release's last year holds a fifth of a usual one (ChEMBL 34 curates a paper some time
-        after it appears), and the two before it are single years. The declared horizon is the newest window's two
-        years; the other two windows predict one year ahead. A year is the finest step the source's dates give, and
-        the use case names no refit cadence. Three windows meet SPLIT-33's target of 3 for this size. All rows of a
-        compound stay in one window (the windows test 22,792, 24,837 and 24,770 compounds on 2,372, 2,016 and 1,860
-        proteins, newest first); proteins recur, and a test compound may have a close chemical analogue in training.
+        Windows on the year each compound enters the catalogue (`entry_year`, its first document year, no input),
+        leaf L-CAT.entry-date of the split tree, with no gap: a published measurement is known when its paper
+        appears. A test window holds the compounds first documented in it, with all their protein pairs, so each
+        test compound is new to the catalogue (Lennart, 2026-11-30, review issue 2 B). A training row also needs its
+        own label final before the window (`label_year`, the last document behind its mean, no input), so no
+        training label takes in a later document; an older compound's pairs measured again in or after the window
+        neither train nor test there. Keyed on the last document year instead (Andrej, 2026-11-24, issue 1 C), the
+        newest window held 18.8% of rows whose measurements were all published before it. The windows are the
+        curator's (Andrej, 2026-11-24): the newest joins 2022 and 2023, because the release's last year holds a fifth
+        of a usual one (ChEMBL 34 curates a paper some time after it appears), and the two before it are single
+        years. The declared horizon is the newest window's two years; the other two windows predict one year ahead.
+        A year is the finest step the source's dates give, and the use case names no refit cadence. Three windows
+        meet SPLIT-33's target of 3 for this size. Proteins recur, and a test compound may have a close chemical
+        analogue in training.
     """
     prepared_raw_files = ("raw/" + PREPARED_FILE, "raw/" + STRUCTURE_KEYS_FILE)
 
@@ -336,8 +356,11 @@ class PapyrusBioactivity(AbstractCuratedDataset):
         keys = ["SMILES", "target_id"]
         ambiguity = selected.groupby(keys, observed=True, sort=False)[self.target].transform("nunique").gt(1)
         selected = selected.loc[~ambiguity].drop_duplicates(keys)
-        # The year the compound's measurements end, over the rows that ship (`temporal`, time_of="label").
+        # The year the compound enters the catalogue, over the rows that ship, orders and splits the rows
+        # (`temporal`, time_of="label"); the year each row's label is final keeps labels in flight out of training
+        # (`label_known_on`). Neither is a model input.
         selected["entry_year"] = _entry_years(selected)
+        selected["label_year"] = _label_years(selected, selected["entry_year"])
         frame = pd.DataFrame(
             {
                 "SMILES": selected["SMILES"],
@@ -348,6 +371,7 @@ class PapyrusBioactivity(AbstractCuratedDataset):
                 "protein_length": pd.to_numeric(selected["protein_length"], errors="coerce"),
                 "protein_variant": selected["Protein_Type"],
                 "entry_year": selected["entry_year"],
+                "label_year": selected["label_year"],
                 self.target: selected[self.target],
             },
             index=selected.index,

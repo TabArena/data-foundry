@@ -102,11 +102,15 @@ CC (2026-11-25, Andrej): verdict ship; nothing open in the review. The build is 
 
 **Assessment (AI, 2026-11-30):** the curator's windows are now declared, `TemporalSplits(window=None, unit="unique", cutoffs=(2022, 2021, 2020))`, each window running from its start to the next and the newest to the end of the data (2023), in place of `_make_splits` and the constant `TEST_WINDOWS`. Checked on the data: the splits and the frame are identical to the custom version (train 647,885 / 604,169 / 561,960, test 44,132 / 43,716 / 42,209 rows). The splits comment no longer repeats the window sizes and train shares the build generates.
 
+CC (2026-11-30, Lennart; changes Andrej's issue 1 C of 2026-11-24): "I agree with (b)": review issue 2 B. A compound is dated by its first document, so a test window holds only compounds new to the catalogue, and a training row needs its own label final before the window (`label_known_on="label_year"`). Andrej's three windows and the two-year horizon stay.
+
+**Assessment (AI, 2026-11-30):** found by a re-review agent and re-measured: keyed on the last document year, 18.8% of the newest window's rows had all their measurements published before 2022 (13.8% five or more years before) and 24.7% came from compounds first documented three or more years earlier (mean label 6.09 against 6.62). With the first-document key and the train filter, `dataset check` gives 0 errors, 0 warnings and 2 info; the windows test 31,892 / 37,279 / 38,422 rows (20,776 / 23,504 / 23,611 compounds), train on 94.8% / 89.1% / 83.2% of the rows and leave out 3,875 / 6,422 / 8,558 training rows in flight; 3,012 rows are in no split. The forward shift in protein classes holds (total variation distance 0.09-0.10 against 0.005-0.008 at random).
+
 ## Review
 
-**Outcome:** added. Myunghwan accepted inclusion on 2026-11-10 ("ship it"). Validity: the confirmed label-dependent ordering leak is repaired; the task preserves published mean log potency and uses a train-fitted, pointwise evaluation contract with test windows (2022 with 2023, then 2021, then 2020) on the year each compound's measurements end (Andrej, 2026-11-24, issue 1 C; windows signed off 2026-11-25). Value: useful signal remains beyond converged linear and protein-mean controls. Quality: the exact unknown classification is made missing and molecular structures are typed. Provenance and measured signal favor inclusion; endpoint and laboratory heterogeneity, omitted stereochemistry, the measured-only cohort and limited sequence representation constrain the approximate use case. No unresolved Must violation is demonstrated. Scientific review is complete with RMSE as declared and zero separate issues. The separately requested local build is verified.
+**Outcome:** added. Myunghwan accepted inclusion on 2026-11-10 ("ship it"). Validity: the confirmed label-dependent ordering leak is repaired; the task preserves published mean log potency and uses a train-fitted, pointwise evaluation contract with test windows (2022 with 2023, then 2021, then 2020) on the year each compound enters the catalogue, training only on labels final before the window (Lennart, 2026-11-30, issue 2 B, after Andrej's last-document key of 2026-11-24, issue 1 C; windows signed off 2026-11-25). Value: useful signal remains beyond converged linear and protein-mean controls. Quality: the exact unknown classification is made missing and molecular structures are typed. Provenance and measured signal favor inclusion; endpoint and laboratory heterogeneity, omitted stereochemistry, the measured-only cohort and limited sequence representation constrain the approximate use case. No unresolved Must violation is demonstrated. Scientific review is complete with RMSE as declared and zero separate issues. The separately requested local build is verified.
 
-**Main points:** Accepted with RMSE as declared. Preserve the pooled compound–protein task, source means and the train-fitted pointwise contract, now split by the year each compound's measurements end (issue 1 C), including the disclosed 864 same-thrombin matches; the test windows (2022 with 2023, then 2021, then 2020) are signed off, and nothing is left open. The separately requested local build is verified; repository publication remains separate.
+**Main points:** Accepted with RMSE as declared. Preserve the pooled compound–protein task, source means and the train-fitted pointwise contract, now split by the year each compound enters the catalogue with a filter on final training labels (issue 2 B, replacing issue 1 C), including the disclosed 864 same-thrombin matches; the test windows (2022 with 2023, then 2021, then 2020) are signed off, and nothing is left open. The separately requested local build is verified; repository publication remains separate. Second round (2026-11-30, for Lennart): issue 2 (first-document key).
 
 **Record judgment:** Scientific inclusion accepted by Myunghwan on 2026-11-10. Exact response: “ship it”, to the recommendation to ship with RMSE as declared. Independent consistency review found no exception or further issue. Scientific acceptance required no definition, data, model or split change. The subsequent requested local build `01a1c4a3-5dd9-7593-8c3b-19181baab684` reproduces qualification and traced-input checksums without warnings. Full historical panel below is retained.
 
@@ -295,6 +299,55 @@ CC (2026-11-25, Andrej): verdict ship; nothing open in the review. The build is 
    Under the first document's year (option B) 0.7-1.7% of the training rows would still be in flight. Which
    years the windows cover is the Horizon block's question (item H), where the three newest years are
    implemented and the 2020-2022 windows the option text named are offered as B. `dataset check`: 0 errors, 0 warnings, 1 info; 692,017 rows and the same 7 inputs as before, 3 windows (train 684,319 / 647,885 / 604,169 rows). The info says a horizon in years cannot be cross-checked against an integer year column.
+
+
+2. **Date a compound by its first document instead of its last, so a test window holds only compounds new to the catalogue?**
+
+   * **Problem:**
+     - Keyed on the last document year over all of a compound's proteins, a compound that is measured again on any protein moves into that window with every pair it has, including pairs published decades earlier.
+     - In the newest window, 18.8% of the rows had all their measurements published before 2022 (13.8% five or more years before). These pairs never train in any window.
+     - The definition says "a test compound is new to the catalogue's record" and "the windows test the compounds the literature measures next".
+   * **Reopens:** issue 1, settled by Andrej on 2026-11-24 as option C (the year a compound's measurements end), whose Con named the mix ("not always new chemistry") without its size.
+   * **Background:** option B of issue 1 keyed on the first document's year and was set aside because 0.7-1.7% of its training rows carry a mean that takes in a later document. The framework's train filter (`Temporal(label_known_on=...)`) removes exactly those rows, so the first-document key no longer needs the last-document key's cost.
+   * **Effect on the task:** the newest window, which the newest-window rule makes the deployment period[^split15], tests a quarter of its rows on old compounds measured again, at a lower mean label than the new compounds, so its score mixes two questions; the old compounds' earlier pairs are held out of training although a chemist at the cut would have them.
+   * **Experiments:** measured on the shipped frame (692,017 rows) by a re-review agent and re-run by the main session, 2026-11-30:
+
+     | Test window | Rows | Rows whose own measurements all predate the window | ... five or more years before | Rows of compounds first documented 3+ years before | Mean label, those rows / new compounds |
+     |---|---|---|---|---|---|
+     | 2022-23 | 44,132 | 18.8% | 13.8% | 24.7% (7.1% of compounds) | 6.09 / 6.62 |
+     | 2021 | 43,716 | 10.3% | 7.6% | 14.2% | 6.16 / 6.59 |
+     | 2020 | 42,209 | 6.0% | 3.9% | 9.4% | 6.34 / 6.63 |
+
+     With the first-document key and the train filter (option B), from `dataset check` on the changed definition:
+
+     | Test window | Test rows | Test compounds | Train rows | Train share | Training rows in flight, left out |
+     |---|---|---|---|---|---|
+     | 2022-23 | 31,892 | 20,776 | 656,250 | 94.8% | 3,875 |
+     | 2021 | 37,279 | 23,504 | 616,424 | 89.1% | 6,422 |
+     | 2020 | 38,422 | 23,611 | 575,866 | 83.2% | 8,558 |
+
+     The test means are 6.62, 6.60 and 6.62. 3,012 rows (0.4%), older compounds' pairs whose label is final only from 2022, are in no split. The shift in intake that put the dataset on the entry-date leaf holds: each window's top-level protein classes are 0.09-0.10 from its training side's in total variation distance, against 0.005-0.008 for a random split.
+
+   * **Consistency:** the entry-date leaf asks for "a final date of entry into this catalogue, with a final label"[^cat]; the first document is the entry, and the filter makes every training label final at its cut, as option C did.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Last document (implemented) | Issue 1 C as shipped; correct the definition's text with the shares above | Nothing to rebuild; every training label final | A quarter of the newest window is old compounds measured again; their earlier pairs never train |
+     | B | First document, with the train filter | `entry_year` is the compound's first document year; `label_year`, the last document behind each row's mean, keeps rows in flight out of training (`label_known_on`); the curator's windows stay | Each test compound is new to the catalogue; no training label in flight; no test row that was published before the cut | Drops 3,875-8,558 training rows in flight per window; an older compound's pairs measured again neither train nor test in that window; a rebuild |
+     | C | Last document, new compounds scored | Keeps A's key and drops from each test window the compounds first documented before it | Test compounds are new | Throws away the dropped compounds' rows, which also never train |
+
+   * **Recommendation:** B: it tests what the use case says, keeps every training label final, and stays a declaration. **Decision:** A, B or C?
+
+   **Notes for the AI:** B: `_entry_years` takes the first document year per connectivity; `_label_years` the last document behind each row (a row without a dated document takes its compound's year); `Temporal(..., label_known_on="label_year")`; the splits comment, task summary, notes and split walk say the new key.
+
+   [^split15]: **SPLIT-15**: the newest window is always one of the test windows.
+
+   [^cat]: SPLIT-37 and the split tree's `[CAT.entry-date]`: "Does each item carry a final date of entry into this catalogue, with a final label?"
+
+   **Lennart (2026-11-30, change):** Option B (in chat: "I agree with (b)").
+
+   **Resolved (2026-11-30, Lennart):** B, applied. `entry_year` is the first document year over a compound's rows (per source connectivity); `label_year`, the last document behind each row's mean (a row without a dated document takes its compound's year), keeps rows in flight out of training through `Temporal(label_known_on="label_year")`; neither is a model input. Andrej's windows (2022 with 2023, then 2021, then 2020) and the two-year horizon stay. The splits comment, task summary, curation notes and split walk say the new key. `dataset check`: 0 errors, 0 warnings, 2 info (the 3,012 rows in no split; `splits_feature_rare_rate_shift` on `protein_variant`).
 
 
 **Review panel:** ship (mediator; documentation changes applied). Full tier: seven evidence roles, advocate and critic with one rebuttal each, mediator and review editor. Independent attacks confirmed a target-dependent ordering channel, and an independent audit validated its repair. The existing pointwise evaluation contract prohibits the held-out record-count shortcut. Completed evidence supports inclusion with zero separate curator issues and no consistency exception. Earlier incomplete-run and order-safety statements are historical; the supplements and completed mediator synthesis supersede them.

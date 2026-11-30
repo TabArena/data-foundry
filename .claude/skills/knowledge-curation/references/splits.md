@@ -475,9 +475,12 @@ Which key stands for the use case is information from the use case and the sourc
 4. **The entry date replaces the family key** when the use case predicts for items the catalogue does not hold yet
    (not an inventory already collected, a closed study set or a designed experiment), the date is when the item entered
    this catalogue (not a registration number that predates it), and the labels are final (not `Target: Revised Later`,
-   where a split by date tests the delay of the label more than the items) or a date at which each item's label is
-   final can be rebuilt from the data and checked as SPLIT-22 asks (the year an item's last measurement arrives, checked
-   against the documents' own years), keyed on that date, and when either
+   where a split by date tests the delay of the label more than the items) or the date at which each row's label is
+   final can be rebuilt from the data and checked as SPLIT-22 asks (the year of the last measurement behind it, checked
+   against the documents' own years). The split then keys on the item's entry, its first date (step 1), and trains
+   only on the rows whose label is final before the window (`Temporal(label_known_on=...)`); keyed on the label's
+   final date instead, an old item measured again moves into the window with all its rows (papyrus_bioactivity: 18.8%
+   of the newest window's rows published before it; Lennart, 2026-11-30). This holds when either
    * **(a) arrival changes how the target is recorded, or which items are selected** (SPLIT-32, question 3): a
      new grading of the label, a programme that changed which items it takes in. A change in how the features are
      recorded (a later round's descriptor convention, the curves a newer well is logged with) does not move the split
