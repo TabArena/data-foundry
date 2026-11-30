@@ -6,8 +6,9 @@ checked_by:
 - Andrej
 data_foundry_status:
 - 'DF: Yes'
-suggestion: 'Yes'
-priority: 2
+suggestion: No (Retired)
+decision_markers:
+- Trivial
 tags:
 - New IID
 - 'Samples: Over Time'
@@ -28,7 +29,6 @@ source_links:
 - https://www.bcsc-research.org/index.php/datasets/mammography_dataset
 - https://www.kaggle.com/datasets/haithemhermessi/breast-cancer-screening-data-set
 - https://www.openml.org/search?type=data&id=43687&sort=runs&status=active
-v2_path: datasets/_dev/tabarena-v0pt2/breast_cancer_prediction/dataset.py
 source_row: 677
 type_adapter_id: curation-record-v1
 ---
@@ -80,11 +80,15 @@ CC (2026-11-29, Lennart): review issue 3, B (second round): the radiologist's BI
 
 **Assessment (AI, 2026-11-29):** applied in `dataset.py` (the read restored as before 7f196d3d: levels 1-5 ordered, 0, the recall, missing by the placement rule of 2026-10-31; fit approximate: the final category only, no descriptors of each finding, and a one-year label). Evidence: BCSC example question 4 ("Construct a model to predict occurrence of any cancer using patient characteristics and mammography assessment"); Ayer et al. 2010 (Cancer 116:3310), a post-read model of BI-RADS findings and demographic factors, ROC AUC 0.965 against 0.939 for the radiologists; the registries follow the women sent back to routine screening (27 of the 239 cancers come from the 33,679 women read 1-2). Consistency check: follows the rules and Lennart's calls (2026-10-15 on this dataset; the USE-6 rows of 2_month_survival_rate_prediction, brazilian_ecommerce and bias_correction; regensburg_pediatric_appendicitis, where the decision to operate stayed out of the inputs, set apart by the follow-up the read leaves open). `dataset check`: 0 errors, 0 warnings. Untuned task probe (5 of 9 splits): linear ROC AUC 0.923, LightGBM 0.920, random forest 0.917, the assessment alone 0.915; flags `one_feature` (TP-4: settled 2026-10-15, regularised LightGBM and a random forest beat the read on 8 of 9 splits) and `no_spread` (TP-3: the families within 0.012, paired SE 0.007; to re-check with tuned results).
 
+CC (2026-11-30, Lennart; agreed with Andrej): retired, `No (Retired)` with `Trivial` (TP-4; review issue 3, C, with this marker instead of `No Good Target / Scientific Discovery`). The use case is real: refining a radiologist's BI-RADS read with the woman's other data to set her follow-up is done in clinics, and the read is a valid input for it (the call of 2026-10-15 stands). This file cannot measure that task. The follow-up turns on a woman's absolute risk within her read, and on log loss, which scores that risk, no model beats the read's category rates; on ROC AUC the models gain 0.017 by ordering women inside a category, too little to move a woman across a follow-up threshold. Inside a category the file offers only nine coarse risk factors and few cancers, and neither more rows of this kind nor stronger models change that: the per-finding BI-RADS descriptors would. Not `Too Small` (about 80 cancers per test fold) and not `No Good Target` (a decision fits); merging read categories was weighed and left out as a constructed task. The question before the read stays with `bcsc_risk_estimation`; a task where models refine an expert's reading is still wanted.
+
+**Assessment (AI, 2026-11-30):** one exam per woman (36,714 women, 239 cancers), 3 folds x 10 repeats, paired per split against the read alone (its category rates on the training side). Log loss: read alone 0.0263, regularised LightGBM 0.0261 (paired -0.0002, sd 0.0005, ahead on 17 of 30 splits), logistic regression C=1 0.0262 (ahead on 15), C=0.1 0.0276 (ahead on 1): a match. ROC AUC: read alone 0.914, LightGBM 0.931 (+0.017, sd 0.0095, ahead on 28 of 30), logistic regression 0.923 (+0.009). Inside a read: read 0 (2,847 women, 185 cancers) ROC AUC 0.53-0.58 for every model, reads 1-2 (33,679 women, 27 cancers) 0.57-0.66, reads 4-5 below 0.55; a model trained inside each read does no better (0.58, 0.63). Only 11.1% of the (cancer, no cancer) pairs share a read, so even a perfect ranking inside every read would reach 0.973, and a within-read AUC of 0.60-0.65 gives 0.929-0.934. Learning curve (40, 80, 159 training cancers): LightGBM overall 0.916, 0.925, 0.929; logistic regression 0.916, 0.920, 0.922; a larger, unregularised LightGBM falls to 0.913. Folder removed, `v2_path` cleared.
+
 ## Review
 
-**Outcome:** added, changed twice: the radiologist's assessment was dropped for the risk before the read (issue 2, B, Andrej, 2026-11-27) and given back for the decision after the read (issue 3, B, Lennart, 2026-11-29; for Andrej to approve). Stationarity reasoning of 2026-11-18: the definition reaches the forced step with no time to measure; decided below (issue 1, A, 2026-11-18).
+**Outcome:** added, then retired as `Trivial` (issue 3, C, Lennart and Andrej, 2026-11-30): the radiologist's read alone predicts as well as the models on log loss, so the file cannot measure how well a method refines the read. Before that, the read was dropped for the risk before it (issue 2, B, 2026-11-27) and given back for the decision after it (issue 3, B, 2026-11-29). Stationarity reasoning of 2026-11-18: the definition reaches the forced step with no time to measure; decided below (issue 1, A, 2026-11-18).
 
-**Main points:** Nothing is left open: the forced tag stays (issue 1, A, 2026-11-18) and the task is the decision after the read (issue 3, B, 2026-11-29, which changes issue 2's B of 2026-11-27). The read alone reaches ROC AUC 0.914 and the models about 0.93; `bcsc_risk_estimation` asks the question before the read. Second round (2026-11-29, for Lennart): issue 3 (the radiologist's assessment as an input after the read).
+**Main points:** Nothing is left open: retired as `Trivial` (issue 3, 2026-11-30). The read is a valid input for the decision after it, but inside a read category the file holds only coarse risk factors and few cancers; `bcsc_risk_estimation` keeps the question before the read. Second round (2026-11-29, for Lennart): issue 3 (the radiologist's assessment as an input after the read).
 
 **Issues for Andrej:**
 
@@ -229,6 +233,28 @@ CC (2026-11-29, Lennart): review issue 3, B (second round): the radiologist's BI
    **Lennart (2026-11-29, change):** Option B: After the read.
 
    **Resolved (2026-11-29, Lennart):** B: `birads_assessment` is an input again, as before 7f196d3d (levels 1-5 ordered, 0 missing by the placement rule of 2026-10-31); the question, use case, known inputs, changes, fit reason and notes are rewritten for the decision after the read, the follow-up the category leaves open (a biopsy or a short-interval check after a probably benign or suspicious read, extra imaging after a negative read for a woman at high risk); fit approximate. It changes Andrej's decision of 2026-11-27 (issue 2, B), for Andrej to approve.
+
+   **Andrej (2026-11-30, discuss):** Retire: the BI-RADS category already sets the follow-up for reads 0, 3, 4 and 5, so the follow-up is open only inside a category, and there the models do no better than a model trained on the category alone (read 0 ROC AUC 0.55-0.57, reads 1-2 0.62-0.66 with about 9 cancers per test fold, reads 4-5 below 0.5); the overall 0.92 is the read's ranking across categories. Subsets do not rescue it. Recommends retiring with `No Good Target / Scientific Discovery`; if kept, read 0 as its own level.
+
+   **Answer (AI, 2026-11-30):**
+   * Measured on one exam per woman (36,714 women, 239 cancers), 3 folds x 10 repeats, paired per split against the read alone (its category rates from the training side):
+
+     | Model | Log loss | Ahead of the read (log loss) | ROC AUC | Ahead of the read (AUC) |
+     |---|---|---|---|---|
+     | the read alone | 0.0263 | | 0.914 | |
+     | regularised LightGBM | 0.0261 | 17 of 30 | 0.931 | 28 of 30 |
+     | logistic regression, C=1 | 0.0262 | 15 of 30 | 0.923 | 24 of 30 |
+     | logistic regression, C=0.1 | 0.0276 | 1 of 30 | 0.923 | 25 of 30 |
+
+   * On log loss, which scores the absolute risk the follow-up turns on, no model beats the read's category rates. The AUC gain comes from ordering women inside a category: read 0 0.53-0.58 for every model, reads 1-2 0.57-0.66; only 11.1% of the (cancer, no cancer) pairs share a read.
+   * It is a limit of the inputs more than of the sample: the learning curve flattens (LightGBM 0.916, 0.925, 0.929 with 40, 80 and 159 training cancers), a larger LightGBM falls to 0.913, and the risk factors' signal tops out near 0.65 even on a million women (`bcsc_risk_estimation`).
+   * The marker that fits: `Trivial`[^tp4]. On log loss the read matches the methods; on ROC AUC the methods win, by a gain too small to move a woman across a follow-up threshold. Not `Too Small` (about 80 cancers per test fold), and `No Good Target` would deny the decision after the read, which is real.
+
+   **Lennart (2026-11-30, change):** Retire as `Trivial`: the use case is real, but this dataset cannot measure it; inside a read category there is too little to learn from. Merging categories would be a constructed task.
+
+   **Resolved (2026-11-30, Lennart and Andrej):** C, retired: `No (Retired)` with `Trivial` instead of `No Good Target / Scientific Discovery`; folder removed and `v2_path` cleared; the TP-4 and TP-11 case rows say why.
+
+   [^tp4]: **TP-4** (Must): a feature that matches the methods makes the dataset a candidate to drop, retired as `Trivial` on the curator's call; where the methods beat it, step 2 asks whether the gain is large enough to change the decision the use case makes.
 
 ## Reference
 

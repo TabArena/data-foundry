@@ -1,17 +1,16 @@
 # Changelog: TabArena v0.2 working copy
 
-## 2026-11-29, breast_cancer_prediction: the radiologist's assessment is an input again (task change; container not rebuilt)
+## 2026-11-30, breast_cancer_prediction retired as `Trivial` (folder removed)
 
-- `breast_cancer_prediction` takes the BI-RADS assessment back as an input, Lennart's decision in a second round
-  (review issue 3, B), which changes Andrej's of 2026-11-27 (issue 2, B) and waits for his approval. The task is the
-  decision after the read: the follow-up the category leaves open, from the read and the risk factors, as the BCSC's
-  example question 4 asks ("using patient characteristics and mammography assessment"). The field check that led to
-  the drop compared the score with a risk model from before the read; post-read models reach ROC AUC 0.965 (Ayer et
-  al. 2010), so 0.93 is in line. The registries follow the women sent back to routine screening, so their label is an
-  outcome. The read is restored as before (levels 1-5 ordered, 0 missing by the placement rule); fit approximate.
-  Check 0 errors, 0 warnings; untuned task probe linear ROC AUC 0.923 (the read alone 0.915; flags `one_feature`,
-  settled 2026-10-15, and `no_spread`). README regenerated. `bcsc_risk_estimation` stays the risk before the read.
-- `task_probes.md`: the TP-11 case row of breast_cancer_prediction says what changed and why.
+- `breast_cancer_prediction` is retired with `Trivial`, Lennart's and Andrej's decision after a second round (review
+  issue 3). The decision after the read, refining the radiologist's BI-RADS read with the woman's other data to set
+  her follow-up, is a real use case and the read a valid input for it; this file cannot measure it. On log loss no
+  model beats the read's category rates (0.0261 against 0.0263, ahead on 17 of 30 splits); on ROC AUC the models gain
+  0.017 by ordering women inside a category, where the file holds only nine coarse risk factors and few cancers. A
+  flattening learning curve says more rows of this kind would not change it. The question before the read stays with
+  `bcsc_risk_estimation`.
+- `task_probes.md`: a TP-4 case row and the TP-11 case row of breast_cancer_prediction; `selection.md` and
+  `principles.md` say the dataset was retired on another ground than the readings' scope.
 
 ## 2026-11-29, the review of the 33 unreviewed datasets: Lennart's sign-off (no container built)
 
