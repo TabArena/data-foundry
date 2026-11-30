@@ -1,5 +1,13 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-30, every container says a model is fitted per split (no container built)
+
+- Lennart's mark on `maize_nam_flowering_time` issue 7 (B): the caveat that holds for every container moves out of
+  one definition. The README's Splits section and `describe()` now say that a score counts only from a model fitted
+  on each split's training rows, since every row ships with its label; the READMEs show it at their next
+  `dataset check`. The benchmark hand-off list gains the matching guard under item 14 (one fit on all rows scores
+  1.000 on maize against an honest 0.418).
+
 ## 2026-11-30, maize_nam_flowering_time signed off (no container built)
 
 - Lennart's marks: the split as declared, which accepts the few-groups warning at 25 families; the metric as
