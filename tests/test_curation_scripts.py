@@ -351,6 +351,23 @@ def test_without_feature_cols_the_named_columns_are_still_kept(io):
     assert data.feature_cols is None
 
 
+def test_a_very_wide_input_is_sampled_in_linear_time(io):
+    """The column budget exists for frames like gse40279_methylation_age (473,034 features).
+
+    Finding the non-feature columns must not cost a pass over the feature list per column: with the set rebuilt per
+    column, 50,000 columns ran for over a minute without finishing; built once, they take milliseconds.
+    """
+    import time
+
+    data = _wide(io, 50_000)
+    started = time.perf_counter()
+    assert data.non_feature_cols() == {"y", "g", "t"}
+    sampled = data.sample_features(100)
+    assert time.perf_counter() - started < 5.0
+    assert {"y", "g", "t"} <= set(sampled.df.columns)
+    assert len(sampled.feature_cols) == 100
+
+
 def test_the_sample_line_says_the_cap_the_draw_and_the_total(io):
     """No reader may take a sampled result for a full one, so the line carries all three numbers."""
     line = io.FeatureSample(cap=10_000, drawn=10_000, total=473_034, seed=0).line()

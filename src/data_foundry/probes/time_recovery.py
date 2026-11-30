@@ -564,7 +564,8 @@ def check_frame(
     """
     skip = {target, *exclude}
     if feature_cols is not None:
-        skip |= {c for c in df.columns if c not in set(feature_cols)}
+        features = set(feature_cols)
+        skip |= {c for c in df.columns if c not in features}
     result: dict = {"problem_type": problem_type, "rows": len(df)}
     result["time_columns"] = time_columns(df, skip)
     if raw is not None:
