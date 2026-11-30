@@ -515,7 +515,8 @@ def period_columns(df: pd.DataFrame, exclude: list[str] | tuple[str, ...] = ()) 
     ``PERIOD_WORDS`` word (``year``, ``policy_year``, ``month``; not ``AMT_REQ_CREDIT_BUREAU_YEAR``). ``exclude``: the
     target, the weight.
     """
-    names = [c for c in df.columns if c not in set(exclude)]
+    excluded = set(exclude)
+    names = [c for c in df.columns if c not in excluded]
     dates = [(c, "dates") for c in names if pd.api.types.is_datetime64_any_dtype(df[c])]
     years = []
     for c in names:

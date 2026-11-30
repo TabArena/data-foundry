@@ -64,7 +64,8 @@ def numeric(
     dropped = set(drop)
     inputs = [c for c in df.columns if c not in dropped]
     text = list(df.iloc[:0][inputs].select_dtypes(include=["string", "object"]).columns)
-    names = [c for c in inputs if c not in set(text)]
+    is_text = set(text)
+    names = [c for c in inputs if c not in is_text]
     columns = {}
     for k, col in enumerate(names):
         values = df[col]
