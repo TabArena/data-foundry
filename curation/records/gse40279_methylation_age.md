@@ -68,6 +68,9 @@ CC (2026-11-26, Andrej): the declared metric (`mae` in years, from context, with
 
 CC (2026-11-26, Andrej): the declared split (grouped on `plate`, 20x3 folds, `UnseenGroup`) is checked and stays as declared: a clock is applied to blood measured in a batch the model never saw, the nine plates are every batch the series has, and the key is the measured level of the batch (a test row never keeps its own plate in training, while holding out BeadChips or Sentrix lots costs almost nothing).
 
+CC (2026-11-30, Lennart): issue 6 c (second round; adds to Andrej's issue 1 C of 2026-11-26): "Ship as in a, and put the clause to both curators." The dataset ships under the outside-model clause as written: no clock that never saw the series beats the best honest model (Horvath 2018's skin and blood clock ties, MAE 3.875 against 3.851). The kept-leak note names cAge and Zhang 2019 with the measured floor; a draft of the clause for both curators is in issue 6.
+**Assessment (AI, 2026-11-30):** measured the published clocks on the 60 shipped splits, each recalibrated per split on the training side, against a ridge on a fold-honest top-5000 with its penalty chosen by leave-one-plate-out cross-validation (MAE 3.851, RMSE 5.121; the panel's 5.279 came from a more strongly penalised ridge). cAge (fitted on these rows) MAE 2.262 raw and Zhang 2019 (likely fitted on them) 2.896 recalibrated beat it on every split; Hannum 3.897; Horvath 2013 4.489; Horvath 2018 skin and blood (never saw the series) 3.875, wins 25 of 60, paired SE 0.052, 3.819 with its chrX CpG from the raw signal file. The protocol reproduces the panel's Hannum, Lin and Horvath 2013 RMSEs exactly. dataset check 0/0/0 over 29 checks.
+
 ## Review
 
 **Outcome:** added. Hannum et al.'s GEO series as deposited, rebuilt from BeadStudio's own signals: 656 whole-blood
@@ -629,6 +632,64 @@ fields agree with the definition and none needs a mark.
    [^c6r2]: principles.md, "Exceptions and amendments": "A Must has no exceptions: only a higher-ranked Must overrides
      it, and anything else is an amendment." EV-4 and PROV-15 are Musts, so a reading of the tie other than the
      text's goes into the rule, not into this dataset alone.
+
+   **Lennart (2026-11-30, change):** Reply (c): Ship as in a, and put the clause to both curators; let us try to
+   draft the rule here already, what are clocks here? what would the old vs new rule be? what do we need to settle?
+
+   **Answer (AI, 2026-11-30):** The dataset ships under the clause as written (a, applied); which draft of the clause
+   goes to both curators?
+
+   * **Problem:**
+     - A clock here is a published regression of chronological age on the methylation of a fixed set of CpG sites,
+       fitted by its authors on their own cohorts and applied as a weighted sum of a sample's betas (Hannum 71 sites,
+       Horvath 2013 353, Horvath 2018 391, Zhang 2019 514, cAge 3,225 with squared terms); for the rule it stands for
+       any published model that predicts the task's target from the task's own inputs.
+     - The clause compares two measured numbers and leaves four things open, which this tie exposed: how close is
+       "better", which of our models it is held against, whether a published model recalibrated on our training side
+       still "never saw this dataset", and whether inputs the deposit lacks count.
+     - A fifth question is one of principle: whether a model of the same kind as ours that wins only because it was
+       fitted on far more people of the same population shows the task solved, or only that the field has more data.
+   * **Background:** the clause today and a draft to replace it in place[^c6d1].
+
+     | | Text |
+     |---|---|
+     | today | "The dataset is excluded the other way round only: when a model or rule fitted on other data, which never saw this dataset, scores better on it than the models we fit, because then the task is already solved from outside and adds nothing (P6). The control decides, not the size of the gain, and both sides are measured on our own splits." |
+     | draft | "The dataset is excluded the other way round only: when a published model or rule fitted on other data, which never saw this dataset, scores clearly better on it than the best honest model we fit, because then the task is already solved from outside and adds nothing (P6). Both sides are measured on our own splits, in the declared metric and on the table that ships; the outside model may be recalibrated on each training side by a linear map of its output, which applies it and does not fit it on this dataset. Clearly better is ahead by more than the paired standard error over the splits; a tie keeps the dataset, with both numbers in its notes. The best honest model is the strongest the task probe or the review panel fitted with every choice made on the training side." |
+
+   * **What to settle:** the draft's answer to each open point, the alternative, and what this dataset shows.
+
+     | Point | Draft | Alternative | Here |
+     |---|---|---|---|
+     | how close is "better" | ahead by more than the paired SE | any lower mean | 3.875 against 3.851, SE 0.052: kept either way |
+     | held against which model | the best honest model, training-side choices only | the task probe's best family | the panel's weaker ridge (RMSE 5.279) would lose to the clock on RMSE |
+     | recalibrating the outside model | allowed: it applies the model | the raw output only | raw, the clock errs 4.383 and loses clearly |
+     | inputs the deposit lacks | the table that ships | the source's full data | with the chrX CpG the clock wins by 0.032, inside the SE |
+     | the same kind fitted on far more people | counts like any other model | does not exclude: the task still tests learning from its rows | not reached here, since the clock does not win clearly |
+
+     The draft changes no decision taken so far: `brca1_variant_effect_evo2` went out on a sequence model that beat
+     the tabular models clearly, and `gse55763_methylation_age` is screened only and would be read under the new
+     text when it is added.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | The draft as written | it replaces the clause's sentence once both curators agree; the provenance rule points to it; Cases rows for this dataset and brca1 | settles the tie and the three measurement questions in one sentence each | the same-kind question stays as today: such a model counts like any other |
+     | b | The draft plus a same-kind sentence | a, and a sentence that a model of the same kind as ours, fitted on more rows of the same population, does not exclude a dataset; its score goes into the notes as what the field reaches | keeps a task that still tests learning from its own rows, which is why this one is kept | where "the same kind" ends is a judgment: a sequence model against a tabular one is clear, a network on the same CpGs less so |
+     | c | The tie sentence only | the clause gains "clearly better, beyond the paired SE" and nothing else | the smallest change | the comparison model, recalibration and missing inputs stay open for the next case |
+
+   * **Recommendation:** a. Each of its four answers is the one this measurement already used, so it writes down the
+     reading the dataset was kept on; the same-kind sentence of b would have changed no decision so far and draws a
+     line the rules have no case for yet, so it can wait for one. **Decision:** a, b or c?
+
+   **Notes for the AI:** on the curator's choice, the draft goes to Andrej in this issue's next turn or the PR; once
+   both agree, replace the sentence of EV-4 in `evidence.md` in place with "(amended <date>, Lennart and Andrej)",
+   make PROV-15's sentence in `provenance.md` point to it, add the Cases rows (this dataset: kept on a tie;
+   brca1_variant_effect_evo2: excluded, another kind, a clear win), and re-read `gse55763_methylation_age` under it
+   when it is added. Until then the clause keeps its text.
+
+   [^c6d1]: **EV-4** (Must), the text quoted as "today", and **PROV-15** (Must), which states the same exclusion in
+     the provenance rules. principles.md, "Exceptions and amendments": an amendment replaces the rule's text in place
+     under the same ID, with the date, the curator and the case that prompted it.
 
 **Review panel:** ship after changes (mediator). Full tier, eleven roles: claim auditor, column auditor, split
 auditor, domain practitioner, blind reviewer, task gamer, precedent checker, advocate, critic, mediator and review

@@ -17,12 +17,17 @@ and the closing turns are in each record's `## Review`.
 - astrazeneca_chembl_logd74, issue 9 C (reverses issue 5 B, Andrej, 2026-11-26): the metric is the regression
   fallback, `rmse`, instead of TDC's `mae` from context, since both later definers say their metric follows a
   convention. The rule for two later definers who disagree goes to both curators as a cross-dataset item.
-- genomic_prediction_soy_yield, issue 9 (ship beside the maize NAM withdrawal): marked B; the consistency check asks
-  what sets it apart from `maize_nam_flowering_time` before the CC line is written. Nothing changed in the definition.
-- gse40279_methylation_age, issue 6 (the published clocks the panel left out): marked C, measure first. Measured on
-  the 60 splits in MAE: Horvath's 2018 skin and blood clock, which never saw the series, ties the best honest model
-  (3.875 against 3.851 years), and cAge and Zhang 2019, fitted on these rows, beat it on every split; the result goes
-  back to the curator as an answer in the issue, and nothing in the definition changes yet. The README is regenerated for the first time since the port of 2026-11-28 (the checksum
+- genomic_prediction_soy_yield, issue 9 (ship beside the maize NAM withdrawal): after a consistency check, c: it
+  ships, set apart from `maize_nam_flowering_time` by the trait (yield, what the selection is for), with 39 crosses
+  against 25 as support. Nothing changed in the definition. The maize withdrawal (Andrej, 2026-11-27) is reopened as
+  issue 6 of that record's review (bring it back, or keep it at 2nd Tier with the trait as the written reason).
+- gse40279_methylation_age, issue 6 (the published clocks the panel left out), c: measured on the 60 splits in MAE,
+  Horvath's 2018 skin and blood clock, which never saw the series, ties the best honest model (3.875 against 3.851
+  years), so the dataset ships under the outside-model clause as written; cAge and Zhang 2019, fitted on these rows,
+  beat it on every split. The kept-leak note names them with the measured floor (cAge MAE 2.262), the outside
+  clocks and the tie, and the gse40279 Cases rows of the evidence and provenance rules are reworded to match. A
+  draft of the clause (how close is "better", against which model, recalibration, missing inputs) waits in the
+  issue for both curators. The README is regenerated for the first time since the port of 2026-11-28 (the checksum
   takes the merged warning acceptance; rows, missing and distinct counts unchanged).
 - The five ChEMBL activity pages, downloaded again on 2026-11-30, match the checksums of 2026-11-25. `dataset check`
   on astrazeneca_chembl_logd74 and gse40279_methylation_age: 0 errors, 0 warnings, 0 info over 29 checks.

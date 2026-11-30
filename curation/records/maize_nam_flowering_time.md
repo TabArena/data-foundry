@@ -121,6 +121,7 @@ models chosen for the problem all beat the training mean on unseen families.
 
 **Main points:** whether the headroom is worth a benchmark slot (issue 4) is the decision; after it come the
 genotype to ship on, the flowering trait, the split, and the container the benchmark hands a participant.
+Second round (2026-11-30, for Lennart): issue 6 (the withdrawal reopened, beside the soy dataset that ships).
 
 **Record judgment:** the screening block holds up on the data and its two open risks are closed, but one of them
 was closed the wrong way round: the genotype table does carry a line identifier, as its first column, so the
@@ -340,6 +341,64 @@ block below.
    **Andrej (2026-11-27):** The dataset is not worth a slot; back to 2nd Tier.
 
    **Resolved (2026-11-27, Andrej):** not taken. The dataset does not ship, so this question is closed without a choice between its options; the evidence under it stands for whoever picks the record up again.
+
+6. **Bring maize back beside the soy dataset that ships, or keep it at 2nd Tier with a written reason?**
+
+   * **Problem:**
+     - Issue 4 withdrew this dataset on worth (Andrej, 2026-11-27: 25 crosses as the honest unit, a pooled headroom
+       of about 2%, 40 to 80 effective components, a narrow genomic-prediction problem), while its sibling
+       `genomic_prediction_soy_yield`, which has the same traits, ships (Lennart, 2026-11-30, second review of PR #136).
+     - No written rule carries the withdrawal: the rules keep a task whose tuned methods spread and leave a
+       retirement on worth to a gain too small to change the decision[^m6a], and on the within-family metric both
+       datasets declare this one is the stronger.
+     - The fact Lennart named as setting soy apart is the trait (yield, what the selection is for, against flowering
+       time here), so the question is whether that fact keeps this dataset out.
+   * **Reopens:** issue 4, settled by Andrej on 2026-11-27 as option C (do not ship, back to 2nd Tier).
+   * **Background:** the two datasets on the points of the withdrawal, as each record measured them.
+
+     | | maize_nam_flowering_time (2nd Tier) | genomic_prediction_soy_yield (ships) |
+     |---|---|---|
+     | crosses, the honest unit | 25 | 39 |
+     | within-family r, ridge | 0.369 (penalty by inner cross-validation) | 0.218 (fixed penalty) |
+     | within-family r, best honest model | 0.424 | 0.296 |
+     | within-family permutation null | 53 SDs above | 41 to 78 SDs above |
+     | breeder's realised gain | about 1.0 day a cycle at a fifth selected, 40% of a perfect ranking | 93 kg/ha at the top 10%, 24% of a perfect ranking |
+     | target | the line value the project publishes | a line value we compute (an exception to keeping the source's rows) |
+     | trait | days to anthesis (flowering time) | yield |
+
+   * **Effect on the task:** the whole dataset. No validity finding is in doubt: issue 4 records no leak, no copy
+     across a split, no artefact in the target and no feature from after the prediction point.
+   * **Consistency:** Lennart's worth calls keep a task whose gain changes the decision (consumer_complaints,
+     2026-11-26; deafness_gene_carrier_hearing_loss, 2026-11-29) and retired forest_fires only when the gain was too
+     small to change it[^m6b]. Flowering time is a trait breeders select on to fit a variety to its latitude
+     and season, so a better ranking of it changes which lines advance, if less directly than yield does.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep at 2nd Tier, with the trait as the written reason (implemented) | the record stays `2nd Tier`; a CC line names flowering time against yield as what keeps it out, in place of the unwritten worth call | consistent with the soy call on the fact Lennart named; nothing to rebuild | the written rules keep a task like this one, so the reason stays a judgment of worth no rule holds |
+     | B | Bring it back and ship | the definition returns from the working copy's log (the parent of commit cffb7210), ported to today's package; `dataset check`, the probes, and issue 5 answered | follows the rules as written; the stronger of the two on the metric both declare | reverses Andrej's call of three days earlier; a port, a download and a fresh check before it can ship |
+     | C | Amend the worth rule first | write a worth test into the task-probe rules (a floor on honest units, or the trait's place in the decision) and decide both datasets by it | the call becomes a rule, not two judgments | reaches shipped datasets too and needs both curators; the slowest |
+
+   * **Recommendation:** B. Under the written rules this dataset has what keeps soy: a real signal across tuned
+     methods and a gain that changes which lines a breeder advances, and it is the stronger of the two on the metric
+     both declare. The trait is a fair difference, but flowering time is a selection trait in its own right, so A
+     rests on a worth call the rules do not make. A if both curators hold that only the selection target itself earns
+     a slot. **Decision:** A, B or C?
+
+   **Notes for the AI:** on A, one CC line naming the trait as the reason, with both curators' names; nothing else.
+   On B, restore `datasets/_dev/tabarena-v0pt2/maize_nam_flowering_time/` from the parent of cffb7210, port it
+   (imports from `data_foundry.definition`, the merged check slugs), download its raw files as its
+   `download_description` says, run `dataset check` and the task, leak and group probes, answer issue 5 (its
+   recommendation B, the caveat bullet), set the record to `Yes` with `v2_path`, add a CHANGELOG entry, and a CC line
+   naming Andrej's decision it reverses. On C, a draft of the amended worth rule for both curators before anything else.
+
+   [^m6a]: **TP-3** (Must): "If tuned methods spread, keep the dataset." **TP-2** (Should), step 2: "The curator may,
+     case by case, retire a task whose real gain is too small to change the decision the use case makes ... Before
+     retiring, check whether a metric closer to the decision would show a larger gain."
+   [^m6b]: forest_fires (Lennart, 2026-11-11): "the signal on unseen days is real, but too small to change the use
+     case's decision"; consumer_complaints (Lennart, 2026-11-26): kept as shipped under TP-3, the tuned
+     configurations spreading; deafness_gene_carrier_hearing_loss (Lennart, 2026-11-29): kept on step 2 of TP-4.
 
 **Review panel:** full tier, seven evidence roles, run 2026-11-27 on the definition as committed that morning. Two
 caveats on how it ran: the roles were not available as registered agent types, so each read its own role definition

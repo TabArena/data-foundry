@@ -153,6 +153,9 @@ CC (2026-11-26, Andrej): the declared split (grouped on `family`, the 39 biparen
 
 **Assessment (AI, 2026-11-26):** metadata drift fixed: the record carried no `required_split` and no `Non-IID (Grouped)` tag while the definition groups on `family` (leaf `L-EXP.kind`, `UnseenGroup`, 20x3 folds). Both are now set to match the definition, as the two sibling records of this run already did. No decision, definition or measured number changes with it.
 
+CC (2026-11-30, Lennart): issue 9 c (second round, after the consistency check against maize_nam_flowering_time, 2nd Tier on Andrej's call of 2026-11-27): "Ship, and reopen maize." The ship verdict stands. What sets it apart from maize is the trait: yield is what the selection is for, where maize's target was flowering time; 39 crosses against 25 support it. The maize withdrawal is reopened in its own review (issue 6).
+**Assessment (AI, 2026-11-30):** the second round's issue 9 weighed this dataset against the maize NAM withdrawal of 2026-11-27: three of maize's four reasons read on it unchanged, it is the weaker of the two on the declared within-family metric (ridge 0.218 against 0.369), and the written rules (TP-2 step 2, TP-3) keep both. The consistency check found two of the five candidate facts (the breeder's gain, the only genomic-selection task) do not set it apart, so the CC line names the trait alone with the cross count as support.
+
 ## Review
 
 **Outcome:** added. The SoyNAM project's own release, read from the CRAN package the project's members maintain:
@@ -1096,6 +1099,14 @@ matrices, are in the definition. The record's fields agree with the definition a
      pooled score pays for a family ranking the breeder already holds.
    [^s9c]: principles.md, "Conflicts between rules": "Treat like cases alike ... A precedent that contradicts a rule
      is flagged, not followed; one of the two is wrong."
+
+   **Lennart (2026-11-30, change):** Reply (c): Ship, and reopen maize
+
+   **Resolved (2026-11-30, Lennart):** c. The dataset ships as defined; nothing in `dataset.py` changes. What sets it
+   apart from `maize_nam_flowering_time` is the trait: yield is what the selection is for, where maize's target was
+   flowering time; the 39 crosses against 25 support it. The measured breeder's gain and "the only genomic-selection
+   task" are not used, since maize had both. The maize withdrawal (its issue 4, Andrej, 2026-11-27, C) is reopened in
+   that record's own review as issue 6, for both curators.
 
 **Review panel:** ship after changes (mediator). Two of its points are closed by the rebuild of 2026-11-26: the
 check-only environment effects (issue 2) and the family founders in the check index. Full tier, 11 roles: claim
