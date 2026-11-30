@@ -11,7 +11,11 @@ grouped splits (one list of ``(train_idx, test_idx)`` folds per repeat), prints 
   and, for one label per group, per group (the mean of a group's predictions), against the baseline of always predicting
   the prior; only the rows some fold of the repeat tests are scored (a holdout or a row budget leaves rows untested);
 * for one label per group: a permutation test that shuffles the labels across groups and re-runs the grouped CV with the
-  best model; its p-value says whether the per-group score could come from chance.
+  best model; its p-value says whether the per-group score could come from chance;
+* for a regression whose untuned families all score at or below the mean: models specified for the problem
+  (``SPECIFIED``: a ridge whose penalty an inner grouped cross-validation chooses on each training side, and a shrunk
+  LightGBM), since untuned models alone cannot trigger SPLIT-28 (no signal across groups): an under-regularised fit
+  scores below the mean where a specified one clears it (maize_nam_flowering_time, issue #177).
 
 Scores are ROC AUC or R^2; a multiclass ROC AUC is the mean of the one-vs-rest ROC AUCs over the classes present in
 the scored rows (a grouped fold can lack a class). Group, target and string columns are not features, nor the columns
@@ -33,7 +37,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
-from sklearn.model_selection import KFold, StratifiedKFold
+from sklearn.linear_model import Ridge
+from sklearn.model_selection import GroupKFold, KFold, StratifiedKFold
+from sklearn.pipeline import make_pipeline
 
 from data_foundry.probes import inputs, models, scoring
 from data_foundry.probes.encode import numeric
@@ -91,6 +97,78 @@ def evaluate(make, X, y, groups, repeats, n_classes, *, by_group: bool, weight=N
             gp, gy, gw = per_group(pred, y[seen], groups[seen], w)
             grouped.append(scoring.auc_or_r2(gy, gp, n_classes, gw))
     return float(np.mean(rows)), (float(np.mean(grouped)) if by_group else None)
+
+
+RIDGE_PENALTIES = tuple(10.0**k for k in range(-2, 6))
+"""The ridge penalties the inner grouped cross-validation chooses from."""
+INNER_FOLDS = 3
+
+
+def grouped_ridge(categorical: list[str]):
+    """A ridge whose penalty an inner grouped cross-validation chooses on the training side (``fit_grouped``)."""
+    return lambda alpha: make_pipeline(models.linear_inputs(categorical), Ridge(alpha=alpha))
+
+
+def shrunk_lightgbm(rows: int):
+    """LightGBM with shallow trees, many rows a leaf, a slow rate and an L2 penalty (``models.regularised``)."""
+    return models.lightgbm(regression=True, n_jobs=1, n_estimators=500, **models.regularised(rows))
+
+
+def ridge_out_of_fold(make, X, y, groups, folds, weight=None) -> tuple[np.ndarray, list[float]]:
+    """Out-of-fold predictions of one repeat by the grouped ridge, each training side choosing its penalty by an inner
+    ``INNER_FOLDS``-fold grouped cross-validation on its own rows; returns the predictions and the penalties chosen.
+    """
+    pred = np.full(len(X), np.nan)
+    chosen = []
+    for train, test in folds:
+        inner = GroupKFold(min(INNER_FOLDS, len(np.unique(groups[train]))))
+        scores = []
+        for alpha in RIDGE_PENALTIES:
+            inner_pred = np.full(len(train), np.nan)
+            for itr, ite in inner.split(train, groups=groups[train]):
+                model = models.fit(make(alpha), X.iloc[train[itr]], y[train[itr]], scoring.take(weight, train[itr]))
+                inner_pred[ite] = model.predict(X.iloc[train[ite]])
+            scores.append(scoring.auc_or_r2(y[train], inner_pred[:, None], 0, scoring.take(weight, train)))
+        alpha = RIDGE_PENALTIES[int(np.nanargmax(scores))]
+        chosen.append(alpha)
+        model = models.fit(make(alpha), X.iloc[train], y[train], scoring.take(weight, train))
+        pred[test] = model.predict(X.iloc[test])
+    return pred, chosen
+
+
+def specified(X, y, groups, repeats, categorical, weight=None) -> dict:
+    """R^2 per row of the models specified for the problem (SPLIT-28), mean over the repeats, with the folds above the
+    mean and, for the ridge, the penalties chosen.
+    """
+    out = {}
+    ridge = grouped_ridge(categorical)
+    rows, folds_above, penalties = [], 0, []
+    for folds in repeats:
+        seen = tested(folds, len(X))
+        pred, chosen = ridge_out_of_fold(
+            ridge, X, y, groups, [(np.asarray(tr), np.asarray(te)) for tr, te in folds], weight
+        )
+        penalties += chosen
+        rows.append(scoring.auc_or_r2(y[seen], pred[seen][:, None], 0, scoring.take(weight, seen)))
+        folds_above += sum(
+            scoring.auc_or_r2(y[te], pred[te][:, None], 0, scoring.take(weight, te)) > 0 for _, te in folds
+        )
+    n_folds = sum(len(folds) for folds in repeats)
+    out["ridge_grouped_cv"] = {
+        "row": float(np.mean(rows)),
+        "folds_above": int(folds_above),
+        "folds": n_folds,
+        "penalties": sorted(set(penalties)),
+    }
+    shrunk = lambda: shrunk_lightgbm(len(X))  # a factory, as `models.families` gives
+    rows, folds_above = [], 0
+    for folds in repeats:
+        seen = tested(folds, len(X))
+        pred = out_of_fold(shrunk, X, y, folds, 0, weight)
+        rows.append(scoring.auc_or_r2(y[seen], pred[seen], 0, scoring.take(weight, seen)))
+        folds_above += sum(scoring.auc_or_r2(y[te], pred[te], 0, scoring.take(weight, te)) > 0 for _, te in folds)
+    out["lightgbm_shrunk"] = {"row": float(np.mean(rows)), "folds_above": int(folds_above), "folds": n_folds}
+    return out
 
 
 def run(  # noqa: PLR0913
@@ -189,6 +267,24 @@ def run(  # noqa: PLR0913
     for model, (row, grp) in zip(candidates, results, strict=True):
         print(f"  {model:>14}: {row:.3f}" + (f" / {grp:.3f}" if grp is not None else ""))
     result["learnability"] = {m: {"row": r, "group": g} for m, (r, g) in zip(candidates, results, strict=True)}
+    if regression and all(np.nan_to_num(row, nan=-np.inf) <= baseline for row, _ in results):
+        print("  every untuned family is at or below the mean; models specified for the problem (SPLIT-28):")
+        result["specified"] = specified(X, y, groups, repeats, categorical, weight)
+        for model, score in result["specified"].items():
+            extra = f", penalties {score['penalties']}" if "penalties" in score else ""
+            print(
+                f"  {model:>16}: {score['row']:.3f} ({score['folds_above']} of {score['folds']} folds above 0{extra})"
+            )
+        above = any(score["row"] > baseline for score in result["specified"].values())
+        print(
+            "  SPLIT-28: "
+            + (
+                "a specified model clears the mean, so the untuned scores are no evidence of no signal"
+                if above
+                else "the specified models fail too; a retirement under SPLIT-28 still needs the check by "
+                "another model family (tuned families, TP-3) written into the record"
+            )
+        )
 
     if not by_group or permutations <= 0:
         return result
@@ -267,4 +363,8 @@ def render(result: dict) -> str:
     best = max(learn, key=lambda m: np.nan_to_num(learn[m]["row"], nan=-np.inf), default=None)
     gap = result["split_gap"]["gap"]
     cell = f"; best across groups {best} {learn[best]['row']:.3f}" if best else ""
+    spec = result.get("specified")
+    if spec:
+        top = max(spec, key=lambda m: spec[m]["row"])
+        cell += f"; specified {top} {spec[top]['row']:.3f}"
     return f"{result['name']}: split gap {gap:+.3f}{cell}; {result.get('seconds', '?')} s"

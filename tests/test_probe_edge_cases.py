@@ -279,3 +279,50 @@ def test_probes_share_one_encoder_and_one_model_module():
     assert hidden_groups.numeric is encode.numeric
     assert groups.models is models
     assert task.models is models
+
+
+# 7. SPLIT-28: models specified for the problem before no signal across groups is read (issue #177)
+
+
+def _dense_weak_regression() -> tuple[pd.DataFrame, list]:
+    """A dense weak linear signal with almost as many inputs as rows: an unpenalised ridge falls below the mean."""
+    rng = np.random.default_rng(0)
+    n_groups, per, width = 40, 8, 300
+    g = np.repeat(np.arange(n_groups), per)
+    x = rng.normal(size=(len(g), width))
+    y = x @ (rng.normal(size=width) * 0.08) + rng.normal(size=len(g))
+    df = pd.DataFrame(x, columns=[f"m{i}" for i in range(width)]).assign(g=g, y=y)
+    parts = np.array_split(np.arange(n_groups), 3)
+    return df, [[(np.flatnonzero(~np.isin(g, part)), np.flatnonzero(np.isin(g, part))) for part in parts]]
+
+
+def test_group_probe_tries_specified_models_when_every_untuned_family_is_below_the_mean(monkeypatch):
+    """Only an under-regularised ridge as the untuned family: it scores below the mean, the specified ridge (penalty by
+    inner grouped CV) clears it, and the probe says the untuned scores are no evidence of no signal.
+    """
+    from sklearn.linear_model import Ridge
+
+    df, folds = _dense_weak_regression()
+    untuned = models.families  # the split gap keeps its LightGBM; the learnability families are the one ridge
+    monkeypatch.setattr(
+        models,
+        "families",
+        lambda **kw: {"linear": lambda: Ridge(alpha=1e-3)} if kw.get("knn") else untuned(**kw),
+    )
+    result = groups.run(df, "y", "regression", ["g"], folds, per_group_labels=False, permutations=0, n_jobs=1)
+    assert result["learnability"]["linear"]["row"] < 0
+    ridge = result["specified"]["ridge_grouped_cv"]
+    assert ridge["row"] > 0
+    assert min(ridge["penalties"]) > 1e-3
+    assert "lightgbm_shrunk" in result["specified"]
+    assert "specified" in groups.render(result)
+
+
+def test_group_probe_skips_the_specified_models_when_an_untuned_family_clears_the_mean():
+    df, g = _grouped_frame()
+    df["y"] = df["x"] + 0.1 * np.random.default_rng(1).normal(size=len(df))
+    folds = [
+        [(np.flatnonzero(~np.isin(g, part)), np.flatnonzero(np.isin(g, part))) for part in np.split(np.arange(60), 3)]
+    ]
+    result = groups.run(df, "y", "regression", ["g"], folds, per_group_labels=False, permutations=0, n_jobs=1)
+    assert "specified" not in result
