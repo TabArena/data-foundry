@@ -1,5 +1,23 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-30, PR #59 on the definition API: splits comments as reasons, papyrus's windows declared (no container built)
+
+- The splits comments of `fugaku_hpc_job_failure_1m`, `meituan_food_delivery_time`, `papyrus_bioactivity` and
+  `economic_well_being_prediction_challenge` keep the reasons only: the window dates, test and train rows, train
+  shares and fold counts that the build generates are gone. fugaku_1m keeps its sampling sentence, since the generated
+  text of a custom split has none.
+- `papyrus_bioactivity`: the curator's windows (2022 with 2023, then 2021, then 2020) are declared,
+  `TemporalSplits(window=None, unit="unique", cutoffs=(2022, 2021, 2020))`, in place of `_make_splits` and
+  `TEST_WINDOWS`. On the data the splits and the frame are identical.
+- `meituan_food_delivery_time` keeps its custom windows. Declared as `TemporalSplits(window=None, unit="days",
+  cutoffs=(...), gap=3, gap_unit="hours")` with `Temporal(label_known_on="delivered_at")`, the test sides are the same,
+  but the framework checks a label against the window's start, not the 21:00 snapshot Andrej signed off, so each train
+  side would gain the orders still undelivered at 21:00 (1,556 / 1,326 / 1,301 for 22 / 23 / 24 October). The reason is
+  in `_make_splits`, and `definitions.md` lists it (and economic's nine country folds) among the splits still custom.
+- `dataset check` on both (raw data fetched into the warehouse): 0 errors, 0 warnings; papyrus has one info
+  (`splits_feature_rare_rate_shift` on `protein_variant`). Their READMEs are regenerated; the other five of the PR
+  still carry the pre-restructure text until their data is checked.
+
 ## 2026-11-30, breast_cancer_prediction retired as `Trivial` (folder removed)
 
 - `breast_cancer_prediction` is retired with `Trivial`, Lennart's and Andrej's decision after a second round (review

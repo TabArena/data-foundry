@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: papyrus_bioactivity
 container_format: 2
-checksum: v2:2058eb7d6e93385ec41dc7cda754ce6df19a78a5948520e65497afb1645d7526
+checksum: v2:862a7cff0fcb00ed10bbaa19feddfa947c05df8025bd698fc818251a6adc6def
 build:
   uuid: 01a1c4a3-5dd9-7593-8c3b-19181baab684
   checksum: v2:08eb2e46164bb6dbb4f13509ecae23b7f124da5557b178805cc24bb11ddaf47c
@@ -53,6 +53,32 @@ splits:
   time_horizon_unit: years
   time_gap: null
   time_gap_unit: null
+  reason: 'Windows on the year each compound''s measurements end (`entry_year`, no
+    input), leaf L-CAT.entry-date of the
+
+    split tree, with no gap: a published measurement is known when its paper appears,
+    and the key makes every
+
+    training label final at its cut. The windows are the curator''s (Andrej, 2026-11-24):
+    the newest joins 2022
+
+    and 2023, because the release''s last year holds a fifth of a usual one (ChEMBL
+    34 curates a paper some time
+
+    after it appears), and the two before it are single years. The declared horizon
+    is the newest window''s two
+
+    years; the other two windows predict one year ahead. A year is the finest step
+    the source''s dates give, and
+
+    the use case names no refit cadence. Three windows meet SPLIT-33''s target of
+    3 for this size. All rows of a
+
+    compound stay in one window (the windows test 22,792, 24,837 and 24,770 compounds
+    on 2,372, 2,016 and 1,860
+
+    proteins, newest first); proteins recur, and a test compound may have a close
+    chemical analogue in training.'
   n_train:
     min: 561960
     max: 647885
@@ -64,7 +90,7 @@ bundle_checks:
   errors: []
   warnings: []
   infos:
-  - meta_time_horizon_unit
+  - splits_feature_rare_rate_shift
   accepted: {}
 decisions:
 - Source pair means and the measured cohort
@@ -76,7 +102,7 @@ decisions:
 
 Regression of `mean_pchembl`, scored with `rmse` on temporal splits by `entry_year` (one step is a year). 692,017 rows and 7 features. Source: Other (2021).
 
-Built as `01a1c4a3-5dd9-7593-8c3b-19181baab684` on 2026-11-10, but `dataset.py` has changed since: it now gives checksum `v2:2058eb7d6e93385ec41dc7cda754ce6df19a78a5948520e65497afb1645d7526`, so the build is stale. See [Build](#build).
+Built as `01a1c4a3-5dd9-7593-8c3b-19181baab684` on 2026-11-10, but `dataset.py` has changed since: it now gives checksum `v2:862a7cff0fcb00ed10bbaa19feddfa947c05df8025bd698fc818251a6adc6def`, so the build is stale. See [Build](#build).
 
 ## In brief
 
@@ -198,11 +224,11 @@ The first 5 of 692,017 rows of the final frame (the oldest rows: the frame is so
 
 | mean_pchembl | SMILES | protein_id | protein_sequence | protein_organism | protein_classification | protein_length | protein_variant | entry_year |
 |---|---|---|---|---|---|---|---|---|
-| 6.63 | COc1ccc(Cl)cc1CN(C(=O)C(C)C)c1cc(C(=O)N… | P50416_WT | MAEAHQAVAFQFTVTPDGIDLRLSHEALRQIYLSGLHSW… | Homo sapiens (Human) | Enzyme->Transferase | 773 | WT | 1976 |
-| 4.82 | O=C(COc1ccccc1)N1CCCCC1c1nc(-c2ccc3\[nH\]… | P18886_WT | MMPRLLFRAWPRCPSLVLGAPSRPLSAVSGPDDYLQHSI… | Rattus norvegicus (Rat) | Enzyme->Transferase | 658 | WT | 1976 |
-| 6.21 | CCCN(c1cc(C(=O)Nc2nc(CC(=O)O)cs2)cc2c1O… | Q92523_WT | MAEAHQAVAFQFTVTPDGVDFRLSREALKHVYLSGINSW… | Homo sapiens (Human) | Transporter->Group translocator | 772 | WT | 1976 |
-| 5.36 | CN1CCN(Cc2c(O)ccc3c(=O)c(Oc4ccc(C(C)(C)… | O61059_WT | MSDKLEANGRSSRSEKEPIHDVITKNVMEDEDDAPPFLS… | Leishmania mexicana | Transporter | 567 | WT | 1976 |
-| 7.3 | Cc1n\[nH\]c(C)c1CC(=O)NCc1ccc(F)c(C(F)(F)… | Q99572_WT | MPACCSCSDVFQYETNKVTRIQSMNYGTIKWFFHVIIFS… | Homo sapiens (Human) | Ion channel->Ligand-gated ion channel->… | 595 | WT | 1976 |
+| 6.82 | O=C(COc1ccccc1)N1CCCCC1c1n\[nH\]c(-c2cccc… | P32198_WT | MAEAHQAVAFQFTVTPDGIDLRLSHEALKQICLSGLHSW… | Rattus norvegicus (Rat) | Enzyme->Transferase | 773 | WT | 1976 |
+| 7.6 | COc1cccc(-c2nnc3n2CCN(C(=O)c2ccc(F)cc2C… | Q99572_WT | MPACCSCSDVFQYETNKVTRIQSMNYGTIKWFFHVIIFS… | Homo sapiens (Human) | Ion channel->Ligand-gated ion channel->… | 595 | WT | 1976 |
+| 7.14 | CCC1(O)CCC2C3CCC4=CCCCC4C3CCC21C | Q690N0_WT | AVSGSALECVLYKAEGAPPQPGPFAPPPCKAPAAGACLL… | Bos taurus (Bovine) | Transcription factor->Nuclear receptor-… | 482 | WT | 1976 |
+| 4.34 | CC(=O)Nc1cc(-c2n\[nH\]c(C3CCCCN3C(=O)COc3… | P23786_WT | MVPRLLLRAWPRGPAVGPGAPSRPLSAGSGPGQYLQRSI… | Homo sapiens (Human) | Enzyme->Transferase | 658 | WT | 1976 |
+| 8.9 | O=C(c1cccc(C(F)(F)F)c1Cl)N1CCn2c(-c3csc… | Q99572_WT | MPACCSCSDVFQYETNKVTRIQSMNYGTIKWFFHVIIFS… | Homo sapiens (Human) | Ion channel->Ligand-gated ion channel->… | 595 | WT | 1976 |
 
 ## Curation notes
 
@@ -252,19 +278,17 @@ Papyrus2024.2/files05.7 supplies standardized non-stereochemical activities and 
 
 ## Splits
 
-Expanding windows on the year each compound's measurements end (`entry_year`, no input), leaf
-L-CAT.entry-date of the split tree: three test windows, newest first, no gap (a published measurement is
-known when its paper appears, and the key makes every training label final at its cut). Training is every
-compound whose measurements ended before the window; rows of later years are unused by it. The windows are
-the curator's (Andrej, 2026-11-24), and `TemporalSplits` cannot state them, since one window length serves
-every cutoff: the newest window joins 2022 and 2023, because the release's last year holds a fifth of a
-usual one (ChEMBL 34 curates a paper some time after it appears), and the two before it are single years.
-Test windows (years: rows, compounds, proteins, train share): 2022-2023: 44,132, 22,792, 2,372, 93.6%;
-2021: 43,716, 24,837, 2,016, 87.3%; 2020: 42,209, 24,770, 1,860, 81.2%. The declared horizon is the newest
-window's two years; the other two windows predict one year ahead. A year is the finest step the source's
-dates give, and the use case names no refit cadence. SPLIT-33's target for 692,017 rows is 3 splits, and 3
-windows are built. All rows of a compound stay in one window; proteins recur, and a test compound may have
-a close chemical analogue in training.
+Expanding-window temporal splits: 3 test window(s), each from its start to the next start, the newest to the end of the data (starts: 2022, 2021, 2020), newest first; train is all earlier data. The test windows by `entry_year`, as listed: 2022 to 2023 (44,132 test, 647,885 train rows); 2021 (43,716 test, 604,169 train rows); 2020 (42,209 test, 561,960 train rows).
+
+Windows on the year each compound's measurements end (`entry_year`, no input), leaf L-CAT.entry-date of the
+split tree, with no gap: a published measurement is known when its paper appears, and the key makes every
+training label final at its cut. The windows are the curator's (Andrej, 2026-11-24): the newest joins 2022
+and 2023, because the release's last year holds a fifth of a usual one (ChEMBL 34 curates a paper some time
+after it appears), and the two before it are single years. The declared horizon is the newest window's two
+years; the other two windows predict one year ahead. A year is the finest step the source's dates give, and
+the use case names no refit cadence. Three windows meet SPLIT-33's target of 3 for this size. All rows of a
+compound stay in one window (the windows test 22,792, 24,837 and 24,770 compounds on 2,372, 2,016 and 1,860
+proteins, newest first); proteins recur, and a test compound may have a close chemical analogue in training.
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 561,960 to 647,885 rows, test 42,209 to 44,132 rows. Prediction horizon: 2 years. The time column `entry_year` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
 
@@ -277,13 +301,13 @@ a close chemical analogue in training.
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows papyrus_bioactivity`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows papyrus_bioactivity`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
-| 0 | 2022 - 2023 (years) | 44132 | 0.936 | mean 6.498, median 6.4, p10 4.92, p90 8.28 | mean 6.565, median 6.511, p10 4.82, p90 8.34 | 0.192 | protein_classification (0.19), protein_id (0.15), protein_organism (0.10) | 0.0254 |
-| 1 | 2021 - 2021 (years) | 43716 | 0.873 | mean 6.547, median 6.5, p10 4.82, p90 8.33 | mean 6.562, median 6.52, p10 4.82, p90 8.351 | 0.228 | protein_classification (0.23), protein_id (0.21), protein_organism (0.16) | 0.0457 |
-| 2 | 2020 - 2020 (years) | 42209 | 0.812 | mean 6.602, median 6.57, p10 4.9, p90 8.36 | mean 6.566, median 6.53, p10 4.82, p90 8.36 | 0.342 | protein_classification (0.34), protein_id (0.30), protein_organism (0.14) | 0.0531 |
+| 0 | 2022 - 2023 (years) | 44132 | 0.936 | mean 6.484, median 6.4, p10 4.907, p90 8.28 | mean 6.562, median 6.52, p10 4.82, p90 8.36 | 0.2 | protein_classification (0.20), protein_organism (0.15), protein_id (0.15) | 0.0244 |
+| 1 | 2021 - 2021 (years) | 43716 | 0.873 | mean 6.529, median 6.47, p10 4.83, p90 8.31 | mean 6.565, median 6.53, p10 4.82, p90 8.36 | 0.218 | protein_classification (0.22), protein_id (0.18), protein_organism (0.18) | 0.0432 |
+| 2 | 2020 - 2020 (years) | 42209 | 0.812 | mean 6.604, median 6.57, p10 4.905, p90 8.36 | mean 6.563, median 6.52, p10 4.84, p90 8.37 | 0.338 | protein_classification (0.34), protein_id (0.26), protein_organism (0.14) | 0.0534 |
 
 ## Decisions
 
@@ -300,9 +324,9 @@ Select complete source means with recognized measurement types; retain pooled ta
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
-- **info** `meta_time_horizon_unit`: `time_horizon_unit='years'` implies calendar time, but `time_on='entry_year'` has dtype int64, so the horizon cannot be cross-checked. (hint: Fine when the numeric values themselves are calendar units (e.g. a year column); otherwise use `time_horizon_unit='steps'` for a plain numeric time index.)
+- **info** `splits_feature_rare_rate_shift`: 1 feature(s) mostly one value whose other values become much rarer or more common in a test window: `protein_variant` (r0f0 0.21% of the train rows other than WT, 1.40% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 
@@ -385,4 +409,4 @@ Select complete source means with recognized measurement types; retain pooled ta
 | data_foundry_version | 0.0.5 |
 | git_sha | f3f5797fde2b9cd7eeca788bb5bbf35e5f905499 |
 | libraries | {'python': '3.12.3', 'pandas': '3.1.0', 'numpy': '2.5.4', 'pyarrow': '26.0.0', 'scikit-learn': '1.7.2', 'polars': '2.0.0'} |
-| stale | yes: the definition now gives checksum `v2:2058eb7d6e93385ec41dc7cda754ce6df19a78a5948520e65497afb1645d7526` |
+| stale | yes: the definition now gives checksum `v2:862a7cff0fcb00ed10bbaa19feddfa947c05df8025bd698fc818251a6adc6def` |

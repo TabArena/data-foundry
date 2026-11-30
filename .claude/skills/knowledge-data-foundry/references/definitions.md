@@ -461,8 +461,10 @@ comparison of positions in a review is not needed. Each replaced a custom split 
 Still custom (2026-11-26), each for a reason none of these covers: windows computed from the data
 (african_credit_scoring_challenge, medical_facility_operational_data), a label known within the test year
 (predict_students_dropout_and_academic_success), two filter columns and evidence recorded during the split
-(chicago_traffic_crashes), prediction points with their own test and train rules (hotel_booking_demand), and the
-latest application per derived client (home_credit_default_risk).
+(chicago_traffic_crashes), prediction points with their own test and train rules (hotel_booking_demand), the
+latest application per derived client (home_credit_default_risk), labels known by the data snapshot before the gap
+rather than by the window's start (meituan_food_delivery_time, 2026-11-30), and nine folds of whole countries in one
+repeat (economic_well_being_prediction_challenge).
 
 ### The splits comment
 

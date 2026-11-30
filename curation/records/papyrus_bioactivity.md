@@ -100,6 +100,8 @@ CC (2026-11-25, Andrej): the declared split (windows on `entry_year`, the year a
 
 CC (2026-11-25, Andrej): verdict ship; nothing open in the review. The build is stale until rebuilt.
 
+**Assessment (AI, 2026-11-30):** the curator's windows are now declared, `TemporalSplits(window=None, unit="unique", cutoffs=(2022, 2021, 2020))`, each window running from its start to the next and the newest to the end of the data (2023), in place of `_make_splits` and the constant `TEST_WINDOWS`. Checked on the data: the splits and the frame are identical to the custom version (train 647,885 / 604,169 / 561,960, test 44,132 / 43,716 / 42,209 rows). The splits comment no longer repeats the window sizes and train shares the build generates.
+
 ## Review
 
 **Outcome:** added. Myunghwan accepted inclusion on 2026-11-10 ("ship it"). Validity: the confirmed label-dependent ordering leak is repaired; the task preserves published mean log potency and uses a train-fitted, pointwise evaluation contract with test windows (2022 with 2023, then 2021, then 2020) on the year each compound's measurements end (Andrej, 2026-11-24, issue 1 C; windows signed off 2026-11-25). Value: useful signal remains beyond converged linear and protein-mean controls. Quality: the exact unknown classification is made missing and molecular structures are typed. Provenance and measured signal favor inclusion; endpoint and laboratory heterogeneity, omitted stereochemistry, the measured-only cohort and limited sequence representation constrain the approximate use case. No unresolved Must violation is demonstrated. Scientific review is complete with RMSE as declared and zero separate issues. The separately requested local build is verified.

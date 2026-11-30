@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: meituan_food_delivery_time
 container_format: 2
-checksum: v2:0cf10db6da52cf76db504c123023260cf23c2088c5cdd1c70c044bdee6c7cc00
+checksum: v2:c96455c2f3890b177d4237860738d94f4bfc1c0cda3de63e29f204375bfd7326
 build:
   uuid: 01a1c240-670c-7619-accd-dcfb6e721d9c
   checksum: v2:1c8113474925271ced300ea5c8142a758859f26f0fc76c69aa8306cf3a03c594
@@ -48,6 +48,64 @@ splits:
   time_horizon_unit: days
   time_gap: 3
   time_gap_unit: hours
+  reason: 'Leaf: L-ORDER.windows (dated event log, cases after the data: windows on
+    the acceptance time, the gap by the
+
+    gap rules). The source is silent on the horizon, the refit cadence and any deployment
+    delay: a nightly refit
+
+    that predicts the next local acceptance day is assumed. Gap: 3 hours, signed off
+    by the curator (2026-11-24,
+
+    Andrej): a refit cannot serve at the moment its data ends, since the data must
+    be extracted and the model
+
+    trained with per-split tuning and rolled out, so each training side is the data
+    snapshot at 21:00 before the
+
+    window''s midnight, after the evening peak. Training keeps the orders accepted
+    and delivered before the
+
+    snapshot; arrival is verified as the latest of all six actual event clocks, so
+    every training event precedes
+
+    the snapshot, and the test windows stay whole local days. The orders accepted
+    in the gap (5,827 / 5,768 /
+
+    5,179 for October 22 / 23 / 24) and the ones still undelivered at the snapshot
+    (1,556 / 1,325 / 1,301) are
+
+    left out. The label delay (p99 55-58 minutes, at most 652) still selects the last
+    training hour before the
+
+    snapshot: the kept orders are 1.8-2.2 minutes faster in remaining time than all
+    orders of that hour, as at
+
+    midnight, where training on the filtered side scored within 0.02 RMSE of every
+    true label (2026-11-21). Cost
+
+    of the gap against a midnight snapshot: +0.02 to +0.09 LightGBM RMSE minutes;
+    1 hour -0.03 to +0.01, 6 or 12
+
+    hours +0.24 to +0.69 (2026-11-23). The half-the-rows floor fixed the windows:
+    only the three newest days
+
+    train on at least half the labeled rows (October 21 would train on about 48.7%
+    even without a gap), which
+
+    meets SPLIT-33''s target of 3. The newest window runs to the end of the data,
+    so the 62 acceptances after
+
+    midnight on October 25 (to 00:23) are scored. Protocol (LEAK-9): each test order
+    is predicted from the
+
+    training rows and its own features only; no feature or model step may use other
+    test rows (the same courier''s
+
+    next acceptances in the test day were worth 0.65-0.70 RMSE), and a method that
+    reads other test rows is called
+
+    out and not benchmarked.'
   n_train:
     min: 338395
     max: 494654
@@ -76,7 +134,7 @@ decisions:
 
 Regression of `remaining_minutes`, scored with `rmse` on temporal splits by `accepted_at`. 568,545 rows and 15 features. Source: GitHub (2024).
 
-Built as `01a1c240-670c-7619-accd-dcfb6e721d9c` on 2026-11-09, but `dataset.py` has changed since: it now gives checksum `v2:0cf10db6da52cf76db504c123023260cf23c2088c5cdd1c70c044bdee6c7cc00`, so the build is stale. See [Build](#build).
+Built as `01a1c240-670c-7619-accd-dcfb6e721d9c` on 2026-11-09, but `dataset.py` has changed since: it now gives checksum `v2:c96455c2f3890b177d4237860738d94f4bfc1c0cda3de63e29f204375bfd7326`, so the build is stale. See [Build](#build).
 
 ## In brief
 
@@ -241,6 +299,8 @@ The first 5 of 568,545 rows of the final frame (the oldest rows: the frame is so
 
 ## Splits
 
+Custom temporal splits (`_make_splits`): 3 test window(s), each with its own train side. The test windows by `accepted_at`, as listed: 2022-10-24 to 2022-10-25 (67,411 test, 494,654 train rows); 2022-10-23 00:00:01 to 2022-10-23 23:59:57 (77,719 test, 416,321 train rows); 2022-10-22 00:00:02 to 2022-10-22 23:59:56 (77,637 test, 338,395 train rows).
+
 Leaf: L-ORDER.windows (dated event log, cases after the data: windows on the acceptance time, the gap by the
 gap rules). The source is silent on the horizon, the refit cadence and any deployment delay: a nightly refit
 that predicts the next local acceptance day is assumed. Gap: 3 hours, signed off by the curator (2026-11-24,
@@ -254,14 +314,13 @@ left out. The label delay (p99 55-58 minutes, at most 652) still selects the las
 snapshot: the kept orders are 1.8-2.2 minutes faster in remaining time than all orders of that hour, as at
 midnight, where training on the filtered side scored within 0.02 RMSE of every true label (2026-11-21). Cost
 of the gap against a midnight snapshot: +0.02 to +0.09 LightGBM RMSE minutes; 1 hour -0.03 to +0.01, 6 or 12
-hours +0.24 to +0.69 (2026-11-23). The half-the-rows floor fixed the windows: only October 22-24, the three
-newest days, train on at least half the labeled rows (338,395 / 416,321 / 494,654 rows, 59.5% / 73.2% /
-87.0%; October 21 would train on about 48.7% even without a gap), 3 windows against SPLIT-33's 3, newest
-first. The newest window runs from October 24 00:00 to the end of the data, so the 62 acceptances up to 00:23
-on October 25 are scored (67,411 test rows; 77,719 and 77,637 on October 23 and 22). Protocol (LEAK-9): each
-test order is predicted from the training rows and its own features only; no feature or model step may use
-other test rows (the same courier's next acceptances in the test day were worth 0.65-0.70 RMSE), and a method
-that reads other test rows is called out and not benchmarked.
+hours +0.24 to +0.69 (2026-11-23). The half-the-rows floor fixed the windows: only the three newest days
+train on at least half the labeled rows (October 21 would train on about 48.7% even without a gap), which
+meets SPLIT-33's target of 3. The newest window runs to the end of the data, so the 62 acceptances after
+midnight on October 25 (to 00:23) are scored. Protocol (LEAK-9): each test order is predicted from the
+training rows and its own features only; no feature or model step may use other test rows (the same courier's
+next acceptances in the test day were worth 0.65-0.70 RMSE), and a method that reads other test rows is called
+out and not benchmarked.
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 338,395 to 494,654 rows, test 67,411 to 77,719 rows. Prediction horizon: 1 days. Gap between train and test: 3 hours.
 
@@ -274,7 +333,7 @@ that reads other test rows is called out and not benchmarked.
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows meituan_food_delivery_time`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows meituan_food_delivery_time`.
 
 | window | period | weekdays | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|---|
@@ -311,7 +370,7 @@ Retain recurring merchants and couriers for future orders, using only labels kno
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_conflicting_duplicate_rows`: 2 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
 
@@ -413,4 +472,4 @@ Accepted on purpose:
 | data_foundry_version | 0.0.5 |
 | git_sha | 3762163ad5c46702e89e5c9e4b7d51badc5395bb |
 | libraries | {'python': '3.12.3', 'pandas': '3.1.0', 'numpy': '2.5.4', 'pyarrow': '26.0.0', 'scikit-learn': '1.7.2', 'polars': '2.0.0'} |
-| stale | yes: the definition now gives checksum `v2:0cf10db6da52cf76db504c123023260cf23c2088c5cdd1c70c044bdee6c7cc00` |
+| stale | yes: the definition now gives checksum `v2:c96455c2f3890b177d4237860738d94f4bfc1c0cda3de63e29f204375bfd7326` |

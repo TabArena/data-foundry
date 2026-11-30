@@ -333,10 +333,9 @@ class EconomicWellBeingPredictionChallenge(AbstractCuratedDataset):
         ),
     )
     splits_comment = """
-        Whole countries in 9 folds, one repeat (Andrej, 2026-11-25): each of the 25 countries is held out once with
-        all its survey years, two or three countries per fold (seven folds of 3, two of 2), assigned by the framework's
-        grouped k-fold with shuffled countries and its fixed seed; each split trains on the other 22 or 23 countries.
-        This replaces leave one country out over the 16 countries surveyed in 2014-2016 (2026-11-24), which never
+        Whole countries held out (Andrej, 2026-11-25): each country is tested once with all its survey years, two or
+        three countries per fold, assigned by the framework's grouped k-fold with shuffled countries and its fixed
+        seed. This replaces leave one country out over the 16 countries surveyed in 2014-2016 (2026-11-24), which never
         tested 9 countries, Benin, one of the source's own test countries, among them; under a prediction point of
         today an older survey is as valid a test as a newer one. Folds of several countries were chosen over one
         country per split for larger test sides (about 3,200 rows per fold against 1,150), and one repeat over 3 x 3
@@ -345,8 +344,8 @@ class EconomicWellBeingPredictionChallenge(AbstractCuratedDataset):
         25): 1 x 9 is off the reference by +0.0010 to +0.0024 and ranks the models as the reference does in 90% of
         draws; 3 x 3, which trains on 16-17 countries, is off by +0.0020 to +0.0044, in 85%, and halves the gap
         between LightGBM and a random forest (-0.0021 against -0.0039 on the reference; 1 x 9: -0.0034). Its scores
-        vary less between draws (SD 0.0008-0.0013 against 0.0010-0.0017), less than its bias. All 7 of the source's own test
-        countries (Test.csv, 1998-2016) are tested, with their recovered labels. The split decision tree reaches
+        vary less between draws (SD 0.0008-0.0013 against 0.0010-0.0017), less than its bias. All 7 of the source's own
+        test countries (Test.csv, 1998-2016) are tested, with their recovered labels. The split decision tree reaches
         L-PLACE.groups for this survey (Survey: a country without surveys of its own lies outside what the training
         surveys covered; the place step: several countries). A test country's clusters of every year are on the test
         side; no later year is tested.

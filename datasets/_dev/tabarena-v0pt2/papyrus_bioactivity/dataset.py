@@ -17,18 +17,15 @@ from data_foundry.definition import (
     Metric,
     Smiles,
     Source,
-    SplitPlan,
     TaskSummary,
     Temporal,
+    TemporalSplits,
     canonical_smiles,
     scaffold_groups,
 )
 
 ACTIVITY_FILE = "05.7_combined_set_without_stereochemistry.tsv.xz"
 PROTEIN_FILE = "05.7_combined_set_protein_targets.tsv.xz"
-TEST_WINDOWS = ((2022, 2024), (2021, 2022), (2020, 2021))
-"""The test windows as half-open spans of `entry_year`, newest first (Andrej, 2026-11-24): the newest joins 2022
-and 2023, because the release's last year is cut short, the other two are one year each."""
 PREPARED_FILE = "05.7_high_quality_source_rows.parquet"
 STRUCTURE_KEYS_FILE = "05.7_recognized_structure_keys.parquet"
 ACTIVITY_MD5 = "f6dd07da52ca92029cc4cdde47c3c5cf"
@@ -237,6 +234,8 @@ class PapyrusBioactivity(AbstractCuratedDataset):
     )
     temporal = Temporal(
         on="entry_year",
+        # The curator's windows (Andrej, 2026-11-24), each from its start to the next: 2022 with 2023, 2021, 2020.
+        splits=TemporalSplits(window=None, unit="unique", cutoffs=(2022, 2021, 2020)),
         horizon=2,
         horizon_unit="years",
         time_unit="years",
@@ -244,19 +243,15 @@ class PapyrusBioactivity(AbstractCuratedDataset):
     )
     split_leaf = "L-CAT.entry-date"
     splits_comment = """
-        Expanding windows on the year each compound's measurements end (`entry_year`, no input), leaf
-        L-CAT.entry-date of the split tree: three test windows, newest first, no gap (a published measurement is
-        known when its paper appears, and the key makes every training label final at its cut). Training is every
-        compound whose measurements ended before the window; rows of later years are unused by it. The windows are
-        the curator's (Andrej, 2026-11-24), and `TemporalSplits` cannot state them, since one window length serves
-        every cutoff: the newest window joins 2022 and 2023, because the release's last year holds a fifth of a
-        usual one (ChEMBL 34 curates a paper some time after it appears), and the two before it are single years.
-        Test windows (years: rows, compounds, proteins, train share): 2022-2023: 44,132, 22,792, 2,372, 93.6%;
-        2021: 43,716, 24,837, 2,016, 87.3%; 2020: 42,209, 24,770, 1,860, 81.2%. The declared horizon is the newest
-        window's two years; the other two windows predict one year ahead. A year is the finest step the source's
-        dates give, and the use case names no refit cadence. SPLIT-33's target for 692,017 rows is 3 splits, and 3
-        windows are built. All rows of a compound stay in one window; proteins recur, and a test compound may have
-        a close chemical analogue in training.
+        Windows on the year each compound's measurements end (`entry_year`, no input), leaf L-CAT.entry-date of the
+        split tree, with no gap: a published measurement is known when its paper appears, and the key makes every
+        training label final at its cut. The windows are the curator's (Andrej, 2026-11-24): the newest joins 2022
+        and 2023, because the release's last year holds a fifth of a usual one (ChEMBL 34 curates a paper some time
+        after it appears), and the two before it are single years. The declared horizon is the newest window's two
+        years; the other two windows predict one year ahead. A year is the finest step the source's dates give, and
+        the use case names no refit cadence. Three windows meet SPLIT-33's target of 3 for this size. All rows of a
+        compound stay in one window (the windows test 22,792, 24,837 and 24,770 compounds on 2,372, 2,016 and 1,860
+        proteins, newest first); proteins recur, and a test compound may have a close chemical analogue in training.
     """
     prepared_raw_files = ("raw/" + PREPARED_FILE, "raw/" + STRUCTURE_KEYS_FILE)
 
@@ -367,20 +362,6 @@ class PapyrusBioactivity(AbstractCuratedDataset):
         # split column then orders the rows, keeping that label-independent order inside each year.
         frame = frame.sort_values(["SMILES", "protein_id"], kind="stable").sample(frac=1, random_state=42)
         return frame.sort_values("entry_year", kind="stable").reset_index(drop=True)
-
-    def _make_splits(self, df: pd.DataFrame) -> SplitPlan:
-        # The curator's windows (TEST_WINDOWS): the newest joins two years and the others are single years, which
-        # one `TemporalSplits` window length cannot express. Training is every compound dated before the window,
-        # and the frame is sorted by `entry_year`, so the rows of later years simply sit after the test window.
-        year = df["entry_year"].to_numpy()
-        splits = {}
-        for repeat, (start, end) in enumerate(TEST_WINDOWS):
-            train = np.flatnonzero(year < start)
-            test = np.flatnonzero((year >= start) & (year < end))
-            assert len(train) >= len(df) / 2, f"the window from {start} trains on less than half the rows"
-            assert len(test) >= 33, f"the window from {start} tests fewer than 33 rows"
-            splits[repeat] = {0: (train.tolist(), test.tolist())}
-        return SplitPlan(splits=splits, df=df)
 
     def _feature_types(self, df: pd.DataFrame) -> FeatureTypes:
         del df

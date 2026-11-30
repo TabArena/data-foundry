@@ -242,26 +242,30 @@ class FugakuHpcJobFailure1m(AbstractCuratedDataset):
     )
     # The _1m version: this definition builds its own splits, so it caps the test windows itself; train sides stay whole.
     splits_comment = """
-        Three four-month test windows walk backward from the latest source month; training is the earlier history,
-        with at least 50% of full-source rows before the oldest window. End time must precede each window's start
-        as the observed proxy for label availability; any later reporting delay is unreleased. Each test window keeps at
-        most 500k rows, a class-proportional random draw (native sample_temporal_splits, default seed 4267) that does
-        not balance the classes; each train side keeps every earlier labelled row, and a benchmark sub-samples it to 1M
-        rows.
+        End time must precede each window's start as the observed proxy for label availability; any later reporting
+        delay is unreleased. Each test window keeps at most 500k rows, a class-proportional random draw (native
+        sample_temporal_splits, default seed 4267) that does not balance the classes; each train side keeps every
+        earlier labelled row, and a benchmark sub-samples it to 1M rows.
         Each test row is predicted from the training rows and its own features only; no feature or model step may
         use other test rows, so no user history is built across the test window (LEAK-9).
         Source identities recur: this tests future jobs on the same system, not unseen users. Equal submission
         times retain publisher filename and row order. Source positions and label-availability times are lineage
-        metadata, removed before models. Windows are May–August 2023, September–December 2023 and January–April 2024, newest first. These cover the paper's eleven-month holdout plus May 2023; unlike its fixed training period, each window refits on earlier observed labels. Four months is the disclosed benchmark refit judgment, not a source-established production cadence.
+        metadata, removed before models. The windows cover the paper's eleven-month holdout plus May 2023; unlike its
+        fixed training period, each window refits on earlier observed labels.
         Horizon (checked, Andrej, 2026-11-23): length four months and step four months (the windows adjoin), both the
         benchmark's refit judgment, since the source states no refit cadence (its paper tests one fixed holdout and
         notes that models updated frequently with recent data are more accurate); gap one day (Andrej, 2026-11-24): a
-        job trains when it was submitted at least one day before the window and its end was recorded before it; time unit the calendar month of the submission time in
-        Japan time, the unit of the source's monthly files. Leaf: L-ORDER.windows (Temporal · windows on the time key,
-        here the submission time; the gap by the gap rules: one day, with the label filter).
-        Windows: 3, against the target of 3 that SPLIT-15 takes from SPLIT-33. Training history: all earlier labelled
-        history, as the source's authors also trained on all earlier months.
-        Gap (SPLIT-10, Andrej, 2026-11-24, replacing the exception of 2026-11-03): one day between the newest training submission and the window, the lag between building a model and applying it; 90% of the label delays (end minus submission) are within 33 hours. At the May and January cutoffs the newest training day then keeps 99% of its jobs at the overall failure rate; at the September cutoff long failing jobs of late August 2023 stay under-represented at every gap up to seven days (kept 2.2% failed against 6.6%), a limitation, not a cut. Unavailable labels still leave under SPLIT-9.
+        job trains when it was submitted at least one day before the window and its end was recorded before it; time
+        unit the calendar month of the submission time in Japan time, the unit of the source's monthly files. Leaf:
+        L-ORDER.windows (Temporal · windows on the time key, here the submission time; the gap by the gap rules: one
+        day, with the label filter). The window count meets the target of 3 that SPLIT-15 takes from SPLIT-33.
+        Training history: all earlier labelled history, as the source's authors also trained on all earlier months.
+        Gap (SPLIT-10, Andrej, 2026-11-24, replacing the exception of 2026-11-03): one day between the newest training
+        submission and the window, the lag between building a model and applying it; 90% of the label delays (end
+        minus submission) are within 33 hours. At the May and January cutoffs the newest training day then keeps 99%
+        of its jobs at the overall failure rate; at the September cutoff long failing jobs of late August 2023 stay
+        under-represented at every gap up to seven days (kept 2.2% failed against 6.6%), a limitation, not a cut.
+        Unavailable labels still leave under SPLIT-9.
     """
 
     def _prepare_raw_files(self, raw_dir: Path) -> None:

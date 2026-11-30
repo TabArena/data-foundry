@@ -146,14 +146,13 @@ class MeituanFoodDeliveryTime(AbstractCuratedDataset):
         snapshot: the kept orders are 1.8-2.2 minutes faster in remaining time than all orders of that hour, as at
         midnight, where training on the filtered side scored within 0.02 RMSE of every true label (2026-11-21). Cost
         of the gap against a midnight snapshot: +0.02 to +0.09 LightGBM RMSE minutes; 1 hour -0.03 to +0.01, 6 or 12
-        hours +0.24 to +0.69 (2026-11-23). The half-the-rows floor fixed the windows: only October 22-24, the three
-        newest days, train on at least half the labeled rows (338,395 / 416,321 / 494,654 rows, 59.5% / 73.2% /
-        87.0%; October 21 would train on about 48.7% even without a gap), 3 windows against SPLIT-33's 3, newest
-        first. The newest window runs from October 24 00:00 to the end of the data, so the 62 acceptances up to 00:23
-        on October 25 are scored (67,411 test rows; 77,719 and 77,637 on October 23 and 22). Protocol (LEAK-9): each
-        test order is predicted from the training rows and its own features only; no feature or model step may use
-        other test rows (the same courier's next acceptances in the test day were worth 0.65-0.70 RMSE), and a method
-        that reads other test rows is called out and not benchmarked.
+        hours +0.24 to +0.69 (2026-11-23). The half-the-rows floor fixed the windows: only the three newest days
+        train on at least half the labeled rows (October 21 would train on about 48.7% even without a gap), which
+        meets SPLIT-33's target of 3. The newest window runs to the end of the data, so the 62 acceptances after
+        midnight on October 25 (to 00:23) are scored. Protocol (LEAK-9): each test order is predicted from the
+        training rows and its own features only; no feature or model step may use other test rows (the same courier's
+        next acceptances in the test day were worth 0.65-0.70 RMSE), and a method that reads other test rows is called
+        out and not benchmarked.
     """
 
     def _load_raw(self, raw_dir: Path) -> pd.DataFrame:
@@ -198,8 +197,10 @@ class MeituanFoodDeliveryTime(AbstractCuratedDataset):
 
     def _make_splits(self, df: pd.DataFrame) -> SplitPlan:
         # One local acceptance day per window, newest first; the newest runs to the end of the data (00:23 on
-        # 25 October), which TemporalSplits cannot express, so the windows are built here. Training keeps the
-        # orders accepted and delivered before the data snapshot, 3 hours before the window's midnight.
+        # 25 October). Training keeps the orders accepted and delivered before the data snapshot, 3 hours before the
+        # window's midnight. The windows are built here because the snapshot bounds the delivery too:
+        # `Temporal(label_known_on="delivered_at")` checks a label against the window's start, so it would also train
+        # on the orders still undelivered at 21:00 (all delivered before midnight; checked on the data, 2026-11-30).
         accepted = df["accepted_at"].to_numpy()
         splits = {}
         for repeat, start in enumerate(pd.Timestamp(day) for day in TEST_DAYS):
