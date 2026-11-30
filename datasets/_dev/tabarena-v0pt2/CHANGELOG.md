@@ -1,5 +1,13 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-30, small text fixes from the second review (text only, nothing built)
+
+- astrazeneca_chembl_logd74: its SPLIT-26 exception is restated in the record and in the rule's Cases table as the
+  drop of the ten merged activities; the averaging it described was replaced on 2026-11-26.
+- genomic_prediction_soy_yield: its SPLIT-26 exception gets the Cases row its record asked for, and the metric
+  reason's "six times" becomes "about sixty times" (a margin of about 0.46 against a range of 0.0075).
+- The open cross-dataset item on the no-signal rule (SPLIT-28) is GitHub issue #177.
+
 ## 2026-11-30, maize_nam_flowering_time back in the working copy on Lennart's call (no container built)
 
 - Lennart reversed Andrej's withdrawal of 2026-11-27 (the record's issue 6, B, reopened from the second review of
