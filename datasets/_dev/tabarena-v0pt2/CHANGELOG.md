@@ -1,5 +1,18 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-30, later rows that tell a test row's label: the LEAK-9 sweep (issue #164; no container built)
+
+- A new probe, `data-foundry probe later-rows`, reads each temporal dataset's shipped frame with no model: does a
+  unit's later row (by its id, or a key rebuilt from stable fields) exist where the label decides it, or record the
+  label? It ran on the built containers (the definition's frame where none is built) of the temporal datasets with
+  local data.
+- Six hits, each a hazard of the frame and not a leak of the split. `mortgage` (later quarters say a loan is still
+  active), `african_credit_scoring_challenge` (a later loan of the customer says the loan was repaid),
+  `spanish_homeowners_motor_insurance_2010_2014` (the next year's `prev_home_claim_cost` is the label) and
+  `wisconsin_local_government_property_insurance_fund` (the next year's `prev_year_claims`) get the LEAK-9 protocol
+  line in their notes; `rain_in_australia` and `bias_correction_r_bias_correction_r_2` had it since 2026-11-27. No
+  split, frame or README changes; each record has a dated Assessment line, and LEAK-9 a case row.
+
 ## 2026-11-30, fugaku_hpc_job_failure_1m: the one-day gap is the label's delay (no container built)
 
 - Lennart's call on issue #170 for fugaku (option A): the one-day gap stands for the label's delay, not a data

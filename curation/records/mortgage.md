@@ -78,6 +78,8 @@ CC (2026-11-27, Andrej): issue 18, "Option A: Forward-fill all of them within th
 
 CC (2026-11-27, Andrej): the declared metric (log loss, the mean of -log p of the true class over the three status classes, on each test window's rows) is checked and stays as declared.
 
+**Assessment (AI, 2026-11-30):** later-rows probe (LEAK-9, #164; `data-foundry probe later-rows`, on the built container): a loan's rows end at its default or payoff; the loan rebuilds from `balance_orig_time`, `FICO_orig_time` and `mat_time`, and 95.9% and 93.0% of the test rows of periods 49 and 38 have a later quarter in the frame (period 60: none). The number of later rows ranks the outcome at ROC AUC 0.995 (earlier rows: 0.61); flag `later_row_exists`, complete. The notes now carry the protocol line (Andrej's decision D of 2026-11-27 left them unchanged; LEAK-9's amendment of 2026-11-29 asks for the line). A hazard of the frame, not a leak of the split: a model fit on a split's two sides and given each test row alone cannot read it. Recommend keeping the splits and the frame; the curator has the call.
+
 ## Review
 
 **Outcome:** added. You shipped it on 2026-10-26; on 2026-11-11 you chose 2015 Q1, 2012 Q2 and 2009 Q3 as the test

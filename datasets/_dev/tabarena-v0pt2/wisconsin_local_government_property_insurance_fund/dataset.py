@@ -175,6 +175,7 @@ class WisconsinLocalGovernmentPropertyInsuranceFund(AbstractCuratedDataset):
         - CC (2026-11-09, Andrej): `prev_year_claims`, the member's claim count of the year before, is added ("The previous year's claim count"); the year before's amount stays out.
         - CC (2026-11-10, Andrej): the losses stay uncapped in scoring, with each window's one-row swing in the notes, and the first tuned benchmark run decides whether the table tells methods apart ("Uncapped, with notes and a gate").
         - Columns recorded on one side of a window only (Lennart, 2026-11-11): `NoClaimCredit` is missing in 2006 and 2007 by construction (their two years before are not in the file, above), so the 2008 window trains on years without it. Kept.
+        - Potential leak, kept on purpose (an evaluation channel, LEAK-9; the later-rows probe, 2026-11-30): a member's next year carries this year's claim count as `prev_year_claims`, which is 0 exactly where the year's claims are 0 and explains 0.96 of the label's variance in bins. In the 2009 and 2008 windows, 98.4% and 96.2% of the test rows have their member's next year in the shipped frame (by `PolicyNum`, after the window); the 2010 window has none. A model fit on a split's two sides and given each test row alone cannot read it, so the score is honest. Protocol: each test row is predicted from the training rows and its own features only; no feature or model step may read rows outside the split's two sides, such as the member's next row.
     """
 
     # Task

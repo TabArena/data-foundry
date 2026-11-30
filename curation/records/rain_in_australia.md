@@ -89,6 +89,8 @@ CC (2026-11-17, Andrej): the declared split (temporal on `Date`, windows of 14 d
 
 CC (2026-11-27, Andrej): ship as defined after two changes (review of 2026-11-27). Review issue 8, B ("Option B: A protocol line in the splits comment and the record."): no feature or model step may use other test rows, as a station's next-day row, which carries the label, is in the same test window for 92.1% of the 16,484 test rows; a method that reads another test row of the same station is called out and not benchmarked. Review issue 9, B ("Option B: Add one sentence naming the three stations and their end dates."): the accepted `splits_feature_missing_in_test` text now names Katherine (2019-03-22), Adelaide (2020-07-30) and Newcastle (2021-04-15) as stations that stop reporting, so the stations reporting each year fall from 49 to 46; the edited accepted text is signed off.
 
+**Assessment (AI, 2026-11-30):** later-rows probe (LEAK-9, #164; `data-foundry probe later-rows`, on the built container): the station (`Location`) recurs daily; the next day's `RainToday` explains 0.96 of the label's entropy against 0.14 for the row's best own input, and 92.7% of the test rows have that next row in the same window (99.7% anywhere in the frame); flag `later_row_records_label`, complete. The notes already carry the protocol line (2026-11-27). A hazard of the frame, not a leak of the split: a model fit on a split's two sides and given each test row alone cannot read it. Recommend keeping the splits and the frame; the curator has the call.
+
 ## Review
 
 **Outcome:** added. Shipped on your verdict of 2026-10-26; on 2026-11-11 you kept the 14-day windows without a gap

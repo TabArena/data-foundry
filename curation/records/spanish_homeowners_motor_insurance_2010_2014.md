@@ -72,6 +72,8 @@ CC (2026-11-17, Andrej): the declared split (temporal on `policy_year`, windows 
 
 CC (2026-11-19, Andrej): windows below the target count kept (Review issue 6, A as implemented): three yearly windows; a 2011 window would train on 2010 alone (32.8%); the reason is in the splits comment.
 
+**Assessment (AI, 2026-11-30):** later-rows probe (LEAK-9, #164; `data-foundry probe later-rows`, on the built container): the customer rebuilds from `Insuredcapital_continent_re` and `Client_Seniority`; the next policy year's `prev_home_claim_cost` is the label exactly (log1p equal in 100.0% and 99.98% of cases) for 78% and 76% of the test rows of the 2013 and 2012 windows (2014: none); flag `later_row_records_label`, complete. The notes now carry the protocol line. A hazard of the frame, not a leak of the split: a model fit on a split's two sides and given each test row alone cannot read it. Recommend keeping the splits and the frame; the curator has the call.
+
 ## Review
 
 **Outcome:** added; shipped on Andrej's verdict of 2026-11-02. The re-review of 2026-11-06 under the exposure rules

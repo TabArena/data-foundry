@@ -81,6 +81,8 @@ CC (2026-11-08, Lennart): text fix (cross-dataset item, go ahead): one row per l
 
 CC (2026-11-19, Andrej): windows below the target count kept (Review issue 1, A as implemented): six windows of about a week, with the reason corrected: a label settles 37 days after disbursement, so only the loans from 15 October 2022 have half the rows settled before them; the reason is in the splits comment.
 
+**Assessment (AI, 2026-11-30):** later-rows probe (LEAK-9, #164; `data-foundry probe later-rows`, on the built container): a customer who defaults rarely gets another loan: 77.2% of the 13,104 test loans have a later loan of their `customer_id` in the frame (30% in the same window); 9 of their 10,113 default (0.09%) against 113 of the 2,991 without (3.8%), and the number of later loans ranks default at ROC AUC 0.87 (earlier loans: 0.71); flag `later_row_exists`, partial by the probe's thresholds, near complete among the rows it reaches. The notes now carry the protocol line. A hazard of the frame, not a leak of the split: a model fit on a split's two sides and given each test row alone cannot read it. Recommend keeping the splits and the frame; the curator has the call.
+
 ## Review
 
 **Outcome:** added. Reopened on 2026-11-19 by the split check: the definition ships fewer windows than the target count for its size, and its splits comment gives a reason the window rules no longer accept. Settled on 2026-11-19 (issue 1, A): six windows of about a week kept, with the reason corrected in the splits comment.
