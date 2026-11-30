@@ -2,7 +2,7 @@
 
 Who is working on which dataset right now. A claim covers the dataset's curation record and its dataset folder. One file per claim under `claims/`, written by `data-foundry-curation claims` (claim, release, renew); do not edit by hand. An expired claim can be taken over.
 
-As of 2026-11-30 13:52 UTC: 237 claim(s) (Andrej 206, Lennart 12, Myunghwan 19).
+As of 2026-11-30 14:01 UTC: 238 claim(s) (Andrej 206, Lennart 13, Myunghwan 19).
 
 ## Andrej
 
@@ -227,6 +227,7 @@ As of 2026-11-30 13:52 UTC: 237 claim(s) (Andrej 206, Lennart 12, Myunghwan 19).
 | `delivery_eta` | review | 2026-11-10 | 2026-11-17 (expired) | test windows (#78): window decisions, switch and re-check; delivery_eta data change |
 | `g_research_crypto_forecasting` | review | 2026-11-10 | 2026-11-17 (expired) | test windows (#78): window decisions, switch and re-check; delivery_eta data change |
 | `home_credit_default_stability` | review | 2026-11-10 | 2026-11-17 (expired) | test windows (#78): window decisions, switch and re-check; delivery_eta data change |
+| `maize_nam_flowering_time` | add | 2026-11-30 | 2026-12-07 | add-dataset (second review of PR #136, issue 6 B) |
 | `maps_router_eta` | review | 2026-11-10 | 2026-11-17 (expired) | test windows (#78): window decisions, switch and re-check; delivery_eta data change |
 | `numerai_v5_2` | review | 2026-11-10 | 2026-11-17 (expired) | test windows (#78): window decisions, switch and re-check; delivery_eta data change |
 | `nyc_taxi_trip_duration` | review | 2026-11-10 | 2026-11-17 (expired) | test windows (#78): window decisions, switch and re-check; delivery_eta data change |
