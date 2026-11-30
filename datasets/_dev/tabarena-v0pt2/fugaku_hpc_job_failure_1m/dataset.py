@@ -17,9 +17,7 @@ from data_foundry.definition import (
     Decision,
     FeatureTypes,
     Metric,
-    RowBudget,
     Source,
-    SplitPlan,
     TaskSummary,
     Temporal,
     TemporalSplits,
@@ -30,10 +28,9 @@ from data_foundry.definition.splits import sample_temporal_splits
 # priority), read beside the source's representations.
 SOURCE_INPUTS = ("usr", "jnam", "jobenv_req", "nnumr", "cnumr", "freq_req", "mszl")
 MSZL_UNLIMITED = 2.0**64
-# The collection's budget: this definition builds its own splits, so it caps its test windows itself.
-TEST_CAP = TABARENA_V0PT2_ROW_BUDGET.test
-# The gap before each window: the lag between building a model and applying it (Andrej, 2026-11-24, review issue 7).
-GAP = pd.Timedelta(days=1)
+# Three four-month windows on the submission time, with a one-day gap before each: the lag between building a model
+# and applying it (Andrej, 2026-11-24, review issue 7).
+WINDOWS = TemporalSplits(window=4, unit="months", n_windows=3, gap=1, gap_unit="days", min_train_fraction=0.5)
 
 RAW_FILES = {
     "21_03.parquet": (458006207, "012dd8d987585d898e5083416e563988"),
@@ -190,10 +187,10 @@ class FugakuHpcJobFailure1m(AbstractCuratedDataset):
         and expands the 384-value source vectors of every source row, in submission-time order. source_metadata.parquet
         keeps the local lineage; selection.json records full-source monthly counts, cutoff exclusions and class support
         per side. These are reproducible intermediates, not additional upstream releases and not model inputs. The
-        preparation code and constants participate in the framework's prepared-input cache hash. _make_splits draws the
-        windows on the full-source metadata, caps each test window at the collection's 500,000 test rows (every
-        training row stays), checks the source positions, and keeps the rows the splits use without the lineage
-        columns. No container is built by dataset check.
+        preparation code and constants participate in the framework's prepared-input cache hash. The prepared frame
+        holds every source row with its end time `edt`, which only the declared split reads (`label_known_on`) and
+        which is dropped before models; the build draws the windows and caps each test window at the collection's
+        500,000 test rows (every training row stays). No container is built by dataset check.
     """
     curation_comments = (
         """
@@ -213,13 +210,12 @@ class FugakuHpcJobFailure1m(AbstractCuratedDataset):
         - Live outcome history (measured 2026-11-21, before the requested resources were added): an operator sees each user's outcomes as jobs finish. An untrained failure rate over the user's last 100 finished jobs, shrunk to the static rate, scores ROC AUC 0.915 / 0.902 / 0.921 (May-Aug 2023 / Sep-Dec 2023 / Jan-Apr 2024), against 0.797 / 0.829 / 0.878 for LightGBM on the identity and time inputs (3-seed means). All of that gain comes from labels inside the test window: adding each user's last training label and training failure rate to LightGBM scores 0.819 / 0.733 / 0.862, below the model without them. A test row may not use other test rows' labels (the evaluation protocol below), so this history stays out and the fit reason names the gap.
         - Curator decisions (2026-11-03, Myunghwan): accepts this measured future exit-state task and retains it with the first-tuned-benchmark recheck. The gap choice was accepted subject to completion/maturity checks, which passed the recorded-label boundary on the full source and exact shipped train sides; recent outcome selection and reporting-latency sensitivity remain documented. No target or submission-time input rule is changed.
         - Maturity qualification (2026-11-03): the full 25,866,900-row interval audit and all three exact training sides pass recorded completion strictly before refit; 10,387/48,375/28,118 source outcomes are excluded at May/Sep/Jan cutoffs. Completion is a proxy for label arrival, not a verified ingestion timestamp. Near-cutoff class selection is real: before September, late-ending last-day jobs fail at 18.53% versus 0.292% among already completed jobs. A hypothetical 24h reporting delay removes 0.1049–0.1111% of each training side (measured on the 1M training draws of 2026-11-03). Fixed-parameter paired diagnostics change AUC by about -0.010 for that lag and -0.0166/+0.0044/-0.0458 for a seven-day submission embargo, newest first. The one-day gap (Andrej, 2026-11-24) follows the label's delay and was not chosen from these held-out scores; these are bounded single-family checks, not full-budget resampling or full HPO. Keep reporting-latency and maturity sensitivity in the first-tuned-benchmark recheck. Test labels are eventual exit states; completion after a four-month submission window is legitimate, and all recorded source ends precede release publication.
-        - Sampling (Andrej, 2026-11-24): the `_1m` version of the row-budget protocol, as the other sets over the budget. After each cutoff's training-label availability filter, every earlier labelled row stays on the training side; each test window keeps at most 500k rows, a class-proportional random draw on the full-source metadata (native sample_temporal_splits, seed 4267), without balancing classes. A benchmark sub-samples each training side to 1M rows, by default at random from the newest year before the window. This replaces the fixed class-proportional 1M training draw from all history approved on 2026-11-03. Metadata source positions map the selected vectors exactly; _make_splits recomputes membership and removes all lineage columns before models.
+        - Sampling (Andrej, 2026-11-24): the `_1m` version of the row-budget protocol, as the other sets over the budget. After each cutoff's training-label availability filter, every earlier labelled row stays on the training side; each test window keeps at most 500k rows, a class-proportional random draw on the full-source metadata (native sample_temporal_splits, seed 4267), without balancing classes. A benchmark sub-samples each training side to 1M rows, by default at random from the newest year before the window. This replaces the fixed class-proportional 1M training draw from all history approved on 2026-11-03. The windows, the label filter and the test cap are declared (`Temporal(label_known_on="edt")` on `TemporalSplits`, 2026-11-30, Lennart) and drawn by the build on the full frame; the end time is read only by the split and dropped before models.
         - Split walk (the split decision tree, SPLIT-36, from the record's collection type Dated Event Log): [LOG.meets] the model scores jobs submitted after the data, cases after the data → Order and windows step → [ORDER.order] the submission time is recorded: yes → [ORDER.windows] three four-month test windows, the oldest training on 65.3% of the rows: yes → leaf L-ORDER.windows, Temporal · windows on the time key, the split the definition ships (`split_leaf`). The gap follows the gap rules: one day, training only on jobs submitted at least a day before each window and ended before it.
     """
         + "\n"
         + "Each test window keeps up to 500k rows, class-stratified with the default seed 4267; each training side "
-        "keeps every earlier labelled row. Only the rows the splits use have their embeddings materialized; "
-        "_make_splits redoes the selection on full-source metadata and verifies membership."
+        "keeps every earlier labelled row."
     )
 
     target = "exit state"
@@ -233,24 +229,22 @@ class FugakuHpcJobFailure1m(AbstractCuratedDataset):
     )
     # This horizon describes the period between refits, not a deadline for the terminal-exit target.
     split_leaf = "L-ORDER.windows"
-    temporal = Temporal(on="adt", horizon=4, horizon_unit="months", gap=1, gap_unit="days")
+    # A job trains when its end, the observed proxy for its label's arrival, precedes the window's start.
+    temporal = Temporal(on="adt", splits=WINDOWS, label_known_on="edt")
     shuffle = False  # stable Japanese time, filename/row order for equal times; no feature-content tie hashing
     prepared_raw_files = (
         "prepared_source_representations.parquet",
         "selection.json",
         "source_metadata.parquet",
     )
-    # The _1m version: this definition builds its own splits, so it caps the test windows itself; train sides stay whole.
     splits_comment = """
-        End time must precede each window's start as the observed proxy for label availability; any later reporting
-        delay is unreleased. Each test window keeps at most 500k rows, a class-proportional random draw (native
-        sample_temporal_splits, default seed 4267) that does not balance the classes; each train side keeps every
-        earlier labelled row, and a benchmark sub-samples it to 1M rows.
+        The end time is the observed proxy for label availability; any later reporting delay is unreleased. The test
+        draw is class-proportional (stratified on the label), not balanced.
         Each test row is predicted from the training rows and its own features only; no feature or model step may
         use other test rows, so no user history is built across the test window (LEAK-9).
         Source identities recur: this tests future jobs on the same system, not unseen users. Equal submission
-        times retain publisher filename and row order. Source positions and label-availability times are lineage
-        metadata, removed before models. The windows cover the paper's eleven-month holdout plus May 2023; unlike its
+        times retain publisher filename and row order. The end time is read only by the split and removed before
+        models. The windows cover the paper's eleven-month holdout plus May 2023; unlike its
         fixed training period, each window refits on earlier observed labels.
         Horizon (checked, Andrej, 2026-11-23): length four months and step four months (the windows adjoin), both the
         benchmark's refit judgment, since the source states no refit cadence (its paper tests one fixed holdout and
@@ -269,54 +263,35 @@ class FugakuHpcJobFailure1m(AbstractCuratedDataset):
     """
 
     def _prepare_raw_files(self, raw_dir: Path) -> None:
-        # Every source row with its expanded vectors, sorted by submission time; the splits are drawn in _make_splits.
-        _prepare(raw_dir, RAW_FILES, _window_spec())
+        # Every source row with its expanded vectors and its end time, sorted by submission time.
+        _prepare(raw_dir, RAW_FILES)
 
     def _load_raw(self, raw_dir: Path) -> dict:
         return {
             # Arrow frees each column once pandas holds it, so the 24M x 394 frame is never in memory twice.
             "data": pq.read_table(raw_dir / "prepared_source_representations.parquet").to_pandas(self_destruct=True),
-            "metadata": pd.read_parquet(raw_dir / "source_metadata.parquet"),
             "selection": json.loads((raw_dir / "selection.json").read_text()),
         }
 
     def _clean(self, raw: dict) -> pd.DataFrame:
         # _prepare reads the source representations, the four requests fixed at submission, the submission time and
-        # nonpredictor lineage.
+        # the end time, which only the split reads (`label_known_on`) and which never reaches a model.
         # It expands source vectors without fitting an encoder, and keeps original completed/failed labels.
-        # All post-submission fields stay in source metadata or are never read; source positions are removed in
-        # _make_splits.
+        # All other post-submission fields stay in source metadata or are never read.
         return raw["data"]
 
     def _feature_types(self, df: pd.DataFrame) -> FeatureTypes:
         return FeatureTypes(categorical=["usr", "jnam", "jobenv_req", "freq_req"], datetime=["adt"])
 
-    def _make_splits(self, df: pd.DataFrame) -> SplitPlan:
-        # The frame holds every source row in the order of the source metadata; the splits come from the metadata, and
-        # the frame keeps the rows they use (the capped test windows leave the rest out), in one copy.
-        meta = self.raw["metadata"]
-        assert len(df) == len(meta), "The prepared frame must hold every source row."
-        assert np.array_equal(df._source_file.to_numpy().astype(np.uint8), meta._source_file.to_numpy())
-        assert np.array_equal(df._source_row.to_numpy().astype(np.uint32), meta._source_row.to_numpy())
-        assert np.array_equal(df[self.target].astype(str).to_numpy(), meta[self.target].astype(str).to_numpy())
-        kept, splits, _ = _select_temporal(meta, _window_spec())
-        columns = [i for i, c in enumerate(df.columns) if c not in ("_source_file", "_source_row")]
-        frame = df.iloc[kept, columns]
-        frame.index = pd.RangeIndex(len(frame))
-        return SplitPlan(splits=splits, df=frame)
-
     def _decisions(self, raw: dict, df: pd.DataFrame) -> list[Decision]:
         return [
             Decision(
                 "Full-source terminal-label availability and the test-window cap",
-                "Training labels end strictly before each refit. Source positions and availability dates are never model inputs.",
+                "A job trains when submitted at least a day before the window and ended before it. The end time is "
+                "read only by the split, never by a model.",
                 pd.DataFrame(raw["selection"]["windows"]),
             )
         ]
-
-
-def _window_spec() -> TemporalSplits:
-    return TemporalSplits(window=4, unit="months", n_windows=3, min_train_fraction=0.5)
 
 
 def _japan_datetime(values: pd.Series) -> pd.Series:
@@ -365,36 +340,33 @@ def _verified_metadata(raw_dir: Path, manifest: dict) -> tuple[pd.DataFrame, lis
     return meta, audit
 
 
-def _select_temporal(meta: pd.DataFrame, windows: TemporalSplits) -> tuple[np.ndarray, dict, dict]:
-    """The label-filtered windows with capped test sides: the kept source positions, their splits, and a report."""
-    assert windows.unit == "months", "This preparation's label cutoff is the start of a calendar month."
-    splits = windows.splits(meta, "adt")
+def _select_temporal(meta: pd.DataFrame) -> tuple[np.ndarray, dict, dict]:
+    """The declared splits on the full-source metadata, as the build draws them, for the report in selection.json: the
+    kept source positions, their splits, and the report.
+    """
+    windows = FugakuHpcJobFailure1m.temporal
+    bounds = windows.splits.bounds(meta, windows.on)
+    splits = windows.window_splits(meta)  # each train side keeps the jobs that ended before its window's start
     report = []
-    for repeat, folds in splits.items():
-        train, test = (np.asarray(side) for side in folds[0])
-        cutoff = meta.adt.iloc[test].min().normalize().replace(day=1)
-        # A job trains when it was submitted at least GAP before the window and its outcome was recorded before it.
-        known = (meta.edt.iloc[train].to_numpy() < np.datetime64(cutoff)) & (
-            meta.adt.iloc[train].to_numpy() < np.datetime64(cutoff - GAP)
-        )
+    for repeat, b in enumerate(bounds):
+        train, test = (np.asarray(side) for side in splits[repeat][0])
         report.append(
             {
                 "repeat": repeat,
-                "cutoff": str(cutoff),
-                "train_before_maturity": len(train),
-                "train_after_maturity": int(known.sum()),
-                "excluded_late_labels": int((~known).sum()),
+                "cutoff": str(b.start),
+                "train_before_maturity": b.train_stop,
+                "train_after_maturity": len(train),
+                "excluded_late_labels": b.train_stop - len(train),
                 "test_before_cap": len(test),
                 "test_failed_before_cap": int(meta["exit state"].iloc[test].eq("failed").sum()),
             }
         )
-        splits[repeat][0] = (train[known], test)
     assert min(w["train_after_maturity"] for w in report) >= len(meta) * 0.5
-    # Cap the test windows only, class-proportional; train sides stay whole. The draw depends on the row count, the
-    # seed and the labels, so it is the same in the preparation and in _make_splits.
+    # The collection's test cap, class-proportional, as the build samples it: the draw depends on the row count, the
+    # seed and the labels only. Train sides stay whole.
     positions = meta[["exit state"]].assign(_position=np.arange(len(meta)))
     selected, splits, trimmed = sample_temporal_splits(
-        positions, splits, RowBudget(train=TABARENA_V0PT2_ROW_BUDGET.train, test=TEST_CAP), stratify_on="exit state"
+        positions, splits, TABARENA_V0PT2_ROW_BUDGET, stratify_on="exit state"
     )
     kept = selected["_position"].to_numpy()
     for repeat, folds in splits.items():
@@ -470,7 +442,7 @@ def _write_frame(raw_dir: Path, manifest: dict, meta: pd.DataFrame) -> None:
                     names += ["mszl", "mszl_unlimited"]
                     arrays += [pa.array(vector[:, j], type=pa.float32()) for j in range(384)]
                     names += [f"embedding_{j:03d}" for j in range(384)]
-                    for c in ["adt", "exit state", "_source_file", "_source_row"]:
+                    for c in ["adt", "edt", "exit state"]:
                         values = metadata[c].astype(str) if c == "exit state" else metadata[c]
                         arrays.append(pa.array(values))
                         names.append(c)
@@ -494,10 +466,10 @@ def _write_frame(raw_dir: Path, manifest: dict, meta: pd.DataFrame) -> None:
     temporary.replace(target)
 
 
-def _prepare(raw_dir: Path, manifest: dict, windows: TemporalSplits) -> None:
+def _prepare(raw_dir: Path, manifest: dict) -> None:
     meta, monthly = _verified_metadata(raw_dir, manifest)
     meta.to_parquet(raw_dir / "source_metadata.parquet", index=False)
-    _, _, report = _select_temporal(meta, windows)
+    _, _, report = _select_temporal(meta)
     _write_frame(raw_dir, manifest, meta)
     report["monthly"] = monthly
     (raw_dir / "selection.json").write_text(json.dumps(report, indent=2) + "\n")

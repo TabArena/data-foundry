@@ -1,5 +1,17 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-30, fugaku_hpc_job_failure_1m declares its split; a `_1m` version may not build its own (no container built)
+
+- Lennart's decision on PR #59: main's refusal of a custom `_make_splits` on a version with a row budget stays (the
+  PR had removed it), and `fugaku_hpc_job_failure_1m` declares its split, `Temporal(on="adt",
+  splits=TemporalSplits(window=4, unit="months", n_windows=3, gap=1, gap_unit="days", min_train_fraction=0.5),
+  label_known_on="edt")`. The prepared frame carries the end time `edt`, which only the split reads, in place of
+  the lineage columns; the selection report in `selection.json` reuses the declaration. On the full-source metadata
+  (25,866,900 rows) the old custom selection and the declaration keep the same 24,025,345 rows and the same three
+  splits.
+- Whether a gap like fugaku's or meituan's bounds the labels too (a deployment snapshot) or only the time key (the
+  label's delay, SPLIT-10's wording and the framework's reading) is issue #170.
+
 ## 2026-11-30, PR #59 on the definition API: splits comments as reasons, papyrus's windows declared (no container built)
 
 - The splits comments of `fugaku_hpc_job_failure_1m`, `meituan_food_delivery_time`, `papyrus_bioactivity` and
