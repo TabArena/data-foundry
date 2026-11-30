@@ -4,6 +4,7 @@ name: NAM-maize-DTA (Maize Nested Association Mapping Flowering Time)
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
+- Lennart
 suggestion: 'Yes'
 priority: 3
 tags:
@@ -111,6 +112,9 @@ CC (2026-11-27, Andrej): back to `2nd Tier`, priority 1; the v2 folder leaves th
 CC (2026-11-30, Lennart): issue 6 B (second round of PR #136; reverses issue 4 C, Andrej, 2026-11-27): "Bring it back and ship. and run add-datasets and make sure to review it." The withdrawal rested on no written rule: tuned methods spread (per-family r 0.26 to 0.42) and the gain changes which lines a breeder advances (about 1.0 day a cycle, 40% of a perfect ranking). The trait named in genomic_prediction_soy_yield's CC line of the same day does not keep this dataset out: flowering time is a selection trait in its own right. The folder is restored from the working copy's log and ported; issue 5 is answered with its B (the caveat bullet).
 **Assessment (AI, 2026-11-30):** review panel (focused re-check: claim auditor, precedent checker, mediator): ship after changes (text only, applied); disputed: the between-family reach and the permutation null's size (EV-1, TP-2 step 1, settled by measurement), the unsigned few-groups acceptance (SPLIT-5) and the refit half of issue 5's note (no rule; Andrej's cross-dataset call); for the curator: the split and metric marks and issue 7. Priority 3: gap 0 (no thin domain, problem type or regime), use case + (a breeder's ranking inside a new cross), source + (the project's own release), shape + (1,106 numeric features, grouped), risk - (issue 7 open; the honest unit is 25 crosses).
 **Assessment (AI, 2026-11-30):** TP-11, the field check: the best honest model scores 0.418 per family (ridge on family-centred inputs; the ridge at alpha 1,000 0.351) against 0.405 for a genomic BLUP on days to silking with one family held out at a time and the within-family r averaged over 24 families (Ramstein et al. 2020, Genetics 215:215-230, Table 2), which is this metric; Ogut et al. 2015 report 0.22 to 0.38 within families with 80% of each family in training. In line, nothing to explain. EV-4: no model fitted elsewhere can be scored on these parent-of-origin dosages, and the nearest cross-panel figure (Ames to NAM hybrids, days to silking 0.331) is below ours; the source's own QTL model is unmeasured. Issues 1 and 2 were closed without a choice on 2026-11-27; the definition ships option A of each, and nothing measured today bears on them.
+CC (2026-11-30, Lennart): the declared split (grouped on `family`, the 25 NAM crosses, 20x3 folds, `UnseenGroup`, leaf L-EXP.kind) is checked and stays as declared, and the few-groups warning (`groups_test_groups_few`, 25 families, 8 or 9 per test fold) is accepted as written.
+CC (2026-11-30, Lennart): the declared metric (`mean_group_pearsonr` on the family, from context, with the pooled correlation as the overruled original) is checked and stays as declared: "sounds good to me, but maybe then generalize the name of the metric to not contain numerai going forward?"
+CC (2026-11-30, Lennart): issue 7 B: "Keep the lookup half, move the refit half to text every container carries."
 
 ## Review
 
@@ -494,6 +498,15 @@ block below.
    [^r7c]: `sample_weight` in the definition fields: "The test-row values of a weight scoring column ... are for the
      scorer only: never read them when predicting a test row (LEAK-41; the README and `describe()` say so, Lennart,
      2026-11-08)."
+
+   **Lennart (2026-11-30, change):** Option B: Keep the lookup half, move the refit half to text every container
+   carries.
+
+   **Resolved (2026-11-30, Lennart):** B. The bullet keeps the lookup (now "A route to a perfect score") and drops
+   the refit sentences, ending on a pointer that the refit holds for every container. The line for every container
+   (the README's Splits section and `describe()`: a score counts only from a model fitted on each split's training
+   rows) and the matching guard in the benchmark hand-off list are a separate change to the package, outside this
+   dataset. `dataset check`: 0 errors, 0 warnings. Not built.
 
 **Review panel:** ship after changes, text only, now made (re-check mediator, 2026-11-30). Re-check of 2026-11-30 on
 the restored definition (focused: claim auditor, precedent checker, mediator; the sections marked "re-check"

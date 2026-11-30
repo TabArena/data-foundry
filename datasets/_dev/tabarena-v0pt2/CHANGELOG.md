@@ -1,5 +1,11 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-30, maize_nam_flowering_time signed off (no container built)
+
+- Lennart's marks: the split as declared, which accepts the few-groups warning at 25 families; the metric as
+  declared; issue 7 B, so the definition's note keeps the public lookup and drops the per-split refit, which holds
+  for every container and goes into the package's generated text instead. Verdict ship by default; nothing open.
+
 ## 2026-11-30, small text fixes from the second review (text only, nothing built)
 
 - astrazeneca_chembl_logd74: its SPLIT-26 exception is restated in the record and in the rule's Cases table as the

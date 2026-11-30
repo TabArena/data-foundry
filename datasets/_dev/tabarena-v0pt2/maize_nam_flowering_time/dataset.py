@@ -206,19 +206,16 @@ class MaizeNamFloweringTime(AbstractCuratedDataset):
           own in the training data. It stays in the frame because the metric scores within it. No single marker gives
           it away either: the largest between-family share of a marker's variance is 0.037. The family shows only in
           the joint pattern of non-calls (above), and the grouped split keeps that pattern from naming a test family.
-        - Two routes to a perfect score bound what a number from this dataset means outside our own runs (review
-          issue 5, B, applied 2026-11-30 with the curator's issue 6). The rows ship with their labels, as every
-          container does, and nothing makes a participant refit per split: one model fitted on all 4,699 lines and
-          scored on the 60 splits reaches 1.000 (LightGBM with 2,000 trees; 0.785 at its default 100) and 0.636
-          (ridge at alpha 0.1 on family-centred markers; 0.451 on the markers as shipped) against the honest 0.418.
-          And the archive the task card links holds, in its genotype table, the same 4,699 marker vectors with their
-          values, so a lookup on the marker vector reaches 1.0 too. Neither is a flaw of the task: the panel's gamer
-          found no exploit in the features, the label, the row order, the split or the metric. No remedy removes
-          them, since the markers are the features and the source is public; the collection fits its own models per
-          split, so the scores it reports are unaffected, while a leaderboard open to the web can be topped by a
-          lookup (as with the public companion file of genomic_prediction_soy_yield). The source's own QTL model,
-          fitted on these lines' values, is another public carrier of the labels, not measured here: the publisher
-          refuses automated fetches (EV-4).
+        - A route to a perfect score bounds what a number from this dataset means outside our own runs (review issues
+          5 and 7, B, Lennart, 2026-11-30): the archive the task card links holds, in its genotype table, the same 4,699
+          marker vectors with their values, so a lookup on the marker vector reaches 1.0 against the honest 0.418. It
+          is no flaw of the task: the panel's gamer found no exploit in the features, the label, the row order, the
+          split or the metric. No remedy removes it, since the markers are the features and the source is public; the
+          collection fits its own models per split, so the scores it reports are unaffected, while a leaderboard open
+          to the web can be topped by a lookup (as with the public companion file of genomic_prediction_soy_yield).
+          The source's own QTL model, fitted on these lines' values, is another public carrier of the labels, not
+          measured here: the publisher refuses automated fetches (EV-4). That a model fitted once on all rows has seen
+          the test rows it is scored on holds for every container, so it goes into every README and `describe()`.
         - Scope (USE-8): one designed population of 25 crosses that all share B73 as a parent, one 2006-2007 trial
           network of eight environments, one 2008 linkage map of 1,106 markers. Density is not the limit: a line
           carries about 25 recombination breakpoints over a 1,399 cM map, so 1,106 markers is roughly 31 per
