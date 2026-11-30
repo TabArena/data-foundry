@@ -19,6 +19,14 @@ SNAKE_CASE_PATTERN = re.compile(r"[a-z0-9]+(_[a-z0-9]+)*")
 """Naming convention for ``unique_name`` (curation guidelines: standardize to snake_case)."""
 
 
+FIT_PER_SPLIT = (
+    "a score counts only from a model fitted on each split's training rows: every row ships with its label, so a "
+    "model fitted once on all rows has seen the test rows it is scored on"
+)
+"""How every container is to be scored; the README's Splits section and ``describe()`` both say it (Lennart,
+2026-11-30, maize_nam_flowering_time issue 7: one fit on all rows scored 1.000 there against an honest 0.418)."""
+
+
 class DatasetDefinitionError(TypeError):
     """A dataset class is missing a declaration or declares an inconsistent one."""
 
@@ -1255,6 +1263,7 @@ class PredictiveMLSplitsMetadata:
             f"  # repeats:           {len(self.splits)}",
             f"  splits/repeat:       {per_repeat_desc}",
             f"  total splits:        {total_splits}",
+            f"  fit per split:       {FIT_PER_SPLIT}",
             f"  time_horizon:        {self.time_horizon}",
             f"  time_horizon_unit:   {self.time_horizon_unit}",
             f"  time_gap:            {self.time_gap} {self.time_gap_unit or ''}".rstrip(),

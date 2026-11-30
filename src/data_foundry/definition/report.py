@@ -38,7 +38,7 @@ from data_foundry.definition.dataset import (
     split_summary,
 )
 from data_foundry.definition.windows import Window, window_stats
-from data_foundry.schema import resolve_warehouse_dir, rows_text, training_only_weight
+from data_foundry.schema import FIT_PER_SPLIT, resolve_warehouse_dir, rows_text, training_only_weight
 
 _SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 """libyaml's safe loader when installed (about 9x faster on the records' front matter), else the pure-Python one."""
@@ -658,7 +658,8 @@ def _splits_section(result: CurationResult, fm: dict[str, Any]) -> list[str]:
         if getattr(task, "prediction_time", None):
             shape += f" The prediction point is `{task.prediction_time}`, a model input."
     table = split_summary(container.dataset, meta.splits, time_on=task.time_on)
-    out = ["## Splits", "", meta.splits_comment.strip(), "", shape, ""]
+    fit = FIT_PER_SPLIT[0].upper() + FIT_PER_SPLIT[1:] + "."
+    out = ["## Splits", "", meta.splits_comment.strip(), "", shape, "", fit, ""]
     return out + _maybe_collapsed(f"Show all {len(table)} splits", _table(table), len(table)) + _window_section(result)
 
 
