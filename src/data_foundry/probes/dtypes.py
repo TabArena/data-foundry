@@ -170,7 +170,8 @@ def column_table(
     df: pd.DataFrame, *, exclude: list[str] | tuple[str, ...] = (), codebook: dict[str, dict] | None = None
 ) -> pd.DataFrame:
     """One row per categorical or numeric column of ``df`` not in ``exclude``, with its flags; see the module."""
-    columns = [c for c in df.columns if c not in set(exclude)]
+    excluded = set(exclude)
+    columns = [c for c in df.columns if c not in excluded]
     matched = match_codebook(columns, codebook or {})
     rows = []
     for col in columns:
@@ -328,7 +329,8 @@ def probe(name: str, root: Path, args: argparse.Namespace) -> dict:
             result["codebook_error"] = f"{type(error).__name__}: {error}"[:200]
     if args.built:
         data = inputs.load(name, root, built=True, encode_special=False)
-        frame, exclude = data.df, [c for c in data.df.columns if c not in set(data.features)]
+        features = set(data.features)
+        frame, exclude = data.df, [c for c in data.df.columns if c not in features]
         result["origin"] = data.origin
     else:
         frame, exclude = ds.make_splits().df, sorted(non_feature_columns(ds.task_metadata))
