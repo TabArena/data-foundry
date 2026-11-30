@@ -2,7 +2,7 @@
 
 Usage::
 
-    data-foundry probe {leak,task,group,hidden-groups,time,dtypes,generated} NAME... [--all] [--built]
+    data-foundry probe {leak,task,group,hidden-groups,time,dtypes,generated,later-rows} NAME... [--all] [--built]
         [--root datasets/_dev/tabarena-v0pt2] [--jobs 1] [--n-jobs 8] [--max-features 10000] [--out DIR]
         [probe options]
 
@@ -52,6 +52,10 @@ PROBES = {
     ),
     "dtypes": ("data_foundry.probes.dtypes", "Dtype probes: is each column typed by its meaning?"),
     "generated": ("data_foundry.probes.generated", "Generated data: is the target a formula or a rule set?"),
+    "later-rows": (
+        "data_foundry.probes.later_rows",
+        "Later rows: does a unit's later row in the shipped frame tell a test row's label? (LEAK-9)",
+    ),
 }
 """Each subcommand's module and help line. A module gives ``probe(name, root, args)`` and ``render(result)``, and may
 give ``header(args)``, ``summary(results)``, ``write_extra(out, results)`` and ``READS_BUILT = False``."""

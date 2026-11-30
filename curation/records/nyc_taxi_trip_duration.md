@@ -119,6 +119,8 @@ CC (2026-11-27, Andrej): the declared metric (RMSLE on trip duration in seconds,
 
 CC (2026-11-27, Andrej): ship as defined (review of 2026-11-27), as rebuilt from the TLC open-data release (issue 4, C).
 
+**Assessment (AI, 2026-11-30):** later-rows probe (LEAK-9, #164; `data-foundry probe later-rows`, on the built container): no unit: trips are one-off events, no key recurs as an entity (the best candidate, `pickup_latitude`, is a coordinate that repeats by chance), so no later row tells a trip's duration. The -0.0028 of the attack of 2026-11-27 is within noise. Read on the earlier build 01a217ff (the current definition has no local build). No change, no notes line.
+
 ## Review
 
 **Outcome:** added as `nyc_taxi_trip_duration_1m`. Verdict ship on 2026-10-22; under the rule on test windows

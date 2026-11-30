@@ -1,10 +1,11 @@
 """Probes for curating a tabular dataset: leaks, task difficulty, groups, hidden groups, time order, generated data,
-dtypes.
+dtypes, later rows.
 
-``data-foundry probe {leak,task,group,hidden-groups,time,dtypes,generated} NAME...`` runs one on datasets of a working
-copy (``cli``). Each probe's core takes plain inputs (a pandas frame, the target column, the problem type, group or
-time columns, and splits as lists of ``(train_idx, test_idx)`` row positions) and returns plain numbers, so it runs on
-a table from any source; its ``probe(name, root, args)`` reads a dataset through ``inputs`` first. Modules:
+``data-foundry probe {leak,task,group,hidden-groups,time,dtypes,generated,later-rows} NAME...`` runs one on datasets
+of a working copy (``cli``). Each probe's core takes plain inputs (a pandas frame, the target column, the problem
+type, group or time columns, and splits as lists of ``(train_idx, test_idx)`` row positions) and returns plain
+numbers, so it runs on a table from any source; its ``probe(name, root, args)`` reads a dataset through ``inputs``
+first. Modules:
 
 * ``cli``: the ``probe`` command, its shared options and each probe's own.
 * ``inputs``: a definition or a built container as the probes take it (``ProbeInput``); the model inputs are the
@@ -21,6 +22,8 @@ a table from any source; its ``probe(name, root, args)`` reads a dataset through
 * ``hidden_groups``: columns, composite keys and near copies that act as an entity, which a random split would leak.
 * ``time_recovery``: does a table whose split is not temporal still carry a time order.
 * ``generated``: is the target a formula or a rule set of the features, or were the columns drawn one by one.
+* ``later_rows``: for a temporal task with several test windows, does a unit's later row in the shipped frame tell a
+  test row's label (whether it exists, or what it records; LEAK-9).
 * ``dtypes``: is each column typed by its meaning (a count numeric, a code categorical), against its values, its name
   and the source's codebook.
 
