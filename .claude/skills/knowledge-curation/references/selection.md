@@ -90,10 +90,15 @@ and reassessed, then out under USE-2 ([use_case.md](use_case.md)): biomechanical
 after each row, supports only a look back at which rows drew the outcome. Marker:
 `No Good Target / Scientific Discovery`. Cases: analcatdata_supreme (Lennart, 2026-10-14).
 
-**SEL-7 (Must; narrows SEL-3).** A label the respondent already knows, asked in the same interview as the features (a
-past diagnosis), is predicted by nobody. A screening task needs positives that do not know yet, found by an independent
-measurement such as a lab test. Cases: cdc_diabetes_health_indicators (Lennart, 2026-10-15), stroke_prediction (an
-undated stroke the patient already had; 2026-10-26).
+**SEL-7 (Must; narrows SEL-3).** A label already known when the features are recorded (a past diagnosis, an event the
+patient already had) is predicted by nobody. A screening task needs positives that do not know yet, found by an
+independent measurement such as a lab test or a scan. When no feature can be dated before the label (one interview, an
+undated record or claims history), the dataset is retired. When the features are dated per row and the source shows
+that, for a group of rows it names, the label may already be known (patients who come back with a recurrence), that
+group is dropped and the rest kept. When the source leaves the label's timing unstated or unverified, this rule does
+not apply: the dataset ships with the gap stated in the approximate fit (USE-8). Cases: cdc_diabetes_health_indicators
+(Lennart, 2026-10-15), stroke_prediction (2026-10-26), wild_type_attr_cardiac_amyloidosis (retired),
+pheochromocytoma_paraganglioma_metastasis (recurrent presentations dropped) (amended 2026-11-29, Lennart).
 
 ### The original task
 
@@ -476,7 +481,9 @@ Precedents: how a rule was applied. They never change a rule; an exception is li
 | SEL-5 | audiology_diagnosis | the type of hearing loss (normal, sensorineural, conductive or mixed), defined by the audiogram: a textbook rule on it, not fitted (an air-bone gap or a tympanogram other than type A, then abnormal air conduction or any of the 40 pattern codes), assigns 194 of 195 cases (accuracy 0.995) against 0.968 for the best model; the rule took in the pattern codes after its first form (0.764) called 45 sensorineural ears normal, codes that name the type themselves; without the audiogram the 11 history answers keep a small signal (log loss 0.713 against 0.762) and no decision: retired with `Trivial` (2026-11-10, Andrej) | applied |
 | SEL-6 | analcatdata_supreme | Congress's responses in 1979-1988 to Supreme Court rulings of 1953-1988, counted over one shared window: `No Good Target / Scientific Discovery` (2026-10-14, Lennart) | applied |
 | SEL-7 | cdc_diabetes_health_indicators | "ever told you have diabetes", told a median of 10 years earlier, with the undiagnosed in the negative class (2026-10-15, Lennart) | applied |
-| SEL-7 | stroke_prediction | a stroke the patient already had, undated, in a hackathon release rather than an interview: retired as cdc_diabetes_health_indicators, since no decision is made with it (a screening task would need a first stroke within a horizon, from dated records); with `Data Quality Issue` for the columns that look generated; SEL-7 not amended (2026-10-26, Lennart: "This looks too bad, dont ship it") | applied |
+| SEL-7 | stroke_prediction | a stroke the patient already had, undated, in a hackathon release rather than an interview: retired as cdc_diabetes_health_indicators, since no decision is made with it (a screening task would need a first stroke within a horizon, from dated records); with `Data Quality Issue` for the columns that look generated (2026-10-26, Lennart: "This looks too bad, dont ship it"); covered by the amended text (2026-11-29) | applied |
+| SEL-7 | pheochromocytoma_paraganglioma_metastasis | the 221 patients who came in with a recurrence or a new tumour dropped, with `previous_ppgl`; the 567 first presentations kept (67 metastatic), at the source's own moment, the first diagnosis: the paper's appendix counts metastases from the first tumour on and draws plasma when patients "presented with primary, recurrent and/or metastatic PPGL", so a recurrent row's label may predate its features (at least 19, at most all 156 recurrent metastatic patients; the file has no dates to tell which), and the earlier cohorts come mainly from a referral centre for recurrent and metastatic disease; as wild_type_attr_cardiac_amyloidosis. Set apart from differentiated_thyroid_cancer_recurrence (kept, LEAK-22): there the doubtful rows sat at the source's own moment (staging) and the label's window was unverified, here they sit at a moment we chose and the window is documented, and 156 of 223 positives are in doubt against 34 of 108, too many for that case's control. Reverses Andrej's issue 3 A of the first review (issue 4 B) (2026-11-29, Lennart) | applied |
+| SEL-7 | wild_type_attr_cardiac_amyloidosis | retired: the amyloidosis code sits in an undated, unordered claims history, so no history can be cut before the diagnosis (2026-11-26, Andrej) | applied |
 | SEL-8, SEL-9 | yearprediction_the_million_song_dataset | the Million Song Dataset Challenge, a song-recommendation task, though OpenML 4352 serves it as a regression; the regression re-framings are duplicates | applied |
 | SEL-13 | internet_advertisements, breast_w | image descriptors with a few non-visual columns, and a pathologist's grades of a slide: `No` | applied |
 | SEL-14 (SEL-2) | breast_cancer_prediction, heart_disease | the BI-RADS assessment and density, and the thallium-scan result, stay inputs: tabular models use them in practice (breast_cancer_prediction retired on 2026-11-30 as `Trivial`, on TP-4, not on this point) | applied |

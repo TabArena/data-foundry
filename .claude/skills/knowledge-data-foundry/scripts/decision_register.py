@@ -14,12 +14,14 @@ Sources, one decision each:
   the next such label;
 * every record's ``## Review``, read by ``data_foundry.curation.review``: the titles of the numbered issues of its
   issues block (``issue``, with its ``state``: open, resolved or deferred; an open issue is the AI's and undated, a
-  closed one takes the date and author of its closing turn);
+  closed one takes the date, the author and the outcome of its closing turn);
 * the Cases tables of the knowledge files (``<knowledge>/**/*.md``): markdown tables whose header starts with
   ``| Rule |`` (``case``; their ``Kind`` column is kept as ``case_kind``). Missing files or tables are fine.
 
 Each decision gets an outcome from the keyword rules of ``OUTCOME_RULES``, read from its head: the bold lead or the
-first sentence, or for the AI's kinds the first sentence that says "recommend". Rule IDs are the
+first sentence, or for the AI's kinds the first sentence that says "recommend". An issue's title is a question, so a
+closed issue's outcome is read from its closing turn (the ``Resolved`` or ``Deferred`` text) and an open issue's is
+``other``. Rule IDs are the
 ``SEL|USE|LEAK|SPLIT|PROV|TP|CLEAN|EV-<n>`` named anywhere in the text; the legacy "task_probes.md rule N" (or
 "rules N-M", "rules N and M") maps to ``TP-N``. Decisions are grouped by rule ID; those without one by their record's
 markers and by the mechanisms of ``MECHANISMS`` (a keyword list, easy to extend) they name anywhere.
@@ -271,6 +273,26 @@ def outcome_of(head: str) -> str:
     return min(found, key=found.get) if found else "other"
 
 
+_OPTION_LABEL = re.compile(
+    r"^\s*(?:[A-Za-z]\b(?:\s*\([^)]*\))?(?:\s*,\s*as implemented)?|as implemented)\s*(?:[.:,;]\s*|$)", re.IGNORECASE
+)
+_AS_IMPLEMENTED = re.compile(r"^\s*(?:[A-Za-z]\s*,\s*)?as implemented\b", re.IGNORECASE)
+
+
+def closing_outcome(text: str) -> str:
+    """The outcome of a closing turn: its head after the option label ("B:", "A, as implemented:") is read by the
+    keyword rules; a bare "as implemented" keeps the definition as it is, and a "moot" closing decided nothing.
+    """
+    text = _without_parentheticals(text)
+    rest = _OPTION_LABEL.sub("", text, count=1)
+    if re.match(r"\W*moot\b", rest, re.IGNORECASE):
+        return "other"
+    if not rest.strip() and _AS_IMPLEMENTED.match(text):
+        return "keep"
+    outcome = outcome_of(head_of(rest, "cc"))
+    return "keep" if outcome == "other" and _AS_IMPLEMENTED.match(text) else outcome
+
+
 def mechanisms_in(text: str) -> list[str]:
     """The mechanisms of ``MECHANISMS`` a text names."""
     return [name for name, pattern in _MECHANISMS.items() if pattern.search(text)]
@@ -328,8 +350,9 @@ def review_decisions(records: dict[str, CurationRecord], records_dir: Path) -> l
     """The numbered issues of every record's ``## Review`` (a dataset's review, open and settled), by their titles.
 
     Only the issues block counts, each issue with its state (``open``, ``resolved``, ``deferred``); a closed issue
-    takes the date and the author of its last closing turn. A review that breaks the format is left out with a
-    warning on stderr.
+    takes the date, the author and the outcome of its last closing turn, since its title only asks the question
+    ("Keep the rows?" closed as "retired" is an exclude). An open issue has no outcome yet (``other``). A review that
+    breaks the format is left out with a warning on stderr.
     """
     out = []
     for name in sorted(records):
@@ -358,6 +381,7 @@ def review_decisions(records: dict[str, CurationRecord], records_dir: Path) -> l
                 state=issue.state,
             )
             decision.mechanisms = sorted(set(decision.mechanisms) | set(mechanisms_in(body)))
+            decision.outcome = "other" if issue.state == "open" or not closing else closing_outcome(closing.text)
             out.append(decision)
     return out
 
