@@ -613,8 +613,15 @@ fields agree with the definition and none needs a mark.
    **Notes for the AI:** on a or c, rewrite the kept-leak bullet of `curation_comments` (cAge, final model trained on
    all eleven cohorts including this one; Zhang 2019, likely; the measured floor; the outside clock's tie and the
    chrX CpG), update the best honest model's figures where the notes quote 5.279, and reword the EV-4 and PROV-15
-   Cases rows; on c, also a draft of the clause's tie and same-kind reading for both curators. The run, its scripts,
-   sources with sha256 and per-split results are in `local-data-warehouse/_runs/2026-11-29_review2_pr136/gse40279_clocks/`.
+   Cases rows; on c, also a draft of the clause's tie and same-kind reading for both curators. The coefficients came
+   from: Horvath et al. 2018, Supplementary Dataset 2 (`aging-10-101508-s005.csv`, sha256 `17eccada...8f0f`, via
+   Europe PMC's supplementary files of PMC6075434); cAge, github.com/elenabernabeu/cage_bage at commit 301f414d
+   (`elnet_coefficients_linear.tsv`, `elnet_coefficients_log.tsv` and the two intercepts, applied as
+   `cage_predictor.R` does); Zhang 2019, github.com/qzhang314/DNAm-based-age-predictor at commit 18f20a43 (`en.coef`,
+   each sample's betas standardised over its probes as `pred.R` does); Hannum, Horvath 2013 and Lin from biolearn at
+   commit 0d714f5a. Missing cells take the training side's mean of each CpG; the recalibration is a least-squares
+   fit of age on the clock's output on each training side; the honest model's penalty was chosen by leave-one-plate-out
+   inner cross-validation on the training side.
 
    [^c6r1]: **EV-4** (Must) and **PROV-15** (Must): "The dataset is excluded the other way round only: when a model or
      rule fitted on other data, which never saw this dataset, scores better on it than the models we fit ... The
