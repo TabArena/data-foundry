@@ -32,3 +32,33 @@ type_adapter_id: curation-record-v1
 - Priority: gap 0 (finance 18 accepted, binary not thin), use case + (application scoring on a real lender's micro-loans), source 0 (a peer-reviewed paper, but no traceable copy), shape + (158,700 rows, wide), risk - (no public copy found).
 
 Found as a public dataset of Baesens et al. 2026, "Tabular Foundation Models for Credit Risk Prediction: A Dedicated Review and Empirical Comparison" (arXiv 2605.18147, Table 2, PD8 MicroFinance): 158,700 rows, 2,986 variables, default rate 37.8%; cited as Kozodoi et al., 2025, no link given.
+
+## Review
+
+**Outcome:** not added; screened `TBD -> Yes`, priority 2. No public copy of the MicroFinance data was found, so its source is the first thing to settle.
+
+**Main points:** Where does the MicroFinance data come from (issue 1)?
+
+**Issues for Andrej:**
+
+1. **Where does the MicroFinance data come from?**
+
+   * **Problem:**
+     - Baesens et al. 2026 (arXiv 2605.18147, Table 2) list PD8 MicroFinance (158,700 rows, 2,986 variables, 37.8% default) as public, and their repository's README says "All 14 PD datasets are public", but they cite only Kozodoi et al. 2025, whose Monedo micro-loans from Spain (59,593 applications, 2,409 features) come with no data statement.
+     - The repository's code names the dataset "algorithmwatch" with 31,740 rows, one fifth of 158,700, and no public copy turned up on Kaggle, OpenML, Zenodo or GitHub.
+   * **Background:** Kozodoi, Lessmann et al., "Fighting sampling bias", EJOR 2025 (arXiv 2407.13009), section 6.2, describe the data as provided by the FinTech company Monedo (formerly Kreditech, insolvent in 2020); the repository is https://github.com/andreasgoethals/TabPFNCredit.
+   * **Effect on the task:** none until the file is found; without a traceable source the data cannot be checked for what its rows and columns are[^i1prov1].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ask the benchmark's authors and mark `Data Requested` | write to Goethals and Baesens: what "algorithmwatch" is and where it comes from | the people who hold the file; settles public or private | an answer may take weeks |
+     | B | Ask Kozodoi and Lessmann for the Monedo data | request the Spanish micro-loan data of their 2025 paper | the cited source | may not be the file the benchmark used |
+     | C | Retire as `Not Available (from Paper))` now | the record gets `No` | closes the record | the benchmark calls it public, which nobody has checked with its authors |
+     | D | Leave as TBD (implemented) | no action, the record stays `TBD -> Yes` | no effort | the question stays open |
+
+   * **Recommendation:** A: the benchmark's authors know which file they used; B next if they point to Monedo. **Decision:** A, B, C or D?
+
+   **Notes for the AI:** on an answer, put the download link or DOI into `source_links` and update the screening (source, period, whether the columns are anonymised); if the data is private, set `Data Requested` while a request is pending and `Not Available (from Paper))` once it is refused.
+
+   [^i1prov1]: **PROV-1** (Must): the data comes from a known source, so we can tell what it is. **PROV-8** (Must): the source is where the data was first published.
