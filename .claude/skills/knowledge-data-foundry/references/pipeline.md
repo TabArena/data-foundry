@@ -10,7 +10,7 @@ record after each step, and which file is the truth for what. The human-facing o
 | Stage | The AI works | The curator verifies |
 |---|---|---|
 | 1. Screen: a quick pass from the context | [`/screen-candidates`](../../screen-candidates/SKILL.md) | [`/review-screened-candidates`](../../review-screened-candidates/SKILL.md): the dashboard's Screening queue |
-| 2. Add: build, probe and attack | [`/add-dataset`](../../add-dataset/SKILL.md) | [`/review-added-datasets`](../../review-added-datasets/SKILL.md): the review page |
+| 2. Add: build, probe and attack | [`/add-dataset`](../../add-dataset/SKILL.md) | [`/review-added-datasets`](../../review-added-datasets/SKILL.md): the review page; a second round for a curator new to datasets another curator settled |
 
 A build ([rebuild.md](rebuild.md)) and a commit happen only when the curator asks. A question about a record ("does X
 belong?") needs no command: answer it from knowledge-curation.

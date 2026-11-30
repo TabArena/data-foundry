@@ -1,6 +1,6 @@
 ---
 name: review-added-datasets
-description: "The curator's review of what /add-dataset did: builds the review page from the open review issues (the `## Review` section of each curation record, with its review-panel reports, for an added dataset or a record without a folder), with one verdict per dataset and marks per open issue, as a local HTML file or a Claude artifact; then reads the curator's decisions back, checks each against the rules and similar past decisions (asking the curator to reflect when one looks inconsistent) and applies them to the definition and the record. Use after /add-dataset, when the curator wants to review the open issues of the working copy, or asks to apply, rebuild or republish such a review page."
+description: "The curator's review of what /add-dataset did: builds the review page from the open review issues (the `## Review` section of each curation record, with its review-panel reports, for an added dataset or a record without a folder), with one verdict per dataset and marks per open issue, as a local HTML file or a Claude artifact; then reads the curator's decisions back, checks each against the rules and similar past decisions (asking the curator to reflect when one looks inconsistent) and applies them to the definition and the record. On datasets the curator has not looked at whose reviews another curator (or an earlier round) already settled, it runs a second round: it re-reviews them on the current branch and today's rules, double-checks the earlier findings, ranks the past decisions by how much they were debated and reopens the disputed ones as issues. Use after /add-dataset, when the curator wants to review the open issues of the working copy, wants to review datasets another curator added or settled (a colleague's PR, a second look), or asks to apply, rebuild or republish such a review page."
 argument-hint: "[--names a,b]"
 user-invocable: true
 ---
@@ -42,6 +42,48 @@ before handing the page over.
 The rail lists the records by the record's `priority`, 5 first, each priority under its own heading, and within one
 priority the record with the fewest open decisions first: the curator reviews the most important datasets first and
 does not leave quick decisions behind long ones. Records without a priority come last.
+
+## A second round: datasets another curator settled
+
+When the curator asks to review datasets they have not looked at, and their reviews were already settled through this
+skill by another curator or an earlier round (a colleague's PR, records the build leaves out as settled), the review
+is done again, not shown as it stands: the second curator gets a page of what is still debatable today, not a page of
+closed issues (Lennart, 2026-11-29: "when i want to review datasets I have never looked at (also for other curators
+ofc), we want them to rerun the review and check what the agents might find and as part of this also double check the
+findings of prior curators"). `--keep-settled` is only for an explicit ask to look back.
+
+1. **The current state.** Work on the branch that holds the datasets with the latest `main` merged in (the PR's branch
+   after a merge of `main`, or `main` itself), so the definitions, the checks and the knowledge skills are today's. A
+   decision is weighed under the rules as they read now; a rule that changed since the decision is named in the issue.
+2. **The debated past decisions.** `review_page.py debated --names <the records>` lists each record's closed issues,
+   the most debated first: the curator's `change` and `discuss` marks, a consistency check, a call that kept the
+   implemented option against the recommendation, rounds of the AI's answers, a parked issue and the issue's length;
+   a decision with no curator words in the review is flagged too (it was never argued on the page). Next to that list,
+   the review panel's disputed points (the advocate against the critic, the points the mediator handed to the curator)
+   are the second source.
+3. **The review, again.** A few agents in parallel, three datasets each, with the brief in
+   [`references/second_round_brief.md`](references/second_round_brief.md) and the ranked list of their records. They
+   re-read each record (the issues and their turns, the panel's reports, the `CC` lines), the definition and its
+   README as they are now, the rules and the precedents (`decision_register.py`), and:
+   - re-weigh the debated decisions and the panel's disputed points;
+   - double-check the earlier findings: each claim the definition and the review make against the evidence they cite;
+   - look for what is new under today's rules and checks (a rule added or amended since the panel ran, a check that
+     did not exist).
+
+   When the curator asks for a full re-check, or a changed rule or check bears on a dataset, the agents also run
+   `dataset check` and the probes the change touches, as `/add-dataset` does for an existing folder (it rebuilds the
+   frame, never a container); otherwise they work from the recorded evidence.
+4. **Disputed points become issues.** An agent opens an issue only where the second curator could reasonably decide
+   otherwise; a dataset with none is fine. Each takes the next number of the record's review, with a
+   `**Reopens:**` bullet when it reopens a closed issue (its number, the decision, who and when); the closed issue
+   stays as it is. The row marked `(implemented)` is the earlier decision, and the recommendation is the agent's own
+   view: keeping the decision is a fair recommendation, with why the point still deserves a look. The
+   `**Main points:**` line gains "Second round (<date>, for <curator>): issues N and M (short names)."
+5. **Then as usual.** The main session reads every diff (as after an apply), runs `review_page.py check`, builds the
+   page with `--names` of the round (a record with nothing reopened stays settled and off the page) and hands it over
+   (Step 2). It tells the curator, per dataset, what was reopened and, in one line each, what was weighed and left
+   closed. The marks are applied by Step 4; a mark that changes another curator's decision names that curator in its
+   `CC` line, and when the datasets sit in that curator's open PR, the change goes on its branch.
 
 ## Step 1: Build the page
 
@@ -86,7 +128,8 @@ records. `--names` limits it to some records (the batch of one run). It leaves o
 decide (every issue resolved, no field row, nothing deferred or to verify from triage, and, when `--metric-marks`,
 `--split-marks` or `--horizon-marks` names it, the declared metric, split or horizon checked): such a record ships by
 default, and its decisions stay readable in the record's review (Lennart, 2026-11-08); `--keep-settled` keeps it, for
-a page that looks back. When every record is settled, there is nothing to review: it writes no page and says so.
+a page that looks back. When every record is settled, there is nothing to review: it writes no page and says so. For
+a curator who has not reviewed those records, that is the cue for a second round (above).
 
 It stops with the record and the line when a review breaks the format; fix the record, not the script. It also stops
 on a `REVIEW.md` anywhere in the working copy and on an `**Open issues (AI, <date>):**` block left in a record's

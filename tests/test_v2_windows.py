@@ -87,6 +87,21 @@ def test_the_statistics_name_the_months_the_target_and_the_drift() -> None:
     assert stats(df, candidate_windows(df, "t", TemporalSplits(window=1, unit="months", n_windows=3))).equals(table)
 
 
+def test_a_feature_nine_tenths_one_value_is_named_not_measured() -> None:
+    """Its deciles are all one value, so the PSI would read the stop of its other values as no drift (lt_vehicle's
+    guarantor columns, 2026-11-29): the table names it and leaves it out of the PSI's maximum and median.
+    """
+    df = three_years()
+    rng = np.random.default_rng(1)
+    df["guarantor"] = np.where((rng.random(len(df)) < 0.04) & (df["t"] < "2023-12-01"), 1.0, 0.0)
+    table = stats(df, candidate_windows(df, "t", TemporalSplits(window=1, unit="months", n_windows=3)),
+                  features=["x", "c", "guarantor"])  # fmt: skip
+    assert (table["drift_not_measured"] == "1: guarantor").all()
+    assert "guarantor" not in table["top_drift"].iloc[0]
+    assert (stats(df, candidate_windows(df, "t", TemporalSplits(window=1, unit="months", n_windows=3)))
+            ["drift_not_measured"] == "").all()  # fmt: skip
+
+
 def test_regression_multiclass_and_short_windows() -> None:
     """The target by problem type, and the weekdays of a window shorter than a week."""
     df = three_years().assign(z=lambda d: d["x"] * 10, k=lambda d: pd.Categorical(d["c"].astype(str)))
