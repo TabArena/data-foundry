@@ -2,7 +2,7 @@
 
 Who is working on which dataset right now. A claim covers the dataset's curation record and its dataset folder. One file per claim under `claims/`, written by `data-foundry-curation claims` (claim, release, renew); do not edit by hand. An expired claim can be taken over.
 
-As of 2026-11-30 12:09 UTC: 241 claim(s) (Andrej 210, Lennart 12, Myunghwan 19).
+As of 2026-11-30 12:17 UTC: 242 claim(s) (Andrej 211, Lennart 12, Myunghwan 19).
 
 ## Andrej
 
@@ -52,6 +52,7 @@ As of 2026-11-30 12:09 UTC: 241 claim(s) (Andrej 210, Lennart 12, Myunghwan 19).
 | `credit_approval` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `credit_card_clients_default` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `credit_g` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
+| `danish_ed_triage_30day_mortality` | add | 2026-11-30 | 2026-12-07 | add-dataset |
 | `deafness_gene_carrier_hearing_loss` | add | 2026-11-25 | 2026-12-02 | add-dataset (Shaktah benchmark batch) |
 | `deeploc2_fungi_membrane_esm2` | triage | 2026-11-25 | 2026-12-02 | TabBench-Bio re-screening on the current rules (Andrej) |
 | `dementia_prediction` | review | 2026-11-11 | 2026-11-18 (expired) | BeyondArena v0.2 review page (Andrej) |
