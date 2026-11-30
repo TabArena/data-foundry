@@ -13,6 +13,11 @@
   line in their notes; `rain_in_australia` and `bias_correction_r_bias_correction_r_2` had it since 2026-11-27. No
   split, frame or README changes; each record has a dated Assessment line, and LEAK-9 a case row.
 
+- Lennart's sign-off on the sweep (2026-11-30): one frame per temporal dataset stays, with the protocol line (no
+  frame per split); mortgage keeps the line against Andrej's D of 2026-11-27; african_credit gets the line only; the
+  probe's thresholds stand. LEAK-9 notes that the finding is prose for now and may become structured container
+  metadata in a later refactor.
+
 ## 2026-11-30, fugaku_hpc_job_failure_1m: the one-day gap is the label's delay (no container built)
 
 - Lennart's call on issue #170 for fugaku (option A): the one-day gap stands for the label's delay, not a data

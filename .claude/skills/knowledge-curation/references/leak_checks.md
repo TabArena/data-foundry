@@ -76,7 +76,10 @@ that records the outcome), a step that reads it scores the future. The benchmark
 fold's train side and each test row's own features (docs/benchmark_integration.md); a definition where a later
 row carries the label says so in its notes (amended 2026-11-29, Lennart, on the review of the 33 unreviewed
 datasets). `data-foundry probe later-rows` finds them on the frame, with no model: whether a later row of the
-same unit (its id, or a key rebuilt from stable fields) exists or records the label (2026-11-30, #164). Cases:
+same unit (its id, or a key rebuilt from stable fields) exists or records the label (2026-11-30, #164). The finding
+is free text in the notes for now; a later refactor may record such channels as structured container metadata
+(the channel's kind, the column, the share of test rows it reaches), which a harness or a review page could read,
+along with other properties that are prose today (Lennart, 2026-11-30). Cases:
 sepsis_prediction_1m, 5g_energy_consumption, medical_facility_operational_data, fremtpl2, bank_marketing (protocol
 lines), rain_in_australia, bias_correction_r_bias_correction_r_2, mortgage, african_credit_scoring_challenge,
 spanish_homeowners_motor_insurance_2010_2014, wisconsin_local_government_property_insurance_fund (rows after a
