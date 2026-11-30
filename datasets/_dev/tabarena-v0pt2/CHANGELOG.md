@@ -1,5 +1,13 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-30, fugaku_hpc_job_failure_1m: the one-day gap is the label's delay (no container built)
+
+- Lennart's call on issue #170 for fugaku (option A): the one-day gap stands for the label's delay, not a data
+  snapshot, so the split keeps `label_known_by` at its default (a job trains when it ended before the window starts)
+  and no row changes. The splits comment and the comment on `WINDOWS` no longer give "the lag between building a
+  model and applying it" as the reason. Read as a snapshot, the gap would have dropped 2,383-11,783 training rows
+  and kept only 43-86% of the newest training day's jobs.
+
 ## 2026-11-30, meituan_food_delivery_time declares its split (no container built)
 
 - `meituan_food_delivery_time` drops its custom `_make_splits` for the declaration `Temporal(on="accepted_at",
