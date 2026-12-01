@@ -2,7 +2,7 @@
 
 Who is working on which dataset right now. A claim covers the dataset's curation record and its dataset folder. One file per claim under `claims/`, written by `data-foundry-curation claims` (claim, release, renew); do not edit by hand. An expired claim can be taken over.
 
-As of 2026-12-01 09:30 UTC: 554 claim(s) (Andrej 206, Lennart 329, Myunghwan 19).
+As of 2026-12-01 09:35 UTC: 553 claim(s) (Andrej 206, Lennart 328, Myunghwan 19).
 
 ## Andrej
 
@@ -497,7 +497,6 @@ As of 2026-12-01 09:30 UTC: 554 claim(s) (Andrej 206, Lennart 329, Myunghwan 19)
 | `sec_companyfacts_xbrl_fields` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `semiconductor_virtual_metrology_production` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `seq2loc_protein_localization` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
-| `serum_gcms_lung_cancer` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `serum_lcms_postmenopausal_hormone_use` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `serum_nmr_chronic_fatigue` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `ship_d_hull_drag` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
