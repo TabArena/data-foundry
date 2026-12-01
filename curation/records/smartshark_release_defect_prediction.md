@@ -116,7 +116,17 @@ case 0, source +, shape +, risk - (fit approximate, size dominates, a protocol-o
      - So the data still lets a participant gain 0.046 ROC AUC, about twenty times the noise, and only the protocol line, which the benchmark has to enforce, stands in the way.
    * **Effect on the task:** a participant who links rows gains 0.046 ROC AUC (0.788 to 0.834, up in 9 of 9 splits; noise 0.002); the definition's protocol line forbids it; a submission that does it scores higher unless the benchmark catches it.
    * **Experiments:** the task gamer's link re-run on the changed frame (same LightGBM, the shipped splits). Its second exploit, the release's position from the end, used the release dates and is gone with the year (not re-measured).
-   * **Unknown:** how many of the 280 releases and 113,066 rows survive the 18-month thinning, and how far the link gain drops; one run of the thinning plus the link re-run would settle it.
+
+     2026-12-01, the link rebuilt from the shipped columns only (the gamer's script is not kept): each row is matched to the row of its project with the identical syntax-tree counts and file size and the nearest larger age in months (with the year: a year not earlier), and gets that row's `MOSER_*` change counts and `ISSUE_*` counts as features; untuned LightGBM (200 trees), the shipped 9 splits, links built within each side (a fold holds whole projects). Noise: the same model with one random column added. Mean ± SE over the 9 splits; "match right" is the share of matched test rows whose match is the same file in the project's next release (by the path, which does not ship).
+
+     | Frame | Base ROC AUC | Noise (random column) | Link gain | Splits up | Test rows matched | Match right | Test rows with the file in the next release |
+     |---|---|---|---|---|---|---|---|
+     | as shipped (release year, ages in months) | 0.777 ± 0.006 | +0.001 ± 0.001 | +0.023 ± 0.004 | 9 of 9 | 57% | 82% | 72% |
+     | release year dropped too | 0.774 ± 0.005 | -0.001 ± 0.001 | +0.019 ± 0.004 | 8 of 9 | 57% | 80% | 72% |
+     | thinned (option B: releases at least 18 months apart, greedy from the oldest) | 0.756 ± 0.009 | -0.000 ± 0.002 | +0.013 ± 0.003 | 9 of 9 | 19% | 71% | 35% |
+
+     - This rebuild matches fewer rows than the gamer's (57% against 77%) and gains half as much (+0.023 against +0.046); either way the gain stays far above the noise, with the year kept or dropped.
+     - Thinning keeps 112 of the 280 releases, 39,027 of the 113,066 rows (35%) and 1,336 of the 4,074 defective files, all 38 projects; the link still gains +0.013 ± 0.003 (9 of 9 splits): the next kept release's counts fall after the label year but still tell which files stay bug-prone.
    * **Consistency:** evaluation leaks that read other test rows are handled by a protocol line, as in `bank_marketing` and `acs_food_stamps_2014_2024_1m`[^e1]; those gain 0.003 to 0.006, this one ten times more.
    * **Panel:** the mediator, the advocate and the critic asked for the protocol line if the gain stayed above noise; nobody weighed a gain of this size.
    * **Options:**
@@ -124,9 +134,9 @@ case 0, source +, shape +, risk - (fit approximate, size dominates, a protocol-o
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
      | A | Protocol line (implemented) | the note and the protocol line in the curation comments; ages in months, release year | keeps every release; follows the evaluation-leak rule | the benchmark has to catch a method that links rows |
-     | B | Thin the releases | keep per project only releases at least 18 months apart, so the next release's six-month counts fall after the label year | removes the link's information | loses releases, number not measured (with releases often months apart, plausibly half or more); fewer releases per test project |
+     | B | Thin the releases | keep per project only releases at least 18 months apart, so the next release's six-month counts fall after the label year | removes the link's information within the label year | keeps 112 of 280 releases and 35% of the rows (1,336 of 4,074 defective); the link still gains +0.013 ± 0.003 |
 
-   * **Recommendation:** A, the rule's remedy for a leak across test rows, though at ten times the gain of earlier cases; B if you want the data itself closed, once its cost is measured. **Decision:** A or B?
+   * **Recommendation:** A, the rule's remedy for a leak across test rows, though at ten times the gain of earlier cases. Changed with the 2026-12-01 run: the earlier "B if you want the data itself closed" is dropped, since B loses 65% of the rows and the link still gains +0.013, so it neither closes the data nor spares the protocol line. **Decision:** A or B?
 
    **Notes for the AI:** on B, keep per project the releases whose next kept release is at least 18 months later (greedy from the oldest), re-run `dataset check`, the leak, group and task probes and `panel/work_finisher/relink.py` in the run folder.
 
@@ -223,8 +233,26 @@ case 0, source +, shape +, risk - (fit approximate, size dominates, a protocol-o
    - The release holds little of the variance, yet its own defect rate alone reaches 0.721 pooled, 78% of LightGBM's
      gain over 0.5; a model cannot know that rate for an unseen project, but the pooled score pays for whatever part of
      it the features carry[^c4-met18].
-   - The claim audit's size numbers hold on today's data (0.7835 pooled, 0.8212 within release); today's LightGBM
-     (0.785) is still untuned, so whether tuned models separate from file size within release stays unmeasured.
+   - The claim audit's size numbers hold on today's data (0.7835 pooled, 0.8212 within release).
+
+   * **Experiments:** 2026-12-01, file size against untuned and tuned LightGBM on the shipped 9 splits; within release
+     is the mean ROC AUC over a fold's held-out releases with both classes (58 to 121 per fold). Tuned: six settings
+     (leaves 7 to 63, column share 0.1 to 0.5, one with extra trees), early stopping up to 2,000 trees on a hold-out of
+     a quarter of the training projects, the setting chosen by the within-release score there, then refitted on the
+     whole training side. Mean ± SE over the 9 splits (the 3 repeats reuse the same 38 projects, so the SE is
+     optimistic).
+
+     | Model | Pooled ROC AUC | Within release | Within release, minus file size | Splits above file size (within) |
+     |---|---|---|---|---|
+     | `SM_file_lloc` alone | 0.788 ± 0.008 | 0.824 ± 0.008 | | |
+     | LightGBM, untuned (200 trees) | 0.777 ± 0.006 | 0.801 ± 0.009 | -0.023 ± 0.003 | 0 of 9 |
+     | LightGBM, tuned | 0.796 ± 0.006 | 0.827 ± 0.009 | +0.003 ± 0.002 | 7 of 9 |
+
+     - Tuning gains +0.026 ± 0.002 within release over the untuned model (9 of 9), but only reaches file size: +0.003,
+       under two SE. Pooled, the tuned model is ahead of file size by +0.008 ± 0.003 (8 of 9).
+     - So under B the task separates models from the size baseline by about nothing at this tuning; B's con (the size
+       baseline beats untuned LightGBM) holds for tuned LightGBM too, as a tie. The recommendation is unchanged: the
+       score follows the team's unit; how far a model gets past size is what the benchmark would measure.
 
    [^c4-met18]: **MET-18** (Should): where the source names no metric, the group column and an actor who acts inside one group settle it; the share of variance between groups and the group-mean predictor's pooled score are reported as evidence of size, not as a gate.
 
@@ -286,7 +314,22 @@ case 0, source +, shape +, risk - (fit approximate, size dominates, a protocol-o
      | 2016, January to June | 15,272 | 16 | 539 | 53.2% |
      | 2016, July to December | 11,905 | 15 | 438 | 65.9% |
 
-     The score under B is not measured; it needs a model run on the cluster.
+     Scores under B (2026-12-01): untuned LightGBM (200 trees) per window, trained on the rows whose label year closed
+     before the window, with the project as a feature (a known project) or without it; on the same test rows, the same
+     model trained only on the other projects' rows (all years), the cross-project setting of A. Pooled / within-release
+     ROC AUC; mean ± SE over the 3 windows.
+
+     | Test window | File size alone | B, project a feature | B, no project feature | Other projects only (as A) |
+     |---|---|---|---|---|
+     | 2015, July to December | 0.780 / 0.823 | 0.765 / 0.809 | 0.761 / 0.818 | 0.769 / 0.802 |
+     | 2016, January to June | 0.811 / 0.822 | 0.811 / 0.820 | 0.810 / 0.824 | 0.772 / 0.791 |
+     | 2016, July to December | 0.846 / 0.846 | 0.847 / 0.849 | 0.842 / 0.840 | 0.824 / 0.831 |
+     | mean ± SE | 0.812 ± 0.019 / 0.830 ± 0.008 | 0.808 ± 0.024 / 0.826 ± 0.012 | 0.804 ± 0.023 / 0.827 ± 0.007 | 0.788 ± 0.018 / 0.808 ± 0.012 |
+
+     - The project's own history helps: B beats the other-projects model on the same rows by +0.020 ± 0.012 pooled and
+       +0.018 ± 0.006 within release (3 of 3 windows within release).
+     - Under B the untuned model does not pass file size (-0.005 ± 0.005 pooled, -0.004 ± 0.005 within release), as
+       under A (issue 4). Recommendation unchanged: the numbers support either use case and do not pick one.
    * **Consistency:** the tree reaches the project split when the use case meets projects the data does not hold, and windows on the release date when it meets later releases of the projects it holds, with your exception for a window under half[^s6-tree][^s6-floor]; for a known project its own history is then a legitimate input, and the label gap keeps unsettled labels out of training[^s6-use10][^s6-gap].
    * **Panel:** the split auditor, the advocate and the domain practitioner backed the project split, the practitioner noting that most teams that care have their own history; the definition rejected a split by date on the yearly windows only.
    * **Options:**
