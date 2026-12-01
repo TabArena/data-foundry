@@ -356,7 +356,7 @@ not flat on fifths of the ID rank); whether to take the ID order as time at all 
 
    * **Problem:**
      - The definition records the decision "ID order is not used as time" and the record keeps `Time: Lost`, although
-       the order agrees with the paper's two dated periods.
+       the order agrees with the paper's two dated periods[^req4].
      - Whether the order is time decides which splits are open (windows on it, or a random split) and whether a
        measurement on it, such as the stationary-relation test of issue 1, counts.
      - Issue 1 asks which split; this issue asks only whether the order is taken as time, with the case for and
@@ -409,6 +409,8 @@ not flat on fifths of the ID rank); whether to take the ID order as time at all 
      overturn it". Cases: diabetes_130_us, wine_quality.
    [^10]: **SPLIT-8** (Must): a temporal task ships forced from temporal only "when the release cannot give the
      windows SPLIT-14 asks for"; **SPLIT-36** (Should): the split follows the decision tree's leaf.
+   [^req4]: The curator asked for this issue (Andrej, 2026-11-30): "Regarding your decisions: ID order is not used as
+     time: Open an issue for that where you weigh the pros and cons of using it or not."
 
 **Review panel:** ship after changes (mediator). Claim audit: 36 claims; the task's claims hold; refuted and fixed:
 the impossible-value count and wording and the runs of positives; contested and noted: the sex coding; one stale date
