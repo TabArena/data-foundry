@@ -378,19 +378,27 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
    * **Raised (AI, 2026-12-01):** in a recheck against main's rules: the rule on later rows of a test unit was amended and swept after the review panel.
    * **Problem:**
      - The two inner windows (ids 1,500,000-2,499,999) ship with the applications after them, and the notes say a client's later bureau report lists the earlier products again, so a test application's own loan can appear, with its payment record, in a later application of the same client.
-     - The later-rows probe found no unit in the shipped frame (`client_key` is dropped, and no shipped columns key a client), so the channel is unmeasured; at most the 3.5% of applications that link reach it, and the notes suggest the earlier default was mostly set after the later application, which would weaken it.
+     - The later-rows probe found no unit in the shipped frame (`client_key` is dropped, and no shipped columns key a client); measured on the raw product rows with the definition's links, the later application separates the earlier one's default: its new products add +0.08 to +0.10 ROC AUC and its default flag alone reaches 0.96 (table below), on the 1.4% to 2.2% of each inner window's applications that have a linked later one.
      - The rule asks a definition whose later rows can tell a label to say so in its notes; the sweep gave the line to african_credit_scoring_challenge for a later loan of the customer[^r9-l9].
    * **Effect on the task:** none on the honest score; a method that reads rows outside its fold could read the future for those test rows.
    * **Experiments:** later-rows probe (2026-12-01): no unit (best key of four count columns unique on 95% of rows against 93% by chance; no rows affected).
+     Linked later applications (2026-12-01): for each test application T of the two inner windows, the nearest later application L whose history starts with T's whole history (the links of `client_keys`, 6 products or more) and adds at least one product; untuned LightGBM predicts T's default only on these T, 5-fold cross-validation grouped by client, 5 repeats; difference to T's own counts with its bootstrap SE.
+
+     | Test ids | T with a later L | L after the window | T default rate | T defaults when L defaulted | L defaults when T defaulted | T own counts | + L's new products | L's new products alone | + L's whole history | + L's default flag |
+     |---|---|---|---|---|---|---|---|---|---|---|
+     | 1,500,000-1,999,999 | 10,935 (2.2%) | 7,919 | 2.3% | 56.0% | 94.0% | 0.635 | 0.735 (+0.100 ± 0.012) | 0.711 (+0.077 ± 0.022) | 0.708 (+0.074 ± 0.011) | 0.975 (+0.341 ± 0.019) |
+     | 2,000,000-2,499,999 | 7,143 (1.4%) | 5,348 | 1.7% | 47.8% | 95.2% | 0.542 | 0.626 (+0.084 ± 0.020) | 0.656 (+0.114 ± 0.037) | 0.595 (+0.053 ± 0.020) | 0.976 (+0.433 ± 0.028) |
+
+     L adds 1.3 to 1.4 products on average (the loan applied for at T is among them); the spread of the T-own AUC across the 5 repeats is 0.010 and 0.017. The other L lie inside the same test window. L's default flag alone ranks T's default at 0.962 and 0.967 ROC AUC. The later application thus carries the earlier loan's outcome twice: in its history and, more strongly, in its own label.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
      | A | No line (implemented) | as now | the probe finds no unit in the frame | the notes describe the mechanism the rule names |
-     | B | The protocol line | a sentence in the notes and `splits_comment`: each test row is predicted from the training side and its own features; a later application of the same client may list the loan with its record | as for the swept cases; text only | names a channel not measured |
+     | B | The protocol line | a sentence in the notes and `splits_comment`: each test row is predicted from the training side and its own features; a later application of the same client may list the loan with its record | as for the swept cases; text only; the channel is measured (+0.08 to +0.10 ROC AUC from the history, 0.96 from the later label) | none beyond the sentence |
      | C | Measure first | for linked test applications of the inner windows, whether the later application's history separates the earlier default | sizes the channel | a run on the cluster |
 
-   * **Recommendation:** B: it costs a sentence and the mechanism is in the notes; C only if you want the size. **Decision:** A, B or C?
+   * **Recommendation:** B, now backed by the measurement (C, 2026-12-01): the later history separates the earlier default; the line should name both the later application's product record and its default flag, the stronger channel. **Decision:** A, B or C?
 
    **Notes for the AI:** on B, add the line to `curation_comments` and `splits_comment` in the wording of the swept
    cases, with an Assessment line; on C, run the measurement on the cluster with the raw product rows and `client_keys`,
