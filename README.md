@@ -2,7 +2,7 @@
 
 Who is working on which dataset right now. A claim covers the dataset's curation record and its dataset folder. One file per claim under `claims/`, written by `data-foundry-curation claims` (claim, release, renew); do not edit by hand. An expired claim can be taken over.
 
-As of 2026-12-01 10:04 UTC: 585 claim(s) (Andrej 208, Lennart 358, Myunghwan 19).
+As of 2026-12-01 10:04 UTC: 584 claim(s) (Andrej 207, Lennart 358, Myunghwan 19).
 
 ## Andrej
 
@@ -164,7 +164,6 @@ As of 2026-12-01 10:04 UTC: 585 claim(s) (Andrej 208, Lennart 358, Myunghwan 19)
 | `qsar_tid_11` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `raman_adenine_interlaboratory` | add | 2026-11-27 | 2026-12-04 | add-dataset: interlaboratory reframing (was raman_adenine_colloidal_gold) |
 | `raman_ecoli_fermentation` | add | 2026-11-25 | 2026-12-02 | add-dataset |
-| `raman_fuel_benchtop` | add | 2026-11-25 | 2026-12-02 | add-dataset |
 | `raman_fuel_handheld` | add | 2026-12-01 | 2026-12-08 | add-dataset |
 | `raman_mlrod` | add | 2026-12-01 | 2026-12-08 | add-dataset |
 | `ready_biodegradability_huang_zhang` | add | 2026-11-25 | 2026-12-02 | add-dataset (better-data replacements, 2026-11-25) |
