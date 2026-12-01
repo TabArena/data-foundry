@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: ofsted_school_inspection_outcomes
 container_format: 2
-checksum: v2:f483e3f14e6cd31c293defa10f8423f31670b2b60e8cfe2ffd27ce1a64242ce2
+checksum: v2:726fc28415d41198900ee97f10522b3d659f29093a08b3210a100e50539efa70
 build: null
 build_stale: false
 raw_files:
@@ -13,7 +13,7 @@ raw_files:
   Management_information_-_state-funded_schools_-_all_inspections_-_year_to_date_published_by_31_Oct_2023.csv: cccc9745a390535a30481c90c78bbd865c9b2ad7a7b25dfbec375b1d655e8b98
   Management_information_-_state-funded_schools_-_all_inspections_-_year_to_date_published_by_31_Oct_2024.csv: 712199c96e0749b559283a64394647c5796476b67921f8e086777e321e085117
 data:
-  n_rows: 40651
+  n_rows: 39800
   n_features: 26
   dtypes:
     category: 21
@@ -57,8 +57,8 @@ splits:
     September 2019), while the training sides hold the common inspection framework
     of 2015-2019 too, as a model refit in those years would have.'
   n_train:
-    min: 22645
-    max: 37464
+    min: 21794
+    max: 36613
   n_test:
     min: 1376
     max: 2702
@@ -79,9 +79,9 @@ decisions:
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Binary classification of `requires_improvement_or_inadequate`, scored with `roc_auc` on temporal splits by `inspection_start_date`. 40,651 rows and 26 features. Source: GOV Website (2015).
+Binary classification of `requires_improvement_or_inadequate`, scored with `roc_auc` on temporal splits by `inspection_start_date`. 39,800 rows and 26 features. Source: GOV Website (2015).
 
-Not built yet. The current definition gives checksum `v2:f483e3f14e6cd31c293defa10f8423f31670b2b60e8cfe2ffd27ce1a64242ce2`.
+Not built yet. The current definition gives checksum `v2:726fc28415d41198900ee97f10522b3d659f29093a08b3210a100e50539efa70`.
 
 ## In brief
 
@@ -89,7 +89,7 @@ Not built yet. The current definition gives checksum `v2:f483e3f14e6cd31c293defa
 
 **Use case.** Ofsted (the schools inspectorate) ranks the schools due an inspection by the risk of a poor outcome, to inspect the riskiest first and to choose which get a full graded inspection.
 
-**One row.** One routine inspection of one school, September 2015 to July 2024: a graded inspection, a short ungraded inspection of a good or outstanding school (which converts to a graded one on concerns), or an inspection of an exempt outstanding school.
+**One row.** One routine inspection of one school, September 2015 to July 2024: a graded inspection, a short ungraded inspection of a good or outstanding school (which converts to a graded one on concerns); not the inspections of exempt outstanding schools.
 
 **Predicted.** Whether the school's overall effectiveness after the inspection is 'requires improvement' or 'inadequate'; an inspection that gave no grade keeps the school's good or outstanding grade.
 
@@ -97,9 +97,9 @@ Not built yet. The current definition gives checksum `v2:f483e3f14e6cd31c293defa
 
 **What the test data stands for.** The school terms of 2021/22 to 2023/24, each trained on the inspections that started at least two months before the term and whose reports were published before it began.
 
-**Our changes to the source.** We kept routine inspections only (not monitoring or unannounced visits), counted an inspection that gave no grade as a good outcome, left out the kind of inspection, and added the school's most recent earlier visit.
+**Our changes to the source.** We kept routine inspections only (not monitoring or unannounced visits, nor inspections of exempt outstanding schools), counted a short inspection that gave no grade as a good outcome, left out the kind of inspection, and added the school's most recent earlier visit.
 
-> **Use case fit: direct (the rows, features and split mirror the use case).** The rows are the inspections Ofsted held and their outcomes, the features what its risk assessment holds before a visit, without the performance data it also uses. The grade was retired in September 2024, so the task stands for the years it existed. Exempt outstanding schools were inspected before 2020 only on risk concerns, so those rows are selected.
+> **Use case fit: direct (the rows, features and split mirror the use case).** The rows are the inspections Ofsted held and their outcomes, the features what its risk assessment holds before a visit, without the performance data it also uses. The grade was retired in September 2024, so the task stands for the years it existed. Exempt outstanding schools, inspected before 2020 only on risk concerns, are left out.
 
 ## Files in this folder
 
@@ -155,7 +155,7 @@ Only curators run `build`, when the dataset ships.
 | license | Open Government Licence v3.0 |
 | data_tags | Non-IID, Temporal, Spatial |
 | reference | ofsted_school_inspections_mi |
-| rows x columns | 40,651 x 27 |
+| rows x columns | 39,800 x 27 |
 | task.target | requires_improvement_or_inadequate |
 | task.problem_type | binary_classification |
 | task.metric | roc_auc |
@@ -200,7 +200,7 @@ Only curators run `build`, when the dataset ships.
 
 ## Sample rows
 
-The first 5 of 40,651 rows of the final frame (the oldest rows: the frame is sorted by `inspection_start_date`); 12 of 27 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 39,800 rows of the final frame (the oldest rows: the frame is sorted by `inspection_start_date`); 12 of 27 columns, the target first. Cells are cut at 40 characters.
 
 | requires_improvement_or_inadequate | admissions_policy | designated_religious_character | faith_grouping | idaci_quintile | inspection_start_date | local_authority | ofsted_phase | ofsted_region | previous_category_of_concern | previous_early_years_provision | previous_inspection_same_school |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -215,43 +215,45 @@ The first 5 of 40,651 rows of the final frame (the oldest rows: the frame is sor
 We start with six CSV files of Ofsted's management information on state-funded school inspections (46,254 rows): the one-off file of all inspections from 1 September 2015 to 31 August 2019 (published by 31 January 2020), and the "all inspections - year to date" file that closes each academic year from 2019/20 to 2023/24.
 
 - Prediction point: before an inspection, when Ofsted's risk assessment decides which schools to inspect and with which kind of inspection. What the school is (type, phase, size, deprivation, area, faith), its previous graded inspection and the visits published since are known then; the kind of inspection is not (the risk assessment chooses it, see below), nor anything the inspection itself records.
-- Rows: the routine inspections, 40,651 rows: graded inspections, graded reinspections of schools that require improvement or are in special measures or serious weaknesses, first inspections of new academies, inspections of exempt outstanding schools (851), and short ungraded inspections of good or outstanding schools (21,200). Left out: 5,602 monitoring visits of schools in a category and unannounced visits, which grade nothing as planned (the 676 of them the inspectors deemed a graded inspection during the visit go with them, since the deeming follows what they found), used only for the history feature below; one row without an inspection type. The rows are chosen by the kind of inspection planned, never by its outcome.
-- Target: `requires_improvement_or_inadequate`, "Yes" when the overall effectiveness is 3 (requires improvement) or 4 (inadequate), "No" for 1 or 2, and "No" for a short ungraded inspection that did not convert, which keeps the school good or outstanding ("School remains Good", "Yes - improving (good)", and "(Concerns) - S5 Next" or "(Improving) - S5 Next", where the school keeps its grade until the graded inspection that follows, a row of its own), and "No" for an inspection of an exempt outstanding school that the inspectors did not deem graded (144; for all 94 of them with a later inspection, that inspection's previous grade is still the outstanding grade from before the visit). 7,022 Yes (17.3%), falling from 25% in 2015/16 to 10% in 2023/24. The practice for short inspections changed in 2017/18: before, a visit with concerns converted to a graded inspection on the spot (35% of short inspections of good schools in 2015/16, 29% in 2016/17); from then on it mostly ends "(Concerns) - S5 Next" (8% converted in 2017/18, 1-2% from 2018/19), a "No" here, with the grade in the later graded row (at least 1,585 such rows). All test windows fall under the later practice. The framing is the Behavioural Insights Team's inspection-targeting model (2017): "requires improvement" and "inadequate" schools.
-- Short inspections that converted (2,049; 19,151 did not): the conversion happens during the visit on what the inspectors find, so the row takes the grade of the converted inspection; Ofsted's inspection type grouping, which names the conversion, is dropped. Without the non-converted short inspections as "No", the good schools in the data would be those whose visit found concerns (graded rows only: 21,356 rows, 32.9% Yes). The same holds for the exempt-school inspections: 707 were deemed graded during the visit (32.8% Yes), and keeping only those would select by the visit's findings (27.3% Yes with the 144 others).
-- Kind of inspection left out: Ofsted's risk assessment decides which schools get a graded and which a short ungraded inspection ("Schools at greater risk of decline are more likely to receive a graded inspection", Ofsted's risk assessment methodology), so at the prediction point the kind is the decision the model serves, not an input. It is used only to choose the rows. With it LightGBM scores ROC AUC 0.812 over the nine windows, without it 0.715; on the good and outstanding schools the kind alone scores 0.776 (see the decisions). Reinspections of schools that require improvement or are in a category follow from the previous grade and category, which stay.
+- Rows: the routine inspections, 39,800 rows: graded inspections, graded reinspections of schools that require improvement or are in special measures or serious weaknesses, first inspections of new academies, and short ungraded inspections of good or outstanding schools (21,200). Left out: the 851 inspections of exempt outstanding schools, as a kind (see Selection; they stay in the history feature); 5,602 monitoring visits of schools in a category and unannounced visits, which grade nothing as planned (the 676 of them the inspectors deemed a graded inspection during the visit go with them, since the deeming follows what they found), used only for the history feature below; one row without an inspection type. The rows are chosen by the kind of inspection planned, never by its outcome.
+- Target: `requires_improvement_or_inadequate`, "Yes" when the overall effectiveness is 3 (requires improvement) or 4 (inadequate), "No" for 1 or 2, and "No" for a short ungraded inspection that did not convert, which keeps the school good or outstanding ("School remains Good", "Yes - improving (good)", and "(Concerns) - S5 Next" or "(Improving) - S5 Next", where the school keeps its grade until the graded inspection that follows, a row of its own). 6,790 Yes (17.1%), falling from 25% in 2015/16 to 10% in 2023/24. The practice for short inspections changed in 2017/18: before, a visit with concerns converted to a graded inspection on the spot (35% of short inspections of good schools in 2015/16, 29% in 2016/17); from then on it mostly ends "(Concerns) - S5 Next" (8% converted in 2017/18, 1-2% from 2018/19), a "No" here, with the grade in the later graded row (at least 1,585 such rows; of the 2,129 "(Concerns) - S5 Next" visits, 1,587 have a later graded inspection in the files, a median of 489 days later, 35% of them requires improvement or inadequate). All test windows fall under the later practice. The framing is the Behavioural Insights Team's inspection-targeting model (2017): "requires improvement" and "inadequate" schools.
+- Short inspections that converted (2,049; 19,151 did not): the conversion happens during the visit on what the inspectors find, so the row takes the grade of the converted inspection; Ofsted's inspection type grouping, which names the conversion, is dropped. Without the non-converted short inspections as "No", the good schools in the data would be those whose visit found concerns (graded rows only: 20,649 rows, 32.9% Yes).
+- Kind of inspection left out: Ofsted's risk assessment decides which schools get a graded and which a short ungraded inspection ("Schools at greater risk of decline are more likely to receive a graded inspection", Ofsted's risk assessment methodology), so at the prediction point the kind is the decision the model serves, not an input. It is used only to choose the rows. With it LightGBM scores ROC AUC 0.812 over the nine windows, without it 0.715 (measured with the exempt-school rows, before they were left out); on the good and outstanding schools the kind alone scores 0.776 (see the decisions). Reinspections of schools that require improvement or are in a category follow from the previous grade and category, which stay.
 - The time span ends in July 2024. Ofsted removed the single-word overall effectiveness judgement for inspections from September 2024 (gov.uk news, "Building a better Ofsted: the response to the Big Listen", 3 September 2024); the 2024/25 file has no overall effectiveness column, and from November 2025 report cards grade other areas on a five-point scale. Under the education inspection framework (2019-2024) an overall grade of 3 or 4 matches "any of the four key judgements 3 or 4" for 99.6% of 11,711 graded inspections, the label the 2024/25 file could give (not used; a question for the curator).
 - Files left out: the 2005-2015 one-off file (section 5 inspections only, no short inspections; grade 3 meant "satisfactory" before September 2012; no deprivation or pupil columns; its grades reach the task as the previous inspection of the first rows); the monthly "latest inspections" and "as at" snapshots (each school's latest inspection, copies of rows we read); the August files of 2021/22 to 2023/24 (the October files hold all their rows and the reports published later); the 2024/25 and 2025/26 files (no overall effectiveness); the monthly files before September 2015 (another framework).
 - Late reports (LEAK-24): the August "year to date" file of a year misses the reports published after 31 August, and the October file of the next autumn holds them (2021/22: 4,640 rows against 3,820). Inadequate outcomes take longest to publish (median 70-82 days from the visit start against 44-55 for the others in 2021/22 to 2023/24), so the August files under-count them; we read the October files. The 2015-2019 file holds every report published by January 2020; 2019/20 ended in March 2020 (COVID-19) and its file holds the reports published by August 2020. No later file holds 2023/24 inspections: 8-16 graded reports a year of 2021/22-2023/24 came out after the October file (latest-inspections file of October 2026), so the newest window misses a few late reports, mostly inadequate ones.
 - Leaks dropped (the same inspection): category of concern, the sub-judgements (quality of education or of teaching, behaviour, personal development, leadership, early years, sixth form, outcomes for pupils), safeguarding, the ungraded outcome, whether a short inspection converted, the inspection type grouping and event type grouping (they say whether it converted or was deemed graded), the end date and the publication date of the inspection (the publication date stays for the split, `label_known_on`, which drops it afterwards), and the number of warning notices issued in the academic year (2015-2019 only, and it may follow the inspection).
 - Identifiers dropped: web link, URN (used only to find a school's earlier visits), LAESTAB, school name, postcode, inspection number, and the previous inspection's number, URN, LAESTAB and name.
 - Dropped as recorded only part of the time: the multi-academy trust and academy sponsor (from 2020/21), the statutory lowest and highest ages (from 2021/22), the parliamentary constituency (boundaries redrawn in 2024; the local authority and regions stay), the academic year (the date stays), and the previous sub-judgements of one framework only (common inspection framework: teaching, outcomes for pupils, personal development; education inspection framework: quality of education, behaviour, personal development), missing for most rows of the other framework. The previous overall effectiveness, leadership and management, early years, sixth form (16 to 19 study programmes before 2019), safeguarding and category of concern exist under both and stay.
-- History feature (from earlier rows of the files, never a row's own label): `latest_visit_kind`, `latest_visit_outcome` ("graded: Good", "School remains Good (Concerns) - S5 Next", "Taking effective action ...") and `days_since_latest_visit` describe the school's most recently published visit of any kind before the inspection starts, matched by URN with a report published before the start date. The files begin in September 2015, so the feature is present for 2% of the rows of 2015/16, 32% of 2018/19 and 71-78% of 2021/22 to 2023/24 (44% overall); visits before September 2015 and visits under a predecessor URN are not in it.
+- History feature (from earlier rows of the files, never a row's own label): `latest_visit_kind`, `latest_visit_outcome` ("graded: Good", "School remains Good (Concerns) - S5 Next", "Taking effective action ...") and `days_since_latest_visit` describe the school's most recently published visit of any kind before the inspection starts, matched by URN with a report published before the start date. The files begin in September 2015, so the feature is present for 2% of the rows of 2015/16, 34% of 2018/19 and 71-78% of 2021/22 to 2023/24 (45% overall); visits before September 2015 and visits under a predecessor URN are not in it.
 - Derived numbers: `days_since_previous_inspection` (the start date less the previous graded inspection's start date; missing for the 1.7% without one) and `years_since_school_opened` (present for 44%: the files record an opening date mostly for academies, which take a new URN and date on conversion, and for new schools).
 - Codes: judgements 1-4 as words, an ordered scale (inadequate lowest); 8 (does not apply), 9 (no judgement), "NULL", "Not judged" and a code 0 the codebook does not list (6 previous early-years judgements) are missing. The deprivation quintile stays a number (quintiles of the pupils' home areas): the 2015-2019 file's notes name IDACI 2015; the later files carry no notes, and their quintile shares change (16-24% in the October 2022 file, 19-21% in October 2024), which fits IDACI 2019 there (not stated by the source). "Unknown" stays a category where the files use it. One exact duplicate row is kept (two inspections the features do not tell apart).
 - Anomaly (Features: Read Later): in the later files the school's characteristics are those of the file's snapshot, as at the end of each year, months after the inspection (one pupil number per school and file). In the 2015-2019 file the pupil numbers and the deprivation quintile are per inspection (2,732 of the 3,171 schools inspected twice there have different pupil numbers), and the local authority is the one the school "currently resides" in.
 - New local authorities: North and West Northamptonshire (from 2021/22) and Cumberland and Westmorland and Furness (from 2022/23) appear only in the test years (71, 215 and 191 rows of 2021/22, 2022/23 and 2023/24); the regions carry the area for them.
-- Selection (Selection Bias): most schools come up for inspection on the statutory cycle, the population the use case ranks. Outstanding schools were exempt from routine inspection from 2012 to 2020 and appear before 2020 only when the risk assessment raised concerns: 851 rows, 27% Yes, all in training sides. The fit stays direct (USE-8).
+- Selection: most schools come up for inspection on the statutory cycle, the population the use case ranks. Outstanding schools were exempt from routine inspection from 2012 to 2020 and were inspected before 2020 only when the risk assessment raised concerns (851 rows, 27% Yes, all before the test windows; 144 of them gave no grade). Those rows are left out as a kind, a rule that does not read the label, so no training side holds rows selected by risk concerns; the visits stay in the history feature. The fit stays direct (USE-8).
 - Not in the data: the school performance tables (attainment, progress), the school census (pupil characteristics, attendance) and the parent survey that Ofsted's risk assessment reads; they could be joined by URN from the Department for Education, which would bring the task closer to the deployed model.
 
 ## Splits
 
-Expanding-window temporal splits: 9 test window(s) of 4 months, starting at 2024-05-01, 2024-01-01, 2023-09-01, 2023-05-01, 2023-01-01, 2022-09-01, 2022-05-01, 2022-01-01, 2021-09-01, newest first; train is all earlier data up to a gap of 2 months. Each train side keeps only the rows whose label was known (by `publication_date`) before its window starts. The test windows by `inspection_start_date`, as listed: 2024-05-01 to 2024-07-23 (1,882 test, 37,464 train rows); 2024-01-23 to 2024-04-30 (2,236 test, 35,344 train rows); 2023-09-12 to 2023-12-15 (2,547 test, 33,075 train rows); 2023-05-04 to 2023-07-20 (2,040 test, 30,401 train rows); 2023-01-04 to 2023-04-26 (2,702 test, 28,002 train rows); 2022-09-13 to 2022-12-15 (2,215 test, 26,266 train rows); 2022-05-04 to 2022-07-21 (1,376 test, 24,769 train rows); 2022-01-11 to 2022-04-28 (1,461 test, 23,341 train rows); 2021-09-14 to 2021-12-09 (1,546 test, 22,645 train rows).
+Expanding-window temporal splits: 9 test window(s) of 4 months, starting at 2024-05-01, 2024-01-01, 2023-09-01, 2023-05-01, 2023-01-01, 2022-09-01, 2022-05-01, 2022-01-01, 2021-09-01, newest first; train is all earlier data up to a gap of 2 months. Each train side keeps only the rows whose label was known (by `publication_date`) before its window starts. The test windows by `inspection_start_date`, as listed: 2024-05-01 to 2024-07-23 (1,882 test, 36,613 train rows); 2024-01-23 to 2024-04-30 (2,236 test, 34,493 train rows); 2023-09-12 to 2023-12-15 (2,547 test, 32,224 train rows); 2023-05-04 to 2023-07-20 (2,040 test, 29,550 train rows); 2023-01-04 to 2023-04-26 (2,702 test, 27,151 train rows); 2022-09-13 to 2022-12-15 (2,215 test, 25,415 train rows); 2022-05-04 to 2022-07-21 (1,376 test, 23,918 train rows); 2022-01-11 to 2022-04-28 (1,461 test, 22,490 train rows); 2021-09-14 to 2021-12-09 (1,546 test, 21,794 train rows).
 
 Leaf L-ORDER.windows: a dated event log whose use case meets later inspections. Ofsted's risk assessment ranks the schools due an inspection before each term and inspects during it, so a test window is one school term of four calendar months (September-December, January-April, May-August), and nine windows cover the three newest academic years with an overall grade, 2021/22 to 2023/24, newest first (the nine splits an IID split of this size would get). The split step drops the training rows still unpublished at the window start (inadequate reports take longest), and the 2-month gap leaves out the last two months, in which only the fast reports, mostly good outcomes, are out yet (0-10% Yes kept against 7-16% of all rows of those months). The term length and the refit before each term are our proposal: Ofsted publishes no cadence for its risk assessment. Windows before September 2021 would test on 2020/21 (69 inspections in the COVID-19 pause) or train below half of the rows. All windows fall under the education inspection framework (from September 2019), while the training sides hold the common inspection framework of 2015-2019 too, as a model refit in those years would have.
 
-9 repeat(s) x 1 fold(s) with seed 4267; train 22,645 to 37,464 rows, test 1,376 to 2,702 rows. Prediction horizon: 4 months. Gap between train and test: 2 months.
+9 repeat(s) x 1 fold(s) with seed 4267; train 21,794 to 36,613 rows, test 1,376 to 2,702 rows. Prediction horizon: 4 months. Gap between train and test: 2 months.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
-| 0 | 0 | 37464 | 1882 | 2015-09-17 00:00:00 | 2024-02-29 00:00:00 | 2024-05-01 00:00:00 | 2024-07-23 00:00:00 |
-| 1 | 0 | 35344 | 2236 | 2015-09-17 00:00:00 | 2023-10-31 00:00:00 | 2024-01-23 00:00:00 | 2024-04-30 00:00:00 |
-| 2 | 0 | 33075 | 2547 | 2015-09-17 00:00:00 | 2023-06-29 00:00:00 | 2023-09-12 00:00:00 | 2023-12-15 00:00:00 |
-| 3 | 0 | 30401 | 2040 | 2015-09-17 00:00:00 | 2023-02-28 00:00:00 | 2023-05-04 00:00:00 | 2023-07-20 00:00:00 |
-| 4 | 0 | 28002 | 2702 | 2015-09-17 00:00:00 | 2022-10-26 00:00:00 | 2023-01-04 00:00:00 | 2023-04-26 00:00:00 |
-| 5 | 0 | 26266 | 2215 | 2015-09-17 00:00:00 | 2022-06-22 00:00:00 | 2022-09-13 00:00:00 | 2022-12-15 00:00:00 |
-| 6 | 0 | 24769 | 1376 | 2015-09-17 00:00:00 | 2022-02-24 00:00:00 | 2022-05-04 00:00:00 | 2022-07-21 00:00:00 |
-| 7 | 0 | 23341 | 1461 | 2015-09-17 00:00:00 | 2021-10-26 00:00:00 | 2022-01-11 00:00:00 | 2022-04-28 00:00:00 |
-| 8 | 0 | 22645 | 1546 | 2015-09-17 00:00:00 | 2021-06-29 00:00:00 | 2021-09-14 00:00:00 | 2021-12-09 00:00:00 |
+| 0 | 0 | 36613 | 1882 | 2015-09-17 00:00:00 | 2024-02-29 00:00:00 | 2024-05-01 00:00:00 | 2024-07-23 00:00:00 |
+| 1 | 0 | 34493 | 2236 | 2015-09-17 00:00:00 | 2023-10-31 00:00:00 | 2024-01-23 00:00:00 | 2024-04-30 00:00:00 |
+| 2 | 0 | 32224 | 2547 | 2015-09-17 00:00:00 | 2023-06-29 00:00:00 | 2023-09-12 00:00:00 | 2023-12-15 00:00:00 |
+| 3 | 0 | 29550 | 2040 | 2015-09-17 00:00:00 | 2023-02-28 00:00:00 | 2023-05-04 00:00:00 | 2023-07-20 00:00:00 |
+| 4 | 0 | 27151 | 2702 | 2015-09-17 00:00:00 | 2022-10-26 00:00:00 | 2023-01-04 00:00:00 | 2023-04-26 00:00:00 |
+| 5 | 0 | 25415 | 2215 | 2015-09-17 00:00:00 | 2022-06-22 00:00:00 | 2022-09-13 00:00:00 | 2022-12-15 00:00:00 |
+| 6 | 0 | 23918 | 1376 | 2015-09-17 00:00:00 | 2022-02-24 00:00:00 | 2022-05-04 00:00:00 | 2022-07-21 00:00:00 |
+| 7 | 0 | 22490 | 1461 | 2015-09-17 00:00:00 | 2021-10-26 00:00:00 | 2022-01-11 00:00:00 | 2022-04-28 00:00:00 |
+| 8 | 0 | 21794 | 1546 | 2015-09-17 00:00:00 | 2021-06-29 00:00:00 | 2021-09-14 00:00:00 | 2021-12-09 00:00:00 |
 
 
 ### The test windows
@@ -260,15 +262,15 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
-| 0 | May 2024 - Jul 2024 | 1882 | 0.922 | Yes 9.9% (about 187) | Yes 17.6% (about 6,611) | 1.589 | days_since_previous_inspection (1.59), latest_visit_outcome (1.55), days_since_… | 0.0005 |
-| 1 | Jan 2024 - Apr 2024 | 2236 | 0.869 | Yes 9.3% (about 209) | Yes 18.3% (about 6,484) | 1.369 | days_since_previous_inspection (1.37), latest_visit_outcome (1.37), days_since_… | 0.0018 |
-| 2 | Sep 2023 - Dec 2023 | 2547 | 0.814 | Yes 10.8% (about 275) | Yes 19.0% (about 6,276) | 1.351 | days_since_previous_inspection (1.35), latest_visit_outcome (1.22), days_since_… | 0.0012 |
-| 3 | May 2023 - Jul 2023 | 2040 | 0.748 | Yes 10.0% (about 203) | Yes 19.8% (about 6,016) | 2.111 | latest_visit_outcome (2.11), days_since_previous_inspection (1.73), days_since_… | 0 |
-| 4 | Jan 2023 - Apr 2023 | 2702 | 0.689 | Yes 10.9% (about 295) | Yes 20.3% (about 5,677) | 2.616 | days_since_previous_inspection (2.62), days_since_latest_visit (1.88), latest_v… | 0.0033 |
-| 5 | Sep 2022 - Dec 2022 | 2215 | 0.646 | Yes 15.8% (about 350) | Yes 20.5% (about 5,386) | 2.785 | days_since_previous_inspection (2.79), days_since_latest_visit (1.69), latest_v… | 0.0113 |
-| 6 | May 2022 - Jul 2022 | 1376 | 0.609 | Yes 16.2% (about 223) | Yes 20.4% (about 5,060) | 2.572 | days_since_previous_inspection (2.57), days_since_latest_visit (1.86), latest_v… | 0.0087 |
-| 7 | Jan 2022 - Apr 2022 | 1461 | 0.574 | Yes 15.0% (about 219) | Yes 20.9% (about 4,882) | 2.766 | days_since_previous_inspection (2.77), days_since_latest_visit (2.24), latest_v… | 0.0021 |
-| 8 | Sep 2021 - Dec 2021 | 1546 | 0.557 | Yes 17.5% (about 270) | Yes 21.1% (about 4,771) | 2.675 | days_since_previous_inspection (2.68), days_since_latest_visit (2.59), latest_v… | 0.0265 |
+| 0 | May 2024 - Jul 2024 | 1882 | 0.92 | Yes 9.9% (about 187) | Yes 17.5% (about 6,393) | 1.617 | days_since_previous_inspection (1.62), latest_visit_outcome (1.51), days_since_… | 0.0005 |
+| 1 | Jan 2024 - Apr 2024 | 2236 | 0.867 | Yes 9.3% (about 209) | Yes 18.1% (about 6,248) | 1.619 | days_since_previous_inspection (1.62), latest_visit_outcome (1.37), days_since_… | 0.0018 |
+| 2 | Sep 2023 - Dec 2023 | 2547 | 0.81 | Yes 10.8% (about 275) | Yes 18.8% (about 6,066) | 1.483 | days_since_previous_inspection (1.48), latest_visit_outcome (1.17), days_since_… | 0.0012 |
+| 3 | May 2023 - Jul 2023 | 2040 | 0.742 | Yes 10.0% (about 203) | Yes 19.2% (about 5,685) | 2.129 | latest_visit_outcome (2.13), days_since_previous_inspection (1.90), days_since_… | 0 |
+| 4 | Jan 2023 - Apr 2023 | 2702 | 0.682 | Yes 10.9% (about 295) | Yes 19.7% (about 5,353) | 2.725 | days_since_previous_inspection (2.72), days_since_latest_visit (1.84), latest_v… | 0.0033 |
+| 5 | Sep 2022 - Dec 2022 | 2215 | 0.639 | Yes 15.8% (about 350) | Yes 20.0% (about 5,094) | 2.908 | days_since_previous_inspection (2.91), days_since_latest_visit (1.68), latest_v… | 0.0113 |
+| 6 | May 2022 - Jul 2022 | 1376 | 0.601 | Yes 16.2% (about 223) | Yes 20.3% (about 4,866) | 2.794 | days_since_previous_inspection (2.79), days_since_latest_visit (1.89), latest_v… | 0.0087 |
+| 7 | Jan 2022 - Apr 2022 | 1461 | 0.565 | Yes 15.0% (about 219) | Yes 21.2% (about 4,762) | 2.913 | days_since_previous_inspection (2.91), days_since_latest_visit (2.19), latest_v… | 0.0021 |
+| 8 | Sep 2021 - Dec 2021 | 1546 | 0.548 | Yes 17.5% (about 270) | Yes 20.9% (about 4,554) | 2.832 | days_since_previous_inspection (2.83), days_since_latest_visit (2.56), latest_v… | 0.0265 |
 
 ## Decisions
 
@@ -295,7 +297,7 @@ In the two months before a term only the fast reports are published, and fast re
 0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 1 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
-- **info** `splits_feature_rare_rate_shift`: 2 feature(s) mostly one value whose other values become much rarer or more common in a test window: `religious_ethos` (r0f0 2.03% of the train rows other than Does not apply, 3.20% of the test rows); `previous_safeguarding_effective` (r2f0 2.57% of the train rows other than Yes, 4.93% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
+- **info** `splits_feature_rare_rate_shift`: 2 feature(s) mostly one value whose other values become much rarer or more common in a test window: `religious_ethos` (r0f0 2.07% of the train rows other than Does not apply, 3.20% of the test rows); `previous_safeguarding_effective` (r2f0 2.58% of the train rows other than Yes, 4.93% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 
@@ -306,20 +308,20 @@ In the two months before a term only the fast reports are published, and fast re
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
-| previous_sixth_form_provision | category | 38050 | 93.6 | 4 | Good, Requires improvement, Outstanding, Inadequate |
-| previous_safeguarding_effective | category | 30351 | 74.66 | 2 | Yes, No |
-| previous_early_years_provision | category | 25067 | 61.66 | 4 | Good, Outstanding, Requires improvement, Inadequate |
-| latest_visit_outcome | category | 23251 | 57.2 | 20 | Yes - improving (good), graded: Good, School remains Good, graded: Requires imp… |
-| latest_visit_kind | category | 22844 | 56.2 | 13 | ungraded inspection of a good or outstanding school, graded inspection, monitor… |
-| religious_ethos | category | 4289 | 10.55 | 22 | Does not apply, Unknown, Church of England, Christian, Roman Catholic, Church o… |
-| designated_religious_character | category | 3844 | 9.46 | 29 | Does not apply, Church of England, Roman Catholic, Christian, Jewish, Church of… |
-| previous_inspection_same_school | category | 692 | 1.7 | 2 | Yes, No |
-| previous_leadership_and_management | category | 692 | 1.7 | 4 | Good, Outstanding, Requires improvement, Inadequate |
-| previous_overall_effectiveness | category | 692 | 1.7 | 4 | Good, Requires improvement, Outstanding, Inadequate |
-| school_type_at_previous_inspection | category | 692 | 1.7 | 22 | Community School, Voluntary Aided School, Voluntary Controlled School, Academy … |
+| previous_sixth_form_provision | category | 37244 | 93.58 | 4 | Good, Requires improvement, Outstanding, Inadequate |
+| previous_safeguarding_effective | category | 29516 | 74.16 | 2 | Yes, No |
+| previous_early_years_provision | category | 24706 | 62.08 | 4 | Good, Outstanding, Requires improvement, Inadequate |
+| latest_visit_outcome | category | 22415 | 56.32 | 20 | Yes - improving (good), graded: Good, School remains Good, graded: Requires imp… |
+| latest_visit_kind | category | 22021 | 55.33 | 13 | ungraded inspection of a good or outstanding school, graded inspection, monitor… |
+| religious_ethos | category | 4259 | 10.7 | 22 | Does not apply, Unknown, Church of England, Christian, Roman Catholic, Church o… |
+| designated_religious_character | category | 3762 | 9.45 | 29 | Does not apply, Church of England, Roman Catholic, Christian, Jewish, Church of… |
+| previous_inspection_same_school | category | 692 | 1.74 | 2 | Yes, No |
+| previous_leadership_and_management | category | 692 | 1.74 | 4 | Good, Requires improvement, Outstanding, Inadequate |
+| previous_overall_effectiveness | category | 692 | 1.74 | 4 | Good, Requires improvement, Outstanding, Inadequate |
+| school_type_at_previous_inspection | category | 692 | 1.74 | 22 | Community School, Voluntary Aided School, Voluntary Controlled School, Academy … |
 | admissions_policy | category | 0 | 0 | 7 | Not applicable, Non-selective, Comprehensive, Unknown, Selective, Modern, Not c… |
 | faith_grouping | category | 0 | 0 | 6 | Non-faith, Christian, Jewish, Muslim, Other faith, Other faiths |
-| local_authority | category | 0 | 0 | 158 | Lancashire, Kent, Essex, Hampshire, Hertfordshire, Derbyshire, Birmingham, Norf… |
+| local_authority | category | 0 | 0 | 158 | Lancashire, Kent, Essex, Hertfordshire, Hampshire, Derbyshire, Birmingham, Norf… |
 | ofsted_phase | category | 0 | 0 | 5 | Primary, Secondary, Special, Nursery, PRU |
 | ofsted_region | category | 0 | 0 | 8 | North East, Yorkshire and the Humber, South East, North West, East of England, … |
 | previous_category_of_concern | category | 0 | 0 | 3 | None, SM, SWK |
@@ -327,12 +329,12 @@ In the two months before a term only the fast reports are published, and fast re
 | sixth_form | category | 0 | 0 | 4 | Does not have a sixth form, Has a sixth form, Not applicable, Not recorded |
 | type_of_education | category | 0 | 0 | 21 | Community School, Academy Converter, Voluntary Aided School, Academy Sponsor Le… |
 | requires_improvement_or_inadequate | category | 0 | 0 | 2 | No, Yes |
-| inspection_start_date | datetime64\[ns\] | 0 | 0 | 981 | 2023-03-21 00:00:00, 2023-03-28 00:00:00, 2024-05-08 00:00:00, 2023-06-27 00:00… |
-| days_since_latest_visit | float64 | 22844 | 56.2 | 1720 | 1974.0, 1995.0, 1967.0, 1988.0, 1953.0, 2002.0, 1946.0, 1925.0, 1981.0, 1939.0 |
-| years_since_school_opened | float64 | 22684 | 55.8 | 5403 | 2.7789, 4.3778, 2.9405, 4.4381, 4.397, 2.9596, 4.3614, 4.3641, 2.8611, 4.4517 |
-| idaci_quintile | float64 | 914 | 2.25 | 5 | 4.0, 5.0, 3.0, 2.0, 1.0 |
-| days_since_previous_inspection | float64 | 692 | 1.7 | 3531 | 1463.0, 1456.0, 1449.0, 1372.0, 1358.0, 1351.0, 1337.0, 1442.0, 1462.0, 1407.0 |
-| total_pupils | float64 | 13 | 0.03 | 1871 | 208.0, 207.0, 210.0, 209.0, 206.0, 211.0, 205.0, 204.0, 203.0, 199.0 |
+| inspection_start_date | datetime64\[ns\] | 0 | 0 | 975 | 2023-03-21 00:00:00, 2023-03-28 00:00:00, 2023-06-27 00:00:00, 2024-05-08 00:00… |
+| years_since_school_opened | float64 | 22147 | 55.65 | 5366 | 2.7789, 4.3778, 2.9405, 4.397, 4.4381, 4.3614, 4.3641, 2.9596, 2.8611, 4.4517 |
+| days_since_latest_visit | float64 | 22021 | 55.33 | 1720 | 1974.0, 1995.0, 1967.0, 1988.0, 1953.0, 2002.0, 1946.0, 1925.0, 1981.0, 1939.0 |
+| idaci_quintile | float64 | 914 | 2.3 | 5 | 4.0, 5.0, 3.0, 2.0, 1.0 |
+| days_since_previous_inspection | float64 | 692 | 1.74 | 3505 | 1463.0, 1456.0, 1449.0, 1372.0, 1358.0, 1351.0, 1337.0, 1462.0, 1442.0, 1386.0 |
+| total_pupils | float64 | 13 | 0.03 | 1865 | 208.0, 207.0, 210.0, 209.0, 206.0, 211.0, 205.0, 204.0, 203.0, 199.0 |
 
 </details>
 
@@ -340,18 +342,18 @@ In the two months before a term only the fast reports are published, and fast re
 
 | requires_improvement_or_inadequate | count | pct |
 |---|---|---|
-| No | 33629 | 82.73 |
-| Yes | 7022 | 17.27 |
+| No | 33010 | 82.94 |
+| Yes | 6790 | 17.06 |
 
 ### Numeric features
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
-| idaci_quintile | 39737 | 3.08415 | 1.39885 | 1 | 5 |
-| total_pupils | 40638 | 372.675 | 344.173 | 0 | 3012 |
-| days_since_latest_visit | 17807 | 1477.74 | 654.34 | 49 | 2997 |
-| days_since_previous_inspection | 39959 | 2163.44 | 1118.53 | 196 | 6384 |
-| years_since_school_opened | 17967 | 9.0673 | 13.4874 | 0.473648 | 124.537 |
+| idaci_quintile | 38886 | 3.09137 | 1.39654 | 1 | 5 |
+| total_pupils | 39787 | 371.634 | 343.04 | 0 | 3012 |
+| days_since_latest_visit | 17779 | 1478.57 | 654.392 | 49 | 2997 |
+| days_since_previous_inspection | 39108 | 2147.11 | 1115.04 | 196 | 6384 |
+| years_since_school_opened | 17653 | 9.08042 | 13.4952 | 0.473648 | 124.537 |
 
 ### Categorical features
 
@@ -360,66 +362,66 @@ In the two months before a term only the fast reports are published, and fast re
 
 | column | rank | value | count | pct |
 |---|---|---|---|---|
-| admissions_policy | 1 | Not applicable | 33266 | 81.83 |
-| admissions_policy | 2 | Non-selective | 4111 | 10.11 |
-| admissions_policy | 3 | Comprehensive | 2050 | 5.04 |
-| admissions_policy | 4 | Unknown | 906 | 2.23 |
-| admissions_policy | 5 | Selective | 201 | 0.49 |
-| designated_religious_character | 1 | Does not apply | 24391 | 60 |
-| designated_religious_character | 2 | Church of England | 8383 | 20.62 |
-| designated_religious_character | 3 | &lt;NA> | 3844 | 9.46 |
-| designated_religious_character | 4 | Roman Catholic | 3449 | 8.48 |
+| admissions_policy | 1 | Not applicable | 32551 | 81.79 |
+| admissions_policy | 2 | Non-selective | 4017 | 10.09 |
+| admissions_policy | 3 | Comprehensive | 2027 | 5.09 |
+| admissions_policy | 4 | Unknown | 904 | 2.27 |
+| admissions_policy | 5 | Selective | 186 | 0.47 |
+| designated_religious_character | 1 | Does not apply | 23974 | 60.24 |
+| designated_religious_character | 2 | Church of England | 8141 | 20.45 |
+| designated_religious_character | 3 | &lt;NA> | 3762 | 9.45 |
+| designated_religious_character | 4 | Roman Catholic | 3347 | 8.41 |
 | designated_religious_character | 5 | Christian | 125 | 0.31 |
-| faith_grouping | 1 | Non-faith | 28262 | 69.52 |
-| faith_grouping | 2 | Christian | 12210 | 30.04 |
-| faith_grouping | 3 | Jewish | 95 | 0.23 |
+| faith_grouping | 1 | Non-faith | 27763 | 69.76 |
+| faith_grouping | 2 | Christian | 11862 | 29.8 |
+| faith_grouping | 3 | Jewish | 92 | 0.23 |
 | faith_grouping | 4 | Muslim | 48 | 0.12 |
-| faith_grouping | 5 | Other faith | 27 | 0.07 |
-| inspection_start_date | 1 | 2023-03-21 00:00:00 | 200 | 0.49 |
+| faith_grouping | 5 | Other faith | 26 | 0.07 |
+| inspection_start_date | 1 | 2023-03-21 00:00:00 | 200 | 0.5 |
 | inspection_start_date | 2 | 2023-03-28 00:00:00 | 185 | 0.46 |
-| inspection_start_date | 3 | 2024-05-08 00:00:00 | 173 | 0.43 |
-| inspection_start_date | 4 | 2023-06-27 00:00:00 | 173 | 0.43 |
-| inspection_start_date | 5 | 2023-04-25 00:00:00 | 172 | 0.42 |
-| latest_visit_kind | 1 | &lt;NA> | 22844 | 56.2 |
-| latest_visit_kind | 2 | ungraded inspection of a good or outstanding school | 10220 | 25.14 |
-| latest_visit_kind | 3 | graded inspection | 2008 | 4.94 |
-| latest_visit_kind | 4 | monitoring visit, requires improvement | 1620 | 3.99 |
-| latest_visit_kind | 5 | graded reinspection, requires improvement, first | 1469 | 3.61 |
-| latest_visit_outcome | 1 | &lt;NA> | 23251 | 57.2 |
-| latest_visit_outcome | 2 | Yes - improving (good) | 3740 | 9.2 |
-| latest_visit_outcome | 3 | graded: Good | 3732 | 9.18 |
-| latest_visit_outcome | 4 | School remains Good | 2508 | 6.17 |
-| latest_visit_outcome | 5 | graded: Requires improvement | 2233 | 5.49 |
-| local_authority | 1 | Lancashire | 1171 | 2.88 |
-| local_authority | 2 | Kent | 1083 | 2.66 |
-| local_authority | 3 | Essex | 1012 | 2.49 |
-| local_authority | 4 | Hampshire | 977 | 2.4 |
-| local_authority | 5 | Hertfordshire | 975 | 2.4 |
-| ofsted_phase | 1 | Primary | 30671 | 75.45 |
-| ofsted_phase | 2 | Secondary | 6431 | 15.82 |
-| ofsted_phase | 3 | Special | 2063 | 5.07 |
-| ofsted_phase | 4 | Nursery | 812 | 2 |
-| ofsted_phase | 5 | PRU | 674 | 1.66 |
-| ofsted_region | 1 | North East, Yorkshire and the Humber | 6422 | 15.8 |
-| ofsted_region | 2 | South East | 6232 | 15.33 |
-| ofsted_region | 3 | North West | 5914 | 14.55 |
-| ofsted_region | 4 | East of England | 4716 | 11.6 |
-| ofsted_region | 5 | London | 4689 | 11.53 |
-| previous_category_of_concern | 1 | None | 39221 | 96.48 |
-| previous_category_of_concern | 2 | SM | 1020 | 2.51 |
-| previous_category_of_concern | 3 | SWK | 410 | 1.01 |
-| previous_early_years_provision | 1 | &lt;NA> | 25067 | 61.66 |
-| previous_early_years_provision | 2 | Good | 10529 | 25.9 |
-| previous_early_years_provision | 3 | Outstanding | 2613 | 6.43 |
-| previous_early_years_provision | 4 | Requires improvement | 2200 | 5.41 |
-| previous_early_years_provision | 5 | Inadequate | 242 | 0.6 |
-| previous_inspection_same_school | 1 | Yes | 32490 | 79.92 |
-| previous_inspection_same_school | 2 | No | 7469 | 18.37 |
-| previous_inspection_same_school | 3 | &lt;NA> | 692 | 1.7 |
-| previous_leadership_and_management | 1 | Good | 26613 | 65.47 |
-| previous_leadership_and_management | 2 | Outstanding | 6203 | 15.26 |
-| previous_leadership_and_management | 3 | Requires improvement | 5983 | 14.72 |
-| previous_leadership_and_management | 4 | Inadequate | 1160 | 2.85 |
+| inspection_start_date | 3 | 2023-06-27 00:00:00 | 173 | 0.43 |
+| inspection_start_date | 4 | 2024-05-08 00:00:00 | 173 | 0.43 |
+| inspection_start_date | 5 | 2023-04-25 00:00:00 | 172 | 0.43 |
+| latest_visit_kind | 1 | &lt;NA> | 22021 | 55.33 |
+| latest_visit_kind | 2 | ungraded inspection of a good or outstanding school | 10212 | 25.66 |
+| latest_visit_kind | 3 | graded inspection | 2007 | 5.04 |
+| latest_visit_kind | 4 | monitoring visit, requires improvement | 1620 | 4.07 |
+| latest_visit_kind | 5 | graded reinspection, requires improvement, first | 1464 | 3.68 |
+| latest_visit_outcome | 1 | &lt;NA> | 22415 | 56.32 |
+| latest_visit_outcome | 2 | Yes - improving (good) | 3740 | 9.4 |
+| latest_visit_outcome | 3 | graded: Good | 3732 | 9.38 |
+| latest_visit_outcome | 4 | School remains Good | 2508 | 6.3 |
+| latest_visit_outcome | 5 | graded: Requires improvement | 2233 | 5.61 |
+| local_authority | 1 | Lancashire | 1144 | 2.87 |
+| local_authority | 2 | Kent | 1064 | 2.67 |
+| local_authority | 3 | Essex | 998 | 2.51 |
+| local_authority | 4 | Hertfordshire | 962 | 2.42 |
+| local_authority | 5 | Hampshire | 954 | 2.4 |
+| ofsted_phase | 1 | Primary | 29952 | 75.26 |
+| ofsted_phase | 2 | Secondary | 6299 | 15.83 |
+| ofsted_phase | 3 | Special | 2063 | 5.18 |
+| ofsted_phase | 4 | Nursery | 812 | 2.04 |
+| ofsted_phase | 5 | PRU | 674 | 1.69 |
+| ofsted_region | 1 | North East, Yorkshire and the Humber | 6279 | 15.78 |
+| ofsted_region | 2 | South East | 6124 | 15.39 |
+| ofsted_region | 3 | North West | 5764 | 14.48 |
+| ofsted_region | 4 | East of England | 4625 | 11.62 |
+| ofsted_region | 5 | London | 4571 | 11.48 |
+| previous_category_of_concern | 1 | None | 38370 | 96.41 |
+| previous_category_of_concern | 2 | SM | 1020 | 2.56 |
+| previous_category_of_concern | 3 | SWK | 410 | 1.03 |
+| previous_early_years_provision | 1 | &lt;NA> | 24706 | 62.08 |
+| previous_early_years_provision | 2 | Good | 10358 | 26.03 |
+| previous_early_years_provision | 3 | Outstanding | 2294 | 5.76 |
+| previous_early_years_provision | 4 | Requires improvement | 2200 | 5.53 |
+| previous_early_years_provision | 5 | Inadequate | 242 | 0.61 |
+| previous_inspection_same_school | 1 | Yes | 31822 | 79.95 |
+| previous_inspection_same_school | 2 | No | 7286 | 18.31 |
+| previous_inspection_same_school | 3 | &lt;NA> | 692 | 1.74 |
+| previous_leadership_and_management | 1 | Good | 26588 | 66.8 |
+| previous_leadership_and_management | 2 | Requires improvement | 5983 | 15.03 |
+| previous_leadership_and_management | 3 | Outstanding | 5377 | 13.51 |
+| previous_leadership_and_management | 4 | Inadequate | 1160 | 2.91 |
 
 (40 more rows not shown)
 
