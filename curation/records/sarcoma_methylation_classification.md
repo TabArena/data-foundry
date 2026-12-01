@@ -69,7 +69,7 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 **Outcome:** added. The DKFZ reference set of the sarcoma methylation classifier (Koelsche et al. 2021, GEO GSE140686): 1,077 tumours, one per patient, 405,842 CpG beta values plus the site, its tissue and the manifestation, 63 methylation classes (the four clustering-only chondrosarcoma subgroups shipped as their two families), random 3 x 10 folds stratified by class, log loss as the fallback metric. The panel recommends shipping after changes; the changes are made (`site` cleaned and `site_tissue` added, the Ewing's apostrophe, the `Class-dependent Recording` marker, the referring centre named in the task summary and the split notes, the notes on controls, dates, abstention, small classes and shared arrays). No container is built yet: very wide frames hit pyarrow's read limit, a build blocker, fixed in the package before the build. Kept as in the CNS sibling, with no issue: the 40 arrays shared with `cns_tumor_methylation_classification`, the three control classes, and `site` and `manifestation` as inputs. `dataset check`: 0 errors and one warning, `task_stratify_high_cardinality` (63 classes, ten of 7 cases). The panel proposes accepting it with the builder's sentence, "63 classes of 7 to 59 tumours; stratifying on the target keeps every class in every training side". That sentence is not yet in `accepted_check_warnings`; issue 5 asks whether to accept it. Two more checks, duplicates and pure feature values, were skipped for width (`dataset_duplicates_skipped`, `dataset_pure_feature_value_skipped`) and run by hand with nothing found. `Bone, limbs, upper limbs, femur` (4 rows) is kept as in the source and noted.
 
-**Main points:** One test for clustering-drawn classes in both methylation datasets (issue 1); keep the random split with the referring centre stated (issue 2); keep the array type's small shortcut, decided with `tcga_pancancer_tumor_type` (issue 3); judge the value after the build, as the score is near the ceiling (issue 4). Port onto main (2026-12-01): issue 6 (the split's declared basis, with issue 2).
+**Main points:** One test for clustering-drawn classes in both methylation datasets (issue 1); keep the random split with the referring centre stated (issue 2); keep the array type's small shortcut, decided with `tcga_pancancer_tumor_type` (issue 3); judge the value after the build, as the score is near the ceiling (issue 4). Port onto main (2026-12-01): issue 6 (the split's declared basis, with issue 2). Recheck (2026-12-01, for Andrej): issues 7 and 8 (`Selection Bias` for a reference set whose histology gives the class, `manifestation` blank for every control).
 
 **Record judgment:** valid. A diagnostic classifier in routine use, from a Nature Communications paper and its GEO deposit; one tumour per patient, no leak in the shipped columns. The record now carries `Class-dependent Recording` for the array type, which follows the class (31 of 63 classes on one array) but gives a small measured shortcut.
 
@@ -207,6 +207,79 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
    [^leaf]: **SPLIT-34** (rule 5: patient data without dates is experimental results when a tumour's type is measured on banked specimens) and **SPLIT-36** (the split decision tree, walked from the collection type).
    [^place]: **SPLIT-35**: when the use case holds out a group the split cannot key or hold out, the split is random with `ForcedIIDFromGrouped` and a group basis that names the group and the overlap left.
+
+7. **Mark the reference set `Selection Bias`, as its cases are ones whose histology already gives the class?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules (the field check of a score and the use-case rule amended on 2026-11-11), with the histology counted today in Supplementary Data 1; nobody raised it before.
+   * **Problem:**
+     - Supplementary Data 1's histological diagnosis (dropped as an input) gives the shipped class for 1,048 of the 1,077 reference cases, while in the source's validation series the classifier reached no class for 106 of 428 cases and disagreed with the institutional diagnosis for 59 of the 322 it classified.
+     - The cases the use case is for, a tumour whose histology is unclear or wrong, are therefore nearly absent, which the fit states as "prototypical" reference cases but the record does not mark, although the selection-bias rule names "only typical or confirmed cases" and `sarcoma` carries the marker for that reason[^selbias7].
+   * **Background:** only 4 of the 76 diagnoses span more than one shipped class: chondrosarcoma (the IDH family 42, the other family 18), malignant peripheral nerve sheath tumour (26, the MPNST-like class 7), embryonal rhabdomyosarcoma (28, the MYOD1 class 2) and undifferentiated pleomorphic sarcoma (undifferentiated sarcoma 12, leiomyosarcoma 2). The label is still a separate work-up's (histology, molecular tests and the methylation class together), not a reading of the slide alone[^use1_7].
+   * **Effect on the task:** none on the data; the scores hold for typical, resolved cases. They are in line with the source's own cross-validation on the same cases, so the field check finds no gap left to explain, and the gap to routine use is the selection[^tp11_7].
+   * **Experiments:** counted on Supplementary Data 1 and 3 and today's task probe (10,000 of the probes, 30 splits):
+
+     | Measure | Reference set (shipped) | Validation series (source) |
+     |---|---|---|
+     | Histology gives the class | 1,048 of 1,077 (97.3%) | 263 of 322 classified (81.7%) |
+     | No class reached | not in the data | 106 of 428 (25%) |
+     | Source's cross-validation | error 0.65% to 1.95%, AUC 0.99, Brier 0.05 | - |
+     | Today's task probe, log loss | selected linear 0.062, linear 0.080, LightGBM 0.273, random forest 1.011, dummy 3.934 | - |
+
+   * **Consistency:** `sarcoma` (five confirmed types) and `lung_adenocarcinoma_metastasis` (all resected adenocarcinomas) carry `Selection Bias` with an approximate fit. `lung_cancer` was retired (2026-11-10) because the slide settles its histology and the use case was ours; here the source runs the classifier in routine diagnosis and revised 29 of 59 discrepant cases, which sets it apart. `cns_tumor_methylation_classification` is a reference set of the same kind and should be decided alike.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Approximate fit, no marker (implemented) | `fit_reason` names the prototypical cases; the record has no marker for it | no change | the record misses a concern its sibling `sarcoma` marks; the histology count is in no note |
+     | b | Add `Selection Bias` | the marker on the record, the count in an Assessment line and in `fit_reason` | follows `sarcoma` and `lung_adenocarcinoma_metastasis`; names the evidence | none found |
+     | c | Retire like `lung_cancer` | `No (Retired)`, `No Good Target / Scientific Discovery` | no task scored only on cases the histology already settles | the label is a separate work-up's and the tool is in routine use, unlike `lung_cancer`; departs from `sarcoma`, kept with the same gap |
+
+   * **Recommendation:** b; the selection is a concern flag that leaves the verdict, and option c would treat a diagnostic tool in routine use like a cross-check of the slide. **Decision:** a, b or c (decide alike with `cns_tumor_methylation_classification`)?
+
+   **Notes for the AI:** on b, add `Selection Bias` to `decision_markers`, an Assessment line with the counts of the table (1,048 of 1,077; 4 of 76 diagnoses span two classes; 263 of 322 and 106 of 428 in the validation series), a clause in `fit_reason` ("the reference cases are ones whose histology gives the class in 97%"), and `Andrej` in `checked_by`; count the same for the CNS sibling before its recheck. On c, the record goes to `No (Retired)` with the marker and a CC line, `v2_path` is cleared and the folder removed.
+
+   [^selbias7]: **Selection bias** (selection.md, Patterns; Andrej, 2026-10-20): rows not drawn from the population the
+     use case predicts for, such as only typical or confirmed cases (`sarcoma`), are marked `Selection Bias`; the
+     verdict is usually still `Yes`, and the gap is named in `fit_reason`.
+   [^use1_7]: **USE-1** (Must; amended 2026-11-11, Lennart, on lung_adenocarcinoma_metastasis): a label read from the
+     specimen the features measure and settled before them leaves only a cross-check (lung_cancer's histology); a label
+     found by a separate work-up is ground truth, also for a retrospective series of resolved cases.
+   [^tp11_7]: **TP-11** (Must): check the score against what the field reports; a gap from rows selected so that the
+     classes differ more than in the population the use case serves is explained by the selection, and a score in line
+     with the field needs nothing more.
+
+8. **Drop `manifestation`, which is blank for every control by the source's convention, not by what a sender knows?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules; the panel kept the column on a measured null with no issue, and the rules on class-specific recording and on blanks that follow the outcome name the drop as the fix.
+   * **Problem:**
+     - `manifestation` is missing for all 28 controls, as a control tissue is no tumour, and for 28 of the 1,049 tumours, so with three sites it flags the 28 controls and 4 tumours.
+     - A sample sent for typing arrives as a suspected tumour with its manifestation entered, so the blank tells the class from a fact the sender does not hold[^leak13_8].
+   * **Effect on the task:** small as measured, since the betas recognise the controls too; the drop of `manifestation` alone was not measured.
+   * **Experiments:** the task gamer's logistic regression (3,000 top-variance probes with the clinical columns, 30 splits, log loss):
+
+     | Variant | Log loss |
+     |---|---|
+     | As shipped | 0.1119 |
+     | Plus format features (missing values, exact 0 and 1 betas, clinical missingness) | 0.1116 |
+     | Without `site` and `manifestation` | 0.1046 |
+     | Without `manifestation` alone | not measured |
+
+   * **Consistency:** `gallstone_disease` dropped `Hyperlipidemia`, recorded for one class only, and `heart_failure_followup_survival` set outcome-filled values back to missing; the CNS sibling ships no clinical columns, so this is a call for this dataset only.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Keep `manifestation` (implemented) | the column ships with its blanks | the pathologist holds it for a tumour; measured no gain from the blanks | the blank marks the controls by a convention a new sample would not carry |
+     | b | Drop `manifestation` | `site` and `site_tissue` stay | no class-specific blank; the measured variant without the clinical columns scored better | loses primary, recurrence or metastasis for the tumours |
+     | c | Drop the three control classes | 1,049 tumours, 60 classes | no non-tumour class and no convention left | the classifier has the controls for samples with too little tumour; departs from the CNS sibling, which keeps its 9 |
+
+   * **Recommendation:** b, if a run without `manifestation` alone (logistic regression as the gamer's, 30 splits) costs nothing beyond the noise of about 0.0005; else a, with the convention named as a kept potential leak. **Decision:** a, b or c?
+
+   **Notes for the AI:** a model run is needed before applying b (on the cluster, not the login machine): the gamer's logistic regression with and without `manifestation`, same probes and splits. On b, drop `manifestation` in `_clean`, rewrite the Clinical columns and Controls bullets of `curation_comments`, `known` in `task_summary` and the Outcome's feature list; on a, add a `Potential leak, kept on purpose:` bullet for the blanks. Re-run `dataset check` and the leak probe.
+
+   [^leak13_8]: **LEAK-13** (Must): class-specific recording conventions are harmonised, and a column filled in for one
+     class only is dropped, after measuring how much the fix removes; **USE-3** (Must): a field that is blank because
+     the outcome is known is a leak.
 
 **Review panel:** ship after changes (mediator). The rebuttal round was skipped, as the advocate's and the critic's briefs converged. Claims: all hold but one recording claim on the controls (refuted in scope, note reworded). Columns: no leak; `site` cleaning fixed. Split: IID right, optimism understated (referring centre; fixed in the notes). Blind review: would exclude for width and the ceiling (answered, issue 4). Task gamer: no exploit beat the noise. Agreed: the drops, the split regime, the controls. Agreed, left to the curator: the referring centre (issue 2), the array route (issue 3). Disputed: clustering-drawn classes (issue 1, the critic wants it decided with cns first), the value near the ceiling (issue 4, the blind reviewer would exclude).
 
