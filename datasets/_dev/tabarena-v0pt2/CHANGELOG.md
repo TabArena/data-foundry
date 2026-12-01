@@ -22,15 +22,14 @@
 
 ## 2026-12-01, raman_mlrod not shipped, on its resolution (no container built)
 
-- The curator's decision on review issue 9, option B. The record goes to `No` with `Too Small` and the folder leaves
-  the working copy again, a few hours after it returned, on a different ground than the first time: the modality
-  reason that carried the retirement of 2026-11-27 is gone for good, and this one is the resolution.
-- Why a dataset of 125,244 rows is `Too Small`. The split has ten folds and two distinct test sides: a fold tests one
-  rock slab, and the five repeats re-use those two sides while varying only which fifth of the reference library
-  trains. The rule that decides what to count points at the row, because a rock carries fifteen mineral labels rather
-  than one, so the row count reads as large and the small-data check never fires. The thin number is the groups, and
-  two is below every floor the rules state: twenty test groups for a grouped fold, three as the absolute minimum
-  where a count may fall short at all.
+- The curator's decision on review issue 9, option B: the record is `No` with `Too Small` and the folder does not
+  reach the working copy. The ground is the number of units, not the modality; tabular models are competitive on
+  these spectra.
+- Why a dataset of 125,244 rows is `Too Small`. The data holds two rock slabs, and the rock is the unit the use case
+  generalises over: the task is the mineral at a point of a rock never measured before. The rule that decides what to
+  count points at the row, because a rock carries fifteen mineral labels rather than one, so the row count reads as
+  large and the small-data check never fires. The thin number is the units, and two is below every floor the rules
+  state: twenty test groups for a grouped fold, three as the absolute minimum where a count may fall short at all.
 - What two units cost, measured: four untuned families on 100 principal components give, per rock, a logistic
   regression 0.929 and 1.101, a random forest 1.159 and 1.333, LightGBM 2.034 and 1.312, a 5-nearest-neighbour 11.476
   and 10.295. The rocks agree on the best and the worst family and disagree on the middle pair, the gabbro putting
@@ -38,8 +37,10 @@
 - Two older measurements say the same from other directions: a per-row standard error understates a fold's noise 4 to
   13 times (0.019 over the gabbro's 18,646 spectra against 0.242 over its 12 mineral blocks), and the gabbro's augite
   score falls from 0.822 accuracy to 0.002 when one training specimen is withheld.
-- No third rock exists in the release: 41 files, 34 reference and mixture maps and 7 test files over two slabs at two
-  dust levels, and the dust levels are the same physical slab.
+- A random split is not the way out, so the fallback for too few units does not apply: it scores 1.000 against 0.905
+  by rock, because the spectra are points on a raster of the same slab. No third rock exists in the release either:
+  41 files, 34 reference and mixture maps and 7 test files over two slabs at two dust levels, and the dust levels are
+  the same physical slab.
 
 ## 2026-12-01, raman_fuel_benchtop becomes raman_fuel_handheld (no container built)
 

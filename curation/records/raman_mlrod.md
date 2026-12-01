@@ -34,15 +34,21 @@ type_adapter_id: curation-record-v1
 
 ## Comments
 
-CC (2026-12-01, Andrej): not shipped. `No` with `Too Small` (Review issue 9, option B), decided on the resolution
+CC (2026-12-01, Andrej): not shipped. `No` with `Too Small` (Review issue 9, option B), on the number of units
 rather than on the modality: the folder does not reach the working copy.
 
-Why the count, when the row count is large. The split has ten folds and two distinct test sides: a fold tests one
-rock slab, and the five repeats re-use the same two sides while varying only which fifth of the reference library
-trains. The rule that decides what to count points at the row here, because a rock carries fifteen mineral labels
-rather than one, so a dataset of 125,244 rows reads as large and the small-data check never fires. What is thin is
-the number of groups, and two is below every floor we state: twenty test groups for a grouped fold, and three as the
-absolute minimum where a count may fall short at all. `parkinsons_biomedical_voice_measurements` was retired at two
+The data holds two rock slabs, and the rock is the unit the use case generalises over, since the task is the mineral
+at a point of a rock never measured before. Two is below every floor the rules state, and the fallback for too few
+units is unavailable: a random split scores 1.000 against 0.905 by rock, because the spectra are points on a raster
+of the same slab, so `ForcedIIDFromGrouped` would measure how well a model memorises a point's neighbours. With no
+grouped split the data can carry and no random one that represents the task, nothing is left to ship.
+
+Why the count, when the row count is large. The data holds two rock slabs, and the rock is the unit the use case
+generalises over, since the task is the mineral at a point of a rock never measured before. The rule that decides
+what to count points at the row here, because a rock carries fifteen mineral labels rather than one, so a dataset of
+125,244 rows reads as large and the small-data check never fires. What is thin is the number of units, and two is
+below every floor we state: twenty test groups for a grouped fold, and three as the absolute minimum where a count
+may fall short at all. `parkinsons_biomedical_voice_measurements` was retired at two
 to three units of a class per fold; `heart_disease` ships at three groups and `huesken_sirna_efficacy` at ten test
 genes. Nothing in the collection ships on two.
 
@@ -605,7 +611,7 @@ for byte (issue 1 for the rest).
      | C | Reinstate, with the resolution named in the notes | the folder returns and the record goes to `TBD` | a real lab and rover task, a source-defined split, and tabular models at the top of the field's own benchmark | two test rocks stays a thin basis for ranking methods |
 
    * **Recommendation:** C, with the resolution written into `splits_comment` and the record, because the reason
-     the dataset was excluded has gone and what remains is a weighing call that other datasets survived. If you
+     the dataset was excluded has gone and what remains is the resolution, which issue 9 settles. If you
      keep `No`, the marker has to change: a marker names the reason, and this one no longer does. **Decision:** A
      or C?
 
@@ -623,10 +629,10 @@ for byte (issue 1 for the rest).
 
    [^msel]: **SEL-12**: a spectrum stays in the benchmark only where tabular models are competitive with the models the field uses for it, judged per dataset. **CLEAN-26**: each technique registers the standard preprocessing candidates of its field, with fixed published settings, and for a vibrational spectrum those are the spectrum as it is, a baseline with a standard normal variate, the variate alone and a Savitzky-Golay first derivative.
 
-9. **Two test rocks is below every floor we apply elsewhere. Keep the dataset as a coarse filter, or retire it on its resolution?**
+9. **Two rock slabs is below every floor we apply elsewhere, and a random split is no way out. Keep the dataset as a coarse filter, or retire it?**
 
    * **Problem:**
-     - The split has ten folds but two distinct test sides: a fold tests one rock slab, and the five repeats re-use the same two sides while varying only which fifth of the reference library trains.
+     - The data holds two rock slabs, and the rock is the unit the use case generalises over: the task is the mineral at a point of a rock never measured before.
      - The rule that counts units points at the row here, because a rock carries fifteen mineral labels rather than one, so the small-data test never fires and the protocol asks for a shape this dataset's row count would ordinarily get[^r5].
      - What is thin is the number of groups, and two sits below the lowest floor stated anywhere in the rules: twenty test groups for a grouped fold, and three as the absolute minimum where a count is allowed to fall short at all[^rfloor].
    * **Effect on the task:** with two units a disagreement between them cannot be read. The score still separates a method that works from one that does not, and it cannot resolve a close pair, which is the comparison a benchmark is usually there to make.
@@ -640,6 +646,7 @@ for byte (issue 1 for the rest).
      | 5-nearest-neighbour | 11.476 | 10.295 |
 
      The two rocks agree on the best family and on the worst, and disagree on the middle pair: the gabbro puts the random forest 0.875 ahead of LightGBM, the granite has them 0.021 apart the other way. Kendall 0.667, one discordant pair of six, and no third unit to break the tie. Two earlier measurements say the same thing from other directions: a per-row standard error understates a fold's noise 4 to 13 times (0.019 by rows against 0.242 by the gabbro's 12 mineral blocks), and the gabbro's augite score rests on one training specimen, falling from 0.822 accuracy to 0.002 when that one map is withheld.
+   * **A random split is not the way out.** Where a grouped split has too few units, the split tree's fallback is the random branch beside it (`ForcedIIDFromGrouped`). It is unavailable here: a random split over the rows scores 1.000 against 0.905 by rock, because the spectra are points on a raster of the same slab, so mixing them measures how well a model memorises a point's neighbours rather than how it reads a spectrum. The use case is a rover meeting a rock it has never measured, which a random split does not put to any test.
    * **A third rock is not available.** The release is 41 files: 34 reference and mixture maps and 7 test files covering exactly two slabs at two dust levels. The dust levels are the same physical slab and possibly the same spots, so splitting on them would be a leak rather than a third unit.
    * **Consistency:** `parkinsons_biomedical_voice_measurements` was retired at 2 to 3 units of a class per fold; `heart_disease` ships at three groups and `huesken_sirna_efficacy` at ten test genes, both above this; nothing in the collection ships on two.
    * **Options:**
@@ -650,7 +657,7 @@ for byte (issue 1 for the rest).
      | B | Retire on the resolution | `No` with `Too Small`, counted in groups rather than rows; the folder leaves the working copy | the count is below every floor we apply, and the measurement shows what that costs | loses the only mineral Raman task, on a ground the row count does not trip |
      | C | Keep as `TBD` and ask for a third slab | the record stays open on the ask | a third unit would settle it | an open ask with no date, and the deposit as published holds two |
 
-   * **Recommendation:** B. The dataset is below the lowest floor the rules state, and the measurement says what the floor is there to prevent: the one comparison it cannot make is the close one. **Decision:** A, B or C?
+   * **Recommendation:** B, and not as a weighing: the data holds two units where the rules ask for at least three, and the fallback for too few units is unavailable because a random split does not represent the task. With no grouped split the data can carry and no random one that means anything, there is nothing left to ship. **Decision:** A, B or C?
 
    **Resolved (2026-12-01, Andrej):** B. The record goes to `No` with `Too Small` and the folder leaves the working
    copy. The marker counts the groups, not the rows: by the row count this dataset is large, and that is exactly
