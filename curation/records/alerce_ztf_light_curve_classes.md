@@ -110,7 +110,7 @@ Weighed: source +, size +, gap + (no physics and astronomy task accepted), deplo
 
 **Main points:** Keep the task in scope, departing from htru2 on the measured fact that LightGBM on the 152
 features beats sequence models on the raw light curves (log loss 0.509 against 0.795 on a 15,462-object sample) (1).
-Settled: `Selection Bias` added (2), `log_loss` (3), `gal_l` and `gal_b` kept (4).
+Keep same-star averaging over the test rows open under a note (5)? Settled: `Selection Bias` added (2), `log_loss` (3), `gal_l` and `gal_b` kept (4).
 
 **Issues for Andrej:**
 
@@ -369,6 +369,37 @@ Settled: `Selection Bias` added (2), `log_loss` (3), `gal_l` and `gal_b` kept (4
 
    **Resolved (2026-11-30, Andrej):** A as implemented: `gal_l` and `gal_b` stay (152 features), with the
    `Selection Bias` marker of issue 2 naming the catalogues' footprint, as on sdss_17; `dataset.py` unchanged.
+
+5. **Keep same-star averaging over the test rows open under a note?**
+
+   * **Problem:**
+     - `gal_l` and `gal_b` of one star's ZTF ids agree to about 1e-5 degrees, so a participant rebuilds every held-out
+       star group from the coordinates exactly.
+     - Averaging the predicted probabilities of test rows within 3.5 arcseconds lowers log loss by 0.0048 to 0.0066 on
+       all 9 splits (noise about 0.002), the only exploit above noise.
+     - The definition keeps this under a `Potential leak, kept on purpose:` note with the group context `none`[^a5-23];
+       the panel disputed note, declared context and coarser coordinates, and settled on the note without asking you.
+   * **Effect on the task:** an honest per-id model is unaffected; a method that pools a star's test ids gains about
+     0.006 log loss, using grouping the declared context excludes.
+   * **Background:** issue 4 kept `gal_l` and `gal_b` at full precision (A), so coarsening them would reopen that
+     decision; |b| carries 0.0093 of their 0.011 gain.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Note (implemented) | context `none`; the note names the gain and the coordinates as the route | the broker classifies each ZTF id from its own light curve, as the task does | a gap between the declared context and what the data allows, closed only by the note |
+     | B | Declare the star as group context | context over a star's ids, so pooling them is allowed | no gap: what the data allows is declared | misstates the use case (the broker scores one id at a time); benchmarks then reward pooling |
+     | C | One row per star in the test folds | score only the id with most detections of each multi-id star (about 9.5% of test rows have a same-star partner) | removes the channel in the data | drops test rows; the training side still has them; our own construction |
+
+   * **Recommendation:** A: one prediction per id is what the source and the broker do, and the gain is small and
+     named. **Decision:** A, B or C?
+
+   **Notes for the AI:** on A, add a CC line. On B, set the group context in `splits_comment` and the definition, and
+   say the scores now allow pooling. On C, keep per star the test id with the most detections, re-run `dataset check`
+   and the probes, and report the new test sizes.
+
+   [^a5-23]: **SPLIT-23** (Must): the source's use case, cited, decides what one prediction is (a row or a whole
+     group) and what is known about a new group when predicting; the label structure alone does not.
 
 **Review panel:** ship after changes (mediator). Tier full: seven evidence agents, the advocate and the critic with
 one rebuttal each, the mediator. Claim audit: the data claims hold (counts, classes, files, licence, checksum, groups,
