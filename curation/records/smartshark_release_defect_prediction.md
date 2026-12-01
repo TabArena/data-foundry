@@ -73,7 +73,8 @@ protocol line forbids it (issue 2).
 thinned releases, against the next-release link (issue 2); keep the `ISSUE_*` counts (issue 3); score pooled or within
 release, alike with `github_pull_request_acceptance` (issue 4); accept two check warnings (issue 5).
 Port onto main (2026-12-01, for Lennart): a consistency check on issue 4 (the within-group metric rule is now
-written).
+written). Recheck (2026-12-01, for Andrej): issue 6 (whole projects or later releases); consistency checks on issues
+2 (protocol-line precedents), 4 (group-mean numbers) and 5 (today's group probe).
 
 **Record judgment:** valid, approximate fit (the one-year window and the pooled score are ours); open are the cohort
 cut (issue 1) and the next-release link (issue 2). Value: file size alone equals untuned LightGBM pooled (0.783), so
@@ -130,6 +131,23 @@ case 0, source +, shape +, risk - (fit approximate, size dominates, a protocol-o
    **Notes for the AI:** on B, keep per project the releases whose next kept release is at least 18 months later (greedy from the oldest), re-run `dataset check`, the leak, group and task probes and `panel/work_finisher/relink.py` in the run folder.
 
    [^e1]: **LEAK-9** (Should): an evaluation leak, where a model can read other test rows, is fixed in the scoring or by a protocol line the benchmark checks, not in the data; a method that learns from the test block is called out and not benchmarked.
+
+   **Consistency check (AI, 2026-12-01):** in a recheck against main's rules; findings only, the issue stays open.
+   - The consistency bullet above compares this gain with protocol lines that gained 0.003 to 0.006; since the review
+     panel, protocol lines were kept against far larger gains read from a unit's next row: the next year's premium of a
+     test policy (+0.12 on the declared Gini, `spanish_motor_insurance_coverage_level_2022_2024`, Andrej, 2026-11-09)
+     and the next loan's default flags (normalized Gini 0.20 to 0.63, `loan_default_prediction_imperial_college`,
+     Andrej, 2026-11-10)[^c2-l9].
+   - The rule now states the benchmark's protocol for every dataset: it reads only the fold's train side and each test
+     row's own features, and a definition where a later row carries the label says so in its notes, as this one
+     does[^c2-l9].
+   - A file's later release never reaches training for its earlier row, since the whole project sits in one fold, which
+     is what the rule on later records of one unit asks; the link stays inside the test fold[^c2-l44].
+   - On the shipped rows, 74.4% have a file of the same path in the project's next kept release (the path itself does
+     not ship; counted on the source files).
+
+   [^c2-l9]: **LEAK-9** (Should; amended 2026-11-29, Lennart): the protocol covers every row outside a fold; the benchmark reads only the fold's train side and each test row's own features; a definition where a later row carries the label says so in its notes. Mechanisms table: spanish_motor_insurance_coverage_level_2022_2024 (applied, Andrej, 2026-11-09), loan_default_prediction_imperial_college (applied, Andrej, 2026-11-10).
+   [^c2-l44]: **LEAK-44** (Should): a later record of the same unit that holds this record's label in a feature carries the label forward; the split keeps a unit's later records out of training for its earlier ones (temporal, or grouped by the unit).
 
 3. **Keep the `ISSUE_*` counts, whose priority and type are as Jira held them at collection?**
 
@@ -191,6 +209,25 @@ case 0, source +, shape +, risk - (fit approximate, size dominates, a protocol-o
      settle the metric where the source names none: the source's metric computed within the group, the pooled score
      named as the original from context (MET-11).
 
+   **Consistency check (AI, 2026-12-01):** in a recheck against main's rules, the two numbers the within-group rule asks
+   the declaration to report, counted on the shipped rows (no model fitted); findings only, the issue stays open.
+
+   | Measure | Value |
+   |---|---|
+   | share of the target's variance between releases (between projects) | 2.4% (0.9%) |
+   | pooled ROC AUC of each release's own defect rate (the group-mean predictor) | 0.721 |
+   | pooled ROC AUC of `SM_file_lloc` alone | 0.784 |
+   | mean ROC AUC of `SM_file_lloc` within release (261 releases with both classes) | 0.821 |
+   | untuned LightGBM, pooled (task probe, 5 of 9 splits, 2026-12-01) | 0.785 |
+
+   - The release holds little of the variance, yet its own defect rate alone reaches 0.721 pooled, 78% of LightGBM's
+     gain over 0.5; a model cannot know that rate for an unseen project, but the pooled score pays for whatever part of
+     it the features carry[^c4-met18].
+   - The claim audit's size numbers hold on today's data (0.7835 pooled, 0.8212 within release); today's LightGBM
+     (0.785) is still untuned, so whether tuned models separate from file size within release stays unmeasured.
+
+   [^c4-met18]: **MET-18** (Should): where the source names no metric, the group column and an actor who acts inside one group settle it; the share of variance between groups and the group-mean predictor's pooled score are reported as evidence of size, not as a gate.
+
 5. **Accept the two check warnings, few test projects and the Gini value -1?**
 
    * **Problem:**
@@ -211,6 +248,70 @@ case 0, source +, shape +, risk - (fit approximate, size dominates, a protocol-o
    `groups_test_groups_few`: "38 Apache projects are all the source has (10-14 held out per fold), and a project without its own defect data is the use case. The signal across projects is real: random forest 0.769 and LightGBM 0.697 ROC AUC on unseen projects (group_probes.py, 17 projects sampled, 2026-11-08), LightGBM 0.754-0.814 on all six grouped folds of the builder's check; every fold holds hundreds of defective files."
    `dataset_missing_value_sentinel`: "`SM_method_numpar_gini = -1` is a real value of the source's gini formula (mynbou aggregation.py): two methods, one without parameters (median 2 method declarations, minimum parameters 0 on those rows); not a missing-value code."
    Then re-run `dataset check`.
+
+   **Consistency check (AI, 2026-12-01):** in a recheck against main's rules; today's `dataset check` gives both
+   warnings again, still unaccepted; findings only, the issue stays open.
+   - Today's group probe ran on all 38 projects and the shipped 3 x 3 folds; its numbers can replace the 17-project
+     sample of 2026-11-08 in the few-groups text:
+
+     | Group probe, 2026-12-01 (ROC AUC) | Value |
+     |---|---|
+     | LightGBM, grouped folds | 0.790 ± 0.014 |
+     | LightGBM, random folds | 0.928 ± 0.003 |
+     | across projects: LightGBM, random forest, linear, 5 nearest neighbours | 0.777, 0.768, 0.617, 0.565 |
+
+   - The few-groups acceptance follows from the split of issue 6: with its A it stands, with its B the groups and the
+     warning go[^c5-split].
+   - The sentinel is unchanged: `SM_method_numpar_gini = -1` on 9.9% of the rows.
+
+   [^c5-split]: **SPLIT-36** (Should): the split is the leaf of the decision tree; a warning that follows from the chosen split is accepted with that decision.
+
+6. **Hold out whole projects, or test each project's later releases on its earlier ones?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules: the split is now decided by walking the tree from
+     the use case, the screening left this choice to the curator, and no curator has made it.
+   * **Problem:**
+     - The definition holds out whole projects, the source's cross-project experiment, and argues against a split by release date that a one-year label gap leaves 28%, 36% and 53% of the rows for training.
+     - That holds for yearly windows only: with half-year windows, about one release cycle (median 164 days between a project's releases), three windows from July 2015 train on 44%, 53% and 66% of the rows, every training label closed.
+     - So the choice rests on the use case alone: a team without defect data of its own, or a team ranking its next release with its own project's history, which the domain practitioner called the more common practice.
+   * **Effect on the task:** A tests the step to a new project and never a later release of a known one; B tests later releases of the projects with their own earlier releases in training, and the next-release link of issue 2 would then also reach later windows.
+   * **Experiments:** counts on the shipped rows (no model fitted); a training row counts only when its label year closed before the window starts:
+
+     | Test window | Test rows | Test projects | Defective | Training share of all rows |
+     |---|---|---|---|---|
+     | 2014, a year | 19,247 | 21 | 446 | 27.6% |
+     | 2015, a year | 25,694 | 20 | 886 | 36.2% |
+     | 2016, a year | 27,177 | 22 | 977 | 53.2% |
+     | 2015, July to December | 11,422 | 14 | 334 | 44.1% |
+     | 2016, January to June | 15,272 | 16 | 539 | 53.2% |
+     | 2016, July to December | 11,905 | 15 | 438 | 65.9% |
+
+     The score under B is not measured; it needs a model run on the cluster.
+   * **Consistency:** the tree reaches the project split when the use case meets projects the data does not hold, and windows on the release date when it meets later releases of the projects it holds, with your exception for a window under half[^s6-tree][^s6-floor]; for a known project its own history is then a legitimate input, and the label gap keeps unsettled labels out of training[^s6-use10][^s6-gap].
+   * **Panel:** the split auditor, the advocate and the domain practitioner backed the project split, the practitioner noting that most teams that care have their own history; the definition rejected a split by date on the yearly windows only.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Whole projects held out (implemented) | grouped by project, 3 x 3 folds | the source's own experiment; no exception needed; a file's releases stay in one fold | a later release of a known project stays untested; 10 to 14 test projects per fold |
+     | B | Half-year windows on the release date | temporal, three windows from July 2015, training only on rows whose label year closed | tests a team with its own history; follows the time order | needs your exception for the 44% window; 14 to 16 projects per window; the source's cross-project experiment untested |
+
+     Effort for B: a temporal declaration on the release date, the gap, the time basis and the record's split tags.
+   * **Recommendation:** A: the source states the cross-project use case and the tree follows a stated use case; B if you take the team with its own history as the use case, which the data now supports with one exception. **Decision:** A or B?
+
+   **Notes for the AI:** on A, a CC line naming the use case (a team without its own defect data); issue 5's
+   few-groups acceptance follows. On B, keep `release_date` as the split column (no input; `release_year` stays one),
+   declare `temporal` with test windows starting 2015-07-01, 2016-01-01 and 2016-07-01 of six months each and
+   training only on rows whose release date plus 365 days falls before the window, `split_leaf = "L-ORDER.exception"`,
+   the 44% window in `splits_comment` with your CC line and `splits_train_under_half` accepted with its date; set
+   `required_split` and the `Non-IID` tag to temporal, drop issue 5's few-groups acceptance, re-run `dataset check`,
+   the task, leak and later-rows probes, and re-weigh issues 2 and 4. The counts come from the source files with the
+   cohort of `_clean`.
+
+   [^s6-tree]: **SPLIT-36** (Should): the split is the leaf the decision tree reaches from the record's collection type, the use case first. Panel data: units of a place or group the data does not hold go to the place step (`L-PLACE.groups` with several groups); later occasions of the same units on a shared calendar go to the order and windows step, where a window under half needs a person's exception (`L-ORDER.exception`).
+   [^s6-floor]: **SPLIT-14** (Must): at least 3 windows, each training on at least 50% of the rows; a window under 50% is the curator's exception for that dataset, down to 30%.
+   [^s6-use10]: **USE-10** (Must): decide from the use case whether the entity is new or known; for a known entity its history is legitimate and the split temporal; a cold start is tested by a grouped split.
+   [^s6-gap]: **SPLIT-10** (Should): when a label is known only some time after its row, training holds only rows whose outcome window has closed before the test window.
 
 **Review panel:** ship after changes (mediator). Full panel; the rebuttal round was skipped because the advocate's and
 the critic's briefs converged. Claim audit: no validity claim refuted; the target wording (16.8% already reported),
