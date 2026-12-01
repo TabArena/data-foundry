@@ -1404,6 +1404,17 @@ def _check_group_columns(ctx: _Ctx) -> Iterator[CheckResult]:
 MIN_GROUPS = 10
 """Fewer groups in all make a grouped split coarse: every fold holds a handful of them."""
 
+GROUP_FLOOR = 3
+"""The fewest groups a grouped split may rest on.
+
+Below three, a held-out score rests on one or two units, so a disagreement between them cannot be read as a
+difference between methods rather than as one odd unit, and no number of repeats mends it. The split tree's
+enough-groups check sends a dataset with fewer to the random branch beside the grouped one
+(``ForcedIIDFromGrouped``), which names the overlap it accepts in the group basis -- but only where a random split
+still represents the task. Where the rows of a group inform each other, so that an IID split scores far above the
+grouped one, no split represents it and the dataset is retired instead.
+"""
+
 
 def _test_group_findings(ctx: _Ctx, codes: np.ndarray, n_groups: int) -> Iterator[CheckResult]:
     """Few groups: fewer than :data:`MIN_GROUPS` in all, or a test fold of a format-2 grouped split with fewer than
@@ -1416,6 +1427,21 @@ def _test_group_findings(ctx: _Ctx, codes: np.ndarray, n_groups: int) -> Iterato
         else []
     )
     low, high = (min(per_fold), max(per_fold)) if per_fold else (None, None)
+    if n_groups < min(GROUP_FLOOR, ctx.n_rows):
+        # Below the floor the warning below has nothing useful to add: the split itself is the finding.
+        yield CheckResult(
+            "groups_below_floor",
+            "error",
+            f"`group_on={ctx.task.group_on!r}` yields only {n_groups} groups, below the floor of {GROUP_FLOOR}: a "
+            "held-out score rests on one or two units, so a disagreement between them cannot be read as a "
+            "difference between methods rather than as one odd unit.",
+            hint="Leave the grouped branch for the random one beside it in the split tree "
+            "(`ForcedIIDFromGrouped`), naming the overlap it accepts in the group basis; that the data holds no "
+            "more groups is the reason to leave the branch, not a reason to stay on it. Check first that a random "
+            "split still represents the task (`data-foundry probe group`): where an IID split scores far above the "
+            "grouped one, the rows of a group inform each other and the dataset is retired instead.",
+        )
+        return
     few_in_all = n_groups < min(MIN_GROUPS, ctx.n_rows)  # one group per row is an identifier, reported apart
     few_per_fold = low is not None and low < MIN_TEST_GROUPS
     if not (few_in_all or few_per_fold):

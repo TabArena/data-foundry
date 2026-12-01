@@ -7,6 +7,7 @@ checked_by:
 suggestion: 'No'
 decision_markers:
 - Too Small
+- Trivial
 tags:
 - AI-Filled (Verify)
 - Many class
@@ -37,6 +38,22 @@ type_adapter_id: curation-record-v1
 
 ## Comments
 
+CC (2026-12-01, Andrej): Review issues 4 and 6 closed, so nothing is open. Issue 6 confirms `Too Small` and adds
+`Trivial`; issue 4 is closed with the dataset. On the second marker, put to you and reaffirmed: the `solved` flag is
+earned, a regularised linear model reaching macro ROC AUC 1.000 per patient against a threshold of 0.995 and taking
+93% of the class shares' loss, but the marker's own test asks whether a raw feature or a published rule matches the
+fitted methods and nothing here does, the best single band reaching 0.703; two datasets of comparable saturation ship
+without a marker (R2 0.993 and ROC AUC above 0.99), which the rules cite where they say a near-saturated score alone
+is not a leak. `Trivial` stays by your decision and records that the task has no headroom; `Too Small` carries it
+either way.
+CC (2026-12-01, Andrej): Review issue 6 `change` B, done: the shipped split's task probe finished. Scored per patient
+on 30 of the 60 two-fold splits, a regularised linear model reaches log loss 0.138 and macro ROC AUC 1.000 against the
+class shares' 1.975, beating the dummy on 100% of the splits, with the families spread +0.485 (paired SE 0.004). So
+the score is stable and the families separate, which is what the unfinished probe left open. It raises two flags
+instead: `solved`, from the near-perfect macro AUC, and `few_minority`, since the three library-only groups have 0
+patients in every test fold. Neither disturbs the count the `Too Small` verdict rests on, so the confirmation is
+yours to give; the only question I would put back is whether `solved` changes which marker the record carries. The
+folder was restored on disk for the run only and is not in the working copy.
 CC (2026-12-01, Andrej): the `Too Small` verdict is reopened as Review issue 6, at your ask. What reopens it is that the
 shipped split's own task probe never finished, so the two numbers the decision quotes come from one untuned model
 family on the first 20 of the 60 splits. I looked for the three findings the panel made on the datasets that ship and
@@ -286,6 +303,9 @@ log loss on 2026-10-21). Priority 4 becomes 3 (the fit is approximate).
    warnings are kept here, in the Notes above, for a later round with more patients. Nothing is pending on our
    side; the issue stays open until you mark it.
 
+   **Resolved (2026-12-01, Andrej):** closed with the dataset: "This issue is resolved, since we do not ship."
+   The three warning texts stay in the Notes above for a round with more patients.
+
    [^w1]: definitions.md, the check table: a warning that is correct for the dataset is accepted with its reason; the curator fills `accepted_check_warnings`. The two library warnings would be the first by-design acceptances of their kind, alike for raman_mlrod.
 
 5. **The split tree's Clinical Study branch does not give the shipped split: keep the pooled patient split, or hold out the 2019 cohort?**
@@ -339,9 +359,58 @@ log loss on 2026-10-21). Priority 4 becomes 3 (the fit is approximate).
 
    * **Recommendation:** B, then A unless it surprises you. I should be straight that the new information here is thinner than on `raman_mlrod`: I looked for the three things the recent panels found elsewhere and none of them applies. The grouping key cannot encode the label, because the patients are numbered in a seeded random order within each year and the definition says so; the scored unit was read from the source's cited protocol, the same way the sibling's was, and the two differ only because the sources do; and the preprocessing ladder does not apply, because this spectrum ships `processed` and the rule then registers it as it is. What is left is the unfinished probe. **Decision:** A, B or C?
 
+   **Andrej (2026-12-01, change):** option B, finish the probe on the shipped split, then confirm.
+
+   **Answer (AI, 2026-12-01):** the probe is finished and it does not rescue the dataset; it adds a second reason
+   against it. Run on the shipped 30 of 60 two-fold splits, scored per patient as the definition declares, with
+   the folder restored on disk and kept out of the working copy.
+
+   | Family | Log loss | Macro ROC AUC | Skill against the class shares |
+   |---|---|---|---|
+   | class-share dummy | 1.9747 | 0.500 | 0.000 |
+   | regularised linear | **0.1383** | **1.000** | +0.930 (SD 0.020) |
+   | LightGBM | 0.3227 | 1.000 | +0.837 (SD 0.036) |
+   | random forest | 1.0968 | 0.983 | +0.445 (SD 0.028) |
+   | best single band | 1.7328 | 0.703 | +0.122 (SD 0.039) |
+
+   The best family beats the dummy on 100% of the splits and the families separate widely (linear minus random
+   forest +0.485, paired SE 0.004), so the unstable-score worry the unfinished probe left open does not
+   materialise. What the probe raises instead are two flags: **`solved`**, because a linear model reaches a macro
+   ROC AUC of 1.000 and takes 93% of the dummy's loss, and **`few_minority`**, because the three library-only
+   groups (caspofungin, ceftriaxone, ciprofloxacin) have 0 patients in every test fold, which is issue 3's
+   situation seen from the probe's side.
+
+   Neither flag is a verdict on its own: a flag is a question, and a near-perfect score is checked against tuned
+   methods before anything follows from it. But the finished measurement does not disturb the ground the
+   `Too Small` verdict stood on, which was the count of scored patients, and it adds a second question of the
+   same kind. So the confirmation you asked for is available: nothing here argues for reinstating.
+
+   One thing the probe changes in the record's wording. Issue 2 reported "LightGBM a skill of 0.77 to 0.84" from
+   the first draft's three-fold per-spectrum probe; on the shipped two-fold per-patient splits LightGBM scores
+   +0.837 and the linear model, not LightGBM, is the best family. The per-patient loss shares that carried the
+   verdict (one patient 13% to 34% of a fold's loss, bootstrap SE 0.032 on a mean of 0.120) were already measured
+   on these splits and stand.
+
+   **Decision:** confirm `Too Small`, or does the `solved` flag change which marker it carries?
+
+   **Resolved (2026-12-01, Andrej):** confirmed, and the record carries both markers: "We do not ship due to Too
+   small and Trivial." `Trivial` joins `Too Small`.
+
+   `Trivial` is reaffirmed after the point below was put and answered, so read it as the curator's reading of a
+   saturated task rather than as the rule's literal test.
+
+   What the measurement supports, for whoever reads the marker later. The `solved` flag is earned: a regularised
+   linear model reaches a macro ROC AUC of 1.000 per patient, above the flag's threshold of 0.995, and takes 93%
+   of the class shares' loss. What the marker's own test asks is a different thing, and it is not met: it asks
+   whether a raw feature or a published rule does as well as the fitted methods, and here the best single band
+   reaches a macro AUC of 0.703 against the linear model's 1.000, so nothing simple matches it. Two datasets sit
+   in the collection at comparable saturation without a marker, at R2 0.993 and ROC AUC above 0.99, and the rules
+   name them where they say a near-saturated score alone is not a leak. `Too Small` carries this decision on its
+   own, so nothing turns on the second marker; it records that the task has no headroom left.
+
    **Notes for the AI:** on B, rebuild the folder from this record's design at the commit before it was removed, run the task probe on the shipped 60 splits at `prediction_unit="group"`, and report the per-family skill and the per-patient loss shares; the folder stays out of the working copy until you decide. On C, restore the folder and set `suggestion` `TBD`, clearing the marker.
 
-   [^bpanel]: `raman_adenine_interlaboratory`: the review's headline, an untuned random forest on raw bands, was level with a predictor that knows only the block, and the task reaches R2 0.601 where the record said 0.281. `raman_ecoli_fermentation`: the dummy quoted was the mean predictor where the metric's is the median, and the split rested on a premise the panel refuted. `raman_fuel_benchtop`: the grouping key is the target's rank.
+   [^bpanel]: `raman_adenine_interlaboratory`: the review's headline, an untuned random forest on raw bands, was level with a predictor that knows only the block, and the task reaches R2 0.601 where the record said 0.281. `raman_ecoli_fermentation`: the dummy quoted was the mean predictor where the metric's is the median, and the split rested on a premise the panel refuted. `raman_fuel_handheld` (then `raman_fuel_benchtop`): the grouping key is the target's rank.
    [^bt5]: **TP-5** (Must): `Too Small` means a handful of units of a class, per test fold and in total, counted in the unit the task is scored on.
 
 **Review panel:** ship after changes (mediator). Tier full: claim auditor, column auditor, split auditor, domain

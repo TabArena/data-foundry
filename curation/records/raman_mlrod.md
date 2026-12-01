@@ -6,7 +6,7 @@ checked_by:
 - Andrej
 suggestion: 'No'
 decision_markers:
-- Wrong Domain / Source Modality
+- Too Small
 tags:
 - AI-Filled (Verify)
 - Non-IID (Grouped)
@@ -34,6 +34,61 @@ type_adapter_id: curation-record-v1
 
 ## Comments
 
+CC (2026-12-01, Andrej): not shipped. `No` with `Too Small` (Review issue 9, option B), decided on the resolution
+rather than on the modality: the folder leaves the working copy again, hours after it came back, and for a different
+reason than it left the first time.
+
+Why the count, when the row count is large. The split has ten folds and two distinct test sides: a fold tests one
+rock slab, and the five repeats re-use the same two sides while varying only which fifth of the reference library
+trains. The rule that decides what to count points at the row here, because a rock carries fifteen mineral labels
+rather than one, so a dataset of 125,244 rows reads as large and the small-data check never fires. What is thin is
+the number of groups, and two is below every floor we state: twenty test groups for a grouped fold, and three as the
+absolute minimum where a count may fall short at all. `parkinsons_biomedical_voice_measurements` was retired at two
+to three units of a class per fold; `heart_disease` ships at three groups and `huesken_sirna_efficacy` at ten test
+genes. Nothing in the collection ships on two.
+
+What two units cost, measured rather than asserted. Four untuned families on 100 principal components, log loss per
+rock: a logistic regression 0.929 on the gabbro and 1.101 on the granite, a random forest 1.159 and 1.333, LightGBM
+2.034 and 1.312, a 5-nearest-neighbour 11.476 and 10.295. The two rocks agree on the best family and on the worst,
+and disagree on the middle pair: the gabbro puts the random forest 0.875 ahead of LightGBM where the granite has
+them 0.021 apart the other way. Kendall 0.667, one discordant pair of six, and no third unit to break the tie. So
+the dataset separates a method that works from one that does not and cannot resolve a close pair, which is the
+comparison a benchmark is there to make.
+
+Two older measurements point the same way, and are worth keeping beside it as examples of how a row count misleads
+here. A per-row standard error understates a fold's noise 4 to 13 times, 0.019 computed over the gabbro's 18,646
+spectra against 0.242 over its 12 mineral blocks, so the 34,857 scored spectra behave like a couple of dozen
+independent units. And the gabbro's augite score rests on a single training specimen: withhold that one map and its
+augite accuracy falls from 0.822 to 0.002, its log loss from 0.784 to 2.551 against a class-share baseline of 2.898.
+Neither is visible in a row count.
+
+A third rock would settle it and is not available: the deposit is 41 files, 34 reference and mixture maps and 7 test
+files covering exactly two slabs at two dust levels, and the two dust levels are the same physical slab, possibly
+the same spots, so splitting on them would be a leak rather than a third unit.
+
+The record keeps the definition's design, the panel's report and every measured number, so a round with a third slab
+starts from here. The modality finding stands and is not the reason for this: tabular models are competitive on
+these spectra, at macro-F1 0.990 and 0.988 in the benchmark this release comes from.
+
+CC (2026-12-01, Andrej): you asked whether benchmarking on two rock slabs is still meaningful, so it was measured
+rather than argued. Four untuned families on 100 principal components, scored per rock: both rocks put the same
+family first (a logistic regression, 0.929 on the gabbro and 1.101 on the granite) and the same family last (a
+5-nearest-neighbour, 11.476 and 10.295), and they disagree on the middle pair, the gabbro putting the random forest
+0.875 ahead of LightGBM where the granite has them 0.021 apart the other way. Kendall 0.667, one discordant pair of
+six. So the dataset separates a method that works from one that does not and does not resolve a close pair, which is
+what two test units buys. That is now in `splits_comment` and in the few-groups acceptance, so a score here is read
+as a coarse filter. If the benchmark needs this dataset to rank near-neighbours, it cannot, and that would be a
+reason to reconsider; for telling methods apart at the coarse end it holds.
+CC (2026-12-01, Andrej): Review issue 8 `change` C, applied: `raman_mlrod` is reinstated. The folder is back in the
+working copy, the record returns to `TBD` and the `Wrong Domain / Source Modality` marker is cleared, since the
+reason it named is gone: the benchmark this release comes from reports tabular models at macro-F1 0.990 (TabICL v2)
+and 0.988 (TabPFN v2.5) on it, about a point behind the source network, which is what the modality rule asks. The
+resolution limit that remains is written into `splits_comment` rather than carried as a marker: two test rocks, the
+gabbro's score resting on 12 mineral blocks, and a per-row standard error that understates a fold's noise 4 to 13
+times. Issue 6's warning texts went in with it, five of them, so `dataset check` gives 0 errors and 0 warnings. The
+record returns to the `Yes` and priority 3 it carried before the retirement, with the resolution limit in the notes
+rather than held as a verdict, which is what your mark asked for; it is still the one thing on this dataset worth
+your eye.
 CC (2026-12-01, Andrej): the `Wrong Domain / Source Modality` verdict is reopened as Review issue 8, at your ask. Issue
 4's own recommendation required a run against tuned tabular models and TabPFN v3.5 before B, and B was taken without
 it. Since then the panel measured the same question on two sibling Raman datasets, and in both the representation that
@@ -440,6 +495,18 @@ for byte (issue 1 for the rest).
 
    * **Recommendation:** A. **Decision:** accept the warnings with these texts, yes or no?
 
+   **Resolved (2026-12-01, Andrej):** A, applied. The texts regained their object when issue 8 reinstated the
+   folder, and they are now in `accepted_check_warnings`. Five rather than four: `splits_rows_never_tested` is
+   accepted with them, since the reference and powder maps train in every fold and are never scored. `dataset
+   check` gives 0 errors and 0 warnings.
+
+   Two checks that `dataset check` never ran on this dataset were run by hand on 2026-12-01 and both pass. The
+   frame is 119,232,288 cells against the checker's budget of 50,000,000, so the duplicate-column/row check and
+   the pure-feature-value check are skipped and the skip is reported as information rather than as a warning;
+   the budget cannot be set from a definition. Run over all 125,244 rows by 952 columns they find no duplicate
+   row, no duplicate column and no pure feature value. The definition says so, and says to re-run them the same
+   way after any change to `_clean`.
+
    **Notes for the AI:** on yes, write these into `accepted_check_warnings` in `dataset.py` and re-run `dataset check`:
 
      `splits_dimensions_off_protocol`: "5x2 rather than 3x3. The data holds two rock slabs and no third can be made,
@@ -545,11 +612,58 @@ for byte (issue 1 for the rest).
      keep `No`, the marker has to change: a marker names the reason, and this one no longer does. **Decision:** A
      or C?
 
+   **Resolved (2026-12-01, Andrej):** `change`, C: reinstated, with the resolution named in the notes. The
+   folder is back in the working copy and the `Wrong Domain / Source Modality` marker is cleared, since the
+   reason it named has gone; the record returns to the `Yes` and priority 3 it carried before the retirement,
+   since the limit that remains belongs in the notes rather than in a withheld verdict. `splits_comment` now carries what two test rocks cost:
+   the gabbro's score rests on 12 mineral blocks, so a standard error over its rows understates a fold's noise 4
+   to 13 times (0.019 by rows against 0.242 by the blocks), and a difference between methods here rests on two
+   rocks rather than on 34,857 independent spectra. Issue 6's five warning texts are written into `dataset.py`
+   with it, so `dataset check` gives 0 errors and 0 warnings.
+
    **Notes for the AI:** on C, restore the folder from the commit before it was removed, set `suggestion` `TBD`,
    clear the marker, and write the resolution limit into `splits_comment` and the record. On A, replace the
    marker with one that names the resolution and say so in a CC line. Option B is withdrawn; no run is owed.
 
    [^msel]: **SEL-12**: a spectrum stays in the benchmark only where tabular models are competitive with the models the field uses for it, judged per dataset. **CLEAN-26**: each technique registers the standard preprocessing candidates of its field, with fixed published settings, and for a vibrational spectrum those are the spectrum as it is, a baseline with a standard normal variate, the variate alone and a Savitzky-Golay first derivative.
+
+9. **Two test rocks is below every floor we apply elsewhere. Keep the dataset as a coarse filter, or retire it on its resolution?**
+
+   * **Problem:**
+     - The split has ten folds but two distinct test sides: a fold tests one rock slab, and the five repeats re-use the same two sides while varying only which fifth of the reference library trains.
+     - The rule that counts units points at the row here, because a rock carries fifteen mineral labels rather than one, so the small-data test never fires and the protocol asks for a shape this dataset's row count would ordinarily get[^r5].
+     - What is thin is the number of groups, and two sits below the lowest floor stated anywhere in the rules: twenty test groups for a grouped fold, and three as the absolute minimum where a count is allowed to fall short at all[^rfloor].
+   * **Effect on the task:** with two units a disagreement between them cannot be read. The score still separates a method that works from one that does not, and it cannot resolve a close pair, which is the comparison a benchmark is usually there to make.
+   * **Experiments:** four untuned families on 100 principal components, log loss per rock on the shipped splits.
+
+     | Family | Gabbro | Granite |
+     |---|---|---|
+     | logistic regression | 0.929 | 1.101 |
+     | random forest | 1.159 | 1.333 |
+     | LightGBM | 2.034 | 1.312 |
+     | 5-nearest-neighbour | 11.476 | 10.295 |
+
+     The two rocks agree on the best family and on the worst, and disagree on the middle pair: the gabbro puts the random forest 0.875 ahead of LightGBM, the granite has them 0.021 apart the other way. Kendall 0.667, one discordant pair of six, and no third unit to break the tie. Two earlier measurements say the same thing from other directions: a per-row standard error understates a fold's noise 4 to 13 times (0.019 by rows against 0.242 by the gabbro's 12 mineral blocks), and the gabbro's augite score rests on one training specimen, falling from 0.822 accuracy to 0.002 when that one map is withheld.
+   * **A third rock is not available.** The release is 41 files: 34 reference and mixture maps and 7 test files covering exactly two slabs at two dust levels. The dust levels are the same physical slab and possibly the same spots, so splitting on them would be a leak rather than a third unit.
+   * **Consistency:** `parkinsons_biomedical_voice_measurements` was retired at 2 to 3 units of a class per fold; `heart_disease` ships at three groups and `huesken_sirna_efficacy` at ten test genes, both above this; nothing in the collection ships on two.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep it as a coarse-filter dataset (implemented) | the limit is measured and recorded in `splits_comment` | the only mineral Raman task, a real rover use case, 15 classes, and a robust coarse signal | contributes modality coverage but not a ranking, which is what a benchmark dataset is usually for |
+     | B | Retire on the resolution | `No` with `Too Small`, counted in groups rather than rows; the folder leaves the working copy | the count is below every floor we apply, and the measurement shows what that costs | loses the only mineral Raman task, on a ground the row count does not trip |
+     | C | Keep as `TBD` and ask for a third slab | the record stays open on the ask | a third unit would settle it | an open ask with no date, and the deposit as published holds two |
+
+   * **Recommendation:** B. The dataset is below the lowest floor the rules state, and the measurement says what the floor is there to prevent: the one comparison it cannot make is the close one. **Decision:** A, B or C?
+
+   **Resolved (2026-12-01, Andrej):** B. The record goes to `No` with `Too Small` and the folder leaves the working
+   copy. The marker counts the groups, not the rows: by the row count this dataset is large, and that is exactly
+   why the check never caught it.
+
+   **Notes for the AI:** on B, `suggestion` `No`, marker `Too Small`, remove the folder from the working copy, release the claim and add a CHANGELOG entry; the record keeps the definition's design and every measured number for a round with a third rock. On C, leave the folder and set `suggestion` `TBD` with the ask in the notes.
+
+   [^r5]: **TP-5** (Must): `Too Small` means a handful of units of a class, per test fold and in total, counted in the unit the task is scored on. **SPLIT-33**: the unit is the group when each has one label, else the scored unit, else the row; a rock carries fifteen labels, so the count falls to the row.
+   [^rfloor]: `MIN_TEST_GROUPS` is 20 in `group_checks.py`, which is what `groups_test_groups_few` measures against. For temporal windows the rules say fewer than the target are accepted, "never fewer than 3".
 
 **Review panel:** ship after changes (mediator). Full panel, on the builder's draft (one fold per rock with the other
 rock in training, the band minimum, the 46-spectrum powder map tested with the gabbro): the claim auditor, the column

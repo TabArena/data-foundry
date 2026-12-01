@@ -4,8 +4,11 @@ name: E. coli Fermentation
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
+data_foundry_status:
+- 'DF: Yes'
 suggestion: 'Yes'
 priority: 2
+decision_markers: []
 tags:
 - AI-Filled (Verify)
 - Multi-target
@@ -30,6 +33,7 @@ source_links:
 - https://huggingface.co/datasets/chlange/RamanSpectraEcoliFermentation
 - https://arxiv.org/abs/2605.02003
 - https://git.tu-berlin.de/bvt-htbd/kiwi/tf3/raman-kiwi-experiments
+v2_path: datasets/_dev/tabarena-v0pt2/raman_ecoli_fermentation/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -390,3 +394,4 @@ zero floor read off the test zero rate, self-training, recovering the runs from 
 discriminator, and anything after the prediction point.
 
 </details>
+

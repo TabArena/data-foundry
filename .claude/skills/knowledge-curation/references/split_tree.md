@@ -108,13 +108,23 @@ flowchart LR
 
 ## Checks the steps cite
 
-* **The enough-groups check.** Several places, groups or kinds are enough to hold out when every test fold can hold
-  whole groups with every class present; fewer count as one (covertype's four areas; the weighed factor 'Only a few
-  groups').
+* **The enough-groups check.** Several places, groups or kinds are enough to hold out when there are at least
+  three of them and every test fold can hold whole groups with every class present; fewer count as one (covertype's
+  four areas; the weighed factor 'Only a few groups'). Three is a floor, not a target: below it a held-out score
+  rests on one or two units, so a disagreement between them cannot be read as a difference between methods rather
+  than as one odd unit, and no number of repeats mends that. Where the data holds fewer, the walk leaves the grouped
+  branch for the random one beside it, which names the overlap it accepts in the group basis; "the data holds no
+  more" is the reason to leave the branch, never a reason to stay on it. The random branch is only taken where a
+  random split still represents the task: where the rows of a group inform each other, so that an IID split scores
+  far above the grouped one (the group probe's own comparison), no split represents the task and the dataset is
+  retired, as the forced step's too-risky leaf says for a sequence. Cases: mlrod (two rock slabs, an IID split at
+  1.000 against 0.905 by rock, retired).
 * **The unit check** (USE-10, SPLIT-24). A unit has several rows when a unit id repeats, recorded or rebuilt exactly
   from the data (a stone, a car, a household, a policy, a patient, a survey cluster, a respondent's several items).
-  Grouped by the unit where the use case meets new units; random where it meets more rows of units the data contains,
-  or where each unit has one row. Exact copies are dropped, not grouped (LEAK-19); repeats that matter but cannot be
+  Grouped by the unit where the use case meets new units and the data holds at least three of them (the
+  enough-groups check); random where it meets more rows of units the data contains, where each unit has one row, or
+  where fewer than three units can be held out. Exact copies are dropped, not grouped (LEAK-19); repeats that
+  matter but cannot be
   identified retire the dataset, for a reviewer (SPLIT-25). Hint: `Entities: Recur`.
 * **The same-time check** (SPLIT-32, question 2). Under a `RetrospectiveFillIn` leaf, no row of a test row's time may
   carry its target (one day's weather across stations); if one does, group by that time unit.
@@ -218,8 +228,15 @@ study))_
   **Was the experiment repeated, giving several rows for one item?** [EXP.repeated] _(data and documentation; reads
   the raw file and the source's design: replicates, test ages of one mix, conformations of one molecule; exact copies
   are dropped, not grouped (LEAK-19) (hint: `Entities: Recur`))_
-  - yes → **Grouped · `Timeless` (the item)** [L-EXP.item]. Whole items held out with all their rows. Examples:
-    concrete_compressive_strength, micro_mass, musk.
+  - yes →
+    **Does the data hold at least three items to hold out?** [EXP.item-count] _(data and documentation; the
+    enough-groups check)_
+    - yes → **Grouped · `Timeless` (the item)** [L-EXP.item]. Whole items held out with all their rows. Examples:
+      concrete_compressive_strength, micro_mass, musk.
+    - no → **Random · `ForcedIIDFromGrouped` (too few items)** [L-EXP.few-items]. One or two items to hold out, so a
+      grouped split would rest on a unit or two: random, beside the `Timeless` time basis, with the repeats it
+      leaves on both sides named in the group basis. No v0.2 definition reaches it yet.
+
   - no → **Random · `Timeless`** [L-EXP.random]. One row per item; molecules with exact structures group on the
     scaffold instead (SPLIT-31). Examples: biogeographical_ancestry_prediction, body_density_prediction,
     forensic_glass_identification.
@@ -493,8 +510,11 @@ check)_
   **Does an item have several rows (re-measurements)?** [FAMILY.repeats] _(data and documentation; reads SPLIT-37 step
   1: an item id or a structure that repeats in the raw file (a compound tested twice, a composition reported in several
   papers); exact copies are dropped, not grouped (LEAK-19) (hint: `Entities: Recur`))_
-  - yes → **Grouped · `Timeless` (the item)** [L-FAMILY.item]. Whole items held out with their re-measurements; the
-    family the use case would hold out goes in the notes. No v0.2 definition reaches it yet.
+  - yes → **Grouped · `Timeless` (the item)** [L-FAMILY.item]. Whole items held out with their re-measurements,
+    where the data holds at least three of them (the enough-groups check); with fewer, the random leaf below, since
+    a catalogue carries no `ForcedIIDFromGrouped`. The family the use case would hold out goes in the notes. No v0.2
+    definition reaches it yet.
+
   - no → **Random · `Timeless` (no family key)** [L-FAMILY.random]. Random; the family the use case would hold out goes
     in the notes with the overlap the split leaves. No v0.2 definition reaches it yet.
 
