@@ -14,6 +14,9 @@ measurements and stay open (ITPA 6, crash2 3).
 - pump_it_up_tanzania_water_points (Andrej, issue 5 B): the metric is log loss instead of the competition's
   accuracy (LightGBM 0.845 against 0.890 for the class priors on the nine district splits; "needs repair" is almost
   never predicted). Names in `wpt_name` and the licence note kept as built (issues 2, 6).
+- kepler_dr24_tce_vetting (Andrej, issues 1 D, 3 B): the 1,389 TCEs whose class a label rule fixed outright (radius
+  over 25 Earth radii, period 455 to 465 days) are dropped: 14,348 rows on 9,062 stars (3,600 planet candidates, 8,569
+  false positives, 2,179 non-transiting); `Selection Bias` marker added.
 
 ## 2026-12-01, the curator's second marks on the gap datasets (no container built)
 
