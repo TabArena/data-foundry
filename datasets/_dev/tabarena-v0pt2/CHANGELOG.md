@@ -260,18 +260,20 @@ proposed for acceptance are a last yes/no issue in the folder's `REVIEW.md`, nev
 
 - New folders: `acs_food_stamps_2014_2024_1m`, `aegis_bronchial_airway_lung_cancer`,
   `alfa_bank_credit_history_default_1m`, `azure_vm_lifetime_resource_central_1m`, `backblaze_hard_drive_failure_1m`,
-  `bacteria_id_raman`, `cesnet_quic22_service_classification_1m`, `chicago_taxi_trip_duration_1m`,
-  `chile_school_dropout_mineduc_1m`, `cns_tumor_methylation_classification`, `desi_dr1_star_galaxy_quasar_1m`,
-  `ember2024_malware_detection_1m`, `enem_entrance_exam_scores_1m`, `fmcsa_roadside_inspection_out_of_service_1m`,
-  `fpa_fod_wildfire_cause_1m`, `france_dvf_property_sales_1m`, `genomic_prediction_soy_yield`,
-  `github_pull_request_acceptance_1m`, `gse40279_methylation_age`, `kumc_inpatient_aki_prediction`,
+  `cesnet_quic22_service_classification_1m`, `chicago_taxi_trip_duration_1m`, `chile_school_dropout_mineduc_1m`,
+  `cns_tumor_methylation_classification`, `desi_dr1_star_galaxy_quasar_1m`, `ember2024_malware_detection_1m`,
+  `enem_entrance_exam_scores_1m`, `fmcsa_roadside_inspection_out_of_service_1m`, `fpa_fod_wildfire_cause_1m`,
+  `france_dvf_property_sales_1m`, `github_pull_request_acceptance_1m`, `kumc_inpatient_aki_prediction`,
   `milk_nir_composition`, `nchs_linked_birth_infant_death_1m`, `nfip_redacted_flood_claims`,
   `ny_wcb_assembled_claims_1m`, `nyc_motor_vehicle_collisions`, `ppnn_ecmwf_t2m_postprocessing_germany_1m`,
-  `rais_employment_separation_1m`, `raman_mlrod`, `sarcoma_methylation_classification`,
-  `sinan_dengue_case_screening_1m`, `sivep_gripe_sari_outcome`, `smartshark_release_defect_prediction`,
-  `sorel_20m_malicious_pe_1m`, `tcga_pancancer_tumor_type`, `tls_os_fingerprinting_masaryk_1m`,
-  `treehouse_pediatric_tumor_type`, `turkcell_radio_link_failure_prediction_1m`, `uk_mot_test_results_1m`,
-  `uniform_soybean_tests_yield`, `wioa_employment_after_exit`.
+  `rais_employment_separation_1m`, `sarcoma_methylation_classification`, `sinan_dengue_case_screening_1m`,
+  `sivep_gripe_sari_outcome`, `smartshark_release_defect_prediction`, `sorel_20m_malicious_pe_1m`,
+  `tcga_pancancer_tumor_type`, `tls_os_fingerprinting_masaryk_1m`, `treehouse_pediatric_tumor_type`,
+  `turkcell_radio_link_failure_prediction_1m`, `uk_mot_test_results_1m`, `uniform_soybean_tests_yield`,
+  `wioa_employment_after_exit`.
+- Taken out again (2026-12-01): `genomic_prediction_soy_yield` and `gse40279_methylation_age`, whose reviewed
+  definitions are on main from the TabBench-Bio review, and `bacteria_id_raman` and `raman_mlrod`, whose reviews and
+  verdicts are in their records on main and whose reviewed definitions are in the RamanBench PR.
 - Not in the working copy: `ugr16_isp_netflow_intrusion` went back to screening (Lennart: a human has to supply the
   data), and the scaffold of `data_fusion_2026_guardian` waits on the human-in-the-loop data task (Lennart, 2026-11-09);
   both drafts are kept in the run folder, and their records have no `v2_path`.

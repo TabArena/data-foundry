@@ -454,5 +454,3 @@ Each of these definitions carries a LEAK-9 protocol line; the check above applie
 - [ ] **chile_school_dropout_mineduc_1m:** a model sees only its split's rows; a later window holds the same students
   one year on, whose presence tells the label.
 - [ ] **nfip_redacted_flood_claims:** no feature or fit uses the test rows (counts of claims or event sizes over them).
-- [ ] **bacteria_id_raman** and **raman_mlrod:** each test patient or spectrum is predicted on its own (no averaging
-  over test neighbours, no class prior or preprocessing fitted on the test rows).
