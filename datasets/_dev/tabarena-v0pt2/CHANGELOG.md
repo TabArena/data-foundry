@@ -11,6 +11,9 @@ measurements and stay open (ITPA 6, crash2 3).
 - ofsted_school_inspection_outcomes (Andrej, issues 2 B, 5 A): the 851 inspections of exempt outstanding schools are
   dropped (still read for the history feature): 39,800 rows, 6,790 Yes (17.1%); the record gains `Outdated`. Issues
   1, 3 and 4 kept as built.
+- pump_it_up_tanzania_water_points (Andrej, issue 5 B): the metric is log loss instead of the competition's
+  accuracy (LightGBM 0.845 against 0.890 for the class priors on the nine district splits; "needs repair" is almost
+  never predicted). Names in `wpt_name` and the licence note kept as built (issues 2, 6).
 
 ## 2026-12-01, the curator's second marks on the gap datasets (no container built)
 

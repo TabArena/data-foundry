@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: pump_it_up_tanzania_water_points
 container_format: 2
-checksum: v2:083a95dca1e221c077a28f893ed5d2c0291318fb1f918a8aace35f09b8d9edca
+checksum: v2:3465642a8846489cb47d65391b980746a1e08fd8a2e78e2f64e8f651af2c45f7
 build: null
 build_stale: false
 raw_files:
@@ -22,8 +22,8 @@ data:
 task:
   target: status_group
   problem_type: multiclass_classification
-  metric: accuracy
-  metric_origin: source
+  metric: log_loss
+  metric_origin: context
   scoring_columns: null
   split_regime: grouped_non_iid
   stratify_on: status_group
@@ -77,9 +77,9 @@ decisions:
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Multiclass classification of `status_group`, scored with `accuracy` on grouped splits by `lga`. 68,117 rows and 29 features. Source: Other (2015).
+Multiclass classification of `status_group`, scored with `log_loss` on grouped splits by `lga`. 68,117 rows and 29 features. Source: Other (2015).
 
-Not built yet. The current definition gives checksum `v2:083a95dca1e221c077a28f893ed5d2c0291318fb1f918a8aace35f09b8d9edca`.
+Not built yet. The current definition gives checksum `v2:3465642a8846489cb47d65391b980746a1e08fd8a2e78e2f64e8f651af2c45f7`.
 
 ## In brief
 
@@ -174,7 +174,7 @@ Only curators run `build`, when the dataset ships.
 | rows x columns | 68,117 x 31 |
 | task.target | status_group |
 | task.problem_type | multiclass_classification |
-| task.metric | accuracy |
+| task.metric | log_loss |
 | task.split_regime | grouped_non_iid |
 | task.stratify_on | status_group |
 | task.group_on | lga |
@@ -184,11 +184,10 @@ Only curators run `build`, when the dataset ships.
 
 | field | value |
 |---|---|
-| name | `accuracy` (standard; takes label; higher is better) |
-| origin | source: the source's metric |
-| original | Classification Rate |
-| reference | https://web.archive.org/web/20191207212710/https://www.drivendata.org/competitions/7/pump-it-up-data-mining-the-water-table/leaderboard/ |
-| definition | share of rows with the right class |
+| name | `log_loss` (standard; takes proba; lower is better) |
+| origin | context: obvious from the task: the source defines no metric |
+| definition | mean of -log p(true class) |
+| reason | The competition scored the classification rate (accuracy; DrivenData's leaderboard, archived at https://web.archive.org/web/20191207212710/https://www.drivendata.org/competitions/7/pump-it-up-data-mining-the-water-table/leaderboard/), overruled on the curator's call of 2026-12-01 for an open-ended practice competition (MET-4, MET-8): the use case ranks points for repair crews by how likely they are broken, so the probabilities of all three classes are scored. On the 9 shipped district splits (68,117 points, regularised LightGBM, 2026-12-01) accuracy is reached by almost never predicting 'functional needs repair' (43 of 204,351 test predictions, recall 0.002), though the model ranks that class above chance (ROC AUC 0.61 against the rest): accuracy 0.658 against 0.543 for the majority class, log loss 0.845 against 0.890 for the class priors. |
 
 <details>
 <summary>Feature types: 23 categorical, 1 string, 0 datetime</summary>
@@ -239,7 +238,7 @@ We start with training_values.csv and training_labels.csv of the competition (th
 - Dropped `quantity` and its exact copy `quantity_group` (LEAK-1, USE-3): the quantity of water read at the visit that records the status. `dry` (7,166 points, 10.5%) is 97.0% non functional: a point that gives no water is not operational, which is what the label says ("non functional - the waterpoint is not operational"). A planner choosing which points to visit does not know it.
 - Dropped `water_quality` and its grouping `quality_group` (LEAK-10): also read at the visit. Their `unknown` level (2,115 points, most likely no water to sample) is 84.3% non functional, against 19-49% for every level that was read; on the same register, the Ministry's July 2015 release, unknown quality is 68-96% not functional within every source type.
 - Dropped `waterpoint_type` and its grouping `waterpoint_type_group` (LEAK-10, LEAK-38): their `other` level (7,325 points) is 81.9% non functional and records hardware found removed or broken at the visit. Matched to the Ministry's July 2015 register by name and position (38,301 labelled points with the same status), its `HARDWARE_PROBLEM` field reads: where pump and outlet are both `other` (3,111 points), 34.2% stolen pumps, 30.0% broken, 17.0% no problem and 88.0% non functional, against 0.9%, 8.9%, 64.6% and 33.5% where neither is; 3,043 of the 3,111 are `OTHER` in the register's own outlet field, which that release drops for the same reason.
-- Potential leak, kept on purpose: `extraction_type`, `extraction_type_group` and `extraction_type_class` share one `other` level (7,405 points, 80.8% non functional; 5,451 of them also `other` outlets). On the matched labelled points, extraction `other` with a named outlet (1,120 points) has 5.4% stolen pumps, 23.4% broken and 42.1% no problem (0.9%, 8.9% and 64.6% where neither is `other`): a graded difference, not a record of removed hardware. After the drops above, no group of at least 300 points of a depth-6 tree is above 85.6% non functional. The three columns carry 0.041 accuracy (untuned LightGBM, 9 district splits: 0.653 against 0.612 without them). Revisit if a codebook says `other` is written at the visit.
+- Potential leak, kept on purpose: `extraction_type`, `extraction_type_group` and `extraction_type_class` share one `other` level (7,405 points, 80.8% non functional; 5,451 of them also `other` outlets). On the matched labelled points, extraction `other` with a named outlet (1,120 points) has 5.4% stolen pumps, 23.4% broken and 42.1% no problem (0.9%, 8.9% and 64.6% where neither is `other`): a graded difference, not a record of removed hardware. After the drops above, no group of at least 300 points of a depth-6 tree is above 85.6% non functional. The three columns carry 0.049 log loss (regularised LightGBM, 9 district splits, 2026-12-01: 0.845 against 0.895 without them; accuracy 0.658 against 0.611): 0.027 on the points with a named pump type, 0.234 on the `other` points. Revisit if a codebook says `other` is written at the visit.
 - `date_recorded` is the date of the mapping visit that records the status, which a planner does not hold for a visit not yet made: it stays in the frame as a non-feature (time-column actor test) and is no model input; as a feature it added 0.002 accuracy (labelled set).
 - Dropped `id` (a random competition key: correlation with the recording date 0.004), `recorded_by` (one value, GeoData Consultants Ltd) and `payment_type` (`payment` with its seven levels renamed one to one).
 - Missing values: `longitude` 0 with `latitude` -2e-08 (1,812 points in Mwanza and Shinyanga) is the blank GPS reading, set to missing. `gps_height`, `construction_year` and `population` are 0 for every point of Dodoma, Kagera, Mbeya and Tabora and for 88% and 97% of Mwanza's and Shinyanga's: the mapping did not record them there, so 0 is set to missing in all three (23,549, 23,805 and 24,488 points). A few true zeros may go with them: altitudes near sea level on the coast (under 1% of Dar es Salaam's and Pwani's points read 0) and points with no users (22% of Iringa's points read 0 people). `amount_tsh` (total static head, "amount water available to waterpoint") is 0 for 70% of points, 100% in the same four regions and 98.6% and 99.7% in Mwanza and Shinyanga, so its 0 is set to missing too; where it is recorded, some zeros may mean no water found (outside the four regions, 0 is 46.7% non functional, against 22.2% above 0). `population` of exactly 1 (8,070 points, 53.5% non functional against 34.6% above 1) is no count of people around a public point and is set to missing, as the Ministry's July 2015 release does. `funder` and `installer` read `0` on the same 917 points, and `-`, `Unknown` or `Not known` in other spellings on a few more: set to missing.
@@ -247,7 +246,7 @@ We start with training_values.csv and training_labels.csv of the competition (th
 - Anomaly: 37 points are dated 2002 or 2004 although the mapping ran from 2011 to 2013, and 11 points were built after their recording year; most likely typed dates, kept as published.
 - Duplicates: we drop the 61 rows that repeat another row in every kept column and the label, the visit date aside (LEAK-19): 72 rows of the labelled set were exact copies on all 39 raw features, and more became copies once the visit's readings were dropped. Three pairs that differ only in the label stay (`dataset_conflicting_duplicate_rows`), one of them already in the raw features, two created by the drops. 59,339 labelled points remain, and with the 8,778 added test points (none a copy) 68,117. The district is one of the columns, so copies would fall on one side of the grouped split anyway.
 - Dtypes: categorical for the administrative units, organisations, scheme names, pump, source, management and payment types and the two yes/no flags (`public_meeting`, `permit`, with missing); `wpt_name` (43,174 names such as Shuleni "at the school", Zahanati "dispensary") as text.
-- Metric: the competition's classification rate, the share of points whose predicted class is the true class (accuracy), as its leaderboard states (MET-4).
+- Metric: log loss over the three classes, in place of the competition's classification rate (accuracy), on the curator's call (Andrej, 2026-12-01, review issue 5 B; MET-4 for a practice competition, MET-8). The use case sends crews first to the points most likely broken, a ranking by probability, while accuracy ignores "functional needs repair": on the 9 shipped district splits a regularised LightGBM predicts it for 43 of 204,351 test points (recall 0.002) although it ranks the class at ROC AUC 0.61. Log loss 0.845 against 0.890 for the class priors; accuracy 0.658 against 0.543 for the majority class.
 - Time basis: RetrospectiveFillIn: one national water-point mapping, carried out region by region from 2011 to 2013 (mostly one or two campaigns per region; Shinyanga and Mwanza span three years); the use case fills in the status of points in districts whose status was not checked in that period. A later status of the same points, and a region mapped in a later campaign, stay untested.
 
 ## Splits
