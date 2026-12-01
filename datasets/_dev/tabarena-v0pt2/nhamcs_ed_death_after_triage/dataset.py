@@ -13,6 +13,7 @@ from data_foundry.definition import (
     AbstractCuratedDataset,
     FeatureTypes,
     Metric,
+    NonFeature,
     Source,
     TaskSummary,
     Temporal,
@@ -125,6 +126,13 @@ CODE_LABELS = {
 # Two reason-for-visit codes the 2018 file uses without a value label, in the words of the Reason for Visit
 # Classification tabular list of the 2018-2022 codebooks.
 EXTRA_RFV_WORDS = {20152: "Hemorrhagic fevers", 26754: "Stomatitis"}
+# Three value labels the Stata files cut short, each shared by several codes (17 in all); the code goes in front of the
+# words so each code keeps its own level.
+TRUNCATED_RFV = {
+    "Limitation of movement, stiffness of ...",
+    "Other and unspecified symptoms refera...",
+    "Infection, inflammation, swelling of ...",
+}
 # Reasons for visit that mean the patient arrives in or near arrest: a zero vital sign is then a value, not "not taken".
 ARREST_RFV = [
     "Cardiac arrest",
@@ -132,6 +140,7 @@ ARREST_RFV = [
     "Respiratory arrest",
     "Unconscious on arrival",
     "Dead on arrival (DOA)",
+    "Cardiopulmonary resuscitation",
 ]
 VITALS = ["heart_rate", "respiratory_rate", "systolic_bp", "diastolic_bp", "pulse_oximetry_pct"]
 TRIAGE_ORDER = ["Immediate", "Emergent", "Urgent", "Semi-urgent", "Nonurgent"]
@@ -146,8 +155,12 @@ CATEGORICAL = [
     "seen_in_this_ed_last_72h",
     "episode",
     *[f"reason_for_visit_{i}" for i in range(1, 6)],
-    *CHRONIC.values(),
 ]
+CHRONIC_REASON = (
+    "One of the chronic-condition boxes and their count, left out of the inputs (LEAK-10; review issue 5, B, "
+    "Lennart, 2026-12-01): no source places them at the triage desk, and the codebook says the data are abstracted "
+    "from the medical record; within a triage level and age band admitted survivors are far less often marked 'none'."
+)
 
 
 def _read_year(path: Path) -> tuple[pd.DataFrame, dict[int, str]]:
@@ -189,8 +202,8 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
         known=(
             "The triage level, the first vital signs and pain score, up to five reasons for the visit in the "
             "patient's words, age, sex, race and ethnicity, residence, expected payer, arrival by ambulance and from "
-            "another hospital, a visit to this department in the last 72 hours, chronic conditions, and the month, "
-            "weekday and hour of arrival."
+            "another hospital, a visit to this department in the last 72 hours, and the month, weekday and hour of "
+            "arrival."
         ),
         split=(
             "Whole survey years are held out, each tested on a model trained on the years before it, so the test "
@@ -203,10 +216,10 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
         ),
         fit="approximate",
         fit_reason=(
-            "The inputs are what the triage desk holds, and the level is the nurse's own estimate. The target is "
-            "death in the ED or in this hospital, not death in general: the 3,128 visits transferred to another or a "
-            "psychiatric hospital are left out, and patients discharged "
-            "home, and their later deaths are not seen. Children and adults are pooled."
+            "The inputs are what the triage desk holds; the level is the nurse's own estimate. The target is death "
+            "in the ED or in this hospital: transfers are left out, and deaths after a discharge home are not seen. "
+            "Children and adults are pooled. Level 1 and the arrest visits earn much of the pooled score; only 6-16 "
+            "deaths a year fall in levels 3-5, where under-triage is decided."
         ),
     )
 
@@ -223,16 +236,17 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
                 "for statistical reporting and analysis only, no attempt to identify persons or establishments, no "
                 "linkage with individually identifiable data"
             ),
-            year="2016",
+            year="2017",
             bibtex=r"""
-                @misc{nchs2016nhamcsed,
+                @misc{nchs2017nhamcsed,
                   author       = {{Centers for Disease Control and Prevention, National Center for Health Statistics}},
                   title        = {{National Hospital Ambulatory Medical Care Survey: Emergency Department Public Use
                                   Data Files, 2014-2022}},
-                  year         = {2016},
+                  year         = {2017},
                   howpublished = {\url{https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Datasets/NHAMCS/}},
                   note         = {One file per survey year, with its documentation (for 2022:
-                                  \url{https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHAMCS/doc22-ed-508.pdf})}
+                                  \url{https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHAMCS/doc22-ed-508.pdf});
+                                  the 2014 file first published April 2017, the 2022 file July 2024}
                 }
             """,
             files=("*-stata.zip",),
@@ -264,7 +278,10 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
     """
     curation_comments = """
         We start with CDC's Stata files of the NHAMCS emergency department survey, one per year 2014-2022 (the
-        visit records of each year's sampled departments; codebook doc22-ed-508.pdf and those of earlier years).
+        visit records of each year's sampled departments; codebook doc22-ed-508.pdf and those of earlier years). The
+        source year is 2017, when the oldest file read (2014) was first published (its Stata file and readme are dated
+        April 2017 on CDC's server); the newest, 2022, followed in July 2024. Each year is a new file, so the year is
+        that of the first file read, as on nhanes_dxa_body_fat.
 
         - Prediction point: triage. The nurse has recorded the first vital signs, the pain score, the reasons for the
           visit and the triage level ("Immediacy with which patient should be seen", IMMEDR). The level stays an
@@ -279,7 +296,8 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
           (TRANOTH) and the 1,066 transferred to a psychiatric hospital (TRANPSYC), 3,128 in all (4 coded both, none
           died in the department), are left out as outcome unknown, like the admitted visits of unknown status
           (curator's decision, 2026-11-30: one rule for every unknown death; a transfer soon after arrival leaves the
-          department's care, and keeping them as alive mislabels the sickest; over 100,000 rows remain). They are
+          department's care; transfers carry a model risk of 0.5-1.6% against 0.3-0.5% for the other visits, and
+          keeping or dropping them moves the score by under one point; over 100,000 rows remain). They are
           mostly levels 2-3 (1,197 and 1,492). Deaths after a discharge home are not seen.
         - Left out as outside the task: visits dead on arrival (DOA), whose outcome precedes triage, and admitted
           visits whose discharge status is unknown or blank (HDSTAT -8, -9), whose target is not known: 51 and 917
@@ -289,10 +307,10 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
           task corrects, and "Since 2012, this item is NOT imputed" (2022 codebook). This drops 51,246 visits (31% of
           the visits left after the two filters above) and 226 of their 634 deaths: IMMEDR -8 34,267 visits (125
           deaths), 7 7,010 (30), -9 5,417 (50), 0 4,552 (21). 115,731 visits and 408 deaths remained before the
-          transfers left; 112,603 visits and 408 deaths remain. Model numbers below were measured on the 115,731 visits
-          unless a bullet says otherwise.
-        - Years: 2014-2022. 2012 and 2013 lack 17 of the 22 chronic-condition boxes and the fourth and fifth reasons
-          for visit; before 2012 the level was imputed.
+          transfers left; 112,603 visits and 408 deaths remain. Counts below are on the 112,603 visits and model
+          numbers on the six test windows 2017-2022 (2026-12-01), unless a bullet says otherwise.
+        - Years: 2014-2022. 2012 and 2013 lack the fourth and fifth reasons for visit (and 17 of the 22
+          chronic-condition boxes, chosen when the boxes were inputs); before 2012 the level was imputed.
         - Not read, as recorded after triage (LEAK-10, USE-3): waiting time and length of visit, diagnostic services,
           imaging, procedures, medications, providers seen, vitals after triage, diagnoses and the injury items coded
           from them (INJURY, INJPOISAD, INJURY72, INTENT15, CAUSE1-3), every disposition, the admission unit, the
@@ -304,61 +322,68 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
           ambulance diversion and the like).
         - Reasons for visit: up to five per visit, in the patient's words, coded by NCHS's Reason for Visit
           Classification; decoded into the words of the value labels the Stata files carry (the same words for a
-          code in every year). Cardiac arrest (5837.0), cardiopulmonary arrest (5839.0) and unconscious on arrival
-          (5840.0) are reasons known at triage and stay inputs: they are what the patient arrives with, not the
-          criterion of the label (87 of the 105 cardiac-arrest visits died, 72 of the 810 unconscious ones), so no
-          circular feature (LEAK-4, SEL-5). With respiratory arrest and the one "dead on arrival" reason of a visit
-          not coded DOA, 903 visits hold 144 of the 408 deaths (35%): the task is partly to recognise them.
-          The task is more than the level and these reasons (TP-4; untuned logistic regression against each level's
-          training death rate, the five test years 2018-2022, measured after the transfers left): log loss 22-33%
-          below the level's rates, ROC AUC 0.94-0.98 against 0.84-0.90, ROC AUC within levels 1-3 0.78-0.99
-          (logistic regression and LightGBM); with the 903 visits left out, 15-25% and 0.92-0.97 against 0.76-0.86.
-          Untuned LightGBM gains less (9-25%, and on rare positives without the 903 visits loses on one year).
+          code in every year). Three labels the files cut short are each shared by several codes (17 in all:
+          "Limitation of movement, stiffness of ...", "Other and unspecified symptoms refera..." and "Infection,
+          inflammation, swelling of ..."); the code goes in front of their words ("19003 Limitation of movement, ..."),
+          so each code keeps its own level. Cardiac arrest (5837.0), cardiopulmonary arrest (5839.0), unconscious on
+          arrival (5840.0) and cardiopulmonary resuscitation (4401.0; 16 visits, 15 deaths) are reasons known at triage
+          and stay inputs: they are what the patient arrives with, not the criterion of the label (87 of the 100
+          cardiac-arrest visits died, 72 of the 754 unconscious ones), so no circular feature (LEAK-4, SEL-5). 14 visits
+          below level Immediate carry "Cardiac arrest" as a reason (8 deaths), 4 of them (2 deaths) in the fourth or
+          fifth position; the reasons are coded from the abstracted record, so some may record an arrest after triage;
+          kept, as the timing cannot be shown (review issue 6, A). With respiratory arrest and the one "dead on
+          arrival" reason of a visit not coded DOA, 845 visits hold 147 of the 408 deaths (36%): the task is partly to
+          recognise them. The task is more than the level and these reasons (TP-4; logistic regression against each
+          level's training death rate, the six test years 2017-2022): log loss 21-33% below the level's rates
+          (logistic regression, C=1 to 0.1; 11-22% below a level x arrest-reason table, 8-24% below a level x arrest x
+          ambulance table), ROC AUC 0.94-0.98 against 0.84-0.90, ROC AUC within levels 1-3 0.78-0.98 (logistic
+          regression and LightGBM); with the 845 visits left out, 14-27% and 0.91-0.97 against 0.76-0.86. Default
+          LightGBM loses to the level's rates on log loss by 55-256% every year; a regularised one (400 trees, learning
+          rate 0.02, 15 leaves, at least 200 rows per leaf) gains 6-27%.
         - 2018 uses two codes without a value label in its file (20152, 26754): taken in the words of the 2018-2022
           codebooks' tabular list (hemorrhagic fevers, stomatitis).
         - Codes that mean unknown become missing (-9 blank, -8 unknown, -7 not applicable for the 72-hour item). A heart
-          rate of 998 ("DOPP or DOPPLER", 79 task visits) and a diastolic pressure of 998 ("P, Palp, DOP or DOPPLER",
-          30) are a way of measuring, not a value, and become missing too. Zeros of heart rate (20), systolic
-          pressure (8) and oximetry (64) are in the codebook's reported ranges, but a zero vital sign is a value only for
-          a patient in or near arrest: it stays at level Immediate or with one of the arrest reasons for visit below,
-          and otherwise becomes missing, "not taken" written as 0 (55 oximetry, 10 heart-rate, 14 respiratory-rate and
-          5 diastolic zeros, none of them a death; mostly levels 2-5 with a normal heart rate and blood pressure, and a
-          2018 run of young psychiatric visits with heart rate, respiratory rate and oximetry all 0). Every death with
-          a zero vital sign is level Immediate or has an arrest reason. Arrest is usually shown by missing vital signs,
-          not zeros (of the 903 arrest visits, 92 have no oximetry, 6 a zero). Vital signs typed into the wrong field
-          become missing: a respiratory rate above 90 (166 visits, 92-150, mostly with a normal oximetry: the
-          oximetry typed into the rate) and an oximetry of 1-49 equal to the respiratory rate (79 visits: the rate
-          typed twice). When the whole chronic-condition item is blank (NOCHRON 2, 840 visits) the 22 boxes become
-          missing, not "no".
-          Temperature carries an implied decimal (84.0-109.9 F kept as recorded); the arrival time HHMM becomes hours
-          after midnight. Age is top-coded at 94 by NCHS (259 visits).
-        - Chronic conditions: the 22 "Does patient have" boxes and their count. SUBSTAB (substance abuse or
-          dependence) is read as `substance_misuse` (8,198 task visits, 6-9% a year, 27 deaths): left out, the count
-          exceeded the boxes by one on exactly those visits. The boxes are abstracted by Census field representatives
-          from the visit record, not only the triage form, so whether they are held at triage in this form is not
-          certain (LEAK-10), and "none" is recorded for 33% of the deaths in the department and 8% of the deaths in
-          hospital (LEAK-13). Measured on the four test years (untuned logistic regression and LightGBM, three seeds),
-          the block changes log loss by 2% or less and ROC AUC by 0.007 or less, often in favour of dropping it, and
-          its gain does not follow the documentation: the deaths in the department are ranked no better with it. The
-          "none" share follows the length of the visit (33% of the deaths in the department with or without an
-          arrest reason, 34.5% of the arrest survivors). Kept, with the drop for the curator (review).
+          rate of 998 ("DOPP or DOPPLER", 73 task visits) and a diastolic pressure of 998 ("P, Palp, DOP or DOPPLER",
+          30) are a way of measuring, not a value, and become missing too. Zeros of heart rate (19), systolic pressure
+          (7) and oximetry (63) are in the codebook's reported ranges, but a zero vital sign is a value only for a
+          patient in or near arrest: it stays at level Immediate or with one of the arrest reasons for visit below, and
+          otherwise becomes missing, "not taken" written as 0 (55 oximetry, 10 heart-rate, 13 respiratory-rate and 5
+          diastolic zeros, none of them a death; mostly levels 2-5 with a normal heart rate and blood pressure, and a
+          2018 run of young psychiatric visits with heart rate, respiratory rate and oximetry all 0). Every death with a
+          zero vital sign is level Immediate or has an arrest reason. Arrest is usually shown by missing vital signs,
+          not zeros (of the 845 arrest visits, 92 have no oximetry, 5 a zero). Vital signs typed into the wrong field
+          become missing: a respiratory rate above 90 (161 visits, 92-150, mostly with a normal oximetry: the oximetry
+          typed into the rate) and an oximetry of 1-49 equal to the respiratory rate (75 visits: the rate typed twice).
+          Temperature carries an implied decimal; the 9 temperatures of 107.4-109.9 F (none of them a death) are above
+          the codebook's reported range (89.6-105.6 F) and become missing (CLEAN-11), leaving 87.8-106.9 F. The arrival
+          time HHMM becomes hours after midnight. Age is top-coded at 94 by NCHS (249 visits).
+        - Chronic conditions, not inputs (review issue 5, B, Lennart, 2026-12-01; changes Andrej's decision of
+          2026-11-30): the 22 "Does patient have" boxes and their count are read but leave the features (LEAK-10).
+          Potential leak, removed: the boxes are abstracted by Census field representatives from the medical record
+          (2022 codebook, page 103), and no source places them at the triage desk (Raita et al. 2019 count
+          comorbidities among triage inputs, but theirs are built from the visit's ICD-9-CM codes). The share marked
+          "none" follows admission within level and age (level 3, age 45-64: 12.9% of admitted survivors against
+          28.3% of discharged survivors; level 4, 45-64: 13.8% against 36.7%), and every death in hospital was
+          admitted. With the block, logistic regression's log loss changed by -0.6% to +6.4% (C=1, worse in 5 of 6
+          windows) and -1.3% to +2.2% (C=0.1, worse in 2 of 6), ROC AUC by 0.014 or less, so dropping it costs no
+          score.
+        - Missing shares that step between years: the pain scale is missing on 19-20% of the visits in 2014-2016 and
+          21-29% from 2017; ethnicity on 14-24% before 2020 and 10-12% from 2020; race on 14-21% before 2020 and 11-18%
+          from 2020. The Doppler heart rate (998, set missing) is mostly a 2021-2022 code (57 of the 73). The 72-hour
+          item reads "...and discharged" in 2014-2015 and asks only for a visit to this department in the later
+          years. NCHS imputes sex for 0.1% of the visits (2022 codebook); the shipped sex includes them.
         - Class-dependent recording (record marker `Class-dependent Recording`): the first vital signs are missing
           more often for the deaths (each vital 19-21% of the deaths against 3-9% of the survivors, temperature 30%
           against 4%, the pain score 54% against 23%); the missing values alone give ROC AUC 0.66. Kept as recorded,
           not harmonised: a patient arriving in arrest is resuscitated before any vital sign is taken, and the triage
           desk meets the same blanks; adding counts of missing values to an untuned model changes nothing (ROC AUC
-          0.9327 against 0.9323).
-        - Feature drift: a case-mix step in 2020. Most chronic boxes are filled more often from 2020 (hypertension
-          25% of the visits to 29.5%, depression 11% to 14.6%, hyperlipidemia 9.6% to 13.2%; the mean count 1.19 to
-          1.48), level Emergent rises from 9.8% to 15.6% of the visits and self-pay falls from 10.9% to 5.1% (2022);
-          obesity, sleep apnoea, chronic kidney disease, end-stage renal disease and a past pulmonary embolism grow
-          further in the newest years (obesity 5.1% of the 2014-2021 rows, 8.5% of 2022; the box read "Obesity" in
-          2014 and "Obesity (BMI >=30)" in 2022). Kept as the deployed model meets it.
-        - Note: the task probe on log loss, the declared metric, flags `no_spread` (four windows, untuned: logistic
-          regression 0.0202, the triage level alone 0.0245, LightGBM 0.0282, random forest 0.0282, the class share
-          0.0306): the untuned tree models overfit the rare deaths, which a tuned model avoids; the logistic regression
-          beats the class share on every window.
-        - Children (25,283 visits, 10 deaths) and adults are pooled, as the triage scale is.
+          0.9327 against 0.9323; measured on the 115,731 visits before the transfers left).
+        - Feature drift: a case-mix step in 2020. Level Emergent rises from 9.8% to 15.6% of the visits and self-pay
+          falls from 10.9% to 5.1% (2022). Kept as the deployed model meets it.
+        - Note: the task probe on log loss, six windows, flags nothing: logistic regression 0.0174, the triage level
+          alone 0.0220, LightGBM 0.0270, random forest 0.0281, the class share 0.0278 (2026-12-01, without the
+          chronic block).
+        - Children (24,753 visits, 10 deaths) and adults are pooled, as the triage scale is.
         - 19 rows repeat another row exactly, 38 rows share all features with another; kept as natural (distinct
           visits with the same coarse values, mostly young nonurgent visits with items blank).
     """
@@ -374,19 +399,24 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
             "and over-triage, several criteria (MET-5), so no source fixes one metric; the original is their ROC AUC, "
             "also the binary fallback. Log loss is declared from context: the task refines a risk the nurse's level "
             "already sets, so what counts is whether a model's probability beats each level's own death rate, which "
-            "log loss scores and a ranking does not (TP-4 is measured on it: 22-33% below the level's rates); the "
-            "pooled ROC AUC (0.94-0.98) is carried by level 1 and the 903 arrest and unconscious visits, which hold "
-            "35% of the deaths. Log loss, a strictly proper rule, scores calibration and discrimination together "
-            "(MET-1, MET-8), as on heart_disease and gusto_i_mi_mortality. Unweighted: the survey weights produce "
+            "log loss scores and a ranking does not (TP-4 is measured on it: 21-33% below the level's rates); Raita's "
+            "decision curves score net benefit, which needs calibrated probabilities. ROC AUC also shows the gain "
+            "over the level (0.94-0.98 against 0.84-0.90), but both scores lean on level 1 and the arrest visits: "
+            "about 2% of the test rows, they earn 32-69% of the logistic regression's log-loss gain (2017-2022). Log "
+            "loss, a strictly proper rule, scores calibration and discrimination together (MET-1, MET-8). "
+            "Unweighted: the survey weights produce "
             "national estimates, and the triage desk scores the patient in front of it."
         ),
     )
 
     # Splits
+    non_features = tuple(
+        NonFeature(column, "other", CHRONIC_REASON) for column in [*CHRONIC.values(), "n_chronic_conditions"]
+    )
     split_leaf = "L-ORDER.windows"
     temporal = Temporal(
         on="year",
-        splits=TemporalSplits(window=1, unit="unique", n_windows=5),
+        splits=TemporalSplits(window=1, unit="unique", n_windows=6),
         horizon=1,
         horizon_unit="years",
         time_unit="years",
@@ -395,26 +425,32 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
         "splits_train_under_half": (
             "The curator's exception (Andrej, 2026-11-30): the 2018 window trains on 49.996% of the visits (56,298 of "
             "112,603), 4 visits short of half; it is the second window before the pandemic, beside four on 62.2% to "
-            "91.2%."
+            "91.2%; and the 2017 window on 39.49% (44,467 of 112,603), the third year before the pandemic (Lennart, "
+            "2026-12-01, review issue 8, B)."
         ),
     }
     splits_comment = """
         Leaf L-ORDER.windows: a triage model is fitted on the visits seen so far and used on later visits; the survey
         year orders the visits. Each test window is one survey year, NHAMCS's sampling round: each sampled hospital
         reports the visits of one 4-week period of the year, so a shorter window holds other hospitals and another
-        season rather than later visits of the same ones, and a half-year window would hold 21-33 deaths (SPLIT-17).
+        season rather than later visits of the same ones.
         The month ships as an input and, with the year, orders the visits by month, but no window is cut shorter than
         the round. The length and the refit are an assumption, since the source is silent on how a deployed model is
-        refitted (SPLIT-12): one window per annual round, refitted yearly. The target of SPLIT-33 is 9 splits; 5 are
+        refitted (SPLIT-12): one window per annual round, refitted yearly. The target of SPLIT-33 is 9 splits; 6 are
         reached: the fifth window, 2018, trains on 49.996% of the rows (56,298 of 112,603), under the half-the-data
         floor by 4 rows, by the curator's exception (Andrej, 2026-11-30), so that two windows test the years before
-        the pandemic; a sixth, 2017, would train on 39.5%. Half-year windows were weighed and declined (Andrej,
-        2026-11-30): a window keeps one whole survey year, enough deaths, and a year's sample together. The five
-        windows test 2018 and 2019, the last years before the pandemic, and the three pandemic years 2020-2022, in which
-        the death rate rises from 0.3% to 0.5-0.6%. No gap: the label is
+        the pandemic; the sixth, 2017, trains on 39.5% by the same exception (Lennart, 2026-12-01, review issue 8, B);
+        a seventh, 2016, would train on 27.7%, under the 30% minimum. Half-year windows were weighed and declined
+        (Andrej, 2026-11-30): a window keeps one whole survey year and a year's sample together, and on a paired
+        comparison of logistic regression against LightGBM years and half-years separate the two alike (paired t 2.07
+        against 1.29 with one pair of settings, 2.46 against 2.55 with another), so the round and the yearly refit
+        decide (SPLIT-12). The six windows test 2017-2019, the last three years before the pandemic, and the three
+        pandemic years 2020-2022, in which the death rate rises from 0.25-0.33% to 0.5-0.6%. No gap: the label is
         known at the department or hospital discharge, days to weeks after the visit, against windows of a year; this
         assumes the department trains on its own records, while a model built from the public files would wait for
-        NCHS's release, about two years (not checked). Hospital codes are re-drawn every year, so a hospital may
+        NCHS's release, about two years (not checked); the actor is the department (review issue 7, A); a one-year gap
+        would cost logistic regression 1.7% and LightGBM 5.8% in log loss on 2019-2022 and remove the 2018 window.
+        Hospital codes are re-drawn every year, so a hospital may
         recur between training and test years under another code, as a deployed model meets the same departments
         again.
     """
@@ -427,6 +463,7 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
                 assert words.setdefault(code, label) == label, (code, label)
             frames.append(frame.assign(year=year))
         raw = pd.concat(frames, ignore_index=True)
+        words = {code: f"{code} {label}" if label in TRUNCATED_RFV else label for code, label in words.items()}
         # The reason-for-visit codes in the words of the files' own labels (-9 is blank).
         for col in RFV:
             codes = raw[col].where(raw[col] > 0)
@@ -439,8 +476,8 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
         df = df.assign(died=((df["DIEDED"] == 1) | (df["HDSTAT"] == 2)).map({False: "No", True: "Yes"}))
         # 2. Rows outside the task: dead on arrival; admitted with an unknown discharge status; transferred to another
         # hospital or a psychiatric hospital, whose later death is not recorded (curator's decision, 2026-11-30).
-        unknown_status = (df["ADMITHOS"] == 1) & df["HDSTAT"].isin([-8, -9]) & (df["DIEDED"] != 1)
-        transferred = ((df["TRANOTH"] == 1) | (df["TRANPSYC"] == 1)) & (df["DIEDED"] != 1)
+        unknown_status = (df["ADMITHOS"] == 1) & df["HDSTAT"].isin([-8, -9])
+        transferred = (df["TRANOTH"] == 1) | (df["TRANPSYC"] == 1)
         df = df.loc[(df["DOA"] != 1) & ~unknown_status & ~transferred]
         # 3. USE-7: only visits with a triage level 1-5.
         df = df.loc[df["IMMEDR"].isin([1, 2, 3, 4, 5])]
@@ -508,8 +545,9 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
         )
         for col in VITALS:
             df[col] = df[col].mask((df[col] == 0) & ~in_arrest)
-        # Temperature: tenths of a degree Fahrenheit (implied decimal); arrival time HHMM to hours after midnight.
-        df["temperature_f"] = df["TEMPF"].where(df["TEMPF"] > 0) / 10
+        # Temperature: tenths of a degree Fahrenheit (implied decimal); 107 F or more is above the codebook's reported
+        # range (89.6-105.6) and becomes missing. Arrival time HHMM to hours after midnight.
+        df["temperature_f"] = df["TEMPF"].where((df["TEMPF"] > 0) & (df["TEMPF"] < 1070)) / 10
         arrival = pd.to_numeric(df["ARRTIME"], errors="coerce")
         arrival = arrival.where((arrival >= 0) & (arrival < 2400))
         df["arrival_hour"] = arrival // 100 + (arrival % 100) / 60

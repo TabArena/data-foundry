@@ -1,5 +1,36 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-01, second-round marks (Lennart) on PR #169's five datasets (no container built)
+
+- international_stroke_trial_outcome: `country` stays a feature (Andrej's decision confirmed), its note extended
+  (worth 0.02 log loss, 84% on the dependency boundary); `use_case` corrected (the randomisation program computes the
+  subtype); the trial's selection named; the false quote in `grouping.definition` replaced by the paper's line; stale
+  numbers corrected; the Anomaly bullet removed. Rows, split and metric unchanged; `dataset check` 0 errors, 0 warnings.
+- nhamcs_ed_death_after_triage: a sixth test window, 2017, on 39.5% of the rows by a second SPLIT-14 exception
+  (windows 2017-2022); the 22 chronic-condition boxes and their count leave the inputs (LEAK-10: no source places
+  them at the triage desk), 27 inputs; "Cardiopulmonary resuscitation" added to the arrest reasons, truncated reason
+  labels carry their code, temperatures of 107 F or more set missing; source year 2017. Rows unchanged (112,603, 408
+  deaths); logistic regression 21-33% below the triage level's rates in log loss on six windows; `dataset check`
+  0 errors, 3 warnings as before.
+- ed_uti_urine_culture_prediction: `Selection Bias` and `Data Quality Issue` removed from the record; `ams` ships as a
+  present-only flag, its "0" stops being recorded inside the test period; registration codes "Unknown" and "Patient
+  Refused" set to missing; the agreed text corrections. `dataset check` 0 errors, 0 warnings; task probe ROC AUC 0.889.
+- pips2_clinician_survival_predictions: the landmark moves from day 3 to day 4; the join places patients 828, 909 and
+  449 by two new rules (identical release rows, a single-field near match), and the ambiguous pair 406 / 512 is kept
+  with the two joined inputs missing (USE-7): 1,722 rows, bands 296 / 601 / 825. Published scores have one reason:
+  bedside points scores (PaP, FPN, PPI) in, fitted models' predictions (PiPS-A, PiPS-B) out (CLEAN-6). Log loss
+  declared the fallback (same score); what UCL holds and was not requested stated in `splits_comment` and `fit_reason`;
+  logistic regression 0.757 against 0.831 for the clinician-only fit, 30 of 30 splits. `dataset check` 0 errors,
+  0 warnings.
+- danish_ed_triage_30day_mortality (rows downloaded by hand from Dryad, hashes as recorded): ships the 2013 TRIAGE
+  cohort only, after the 2010-to-2013 stationary-relation test read not flat in log loss for LightGBM, logistic
+  regression and TabPFN v3.5 (gaps 19, 35 and 25 floors; about two thirds the base rate) and 2010's latest-admission
+  selection measured at an estimated 12-45% of the death-rate gap. Patients with at least two of the eight blood
+  tests, one prediction point once the panel is back: 5,837 rows, 233 deaths, random 3 x 3 folds; `cohort_year` and
+  the 2010-only steps gone, sodium rounding kept, impossible cells set missing (CLEAN-11), the record's `Selection
+  Bias` marker removed. Logistic regression 21-29% below the triage levels' rates on 9 of 9 splits; `dataset check`
+  0 errors, 0 warnings; leak, task and hidden-groups probes clean.
+
 ## 2026-12-01, review marks: ed_uti_urine_culture_prediction issue 1 (no container built)
 
 - The 26% cut stays; the rows bullet names the early extraction defect and its measured size (record marker

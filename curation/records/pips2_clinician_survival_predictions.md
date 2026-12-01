@@ -58,7 +58,7 @@ Found as better data for `support_physician_survival_estimate` by the data scout
 
 CC (2026-11-30, Andrej): log loss from context instead of the ROC AUC fallback, as the use case acts on the absolute probability; the metric rules to be refined later (review issue 2, option B). The forced random split stays with its limitation noted (issue 4, option A). The treatment flag and the agreed estimate are added from the PiPS2 validation release (issue 5, option B).
 
-**Assessment (AI, 2026-11-30):** applied issues 2, 4 and 5: log loss from context (the fourth such case, for the later rule refinement); the split's limitation in `splits_comment` and the summary; the content join of the validation release (1,824 patients, 38 features; 5 unplaceable patients dropped, 4 of them died); TP-4 after the join 11.0-13.2% below the clinicians' levels (30 of 30). Issues 1 and 3 answered (a 72-hour landmark as option D; three bands recommended), still open.
+**Assessment (AI, 2026-11-30):** applied issues 2, 4 and 5: log loss from context (counted then as the fourth such case for the later rule refinement; declared the fallback on 2026-12-01, review issue 11); the split's limitation in `splits_comment` and the summary; the content join of the validation release (1,824 patients, 38 features; 5 unplaceable patients dropped, 4 of them died); TP-4 after the join 11.0-13.2% below the clinicians' levels (30 of 30). Issues 1 and 3 answered (a 72-hour landmark as option D; three bands recommended), still open.
 
 CC (2026-11-30, Andrej): the prediction is made at a 72-hour landmark, for patients alive on day 3 (review issue 1, option D), and the target is the survival band, days, weeks or months (issue 3, option C).
 
@@ -70,11 +70,31 @@ CC (2026-11-30, Andrej): verdict ship; every review issue resolved, the split an
 
 **Assessment (AI, 2026-11-30):** review panel (full): ship after changes; disputed: LEAK-10 (keep the blood results, missing for 210 patients who die sooner and drawn up to 72 hours after entry, with a late-pull note: the traceable part shows no gain, flag +0.0004 ROC AUC, indicators +0.0144 log loss, while dropping the bloods costs 0.014 log loss and 0.016-0.024 ROC AUC; SUPPORT's drops are the precedent against), MET-8 and MET-11 (log loss from the context over the ROC AUC fallback, as for gusto_i_mi_mortality and heart_disease); for the curator: issues 1-4. Applied without a decision: three impossible LDH values (1.3, 3.1, 3.2 U/L), their FPN survival and a white count of 0 set missing (CLEAN-11); the blood-gap note rewritten under LEAK-10's late-pull clause with the measured sizes and the `Class-dependent Recording` marker added; the log-loss test of TP-4 in the notes (logistic regression 7.7-10.5% below the clinician's level rates, 29 of 30 splits); `use_case` names a service like those in the study (USE-1); the group basis gives the site overlap (SPLIT-35); `fit_reason` and `known` name the missing age, sex and primary site, the doctor's-else-nurse's estimate and its 0-90 scale (USE-8); text fixes (follow-up at least 90 days, ID 1754 a hospital team's patient, the actor as the difference from 2_month_survival_rate_prediction); record: the 2021 data DOI and paper first in `source_links`, the column named as time from diagnosis to terminal disease, `problem_type` filled. Priority 3: gap 0, use case 0, source +, shape +, risk 0 (use case 0: the papers name uses only in general and the correction framing is ours; risk 0: issue 1's late bloods were measured without a traceable gain and the recommendation is to ship).
 
+CC (2026-12-01, Lennart): the prediction point moves from day 3 to day 4 after study entry, for patients alive on day 4, so no kept patient can be dead at it (review issue 6, option B; changes Andrej's decision of 2026-11-30 on issue 1).
+
+CC (2026-12-01, Lennart): no request to the data owner; the forced random split stays (issue 7, option A, as Andrej decided on 2026-11-30 on issue 4), stated clearly since no marker fits (`Available on Request` is for data not in hand, `Data Requested` for a pending request). Site, recruitment date, age, sex and primary site are held by the PiPS2 group at UCL (doi:10.5522/04/13726900) and were not requested; the score stands for new patients of the 27 services, and a release keyed by Subject ID would allow a grouped or dated split.
+
+CC (2026-12-01, Lennart): the join places raw IDs 828, 909 and 449 by two more rules (identical values on both release rows of a shared key; a single-field near match with no other row within 10 fields); 406 / 512 stay dropped for now (issue 8, option B; changes Andrej's decision of 2026-11-30 on issue 5).
+
+CC (2026-12-01, Lennart): the agreed corrections of the second round are applied (issue 10, option B).
+
+CC (2026-12-01, Lennart): log loss is declared the multiclass fallback, the same score (issue 11, option B; changes Andrej's decision of 2026-11-30 on issue 2).
+
+CC (2026-12-01, Lennart): the declared split (random patients, stratified, 3 folds x 10 repeats, both forced tags) is checked, as Andrej decided on 2026-11-30; that line's "3 x 3" is 10 x 3 (issue 10, row 9).
+
+**Assessment (AI, 2026-12-01):** applied issues 6, 7, 8, 10 and 11; issue 8's pair 406 / 512 and issue 9 wait for the curator. Rows: 1,720 patients alive on day 4 (from 1,748), bands 294 / 601 / 825 (from 323 / 600 / 825); 107 early deaths removed (13 on day 0, 31 on day 3); the join places 1,831 of 1,833 (1,828 one to one, 828 and 909 on two identical release rows, 449 on a 24-of-25 near match whose next nearest row differs in 10 fields; the release's bands agree with all three; 909 died on day 3 and leaves). TP-4 on the shipped splits, log loss: logistic regression C=0.03 0.757, C=0.3 0.771, C=1 0.777, LightGBM (200 trees, learning rate 0.03, 15 leaves) 0.794, against a logistic regression on the three clinician columns 0.830 (8.8%, 7.1%, 6.4%, 4.3% lower; ahead on 30, 28, 26 and 27 of 30) and the weeks levels' band shares 0.845; default LightGBM 0.972 (0 of 30); class shares 1.022. Without bloods: 153 kept, days band 38.6% against 15.0%; 79 score under 4 on the mental test, 72 score 4 or more, 2 unscored; a no-bloods flag changes logistic regression's log loss by +0.0002 (SE 0.0003, lower on 18 of 30). `dataset check` 0 errors, 0 warnings; leak probe: all features 0.790 macro AUC, no exact copy across the split, probe 23's "period" is the delirium symptom again; task probe: random forest beats the class shares on 30 of 30 splits (log loss 0.756 against 1.022), smallest test class 98; hidden-groups probe: no hits.
+
+CC (2026-12-01, Lennart): the published scores get one reason: a score the clinician adds up as part of the bedside assessment stays (PaP, FPN, PPI), a fitted model's prediction does not (PiPS-A and PiPS-B, CLEAN-6, as gossis and SUPPORT); no data change (review issue 9, option B; changes Andrej's reason of 2026-11-30 on issue 5, "no gain").
+
+CC (2026-12-01, Lennart): the pair 406 / 512, which the join cannot place, comes back with `on_anticancer_treatment` and `agreed_survival_estimate` missing, as other missing secondary inputs stay missing (USE-7; review issue 12, option B; changes Andrej's decision of 2026-11-30 on issue 5 to drop the unplaceable patients).
+
+**Assessment (AI, 2026-12-01):** after issue 12: 1,722 rows, bands 296 / 601 / 825; PaP missing 181, FPN 329; 155 without bloods (days band 39.4% against 15.0%), a no-bloods flag changes logistic regression's log loss by +0.0010 (SE 0.0005, lower on 12 of 30). TP-4 on the shipped splits, log loss: logistic regression C=0.03 0.757, C=0.3 0.771, C=1 0.775, LightGBM (200 trees, learning rate 0.03, 15 leaves) 0.791, against the clinician-only logistic regression 0.831 (8.9%, 7.3%, 6.7%, 4.8% lower; ahead on 30, 30, 29 and 28 of 30); default LightGBM 0.969 (0 of 30); class shares 1.023. `dataset check` 0 errors, 0 warnings; leak probe all features 0.797, no exact copy across the split; task probe: random forest beats the class shares on 30 of 30 splits, smallest test class 98.
+
 ## Review
 
-**Outcome:** added. 1,829 adults with incurable cancer newly referred to 27 palliative care services in England and Wales (PiPS2, 2016-2018), each with the clinician's survival estimate and the findings at referral, predicting death within 30 days (39.3%), random split, ROC AUC as the fallback metric; the AI recommends shipping it. The fixes the panel agreed on (the impossible labs, the blood-gap note and marker, the text and use-case wording, the overlap clause) are applied; the changes the issues recommend (log loss in issue 2, the request to UCL in issue 4) are not, and wait for the curator, while issues 1 and 3 recommend what is implemented. Verdict: ship after changes. Validity: the selection rules hold (CC0, anonymised); USE-1 holds with an approximate fit (USE-8: the correction framing is ours, age, sex and primary site are not in the file, the estimate is the doctor's else the nurse's); USE-6 and LEAK-37 hold (the clinician's estimate is the input the model corrects; PaP, FPN and PPI are published scores computed from entry data, LEAK-27 does not apply); LEAK-10 triggered by the blood gap and bloods drawn up to 72 hours after entry, measured: the traceable part shows no gain, kept with a note under the clause for values read at a later pull and the `Class-dependent Recording` marker, the curator's case-by-case call (issue 1); SPLIT-35 and SPLIT-36 hold (leaf L-PLACE.random, both forced tags, the overlap clause added). Value: TP-4 holds on log loss too (logistic regression 7.7% to 10.5% below the death rates of the clinician's ten levels, ahead on 29 of 30 splits), TP-11 holds (0.867 against the clinician's 0.816 ROC AUC); these model results were measured before the impossible labs were set missing (seven cells: three LDH values, their FPN and one white count). Quality: CLEAN-11 triggered and fixed (three impossible LDH values, their FPN, and a white count of 0 set missing). Weighed: size neutral, source a plus, gap neutral, approximate use case a minus. For the curator: the blood gap (issue 1), the metric (issue 2), the target horizon (issue 3), the forced split and a request to the data owner (issue 4).
+**Outcome:** added. Second round (2026-12-01): Lennart moved the landmark to day 4, placed three of the dropped patients, kept the split without a request to UCL and declared log loss the fallback, gave the published scores one reason (PiPS-A and PiPS-B out as fitted models' predictions) and brought back the pair 406 / 512 with the two joined inputs missing; nothing is open. 1,722 adults with incurable cancer newly referred to 27 palliative care services in England and Wales (PiPS2, 2016-2018), alive on day 4 after entry, each with the clinician's survival estimate and the findings at entry, predicting the survival band (days, weeks or months; 296 / 601 / 825), random split, log loss; the AI recommends shipping it. The fixes the first-round panel agreed on (the impossible labs, the blood-gap note and marker, the text and use-case wording, the overlap clause) are applied, and Andrej settled issues 1 to 5 on 2026-11-30 (the 72-hour landmark, log loss, three bands, the forced split without a request, the join of the validation release). Verdict: ship after changes. Validity: the selection rules hold (CC0, anonymised); USE-1 holds with an approximate fit (USE-8: the correction framing is ours, age, sex and primary site are not in the file, the estimate is the doctor's else the nurse's); USE-6 and LEAK-37 hold (the clinician's estimate is the input the model corrects; PaP, FPN and PPI are published scores computed from entry data, LEAK-27 does not apply); LEAK-10 triggered by the blood gap and bloods drawn up to 72 hours after entry, settled by the landmark (issue 1), the bloods and the `Class-dependent Recording` marker kept; SPLIT-35 and SPLIT-36 hold (leaf L-PLACE.random, both forced tags, the overlap clause added). Value: TP-4 holds on the three bands (logistic regression 7.7% to 9.1% below a logistic regression on the clinician's columns alone, ahead on 29 or 30 of 30 splits, second round). Quality: CLEAN-11 triggered and fixed (three impossible LDH values, their FPN, and a white count of 0 set missing). Weighed: size neutral, source a plus, gap neutral, approximate use case a minus. Second round (2026-12-01): issues 6 to 12 are settled.
 
-**Main points:** Keep the bloods with the late-pull note (issue 1); score log loss instead of ROC AUC (issue 2); keep death within 30 days as the target (issue 3); sign off the forced random split and decide whether to ask UCL for site, dates, age, sex and primary site (issue 4); add the treatment flag and the agreed estimate from the third release (issue 5).
+**Main points:** Keep the bloods with the late-pull note (issue 1); score log loss instead of ROC AUC (issue 2); keep death within 30 days as the target (issue 3); sign off the forced random split and decide whether to ask UCL for site, dates, age, sex and primary site (issue 4); add the treatment flag and the agreed estimate from the third release (issue 5). Second round (2026-12-01, for Lennart): issues 6 to 12 (landmark day 3 or day 4, the UCL request, place the three dropped patients, one reason for the published scores, the agreed corrections, the metric's origin, the pair 406 / 512).
 
 **Issues for the curator:**
 
@@ -325,7 +345,303 @@ CC (2026-11-30, Andrej): verdict ship; every review issue resolved, the split an
 
    **Resolved (2026-11-30, Andrej):** B: `on_anticancer_treatment` and `agreed_survival_estimate` (ordinal days < weeks < months or more) join from `PiPS2_validation_PLOS_ONE_20-Oct-2020.xls` (doi:10.5522/04/13117589, md5 b641385c..., a `part` source) on the raw values of the ten bloods, pulse and 14 coded findings: 1,826 of 1,833 match one to one; 1,824 patients kept (715 deaths), the 5 that cannot be placed dropped (raw IDs 406, 449, 512, 828, 909; 4 died). Setting and survival bands agree on every kept patient. After the join, logistic regression is 12.6% below the weeks levels' rates, 13.2% below the agreed estimate's and 11.0% below the two crossed (30 of 30 splits). `dataset check` 0 errors, 0 warnings; task probe: linear beats the dummy on 100% of splits (log loss 0.443 against 0.670); leak probe: no copies, no leak (probe 23's "period" is the delirium symptom, not a period).
 
-**Review panel:** ship after changes (mediator). Claim audit: 2 claims refuted (text: follow-up minimum 90 days, not 115; ID 1754 a hospital team's patient; both fixed), 3 untested (the 72-hour blood window and capacity link, the recruitment dates, the timing of the estimate), the rest hold. Blind review: include with changes; main concern which clinician's estimate the columns hold (the doctor's, else the nurse's). Task gamer: no exploit; nothing beats the honest baseline beyond random-column noise. Debate: agreed on the impossible labs, the text fixes, the marker, the log-loss test of TP-4 (run: passes) and the split; disputed: LEAK-10, keep the blood results with a note (issue 1), and MET-8, log loss over ROC AUC (issue 2). Full tier: eleven agents and two rebuttal turns; the blind reviewer and the task gamer saw only their own materials.
+6. **Move the landmark from day 3 to day 4, keep day 3 with the claim reworded, or go back to predicting at entry?**
+
+   * **Problem:**
+     - The survival days come from NHS death dates, so they count calendar days, and a patient whose death falls on day 3 died somewhere between about 48 and 96 hours after entry.
+     - So up to 30 kept patients (19 with bloods) may already be dead at the 72-hour prediction point, and the claim that every counted blood result precedes the prediction point holds only to the day.
+     - SUPPORT, the sibling both sides cite, keeps only patients alive after day 3, which here means a landmark at day 4.
+   * **Reopens:** Issue 1, settled by Andrej on 2026-11-30 as option D (a 72-hour landmark, patients alive on day 3).
+   * **Background:** The landmark is the prediction point Andrej chose in issue 1: patients alive on day 3 after entry, scored from then on, so that every blood value drawn within 72 hours is known. A date difference of 4 or more days means at least 72 hours passed, so day 4 is the first landmark that clears the 72-hour blood window for sure. The sources state that window only for patients without capacity; for patients with capacity the protocol says the data were collected "at a single time point". So the 72-hour exposure concerns the patients without capacity; for the others the bloods were taken at the study visit. The second round counted 30 rows exposed, not the 31 or 19 quoted in this round's earlier reports: 31 included a patient without a clinician's estimate (already dropped), and the 11 of the 30 without bloods count too, since a death before routine bloods could have caused their gap.
+   * **Effect on the task:** Under day 3 a few rows may be patients who are dead at the moment the model predicts, a row no team would score; under day 4 those 30 deaths leave the days band, and the band starts on day 4 instead of day 3. Going back to entry brings back the 76 early deaths, the patients a team most needs to spot, and with them the blood values that may postdate entry.
+   * **Experiments:** the mediator's day-4 run on the same 30 splits (3 folds x 10); log loss, lower is better; LR is logistic regression on all features, median imputation, scaled; LightGBM 200 trees, learning rate 0.03, 15 leaves; "clinician-only LR" is a logistic regression on the three clinician columns only.
+
+     | Variant | Rows | Smallest test class | LR C=0.03 | LR C=0.3 | LightGBM | Clinician weeks rates | Clinician-only LR | Prior |
+     |---|---|---|---|---|---|---|---|---|
+     | Recorded when issue 3 was resolved (day 3; settings not named) | 1,748 | 107 | | 0.771 (C not named) | 0.759 | 0.847 | | |
+     | Day 3, shipped splits (this round) | 1,748 | 107 | 0.7559 | 0.7675 | 0.7916 | 0.8457 | 0.8316 | 1.0334 |
+     | Day 4, shipped splits minus the 30 | 1,718 | 92 | 0.7564 | 0.7686 | 0.7947 | 0.8469 | 0.8323 | 1.0214 |
+     | Day 4, new 10 x 3 splits (what would ship) | 1,718 | 97 | 0.7599 | 0.7749 | 0.7919 | 0.8483 | 0.8331 | 1.0213 |
+
+     The margin over the clinician-only LR barely moves (log loss lower by, splits ahead of 30):
+
+     | Model | Day 3 | Day 4, new splits |
+     |---|---|---|
+     | LR C=0.03 | 9.1%, 30 | 8.8%, 30 |
+     | LR C=0.3 | 7.7%, 29 | 7.0%, 29 |
+     | LightGBM | 4.8%, 28 | 4.9%, 29 |
+
+     A paired test scores the same 1,718 rows with and without the 30 in training; the change in log loss when they are dropped (every value checked against the run's output):
+
+     | Model | Mean change | Range | Day 4 better on |
+     |---|---|---|---|
+     | LR C=0.03 | +0.0006 | -0.0021 to +0.0043 | 14 of 30 |
+     | LR C=0.3 | +0.0012 | -0.0028 to +0.0064 | 10 of 30 |
+     | LightGBM | +0.0033 | -0.0138 to +0.0258 | 10 of 30 |
+     | Clinician-only LR | 0.0000 | -0.0057 to +0.0037 | 14 of 30 |
+
+     Under day 4 the bands are 293 / 600 / 825. Day 4 costs 30 rows and nothing measurable in score or margin; the 30 rows give the models no traceable gain either. The no-bloods flag on the shipped day-3 task changes log loss by +0.0001 (no gain on average), though it is lower on 18 of 30 splits (column audit).
+   * **Consistency:** `2_month_survival_rate_prediction` (SUPPORT) predicts at study day 3 and drops the patients who died on day 3 itself because "they are dead at the prediction point"[^i6support]; on the same facts that is day 4 here. This round's precedent check called day 3 consistent with SUPPORT without checking where SUPPORT cuts.
+   * **Panel:** the devil's advocate found the date granularity and offered day 4 or a reworded claim; the advocate prefers day 3 reworded (at most 30 rows, no traceable gain, no rows lost), the critic day 4 (a row dead at the prediction point breaks a mandatory rule whatever its gain, and rewording documents the breach without fixing it); the critic withdrew going back to entry, which no panelist now argues for; the mediator recommends day 4 by rank, since a mandatory rule outweighs a 30-row size factor[^i6rules].
+   * **Reflection:** the decision is weakened on precision, not on substance: nobody asked about the date granularity, and the answer that offered D treated day counts as hours divided by 24.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Day 3 (implemented), the claim reworded "to the day" | 1,748 rows, bands 323 / 600 / 825; the notes say the blood window is cleared to the day, not by the hour | no rows lost; the traceable gain of the 30 rows is nil | up to 30 rows may be dead at the prediction point; departs from SUPPORT's cut on the same facts |
+     | B | Day 4 | patients alive on day 4; 1,718 rows, bands 293 / 600 / 825; new 10 x 3 splits | no row dead at the prediction point; follows SUPPORT; score and margin unchanged | 30 more early deaths leave; smallest test class 97 instead of 107 |
+     | C | Back to entry (issue 1's A) | all patients from entry, the 76 early deaths back, bloods with the late-value note | the referral moment the practitioner names; no early deaths removed | brings back 33 patients with bloods who died within 72 hours, whose values may postdate entry; relies on a case-by-case exception the landmark avoided |
+
+   * **Recommendation:** B: a row that may be dead at the prediction point breaks the rule that no input comes from after the prediction point, SUPPORT made the same call on the same facts, and the measured cost is nil; write into the note that the 72-hour window is stated only for patients without capacity. **Decision:** A, B or C?
+
+   **Notes for the AI:** On B: set `LANDMARK_DAYS = 4`, rename the first band in `BAND_LEVELS` to `days (4-13)`, regenerate the splits, and update every count (1,718 rows; 293 / 600 / 825; the early deaths removed become 106, of them 13 on day 0) in `row`, `predicted`, the prediction point bullet, the target bullet, the TP-4 bullet and the README; the bloods bullet says the 72-hour window is stated for patients without capacity and the data were collected "at a single time point"; re-run `dataset check`, the leak and task probes and the TP-4 comparison against the clinician-only LR. On A: change "every blood result counted precedes the prediction point" in `fit_reason`, the notes and the README to "to the day" and name the up to 30 day-3 deaths and the difference from SUPPORT. On C: remove the landmark filter in `_clean`, set the first band to `days (0-13)`, put the use case back at referral (issue 10, row 1 then reverts), restore issue 1's A note under the clause for values read at a later pull with the measured sizes, recount and re-run the same checks. Add a `CC` line in each case. Evidence: the mediator's day-4 script in the second-round run folder (variants A to D).
+
+   [^i6support]: `2_month_survival_rate_prediction` (Lennart, 2026-10-12 and 2026-10-20): predicts at study day 3, keeps patients alive after day 3, the outcome counted from entry.
+   [^i6rules]: **USE-3** (Must): "Name the prediction point: when the model is used and what is known then. A value that did not exist at that point is a leak". **LEAK-10** (Must): "A feature holds only what existed at the prediction point"; the clause for values read at a later pull is a case-by-case call, never a default. **LEAK-7** (Should): prefer a fix in the definition. **LEAK-22** (Must): "When the cohort holds rows that cannot have the outcome, follow the paper's cohort" (does not fire: the early deaths are removed because they precede the prediction point).
+
+   **Lennart (2026-12-01, B):** Option B: Day 4.
+
+   **Resolved (2026-12-01, Lennart):** B: `LANDMARK_DAYS = 4` and the first band `days (4-13)`; with issue 8's placements (909 died on day 3 and leaves with the landmark) the task holds 1,720 patients, bands 294 / 601 / 825, and the 107 patients who died on days 0-3 leave (13 on day 0, 31 on day 3). The notes say the days are calendar days, so day 4 is the first at least 72 hours after entry, and that the 72-hour window is stated for patients without capacity while the others' data were collected "at a single time point". On the shipped splits logistic regression (C=0.03) scores 0.757 log loss against 0.830 for the clinician-only fit (8.8% lower, 30 of 30); smallest test class 98. `dataset check` 0 errors, 0 warnings; leak and task probes clean.
+
+7. **Send the request to UCL for site, recruitment date, age, sex and primary site?**
+
+   * **Problem:**
+     - The forced random split was signed off without a request to the data owner, on a measurement that holding out one kind of service moves ROC AUC by only -0.02 to +0.04.
+     - That measurement was one repeat on the old binary 30-day task, before the landmark, the join and the switch to three bands and log loss.
+     - On the shipped task in log loss, holding out a setting costs up to 16%, so the optimism the random split leaves is real for calibration, which the metric scores.
+   * **Reopens:** Issue 4, settled by Andrej on 2026-11-30 as option A (the forced random split, no request now), against the AI's recommended B.
+   * **Background:** The 27 sites and the recruitment dates are not in the file, and the IDs carry no site: contiguous blocks of about 68 IDs within a setting, used as pseudo-sites, score the same as random splits (LR 0.7605 against 0.7627, split audit). The three settings are kinds of service, not places, so holding one out is a stand-in for a new site, not a test of one. The split itself stays whatever the answer: it is the only one the file allows.
+   * **Effect on the task:** The score stands for new patients of the 27 services; a model sent to a new service would face a shift in case mix that the score does not show. A release with sites or dates would allow a grouped or dated split and add age, sex and primary site, inputs every team holds.
+   * **Experiments:** recorded (issue 4) against this round, both holding out one setting.
+
+     | Held-out setting | Recorded: LR ROC AUC, held out / random | Devil's advocate: LightGBM log loss, held out / random, change | Split audit: LR log loss, held out / random | Split audit: LightGBM log loss, held out / random | Split audit: clinician levels, held out / random |
+     |---|---|---|---|---|---|
+     | Community teams | 0.890 / 0.864 | 0.488 / 0.420, +16% | 0.465 / 0.416 | 0.482 / 0.422 | 0.667 / 0.582 |
+     | Hospital teams | 0.802 / 0.760 | 0.936 / 0.892, +5% | 0.968 / 0.975 | 0.906 / 0.874 | 0.952 / 0.949 |
+     | Inpatient units | 0.802 / 0.819 | 1.145 / 1.014, +13% | 0.948 / 0.932 | 1.017 / 0.954 | 1.050 / 0.983 |
+
+     Recorded: one repeat, binary 30-day target. Devil's advocate: the shipped task, the same patients scored with their setting left out and out of fold under the shipped splits with the training side cut to the same size, LightGBM 200 trees, 7 leaves. Split audit: LR C=0.1, LightGBM 200 trees, 8 leaves, both arms on the same random half of the setting's rows, 10 halves. Lower is better for log loss. LightGBM stays below the clinician's levels in every held-out setting; logistic regression does not on the hospital teams (0.968 against 0.952 in the split audit).
+   * **Consistency:** No precedent makes a request a condition for shipping: the two other definitions on this split leaf, `deafness_gene_carrier_hearing_loss` and `pheochromocytoma_paraganglioma_metastasis`, shipped without one[^i7prec]. Sending a request beside shipping, without a hold, does not depart from them.
+   * **Panel:** the devil's advocate found the measurement stale and the shift real; the advocate holds that no precedent asks for a request and LightGBM beats the clinician's levels in every held-out setting (logistic regression not on the hospital teams); the critic and the domain practitioner ask for the request, since it closes the two largest gaps the practitioner names; both sides ended recommending the request without a hold, and the mediator agrees[^i7rules].
+   * **Reflection:** the weighing tips back to the AI's original recommendation because its counter-evidence went stale: issues 1, 3 and 5 and the metric change came after the measurement, and no step re-ran it.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | No request (implemented) | the forced random split with its limitation; `splits_comment` names the request as a later step | matches the leaf's other definitions; no work for a person now | an optimism now measured as real for the kind of service stays unaddressed |
+     | B | Send the request, no hold | as A now; a person sends UCL a request keyed by `Subject ID`, recorded in a `CC` line | cheap; could allow a grouped or dated split and add age, sex and primary site | an answer may not come; a release needs a rebuild |
+
+   * **Recommendation:** B, not a hold: the split ships as the file allows, and the request costs little now that the limitation it would test is shown to be real. **Decision:** A or B?
+
+   **Notes for the AI:** On B: draft the request to the UCL Research Data Repository contact of doi:10.5522/04/13726900 (the PiPS2 group) for site ID, recruitment date, age, sex and primary site, keyed by `Subject ID`; only a person can send it; record it in a `CC` line. Whatever the decision, issue 10 row 4 restates `group_basis` in log loss. On a release: sites give leaf L-PLACE.groups (3 x 3 grouped folds), dates give windows over Aug 2016 - Apr 2018.
+
+   [^i7prec]: `deafness_gene_carrier_hearing_loss` and `pheochromocytoma_paraganglioma_metastasis` (Lennart, 2026-11-29): leaf L-PLACE.random, both forced tags, no request to the data owner.
+   [^i7rules]: **SPLIT-35** (Should): when the use case holds out a group the data cannot key, the split is random with `ForcedIIDFromGrouped`, and the group basis names the group and the overlap left, measured.
+
+   **Lennart (2026-12-01, A):** but mention this clearly, also with a tag we might have for it?, in the curation record.
+
+   **Resolved (2026-12-01, Lennart):** A: no request; the forced random split stays. No marker fits: `Available on Request` means the task's data is not in hand yet (Andrej, 2026-10-30) and `Data Requested` that a request is pending, while here the data is in hand and nothing was requested. So `splits_comment`, `fit_reason` and a sentence in the record's comments state it: site, recruitment date, age, sex and primary site are held by the PiPS2 group at UCL (doi:10.5522/04/13726900) and were not requested; the score stands for new patients of the 27 services, and a release keyed by `Subject ID` would allow a grouped or dated split. `group_basis` now gives the shift in log loss (issue 10, row 4).
+
+8. **Place the three patients the join dropped although they can be placed?**
+
+   * **Problem:**
+     - The join dropped five patients as sharing every key value with another patient, but that holds only for two pairs, and only one pair is truly ambiguous.
+     - Patients 828 and 909 map to two release rows with identical values (agreed estimate "Days", no treatment), so both can take those values without choosing a row, and patient 449 matches one release row on 24 of 25 values (alkaline phosphatase 1067 against 4067, a typo in one file).
+     - All three died, two in the days band, so the drop is by inputs but falls on deaths.
+   * **Reopens:** Issue 5, settled by Andrej on 2026-11-30 as option B (add treatment and the agreed estimate, dropping the 5 patients who cannot be placed).
+   * **Background:** The join matches the two releases on the ten bloods, pulse and 14 coded findings. 1,828 patients match one to one, not the 1,826 stated; 2 of the 1,828 (raw IDs 54 and 314) lack the agreed estimate and are already dropped for lacking the clinician's estimate. The pair 406 / 512 stays unplaceable: its two release rows differ (Weeks against Days). The next nearest release row to 449 differs on 10 of 25 values, so its near match is unique.
+   * **Effect on the task:** Three more deaths in the data, two of them in the days band of 323; nothing measurable for the score. The text that says why they were dropped is wrong either way and is fixed in issue 10.
+   * **Experiments:** the join checked by the claim audit and the devil's advocate.
+
+     | Count | Recorded (issue 5) | This round |
+     |---|---|---|
+     | Patients matched one to one | 1,826 | 1,828 |
+     | Unplaced, sharing every key value | 5 | 4 (two pairs) |
+     | Unplaced, near match on 24 of 25 values | 0 | 1 (ID 449) |
+     | Placeable without a choice | 0 | 3 (828, 909, 449) |
+     | Band agreement, linked patients without bloods | "every patient" | 1.000 against 0.397 under permutation (claim audit) |
+
+   * **Consistency:** The join follows the SUPPORT link to its ICPSR release in method (a key from shared values, the outcome as the independent check)[^i8prec]; placing a patient whose two candidate rows carry the same values takes no guess and keeps that method. All five patients have the clinician's estimate, the input the task acts on, so dropping them for a missing treatment flag and agreed estimate departs from the rule that other inputs stay missing[^i8use7], with no fact that sets them apart: A departs for all five, B for the pair 406 / 512, C and D follow it.
+   * **Panel:** the claim audit, the devil's advocate and the precedent check each found the misplaced reason; the advocate and the critic agree the text is wrong and call placing the three optional; the mediator recommends placing them as a cheap repair from the origin that takes no guess[^i8rules].
+   * **Reflection:** the decision to drop rested on misread evidence: the patients with a duplicate key and the one not found at all were counted together as "share every key value".
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep the five dropped, fix the text (implemented) | 1,748 rows; the reason rewritten (two duplicate pairs, one near match) | no change to the join code | three placeable deaths stay out |
+     | B | Place 828, 909 and 449 | a near-match rule for 449 and the shared values for the pair 828 / 909; 406 / 512 stay dropped | repairs the data from the origin without a guess; keeps three deaths | a second matching rule in the join; 406 / 512 still dropped for a missing secondary input |
+     | C | Keep all five, joined columns missing | the five back with treatment and the agreed estimate missing (fewer if any died before the landmark) | follows the rule that other inputs stay missing; no matching rule | five missing values, four of them deaths; three of them could have been placed |
+     | D | B, and 406 / 512 kept with the joined columns missing | three placed, the ambiguous pair back with the two joined columns missing | repairs what can be repaired and keeps every patient, as the rule on missing inputs asks | a second matching rule in the join |
+
+   * **Recommendation:** B, the mediator's: the repair is cheap and takes no guess; the stakes are low. D extends it to the ambiguous pair and so follows the rule on missing inputs fully; the mediator did not weigh that rule. **Decision:** A, B, C or D?
+
+   **Notes for the AI:** On B: in the join, (1) for a key that maps to several release rows, take the joined values when `therapies_excl` and `mdt_3categories` are equal on all of them (places 828 and 909); (2) for an unmatched patient, accept a release row that agrees on all key fields but one when it is the only such row and no other row comes within 10 fields (places 449, ALP differing); name both rules in the join bullet with the patients they place. On C: keep the five unmatched patients with `on_anticancer_treatment` and `agreed_survival_estimate` missing, no new matching rule. On D: B's two rules, and keep 406 and 512 with the two joined columns missing. Recount the rows and bands (with the landmark of issue 6), re-run `dataset check` and the leak and task probes, and add a `CC` line. On A: only issue 10's join text.
+
+   [^i8prec]: `2_month_survival_rate_prediction` (Lennart, 2026-10-12, built by Andrej 2026-11-23): support2 linked to the ICPSR release on content.
+   [^i8rules]: **PROV-13** (Must): "When a release is damaged [...], check whether the origin has the clean data before keeping the damage or retiring the dataset, and repair or rebuild from the origin when it has them."
+   [^i8use7]: **USE-7** (Must): "A row that lacks the input the prediction acts on is no task row: drop it rather than keep it as missing. Missing values of the other inputs stay missing."
+
+   **Lennart (2026-12-01, B):** Option B: Place 828, 909 and 449; 406 / 512 stay dropped for now.
+
+   **Resolved (2026-12-01, Lennart):** B applied; the pair 406 / 512 is asked in issue 12. The join has two more rules: a key both releases hold twice places both patients when both release rows hold the same values (828 and 909: agreed estimate days, no treatment), and a patient whose key the release lacks takes the one release row that differs in a single key field when every other row differs in 10 or more (449: alkaline phosphatase 1067 against 4067; next nearest 10 fields). The release's survival bands agree with all three. 909 died on day 3 and leaves with issue 6's landmark; 828 (days band) and 449 (weeks band) are kept: 1,720 rows.
+
+9. **Give the published scores one reason: why PiPS-A and PiPS-B stay out while PaP, FPN and PPI stay in?**
+
+   * **Problem:**
+     - PiPS-A and PiPS-B are left out of the join for "no gain", while PaP, FPN and PPI stay in as published scores the team has, with no measured gain either.
+     - The two reasons cannot both hold, so the notes need one reason that covers all five scores.
+   * **Reopens:** Issue 5, settled by Andrej on 2026-11-30 as option B (option C, adding the PiPS scores, was not taken).
+   * **Background:** All five are published models fitted on other cohorts and computed from entry findings and bloods, so all are known at the prediction point and none is a leak. The choice is about which reason the notes give, and whether that reason brings PiPS-A and PiPS-B in.
+   * **Effect on the task:** None measurable either way; the scores repeat information the model already has.
+   * **Experiments:** recorded numbers, not re-run this round.
+
+     | Scores | Test | Result | Source |
+     |---|---|---|---|
+     | PiPS-A and PiPS-B added | log loss wins against the features without them, LR / LightGBM | 15 / 12 of 30 | issue 5 |
+     | PaP, FPN and PPI | ROC AUC change from the derived scores, binary 30-day task before the landmark | -0.0008 | first-round mediator |
+
+   * **Consistency:** Published prognostic scores known at entry are kept elsewhere as published scores[^i9use6]; no precedent drops one for lack of gain.
+   * **Panel:** the column audit raised it; the advocate would use one reason, published scores the team has at entry, under which PiPS-A and PiPS-B could come back; the critic asks only for one reason; the mediator recommends keeping them out with a changed reason.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep the two reasons (implemented) | PiPS-A and PiPS-B out for "no gain", PaP, FPN and PPI in as published scores | no change | the notes contradict themselves |
+     | B | Keep PiPS-A and PiPS-B out, one new reason | the notes give one reason, for example that the shipped scores are those named in routine use | no change to the data; the notes agree | the reason must be sourced |
+     | C | Add PiPS-A and PiPS-B | four score columns from the validation release, under "published scores the team has" | one reason for all five; completes the published scores | no gain; the scores need the bloods |
+
+   * **Recommendation:** B: no score is at stake, and one stated reason fixes the contradiction. **Decision:** A, B or C?
+
+   **Notes for the AI:** On B: rewrite the dropped-column reason of the PiPS scores and the scores bullet to one reason (cite a source for routine use, or say the PaP, FPN and PPI were the scores of the main release while PiPS-A and PiPS-B come from the second one); no data change. On C: add the PiPS-A and PiPS-B columns of the validation release as features through the existing join, type them as published (ordinal categories or probabilities), update the scores bullet and the counts, and re-run `dataset check` and the task probe. Add a `CC` line.
+
+   [^i9use6]: **USE-6** (Must): anything known at the prediction point is a legitimate input.
+
+   **Lennart (2026-12-01, discuss):** I see that keeping all of them make sense as that is what we have, no gain is not an argument here. What reasons would otherwise speak againt these currenlty dropped cases?
+
+   **Answer (AI, 2026-12-01):**
+
+   * **Asked:** whether anything besides "no gain" speaks against adding PiPS-A and PiPS-B.
+   * **Yes, a rule:** features built from another model's scores are barred[^i9aclean6]. `gossis_icu_hospital_mortality` dropped APACHE IVa's two death probabilities under it (Andrej, 2026-11-11); `2_month_survival_rate_prediction` dropped SUPPORT's `surv2m`, `surv6m`, `sps` and `aps` as outputs of earlier models (`aps` is the APACHE III physiology score, a points score, dropped with them); `sdss_dr17_star_galaxy_quasar` kept the imaging pipeline's object type because it is a rule on two magnitudes, not fitted (Andrej, 2026-11-25).
+   * **PiPS-A and PiPS-B:** logistic models fitted on the PiPS1 cohort, released as 14- and 56-day log odds and as days / weeks / months, the target's own bands. PiPS-A is missing for 31 of the 1,833 patients, PiPS-B for 349 (all 211 without any blood value among them). They are fixed functions of inputs the file already has.
+   * **PaP, FPN and PPI:** the same rule bears on PaP and FPN (points scores derived by regression) and less on PPI (a points rule). The line the precedents draw runs between a score the clinician adds up at the bedside as part of the assessment and a fitted model's prediction. The issue's consistency line ("no precedent drops one") is wrong, and this answer corrects it.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Two reasons, as now (implemented) | PiPS-A and PiPS-B out for "no gain"; PaP, FPN and PPI in as published scores | no change | the notes contradict themselves; "no gain" is no reason to leave out what the team has |
+     | B | PiPS-A and PiPS-B out, PaP, FPN and PPI in, one reason | bedside points scores in, fitted models' predictions out, with a source for the bedside use | one reason that follows the rule and the precedents; keeps the scores the team adds up | the bedside use needs a source; PaP and FPN were also derived by regression, so the line needs stating with care |
+     | C | All five in | PiPS-A and PiPS-B added as four columns, with the fact that sets them apart from gossis and SUPPORT: published, fitted on another cohort, computable at referral | every published score the team could have; one reason | departs from the rule and both precedents unless that fact is accepted; PiPS-B is missing for every patient without bloods |
+     | D | All five out | PaP, FPN and PPI dropped too, as gossis and SUPPORT dropped theirs | follows the rule and both precedents strictly | drops scores the team uses at the bedside; PPI is a points rule on columns the file keeps |
+
+   * **Recommendation:** B: one reason that follows the rule and the precedents without dropping the bedside scores the team uses. **Decision:** A, B, C or D?
+
+   [^i9aclean6]: **CLEAN-6** (Must): "Never build features from the labels (target or mean encodings, label-based counts), learned embeddings or another model's scores."
+
+   **Lennart (2026-12-01, B):** Reply (B): PiPS-A and PiPS-B out, PaP, FPN and PPI in, one reason.
+
+   **Resolved (2026-12-01, Lennart):** B: the notes give one reason for the published scores: a score the clinician adds up as part of the bedside assessment stays (PaP, FPN, PPI), a fitted model's prediction does not (PiPS-A and PiPS-B, as gossis dropped APACHE IVa's probabilities and SUPPORT its `surv2m`, `surv6m` and `sps`); "no gain" is no longer the reason. SUPPORT's `aps`, a points score it also dropped, is set apart in the notes: SUPPORT's documentation advises against it, and study staff computed it from day-3 physiology as an input of SUPPORT's own model, not the treating clinician as part of the assessment. The notes cite no source for the bedside use of PaP, FPN and PPI, since none was found in this round; the line rests on how each score is computed. No data change.
+
+10. **Apply the agreed corrections?**
+
+    * **Problem:**
+      - The second round found text, counts and labels that are stale or wrong, which the advocate and the critic both agreed to fix with no decision on the task.
+      - None changes a row, a column or the score.
+    * **Background:** The rows, each with the report that found it.
+
+      | # | Correction | Source |
+      |---|---|---|
+      | 1 | `question`, `use_case` and `fit_reason` describe a day-3 review of patients still alive: the clinician's and the agreed estimates are from entry and not refreshed, and the earliest deaths are outside the task | critic, advocate rebuttal, mediator |
+      | 2 | drop "eligibility for benefits" from `use_case`: the UK Special Rules turn on 6-12 months, which no band separates | domain practitioner |
+      | 3 | the metric's reason adds a line that log loss gives no credit for a near miss on the ordered bands (the origin is issue 11) | domain practitioner, critic |
+      | 4 | `group_basis` restated on the shipped task in log loss (holding out a setting costs -0.007 to +0.063, or +5% to +16%), LightGBM still ahead of the clinician's levels in every setting, logistic regression not on the hospital teams; `splits_comment` cites the forced step through `L-FORCED.random` | split audit, devil's advocate |
+      | 5 | the notes' bullet on the gain over the clinician names the fitted clinician-only LR (0.83) as the strongest baseline with a margin of 5.5-9%, the configuration behind 0.759, and that default LightGBM (0.976) loses to the clinicians on 1,165 training rows | claim audit, task gamer |
+      | 6 | the blood-gap note on the shipped rows (164 without bloods; days band 42.1% against 16.0%); AMTS under 4 stands in for capacity and about 36% of the gap are patients with capacity; the 72-hour window is stated only for patients without capacity | column audit, precedent check |
+      | 7 | input descriptions: `clinician_survival_30d` floored to tens with 100 put into 90 (0 means 0-9%); `agreed_survival_estimate` is `mdt_3categories`, with a fallback for about 20 patients; AMTS "under 4" includes patients without capacity; `fit_reason` names the PaP as the precedent for correcting a clinician's estimate | column audit, domain practitioner |
+      | 8 | 12 rows have lymphocytes + neutrophils above the white count, not 11; name kept row 1678 (lymphocytes = neutrophils = 68.51) in the note | claim audit, column audit |
+      | 9 | stale text: treatment Yes 227 (not 230); PaP missing 189 and FPN 339 (not 238 and 399); join 1,828 one to one, 449 a near match, `setting` a key and not a check; "Not read" names the 2022 release; "3 x 3" in the CC line and PR body is 10 x 3; `fit_reason` (83 words) trimmed under 70 so `dataset check` has no warning | claim audit, devil's advocate, precedent check, split audit |
+      | 10 | regenerate the README (the new line that the score counts only from a model fitted on each split's training rows) | the second round's check |
+
+    * **Effect on the task:** None on the rows or the score; the text then says what the task is.
+    * **Options:**
+
+      | | Option | What it does | Pro | Con |
+      |---|---|---|---|---|
+      | A | Leave as is (implemented) | no change | none found | the text contradicts the task and the data in ten places |
+      | B | Apply all | rows 1-10 | the definition says what it does; both sides agreed | none found |
+      | C | Apply all but named rows | rows 1-10 except those named in the note | the curator can hold a row back | the rows held back stay wrong |
+
+    * **Recommendation:** B: every row was agreed by both sides and changes no decision. **Decision:** A, B or C (name the rows)?
+
+    **Notes for the AI:** Row 1: rewrite `question`, `use_case` and `fit_reason` as a review on day 3 (or day 4, issue 6) of patients still alive; on issue 6 C the text goes back to referral instead. Row 2: remove "eligibility for benefits" from `use_case` and the use-case bullet. Row 3: add to the metric's reason that log loss gives no credit for a near miss on the ordered bands (whatever issue 11 decides). Row 4: `group_basis` with the split audit's and the devil's advocate's log-loss numbers; `splits_comment` adds `[ORDER.order]`, `[FORCED.test]`, `[FORCED.reason]`, `[FORCED.risk]`, `[FORCED.groups]` and `L-FORCED.random`, and the survivor follow-up check of the ID order (Spearman 0.07, 135 survivors). Row 5: the TP-4 bullet with the clinician-only LR 0.827, the margins 5.5% (C=1) to 9.1% (C=0.03), the LightGBM configuration, and default LightGBM 0.976. Row 6: the bloods bullet with the shipped counts and the AMTS stand-in, replacing "capacity is not in the file" in `fit_reason` and the notes. Row 7: the three descriptions in `known` and the notes; the PaP sentence in `fit_reason`. Row 8: the CLEAN bullet. Row 9: each count and sentence in the notes, the README, a corrected `CC` line for the split, and the trimmed `fit_reason`. Row 10: regenerate the README. Then `dataset check` (0 errors, 0 warnings) and the leak and task probes; one `CC` line for the batch.
+
+    **Lennart (2026-12-01, B):** Option B: Apply all.
+
+    **Resolved (2026-12-01, Lennart):** B: rows 1-10 applied, each checked against issues 6, 8 and 11 and written for day 4, the three join rules and the fallback. Row 1: `question`, `use_case` and `fit_reason` describe a day-4 review of patients still alive, the estimates from entry and not refreshed. Row 2: "eligibility for benefits" out. Row 3: the metric's reason says log loss scores the bands as unordered. Row 4: `group_basis` in log loss (-0.006 to +0.063, +5% to +16%), `splits_comment` cites `[ORDER.order]` to `[FORCED.groups]` and `L-FORCED.random`. Row 5: TP-4 measured again on the shipped task (table below); the settings behind the recorded 0.771 and 0.759 could not be found, so those figures are replaced. Row 6: 153 kept without bloods, days band 38.6% against 15.0%, the mental test as the capacity stand-in (72 of the 153 score 4 or more). Row 7: the 30-day probability floored to tens, the agreed estimate's fallback for about 20 patients, the mental test, the PaP as precedent in `fit_reason`. Row 8: 12 rows, raw ID 191 named. Row 9: treatment Yes 225, PaP missing 179, FPN 327 (on the 1,720 rows), the join text, the 2022 release named, a CC line correcting "3 x 3", `fit_reason` under 70 words. Row 10: README regenerated. `dataset check` 0 errors, 0 warnings.
+
+    | Log loss, 30 shipped splits, 1,720 rows | Score | Below the clinician-only fit | Ahead on |
+    |---|---|---|---|
+    | Clinician-only logistic regression (three clinician columns) | 0.830 | | |
+    | Band shares of the clinician's weeks levels | 0.845 | | |
+    | Logistic regression, C=0.03 | 0.757 | 8.8% | 30 of 30 |
+    | Logistic regression, C=0.3 | 0.771 | 7.1% | 28 of 30 |
+    | Logistic regression, C=1 | 0.777 | 6.4% | 26 of 30 |
+    | LightGBM, 200 trees, learning rate 0.03, 15 leaves | 0.794 | 4.3% | 27 of 30 |
+    | LightGBM, default | 0.972 | -17.1% | 0 of 30 |
+    | Class shares | 1.022 | | |
+
+11. **Declare log loss as the fallback instead of from the context?**
+
+    * **Problem:**
+      - Andrej chose log loss from the context while the target was still death within 30 days, where the fallback was ROC AUC; the same day the target became three bands, and for a multiclass target log loss is already the fallback.
+      - So "from the context" now names a choice that changes nothing in the score, and the record counts this dataset as a context case for the later refinement of the metric rules.
+    * **Reopens:** Issue 2, settled by Andrej on 2026-11-30 as option B (log loss from the context).
+    * **Background:** A metric's declared origin says why it was chosen: from the context when the default would score the wrong thing, the fallback when the source has no unique metric and the task makes none obvious[^i11met11]. The papers report several metrics side by side (C-statistics, percent correct, Brier and IPA), so there is no unique source metric. The 18 other multiclass definitions of the working copy, five of them ordinal, declare the fallback.
+    * **Effect on the task:** None on the score; the label and the count of context cases change.
+    * **Consistency:** `gusto_i_mi_mortality` and `heart_disease` took log loss from the context against a ROC AUC fallback on binary targets[^i11prec]; for a multiclass target no definition declares the fallback's own metric as from the context.
+    * **Panel:** the claim audit and the precedent check found the label wrong; the advocate and the critic both concede it; the mediator lists it as a change with no decision, which this round turns into an issue because it changes Andrej's recorded choice.
+    * **Reflection:** the decision was right for the binary target it was made on; the target changed the same day and the label was not revisited.
+    * **Options:**
+
+      | | Option | What it does | Pro | Con |
+      |---|---|---|---|---|
+      | A | From the context (implemented) | `Metric.from_context("log_loss", ...)` as now | Andrej's stated reason stays on the metric | the default already is log loss; counts this dataset as a context case for the rule refinement |
+      | B | Fallback, the same score | `Metric.fallback("log_loss", ...)`, the source search and the absolute-probability reason kept | matches the 18 multiclass definitions; the count of context cases stays honest | none found |
+
+    * **Recommendation:** B: the score is the same, and only the declared origin and the case count change. **Decision:** A or B?
+
+    **Notes for the AI:** On B: `metric = Metric.fallback("log_loss", reason=...)` keeping the source search (C-statistics, percent correct, Brier and IPA, no unique metric) and the absolute-probability reason; in the record's Assessment, remove "the fourth such case"; re-run `dataset check`; add a `CC` line. On A: no change.
+
+    [^i11met11]: **MET-11** (Must): "Every metric has one origin"; context: "the source defines no metric, but the task makes one obvious, so the default would score the wrong thing"; fallback: "the source defines no metric, or none the task would use in practice (MET-5, MET-6, MET-9), and the task makes none obvious; roc_auc, log_loss or rmse by problem type". **MET-8** (Should): "the fallback, `roc_auc` for binary and `log_loss` for multiclass tasks".
+    [^i11prec]: `gusto_i_mi_mortality` (Andrej, 2026-11-25) and `heart_disease` (Lennart, 2026-11-29): log loss from the context against the ROC AUC fallback.
+
+    **Lennart (2026-12-01, B):** Option B: Fallback, the same score.
+
+    **Resolved (2026-12-01, Lennart):** B: `Metric.fallback(reason=...)`, keeping the source search and the absolute-probability reason, plus the line on unordered bands (issue 10, row 3); log loss and every score unchanged; the Assessment of 2026-11-30 no longer counts this dataset as a context case. `dataset check` 0 errors, 0 warnings (origin: fallback).
+
+12. **Keep the pair 406 / 512 out, or bring it back with the two joined inputs missing?**
+
+
+   * **Problem:**
+     - B keeps 406 / 512 out though both have the clinician's estimate, the input the task acts on.
+     - The rule on missing inputs keeps a missing secondary input missing[^i12use7], so B departs from it for the pair, unless an ambiguous join counts as an unplaced patient rather than a missing input.
+   * **Consistency:** a consistency check of Lennart's mark on issue 8 (2026-12-01).
+   * **Background:** The two patients share every key value, and the two release rows of that key differ (agreed estimate weeks against days, no treatment on both), so either patient may own either row. They died on days 5 and 7, both in the days band.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | The pair stays out (implemented) | 1,720 rows; the notes give the fact: a patient matching two release rows with different values is not known to be either patient's row | no row carries a value it may not own | two patients with the clinician's estimate leave; departs from the rule on missing inputs unless an ambiguous join is set apart from a missing input |
+     | B | The pair comes back (issue 8's D) | 1,722 rows, bands 296 / 601 / 825; `on_anticancer_treatment` and `agreed_survival_estimate` missing for both | follows the rule on missing inputs; keeps every patient with an estimate | two missing values, both on early deaths |
+
+   * **Recommendation:** B: that the two release rows differ explains why the two values are unknown, which is what a missing value is; it does not set the pair apart from another patient whose input is missing. **Decision:** A or B?
+
+   [^i12use7]: **USE-7** (Must): "A row that lacks the input the prediction acts on is no task row: drop it rather than keep it as missing. Missing values of the other inputs stay missing."
+
+   **Lennart (2026-12-01, B):** Option B: The pair comes back (issue 8's D).
+
+   **Resolved (2026-12-01, Lennart):** B: `_clean` no longer drops patients the join cannot place; 406 and 512 are kept with `on_anticancer_treatment` and `agreed_survival_estimate` missing (both alive on day 4, both in the days band): 1,722 rows, bands 296 / 601 / 825. On the shipped splits logistic regression (C=0.03) scores 0.757 log loss against 0.831 for the clinician-only fit (8.9% lower, 30 of 30). `dataset check` 0 errors, 0 warnings; leak probe: all features 0.797, no exact copy across the split; task probe: random forest beats the class shares on 30 of 30 splits, smallest test class 98.
+
+**Review panel:** ship after changes (second-round mediator, 2026-12-01). ship after changes (mediator). Claim audit: 2 claims refuted (text: follow-up minimum 90 days, not 115; ID 1754 a hospital team's patient; both fixed), 3 untested (the 72-hour blood window and capacity link, the recruitment dates, the timing of the estimate), the rest hold. Blind review: include with changes; main concern which clinician's estimate the columns hold (the doctor's, else the nurse's). Task gamer: no exploit; nothing beats the honest baseline beyond random-column noise. Debate: agreed on the impossible labs, the text fixes, the marker, the log-loss test of TP-4 (run: passes) and the split; disputed: LEAK-10, keep the blood results with a note (issue 1), and MET-8, log loss over ROC AUC (issue 2). Full tier: eleven agents and two rebuttal turns; the blind reviewer and the task gamer saw only their own materials.
 
 <details><summary>Claim audit</summary>
 
@@ -496,5 +812,1111 @@ Issues: 1 Blood gap and 72-h bloods (LEAK-10 Must; case-by-case = curator). Prob
 Agreed facts: 1,829 patients, 36 features, 719 deaths (39.3%); 3 without estimate and 1 censored day 4 dropped; 13 day-0 deaths kept; no censoring of 30-day label; LR 0.867 vs clinician 30-day 0.816 (+0.049, 30/30); derived scores -0.0008; lab decimals +0.0001; PPI exact function of shipped features; 2022 release unjoinable; no hidden order or site groups; ID drift = sorted by setting; leave-one-setting-out no systematic drop.
 Gamer findings mapped (no exploits): missing bloods (0.575, +0.0003) LEAK-10 blood-gap note (+0.0004) matches; CRP decimal flags (+0.0002/-0.0005) LEAK-13 decimals note (+0.0001) matches; row position 0.479 subject_id dropped; PaP contains clinician estimate USE-6/LEAK-37/LEAK-27 note known; train-vs-test 0.515 SPLIT-35 no signal.
 Consistency: followed hepatitis_survival, breast (expert reading as input), USE-7 drops, heart_failure (censored dropped), leaf siblings deafness, pheochromocytoma. TP-4: breast retired (matched category rates); support_physician 2nd Tier (1.6-4.2%); PiPS2 7.7-10.5% 29/30: keep consistent. Departures: blood gap vs SUPPORT (capacity before entry; traceable gain <= 0 vs +0.0035; bloods core) else reflection question; ROC AUC fallback vs gusto_i/heart_disease no distinguishing fact -> log-loss rec. Rule gap: horizon-day death counted differently by SUPPORT vs heart_failure; could be set once.
+
+</details>
+
+<details><summary>Second round 2026-12-01: Mediator</summary>
+
+**Mediator ruling: pips2_clinician_survival_predictions (second round, 2026-12-01, for Lennart)**
+
+I read every report, both briefs, both rebuttals, the decisions, the record's review and `dataset.py`, and ran one experiment, the day-4 landmark.
+
+**Recommendation**
+
+```text
+Verdict: ship after changes.
+Validity: SEL holds (CC0, anonymised); USE-1 holds, fit approximate (USE-8); USE-3 triggered twice: the use_case and
+  question text name referral while the task predicts on day 3 (fixed now, text), and the day-3 landmark keeps 30 rows
+  that may already be dead at 72 h (issue 1, day 4 recommended); USE-6/LEAK-37 hold (join correct: 1.000 band
+  agreement on the no-bloods links against 0.397 permuted; the agreed estimate is weaker than the clinician's);
+  LEAK-10 holds for the bloods under the landmark (the no-bloods flag adds +0.0001 log loss, 18/30); LEAK-22 not
+  triggered; SPLIT-35/36 hold (L-PLACE.random, both forced tags), group_basis restated (fixed now).
+Value: TP-4 holds (LR beats a fitted clinician-only LR by 7.7-9.1%, 29-30/30; regularised LightGBM by 4.8%, 28/30);
+  MET-2 holds (smallest test class 107); MET-11 triggered, origin context -> fallback (fixed now, same score).
+Quality: CLEAN-14/USE-6 descriptions (30-day probability floored to tens, AMPES fallback, AMTS as the capacity
+  stand-in), stale counts, join text (fixed now); 3 placeable patients dropped (issue 3).
+Weighed: size -, source +, gap 0, approximate fit -, a multiclass clinical task +.
+For the curator: issue 1 (landmark day 3 or day 4, or reopen A), issue 2 (send the UCL request), issues 3-4 (minor).
+```
+
+**Past decisions**
+
+| # | Decision (Andrej, 2026-11-30) | Ruling | Why |
+|---|---|---|---|
+| 1 | D, a 72-hour landmark | stands in substance, weakened on precision → issue 1 | The landmark is the right fix, and SUPPORT made the same call. But `days_followed` counts calendar days, so a day-3 death may come before 72 h. |
+| 2 | Log loss | stands; the origin label falls | With three bands, log loss is already the MET-8 fallback. MET-11 (Must) keeps `context` for a metric that differs from the default. Both sides concede. |
+| 3 | Three bands | stands | Re-tested on the shipped target: the gain over the clinician holds (my run and the devil's advocate's). |
+| 4 | A: forced random split, no UCL request | the split stands; "no request" reopened → issue 2 | Its evidence was ROC AUC on the old binary task. On the shipped log loss, holding out a setting costs +5% to +16% (devil's advocate) or -0.006 to +0.063 (split auditor). |
+| 5 | Join by content, 5 dropped | stands; its text falls | 1,828 match one to one, not 1,826. ID 449 is a 24-of-25 near match, not a duplicate. 828/909 can be placed → issue 3. |
+| — | ID 1754 dropped | stands | The release bins days without regard to censoring, and its death flags are 0 (devil's advocate). The column auditor's recovery proposal falls. |
+
+**Decisive experiment: the day-4 landmark**
+
+Correction to the briefs: the landmark removes 30 shipped rows, not 31. The 31 includes one patient without a clinician's estimate, who is already dropped (claim auditor's count was taken on the linked frame). 19 of the 30 have bloods. The other 11 have none, and a death before routine bloods could have caused their gap. So up to 30 rows are exposed, not 19. Under day 4 the bands are 293 / 600 / 825 (1,718 rows).
+
+Log loss, mean over 30 splits (lower is better). LR = logistic regression, all features, median imputation, scaled. LightGBM: 200 trees, learning rate 0.03, 15 leaves.
+
+| Variant | Rows | Smallest test class | LR C=0.03 | LR C=0.3 | LightGBM | Clinician weeks rates | Clinician-only LR | Prior |
+|---|---|---|---|---|---|---|---|---|
+| Day 3, shipped splits | 1,748 | 107 | 0.7559 | 0.7675 | 0.7916 | 0.8457 | 0.8316 | 1.0334 |
+| Day 4, shipped splits minus the 30 | 1,718 | 92 | 0.7564 | 0.7686 | 0.7947 | 0.8469 | 0.8323 | 1.0214 |
+| Day 4, new 10x3 splits (what would ship) | 1,718 | 97 | 0.7599 | 0.7749 | 0.7919 | 0.8483 | 0.8331 | 1.0213 |
+
+Margin against the clinician-only LR:
+
+| Model | Day 3 | Day 4, new splits |
+|---|---|---|
+| LR C=0.03 | 9.1% lower, 30/30 | 8.8%, 30/30 |
+| LR C=0.3 | 7.7%, 29/30 | 7.0%, 29/30 |
+| LightGBM | 4.8%, 28/30 | 4.9%, 29/30 |
+
+Paired test: the same partitions, scored on the same 1,718 rows, with and without the 30 in training. Dropping them changes log loss by:
+
+| Model | Change | Range | Day 4 better on |
+|---|---|---|---|
+| LR C=0.03 | +0.0006 | | 14/30 |
+| LR C=0.3 | +0.0012 | | 10/30 |
+| LightGBM | +0.0033 | -0.014 to +0.026 | 10/30 |
+| Clinician-only LR | 0.0000 | | |
+
+Day 4 costs 30 rows and nothing measurable in score or margin. The 30 rows give models no traceable gain.
+
+**Changes to make now (no decision needed; issue 10)**
+
+1. USE-3 (Must), USE-8: rewrite `question`, `use_case` and `fit_reason` as a day-3 review of patients still alive. Say that the clinician's and the agreed estimates are from entry and are not refreshed, and that the earliest deaths are outside the task. Both sides agree. If Lennart takes A in issue 1, the text goes back to referral instead.
+2. USE-5: drop "eligibility for benefits" from `use_case`. The UK Special Rules turn on 6-12 months, and no band separates that (domain practitioner).
+3. MET-11 (Must): `Metric.fallback("log_loss", reason=...)`. Keep the source search and the absolute-probability reason. Add a line that log loss ignores the order of the bands. Remove pips2 from the Assessment's count of context cases ("the fourth such case").
+4. SPLIT-35: restate `group_basis` on the shipped task in log loss: holding out one setting costs -0.006 to +0.063 (split auditor) or +5% to +16% (devil's advocate), and the model still beats the clinician's levels in every held-out setting. SPLIT-36: cite `[ORDER.order]` through `L-FORCED.random` in `splits_comment`.
+5. TP-4 bullet: give the fitted clinician-only LR (0.83) as the strongest baseline, with a margin of 5.5-9%. Name the configuration behind 0.759. Say that default LightGBM (0.976) loses to the clinicians on 1,165 training rows.
+6. LEAK-10 note (P4 checklist): rewrite the blood-gap bullet on the shipped rows (164 without bloods; days band 42.1% against 16.0%). Correct "capacity is not in the file": AMTS < 4 stands in for capacity, and about 36% of the gap are patients with capacity. Say that the 72-hour window is stated only for patients without capacity, under the protocol's "single time point".
+7. CLEAN-14/USE-6 descriptions:
+   - `clinician_survival_30d` is floored to tens, 100 put into 90, so 0 means 0-9%.
+   - `agreed_survival_estimate` is `mdt_3categories`, with a fallback for about 20 patients.
+   - `abbreviated_mental_test` "under 4" includes the patients without capacity.
+   - fit_reason: name the PaP as the precedent for correcting a clinician's estimate (USE-9).
+8. CLEAN-11: 12 rows have lymphocytes + neutrophils above the white count, not 11. Name kept row 1678 (lymphocytes = neutrophils = 68.51) in the note, like the other 11 kept as published.
+9. Stale text:
+   - treatment Yes is 227, not 230; PaP is missing for 189 and FPN for 339, not 238 and 399;
+   - join: 1,828 match one to one; 449 is a near match; `setting` is a key, not a check;
+   - "Not read" should clearly name the 2022 release;
+   - the CC line and PR body say "3 x 3" where 10 x 3 ships;
+   - "0 warnings" is stale: trim `fit_reason` (83 words) under 70;
+   - PiPS-A/B are left out for "no gain" while PaP, FPN and PPI stay with no gain either: give both one reason (see issue 4).
+10. Regenerate the README. The check already rewrote it: the new "score counts only from a model fitted on each split's training rows" line.
+
+**Issues for Lennart, ranked**
+
+1. **Landmark: keep day 3 and reword it, move it to day 4, or reopen A?** (P4; USE-3 Must, LEAK-10 Must; reopens #1 D, Andrej 2026-11-30)
+   - **Problem.** `days_followed` counts calendar days from NHS Digital death dates, so a day-3 death happened 48-96 h after entry. Up to 30 kept rows, 19 with bloods, may already be dead at the 72-h prediction point. If entry and death times are spread evenly over the day, about half are (inference, not measured).
+   - **Precedent.** SUPPORT, the precedent both sides cite, drops `d.time <= 3` and keeps patients alive after the end of day 3 (`2_month_survival_rate_prediction`). That equals day 4 here.
+   - **Advocate's best case.** At most 30 rows (1.7%). The traceable gain is nil. Rewording costs no rows.
+   - **Critic's best case.** The same facts as SUPPORT. A row dead at the prediction point breaks a Must whatever its gain. Rewording documents the problem without fixing it.
+   - **Measured.** Day 4 costs 30 rows and changes no score or margin (table above). The smallest test class stays at 97.
+   - **Reopening A.** The critic withdrew it. No panelist now argues for it. It is still a choice Lennart could reasonably make. For A: the domain practitioner says the real decision is at referral, and the 76 early deaths are "exactly the days patients my team most needs to spot". Against A: it brings back 33 patients with bloods who died within 72 h, under LEAK-10's late-pull clause, which is a case-by-case call. LEAK-7 prefers a fix in the definition.
+   - **Options.**
+     - (a) Day 3, the claim reworded "to the day" (implemented).
+     - (b) Day 4 (`LANDMARK_DAYS = 4`).
+     - (c) A: entry, all patients, the late-pull note.
+   - **Recommendation: (b).** By rank, a Must outweighs a 30-row size factor, the SUPPORT precedent rests on the same facts, and the measured cost is nil. Day 4 is airtight only for the stated window (patients without capacity). Write that into the note.
+   - **Reflection.** Nobody asked about date granularity. The answer that offered D treated day counts as hours divided by 24.
+   - **If (b).** Rename the band "days (4-13)", update the counts to 293 / 600 / 825 (1,718 rows), and re-run the check and the probes.
+
+2. **Send the UCL request?** (SPLIT-35 Should; reopens #4's "no request now", Andrej 2026-11-30, against the AI's B)
+   - **Problem.** The limitation was accepted on a measurement of the superseded task (ROC AUC, binary, one repeat). On the shipped log loss, the shift to another kind of service is real: +5% to +16% (devil's advocate), up to +0.063 (split auditor).
+   - **For A.** No precedent makes a request a condition for shipping: the two `L-PLACE.random` siblings shipped without one (Lennart, 2026-11-29). The model still beats the clinician in every held-out setting.
+   - **For B.** It costs little. Site, date, age, sex and primary site would close the two largest gaps the practitioner names.
+   - **Where the debate ended.** Both sides now recommend sending the request without holding the dataset for it.
+   - **Recommendation:** B, not a hold. Only a person can send it; record it in a `CC` line.
+
+3. **Place the 3 patients the join dropped?** (P5/P7; PROV repair first; #5's text)
+   - **Problem.** Two of the five can be placed: 828/909 map to two release rows with identical values (agreed estimate "Days", no treatment), so both patients get those values without a choice. ID 449 differs from one release row on one value only (ALP 1067 against 4067). Only 406/512 is ambiguous (Weeks against Days).
+   - **Effect.** All three are deaths, two in the days band. Nothing for the score. The drop is by inputs, but it falls on deaths.
+   - **Options:** keep and fix the text (implemented, apart from the text); or place 828, 909 and 449.
+   - **Recommendation:** place them. A repair from the origin is cheap, and it takes no guess. Low stakes.
+
+4. **PiPS-A/B: one reason with PaP/FPN/PPI** (P7, consistency)
+   - **Problem.** PiPS-A/B are left out for "no gain" (better on 15 and 12 of 30 splits), while PaP, FPN and PPI stay as "published scores the team has", with no gain either.
+   - **Options:** keep them out and change the reason (for example, the shipped scores are the ones in routine use); or add PiPS-A/B under the same reason as the others.
+   - **Recommendation:** keep them out, change the reason. No score at stake.
+
+**Agreed facts**
+
+- **Cohort.** 1,748 rows, 323 / 600 / 825. 76 early deaths removed (13 on day 0); 3 without an estimate; 5 unplaced; 1 censored on day 4.
+- **Join.** Correct: 1,827 of 1,828 bands agree (the exception is ID 1754, not shipped). The links without bloods agree at 1.000 against 0.397 permuted.
+- **Agreed estimate.** An entry input: alone it is weaker than the clinician's weeks estimate (OvR AUC 0.807 / 0.577 / 0.755 against 0.832 / 0.602 / 0.793), and it agrees with the target on 61.3% of patients against 61.9% in the 2022 paper.
+- **TP-4.** Holds against a fitted clinician-only LR (0.827), 29-30 of 30 splits. Untuned LightGBM (0.976) loses.
+- **Metric.** No unique source metric (MET-5). Log loss is the multiclass fallback.
+- **Split.** No site or date in the file, and the IDs carry no site (contiguous ID blocks score the same as random). The forced random split is the only one the file allows.
+- **Task gamer.** No exploit beat the noise (at most -0.0014 mean log loss). Mapped to the rules:
+  - the missing-blood signal: known, LEAK-10 note plus `Class-dependent Recording`; the gain matches the note (format features alone 1.0262 against the prior's 1.0334; added to the model, nil);
+  - decimal formats: a weak site proxy, noise (+0.0001 ROC AUC, as the definition says);
+  - row order: nothing;
+  - looking a row up in the public source: out of scope (EV).
+
+  Nothing new, so no issue.
+- **Probe 23's +0.674 "period" gain** on `delirium_last_week` is an artefact: there is no time column, and it picked a yes/no symptom as the period. Not a leak.
+
+**Consistency with precedent**
+
+- **Landmark.** Following SUPPORT (Lennart, 2026-10-12/20) points to day 4, not day 3 (issue 1). The precedent checker called day 3 "consistent" without checking SUPPORT's cut.
+- **Bloods kept, against SUPPORT's `edu`/`income` drops and mic's retirement.** Set apart by a stated fact: the gap is known at the day-3 prediction point and has a clinical cause in the protocol. No drift in Andrej's LEAK-10 calls.
+- **Forced split without a request.** Consistent with deafness_gene_carrier_hearing_loss and pheochromocytoma_paraganglioma_metastasis. My B recommendation is not a hold, so it does not depart from them.
+- **Metric.** The fallback aligns pips2 with the 18 multiclass definitions. Leaving `context` would depart from them without a fact.
+- **Content join.** Consistent with the SUPPORT/ICPSR join.
+
+**Points that span datasets (to the knowledge skills, not issues)**
+
+1. A landmark on dates (USE-3 or LEAK-10): it sits one whole day past the last input's window, because a date difference of d means an elapsed time of d-1 to d+1 days.
+2. Ordinal targets (MET-8): a ranked probability score against log loss, which gives no credit for a near miss. It would cover the five ordinal fallbacks too (cardiotocography, dementia_prediction, chicago_traffic_crashes, hepatitis_c_prediction, ljubljana_primary_tumor).
+3. MET-11: whether `context` may name the fallback's own metric (precedent checker, option c), and the count of context log-loss cases for Andrej's deferred refinement.
+4. SPLIT-36 tree gap at `[PLACE.several]`: several places the data cannot key (split auditor).
+5. Second-round procedure: re-run the measurements a limitation cites after the target or the metric changes. Here `group_basis` went stale.
+6. Tooling (GitHub issue): probe 23 takes a yes/no feature as the period when there is no time column.
+7. A candidate, not a fix: the practitioner's referral-time variant without bloods (the PiPS-A setting) as a separate dataset.
+
+</details>
+
+<details><summary>Second round 2026-12-01: Devil's advocate</summary>
+
+**Devil's advocate: pips2_clinician_survival_predictions (second round, 2026-12-01)**
+
+Every run used the shipped frame (1,748 rows, `ds._clean`) and the shipped splits (`ds.make_splits`: 10 x 3, seed 4267, test folds of 582-583 rows).
+
+**Overlooked problems I confirmed (most fundamental first)**
+
+**1. The day-3 landmark is only safe to the day, not by construction (P4; LEAK-10, USE-3).**
+- Problem: `days_followed` comes from NHS Digital death *dates*, so it is a count of calendar days. A patient with `days_followed == 3` can have died anywhere from about 48 to 96 hours after entry. Blood results count up to 72 hours after entry. So "alive on day 3" does not mean "alive at 72 h", and the resolution's claim that "every blood result counted now precedes the prediction point" does not strictly hold.
+- Evidence: 31 kept patients died on day 3, 19 of them with bloods.
+- Effect: the leak issue 1 tried to remove can survive on at most 19 patients (1.1% of rows). Its size cannot be traced, and the earlier measurement of the traceable gap was nil.
+- Options:
+  - Keep the landmark at day 3 and reword the claim to "to the day". Pro: no rows lost. Con: not airtight.
+  - Move the landmark to day 4 (`days_followed >= 4`). A date difference of 4 or more means at least 72 hours passed. Pro: airtight. Con: 31 more early deaths leave (the days band shrinks from 323 to about 292).
+- Recommendation: day 4 if the curator wants the "by construction" claim; otherwise reword. It is a weighing call of small size.
+- Reflection: a question nobody asked. The answer that offered option D assumed day counts were hours/24. No rule covers this: USE-3 or LEAK-10 could add "a landmark on dates sits one whole day past the last input's window".
+
+**2. The split's limitation was measured on a task that no longer ships, and on the declared metric it is not small (P4; SPLIT-35).**
+- Problem: `group_basis` and issue 4 cite leaving one setting out as "-0.02 to +0.04 ROC AUC, no systematic drop". That was one repeat, the binary 30-day target, before the landmark and before the join.
+- My test: on the shipped task with log loss, I scored the same patients two ways: by a model trained without their setting, and out-of-fold under the shipped random splits with the training side cut to the same size. LightGBM with 200 trees and 7 leaves.
+- Result: leaving the setting out is worse in all three settings.
+
+| Held-out setting | Patients | Log loss, setting left out | Log loss, random splits, same rows | Change |
+|---|---|---|---|---|
+| Community teams | 467 | 0.488 | 0.420 | +16% |
+| Hospital teams | 118 | 0.936 | 0.892 | +5% |
+| Inpatient units | 1,163 | 1.145 | 1.014 | +13% |
+
+- Effect: moving to a new kind of service costs calibration, which the metric scores. A new site may cost some too. The accepted limitation is larger than the notes say.
+- Options:
+  - Keep A and correct the `group_basis` numbers. Pro: honest. Con: still untested on a new site.
+  - B: also ask UCL for the site and recruitment date, as the AI recommended.
+- Recommendation: correct the numbers whichever way, and reconsider B (below).
+- Reflection: evidence went stale. Issues 1, 3 and 5 and the metric change came after the measurement, and no step re-ran it.
+
+**3. The join loses 3 patients it could place, and the stated reasons are wrong (quality; CLEAN, the text).**
+- ID 449 is not a duplicate. Alkaline phosphatase is 1067 in our file and 4067 in the validation release. It matches one validation row on 24 of 25 key values, and the next nearest row differs on 10.
+- The pair 828/909 shares a key, but both candidate rows carry the same joined values (agreed estimate "Days", no treatment). Both patients can be given those values without knowing which row is whose.
+- The pair 406/512 is truly ambiguous: its agreed estimates differ (Weeks against Days).
+- Counts: 1,828 patients match one to one, not the 1,826 in the resolution and PR body. 2 of the 1,828 lack the agreed estimate in the release, and they are IDs 54 and 314, who are already dropped for lacking the clinician's estimate. So the kept cohort is right, but the sentence "5 ... share every key value with another patient" is true for only 4 of them.
+- Effect: 3 deaths are lost (two in the days band, one in weeks). Negligible for the score; the text is wrong.
+- Options: keep as is and fix the text; or match on 24 of 25 values and place pairs whose joined values agree (recovers 3).
+- Recommendation: fix the text. The recovery is optional and small.
+- Reflection: evidence misread (`dup` and `not found` were lumped together).
+
+**4. Question for the mediator (untested): an ordinal target scored with log loss.** The bands are ordered, and log loss gives no credit for a near miss (predicting weeks for a days death). A ranked probability score would. `metrics.md` has no rule on ordinal targets; MET-8 sends multiclass to log loss. This is a rule gap, not a finding.
+
+**Gaps I looked at and found sound**
+- Join correctness for the 208 linked patients without bloods: survival bands agree on 100% of them, against 40% when the links are permuted at random. The join uses inputs only. Wrong links would add noise, not outcome information.
+- The agreed estimate known at the prediction point and not carrying later knowledge: alone it is weaker than the clinician's weeks estimate in every band (one-vs-rest AUC 0.807/0.577/0.755 against 0.832/0.602/0.793). It agrees with the target on 61.3% of patients; the 2022 paper reports 61.9%. An estimate formed after the patient's course was known would be stronger, not weaker.
+- Its "days" level covers days 0-13 while the target's days band is 3-13: this only changes a label. The days row of the crosstab is 91 days-band deaths, 34 weeks-band deaths and 0 months.
+- ID 1754 (censored on day 4, dropped): the validation release labels this patient "Days" but its two death flags are 0. It bins the days followed without regard to censoring, so it adds nothing. Keeping the drop is right.
+- Outcome ascertainment: NHS Digital death dates do not depend on the inputs.
+- Purpose: the dataset replaces breast_cancer_prediction as a task where models correct a clinician. Models beat even a fitted clinician-only model (decision table below), so it does that job.
+
+**Decisions on trial**
+
+| Decision | Who, when | Case against | My test | Recorded vs mine | Verdict | Rule |
+|---|---|---|---|---|---|---|
+| #5 Join treatment and agreed estimate by content; drop 5 | Andrej, 2026-11-30 | Wrong links among patients without bloods could add noise or outcome information; the agreed estimate nearly forecasts the target | Band agreement by bloods status, permutation baseline, AUC of the agreed estimate against the weeks estimate | "Setting and bands agree on every linked patient" / 1 disagreement in 1,828, ID 1754 (dropped); 100% on no-bloods against 40% permuted. "1,826 match" / 1,828 | stands (text weakened, overlooked problem 3) | USE-6, LEAK-37 |
+| #3 Three bands (days 3-13 / weeks 14-55 / months 56+) | Andrej, 2026-11-30 | 30 days matches the clinician's probability, the PaP and the FPN (USE-5) | Margins over the clinician on the shipped target | LR 0.771, LightGBM 0.759 / my LR 0.768, LightGBM 0.783 | stands | USE-5 |
+| #2 Log loss from context | Andrej, 2026-11-30 | Untuned trees lose to the dummy; ordinal target | Default LightGBM against regularised LightGBM | Probe default 1.117 / mine 0.970 against dummy 1.033; 200 trees and 7 leaves 0.783 | stands (rule gap: overlooked problem 4) | MET-8 (log loss is the multiclass fallback anyway) |
+| #1 D: 72-hour landmark | Andrej, 2026-11-30 | Option A loses no patients; D is not airtight on date granularity | Day-3 deaths with bloods | "Every blood result precedes" / 31 day-3 deaths, 19 with bloods, possibly under 72 h | weakened (overlooked problem 1) | LEAK-10, USE-3 |
+| #4 A: forced random split, no request to UCL | Andrej, 2026-11-30, against the AI's B | Transfer cost is unmeasured on the shipped task; a request costs little | Leave one setting out on the shipped task, log loss, same rows | "No systematic drop" (ROC AUC) / +5% to +16% log loss in all 3 settings | split stands; "no request" weakened | SPLIT-35, SPLIT-36 |
+| TP-4: gain over the clinician is real (8.9-11.1%) | AI, applied with #3 | A fitted clinician-only model is a stronger baseline than per-level rates; n = 1,748 | 30 shipped splits: rates of the weeks levels, of the three clinician columns crossed, and multinomial LR on the 3 clinician columns | Against weeks rates: LR 9.2% (29/30), LightGBM 7.4% (30/30). Against crossed: 10.4% and 8.5% (30/30). Against fitted clinician-only LR: 7.7% (29/30) and 5.8% (29/30) | stands | TP-4, TP-5 (smallest class per test fold 107) |
+| Drop 3 without an estimate; 1 censored; 3 copies, FPN 15/60, subject_id | AI and panel | none found | IDs reproduced; the 2 patients missing an agreed estimate are 2 of these 3 | as recorded | stands | USE-7 |
+| Split described as "3 x 3" (CC line, PR body) | Andrej, 2026-12-01 | The shipped plan is 10 x 3 (README) | README, `make_splits` | 3 x 3 / 10 x 3 | falls (text only; same regime) | the text |
+| No accepted warning; resolutions say 0 warnings | AI | Today's check warns `definition_summary_long` (`fit_reason` 83 words) | the check | 0 / 1 warning | falls (text only) | the house check |
+
+**Per decision weakened or falling**
+
+**#1 D, the landmark (weakened).** Case and evidence: overlooked problem 1. Options:
+- D as shipped, with the claim reworded "to the day".
+- D at day 4: 31 fewer patients, airtight.
+- A (entry, all patients): the measured traceable gain was nil, but late values remain possible.
+
+Recommendation: day 4 if "safe by construction" is the reason D was chosen, which Andrej's question ("a safe but fully realistic task") suggests; otherwise reword. Reflection: a question nobody asked (date granularity).
+
+**#4, no request to UCL (weakened).** The split itself is the only one the file allows, and leaving the setting out is no substitute (three kinds of service, not sites). But the evidence offered for accepting the limitation came from the superseded task and from ROC AUC. On the declared log loss, the service-type transfer costs 5-16% in every setting.
+- A (as decided): no cost now. Con: an unknown optimism that is now shown to be real for service type.
+- B (ask UCL for site, dates, age, sex, primary site): cheap. Con: an answer may not come, and a release would need a rebuild.
+
+Recommendation: B, and correct the `group_basis` numbers now in either case. Reflection: evidence went stale, and the weighing call now tips toward the AI's original recommendation.
+
+**Text fixes (falls, no change to the task):** the CC line and PR body say "3 x 3" where 10 x 3 ships; the join counts (1,828 match one to one) and the reason for ID 449; `fit_reason` is over 70 words, so trim it or accept the warning. The resolutions' "0 warnings" is stale.
+
+**Net:** no decision falls on validity. The task is real, the join is correct, the agreed estimate is a legitimate input, and the gain over the clinician is real and stable: 5.8-10.4% log loss, 29-30 of 30 splits, even against a fitted clinician-only model. Two decisions are weakened (the landmark's precision, and the split limitation's evidence and the UCL request), and four text items are wrong.
+
+</details>
+
+<details><summary>Second round 2026-12-01: Claim audit</summary>
+
+**Claim audit: pips2_clinician_survival_predictions (fresh panel, phase A, 2026-12-01)**
+
+I tested the decisive claims against the raw files, the definition (`_clean`, `_linked`, `_link_key`) and the participant kit's splits and scorer.
+
+
+**Bottom line.** Nothing threatens validity. The join is correct, the landmark and band counts reproduce exactly, and the model beats the clinicians on all 30 splits. Every refutation is a stale or mis-stated number or wording in the curation comments, the PR body or the metric origin. One substantive caveat: the TP-4 margin is smaller than stated once the clinician baseline uses all three clinician columns, and an untuned LightGBM loses to the clinicians.
+
+**Results table**
+
+| claim | source | test | result | evidence | rule |
+|---|---|---|---|---|---|
+| 31/110: "1,826 of 1,833 match one to one" | CC-4, PR body | rebuilt both 25-field keys; counted unique keys present once in each release | **refuted (wording)** | 1,828 match one to one. 2 of them (raw 54, 314) have no AMPES in the release, so 1,826 carry an agreed estimate. Both also lack a clinician's estimate, so the shipped rows are unaffected. | evidence.md (numbers) |
+| 32: setting agrees on every linked patient; release bands agree with `days_followed` | CC-4 | compared bands on the 1,828 matches; permutation null on the patients without bloods | **holds** (the setting half proves nothing: setting is part of the key) | Bands agree on 1,827 of 1,828. The one exception is raw 1754 (censored day 4, release says "Days"), which is not shipped. Among the 207 linked patients without bloods (keyed only on pulse and 14 coded fields) agreement is 1.000, against 0.397 under permutation (max 0.488 over 200). The links are right, including the weakest keys. | LEAK (join) |
+| 33: the 5 unplaced "share every key value with another patient" | CC-4 | traced each unplaced ID | **refuted in part** | 406/512 and 828/909 are two duplicate pairs (all no bloods, inpatient). 449 shares its key with nobody: it is absent from the validation release because ALP is 1067 in one file and 4067 in the other (24 of 25 fields match). The pair 828/909 maps to two validation rows with identical values (AMPES Days, no treatment), so both patients could be placed. Only 406/512 is truly ambiguous (Weeks vs Days). | CLEAN, evidence |
+| 33: dropping the unplaced does not carry outcome information | CC-4 | outcomes of the 5; whether the drop rule reads the outcome | **holds** (selection on inputs only) | The key holds no outcome. Still, all 4 duplicate-key patients died on days 3-7 (all in the days band) and 449 on day 34. That removes 4 of the 327 days-band patients (1.2%); immaterial. | LEAK-27-like: no |
+| 17/37/103: 1,748 kept; 323 / 600 / 825 | CC-0, CC-5 | `_clean` | **holds** | 1,748 rows; 323 / 600 / 825 | |
+| 8/22: 76 died on days 0-2, 13 on day 0 | TS, CC-1 | counted deaths among patients with an estimate | **holds** | 76 (77 counting the 3 without an estimate), 13 on day 0 | |
+| 42: most early deaths got a 0% estimate | CC-7 | value counts | **holds** | 56 of 76 (74%) | |
+| 38/40: one survivor censored before day 90 (raw 1754, day 4) | CC-5/6 | counted survivors censored early | **holds** | only 1754, at day 4; survivors' median follow-up 440 days | |
+| 2/111: bands 0-13 / 14-55 / 56+ are the validation paper's | TS, PR body | release labels; release outcome vs our cuts; paper Methods | **holds** | Release values read "0 – 13", "14 – 55", "56 days or greater"; the cuts reproduce the release band on 1,827/1,828. The validation paper's Methods give 0-13/14-55/56+; its Introduction says "14 to 56"/">56" (internally inconsistent). The release's variable sheet also says "(14-56)". | MET-3 |
+| 43: the 30-day band and the 3 groups are cuts of the kept columns, no disagreement | CC-8 | crosstabs | **holds** | 0-20 → <30%, 30-60 → 30-70%, 70-90 → >70%; weeks levels split cleanly at 3 and 6 weeks | |
+| 44: FPN 15d and 60d have Spearman 1.000 with 30d | CC-8 | Spearman on complete rows | **holds** | 1.000 / 1.000 | |
+| 28: treatment flag on "230 of the kept" | CC-4 | shipped value counts | **refuted (stale)** | 230 in the release and pre-landmark; **227 shipped**. Raw 237, 336, 1110 died on days 1-2. | evidence |
+| 36: treated died within 30 days 20% vs 42%, lower in every setting | CC-4 | pre-landmark n=1,824 | **holds** | 0.20 vs 0.42; community 1.7% vs 12.7%, hospital 34.8% vs 40.0%, inpatient 41.4% vs 51.0% | |
+| 48: PaP missing for 238 kept, FPN for 399 | CC-9 | shipped missingness | **refuted (stale)** | shipped: PaP missing **189**, FPN **339** (238/399 are pre-landmark) | evidence |
+| 55-57: LDH 1.3/3.1/3.2; next value 30; IQR 251-571; WBC 0 row; floors ALT 7, CRP 4, LDH 3001; 11 rows with lymphocytes + neutrophils > WBC | CC-11 | raw values | **holds, except the 11** | All hold except the row count: **12 rows**, excesses 0.04-11.67 | |
+| 49/50: 210 of 1,829 without bloods (174 inpatient); died on days 0-2 at 20.5% vs 2.0%; 33 with bloods died within 72 h | CC-10 | raw | **holds** (±1 from the WBC-0 row) | 209 raw + the WBC-0 row; 20.6% vs 2.0%; 33 | |
+| 63/64: ID ranges by setting; months to terminal disease 0-468 | CC-15/16 | raw | **holds** | 1-1,241 / 1,242-1,709 / 1,710-1,833; 0-468 | |
+| 68: no duplicate rows, no shared feature vectors | CC-20 | shipped | **holds** | 0 / 0 | |
+| 60/109: TP-4 baselines: weeks levels 0.847, agreed 0.854, crossed 0.832, class shares 1.033 | CC-12, PR | training-row band shares per level (Laplace 1), 30 kit splits | **holds** | 0.8466 / 0.8538 / 0.8291 / 1.0334. The kit scorer (`metrics.scorer`) gives the same 1.0334 for the prior. | TP-4 |
+| 60/109: LR 0.771 and LightGBM 0.759 beat every clinician baseline on 30/30 | CC-12, PR | same splits | **holds for LR; config-dependent for LightGBM** | LR with C=1 scores 0.781 (30/30 vs every baseline). C=0.1 gives 0.762, C=0.03 gives 0.753. **Default LightGBM scores 0.976, worse than every clinician baseline on 0 of 30 splits.** A regularized LightGBM (200 trees, 7 leaves, learning rate 0.02) scores 0.753. The definition does not say which configuration gave 0.759. | TP-4 |
+| implied: the margin is against the clinicians' best use of their own estimates | (not written) | multinomial LR on the three clinician columns only (30d probability, weeks, agreed); crossed rates including the 30d probability | **margin smaller than stated** | Clinician-only LR scores 0.827, the best clinician baseline. LR on all features beats it by **5.5%** at C=1 (30/30) and by about 9% at C=0.03 (mean only, not per split). The stated margins (7.3-11.1%) are against the weaker level-rate baselines. | TP-4 |
+| 112: log loss 0.77 with the estimates, 0.80 without; worse without on 29-30 of 30 | PR comment | LR without the 3 clinician columns and PaP | **holds** | 0.781 vs 0.806, worse without on 29/30 | |
+| 113: at day 3 no blood value postdates the prediction point | PR comment | validation paper text; deaths on day 3 | **holds by the stated window** (±72 h of enrolment) | 31 shipped patients died on day 3 itself; their draw times are not in the file | LEAK-10 |
+| MET-2: metric computable; every test fold has every class | metric | kit scorer on a prior prediction per fold; class counts per test fold | **holds** | The scorer runs on all 30 folds (1.0334). Smallest test class counts: days 107, weeks 200, months 275. | MET-2 |
+| 78/79/80: no unique source metric (C-statistics, % correct, Brier/IPA in 2022) | metric.reason | read the 2021, validation and 2022 papers | **holds** | 2021: C 0.771 PaP, 0.757 PPS, C-index 0.684 FPN, CPS 1143/1828 = 62.5%, PPI 54.2%, calibration slope, no Brier. Validation: C-statistic, calibration slope and in-the-large, % correct vs AMPES, no Brier. 2022: 61.9%, PPV 77%/79%, sensitivity 37%/35%, Brier and IPA per time point. | MET-5 |
+| 78: origin "context" | metric | MET-11 vs MET-8 | **refuted (label)** | With no unique source metric, MET-8 makes `log_loss` the multiclass fallback. MET-11 keeps "context" for a metric the task makes obvious when the default would score the wrong thing. Here the declared metric *is* the default. Same metric, wrong origin. | MET-11, MET-8 |
+| 19: "shortly after referral to palliative care services"; "the attending doctor and nurse estimated survival of study participants independently" (2021); "shortly after patients were enrolled" (2022) | CC-1 | papers | **holds** | verbatim in the 2021 Methods and the 2022 Methods ("Shortly after patients were enrolled in the study, the attending doctor and nurse independently estimated…") | |
+| 23: "prioritising hospice admissions, assessing eligibility for certain benefits, arranging community care" | CC-2 | 2022 Discussion | **holds** (first two items verbatim; the third confirmed in paraphrase only) | | |
+| 29: AMPES quote; "the nature of on-going cancer treatment" | CC-4 | validation paper | **holds** | Both verbatim. The paper does not state when the AMPES consensus was reached relative to enrolment. | USE-6 |
+| 95: ±72 h for patients without capacity; 1,610 / 223 | review answer | validation paper | **holds** | "within ±72 hours of study enrolment"; "1833 (1610 with; 223 without capacity)" | |
+| 41: NHS Digital, follow-up "at least three months after the last participant had been recruited" | CC-6 | 2021 paper | **holds** | Verbatim in 2021. The validation paper says "at least five months"; no conflict. | |
+| 21: "available within 72 h of being enrolled in the study" (protocol, 2018) | CC-1 | Springer, PMC, UCL and EuropePMC copies | **untested** | Springer redirects to a login, PMC returns a captcha, UCL returns 403, and EuropePMC returned the wrong article. The validation paper's ±72 h supports the claim. | |
+| 13/25: probability in tens, 0-90 | CC-3 | unique values | **holds** | {0, 10, …, 90} | |
+| 62: PaP group B labelled "30%-40%" | CC-14 | raw labels | **holds** | label "30%-40%: score 5.6-11.0"; the 2021 paper gives the PaP groups as <30 / 30-70 / >70 | |
+| 67: the 2022 release cannot be joined | CC-19 | not downloaded | **untested** | | |
+| 61, 75, 76: CRP decimals, ID shuffling, setting hold-out | CC-13, GB | not rerun (time) | **untested here** | | |
+
+**Refuted and untested, ranked (validity first, Must first)**
+
+1. **TP-4 margin and the LightGBM claim (claims 60, 109, 86).** The verdict that the dataset is not Trivial holds: LR beats every clinician baseline on 30/30 splits, including a multinomial LR on all three clinician columns (0.827 vs 0.781). But the margin over the strongest clinician baseline is 5.5% (about 9% with a regularized LR), not 7.3-11.1%. And a default LightGBM (0.976) is worse than the clinicians' level rates on every split. The 0.759 depends on a configuration the definition does not state. This matters because the Trivial retirement this dataset replaces (breast_cancer_prediction under #167) turned on exactly this comparison.
+   - Mildest remedy: in the TP-4 bullet, add the clinician-only LR baseline (0.827) and name the LightGBM configuration. Say that untuned default boosting does not beat the clinicians on 1,165 training rows.
+2. **Metric origin "context" (claim 78; MET-11 Must, MET-8).** The metric is right; the label is wrong. With no unique source metric, log loss is the multiclass fallback.
+   - Mildest remedy: `Metric.fallback("log_loss", ...)` with the same "where we looked" text, or keep "context" only if the curator states why the default would have scored the wrong thing.
+3. **Join wording (claims 31, 33, 110).**
+   - Correct numbers: 1,828 match one to one; 1,826 carry an AMPES; the two without are raw 54 and 314, which have no clinician's estimate either.
+   - Unplaced patients: 449 is a 24-of-25 near match (ALP 1067 vs 4067), not a duplicate key. 828/909 could be placed because both candidate rows hold identical values. The effect on the data is at most 3 days-band rows.
+   - Mildest remedy: fix the numbers and the reason in CC-4 and the PR body. Placing 449, 828 and 909 is optional.
+4. **Stale counts on the shipped rows (claims 28, 48, 57).** Treatment Yes is 227 shipped, not 230. PaP is missing for 189 and FPN for 339 shipped, not 238 and 399. Lymphocytes + neutrophils exceed WBC on 12 rows, not 11.
+   - Mildest remedy: restate these counts on the 1,748 shipped rows, or label them pre-landmark.
+5. **Untested.** The protocol's "72 h" quote (claim 21; no reachable copy, though the validation paper's ±72 h supports it). The timing of the AMPES consensus relative to enrolment: the validation paper does not state it, and claim 29's "known to the team at referral" rests on the 2022 paper's "shortly after patients were enrolled". The 2022 release join (claim 67). Claims 61, 75 and 76 were not rerun.
+   - Mildest remedy for the AMPES timing: cite the 2022 sentence for the AMPES as well, or note that its timing is unstated.
+
+Nothing found against the landmark (76 / 13 / 1,748 reproduce), the band definitions, the copies, the impossible-value cleaning, or the quotes from the 2021 and 2022 papers.
+
+</details>
+
+<details><summary>Second round 2026-12-01: Column audit</summary>
+
+**Column audit: pips2_clinician_survival_predictions (fresh panel, phase A)**
+
+I read the definition, the record's front matter and `## Comments`, check.txt and the probes, the PiPS2 protocol (Kalpakidou et al. 2018), the validation paper (e0249297) and the 2021 paper (e0249763).
+
+**Bottom line.** No column fails its timing at the 72-hour landmark. The landmark settles the bloods. Nothing I tested points to a leak.
+
+What still needs work:
+- The note behind the blood gap is contradicted by the file.
+- One timing premise is not stated anywhere I could find: whether the 72-hour window also covers patients who could consent.
+- Two inputs are described wrongly: the 30-day probability and the agreed estimate.
+- One dropped patient's label can be recovered.
+
+
+**Files of the release**
+
+| Item | File | Read? | Verdict |
+|---|---|---|---|
+| doi:10.5522/04/13726900 (v1, only version) | PiPS_Secondaryoutcomes_Nov2020_Plos.xls | yes | fine |
+| doi:10.5522/04/13117589 (v1) | PiPS2 dataset for PLOS ONE publication 20-Oct-2020 Final.xls | yes, 2 columns | fine; PiPS-A/B left out (see problem 8) |
+| doi:10.5522/04/19212984 (v1) | Copy of PiPS2 dataset for clinican predictions paper ... 27-Oct-2021.xlsx | no | reason holds, tested: a key of the clinician's weeks estimate, the 30-day probability in tens and the 3-band outcome is unique for only 36 of 1,833 rows on each side |
+
+A figshare search for "PiPS2" finds only the PLOS figure and table deposits beyond these three. No data file is missing.
+
+**Column table** (1,748 rows, 38 features; prediction point day 3 after study entry)
+
+| Column | Meaning (source) | Known at day 3? | Dtype and cleaning | Verdict | Rule |
+|---|---|---|---|---|---|
+| setting | service type at recruitment | yes | category, stripped | fine | |
+| white_blood_count … lactate_dehydrogenase (10 bloods) | lab results, "available within 72 h of being enrolled" (protocol, for patients without capacity; "±72 hours" in the validation paper) | yes for patients without capacity; for patients with capacity no window is stated (problem 1) | float; 10.4-17.6% missing (LDH 308, others 181-216); 3 LDH < 10 U/L and a white count of 0 blanked; lab floors kept (CRP 4 on 8%, ALT 7 on 7%, LDH 3001 ×11) | fine, with problems 1, 2 and 7 | LEAK-10, CLEAN-11 |
+| peripheral_oedema, delirium_last_week, anorexia/dysphagia/dyspnoea/fatigue_last_week, weight_loss_last_month | entry assessment, past week or month | yes | No/Yes category | fine | |
+| pulse | bpm at entry | yes | float 40-150 | fine | |
+| oral_intake_last_week | normal / moderately / severely reduced | yes | ordinal, Severely < Moderately < Normal (right) | fine | CLEAN-14 |
+| ecog | ECOG 0-4 ("Grade n", no words per grade in the codebook) | yes | int | fine | CLEAN-14 |
+| global_health | observer-rated 1 (very poor) to 7 (excellent) | yes | float, words only at the ends | fine | CLEAN-14 |
+| karnofsky, palliative_performance_scale | KPS and PPS 10-100 | yes | float; equal on 65.8% of rows | fine | |
+| months_diagnosis_to_terminal_disease | months from diagnosis until the cancer was incurable (protocol, Table 1 footnote) | yes, history | float 0-468, 58.2% zero (incurable at diagnosis, plausible; not a proxy for missing) | fine | |
+| abbreviated_mental_test | AMTS < 4 or ≥ 4; patients without capacity "were attributed scores of zero" (protocol) | yes | ordinal, under 4 < 4 or more (right) | fine; documentation gap (problem 6) | CLEAN-14 |
+| breast_cancer, prostate_cancer, liver/bone/any_metastases | tumour and metastasis sites | yes | No/Yes; 0/1 in the file decoded | fine | |
+| pap_risk_group | PaP group (uses the clinician's estimate and blood counts) | yes | ordinal C < B < A; B relabelled 30-70% | fine; missing for 163 without bloods and 26 with partial bloods | LEAK-27 n/a |
+| fpn_survival_30d | Feliu nomogram, 30-day survival | yes | float; missing exactly where LDH, albumin, lymphocytes or time-to-terminal is missing (339) | fine | |
+| ppi_group | PPI group | yes | ordinal, < 3 wk < < 6 wk < > 6 wk | fine | |
+| clinician_survival_weeks | doctor's estimate, else the nurse's, in 10 week bands | yes, entry | ordinal (right order; open end flagged by the probe, as it should be) | fine | USE-6, LEAK-37 |
+| clinician_survival_30d | doctor's-else-nurse's P(survive 30 days), **floored** to tens, 100 put in 90 | yes, entry | float 0-90; the meaning is written wrong (problem 3) | cleaning note | CLEAN-14 |
+| on_anticancer_treatment | validation release `therapies_excl`, "Patients receiving non-hormonal SACT" (1 for 230, blank for 1,603) | yes, entry ("the nature of on-going cancer treatment") | blank read as No: plausible (the paper's subgroup is "no longer receiving"), not confirmed | fine | USE-6 |
+| agreed_survival_estimate | validation release `mdt_3categories` (AMPES) | yes, entry | ordinal days < weeks < months; for some patients it is a fallback, not a consensus (problem 4) | documentation fix | USE-6 |
+| survival_band (target) | band of the day of death from entry, alive on day 3 | outcome | ordinal, worst first; ID 1754 dropped when its label is recoverable (problem 5) | question | LEAK-23 |
+
+Dropped columns: `subject_id`, `died`, `days_followed`, the two band copies, and FPN at 15 and 60 days. All fine.
+
+Dtype probe: it flags 4 columns as `open_end` (abbreviated_mental_test, agreed_survival_estimate, clinician_survival_weeks, ppi_group). Each is an ordered category whose cut end is a level of its own, which is CLEAN-14's form. Nothing to change.
+
+The probe-23 "period outcome" on `delirium_last_week` (+0.674 log loss) is a misfire. With no time column, the probe picked a yes/no symptom as the period, and leaving out the "No" rows removes 97% of the training data. It says nothing about a leak. Not temporal: the per-period missing-share check (step 4) does not apply, and there is no `sample_weight`.
+
+**Problems, ranked (P4, then P5, then P7)**
+
+1. **P4, question (LEAK-10).** The landmark rests on "every blood result the study counts is available within 72 h". But the sources state that window only for patients **without** capacity:
+   - Protocol: "if relevant results were available within 72 h of being enrolled in the study then these results were recorded".
+   - Validation paper: "±72 hours".
+   - For patients with capacity the protocol says only that "a fresh blood specimen must have been taken", with no window. The 2021 and validation papers give none either.
+   - In its favour, the protocol says "Data were collected at a single time point".
+   - Measured, no traceable gain. On the shipped task (logistic regression, 3×10 stratified folds, log loss):
+
+     | Flag added | Gain | SE | Better on |
+     |---|---|---|---|
+     | no bloods | +0.0001 | 0.0003 | 18 of 30 |
+     | no bloods although AMTS ≥ 4 | −0.0003 | 0.0004 | 18 of 30 |
+
+
+   - Mildest remedy: keep. Cite the HTA report (HTA 25(28)) if it states the window for patients with capacity. Otherwise write the note as "a single time point; the 72 h window stated for patients without capacity", with the measured zero gain (LEAK-10's late-pull clause).
+
+2. **P4, note contradicted by the data.** The blood-gap note says the gap "is mostly fixed before entry … the 212 … without bloods are about as many as the 223 enrolled without capacity (capacity is not in the file)". The file says otherwise.
+   - Full release, 211 patients without any blood value: 130 have AMTS "less than 4", 75 have AMTS ≥ 4 and 6 are missing. The protocol scores patients without capacity as 0, so AMTS < 4 is close to the capacity flag (208 against the 223 without capacity).
+   - About 36% of the gap are patients with capacity, for whom a fresh sample was required, and the file gives no reason why it is missing.
+   - Kept rows:
+
+     | Group | Patients | Died on days 3-13 |
+     |---|---|---|
+     | AMTS ≥ 4, no bloods | 73 | 26.0% |
+     | AMTS ≥ 4, with bloods | 1,525 | 14.8% |
+     | AMTS < 4, no bloods | 87 | 55.2% |
+
+   - Remedy: rewrite the note and correct "capacity is not in the file" in `fit_reason` and the notes. The verdict does not change (see 1).
+
+3. **P5/P7, cleaning (CLEAN-14 and the documentation).** `clinician_survival_30d` is not "0-90 in tens as labelled". The 2022 release holds the doctor's and nurse's P(30 days) at 1% resolution (0-100). Taking the doctor's value, else the nurse's, floored to tens with 100 put into 90, reproduces the 2021 counts exactly: 171/54/98/88/117/226/226/278/252/320, plus 3 missing.
+   - So 0 means 0-9% (not "certain death") and 90 means 90-100%.
+   - Remedy: say so in `known`/`fit_reason` and the notes. Keeping it a number is fine (monotone). Optionally make it an ordered category of deciles, the cut end a level.
+
+4. **P7, documentation.** `agreed_survival_estimate` is described as the consensus (AMPES). The 2022 codebook has two MDT columns:
+
+   | Column | Days / weeks / months | Blank |
+   |---|---|---|
+   | `mdt_agreed` (consensus) | 183 / 683 / 943 | 24 |
+   | `mdt_predictdeath` ("MDT final_if agreed use this, only one estimate use this, if no agreed survival estimate use hiearchy doctor > nurse") | 189 / 693 / 948 | 3 |
+   | Validation `mdt_3categories` (what ships) | 188 / 696 / 947 | 2 |
+
+   The shipped column matches the fallback version's counts. For about 20 patients it is one clinician's estimate, or the doctor's when the two disagreed without agreeing. All of these are known at entry, so this is not a leak. Remedy: one sentence in the notes and `known`.
+
+5. **P3/P4, question (one row).** Raw ID 1754 is dropped as "censored on day 4, outcome unknown". The validation release has this patient's outcome as "Days" (0-13); it is the only band disagreement among the 1,828 joined patients. So the patient died on days 4-13, and the label "days (3-13)" can be recovered from the joined release instead of dropping the row. Remedy: take the label from the validation release, or state why not.
+
+6. **P7, documentation (CLEAN-10/14).** `abbreviated_mental_test` "under 4" merges two states: scored below 4, and not testable for lack of capacity (scored 0 by the protocol). Keep it as is (the PiPS models use it this way, and it is known at entry), and name it in the notes as the stand-in for capacity.
+
+7. **P7, kept with a note (CLEAN-11).** 12 kept rows have lymphocytes plus neutrophils above the white count (the notes say 11 rows "exceed"). One of them, kept-row index 1678, has lymphocytes = neutrophils = 68.51 exactly with a white count of 135: most likely a copied cell. Mildest remedy: blank that row's lymphocyte count, or name the row in the note.
+
+8. **P7, question on consistency.** PiPS-A and PiPS-B (published models from PiPS1, not fitted on these patients, known at entry) are left out for "no gain". PaP, FPN and PPI stay although they too "add nothing measurable" (−0.0008 ROC AUC). Either reason both on use (published scores the team has) or both on gain.
+
+9. **Tooling.** Probe 23 picks a yes/no feature as its "period" when no time column exists, and reports a large spurious "gain". Worth a GitHub issue; nothing to change in this dataset.
+
+**Judgment record**
+
+```text
+Verdict: ship after changes (notes only, plus optionally 1 row).
+Validity: USE-6/LEAK-37 hold for the clinician estimates, the agreed estimate and the treatment flag (entry); LEAK-10 bloods: settled by the landmark, the 72 h window for patients with capacity unstated (question 1), measured gain 0; note contradicted (2); LEAK-23: ID 1754 recoverable (5).
+Value: not re-tested (task probe: random forest beats the class shares on 30 of 30 splits, log loss 0.763 against 1.033).
+Quality: CLEAN-14 meaning of clinician_survival_30d (3), AMPES fallback (4), AMTS as the capacity stand-in (6), impossible differential counts (7).
+For the curator: 1 (cite the source or soften the window), 5 (recover one label), 8 (consistency of the scores kept).
+```
+
+Sources: [PiPS2 protocol, Kalpakidou et al. 2018](https://discovery.ucl.ac.uk/id/eprint/10054962/1/2018%20Kalpakidou%20et%20al.pdf), [validation paper e0249297](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0249297), [2021 paper e0249763](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0249763), figshare API for items 13726900, 13117589 and 19212984.
+
+</details>
+
+<details><summary>Second round 2026-12-01: Split audit</summary>
+
+**Split auditor, `pips2_clinician_survival_predictions` (fresh panel, phase A)**
+
+**Verdict: right with notes.** A random 3-fold x 10 split, stratified, with both forced tags (`ForcedIIDFromGrouped` from the place step, `ForcedIIDFromTemporal` from the time half) is what the tree gives when the sites and dates are not released. I measured the alternatives that can be built: they do not change the ranking or the TP-4 claim. Three things need a note or a reviewer's eye: the tree has a question no answer fits, the group basis gives its shift in the wrong metric, and the forced step is not cited past `[CLI.dated]`.
+
+**Tree walk (SPLIT-36), from `Clinical Study`**
+
+- `[CLI.meets]`: the use case is "a palliative care service like those in the study". PiPS2 validates tools meant for UK palliative services in general, so the answer is another site, and the **Place step**. Later patients of the same services are also part of the use case. By the tree's rule, a use case that meets both takes the place step, and its time basis names the later time as untested. The time basis does this ("A dated release would test patients recruited later").
+- `[PLACE.several]`: **no answer fits.** The data was collected at 27 sites, but no site column ships. `setting` is three kinds of service, and three groups count as one under the enough-groups check. "yes" needs a key. "no" reads "one place or group", which is false here. The Fill-in step has this branch (`[FILL.key]` leading to `L-FILL.no-key`), but the Place step does not. Taking "no" goes on.
+- `[PLACE.units]`: one row per patient. No full-feature duplicates in the raw 1,833. The hidden-groups probe has no hits, and near copies at 0.85 cover 0.5% of rows with s_id -1.000. So the answer is no, and the walk ends at **`L-PLACE.random`** (`ForcedIIDFromGrouped`).
+- The later-time half, which gives the time basis:
+  - `[CLI.dated]`: no date in the raw rows. Next is the **Order and windows step**.
+  - `[ORDER.order]`: no. The IDs run by setting. I checked the order within each setting against something dated independently of it, survivors' follow-up (assuming one censoring date, entry date = censor date − days_followed):
+
+| Setting | Survivors | Spearman, ID vs follow-up | p |
+|---|---|---|---|
+| community | 101 | -0.06 | 0.55 |
+| hospital | 9 | 0.13 | 0.73 |
+| inpatient | 25 | -0.29 | 0.16 |
+| all | 135 | 0.07 | 0.39 |
+
+  - Lag-1 band agreement along the ID equals the permutation null in every setting (p 0.16-0.88). The only trace is inpatient ID against band, Spearman -0.06 (p 0.03): too weak to rebuild an order from. Next is the **Forced step**.
+  - `[FORCED.test]`: nothing measurable. Dating only the survivors goes through the outcome, so it does not count (SPLIT-32).
+  - `[FORCED.reason]`: no person has signed `AssumedStationaryRelation`. The time basis gives the facts for and against, which is correct.
+  - `[FORCED.risk]`: the agent answers no. For: one protocol over 20 months, one outcome source. Against: referral patterns and case mix move over the years, and the class shares differ sharply by setting (below). A deployment years later would see that.
+  - `[FORCED.groups]`: one row per patient and no periods. The answer is no, and the walk ends at **`L-FORCED.random`** (`ForcedIIDFromTemporal`).
+- **What ships:** `split_leaf = "L-PLACE.random"`, the IID regime, `TimeBasis("ForcedIIDFromTemporal")`, a group basis, and 3 folds x 10 repeats. The repeats are right: the train side is 1,165 rows, under 2,500 (SPLIT-33). The leaf, split and tags all match my walk.
+
+**Measurements** (Log loss is the declared metric; LR is logistic regression with C=0.1; GBM is LightGBM with 200 trees and 8 leaves; "clinician" is the band shares of the clinician's weeks levels from training rows.)
+
+Random, 3 x 10 stratified (the shipped regime):
+
+| Model | Log loss | SD |
+|---|---|---|
+| LR | 0.7627 | 0.029 |
+| GBM | 0.7608 | 0.028 |
+| Clinician levels | 0.8452 | 0.019 |
+| Class shares | 1.0334 | |
+
+One setting held out, against random training rows of the same size. Both arms are scored on the same random half of that setting's rows, 10 halves each:
+
+| Held-out setting | Test rows | Train rows | LR held out / random | GBM held out / random | Clinician held out / random | Class shares, gap |
+|---|---|---|---|---|---|---|
+| community | 233 | 1,281 | 0.465 / 0.416 (+0.050) | 0.482 / 0.422 (+0.061) | 0.667 / 0.582 (+0.085) | +0.137 |
+| hospital | 59 | 1,630 | 0.968 / 0.975 (-0.006) | 0.906 / 0.874 (+0.033) | 0.952 / 0.949 (+0.002) | 0.000 |
+| inpatient | 581 | 585 | 0.948 / 0.932 (+0.016) | 1.017 / 0.954 (+0.063) | 1.050 / 0.983 (+0.067) | +0.291 |
+
+- Holding out a setting costs at most 0.063 log loss. Most of the cost is the shift in class shares between settings, which also hurts the clinician baseline. The model stays well below the clinician levels in every held-out setting (community 0.465 against 0.667, inpatient 0.948 against 1.050), so the TP-4 ranking holds under this stricter shift.
+- Contiguous blocks of about 68 IDs within a setting, as pseudo-sites, 3 x 10: LR 0.7605 and GBM 0.7603, the same as random (difference -0.002 and -0.0005). This confirms that the IDs carry no site.
+
+**Problems, ranked by `principles.md`**
+
+1. **The tree has a gap at `[PLACE.several]`** (SPLIT-36: a question no answer fits goes to a reviewer).
+   - Evidence: 27 sites in the study, no key in the file. The "no" branch and the leaf's title ("one place, the transfer untested") describe a single place, not several unkeyed ones. `split_tree.md` already lists this dataset as an example of `L-PLACE.random`.
+   - Remedy, for a reviewer, with no change to the split: add a key question to the Place step, like `[FILL.key]`, with a "no key" leaf (`ForcedIIDFromGrouped`). Or reword the "no" branch to "one place, or several the data cannot key".
+2. **The group basis states the place shift in the wrong metric and on the old task** (SPLIT-35: the overlap the random split leaves is to be measured).
+   - Evidence: it says "holding out one setting moves ROC AUC by -0.02 to +0.04". On today's three-band target, in the declared log loss, the cost is -0.006 to +0.063 (table above).
+   - Remedy: a text fix. State the cost in log loss, and note that the model still beats the clinician's levels in each held-out setting.
+3. **The splits comment does not cite the forced step** (SPLIT-36: cite the IDs).
+   - Evidence: it stops at "[CLI.dated] finds no date and the IDs give no order". It does not name `[ORDER.order]`, `[FORCED.test]`, `[FORCED.reason]`, `[FORCED.risk]` (agent answered no, open for a person), `[FORCED.groups]`, or the leaf `L-FORCED.random` that gives the `ForcedIIDFromTemporal` time basis.
+   - Remedy: a text fix. Add the second walk's IDs and leaf, and the survivor follow-up check of the ID order (Spearman 0.07, n=135).
+4. **Minor record text**: the CC of 2026-11-30 says "random patients, stratified, 3 x 3", but the definition ships 10 x 3 (README "Splits", which is correct under SPLIT-33). Remedy: correct the wording when the record is next edited.
+
+**Checked and fine**
+
+- **Collection facts:** Over Time, Time: Lost and Fixed Delay hold. Every survivor but one was followed for 90 days or more, so no label is in flight under a random split.
+- **Regime:** new patients (one row each), so there is no cold-start issue.
+- **Repeats of a patient (LEAK-42/43):**
+  - Is the link above chance? There is no link: no exact profile shared (leak probe, 0.0% of test rows over 30 splits) and near copies at 0.5%.
+  - Does the label travel with it? No: s_id -1.000.
+  - Is there an order? No: the time probe gives p 0.62 for frame order.
+  - LEAK-44 (a later record carrying an earlier label forward) does not apply.
+- **The 5 unplaceable patients** (raw IDs 406, 449, 512, 828 and 909) are not duplicates. They are two pairs of different patients with identical key values plus one more.
+
+**A probe artefact the main session should not raise as a leak**: the leak probe on the forced split reports a period-outcome "gain" of +0.674 (9 of 9 splits) on `delirium_last_week`. The probe took a symptom column (No / Yes / missing) as the "period". The gain only shows that a model fitted without one level of a feature predicts that level badly. There are no periods in this data.
+
+</details>
+
+<details><summary>Second round 2026-12-01: Domain practitioner</summary>
+
+**Use-case critic, fresh panel (phase A): `pips2_clinician_survival_predictions`**
+
+I read `dataset.py` and the README's "In brief", plus the record's front matter and comments. I also read `use_case.md` and `metrics.md` and searched the web for how prognosis is used in UK palliative care. I trained no model, so nothing below adds a new measurement. Every number is quoted from the definition or the record.
+
+**Fit: approximate (I agree with the declared fit).** The target and the inputs are what a palliative team uses. But the model runs on day 3 using an estimate made on day 0, it never sees the patients who die first, and it is tested only on services it trained on. Under USE-8 those are known gaps.
+
+`fit_reason` undersells the use case in one place. It says "refining them is our framing". But the Palliative Prognostic score (Pirovano 1999), which already ships as `pap_risk_group`, combines the clinician's survival estimate with findings. A published tool already does this correction, so the framing is an established clinical design, not only ours. USE-9 does not make the fit direct here, because the landmark and site gaps stay. The sentence should cite the PaP as precedent rather than call the framing ours.
+
+**1. Inputs at the moment of prediction (USE-3, USE-6, USE-7)**
+
+- **I have these:** my own estimates (the 30-day probability in tens and the weeks band), the agreed doctor-and-nurse estimate, the setting, symptoms, ECOG/KPS/PPS, pulse, the mental test, metastases, current anticancer treatment, the PaP/PPI/FPN scores, and the bloods by day 3. Keeping my estimate as an input is right under USE-6. Dropping the 3 patients without one is right under USE-7.
+- **I would not have this in the form given:** a fresh estimate on day 3. In practice the team re-estimates at its day-3 review, using three days of change (intake, delirium, whether bloods were drawn at all). The dataset gives the model a three-day-old estimate. That is a stale input, not a leak.
+- **I always have these, but the file lacks them:**
+  - age and sex;
+  - the primary site (only breast and prostate flags ship);
+  - whether the estimate came from the doctor or the nurse (unflagged);
+  - the separate doctor and nurse probabilities (they are in the 2022 release, which cannot be joined).
+
+  The PiPS tools themselves do not use age, so this gap is moderate, not large. The record already names it.
+
+**2. The target (USE-5)**
+
+Days, weeks or months is what I act on, not a proxy:
+
+- "days" means a last-days care plan, anticipatory medicines and a rapid discharge to the preferred place of death;
+- "weeks" means hospice admission priority and telling the family;
+- "months" means community care.
+
+PiPS-B produces exactly these bands (14- and 56-day sub-models sorted into days, weeks or months), and PiPS2 scored the agreed estimate in the same bands. I want a probability for each band, ideally the two cumulative risks (dead by day 14, dead by day 56).
+
+Two small mismatches:
+
+- The bands count from entry, but the prediction is made on day 3, so "days" means 0-10 days after the decision. This is harmless and already stated.
+- `use_case` names "eligibility for benefits". The UK Special Rules (SR1, formerly DS1500) turn on a horizon of 6 to 12 months, and no band separates that: the top band starts at 8 weeks. Benefits should be dropped from `use_case`, or named as something the target cannot serve.
+
+**3. Does one row match one decision, and does the test match what I face (USE-10, USE-11)**
+
+One row is one patient at one referral, and that is one decision. USE-11 applies cleanly: it is the first event per patient, one row each, with no grouping needed.
+
+The test data is not what I would face. I would face new patients at my own service in a later year, or a different hospice. The site and the date do not ship, so only random patients of the same 27 services are tested. The record's own probe moves ROC AUC by -0.02 to +0.04 when one setting is held out (`group_basis`). The main deployment risk in this domain is calibration drift between services, for example community patients living longer, and nothing measures it here.
+
+**4. Would I use it?**
+
+As a second opinion beside my estimate, yes, if it were calibrated for my setting. The case for it: logistic regression scores log loss 0.771 against 0.832-0.854 for the band rates of the clinicians' levels, ahead on 30 of 30 splits (record, TP-4 bullet). In PiPS2, PiPS-B matched the agreed estimate (61% each).
+
+What would make me trust it:
+- calibration shown per setting;
+- the behaviour without bloods shown, since bloods are missing for 210 patients, most of them inpatients.
+
+What would make me distrust it:
+- the patients are matched across the two releases on shared values rather than an ID, and 5 patients who cannot be placed are dropped, 4 of whom died within 30 days;
+- there is no external service in the test;
+- the 76 patients who died on days 0-2 are gone. They are exactly the "days" patients my team most needs to spot, and the model never sees them.
+
+**Gaps between the dataset and the real decision, ranked by how much they change the task**
+
+1. **The moment.** The real decision is at referral, often before bloods; PiPS-A exists because bloods are often missing. The dataset models a day-3 review that uses a day-0 estimate and leaves out 76 early deaths (USE-3, USE-4). The task becomes "re-triage of survivors on day 3" rather than "the referral decision". This is defensible, and it is what keeps the fit approximate.
+2. **New service untested.** The site and date are not in the file, so the score stands for familiar services only (USE-8, USE-10). This is a known, accepted limitation and cannot be measured.
+3. **Missing standard inputs.** Age, sex, the primary site and the identity of the estimator are absent (USE-6). This changes the signal a little, not the task.
+4. **The ordinal target scored as nominal** (see the metric section). It changes which model wins on far misses.
+5. **Benefits in `use_case`.** The bands cannot serve a 6-to-12-month rule. This is a wording issue only.
+
+**What a domain expert would change**
+
+- Name the PaP as the established precedent for correcting a clinician's estimate in `fit_reason` and `curation_comments` (USE-9 strengthens the use case, though the fit stays approximate).
+- Remove "eligibility for benefits" from `use_case`, or say that the bands stop at 8 weeks while the Special Rules use 6 to 12 months.
+- State plainly in `task_summary.known` that the clinician's estimate is from entry and is not refreshed at the day-3 prediction point.
+- Ask UCL for site, recruitment date, age, sex and primary site. `splits_comment` already says this, and it would close gaps 2 and 3.
+- Consider a no-landmark variant at entry without bloods, the PiPS-A setting, as the real decision at referral. It is a different dataset, not a fix to this one.
+
+**Does the metric score my decision? Partly.**
+
+`log_loss` over the three bands is a strictly proper rule on the probabilities. It is better than the ROC AUC fallback here, because the decision acts on absolute risk and the 2022 paper scores Brier and IPA (MET-1, MET-5, MET-8, MET-11 context, the same as heart_disease and gusto_i_mi_mortality). The unit is right: one patient. MET-6 and MET-7 do not apply: no source fixes a threshold, cost or k, so a hard-label score would be wrong. MET-9 does not apply either.
+
+What log loss misses is that the bands are ordered and the target is declared ordinal. Putting 0.8 on "months" for a patient who dies within days costs the same as putting 0.8 on "weeks". A far miss is the more harmful error: no goodbyes, a failed rapid discharge.
+
+The metric I would choose is the **ranked probability score**. It is strictly proper and sensitive to order, and over three bands it equals the sum of the Brier scores at the two cumulative cuts, dead by day 14 and dead by day 56. Those are exactly PiPS-B's two sub-models and the Brier framing of the 2022 paper. It is not in the library (no ordinal metric in `src/data_foundry`), so it would ship as a custom metric under MET-13. MET-10's "a new kind of score" factor counts for it.
+
+If the curator keeps `log_loss`, the notes should say that it ignores the order of the bands.
+
+Sources:
+- Stone et al. 2021, PiPS2 validation: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8081241/ (PiPS-B 14- and 56-day sub-models sorted into days, weeks or months; PiPS-B 61% against the agreed estimate's 61%)
+- PiPS protocol, Stone et al. 2018: https://link.springer.com/10.1186/s12904-018-0352-y
+- PiPS development, BMJ 2011: https://www.bmj.com/content/343/bmj.d4920.abstract
+- DWP Special Rules guidance: https://gov.uk/government/publications/dwp-factual-medical-reports-guidance-for-healthcare-professionals/the-special-rules-how-the-benefit-system-supports-people-nearing-the-end-of-life and https://www.gov.uk/guidance/send-an-sr1-medical-evidence-form (benefits turn on a 6-to-12-month horizon)
+- Northern Ireland Special Rules page: https://www.communities-ni.gov.uk/articles/special-rules-how-benefit-system-supports-people-nearing-end-life
+- Gold Standards Framework Proactive Identification Guidance 2022: https://www.goldstandardsframework.org.uk/cd-content/uploads/files/PIG/Proactive%20Identification%20Guidance%20v7%20(2022).pdf (coding by need, which correlates with days, weeks and months)
+- Rules: `use_case.md` and `metrics.md`
+
+</details>
+
+<details><summary>Second round 2026-12-01: Blind review</summary>
+
+**Verdict:** Include with changes. This is a real, honestly framed palliative-care prognosis task with clear signal that is far from trivial. The one change that matters: the target removes patients who died on days 0–2 after enrolment, which the source does not do.
+
+**What the task is.** The data come from PiPS2, a prospective cohort of 1,833 UK patients with advanced cancer referred to palliative care across 27 services (CC0, UCL RDR). At enrolment, a doctor or nurse (or a prognostic model) predicts whether the patient will die within days (0–13), weeks (14–55) or months+ (56+). That prediction drives decisions about where care happens, discharge home or to a hospice, family conversations and fast-track funding. It is a genuine use, and PiPS-A/B, PaP, PPI and FPN were built for exactly this. All features are measured at baseline: blood tests, symptoms, ECOG/KPS/PPS performance status, metastases, clinician estimates, and scores computed from those. No later-measured column is included. The source's outcome-derived columns (dr_actual_agree, mdt_actual_agree, days, censoring) are not in the table.
+
+**Concerns, most serious first.**
+
+1. **The target is selected on the outcome: early deaths are dropped (moderate to serious).**
+   - The target labels say "days (3-13)" (323 rows), while the source and the agreed-estimate column use "days (0-13)".
+   - The source file (`PiPS_Secondaryoutcomes_Nov2020_Plos.xls`, column "days from study entry until died or censored") has 77 patients who died on day 0, 1 or 2 (12, 29 and 25 of them in the source rows I could not match).
+   - I matched prepared rows back to the source on lab and vital-sign values. Of the 74 unmatched source rows, 66 died on days 0–2.
+   - The 1,833 → 1,748 drop is therefore mainly these early deaths, plus 1 patient censored before day 56 (dropping that one is correct) and about 7 others I could not explain.
+   - The papers do not exclude early deaths. PLOS ONE 0267050 says: "This analysis used complete cases only (clinician prediction of survival and survival status up to two months [56 days])", and it analyses 1,831/1,833 patients.
+   - At prediction time nobody knows who will die within 2 days, so the exclusion conditions on the future. It also removes the easiest "days" cases.
+   - **Change:** put the day 0–2 deaths back as "days (0-13)". That gives about 400 rows in the days class, which matches the source's 405.
+
+2. **The three source files had to be linked, and I could not fully check how (moderate, mostly resolved).**
+   - The three CC0 spreadsheets cover the same 1,833 patients in different row orders. Their ID columns do not link them: same IDs 1..N, but row-wise WBC agreement is 0.4% and ECOG agreement is 0%, while the sorted values are identical. The clinician-predictions file has no ID at all.
+   - In the prepared table, columns from different files line up as they should if the linking was right:
+     - agreed_survival_estimate against clinician_survival_30d is strongly concordant (for example, 30d = 90% → 309/320 "months").
+     - The agreed estimate is correct for 61.3% of rows, against 61.9% reported in the paper.
+     - on_anticancer_treatment (227 Yes) roughly matches therapies_excl (230).
+   - So the linking looks correct. Still, the preparer should document the matching method and check that no rows were mislinked, especially among the ~7 unexplained drops.
+
+3. **Clinician estimates and derived scores are features (minor; acceptable, but should be stated).**
+   - Columns: clinician_survival_weeks, clinician_survival_30d, agreed_survival_estimate, pap_risk_group, ppi_group, fpn_survival_30d.
+   - All are made at baseline, so this is not leakage. It does make the benchmark "model plus clinician opinion".
+   - The column overlap is real: the agreed estimate contains the doctor/nurse estimates, and the PaP/PPI/FPN scores are functions of included columns.
+   - LightGBM, 5-fold CV:
+
+     | Feature set | Accuracy | Log loss | OvR AUC |
+     |---|---|---|---|
+     | All features | 0.647 | 0.758 | 0.813 |
+     | Without clinician columns | 0.616 | 0.786 | 0.797 |
+     | Clinician columns only | 0.598 | 0.825 | 0.768 |
+     | Raw features only (no derived scores) | 0.620 | 0.795 | 0.791 |
+
+     Baselines: majority class 0.472 accuracy, prior log loss 1.033.
+   - There is real signal, the task is not trivial, and it is close to the clinicians' own ceiling. The table can stay as is, but the description should say clinician predictions are inputs.
+
+4. **Split (minor).** The 3×10 random split is reasonable. There is no site or date column, so neither a site-grouped nor a time-based split can be built. There are no duplicate rows and no duplicate feature vectors.
+
+5. **Preparation (minor).**
+   - The classes are ordinal (days < weeks < months), but they are scored as nominal multiclass. That is acceptable.
+   - Missing lab values are left as NaN: about 180–310 per lab, plus 339 for fpn_survival_30d and 189 for pap_risk_group. That is fine.
+   - months_diagnosis_to_terminal_disease is 0 for 1,018 rows. This is plausible: these patients were diagnosed already terminal.
+   - Categorical columns are typed correctly.
+   - The source has no age, sex or full primary-site variables. That limits the task but does not make it wrong.
+   - No training-weight column is assigned, and none is needed.
+
+**What I could not check.**
+- The preparer's exact method for linking the three files. I inferred it was correct from how the columns line up.
+- Why the ~7 non-early-death rows were dropped.
+- That every prepared row maps to the right survival time, because my value-key match has collisions: 1,778 unique keys for 1,833 rows.
+- The UCL RDR landing page returned 403. I used the figshare API metadata and the downloaded files instead.
+
+</details>
+
+<details><summary>Second round 2026-12-01: Task gamer</summary>
+
+**How far the task can be gamed**
+
+I found no exploit worth taking. Every leak attack I tried moved log-loss by no more than the random-column noise (about ±0.003 mean, ±0.02 per split). The kit matches the published PiPS2 files. Its one filter, which drops patients who died before day 3, agrees with the stated prediction point.
+
+**Baselines**
+
+All baselines are scored with `score.py` over the 30 shipped splits.
+
+| Model | Mean log-loss | SD |
+|---|---|---|
+| Prior only | 1.0334 | |
+| Untuned LightGBM (100 trees, learning rate 0.1, 31 leaves) | 0.9762 | 0.043 |
+| Mildly regularised LightGBM, the reference for gains below (200 trees, learning rate 0.03, 15 leaves) | 0.7829 | 0.020 |
+| Slow, regularised LightGBM | 0.7546 | 0.015 |
+| L2 logistic regression, C=0.03 (log labs, missing-value indicators) | 0.7564 | |
+
+- **Noise:** adding a random column to the reference LightGBM changed the mean by +0.0014, −0.0026 and −0.0001 over three seeds. Per split the change ranged up to ±0.02.
+- **Untuned model:** most of its loss comes from overfitting. The better honest models beat it by about 0.22. That is tuning, not a flaw.
+
+**Exploits ranked by gain**
+
+| # | Exploit | Script | Honest score | Exploited score | Gain (per split, range) | A deployed model has it? | Fix |
+|---|---|---|---|---|---|---|---|
+| none | No attack beat the noise | attacks | 0.7829 | ≥ 0.7815 | ≤ −0.0014 mean, per split −0.014 to +0.011 | n/a | none needed |
+
+**Flaws that hurt an honest model**
+
+None found.
+- **Training rows:** censored patients are all kept, and all were followed for at least 90 days, so their "56+" label is known (133 rows).
+- **Excluded rows:**
+  - 77 patients died before day 3. Dropping them is consistent with predicting three days after entry.
+  - The roughly 7 other dropped rows lack ECOG or the clinician estimate. That is not driven by the label.
+- **Better honest model:** a better model (0.755) is tuning, not a flaw in the training set.
+
+**Strong features that are signal, not leaks**
+
+- **`agreed_survival_estimate`, `clinician_survival_weeks`, `clinician_survival_30d`:** clinician predictions recorded at entry. For example, 659 of the 944 patients predicted "months" lived 56 days or more.
+  - I checked `agreed_survival_estimate` against the source file `a.xls` (`mdt_3categories`) by matching lab values. 1,594 of the 1,595 matched rows agree, so it is the same patient's estimate made at entry, not a mismatched join.
+- **Missing blood results (182 rows):** 40% of these patients are in "days (3-13)", against 16% of those with bloods. In the study, patients without bloods are the ones scored with PiPS-A. A deployed model sees the same missingness, so it is signal.
+- **`fpn_survival_30d` and `pap_risk_group`:** scores computed from entry data. They are identical to the source values (maximum difference 0).
+
+**Attacks that found nothing**
+
+Numbers are the change in mean log-loss against the reference LightGBM (0.7829).
+
+- **Row position as a feature:** +0.0003, per split −0.010 to +0.011.
+  - Label rate by position decile is flat.
+  - Agreement between neighbouring rows' labels is 0.372, against 0.375 expected by chance.
+  - Kit order is unrelated to source ID (correlation 0.009).
+- **Format features alone** (decimal count and missing-value flag per column): 1.0262, against the prior's 1.0334. All of the small gain comes from the missing-blood flags.
+- **Decimal counts added to the model:** −0.0014, per split −0.014 to +0.011, which is noise.
+  - Lymphocyte and neutrophil counts with 2 decimals, and CRP with 1 decimal, track the label weakly. CRP with 1 decimal has 65% "months", against 47% overall.
+  - This is most likely a lab or site recording format. It is a weak site proxy, not a leak.
+- **Value counts over all rows (train and test):** +0.0042, which is worse.
+- **Copies across the split:**
+  - There are no duplicate feature rows.
+  - The nearest training row is never identical (minimum standardised distance 0.14, median 1.84). A nearest-neighbour label attack is pointless.
+- **Things the task does not have:**
+  - No sample weight.
+  - No time column.
+  - No group or ID column.
+  - No column scaled over all rows: the labs are raw source values.
+
+**Comparing the kit with the published files**
+
+The kit was compared with the three figshare files.
+- **Matching:** 1,723 of 1,748 kit rows match one row of `b.xls` on lab values (the rest have duplicate keys). For every matched row, the label equals the source survival days cut at 13 and 55.
+- **Changes in preparation:**
+  - Rows with fewer than 3 days of survival were dropped, plus one censored at day 4 and a few with missing ECOG or clinician estimate.
+  - FPN at 15 and 60 days and the coarse clinician estimate (<3, <6, >6 weeks) were dropped.
+  - No rounding or other changes.
+- **Looking up rows in the source:** this works. Matching on labs gives the exact survival days, so the label is trivial. As instructed, I have not ranked it.
+- **Source files are not row-aligned:** the files share no common ID; `b.xls` and `a.xls` disagree on patient ID 1, and `c.xlsx` has no ID column at all. The kit was evidently joined correctly, by values.
+
+**What I could not check**
+
+- **When the bloods were drawn:** the kit says results "up to" day 3. The source has no draw date, so I cannot confirm whether any bloods were taken after entry, or whether the timing depended on the patient's condition.
+- **When the agreed estimate was made:** I assume it was recorded at entry, as described. The source has no timestamp.
+- **Competition write-ups:** there are no competition forums for this dataset, and the web search found no leak or "magic feature" discussion of PiPS2 ([PMC7936528](https://pmc.ncbi.nlm.nih.gov/articles/PMC7936528)).
+
+</details>
+
+<details><summary>Second round 2026-12-01: Precedents</summary>
+
+**Precedent checker, fresh panel (phase A): pips2_clinician_survival_predictions**
+
+I checked today's definition (definition, README text, record front matter and `## Comments`) against the decision register, the Cases tables, the sibling records and the other definitions on the same split leaf. I ran two measurements.
+
+**Summary.** Four of the five decisions follow their precedents. One departs without a stated reason, and it is a labelling point: the metric is declared `from_context`, but the target is now three classes, where the fallback is already log loss. The score does not change. What changes is the declared origin (MET-11), and the case is counted toward a later rule refinement. Three wording points follow at the end. None of them changes a decision.
+
+| Decision | Result | Closest precedents |
+|---|---|---|
+| 72-hour landmark, the 76 early deaths leave | consistent | 2_month_survival_rate_prediction (day 3, alive after day 3; Lennart 2026-10-12, 2026-10-20); support_physician_survival_estimate (screening 2026-11-30, "4,232 alive after day 3"); physionet_challenge_2012_icu_mortality (48-hour landmark, set by the source) |
+| Keeping the bloods and their gap under the landmark | consistent, a fact sets it apart (stated, see note 1) | against 2_month_survival_rate_prediction (`edu`, `income` dropped, Lennart 2026-10-26) and mic (retired as `Class-dependent Recording`, Andrej 2026-11-26) |
+| Target: three survival bands | consistent | the source's own bands (validation paper, the agreed estimate); USE-5 "at the resolution they act on"; mortgage keeps its 3 classes (Lennart 2026-10-22) |
+| Log loss "from context" | departs without a reason (origin label only) | 18 multiclass v0.2 definitions declare `Metric.fallback` (log loss); gusto_i_mi_mortality and heart_disease (binary, context log loss; Lennart 2026-11-29) |
+| Content join of the validation release | consistent | 2_month_survival_rate_prediction (support2 linked to ICPSR on content; Lennart 2026-10-12, built by Andrej 2026-11-23); lung_cancer_epithelial_genexp (Andrej 2026-11-13) and sdss_dr17_star_galaxy_quasar (Andrej 2026-11-25), where inputs from a second table joined the features; economic_well_being_prediction_challenge (join bar, Andrej 2026-11-24) |
+| Forced random split, nobody asked UCL for sites or dates | consistent | deafness_gene_carrier_hearing_loss and pheochromocytoma_paraganglioma_metastasis (the other two `L-PLACE.random` definitions, both `ForcedIIDFromTemporal` with a group basis, Lennart 2026-11-29, no request to the data owner); SPLIT-35 cases bioresponse and covertype; chesapeake_bay_bird_banding_zi_isdm ("on request" is not a blocker, Andrej 2026-10-30, EV-4) |
+
+**1. Landmark at day 3.** This follows SUPPORT. `2_month_survival_rate_prediction` predicts at study day 3, keeps the 8,967 patients alive after day 3 and counts the 60-day outcome from entry. Here the bands are also counted from entry and only patients alive on day 3 are kept. One fact differs: in SUPPORT the inputs and the physicians' estimate date from day 3 by design. Here the clinician's estimate is from entry, so the team at the landmark knows three more days than the model sees. `fit="approximate"` and `fit_reason` already cover this. The counts check out: I measured 323 / 600 / 825 rows across the three bands, 1,748 in all, as the README says.
+
+**2. Bloods and their gap.** The register flags opposite outcomes under LEAK-10: 61 keep decisions against 4 exclude, and 20 keep against 2 exclude for the "post-outcome feature" mechanism. Two pairs are real and close:
+- In 2_month_survival_rate_prediction, `edu` and `income` were dropped (Lennart 2026-10-26). They come from an interview on days 2-7 and are missing more often among the dead.
+- mic was retired (Andrej 2026-11-26) because its blanks follow death through how the file was put together.
+
+I checked whether the bloods gap still carries the outcome after the landmark. On the 1,748 shipped rows, 164 patients have no bloods. They die in the days band in 42.1% of cases against 16.0% of the others; in inpatient units it is 51.2% against 21.2%. So the gap still points to the outcome. What sets PiPS2 apart:
+- The bloods count when "available within 72 h", so whether a patient has them is known at the day-3 prediction point (USE-3, USE-6). SUPPORT's interview runs past its day-3 point.
+- The gap has a clinical cause documented in the protocol (bloods only from routine care for patients without capacity). mic's came from how the file was filed.
+
+That is a real distinguishing fact, and it is the landmark itself, which is written down. Andrej's mic call and this one do not drift.
+
+**3. Three bands.** The bands are the source's own: the validation paper's outcome bands and the bands of the agreed estimate, which is now an input. Both papers score the % correct over three bands. This is the resolution the actor acts on (USE-5). The SUPPORT siblings are binary because their estimate and source are 2-month figures, so the two choices do not conflict.
+
+**4. Content join.** It follows the SUPPORT link in method: a key from shared values, the outcome as the independent check, and no guessing.
+- 1,826 of 1,833 patients match one to one (99.6%).
+- The release's bands agree with `days_followed` on 1,824 of 1,824 kept patients.
+- The 2026-11-24 economic_well_being bar (99.9% within a tolerance) measures something else and does not transfer directly.
+- Keeping the clinician's and the team's agreed estimates as inputs follows breast_cancer_prediction (BI-RADS kept, Lennart 2026-10-15). It is set apart from 2_month_survival_rate_prediction's exclusion (Lennart 2026-10-26) by the actor, and the README says so (USE-6).
+- The validation release is declared as a `role="part"` source, as definition_fields.md asks.
+
+See note 2 for a small finding on the dropped patients.
+
+**5. Forced split without asking UCL.** No precedent makes a request to the data owner a condition for shipping a forced split. Both `L-PLACE.random` siblings ship without one, and pips2 goes further than they do by naming the request as a future step in `splits_comment`. Asking appears elsewhere only as one option in an issue's table: ed_uti_urine_culture_prediction option F, economic_well_being option C. Both siblings write down who chose forced over an assumed stable relation (Lennart 2026-11-29). pips2's time basis lists arguments for a stable relation but names no person. Andrej's CC of 2026-11-30 ("both forced tags ... checked and kept") covers this.
+
+**Drift and third-exception check.**
+- Andrej (gusto 2026-11-25, danish_ed_triage and nhamcs 2026-11-30, pips2 2026-11-30) and Lennart (heart_disease, gusto, both confirmed 2026-11-29) go the same way on context log loss for clinical risks.
+- Andrej's LEAK-10 calls (mic retired, pips2 kept) are set apart as shown above.
+- The context log-loss cases apply a clause of MET-11 and are not exceptions, so the "third exception, amendment due" trigger does not strictly fire. The pattern does recur in four binary clinical cases: heart_disease, gusto_i_mi_mortality, danish_ed_triage_30day_mortality and nhamcs_ed_death_after_triage. Only the first two are in the MET Cases table. That supports the refinement Andrej's CC defers, but pips2 should not be counted in it (issue below).
+
+**Issue drafted for the review (the one departure without a reason)**
+
+1. **Declare the three-band metric as the fallback rather than "from context"?**
+   * **Problem:**
+     - The `from_context` log loss was chosen while the target was death within 30 days, against the ROC AUC fallback. The same day the target became three bands, and for a multiclass target the fallback is already log loss (MET-8).
+     - MET-11 allows `context` only when the default "would score the wrong thing"; here the default is the same metric. The 18 other multiclass v0.2 definitions all declare `Metric.fallback`, including the ordinal ones (cardiotocography, dementia_prediction, chicago_traffic_crashes, hepatitis_c_prediction, ljubljana_primary_tumor) (MET-11).
+     - The Assessment of 2026-11-30 counts pips2 as "the fourth such case" for the coming metric-rule refinement, which would inflate that count.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Fallback, the reason kept | `Metric.fallback(reason=...)` keeps the source search (C-statistics, % correct, Brier/IPA) and adds that the use case acts on band probabilities, which log loss scores; pips2 leaves the count of context cases | matches the 18 multiclass precedents and MET-11's wording; the count for the refinement stays honest | only the label changes; the rebuilt spec changes `origin` |
+     | b | Keep `from_context`, as an exception | add the fact that sets it apart: the 2022 paper scores calibration (Brier, IPA), so log loss would be chosen even if the fallback were something else | no change to the definition | the first multiclass context declaration that names the fallback's own metric; the context origin is then empty of meaning for multiclass tasks |
+     | c | Change the rule | amend MET-11: `context` may name a metric that equals the fallback when the source's own scores argue for it | settles all such cases at once | a rule change for a label |
+
+   * **Recommendation:** a. The score is the same, and only the declared origin and the case count change. **Decision:** a, b or c?
+
+   **MET-8** (Should): for the same goal, prefer the probabilities; the fallback is `roc_auc` for binary and `log_loss` for multiclass tasks.
+   **MET-11** (Must): every metric has one origin. `context` applies when the source defines no metric but the task makes one obvious, so that the default would score the wrong thing; otherwise the fallback.
+
+**Notes (wording, no decision changes)**
+1. The README bullet on the bloods still argues under LEAK-10's late-pull clause, with numbers from before the landmark (210 of 1,829; "33 patients with bloods died within 72 hours, so some values postdate the prediction point"). Under the landmark that clause no longer applies: every blood result and every gap is known by day 3. The bullet's reason should say so, with the shipped-row numbers above (164 without bloods; days band 42.1% against 16.0%).
+2. Join details:
+   - The README offers "the setting agrees on every patient" as a check on the join, but `setting` is one of the join keys, so it is not an independent check. Only the outcome agreement is.
+   - Of the five patients dropped as unplaceable, the pair 828/909 has identical candidate rows in the validation release: both no treatment, agreed estimate "Days". These two could be kept without choosing a row. The pair 406/512 differs ("Weeks" against "Days") and is truly unplaceable. The fifth, 449, is unplaced for another reason I did not look into.
+   - The validation release codes the treatment flag as 1 or blank (230 against 1,603), so reading a blank as "No" is plausible.
+3. The README's "Not read" bullet means the 2022 release (doi 10.5522/04/19212984), not the validation release that is now joined. A reader may take the two for each other.
+
+</details>
+
+<details><summary>Second round 2026-12-01: Advocate</summary>
+
+**Advocate, opening brief: pips2_clinician_survival_predictions (second round, 2026-12-01)**
+
+My position is to ship after text fixes. No decision falls on validity. Below are seven points, strongest first.
+
+**1. The 72-hour landmark (#1 D) is not selection on the outcome. It moves the prediction point, and the 76 day-0-2 deaths happened before that point.**
+- **Claim.** The blind reviewer's objection ("the exclusion conditions on the future") treats entry as the prediction point. The shipped prediction point is day 3 (`LANDMARK_DAYS = 3`, README "Prediction point"). At day 3 those 76 patients are already dead, so no team decides anything for them on day 3. That is the population at the prediction point, not a filter on a later outcome.
+- **Evidence.**
+  - The counts reproduce exactly: 76 deaths, 13 of them on day 0, leaving 1,748 rows split 323 / 600 / 825 (claim audit).
+  - The blind reviewer's "about 7 unexplained" drops are all accounted for: 1,833 − 3 without an estimate (USE-7) − 5 unplaceable in the join − 76 early deaths − 1 censored on day 4 (LEAK-23) = 1,748.
+  - Precedent: 2_month_survival_rate_prediction (SUPPORT) predicts at study day 3, keeps only patients alive after day 3 and counts the outcome from entry. It drops the 138 who died on day 3 because "they are dead at the prediction point" (Lennart 2026-10-12/20). The precedent checker found pips2 consistent with it.
+- **Rule.**
+  - LEAK-22 (Must, P4) forbids dropping a row for an event *after* the prediction point. These deaths fall before it, so LEAK-22 does not fire.
+  - USE-3 (Must, P3) asks only that the prediction point be named and kept to. It is.
+  - The domain practitioner calls the day-3 re-triage "defensible". The cost is fit, not validity, and `fit="approximate"` already declares it (USE-8).
+- **Why it outranks the objection.** Putting the early deaths back means returning to option A at entry. That brings back the LEAK-10 problem (Must, P4) that D was chosen to remove:
+  - 33 patients with bloods died within 72 h, so some of their blood values may postdate entry.
+  - Patients without bloods died on days 0-2 in 20.5% of cases, against 2.0% for the others.
+
+  The landmark is a definition-level fix (filter and re-target), which is the rung of the remedy ladder LEAK-7 prefers. The early deaths are also the easy cases: 56 of 76 got a 0% estimate. Dropping them makes the task harder for model and clinician alike on the same rows. It does not inflate the score.
+- **Concession (devil's advocate, problem 1).** `days_followed` counts calendar days. The 31 kept patients who died on day 3 (19 of them with bloods) may have died before 72 h. So "every blood result precedes the prediction point" holds only to the day.
+  - SUPPORT drops its day-3 deaths, so consistency leans toward a day-4 cut.
+  - Mildest remedy: reword the claim to "to the day". The exposure is at most 19 rows (1.1%), and the traceable gap gain on the shipped task is nil: +0.0001 log loss, 18 of 30 splits (column auditor).
+  - If the curator wants D "safe by construction", day 4 costs 31 rows (days band 323 → about 292). This is a curator call, and either option keeps the dataset.
+
+**2. The join (#5 B) is correct, and the joined estimate is an entry input, not a leak.**
+- **Evidence.**
+  - Survival bands agree on 1,827 of 1,828 linked patients.
+  - On the 207-208 patients linked without bloods (the weakest keys), agreement is 1.000. Under permutation it is 0.397, with a maximum of 0.488 over 200 permutations (claim audit, devil's advocate).
+  - The agreed estimate alone is *weaker* than the clinician's weeks estimate in every band (OvR AUC 0.807 / 0.577 / 0.755 against 0.832 / 0.602 / 0.793). It agrees with the target on 61.3% of patients, against 61.9% in the 2022 paper. An estimate formed with hindsight would be stronger, not weaker.
+  - The blind reviewer, who saw no notes, independently concluded "the linking looks correct".
+- **Rule.** USE-6 and LEAK-37 hold. Precedent: the SUPPORT/ICPSR content join (precedent checker, "consistent").
+- **Concession: text only.**
+  - 1,828 patients match one to one, not 1,826.
+  - ID 449 is a near match (ALP 1067 vs 4067), not a duplicate key.
+  - The pair 828/909 could be placed, because both candidate rows hold identical values.
+  - "Setting agrees" is no check, because setting is part of the key.
+  - Remedy: fix the text in CC-4, the README and the PR body. Recovering the 3 rows is optional, at most 3 days-band rows.
+  - On ID 1754, I side with the devil's advocate: the release bins `days` regardless of censoring and its death flags are 0, so dropping the row is right (LEAK-23).
+
+**3. The task is worth benchmarking (P6). It beats the clinician on every split, including the strongest clinician baseline.**
+- **Evidence.**
+  - A multinomial LR fitted on all three clinician columns scores 0.827. LR on all features scores 0.781 at C=1, 5.5% lower, ahead on 30 of 30 splits; with C=0.03 it is about 9% lower (claim audit).
+  - The devil's advocate finds 5.8-10.4%, ahead on 29-30 of 30 splits.
+  - When a whole setting is held out, the model still beats the clinician's levels in each one: community 0.465 vs 0.667, inpatient 0.948 vs 1.050 (split auditor).
+  - Every test fold has every class; the smallest class count per test fold is 107 (MET-2, TP-5).
+- **Rule.** TP-4 holds. This is the job the dataset was added for: it replaces breast_cancer_prediction as a task where models correct a clinician.
+- **Concession.** The README's 7.3-11.1% margins are measured against the weaker level-rate baselines. The 0.759 LightGBM configuration is not named, and default LightGBM (0.976) loses to the clinicians on every split. Mildest remedy:
+  - add the clinician-only LR baseline (0.827) to the TP-4 bullet;
+  - name the LightGBM configuration;
+  - say that untuned default boosting overfits on about 1,165 training rows.
+
+  This is a note, not a value failure: tuned and regularised models clear the bar on 30 of 30 splits.
+
+**4. Log loss (#2) is the right metric. Only the origin label is wrong.**
+- **Evidence.** No unique source metric exists (claim audit, MET-5 holds). The use case acts on band probabilities, and the 2022 paper scores calibration with Brier and IPA. The domain practitioner agrees log loss beats ROC AUC here.
+- **Concession (MET-11, Must).** With a three-band target, log loss *is* the MET-8 fallback. Remedy: declare it as `Metric.fallback(...)` and keep the reason text. The score does not change, and pips2 leaves the count of context cases.
+- **On the ordinal objection (ranked probability score).** MET-8 sends multiclass targets to log loss, and five ordinal v0.2 definitions ship log loss as their fallback: cardiotocography, dementia_prediction, chicago_traffic_crashes, hepatitis_c_prediction and ljubljana_primary_tumor. An ordinal-metric rule would be a cross-dataset amendment for the knowledge skills. It is not a reason to hold this dataset. Treat like cases alike.
+
+**5. The forced random split (#4 A) is the only split the file allows. No precedent makes a UCL request a condition for shipping.**
+- **Evidence.**
+  - Site and date are absent, and IDs carry no site: contiguous ID blocks score the same as random, LR 0.7605 vs 0.7627 (split auditor).
+  - The two other `L-PLACE.random` definitions, deafness_gene_carrier_hearing_loss and pheochromocytoma_paraganglioma_metastasis, ship the same way without a request (Lennart 2026-11-29).
+  - For chesapeake_bay_bird_banding_zi_isdm, "on request" was not treated as a blocker (Andrej 2026-10-30).
+  - pips2 already names the request as a future step in `splits_comment`.
+- **Rule.** SPLIT-35 and SPLIT-36 hold, and the leaf and tags match the split auditor's walk.
+- **Concession.** The `group_basis` figure (−0.02 to +0.04 ROC AUC) was measured on the superseded binary task. Remedy: restate it on the shipped task in log loss.
+  - The split auditor's figure is +0.002 to +0.063 per model, with the model still ahead of the clinician in every setting.
+  - The devil's advocate's figure is +5% to +16%.
+
+  Sending the UCL request costs nothing and needs no hold. The decision to sign off the split stands either way.
+
+**6. The bloods and their gap, under the landmark, are known at the prediction point. Keeping them is LEAK-10-clean. Only the note is wrong.**
+- **Evidence.**
+  - Whether a patient had bloods by 72 h is a fact at day 3, so the gap is an input state (USE-6), not missingness written after the outcome.
+  - A no-bloods flag adds +0.0001 log loss (18 of 30 splits); a flag for "no bloods although AMTS ≥ 4" adds −0.0003 (column auditor).
+  - Dropping the bloods, PaP and FPN costs LR 0.014 log loss (28 of 30 splits).
+  - The precedent checker separates this case from mic (a gap from how the file was filed) and from SUPPORT's `edu`/`income` (an interview running past day 3). The distinguishing fact is the landmark itself, which is written down.
+- **Concession (column auditor, problem 2).** "Capacity is not in the file" is wrong: AMTS < 4 stands in for capacity, and about 36% of the gap are patients with capacity. The README bullet still argues under the late-pull clause with pre-landmark numbers.
+  - Remedy: rewrite the note on the shipped rows (164 without bloods; died in the days band in 42.1% of cases vs 16.0%).
+  - Say that the 72 h window is stated in the sources only for patients without capacity, under the protocol's "single time point".
+
+  This is a quality item (P7). The verdict does not change.
+
+**7. Everything else is text, and fixing it is cheap and safe (P7, remedy ladder: fix it, no hold).**
+- Stale counts on the shipped rows: treatment 227 (not 230); PaP missing 189 and FPN missing 339 (not 238 and 399); 12 rows where lymphocytes + neutrophils exceed WBC, not 11 (one of them, row 1678, looks like a copied cell: blank it or name it).
+- "3 x 3" should read 10 x 3.
+- `fit_reason` is 83 words: trim it. The "0 warnings" in the review is stale.
+- `clinician_survival_30d` is floored to tens, so 0 means 0-9% and 90 means 90-100%.
+- The agreed estimate is AMPES with a fallback for about 20 patients.
+- Name the PaP as the precedent for correcting a clinician's estimate (domain practitioner, USE-9).
+- Drop "eligibility for benefits" from `use_case`: the bands cannot serve the 6-12-month Special Rules horizon.
+- State that the clinician's estimate is from entry and is not refreshed at day 3.
+
+None of these touches validity (P1-P5).
+
+**Judgment record**
+```text
+Verdict: ship after changes (text; optionally day-4 landmark or 3 recovered join rows).
+Validity: USE-3 holds (day-3 landmark); LEAK-22 not triggered (deaths precede the prediction point; SUPPORT precedent); LEAK-10 holds to the day (≤19 day-3 deaths with bloods; traceable gain nil); USE-6/LEAK-37 hold (join correct, permutation 1.000 vs 0.397); SPLIT-35/36 hold (forced random, siblings).
+Value: TP-4 holds (LR 0.781 vs fitted clinician-only 0.827, 30/30); MET-2 holds.
+Quality: MET-11 origin label to fallback; stale counts and notes rewritten; AMTS/capacity note.
+For the curator: day 3 reworded vs day 4 (31 rows); UCL request optional, not a hold.
+```
+
+Every number above comes from the panel's reports and the definition; I ran no new measurements.
+
+</details>
+
+<details><summary>Second round 2026-12-01: Critic</summary>
+
+**Critic, opening brief: pips2_clinician_survival_predictions (second round, 2026-12-01)**
+
+I don't argue for exclusion. The task is real, the join is correct (band agreement 100% on the no-bloods links against 40% permuted; devil's advocate, claim auditor), and the gain over the clinicians holds: LR 0.781 against a fitted clinician-only LR at 0.827, 30 of 30 splits. I argue the dataset ships only after the changes below. Point 1 needs a curator decision. The rest are definition and text fixes.
+
+**1. The use case and the prediction point disagree, and the 76 early deaths fall in that gap (validity; USE-3 Must, USE-8 Must; decision #1 D).**
+- **Problem.** `use_case` says "Shortly after referral, ... whose team has just estimated how long the patient will live, refines that estimate". The task predicts on day 3 and removes the 76 patients who died on days 0-2. Measured against the use case as written, that removal selects on the future. The blind reviewer, who saw no notes, read it exactly that way.
+  - The source papers do not exclude early deaths: the 2022 paper analyses 1,831 of 1,833.
+  - The source's "days" band is 0-13, about 403-405 patients; 323 ship.
+- **Effect.** About a fifth of the "days" class leaves. The practitioner calls them "exactly the 'days' patients my team most needs to spot". The model also gets a three-day-old estimate that a real day-3 review would refresh. Under the declared day-3 point this is a landmark, not a leak, and SUPPORT's sibling does the same. So the fault is the mismatch, not the landmark itself.
+- **What the landmark bought.** The traceable blood-gap gain it was meant to remove is still nil on the shipped task: no-bloods flag +0.0001 log loss, better on 18 of 30 splits (column auditor).
+- **Remedy (mildest that works).** Make the two agree.
+  - Either keep D and rewrite `question`, `use_case` and `fit_reason` as a day-3 review of patients still alive. Those fields must state that the clinician's and the agreed estimates are from entry and not refreshed, and that the earliest deaths are outside the task.
+  - Or have Lennart reopen #1 for A: entry, all patients, the LEAK-10 late-pull note.
+  - Either way, drop "eligibility for benefits" from `use_case`. The UK Special Rules turn on 6-12 months, and no band separates that (practitioner).
+
+**2. The landmark is safe only to the day, and the 72-hour window is sourced for only some patients (validity; LEAK-10 Must, USE-3 Must).**
+- **Day counts.** `days_followed` comes from NHS Digital death dates, so "alive on day 3" can mean about 48-96 hours. 31 kept patients died on day 3, 19 of them with bloods (devil's advocate). So the claim that every blood result precedes the prediction point (PR comment, `fit_reason`) does not hold by construction.
+- **The window.** The protocol and the validation paper state the ±72 h window only for patients without capacity. For patients with capacity no window is stated (column auditor).
+- **The gap after the landmark.** Patients without bloods still fall in the days band at 42.1% against 16.0% (inpatient units 51.2% against 21.2%; precedent checker). The README bullet still argues with pre-landmark numbers (210 of 1,829; "some values postdate the prediction point").
+- **Remedy.** Landmark at day 4 (`days_followed >= 4`, 31 more rows leave) if "safe by construction" is the reason D was chosen, which Andrej's request for "a safe but fully realistic task" suggests. Otherwise reword the claim to "to the day". In both cases, write the window as sourced only for patients without capacity and restate the gap note on the shipped rows.
+
+**3. The split limitation was measured on a task that no longer ships (validity, Should; SPLIT-35; decision #4).**
+- **Evidence.** `group_basis` cites "-0.02 to +0.04 ROC AUC". That is one repeat, on the binary 30-day target, before the landmark and before the join. On the shipped task in log loss:
+  - Devil's advocate: holding a setting out is worse in all three settings, by +5% to +16%.
+  - Split auditor: up to +0.063 log loss, though the model still beats the clinician levels in every held-out setting.
+- **Effect.** The accepted limitation is real for calibration, which is what the metric scores.
+- **Remedy.** Restate `group_basis` in log loss on the shipped task. The case for asking UCL for site, dates, age, sex and primary site (the AI's option B, which the practitioner also asks for) is now stronger. That is a curator call, not a blocker.
+- Also add the forced-step IDs to `splits_comment` (`[ORDER.order]` … `L-FORCED.random`, split auditor).
+
+**4. The margin over the clinicians is overstated, and it depends on configuration (value; TP-4 Must, the verdict holds).**
+- **Evidence.**
+  - The 7.3-11.1% margins are against per-level band rates. Against a fitted clinician-only LR (0.827) the margin is 5.5% (claim auditor), or 5.8-7.7% (devil's advocate).
+  - Default LightGBM scores 0.976, worse than every clinician baseline on all 30 splits. The 0.759 comes from an unstated configuration.
+- **Why it matters.** This dataset replaces breast_cancer_prediction, which was retired as Trivial on exactly this comparison (#167).
+- **Remedy.** A note in the TP-4 bullet: give the clinician-only LR baseline, name the configuration behind 0.759, and say that untuned boosting does not beat the clinicians on 1,165 training rows.
+
+**5. The metric's origin label is wrong, and log loss ignores that the bands are ordered (value; MET-11 Must, MET-8).**
+- **Evidence.** For a multiclass target the fallback is already log loss. MET-11 allows `context` only when the default would score the wrong thing. All 18 other multiclass v0.2 definitions declare `Metric.fallback` (precedent checker, claim auditor). Counting pips2 as a context case would also inflate the count for the coming metric-rule refinement.
+- **Remedy.** `Metric.fallback("log_loss", reason=...)` with the same source search. Add a note that log loss gives no credit for a near miss on the ordered bands. The ranked probability score (practitioner) is a cross-dataset rule question for the knowledge skills, not a change here.
+
+**6. Three inputs and one note are described wrongly (quality; CLEAN-14, USE-6; column auditor, tested on the 2022 release).**
+- `clinician_survival_30d` is floored to tens with 100 put into 90. So 0 means 0-9%, not "0-90 in tens as labelled". The 2021 counts reproduce exactly.
+- `agreed_survival_estimate` is `mdt_3categories`, the fallback version. For about 20 patients it is one clinician's estimate, not a consensus.
+- "Capacity is not in the file" is contradicted: an AMTS score under 4 stands in for it. About 36% of the blood gap is patients with capacity, for whom a fresh sample was required. That contradicts the note saying the gap is mostly fixed before entry.
+- Kept row 1678 has lymphocytes = neutrophils = 68.51 exactly: most likely a copied cell.
+- **Remedy.** Notes. Blank or name row 1678.
+
+**7. Stale or wrong numbers (quality; text only).**
+- Join: 1,828 match one to one, not 1,826. ID 449 is a 24-of-25 near match (ALP 1067 against 4067), not a duplicate key. The pair 828/909 could be placed, since both candidate rows hold the same values.
+- Shipped counts: treatment Yes is 227, not 230. PaP is missing for 189 and FPN for 339, not 238 and 399. 12 rows have lymphocytes + neutrophils above the white count, not 11.
+- Record and PR: "3 x 3" where 10 x 3 ships. "0 warnings" where `definition_summary_long` now fires (`fit_reason` is 83 words).
+- `setting` is offered as a check on the join, but it is one of the join keys.
+- PiPS-A/B are dropped for "no gain" while PaP, FPN and PPI stay with no gain either. One reason should cover both.
+- **Remedy.** Fix the text. Placing the 3 patients is optional (they are deaths, 2 in the days band).
+
+**Dropped.** The column auditor's proposal to recover ID 1754's label. The devil's advocate showed that the release bins days followed without regard to censoring (both death flags are 0), so the "Days" label carries no outcome information.
+
+```text
+Verdict: ship after changes.
+Validity: USE-3/USE-8 triggered (use case at referral, task at day 3, 76 early deaths out): fix the text or reopen #1;
+  LEAK-10 landmark safe only to the day (19 with bloods), day 4 or reword; SPLIT-35 overlap restated on the shipped task.
+Value: TP-4 holds (LR 0.781 vs clinician-only 0.827, 30/30), margin and configuration to be stated; MET-11 origin to fallback.
+Quality: CLEAN-14/USE-6 descriptions (30-day floor, AMPES fallback, AMTS as capacity), stale counts and join text.
+For the curator: #1 (D reworded, D at day 4, or A); #4 (ask UCL).
+```
+
+</details>
+
+<details><summary>Second round 2026-12-01: Advocate rebuttal</summary>
+
+**Advocate's rebuttal: pips2_clinician_survival_predictions (second round, 2026-12-01)**
+
+The critic and I agree on the verdict: ship after changes, with no exclusion. The task gamer's report is new since my opening brief and backs that. No attack beat the random-column noise (at most −0.0014 mean log loss, −0.014 to +0.011 per split). The gamer also called the day-0-2 drop "consistent with predicting three days after entry". I add no new points.
+
+**1. Use case versus prediction point: I concede the text, and dispute reopening option A.**
+- The critic is right that the text contradicts the task. `use_case` in `dataset.py` (around line 264) still says "Shortly after referral … refines that estimate". `predicted`, `changes` and `fit_reason` say day 3. USE-3 (Must) requires one named prediction point, so the text must agree.
+- What follows: keep D and rewrite `question`, `use_case` and `fit_reason` as a day-3 review of patients still alive. Say there that the clinician's and the agreed estimates date from entry and are not refreshed, and that the earliest deaths are outside the task. This is a text fix, the mildest step on the remedy ladder. I also concede dropping "eligibility for benefits": the bands cannot separate the 6-12-month Special Rules horizon.
+- I dispute that the nil flag gain makes D pointless and argues for reopening A.
+  - The +0.0001 is measured on the landmarked task. It says nothing about A.
+  - Under A, 33 patients with bloods died within 72 h, so some of their values may postdate an entry prediction point. LEAK-10's late-pull clause keeps such values only when the traceable part shows no gain. That clause is a case-by-case call and "never a default".
+  - D removes the problem in the definition, so it does not rely on that exception. LEAK-7 prefers a definition fix to a documented note.
+  - Once the text says day 3, nothing is selected on the future. LEAK-22 forbids a drop only for an event after the prediction point. The SUPPORT sibling takes the same step and is cited in USE-6/USE-8 cases.
+- A stays defensible, as the earlier answer said. It is a reopen for Lennart, not a fault in D.
+- On "a fifth of the days class leaves": these are the easy cases, with 56 of 76 given a 0% estimate. The source's days band at entry would be a different task, and the practitioner suggests that as a separate dataset.
+
+**2. A landmark safe only to the day, and a window sourced for only part of the cohort: conceded as stated.**
+- This was my concession 1 already. The options are to reword to "to the day" or to move the landmark to day 4 (31 rows). That is a curator call. Either way the dataset ships.
+- I add one fact against treating this as a Must failure. Exposure is at most 19 rows, and the gamer found nothing in the missingness or format attacks. The missing-blood flags gave the only small gain among the format features (1.0262 against the 1.0334 prior). Added to the model, the decimal and format features moved log loss by −0.0014, which is noise.
+- I concede the capacity-window wording and the restated gap note on shipped rows (42.1% against 16.0%). The gap is known at day 3, and the gamer reads it as signal a deployed model also sees (USE-6).
+
+**3. Split limitation measured on a superseded task: the text is conceded, and the UCL request is not a hold.**
+- Restate `group_basis` in log loss on the shipped task. Add the forced-step IDs to `splits_comment`.
+- The critic agrees the request is "a curator call, not a blocker". No precedent conditions shipping on it: both `L-PLACE.random` siblings shipped without one (Lennart 2026-11-29). In every held-out setting the model still beats the clinician levels (split auditor), so the cost shifts calibration but not the TP-4 verdict.
+
+**4. TP-4 margin and configuration: conceded as a note.** The gamer independently confirms the configuration dependence. Untuned LightGBM scores 0.976. A regularised LightGBM scores 0.755 and LR with C=0.03 scores 0.756, against the fitted clinician-only LR at 0.827. Name the configuration, add the clinician-only baseline and state the 5.5-9% margin.
+
+**5. Metric origin: conceded.** Change it to `Metric.fallback("log_loss", ...)` and add a note that log loss ignores the order of the bands. The ranked probability score goes to the knowledge skills as a rule question across datasets.
+
+**6. Descriptions: conceded.** The 30-day probability is floored to tens, the AMPES column carries a fallback, and AMTS under 4 stands in for capacity. Blank or name row 1678. The gamer's check supports keeping `agreed_survival_estimate` as an entry input: 1,594 of 1,595 matched rows agree with the source's `mdt_3categories`.
+
+**7. Stale numbers: conceded.** This includes making PiPS-A/B and PaP/FPN/PPI share one reason. I would use one reason: published scores the team has at entry. On that basis PiPS-A/B could come back. If they stay out, the reason must change from "no gain". Lennart can settle it in the text.
+
+**ID 1754:** we agree to keep it dropped.
+
+**What is left for Lennart**
+- #1: D with the use case rewritten to day 3 (my recommendation), D at day 4, or a reopen for A.
+- #4: send the UCL request alongside shipping, not as a hold.
+
+Everything else is fixes that need no decision.
+
+</details>
+
+<details><summary>Second round 2026-12-01: Critic rebuttal</summary>
+
+**Critic, rebuttal: pips2_clinician_survival_predictions (second round, 2026-12-01)**
+
+We agree on more than we disagree. Two disagreements remain, both inside the advocate's point 1: the use-case text, and day 3 against day 4. The task gamer found no exploit; every attack stayed within the noise of about ±0.003, which supports both briefs on validity.
+
+**Advocate 1, the landmark is not selection on the outcome: concede in part, dispute two parts.**
+- **Conceded.** At the declared day-3 point, the 76 early deaths are the population at the prediction point, not a filter on a later outcome. LEAK-22 does not fire, and SUPPORT is the precedent.
+- **Conceded.** Going back to A brings the LEAK-10 risk back (Must, P4): 33 patients with bloods died within 72 h, and early deaths are 20.5% among patients without bloods against 2.0% with bloods. I withdraw A as my preferred option.
+- **Disputed: the text still names the wrong moment.**
+  - `use_case` reads "Shortly after referral, ... whose team has just estimated how long the patient will live".
+  - `question` reads "given ... the findings at referral".
+  - USE-3 (Must) asks that the prediction point be named and kept to. On these fields it is not: the declared point is day 3.
+  - The advocate's point 7 adds only "estimate not refreshed". That does not move the use case's moment.
+  - A reader who sees only these fields gets the blind reviewer's reading, and they gave it.
+  - Remedy: rewrite `question`, `use_case` and `fit_reason` as a day-3 review of patients still alive. The estimates come from entry, and the earliest deaths are outside the task. This is a text fix, not a hold.
+- **Disputed: day 3 against day 4.**
+  - The advocate concedes that SUPPORT drops its day-3 deaths because "they are dead at the prediction point". The facts are the same here.
+  - `days_followed` counts calendar days. So up to 31 kept patients, 19 of them with bloods, may have died before the 72-hour point. They are the same kind of row SUPPORT removes.
+  - Treat like cases alike (principles.md). LEAK-10 is a Must, and a dead-before-the-point row breaks it whatever its traced gain.
+  - "Reword to the day" documents the breach but does not fix it. Day 4 does, at a cost of 31 rows; the days band stays near 292, with at least about 90 per test fold.
+  - Remedy: a landmark at day 4. If the curator keeps day 3, it is an accepted departure, and the record should name the SUPPORT difference.
+
+**Advocate 2, the join is correct: concede.** The text fixes as both briefs list them. I also agree on ID 1754.
+
+**Advocate 3, value and TP-4: concede.** The note as proposed: the clinician-only LR baseline at 0.827, the LightGBM configuration named, and untuned boosting losing to the clinicians. The task gamer's untuned 0.976 against a regularised 0.755 confirms it.
+
+**Advocate 4, the metric: concede.** Change to `Metric.fallback`. The ordinal question is cross-dataset: the five ordinal fallbacks the advocate lists are like cases. It goes to the knowledge skills, together with a one-line note that log loss ignores the band order.
+
+**Advocate 5, the split: concede that it does not hold the dataset.** Restate `group_basis` in log loss on the shipped task. The UCL request costs nothing, so I ask that it be sent, not waited for.
+
+**Advocate 6, the bloods and their gap under the landmark: concede.** This assumes the day-4 cut or an accepted day-3 departure, per point 1. The note gets rewritten on the shipped rows.
+
+**Advocate 7, text: concede.** These are the same items as my points 6 and 7.
+
+```text
+Verdict: ship after changes.
+Validity: USE-3 text names referral, the task predicts on day 3: rewrite question/use_case/fit_reason; LEAK-10/USE-3
+  landmark at day 4 (like SUPPORT; ≤31 rows dead before 72 h), or day 3 as a recorded departure; join, split hold.
+Value: TP-4 holds, margin and configuration noted; MET-11 origin to fallback.
+Quality: stale counts, input descriptions, gap note, group_basis in log loss.
+For the curator: day 3 or day 4; send the UCL request (no hold).
+```
 
 </details>

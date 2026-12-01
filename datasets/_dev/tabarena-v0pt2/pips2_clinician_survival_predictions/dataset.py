@@ -121,16 +121,17 @@ IMPOSSIBLE_LDH_BELOW = 10
 """LDH in U/L below this is impossible (the file's next value is 30, its middle half 251-571): 1.3, 3.1 and 3.2,
 likely another unit."""
 
-LANDMARK_DAYS = 3
-"""The prediction point, in days after study entry: every blood result the study counts ("available within 72 h of
-being enrolled") is known by then, and patients who died before it are not in the task (curator's decision,
-2026-11-30)."""
+LANDMARK_DAYS = 4
+"""The prediction point, in days after study entry: patients alive on day 4. The days count calendar days between dates,
+so day 4 is the first that lies at least 72 hours after entry, past every blood result the study counts ("available
+within 72 h of being enrolled"); patients who died before it are not in the task (curator's decisions, 2026-11-30 for a
+landmark, 2026-12-01 for day 4 over day 3)."""
 
 BAND_CUTS = (14, 56)
 """The survival bands' cuts, in days after study entry: days (0-13), weeks (14-55), months or more (56+), the bands of
 the PiPS2 validation paper and of the agreed estimate (curator's decision, 2026-11-30)."""
 
-BAND_LEVELS = ["days (3-13)", "weeks (14-55)", "months or more (56+)"]
+BAND_LEVELS = ["days (4-13)", "weeks (14-55)", "months or more (56+)"]
 """The target's classes, worst first; the days band starts at the landmark."""
 
 # Columns of the file that are not features at the prediction point (study entry), with the reason.
@@ -225,59 +226,85 @@ def _coded(values: pd.Series) -> pd.Series:
     return text.str.extract(r"^(\d|yes|no|less|greater|inpatient|community|hospital)", expand=False).fillna(text)
 
 
-def _link_key(df: pd.DataFrame, numeric: list[str], coded: list[str]) -> pd.Series:
+NEAR_MATCH_OTHERS_AT_LEAST = 10
+"""A patient whose key no release row has is placed on the one release row that differs in a single key field, when
+every other release row differs in at least this many fields (curator's decision, 2026-12-01)."""
+
+
+def _link_parts(df: pd.DataFrame, numeric: list[str], coded: list[str]) -> pd.DataFrame:
     parts = [df[c].round(3).astype(str) for c in numeric] + [_coded(df[c]) for c in coded]
-    return pd.concat(parts, axis=1).agg("|".join, axis=1)
+    return pd.concat(parts, axis=1).set_axis(range(len(parts)), axis=1)
 
 
 def _linked(df: pd.DataFrame, secondary: pd.DataFrame, validation: pd.DataFrame) -> pd.DataFrame:
     """``df`` (from ``_renamed(secondary)``) with the validation release's treatment flag and agreed estimate.
 
     The key is built from the raw values of ``secondary``, before any cleaning, as the validation release has them.
-    Patients whose key is shared with another patient in either release cannot be placed and get missing values.
+    Three rules place a patient (curator's decisions, 2026-11-30 and 2026-12-01):
+
+    1. a key both releases hold once: the patient takes that release row's values;
+    2. a key both releases hold more than once, as often on each side: the patients take the values when every release
+       row of the key holds the same treatment flag and agreed estimate, and stay unplaced when they differ;
+    3. a key the release does not hold: the patient takes the values of the one release row that differs in a single
+       key field, when every other release row differs in at least ``NEAR_MATCH_OTHERS_AT_LEAST`` fields.
+
+    An unplaced patient gets missing values.
     """
-    ours = _link_key(secondary.rename(columns=COLUMNS), list(LINK_NUMERIC), list(LINK_CODED))
-    theirs = _link_key(validation, list(LINK_NUMERIC.values()), list(LINK_CODED.values()))
-    ours_unique = ours[~ours.duplicated(keep=False)]
-    theirs_unique = pd.Series(validation.index, index=theirs.values)[~theirs.duplicated(keep=False).to_numpy()]
-    match = ours_unique.map(theirs_unique).reindex(df.index)
-    extra = pd.DataFrame(index=df.index, columns=["on_anticancer_treatment", "agreed_survival_estimate"], dtype=object)
-    linked = match.dropna().astype(int)
+    ours_parts = _link_parts(secondary.rename(columns=COLUMNS), list(LINK_NUMERIC), list(LINK_CODED))
+    theirs_parts = _link_parts(validation, list(LINK_NUMERIC.values()), list(LINK_CODED.values()))
+    ours = ours_parts.agg("|".join, axis=1)
+    theirs = theirs_parts.agg("|".join, axis=1)
     treatment = validation["therapies_excl"].eq(1).map({True: "Yes", False: "No"})
     agreed = (
         validation["mdt_3categories"]
         .str.extract(r"(Days|Weeks|Months)", expand=False)
         .map(dict(zip(["Days", "Weeks", "Months"], AGREED_ESTIMATE_LEVELS, strict=True)))
     )
-    extra.loc[linked.index, "on_anticancer_treatment"] = treatment.loc[linked.to_numpy()].to_numpy()
-    extra.loc[linked.index, "agreed_survival_estimate"] = agreed.loc[linked.to_numpy()].to_numpy()
+    values = pd.DataFrame({"on_anticancer_treatment": treatment, "agreed_survival_estimate": agreed})
+    rows_of = theirs.groupby(theirs).groups
+    ours_count, theirs_count = ours.value_counts(), theirs.value_counts()
+    free = ~theirs.isin(set(ours))
+    placed: dict[int, int] = {}
+    for i, key in ours.items():
+        if key in rows_of:
+            rows = list(rows_of[key])
+            same = len(values.loc[rows].astype(str).drop_duplicates()) == 1
+            if ours_count[key] == theirs_count[key] and same:
+                placed[i] = rows[0]
+            continue
+        differ = theirs_parts.ne(ours_parts.loc[i], axis=1).sum(axis=1).sort_values(kind="stable")
+        if differ.iloc[0] == 1 and differ.iloc[1] >= NEAR_MATCH_OTHERS_AT_LEAST and free[differ.index[0]]:
+            placed[i] = differ.index[0]
+    extra = pd.DataFrame(index=df.index, columns=list(values.columns), dtype=object)
+    linked = pd.Series(placed).reindex(df.index).dropna().astype(int)
+    extra.loc[linked.index] = values.loc[linked.to_numpy()].to_numpy()
     return df.join(extra)
 
 
 class Pips2ClinicianSurvivalPredictions(AbstractCuratedDataset):
     task_summary = TaskSummary(
         question=(
-            "Will a patient with incurable cancer, newly referred to palliative care and alive three days later, die "
-            "within days, weeks or months, given the clinician's own estimates and the findings at referral?"
+            "Will a patient with incurable cancer, referred to palliative care and still alive four days later, die "
+            "within days, weeks or months, given the clinicians' estimates from referral and the findings then?"
         ),
         use_case=(
-            "Shortly after referral, a palliative care service like those in the study, whose team has just "
-            "estimated how long the patient will live, refines that estimate with the patient's findings, to plan "
-            "care and its place (hospice admission, community care, eligibility for benefits)."
+            "Four days after referral, once the bloods are back, a palliative care service like those in the study "
+            "reviews a patient still alive: it refines the survival estimate its team made at referral with the "
+            "patient's findings, to plan care and its place (hospice admission, community care)."
         ),
         row=(
             "One adult with incurable cancer at study entry, recruited by 27 inpatient units, community teams and "
-            "hospital teams in England and Wales (2016-2018)."
+            "hospital teams in England and Wales (2016-2018), alive on day 4."
         ),
         predicted=(
-            "When the patient dies, counted from study entry: in days (3-13), weeks (14-55) or months or more (56+), "
-            "for patients alive on day 3."
+            "When the patient dies, counted from study entry: in days (4-13), weeks (14-55) or months or more (56+)."
         ),
         known=(
-            "The clinician's estimates (the doctor's, else the nurse's) of the chance of surviving 30 days and of "
-            "the survival in weeks, the doctor's and nurse's agreed estimate (days, weeks or months), the setting, "
-            "symptoms, performance scales, pulse, a mental test, cancer site and metastases, ongoing anticancer "
-            "treatment, blood tests when taken, and three published prognostic scores."
+            "From entry: the clinician's estimates (the doctor's, else the nurse's) of the chance of surviving 30 "
+            "days, floored to tens (0 means 0-9%), and in weeks; the agreed estimate (days, weeks or months; one "
+            "clinician's for about 20 patients); setting, symptoms, performance scales, pulse, a mental test (under "
+            "4 includes patients unable to take it), cancer sites, anticancer treatment, bloods when taken, three "
+            "published scores."
         ),
         split=(
             "Random patients, so the test data stands for new patients of the same services; the move to a service "
@@ -286,16 +313,15 @@ class Pips2ClinicianSurvivalPredictions(AbstractCuratedDataset):
         changes=(
             "We keep the clinician's estimate as an input, the forecast the model corrects, and drop the 3 patients "
             "without one and copies of other columns. Two inputs come from a second release, joined on shared "
-            "values (5 patients cannot be placed). The prediction is made on day 3, so the 76 patients who died "
+            "values (2 patients cannot be placed and keep them missing). The prediction is made on day 4, so the 107 patients who died "
             "earlier leave."
         ),
         fit="approximate",
         fit_reason=(
-            "Inputs come from entry, bloods up to 72 hours after it, all before the day-3 prediction point; patients "
-            "who died earlier are not in the task. Every death date is known. The source "
-            "used the estimates as a benchmark; refining them is our framing. Age, sex and primary site are not in "
-            "the file; the estimate is the doctor's, else the nurse's, unflagged, its probability 0-90 in tens "
-            "as labelled. The 27 services are not in the file: a new service is untested."
+            "Inputs come from entry, bloods within 72 hours, all before the day-4 prediction point; the estimates "
+            "are not refreshed and earlier deaths are not in the task. The PaP score already corrects a clinician's "
+            "estimate with findings; the source used the estimates as a benchmark. Site, recruitment date, age, sex "
+            "and primary site, held by the PiPS2 group at UCL, were not requested: a new service is untested."
         ),
     )
 
@@ -363,44 +389,44 @@ class Pips2ClinicianSurvivalPredictions(AbstractCuratedDataset):
         wget -O local-data-warehouse/pips2_clinician_survival_predictions/PiPS2_validation_PLOS_ONE_20-Oct-2020.xls https://ndownloader.figshare.com/files/25162724
     """
     curation_comments = """
-        We start with `PiPS_Secondaryoutcomes_Nov2020_Plos.xls` (sheet `data`, 1,833 patients x 43 columns; sheet `Variables` the labels) from the UCL Research Data Repository, doi:10.5522/04/13726900, the data of Stone et al. (2021, PLOS ONE 16:e0249763) from the Prognosis in Palliative care Study II (PiPS2), joined with a second release of the same patients for two inputs. We keep 1,748 patients alive on day 3. Model numbers below were measured on the 1,829 patients, from entry and for death within 30 days, before the join and the landmark unless a bullet says otherwise.
+        We start with `PiPS_Secondaryoutcomes_Nov2020_Plos.xls` (sheet `data`, 1,833 patients x 43 columns; sheet `Variables` the labels) from the UCL Research Data Repository, doi:10.5522/04/13726900, the data of Stone et al. (2021, PLOS ONE 16:e0249763) from the Prognosis in Palliative care Study II (PiPS2), joined with a second release of the same patients for two inputs. We keep 1,722 patients alive on day 4. Model numbers below were measured on the 1,829 patients, from entry and for death within 30 days, before the join and the landmark unless a bullet says otherwise.
 
-        - Prediction point: day 3 after study entry, a 72-hour landmark (curator's decision, 2026-11-30), with the findings and the clinicians' estimates of entry, "shortly after referral to palliative care services" (2021 paper, Methods), when "the attending doctor and nurse estimated survival of study participants independently" (2021), "shortly after patients were enrolled" (Stone et al. 2022, PLOS ONE 17:e0267050). The symptoms cover the past week, weight loss the past month; the blood results are those "available within 72 h of being enrolled in the study" (protocol, Stone et al. 2018, BMC Palliat Care 17:101), so some come up to three days after entry; the landmark puts every one of them before the prediction point. The 76 patients who died on days 0-2 (13 on the day of entry) leave the task: a team acts on them before the bloods are back.
-        - Use case: the palliative team refines its own survival estimate with the patient's findings, for "prioritising hospice admissions, assessing eligibility for certain benefits, arranging community care" (2022 paper, Discussion). The clinician's estimate is the input the model corrects (USE-6, LEAK-37), not a comparator as in 2_month_survival_rate_prediction, which keeps SUPPORT's physicians' estimates out because its actor is the user of an objective estimate; here the actor is the team that made the estimate. The source compared prognostic scores against the clinicians' estimates; the correction framing is ours, so the fit is approximate.
-        - The clinician's estimate (`clinician_survival_30d`, the probability of surviving 30 days in tens, 0 to 90 as the file's label gives it ("0, 10, 20, 30, 40,.., 90"), and `clinician_survival_weeks`, ten bands) is the 2021 paper's CPS: the doctor's estimate, else the nurse's. We drop the 3 patients without one (USE-7: no estimate to correct; raw IDs 54, 314 and 1469).
-        - Two inputs from the PiPS2 validation release (`PiPS2_validation_PLOS_ONE_20-Oct-2020.xls`, doi:10.5522/04/13117589, Stone et al. 2021, PLOS ONE 16:e0249297; 1,833 patients x 36 columns; curator's decision, 2026-11-30): `on_anticancer_treatment`, whether the patient was receiving non-hormonal systemic anticancer treatment (230 of the kept; collected at enrolment with "the nature of on-going cancer treatment", 2021 validation paper, Methods), and `agreed_survival_estimate`, the agreed multi-professional estimate ("The attending doctor and nurse independently estimated survival. When they agreed, this was deemed as the AMPES. When estimates were initially discordant, the doctor and nurse discussed, and the consensus prediction was regarded as the AMPES"), in the paper's bands: days (0-13), weeks (14-55), months or more (56+). Both are known to the team at referral (USE-6). The releases' patient IDs were shuffled separately, so the patients are matched on the values both share: the ten blood values (rounded to 3 decimals), pulse and 14 coded findings (setting, ECOG, global health, the mental test, five symptoms, breast and prostate cancer, liver, bone and any metastases), built from the raw values before cleaning. 1,826 of the 1,833 match one to one; on the 1,824 kept before the landmark, the setting agrees on every patient and the release's survival bands agree with `days_followed` on every patient. The 5 kept-cohort patients who share every key value with another patient cannot be placed and are dropped (raw IDs 406, 449, 512, 828, 909); they are chosen by their inputs, not their outcome, though 4 of the 5 died within 30 days, so leaving them with missing values would have tied the gap to the outcome. Not taken from that release: its survival bands (outcome) and the PiPS-A and PiPS-B scores (no gain: logistic regression better on 15 of 30 splits, LightGBM on 12). On the 1,824 linked patients (3 folds x 10), the treatment flag improves log loss on 22 of 30 splits (logistic regression) and 21 (LightGBM), the agreed estimate on 25 and 28. Treated patients died within 30 days in 20% of cases against 42%, lower in every setting.
-        - Target `survival_band` (curator's decision, 2026-11-30): when the patient dies, counted from study entry, in the bands of the PiPS2 validation paper and of the agreed estimate: days (3-13 after the landmark), weeks (14-55) or months or more (56 and later, or alive), worst first. 323, 600 and 825 of the 1,748 kept. Every survivor but one was followed at least 90 days, so every band is known. The clinician's 30-day probability and the PaP and FPN 30-day scores stay as inputs: they forecast a neighbouring quantity. Alternatives were death within 30 or 60 days and the bands from entry (decision table).
+        - Prediction point: day 4 after study entry (a landmark, curator's decision of 2026-11-30; day 4 rather than day 3, curator's decision of 2026-12-01), with the findings and the clinicians' estimates of entry, "shortly after referral to palliative care services" (2021 paper, Methods), when "the attending doctor and nurse estimated survival of study participants independently" (2021), "shortly after patients were enrolled" (Stone et al. 2022, PLOS ONE 17:e0267050). The estimates are not refreshed at the landmark: the task is a review on day 4 of patients still alive, with what the team recorded at entry. The symptoms cover the past week, weight loss the past month; the blood results are those "available within 72 h of being enrolled in the study" (protocol, Stone et al. 2018, BMC Palliat Care 17:101), so some come up to three days after entry. The days are calendar days between the entry date and the NHS death date, so a death on day 3 lies between about 48 and 96 hours after entry; day 4 is the first day at least 72 hours after entry, so every blood result counted precedes the prediction point and no kept patient is dead at it, the cut 2_month_survival_rate_prediction makes on SUPPORT's day 3. The 107 patients who died on days 0-3 (13 on the day of entry, 31 on day 3) leave the task: a team acts on them before the review.
+        - Use case: on day 4, the palliative team reviews a patient still alive and refines the survival estimate it made at referral with the patient's findings, for "prioritising hospice admissions, [...] arranging community care" (2022 paper, Discussion). The paper also names "assessing eligibility for certain benefits", left out here: the UK's special rules turn on 6 to 12 months, which no band separates. The clinician's estimate is the input the model corrects (USE-6, LEAK-37), not a comparator as in 2_month_survival_rate_prediction, which keeps SUPPORT's physicians' estimates out because its actor is the user of an objective estimate; here the actor is the team that made the estimate. The Palliative Prognostic score (PaP) is the published precedent for this: it adds the clinician's estimate to findings and bloods (Pirovano et al. 1999). The source compared prognostic scores against the clinicians' estimates; the correction framing is ours, so the fit is approximate.
+        - The clinician's estimate (`clinician_survival_30d`, the probability of surviving 30 days, and `clinician_survival_weeks`, ten bands) is the 2021 paper's CPS: the doctor's estimate, else the nurse's. The file labels the probability "0, 10, 20, 30, 40,.., 90"; the 2022 release holds the doctor's and the nurse's at 1% resolution (0-100), and taking the doctor's, else the nurse's, floored to tens with 100 put into 90, reproduces this file's counts exactly (171 / 54 / 98 / 88 / 117 / 226 / 226 / 278 / 252 / 320 and 3 missing). So 0 means 0-9%, not certain death, and 90 means 90-100%. We drop the 3 patients without an estimate (USE-7: no estimate to correct; raw IDs 54, 314 and 1469).
+        - Two inputs from the PiPS2 validation release (`PiPS2_validation_PLOS_ONE_20-Oct-2020.xls`, doi:10.5522/04/13117589, Stone et al. 2021, PLOS ONE 16:e0249297; 1,833 patients x 36 columns; curator's decision, 2026-11-30): `on_anticancer_treatment`, whether the patient was receiving non-hormonal systemic anticancer treatment (225 of the kept; the release's `therapies_excl` is 1 for 230 patients and blank for the rest, read as No; collected at enrolment with "the nature of on-going cancer treatment", 2021 validation paper, Methods), and `agreed_survival_estimate`, the release's `mdt_3categories`, the agreed multi-professional estimate (AMPES: "The attending doctor and nurse independently estimated survival. When they agreed, this was deemed as the AMPES. When estimates were initially discordant, the doctor and nurse discussed, and the consensus prediction was regarded as the AMPES"), in the paper's bands: days (0-13), weeks (14-55), months or more (56+). For about 20 patients it is not a consensus: its counts (188 / 696 / 947, 2 blank) match the 2022 release's fallback column `mdt_predictdeath` ("MDT final_if agreed use this, only one estimate use this, if no agreed survival estimate use hiearchy doctor > nurse", 189 / 693 / 948) rather than its consensus `mdt_agreed` (183 / 683 / 943, 24 blank), so for those patients it is one clinician's estimate. Both inputs are known to the team at entry (USE-6). The releases' patient IDs were shuffled separately, so the patients are matched on the values both share, the key: the ten blood values (rounded to 3 decimals), pulse and 14 coded findings (setting, ECOG, global health, the mental test, five symptoms, breast and prostate cancer, liver, bone and any metastases), built from the raw values before cleaning. Three rules place a patient: (1) 1,828 of the 1,833 hold a key the release holds once; (2) a key both releases hold twice gives the two patients the release's values when both release rows hold the same values: raw IDs 828 and 909 (both rows: agreed estimate days, no treatment; curator's decision, 2026-12-01); (3) a patient whose key the release does not hold takes the one release row that differs in a single key field, when every other release row differs in 10 or more: raw ID 449 (alkaline phosphatase 1067 here, 4067 in the release; the next nearest row differs in 10 fields; curator's decision, 2026-12-01). The pair 406 and 512 shares a key whose two release rows differ (agreed estimate weeks against days), so neither patient is known to own either row: both are kept with the two inputs missing, as any other missing secondary input stays missing (USE-7; curator's decision, 2026-12-01, which reverses the drop of 2026-11-30; they died on days 5 and 7, both in the days band). The release's survival bands agree with `days_followed` on every placed patient but raw ID 1754 (censored on day 4, not shipped), and among the 207 patients without bloods matched one to one, keyed only on pulse and the coded findings, they agree on every one against 39.7% when the links are permuted, so the links are right. `setting` is part of the key, not a check. Not taken from that release: its survival bands (outcome) and the PiPS-A and PiPS-B scores, fitted models' predictions (bullet on the published scores). On the 1,824 linked patients (3 folds x 10), the treatment flag improves log loss on 22 of 30 splits (logistic regression) and 21 (LightGBM), the agreed estimate on 25 and 28. Treated patients died within 30 days in 20% of cases against 42%, lower in every setting.
+        - Target `survival_band` (curator's decision, 2026-11-30): when the patient dies, counted from study entry, in the bands of the PiPS2 validation paper and of the agreed estimate: days (4-13, after the landmark), weeks (14-55) or months or more (56 and later, or alive), worst first. 296, 601 and 825 of the 1,722 kept. Every survivor but one was followed at least 90 days, so every band is known. The clinician's 30-day probability and the PaP and FPN 30-day scores stay as inputs: they forecast a neighbouring quantity. Alternatives were death within 30 or 60 days and the bands from entry (decision table).
         - We drop the one patient censored before day 56 (raw ID 1754, a hospital team's patient censored on day 4): the outcome is unknown. Every other survivor was followed at least 90 days (death dates from NHS Digital, follow-up "at least three months after the last participant had been recruited").
-        - Patients who died before day 3 (76, 13 of them on the day of entry) leave the task with the landmark; the clinicians gave most of them a 0% chance of surviving 30 days.
+        - Patients who died before day 4 (107, 13 of them on the day of entry) leave the task with the landmark; the clinicians gave 72 of them a 0-9% chance of surviving 30 days.
         - Dropped as copies: `clinician_survival_30d_band` (the 30-day probability cut at 30 and 70, no disagreement on any row), `clinician_survival_3_groups` (the weeks estimate cut at 3 and 6 weeks, no disagreement), `fpn_survival_15d` and `fpn_survival_60d` (the FPN's survival at 15 and 60 days, Spearman 1.000 with the 30-day value: one linear predictor).
-        - Kept as published prognostic scores (USE-6: known at entry; LEAK-27 does not apply, none is fitted on these patients): `pap_risk_group`, the Palliative Prognostic score's three groups (dyspnoea, anorexia, KPS, the clinician's estimate, white count and lymphocyte share; Pirovano et al. 1999); `fpn_survival_30d`, the Feliu Prognostic Nomogram's 30-day survival (ECOG, albumin, LDH, lymphocytes, time from diagnosis to terminal disease; Feliu et al. 2011); `ppi_group`, the Palliative Prognostic Index's three groups (PPS, oral intake, oedema, dyspnoea at rest, delirium; Morita et al. 1999). The file holds only the PaP and PPI groups, not their points. They add nothing measurable: with them, logistic regression scores -0.0008 ROC AUC (SE 0.0002) and gradient boosting -0.0003 (SE 0.0005), 30 splits (3 folds x 10). The PaP group is missing for 238 kept patients and the FPN for 399 (3 of them set missing with their impossible LDH): both need bloods. Kept missing.
-        - Bloods missing and bloods drawn after entry, kept with a note; the model numbers in this bullet were(measured before seven impossible lab cells were set missing: three LDH values, their FPN and one white count (LEAK-10, the clause for values read at a later pull; the curator's case-by-case call, review issue 1). The blood results count when "available within 72 h" of entry, and they are missing for whole patients: 210 of the 1,829 kept have none (174 in inpatient units). Those died on days 0-2 in 20.5% of cases against 2.0% of the others, so the gap carries some of the outcome, and 33 patients with bloods died within 72 hours, so some values postdate the prediction point; which ones is not in the file. The gap is mostly fixed before entry: for patients without capacity bloods were recorded only when taken for routine care (protocol), and the 212 of the file's patients without bloods are about as many as the 223 enrolled without capacity (2021 paper; capacity is not in the file). The traceable part shows no gain: a no-bloods flag adds +0.0004 ROC AUC to logistic regression on the clinician's estimate and PPS (ahead on 26 of 30 splits), and missing-value indicators make logistic regression on all features worse (log loss +0.0144, ahead on 1 of 30; ROC AUC -0.0067). The values themselves carry the patient's state at entry: dropping the bloods, PaP and FPN costs logistic regression 0.014 log loss (28 of 30) and 0.016 ROC AUC (30 of 30), LightGBM 0.024 ROC AUC. Marker `Class-dependent Recording` on the record. Revisit if the capacity flag or the draw dates are released.
-        - Impossible lab values set missing (CLEAN-11): LDH 1.3, 3.1 and 3.2 U/L on three inpatient rows (the next value is 30, the middle half 251-571; likely another unit, not converted as it is unconfirmed) and their `fpn_survival_30d`, computed from them; a white count of 0 on a row with every other blood value missing. Lab floors and caps stay as published (ALT 7, CRP 4, LDH 3001 for "> 3000"), as do 11 rows whose lymphocyte and neutrophil counts exceed the white count.
-        - Better than the clinician on log loss (TP-4) (measured before seven impossible lab cells were set missing: three LDH values, their FPN and one white count): against the death rate of each of the clinician's ten weeks levels (training rows, log loss 0.4979), logistic regression on all features scores 0.4598 (7.7% lower, ahead on 29 of 30 splits) and 0.4454 without missing-value indicators (10.5%, 29 of 30); untuned LightGBM scores 0.5624, worse than the rates, from overconfident probabilities on about 1,200 training rows (its ROC AUC 0.850 and the within-level ranking show the signal). 30 splits (3 folds x 10), all 1,829 patients. After the join, before the landmark and for death within 30 days (1,824 patients, 30 splits, log loss): logistic regression on all features scores 0.435 against the death rates of the clinician's weeks levels 0.498 (12.6% lower), of the agreed estimate's three levels 0.501 (13.2%) and of the two crossed 0.489 (11.0%), ahead on 30 of 30 splits each. On the shipped task (1,748 patients alive on day 3, three bands, 30 splits, log loss): logistic regression scores 0.771 and LightGBM 0.759 against the band shares of the clinician's weeks levels 0.847 (8.9% and 10.3% lower), of the agreed estimate's levels 0.854 (9.7%, 11.1%) and of the two crossed 0.832 (7.3%, 8.7%), ahead on 30 of 30 splits each; the class shares score 1.033.
+        - The published prognostic scores, one reason (curator's decision, 2026-12-01): a score the clinician adds up as part of the bedside assessment stays as an input; a fitted model's prediction does not (CLEAN-6, as `gossis_icu_hospital_mortality` dropped APACHE IVa's death probabilities and `2_month_survival_rate_prediction` SUPPORT's `surv2m`, `surv6m` and `sps`). Kept, all known at entry (USE-6; LEAK-27 does not apply, none is fitted on these patients): `pap_risk_group`, the Palliative Prognostic score's three groups (dyspnoea, anorexia, KPS, the clinician's estimate, white count and lymphocyte share; Pirovano et al. 1999); `fpn_survival_30d`, the Feliu Prognostic Nomogram's 30-day survival (ECOG, albumin, LDH, lymphocytes, time from diagnosis to terminal disease; Feliu et al. 2011); `ppi_group`, the Palliative Prognostic Index's three groups (PPS, oral intake, oedema, dyspnoea at rest, delirium; Morita et al. 1999). The file holds only the PaP and PPI groups, not their points. They add nothing measurable: with them, logistic regression scores -0.0008 ROC AUC (SE 0.0002) and gradient boosting -0.0003 (SE 0.0005), 30 splits (3 folds x 10). The PaP group is missing for 181 kept patients and the FPN for 329 (3 of them set missing with their impossible LDH): both need bloods. Kept missing. Left out: PiPS-A and PiPS-B (validation release), logistic models fitted on the PiPS1 cohort and released as 14- and 56-day log odds and as days / weeks / months, the target's own bands; they are a fitted model's prediction from inputs the file already has, not a score added up at the bedside. SUPPORT also dropped `aps`, the APACHE III physiology score, a points score; it differs in that SUPPORT's documentation advises against it and the study staff computed it from day-3 physiology as an input of SUPPORT's own model, not the treating clinician as part of the assessment. Gain was not the reason: with PiPS-A and PiPS-B logistic regression scored better on 15 of 30 splits, LightGBM on 12 (1,824 linked patients, death within 30 days).
+        - Bloods missing, kept with a note (LEAK-10; the landmark of review issue 1, curator's decisions of 2026-11-30 and 2026-12-01). The blood results count when "available within 72 h of being enrolled" (protocol); the sources state that window for patients without capacity, whose bloods were recorded only when taken for routine care, while for the others the protocol says "Data were collected at a single time point" and "a fresh blood specimen must have been taken", with no window. Day 4 lies past the 72 hours either way. The results are missing for whole patients: 155 of the 1,722 kept have none (120 in inpatient units), and those died in the days band in 39.4% of cases against 15.0% of the others, so the gap carries some of the outcome (marker `Class-dependent Recording` on the record). Capacity is not a column, but `abbreviated_mental_test` stands in for it: the protocol scores patients without capacity 0, so "under 4" holds them (208 of the file's patients score under 4, against the 223 enrolled without capacity, 2021 paper). Of the 155 kept without bloods, 81 score under 4, 72 score 4 or more and 2 are not scored: about half the gap are patients with capacity, for whom the file gives no reason. The traceable part shows no gain on the shipped task (logistic regression on all features, 30 splits, log loss): a no-bloods flag changes it by +0.0010 (SE 0.0005, lower on 12 of 30 splits), a flag for no bloods with a mental test of 4 or more by +0.0005 (15 of 30). The values themselves carry the patient's state at entry: dropping the bloods, PaP and FPN costs logistic regression 0.014 log loss (28 of 30) and 0.016 ROC AUC (30 of 30), LightGBM 0.024 ROC AUC (measured from entry for death within 30 days, before seven impossible lab cells were set missing). Revisit if the capacity flag or the draw dates are released.
+        - Impossible lab values set missing (CLEAN-11): LDH 1.3, 3.1 and 3.2 U/L on three inpatient rows (the next value is 30, the middle half 251-571; likely another unit, not converted as it is unconfirmed) and their `fpn_survival_30d`, computed from them; a white count of 0 on a row with every other blood value missing. Lab floors and caps stay as published (ALT 7, CRP 4, LDH 3001 for "> 3000"), as do 12 kept rows whose lymphocyte and neutrophil counts together exceed the white count; one of them (raw ID 191, an inpatient unit's patient) has lymphocytes and neutrophils both 68.51 with a white count of 135, most likely a copied cell, kept as published.
+        - Better than the clinician on log loss (TP-4) (measured before seven impossible lab cells were set missing: three LDH values, their FPN and one white count): against the death rate of each of the clinician's ten weeks levels (training rows, log loss 0.4979), logistic regression on all features scores 0.4598 (7.7% lower, ahead on 29 of 30 splits) and 0.4454 without missing-value indicators (10.5%, 29 of 30); untuned LightGBM scores 0.5624, worse than the rates, from overconfident probabilities on about 1,200 training rows (its ROC AUC 0.850 and the within-level ranking show the signal). 30 splits (3 folds x 10), all 1,829 patients. After the join, before the landmark and for death within 30 days (1,824 patients, 30 splits, log loss): logistic regression on all features scores 0.435 against the death rates of the clinician's weeks levels 0.498 (12.6% lower), of the agreed estimate's three levels 0.501 (13.2%) and of the two crossed 0.489 (11.0%), ahead on 30 of 30 splits each. On the shipped task (1,722 patients alive on day 4, three bands, the shipped 30 splits, log loss; measured 2026-12-01; logistic regression on all features with median imputation and scaling): the strongest clinician baseline is a logistic regression fitted on the three clinician columns alone (the 30-day probability, the weeks estimate and the agreed estimate), 0.831, ahead of the band shares of the clinician's weeks levels, 0.846. Logistic regression scores 0.757 at C=0.03 (8.9% below the clinician-only fit, ahead on 30 of 30 splits), 0.771 at C=0.3 (7.3%, 30 of 30) and 0.775 at C=1 (6.7%, 29 of 30); LightGBM with 200 trees, learning rate 0.03 and 15 leaves scores 0.791 (4.8%, 28 of 30). Default LightGBM (100 trees, 31 leaves) scores 0.969, worse than the clinician-only fit on every split, from overconfident probabilities on about 1,148 training rows. The class shares score 1.023. The figures recorded on 2026-11-30 for the day-3 task (logistic regression 0.771, LightGBM 0.759, 7.3-11.1% below the clinicians' level shares) did not name their settings and are replaced by these.
         - Note: the number of decimals written for the white cell counts and CRP follows the recruiting service's laboratory (CRP has a decimal for 86 of 424 community patients and 24 of 1,021 inpatients), so alone it scores ROC AUC 0.61 (leak probe), through the setting. Within a setting it scores 0.50-0.57, and adding it to logistic regression on all features changes ROC AUC by +0.0001 (SE 0.0003, 30 splits). Not a recording by class (LEAK-13); kept as published.
         - `pap_risk_group`: the file labels group B "30%-40%: score 5.6-11.0"; PaP group B is a 30-70% chance of surviving 30 days (scores 5.6-11.0), so we decode it as such. Ordinal, worst group first.
         - `subject_id` dropped: the IDs run by recruitment setting (inpatient units 1-1,241, community teams 1,242-1,709, hospital teams 1,710-1,833), so they give no recruitment order and tell the setting, which ships as `setting`.
         - `months_diagnosis_to_terminal_disease` is the FPN's "time from diagnosis to terminal disease" in months (the file: "Time to terminal disease - months"), 0 to 468.
-        - Ordinal scales (CLEAN-14): oral intake, the mental test (under 4, 4 or more), the clinician's weeks estimate, and the PaP and PPI groups. ECOG (0-4) and the global health rating (1 very poor to 7 excellent) are numbers: the file gives words only for the ends of the rating.
+        - Ordinal scales (CLEAN-14): oral intake, the mental test (under 4, 4 or more; under 4 includes the patients without capacity, whom the protocol scores 0, as the PiPS models use it), the clinician's weeks estimate, and the PaP and PPI groups. ECOG (0-4) and the global health rating (1 very poor to 7 excellent) are numbers: the file gives words only for the ends of the rating.
         - Yes/no fields decoded to words; `prostate_cancer` and `any_metastases` are 0/1 in the file.
-        - Not read: the second release (doi:10.5522/04/19212984, 2022), the same 1,833 patients with the doctor's and nurse's estimates kept apart (probabilities of surviving 1, 3, 7, 15, 30 and 60 days), the clinicians' characteristics and the agreed estimate. It holds no patient features, no survival days and no ID, and its rows are in another order (its three-band outcome agrees with this file's on 36% of rows, chance level), so it cannot be joined.
+        - Not read: the 2022 release (doi:10.5522/04/19212984, the data of Stone et al. 2022, PLOS ONE 17:e0267050), the same 1,833 patients with the doctor's and nurse's estimates kept apart (probabilities of surviving 1, 3, 7, 15, 30 and 60 days), the clinicians' characteristics and the agreed estimate. It holds no patient features, no survival days and no ID, and its rows are in another order (its three-band outcome agrees with this file's on 36% of rows, chance level), so it cannot be joined (it was read once to check the meaning of `clinician_survival_30d` and of the agreed estimate, above).
         - No duplicate rows; no two patients share all features.
     """
 
     # Task
     target = "survival_band"
     problem_type = "multiclass_classification"
-    metric = Metric.from_context(
-        "log_loss",
+    metric = Metric.fallback(
         reason=(
             "No single source metric: the 2021 paper reports C-statistics (PaP 0.771, PPS 0.757, FPN C-index 0.684) "
             "and the % correct of three bands (CPS 62.5%, PPI 54.2%); the 2022 paper the % correct of three bands, "
             "PPV and sensitivity for death within a week, and Brier scores and the IPA for the probabilities "
-            "(MET-5: no unique original). The use case acts on the absolute probability of each band (telling a "
-            "family, a hospice priority, fast-track funding), and the 2022 paper scores the probabilities' "
-            "calibration (Brier, IPA), which neither a C-statistic nor the % correct scores. So log loss from "
-            "context, over the three bands, as for heart_disease and gusto_i_mi_mortality (curator's decision, "
-            "2026-11-30)."
+            "(MET-5: no unique original). So the multiclass fallback, log loss over the three bands, as for the "
+            "other multiclass definitions (curator's decision, 2026-12-01; chosen from the context on 2026-11-30 "
+            "while the target was death within 30 days). It suits the use case, which acts on the absolute "
+            "probability of each band (telling a family, a hospice priority, fast-track funding), as the 2022 "
+            "paper's Brier scores and IPA do. Log loss scores the bands as unordered: a near miss (weeks for "
+            "days) costs as much as a far one."
         ),
     )
 
@@ -421,18 +447,29 @@ class Pips2ClinicianSurvivalPredictions(AbstractCuratedDataset):
         hospital team), three kinds, not places. So the split is random over patients, one row each; every test fold
         holds patients of services seen in training: with about 68 patients per site, almost every one of the 27
         sites has patients on both sides. No site can be rebuilt (the IDs are shuffled within a setting, and the
-        laboratories' decimal patterns agree between neighbouring IDs no more than at random), and holding out one
-        setting moves ROC AUC by -0.02 to +0.04 against random rows of the same size, so the score may be
-        optimistic for a new service by an amount we cannot measure.
+        laboratories' decimal patterns agree between neighbouring IDs no more than at random; blocks of about 68
+        IDs within a setting, as pseudo-sites, score as random splits do). Holding out one kind of service, on the
+        three bands in log loss (measured on the day-3 task, 2026-12-01), costs -0.006 to +0.063 against random
+        training rows of the same size scored on the same patients (logistic regression C=0.1 and LightGBM with
+        8 leaves, 10 halves), or +5% to +16% for LightGBM with 7 leaves (community teams +16%, inpatient units +13%,
+        hospital teams +5%). Most of it is the shift in the bands' shares between services, which hurts the
+        clinician's levels too: LightGBM stays below the clinician's levels in every held-out setting, logistic
+        regression not on the hospital teams (0.968 against 0.952). So the score is likely optimistic for a new
+        service, by an amount the file cannot measure for a single site.
         """,
     )
     splits_comment = """
         Random patients, stratified on the outcome, on the forced leaf L-PLACE.random: the use case is other
         palliative services [CLI.meets], the sites do not ship [PLACE.several], and a patient has one row
-        [PLACE.units]. Were the use case later patients of the same services, [CLI.dated] finds no date and the IDs
-        give no order, so the forced random split would follow as well. Limitation, accepted by the curator
-        (2026-11-30): the score stands for new patients of the 27 services, not for a new service or a later period.
-        A later version could ask the data owner (UCL) for the site, the recruitment date, age, sex and primary site.
+        [PLACE.units]. The later-time half, which gives the time basis: [CLI.dated] finds no date; [ORDER.order]: the
+        IDs run by setting and give no order (the ID does not follow the survivors' follow-up, Spearman 0.07 over
+        135 survivors); [FORCED.test] nothing measurable; [FORCED.reason] no person has signed a stationary
+        relation; [FORCED.risk] answered no by the agent, open for a person; [FORCED.groups] one row per patient, so
+        the leaf L-FORCED.random (`ForcedIIDFromTemporal`). Limitation, accepted by the curator (2026-11-30, kept
+        2026-12-01): the score stands for new patients of the 27 services, not for a new service or a later period.
+        The site, the recruitment date, age, sex and primary site are held by the PiPS2 group at UCL
+        (doi:10.5522/04/13726900) and were not requested; a release keyed by `Subject ID` would allow a grouped or
+        dated split.
     """
 
     def _load_raw(self, raw_dir: Path) -> dict[str, pd.DataFrame]:
@@ -444,10 +481,10 @@ class Pips2ClinicianSurvivalPredictions(AbstractCuratedDataset):
     def _clean(self, raw: dict[str, pd.DataFrame]) -> pd.DataFrame:
         df = _renamed(raw["secondary"])
         # 0. the treatment flag and the agreed estimate from the validation release, joined by content (curator's
-        # decision, 2026-11-30); the patients who cannot be placed (identical shared values) are dropped
+        # decisions, 2026-11-30 and 2026-12-01); the two patients who cannot be placed keep the two inputs missing
+        # (USE-7: a missing secondary input stays missing; curator's decision, 2026-12-01)
         df = _linked(df, raw["secondary"], raw["validation"])
-        df = df[df["agreed_survival_estimate"].notna()]
-        # 1. rows: the patients with a clinician's estimate (USE-7), alive on day 3 (the landmark), and a known band
+        # 1. rows: the patients with a clinician's estimate (USE-7), alive on day 4 (the landmark), and a known band
         #    (every survivor was followed 90 days or more but one, censored on day 4)
         df = df[df["clinician_survival_30d"].notna()]
         df = df[~(df["died"].eq(1) & df["days_followed"].lt(LANDMARK_DAYS))]
@@ -490,19 +527,19 @@ class Pips2ClinicianSurvivalPredictions(AbstractCuratedDataset):
         targets = pd.DataFrame(
             {
                 "definition": {
-                    "three bands from day 3 (shipped)": "alive on day 3; death on days 3-13 / 14-55 / later or alive",
+                    "three bands from day 4 (shipped)": "alive on day 4; death on days 4-13 / 14-55 / later or alive",
                     "three bands from entry": "death on days 0-13 / 14-55 / later or alive",
                     "death within 30 days": "died and days_followed < 30",
                     "death within 60 days": "died and days_followed < 60",
                 },
                 "patients with a known outcome": {
-                    "three bands from day 3 (shipped)": len(df),
+                    "three bands from day 4 (shipped)": len(df),
                     "three bands from entry": int(known_at(56).sum()),
                     "death within 30 days": int(known_at(30).sum()),
                     "death within 60 days": int(known_at(60).sum()),
                 },
                 "positives or classes": {
-                    "three bands from day 3 (shipped)": ", ".join(f"{k} {v:,}" for k, v in shipped.items()),
+                    "three bands from day 4 (shipped)": ", ".join(f"{k} {v:,}" for k, v in shipped.items()),
                     "three bands from entry": ", ".join(f"{k} {v:,}" for k, v in sorted(band_counts.items())),
                     "death within 30 days": f"{int(died_by(30).sum()):,}",
                     "death within 60 days": f"{int(died_by(60).sum()):,}",
@@ -584,9 +621,9 @@ class Pips2ClinicianSurvivalPredictions(AbstractCuratedDataset):
         dropped = pd.Series(DROPPED_COLUMNS, name="why").rename_axis("column").to_frame()
         return [
             Decision(
-                "Target: the survival band, for patients alive on day 3",
+                "Target: the survival band, for patients alive on day 4",
                 "The bands the team plans in and the agreed estimate's form (curator's decision, 2026-11-30); the "
-                "landmark at day 3 puts every blood result before the prediction point. 30 and 60 days and the bands "
+                "landmark at day 4 puts every blood result before the prediction point. 30 and 60 days and the bands "
                 "from entry were the alternatives. Patients with a clinician's estimate.",
                 targets,
             ),
@@ -605,8 +642,8 @@ class Pips2ClinicianSurvivalPredictions(AbstractCuratedDataset):
             ),
             Decision(
                 "Inputs from the validation release",
-                "The treatment flag and the agreed estimate, joined on the values both releases share; the 5 "
-                "patients who cannot be placed are dropped. Kept patients: the share of each band by level.",
+                "The treatment flag and the agreed estimate, joined on the values both releases share; the 2 "
+                "patients who cannot be placed keep them missing. Kept patients: the share of each band by level.",
                 joined,
             ),
             Decision("Dropped columns", "Outcomes, the row number and copies of other columns.", dropped),

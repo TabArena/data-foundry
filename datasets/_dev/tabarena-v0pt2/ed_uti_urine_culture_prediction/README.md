@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: ed_uti_urine_culture_prediction
 container_format: 2
-checksum: v2:3ec1e8cf5698f3f36524cfcb23ad8629279ffde8d2178236990f46555c7165fa
+checksum: v2:5717c2dba89e949454ce57458bec2a9baad60ea3ad0c08bf5854e0d8b369c7f5
 build: null
 build_stale: false
 data:
@@ -48,24 +48,30 @@ splits:
     the release names no ED, so
 
     the step to another site cannot be tested. At about 2,000 kept visits a month,
-    a window is about seven weeks;
+    a window is about 5-7 weeks
 
-    the windows hold 27% to 30% positive cultures against 26-27% in training. They
-    walk back contiguously from the
+    (ICD anchor / even volume); the windows hold 27% to 30% positive cultures against
+    26-27% in training. They walk
 
-    newest because the 50% training floor confines the tests to the newest visits
-    anyway: the nine windows cover
+    back contiguously from the newest because the 50% training floor confines the
+    tests to the newest visits
 
-    about 14 months (about March 2015 to May 2016), every season once (SPLIT-12).
-    No gap: the culture returns
+    anyway: the nine windows cover about 12-14 months (about late May 2015 or March
+    2015 to May 2016), every season
 
-    within 24-48 hours (paper, Introduction), about 130 visits, under 5% of a window,
-    and the outcome horizon is
+    once (SPLIT-12). The refit cadence (every 1-2 months) is assumed; the source gives
+    none. No gap: the culture
 
-    fixed (SPLIT-10); a 200-visit gap (about three days) changes the ROC AUC by -0.0003
-    on average (at most
+    returns within 24-48 hours (paper, Introduction), about 130 visits, under 5% of
+    a window, and the outcome
 
-    0.0013 in a window).
+    horizon is fixed (SPLIT-10); a 200-visit gap (about three days) changes the ROC
+    AUC by -0.0003 on average (at
+
+    most 0.0013 in a window); the 130-180 cultures still pending at each window start
+    are accepted: dropping the
+
+    last 150 training rows changes the ROC AUC by -0.0004.
 
     The order is rebuilt (curation notes), so the windows count visits, not days,
     and a block boundary can be off by
@@ -76,16 +82,30 @@ splits:
     overturn it (SPLIT-22). The dated check found none: the ICD-9 to ICD-10 switch
     (1 October 2015) shows in
 
-    `UTI_diag` at 0.731 and 0.736 of the two blocks, and a GCS reporting change at
+    `UTI_diag` at 0.739 and 0.736 of the two blocks, and a GCS reporting change at
     0.802 and 0.803; this agrees
 
-    with the order without proving it. Patients cannot be identified (`PATID` does
-    not key them), so a returning patient''s earlier visits
+    with the order without proving it. Seasonal phases (shortness of breath and falls
+    peak in winter, positive
 
-    may train a window that tests a later one, as when the health system scores a
-    returning patient (USE-10).
+    cultures in summer, a fever period of 11.5 months), two one-bin urobilinogen outages
+    at the same positions in
 
-    The source split visits at random 80/20 (its `split` column); the random folds
+    both blocks and the aligned RDW, Basophils and `ams` reporting steps back it too,
+    and a sort by site or by
+
+    patient is ruled out. The 0.96 correlation of the two blocks'' profiles is mostly
+    trend (first differences -0.16
+
+    to +0.19); the aligned steps tie the blocks. Patients cannot be identified (`PATID`
+    does not key them), so a
+
+    returning patient''s earlier visits may train a window that tests a later one,
+    as when the health system scores
+
+    a returning patient (USE-10). The source split visits at random 80/20 (its `split`
+    column); the random folds
+
     cannot show the step forward.'
   n_train:
     min: 29061
@@ -109,7 +129,7 @@ decisions: []
 
 Binary classification of `UCX_abnormal`, scored with `roc_auc` on temporal splits by `visit_order`. 57,861 rows and 177 features. Source: Other (2018).
 
-Not built yet. The current definition gives checksum `v2:3ec1e8cf5698f3f36524cfcb23ad8629279ffde8d2178236990f46555c7165fa`.
+Not built yet. The current definition gives checksum `v2:5717c2dba89e949454ce57458bec2a9baad60ea3ad0c08bf5854e0d8b369c7f5`.
 
 ## In brief
 
@@ -127,7 +147,7 @@ Not built yet. The current definition gives checksum `v2:3ec1e8cf5698f3f36524cfc
 
 **Our changes to the source.** We drop the provider's diagnosis, as the paper did, the treatment, disposition and outpatient antibiotic columns, the four identical copies of each vital and the first 26% of the history; and rebuild the visit order from the file.
 
-> **Use case fit: approximate (a stand-in with a known gap).** The visit order is rebuilt from the file, not dated; each vital's reading is unknown, so some may postdate the urinalysis; no column keys patients. A positive culture stands in for a UTI needing treatment (some are colonisation or contamination) and the threshold's unit is ambiguous; collection method, pregnancy and earlier cultures are not released. The cohort exists because a culture was sent, as in the use case.
+> **Use case fit: approximate (a stand-in with a known gap).** The visit order is rebuilt, not dated; vitals and labs ship only as the authors' k-means codes over all visits, of unknown reading time; there is no patient history (no key, no earlier cultures). A positive culture stands in for a UTI needing treatment, with an ambiguous threshold unit; collection method and pregnancy are not released. The cohort exists because a culture was sent, as in the use case.
 
 ## Files in this folder
 
@@ -240,18 +260,22 @@ We start with S1 File.csv, the paper's minimal data set (80,387 visits, 220 colu
 the figshare article are documentation and are not read: S2 File.R (the authors' analysis code), S1 Table (the
 variable list) and S2 Table (the ICD-9/10 codes that define a UTI diagnosis).
 
-- Prediction point: the urinalysis result, with the culture sent and before the provider records a diagnosis or decides on antibiotics, the paper's task: it left out "Medications received during the ED visit and ED diagnosis ... to eliminate the influence of provider knowledge" and compared its models with the diagnosis afterwards; its R code drops `abx`, `dispo`, `UTI_diag` and `abxUTI` from the full model. `UTI_diag` (a UTI ICD code among the visit's ED diagnoses, S2 Table) is therefore no input (curator's decision, 2026-12-01; first kept as the input a correction task would hold). It adds nothing to the score once the urinalysis is in (LightGBM ROC AUC 0.887 with and without it, within 0.0016 in every window), and its coding changes inside the test period: at 0.73 of each block, about two thirds along the kept order, it steps once in both blocks (rate 0.179 to 0.150 in training, 0.168 to 0.146 in validation; share of positive cultures coded 0.42 to 0.34 and 0.40 to 0.34; positive predictive value 0.64 to 0.67 and 0.65 to 0.69), while the culture and antibiotic rates stay: a coding change, not the patients, most likely the ICD-9 to ICD-10 switch of 1 October 2015 (S2 Table lists both code sets). In the kept rows 16.4% have a UTI diagnosis, 65.1% of them with a positive culture, against 20.1% of the rest.
+- Prediction point: the urinalysis result, with the culture sent and before the provider records a diagnosis or decides on antibiotics, the paper's task: it left out "Medications received during the ED visit and ED diagnosis ... to eliminate the influence of provider knowledge" and compared its models with the diagnosis afterwards; its R code drops `abx`, `dispo`, `UTI_diag` and `abxUTI` from the full model. `UTI_diag` (a UTI ICD code among the visit's ED diagnoses, S2 Table) is therefore no input (curator's decision, 2026-12-01; first kept as the input a correction task would hold). It adds nothing to the score once the urinalysis is in (LightGBM ROC AUC 0.887 with and without it, within about 0.002 in every window), and its coding changes inside the test period: at about 0.74 of each block, about two thirds along the kept order, it steps once in both blocks (rate 0.179 to 0.150 in training, 0.168 to 0.146 in validation; share of positive cultures coded 0.42 to 0.34 and 0.40 to 0.34; positive predictive value 0.64 to 0.67 and 0.65 to 0.69), while the culture and antibiotic rates change by under 4 points, against the diagnosis's fall (positives 0.267 to 0.290 and 0.255 to 0.293; `abx` 0.583 to 0.616 and 0.505 to 0.529): a coding change, not the patients, most likely the ICD-9 to ICD-10 switch of 1 October 2015 (S2 Table lists both code sets). In the kept rows 16.4% have a UTI diagnosis, 65.1% of them with a positive culture, against 20.1% of the rest.
 - Dropped as the decision or after it (LEAK-10): `UTI_diag` (above), `abx` (antibiotics in the ED), `abxUTI` (UTI diagnosis or
   antibiotics: equals `UTI_diag` OR `abx` in every row), `alt_diag`, `dispo`, `disposition`, and the outpatient
   classes ANTIBIOTICS, ANTIINFECTIVES and ANTIINFECTIVES_MISCELLANEOUS: ANTIBIOTICS is Yes in 46.8% of visits
   with ED antibiotics against 1.4% without (1.9% against 0.1% and 3.0% against 0.1% for the other two), which a
-  medication list taken before the visit would not show; it reads as this visit's prescription. The other 45
-  outpatient classes stay. Potential leak, kept on purpose: their timing is not documented, and some rise
-  with ED antibiotics beyond the rise in the class count (ANTIFUNGALS 2.8-3.1 times, ANESTHETICS 2.85 times),
-  so the list may hold some of this visit's discharge prescriptions; among discharged visits with ED
-  antibiotics ANTIBIOTICS was Yes in only 29.3% of those with a UTI diagnosis, so the list is no complete
-  discharge record either. Dropping all 45 leaves the nine-window ROC AUC at 0.887 (-0.0016 to +0.0011 per
-  window).
+  medication list taken before the visit would not show; it reads as this visit's prescription. ANTIBIOTICS
+  also rises with ED antibiotics among admitted visits (odds ratio 27.9), so this visit's prescription is one
+  of two readings for the three dropped classes. The other 45 outpatient classes stay. Potential leak, kept on
+  purpose: their timing is not documented, and some rise with ED antibiotics beyond the rise in the class
+  count (stratified by list length, ANESTHETICS odds ratio 1.48 / 1.32 and ANTIFUNGALS 1.47 / 1.62,
+  discharged / admitted), so the list may hold some of this visit's discharge prescriptions; but the
+  discharge-prescription signature was tested and is absent in the kept classes (odds ratios 0.9-1.5, against
+  3.5-13.4 for the dropped three), and among discharged visits with ED antibiotics ANTIBIOTICS was Yes in only
+  29.3% of those with a UTI diagnosis, so the list is no complete discharge record either. The list grows by
+  1.4-2.6 classes with ED antibiotics, with no gain to the score: dropping all 45 leaves the nine-window ROC
+  AUC at 0.887 (-0.0021 to +0.0003 per window).
 - Dropped as no features (LEAK-33): `ID` (the row number), `split` (the paper's 80/20 split) and `PATID`.
   `PATID` does not identify patients: it rises with the row number (it falls once in 80,386 steps), and the
   visits sharing one are different people (gender agrees within 46% of the 13,891 PATIDs with several visits,
@@ -269,11 +293,19 @@ variable list) and S2 Table (the ICD-9/10 codes that define a UTI diagnosis).
   It orders the split and is no input (`time_of="label"`, as fremtpl2's rebuilt blocks). Checked against a
   dated fact, the ICD-9 to ICD-10 switch of 1 October 2015 (about 0.795 of each block at an even volume
   over March 2013 to May 2016): `UTI_diag`, the one current-visit column built from ICD codes, has a single
-  change point at 0.731 (training) and 0.736 (validation), with culture and antibiotic rates unchanged; GCS
-  "not reported" steps from 0.58 to 0.69 at 0.802 and 0.803. Both steps fall at the same place in both
-  blocks, which backs the alignment by relative position; the ICD step comes about 2.5 months early at an
-  even volume, which a growing volume would explain. This agrees with the order and does not prove it.
-- Rows: the first 26% of each block dropped (20,902 visits): their culture results are incomplete. Without a
+  change point at 0.739 (training) and 0.736 (validation), with culture and antibiotic rates changing by
+  under 4 points; GCS "not reported" steps from 0.58 to 0.69 at 0.802 and 0.803. Both steps fall at the same
+  place in both blocks, which backs the alignment by relative position; the ICD step comes about 2.5 months
+  early at an even volume, which a growing volume would explain. This agrees with the order and does not
+  prove it. More that ties the blocks: seasonal phases (shortness of breath and falls peak in winter, positive
+  cultures in summer, a fever period of 11.5 months); two one-bin urobilinogen outages at the same positions
+  in both blocks; aligned reporting steps in RDW (not reported 0.11 to 0.29-0.30 at 0.46-0.48 of both
+  blocks), Basophils (cluster 1 0.47 to 0.33 and cluster 3 0.21 to 0.34 at 0.60) and `ams` (below); a sort
+  by site or by patient is ruled out. The RDW and Basophils steps fall in training only: reporting changes a
+  deployed model meets. The 0.96 correlation is mostly trend (first differences -0.16 to +0.19); the aligned
+  steps tie the blocks.
+- Rows: the first 26% of each block dropped (20,902 visits): their culture results are incomplete (LEAK-25:
+  "no event" mixed with "not recorded", recovered by dropping the rows located by position). Without a
   model: 19-73% of the nitrite-positive visits there are culture positive against 76-87% later, and 5-17% of
   all visits per 2% bin against 23-29% from 26% on, in both blocks. Trained on the second half of both blocks,
   LightGBM expects 16-25% positive per 2% bin there where the file records 5-18% (observed/expected
@@ -281,13 +313,16 @@ variable list) and S2 Table (the ICD-9/10 codes that define a UTI diagnosis).
   0.94-0.95 at 26-32% of the training blocks), so where to cut is a weighing call. In the first 15.7% of each
   block (10,101 + about 2,470 visits) `UTI_diag` is also a copy of `abx` (equal in every training row there)
   and `alt_diag` is 0: the paper's Table 3 counts 6,717 positive visits with a documented UTI diagnosis, which
-  the file reaches (6,719) only without these rows, so there the diagnosis was not recorded
-  (USE-7). Run 2026-11-30. Record marker `Data Quality Issue` (curator's decision, 2026-12-01): the early
-  months of the extraction were not linked to the diagnosis and microbiology tables as the later ones were (an
-  inference; the paper does not mention it). Measured on the nine windows (LightGBM): kept, the defective rows
-  only lower the score (log loss 0.3699 with every row, 0.3645 from 15.7%, 0.3622 from 26%, 0.3630 from 32%),
-  a cost of 3% of the inputs' gain over the class share (0.6011); they are recognisable from the inputs
-  (early against later at ROC AUC 0.87), but no test visit is early, so a model cannot profit from them.
+  the file reaches (6,719) only without these rows, so there the diagnosis was not recorded (USE-7, while
+  `UTI_diag` was an input). Run 2026-11-30. The early months of the extraction were not linked to the
+  diagnosis and microbiology tables as the later ones were (an inference; the paper does not mention it). The
+  paper's own figures reproduce only with these rows (18,284 positives; validation 1,616 / 1,712 diagnosed,
+  99.6% / 98.9% given antibiotics; History of UTI 2,764 / 2,025); only Table 3's diagnosis row matches the cut
+  file, so the defect sits in the authors' analysis data. Measured on the nine windows (LightGBM): kept, the
+  defective rows only lower the score (log loss 0.3699 with every row, 0.3645 from 15.7%, 0.3622 from 26%,
+  0.3630 from 32%), a cost of 3% of the inputs' gain over the class share (0.6011); they are recognisable from
+  the inputs (early against later at ROC AUC 0.87), but no test visit is early, so a model cannot profit from
+  them.
 - Exact duplicate rows (every column but `ID`, `PATID` and `split`) dropped, keeping the first: 1,624 of the
   kept rows; 69% of the duplicate sets in the full file are adjacent rows, a collection artefact (LEAK-18,
   LEAK-16). 113 sets of identical inputs with both labels (226 rows) stay.
@@ -301,8 +336,14 @@ variable list) and S2 Table (the ICD-9/10 codes that define a UTI diagnosis).
   released. Kept as bioresponse, taiwanese_bankruptcy and cooking_time (Lennart, 2026-10-19). The cluster labels are not in value order (temperature: fever in 81% of cluster
   3, 53% of cluster 2, 15% of 1, 6-7% of 4 and 5), so they ship as unordered categories (CLEAN-14).
 - "not_reported" means not recorded and becomes missing (CLEAN-10); a missing value keeps the information the
-  paper wanted from it. Four exam flags (`abd_soft`, `gen_neg`, `alert`, `oriented`) hold only "1" or
-  "not_reported", so there the code is the flag's other state and ships as "not documented". Ten urinalysis
+  paper wanted from it. Five exam flags ship as present-only, "1" or "not documented": `abd_soft`, `gen_neg`,
+  `alert` and `oriented` hold only "1" or "not_reported", so there the code is the flag's other state; the
+  altered-mental-status flag `ams` also held a documented "0", but the "0" stops being recorded at 0.84-0.86
+  of both blocks, inside the newest test windows ("0" 0.05-0.06 of visits to 0.00-0.01, "not_reported" 0.87
+  to 0.95, "1" steady at 0.05-0.06), so its "0" joins "not documented" (curator's decision, 2026-12-01).
+  The registration codes "Unknown" (race, ethnicity, marital status, employment) and "Patient Refused"
+  (race, ethnicity) only mean the value is unknown and become missing too (CLEAN-10, as anes_voting_2026).
+  Ten urinalysis
   grades ship as ordered categories in their scale's order (`ORDINAL_LEVELS`: bacteria none to marked, the
   others negative, small, moderate, large; CLEAN-14), and "other", outside the scale, is missing (999 rows of
   `ua_blood` in the file, 17-150 elsewhere; what it held is not documented); the 15 ketone results "4+" join
@@ -318,11 +359,11 @@ variable list) and S2 Table (the ICD-9/10 codes that define a UTI diagnosis).
   history) are that filling, which the health system's next visits share. Kept.
 - What carries the signal (untuned LightGBM on the nine windows, run 2026-11-30, with `UTI_diag` then an input): ROC AUC 0.887 (0.875-0.894)
   against 0.645 for the diagnosis's training rates, log loss 29-36% lower in all nine windows; the urinalysis
-  alone 0.879; without `UTI_diag` 0.887 (within 0.0016 in every window); without the vitals and blood labs
+  alone 0.879; without `UTI_diag` 0.887 (within about 0.002 in every window); without the vitals and blood labs
   0.886 (log loss 0.0006 better to 0.0046 worse). Within each diagnosis group the model ranks at 0.849 (UTI
   diagnosis) and 0.863 (none). The paper's XGBoost reached 0.904 on its random 80/20 split without the
   diagnosis but with `alt_diag`, the disposition and the outpatient anti-infective classes, which we drop as
-  the decision or after it: not like for like (TP-11).
+  the decision or after it: not like for like (TP-11); it was also measured on the defective rows.
 - Published urinalysis rules, unfitted (TP-4), on the same nine windows (mean, min-max; log loss from each
   rule cell's training rate; run 2026-11-30): LightGBM beats every rule in every window.
 
@@ -352,22 +393,31 @@ Nine windows of 3,200 visits in the rebuilt order (`visit_order`), walking back 
 on every earlier visit (50% to 94% of the rows, SPLIT-14), and nine windows match the 3 x 3 folds a random split
 of this size gets (SPLIT-15). The use case is the health system scoring its next visits with a model fit on its
 past ones: the paper says other institutions would "build their own models", and the release names no ED, so
-the step to another site cannot be tested. At about 2,000 kept visits a month, a window is about seven weeks;
-the windows hold 27% to 30% positive cultures against 26-27% in training. They walk back contiguously from the
-newest because the 50% training floor confines the tests to the newest visits anyway: the nine windows cover
-about 14 months (about March 2015 to May 2016), every season once (SPLIT-12). No gap: the culture returns
-within 24-48 hours (paper, Introduction), about 130 visits, under 5% of a window, and the outcome horizon is
-fixed (SPLIT-10); a 200-visit gap (about three days) changes the ROC AUC by -0.0003 on average (at most
-0.0013 in a window).
+the step to another site cannot be tested. At about 2,000 kept visits a month, a window is about 5-7 weeks
+(ICD anchor / even volume); the windows hold 27% to 30% positive cultures against 26-27% in training. They walk
+back contiguously from the newest because the 50% training floor confines the tests to the newest visits
+anyway: the nine windows cover about 12-14 months (about late May 2015 or March 2015 to May 2016), every season
+once (SPLIT-12). The refit cadence (every 1-2 months) is assumed; the source gives none. No gap: the culture
+returns within 24-48 hours (paper, Introduction), about 130 visits, under 5% of a window, and the outcome
+horizon is fixed (SPLIT-10); a 200-visit gap (about three days) changes the ROC AUC by -0.0003 on average (at
+most 0.0013 in a window); the 130-180 cultures still pending at each window start are accepted: dropping the
+last 150 training rows changes the ROC AUC by -0.0004.
 The order is rebuilt (curation notes), so the windows count visits, not days, and a block boundary can be off by
 about a week. A change point in one block only, or at different relative positions in the two blocks, would
 overturn it (SPLIT-22). The dated check found none: the ICD-9 to ICD-10 switch (1 October 2015) shows in
-`UTI_diag` at 0.731 and 0.736 of the two blocks, and a GCS reporting change at 0.802 and 0.803; this agrees
-with the order without proving it. Patients cannot be identified (`PATID` does not key them), so a returning patient's earlier visits
-may train a window that tests a later one, as when the health system scores a returning patient (USE-10).
-The source split visits at random 80/20 (its `split` column); the random folds cannot show the step forward.
+`UTI_diag` at 0.739 and 0.736 of the two blocks, and a GCS reporting change at 0.802 and 0.803; this agrees
+with the order without proving it. Seasonal phases (shortness of breath and falls peak in winter, positive
+cultures in summer, a fever period of 11.5 months), two one-bin urobilinogen outages at the same positions in
+both blocks and the aligned RDW, Basophils and `ams` reporting steps back it too, and a sort by site or by
+patient is ruled out. The 0.96 correlation of the two blocks' profiles is mostly trend (first differences -0.16
+to +0.19); the aligned steps tie the blocks. Patients cannot be identified (`PATID` does not key them), so a
+returning patient's earlier visits may train a window that tests a later one, as when the health system scores
+a returning patient (USE-10). The source split visits at random 80/20 (its `split` column); the random folds
+cannot show the step forward.
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 29,061 to 54,661 rows, test 3,200 rows. Prediction horizon: 3200 steps. The time column `visit_order` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
@@ -388,9 +438,9 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
-| 0 | 56185 - 59484 | 3200 | 0.945 | yes 28.5% (about 911) | yes 27.5% (about 15,043) | 0.139 | Anion_Gap (0.14), ams (0.12), MCHC (0.08) | 0 |
-| 1 | 52890 - 56184 | 3200 | 0.889 | yes 30.4% (about 974) | yes 27.2% (about 14,013) | 0.151 | ams (0.15), MCHC (0.07), RDW (0.07) | 0 |
-| 2 | 49598 - 52889 | 3200 | 0.834 | yes 28.3% (about 905) | yes 27.6% (about 13,310) | 0.143 | ams (0.14), MCHC (0.08), RDW (0.07) | 0 |
+| 0 | 56185 - 59484 | 3200 | 0.945 | yes 28.5% (about 911) | yes 27.5% (about 15,043) | 0.139 | Anion_Gap (0.14), MCHC (0.08), Sodium (0.07) | 0 |
+| 1 | 52890 - 56184 | 3200 | 0.889 | yes 30.4% (about 974) | yes 27.2% (about 14,013) | 0.073 | MCHC (0.07), RDW (0.07), Anion_Gap (0.05) | 0 |
+| 2 | 49598 - 52889 | 3200 | 0.834 | yes 28.3% (about 905) | yes 27.6% (about 13,310) | 0.081 | MCHC (0.08), RDW (0.07), Anion_Gap (0.06) | 0 |
 | 3 | 46308 - 49597 | 3200 | 0.779 | yes 29.4% (about 942) | yes 27.1% (about 12,227) | 0.327 | ua_urobili (0.33), RDW (0.09), Anion_Gap (0.06) | 0 |
 | 4 | 43020 - 46307 | 3200 | 0.723 | yes 29.9% (about 957) | yes 27.0% (about 11,296) | 0.101 | Anion_Gap (0.10), RDW (0.08), Basophils (0.06) | 0.0006 |
 | 5 | 39741 - 43019 | 3200 | 0.668 | yes 28.4% (about 909) | yes 26.3% (about 10,176) | 0.109 | Anion_Gap (0.11), RDW (0.11), Basophils (0.07) | 0 |
@@ -417,7 +467,6 @@ Each test window against its train side, by statistics of the data, never of a m
 | dec_urine_vol | category | 53098 | 91.77 | 2 | 0, 1 |
 | pelvic_pain | category | 52779 | 91.22 | 2 | 0, 1 |
 | abd_rigidity | category | 51839 | 89.59 | 2 | 0, 1 |
-| ams | category | 51691 | 89.34 | 2 | 1, 0 |
 | O2_Amount_First | category | 51207 | 88.5 | 5 | 1, 2, 4, 3, 5 |
 | abd_distended2 | category | 50351 | 87.02 | 2 | 0, 1 |
 | diff_urinating | category | 48786 | 84.32 | 2 | 0, 1 |
@@ -473,6 +522,7 @@ Each test window against its train side, by statistics of the data, never of a m
 | Hematocrit | category | 6998 | 12.09 | 5 | 3, 1, 2, 4, 5 |
 | Hemoglobin | category | 6998 | 12.09 | 5 | 3, 1, 2, 4, 5 |
 | WBC | category | 6998 | 12.09 | 5 | 1, 5, 2, 3, 4 |
+| race | category | 1576 | 2.72 | 7 | White or Caucasian, Black or African American, Other, Hispanic/Latino, Asian, A… |
 
 (119 more rows not shown)
 
@@ -497,7 +547,7 @@ Each test window against its train side, by statistics of the data, never of a m
 ### Categorical features
 
 <details>
-<summary>Show the table (547 rows)</summary>
+<summary>Show the table (544 rows)</summary>
 
 | column | rank | value | count | pct |
 |---|---|---|---|---|
@@ -562,7 +612,7 @@ Each test window against its train side, by statistics of the data, never of a m
 | Alkaline_Phosphatase | 2 | 2 | 12983 | 22.44 |
 | Alkaline_Phosphatase | 3 | 1 | 12868 | 22.24 |
 
-(487 more rows not shown)
+(484 more rows not shown)
 
 </details>
 
