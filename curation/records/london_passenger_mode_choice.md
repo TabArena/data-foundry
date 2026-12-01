@@ -63,6 +63,8 @@ CC (2026-11-30, Andrej): the data file's licence is accepted as read: ship with 
 
 **Assessment (AI, 2026-12-01):** issues 3 and 4 (open) measured on the nine two-month windows with the record's LightGBM (300 trees, learning rate 0.05; honest log loss 0.642). Without the 12 level-of-service columns (11 features left) it scores 0.713, worse on every window by 0.059 to 0.088. Co-travelling parties (household, date, start time and distance): 11,436 parties of 2 to 7 trips hold 26,348 trips (32.5%); party size and youngest age read from the other test rows lower log loss by 0.024 (0.015-0.030). Merged into one row per party (66,174 rows, with the party size, youngest age, members under 16 and licence holders as features) the honest model scores 0.626 per row and the same exploit gains 0.000 (-0.004 to 0.007).
 
+**Assessment (AI, 2026-12-01):** issues 3 and 4 (open), second round of questions. Issue 3: the keep of the journey-planner columns rests on a ground the late-read rule does not name, and that rule is a Must, so it has no exceptions; an amendment drafted for the curator gives the ground three tests (every query input known at the prediction point, a service that holds no record of the unit, only an aggregate path from outcomes to the service) and excludes look-ups about the unit itself. Issue 4: a trip id (household, date, start time, distance; the file has no origin or destination) gives 11,436 parties of 2 to 7 trips holding 26,348 trips (32.5%), none with one person twice, and no party or household crosses any of the nine windows. Kept per trip with four party columns built from it (travellers, youngest age, members under 16, licence holders), LightGBM scores 0.609 against 0.642 (better on all nine windows, by 0.028 to 0.041), and reading the other test rows then gains 0.000 (-0.003 to 0.004); smoothing predictions within a party gains 0.0008 (0.0005 to 0.0010), down from 0.0075. Party size alone: 0.618. Scored once per party (weight 1/party size) the scores are 0.653 and 0.628.
+
 ## Review
 
 **Outcome:** added; ship (issues 3 and 4 open). 81,086 London trips of 2012-2015 with the mode each traveller took and the times and costs of
@@ -73,11 +75,12 @@ the test rows are kept under potential-leak notes, the latter with a protocol li
 0.685 against 1.143 for always guessing the class shares). Quality: about 1,000 wrong congestion charges noted, four
 wrong sentences fixed. The data file's licence ships with its note (issue 2, A).
 
-**Main points:** Keep the journey-planner columns, read around 2016-17 for trips of 2012-15, on a ground the late-read
-rule does not name (3)? Dropping them costs 0.071 log loss on every window and removes the inputs the planner
-changes. Close the co-traveller channel by merging each party into one row (4, new option D: the exploit's 0.024 gain
-falls to 0.000), or keep it open under the protocol line? Settled: nine two-month windows (H, B) and the licence note
-(2, A).
+**Main points:** Keep the journey-planner columns, read around 2016-17 for trips of 2012-15, under an amended late-read
+rule whose three tests bound the ground (3, new option D)? Dropping them costs 0.071 log loss on every window and
+removes the inputs the planner changes. Close the co-traveller channel with a built trip id and four party columns on
+every trip (4, new option E: all 81,086 trips kept, honest 0.609 against 0.642, reading the test rows then gains
+0.000), if the party is known before the mode is chosen, or keep it under the protocol line? Settled: nine two-month
+windows (H, B) and the licence note (2, A).
 
 **Record judgment:** valid. A peer-reviewed dataset built for the planner's mode-choice simulation, with the source's
 own later-year test and metric; no leak crosses the split, and every household sits on one date.
@@ -260,6 +263,58 @@ half); untuned LightGBM 0.643 (SD 0.039) over the nine windows. The record carri
    * Recommendation: A, unchanged; C is the strict reading of the rule and, in effect, a retirement of the use case.
      **Decision:** A, B or C?
 
+   **Andrej (2026-12-01, discuss):** How could we mitigate the cons of A: the ground is not in the rule
+   a later case could cite it for a value that does carry the outcome?
+
+   **Answer (AI, 2026-12-01):**
+   * Asked: how to keep A without leaving a ground that a later case could stretch to a value that carries the
+     outcome.
+   * A one-dataset exception is not available: the late-read rule is a Must, and a Must takes no exceptions, only an
+     amendment[^l10-am]. So A needs the ground written into the rule, with tests that a value carrying the outcome
+     fails.
+   * What sets this case apart from a late read that leaks: the value is the output of a service queried with inputs
+     fixed before the trip (origin, destination, departure time; Hillel et al. 2018, 2.1.4), and the service holds no
+     record of the trip, the traveller or the household. A property's current record, a firm's current status or a
+     rating that includes the sale are look-ups about the unit itself: the outcome can reach them row by row.
+   * Drafted amendment, a fourth clause of the late-read rule (for the knowledge file, not applied):
+
+     > A value computed later by a service from inputs fixed at the prediction point (a journey planner's times and
+     > fares for an origin, a destination and a departure time; a tariff table; a physical model) stays, with a
+     > `Potential leak, kept on purpose:` note, when all three hold: (1) every input of the query is a feature of the
+     > row or a constant of the service, and none was recorded after the prediction point (a realised route, a
+     > recorded delay); (2) the service holds no record of the row's unit (no id, account, history or listing of it),
+     > so no row's own outcome can reach the value; (3) the only path from outcomes to the service's later state is
+     > aggregate (a network or tariff changed in response to demand over many units). The note names the query date,
+     > what changed between the data's period and the query (a tariff, the network) and what the task therefore
+     > cannot test. Out of scope, and judged by the clauses above: a value looked up about the unit itself, a value
+     > whose inputs include anything recorded after the prediction point, and a service that learns from the rows'
+     > own outcomes. Each condition is checked and stated in the notes; one that cannot be checked puts the value
+     > back under the clauses above.
+   * London against the three tests: (1) the queries used origin, destination and departure time, all known before
+     the trip (2.1.4); (2) Google's directions service holds no record of a 2012-15 diary trip; (3) the only path is
+     the network adapting to demand, aggregate over all travellers. The June 2014 congestion charge on 2012-13 trips
+     is what the note must name: no window tests a response to a price change.
+   * What the clause keeps out: house_sales-type look-ups (fail 2), noaa_storm_events_damage's wind entries
+     estimated from the damage (fail 1), a value from a model trained on the data's own labels (fail 3). The kept
+     late-read precedents (sberbank's district value, tunisian_fraud_detection_challenge's registry fields) are
+     look-ups about the unit and stay under the existing clauses, so the amendment does not widen them.
+   * Options (D is new; B and C as above):
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep with the note (implemented) | ship as built; the CC line names the keep as a departure | no delay | the ground is not in the rule, and a Must takes no exceptions |
+     | B | Keep after a no-gain test on the traceable part | as above | uses the existing clause | weak by construction (tariff only) |
+     | C | Drop the level-of-service columns | as above | the strict reading | ends the planner's use case (0.642 to 0.713) |
+     | D | Keep under the amended rule | the clause above goes into the late-read rule as an amendment with this case; the definition's note cites its three tests | the keep stands on the rule; the three tests exclude a value that carries the outcome | a guideline change of its own |
+
+   * Recommendation: D: the same data as A, with the ground in the rule and bounded by tests. **Decision:** A, B,
+     C or D?
+   * On D, the AI changes only the note's wording in `curation_comments` (the three tests, one line each); the
+     clause and its Cases row go into the knowledge file with the guideline change.
+
+   [^l10-am]: **LEAK-10** (Must) is the late-read rule; principles.md, "Exceptions and amendments": a Must has no
+     exceptions, only a higher-ranked Must overrides it, and anything else is an amendment.
+
 4. **Keep the co-traveller channel in the test rows open under a protocol line?**
 
    * **Problem:**
@@ -354,6 +409,81 @@ half); untuned LightGBM 0.643 (SD 0.039) over the nine windows. The record carri
    * On D, the AI merges by household, date, start time and distance in `_clean` (the household read before it is
      dropped), adds the four party columns, rewrites `row`, `known`, `changes`, the counts and the LEAK-9 note, re-runs
      `dataset check` and the probes, and measures the windows' sizes again.
+
+   **Andrej (2026-12-01, discuss):** Wouldn't adding a trip_id be the cleanest solution? That way we would provide
+   the information of D while keeping all available samples.
+
+   **Answer (AI, 2026-12-01):**
+   * Asked: whether a shared-trip id, kept next to every trip, gives D's information without D's row loss.
+   * Building it: the file has no origin or destination, so the key is the source's household, the date, the start
+     time and the straight-line distance (the routed durations stand in for the destination).
+
+     | Key | Shared trips | Trips in them | Share of trips |
+     |---|---|---|---|
+     | household, date, start time, distance (used) | 11,436 (8,906 of 2, 1,768 of 3, 762 of 4 to 7) | 26,348 | 32.5% |
+     | the same plus four routed durations | 11,397 | 26,256 | 32.4% |
+     | household, date, start time (no distance) | 12,701 | 29,251 | 36.1% |
+
+     The durations change almost nothing, so distance already separates destinations; without it, trips that leave
+     together for different places merge. No shared trip holds one person twice.
+   * What the id does under the temporal split:
+     - As a group column: nothing. A shared trip has one date, so no trip and no household crosses any of the nine
+       windows (0 of 0); the inner hold-out is cut by time and keeps them whole too.
+     - As a feature: nothing useful and one harm. No id of a test window occurs in training, so a model cannot learn
+       from it, and it hands a method that reads the test rows the grouping for free. A group id is split metadata,
+       never a feature[^l33-4].
+     - As a scoring column: it can weight each trip by 1/travellers, so a party counts once (table below). The
+       planner counts passenger trips, so per-trip scoring is the use case's; not recommended.
+     - What carries D's information is what the id lets us build: party columns on every trip (E below), computed
+       within the shared trip only, never from statistics over all rows[^l29-4].
+   * Run: the record's LightGBM (300 trees, learning rate 0.05) on the nine shipped windows, 81,086 trips. Log loss,
+     lower is better, mean (range):
+
+     | Data | Model | Log loss | Gain from the other test rows |
+     |---|---|---|---|
+     | trips as shipped (A) | honest | 0.642 (0.590-0.706) | |
+     | | smoothing predictions within a shared trip | 0.635 | 0.0075 (0.0055-0.0096) |
+     | | party context read from the test rows | 0.615 | 0.027 (0.022-0.033) |
+     | | honest, scored once per party | 0.653 | |
+     | trips + party size only | honest | 0.618 | |
+     | trips + four party columns (E) | honest | 0.609 (0.555-0.677) | |
+     | | smoothing predictions within a shared trip | 0.608 | 0.0008 (0.0005-0.0010) |
+     | | party context read from the test rows | 0.609 | 0.000 (-0.003 to 0.004) |
+     | | honest, scored once per party | 0.628 | |
+
+   * E beats A on all nine windows (by 0.028 to 0.041) and keeps every trip and each traveller's own profile, which
+     D shrank to four counts. Reading the other test rows then gains nothing above noise (0.000); the only channel
+     left is smoothing within a shared trip (0.0008), which the protocol line still covers. E's scores are comparable
+     with A's (same rows, same targets); D's were not.
+   * Does the actor hold it? The party size and its members are known to a traveller when choosing the mode, and in
+     an activity-based model the joint-tour and escort steps fix the party before mode choice. But company and mode
+     can be one decision (a parent driving a child counts as `drive` for both), and the source predicts one trip at a
+     time and does not say. The party is rebuilt from the source's household, not recorded by the diary, so it is a
+     key rebuilt from features, a call for you[^l42-4]. If the party is held at the prediction point, E's columns are
+     ordinary inputs; if not, they are the outcome's company and stay out (A).
+   * Options (E is new; B, C, D as above):
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Protocol line (implemented) | rows and features as now | the source's per-trip row; nothing assumed about the party | the channel stays in the data (0.027), closed only by the protocol |
+     | B | One trip per party | as above | closes most of the channel | drops 14,912 trips |
+     | C | Coarsen the start time | as above | keeps every trip | costs signal; parties still match |
+     | D | Merge each party into one row | as above | closes the channel (0.000) | 18.4% fewer rows; members' profiles lost; scores not comparable |
+     | E | Trip id built, party columns on every trip | the trip id built in `_clean` from the household, date, start time and distance, then dropped; four columns added to every trip (travellers, youngest age, members under 16, licence holders); protocol line kept | every trip and profile kept; reading the test rows gains 0.000; honest 0.609 | assumes the party is known before the mode; the key is rebuilt, not recorded; 23 to 27 features |
+
+   * Recommendation: E, if you hold the party as known when the mode is chosen (as the activity-based models and the
+     traveller do): it gives D's information on all 81,086 trips and leaves only a 0.0008 channel to the protocol
+     line. A if not. **Decision:** A, B, C, D or E?
+   * On E, the AI builds the key in `_clean` before `household_id` is dropped, adds the four columns, rewrites `row`,
+     `known`, the counts, the co-traveller note and the feature count, re-runs `dataset check` and the probes on the
+     nine windows.
+
+   [^l33-4]: **LEAK-33** (Must): a group id column is split metadata, never a feature.
+
+   [^l29-4]: **LEAK-29** (Must): our own cleaning never computes a feature value from statistics over all rows.
+
+   [^l42-4]: **LEAK-42** (Must): a key rebuilt from the features is a discussion point for the curator, decided by
+     how certain the evidence is that it holds.
 
 **Review panel:** ship after changes (mediator). Claim audit: 42 claims, 35 hold, none refuted on substance, 3 wording
 slips (fixed), 4 untested (the data file's licence among them, issue 2). Blind review: would include with small changes;

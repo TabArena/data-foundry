@@ -68,6 +68,8 @@ CC (2026-12-01, Andrej): kept in scope, a stated departure from htru2 (review is
 
 **Assessment (AI, 2026-12-01):** issue 1 applied: the scope note in `curation_comments` gives the sequence-model test; `dataset check` 0 errors, 0 warnings (123,496 rows, 152 features, 9 splits of 3 repeats x 3 folds grouped by star). Issue 5 (open) measured on the 9 shipped splits with LightGBM (hessian floor 1): same-star pooling from the coordinates gains 0.0063 log loss (0.0054-0.0072) over 0.2116; one row per star (the id with most detections; 117,590 rows) or one test row per star leaves no gain (0.0000) with the honest score unchanged on the same rows (0.2085 and 0.2082); coarsening `gal_l`, `gal_b` to 0.1 or 1 degree leaves the twin the nearest test row for 77% and 69% of the ids that have one; no other feature pairs the ids (the nearest test row on the other 150 features is the twin for 1.2%).
 
+**Assessment (AI, 2026-12-01):** issue 5 (open), second round, from the broker's use case. Of the 5,780 stars with two or more labelled ZTF ids, 47% had both ids first alerted in the same year (the year coded in the id) and 53% in different years; every id has at least six detections by the 9 June 2020 cut at which all features are read, so both light curves exist when the broker classifies. In the broker's unlabelled stream (744,875 ids) 9.0% of the ids sit in a same-star pair within 1.5 arcseconds (35,254 pairs), against 9.5% in the labelled set; 2,050 stream ids (0.28%) lie next to a labelled id, the only case where the deployed classifier has trained on the star. The shipped grouped split puts no star on both sides; a random split of ids would put 6.4% of test ids next to their twin in training, and those score 0.253 against 0.272 under the grouped split (LightGBM, hessian floor 1, 3 repeats x 3 folds; overall 0.2099 against 0.2116; ids without a twin 0.204 under both).
+
 ## Review
 
 **Outcome:** added. The labelled set of the ALeRCE light-curve classifier (Sanchez-Saez et al. 2021, Zenodo 4279623,
@@ -80,8 +82,8 @@ forward branch in `time_basis`, `sgscore1 == 0.5` set to missing, four text fixe
 warning accepted with the split: 3 of 5,780 multi-id groups carry two classes from separate cross-matches). Decided
 2026-11-30: the `Selection Bias` marker is added (2), `log_loss` stays (3), `gal_l` and `gal_b` stay (4). Decided
 2026-12-01: kept in scope (1, A), on the measured fact that LightGBM on the features beats a GRU and a 1D-CNN on the
-raw light curves, now in the scope note. Open: same-star pooling over the test rows (5), now with measured options
-that close it in the data.
+raw light curves, now in the scope note. Open: same-star pooling over the test rows (5), now read from the use case
+as context the broker holds rather than a leak.
 
 Validity:
 * SEL-1 and SEL-2 hold: the source's own task and release; SEL-12 holds on the deployed feature classifier, a stated
@@ -113,9 +115,9 @@ released, so it is a lead for the data scout, not an issue.
 Weighed: source +, size +, gap + (no physics and astronomy task accepted), deployed tabular use +, selection -
 (issue 2).
 
-**Main points:** Close same-star pooling over the test rows in the data (5)? One row per star (the id with most
-detections, 117,590 rows) removes the 0.0063 gain and leaves the honest score unchanged on the same rows; coarser
-coordinates do not separate the pairs. Settled: kept in scope (1, A), `Selection Bias` added (2), `log_loss` (3),
+**Main points:** Declare a star's ids as allowed context (5, B)? The stream holds same-star pairs as often as the
+labelled set (9.0% against 9.5%) and both light curves exist at the cut, so pooling them (0.0063) uses what the broker
+holds; the grouped split already keeps seen stars out of test, as deployment does (0.28% of the stream). Settled: kept in scope (1, A), `Selection Bias` added (2), `log_loss` (3),
 `gal_l` and `gal_b` kept (4).
 
 **Issues for Andrej:**
@@ -474,6 +476,78 @@ coordinates do not separate the pairs. Settled: kept in scope (1, A), `Selection
 
    [^a5b]: **SPLIT-23** (Must): the source's use case, cited, decides what one prediction is (a row or a whole group);
      under D one prediction is one star, which the broker meets as one id per field.
+
+   **Andrej (2026-12-01, discuss):** I feel like we are missing something here: We need to stay as close to the use
+   case as possible. What would be the temporal order in which samples arrive? Is it natural to observe same stars
+   in train and test? If yes, why is this a leak?
+
+   **Answer (AI, 2026-12-01):**
+   * Asked: the order in which the broker meets a star's ids, whether a deployed classifier meets stars it was
+     trained on, and whether the channel is a leak or a property of the use case.
+   * Two different things were mixed up in the earlier turns:
+     - train against test (a star seen in training): the shipped split is grouped by star, so no test star is in
+       training;
+     - test against test (issue 5's channel): two ids of one star both in the same test fold, whose predictions a
+       method averages. No label crosses anything; the question is whether the broker holds the twin's light curve
+       when it classifies.
+   * Order of arrival: a ZTF id is opened at the star's first alert in one field; a second id opens when the star is
+     detected in an overlapping field or another read-out channel. Every feature is read at the 9 June 2020 cut, and
+     every id has at least six detections by then, so at the moment of classification both ids of a star exist with
+     their light curves.
+   * Run: the 5,780 labelled stars with two or more ids; the unlabelled stream of the same release (744,875 ids,
+     positions from the classifier's output file); LightGBM (hessian floor 1) on the 3 x 3 shipped grouped folds
+     against a random split of ids (3 x 3, stratified by class, as the source), same rows:
+
+     | Fact | Value |
+     |---|---|
+     | stars whose ids were first alerted in the same year (year in the id) | 47% |
+     | stars whose second id came in a later year | 53% (18-19: 1,532; 17-18: 737; 18-20: 341) |
+     | ids in a same-star pair within 1.5", labelled set | 9.5% (11,686 of 123,496) |
+     | ids in a same-star pair within 1.5", unlabelled stream | 9.0% (35,254 pairs) |
+     | stream ids next to a labelled id (a star the deployed classifier trained on) | 0.28% (2,050) |
+     | test ids whose star is in training, shipped grouped split | 0% |
+     | test ids whose star is in training, random split of ids | 6.4% |
+
+     | Test ids | Rows | Grouped split | Random split of ids |
+     |---|---|---|---|
+     | twin in training under the random split | 7,870 | 0.272 | 0.253 |
+     | twin in the same test fold under both | 3,816 | 0.291 | 0.291 |
+     | single-id stars | 111,810 | 0.205 | 0.204 |
+     | all | 123,496 | 0.2116 | 0.2099 |
+
+   * Train against test: not natural for the use case. The broker trains on the catalogued sources and classifies
+     the stream; a stream id whose star is in the training set is 0.28% of the stream, because a star's ids are
+     catalogued together or not at all. A random split of ids would show the model its star for 6.4% of test ids and
+     score them 0.019 better (0.253 against 0.272). So the grouped split is the one that matches deployment, and it
+     stays.
+   * Test against test: natural for the use case. The stream holds same-star pairs as often as the labelled set
+     (9.0% against 9.5%), and at the cut the broker holds both light curves. Averaging the two is information the
+     actor has at the prediction point, so it is no leak[^a5-37]; the deployed broker does not do it (it scores each
+     id alone), which is a choice of the source, not a limit of what it knows. The open question is only whether the
+     benchmark allows it, which is what option B declares.
+   * What this changes against the last answer: D and C remove from the test folds a structure the stream has, so
+     they make the test rows less like the broker's input; B keeps every id and makes the declared context match
+     what the broker holds.
+   * Options (as above, rows unchanged):
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Note (implemented) | context `none`; the note names the 0.0063 gain | every id kept, as the source | calls a use-case property a potential leak; a pooling method is called out for using what the broker holds |
+     | B | Declare the star as group context | pooling a star's test ids is allowed; the note says the stream has the same pairs (9.0%) and both light curves exist at the cut | no gap between what is declared and what the actor holds; every id kept; no channel left to police | the source's broker scores one id at a time, so the benchmark allows more than the source did; methods that pool gain up to 0.0063 |
+     | C | One test row per star | as above | closes the channel | removes from the test folds a pairing the stream has |
+     | D | One row per star | as above | closes the channel; no custom split | 5,906 ids go; removes a pairing the stream has |
+     | E | Coarsen or drop the coordinates | as above | rounding keeps the honest score | does not separate the pairs, or costs 0.011 |
+
+   * Recommendation: B: the grouped split already keeps seen stars out, as deployment does, and pooling a star's
+     concurrent ids uses information the broker holds at the cut, so declaring it removes the gap without dropping a
+     row; this replaces the earlier D, which rested on the source's per-id practice rather than on what the actor
+     knows. **Decision:** A, B, C, D or E?
+   * On B, the AI sets the group context to the star in the definition and `splits_comment`, rewrites the
+     `Potential leak, kept on purpose:` note as a declared context with the stream figures above, and re-runs
+     `dataset check`.
+
+   [^a5-37]: **LEAK-37** (Must): an input the actor knows at the prediction point is not a leak. **SPLIT-23** (Must):
+     the source's use case decides what is known about a new group when predicting.
 
 **Review panel:** ship after changes (mediator). Tier full: seven evidence agents, the advocate and the critic with
 one rebuttal each, the mediator. Claim audit: the data claims hold (counts, classes, files, licence, checksum, groups,
