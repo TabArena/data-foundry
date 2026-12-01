@@ -63,7 +63,7 @@ CC (2026-11-30, Andrej): the data file's licence is accepted as read: ship with 
 
 ## Review
 
-**Outcome:** added; ship. 81,086 London trips of 2012-2015 with the mode each traveller took and the times and costs of
+**Outcome:** added; ship (issue 3 open). 81,086 London trips of 2012-2015 with the mode each traveller took and the times and costs of
 all four modes, tested on nine two-month windows (Oct-Nov 2013 to Feb-Mar 2015, decided 2026-11-30) and scored by log
 loss, the source's own metric. Validity: a direct fit to the planner's simulation the source built it for; no label
 crosses the split and every household sits on one date; the late-read journey-planner values and the co-travellers in
@@ -71,7 +71,8 @@ the test rows are kept under potential-leak notes, the latter with a protocol li
 0.685 against 1.143 for always guessing the class shares). Quality: about 1,000 wrong congestion charges noted, four
 wrong sentences fixed. The data file's licence ships with its note (issue 2, A).
 
-**Main points:** Nothing open: the window layout is nine two-month windows (H, B) and the licence note stands (2, A).
+**Main points:** Keep the journey-planner columns, read around 2016-17 for trips of 2012-15, on a ground the late-read
+rule does not name (3)? Settled: nine two-month windows (H, B) and the licence note (2, A).
 
 **Record judgment:** valid. A peer-reviewed dataset built for the planner's mode-choice simulation, with the source's
 own later-year test and metric; no leak crosses the split, and every household sits on one date.
@@ -183,6 +184,48 @@ half); untuned LightGBM 0.643 (SD 0.039) over the nine windows. The record carri
    **Resolved (2026-11-30, Andrej):** A: ship with the licence note as it stands (the article CC BY 4.0, naming the full
    dataset as its supplement; the EPFL file "can be used for research"; the supplement unread). No change to
    `dataset.py`; the record carries the CC line.
+
+3. **Keep the journey-planner columns, read around 2016-17 for trips of 2012-15, on a ground the late-read rule does not name?**
+
+   * **Problem:**
+     - One later tariff and network stand for all three years: the times were read from Google's directions API "two
+       weeks after the request" (Hillel et al. 2018, 2.1.4), the 10.5 GBP congestion charge (the Auto Pay rate from
+       June 2014) sits on charged trips of 2012-13 too, and the full single bus fare is 1.50 on all 26,575 such trips.
+     - The late-read rule[^l10-3] keeps such values only where the data shows they did not change, which fails here
+       (the charge changed in June 2014), or with a note where the traceable part shows no gain, which was never tested.
+     - The panel kept the columns on a third ground (a model output that no traveller's chosen mode feeds, read the
+       same way by the planner's own model) and applied it as a text change (change 2 below) without asking you.
+   * **Background:** the definition carries the note now (`Potential leak, kept on purpose (read after the
+     outcome)`, with "revisit if dated level-of-service data is found"). Precedents for a kept late read: sberbank
+     issue 4 (2026-11-11, Andrej, B: a district read of unknown date, kept with that bullet), house_sales (values as of
+     July 2015), tunisian_fraud_detection_challenge (registry fields read at extraction, 2026-11-05, Lennart: no
+     mechanism ties a change to the outcome).
+   * **Effect on the task:** these columns are the inputs the task exists for (the times and costs of the four modes).
+     A gain from a late read needs a channel from the outcome to the value; a 2016 query cannot see a 2013 trip's mode,
+     and the only channel left is the network reacting to aggregate demand (a route added where use grew), which no
+     row's own label drives. What the late read does cost: no window tests a response to a price or network change.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep with the note (implemented) | ship as built; the CC line names the keep as a departure from the rule's text, on the ground above | matches the sberbank, house_sales and tunisian keeps; the values are what a planner's model reads | the ground is not in the rule; a later case could cite it for a value that does carry the outcome |
+     | B | Keep after a no-gain test on the traceable part | price the 2012-13 trips at the rates of their own day (the charge before June 2014, each year's fares), refit, keep only if the score does not move | puts the keep on the rule's own late-pull clause, as onlinenewspopularity | the traceable part is the tariff only, a near-constant shift a model hardly uses, so the test would pass and still say nothing about the durations, which cannot be dated |
+     | C | Drop the level-of-service columns | the rule read strictly | removes the times and costs the task exists for; date, purpose, person and distance alone are a different, weaker task, so in practice a retirement |
+
+   * **Recommendation:** A: no channel carries a trip's outcome into a later journey-planner query, B's test is weak by
+     construction, and C ends the task. If the ground should bind later cases, the rule's late-pull clause would need a
+     sentence for model outputs that no row's outcome feeds; that is a guideline change of its own.
+     **Decision:** A, B or C?
+
+   **Notes for the AI:** on A, add a CC line (kept, a departure from the rule's text, the ground). On B, the charge
+   before June 2014 was 10 GBP standard and 9 GBP Auto Pay (TfL), and each survey year's fares come from TfL's fare
+   archives; recompute `cost_driving_ccharge` and `cost_transit` for the trips before the change, run the nine windows
+   on the cluster, and report the log-loss change with its spread across windows; keep only if it lies within the noise. On
+   C, drop the columns, re-run the signal checks, and bring the result back before retiring.
+
+   [^l10-3]: **LEAK-10** (Must): attributes looked up after the outcome go unless the data shows they did not change; a
+     value read at a later pull that cannot be located row by row goes when it may carry a gain and stays with a note
+     only when the part that can be traced shows none.
 
 **Review panel:** ship after changes (mediator). Claim audit: 42 claims, 35 hold, none refuted on substance, 3 wording
 slips (fixed), 4 untested (the data file's licence among them, issue 2). Blind review: would include with small changes;
