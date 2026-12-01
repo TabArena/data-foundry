@@ -7,7 +7,18 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from data_foundry.definition import AbstractCuratedDataset, Decision, FeatureTypes, Grouping, Metric, TaskSummary, anonymize_ids
+
+from data_foundry.definition import (
+    AbstractCuratedDataset,
+    Decision,
+    FeatureTypes,
+    Grouping,
+    Metric,
+    Source,
+    TaskSummary,
+    TimeBasis,
+    anonymize_ids,
+)
 
 CLINICAL_FILE = "GSE294351_clinical_Treehouse-Tumor-Compendium-25.01-PolyA_20250131v1.tsv.gz"
 """The compendium's clinical table: one row per RNA-seq dataset (13,359), keyed by `th_dataset_id`."""
@@ -166,14 +177,39 @@ class TreehousePediatricTumorType(AbstractCuratedDataset):
 
     # Dataset
     unique_name = "treehouse_pediatric_tumor_type"
-    year = "2025"
     domain = "medical & healthcare"
-    # UCSC Treehouse Childhood Cancer Initiative, deposited on NCBI GEO with a data descriptor (Scientific Data)
-    source = "Other"
-    source_url = "https://doi.org/10.1038/s41597-025-05376-z"
-    license = (
-        "Not stated for the data: released on NCBI GEO (GSE294351) 'without access restrictions' (Beale et al. 2025); "
-        "the descriptor is CC BY 4.0"
+    sources = (
+        Source(
+            role="publication",
+            # UCSC Treehouse Childhood Cancer Initiative, deposited on NCBI GEO with a data descriptor (Scientific Data)
+            platform="Other",
+            url="https://doi.org/10.1038/s41597-025-05376-z",
+            license=(
+                "Not stated for the data: released on NCBI GEO (GSE294351) 'without access restrictions' (Beale et al. "
+                "2025); the descriptor is CC BY 4.0"
+            ),
+            year="2025",
+            bibtex="""
+                @article{beale2025treehouse,
+                  title={Consistently processed RNA sequencing data from 50 sources enriched for pediatric data},
+                  author={Beale, Holly C. and Learned, Katrina and Kephart, Ellen T. and Lyle, A. Geoffrey and van den Bout, Anouk and McCabe, Molly and Echandia-Monroe, Kathryn and Khare, Mansi J. and Huang, Elise Y. and Jariwala, Sneha and Antilla, Reyna and Cheney, Allison and Lee, Alex G. and Sayles, Leanne C. and Leung, Stanley G. and Vasquez, Yvonne A. and Sanders, Lauren and Haussler, David and Salama, Sofie R. and Sweet-Cordero, E. Alejandro and Vaske, Olena M.},
+                  journal={Scientific Data},
+                  volume={12},
+                  pages={1134},
+                  year={2025},
+                  doi={10.1038/s41597-025-05376-z}
+                }
+            """,
+        ),
+    )
+    split_leaf = "L-EXP.item"
+    time_basis = TimeBasis(
+        "Timeless",
+        """
+        the diagnosis of a profiled tumour does not change once it is made; the datasets are banked tumours of the
+        compendium's studies, so when a tumour was sequenced plays no role, and a patient's datasets (up to 8) stay on
+        one side. It cannot test a hospital or study whose sequencing the compendium does not hold.
+        """,
     )
     download_description = """
         The Treehouse Tumor Compendium v25.01 PolyA on NCBI GEO, series GSE294351 (public 2025-04-18): the clinical
@@ -184,17 +220,6 @@ class TreehousePediatricTumorType(AbstractCuratedDataset):
         wget https://ftp.ncbi.nlm.nih.gov/geo/series/GSE294nnn/GSE294351/suppl/GSE294351_clinical_Treehouse-Tumor-Compendium-25.01-PolyA_20250131v1.tsv.gz
         wget https://ftp.ncbi.nlm.nih.gov/geo/series/GSE294nnn/GSE294351/suppl/GSE294351_Tumor-25.01-Polya_hugo_log2tpm_58581genes_2025-02-27.tsv.gz
         # md5 8a51d75febec6ab5569bab31382428fa (clinical), 0f4adda964964f4c78e725743ce39b7d (matrix)
-    """
-    bibtex = """
-        @article{beale2025treehouse,
-          title={Consistently processed RNA sequencing data from 50 sources enriched for pediatric data},
-          author={Beale, Holly C. and Learned, Katrina and Kephart, Ellen T. and Lyle, A. Geoffrey and van den Bout, Anouk and McCabe, Molly and Echandia-Monroe, Kathryn and Khare, Mansi J. and Huang, Elise Y. and Jariwala, Sneha and Antilla, Reyna and Cheney, Allison and Lee, Alex G. and Sayles, Leanne C. and Leung, Stanley G. and Vasquez, Yvonne A. and Sanders, Lauren and Haussler, David and Salama, Sofie R. and Sweet-Cordero, E. Alejandro and Vaske, Olena M.},
-          journal={Scientific Data},
-          volume={12},
-          pages={1134},
-          year={2025},
-          doi={10.1038/s41597-025-05376-z}
-        }
     """
     curation_comments = """
         We start with the Treehouse Tumor Compendium v25.01 PolyA on GEO (GSE294351): the clinical table and the matrix of log2(TPM + 1) over 58,581 HUGO genes, 13,359 datasets from 42 studies, all processed by the TOIL pipeline (STAR, RSEM 1.2.25, GRCh38, GENCODE 23).

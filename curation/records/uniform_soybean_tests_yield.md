@@ -3,14 +3,22 @@ unique_name: uniform_soybean_tests_yield
 name: Uniform Soybean Tests yield with genotype and daily weather (Shook et al. 2021)
 checked_by:
 - Lennart
+- Andrej
 data_foundry_status:
 - 'DF: Yes'
 suggestion: 'Yes'
 priority: 3
 tags:
 - AI-Filled (Verify)
+- 'Samples: Over Time'
+- 'Time: Dated'
+- 'Target: Fixed Delay'
+- 'Entities: Recur'
+- 'Features: Read Later'
+- Experimental Results
 original_source: Other
 year: '2021'
+collection_period: 2003-2015
 domain: biology & life sciences
 problem_type: Regression
 source_links:
@@ -49,6 +57,8 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (made: the use case reworded to the paper's aim with the breeder or UST coordinator as actor, the copy's match with the authors' GitHub files written down, the 2009 window added, AvgSur_d213's impossible cells set to missing, a LEAK-9 protocol line, the notes' numbers and wording corrected); disputed: the metric (MET-1, MET-2, MET-4: RMSE against mean_group_pearsonr within location-year x maturity group, Kendall tau 0.38 between the two model orders, decided with genomic_prediction_soy_yield); for the curator: issue 1. Priority 3: gap 0, use case 0 (written from the paper's aim, fit approximate), source + (PLOS ONE paper and its challenge; the copy matches the authors' files), shape +, risk 0 (no leak in the data; the later-season exploit is covered by the protocol line).
 
+**Assessment (AI, 2026-12-01):** port onto main's collection facts: `Experimental Results`, as the entries of a designed multi-environment yield trial (lines tested in maturity-group tests at trial locations, every season; SPLIT-34). `Samples: Over Time` and `Time: Dated`: every record carries its season (2003-2015). `Target: Fixed Delay`: the yield exists at harvest, a season after the line, its test and the location are known. `Entities: Recur`: lines recur across seasons and locations, locations across seasons. `Features: Read Later`: the authors matched the weather from a gridded product after the seasons, and the pedigree clusters were fitted once over all lines. `collection_period` 2003-2015. Split leaf `L-ORDER.windows` (the trials of later seasons, the season recorded, seven yearly windows of a large table; temporal, so no time basis). For the curator: the horizon (H), a consistency check on issue 1, issues 2 and 3.
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it: the review panel's changes are made, and one call is left for the
@@ -86,11 +96,43 @@ adds a metric rule.
 **Main points:** One call: keep the challenge's RMSE or score how well a model ranks lines within each location-year
 and maturity group (issue 1; the switch is recommended and adds a metric rule; decided together with genomic_prediction_soy_yield, where the
 pooled score is recommended under the same rule).
+Port onto main (2026-12-01, for Lennart): the horizon (H), a consistency check on issue 1 (the within-group metric
+rule is now written, and genomic_prediction_soy_yield was decided under it), and issues 2 and 3 (the pedigree clusters
+fitted over all lines, the protocol line against reading rows outside a window).
 
 **Record judgment:** valid. The data of Shook et al. (2021, PLOS ONE), the USDA Uniform Soybean Tests' reports of
 2003-2015 converted by the authors, as the MLCAS2021 challenge released them; the publisher's download links are dead,
 and the copy used matches the authors' own GitHub files. The priority stays 3 (gap 0, use case 0, source +, shape +,
 risk 0): the use case is written from the paper's aim, not named by the source, and the fit is approximate.
+
+**Horizon:**
+
+* **Verdict:** keep one-season windows with no gap (high confidence): the breeder predicts the entries of the next
+  season, and a season's yields are printed in the annual report before the next season is harvested. Written in the
+  port onto main (AI, 2026-12-01), since the curator now signs off the horizon of every temporal dataset[^h-s12].
+* **Length:** one season, ours: the paper and the challenge split the records at random, and Rafi et al. (2026) split
+  them chronologically 80/10/10 without windows; the use case (lines chosen and placed for the next season's tests)
+  gives the season.
+* **Gap:** none: a season's yields are published in the annual UST report before the next season is harvested, so a
+  refit before each season sees every earlier season.
+* **Time frame:** 2003-2015, the release's seasons. The windows walk back from 2015 while training keeps half the
+  records: 7 windows against the 9 splits an IID split of 92,814 records would get[^h-s15]; the 2008 window would train
+  on 41.2%.
+* **Options:**
+
+  | | Option | What it does | Test windows | Pro | Con |
+  |---|---|---|---|---|---|
+  | A | One season, no gap (implemented) | each season 2009-2015 tested on every earlier season | 7 x 5,730-7,303 records (74-88 location-years) | the season the breeder plans for; every window trains on 50.7% or more | 7 of the 9 splits targeted |
+  | B | One season, the 2008 window added | as A, plus 2008 under your exception for a training share under half | 8 windows, the oldest trained on 41.2% | one split closer to the 9 targeted | a window trained on under half the records; it adds no kind of season the others lack |
+  | C | Two seasons | 2014-2015, 2012-2013 and 2010-2011, each tested on the seasons before it | 3 x 12,089-13,216 records (152-173 location-years) | more location-years per window | the second season is predicted without the first's yields, which the breeder never does; 3 windows |
+
+* **Recommendation:** A: the season is the unit the breeder decides in, and no window needs an exception.
+  **Decision:** A, B or C?
+
+  [^h-s12]: **SPLIT-12** (Should): the horizon is a human judgment from the source; the curator signs off on the
+    horizon and the test windows of every new temporal dataset (Lennart, 2026-11-10).
+  [^h-s15]: **SPLIT-15** and **SPLIT-14**: the number of windows aims at the splits an IID split would get (9 for
+    two thirds of 92,814 records), never a train side under half the data without the curator's exception.
 
 **Issues for Lennart:**
 
@@ -138,6 +180,90 @@ risk 0): the use case is written from the paper's aim, not named by the source, 
    [^met4]: **MET-4** (Should), amended 2026-11-05 (Lennart, loan_default_prediction_imperial_college): a competition of lesser standing (old, community- or research-run) may give way to the metric the task makes obvious when the measurements favour it, case by case. MLCAS2021 was a workshop challenge run by the paper's authors.
    [^met5]: **MET-5** (Should): exceptions protein_model_quality_rf_pcp and huesken_sirna_efficacy (Lennart, 2026-11-04): context `mean_group_pearsonr`, "the use case ranks guides within a gene and pooled RMSE rewards a gene's mean", in place of the fallback. **MET-11** (Must) `context`, amended 2026-11-03: also covers a source metric overruled under MET-2 or MET-4, the reason naming the overruled original.
    [^amend]: principles.md, "Exceptions and amendments": when the same reason has produced three exceptions, the next pass proposes an amendment. The proposed wording (an amendment of **MET-5** / **MET-11**): "when the use case ranks units within groups and the pooled score orders models unlike the within-group score on the shipped splits, score within the groups from context"; it is decided once, as the across-datasets item under Rules, together with genomic_prediction_soy_yield, issue 1 (open): pooled r against the within-family r, tau 0.91 on the panel's measurement, 0.96 on the means over the splits after its changes, 0.78 per split on average (lowest 0.64).
+
+   **Consistency check (AI, 2026-12-01):** written in the port onto main; findings only, the issue stays open.
+   - The rule this issue proposed is now written: score within the group when the rows fall into groups that are
+     columns of the table and the actor acts inside one group at a time; to overrule a metric the source chose on
+     purpose, a predictor that knows only each group's mean must also beat the models under the source's pooled
+     score, with at least one model's capacity or penalty chosen on the training side[^c-met18].
+   - genomic_prediction_soy_yield, decided together with this issue, now ships the within-family correlation (Andrej,
+     2026-11-26), the first case that overruled a source's deliberate metric under that last condition[^c-sib].
+   - Here the first two conditions hold for option B: location, year and maturity group are columns, and the breeder
+     ranks the entries of one test. The last is measured only on untuned models, which the rule does not accept as
+     the bar; the port fitted no model.
+
+     | Predictor (held-out seasons 2010-2015, mean of 6 windows) | RMSE (bu/acre) |
+     |---|---|
+     | each test location-year's own mean (knows nothing of the lines) | 7.3-8.2 |
+     | location mean + yield trend | 12.99 |
+     | LightGBM variants, untuned | 13.13-14.60 |
+
+   - Still to run before B can be applied under the rule: one model with its capacity chosen on the training seasons
+     (LightGBM tuned per window) against the location-year-mean predictor under RMSE, on the shipped windows.
+
+   [^c-met18]: **MET-18** (Should; narrows MET-4 and MET-5): score inside the group when the rows come in groups the
+     actor works within; conditions 1 and 2 settle it where the source names no metric, and condition 3 (a group-mean
+     predictor beats the models under the pooled score, one of them with capacity or penalty chosen on the training
+     side) is the bar for overruling a metric the source chose deliberately.
+   [^c-sib]: genomic_prediction_soy_yield: context `mean_group_pearsonr` on the biparental family, Azodi et al.'s
+     pooled Pearson's r named as the original; a family-mean oracle scored pooled r 0.69 against ridge's 0.23.
+
+2. **Keep the pedigree cluster, fitted once over all 5,839 lines, the later seasons' lines included?**
+
+   * **Raised (AI, 2026-12-01):** in the port onto main; the notes keep it as a potential leak on purpose, and each
+     such note gets a decision of its own.
+   * **Problem:**
+     - `genotype_cluster` is the challenge's K-means cluster (20 clusters) of a pedigree correlation matrix over all
+       5,839 lines, so its boundaries were drawn with the lines of the held-out later seasons too[^p-l30].
+     - The clustering read parentage only, never yields, and a breeder knows a new line's parents, so only the
+       boundaries carry anything of the later lines.
+   * **Effect on the task:** about half of a test season's records are of lines never tested before (44-52% are of
+     lines tested earlier); for those the cluster is the only pedigree information, as their line id is unseen.
+   * **Unknown:** what the cluster adds over the line id and the site on the shipped windows; the port fitted no model.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Keep it with the note (implemented) | `genotype_cluster` stays a feature; the note names the fit over all lines | a breeder knows a new line's parents; no yield was read | the boundaries were drawn with later lines |
+     | b | Drop `genotype_cluster` | the cluster leaves the features | nothing of a later line reaches a model | new lines lose their only pedigree information |
+
+   * **Recommendation:** a: parentage is known before a line is tested, and the weak trace of later lines lies only in
+     where 20 boundaries fall. **Decision:** a or b?
+
+   **Notes for the AI:** on b, drop `genotype_cluster` in `_load_raw` (and `clusterID_genotype.npy` from the loaded
+   files), remove it from `_feature_types` and the duplicate key in `_clean` and `_decisions`, update
+   `task_summary.known` and the notes, re-run `dataset check`.
+
+   [^p-l30]: **LEAK-30**: features the source transformed with statistics over all rows, test rows included; rebuild
+     from unprocessed values where the source has them, otherwise keep with a `Potential leak, kept on purpose:` note.
+
+3. **Accept the protocol line that forbids a method to read rows outside a window's training and test rows?**
+
+   * **Raised (AI, 2026-12-01):** in the port onto main; the protocol line is the definition's only guard against
+     this exploit, and each such line gets a decision of its own.
+   * **Problem:**
+     - Lines entered again in a later season are the ones breeders advanced: their rows sit 1.2 to 1.8 bu/acre above
+       their location-year's mean, the others 0.7 to 1.3 below.
+     - The later seasons are rows of the same table, so a method can read whether a line returns, and only the
+       protocol line forbids it[^p-l9].
+   * **Effect on the task:** a flag of later presence read from the whole table, as the notes measured it:
+
+     | Score | Gain from the flag |
+     |---|---|
+     | RMSE | 0.07 to 0.17 lower (about 1%; none in the 2015 window) |
+     | mean correlation within location-years | 0.02 to 0.05 higher |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Accept the protocol line (implemented) | a method reads only its window's training rows with labels and its test rows without; a method that reads other rows is called out | keeps every season in the data; the gain is named | rests on the method keeping the rule |
+     | b | No protocol line, the note only | the exploit is described but not forbidden | one rule less for a benchmark to apply | the gain exceeds the spread of the top models under a within-group score (issue 1, B) |
+
+   * **Recommendation:** a: the data cannot hide the later seasons, and the line costs nothing. **Decision:** a or b?
+
+   [^p-l9]: **LEAK-9**: an evaluation leak; a protocol line states what a method may read when the data cannot
+     prevent it.
 
 **Review panel:** ship after changes (mediator). Tier full: claim auditor, column auditor, split auditor, domain
 practitioner, blind reviewer, task gamer, precedent checker, advocate and critic with one rebuttal each, mediator.

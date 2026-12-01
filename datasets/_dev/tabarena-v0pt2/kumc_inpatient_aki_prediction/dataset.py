@@ -6,12 +6,15 @@ import re
 from pathlib import Path
 
 import pandas as pd
+
 from data_foundry.definition import (
     AbstractCuratedDataset,
     Decision,
     FeatureTypes,
     Metric,
+    Source,
     TaskSummary,
+    TimeBasis,
     decode,
     drop_columns,
     set_missing,
@@ -209,12 +212,40 @@ class KumcInpatientAkiPrediction(AbstractCuratedDataset):
 
     # Dataset
     unique_name = "kumc_inpatient_aki_prediction"
-    year = "2018"
     domain = "medical & healthcare"
-    source = "Other"  # the authors' Dryad deposit, published with the JAMIA Open paper
-    source_url = "https://doi.org/10.5061/dryad.qc90qb4"
-    license = "CC0 1.0"
-    data_tags = ("ForcedIIDFromTemporal",)
+    sources = (
+        Source(
+            role="publication",
+            platform="Other",  # the authors' Dryad deposit, published with the JAMIA Open paper
+            url="https://doi.org/10.5061/dryad.qc90qb4",
+            license="CC0 1.0",
+            year="2018",
+            bibtex=r"""
+                @article{he2019multiperspective,
+                  title = {Multi-perspective predictive modeling for acute kidney injury in general hospital populations using electronic medical records},
+                  author = {He, Jianqin and Hu, Yong and Zhang, Xiangzhou and Wu, Lijuan and Waitman, Lemuel R. and Liu, Mei},
+                  journal = {JAMIA Open},
+                  volume = {2},
+                  number = {1},
+                  pages = {115--122},
+                  year = {2019},
+                  doi = {10.1093/jamiaopen/ooy043},
+                  note = {Published online 2018-11-15. Data: \url{https://doi.org/10.5061/dryad.qc90qb4}, CC0}
+                }
+            """,
+        ),
+    )
+    split_leaf = "L-FORCED.random"
+    time_basis = TimeBasis(
+        "ForcedIIDFromTemporal",
+        """
+        a hospital would train on earlier admissions and score new ones, but the file has no dates (November 2007 to
+        December 2016, across the switch from ICD-9 to ICD-10) and no patient key, and the order of the rows within
+        each label block is unrelated to the features (ROC AUC 0.52 and 0.50 for the first against the second half),
+        so no order can be rebuilt and nothing over time can be measured. It cannot test a later year of admissions;
+        a dated release, which the full set behind the authors' data use agreement may be, would allow a split by time.
+        """,
+    )
     download_description = """
         The Dryad deposit of He et al. (2018), doi:10.5061/dryad.qc90qb4, CC0 (one version, 2018-11-16). Dryad's per-file API answers 401 without a token, but the version download of its API redirects without a token to a zip of the version; the MD5 digests of the two files equal those Dryad lists (checked 2026-11-08).
         mkdir -p local-data-warehouse/kumc_inpatient_aki_prediction && cd local-data-warehouse/kumc_inpatient_aki_prediction
@@ -224,19 +255,6 @@ class KumcInpatientAkiPrediction(AbstractCuratedDataset):
         unzip AKI_Prediction_Scrubbed_EMR.zip  # Perspective_scrb_1.csv to _4.csv, AKI_dataset_attributes_map.xlsx, README.txt
         sha256sum Perspective_scrb_2.csv  # 39cdf824d825f23e51d9afdc98675635d991bf3c1628365a655b8f6aafdb471a
         sha256sum AKI_dataset_attributes_map.xlsx  # 0e0f253344227ffe0ebecf84caf0a75f304d006197b6aa20c91aa94fdb19042a
-    """
-    bibtex = r"""
-        @article{he2019multiperspective,
-          title = {Multi-perspective predictive modeling for acute kidney injury in general hospital populations using electronic medical records},
-          author = {He, Jianqin and Hu, Yong and Zhang, Xiangzhou and Wu, Lijuan and Waitman, Lemuel R. and Liu, Mei},
-          journal = {JAMIA Open},
-          volume = {2},
-          number = {1},
-          pages = {115--122},
-          year = {2019},
-          doi = {10.1093/jamiaopen/ooy043},
-          note = {Published online 2018-11-15. Data: \url{https://doi.org/10.5061/dryad.qc90qb4}, CC0}
-        }
     """
     curation_comments = """
         We start with `Perspective_scrb_2.csv` (76,957 stays, 302 coded attributes and the label) and its dictionary `AKI_dataset_attributes_map.xlsx`, from the Dryad deposit of He et al. (2018), version of 2018-11-16, and ship 275 of the attributes as features.

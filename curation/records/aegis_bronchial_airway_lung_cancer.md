@@ -3,6 +3,7 @@ unique_name: aegis_bronchial_airway_lung_cancer
 name: 'AEGIS-1 and AEGIS-2 bronchial airway gene expression (GEO GSE66499): validation of an airway gene-expression classifier for lung cancer'
 checked_by:
 - Lennart
+- Andrej
 data_foundry_status:
 - 'DF: Yes'
 suggestion: 'Yes'
@@ -10,8 +11,14 @@ priority: 3
 tags:
 - Many features
 - AI-Filled (Verify)
+- 'Samples: Over Time'
+- 'Time: Inferred'
+- 'Target: Varying Delay'
+- 'Entities: Recur'
+- Clinical Study
 original_source: GOV Website
 year: '2015'
+collection_period: Jan 2009 - Feb 2015
 domain: medical & healthcare
 required_split:
 - Random (IID)
@@ -53,6 +60,8 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (control clusters dropped, notes on the 227 untyped clusters and the 28 centres, record fields fixed); disputed: USE-8/USE-9 (the use-case wording), LEAK-30 (keeping the per-cohort RMA while the CEL files exist); for the curator: issues 1-2. Priority 3: gap 0, use case 0, source +, shape 0, risk - (a real triage decision but fit approximate, the bronchoscopy-nondiagnostic subgroup cannot be cut; NEJM trials on GEO; 639 rows x 32,642 features; weak LEAK-30 kept and no age or smoking inputs).
 
+**Assessment (AI, 2026-12-01):** port onto main's collection facts: `Clinical Study`, as patients of two prospective trials enrolled over time (`Samples: Over Time`) with no date in the series matrix. `Time: Inferred`: the CEL headers date each array's scan (the last third from 2013-11-27 on), a date of the lab's processing that orders the patients but is not their bronchoscopy date, as the sibling `lung_cancer_epithelial_genexp` reads its scan order. `Target: Varying Delay`: the diagnosis came from the bronchoscopy or from up to 12 months of follow-up (Whitney et al. 2015). `Entities: Recur`: 23 patients have 2 to 4 arrays of one specimen in the source. `collection_period` Jan 2009 - Feb 2015: the trials' periods on ClinicalTrials.gov (AEGIS-1 January 2009 to May 2013, AEGIS-2 February 2010 to February 2015). The walk from a clinical study with a rebuilt order ends at forward windows, not at the random split that ships; the split is unchanged, declared L-FORCED.random with `ForcedIIDFromTemporal` until the curator decides issue 3 of the review.
+
 ## Review
 
 **Outcome:** added. Bronchial-airway gene expression of 639 smokers with a suspicious lung lesion from the AEGIS-1
@@ -67,7 +76,7 @@ Together with the 554 clusters that copy another cluster (3 of the 557 copies we
 cannot be tested as a group.
 
 **Main points:** How to state the use-case fit (implemented: approximate, with the population gap named), and whether to keep the source's per-cohort normalised values as an exception although the raw files exist
-(implemented: kept).
+(implemented: kept). Port onto main (2026-12-01): issue 3 (a forward split on the arrays' scan order).
 
 **Record judgment:** valid. Two prospective multicentre trials (NEJM 2015) on GEO; the sibling
 `lung_cancer_epithelial_genexp` is another cohort and stays its own dataset. Priority 3: gap 0, use case 0, source +, shape 0, risk -.
@@ -129,6 +138,42 @@ cannot be tested as a group.
      from the GDC's per-sample values ordered, Lennart 2026-10-19), `home_credit_default_risk` (fixed 2026-10-19: nothing
      computed over all rows); the sibling `lung_cancer_epithelial_genexp` kept its RMA values with a note (Lennart,
      2026-10-19).
+
+3. **Split the patients forward on the arrays' scan order, or keep the random split?**
+
+   * **Raised (AI, 2026-12-01):** in the port of the definition onto main's split decision tree and time-basis rules; the random split ships unchanged and is declared forced until you decide.
+   * **Problem:**
+     - The use case scores later patients examined the same way, and the CEL headers date every array's scan, which orders the patients although the series matrix records no date.
+     - The decision tree, walked from a clinical study whose order can be rebuilt from the data, ends at forward windows on that order, not at the random split that ships[^tree].
+     - The port declares the random split forced from a lost time order, which names the step forward as untested although the data could test it[^forced].
+   * **Background:** the two trials enrolled from January 2009 (AEGIS-1) and February 2010 (AEGIS-2) to May 2013 and February 2015 (ClinicalTrials.gov NCT01309087, NCT00746759); the record types the data as a clinical study with an inferred order, as the sibling `lung_cancer_epithelial_genexp`, since a scan date dates the lab's processing, not the bronchoscopy.
+   * **Effect on the task:** small as far as measured: no alternative split scored clearly below the random one, and the one forward split scored above it (table below).
+   * **Experiments:** the review panel's split auditor, L2 logistic regression on the 5,000 most variable clusters, first array per patient:
+
+     | Split | ROC AUC |
+     |---|---|
+     | random patients (3 repeats of 3 folds) | 0.728 (SD 0.045) |
+     | grouped by scan day (19 days) | 0.734 (SD 0.023) |
+     | grouped by scan month (6 months) | 0.705 (SD 0.086) |
+     | forward in scan date, first two thirds to last third (one split, test from 2013-11-27; benign 19% against 26%) | 0.782 |
+
+   * **Unknown:** how many windows the 639 patients give at the 50% training floor (about three of 105 patients, about 25 benign each), and what the stationary-relation test reads over them; the port ran neither (no raw data, no model fitting).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Random, declared forced (implemented) | random patients as before; time basis `ForcedIIDFromTemporal` | no change to the data or the scores | leaves out an order the release holds; declares untested a step the data could test |
+     | b | Forward windows on the scan order | each kept array's scan date read from the CEL headers as the order key, never an input; windows over the newest half, each trained on the patients scanned before it | the split the tree reaches; tests later patients as the use case meets them | about three windows of 105 patients give noisy scores; the scan date stands in for the enrolment date |
+     | c | Random, signed off as stationary | the stationary-relation test over the three windows; on a flat reading you sign it off and the random split keeps the reading as its time basis | every patient in every fold's training pool; the one forward split measured shows no drop | needs your sign-off on a reading still to run |
+
+     Effort: b and c read the scan dates from the 2.8 GB CEL archive's headers; c also runs the stationary-relation test.
+
+   * **Recommendation:** b, as the tree asks; c if you prefer the random split and the test reads flat. **Decision:** a, b or c?
+
+   **Notes for the AI:** a keeps `split_leaf = "L-FORCED.random"` and the forced time basis. On b: read each array's scan date from its CEL header in `_load_raw` (download `GSE66499_RAW.tar`), keep it as the order column (not a feature), declare `temporal = Temporal(on=..., splits=TemporalSplits(...))` with the windows the windows check gives at the 50% floor and the scored-unit minimum, set `split_leaf = "L-ORDER.windows"`, remove `time_basis`, rewrite `splits_comment` and `task_summary.split`. On c: run the stationary-relation test over the three windows on the cluster and offer the reading; on the curator's sign-off set `TimeBasis("StationaryRelation", <reading>, set_by=..., on=...)` and `split_leaf = "L-FORCED.flat-random"`. Either way re-run `dataset check` and the split tests.
+
+   [^tree]: **SPLIT-36**: a definition's split is decided by walking the split decision tree from the record's collection type; a clinical study for later patients at the same clinic without a recorded date takes the order and windows step on an order rebuilt from the data (**SPLIT-22**), and three windows or more with the training share of **SPLIT-14** and the scored units of **SPLIT-33** give a temporal split.
+   [^forced]: **SPLIT-8** and **SPLIT-32**: a forward use case without usable time ships a forced split whose time basis names why and what stays untested; a person may instead sign off a flat stationary-relation reading as `StationaryRelation`.
 
 **Review panel:** ship after changes (mediator). Full panel; the rebuttal round was skipped because the advocate's and the critic's briefs converged, so the mediator ran no experiment. The final task probe: linear 0.750, no flag, on 5 of 60 splits. Claim audit: no claim refuted. Column audit: the 57 spike-in control clusters carry the scan batch (ROC AUC 0.621 alone; dropped). Split audit: IID right; the 28 centres untestable. Task gamer: no exploit (best 0.583 against an honest 0.731). The leak probe on the final definition finished late with no flag: 0.0% exact copies over 60 splits, nearest-neighbour distance alone ROC AUC 0.534. Blind review: would benchmark; asked for clinical covariates, which the release does not have (closed). Applied with no decision: the 102 control clusters (spike-ins, background) dropped (32,641 clusters and sex now ship; the reports below give 32,740, the count before this drop), notes on the 227 untyped clusters and the 28 centres, the record's source and metric fixed. Disputed and handed over: the use-case fit (issue 1), the LEAK-30 exception (issue 2).
 

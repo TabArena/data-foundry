@@ -6,11 +6,13 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
 from data_foundry.definition import (
     AbstractCuratedDataset,
     Decision,
     FeatureTypes,
     Metric,
+    Source,
     TaskSummary,
     Temporal,
     TemporalSplits,
@@ -75,11 +77,36 @@ class UniformSoybeanTestsYield(AbstractCuratedDataset):
 
     # Dataset
     unique_name = "uniform_soybean_tests_yield"
-    year = "2021"
     domain = "biology & life sciences"
-    source = "Other"  # the PLOS ONE paper's data (Shook et al. 2021), released as the MLCAS2021 challenge on EvalAI
-    source_url = "https://doi.org/10.1371/journal.pone.0252402"
-    license = "MLCAS2021 challenge terms: academic use; no commercial use without the organisers' permission"
+    sources = (
+        Source(
+            role="publication",
+            platform="Other",  # the PLOS ONE paper's data (Shook et al. 2021), released as the MLCAS2021 challenge
+            url="https://doi.org/10.1371/journal.pone.0252402",
+            license="MLCAS2021 challenge terms: academic use; no commercial use without the organisers' permission",
+            year="2021",
+            bibtex="""
+                @article{shook2021crop,
+                  title = {Crop yield prediction integrating genotype and weather variables using deep learning},
+                  author = {Shook, Johnathon and Gangopadhyay, Tryambak and Wu, Linjiang and Ganapathysubramanian, Baskar and Sarkar, Soumik and Singh, Asheesh K.},
+                  journal = {PLOS ONE},
+                  volume = {16},
+                  number = {6},
+                  pages = {e0252402},
+                  year = {2021},
+                  doi = {10.1371/journal.pone.0252402}
+                }
+            """,
+        ),
+        Source(
+            role="copy",
+            platform="Other",
+            url="https://data.cyverse.org/dav-anon/iplant/home/evanmc/Dataset_Competition_Zip_File.zip",
+            license="MLCAS2021 challenge terms: academic use; no commercial use without the organisers' permission",
+            year="2021",
+            name="a participant's CyVerse copy of the MLCAS2021 challenge zip",
+        ),
+    )
     data_tags = ("Spatial",)
     download_description = """
         The MLCAS2021 Crop Yield Prediction Challenge (https://eval.ai/web/challenges/challenge-page/1251/overview)
@@ -98,18 +125,6 @@ class UniformSoybeanTestsYield(AbstractCuratedDataset):
         mkdir -p local-data-warehouse/uniform_soybean_tests_yield && cd local-data-warehouse/uniform_soybean_tests_yield
         curl -O https://data.cyverse.org/dav-anon/iplant/home/evanmc/Dataset_Competition_Zip_File.zip  # sha256 e2cecf6793776eb265fab8367317fdf5d81a6c131ab14498c2af7f66dfd867e6
         unzip Dataset_Competition_Zip_File.zip  # Dataset_Competition/{Training,Test Inputs}/*.npy, clusterID_genotype.npy
-    """
-    bibtex = """
-        @article{shook2021crop,
-          title = {Crop yield prediction integrating genotype and weather variables using deep learning},
-          author = {Shook, Johnathon and Gangopadhyay, Tryambak and Wu, Linjiang and Ganapathysubramanian, Baskar and Sarkar, Soumik and Singh, Asheesh K.},
-          journal = {PLOS ONE},
-          volume = {16},
-          number = {6},
-          pages = {e0252402},
-          year = {2021},
-          doi = {10.1371/journal.pone.0252402}
-        }
     """
     curation_comments = """
         We start with the training files of the MLCAS2021 Crop Yield Prediction Challenge (EvalAI 1251): `inputs_others_train.npy` (maturity group, genotype id, state, year, location), `inputs_weather_train.npy` (214 days x 7 variables) and `yield_train.npy` for 93,028 records, plus `clusterID_genotype.npy`.
@@ -146,6 +161,7 @@ class UniformSoybeanTestsYield(AbstractCuratedDataset):
         horizon=1,
         horizon_unit="years",
     )
+    split_leaf = "L-ORDER.windows"
     splits_comment = """
         Expanding-window temporal splits by year: 7 test windows of one season each (2015 back to 2009), each trained on every earlier season (2003 up to the year before), newest first; the training sides hold 50.7% to 93.1% of the records. The windows roll back while training keeps at least half of the records (the 2008 window would train on 41.2%), against the 9 folds an IID task of this size would get; the cutoffs are explicit since the library's share for a unique time value counts seasons, not records. A held-out season is a set of environments no model has seen: its weather, its locations' conditions that year, and about half of its lines (44-52% of a test season's records are of lines tested in an earlier season). The challenge's random split put every test location-year and line in training, where the same LightGBM scores RMSE 7.13 against 14.31 on held-out seasons, the weather then naming the environment. A split grouped by location-year scores 12.35-12.52 for LightGBM, about 1 bu/acre better than held-out seasons for every model tried, because the later seasons (the yield trend) and the same season's other locations are then in training, which a new season does not have; so it was not chosen. No gap: a season's yields are published in the annual UST report before the next season is harvested, and the time unit is the season.
     """

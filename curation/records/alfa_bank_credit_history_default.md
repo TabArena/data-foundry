@@ -3,6 +3,7 @@ unique_name: alfa_bank_credit_history_default
 name: Alfa-Bank credit history data competition (Data Fest 2022, ODS.ai); Alfa BKI dataset
 checked_by:
 - Lennart
+- Andrej
 data_foundry_status:
 - 'DF: Yes'
 suggestion: 'Yes'
@@ -13,8 +14,14 @@ decision_markers:
 tags:
 - Non-IID (Temporal)
 - AI-Filled (Verify)
+- 'Samples: Over Time'
+- 'Time: Inferred'
+- 'Target: Varying Delay'
+- 'Entities: Recur'
+- Database Snapshot
 original_source: Other
 year: '2022'
+collection_period: Unknown
 domain: finance
 required_split:
 - Temporal (NON-IID)
@@ -59,6 +66,8 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (made: gap 0 recorded as an exception to SPLIT-10 serving SPLIT-14, as for alfa_battle_2_0_task_2; the frame size of 2,503,777 of 3,000,000 explained; a CLEAN-19 note on the bag-of-codes counts; the id-order quote checked, description.xlsx sheet 1 row `id`: "Идентификатор заявки. Заявки пронумерованы так, что более поздним заявкам соответствует более поздняя дата." (Application id. The applications are numbered so that a later application has a later date.), so SPLIT-7 is tested); rebuttal round skipped under the budget rule; disputed: SPLIT-22 (`time_index` as an input), SEL-16/PROV-3 ("fictitious" in rules 3.3); for the curator: issues 1-2. Priority 3: gap 0, use case +, source +, shape +, risk - (the "fictitious" wording open, recency lost in the aggregation).
 
+**Assessment (AI, 2026-12-01):** port of the definition onto main's API and record rules; Lennart's curation is unchanged. Definition: one publication `Source` in place of the old source fields; `version_of` and `version_comment` removed (the `_1m` name carries the collection's budget); the custom split replaced by the declared one, `Temporal(splits=..., exclude_test_entities_on="client_key")`, with the same windows and the same repeat-client filter; the container now keeps every earlier application and a benchmark sub-samples each train side (until now the definition drew a random 1M itself); `split_leaf = "L-ORDER.exception"`. Record: collection type `Database Snapshot` (no date per row; the organiser's field description states the id order, `Time: Inferred`), `Samples: Over Time`, `Target: Varying Delay` (a default flag with no stated horizon, as on alfa_battle_2_0_task_2), `Entities: Recur` (repeat clients linked by their bureau histories), `collection_period: Unknown` (the source gives no dates). For the curator: the horizon (H) and issues 3 to 5 of the review. The README is not regenerated (no build).
+
 ## Review
 
 **Outcome:** added as `alfa_bank_credit_history_default_1m`. Alfa-Bank's credit-bureau default task of Data Fest 2022
@@ -88,10 +97,36 @@ For the curator: issue 1 (fictitious, Must), issue 2 (`time_index` as an input, 
 with the `Anonymized` marker) or exclude (issue 1); keep `time_index` as an input as well as the time column
 (implemented, as for california_house_prices_2020) or as the time column only (issue 2). Gap 0 is one case of the
 across-datasets item **SPLIT-10 exceptions that serve SPLIT-14 (fifth case)**; decide it there, not here.
+Port onto main (2026-12-01, for Lennart): the horizon (H) and issues 3 to 5 (the no-gap exception, the oldest
+window's 49.7% training share, what one step of the application id counts for the train sampler).
 
 **Record judgment:** valid source (Alfa-Bank's files on the competition's data tab, with a field description and a
 baseline); the record's fields agree with the definition (binary, temporal, finance, 2022). The `Anonymized` marker
 is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by a randomly numbered interval. No one on the panel disputes the marker.
+
+**Horizon:**
+
+* **Verdict:** keep windows of 500,000 consecutive applications with no gap (medium confidence): the window is the
+  competition's own test size; no source gives a calendar horizon or a refit cadence. Written in the port onto main
+  (AI, 2026-12-01), since the curator now signs off the horizon of every temporal dataset[^h-s12].
+* **Length:** 500,000 applications, the competition's test set after its 3,000,000 training applications; the data has
+  no dates, so the months a window spans are unknown (the competition speaks of "M months" of training and "the
+  following K months" of test).
+* **Gap:** none, a person's exception (issue 3): the default has no stated horizon and the data no label dates.
+* **Time frame:** the 3,000,000 labelled applications in the organiser's id order; the competition's own 500,000 test
+  applications have no public labels. Each train side keeps every earlier application without the window's repeat
+  clients (1,492,257 to 2,486,776), and a benchmark fits on a million of them.
+* **Options:**
+
+  | | Option | What it does | Test windows | Pro | Con |
+  |---|---|---|---|---|---|
+  | A | 500,000 applications, no gap (implemented) | ids 2,500,000-2,999,999, 2,000,000-2,499,999 and 1,500,000-1,999,999 | 3 x 500,000, all tested (at the 500,000 test cap) | the competition's own test size | no source on a refit cadence; the oldest window trains on 49.7% (issue 4) |
+  | B | 250,000 applications, no gap | the newest three half-size windows, ids 2,250,000-2,999,999 | 3 x 250,000, all tested | every window trains on 75% or more | no reason from the use case; half the test rows |
+
+* **Recommendation:** A: the competition's window is the only length a source gives. **Decision:** A or B?
+
+  [^h-s12]: **SPLIT-12** (Should): the horizon is a human judgment from the source; the curator signs off on the
+    horizon and the test windows of every new temporal dataset (Lennart, 2026-11-10).
 
 **Issues for Lennart:**
 
@@ -159,6 +194,91 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
    of coarse codes), re-run `dataset check` and the leak probe on duplicates; consider a house rule in `splits.md`.
 
    [^split22]: **SPLIT-22**: a temporal split needs a time column; the definition names it.
+
+3. **Sign off the split without a gap, or send it to the forced step?**
+
+   * **Problem:**
+     - The default has no stated horizon and the data no label dates, so a refit at a window's start would not yet have known the newest training labels, and the length of the gap they need cannot be measured.
+     - A gap of 250,000 applications, half a window, leaves the oldest window 42% of the rows, under the floor of half, so three windows of the competition's size hold only without a gap.
+     - The splits comment calls the missing gap an exception like alfa_battle_2_0_task_2's, but no curator's line in this record signs it off, and the split tree leaves that call to a person.
+   * **Port:** opened by the port of the definition onto main's split tree (AI, 2026-12-01); the split is unchanged and names the leaf of a person's exception[^p3-tree].
+   * **Effect on the task:** with the sign-off the windows stay; without it the split goes to the forced step, where a stationary-relation test over the id order decides between a forced split and the windows.
+   * **Experiments:** the builder's measurements (2026-11-09, untuned LightGBM at equal training size of 500,000 rows, two draws each):
+
+     | Window | Cost of a 250,000-application gap (ROC AUC) | Two draws differ by up to |
+     |---|---|---|
+     | newest | 0.0015 | 0.003 |
+     | second | 0.0010 | 0.003 |
+
+   * **Consistency:**
+     - alfa_battle_2_0_task_2 (same bank and target, no label dates) and lending_club carry the same exception, signed off by Lennart on 2026-10-21[^p3-s10].
+     - The review's main points sent this case to the item across datasets on such exceptions, which no amendment has settled since.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Sign off no gap (implemented) | a CC line and an exception line in the record; the split stays | as for the sibling; the measured cost of a gap is within the noise of two draws | the newest training labels may not have matured |
+     | B | A gap of 250,000 applications | the windows train up to half a window before them; the oldest window on 42% | closer to a refit that waits for labels | a second exception, the floor; no measured delay to size the gap |
+     | C | The forced step | run the stationary-relation test over the id order and follow the tree | no exception | three windows of the competition's size are possible, so a forced split loses the forward test |
+
+   * **Recommendation:** A, as for alfa_battle_2_0_task_2: the same facts, and a gap costs no more than the noise. **Decision:** A, B or C?
+
+   **Notes for the AI:** on A, write `**Exception to SPLIT-10 (<date>, Lennart):** ... Serves SPLIT-14: ...` into the
+   record's comments and the date into the splits comment; on B, `TemporalSplits(..., gap=250_000)` and the curator's
+   line for the 42% window; on C, run the test of the checks section over three to five id blocks and walk the forced
+   step.
+
+   [^p3-tree]: split_tree.md, "Who answers": the windows exception (training down to 30%, wider windows, or no gap) is a person's call; the agent answers no.
+   [^p3-s10]: **SPLIT-10** (Should): a gap of about the label's delay; where the gap a case needs breaks the training floor, the departure is an exception. Cases table: alfa_battle_2_0_task_2 and lending_club (2026-10-21, Lennart).
+
+4. **Accept that the oldest window trains on 49.7% of the applications?**
+
+   * **Problem:**
+     - Since the port the container keeps every application (3,000,000), and each train side every earlier one but the applications of the window's repeat clients.
+     - The oldest window so trains on 1,492,257 applications, 49.7% of the rows, just under the floor of half; the others train on 66.3% and 82.9%.
+     - Before the port the definition kept only the 2,503,777 applications a split used and read the floor on the history before the filter (50%).
+   * **Port:** opened by the port onto main (AI, 2026-12-01); `dataset check` would warn `splits_train_under_half` until the warning is accepted with the curator's line[^p4-s14].
+   * **Background:** the repeat-client shortcut is removed whatever it costs the floor[^p4-s9]; the 7,743 applications it removes from the oldest train side are the whole shortfall.
+   * **Effect on the task:** none on the rows or the scores; the warning stays until accepted.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Accept the 49.7% (implemented) | a CC line; the definition accepts `splits_train_under_half` with that date | the competition's window size; the shortfall is the repeat-client filter | an exception, if a small one |
+     | B | Windows of 490,000 applications | the oldest window trains on about 50.7% | no exception | departs from the competition's 500,000 |
+
+   * **Recommendation:** A: the shortfall of 0.3 points comes from removing a shortcut, which the rule puts before the floor. **Decision:** A or B?
+
+   **Notes for the AI:** on A, add `accepted_check_warnings = {"splits_train_under_half": "..."}` with the CC date;
+   on B, `WINDOW = 490_000` and the windows text of the splits comment and the notes.
+
+   [^p4-s14]: **SPLIT-14** (Must): every window trains on at least 50% of the data; a window under 50% is the curator's exception, down to 30%, accepted only once the record carries the curator's CC line.
+   [^p4-s9]: **SPLIT-9** (Must): a training row whose label tells a test row's outcome and was not yet known at the prediction point must not be in train; the shortcut is measured and removed, whatever it costs the floor.
+
+5. **What does one step of the application id count, now that a benchmark samples the train sides?**
+
+   * **Problem:**
+     - A `_1m` version may no longer build its own split, so the container keeps every earlier application and a benchmark draws 1M by the default rule: the newest year before the window, extended back until it holds 1M rows[^p5-budget].
+     - On a numeric time column that rule needs what one step counts (minutes to years), and the build stops without it; the application id counts applications, whose dates are unknown.
+     - Any unit gives the same draw here, the newest 1M applications of each train side, as no unit's year (at most 525,600 steps) holds 1M ids.
+   * **Port:** opened by the port onto main (AI, 2026-12-01); the definition now declares its split (the windows and the repeat-client filter give the same positions as the custom split) and leaves the unit out, so it imports but does not build.
+   * **Effect on the task:** a benchmark that uses the default trains on the newest 1M applications instead of the random 1M of all earlier ones the definition drew; the task gamer measured the newest 300k against a random 300k at +0.0046, +0.0037 and +0.0009 ROC AUC (newest window first).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | No unit (implemented) | the definition imports; `dataset check` and the build stop | claims nothing false | no container |
+     | B | A nominal unit (`"days"`) with the reason in the notes | builds; the default draws the newest 1M applications | no framework change | the README reads one application as a day, which no source says |
+     | C | A sampler for an order without a calendar | the framework lets a row order declare its train sample (the newest N rows, or random rows) | true to the data; also serves other id orders | a change beyond this dataset |
+
+     Effort: C is a change to the shared definition code and its tests, for a person to schedule.
+   * **Recommendation:** C, with B as a stopgap if a container is needed before it. **Decision:** A, B or C?
+
+   **Notes for the AI:** on B, add `time_unit="days"` to `Temporal(...)` and a `Row budget:` sentence that the unit is
+   nominal; check that the bundle check comparing the horizon with the unit does not fire; on C, open a GitHub issue
+   for the sampler.
+
+   [^p5-budget]: knowledge-data-foundry definitions.md, "Larger than the row budget: the `_1m` version": the test side is capped in the container, the train side keeps every row, and a benchmark sub-samples it (Lennart, 2026-11-10); the refusal of a custom split on a `_1m` version stays (Lennart, 2026-11-30).
 
 **Review panel:** ship after changes (mediator). The rebuttal round was skipped under the budget rule: the opening
 briefs converged except on `time_index` as an input and the id-order quote, which the mediator settled from the

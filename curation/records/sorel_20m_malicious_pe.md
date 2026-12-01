@@ -3,6 +3,7 @@ unique_name: sorel_20m_malicious_pe
 name: 'SOREL-20M: Sophos-ReversingLabs 20 million Windows PE malware dataset'
 checked_by:
 - Lennart
+- Andrej
 data_foundry_status:
 - 'DF: Yes'
 suggestion: 'Yes'
@@ -11,8 +12,13 @@ tags:
 - AI-Filled (Verify)
 - Non-IID (Temporal)
 - Many features
+- 'Samples: Over Time'
+- 'Time: Dated'
+- 'Target: Fixed Delay'
+- Dated Event Log
 original_source: Company
 year: '2020'
+collection_period: Jan 2017 - Apr 2019
 domain: technology & internet
 required_split:
 - Temporal (NON-IID)
@@ -48,7 +54,7 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 ## Review
 
-**Outcome:** added as `sorel_20m_malicious_pe_1m`. Sophos and ReversingLabs' SOREL-20M Windows executable files (a fixed sixteenth of the release: 1,251,351 files whose SHA-256 begins with 0, first seen from January 2017 to April 2019) with the release's EMBER version 2 vector and the first sighting, tested on three 30-day windows that tile the release's own test set, each training on a random million earlier files; the AI recommends shipping it after the panel's changes, which are made: the sample's description corrected (prefix 0 is 48.9% malicious against 50.5% for the release, about 40,000 extra benign training files from benign batches of July-August 2017 and June-July 2018; the test windows unaffected), the feed rhythm of the first sighting named in `fit_reason`, and the stated 0 and late values of `header_coff_timestamp` noted as kept.
+**Outcome:** added as `sorel_20m_malicious_pe_1m`. Sophos and ReversingLabs' SOREL-20M Windows executable files (a fixed sixteenth of the release: 1,251,351 files whose SHA-256 begins with 0, first seen from January 2017 to April 2019) with the release's EMBER version 2 vector and the first sighting, tested on three 30-day windows that tile the release's own test set, each training on every earlier file (a benchmark fits on a random million); the AI recommends shipping it after the panel's changes, which are made: the sample's description corrected (prefix 0 is 48.9% malicious against 50.5% for the release, about 40,000 extra benign training files from benign batches of July-August 2017 and June-July 2018; the test windows unaffected), the feed rhythm of the first sighting named in `fit_reason`, and the stated 0 and late values of `header_coff_timestamp` noted as kept.
 
 ```text
 Verdict: ship after changes (made).
@@ -62,7 +68,44 @@ Record field: original_source `Company` against `Other` in the definition (Sopho
 
 **Priority 2:** from screening; the largest public table for static malware detection, but 97% of the vector is hashed bins or histograms, the labels come from undisclosed internal sources, and the task sits near its ceiling (ROC AUC 0.997). Factors: gap 0, use case 0, source +, shape +, risk -.
 
-**Main points:** Five calls: keep the SHA-256 prefix 0 sample with its corrected text or switch to an in-band prefix; ROC AUC or a partial ROC AUC up to a 0.1% false positive rate; the first sighting to the minute or to the day; the hashed blocks as plain columns; and whether to accept the missing-value-sentinel warning with the builder's text.
+**Main points:** Five calls: keep the SHA-256 prefix 0 sample with its corrected text or switch to an in-band prefix; ROC AUC or a partial ROC AUC up to a 0.1% false positive rate; the first sighting to the minute or to the day; the hashed blocks as plain columns; and whether to accept the missing-value-sentinel warning with the builder's text. Since the port onto main (2026-12-01): sign off the test windows (H).
+
+**Horizon:**
+
+* **Verdict:** keep the three 30-day windows without a gap (medium confidence); opened by the AI on 2026-12-01 in the
+  port onto main, because the curator signs off the windows of every new temporal dataset and the source gives no
+  refit cadence[^h-split12].
+* **Length:** 30 days stands for a monthly refit of the detector; the release has one test set of 88 days after a
+  validation set of 43 days (its config.py) and names no refit cadence, so the length is ours. The three windows
+  together are the release's test set, so the oldest trains on exactly its training and validation sets.
+* **Gap:** none. A label waits for the antivirus detections to settle, so a refit at a window's start would not yet
+  know the labels of its last weeks; every label is final in the release (December 2020), and training up to the
+  window's start instead of 30 days before it adds 0.00006 to 0.0007 ROC AUC at equal training size (splits
+  comment)[^h-split10].
+* **Time frame:** 1 January 2017 to 11 April 2019, the release's span (a fixed sixteenth of its files); the windows walk
+  back from the newest, which the newest-window rule allows with a reason: here the release's own test set[^h-split15].
+* **Options:**
+
+  | | Option | What it does | Test windows | Pro | Con |
+  |---|---|---|---|---|---|
+  | A | 30 days, no gap (implemented) | three 30-day windows from 12 January 2019, 07:54 UTC, each training on every earlier file | 3; 77,057 to 99,209 files each, all tested | the release's test set; a monthly refit; the late labels' effect is measured and stated | the last weeks' labels were not yet known at a window's start |
+  | B | 30 days after a 30-day gap | the same windows, training on files first seen 30 days or more before each | 3; the same files, all tested | no training label that a refit could not yet hold | departs from the release's own split; costs 0.00006 to 0.0007 ROC AUC at equal training size |
+  | C | 30 days, spread back into 2018 | the newest window and two earlier 30-day windows that keep at least half of the files for training | 3; not counted, all tested | months before the release's test set | the file volume rose fivefold from September 2018, so few earlier months pass the half-the-files floor; the windows fall in the release's training and validation sets |
+
+* **Recommendation:** A: the windows are the release's own test set, and the label-delay rule allows no gap when every
+  label is final at release and the measured effect is stated. **Decision:** A, B or C?
+
+**Notes for the AI:** on B, add `gap=30, gap_unit="days"` to `TemporalSplits`; on C, run `dataset windows` on the raw
+data for the candidates and set `cutoffs`; in both cases rewrite `task_summary.split` and the splits comment, re-run
+`dataset check`.
+
+[^h-split12]: **SPLIT-12** (Should): the curator signs off on the horizon and the test windows of every new temporal
+  dataset.
+[^h-split10]: **SPLIT-10** (Should, amended): no gap is needed where the collection covers what the gap guards against
+  and the measurements show no shortcut through recent labels; the notes give what the late labels add at equal
+  training size.
+[^h-split15]: **SPLIT-15** (Must for the newest window, Should for the others): the newest window is always tested;
+  the others are chosen from the use case, and walking back from the newest needs its reason.
 
 **Issues for the curator:**
 

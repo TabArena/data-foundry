@@ -12,12 +12,13 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
 from data_foundry.definition import (
     AbstractCuratedDataset,
     Decision,
     FeatureTypes,
     Metric,
-    RowBudget,
+    Source,
     TaskSummary,
     Temporal,
     TemporalSplits,
@@ -307,8 +308,8 @@ class Sorel20mMaliciousPe1m(AbstractCuratedDataset):
         ),
         split=(
             "Each test window is 30 days of the release's test period (12 January to 11 April 2019), so every test "
-            "file is newer than every training file; each training side is a random million of the earlier files (the "
-            "oldest window: all 985,619)."
+            "file is newer than every training file; each training side holds every earlier file (the oldest window "
+            "985,619), and a benchmark fits on a random million of the newest year before the window."
         ),
         changes=(
             "We use a fixed sixteenth of the files and test on three 30-day windows that together are the release's "
@@ -326,19 +327,31 @@ class Sorel20mMaliciousPe1m(AbstractCuratedDataset):
 
     # Dataset
     unique_name = "sorel_20m_malicious_pe_1m"
-    version_of = "sorel_20m_malicious_pe"
-    version_comment = """
-        We sample twice. Before the split, `_prepare_raw_files` keeps a fixed sixteenth of the release: the files whose SHA-256 begins with 0 (the hash of the file's bytes), 1,251,351 of the 19,389,877 files with a feature vector. The hash is independent of the file, but the release's benign files of July-August 2017 and June-July 2018 came in batches favouring low SHA-256 values, so this prefix holds about 40,000 more benign training files than the average prefix: 48.9% malicious against 50.5% for the release. The test windows are unaffected (benign ratio to the other prefixes 1.00 to 1.08). A sixteenth keeps the 2,381 float32 values per file at 12 GB in memory (the whole release would take 185 GB); it leaves the two newer train sides above the 1M budget, the oldest at 985,619 files, and each test window at 77,057 to 99,209 files, under the 500k budget. Then the v2 split protocol samples per test window: each train side is a random 1M of all earlier files (one random order for all windows; the oldest window's 985,619 files are all used), and each window keeps all of its files. Every sampled file is used by some split.
-    """
-    year = "2020"
     domain = "technology & internet"
-    source = "Other"  # Sophos's public S3 bucket, listed in the AWS Open Data registry; code and README on GitHub
-    source_url = "https://registry.opendata.aws/sorel-20m/"
-    license = (
-        "SOREL-20M Terms and Conditions of Use (Sophos): for security research on malware detection; no "
-        "redistribution of the content or of works derived from it. Code: Apache-2.0"
+    sources = (
+        Source(
+            role="publication",
+            platform="Other",  # Sophos's public S3 bucket, listed in the AWS Open Data registry; code and README on GitHub
+            url="https://registry.opendata.aws/sorel-20m/",
+            license=(
+                "SOREL-20M Terms and Conditions of Use (Sophos): for security research on malware detection; no "
+                "redistribution of the content or of works derived from it. Code: Apache-2.0"
+            ),
+            year="2020",
+            bibtex="""
+                @misc{harang2020sorel20m,
+                  title={{SOREL-20M}: A Large Scale Benchmark Dataset for Malicious {PE} Detection},
+                  author={Richard Harang and Ethan M. Rudd},
+                  year={2020},
+                  eprint={2012.07634},
+                  archivePrefix={arXiv},
+                  primaryClass={cs.CR},
+                }
+            """,
+        ),
     )
     data_tags = ()
+    split_leaf = "L-ORDER.windows"
     download_description = """
         We download the release's index `meta.db` (3.8 GB) and the EMBER feature LMDB `ember_features/data.mdb` (76.9 GB) from Sophos's public S3 bucket; no credentials are needed. The LMDB is downloaded whole: its pages lie in the order the entries were written, so the vectors of a sample are spread over the whole file. Not needed: the 515 GB `pe_metadata` LMDB, the 8 TB of malware binaries and the 172 GB `lightGBM-features` arrays (the same values without the SHA-256 or the time). `_prepare_raw_files` then reads the sampled vectors (4 to 40 minutes).
 
@@ -348,21 +361,12 @@ class Sorel20mMaliciousPe1m(AbstractCuratedDataset):
         # or over https: https://sorel-20m.s3.amazonaws.com/09-DEC-2020/processed-data/meta.db (and .../ember_features/data.mdb)
         # S3 ETags (MD5 of the 8 MiB parts): meta.db f1a8b94f82855126f1fc75491abb7d79-452, data.mdb d85369833ea82488bc98c1daa8fefc56-9164
     """
-    bibtex = """
-        @misc{harang2020sorel20m,
-          title={{SOREL-20M}: A Large Scale Benchmark Dataset for Malicious {PE} Detection},
-          author={Richard Harang and Ethan M. Rudd},
-          year={2020},
-          eprint={2012.07634},
-          archivePrefix={arXiv},
-          primaryClass={cs.CR},
-        }
-    """
     curation_comments = """
         We start with `meta.db` (per file: the SHA-256, the label `is_malware`, the first-seen time `rl_fs_t`, the detection count and 11 behaviour tags) and the LMDB `ember_features/data.mdb` (one EMBER version 2 vector per file) of the SOREL-20M release (Sophos and ReversingLabs, 9 December 2020). `_prepare_raw_files` reads the vectors of the sampled files with an LMDB reader written out in `dataset.py` (no lmdb or msgpack package). The authors' LightGBM baseline (seed 0, from the release) scores our vectors of the 8,199 test files of an exploration sample exactly as its published results do (largest difference 1e-16; ROC AUC 0.982, Fig. 5: 0.981 over five seeds), and 0.71 with the values shifted by one column.
 
         - The prediction point is the file's first sighting in ReversingLabs' telemetry (`rl_fs_t`, UTC, to the minute), standing for the moment a detector first meets the file. Every feature is computed from the file's bytes, which exist then; the label comes from antivirus detections and Sophos's rules later.
-        - Rows: a fixed sixteenth of the release, the files whose SHA-256 begins with 0 (version comment). Files without a feature vector (335,120 of the release's 19,724,997, 3.0% of the benign and 0.4% of the malicious files; EMBER could not process them, the repository's `shas_missing_ember_features.json`) are not in the LMDB and not rows: no task row without the input (USE-7), as in the authors' splits, whose Table 1 counts (12,699,013 / 2,495,801 / 4,195,063 files) we match exactly. The paper's text gives 2,495,822 and 4,195,042, 21 files apart; its table adds up to our counts.
+        - Rows: a fixed sixteenth of the release, the files whose SHA-256 begins with 0 (the row budget, below). Files without a feature vector (335,120 of the release's 19,724,997, 3.0% of the benign and 0.4% of the malicious files; EMBER could not process them, the repository's `shas_missing_ember_features.json`) are not in the LMDB and not rows: no task row without the input (USE-7), as in the authors' splits, whose Table 1 counts (12,699,013 / 2,495,801 / 4,195,063 files) we match exactly. The paper's text gives 2,495,822 and 4,195,042, 21 files apart; its table adds up to our counts.
+        - The row budget: before the split, `_prepare_raw_files` keeps a fixed sixteenth of the release: the files whose SHA-256 begins with 0 (the hash of the file's bytes), 1,251,351 of the 19,389,877 files with a feature vector. The hash is independent of the file, but the release's benign files of July-August 2017 and June-July 2018 came in batches favouring low SHA-256 values, so this prefix holds about 40,000 more benign training files than the average prefix: 48.9% malicious against 50.5% for the release. The test windows are unaffected (benign ratio to the other prefixes 1.00 to 1.08). A sixteenth keeps the 2,381 float32 values per file at 12 GB in memory (the whole release would take 185 GB); it leaves the two newer train sides above the 1M budget, so the dataset ships as this `_1m` version, the oldest at 985,619 files, and each test window at 77,057 to 99,209 files, under the 500k budget. Each window keeps all of its files and each train side every earlier file, so the container holds every sampled file. The container records the 1M train budget, and a benchmark sub-samples each train side over it to 1M files before a fit (`subsample_train`; by default a random 1M of the newest year before the window, extended back in time until it holds 1M files).
         - Out, as known only after the first sighting or taken from the label (LEAK-10): `rl_ls_const_positives`, the number of antivirus vendors detecting the file in ReversingLabs' telemetry ("at the time of collection", abstract), and the 11 behaviour tags (token counts parsed from the vendors' detection names). The count splits the labels without overlap: benign 0 or 1, malicious 5 or more, no file with 2 to 4 (decision below). Out too: `sha256` (an identifier, CLEAN-3) and `rl_fs_t` (now the date `first_seen`).
         - Repair (CLEAN-12): EMBER v2 hashes the machine, the subsystem and the PE type (magic) into 10 bins each, one entry of +1 or -1 per file. We turn each back into the names that hash to the file's bin and sign: the names LIEF 0.9.0 gives these fields (LIEF is the parser of EMBER v2), with ARM64 and "unnamed" for a code LIEF does not name, joined by " / " where names share one ("AMD64 / ARM64", "WINDOWS_GUI / XBOX"); missing for the 119 files LIEF could not parse (35 benign, 84 malicious; all three fields hashed the empty string). The 30 hashed columns leave.
         - Note: the other hashed blocks (the header and DLL characteristics, the section sizes, entropies and virtual sizes by section name, the entry section's name and properties, the imported libraries and functions, the exports) and the byte, byte-entropy and character histograms ship as plain numeric columns, as the authors vectorise them. Only the malicious binaries are released ("Benign files are excluded due to potential intellectual property concerns", Sec. 5, footnote 3), so this vector is the only representation of every file, and the field's detectors (the authors' LightGBM and neural network) read it as columns. They are no spectrum (CLEAN-26): no axis of a physical measurement and no field default to process them by. ember2024_malware_detection ships its version 3 vector the same way.
@@ -396,10 +400,8 @@ class Sorel20mMaliciousPe1m(AbstractCuratedDataset):
         ),
     )
     splits_comment = """
-        We test on three 30-day windows that together are the release's test set (files first seen from 12 January 2019, 07:54 UTC, the split time of the release's config.py, to 11 April 2019), newest first: from 13 March, 11 February and 12 January, each training on every file first seen before it, so the oldest window trains on exactly the release's training and validation sets. The release has one test set of 88 days after a validation set of 43 days; 30-day windows are a monthly refit of the detector, and three windows are the fewest the protocol takes. No gap: a label waits for the antivirus detections to settle, so a detector refit at a window's start would not yet know the labels of its last weeks, but every label is final in the release (December 2020, 20 months after the last file) and the measurements show no shortcut through them: at equal training size (200,000 files, untuned LightGBM, 2 seeds) training up to the window's start instead of 30 days before it adds 0.00006 to 0.0007 ROC AUC, 0.05 to 1.3 points of the true positive rate at a 1% false positive rate and 1.3 to 3.0 points at 0.1% (6 of 6 fits, 3 windows); 0 to 2 test files a window share their exact vector with an earlier file; and no sign of labels cut by the release: the malicious share of the newest months (25% to 40%) lies in the band of the earlier ones (leak probe 13, |z| at most 2.1), its fall began in September 2018 with the fivefold rise in volume, and the malicious files of every week to the end have 21 to 23 detections on average. The release's own split has no gap either. Each test window keeps all of its 77,057 to 99,209 sampled files (under the 500k budget); each train side is a random 1M of all earlier sampled files (one random order for all windows), the oldest all of its 985,619.
+        We test on three 30-day windows that together are the release's test set (files first seen from 12 January 2019, 07:54 UTC, the split time of the release's config.py, to 11 April 2019), newest first: from 13 March, 11 February and 12 January, each training on every file first seen before it, so the oldest window trains on exactly the release's training and validation sets. The release has one test set of 88 days after a validation set of 43 days; 30-day windows are a monthly refit of the detector, and three windows are the fewest the protocol takes. No gap: a label waits for the antivirus detections to settle, so a detector refit at a window's start would not yet know the labels of its last weeks, but every label is final in the release (December 2020, 20 months after the last file) and the measurements show no shortcut through them: at equal training size (200,000 files, untuned LightGBM, 2 seeds) training up to the window's start instead of 30 days before it adds 0.00006 to 0.0007 ROC AUC, 0.05 to 1.3 points of the true positive rate at a 1% false positive rate and 1.3 to 3.0 points at 0.1% (6 of 6 fits, 3 windows); 0 to 2 test files a window share their exact vector with an earlier file; and no sign of labels cut by the release: the malicious share of the newest months (25% to 40%) lies in the band of the earlier ones (leak probe 13, |z| at most 2.1), its fall began in September 2018 with the fivefold rise in volume, and the malicious files of every week to the end have 21 to 23 detections on average. The release's own split has no gap either. Each test window keeps all of its 77,057 to 99,209 sampled files (under the 500k budget); each train side holds every earlier sampled file (the oldest 985,619), and a benchmark fits on a random 1M of the newest year before the window (the row budget, curation notes).
     """
-    row_budget = RowBudget(train=1_000_000, test=500_000)
-
     prepared_raw_files = (VECTOR_FILE, COUNTS_FILE)
 
     def _prepare_raw_files(self, raw_dir: Path) -> None:

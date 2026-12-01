@@ -3,6 +3,7 @@ unique_name: cesnet_quic22_service_classification
 name: 'CESNET-QUIC22: QUIC traffic dataset for service classification'
 checked_by:
 - Lennart
+- Andrej
 data_foundry_status:
 - 'DF: Yes'
 suggestion: 'Yes'
@@ -12,8 +13,13 @@ tags:
 - Non-IID (Temporal)
 - Many features
 - Many class
+- 'Samples: Over Time'
+- 'Time: Dated'
+- 'Entities: Recur'
+- Dated Event Log
 original_source: Other
 year: '2022'
+collection_period: Oct 2022 - Nov 2022
 domain: technology & internet
 required_split:
 - Temporal (NON-IID)
@@ -51,7 +57,7 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 ## Review
 
-**Outcome:** added as `cesnet_quic22_service_classification_1m`. QUIC flow records of four weeks on the CESNET2 backbone (31 October to 27 November 2022), labelled with one of 102 web services from the server name, which is not an input; a fixed 1-in-20 hash sample of the release, tested on three 4-day windows (16 to 27 November) with a random million earlier flows per train side; the AI recommends shipping it after the panel's changes, which are made.
+**Outcome:** added as `cesnet_quic22_service_classification_1m`. QUIC flow records of four weeks on the CESNET2 backbone (31 October to 27 November 2022), labelled with one of 102 web services from the server name, which is not an input; a fixed 1-in-20 hash sample of the release, tested on three 4-day windows (16 to 27 November) with every earlier flow on each train side (a benchmark fits on a random million); the AI recommends shipping it after the panel's changes, which are made.
 
 ```text
 Verdict: ship after changes (made).
@@ -64,9 +70,44 @@ Probes: the final leak-stability run did not finish. Its first lines match the b
 For the curator: 1, the server address and network as inputs; 2, the closed world of 102 services; 3, class-weighted log loss; 4, accept the check warning `task_stratify_high_cardinality`.
 ```
 
-One more drop is decided with `ember2024_malware_detection`, issue 3: the smallest server-side size bin, constant only in the shipped frame (6 of the 7.0M sampled flows, none drawn), is dropped here; ember's issue 3 sets the rule for both.
+One more drop is decided with `ember2024_malware_detection`, issue 3: the smallest server-side size bin, constant only in the shipped frame (6 of the 7.0M sampled flows, none drawn), is dropped here; ember's issue 3 sets the rule for both. Under main's row budget the 6 flows most likely ship (issue 5, from the port onto main).
 
-**Main points:** Keep the server's address and network as inputs or drop them as the source's models do; keep the closed world of 102 services or add an "other" class; score plain or class-weighted log loss; accept the stratify warning.
+**Main points:** Keep the server's address and network as inputs or drop them as the source's models do; keep the closed world of 102 services or add an "other" class; score plain or class-weighted log loss; accept the stratify warning. Since the port onto main (2026-12-01): sign off the test windows (H), and keep or drop the smallest server-side size bin (5).
+
+**Horizon:**
+
+* **Verdict:** keep the three 4-day windows without a gap (medium confidence); opened by the AI on 2026-12-01 in the
+  port onto main, because the curator signs off the windows of every new temporal dataset and the source's weekly
+  periods cannot give three windows that each train on half of the flows[^h-split12].
+* **Length:** four days stands for a refit every few days on the flows whose server name the monitor could still read;
+  the evaluation paper trains one model on the first week and tests it on each of the next three, which trains on 21%
+  of the service flows and scores one model on three periods. Weekly windows train the week of 14 November on 49.2%
+  and the week of 7 November on 21.4%; four days is the widest length that keeps every window at half or more (59.7%,
+  69.4% and 87.8%)[^h-split14].
+* **Gap:** none: the label is the server name of the connection's own first packet, known when the flow record is
+  exported.
+* **Time frame:** 31 October to 27 November 2022, the release's four weeks; the windows are its last twelve days, the
+  only four-day periods that pass the half-the-flows floor, so walking back from the newest needs no other
+  reason[^h-split15]. The oldest window holds the Czech holiday of 17 November and the bridge day after it.
+* **Options:**
+
+  | | Option | What it does | Test windows | Pro | Con |
+  |---|---|---|---|---|---|
+  | A | Four days, no gap (implemented) | the last three 4-day periods (16 to 19, 20 to 23 and 24 to 27 November), each training on every earlier flow | 3; 684k to 1.29M flows each, 500k tested in each | the widest windows the floor allows; a refit every few days | shorter than the paper's weekly periods; the oldest window leans to a weekend's class mix |
+  | B | Two days, no gap | the last three 2-day periods (22 to 27 November), each training on every earlier flow | 3; not counted, at most 500k tested in each | a refit every two days; a larger training share | a window of two days is all weekend or all weekdays, so the windows differ by the weekly cycle |
+
+* **Recommendation:** A: no source gives a refit cadence, and four days is the closest to the paper's weekly periods
+  that the floor allows. **Decision:** A or B?
+
+**Notes for the AI:** on B, set `TemporalSplits(window=2, unit="days", n_windows=3)` and rewrite `task_summary.split`
+and the splits comment; re-run `dataset check`.
+
+[^h-split12]: **SPLIT-12** (Should): the curator signs off on the horizon and the test windows of every new temporal
+  dataset.
+[^h-split14]: **SPLIT-14** (Must): at least three windows, each training on at least half of the data (down to 30% as
+  the curator's exception).
+[^h-split15]: **SPLIT-15** (Must for the newest window, Should for the others): the newest window is always tested;
+  the others are chosen from the use case, and walking back from the newest needs its reason.
 
 **Issues for the curator:**
 
@@ -168,6 +209,27 @@ One more drop is decided with `ember2024_malware_detection`, issue 3: the smalle
    **Notes for the AI:** on yes, write `accepted_check_warnings = {"task_stratify_high_cardinality": "service is the target (102 classes); the row budget is stratified on it on purpose so each test window and train side keeps its rare services (15-24 test flows of the rarest)"}` in `dataset.py` and re-run `dataset check`.
 
    [^tp8]: **TP-8**: rare classes stay; the cut keeps every class in each window.
+
+5. **Keep dropping the smallest server-side size bin now that its six non-zero flows ship?**
+
+   * **Problem:**
+     - `psize_bin1_rev` (server packets under 16 bytes) is 1 to 3 in 6 of the 7.0M sampled flows and 0 in all others; it was dropped as constant because none of the 6 was in the earlier frame of a random 1M per train side[^clean5].
+     - Main's row budget, met in the port onto main (AI, 2026-12-01), keeps every earlier flow on a train side and caps only the test windows, so the container now holds the 7.0M sampled flows but the newest window's unsampled ones, and the 6 flows most likely ship.
+     - The column is then constant neither over the task rows nor in the shipped frame, so the reason given for the drop no longer holds; ember2024_malware_detection's issue 3 (one rule for both) has the same answer turn.
+   * **Effect on the task:** none measurable: 6 non-zero values in millions of flows.
+   * **Experiments:** none; the raw data was not available in the port, so where the 6 flows fall was not checked.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Drop (implemented) | `psize_bin1_rev` stays in the dropped constants | the column set as reviewed | drops a column that is not constant, with a reason that no longer holds |
+     | B | Keep | `psize_bin1_rev` ships, with the client side's `psize_bin1` still dropped as constant | the histogram as the source publishes it; the constant-column rule as written | one more column of almost only zeros |
+
+   * **Recommendation:** B, if the rebuilt frame holds any of the 6 flows; A stays right if all 6 fall in the newest window's unsampled flows. **Decision:** A or B?
+
+   **Notes for the AI:** on B, remove `"psize_bin1_rev"` from the constant-column drop in `_clean`, rewrite the "Constant over the task rows" bullet and the histogram bullet (31 count columns), re-run `dataset check`; check first on the rebuilt frame how many of the 6 flows it holds.
+
+   [^clean5]: **CLEAN-5** (Should): drop constant columns, all-missing columns and exact copies of another column.
 
 **Review panel:** ship after changes (mediator). Tier full: claim auditor, column auditor, split auditor, domain practitioner, blind reviewer, task gamer, precedent checker, advocate, critic, mediator; the rebuttal round was skipped, as the advocate's and the critic's briefs converged on ship after changes. The mediator ran no new experiment. Final leak-stability run: did not finish; its first lines match the builder's run (all features 0.984). Claim audit: no claim that bears on validity refuted; negative gaps, the QUIC version attribution and the feature count corrected. Blind review: would benchmark; main concern the server address. Task gamer: the whole-flow columns gain 0.034-0.045 log loss over a first-30-packets point (the use case reworded to exported records, the number in the notes). Debate: agreed on the split, the dropped server name and the export point; disputed: the address (issue 1), the closed world (issue 2), class weighting (issue 3).
 

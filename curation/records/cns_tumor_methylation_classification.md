@@ -3,6 +3,7 @@ unique_name: cns_tumor_methylation_classification
 name: DNA methylation-based classification of human central nervous system tumors [reference set], GEO GSE90496
 checked_by:
 - Lennart
+- Andrej
 data_foundry_status:
 - 'DF: Yes'
 suggestion: 'Yes'
@@ -13,8 +14,11 @@ decision_markers:
 tags:
 - AI-Filled (Verify)
 - Many features
+- 'Samples: No Time Dimension'
+- Experimental Results
 original_source: Other
 year: '2018'
+collection_period: Unknown
 domain: medical & healthcare
 required_split:
 - Random (IID)
@@ -57,6 +61,8 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 **Assessment (AI, 2026-11-08):** distinct from sarcoma_methylation_classification although 40 arrays are in both (35 of GSE90496, 5 of GSE109379): a CNS tumour classifier (91 classes) against a sarcoma classifier (65 classes), two tasks of one source line (PROV-7). /add-dataset decides whether the shared arrays leave one.
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (five text fixes made: the 27/29 count, the 10-15% chip optimism in splits_comment, the `Class-dependent Recording` marker for the material, the 35/40 shared-array note, the fit note; plus a LEAK-9 protocol line on test-batch rebalancing); keep the 91 classes until a class-by-class check against WHO 2021; disputed: SEL-4 (clustering-drawn subclasses), MET-5 (optional scoring column); for the curator: issues 1-3 (3: accept the stratification warning). Priority 4: gap + (multiclass thin), use case + (classifier in routine neuropathology), source + (Nature paper, GEO), shape + (2,801 patients, 428,800 features), risk - (open SEL-4 Must on part of the classes). Up from the screening's 3: shape moves from 0 to +, because the width is what the curator chose the large-candidates batch for (CC 2026-11-08).
+
+**Assessment (AI, 2026-12-01):** port onto main's collection facts: `Experimental Results` with `Samples: No Time Dimension`, as patient data without dates whose target is a tumour's class measured on banked specimens (SPLIT-34, rule 5; the precedents `sarcoma` and `lung_adenocarcinoma_metastasis`). The series records no date per sample, one sample per patient, and the class exists with the profile, so no `Time:`, `Target:` or `Entities:` fact. `collection_period` Unknown: the source gives no profiling years; the submission date (2016-11-25) only bounds them. Split leaf L-EXP.random (a new patient's tumour, one row each) with the `Timeless` time basis; the shipped random split is unchanged.
 
 ## Review
 
