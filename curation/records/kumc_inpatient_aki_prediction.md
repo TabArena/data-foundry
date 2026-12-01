@@ -80,7 +80,7 @@ blood pressure), issue 3 (decode race).
 **Main points:** Three calls: keep the 35 medical diagnosis groups and the 26 remaining comorbidities from the
 discharge abstract with a note (issue 1, recommended); type the BMI and blood-pressure bands as ordered (issue 2,
 recommended; the definition keeps unordered codes now); decode race into words (issue 3, recommended; the definition
-keeps the codes now).
+keeps the codes now). Recheck (2026-12-01, for Andrej): issue 5 (repeat stays of one patient).
 
 **Record judgment:** valid. The authors' own Dryad deposit (CC0) for a peer-reviewed paper that names the actor, the
 moment and the decision (Perspective #2, risk at admission); the label counts equal the paper's. The screening's
@@ -217,6 +217,57 @@ moment and the decision (Perspective #2, risk at admission); the label counts eq
 
    [^tree]: **SPLIT-36**: the split is decided by walking the split decision tree from the record's collection type; a clinical study for later patients at the same clinic with no recorded date takes the order and windows step, and an order that is lost leads to the forced step, whose questions on a reason and on the risk only a person answers. **SPLIT-34**: collection types.
    [^forced]: **SPLIT-8** and **SPLIT-32**: a forward use case without usable time ships a forced split whose time basis names why and what stays untested; a person may instead give a reason from the domain or the use case (`AssumedStationaryRelation`) where nothing can be measured, or decline the risk and retire the task.
+
+5. **Keep one patient's repeat stays on both sides of the split, or group them by a patient link rebuilt from the features?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules: the entity-leakage rules added since the review panel ask for a stated verdict on repeats of a unit the data does not record, and make a key rebuilt from the features the curator's call; the panel's own reading (a similarity cluster may never be a group) predates them.
+   * **Problem:**
+     - The file has no patient key, yet the paper's counts imply that 44-61% of the kept stays share a patient with another kept stay, and a link from the features (same sex and race, age band within one, at least 4 history flags, 80% of the history and comorbidity flags alike) gives 16.6% of the rows a partner, 23 times the rate of the same link across sexes.
+     - The label travels with the link (a partner of an AKI stay has AKI in 23.5% of pairs, a partner of a stay without in 8.4%, base rate 9.4%), and a later stay's history can hold the earlier stay's kidney injury as a diagnosis, a label carried forward that in-context and nearest-neighbour models can read[^e44].
+     - The notes measure the cost but name no verdict, and the rules now allow grouping on a link whose match rule comes from how the data were recorded and whose chance rate is measured, while keeping the random split is the verdict for a link that cannot be recovered with enough confidence[^e42][^e24].
+   * **Background:**
+     - A hospital's next admissions include returning patients, whose earlier stays a model trained on earlier years would hold, so under the dated split the use case implies about half of these pairs are legitimate (the earlier stay in training); the order of a patient's stays cannot be recovered, so the other half cannot be cut apart from it[^u10].
+     - The panel's precedent checker found the keep consistent with sepsis_survival_minimal_clinical_records (repeat admissions on both sides, kept) and with fremtpl2 at the time (no groups from inferred links); frempl_french_motor_personal_line has since been grouped on a calibrated link.
+   * **Effect on the task:** small as measured; models that memorise rows gain most, and the rank of the model families does not change.
+   * **Experiments:**
+     - The review panel's split auditor, on the shipped splits: every likely partner of a test stay removed from training, against removing as many random training rows with at least 4 history flags (ROC AUC, purge minus control):
+
+       | Model | All test rows | Test rows with a partner in training (13%) |
+       |---|---|---|
+       | untuned LightGBM (6 folds) | -0.0015 (SD 0.0024) | -0.0189 (SD 0.0080, 6 of 6 folds) |
+       | logistic regression (3 folds) | -0.0003 | -0.009 |
+       | deep random forest (3 folds) | -0.0077 | -0.030 |
+       | kNN, 50 neighbours, Jaccard (3 folds) | -0.0031 | -0.018 |
+
+     - Today's probes on the shipped definition: near copies at similarity 0.85 hold 3.1% of the rows, with a grouped-minus-random gap of -0.001; 0.3% of the test rows have their exact profile in training, and a lookup of its label gains +0 on 9 of 9 splits.
+   * **Consistency:**
+     - sepsis_survival_minimal_clinical_records keeps repeat admissions on both sides (Lennart, 2026-10-06); liberty_mutual_fire_peril_loss_cost keeps a real link that carries no label.
+     - frempl_french_motor_personal_line groups on a link written from the recording (one record starts the day the other ends, the driver a year older); here the link rests on coarse bands and flags that also make distinct patients look alike.
+   * **Unknown:**
+     - Whether a later stay's history flag for acute renal failure matches its partner's AKI label above shuffled labels, the test for a label carried forward; not run.
+     - How large the link's connected components are, which decides whether grouping would hold most stays together; not run.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Random stays, link not recoverable (implemented) | the random split as now; the notes name the verdict (the patients and the order of their stays cannot be recovered with enough confidence), with the overlap and the measured cost | returning patients are part of the use case, and their earlier stays are legitimate training; measured cost 0.0015 overall; the population stays | a later stay can tell an earlier test stay's label; a memorising model gains up to 0.008 (deep forest) |
+     | B | Group stays by the rebuilt link | the link's connected components as groups of a grouped random split, the link kept out of the features | removes the detectable part of the leak, as the rules aim to where the evidence allows | the link finds a lower bound of the repeats (16.6% of rows against 44-61%); it also takes out the legitimate earlier stays; a key from coarse bands is less certain than a recording rule |
+     | C | Drop one stay of each linked pair | the partnered rows thinned to one stay per link | no linked pair crosses the split | loses up to 16.6% of the rows, the sicker, richly coded stays; the use case scores every admission, returning ones included |
+
+     Effort: B needs the link built in the definition and the two tests under Unknown run on the data; C needs the label shares before and after the drop.
+
+   * **Recommendation:** A, with the verdict written into the notes: the use case scores returning patients too, about half of the measured gain is one a dated split would also allow, and the link is too coarse to serve as a key; B if the carried-label test reads clearly above shuffled labels. **Decision:** A, B or C?
+
+   **Notes for the AI:**
+   - Before the decision, if wanted: the carried-label test (in linked pairs, the history flag for acute and unspecified renal failure, CCS 157, of one stay against the partner's `aki_during_stay`, against shuffled labels) and the component sizes of the link, on the compute nodes.
+   - A: rewrite the repeat-stays bullet of `curation_comments` as the verdict "not recoverable" (no copies to drop: each stay has its own label), keeping the measured numbers and the half-legitimate reading; re-run `dataset check`.
+   - B: build the link in `_clean` (sex, race, age band within one, at least 4 history flags, Jaccard 0.8 on the history and comorbidity flags), its connected components as a group column not shipped as a feature; declare grouped splits, `split_leaf` and the time basis `ForcedGroupedFromTemporal` with its reason; rewrite `task_summary.split`, the split and repeat-stays bullets; re-run `dataset check`, the leak and hidden-group probes, and the split tests.
+   - C: drop all but the first stay (in file order within each label block, so by a rule blind to the label) of each component; report the rows dropped by label and the AKI share before and after; rewrite `task_summary.row` and the counts; the same checks.
+
+   [^e42]: **LEAK-42** (Must): repeats of a unit the data does not record get one of four verdicts in the notes (natural, entity fix, temporal fix, not recoverable); "A key or an order rebuilt from the features is a discussion point for the curator, decided case by case by how certain the evidence is that it holds."
+   [^e24]: **SPLIT-24** (Must): group on a true id or one constructed from the data, exactly or "by a calibrated link" whose match rule comes "from how the data were recorded ... never from the score", with a chance rate (**LEAK-43**); "Never on a similarity-threshold cluster".
+   [^e44]: **LEAK-44** (Should): a later record of the same unit that holds this record's label in a feature ("a readmission that tells the earlier stay was survived") carries the label forward; methods that read the training rows at prediction time can use it, and once a key and an order exist it is tested against shuffled labels.
+   [^u10]: **USE-10** (Must): for a known entity its history is legitimate and the split is temporal; **SPLIT-29** (Must): an IID split is wrong when many rows share an entity "that new data would not have" and the entity carries the label.
 
 **Review panel:** ship after changes (mediator). Tier full: the claim, column and split auditors, the domain
 practitioner, the blind reviewer, the task gamer and the precedent checker, then the advocate and the critic with one

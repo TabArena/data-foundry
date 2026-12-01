@@ -76,7 +76,7 @@ Together with the 554 clusters that copy another cluster (3 of the 557 copies we
 cannot be tested as a group.
 
 **Main points:** How to state the use-case fit (implemented: approximate, with the population gap named), and whether to keep the source's per-cohort normalised values as an exception although the raw files exist
-(implemented: kept). Port onto main (2026-12-01): issue 3 (a forward split on the arrays' scan order).
+(implemented: kept). Port onto main (2026-12-01): issue 3 (a forward split on the arrays' scan order). Recheck (2026-12-01, for Andrej): issues 4 and 5 (scan periods as on the sibling, the recording marker).
 
 **Record judgment:** valid. Two prospective multicentre trials (NEJM 2015) on GEO; the sibling
 `lung_cancer_epithelial_genexp` is another cohort and stays its own dataset. Priority 3: gap 0, use case 0, source +, shape 0, risk -.
@@ -174,6 +174,75 @@ cannot be tested as a group.
 
    [^tree]: **SPLIT-36**: a definition's split is decided by walking the split decision tree from the record's collection type; a clinical study for later patients at the same clinic without a recorded date takes the order and windows step on an order rebuilt from the data (**SPLIT-22**), and three windows or more with the training share of **SPLIT-14** and the scored units of **SPLIT-33** give a temporal split.
    [^forced]: **SPLIT-8** and **SPLIT-32**: a forward use case without usable time ships a forced split whose time basis names why and what stays untested; a person may instead sign off a flat stationary-relation reading as `StationaryRelation`.
+
+4. **Hold out whole scan periods, as the sibling does, instead of random patients?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules and precedents; it adds to the question of issue 3 the design the sibling `lung_cancer_epithelial_genexp` ships, which issue 3 does not offer.
+   * **Problem:**
+     - The arrays carry a scan-batch signature that follows the label: the benign share runs from 6% to 65% by scan day, the expression tells one scan day from the rest at ROC AUC 0.67 to 0.91, and the scan day alone scores 0.62.
+     - On the sibling, with the same mechanism (cancer share 4% to 70% by scan period, a period signature at 0.90 to 0.98 within each class), you held out whole scan periods on 2026-11-12, because random folds scored 0.05 to 0.14 above held-out periods at equal training size.
+     - Here the measured gap is small and within noise, a fact that may set the case apart, but it was measured on other folds than the sibling's equal-size comparison, and a random split that rewards reading a batch's label share is what the rule warns of[^s29].
+   * **Background:** the scan dates come from the CEL headers (19 scan days in 6 scan months); the definition does not read them. Issue 3's forward windows on the scan order would keep each scan day on one side too, if cut at scan-day boundaries.
+   * **Effect on the task:** a random split lets a model read a scan day's cancer share when it can tell the day; the measurements below show no model doing so.
+   * **Experiments:** the review panel's split auditor (L2 logistic regression on the 5,000 most variable clusters) and the curation notes (out-of-fold predictions of 3 repeats of 3-fold CV, scored within scan days and pooled):
+
+     | Reading | ROC AUC |
+     |---|---|
+     | random patients (3 repeats of 3 folds) | 0.728 (SD 0.045) |
+     | grouped by scan day (19 days) | 0.734 (SD 0.023) |
+     | grouped by scan month (6 months) | 0.705 (SD 0.086) |
+     | logistic regression, within scan days against pooled | 0.768 against 0.748 |
+     | LightGBM, within scan days against pooled | 0.674 against 0.671 |
+
+   * **Consistency:** `lung_cancer_epithelial_genexp` holds out six scan periods, forced from temporal (Andrej, 2026-11-12), with the reason that random folds scored clearly higher; no measurement here shows that gap.
+   * **Unknown:** held-out scan periods against random folds at equal training size, the sibling's comparison; not run.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Random patients (implemented) | the split as now, with issue 3 deciding its time basis or a forward split | no gap measured here; every scan batch in every training pool | departs from the sibling's design on the same mechanism; the deciding comparison was not run at equal training size |
+     | B | Whole scan periods held out | the scan date of each kept array read from the CEL headers, cut into periods of whole scan days, grouped 3-fold over the periods; time basis `ForcedGroupedFromTemporal` | the sibling's design; no scan batch on both sides | few periods (6 scan months) give noisy folds; tests transfer across processing batches more than new patients; replaces issue 3's forward windows |
+
+     Effort: B reads the scan dates from the 2.8 GB CEL archive's headers, as issue 3's b and c do.
+
+   * **Recommendation:** A, with the measured gap named as the fact that sets the case apart from the sibling; if you take issue 3's b, cut its windows at scan-day boundaries, which keeps the batches apart anyway. B if the sibling's design should hold for both. **Decision:** A or B?
+
+   **Notes for the AI:**
+   - This issue and issue 3 decide one split: on B, issue 3 resolves with it; on A, issue 3 stands as written, and its windows (option b) are cut at scan-day boundaries.
+   - B: in `_load_raw` read each kept array's scan date from its CEL header (download `GSE66499_RAW.tar`), cut the rank of the dates into periods of whole scan days (as the sibling's `scan_period`), keep it as the group and no feature; declare grouped 3-fold splits with repeats, `split_leaf = "L-FORCED.periods"`, the time basis `ForcedGroupedFromTemporal` with its reason; propose the acceptance of a few-groups warning with the decision, as on the sibling; rewrite `task_summary.split`, `splits_comment` and the split bullet; re-run `dataset check`, the leak and task probes, and the split tests.
+
+   [^s29]: **SPLIT-29** (Must): "An IID split is wrong when many rows share an entity that new data would not have and the entity carries the label. Why: a random split then rewards recognising the entity."
+
+5. **Mark the record `Class-dependent Recording`?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules: the marker's rule was widened since the review panel.
+   * **Problem:**
+     - The lab spike-in clusters recorded the scan batch, a grouping that carries the label (the spike-ins alone ROC AUC 0.621, the scan day alone 0.62), and were dropped; the expression still tells scan days apart (0.67 to 0.91), kept with a note.
+     - The marker now applies wherever a class or a grouping that carries the target was recorded differently, whether the artefact was fixed, is kept with a note or is still open, and this record carries no marker[^m1].
+     - Both sister array datasets carry it for the same kind of finding: `lung_cancer_epithelial_genexp` (failed arrays of mostly one class, scan periods) and `lung_adenocarcinoma_metastasis` (control probes dropped, an array scaling kept).
+   * **Effect on the task:** none on the data or the scores; the marker tells a reader that the recording followed the label and what was done about it.
+   * **Experiments:** from the curation notes:
+
+     | Reading | ROC AUC |
+     |---|---|
+     | 57 spike-in control clusters alone | 0.621 |
+     | 45 background control clusters alone | 0.487 |
+     | scan day alone, target-encoded on the training side | 0.62 |
+     | logistic regression within scan days, against pooled | 0.768 against 0.748 |
+
+   * **Consistency:** the marker is on kept datasets whose artefact was fixed (gallstone_disease) or kept with a note (lung_adenocarcinoma_metastasis); the notes here already give most of what its note needs (the recording, how much it gives away pooled and within the group, what was done).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | No marker (implemented) | the record as now; the notes keep the spike-in drop and the scan-batch bullet | the artefact is fixed and the models do not use the batch | unlike the two sister array datasets; a reader of the record does not see the recording finding |
+     | B | Add the marker | `Class-dependent Recording` in the record's markers; the scan-batch bullet rewritten as the marker's note | follows the rule and the sister datasets; names the finding | none found |
+
+   * **Recommendation:** B. **Decision:** A or B?
+
+   **Notes for the AI:** on B, add `Class-dependent Recording` to `decision_markers` in the record and a CC line; rewrite the scan-batch bullet of `curation_comments` once, in the marker's note form: what was recorded differently by scan batch (the spike-ins, a scan signature in the expression), how much it gives away (alone, pooled and within scan days) and what was done (the 102 control clusters dropped; the rest kept, as the models do not use it); re-run `dataset check`.
+
+   [^m1]: **LEAK-13** to **LEAK-15** with the marker clause: "Marker, for a dataset where LEAK-13 to LEAK-15, LEAK-39 or LEAK-40 applies, whether the artefact was fixed, is kept with a note or is still open, and whether the dataset is kept or retired: `Class-dependent Recording`. It says a class, or a grouping that carries the target, was measured, formatted or filled differently, so the recording can give the target away."
 
 **Review panel:** ship after changes (mediator). Full panel; the rebuttal round was skipped because the advocate's and the critic's briefs converged, so the mediator ran no experiment. The final task probe: linear 0.750, no flag, on 5 of 60 splits. Claim audit: no claim refuted. Column audit: the 57 spike-in control clusters carry the scan batch (ROC AUC 0.621 alone; dropped). Split audit: IID right; the 28 centres untestable. Task gamer: no exploit (best 0.583 against an honest 0.731). The leak probe on the final definition finished late with no flag: 0.0% exact copies over 60 splits, nearest-neighbour distance alone ROC AUC 0.534. Blind review: would benchmark; asked for clinical covariates, which the release does not have (closed). Applied with no decision: the 102 control clusters (spike-ins, background) dropped (32,641 clusters and sex now ship; the reports below give 32,740, the count before this drop), notes on the 227 untyped clusters and the 28 centres, the record's source and metric fixed. Disputed and handed over: the use-case fit (issue 1), the LEAK-30 exception (issue 2).
 

@@ -84,6 +84,7 @@ the spectrum guide are an across-datasets item; three record fields (`required_s
 more spectra (issue 1, a weighing call; leaving them out is recommended); keep `cow_id` (issue 2, recommended); keep the
 59 samples of the five fresh cows (issue 3, recommended).
 Port onto main (2026-12-01, for Lennart): the horizon (H).
+Recheck (2026-12-01, for Andrej): no new issues; the horizon (H) now proposes accepting today's windows-count warning.
 
 **Record fields that disagree with the definition:**
 
@@ -119,7 +120,11 @@ rows). The priority moves from 3 to 4 (gap 0, use case +, source +, shape +, ris
   | C | The source's protocol | train on week 1 only, test weeks 2 to 8 | 1 split | the source's real-time evaluation | one split, trained on about a quarter of the rows; tests no calibration update |
 
 * **Recommendation:** A: the trial's weeks are the only time unit the source gives, and every window keeps half the
-  rows. **Decision:** A, B or C?
+  rows. With A, accept the warning `splits_dimensions_off_protocol` of today's check (4 windows against the 30
+  targeted), which follows from these windows: "4 of the 30 splits an IID split would get: the measurement weeks
+  before week 5 would train on under half the rows, and shorter or overlapping windows add no training side, since
+  each week's samples lie within the three-day gap of one another." (Recheck against main's rules, AI, 2026-12-01.)
+  **Decision:** A, B or C?
 
   [^h-s12]: **SPLIT-12** (Should): the horizon is a human judgment from the source; the curator signs off on the
     horizon and the test windows of every new temporal dataset (Lennart, 2026-11-10).
