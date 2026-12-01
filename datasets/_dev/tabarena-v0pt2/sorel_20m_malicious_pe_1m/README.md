@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: sorel_20m_malicious_pe_1m
 container_format: 2
-checksum: v2:45fd4cccbea2979d3f7af28ae33c0a57a83faa498a314747c017076f6c8013d5
+checksum: v2:1bdb78cfecdffee42574274c32888fc22fa015c0621de793187526e298477d8b
 build: null
 build_stale: false
 data:
@@ -34,15 +34,43 @@ splits:
   time_horizon_unit: days
   time_gap: null
   time_gap_unit: null
+  reason: 'We test on three 30-day windows that together are the release''s test set
+    (files first seen from 12 January 2019, 07:54 UTC, the split time of the release''s
+    config.py, to 11 April 2019), newest first: from 13 March, 11 February and 12
+    January, each training on every file first seen before it, so the oldest window
+    trains on exactly the release''s training and validation sets. The release has
+    one test set of 88 days after a validation set of 43 days; 30-day windows are
+    a monthly refit of the detector, and three windows are the fewest the protocol
+    takes. No gap: a label waits for the antivirus detections to settle, so a detector
+    refit at a window''s start would not yet know the labels of its last weeks, but
+    every label is final in the release (December 2020, 20 months after the last file)
+    and the measurements show no shortcut through them: at equal training size (200,000
+    files, untuned LightGBM, 2 seeds) training up to the window''s start instead of
+    30 days before it adds 0.00006 to 0.0007 ROC AUC, 0.05 to 1.3 points of the true
+    positive rate at a 1% false positive rate and 1.3 to 3.0 points at 0.1% (6 of
+    6 fits, 3 windows); 0 to 2 test files a window share their exact vector with an
+    earlier file; and no sign of labels cut by the release: the malicious share of
+    the newest months (25% to 40%) lies in the band of the earlier ones (leak probe
+    13, |z| at most 2.1), its fall began in September 2018 with the fivefold rise
+    in volume, and the malicious files of every week to the end have 21 to 23 detections
+    on average. The release''s own split has no gap either. Each test window keeps
+    all of its 77,057 to 99,209 sampled files (under the 500k budget); each train
+    side holds every earlier sampled file (the oldest 985,619), and a benchmark fits
+    on a random 1M of the newest year before the window (the row budget, curation
+    notes).'
   n_train:
     min: 985619
-    max: 1000000
+    max: 1161885
   n_test:
     min: 77057
     max: 99209
   row_budget:
     train: 1000000
     test: 500000
+  train_sampling:
+    default: newest_year
+    unit: rows
+    stratify_on: is_malicious
 bundle_checks:
   ok: true
   errors: []
@@ -51,6 +79,7 @@ bundle_checks:
   infos:
   - dataset_duplicates_skipped
   - dataset_pure_feature_value_skipped
+  - splits_feature_rare_rate_shift
   accepted: {}
 decisions:
 - The label is a threshold on the vendor detections, which leave
@@ -63,7 +92,7 @@ decisions:
 
 Binary classification of `is_malicious`, scored with `roc_auc` on temporal splits by `first_seen`. 1,251,351 rows and 2,322 features. Source: Other (2020).
 
-Not built yet. The current definition gives checksum `v2:45fd4cccbea2979d3f7af28ae33c0a57a83faa498a314747c017076f6c8013d5`.
+Not built yet. The current definition gives checksum `v2:1bdb78cfecdffee42574274c32888fc22fa015c0621de793187526e298477d8b`.
 
 ## In brief
 
@@ -77,7 +106,7 @@ Not built yet. The current definition gives checksum `v2:45fd4cccbea2979d3f7af28
 
 **Known at prediction time.** The EMBER (version 2) features computed from the file's bytes: byte and byte-entropy histograms, string statistics, file and header fields, sections, imported and exported names folded into hashed bins, data directories; and the time it was first seen.
 
-**What the test data stands for.** Each test window is 30 days of the release's test period (12 January to 11 April 2019), so every test file is newer than every training file; each training side is a random million of the earlier files (the oldest window: all 985,619).
+**What the test data stands for.** Each test window is 30 days of the release's test period (12 January to 11 April 2019), so every test file is newer than every training file; each training side holds every earlier file (the oldest window 985,619), and a benchmark fits on a random million of the newest year before the window.
 
 **Our changes to the source.** We use a fixed sixteenth of the files and test on three 30-day windows that together are the release's test set, each training on all earlier files; the hashed machine, subsystem and PE type are turned back into their names.
 
@@ -88,10 +117,9 @@ Not built yet. The current definition gives checksum `v2:45fd4cccbea2979d3f7af28
 | file | what it is |
 |---|---|
 | [`dataset.py`](dataset.py) | The definition, and the only file edited by hand: metadata, reading and cleaning the raw files, feature types and splits. |
-| [`REVIEW.md`](REVIEW.md) | The open questions for the curator, removed once they are settled. Not needed to rebuild. |
 | [`README.md`](README.md) | This page, generated by `dataset check` and `dataset build`. |
 
-- The curation record, with the triage decision and its sources: [`curation/records/sorel_20m_malicious_pe.md`](../../../../curation/records/sorel_20m_malicious_pe.md)
+- The curation record, with the triage decision, its sources and the review: [`curation/records/sorel_20m_malicious_pe.md`](../../../../curation/records/sorel_20m_malicious_pe.md)
 - The original source: <https://registry.opendata.aws/sorel-20m/>
 - The collection this folder belongs to: [`tabarena-v0pt2/README.md`](../README.md) and [`tabarena-v0pt2/CHANGELOG.md`](../CHANGELOG.md)
 
@@ -130,7 +158,6 @@ Only curators run `build`, when the dataset ships.
 | license | SOREL-20M Terms and Conditions of Use (Sophos): for security research on malware detection; no redistribution of the content or of works derived from it. Code: Apache-2.0 |
 | data_tags | Non-IID, Temporal |
 | reference | harang2020sorel20m |
-| version of | sorel_20m_malicious_pe |
 | rows x columns | 1,251,351 x 2,323 |
 | task.target | is_malicious |
 | task.problem_type | binary_classification |
@@ -190,7 +217,8 @@ The first 5 of 1,251,351 rows of the final frame (the oldest rows: the frame is 
 We start with `meta.db` (per file: the SHA-256, the label `is_malware`, the first-seen time `rl_fs_t`, the detection count and 11 behaviour tags) and the LMDB `ember_features/data.mdb` (one EMBER version 2 vector per file) of the SOREL-20M release (Sophos and ReversingLabs, 9 December 2020). `_prepare_raw_files` reads the vectors of the sampled files with an LMDB reader written out in `dataset.py` (no lmdb or msgpack package). The authors' LightGBM baseline (seed 0, from the release) scores our vectors of the 8,199 test files of an exploration sample exactly as its published results do (largest difference 1e-16; ROC AUC 0.982, Fig. 5: 0.981 over five seeds), and 0.71 with the values shifted by one column.
 
 - The prediction point is the file's first sighting in ReversingLabs' telemetry (`rl_fs_t`, UTC, to the minute), standing for the moment a detector first meets the file. Every feature is computed from the file's bytes, which exist then; the label comes from antivirus detections and Sophos's rules later.
-- Rows: a fixed sixteenth of the release, the files whose SHA-256 begins with 0 (version comment). Files without a feature vector (335,120 of the release's 19,724,997, 3.0% of the benign and 0.4% of the malicious files; EMBER could not process them, the repository's `shas_missing_ember_features.json`) are not in the LMDB and not rows: no task row without the input (USE-7), as in the authors' splits, whose Table 1 counts (12,699,013 / 2,495,801 / 4,195,063 files) we match exactly. The paper's text gives 2,495,822 and 4,195,042, 21 files apart; its table adds up to our counts.
+- Rows: a fixed sixteenth of the release, the files whose SHA-256 begins with 0 (the row budget, below). Files without a feature vector (335,120 of the release's 19,724,997, 3.0% of the benign and 0.4% of the malicious files; EMBER could not process them, the repository's `shas_missing_ember_features.json`) are not in the LMDB and not rows: no task row without the input (USE-7), as in the authors' splits, whose Table 1 counts (12,699,013 / 2,495,801 / 4,195,063 files) we match exactly. The paper's text gives 2,495,822 and 4,195,042, 21 files apart; its table adds up to our counts.
+- The row budget: before the split, `_prepare_raw_files` keeps a fixed sixteenth of the release: the files whose SHA-256 begins with 0 (the hash of the file's bytes), 1,251,351 of the 19,389,877 files with a feature vector. The hash is independent of the file, but the release's benign files of July-August 2017 and June-July 2018 came in batches favouring low SHA-256 values, so this prefix holds about 40,000 more benign training files than the average prefix: 48.9% malicious against 50.5% for the release. The test windows are unaffected (benign ratio to the other prefixes 1.00 to 1.08). A sixteenth keeps the 2,381 float32 values per file at 12 GB in memory (the whole release would take 185 GB); it leaves the two newer train sides above the 1M budget, so the dataset ships as this `_1m` version, the oldest at 985,619 files, and each test window at 77,057 to 99,209 files, under the 500k budget. Each window keeps all of its files and each train side every earlier file, so the container holds every sampled file. The container records the 1M train budget, and a benchmark sub-samples each train side over it to 1M files before a fit (`subsample_train`; by default a random 1M of the newest year before the window, extended back in time until it holds 1M files).
 - Out, as known only after the first sighting or taken from the label (LEAK-10): `rl_ls_const_positives`, the number of antivirus vendors detecting the file in ReversingLabs' telemetry ("at the time of collection", abstract), and the 11 behaviour tags (token counts parsed from the vendors' detection names). The count splits the labels without overlap: benign 0 or 1, malicious 5 or more, no file with 2 to 4 (decision below). Out too: `sha256` (an identifier, CLEAN-3) and `rl_fs_t` (now the date `first_seen`).
 - Repair (CLEAN-12): EMBER v2 hashes the machine, the subsystem and the PE type (magic) into 10 bins each, one entry of +1 or -1 per file. We turn each back into the names that hash to the file's bin and sign: the names LIEF 0.9.0 gives these fields (LIEF is the parser of EMBER v2), with ARM64 and "unnamed" for a code LIEF does not name, joined by " / " where names share one ("AMD64 / ARM64", "WINDOWS_GUI / XBOX"); missing for the 119 files LIEF could not parse (35 benign, 84 malicious; all three fields hashed the empty string). The 30 hashed columns leave.
 - Note: the other hashed blocks (the header and DLL characteristics, the section sizes, entropies and virtual sizes by section name, the entry section's name and properties, the imported libraries and functions, the exports) and the byte, byte-entropy and character histograms ship as plain numeric columns, as the authors vectorise them. Only the malicious binaries are released ("Benign files are excluded due to potential intellectual property concerns", Sec. 5, footnote 3), so this vector is the only representation of every file, and the field's detectors (the authors' LightGBM and neural network) read it as columns. They are no spectrum (CLEAN-26): no axis of a physical measurement and no field default to process them by. ember2024_malware_detection ships its version 3 vector the same way.
@@ -202,19 +230,32 @@ We start with `meta.db` (per file: the SHA-256, the label `is_malware`, the firs
 - Anomaly: how the labels were set is not published ("a combination of non-public, internal information as well as a number of static rules and analyses", README FAQ). On the data they agree with a threshold on the detection count, and the files of two to four detections are missing, so the test holds clear cases only, as in EMBER and EMBER2024 (USE-5: kept, fit approximate).
 - Note: `ember2024_malware_detection` is the same task (static detection of Windows PE files) from another source, and no duplicate (PROV-4, PROV-7): VirusTotal files of 2023-2024 labelled by public engine counts, balanced per week, with the EMBER version 3 vector (2,568 values); here Sophos and ReversingLabs telemetry files of 2017-2019, labelled by Sophos, with the version 2 vector (2,381 values). The task's conventions are the same: the target `is_malicious` (No/Yes), the first sighting as the prediction point and the time column, three test windows that together are the source's test period, no gap, and the ROC AUC as the fallback metric. Both enter (principles.md, Tensions: same task, another source; Lennart, 2026-11-08).
 
-Version of `sorel_20m_malicious_pe`: We sample twice. Before the split, `_prepare_raw_files` keeps a fixed sixteenth of the release: the files whose SHA-256 begins with 0 (the hash of the file's bytes), 1,251,351 of the 19,389,877 files with a feature vector. The hash is independent of the file, but the release's benign files of July-August 2017 and June-July 2018 came in batches favouring low SHA-256 values, so this prefix holds about 40,000 more benign training files than the average prefix: 48.9% malicious against 50.5% for the release. The test windows are unaffected (benign ratio to the other prefixes 1.00 to 1.08). A sixteenth keeps the 2,381 float32 values per file at 12 GB in memory (the whole release would take 185 GB); it leaves the two newer train sides above the 1M budget, the oldest at 985,619 files, and each test window at 77,057 to 99,209 files, under the 500k budget. Then the v2 split protocol samples per test window: each train side is a random 1M of all earlier files (one random order for all windows; the oldest window's 985,619 files are all used), and each window keeps all of its files. Every sampled file is used by some split.
-
 ## Splits
 
-We test on three 30-day windows that together are the release's test set (files first seen from 12 January 2019, 07:54 UTC, the split time of the release's config.py, to 11 April 2019), newest first: from 13 March, 11 February and 12 January, each training on every file first seen before it, so the oldest window trains on exactly the release's training and validation sets. The release has one test set of 88 days after a validation set of 43 days; 30-day windows are a monthly refit of the detector, and three windows are the fewest the protocol takes. No gap: a label waits for the antivirus detections to settle, so a detector refit at a window's start would not yet know the labels of its last weeks, but every label is final in the release (December 2020, 20 months after the last file) and the measurements show no shortcut through them: at equal training size (200,000 files, untuned LightGBM, 2 seeds) training up to the window's start instead of 30 days before it adds 0.00006 to 0.0007 ROC AUC, 0.05 to 1.3 points of the true positive rate at a 1% false positive rate and 1.3 to 3.0 points at 0.1% (6 of 6 fits, 3 windows); 0 to 2 test files a window share their exact vector with an earlier file; and no sign of labels cut by the release: the malicious share of the newest months (25% to 40%) lies in the band of the earlier ones (leak probe 13, |z| at most 2.1), its fall began in September 2018 with the fivefold rise in volume, and the malicious files of every week to the end have 21 to 23 detections on average. The release's own split has no gap either. Each test window keeps all of its 77,057 to 99,209 sampled files (under the 500k budget); each train side is a random 1M of all earlier sampled files (one random order for all windows), the oldest all of its 985,619.
+Expanding-window temporal splits: 3 test window(s) of 30 days, starting at 2019-03-13 07:54:00, 2019-02-11 07:54:00, 2019-01-12 07:54:00, newest first; train is all earlier data. The test windows by `first_seen`, as listed: 2019-03-13 to 2019-04-11 (89,466 test, 1,161,885 train rows); 2019-02-11 to 2019-03-13 (77,057 test, 1,084,828 train rows); 2019-01-12 to 2019-02-11 (99,209 test, 985,619 train rows). Each test window keeps at most 500k of its rows, drawn at random; each train side holds every earlier row, and a benchmark sub-samples it to 1M rows (by default rows drawn at random from the newest year before each window, extended back in time until it holds that many rows, `subsample_train`).
 
-3 repeat(s) x 1 fold(s) with seed 4267; train 985,619 to 1,000,000 rows, test 77,057 to 99,209 rows. Prediction horizon: 30 days. Row budget: at most 1M train / 500k test rows per split.
+We test on three 30-day windows that together are the release's test set (files first seen from 12 January 2019, 07:54 UTC, the split time of the release's config.py, to 11 April 2019), newest first: from 13 March, 11 February and 12 January, each training on every file first seen before it, so the oldest window trains on exactly the release's training and validation sets. The release has one test set of 88 days after a validation set of 43 days; 30-day windows are a monthly refit of the detector, and three windows are the fewest the protocol takes. No gap: a label waits for the antivirus detections to settle, so a detector refit at a window's start would not yet know the labels of its last weeks, but every label is final in the release (December 2020, 20 months after the last file) and the measurements show no shortcut through them: at equal training size (200,000 files, untuned LightGBM, 2 seeds) training up to the window's start instead of 30 days before it adds 0.00006 to 0.0007 ROC AUC, 0.05 to 1.3 points of the true positive rate at a 1% false positive rate and 1.3 to 3.0 points at 0.1% (6 of 6 fits, 3 windows); 0 to 2 test files a window share their exact vector with an earlier file; and no sign of labels cut by the release: the malicious share of the newest months (25% to 40%) lies in the band of the earlier ones (leak probe 13, |z| at most 2.1), its fall began in September 2018 with the fivefold rise in volume, and the malicious files of every week to the end have 21 to 23 detections on average. The release's own split has no gap either. Each test window keeps all of its 77,057 to 99,209 sampled files (under the 500k budget); each train side holds every earlier sampled file (the oldest 985,619), and a benchmark fits on a random 1M of the newest year before the window (the row budget, curation notes).
+
+3 repeat(s) x 1 fold(s) with seed 4267; train 985,619 to 1,161,885 rows, test 77,057 to 99,209 rows. Prediction horizon: 30 days. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
-| 0 | 0 | 1000000 | 89466 | 2017-01-01 00:01:00 | 2019-03-13 07:48:00 | 2019-03-13 07:55:00 | 2019-04-11 03:59:00 |
-| 1 | 0 | 1000000 | 77057 | 2017-01-01 00:01:00 | 2019-02-11 07:53:00 | 2019-02-11 07:55:00 | 2019-03-13 07:48:00 |
+| 0 | 0 | 1161885 | 89466 | 2017-01-01 00:01:00 | 2019-03-13 07:48:00 | 2019-03-13 07:55:00 | 2019-04-11 03:59:00 |
+| 1 | 0 | 1084828 | 77057 | 2017-01-01 00:01:00 | 2019-02-11 07:53:00 | 2019-02-11 07:55:00 | 2019-03-13 07:48:00 |
 | 2 | 0 | 985619 | 99209 | 2017-01-01 00:01:00 | 2019-01-12 07:53:00 | 2019-01-12 07:55:00 | 2019-02-11 07:53:00 |
+
+
+### The test windows
+
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows sorel_20m_malicious_pe_1m`.
+
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Mar 2019 - Apr 2019 | 89466 | 0.929 | Yes 27.3% (about 24,415) | Yes 50.5% (about 587,100) | 0.511 | header_coff_timestamp (0.51), header_characteristics_hash_0 (0.12), header_opti… | 1359: strings_n_registry, general_n_symbols, header_characteristics_hash_6, ... | 0 |
+| 1 | Feb 2019 - Mar 2019 | 77057 | 0.867 | Yes 30.2% (about 23,264) | Yes 53.2% (about 577,183) | 0.462 | header_coff_timestamp (0.46), header_optional_major_linker_version (0.10), head… | 1354: general_n_symbols, header_characteristics_hash_6, header_characteristics_… | 0 |
+| 2 | Jan 2019 - Feb 2019 | 99209 | 0.788 | Yes 38.2% (about 37,933) | Yes 54.6% (about 537,951) | 0.352 | header_coff_timestamp (0.35), header_optional_major_linker_version (0.11), gene… | 1360: general_n_symbols, header_characteristics_hash_6, header_characteristics_… | 0 |
 
 ## Decisions
 
@@ -266,11 +307,12 @@ EMBER v2 hashes each of the three one-name header fields into 10 bins with one e
 
 ## Bundle checks
 
-0 error(s), 1 warning(s), 2 info (27 checks run, plus the dataset's own checks).
+0 error(s), 1 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `dataset_missing_value_sentinel`: 4 numeric column(s) are dominated by a sentinel-looking value: header_characteristics_hash_4=-1 (53.5%), section_entry_name_hash_03=-1 (80.2%), section_entry_props_hash_13=-1 (93.9%), imports_library_hash_030=-1 (56.1%). (hint: If it encodes 'missing', replace it with `np.nan` (curation guidelines); if it is a real value, ignore this finding.)
-- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 2,906,888,373 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force them, or rely on `dataset_checks.run_all_checks`.)
+- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 2,906,888,373 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 2,906,888,373 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
+- **info** `splits_feature_rare_rate_shift`: 397 feature(s) mostly one value whose other values become much rarer or more common in a test window: `header_dll_characteristics_hash_0` (r0f0 1.89% of the train rows other than 0.0, 3.93% of the test rows); `header_dll_characteristics_hash_5` (r0f0 0.59% of the train rows other than 0.0, 0.11% of the test rows); `section_size_hash_08` (r0f0 2.42% of the train rows other than 0.0, 3.70% of the test rows); `section_size_hash_16` (r0f0 0.54% of the train rows other than 0.0, 1.08% of the test rows); `section_size_hash_19` (r0f0 6.85% of the train rows other than 0.0, 11.20% of the test rows); and 392 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 
@@ -303,8 +345,8 @@ EMBER v2 hashes each of the three one-name header fields into 10 bins with one e
 | byte_histogram_009 | float32 | 0 | 0 | 831639 | 0.002, 0.0008, 0.001, 0.0037, 0.0015, 0.0049, 0.002, 0.0013, 0.0005, 0.0029 |
 | byte_histogram_010 | float32 | 0 | 0 | 860467 | 0.0065, 0.0017, 0.0035, 0.001, 0.0023, 0.002, 0.0023, 0.0134, 0.004, 0.0135 |
 | byte_histogram_011 | float32 | 0 | 0 | 828237 | 0.0011, 0.001, 0.002, 0.0006, 0.0009, 0.0013, 0.0045, 0.0012, 0.0018, 0.0007 |
-| byte_histogram_012 | float32 | 0 | 0 | 843625 | 0.0015, 0.002, 0.0033, 0.0014, 0.0012, 0.0066, 0.0134, 0.0011, 0.0039, 0.0013 |
-| byte_histogram_013 | float32 | 0 | 0 | 829152 | 0.0011, 0.002, 0.0026, 0.0024, 0.0022, 0.0023, 0.0038, 0.001, 0.0023, 0.0021 |
+| byte_histogram_012 | float32 | 0 | 0 | 843625 | 0.0015, 0.002, 0.0033, 0.0014, 0.0012, 0.0066, 0.0134, 0.0039, 0.0011, 0.0013 |
+| byte_histogram_013 | float32 | 0 | 0 | 829152 | 0.0011, 0.002, 0.0026, 0.0024, 0.0022, 0.0023, 0.0038, 0.001, 0.0021, 0.0023 |
 | byte_histogram_014 | float32 | 0 | 0 | 826999 | 0.003, 0.0007, 0.002, 0.001, 0.0033, 0.0011, 0.0015, 0.0046, 0.0013, 0.0031 |
 | byte_histogram_015 | float32 | 0 | 0 | 853094 | 0.0003, 0.0, 0.0021, 0.0005, 0.0008, 0.001, 0.0087, 0.0115, 0.0007, 0.0011 |
 | byte_histogram_016 | float32 | 0 | 0 | 867438 | 0.0041, 0.0264, 0.0029, 0.0115, 0.0039, 0.0146, 0.002, 0.0026, 0.0036, 0.0032 |
@@ -329,18 +371,18 @@ EMBER v2 hashes each of the three one-name header fields into 10 bins with one e
 | byte_histogram_035 | float32 | 0 | 0 | 816619 | 0.0014, 0.0, 0.001, 0.0003, 0.0013, 0.002, 0.0005, 0.0037, 0.0007, 0.0004 |
 | byte_histogram_036 | float32 | 0 | 0 | 863916 | 0.0006, 0.0051, 0.0008, 0.0013, 0.001, 0.0007, 0.0005, 0.0038, 0.0023, 0.0005 |
 | byte_histogram_037 | float32 | 0 | 0 | 823478 | 0.0011, 0.0, 0.0021, 0.002, 0.0007, 0.001, 0.0034, 0.0005, 0.0003, 0.0039 |
-| byte_histogram_038 | float32 | 0 | 0 | 809271 | 0.0, 0.0005, 0.0005, 0.0009, 0.0007, 0.001, 0.0037, 0.0012, 0.0008, 0.002 |
-| byte_histogram_039 | float32 | 0 | 0 | 805848 | 0.0, 0.0004, 0.0005, 0.001, 0.0002, 0.0004, 0.0051, 0.0004, 0.0003, 0.0007 |
+| byte_histogram_038 | float32 | 0 | 0 | 809271 | 0.0, 0.0005, 0.0005, 0.0009, 0.001, 0.0007, 0.0037, 0.0012, 0.0008, 0.002 |
+| byte_histogram_039 | float32 | 0 | 0 | 805848 | 0.0, 0.0004, 0.0005, 0.001, 0.0002, 0.0004, 0.0051, 0.0004, 0.0003, 0.0003 |
 | byte_histogram_040 | float32 | 0 | 0 | 844471 | 0.0029, 0.0017, 0.002, 0.0036, 0.001, 0.0016, 0.0, 0.0073, 0.0049, 0.0026 |
 | byte_histogram_041 | float32 | 0 | 0 | 808457 | 0.0, 0.0008, 0.0005, 0.0004, 0.002, 0.0007, 0.001, 0.0004, 0.0021, 0.0004 |
-| byte_histogram_042 | float32 | 0 | 0 | 824438 | 0.0026, 0.0, 0.0006, 0.002, 0.0005, 0.001, 0.0002, 0.0005, 0.004, 0.0007 |
+| byte_histogram_042 | float32 | 0 | 0 | 824438 | 0.0026, 0.0, 0.0006, 0.002, 0.0005, 0.001, 0.0002, 0.0005, 0.004, 0.001 |
 | byte_histogram_043 | float32 | 0 | 0 | 824513 | 0.0006, 0.0, 0.001, 0.0015, 0.002, 0.0034, 0.0008, 0.0005, 0.0009, 0.0039 |
 | byte_histogram_044 | float32 | 0 | 0 | 822989 | 0.0015, 0.0, 0.001, 0.0023, 0.002, 0.0028, 0.0007, 0.0016, 0.0005, 0.0013 |
 | byte_histogram_045 | float32 | 0 | 0 | 822947 | 0.0005, 0.0, 0.002, 0.0011, 0.001, 0.0022, 0.0007, 0.0013, 0.0005, 0.0007 |
 | byte_histogram_046 | float32 | 0 | 0 | 838441 | 0.0104, 0.0016, 0.0025, 0.0014, 0.0039, 0.0071, 0.0046, 0.0072, 0.002, 0.0029 |
 | byte_histogram_047 | float32 | 0 | 0 | 817635 | 0.0, 0.002, 0.0009, 0.0003, 0.0005, 0.001, 0.002, 0.0003, 0.0002, 0.0007 |
-| byte_histogram_048 | float32 | 0 | 0 | 875698 | 0.0072, 0.0039, 0.0074, 0.0082, 0.0033, 0.0078, 0.0057, 0.0036, 0.0025, 0.0038 |
-| byte_histogram_049 | float32 | 0 | 0 | 859333 | 0.0011, 0.0, 0.002, 0.0012, 0.0024, 0.0033, 0.0049, 0.0023, 0.001, 0.0029 |
+| byte_histogram_048 | float32 | 0 | 0 | 875698 | 0.0072, 0.0039, 0.0074, 0.0082, 0.0033, 0.0078, 0.0057, 0.0025, 0.0036, 0.0038 |
+| byte_histogram_049 | float32 | 0 | 0 | 859333 | 0.0011, 0.0, 0.002, 0.0012, 0.0024, 0.0033, 0.0049, 0.001, 0.0023, 0.0017 |
 
 (2,263 more rows not shown)
 

@@ -68,7 +68,7 @@ Record field: original_source `Company` against `Other` in the definition (Sopho
 
 **Priority 2:** from screening; the largest public table for static malware detection, but 97% of the vector is hashed bins or histograms, the labels come from undisclosed internal sources, and the task sits near its ceiling (ROC AUC 0.997). Factors: gap 0, use case 0, source +, shape +, risk -.
 
-**Main points:** Five calls: keep the SHA-256 prefix 0 sample with its corrected text or switch to an in-band prefix; ROC AUC or a partial ROC AUC up to a 0.1% false positive rate; the first sighting to the minute or to the day; the hashed blocks as plain columns; and whether to accept the missing-value-sentinel warning with the builder's text. Since the port onto main (2026-12-01): sign off the test windows (H).
+**Main points:** Five calls: keep the SHA-256 prefix 0 sample with its corrected text or switch to an in-band prefix; ROC AUC or a partial ROC AUC up to a 0.1% false positive rate; the first sighting to the minute or to the day; the hashed blocks as plain columns; and whether to accept the missing-value-sentinel warning with the builder's text. Since the port onto main (2026-12-01): sign off the test windows (H). Recheck (2026-12-01, for Andrej): issue 6 (near copies across the windows); a consistency check on issue 2 (the metric under today's weighing rule) and an answer on issue 5 (the -1 values checked on the data).
 
 **Horizon:**
 
@@ -160,6 +160,44 @@ data for the candidates and set `cutoffs`; in both cases rewrite `task_summary.s
      start knows only the rows whose label had arrived; simulate that with a gap of about the label's delay.
    [^p-exc]: principles.md, Exceptions: a third exception of the same kind asks for an amendment of the rule.
 
+   **Consistency check (AI, 2026-12-01):** in a recheck against main's rules, rule changes since the review panel and the sibling's move bear on this call: keep the recommendation A, or move to B?
+
+   * **Problem:**
+     - Since 2026-11-26 the weighing rule counts for a metric that scores the low false-positive region, which no metric of the library scores, and the work of adding it counts against no option[^c2-met10].
+     - The two departures this issue counts (protein_model_quality_rf_pcp, huesken_sirna_efficacy) are now applications of the within-group metric rule, so B is no third exception and needs no amendment: it is a metric from context, weighed like any other[^c2-met18][^c2-met11].
+     - A source that names a range of thresholds is scored by a threshold-free metric[^c2-met7], and "1 in 1000 or below" is the region a partial ROC AUC up to 0.1% integrates over, so the bound is the range's own end, not a point picked from it.
+   * **Background:**
+     - The paper says of its baselines that "there remains significant room for improvement, particularly at the lower false positive rates (which the large size of the SOREL-20M corpus now allows us to evaluate with confidence)" (Sec. 1), and it names EMBER's test set (200,000 files) as too small for that region "due to variance issues".
+     - ember2024_malware_detection's issue 1 now recommends its partial ROC AUC (up to 0.5%, the bound of the authors' tuning code) in a consistency check of the same date; phreshphish_phishing_pages is scored in its low-rate region since 2026-11-26. Each call stays per dataset.
+   * **Experiments:** from today's task probe on all 1,251,351 files (untuned models, 3 of 3 windows) and the README's windows; the partial ROC AUC itself is not measured:
+
+     | Family | ROC AUC | log loss |
+     |---|---|---|
+     | LightGBM | 0.9974 | 0.052 |
+     | random forest | 0.9964 | 0.077 |
+     | linear | 0.9861 | 0.134 |
+
+     | Window | Test files | Benign files | False positives at 0.1% |
+     |---|---|---|---|
+     | Mar-Apr 2019 | 89,466 | about 65,000 | about 65 |
+     | Feb-Mar 2019 | 77,057 | about 54,000 | about 54 |
+     | Jan-Feb 2019 | 99,209 | about 61,000 | about 61 |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Keep A, the ROC AUC (implemented) | the fallback for binary classification | no bound to choose; every window holds enough benign files for it | the tree families are 0.001 apart; scores a region of the curve no vendor operates in |
+     | b | Move to B, the partial ROC AUC up to a 0.1% false positive rate | declared from context, the bound from the paper's "1 in 1000 or below"; no amendment of the paper-metric rule | scores the region the paper names as the dataset's purpose; a kind of score the collection lacks; in line with ember2024_malware_detection's issue 1 as now recommended | 54 to 65 false positives bound the region in each window, fewer benign files than the EMBER test set the paper calls too small for it; the 1.3 to 3.0 points that the last 30 days' labels add at 0.1% then weigh on the test windows' gap (H) |
+
+     Effort: a new library metric with its reference check, an effort note under today's rules, not a con.
+   * **Recommendation:** b, as for ember2024_malware_detection: the ceiling, the new kind of score and the source's own stated purpose point to the low false-positive region, and the bound is the end of the range the source names; the noise from about 60 false positives per window is the real cost, and a resampling of the benign test files on the cluster would show whether the families keep their order under it. On b the gap stays the call of the windows (H), not of this issue. **Decision:** a or b?
+
+   [^c2-met10]: **MET-10** (Weigh; factor added 2026-11-26): a metric that scores something no metric of the library scores (a fixed base rate, the low false-positive region, a top-k, a cost) counts for it, as it adds to what the benchmark tests; the work of adding it counts against no option. Also: when the call stays in doubt, the metric that adds diversity wins.
+   [^c2-met18]: **MET-18** (Should): score inside the group when the actor works within groups; protein_model_quality_rf_pcp and huesken_sirna_efficacy, written as exceptions to the paper-metric rule before it, now enter on its conditions 1 and 2.
+   [^c2-met11]: **MET-11** (Must): every metric has one origin; `context` where the source defines no unique metric but the task makes one obvious. Cases row MET-11, MET-12, MET-13: phreshphish_phishing_pages (`average_precision_at_base_rate`, in place of the fallback `roc_auc`).
+   [^c2-met7]: **MET-7** (Should): a source that gives a range of costs or thresholds fixes no single one, so its task is scored by a threshold-free metric.
+
 3. **Keep the first sighting to the minute, or floor it to the day?**
 
    * **Problem:**
@@ -227,6 +265,57 @@ data for the candidates and set `cutoffs`; in both cases rewrite `task_summary.s
 
    [^clean10]: **CLEAN-10** (Should): convert proxy missing values (`-1` among them) to real missing values when the
      encoding can be inferred; keep a code and say why when it means something.
+
+   **Answer (AI, 2026-12-01):** in a recheck against main's rules, today's `dataset check` on the re-downloaded data gives the same warning on the same four columns; the counts and the hashing back the acceptance (A), and the issue stays open for your yes or no.
+
+   - Each column takes -1 next to 0 and other counts, and the -1 is the negative sign of one common name in EMBER version 2's signed hashing (checked with the same hasher): `user32.dll` for the imported libraries, `LOCAL_SYMS_STRIPPED` for the header characteristics, the "." that opens most section names (the entry section's name is hashed by its characters) and `MEM_EXECUTE` for the entry section's properties.
+   - A missing code would not take -2 or lower in the same column, nor differ this much between the classes.
+
+     | Column | Name with sign -1 | -1 | 0 | -2 or lower | above 0 | -1 among benign / malicious |
+     |---|---|---|---|---|---|---|
+     | `header_characteristics_hash_4` | `LOCAL_SYMS_STRIPPED` | 53.5% | 46.5% | 0.0% (min -2) | none | 32.7% / 74.7% |
+     | `section_entry_name_hash_03` | the character "." | 80.2% | 19.8% | 0.0% (min -6) | 0.0% (max 2) | 91.9% / 68.2% |
+     | `section_entry_props_hash_13` | `MEM_EXECUTE` | 93.9% | 4.5% | 1.6% | none | 96.7% / 90.9% |
+     | `imports_library_hash_030` | `user32.dll` | 56.1% | 42.7% | 1.2% | 0.0% (max 2) | 44.8% / 67.6% |
+
+     Counted on all 1,251,351 files of the prepared vectors, no model.
+
+6. **State the near copies across the windows as natural look-alikes, with their share?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules: the rule on repeats of a unit the data does not record, added since the review panel, asks for a verdict and the share of test rows with a look-alike in training in the notes.
+   * **Problem:**
+     - The notes count only exact copies of the vector (0 to 2 test files a window), while malware comes in families of near-identical variants that the release does not label: in today's leak probe the nearest training file has the test file's label for 99.6% of the closest tenth of the test files (93.1% of all; first split).
+     - The definition gives no verdict on these look-alikes and no share, where ember2024_malware_detection states both (56% of benign and 26% of malicious test files with an earlier near copy, kept as the task).
+     - naticusdroid_android_permissions_dataset was retired because test malware had unrecoverable family siblings in training, so the verdict is a curator's call, not a formality.
+   * **Background:** the release has no family label and no similarity hash (the 11 behaviour tags are detection-name tokens and leave as label-side), so the families cannot be recovered; the split is temporal, and a detector does meet new variants of families it was trained on.
+   * **Effect on the task:** under a temporal split a known family's new variant is what the use case scores, as in ember2024_malware_detection; naticusdroid's split was random, which put siblings of the same moment on both sides. The share bounds how much of the 0.997 comes from recognising families.
+   * **Experiments:** today's leak probe (all 1,251,351 files; the copies over the 3 windows, the neighbours on the first split; no share measured):
+
+     | Measure | Value |
+     |---|---|
+     | Test files with an exact copy of the vector among training files | 0.0% |
+     | Label agreement with the nearest training file, closest tenth | 0.996 |
+     | Label agreement with the nearest training file, all | 0.931 |
+     | Each file's distance to its nearest other file alone (no label), ROC AUC | 0.662 |
+
+   * **Consistency:** ember2024_malware_detection (near copies kept as the task, with the share and the score with and without them); naticusdroid_android_permissions_dataset (retired, random split)[^i6-split25]. The verdicts the rule allows are natural, an entity fix, a temporal fix and not recoverable[^i6-leak42].
+   * **Panel:** the domain practitioner named the nearest-neighbour agreement as family memorisation, "real but flatters the model"; no issue was raised.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Exact copies only (implemented) | the notes state the exact copies, no verdict on near copies | nothing to run | no verdict or share where the rule asks for one; differs from ember2024_malware_detection |
+     | B | Natural verdict with the probe's numbers | a note: near variants of earlier files are what a deployed detector meets, the temporal split tests them, with the nearest-neighbour agreement above | the verdict is written; no run | no share of test files with a look-alike, which the rule names |
+     | C | Natural verdict with a measured share | as B, plus the share of test files whose nearest earlier file lies within the distance of near copies, and the ROC AUC of the files with and without one | the rule's share; the same form as ember2024_malware_detection | the near-copy distance is ours (no similarity hash in the release) |
+     | D | Not recoverable: retire | as naticusdroid_android_permissions_dataset | no family memorisation in any score | the split is temporal, so the variants are the use case; drops the largest public static-detection table |
+
+     Effort for C: a nearest-neighbour run over the vectors on the cluster.
+   * **Recommendation:** C: the families are what a detector meets after its refit, so the look-alikes are natural under the temporal split, and the share with the split of the score shows how far family recognition carries it, as ember2024_malware_detection does; B if no run is wanted. **Decision:** A, B, C or D?
+
+   **Notes for the AI:** on B or C, add a note after the exact-copies note in `curation_comments` with the verdict (natural, LEAK-42, SPLIT-13) and the numbers; on C, first measure on the cluster for each window the distance from every test file to its nearest earlier file (standardised vector, a sample of the train side as in the leak probe), pick the near-copy distance where the nearest file's label agreement stops rising, and report the share by class and the ROC AUC of untuned LightGBM with and without those files. On D, retire with the marker the curator names. Re-run `dataset check`.
+
+   [^i6-leak42]: **LEAK-42** (Must): repeats of a unit the data does not record get one of four verdicts (natural, entity fix, temporal fix, not recoverable), stated in the notes with the evidence of the three link tests; for natural look-alikes the split stays and the notes give the share of test rows with a look-alike in training.
+   [^i6-split25]: **SPLIT-25** (Must): when the real groups matter and cannot be recovered, never group on a guess; retire the dataset when what stays still rewards recognising an unrecorded group. Cases row: naticusdroid_android_permissions_dataset (malware families, retired). SPLIT-13 (Should): an entity that recurs across the cutoff of a temporal task is part of the task when the model predicts for known entities.
 
 **Review panel:** ship after changes (mediator). Tier full: claim auditor, column auditor, split auditor, domain practitioner, blind reviewer, task gamer, precedent checker, advocate, critic, mediator; the rebuttal round was skipped under the budget rule, as the advocate's and the critic's briefs agreed on every fact and differed only on the curator's calls. Claim audit: one claim refuted (the sample independent of label and time: prefix 0 is 48.9% malicious against 50.5%; text fixed, the prefix is issue 1); every other tested claim holds. Blind review: would benchmark; main concerns the near-ceiling ROC AUC and the drift of the malicious share. Task gamer: no exploit; every trick within +-0.0002 ROC AUC of a noise column. Debate: agreed on the features, dropping the detection count and the 11 behaviour tags, the split without a gap under ROC AUC and the plain hashed blocks; disputed: the sample prefix (issue 1), the metric (issue 2), the first sighting to the minute (issue 3). Uncontested: the hashed blocks (issue 4) and the sentinel warning (issue 5).
 
