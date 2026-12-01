@@ -1,5 +1,11 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-01, pips2_clinician_survival_predictions: the FPN prediction leaves the features (no container built)
+
+- `fpn_survival_30d`, the Feliu Prognostic Nomogram's predicted 30-day survival, joins the dropped columns as a
+  fitted model's prediction, under the same reason as PiPS-A and PiPS-B: 37 features. README regenerated;
+  `dataset check` 0 errors, 0 warnings.
+
 ## 2026-12-01, second-round marks (Lennart) on PR #169's five datasets (no container built)
 
 - international_stroke_trial_outcome: `country` stays a feature (Andrej's decision confirmed), its note extended

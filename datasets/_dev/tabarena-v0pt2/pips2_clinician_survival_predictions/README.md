@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: pips2_clinician_survival_predictions
 container_format: 2
-checksum: v2:86e927d1ab1c1f4e20e93697fc6593338e7425a5546100f98aecff9af0e7b771
+checksum: v2:78314b2b6aa07db8a07ae55ca34ea137b546f5777827a57685798b874c91b513
 build: null
 build_stale: false
 raw_files:
@@ -10,10 +10,10 @@ raw_files:
   PiPS2_validation_PLOS_ONE_20-Oct-2020.xls: 899c42d2bac20abec1345fb1fb77da1e2070a03de94ca7ac32862a0e480ffa65
 data:
   n_rows: 1722
-  n_features: 38
+  n_features: 37
   dtypes:
     category: 21
-    float64: 17
+    float64: 16
     int64: 1
   n_test_dataset_rows: null
 task:
@@ -92,9 +92,9 @@ decisions:
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Multiclass classification of `survival_band`, scored with `log_loss` on IID splits. 1,722 rows and 38 features. Source: Other (2021).
+Multiclass classification of `survival_band`, scored with `log_loss` on IID splits. 1,722 rows and 37 features. Source: Other (2021).
 
-Not built yet. The current definition gives checksum `v2:86e927d1ab1c1f4e20e93697fc6593338e7425a5546100f98aecff9af0e7b771`.
+Not built yet. The current definition gives checksum `v2:78314b2b6aa07db8a07ae55ca34ea137b546f5777827a57685798b874c91b513`.
 
 ## In brief
 
@@ -106,7 +106,7 @@ Not built yet. The current definition gives checksum `v2:86e927d1ab1c1f4e20e9369
 
 **Predicted.** When the patient dies, counted from study entry: in days (4-13), weeks (14-55) or months or more (56+).
 
-**Known at prediction time.** From entry: the clinician's estimates (the doctor's, else the nurse's) of the chance of surviving 30 days, floored to tens (0 means 0-9%), and in weeks; the agreed estimate (days, weeks or months; one clinician's for about 20 patients); setting, symptoms, performance scales, pulse, a mental test (under 4 includes patients unable to take it), cancer sites, anticancer treatment, bloods when taken, three published scores.
+**Known at prediction time.** From entry: the clinician's estimates (the doctor's, else the nurse's) of the chance of surviving 30 days, floored to tens (0 means 0-9%), and in weeks; the agreed estimate (days, weeks or months; one clinician's for about 20 patients); setting, symptoms, performance scales, pulse, a mental test (under 4 includes patients unable to take it), cancer sites, anticancer treatment, bloods when taken, two published points scores.
 
 **What the test data stands for.** Random patients, so the test data stands for new patients of the same services; the move to a service not in the study is untested, a limitation the curator accepted.
 
@@ -167,7 +167,7 @@ Only curators run `build`, when the dataset ships.
 | data_tags | IID, ForcedIIDFromTemporal, ForcedIIDFromGrouped |
 | reference | stone2021prognostic, stone2021pips2 |
 | part | Other (2021): https://doi.org/10.5522/04/13117589; license: CC0 1.0 |
-| rows x columns | 1,722 x 39 |
+| rows x columns | 1,722 x 38 |
 | task.target | survival_band |
 | task.problem_type | multiclass_classification |
 | task.metric | log_loss |
@@ -230,15 +230,15 @@ Only curators run `build`, when the dataset ships.
 
 ## Sample rows
 
-The first 5 of 1,722 rows of the final frame (random rows: the frame is shuffled); 12 of 39 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 1,722 rows of the final frame (random rows: the frame is shuffled); 12 of 38 columns, the target first. Cells are cut at 40 characters.
 
 | survival_band | setting | white_blood_count | lymphocyte_count | neutrophil_count | platelet_count | urea | albumin | alkaline_phosphatase | alanine_transaminase | c_reactive_protein | lactate_dehydrogenase |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| weeks (14-55) | inpatient palliative care unit | 7.6 | 0.38 | 6.93 | 227 | 12.4 | 26 | 70 | 26 | 65 | nan |
-| days (4-13) | inpatient palliative care unit | 12.7 | 0.4 | 11.3 | 215 | 5 | 25 | 786 | 31 | 125 | 292 |
-| months or more (56+) | hospital palliative care team | 10.4 | 0.6 | 9.2 | 163 | 9.3 | 31 | 123 | 20 | 265 | 305 |
-| months or more (56+) | inpatient palliative care unit | 8 | 1.83 | 5.26 | 179 | 4.4 | 38 | 75 | 10 | 13 | 281 |
-| days (4-13) | inpatient palliative care unit | 28.5 | 0.88 | 26.45 | 246 | 4.6 | 19 | 2133 | 164 | 126 | 579 |
+| weeks (14-55) | hospital palliative care team | 20.8 | 0.35 | 20.08 | 102 | 8.2 | 34 | 21 | 26 | 32 | 321 |
+| weeks (14-55) | inpatient palliative care unit | 12.6 | 2.3 | 9.7 | 481 | 6.9 | 20 | 384 | 57 | 71 | 181 |
+| days (4-13) | inpatient palliative care unit | 11 | 1.34 | 8.57 | 332 | 17.7 | 27 | 86 | 13 | 113 | 232 |
+| months or more (56+) | community palliative care team | 8.1 | 1.1 | 6.6 | 298 | 7.4 | 39 | 62 | 18 | 4 | 176 |
+| weeks (14-55) | inpatient palliative care unit | 10.4 | 1.8 | 7.4 | 560 | 4.7 | 28 | 156 | 17 | 45 | 563 |
 
 ## Curation notes
 
@@ -248,11 +248,11 @@ We start with `PiPS_Secondaryoutcomes_Nov2020_Plos.xls` (sheet `data`, 1,833 pat
 - Use case: on day 4, the palliative team reviews a patient still alive and refines the survival estimate it made at referral with the patient's findings, for "prioritising hospice admissions, [...] arranging community care" (2022 paper, Discussion). The paper also names "assessing eligibility for certain benefits", left out here: the UK's special rules turn on 6 to 12 months, which no band separates. The clinician's estimate is the input the model corrects (USE-6, LEAK-37), not a comparator as in 2_month_survival_rate_prediction, which keeps SUPPORT's physicians' estimates out because its actor is the user of an objective estimate; here the actor is the team that made the estimate. The Palliative Prognostic score (PaP) is the published precedent for this: it adds the clinician's estimate to findings and bloods (Pirovano et al. 1999). The source compared prognostic scores against the clinicians' estimates; the correction framing is ours, so the fit is approximate.
 - The clinician's estimate (`clinician_survival_30d`, the probability of surviving 30 days, and `clinician_survival_weeks`, ten bands) is the 2021 paper's CPS: the doctor's estimate, else the nurse's. The file labels the probability "0, 10, 20, 30, 40,.., 90"; the 2022 release holds the doctor's and the nurse's at 1% resolution (0-100), and taking the doctor's, else the nurse's, floored to tens with 100 put into 90, reproduces this file's counts exactly (171 / 54 / 98 / 88 / 117 / 226 / 226 / 278 / 252 / 320 and 3 missing). So 0 means 0-9%, not certain death, and 90 means 90-100%. We drop the 3 patients without an estimate (USE-7: no estimate to correct; raw IDs 54, 314 and 1469).
 - Two inputs from the PiPS2 validation release (`PiPS2_validation_PLOS_ONE_20-Oct-2020.xls`, doi:10.5522/04/13117589, Stone et al. 2021, PLOS ONE 16:e0249297; 1,833 patients x 36 columns; curator's decision, 2026-11-30): `on_anticancer_treatment`, whether the patient was receiving non-hormonal systemic anticancer treatment (225 of the kept; the release's `therapies_excl` is 1 for 230 patients and blank for the rest, read as No; collected at enrolment with "the nature of on-going cancer treatment", 2021 validation paper, Methods), and `agreed_survival_estimate`, the release's `mdt_3categories`, the agreed multi-professional estimate (AMPES: "The attending doctor and nurse independently estimated survival. When they agreed, this was deemed as the AMPES. When estimates were initially discordant, the doctor and nurse discussed, and the consensus prediction was regarded as the AMPES"), in the paper's bands: days (0-13), weeks (14-55), months or more (56+). For about 20 patients it is not a consensus: its counts (188 / 696 / 947, 2 blank) match the 2022 release's fallback column `mdt_predictdeath` ("MDT final_if agreed use this, only one estimate use this, if no agreed survival estimate use hiearchy doctor > nurse", 189 / 693 / 948) rather than its consensus `mdt_agreed` (183 / 683 / 943, 24 blank), so for those patients it is one clinician's estimate. Both inputs are known to the team at entry (USE-6). The releases' patient IDs were shuffled separately, so the patients are matched on the values both share, the key: the ten blood values (rounded to 3 decimals), pulse and 14 coded findings (setting, ECOG, global health, the mental test, five symptoms, breast and prostate cancer, liver, bone and any metastases), built from the raw values before cleaning. Three rules place a patient: (1) 1,828 of the 1,833 hold a key the release holds once; (2) a key both releases hold twice gives the two patients the release's values when both release rows hold the same values: raw IDs 828 and 909 (both rows: agreed estimate days, no treatment; curator's decision, 2026-12-01); (3) a patient whose key the release does not hold takes the one release row that differs in a single key field, when every other release row differs in 10 or more: raw ID 449 (alkaline phosphatase 1067 here, 4067 in the release; the next nearest row differs in 10 fields; curator's decision, 2026-12-01). The pair 406 and 512 shares a key whose two release rows differ (agreed estimate weeks against days), so neither patient is known to own either row: both are kept with the two inputs missing, as any other missing secondary input stays missing (USE-7; curator's decision, 2026-12-01, which reverses the drop of 2026-11-30; they died on days 5 and 7, both in the days band). The release's survival bands agree with `days_followed` on every placed patient but raw ID 1754 (censored on day 4, not shipped), and among the 207 patients without bloods matched one to one, keyed only on pulse and the coded findings, they agree on every one against 39.7% when the links are permuted, so the links are right. `setting` is part of the key, not a check. Not taken from that release: its survival bands (outcome) and the PiPS-A and PiPS-B scores, fitted models' predictions (bullet on the published scores). On the 1,824 linked patients (3 folds x 10), the treatment flag improves log loss on 22 of 30 splits (logistic regression) and 21 (LightGBM), the agreed estimate on 25 and 28. Treated patients died within 30 days in 20% of cases against 42%, lower in every setting.
-- Target `survival_band` (curator's decision, 2026-11-30): when the patient dies, counted from study entry, in the bands of the PiPS2 validation paper and of the agreed estimate: days (4-13, after the landmark), weeks (14-55) or months or more (56 and later, or alive), worst first. 296, 601 and 825 of the 1,722 kept. Every survivor but one was followed at least 90 days, so every band is known. The clinician's 30-day probability and the PaP and FPN 30-day scores stay as inputs: they forecast a neighbouring quantity. Alternatives were death within 30 or 60 days and the bands from entry (decision table).
+- Target `survival_band` (curator's decision, 2026-11-30): when the patient dies, counted from study entry, in the bands of the PiPS2 validation paper and of the agreed estimate: days (4-13, after the landmark), weeks (14-55) or months or more (56 and later, or alive), worst first. 296, 601 and 825 of the 1,722 kept. Every survivor but one was followed at least 90 days, so every band is known. The clinician's 30-day probability and the PaP's 30-day groups stay as inputs: they forecast a neighbouring quantity. Alternatives were death within 30 or 60 days and the bands from entry (decision table).
 - We drop the one patient censored before day 56 (raw ID 1754, a hospital team's patient censored on day 4): the outcome is unknown. Every other survivor was followed at least 90 days (death dates from NHS Digital, follow-up "at least three months after the last participant had been recruited").
 - Patients who died before day 4 (107, 13 of them on the day of entry) leave the task with the landmark; the clinicians gave 72 of them a 0-9% chance of surviving 30 days.
 - Dropped as copies: `clinician_survival_30d_band` (the 30-day probability cut at 30 and 70, no disagreement on any row), `clinician_survival_3_groups` (the weeks estimate cut at 3 and 6 weeks, no disagreement), `fpn_survival_15d` and `fpn_survival_60d` (the FPN's survival at 15 and 60 days, Spearman 1.000 with the 30-day value: one linear predictor).
-- The published prognostic scores, one reason (curator's decision, 2026-12-01): a score the clinician adds up as part of the bedside assessment stays as an input; a fitted model's prediction does not (CLEAN-6, as `gossis_icu_hospital_mortality` dropped APACHE IVa's death probabilities and `2_month_survival_rate_prediction` SUPPORT's `surv2m`, `surv6m` and `sps`). Kept, all known at entry (USE-6; LEAK-27 does not apply, none is fitted on these patients): `pap_risk_group`, the Palliative Prognostic score's three groups (dyspnoea, anorexia, KPS, the clinician's estimate, white count and lymphocyte share; Pirovano et al. 1999); `fpn_survival_30d`, the Feliu Prognostic Nomogram's 30-day survival (ECOG, albumin, LDH, lymphocytes, time from diagnosis to terminal disease; Feliu et al. 2011); `ppi_group`, the Palliative Prognostic Index's three groups (PPS, oral intake, oedema, dyspnoea at rest, delirium; Morita et al. 1999). The file holds only the PaP and PPI groups, not their points. They add nothing measurable: with them, logistic regression scores -0.0008 ROC AUC (SE 0.0002) and gradient boosting -0.0003 (SE 0.0005), 30 splits (3 folds x 10). The PaP group is missing for 181 kept patients and the FPN for 329 (3 of them set missing with their impossible LDH): both need bloods. Kept missing. Left out: PiPS-A and PiPS-B (validation release), logistic models fitted on the PiPS1 cohort and released as 14- and 56-day log odds and as days / weeks / months, the target's own bands; they are a fitted model's prediction from inputs the file already has, not a score added up at the bedside. SUPPORT also dropped `aps`, the APACHE III physiology score, a points score; it differs in that SUPPORT's documentation advises against it and the study staff computed it from day-3 physiology as an input of SUPPORT's own model, not the treating clinician as part of the assessment. Gain was not the reason: with PiPS-A and PiPS-B logistic regression scored better on 15 of 30 splits, LightGBM on 12 (1,824 linked patients, death within 30 days).
+- The published prognostic scores, one reason (curator's decision, 2026-12-01): a score the clinician adds up as part of the bedside assessment stays as an input; a fitted model's prediction does not (CLEAN-6, as `gossis_icu_hospital_mortality` dropped APACHE IVa's death probabilities and `2_month_survival_rate_prediction` SUPPORT's `surv2m`, `surv6m` and `sps`). Kept, all known at entry (USE-6; LEAK-27 does not apply, none is fitted on these patients): `pap_risk_group`, the Palliative Prognostic score's three groups (dyspnoea, anorexia, KPS, the clinician's estimate, white count and lymphocyte share; Pirovano et al. 1999); `ppi_group`, the Palliative Prognostic Index's three groups (PPS, oral intake, oedema, dyspnoea at rest, delirium; Morita et al. 1999). The file holds only the PaP and PPI groups, not their points. They add nothing measurable: with them, logistic regression scores -0.0008 ROC AUC (SE 0.0002) and gradient boosting -0.0003 (SE 0.0005), 30 splits (3 folds x 10). The PaP group is missing for 181 kept patients: it needs bloods. Kept missing. Left out: `fpn_survival_30d`, the Feliu Prognostic Nomogram's predicted 30-day survival (ECOG, albumin, LDH, lymphocytes, time from diagnosis to terminal disease; Feliu et al. 2011): a nomogram is a regression fitted on another cohort, drawn as a chart, so its output is a fitted model's prediction like PiPS-A and PiPS-B, and its five inputs are features (curator's decision, 2026-12-01; the source column is "FPN model - predicted survival at 30days"). PiPS-A and PiPS-B (validation release), logistic models fitted on the PiPS1 cohort and released as 14- and 56-day log odds and as days / weeks / months, the target's own bands; they are a fitted model's prediction from inputs the file already has, not a score added up at the bedside. SUPPORT also dropped `aps`, the APACHE III physiology score, a points score; it differs in that SUPPORT's documentation advises against it and the study staff computed it from day-3 physiology as an input of SUPPORT's own model, not the treating clinician as part of the assessment. Gain was not the reason: with PiPS-A and PiPS-B logistic regression scored better on 15 of 30 splits, LightGBM on 12 (1,824 linked patients, death within 30 days).
 - Bloods missing, kept with a note (LEAK-10; the landmark of review issue 1, curator's decisions of 2026-11-30 and 2026-12-01). The blood results count when "available within 72 h of being enrolled" (protocol); the sources state that window for patients without capacity, whose bloods were recorded only when taken for routine care, while for the others the protocol says "Data were collected at a single time point" and "a fresh blood specimen must have been taken", with no window. Day 4 lies past the 72 hours either way. The results are missing for whole patients: 155 of the 1,722 kept have none (120 in inpatient units), and those died in the days band in 39.4% of cases against 15.0% of the others, so the gap carries some of the outcome (marker `Class-dependent Recording` on the record). Capacity is not a column, but `abbreviated_mental_test` stands in for it: the protocol scores patients without capacity 0, so "under 4" holds them (208 of the file's patients score under 4, against the 223 enrolled without capacity, 2021 paper). Of the 155 kept without bloods, 81 score under 4, 72 score 4 or more and 2 are not scored: about half the gap are patients with capacity, for whom the file gives no reason. The traceable part shows no gain on the shipped task (logistic regression on all features, 30 splits, log loss): a no-bloods flag changes it by +0.0010 (SE 0.0005, lower on 12 of 30 splits), a flag for no bloods with a mental test of 4 or more by +0.0005 (15 of 30). The values themselves carry the patient's state at entry: dropping the bloods, PaP and FPN costs logistic regression 0.014 log loss (28 of 30) and 0.016 ROC AUC (30 of 30), LightGBM 0.024 ROC AUC (measured from entry for death within 30 days, before seven impossible lab cells were set missing). Revisit if the capacity flag or the draw dates are released.
 - Impossible lab values set missing (CLEAN-11): LDH 1.3, 3.1 and 3.2 U/L on three inpatient rows (the next value is 30, the middle half 251-571; likely another unit, not converted as it is unconfirmed) and their `fpn_survival_30d`, computed from them; a white count of 0 on a row with every other blood value missing. Lab floors and caps stay as published (ALT 7, CRP 4, LDH 3001 for "> 3000"), as do 12 kept rows whose lymphocyte and neutrophil counts together exceed the white count; one of them (raw ID 191, an inpatient unit's patient) has lymphocytes and neutrophils both 68.51 with a white count of 135, most likely a copied cell, kept as published.
 - Better than the clinician on log loss (TP-4) (measured before seven impossible lab cells were set missing: three LDH values, their FPN and one white count): against the death rate of each of the clinician's ten weeks levels (training rows, log loss 0.4979), logistic regression on all features scores 0.4598 (7.7% lower, ahead on 29 of 30 splits) and 0.4454 without missing-value indicators (10.5%, 29 of 30); untuned LightGBM scores 0.5624, worse than the rates, from overconfident probabilities on about 1,200 training rows (its ROC AUC 0.850 and the within-level ranking show the signal). 30 splits (3 folds x 10), all 1,829 patients. After the join, before the landmark and for death within 30 days (1,824 patients, 30 splits, log loss): logistic regression on all features scores 0.435 against the death rates of the clinician's weeks levels 0.498 (12.6% lower), of the agreed estimate's three levels 0.501 (13.2%) and of the two crossed 0.489 (11.0%), ahead on 30 of 30 splits each. On the shipped task (1,722 patients alive on day 4, three bands, the shipped 30 splits, log loss; measured 2026-12-01; logistic regression on all features with median imputation and scaling): the strongest clinician baseline is a logistic regression fitted on the three clinician columns alone (the 30-day probability, the weeks estimate and the agreed estimate), 0.831, ahead of the band shares of the clinician's weeks levels, 0.846. Logistic regression scores 0.757 at C=0.03 (8.9% below the clinician-only fit, ahead on 30 of 30 splits), 0.771 at C=0.3 (7.3%, 30 of 30) and 0.775 at C=1 (6.7%, 29 of 30); LightGBM with 200 trees, learning rate 0.03 and 15 leaves scores 0.791 (4.8%, 28 of 30). Default LightGBM (100 trees, 31 leaves) scores 0.969, worse than the clinician-only fit on every split, from overconfident probabilities on about 1,148 training rows. The class shares score 1.023. The figures recorded on 2026-11-30 for the day-3 task (logistic regression 0.771, LightGBM 0.759, 7.3-11.1% below the clinicians' level shares) did not name their settings and are replaced by these.
@@ -394,6 +394,7 @@ Outcomes, the row number and copies of other columns.
 | clinician_survival_3_groups | copy: clinician_survival_weeks cut at 3 and 6 weeks |
 | fpn_survival_15d | copy: the same FPN linear predictor as fpn_survival_30d (Spearman 1.000) |
 | fpn_survival_60d | copy: the same FPN linear predictor as fpn_survival_30d (Spearman 1.000) |
+| fpn_survival_30d | a fitted model's prediction: the Feliu Prognostic Nomogram's 30-day survival, a… |
 
 ## Bundle checks
 
@@ -405,7 +406,7 @@ Outcomes, the row number and copies of other columns.
 ### Feature summary
 
 <details>
-<summary>Show the table (39 rows)</summary>
+<summary>Show the table (38 rows)</summary>
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
@@ -430,18 +431,17 @@ Outcomes, the row number and copies of other columns.
 | any_metastases | category | 0 | 0 | 2 | Yes, No |
 | clinician_survival_weeks | category | 0 | 0 | 10 | more than 12 weeks, 11 - 12 weeks, 7 - 8 weeks, 6 weeks, 9 - 10 weeks, 4 weeks,… |
 | survival_band | category | 0 | 0 | 3 | months or more (56+), weeks (14-55), days (4-13) |
-| fpn_survival_30d | float64 | 329 | 19.11 | 1393 | 0.1977, 0.5884, 0.6844, 0.1491, 0.6331, 0.6247, 0.7607, 0.4185, 0.5958, 0.5042 |
-| lactate_dehydrogenase | float64 | 298 | 17.31 | 658 | 3001.0, 235.0, 251.0, 228.0, 317.0, 188.0, 200.0, 218.0, 212.0, 243.0 |
-| c_reactive_protein | float64 | 208 | 12.08 | 382 | 4.0, 5.0, 6.0, 15.0, 11.0, 7.0, 19.0, 45.0, 13.0, 9.0 |
+| lactate_dehydrogenase | float64 | 298 | 17.31 | 658 | 3001.0, 235.0, 251.0, 317.0, 188.0, 228.0, 219.0, 200.0, 407.0, 243.0 |
+| c_reactive_protein | float64 | 208 | 12.08 | 382 | 4.0, 5.0, 6.0, 11.0, 15.0, 7.0, 19.0, 45.0, 9.0, 13.0 |
 | alanine_transaminase | float64 | 193 | 11.21 | 141 | 7.0, 10.0, 12.0, 9.0, 11.0, 15.0, 19.0, 13.0, 20.0, 17.0 |
-| alkaline_phosphatase | float64 | 185 | 10.74 | 459 | 93.0, 85.0, 80.0, 101.0, 89.0, 87.0, 81.0, 84.0, 99.0, 76.0 |
-| lymphocyte_count | float64 | 178 | 10.34 | 242 | 0.9, 0.7, 0.8, 1.1, 0.6, 1.0, 1.2, 1.3, 0.4, 0.5 |
-| neutrophil_count | float64 | 175 | 10.16 | 732 | 5.5, 7.7, 4.6, 5.6, 7.3, 7.1, 6.2, 6.6, 4.2, 4.4 |
-| platelet_count | float64 | 175 | 10.16 | 541 | 348.0, 274.0, 215.0, 278.0, 244.0, 291.0, 248.0, 246.0, 255.0, 251.0 |
+| alkaline_phosphatase | float64 | 185 | 10.74 | 459 | 93.0, 85.0, 80.0, 101.0, 89.0, 84.0, 87.0, 81.0, 110.0, 108.0 |
+| lymphocyte_count | float64 | 178 | 10.34 | 242 | 0.9, 0.7, 0.8, 1.1, 0.6, 1.0, 1.3, 1.2, 0.5, 0.4 |
+| neutrophil_count | float64 | 175 | 10.16 | 732 | 5.5, 7.7, 4.6, 5.6, 7.3, 7.1, 4.4, 4.2, 8.4, 6.6 |
+| platelet_count | float64 | 175 | 10.16 | 541 | 348.0, 278.0, 215.0, 274.0, 307.0, 246.0, 189.0, 291.0, 206.0, 255.0 |
 | albumin | float64 | 175 | 10.16 | 38 | 29.0, 30.0, 32.0, 34.0, 35.0, 31.0, 26.0, 33.0, 28.0, 36.0 |
-| white_blood_count | float64 | 174 | 10.1 | 262 | 6.4, 6.1, 7.1, 5.5, 9.1, 7.9, 10.5, 7.5, 8.9, 10.6 |
-| urea | float64 | 173 | 10.05 | 214 | 4.7, 5.0, 4.5, 4.4, 5.7, 5.2, 5.6, 4.3, 4.8, 6.5 |
-| pulse | float64 | 13 | 0.75 | 82 | 80.0, 84.0, 88.0, 72.0, 78.0, 82.0, 76.0, 90.0, 68.0, 64.0 |
+| white_blood_count | float64 | 174 | 10.1 | 262 | 6.4, 6.1, 7.1, 5.5, 9.1, 7.5, 10.5, 8.9, 7.9, 10.6 |
+| urea | float64 | 173 | 10.05 | 214 | 4.7, 5.0, 4.5, 4.4, 5.7, 5.2, 5.6, 4.3, 6.5, 4.8 |
+| pulse | float64 | 13 | 0.75 | 82 | 80.0, 84.0, 72.0, 88.0, 78.0, 82.0, 76.0, 90.0, 68.0, 64.0 |
 | months_diagnosis_to_terminal_disease | float64 | 10 | 0.58 | 101 | 0.0, 12.0, 1.0, 24.0, 3.0, 36.0, 6.0, 4.0, 2.0, 7.0 |
 | global_health | float64 | 7 | 0.41 | 7 | 3.0, 2.0, 4.0, 5.0, 1.0, 6.0, 7.0 |
 | palliative_performance_scale | float64 | 3 | 0.17 | 10 | 50.0, 60.0, 70.0, 40.0, 30.0, 80.0, 20.0, 90.0, 10.0, 100.0 |
@@ -462,7 +462,7 @@ Outcomes, the row number and copies of other columns.
 ### Numeric features
 
 <details>
-<summary>Show the table (18 rows)</summary>
+<summary>Show the table (17 rows)</summary>
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
@@ -482,7 +482,6 @@ Outcomes, the row number and copies of other columns.
 | karnofsky | 1721 | 53.8059 | 16.3104 | 10 | 100 |
 | palliative_performance_scale | 1719 | 53.6707 | 15.7642 | 10 | 100 |
 | months_diagnosis_to_terminal_disease | 1712 | 13.6776 | 33.5337 | 0 | 468 |
-| fpn_survival_30d | 1393 | 0.515678 | 0.170189 | 0.074064 | 0.9999 |
 | clinician_survival_30d | 1722 | 59.0244 | 26.1911 | 0 | 90 |
 
 </details>
