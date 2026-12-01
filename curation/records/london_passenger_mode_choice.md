@@ -63,7 +63,7 @@ CC (2026-11-30, Andrej): the data file's licence is accepted as read: ship with 
 
 ## Review
 
-**Outcome:** added; ship (issue 3 open). 81,086 London trips of 2012-2015 with the mode each traveller took and the times and costs of
+**Outcome:** added; ship (issues 3 and 4 open). 81,086 London trips of 2012-2015 with the mode each traveller took and the times and costs of
 all four modes, tested on nine two-month windows (Oct-Nov 2013 to Feb-Mar 2015, decided 2026-11-30) and scored by log
 loss, the source's own metric. Validity: a direct fit to the planner's simulation the source built it for; no label
 crosses the split and every household sits on one date; the late-read journey-planner values and the co-travellers in
@@ -72,7 +72,7 @@ the test rows are kept under potential-leak notes, the latter with a protocol li
 wrong sentences fixed. The data file's licence ships with its note (issue 2, A).
 
 **Main points:** Keep the journey-planner columns, read around 2016-17 for trips of 2012-15, on a ground the late-read
-rule does not name (3)? Settled: nine two-month windows (H, B) and the licence note (2, A).
+rule does not name (3)? Keep the co-traveller channel open under a protocol line (4)? Settled: nine two-month windows (H, B) and the licence note (2, A).
 
 **Record judgment:** valid. A peer-reviewed dataset built for the planner's mode-choice simulation, with the source's
 own later-year test and metric; no leak crosses the split, and every household sits on one date.
@@ -226,6 +226,38 @@ half); untuned LightGBM 0.643 (SD 0.039) over the nine windows. The record carri
    [^l10-3]: **LEAK-10** (Must): attributes looked up after the outcome go unless the data shows they did not change; a
      value read at a later pull that cannot be located row by row goes when it may carry a gain and stays with a note
      only when the part that can be traced shows none.
+
+4. **Keep the co-traveller channel in the test rows open under a protocol line?**
+
+   * **Problem:**
+     - 32.5% of trips share date, start time and distance with another trip (household members travelling together),
+       and 99.7% of such groups share one mode.
+     - A method that groups the unlabelled test rows this way lowers log loss from 0.638 to 0.607 (0.024 to 0.035 per
+       split, noise ±0.0025; tuned LightGBM on the six quarterly windows), with no label crossing the split.
+     - The definition keeps this under a `Potential leak, kept on purpose:` note with a protocol line (each test trip
+       predicted from the training rows and its own features only)[^l9-4]; the panel applied it without asking you.
+   * **Effect on the task:** an honest method is unaffected; a method that reads other test rows gains about 0.03 log
+     loss and is called out rather than prevented.
+   * **Consistency:** spanish_motor_insurance_coverage_level_2022_2024 (2026-11-09, Andrej) and
+     loan_default_prediction_imperial_college (2026-11-10, Andrej) keep such channels with the same protocol line.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Protocol line (implemented) | rows and features as now; the note and the protocol sentence in `curation_comments` and `splits_comment` | follows the two precedents; keeps every trip and the start time | relies on participants keeping the protocol |
+     | B | One trip per household and day | keep one trip of each co-travelling group (the rest go) | closes most of the channel in the data | drops up to a third of the trips and changes the task's rows; persons stay rebuildable from date and profile |
+     | C | Coarsen the start time | round `start_time` (e.g. to the hour) so groups no longer match exactly | keeps every trip | costs real signal (time of day drives the mode); distance and date still narrow the match |
+
+   * **Recommendation:** A: it is the remedy both precedents took, and B and C each cost the task more than the
+     channel is worth to an honest method. **Decision:** A, B or C?
+
+   **Notes for the AI:** on A, add a CC line. On B, keep the trip with the lowest `trip_id` per (date, start time,
+   distance) group, re-run `dataset check` and the probes, and record the new row count; on C, measure the cost of
+   the rounding on the nine windows before applying it.
+
+   [^l9-4]: **LEAK-9** (Should): an evaluation leak, where a model can read other test rows, is fixed in the scoring
+     or by a protocol line the benchmark checks, not in the data; a method that learns from the test block is called
+     out and not benchmarked.
 
 **Review panel:** ship after changes (mediator). Claim audit: 42 claims, 35 hold, none refuted on substance, 3 wording
 slips (fixed), 4 untested (the data file's licence among them, issue 2). Blind review: would include with small changes;

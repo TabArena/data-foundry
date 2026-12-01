@@ -101,7 +101,8 @@ and `unstable`, as before, and no longer `one_feature`.
 (1; your question on a split by campaign is answered there); hold out whole tokamaks or split by campaign year (6,
 new: a split by year tests only ASDEX Upgrade and JET on later shots, LightGBM 0.151 against 0.539); keep JET and
 ASDEX Upgrade in different test folds (2); keep the planned loss power or drop it (3); add the Std5 selection to the
-question for the contacts (4); and the metric's origin label (5).
+question for the contacts (4); and the metric's origin label (5); keep, drop or replace `Q95`, fitted
+with the dropped beta (7).
 
 **Record judgment:** valid. The record fields agree with the definition. The collection-facts line of 2026-11-27 said
 "19 tokamaks"; that counts the release, and 13 ship: a correction line is added below it.
@@ -391,6 +392,37 @@ question for the contacts (4); and the metric's origin label (5).
      For Experimental results, "another laboratory, site or instrument" leads to the place step, and several groups
      give `L-PLACE.groups`. A use case that meets both another place and a later time takes the place step, and its
      time basis names the later time as untested.
+
+7. **Keep `Q95`, from the equilibrium fit that also gives the dropped beta?**
+
+   * **Problem:**
+     - `Q95` comes from the equilibrium fit, and on ASDEX Upgrade the codebook multiplies it by (1 + 0.5 `BEILI2`^2),
+       a function of the dropped beta.
+     - Within a device, log(`Q95` / cylindrical q from `IP`, `BT`, `AMIN`, `RGEO`, `KAPPA`) correlates 0.49 with
+       `BEILI2`.
+     - The definition keeps it under a `Potential leak, kept on purpose:` note[^i7-10]; the panel applied it without
+       asking you.
+   * **Effect on the task:** no measured gain: least squares on the eight scaling logs 0.309 without it and 0.435 with
+     it, LightGBM 0.547 without and 0.549 with (measured with `PLTH` and `PHASE` still in).
+   * **Background:** neither IPB98(y,2) nor ITPA20 uses q95; operators set it through current and field, so it is a
+     design quantity read through a fit.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep with the note (implemented) | `Q95` as released | a quantity operators plan with | carries a trace of the stored energy for no measured gain |
+     | B | Drop `Q95` | one feature fewer | no measured cost; removes the beta trace | loses a familiar design quantity |
+     | C | Replace by cylindrical q | compute q_cyl from `IP`, `BT`, `AMIN`, `RGEO`, `KAPPA` in `_clean` | the design quantity without the fit's beta term | our own construction; a function of shipped columns, so it adds little a model cannot build |
+
+   * **Recommendation:** B: the note keeps a trace of the outcome for nothing measurable, and q_cyl adds nothing the
+     shipped columns lack. **Decision:** A, B or C?
+
+   **Notes for the AI:** on A, add a CC line. On B, remove `Q95` from `NUMERIC_FEATURES`, move the note to the
+   dropped list, re-run `dataset check` and the probes on the current features. On C, add `q_cyl` with its formula in
+   the notes and measure it against B.
+
+   [^i7-10]: **LEAK-10** (Must): among the values that go, "a value fitted from the same measurement that gives the
+     label"; the rule names no exception for it.
 
 **Review panel:** ship after changes (mediator). Claim audit: 30 claims, 24 hold, 3 partly refuted (fixed: the
 JET-fold sentence, `PL` = `PLTH` + `PFLOSS` on 91% of rows, the metric's "in-sample"), 3 untested. Blind review: include
