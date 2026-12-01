@@ -2,7 +2,7 @@
 
 Who is working on which dataset right now. A claim covers the dataset's curation record and its dataset folder. One file per claim under `claims/`, written by `data-foundry-curation claims` (claim, release, renew); do not edit by hand. An expired claim can be taken over.
 
-As of 2026-12-01 15:51 UTC: 254 claim(s) (Andrej 222, Lennart 13, Myunghwan 19).
+As of 2026-12-01 16:30 UTC: 258 claim(s) (Andrej 222, Lennart 17, Myunghwan 19).
 
 ## Andrej
 
@@ -236,6 +236,10 @@ As of 2026-12-01 15:51 UTC: 254 claim(s) (Andrej 222, Lennart 13, Myunghwan 19).
 | Dataset | Stage | Since | Until | Note |
 |---|---|---|---|---|
 | `aeolus_rebuilt` | review | 2026-11-10 | 2026-11-17 (expired) | test windows (#78): window decisions, switch and re-check; delivery_eta data change |
+| `armd_ecuh_urine_culture` | triage | 2026-12-01 | 2026-12-08 | screening |
+| `armd_mgb_urine_culture` | triage | 2026-12-01 | 2026-12-08 | screening |
+| `armd_stanford_urine_culture` | triage | 2026-12-01 | 2026-12-08 | screening |
+| `armd_utsw_urine_culture` | triage | 2026-12-01 | 2026-12-08 | screening |
 | `ashrae_great_energy_predictor_iii` | review | 2026-11-10 | 2026-11-17 (expired) | test windows (#78): window decisions, switch and re-check; delivery_eta data change |
 | `climate_model_weather_forecasting` | review | 2026-11-10 | 2026-11-17 (expired) | test windows (#78): window decisions, switch and re-check; delivery_eta data change |
 | `consumer_complaints` | review | 2026-11-10 | 2026-11-17 (expired) | test windows (#78): window decisions, switch and re-check; delivery_eta data change |
