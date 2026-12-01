@@ -265,7 +265,7 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
      - The definition already fixed two marks of the study (TPM written precision, the age's decimals) and keeps the study trace in the expression and the missing age and sex with notes, and the marker rule asks for `Class-dependent Recording` whenever the artefact was fixed or kept, which all three siblings carry[^cdr8].
      - A class from a separate source is dropped once the source confirms it, and a fourth keep of a class-tied route calls for the written line the across-datasets item on route classes asks for[^l14_8].
    * **Background:** all 3,256 datasets are poly(A) RNA-seq through one pipeline (the compendium's PolyA edition), so no library-protocol route exists; the route is the study's sequencing. The format mark is gone: today, 99.8% of the positive values of TCGA/TARGET and of the other studies are written with 8 or more decimals and 96% with 15 or more (300 random genes), so the leak probe's number-format score (0.990 on 10,000 genes, against 0.988 for all features) reads which genes are zero.
-   * **Effect on the task:** holding out the study lowers accuracy from 0.984 to 0.85 where a class keeps 30 or more training datasets (TARGET's acute myeloid leukaemia 0.98 to 0.35); the route itself (rows of one study pulled towards the classes only that study holds) is not measured.
+   * **Effect on the task:** holding out the study lowers accuracy from 0.984 to 0.85 where a class keeps 30 or more training datasets (TARGET's acute myeloid leukaemia 0.98 to 0.35). The route itself (rows of one study pulled towards the classes only that study holds) is small for TCGA: its rows of the mixed classes put 0.006 of their probability on the TCGA-only classes against 0.005 for other studies' rows of the same classes (difference 0.0015, SE 0.0022), against `sarcoma`'s 0.044 vs 0.024 and `gallstone_disease`'s 0.77 vs 0.22. It is about 0.003 for St. Jude's and absent for TARGET's. The one large pull is THR11's 12 gliomas towards the dysembryoplastic neuroepithelial tumour, the class THR11 alone holds: 0.13 against 0.013 (below).
    * **Experiments:** counted today on the clinical table of the shipped cut:
 
      | Study | Classes it holds alone or at 90% or more | Datasets of these classes |
@@ -275,7 +275,17 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
      | TARGET | rhabdoid tumour 0.96, Wilms tumour 0.91 | 211 |
      | THR11 | dysembryoplastic neuroepithelial tumour (alone) | 12 |
 
-   * **Unknown:** the route test needs a model run (on the cluster): score TCGA's rows of the mixed classes (glioma, hepatocellular carcinoma, adrenocortical carcinoma, synovial sarcoma) and the other studies' rows of the same classes, and compare the probability each puts on the TCGA-only classes, as `sarcoma` did for its arrays.
+     Route test (2026-12-01). The task gamer's honest model: logistic regression (C = 0.05) on the 500 most variable genes of the training side plus age, sex and their missing flags. It is scored out of fold over the 30 shipped splits (log loss 0.150) and averaged over the 10 repeats per dataset. "Pull" is the probability a dataset of a class several studies share puts on the classes the study holds alone or at 90% or more. It compares the study's own datasets with the other studies' datasets of the same classes, as `sarcoma` did for its arrays. The difference is weighted by the study's datasets per class. SE: bootstrap over donors within each class and side (2,000 draws). p: one-sided, from permuting the study label among the donors of each class (2,000 draws).
+
+     | Study | Classes it pulls towards | Its datasets of the shared classes | Pull, its datasets | Pull, other studies' (same classes) | Difference (SE) | p |
+     |---|---|---|---|---|---|---|
+     | TCGA | the 3 it holds alone | 133 (AML 13, adrenocortical 14, glioma 88, hepatocellular 13, synovial 5) | 0.0064 | 0.0050 | 0.0015 (0.0022) | 0.27 |
+     | TCGA | the 6 at 90% or more | same 133 | 0.0182 | 0.0106 | 0.0076 (0.0047) | 0.04 |
+     | St. Jude (THR24) | megakaryoblastic leukaemia, choroid plexus carcinoma | 578 (8 classes) | 0.0066 | 0.0036 | 0.0029 (0.0012) | 0.007 |
+     | TARGET | rhabdoid tumour, Wilms tumour | 1,142 (ALL, AML, neuroblastoma, osteosarcoma) | 0.0011 | 0.0016 | -0.0005 (0.0004) | 0.97 |
+     | THR11 | dysembryoplastic neuroepithelial tumour | 12 gliomas | 0.1295 | 0.0126 | 0.117 (0.048) | 0.0005 |
+
+     Per class, TCGA's datasets pull 0.014 vs 0.009 (adrenocortical carcinoma), 0.029 vs 0.024 (hepatocellular carcinoma), 0.029 vs 0.007 (synovial sarcoma, 5 vs 8 datasets) and 0.0015 vs 0.0021 (glioma) towards its three classes. The THR11 pull may be biology rather than the study: a dysembryoplastic neuroepithelial tumour is a low-grade glioneuronal tumour, and THR11's gliomas may be low-grade ones. This test cannot tell the two apart.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
@@ -285,7 +295,7 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
      | c | Add the marker, drop the 4 classes one study holds alone | 23 classes, 3,191 datasets | no class that is a single study | the 7 classes at 90% or more stay; loses young-adult carcinomas TCGA alone holds |
      | d | Add the marker, drop the 11 classes at 90% or more | 16 classes, 2,704 datasets | no class a study nearly owns | loses 552 datasets and Wilms tumour, rhabdoid tumour and the megakaryoblastic leukaemia |
 
-   * **Recommendation:** b, with the route test run before Andrej rules on c, and the line for keeps decided once for the four datasets. **Decision:** a, b, c or d?
+   * **Recommendation:** b, unchanged by the route test. The pull towards TCGA's, St. Jude's and TARGET's classes is 0.003 or less, below `sarcoma`'s measured keep (0.044 vs 0.024). The one large pull is the dysembryoplastic neuroepithelial tumour of THR11 (0.13 vs 0.013 on 12 gliomas), which may be biology. The line for keeps should be decided once for the four datasets. **Decision:** a, b, c or d?
 
    **Notes for the AI:** on b, add `Class-dependent Recording` to `decision_markers` with an Assessment line (fixed: TPM precision, age decimals; kept with notes: the study trace in the expression, age and sex missing by study), run the route test on the cluster and add its numbers to the "diagnosis is entangled with the study" bullet, a CC line and `Andrej` in `checked_by`. On c or d, drop the classes in `_clean` after the floor (`largest study's share` of the decision table, 1.00 or 0.90 and above), update `predicted`, the counts and the notes, re-run `dataset check` and the task and leak probes.
 
