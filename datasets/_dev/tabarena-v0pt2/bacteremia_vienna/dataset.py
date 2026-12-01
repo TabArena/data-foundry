@@ -87,7 +87,7 @@ of rows, so the paper reads code 1 as female. The dictionary's decoding is kept 
 WINDOW_ROWS = 1457
 """Rows per test window: five windows over the newest half of the ID rank. The curator chose five windows of 1,469
 rows (2026-12-01); with the 60-row gap the oldest of those trains on 7,286 rows (49.6%), under half, so the windows
-are 12 rows shorter until the horizon block is signed off (the oldest then trains on 7,346 rows, 50.0%)."""
+are 12 rows shorter (the oldest then trains on 7,346 rows, 50.0%), signed off by the curator (2026-12-01)."""
 GAP_ROWS = 60
 """Rows left out between training and each test window, about one week at the file's 267 patients a month: the
 culture result arrives one to five days after the request."""
@@ -279,6 +279,18 @@ class BacteremiaVienna(AbstractCuratedDataset):
           derivation folds, an operating point rather than a fixed threshold, so no threshold metric is declared
           (MET-6).
     """
+    accepted_check_warnings = {
+        "task_label_time_gap": (
+            "The time key is the ID's rank, marked as dating the label so that it stays out of the features; it "
+            "orders the culture requests, the prediction point, and the 60-row gap (about one week) stands for the "
+            "culture result's one to five days after the request (Andrej, 2026-12-01)."
+        ),
+        "splits_dimensions_off_protocol": (
+            "Five windows of 1,457 rows against the nine an IID split would get: the curator chose five windows on "
+            "the ID rank, and the paper's five-month validation period is the horizon that stops more; each window "
+            "trains on 50.0% to 89.7% of the rows (Andrej, 2026-12-01)."
+        ),
+    }
     split_leaf = "L-ORDER.windows"
     temporal = Temporal(
         on="id_rank",
@@ -305,9 +317,10 @@ class BacteremiaVienna(AbstractCuratedDataset):
         the check, the evidence against it, and what would overturn it: row dates, or the owner's account of the IDs).
         A window of 1,457 patients is about five and a half months at the file's 267 patients a month, close to the
         paper's five-month validation period; the source names no refit cadence. The curator chose windows of 1,469
-        rows; with the gap the oldest of those trains on 49.6%, so they are 12 rows shorter until the horizon is
-        signed off. Gap: 60 rows, about one week, for the culture result, which arrives one to five days after the
-        request; the rank has no calendar, so the gap is an estimate. The time key `id_rank` is the ID's rank, no
+        rows; with the gap the oldest of those trains on 49.6%, so they are 12 rows shorter, which the curator signed
+        off (CC 2026-12-01, Andrej: the horizon as implemented). Five windows against the nine an IID split would
+        get: the curator chose five, and the paper's five-month validation is the horizon that stops more. Gap: 60
+        rows, about one week, for the culture result, which arrives one to five days after the request; the rank has no calendar, so the gap is an estimate. The time key `id_rank` is the ID's rank, no
         model input; the ID itself is dropped.
     """
 

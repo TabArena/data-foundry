@@ -65,6 +65,8 @@ CC (2026-12-01, Andrej): issue 5: four classes replace the binary target (option
 
 **Assessment (AI, 2026-12-01):** the target `outcome_28_days` is built from the death date and the outcome form's main cause: Alive 17,048 (84.7%), Head injury death 1,224 (6.1%), Bleeding death 1,063 (5.3%), Other death 789 (3.9%); every death within 28 days has a cause; `problem_type` multiclass, metric the fallback log loss. `dataset check`: 0 errors, 0 warnings, 2 info (46 exact duplicate rows, 1 conflicting); 20,124 rows, 12 features, random 3 x 3 folds (smallest class in a test fold 263). Task probe (5 of 9 splits, log loss): dummy 0.593, best single feature (GCS total) 0.489, linear 0.458 (beats the dummy on 100% of the splits, skill +0.228), random forest 0.488, LightGBM untuned 0.482; LightGBM (300 trees, 3 x 3 folds) 0.462 ± 0.008, with all-cause death read off it at ROC AUC 0.835. Issue 3 stays open (note recorded).
 
+**Assessment (AI, 2026-12-01):** answer to the curator's question on issue 3 (should the split tree settle the time basis?): the walk from the dated event log reaches the place step and, with issue 2's C, `L-PLACE.random` (random, `ForcedIIDFromGrouped`), which settles the split but names no time basis; the type's other answer for later patients leads to windows, not a tag beside a random split, and `UnseenGroup` is refused on a random split. So the tree leaves a gap and a rule is needed; recommended: the leaf names `ForcedIIDFromTemporal` where the samples arise over time (as on the leaf's two other definitions, whose time is lost), `Timeless` where time cannot affect the target. Issue 3 stays open with the options.
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it after the panel's changes, which are made. The data are the CRASH-2
@@ -115,8 +117,9 @@ the notes were corrected (the GCS zeros, the late-death range).
 Weighed: size +, source + (the trial's own CC BY release), gap + (no trauma task in the benchmark), site key withheld -.
 
 **Main points:** Decided: the three undated deaths stay out (1); the dataset stays under `L-PLACE.random` (2); four
-classes replace the binary target (5), scored by log loss (4). Open: the time basis `ForcedIIDFromTemporal` (3), to be
-settled when the tree gains a new branch.
+classes replace the binary target (5), scored by log loss (4). Open: the time basis (3): the walk reaches
+`L-PLACE.random`, whose leaf names no time basis; a rule that gives it `ForcedIIDFromTemporal`, as implemented, is
+recommended.
 
 **Issues for Andrej:**
 
@@ -259,6 +262,49 @@ settled when the tree gains a new branch.
    * Issue 2 was decided C on 2026-12-01: the dataset stays under `L-PLACE.random` and the tree gains no branch now.
    * So this issue stays open, with `ForcedIIDFromTemporal` as implemented, until the tree gains a "several places, no
      key" branch; it is decided with that branch.
+
+   **Andrej (2026-12-01, discuss):** Shouldn't this be settled by the decision tree? If not there might be a rule needed?
+
+   **Answer (AI, 2026-12-01):**
+   * You ask whether the split tree decides the time basis here, and if not, whether a rule is missing.
+   * **The walk:** the record's type is a dated event log; its first question sends a use case at a hospital the
+     data does not contain to the place step[^a3-1]. The place step's question on several places was answered by
+     issue 2 (C): the dataset sits at `L-PLACE.random`, "Random · `ForcedIIDFromGrouped` (one place, the transfer
+     untested)". The walk reaches that leaf and settles the split: random patients with `ForcedIIDFromGrouped`.
+   * **What the leaf does not give:** a time basis. The tree says a `ForcedIIDFromGrouped` leaf "sits beside a time
+     basis, which the leaf or the type's other answers give"[^a3-2]. This leaf names none. The type's other answer for
+     later patients leads to the order and windows step, which gives a temporal split, not a tag beside a random one.
+     The tree's rule for a use case that meets both another place and a later time says only that the time basis
+     "names the later time as untested", not which tag. `UnseenGroup`, which the group question of the time-basis
+     rule would give, is refused by the check on a random split[^a3-3].
+   * **So the tree does not settle it:** the question has no leaf, and a rule is needed. The two other definitions at
+     this leaf, `deafness_gene_carrier_hearing_loss` and `pheochromocytoma_paraganglioma_metastasis`, both carry
+     `ForcedIIDFromTemporal`, but their rows have no date (time lost). This dataset is the first at the leaf with dated
+     rows, so it is the first to ask whether the date changes the tag.
+   * **Nothing new was measured:** the forward against contemporaneous test of the issue's table stays the evidence
+     (gaps +0.001, -0.009 and -0.016 ROC AUC, SE about 0.004, on the binary target): the relation leans not flat.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Rule: a random place leaf takes `ForcedIIDFromTemporal` (implemented tag) | the leaf `L-PLACE.random` (and `L-FILL.no-key` keeps `RetrospectiveFillIn`) names its time basis: `ForcedIIDFromTemporal` where the samples arise over time, dated or not, with the later time untested and, where the rows are dated, the stationary-relation reading in it; `Timeless` where time cannot affect the target | settles this issue and every later case at the leaf; matches all three definitions there; no code change | a tag about time on a split whose question is place, as issue 3 A already says |
+     | B | Rule: dated rows at a random place leaf take the order step | where the place cannot be keyed but the rows are dated, the split becomes windows on the date (here randomisation, 2005-2010), the place transfer named untested | tests the one shift the data can show (the reading leans not flat) | overturns the tree's place-before-time rule for one leaf; changes this split and its scores |
+     | C | Code: `UnseenGroup` allowed beside `ForcedIIDFromGrouped` | issue 3 C: the time-basis check accepts `UnseenGroup` on a random split that has a group basis | names the use case's real question | changes what `UnseenGroup` means for every definition |
+
+   * **Recommendation:** A: it closes the gap the walk found with the tag every definition at the leaf already
+     carries, and keeps place before time. The rule text is drafted for the knowledge files; once it is in, this issue
+     resolves as its option A. **Decision:** A, B or C?
+
+   **Notes for the AI:** on A, nothing changes in `dataset.py`; the leaf text and a sentence in the group-basis rule
+   are a knowledge-file change for the main session. On B, replace the random split by `temporal` on the
+   randomisation date with the windows the order step gives, keep the group basis as the untested transfer, re-run
+   `dataset check` and the task and time probes. On C, a code change in the time-basis check, a cross-dataset item.
+
+   [^a3-1]: **SPLIT-36** (Should): the split is decided by walking the tree from the record's collection type; a
+     question no answer fits goes to a reviewer, and only a reviewer adds a branch.
+   [^a3-2]: split_tree.md, "How to walk it": a `ForcedIIDFromGrouped` leaf sits beside a time basis (SPLIT-35).
+   [^a3-3]: **SPLIT-32** (Should): a use case that aims at groups the data does not hold is `UnseenGroup`; the
+     time-basis check accepts `UnseenGroup` only on a grouped split.
 
 4. **Keep the fallback ROC AUC, or score by log loss?**
 

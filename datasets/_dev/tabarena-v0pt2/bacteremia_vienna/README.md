@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: bacteremia_vienna
 container_format: 2
-checksum: v2:e126178e9804a3ca7480888271b55041e1798b326dbb4e6977123cc6145dd8e2
+checksum: v2:e2a080eaa6d6499ef1a423fd5875e9aa9d2de8a055d3236604f0ce966c4ff596
 build: null
 build_stale: false
 raw_files:
@@ -80,14 +80,18 @@ splits:
     paper''s five-month validation period; the source names no refit cadence. The
     curator chose windows of 1,469
 
-    rows; with the gap the oldest of those trains on 49.6%, so they are 12 rows shorter
-    until the horizon is
+    rows; with the gap the oldest of those trains on 49.6%, so they are 12 rows shorter,
+    which the curator signed
 
-    signed off. Gap: 60 rows, about one week, for the culture result, which arrives
-    one to five days after the
+    off (CC 2026-12-01, Andrej: the horizon as implemented). Five windows against
+    the nine an IID split would
 
-    request; the rank has no calendar, so the gap is an estimate. The time key `id_rank`
-    is the ID''s rank, no
+    get: the curator chose five, and the paper''s five-month validation is the horizon
+    that stops more. Gap: 60
+
+    rows, about one week, for the culture result, which arrives one to five days after
+    the request; the rank has no calendar, so the gap is an estimate. The time key
+    `id_rank` is the ID''s rank, no
 
     model input; the ID itself is dropped.'
   n_train:
@@ -99,11 +103,17 @@ splits:
 bundle_checks:
   ok: true
   errors: []
-  warnings:
-  - task_label_time_gap
-  - splits_dimensions_off_protocol
+  warnings: []
   infos: []
-  accepted: {}
+  accepted:
+    task_label_time_gap: The time key is the ID's rank, marked as dating the label
+      so that it stays out of the features; it orders the culture requests, the prediction
+      point, and the 60-row gap (about one week) stands for the culture result's one
+      to five days after the request (Andrej, 2026-12-01).
+    splits_dimensions_off_protocol: 'Five windows of 1,457 rows against the nine an
+      IID split would get: the curator chose five windows on the ID rank, and the
+      paper''s five-month validation period is the horizon that stops more; each window
+      trains on 50.0% to 89.7% of the rows (Andrej, 2026-12-01).'
 decisions:
 - Differential shares rebuilt from the counts
 - ID order taken as time
@@ -117,7 +127,7 @@ decisions:
 
 Binary classification of `bacteremia`, scored with `roc_auc` on temporal splits by `id_rank`. 14,691 rows and 51 features. Source: Other (2023).
 
-Not built yet. The current definition gives checksum `v2:e126178e9804a3ca7480888271b55041e1798b326dbb4e6977123cc6145dd8e2`.
+Not built yet. The current definition gives checksum `v2:e2a080eaa6d6499ef1a423fd5875e9aa9d2de8a055d3236604f0ce966c4ff596`.
 
 ## In brief
 
@@ -372,9 +382,10 @@ order of the requests, a judgement call checked against the paper's dated Table 
 the check, the evidence against it, and what would overturn it: row dates, or the owner's account of the IDs).
 A window of 1,457 patients is about five and a half months at the file's 267 patients a month, close to the
 paper's five-month validation period; the source names no refit cadence. The curator chose windows of 1,469
-rows; with the gap the oldest of those trains on 49.6%, so they are 12 rows shorter until the horizon is
-signed off. Gap: 60 rows, about one week, for the culture result, which arrives one to five days after the
-request; the rank has no calendar, so the gap is an estimate. The time key `id_rank` is the ID's rank, no
+rows; with the gap the oldest of those trains on 49.6%, so they are 12 rows shorter, which the curator signed
+off (CC 2026-12-01, Andrej: the horizon as implemented). Five windows against the nine an IID split would
+get: the curator chose five, and the paper's five-month validation is the horizon that stops more. Gap: 60
+rows, about one week, for the culture result, which arrives one to five days after the request; the rank has no calendar, so the gap is an estimate. The time key `id_rank` is the ID's rank, no
 model input; the ID itself is dropped.
 
 5 repeat(s) x 1 fold(s) with seed 4267; train 7,346 to 13,174 rows, test 1,457 rows. Prediction horizon: 1457 steps. Gap between train and test: 60 steps. The time column `id_rank` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
@@ -447,10 +458,13 @@ Haematocrit near 0 and one potassium of 36.62.
 
 ## Bundle checks
 
-0 error(s), 2 warning(s), 0 info (29 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
-- **warning** `task_label_time_gap`: The splits leave a gap (60 steps) on a time that dates the label (`id_rank`). (hint: A split on when the label became known trains only on labels known at each window's start, which is what a gap for the label's delay simulates (SPLIT-10). Drop the gap, or accept this warning with the planning or refit delay it stands for.)
-- **warning** `splits_dimensions_off_protocol`: 5 test window(s) with their own training side, against the 9 splits an IID split of 14,691 scored units would get (SPLIT-33). (hint: SPLIT-15 aims at that count and accepts fewer: the splits comment names the target, the count reached and what stops more windows (the use case's horizon or gap, the training floor, the least test window); then accept this warning with it.)
+
+Accepted on purpose:
+
+- `task_label_time_gap`: The time key is the ID's rank, marked as dating the label so that it stays out of the features; it orders the culture requests, the prediction point, and the 60-row gap (about one week) stands for the culture result's one to five days after the request (Andrej, 2026-12-01).
+- `splits_dimensions_off_protocol`: Five windows of 1,457 rows against the nine an IID split would get: the curator chose five windows on the ID rank, and the paper's five-month validation period is the horizon that stops more; each window trains on 50.0% to 89.7% of the rows (Andrej, 2026-12-01).
 
 ## Data checks
 

@@ -67,6 +67,10 @@ CC (2026-12-01, Andrej): issue 1: the declared split (temporal on the ID's rank,
 
 **Assessment (AI, 2026-12-01):** five windows of 1,469 rows with the 60-row gap would train the oldest on 7,286 rows (49.6%), under half, so the definition ships five windows of 1,457 rows (test ranks 7,407 to 14,691; train 50.0% to 89.7%; 107, 103, 124, 98 and 150 Yes, newest last) and the horizon block asks for the sign-off. `dataset check`: 0 errors, 2 warnings not accepted (a gap on a time column marked as dating the label; 5 windows against the 9 an IID split would get); 14,691 rows, 51 features. LightGBM, 3 seeds, ROC AUC per window 0.792, 0.787, 0.814, 0.765, 0.782 (oldest to newest; mean 0.788). Leak probe: no leak (all features 0.762, best single feature 0.682); the newest fortieth of the rank has 13.9% Yes (z +3.4), a rise, so drift rather than censoring. Time probe: the raw order carries drift (p 0.004), the ID is dropped. Later-rows probe: no unit recurs.
 
+CC (2026-12-01, Andrej): the declared horizon (windows of 1,457 rows on the ID rank, a 60-row gap, the newest 5 windows) is checked, as implemented (A): the five windows and the gap of issue 1 B, 12 rows shorter than the 1,469 chosen so that the oldest trains on half the rows (50.0%) and not 49.6%; the label-gap warning (the rank orders the requests, the gap stands for the culture result's one to five days) and the five-of-nine warning (the curator's five windows, the paper's five-month validation) are accepted.
+
+**Assessment (AI, 2026-12-01):** horizon A signed off: `accepted_check_warnings` gains `task_label_time_gap` and `splits_dimensions_off_protocol` with the CC date, and the splits comment says the windows are signed off. `dataset check`: 0 errors, 0 warnings (the two accepted), 14,691 rows, 51 features, 5 windows of 1,457 test rows (train 7,346 to 13,174 rows, 50.0% to 89.7%; 107, 103, 124, 98 and 150 Yes, oldest first).
+
 ## Review
 
 **Outcome:** added. The public version (Zenodo 10.5281/zenodo.7554815, version S2, CC BY 4.0, 2023) of the Vienna
@@ -74,8 +78,8 @@ General Hospital blood-culture cohort of Ratzinger et al. (2014): 14,691 adults 
 July 2010, the study's derivation set; the later validation patients are not public), age, sex and 49 routine
 laboratory values, and whether the culture grew a bacterial pathogen (1,180 Yes, 8.0%), scored by ROC AUC, the paper's
 metric. The ID is dropped, because the gaps between IDs carry the label. The panel's text fixes are made, the fit is
-approximate (2026-11-30), and the ID order is taken as time with five windows on the ID's rank (2026-12-01); the
-windows' length and gap are left to the curator (horizon block).
+approximate (2026-11-30), and the ID order is taken as time with five windows of 1,457 rows on the ID's rank and a
+60-row gap (2026-12-01, horizon signed off as implemented).
 
 ```text
 Verdict: ship after changes (made).
@@ -94,12 +98,13 @@ runs of 2 or 3; the lab-timing sentence); sex coding contested by the paper (not
 Weighed: source + (owner DOI, CC BY 4.0, paper reproduced: 0.767), gap + (lab-only bacteremia rule-out),
 documentation - (privacy change and row rule undocumented).
 Decided: the ID order is taken as time (issue 4, B) and the split is five windows on its rank (issue 1, B).
-For the curator: the horizon (block H): 1,457-row windows with a 60-row gap, since 1,469 rows with the gap train the
+Decided: the horizon (block H, A): 1,457-row windows with a 60-row gap, since 1,469 rows with the gap train the
 oldest window on 49.6%.
 ```
 
 **Main points:** Decided: the ID order is taken as time (4) and split into five windows on its rank (1), the fit is
-approximate (2), no question to the owner (3). Open: the windows' length and gap (H).
+approximate (2), no question to the owner (3), and the horizon of five 1,457-row windows with a 60-row gap (H, A).
+Nothing is open.
 
 **Horizon:**
 
@@ -149,6 +154,16 @@ splits comment's table. Each needs `dataset check` again and the splits comment'
   case's horizon, the gap, the training floor or the least test window stops more, named in the splits comment.
 [^h2]: **SPLIT-14** (Must): at least 3 windows, each training on at least 50% of the data; a window under half is the
   curator's exception, never under 30%.
+
+**Andrej (2026-12-01, ok):** As implemented (A).
+
+**Resolved (2026-12-01, Andrej):** A: five test windows of 1,457 rows on the ID rank with a 60-row gap, the oldest
+training on 7,346 rows (50.0%), the newest on 13,174 (89.7%). `accepted_check_warnings` gains `task_label_time_gap`
+(the rank orders the requests; the gap stands for the culture result's one to five days) and
+`splits_dimensions_off_protocol` (five of nine: the curator's five windows, the paper's five-month validation), both
+with the CC date; the splits comment and the `WINDOW_ROWS` note say the windows are signed off. `dataset check`: 0
+errors, 0 warnings (the two accepted), 14,691 rows, 51 features, 5 windows (107, 103, 124, 98 and 150 Yes, oldest
+first). The record has the CC line.
 
 **Issues for Andrej:**
 

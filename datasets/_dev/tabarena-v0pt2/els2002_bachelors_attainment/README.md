@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: els2002_bachelors_attainment
 container_format: 2
-checksum: v2:b32f6ff197ff463bd99f2d5362c55697ebcf9323c54d03f141579cd9a343f363
+checksum: v2:dcaef7e8e8ea9aef6eb3b3a4b168acf884cfae914abcd74207d4629ad2f30306
 build: null
 build_stale: false
 raw_files:
@@ -77,7 +77,7 @@ decisions: []
 
 Binary classification of `bachelors_within_72_months`, scored with `roc_auc` on grouped splits by `high_school`. 6,357 rows and 40 features. Source: GOV Website (2015).
 
-Not built yet. The current definition gives checksum `v2:b32f6ff197ff463bd99f2d5362c55697ebcf9323c54d03f141579cd9a343f363`.
+Not built yet. The current definition gives checksum `v2:dcaef7e8e8ea9aef6eb3b3a4b168acf884cfae914abcd74207d4629ad2f30306`.
 
 ## In brief
 
@@ -269,7 +269,10 @@ label below.
   spring-2004 status for 128 students.
 - Race and ethnicity ship as a feature, as in Gándara et al., whose question is the bias of such models
   across racial groups; the use case is a live advising model after admission, not an admissions decision.
-  Dropping it is a decision for the curator.
+  It stays by the curator's decision (review issue 3, A, 2026-12-01), as in the NCES sibling
+  `hsls09_postsecondary_enrollment`: no law bars it for advising after entry, and the model decides who gets
+  advising and student-success help. LightGBM scores 0.758 ROC AUC with and without it (3 folds x 3 seeds,
+  measured before the 72-month label).
 - Not read: the BRR replicate-weight file (variance estimation only), the school file `els_02_12_byf1sch`
   (its public 2002 and 2004 school measures that a college could know are already on the student file as
   the high-school columns), and the institution files `f2inst` and `f3inst` (one row per college attended
@@ -298,6 +301,8 @@ both, 3 x 3 folds).
 Gándara et al. split 80:20 at random, stratified by outcome and race, 30 times.
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 4,003 to 4,427 rows, test 1,930 to 2,354 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
