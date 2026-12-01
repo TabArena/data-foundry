@@ -1,5 +1,11 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-01, danish_ed_triage_30day_mortality: the 2010 cohort as training rows (no container built)
+
+- The 2010 cohort (5,634 rows) trains in every split and is never tested; the 2013 cohort stays the test data
+  with the same random 3 x 3 folds (custom `_make_splits`); `triage_system` (HAPT or DEPT) is a new column. 11,471
+  rows, 16 features. README regenerated; `dataset check` 0 errors, `splits_rows_never_tested` accepted.
+
 ## 2026-12-01, pips2_clinician_survival_predictions: the FPN prediction leaves the features (no container built)
 
 - `fpn_survival_30d`, the Feliu Prognostic Nomogram's predicted 30-day survival, joins the dropped columns as a
