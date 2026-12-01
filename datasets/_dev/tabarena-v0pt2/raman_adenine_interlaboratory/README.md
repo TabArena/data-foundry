@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: raman_adenine_interlaboratory
 container_format: 2
-checksum: v2:ca37af9a8fa89870230c17d2b566f8b332143c424f2a493b611bdff8a115bd70
+checksum: v2:0b893ff6b8aceb61c12326adb179035be6fe57df8571a48c61dd88b52b4a04ac
 build:
   uuid: 01a231f4-cef3-7e3a-8328-f96ec752e0c4
   checksum: v2:ca37af9a8fa89870230c17d2b566f8b332143c424f2a493b611bdff8a115bd70
@@ -17,7 +17,7 @@ build:
     pyarrow: 24.0.0
     scikit-learn: 1.7.2
     polars: 2.2.0
-build_stale: false
+build_stale: true
 data:
   n_rows: 3512
   n_features: 536
@@ -127,7 +127,7 @@ decisions: []
 
 Regression of `conc_in_range`, scored with `rmse` on grouped splits by `labcode`, `sample`. 3,512 rows and 536 features. Source: Other (2019).
 
-Built as `01a231f4-cef3-7e3a-8328-f96ec752e0c4` on 2026-12-01. See [Build](#build).
+Built as `01a231f4-cef3-7e3a-8328-f96ec752e0c4` on 2026-12-01, but `dataset.py` has changed since: it now gives checksum `v2:0b893ff6b8aceb61c12326adb179035be6fe57df8571a48c61dd88b52b4a04ac`, so the build is stale. See [Build](#build).
 
 ## In brief
 
@@ -323,13 +323,12 @@ solution, type, concentration, batch and replicate of each.
   that knows only which block a row is in; scaling each block's columns over the training and test rows
   together reaches 1.704; averaging a prediction over the repeats of one solution reaches 1.724. The split
   cannot stop any of these; the protocol line in `splits_comment` does.
-- The substrate and the laser are inputs again, which they were not between 2026-11-27 and the
-  re-targeting. They were dropped because each substrate was given its own concentration series, cAu to
-  0.90, cAg to 1.82, sAu to 4.50 and sAg to 9.00, four rescalings of one design, so the pair bounded the
-  answer before a band was read (LEAK-10). Dividing the target by that very range removes the bound at
-  its root: a predictor handed the substrate scores R2 0.000 against the normalised target, where it
-  scored 0.355 against the raw concentration. What is left is what a laboratory really does hold about
-  its own bench (the curator's decision on review issue 5).
+- The substrate and the laser are inputs, and the target's scale is why they can be. Each substrate was
+  given its own concentration series, cAu to 0.90, cAg to 1.82, sAu to 4.50 and sAg to 9.00, four
+  rescalings of one design, so against the raw concentration the pair bounds the answer before a band is
+  read (LEAK-10): a predictor handed the substrate alone scores R2 0.355. Dividing the target by that very
+  range removes the bound at its root, and the same predictor scores R2 0.000. What is left is what a
+  laboratory really holds about its own bench (the curator's decision on review issue 5).
 - What the task is worth, on the target and the scored population as they now stand (the decisions of
   2026-12-01). Untuned, on the 30 shipped splits, scored on the 1,175 blind unknowns: LightGBM R2 0.489
   (SD 0.121), a random forest 0.453, a linear model 0.292, the best single band 0.025, every family above
@@ -657,3 +656,4 @@ Accepted on purpose:
 | data_foundry_version | 0.0.5 |
 | git_sha | 512f8b6c563c9d7a652eefdf0db67e8d7e6b95fe-dirty |
 | libraries | {'python': '3.13.15', 'pandas': '2.3.3', 'numpy': '2.5.5', 'pyarrow': '24.0.0', 'scikit-learn': '1.7.2', 'polars': '2.2.0'} |
+| stale | yes: the definition now gives checksum `v2:0b893ff6b8aceb61c12326adb179035be6fe57df8571a48c61dd88b52b4a04ac` |

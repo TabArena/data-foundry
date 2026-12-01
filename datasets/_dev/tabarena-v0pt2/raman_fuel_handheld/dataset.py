@@ -179,11 +179,8 @@ class RamanFuelHandheld(AbstractCuratedDataset):
           1.464 and the best single band 1.437. The probe raises no flag. The families separate by 0.449 (paired
           standard error 0.039), where the earlier definition, which carried both instruments, had them 0.008
           apart with a `no_spread` flag; a review issue was written about that spread and it does not arise here.
-        - A claim worth restoring. The first review said "most of the octane signal sits in a few bands around
-          1,050 to 1,070 cm-1" and that a single band reaches r2 0.645, and the review panel refuted both. It
-          refuted them on the benchtop axis, where the best band is 522.55 cm-1 at 0.612. On this instrument the
-          original claim holds: the single-feature probe reaches r2 0.650, and the bands it picks are 868 to 883
-          and 1,052 to 1,070 cm-1 on every one of the 30 probed splits.
+        - Where the octane signal sits on this instrument: the single-feature probe reaches r2 0.650, and the
+          bands it picks are 868 to 883 and 1,052 to 1,070 cm-1 on every one of the 30 probed splits.
         - No test row has an exact copy in its training side on any of the 60 splits. A nearest-neighbour lookup
           reaches R2 0.986 on the closest tenth of the test rows and 0.432 over all, which is the look-alike
           structure `splits_comment` describes rather than a copy.

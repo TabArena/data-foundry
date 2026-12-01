@@ -163,9 +163,8 @@ class RamanEcoliFermentation(AbstractCuratedDataset):
           holds the same validation and test samples as this release, by their reference values, but its training
           file has 2,400 rows against this release's 139, and its axis is 838 bands from 300.78 to 1,941.12 cm-1
           against 1,870 from 390.63 to 3,384.7. The difference of 2,261 rows is exactly the "2,261 extra spectra
-          from eight spectrometers" the paper adds to its training set. Its axis is not coarser, which an earlier
-          note claimed: 799 of its 838 positions sit exactly on the release's grid, so it is the same grid
-          interpolated onto a narrower range. What sets the copies apart is the normalisation. The paper says it
+          from eight spectrometers" the paper adds to its training set. Its axis is the same grid on a narrower
+          range, not a coarser one: 799 of its 838 positions sit exactly on the release's. What sets the copies apart is the normalisation. The paper says it
           harmonised the eight spectrometers' spectra by interpolating them to one length and applying a standard
           normal variate (Sec. 2.6.4), and the repository file carries that: every row has mean 0 and standard
           deviation 1, where the release is raw integer counts. The repository file is therefore the paper's
@@ -188,14 +187,11 @@ class RamanEcoliFermentation(AbstractCuratedDataset):
           cultivations in the three files, which is the division the paper states (Sec. 2.6.4, where it says
           three random groups of eight), and the test file's eight are the paper's own test cultivations.
         - What the recovery does not rest on. The segmentation is read from the reference values and the paper's
-          counts, not from the spectra, and that is on purpose, since the cultivation is not visible in the
-          spectrum: a clustering of the spectra reaches an adjusted Rand index of 0.039 against the 24 runs. An
-          earlier note claimed a spectral seam at the boundaries (a step of 0.0053 against 0.0004 within a
-          block); it does not hold. Measured on four scalings of the shipped bands, the mean step between
-          consecutive rows at a boundary against within a block is 0.72x on raw counts, 0.85x normalised to a
-          constant row sum, 0.65x scaled to a maximum of one and 2.09x after a standard normal variate, so the
-          boundary is not a seam a spectrum shows. That is consistent with the clustering, and it is why the key
-          rests on the trajectory and the paper's counts instead.
+          counts, not from the spectra, because the cultivation is not visible in the spectrum: a clustering of
+          the spectra reaches an adjusted Rand index of 0.039 against the 24 runs, and the boundaries carry no
+          spectral seam either. Measured on four scalings of the shipped bands, the mean step between consecutive
+          rows at a boundary against within a block is 0.72x on raw counts, 0.85x normalised to a constant row
+          sum, 0.65x scaled to a maximum of one and 2.09x after a standard normal variate.
         - What the hold-out does not test. For 21 of the 24 cultivations the nearest run in another file tracks
           it hour by hour to a median of 0.044 g/L (minimum 0.008, maximum 0.284), below the error an honestly
           preprocessed model makes; 3 of the 24 have no such near-twin. So a held-out cultivation is in most
@@ -228,8 +224,8 @@ class RamanEcoliFermentation(AbstractCuratedDataset):
           exactly 0.0 (51.5%), spread evenly over the three released files (49.1%, 50.8%, 54.0%) and running
           0.22 to 0.71 per cultivation. The reason is the
           method's range, not the shape of the values: the steps above the floor are 0.0279, 0.0381, 0.0081,
-          0.0360 and 0.0174 g/L, which is a tail and not a gap, so an earlier note argued this wrongly. The paper
-          names the analyser's glucose kit (Cedex Bio HT, GLC3B, Sec. 2.6.1) and states no limit of
+          0.0360 and 0.0174 g/L, which is a tail and not a gap, so the floor is argued from the method rather
+          than from the shape. The paper names the analyser's glucose kit (Cedex Bio HT, GLC3B, Sec. 2.6.1) and states no limit of
           quantification; the kit's own method sheet puts the lower limit at 0.020 g/L, and no value in the
           release falls between 0 and that. A glucose-limited fed-batch spends half its samples at the floor by
           design. The zeros are a real state of the culture, not missing data, so the rows stay; what the

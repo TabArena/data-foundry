@@ -212,13 +212,12 @@ class RamanAdenineInterlaboratory(AbstractCuratedDataset):
           that knows only which block a row is in; scaling each block's columns over the training and test rows
           together reaches 1.704; averaging a prediction over the repeats of one solution reaches 1.724. The split
           cannot stop any of these; the protocol line in `splits_comment` does.
-        - The substrate and the laser are inputs again, which they were not between 2026-11-27 and the
-          re-targeting. They were dropped because each substrate was given its own concentration series, cAu to
-          0.90, cAg to 1.82, sAu to 4.50 and sAg to 9.00, four rescalings of one design, so the pair bounded the
-          answer before a band was read (LEAK-10). Dividing the target by that very range removes the bound at
-          its root: a predictor handed the substrate scores R2 0.000 against the normalised target, where it
-          scored 0.355 against the raw concentration. What is left is what a laboratory really does hold about
-          its own bench (the curator's decision on review issue 5).
+        - The substrate and the laser are inputs, and the target's scale is why they can be. Each substrate was
+          given its own concentration series, cAu to 0.90, cAg to 1.82, sAu to 4.50 and sAg to 9.00, four
+          rescalings of one design, so against the raw concentration the pair bounds the answer before a band is
+          read (LEAK-10): a predictor handed the substrate alone scores R2 0.355. Dividing the target by that very
+          range removes the bound at its root, and the same predictor scores R2 0.000. What is left is what a
+          laboratory really holds about its own bench (the curator's decision on review issue 5).
         - What the task is worth, on the target and the scored population as they now stand (the decisions of
           2026-12-01). Untuned, on the 30 shipped splits, scored on the 1,175 blind unknowns: LightGBM R2 0.489
           (SD 0.121), a random forest 0.453, a linear model 0.292, the best single band 0.025, every family above

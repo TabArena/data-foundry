@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: raman_fuel_handheld
 container_format: 2
-checksum: v2:58ee21a6ade9c9b5ffbc772334e2025ed5ad9b8c211225245b6bee4d119f7b80
+checksum: v2:1d2f0197b6c9d88a25f28afb2a88ec9a8e5d54a63ac1fa0e58e3670e0bb25ff6
 build:
   uuid: 01a2310d-a220-72bd-8a0e-107d2d4a92eb
   checksum: v2:bc0611452c28f1b35bf1602c45d6e4174b8e582d090415a77605b50f5f4d70c6
@@ -144,7 +144,7 @@ decisions: []
 
 Regression of `research_octane_number`, scored with `rmse` on grouped splits by `sample`. 179 rows and 1,900 features. Source: HuggingFace (2025).
 
-Built as `01a2310d-a220-72bd-8a0e-107d2d4a92eb` on 2026-12-01, but `dataset.py` has changed since: it now gives checksum `v2:58ee21a6ade9c9b5ffbc772334e2025ed5ad9b8c211225245b6bee4d119f7b80`, so the build is stale. See [Build](#build).
+Built as `01a2310d-a220-72bd-8a0e-107d2d4a92eb` on 2026-12-01, but `dataset.py` has changed since: it now gives checksum `v2:1d2f0197b6c9d88a25f28afb2a88ec9a8e5d54a63ac1fa0e58e3670e0bb25ff6`, so the build is stale. See [Build](#build).
 
 ## In brief
 
@@ -335,11 +335,8 @@ Every file is read.
   1.464 and the best single band 1.437. The probe raises no flag. The families separate by 0.449 (paired
   standard error 0.039), where the earlier definition, which carried both instruments, had them 0.008
   apart with a `no_spread` flag; a review issue was written about that spread and it does not arise here.
-- A claim worth restoring. The first review said "most of the octane signal sits in a few bands around
-  1,050 to 1,070 cm-1" and that a single band reaches r2 0.645, and the review panel refuted both. It
-  refuted them on the benchtop axis, where the best band is 522.55 cm-1 at 0.612. On this instrument the
-  original claim holds: the single-feature probe reaches r2 0.650, and the bands it picks are 868 to 883
-  and 1,052 to 1,070 cm-1 on every one of the 30 probed splits.
+- Where the octane signal sits on this instrument: the single-feature probe reaches r2 0.650, and the
+  bands it picks are 868 to 883 and 1,052 to 1,070 cm-1 on every one of the 30 probed splits.
 - No test row has an exact copy in its training side on any of the 60 splits. A nearest-neighbour lookup
   reaches R2 0.986 on the closest tenth of the test rows and 0.432 over all, which is the look-alike
   structure `splits_comment` describes rather than a copy.
@@ -668,4 +665,4 @@ No categorical/object features to summarize.
 | data_foundry_version | 0.0.5 |
 | git_sha | 987c9de9bef182e010bc45aa676a4c3d8643685e-dirty |
 | libraries | {'python': '3.13.15', 'pandas': '2.3.3', 'numpy': '2.5.5', 'pyarrow': '24.0.0', 'scikit-learn': '1.7.2', 'polars': '2.2.0'} |
-| stale | yes: the definition now gives checksum `v2:58ee21a6ade9c9b5ffbc772334e2025ed5ad9b8c211225245b6bee4d119f7b80` |
+| stale | yes: the definition now gives checksum `v2:1d2f0197b6c9d88a25f28afb2a88ec9a8e5d54a63ac1fa0e58e3670e0bb25ff6` |

@@ -327,21 +327,15 @@ concentration. Priority rises from 2 to 3: the shape factor turns plus (3,512 sp
    1,175 blind unknowns alone. A test fold now holds 320 to 450 scored rows and a training side 3,062 to 3,192;
    2,337 rows are never scored, which is exactly the standards and the blanks.
 
-   What this costs, and what it turned out not to cost. Declared with the laboratory as the group, the design put
-   a group on both sides of every fold, which the grouped check reports as an error. The key was the problem, not
-   the split: the laboratory is too coarse a unit for what is actually held out. The group is now the prepared
-   solution at a laboratory, `["labcode", "sample"]`, 225 of them over the 15 benches and the 15 solutions of the
-   kit, each holding that solution's 6 to 21 measurements across substrates, lasers, batches and replicates.
+   What is held out, and so what the group is. The unit a fold withholds is a prepared solution, not a
+   laboratory: a bench's standards train while its unknowns are scored, so the laboratory is the wrong grain. The
+   group is `["labcode", "sample"]`, one solution at one laboratory, 225 of them over the 15 benches and the kit's
+   15 solutions, each holding that solution's 6 to 21 measurements across substrates, lasers, batches and
+   replicates. It also keeps a repeat of the very same prepared liquid, measured on another substrate or in
+   another batch, off both sides.
 
-   Under that key nothing crosses a fold: a laboratory's C5 standard is one group, wholly in training, and its X2
-   unknown is another, wholly in test. Measured on the shipped folds, 0 of 30 have a group on both sides, every
-   fold tests 25 groups, and the folds themselves did not move, so every number in this review still stands. Two
-   findings go with the change: `splits_group_leakage` no longer fires, and neither does `groups_test_groups_few`,
-   since 25 test groups clears its floor of 20. `splits_rows_never_tested` stays accepted, because the standards
-   are never scored, which is the point.
-
-   The finer key also states a guarantee the laboratory key only gave by accident: a repeat of the very same
-   prepared liquid, measured on another substrate or in another batch, cannot sit on both sides.
+   Measured on the shipped folds: 0 of 30 have a group on both sides, and every fold tests 25 groups.
+   `splits_rows_never_tested` is accepted, because the standards are never scored, which is the design.
 
    **Notes for the AI:** on B, `_make_splits` adds the held-out laboratory's C-rows to the training side and scores only its X-rows; the row counts, `task_summary` and the grouping definition follow. On C, change `context` and say in the protocol line what is allowed.
 

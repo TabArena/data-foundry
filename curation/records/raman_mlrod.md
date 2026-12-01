@@ -35,8 +35,7 @@ type_adapter_id: curation-record-v1
 ## Comments
 
 CC (2026-12-01, Andrej): not shipped. `No` with `Too Small` (Review issue 9, option B), decided on the resolution
-rather than on the modality: the folder leaves the working copy again, hours after it came back, and for a different
-reason than it left the first time.
+rather than on the modality: the folder does not reach the working copy.
 
 Why the count, when the row count is large. The split has ten folds and two distinct test sides: a fold tests one
 rock slab, and the five repeats re-use the same two sides while varying only which fifth of the reference library
@@ -85,10 +84,8 @@ reason it named is gone: the benchmark this release comes from reports tabular m
 and 0.988 (TabPFN v2.5) on it, about a point behind the source network, which is what the modality rule asks. The
 resolution limit that remains is written into `splits_comment` rather than carried as a marker: two test rocks, the
 gabbro's score resting on 12 mineral blocks, and a per-row standard error that understates a fold's noise 4 to 13
-times. Issue 6's warning texts went in with it, five of them, so `dataset check` gives 0 errors and 0 warnings. The
-record returns to the `Yes` and priority 3 it carried before the retirement, with the resolution limit in the notes
-rather than held as a verdict, which is what your mark asked for; it is still the one thing on this dataset worth
-your eye.
+times. Issue 6's warning texts went in with it, five of them, so `dataset check` gives 0 errors and 0 warnings. The resolution limit is in the notes rather than held as a verdict, and it is the one thing on this
+dataset still worth your eye; issue 9 decides it.
 CC (2026-12-01, Andrej): the `Wrong Domain / Source Modality` verdict is reopened as Review issue 8, at your ask. Issue
 4's own recommendation required a run against tuned tabular models and TabPFN v3.5 before B, and B was taken without
 it. Since then the panel measured the same question on two sibling Raman datasets, and in both the representation that
@@ -613,9 +610,8 @@ for byte (issue 1 for the rest).
      or C?
 
    **Resolved (2026-12-01, Andrej):** `change`, C: reinstated, with the resolution named in the notes. The
-   folder is back in the working copy and the `Wrong Domain / Source Modality` marker is cleared, since the
-   reason it named has gone; the record returns to the `Yes` and priority 3 it carried before the retirement,
-   since the limit that remains belongs in the notes rather than in a withheld verdict. `splits_comment` now carries what two test rocks cost:
+   the `Wrong Domain / Source Modality` marker is cleared, since the reason it named does not hold: tabular
+   models are competitive on these spectra. What remains is the resolution, which issue 9 decides. `splits_comment` now carries what two test rocks cost:
    the gabbro's score rests on 12 mineral blocks, so a standard error over its rows understates a fold's noise 4
    to 13 times (0.019 by rows against 0.242 by the blocks), and a difference between methods here rests on two
    rocks rather than on 34,857 independent spectra. Issue 6's five warning texts are written into `dataset.py`

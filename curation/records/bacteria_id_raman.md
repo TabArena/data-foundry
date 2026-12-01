@@ -39,13 +39,11 @@ type_adapter_id: curation-record-v1
 ## Comments
 
 CC (2026-12-01, Andrej): Review issues 4 and 6 closed, so nothing is open. Issue 6 confirms `Too Small` and adds
-`Trivial`; issue 4 is closed with the dataset. On the second marker, put to you and reaffirmed: the `solved` flag is
-earned, a regularised linear model reaching macro ROC AUC 1.000 per patient against a threshold of 0.995 and taking
+`Trivial`; issue 4 is closed with the dataset. On the second marker: the `solved` flag is earned, a regularised linear model reaching macro ROC AUC 1.000 per patient against a threshold of 0.995 and taking
 93% of the class shares' loss, but the marker's own test asks whether a raw feature or a published rule matches the
 fitted methods and nothing here does, the best single band reaching 0.703; two datasets of comparable saturation ship
 without a marker (R2 0.993 and ROC AUC above 0.99), which the rules cite where they say a near-saturated score alone
-is not a leak. `Trivial` stays by your decision and records that the task has no headroom; `Too Small` carries it
-either way.
+is not a leak. `Trivial` records that the task has no headroom; `Too Small` carries the decision either way.
 CC (2026-12-01, Andrej): Review issue 6 `change` B, done: the shipped split's task probe finished. Scored per patient
 on 30 of the 60 two-fold splits, a regularised linear model reaches log loss 0.138 and macro ROC AUC 1.000 against the
 class shares' 1.975, beating the dummy on 100% of the splits, with the families spread +0.485 (paired SE 0.004). So
@@ -396,8 +394,7 @@ log loss on 2026-10-21). Priority 4 becomes 3 (the fit is approximate).
    **Resolved (2026-12-01, Andrej):** confirmed, and the record carries both markers: "We do not ship due to Too
    small and Trivial." `Trivial` joins `Too Small`.
 
-   `Trivial` is reaffirmed after the point below was put and answered, so read it as the curator's reading of a
-   saturated task rather than as the rule's literal test.
+   `Trivial` records a saturated task rather than the rule's literal test; what that rests on is below.
 
    What the measurement supports, for whoever reads the marker later. The `solved` flag is earned: a regularised
    linear model reaches a macro ROC AUC of 1.000 per patient, above the flag's threshold of 0.995, and takes 93%
