@@ -99,6 +99,8 @@ with the `Anonymized` marker) or exclude (issue 1); keep `time_index` as an inpu
 across-datasets item **SPLIT-10 exceptions that serve SPLIT-14 (fifth case)**; decide it there, not here.
 Port onto main (2026-12-01, for Lennart): the horizon (H) and issues 3 to 5 (the no-gap exception, the oldest
 window's 49.7% training share, what one step of the application id counts for the train sampler).
+Recheck (2026-12-01, for Andrej): issues 6, 7, 8, 9 (`time_index` as an input and the running-id warning, the
+organiser's intervals kept, the release-end default fall kept, the protocol line for later applications).
 
 **Record judgment:** valid source (Alfa-Bank's files on the competition's data tab, with a field description and a
 baseline); the record's fields agree with the definition (binary, temporal, finance, 2022). The `Anonymized` marker
@@ -121,7 +123,7 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
   | | Option | What it does | Test windows | Pro | Con |
   |---|---|---|---|---|---|
   | A | 500,000 applications, no gap (implemented) | ids 2,500,000-2,999,999, 2,000,000-2,499,999 and 1,500,000-1,999,999 | 3 x 500,000, all tested (at the 500,000 test cap) | the competition's own test size | no source on a refit cadence; the oldest window trains on 49.7% (issue 4) |
-  | B | 250,000 applications, no gap | the newest three half-size windows, ids 2,250,000-2,999,999 | 3 x 250,000, all tested | every window trains on 75% or more | no reason from the use case; half the test rows |
+  | B | 250,000 applications, no gap | the newest three half-size windows, ids 2,250,000-2,999,999 | 3 x 250,000, all tested | every window trains on about 75% or more (the oldest just under 75% once its repeat clients leave; corrected in the recheck of 2026-12-01, was "75% or more") | no reason from the use case; half the test rows |
 
 * **Recommendation:** A: the competition's window is the only length a source gives. **Decision:** A or B?
 
@@ -237,7 +239,7 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
      - Since the port the container keeps every application (3,000,000), and each train side every earlier one but the applications of the window's repeat clients.
      - The oldest window so trains on 1,492,257 applications, 49.7% of the rows, just under the floor of half; the others train on 66.3% and 82.9%.
      - Before the port the definition kept only the 2,503,777 applications a split used and read the floor on the history before the filter (50%).
-   * **Port:** opened by the port onto main (AI, 2026-12-01); `dataset check` would warn `splits_train_under_half` until the warning is accepted with the curator's line[^p4-s14].
+   * **Port:** opened by the port onto main (AI, 2026-12-01); `dataset check` warns `splits_train_under_half` ("window 2 on 49.7%"; confirmed by the check of 2026-12-01 on a copy with a nominal `time_unit`) until the warning is accepted with the curator's line[^p4-s14].
    * **Background:** the repeat-client shortcut is removed whatever it costs the floor[^p4-s9]; the 7,743 applications it removes from the oldest train side are the whole shortfall.
    * **Effect on the task:** none on the rows or the scores; the warning stays until accepted.
    * **Options:**
@@ -275,10 +277,126 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
    * **Recommendation:** C, with B as a stopgap if a container is needed before it. **Decision:** A, B or C?
 
    **Notes for the AI:** on B, add `time_unit="days"` to `Temporal(...)` and a `Row budget:` sentence that the unit is
-   nominal; check that the bundle check comparing the horizon with the unit does not fire; on C, open a GitHub issue
-   for the sampler.
+   nominal; check that the bundle check comparing the horizon with the unit does not fire (checked 2026-12-01 on a copy
+   with `"days"`: it does not; the README then reads "one step is a day" and dates the windows in days); on C, open a
+   GitHub issue for the sampler.
 
    [^p5-budget]: knowledge-data-foundry definitions.md, "Larger than the row budget: the `_1m` version": the test side is capped in the container, the train side keeps every row, and a benchmark sub-samples it (Lennart, 2026-11-10); the refusal of a custom split on a `_1m` version stays (Lennart, 2026-11-30).
+
+6. **Keep `time_index` as an input, as the application date the bank holds, and accept the running-id warning?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules: since the review panel, the rules decide a time column's role by the moment it dates, and issue 2's precedent changed.
+   * **Problem:**
+     - `dataset check` now warns `dataset_identifier_column` on `time_index` (one value per row, numbered like a running id); nothing accepts it, and issue 2 decides the same column.
+     - Issue 2 leans to B on the measured harm and cites california_house_prices_2020 for A; since then you made california's id no input because its sale order arrives with the target (2026-11-12), and the definition rules say the moment the column dates decides, not the score with or without it[^r6-timeof].
+     - The application id dates the application, the prediction point the bank holds when it scores, so by that test it is an input; issue 2's B would now need `time_of="label"`, which says the id dates the label.
+   * **Effect on the task:** none on the rows or the windows; on A the warning is accepted and `time_index` stays one of the 418 inputs, on B it leaves them.
+   * **Experiments:** issue 2's measurements (review panel, 2026-11-09):
+
+     | Setup | ROC AUC with `time_index` against without, newest window first | Noise |
+     |---|---|---|
+     | random 300k training rows, 400 trees (task gamer) | -0.0022, -0.0032, -0.0032 | up to 0.0015 |
+     | the 1M training sides, 300 trees (split auditor) | -0.0004, -0.0006, +0.0012 | about 0.0016 |
+
+   * **Consistency:** california_house_prices_2020 (no input: the sale's place in the order is known only once the home sells) and the time-column issues of the v0.2 review, decided by whether the actor holds the time when predicting; here the actor does.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Input, warning accepted (implemented) | issue 2 A; `accepted_check_warnings` takes `dataset_identifier_column` with your CC date (the acceptance not yet written) | follows the rule on what the column dates; the bank holds the id | a small measured harm on thin training samples |
+     | B | No input | issue 2 B; `time_index` only orders and splits | removes an input that only extrapolates; no warning | `time_of="label"` would misstate what the id dates; departs from the rule on a score |
+
+   * **Recommendation:** A: the application id is the prediction point, which is what the rule asks; the harm is at most 0.003 and within noise at the 1M a benchmark fits on. This answers issue 2 too. **Decision:** A or B?
+
+   **Notes for the AI:** on A, add `accepted_check_warnings = {"dataset_identifier_column": "<date>, Andrej: time_index
+   is the application id, the stated order and the prediction point the bank holds; an input"}`, a CC line, and
+   resolve issue 2 as A. On B, resolve issue 2 as B; declare the column no input (`Temporal(..., time_of="label")`
+   is the API's way, but it states the id dates the label: say in `splits_comment` that it dates the application;
+   check whether `NonFeature("time_index", "identifier")` keeps a time column, untried), then follow issue 2's notes.
+
+   [^r6-timeof]: knowledge-data-foundry definitions.md, "What the time column dates": "What decides is which moment the column dates against the use case's prediction point ...; the score with or without the column does not."
+
+7. **Keep the organiser's interval codes, cut over all rows, with the potential-leak note?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules: every `Potential leak, kept on purpose:` note gets its own decision; the review panel listed this one as a note with no decision.
+   * **Problem:**
+     - Every amount, day count and ratio arrives as an interval number, and the intervals were most likely cut over all rows, the test applications included: the counts per interval of `pre_loans_credit_limit` are near even (18 of 20 between 1.0M and 1.5M of 26.2M products), as quantile intervals give.
+     - A label-free transform over all rows is a weak transductive leak; the cut points are not published, so the values cannot be rebuilt[^r7-l30].
+   * **Effect on the task:** every test row's codes carry a trace of the whole table's distribution; the column audit found no gain from it (identical count vectors across train and test: -0.0013 to +0.0010 ROC AUC).
+   * **Consistency:** the rule keeps such data with the note unless the leak is strong; bioresponse and others are kept that way; the sibling alfa_battle_2_0_task_2 ships the same organiser's random interval numbers.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep with the note (implemented) | as now | the rule's default for a weak leak; the codes are all the release has | a transductive trace stays |
+     | B | Exclude | the record goes to `No` | no transductive trace | loses the task for a weak leak the rule keeps |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   **Notes for the AI:** on A, a CC line; on B, set the record to `No` and retire the folder.
+
+   [^r7-l30]: **LEAK-30** (Must when strong, Should when weak): features the source transformed over all rows are kept with a `Potential leak, kept on purpose:` note when they cannot be rebuilt; only a strong suspected leak is a reason for `No`.
+
+8. **Keep the newest applications, whose default rate falls below any earlier period?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules: the leak probe of 2026-12-01 flags the release end, and the definition keeps it with a note the review panel closed with no decision.
+   * **Problem:**
+     - The newest 75,000 applications default at 2.61%, below every other period of 75,000 (2.97% to 4.15%); with the period before, 2.79% (z -3.2), and the newest 600,000 pooled 3.32% (z -4.3).
+     - A fall at the release end is the mark of labels not yet set (immature defaults), and the default has no stated horizon and no dates[^r8-l24].
+     - The definition reads it as a change of applicants: a model trained before id 2,500,000 predicts most of the fall, and the observed minus predicted rate (-0.2 to -0.5 points) stays within that of the blocks from 2,620,000 to 2,740,000 (-0.3 to -0.5).
+   * **Effect on the task:** if labels are immature, some newest-window defaults are scored as non-defaults; ROC AUC then rewards ranking like the newest training labels.
+   * **Experiments:** leak probe, 40 periods of 75,000 by `time_index` (2026-12-01):
+
+     | Periods | Default rate | z against the earlier periods |
+     |---|---|---|
+     | 2,925,000-2,999,999 | 2.61% | -3.2 |
+     | 2,850,000-2,924,999 | 2.97% | -2.1 |
+     | 2,775,000-2,849,999 | 3.89% | +0.6 |
+     | newest 2 pooled | 2.79% | -3.2 |
+     | newest 8 pooled (2,400,000 on) | 3.32% | -4.3 |
+     | earlier range (0 to 2,399,999) | 2.99% to 4.15% | |
+
+   * **Consistency:** the definition's second decision; no second download exists to compare (one extraction).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep (implemented) | as now, with the note | the model-based reading follows the applicants; the newest data is the deployment period | immaturity cannot be ruled out |
+     | B | Cut from id 2,850,000 | the newest two periods (pooled z -3.2) go; the windows move back 150,000 | no flagged period left | the oldest window trains on about 47% (estimated, not run), deeper under the floor; no fact shows the labels immature |
+     | C | A gap | issue 3's B | partly guards immature labels | issue 3's cons |
+
+   * **Recommendation:** A: the measurement points to the applicants and nothing can show immaturity; B costs the floor without a fact. **Decision:** A, B or C?
+
+   **Notes for the AI:** on A, a CC line; rename the note `Potential leak, kept on purpose:` and add the probe's numbers. On
+   B, drop ids from 2,850,000 in `_clean`, re-run `dataset check`, the leak probe and the split numbers in the notes,
+   and raise the oldest window's share under issue 4. On C, follow issue 3's B.
+
+   [^r8-l24]: **LEAK-24** (Must): a target right-censored in the newest periods is cut where follow-up is complete or re-sourced with settled labels; compare two downloads first.
+
+9. **Add the protocol line for a client's later application, which may show the earlier loan's outcome?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules: the rule on later rows of a test unit was amended and swept after the review panel.
+   * **Problem:**
+     - The two inner windows (ids 1,500,000-2,499,999) ship with the applications after them, and the notes say a client's later bureau report lists the earlier products again, so a test application's own loan can appear, with its payment record, in a later application of the same client.
+     - The later-rows probe found no unit in the shipped frame (`client_key` is dropped, and no shipped columns key a client), so the channel is unmeasured; at most the 3.5% of applications that link reach it, and the notes suggest the earlier default was mostly set after the later application, which would weaken it.
+     - The rule asks a definition whose later rows can tell a label to say so in its notes; the sweep gave the line to african_credit_scoring_challenge for a later loan of the customer[^r9-l9].
+   * **Effect on the task:** none on the honest score; a method that reads rows outside its fold could read the future for those test rows.
+   * **Experiments:** later-rows probe (2026-12-01): no unit (best key of four count columns unique on 95% of rows against 93% by chance; no rows affected).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | No line (implemented) | as now | the probe finds no unit in the frame | the notes describe the mechanism the rule names |
+     | B | The protocol line | a sentence in the notes and `splits_comment`: each test row is predicted from the training side and its own features; a later application of the same client may list the loan with its record | as for the swept cases; text only | names a channel not measured |
+     | C | Measure first | for linked test applications of the inner windows, whether the later application's history separates the earlier default | sizes the channel | a run on the cluster |
+
+   * **Recommendation:** B: it costs a sentence and the mechanism is in the notes; C only if you want the size. **Decision:** A, B or C?
+
+   **Notes for the AI:** on B, add the line to `curation_comments` and `splits_comment` in the wording of the swept
+   cases, with an Assessment line; on C, run the measurement on the cluster with the raw product rows and `client_keys`,
+   then B if the later history separates the outcome.
+
+   [^r9-l9]: **LEAK-9** (Should; amended 2026-11-29): the protocol reads only the fold's train side and each test row's own features; a definition where a later row carries the label says so in its notes.
 
 **Review panel:** ship after changes (mediator). The rebuttal round was skipped under the budget rule: the opening
 briefs converged except on `time_index` as an input and the id-order quote, which the mediator settled from the

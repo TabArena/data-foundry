@@ -73,7 +73,7 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 **Outcome:** added as `fpa_fod_wildfire_cause_1m`. The general cause of a US wildfire (11 named causes of the NWCG
 standard) from what the first fire report holds: date and hour, point of origin, state, county, land owner and the
 reporting agency, unit and system. Built from the 7th edition of the FPA FOD (Short 2026, 1992-2024): 1,879,544 fires
-with a named cause; test windows 2022, 2023 and 2024, each trained on a random million of all earlier fires; fallback
+with a named cause; test windows 2022, 2023 and 2024, each trained on all earlier fires, of which a benchmark fits on a million; fallback
 log loss. The AI recommends shipping it. The panel's changes are made, all to the text: the population sentence now gives the share left out (25-35% of labelled test fires coded "Other causes"; undetermined fires 15.0% in 2021 to 28.8% in 2023); per-column notes on missingness that differs by cause; the undetermined shares by year and quarter in the censoring note; the missing lightning and weather inputs in the fit reason; the recent-history scores in the split comment; and the record name (7th edition, 1992-2024).
 Verdict: ship after changes (made); issues 1-3 stay at option (a) unless you choose otherwise.
 Validity: SEL-1 holds. USE-1 holds, fit approximate: labels only from determined fires, no lightning or weather
@@ -88,7 +88,9 @@ Weighed: size +, gap +, source +, use case 0, risk − (about half of each test 
 **Main points:** Where the training history starts (issue 1, a weighing call the panel split on); confirm leaving out "Other causes"
 (2), keeping the reporting fields (3) and the map-service download (4). Port onto main (2026-12-01, for Lennart): the
 horizon (H) and issues 5 and 6 (the benchmark's train sample of the newest million fires; the three newest years as
-test windows).
+test windows). Recheck (2026-12-01, for Andrej): issues 7, 8 and 9 (the protocol line on counts over all rows; the
+discovery hour's and the county's missingness that differs by cause); the check's short-December warning goes with the
+horizon (H).
 
 **Horizon:**
 
@@ -98,7 +100,10 @@ test windows).
 * **Length:** one calendar year of discovery dates; no source on how often a cause model would be refit.
 * **Gap:** none: the cause is recorded in the fire report, closed after containment, and 10 to 15 training fires per
   window were contained only after the window began; when each cause was determined is not recorded, and the
-  undetermined share shows no fall-off at the end of 2024.
+  undetermined share shows no fall-off at the end of 2024. `dataset check` warns that the newest 30 days hold 49 fires
+  a day against a median of 159 over the 30-day spans before (31%); counted on the kept fires (recheck, 2026-12-01),
+  December 2024 holds 48.6 a day against a median of 47.8 over the Decembers of 1992-2023 (19.2 to 127.3): the
+  season's low, not fires missing at the release end.
 * **Time frame:** 1992-2024, the 7th edition; where the training history starts is issue 1, which years are tested is
   issue 6. Each train side keeps every earlier fire (1,738,296 to 1,832,837), and a benchmark fits on a million.
 * **Options:**
@@ -106,9 +111,11 @@ test windows).
   | | Option | What it does | Test windows | Pro | Con |
   |---|---|---|---|---|---|
   | A | One calendar year, no gap (implemented) | 2024, 2023 and 2022 | 3 windows of 46,707, 44,931 and 49,610 fires, all tested | every season once; one refit a year | no source on a refit cadence |
-  | B | One quarter, no gap | the three newest quarters of 2024 | 3 windows of about 10,000 to 15,000 fires (not counted) | a model refit each quarter | each window is one season; the fire season's quarter dominates the score |
+  | B | One quarter, no gap | the three newest quarters of 2024 | 3 windows of 9,826 (Q4), 14,107 (Q3) and 11,565 (Q2) fires, all tested (counted in the recheck, 2026-12-01) | a model refit each quarter | each window is one season; the fire season's quarter dominates the score |
 
-* **Recommendation:** A: a year is the unit fire seasons and prevention plans run on. **Decision:** A or B?
+* **Recommendation:** A: a year is the unit fire seasons and prevention plans run on. With it, accept the check's
+  warning `time_newest_period_short` (yes/no): the newest 30 days are December, as low as earlier Decembers (Gap).
+  **Decision:** A or B; accept the warning, yes or no?
 
   [^h-s12]: **SPLIT-12** (Should): the horizon is a human judgment from the source; the curator signs off on the
     horizon and the test windows of every new temporal dataset (Lennart, 2026-11-10).
@@ -213,9 +220,9 @@ test windows).
    * **Problem:**
      - Until the port the definition drew each train side as a random million of all earlier fires since 1992, so that it covered every year; issue 1's option a describes that sample.
      - A `_1m` version may no longer sample its own train sides: the container keeps every earlier fire, and a benchmark draws a million by the default rule, the newest year extended back until it holds a million fires[^p5-budget].
-     - At the mean of about 57,000 labelled fires a year (1,879,544 over 33 years), the newest million reach back about 17 years, to the mid-2000s (estimated, not counted on the data).
+     - Counted on the kept fires (recheck, 2026-12-01; the regenerated README states the rule, not the years): the newest million reach into 2005 for the 2024 window (2006-2023 whole, 27% of 2005), into 2005 for 2023 (2006-2022 whole, 95% of 2005) and into 2004 for 2022 (2005-2021 whole, 86% of 2004).
    * **Port:** opened by the port onto main (AI, 2026-12-01); the split itself (the windows and the frame of named-cause fires) is unchanged.
-   * **Effect on the task:** a benchmark that uses the default trains on the recent history, much as issue 1's option d would; recent history scored better in the split auditor's runs (since 2016: 1.302 / 1.378 / 1.339 against 1.363 / 1.461 / 1.353 on the full history, log loss, 2024 / 2023 / 2022). The container still holds every year, so a method may sample its own way.
+   * **Effect on the task:** a benchmark that uses the default trains on the fires since 2004-2005, much as issue 1's option d would with a start in 2005; recent history scored better in the split auditor's runs (since 2016: 1.302 / 1.378 / 1.339 against 1.363 / 1.461 / 1.353 on the full history, log loss, 2024 / 2023 / 2022). The container still holds every year, so a method may sample its own way.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
@@ -226,7 +233,7 @@ test windows).
    * **Recommendation:** a; decide issue 1 on its own reason, knowing that the default sample already leans to recent years. **Decision:** a or b?
 
    **Notes for the AI:** on b, apply issue 1's option d (its notes for the AI); count on the data where the newest
-   million of each train side starts and replace the estimate above.
+   million of each train side starts and update the counts above.
 
    [^p5-budget]: knowledge-data-foundry definitions.md, "Larger than the row budget: the `_1m` version": the test side is capped in the container, the train side keeps every row, and a benchmark sub-samples it (Lennart, 2026-11-10); the refusal of a custom split on a `_1m` version stays (Lennart, 2026-11-30).
 
@@ -235,7 +242,7 @@ test windows).
    * **Problem:**
      - The rule on choosing test windows, amended after this dataset was added, prefers windows in other years over the windows just before the newest, and asks for a reason when the windows walk back from the newest[^p6-s15].
      - The windows are 2024, 2023 and 2022, and the splits comment gives no reason for that choice beyond a year holding every season.
-     - Every train side holds 92% or more of the fires, so older test years would still keep half the fires in training (2014: about two thirds, estimated from the mean of fires a year).
+     - Every train side holds 92% or more of the fires, so older test years would still keep half the fires in training (2014: 1,342,759 earlier fires, 71.4%; 2019: 85.6%; counted in the recheck, 2026-12-01).
    * **Port:** opened by the port onto main (AI, 2026-12-01).
    * **Background:** the test years 2022-2024 are 99.9% interagency records (InFORM), the system agencies report in today; years before 2021 come from the federal and state systems, with other cause conventions and "Other causes" under 1%.
    * **Effect on the task:** older windows would test the model on reporting systems and conventions the deployment no longer meets; the newest three test it only on InFORM years.
@@ -252,6 +259,78 @@ test windows).
    cutoffs=(2024, 2019, 2014))` and run `dataset windows` for the target and drift of each candidate year.
 
    [^p6-s15]: **SPLIT-15** (Must for the newest window, Should for the others; amended 2026-11-10, Lennart and Andrej): prefer windows in other years, then other seasons, over the windows just before the newest; walking back from the newest needs its reason too.
+
+7. **Keep the protocol line that counts over all rows help a little, with the data unchanged?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules: the protocol rule, amended since the panel, makes the benchmark's protocol (each fold's train side and each test row's own features) the guard against reading rows outside a fold, and every protocol line a definition keeps gets its own decision.
+   * **Problem:**
+     - The task gamer found that counts over all rows, test rows included, help a little: fires at the same point +0.016 to +0.021 log loss, fires of the same unit on the same day +0.002 to +0.013, against a noise of 0.006-0.011.
+     - The definition keeps the data as it is and states the protocol in a curation note: a participant uses past-only counts, and same-day counts only of the fires reported so far[^p7-l9].
+   * **Background:** each test window is a whole calendar year shipped with its labels next to the training years, so a step that reads the whole frame sees the test year's fires; past-only counts and the fires reported so far on the day are known at discovery.
+   * **Effect on the task:** none for a method that follows the protocol; one that counts over the test year gains at most 0.021, about 5% of the linear model's margin over the class shares (0.437, today's task probe).
+   * **Consistency:** other datasets with a channel outside the fold keep the data and state the protocol in the notes (bank_marketing, fremtpl2).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Keep the note as the protocol line (implemented) | data unchanged; the curation note names the gain and what a participant may count | the benchmark's protocol already reads only the train side; the gain is near noise | relies on the protocol, not the data |
+     | b | Also ship past-only counts as features | add the number of earlier fires at the same point and of the unit that day before this one | the legitimate part of the signal reaches every model | an engineered feature the source does not hold; more preprocessing than the task needs |
+
+   * **Recommendation:** a: the gain is near noise and the protocol covers it. **Decision:** a or b?
+
+   **Notes for the AI:** on b, compute the counts in `_clean` from the discovery date and point only over earlier rows (same-day rows by an order the report gives, else left out), add them to `known`, re-run `dataset check` and the leak and task probes.
+
+   [^p7-l9]: **LEAK-9** (Should; amended 2026-11-05 and 2026-11-29, Lennart): an evaluation-level leak is fixed by a protocol line the benchmark checks, not in the data; the protocol covers every row outside a fold, and a definition says where such a channel exists in its notes.
+
+8. **Keep the discovery hour, whose missingness differs by cause?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules: a kept potential leak in the definition (class-dependent missingness, measured and kept), which the house rule turns into its own decision; the panel documented it as a change that needed no decision.
+   * **Problem:**
+     - In the test years the hour is missing for 2.8% of the natural fires and 21.5% of the smoking fires (0% for firearms); the missingness alone tells human from natural fires with ROC AUC 0.545, 0.592 within a state[^p8-l13].
+     - The definition keeps the hour with its gaps: with the hour replaced by a missing-value flag, untuned LightGBM scores no better than without the column (log loss 1.456 against 1.438 in 2024, 1.512 against 1.502 in 2023, 1.478 against 1.428 in 2022; one seed).
+   * **Background:** the hour is missing by reporting system and state (federal 0.3%, nonfederal 43%, interagency 22%, Texas 63%) and falls with the system change (30-60% in the 1990s, 4-16% since 2020); a report without an hour is known as such at discovery.
+   * **Effect on the task:** small as measured; today's leak probe gives the missing indicator alone a macro ROC AUC of 0.513.
+   * **Experiments:**
+
+     | Test | 2024 | 2023 | 2022 |
+     |---|---|---|---|
+     | untuned LightGBM, hour as a missing flag only | 1.456 | 1.512 | 1.478 |
+     | untuned LightGBM, without the hour | 1.438 | 1.502 | 1.428 |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Keep the hour as published (implemented) | the hour with its gaps; the curation note gives the shares by cause | known at discovery; the gaps follow the reporting system and measure as no shortcut | a weak class signal in the gaps beyond the state (AUC 0.592) |
+     | b | Drop the hour | `discovery_hour` out | no missingness channel at all | loses the hour of the day, known at discovery for most fires |
+
+   * **Recommendation:** a: the gaps follow who reports, and the flag alone gains nothing. **Decision:** a or b?
+
+   **Notes for the AI:** on b, add `discovery_time` to the drop list in `_clean` and remove the conversion, update `known`, the curation note and the README, re-run `dataset check` and the leak and task probes.
+
+   [^p8-l13]: **LEAK-13** (Must): class-specific recording conventions are harmonised, and a column filled in for one class only is dropped; first measure how much the fix removes.
+
+9. **Keep the county code, whose missingness in federal records differs by cause?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules: a kept potential leak in the definition ("Kept as published, no missing-value flag"), which the house rule turns into its own decision; the column auditor left it as a question.
+   * **Problem:**
+     - In federal records the county code is missing for 13% (firearms) to 90% (misuse by a minor) of the fires, 79% for arson and debris burning against 48-52% for natural, power-line and recreation fires.
+     - If federal systems fill the county during the investigation, its presence follows the cause and was not known at discovery[^p9-l10].
+   * **Background:** in the test years the code is missing for 0-7% of the fires and for no cause more than another; it is missing for 60% of the federal records overall, most likely by agency and region.
+   * **Effect on the task:** only training years carry the pattern; today's leak probe gives the missing indicator alone a macro ROC AUC of 0.500, and the test years cannot reward it.
+   * **Unknown:** when federal systems fill the county (at the report or later) was not looked up; the column auditor's check of the missing flag within federal records and agency was not run.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Keep the county as published (implemented) | `fips_code` with its gaps; the note gives the shares by cause | test years show no pattern; state and point carry the place anyway | training rows carry a pattern that may be set after discovery |
+     | b | Drop the county | `fips_code` out | no such channel in training | loses a strong place input (macro AUC 0.68 alone), only partly carried by state and point |
+
+   * **Recommendation:** a: the test years show no pattern, so no score can rest on it. **Decision:** a or b?
+
+   **Notes for the AI:** on b, add `fips_code` to the drop list in `_clean` and to `_feature_types`, update `known` and the curation note, re-run `dataset check` and the leak and task probes.
+
+   [^p9-l10]: **LEAK-10** (Must): every feature has to have existed at the prediction time of its row.
 
 **Review panel:** ship after changes (mediator). Ten agents; the rebuttal round was skipped under the budget rule, since
 the advocate's and the critic's briefs converged on everything but the reporting fields, which the mediator settled
