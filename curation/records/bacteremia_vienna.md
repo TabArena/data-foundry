@@ -71,6 +71,8 @@ CC (2026-12-01, Andrej): the declared horizon (windows of 1,457 rows on the ID r
 
 **Assessment (AI, 2026-12-01):** horizon A signed off: `accepted_check_warnings` gains `task_label_time_gap` and `splits_dimensions_off_protocol` with the CC date, and the splits comment says the windows are signed off. `dataset check`: 0 errors, 0 warnings (the two accepted), 14,691 rows, 51 features, 5 windows of 1,457 test rows (train 7,346 to 13,174 rows, 50.0% to 89.7%; 107, 103, 124, 98 and 150 Yes, oldest first).
 
+CC (2026-12-01, Andrej): verdict ship; every review issue and the horizon are resolved, the definition stays as built (five windows of 1,457 patients on the ID rank, 14,691 rows, 51 features).
+
 ## Review
 
 **Outcome:** added. The public version (Zenodo 10.5281/zenodo.7554815, version S2, CC BY 4.0, 2023) of the Vienna
