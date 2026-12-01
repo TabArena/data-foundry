@@ -174,6 +174,8 @@ def test_readme_explains_the_folder(tmp_path: Path, warehouse: Path) -> None:
         "## Data checks",
         "## Build",
     ]
+    splits = text.split("## Splits", 1)[1].split("## ", 1)[0]
+    assert "fitted on each split's training rows" in splits  # every container says it (FIT_PER_SPLIT)
     sample = text.split("## Sample rows", 1)[1].split("## ", 1)[0]
     assert "The first 5 of 600 rows of the final frame (random rows: the frame is shuffled)." in sample
     assert sample.count("\n| ") == 6  # the header and 5 rows
@@ -1534,6 +1536,7 @@ def test_scoring_columns_are_kept_out_of_the_features(tmp_path: Path, warehouse:
     assert "for the scorer only" not in text  # said of weight columns only
     assert "and 2 features" in text
     assert "scoring column:        era" in result.container.describe()
+    assert "fit per split:" in result.container.describe()  # every container says it (FIT_PER_SPLIT)
     container = result.container
     _, test_idx = container.experiment_metadata.splits[0][0]
     y = container.dataset["y"].to_numpy()[test_idx]
@@ -2113,3 +2116,11 @@ def test_the_readme_shows_the_time_basis_under_the_curation_notes() -> None:
     ]
     plain = SimpleNamespace(container=SimpleNamespace(dataset_metadata=_define().dataset_metadata))
     assert _curation_notes_section(plain) == []
+
+
+def test_order_rows_keeps_a_frame_already_in_time_order_without_reordering() -> None:
+    """A frame already sorted by its time column comes back with the same rows in the same order."""
+    df = pd.DataFrame({"t": np.arange(50), "x": np.arange(50) * 2.0}, index=np.arange(100, 150))
+    out = order_rows(df, time_on="t", shuffle=False)
+    assert out["x"].tolist() == df["x"].tolist()
+    assert out.index.tolist() == list(range(50))

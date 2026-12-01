@@ -1731,9 +1731,10 @@ _CUSTOM_METRICS = (
         "value",
         _HIGHER,
         _mean_group_pearsonr,
-        "mean over groups of the Pearson correlation within the group; method='numerai_corr' transforms first as "
-        "Numerai's CORR",
-        "https://docs.numer.ai/numerai-tournament/scoring/correlation-corr; numerai_tools.scoring.numerai_corr",
+        "mean over groups of the Pearson correlation within the group; an optional method first ranks and "
+        "gaussianizes the predictions and powers both sides, as a tournament's correlation does",
+        "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.pearsonr.html (per group); the optional "
+        "method follows https://docs.numer.ai/numerai-tournament/scoring/correlation-corr",
         inputs=("group",),
         params={
             "method": "'pearson' (default) or 'numerai_corr': per group, predictions ranked (average ties, "

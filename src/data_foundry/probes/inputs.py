@@ -210,7 +210,8 @@ class ProbeInput:
         target, the group columns and the time columns.
         """
         if self.feature_cols is not None:
-            return {c for c in self.df.columns if c not in set(self.feature_cols)}
+            features = set(self.feature_cols)  # built once: in the condition it would be rebuilt per column
+            return {c for c in self.df.columns if c not in features}
         named = {self.target, *self.group_cols, self.time_on, self.prediction_time}
         return {c for c in self.df.columns if c in named}
 

@@ -475,7 +475,12 @@ Which key stands for the use case is information from the use case and the sourc
 4. **The entry date replaces the family key** when the use case predicts for items the catalogue does not hold yet
    (not an inventory already collected, a closed study set or a designed experiment), the date is when the item entered
    this catalogue (not a registration number that predates it), and the labels are final (not `Target: Revised Later`,
-   where a split by date tests the delay of the label more than the items), and when either
+   where a split by date tests the delay of the label more than the items) or the date at which each row's label is
+   final can be rebuilt from the data and checked as SPLIT-22 asks (the year of the last measurement behind it, checked
+   against the documents' own years). The split then keys on the item's entry, its first date (step 1), and trains
+   only on the rows whose label is final before the window (`Temporal(label_known_on=...)`); keyed on the label's
+   final date instead, an old item measured again moves into the window with all its rows (papyrus_bioactivity: 18.8%
+   of the newest window's rows published before it; Lennart, 2026-11-30). This holds when either
    * **(a) arrival changes how the target is recorded, or which items are selected** (SPLIT-32, question 3): a
      new grading of the label, a programme that changed which items it takes in. A change in how the features are
      recorded (a later round's descriptor convention, the curves a newer well is logged with) does not move the split
@@ -556,8 +561,11 @@ lt_vehicle_loan_default_prediction).** When a label is known only some time afte
 processing time, an outcome after a follow-up), a model refit at a window's start knows only the rows whose label had
 arrived. Simulate that: train on the rows whose outcome is known by the window's start, with a gap of about the label's
 delay between train and test. The gap is part of the task and is stated with it. A planning gap the use case has (a
-forecast made a day ahead) is a gap too. Why: without the gap the newest training rows are the fast ones, and a model
-that sees the time as a number is biased. Cases: brazilian_ecommerce, sf_permit_time.
+forecast made a day ahead) is a gap too. A gap that is a data snapshot (the data a refit sees end a gap before the
+window, for extraction, training and roll-out) bounds the labels as well: a training row needs its outcome known by the
+end of training, not only by the window's start (`Temporal(label_known_by="train_end")`; meituan_food_delivery_time's
+21:00 snapshot before each test day; Lennart, 2026-11-30, #170). Why: without the gap the newest training rows are the
+fast ones, and a model that sees the time as a number is biased. Cases: brazilian_ecommerce, sf_permit_time.
 Amended 2026-11-04 and reworded 2026-11-05 (Lennart, on lt_vehicle_loan_default_prediction: "we argue from measurement
 and context that we dont see this pattern in the data as a problem, the gap is already accounted for by collection or
 other means"): the measurements decide, also where the source or the context documents late labels. A gap is set where a
@@ -707,9 +715,17 @@ source's rows: deduplicating with averaged targets is a different dataset. Cases
 group, against the class-share baseline, with a permutation test across groups. One untuned gradient-boosting run is
 not enough: on unseen groups its probabilities are overconfident. Cases: mice_protein.
 
-**SPLIT-28 (Must).** A regression task whose models all score below the mean on unseen groups has no signal across
-groups; then the use case has to allow known groups, or the dataset goes. Before recasting it as warm start, compare a
-model with the group's known value carried forward. Marker: `No Signal`. Cases: telemonitoring_parkinsons.
+**SPLIT-28 (Must; amended 2026-11-30, Lennart, issue #177).** A regression task whose models all score below the mean
+on unseen groups has no signal across groups; then the use case has to allow known groups, or the dataset goes. The
+models are ones specified for the problem, not only the probes' untuned families: a ridge whose penalty an inner
+grouped cross-validation chooses and a shrunk tree ensemble, or the tuned families of TP-3, on the shipped grouped
+splits. When every untuned family falls below the mean, try them (the group probe does so by itself), and try more
+where there is a reason: scores that climb toward the mean as the penalty rises (a sign of mis-specification, not of
+missing signal), many inputs per row, few rows per group. A specified model that clears the mean on most folds means
+the task has signal, and the rule does not fire. Retiring under this rule is the curator's call and needs a second
+check first: another family, specified or tuned, fails too, and the record names the models, their settings and their
+scores. Before recasting it as warm start, compare a model with the group's known value carried forward. Marker:
+`No Signal`. Cases: telemonitoring_parkinsons, maize_nam_flowering_time.
 
 ### Hidden groups in an IID task
 
@@ -760,6 +776,7 @@ Precedents: how a rule was applied. They never change a rule; an exception is li
 
 | Rule | Dataset | Decision (date, curator) | Kind |
 |---|---|---|---|
+| SPLIT-10 | fugaku_hpc_job_failure_1m | a one-day gap with the label filter: a job trains when submitted at least a day before the window and ended before it (90% of label delays within 33 hours); the lean toward fast jobs is gone at two of three cutoffs, and one cutoff's long failing jobs stay under-represented at every gap up to seven days | applied |
 | SPLIT-10 | ga_merchandise_store_sessions | a one-day gap before each monthly window for the lag between building a model and applying it, though the label (a purchase in the visit) needs none; the training side loses the previous month's last day (424 to 1,320 visits) at an unchanged ROC AUC (mean 0.8773 against 0.8770) | applied |
 | SPLIT-1 | airfoil_self_noise | grouped by setup, not by run: under the run split 91.5% of the test runs had their chord and angle in training at another speed, and a new angle or size is the query a tunnel cannot answer with one more run; treated like concrete_compressive_strength's mix (2026-10-20, Lennart) | applied |
 | SPLIT-4 | superconductivity | grouped by composition: a model is used for compositions nobody has measured, though a random split costs at most 0.009 R^2 (2026-10-06) | applied |
@@ -830,8 +847,11 @@ Precedents: how a rule was applied. They never change a rule; an exception is li
 | SPLIT-25 | hazelnut_spread_contaminant_detection | re-scans of about ten set-ups, not recoverable: retired | applied |
 | SPLIT-25 | naticusdroid_android_permissions_dataset | test malware has siblings of its AMD family in training; the UCI file has no hash, package name or family, and the permission set may not stand in (SPLIT-24): retired; its `Selection Bias` was not the reason (Lennart, 2026-11-16) | applied |
 | SPLIT-26 | superconductivity | key: element shares from `unique_m.csv`, which the features are computed from; a formula string would split one composition written two ways | applied |
+| SPLIT-26 | astrazeneca_chembl_logd74 | the ten activities of the five ids ChEMBL has merged since the deposit are dropped, not averaged: each pair was two separately registered compounds (quinine and quinidine among them), and today's download carries one structure for both values, so one averaged row would make a compound never measured and two rows would pair identical features with targets up to 0.57 apart; 10 of 4,200 activities (0.24%). The averaging of 2026-11-26 rested on reading the pairs as protocol replicates, which was wrong on the facts (revised the same day, Andrej) | exception |
+| SPLIT-26 | genomic_prediction_soy_yield | the source publishes 62,478 plot yields and no line value; one row per line ships, holding the mean of its plots corrected for environment and field block, both estimated on the six common check plots alone (model 1 of Diers et al. 2018): a plot carries an environment effect spanning 2,979 kg/ha and a block effect of SD 317 against a line SD of 352, and a family misses up to 3 of 19 environments, so no weighting of plot-level scores removes the confound, while the line is what the breeder acts on (2026-11-26, Andrej) | exception |
 | SPLIT-27 | mice_protein | LightGBM log loss 2.53 against a baseline of 2.07, while a random forest reached 1.12 | applied |
-| SPLIT-28 | telemonitoring_parkinsons | R^2 -0.17 to -0.31 grouped against 0.75 IID; as warm start 6.33 against 6.48 for the carried-forward value; retired (2026-10-02) | applied |
+| SPLIT-28 | telemonitoring_parkinsons | R^2 -0.17 to -0.31 grouped against 0.75 IID; as warm start 6.33 against 6.48 for the carried-forward value; retired (2026-10-02). Under the amendment of 2026-11-30 its best ridge reached pooled R^2 about +0.037 (issue #177), so the retirement rests on untuned models and wants the second check; not reopened by the amendment | applied |
+| SPLIT-28 | maize_nam_flowering_time | the group probe's untuned families and a ridge at a low penalty scored -0.84 to -0.136 on unseen families, climbing toward zero as the penalty rose; a ridge with its penalty by inner cross-validation +0.044 (20 of 21 folds above 0), shrunk LightGBM +0.056, a random forest of 300 trees +0.047, a ridge on markers centred within each family +0.057: signal, the rule does not fire (issue #177; Lennart, 2026-11-30) | applied |
 | SPLIT-29, SPLIT-31 | sarcoma | IID by patient kept over a split by tissue source site: the site is weakly visible from the features (one site against the rest ROC AUC 0.70-0.75, 0.69-0.73 within dedifferentiated liposarcoma) and holding sites out raises a random forest's log loss (0.64 to 0.77 before the merge of MFS and UPS, 0.46 to 0.58 after), but a lab types the tumours of new patients and one site holds 101 of the 201 rows; the optimism is stated in `splits_comment`. The reason is the use case, not a null gap: in glioma_grading (retired 2026-10-26 on USE-1) the features did not predict the site and a split by site scored like a random one (2026-10-22, Lennart) | applied |
 | Few groups (factor) | covertype | 3 wilderness areas: IID instead of grouped | applied |
 | Few groups (factor) | heart_disease | 3 hospitals, leave one out kept: the source built its model in Cleveland and applied it at the other hospitals, no class drops out (51 or more of each per test fold), and 7 of 15 pairs of model families separate (4 to 5 under a random 10 x 3 split); SPLIT-1, SPLIT-4 and SPLIT-23 outweigh the factor (2026-10-27, Lennart) | applied |

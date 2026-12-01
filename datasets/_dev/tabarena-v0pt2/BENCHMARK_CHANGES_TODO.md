@@ -329,6 +329,16 @@ and no per-row scorer, so the guarantee sits in the benchmark: predict each test
 own row, or check that a method's predictions do not change when the other test rows change. A method that learns
 from the test block is called out and not benchmarked (LEAK-9, Lennart, 2026-11-05).
 
+- Fit every model on each split's training rows only. Every container ships every row with its label, so a model fitted once on all rows has seen the test rows it is scored on: on `maize_nam_flowering_time` such a fit scores 1.000 against an honest 0.418 (LightGBM with 2,000 trees). The README's Splits section and `describe()` say so for every container (Lennart, 2026-11-30); the adapter should hand a model only its training rows' labels.
+- Apply the same train-only, current-row prediction check to `duolingo_spaced_repetition_recall`. Its later test-session history counters reconstruct earlier test labels on 3.32-5.18% of rows at 99.97-100% precision; adding the recovered labels to frozen honest predictions gains 0.0210-0.0349 AUROC on the three shipped test windows. Fit all learned transforms on the training side; freeze them and the model. A prediction may read its current row and training data only, never other test rows, test-block statistics, future histories or another split's held-out labels. Verify invariance when unrelated test rows are added, removed, permuted or changed; batched row-independent computation is permitted. This is required benchmark-side method checking, not enforcement supplied by Data Foundry or certified by its build.
+- **Chromophore: encode both structures and enforce independent queries.** For
+  `chromophore_optical_properties_db`, encode dye and solvent/host SMILES as typed structures;
+  preserve gas's absent solvent with medium state. Fit learned transforms on training rows only,
+  exclude scaffold metadata from predictors, and predict each query without held-out-batch counts
+  or group labels (`grouping.context="none"`). The bounded participant attack found no robust gain
+  from forbidden batch counts; that does not verify downstream adapters. Actual benchmark
+  enforcement and inner-tuning paths remain to be checked before using their scores.
+
 ## Open decisions
 
 ### A. Losses for deviance-scored tasks

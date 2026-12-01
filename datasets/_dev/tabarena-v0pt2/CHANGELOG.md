@@ -113,6 +113,174 @@
   probabilities are left out; the infarct on CT is missing without a CT; `Outdated` on the record (care before
   thrombolysis and thrombectomy). Reviewed by the full panel; one issue for the curator (four classes or
   dead-or-dependent), in the record's `## Review`.
+## 2026-11-30, later rows that tell a test row's label: the LEAK-9 sweep (issue #164; no container built)
+
+- A new probe, `data-foundry probe later-rows`, reads each temporal dataset's shipped frame with no model: does a
+  unit's later row (by its id, or a key rebuilt from stable fields) exist where the label decides it, or record the
+  label? It ran on the built containers (the definition's frame where none is built) of the temporal datasets with
+  local data.
+- Six hits, each a hazard of the frame and not a leak of the split. `mortgage` (later quarters say a loan is still
+  active), `african_credit_scoring_challenge` (a later loan of the customer says the loan was repaid),
+  `spanish_homeowners_motor_insurance_2010_2014` (the next year's `prev_home_claim_cost` is the label) and
+  `wisconsin_local_government_property_insurance_fund` (the next year's `prev_year_claims`) get the LEAK-9 protocol
+  line in their notes; `rain_in_australia` and `bias_correction_r_bias_correction_r_2` had it since 2026-11-27. No
+  split, frame or README changes; each record has a dated Assessment line, and LEAK-9 a case row.
+
+- Lennart's sign-off on the sweep (2026-11-30): one frame per temporal dataset stays, with the protocol line (no
+  frame per split); mortgage keeps the line against Andrej's D of 2026-11-27; african_credit gets the line only; the
+  probe's thresholds stand. LEAK-9 notes that the finding is prose for now and may become structured container
+  metadata in a later refactor.
+
+## 2026-11-30, the per-group correlation metric described without a tournament's name (no container built)
+
+- `mean_group_pearsonr` keeps its name and its `method` option; its description and reference now name the plain
+  per-group Pearson correlation, with the optional transform following a tournament's correlation, on Lennart's note
+  when he signed off maize_nam_flowering_time's metric. The description is stored in the task metadata, so the five
+  definitions that use the metric get new checksums with no data change: huesken_sirna_efficacy,
+  numerai_v5_2_1m and protein_model_quality_rf_pcp need a rebuild to match their built containers (Lennart: keep it,
+  rebuild later); genomic_prediction_soy_yield and maize_nam_flowering_time are not built. maize's README is
+  regenerated; the others show it at their next `dataset check`.
+
+## 2026-11-30, every container says a model is fitted per split (no container built)
+
+- Lennart's mark on `maize_nam_flowering_time` issue 7 (B): the caveat that holds for every container moves out of
+  one definition. The README's Splits section and `describe()` now say that a score counts only from a model fitted
+  on each split's training rows, since every row ships with its label; the READMEs show it at their next
+  `dataset check`. The benchmark hand-off list gains the matching guard under item 14 (one fit on all rows scores
+  1.000 on maize against an honest 0.418).
+
+## 2026-11-30, maize_nam_flowering_time signed off (no container built)
+
+- Lennart's marks: the split as declared, which accepts the few-groups warning at 25 families; the metric as
+  declared; issue 7 B, so the definition's note keeps the public lookup and drops the per-split refit, which holds
+  for every container and goes into the package's generated text instead. Verdict ship by default; nothing open.
+
+## 2026-11-30, small text fixes from the second review (text only, nothing built)
+
+- astrazeneca_chembl_logd74: its SPLIT-26 exception is restated in the record and in the rule's Cases table as the
+  drop of the ten merged activities; the averaging it described was replaced on 2026-11-26.
+- genomic_prediction_soy_yield: its SPLIT-26 exception gets the Cases row its record asked for, and the metric
+  reason's "six times" becomes "about sixty times" (a margin of about 0.46 against a range of 0.0075).
+- The open cross-dataset item on the no-signal rule (SPLIT-28) is GitHub issue #177.
+
+## 2026-11-30, maize_nam_flowering_time back in the working copy on Lennart's call (no container built)
+
+- Lennart reversed Andrej's withdrawal of 2026-11-27 (the record's issue 6, B, reopened from the second review of
+  genomic_prediction_soy_yield): the withdrawal rested on worth, and the written rules keep a task whose tuned
+  methods spread and whose gain changes the decision. The folder is restored from the log (the parent of the
+  withdrawal commit) and ported to today's package; the record reads `Yes`, priority 3. The three raw files,
+  downloaded again, match the archive's checksums.
+- Issue 5 is answered with its B: a bullet records the two routes to a perfect score (one fit on all rows, and a
+  lookup in the public archive), with the recipes and the file. Whether the refit half moves to the benchmark's
+  hand-off list is the record's issue 7.
+- A focused re-check panel (claim auditor, precedent checker, mediator) found no validity problem and corrected the
+  notes: the between-family part is nearly, not wholly, out of reach (which cells hold a non-call fingerprints the
+  family; the negative raw correlation with family means is the grouped split's training-mean shift), the
+  permutation null is about 24 SDs on a refit rather than 53, the split costs, the germplasm hold-out, the selection
+  gain and the best honest model (0.418) are measured again, and the field check is recorded (Ramstein et al.
+  2020's 0.405 for the same question).
+- `dataset check`: 0 errors, 0 warnings over 29 checks. Leak, task, group, time and dtype probes: no flags. The split
+  and the metric go to the curator as marks on the review page, the split mark also signing the few-groups
+  acceptance at 25 families.
+
+## 2026-11-30, second review of the three TabBench-Bio datasets: Lennart's marks (no container built)
+
+A second round of `/review-added-datasets` on the datasets Andrej settled in PR #136 (Lennart reviewing): agents
+re-read each record against today's rules and reopened four decisions as new issues; the issues, the curator's turns
+and the closing turns are in each record's `## Review`.
+
+- astrazeneca_chembl_logd74, issue 8 B (reverses issue 4 C, Andrej, 2026-11-26): the four activities ChEMBL
+  re-pointed onto a hydrate after the deposit ship the parent's structure, read from ChEMBL's record of each parent
+  (`RESTORED`, four raw files with their checksums); on all four it is the structure MoleculeNet's 2015 copy carries.
+  Theophylline's hydrate record drew it as another tautomer, so it now shares a scaffold with its xanthine series:
+  2,410 groups (was 2,411) and folds drawn anew, with the regime and the key unchanged. The close-analog share is
+  measured again (23.0% against 45.4% for random draws), the figures measured on the old folds are dated, and the
+  notes' statement that MolLogP is not the strongest single feature is corrected (the probes pick it on every split).
+  Task, leak and group probes: no flags (LightGBM RMSE 0.696 against the dummy's 1.203).
+- astrazeneca_chembl_logd74, issue 9 C (reverses issue 5 B, Andrej, 2026-11-26): the metric is the regression
+  fallback, `rmse`, instead of TDC's `mae` from context, since both later definers say their metric follows a
+  convention. The rule for two later definers who disagree goes to both curators as a cross-dataset item.
+- genomic_prediction_soy_yield, issue 9 (ship beside the maize NAM withdrawal): after a consistency check, c: it
+  ships, set apart from `maize_nam_flowering_time` by the trait (yield, what the selection is for), with 39 crosses
+  against 25 as support. Nothing changed in the definition. The maize withdrawal (Andrej, 2026-11-27) is reopened as
+  issue 6 of that record's review (bring it back, or keep it at 2nd Tier with the trait as the written reason).
+- gse40279_methylation_age, issue 6 (the published clocks the panel left out), c: measured on the 60 splits in MAE,
+  Horvath's 2018 skin and blood clock, which never saw the series, ties the best honest model (3.875 against 3.851
+  years), so the dataset ships under the outside-model clause as written; cAge and Zhang 2019, fitted on these rows,
+  beat it on every split. The kept-leak note names them with the measured floor (cAge MAE 2.262), the outside
+  clocks and the tie, and the gse40279 Cases rows of the evidence and provenance rules are reworded to match. A
+  draft of the clause (how close is "better", against which model, recalibration, missing inputs) waits in the
+  issue for both curators. The README is regenerated for the first time since the port of 2026-11-28 (the checksum
+  takes the merged warning acceptance; rows, missing and distinct counts unchanged).
+- The five ChEMBL activity pages, downloaded again on 2026-11-30, match the checksums of 2026-11-25. `dataset check`
+  on astrazeneca_chembl_logd74 and gse40279_methylation_age: 0 errors, 0 warnings, 0 info over 29 checks.
+  genomic_prediction_soy_yield was not checked: its raw files are not in this warehouse.
+
+## 2026-11-30, fugaku_hpc_job_failure_1m: the one-day gap is the label's delay (no container built)
+
+- Lennart's call on issue #170 for fugaku (option A): the one-day gap stands for the label's delay, not a data
+  snapshot, so the split keeps `label_known_by` at its default (a job trains when it ended before the window starts)
+  and no row changes. The splits comment and the comment on `WINDOWS` no longer give "the lag between building a
+  model and applying it" as the reason. Read as a snapshot, the gap would have dropped 2,383-11,783 training rows
+  and kept only 43-86% of the newest training day's jobs.
+
+## 2026-11-30, meituan_food_delivery_time declares its split (no container built)
+
+- `meituan_food_delivery_time` drops its custom `_make_splits` for the declaration `Temporal(on="accepted_at",
+  splits=TemporalSplits(window=None, unit="days", cutoffs=TEST_DAYS, gap=3, gap_unit="hours"),
+  label_known_on="delivered_at", label_known_by="train_end")`, which `label_known_by` (#174, issue #170 B) makes
+  possible: a training order needs its delivery before the 21:00 snapshot, not only before the window's midnight.
+  On the data the splits and the frame are identical to the custom version (train 494,654 / 416,321 / 338,395, test
+  67,411 / 77,719 / 77,637). `delivered_at` is no longer typed as a feature; the split reads it and drops it.
+  `definitions.md` takes meituan off the list of splits still custom. The splits comment's count of orders
+  undelivered at the 23 October snapshot is corrected to 1,326 (the split reads `delivered_at`).
+
+## 2026-11-30, papyrus_bioactivity dates a compound by its first document (no container built)
+
+- Lennart's decision (review issue 2 B, a second round on PR #59; it changes Andrej's issue 1 C of 2026-11-24): a
+  compound's `entry_year` is its first document year, not its last, so a test window holds only compounds new to the
+  catalogue; a training row also needs its own label final before the window, `Temporal(label_known_on="label_year")`
+  with the last document behind its mean. Keyed on the last document, the newest window held 18.8% of rows whose
+  measurements were all published before 2022 (13.8% five or more years before), 24.7% from compounds first
+  documented three or more years earlier, and those pairs never trained. Andrej's windows and horizon stay.
+- `dataset check`: 0 errors, 0 warnings, 2 info. The windows test 31,892 / 37,279 / 38,422 rows (was 44,132 / 43,716
+  / 42,209), train on 94.8% / 89.1% / 83.2% of the rows and leave out 3,875 / 6,422 / 8,558 training rows in flight;
+  3,012 rows (0.4%) are in no split. README regenerated.
+- SPLIT-37 step 4 and the tree's `[CAT.entry-date]`, both added in this PR, are amended: with labels revised later
+  the split keys on the item's first date and the date each label is final filters the training rows; keying on the
+  label's final date moves an old item measured again into the window.
+
+## 2026-11-30, fugaku_hpc_job_failure_1m declares its split; a `_1m` version may not build its own (no container built)
+
+- Lennart's decision on PR #59: main's refusal of a custom `_make_splits` on a version with a row budget stays (the
+  PR had removed it), and `fugaku_hpc_job_failure_1m` declares its split, `Temporal(on="adt",
+  splits=TemporalSplits(window=4, unit="months", n_windows=3, gap=1, gap_unit="days", min_train_fraction=0.5),
+  label_known_on="edt")`. The prepared frame carries the end time `edt`, which only the split reads, in place of
+  the lineage columns; the selection report in `selection.json` reuses the declaration. On the full-source metadata
+  (25,866,900 rows) the old custom selection and the declaration keep the same 24,025,345 rows and the same three
+  splits. The full `dataset check` did not fit on a 121 GB machine (killed at 117 GB after the preparation); the
+  split step costs one copy of the frame in both versions (measured on a synthetic frame of the same shape), so the
+  check and the build need a larger node.
+- Whether a gap like fugaku's or meituan's bounds the labels too (a deployment snapshot) or only the time key (the
+  label's delay, SPLIT-10's wording and the framework's reading) is issue #170.
+
+## 2026-11-30, PR #59 on the definition API: splits comments as reasons, papyrus's windows declared (no container built)
+
+- The splits comments of `fugaku_hpc_job_failure_1m`, `meituan_food_delivery_time`, `papyrus_bioactivity` and
+  `economic_well_being_prediction_challenge` keep the reasons only: the window dates, test and train rows, train
+  shares and fold counts that the build generates are gone. fugaku_1m keeps its sampling sentence, since the generated
+  text of a custom split has none.
+- `papyrus_bioactivity`: the curator's windows (2022 with 2023, then 2021, then 2020) are declared,
+  `TemporalSplits(window=None, unit="unique", cutoffs=(2022, 2021, 2020))`, in place of `_make_splits` and
+  `TEST_WINDOWS`. On the data the splits and the frame are identical.
+- `meituan_food_delivery_time` keeps its custom windows. Declared as `TemporalSplits(window=None, unit="days",
+  cutoffs=(...), gap=3, gap_unit="hours")` with `Temporal(label_known_on="delivered_at")`, the test sides are the same,
+  but the framework checks a label against the window's start, not the 21:00 snapshot Andrej signed off, so each train
+  side would gain the orders still undelivered at 21:00 (1,556 / 1,326 / 1,301 for 22 / 23 / 24 October). The reason is
+  in `_make_splits`, and `definitions.md` lists it (and economic's nine country folds) among the splits still custom.
+- `dataset check` on both (raw data fetched into the warehouse): 0 errors, 0 warnings; papyrus has one info
+  (`splits_feature_rare_rate_shift` on `protein_variant`). Their READMEs are regenerated; the other five of the PR
+  still carry the pre-restructure text until their data is checked.
 
 ## 2026-11-30, breast_cancer_prediction retired as `Trivial` (folder removed)
 
@@ -131,15 +299,16 @@
 A second full review panel on both definitions (Lennart reviewing PR #135); the round-2 issues, the curator's turns
 and the panel's reports are in each record's `## Review`.
 
-- pheochromocytoma_paraganglioma_metastasis (Lennart, issues 4 B, 5 A, 7 A; issue 6 moot): the 221 patients who came
+- pheochromocytoma_paraganglioma_metastasis (Lennart, issues 4 B, 5 A, 7 A, 8 A; issue 6 moot): the 221 patients who came
   in with an earlier tumour are dropped with `previous_ppgl`, reversing the keep of 2026-11-26 (Andrej): the paper's
   appendix counts metastases from the first tumour on and draws plasma at presentations "with primary, recurrent
   and/or metastatic PPGL", so a recurrent row's label can predate it. The task is the source's first diagnosis: 567
   patients, 67 metastatic, 20 x 3 folds. Age is rounded to whole years (the converted-plasma rows' last mark),
   tumour category "S" reads "solitary", and the metric reference, the risk count (the field's 5 cm cutoff, four
   factors), the volume, time-basis (with the facts for and against a stable relation), group-basis, double-entry and
-  cohort notes are corrected. Issue 8 (keep, or retire as trivial: only logistic regression clearly beats the count)
-  is open. SEL-7 is amended (Lennart): it now covers any label already known when the features are recorded, not
+  cohort notes are corrected. Issue 8 A: the task is kept on step 2 of the
+  trivial-task rule (logistic regression beats the field's count by +0.023 on 56 of 60 splits; task_probes.md TP-4
+  case row). SEL-7 is amended (Lennart): it now covers any label already known when the features are recorded, not
   only a respondent's answer in the same interview; it retires a dataset when no feature can be dated before the label,
   drops a group of rows the source names (here the recurrent presentations), and does not apply when the source leaves
   the timing unstated. Its case rows are rewritten for pheochromocytoma_paraganglioma_metastasis and dated for
@@ -256,6 +425,22 @@ Lennart re-reviewed the datasets of this branch that Andrej had settled; 12 issu
 - No container changes: with the new code, a pandas 2 build of 16 definitions (chicago_traffic_crashes, which reads
   its CSV as `string[pyarrow]`, among them) gives the checksums of 2026-11-26.
 
+## 2026-11-28, the TabBench-Bio branch ported to the restructured package (no container built)
+
+- main merged into this branch. astrazeneca_chembl_logd74, genomic_prediction_soy_yield and
+  gse40279_methylation_age import `data_foundry.definition` (and `data_foundry.special.chemistry`) instead of
+  `data_foundry.v2`. gse40279_methylation_age's acceptance of `task_group_count_low`, now part of
+  `groups_test_groups_few`, joins that entry with its reason word for word. genomic_prediction_soy_yield's splits
+  comment loses its opening sentence, which only restated the folds and repeats the build now writes before the
+  reason; every reason stays. Rows, splits and metrics are unchanged; the three READMEs change at the next
+  `dataset check`.
+- The 40 TabBench-Bio records lose `claimed_by` and the `WIP` values of `data_foundry_status` (claims live on the
+  board). The branch's section of the cross-dataset `REVIEW.md` ("From the TabBench-Bio review panels of
+  2026-11-25" and "From the maize NAM review panel of 2026-11-27") leaves with the file, as main removed it; it is
+  in the git history of this branch (`git show 0289fdcb:datasets/_dev/tabarena-v0pt2/REVIEW.md`). Its settled
+  items are in the knowledge skills; the open ones (the no-signal rule's model clause, the metric in the blind
+  reviewer's clean room, and the read of an extremely wide container) wait to become GitHub issues.
+
 ## 2026-11-27, breast_cancer_prediction: the radiologist's assessment dropped (task change; container not rebuilt)
 
 - `breast_cancer_prediction` drops `birads_assessment`, Andrej's decision (review issue 2, B): the assessment is the
@@ -335,6 +520,124 @@ Lennart re-reviewed the datasets of this branch that Andrej had settled; 12 issu
   fraud_detection_in_electricity_and_gas_consumption, huntprohibited, melbourne_housing_market, mobile_churn,
   onlinenewspopularity, tunisian_fraud_detection_challenge, bemtpl97, caracas_cervical_cancer, college_scorecard,
   numerai28_6; zillow_prize kept as it is.
+
+## 2026-11-27, curation rules: MET-18 reworded, split in two and hardened (Andrej's decision; no dataset changed)
+
+- The rule adopted on 2026-11-26 was one sentence carrying three nested conditions, two cross-references and a
+  double negative, and the curator could not read it back. It now opens with the rule in a line, names the case it
+  is for, and sets its conditions out as a list. The substance of that part is unchanged.
+- Laying it out showed the three conditions are not the same kind of thing, and the rule is split accordingly.
+  Conditions 1 and 2, that the rows fall into groups and the actor works inside one group at a time, are facts
+  about the data and the use case; they alone settle the metric where the source names none, which is the case of
+  `protein_model_quality_rf_pcp` and `huesken_sirna_efficacy`. Condition 3, that a group-mean predictor beats the
+  models under the pooled score, is now required only to overrule a metric the source deliberately chose, which so
+  far is `genomic_prediction_soy_yield` alone. That keeps the strong move, second-guessing a field's stated
+  criterion, behind the strong evidence, which is what MET-4 and MET-5 exist for.
+- Condition 3 is also hardened: at least one of the models the group mean is compared against must have its
+  capacity or penalty chosen on the training side. An untuned baseline does not meet it, because a model worse
+  than it should be makes any group mean look strong, and the test would then measure our modelling effort rather
+  than the task. The declaration now also names the models and how their capacity was set.
+- `genomic_prediction_soy_yield` is the one case that needs condition 3, so its declaration is brought to the new
+  requirement. Its ridge's penalty is not chosen by inner cross-validation, but the score is flat across it, 0.2180
+  at the penalty used against 0.2255 at ten times it, while the family-mean oracle's margin over it is six times
+  that whole range; the metric reason now says so and names the untuned LightGBM beside it. `dataset check`: 0
+  errors, 0 warnings, 1 info over 28 checks; README regenerated. No value, split or metric changed.
+- The walk option C asked for was then done, on the curator's ask. All 51 grouped datasets of the working copy
+  were read for the shape, which is the actor working inside one group rather than choosing between groups. One
+  was already an application and becomes the rule's fourth Cases row:
+  `wadden_sea_sibes_macoma_abundance`, whose per-group metric was declared from context on 2026-11-10, sixteen
+  days before the rule, for its reason exactly, and whose source names no metric, so conditions 1 and 2 settle it
+  without the third. Two have the shape and need no change: `asp_potassco_classification` and
+  `sat11_hand_algo_runtime` hand the actor one problem instance to rank solvers for, but the source's own PAR-k
+  already scores the selected algorithm per instance, with the instance as a scoring column, so there is nothing
+  to narrow. The other 46 are grouped to keep a leak out, with the actor working across the groups.
+- Three records outside the working copy carry the shape with no definition to change:
+  `genomic_prediction_maize_flowering_time`, `genomic_prediction_rice_flowering_time` and
+  `genomic_prediction_switchgrass_height`, all `2nd Tier` cuts of the Azodi compilation screened with a pooled
+  Pearson's r before the rule existed. Each would need condition 3 at `/add-dataset`, since that metric is a
+  deliberate choice of the source, and each record now says so.
+
+## 2026-11-27, gse40279_methylation_age: the deferred check ran, and its README is current again (nothing built)
+
+- The folder's `dataset check` had been deferred since 2026-11-25 on the belief that a frame of this width could
+  not be read. That was a confusion between the check and a build: the check assembles the frame in memory and
+  never goes through the container's parquet reader, which only a build does. It ran here against the merged main
+  and passed, so the generated README stops disagreeing with the definition and now carries `mae` from context
+  rather than the `rmse` fallback it had shown for two days.
+- Two warnings surfaced because the check finally ran, and both are answered. `task_summary.fit_reason` ran to 134
+  words against the limit of 70 and is cut to 64, the detail it carried being already in the notes.
+  `dataset_duplicates_skipped` is accepted with its reason: 310,312,272 cells against the checks' budget of
+  50,000,000, so the duplicate-row and duplicate-column passes do not run, which follows from the width that is
+  the dataset. What they would look for is answered by the platform instead, since every row is one person's array
+  among the series' 656 distinct samples and every column is a fixed position on the 450K chip, read once from the
+  manifest in order.
+- `dataset check`: 0 errors, 0 warnings, 0 info over 28 checks, 3 accepted warnings ignored. Still nothing built;
+  saving a container of this width remains blocked on the read, which is the open cross-dataset item.
+
+## 2026-11-27, maize_nam_flowering_time removed: back to 2nd Tier on the curator's decision (nothing was built)
+
+- Andrej, 2026-11-27: "the dataset is not worth a slot; back to 2nd Tier." The folder added on 2026-11-26 leaves
+  the working copy and the record goes to `TBD -> 2nd Tier` at priority 1. No container was ever built, so nothing
+  downstream changes.
+- The reason is worth, not validity. The full review panel of 2026-11-27 found no leak, no copy across a split, no
+  artefact in the target and no feature from after the prediction point, and the reading that the task has no
+  signal across its groups was refuted the same day. What decided it: the honest unit is 25 crosses rather than
+  4,699 lines, the pooled headroom over a constant is about 2%, 1,106 correlated markers carry some 40 to 80
+  effective components, and the task is a narrow genomic-prediction problem rather than a heterogeneous tabular
+  one.
+- Where the work lives now. The definition that passed `dataset check` with 0 errors and 0 warnings is in this
+  log's history, at the commit that added it and the two that corrected it. Every measurement the panel made is in
+  `curation/records/maize_nam_flowering_time.md`, whose review keeps all five issues with their resolutions and
+  the panel block. `genomic_prediction_maize_flowering_time` still names this record as its better data, so a
+  later round finds it.
+- Two findings outlive the dataset and are in this directory's `REVIEW.md` as cross-dataset items: whether the
+  no-signal rule should require a properly specified model before it fires, since on this dataset it fired on an
+  under-regularised ridge and every model chosen for the problem beat the baseline; and whether the blind
+  reviewer's clean room should carry the task's metric, since without it that reviewer judged on a pooled score
+  and reached the opposite verdict from the one the declared metric supports.
+
+## 2026-11-27, maize_nam_flowering_time: the review panel, and a dozen corrections to its notes (nothing built)
+
+- A full panel ran on the definition as committed: claim auditor, column auditor, split auditor, domain
+  practitioner, blind reviewer, task gamer and precedent checker. It found no leak, no copy across a split, no
+  artefact in the target and no feature unavailable at the prediction point. What it did find was a dozen
+  statements in the notes that the data contradicts, all now corrected.
+- The three that matter most. The features are not SNP calls: every marker is coded relative to B73, so a 2 names
+  a different founder's segment in each family, which is why the between-family part of the target is unreachable
+  by any model here. The genotype table does carry the line id, as its first column, so the "positional join" the
+  screening treated as a risk never existed and the definition now reads the id and checks it against the line
+  table. And 7.71% of marker cells are not a call rather than the 1.44% the notes said: the value 1 is another
+  6.27%, and it is the source's posterior across a recombination breakpoint, not heterozygosity, since every run
+  of 0.5 is flanked by a 0 and a 1, every run of 1.5 by a 1 and a 2, and 79.6% of the runs of 1 by a 0 and a 2.
+- The rest. "Ridge" meant an undisclosed alpha of 1,000, where the probe log in the same folder prints 0.165 for
+  the untuned one, and the penalty is now named wherever the number appears; the LightGBM figures are re-measured
+  over all 60 splits (0.265 per family, 0.245 pooled); the grouped split's cost is given on the declared metric
+  (0.024 to 0.036) beside the pooled one (0.370 over 60 splits, where the quoted 0.186 came from three folds);
+  the few-groups acceptance carries the spread over the 25 families (SD 0.150, SE 0.030, positive in 24) and a
+  within-family permutation null at 53 SDs; `context="all_rows"` is recorded as worth nothing measurable, since a
+  per-family shift cannot change a within-family correlation, while centring the training families is worth
+  +0.114 and needs no grant; two probe claims that asserted checks which had not run are gone; the marker-order
+  evidence is restated in its decisive form, including the directional test the panel added; the fit reason loses
+  the marker-density gap, since a tenth of the markers keeps 92% of the score; and `pop` 17 and 27 are named as
+  the IBM population and a block of inbreds holding B73 and the founders, rather than as families.
+- Two facts added that the notes did not have: the markers name a line's family on 50.3% of held-out lines against
+  4.0% by chance, which is what makes the grouped split load-bearing; and the non-recurrent founder's own days to
+  tassel predicts its family's mean at r = 0.965, so the pooled ranking the metric declines to score is one the
+  breeder already holds.
+- A correction to the panel's own framing, made the same day on the curator's challenge that a no-signal reading
+  should be tested with a better model. It should, and it was: over 21 of the shipped splits a ridge whose penalty
+  is chosen by inner cross-validation scores a pooled R^2 of +0.044 on unseen families (positive on 20 of 21
+  folds), a shrunk LightGBM +0.056, a random forest +0.047, and a ridge on markers centred inside each family
+  +0.057, positive on 21 of 21 and the best model found on the declared metric too, at 0.424. The -0.84 to -0.136
+  figures came from an under-regularised ridge and the group probe's defaults, and the series climbs toward zero as
+  the penalty rises, so the rule's trigger is not met and there is no Must to answer. The field's own GBLUP was
+  attempted and the implementation was mis-scaled, so it is not reported. What remains unreachable is only the
+  unseen cross's mean, which is the reason for the per-family metric rather than a defect.
+- The record's review now carries five issues. Two are new: whether the headroom is worth a benchmark slot
+  (the one piece of the panel that argues against shipping, from the blind reviewer, reached without the
+  declared metric in its kit); and whether the benchmark must enforce the per-split refit, since the kit
+  ships every label and a model fitted once on all rows scores a perfect 1.0 against an honest ceiling of 0.421.
+- `dataset check`: 0 errors, 0 warnings, 1 info over 28 checks; README regenerated. Nothing built.
 
 ## 2026-11-26, deafness and pheochromocytoma review decisions (no container built)
 
@@ -488,6 +791,318 @@ Changed:
   `RetrospectiveFillIn` (issue 6, B, already declared); thyroid_discordant_archive kept as the better data (issue 2,
   A) and shipped; gusto_i_mi_mortality, sdss_dr17_star_galaxy_quasar and ready_biodegradability_huang_zhang have
   their split (and metric) checked and verdict ship.
+
+## 2026-11-26, maize_nam_flowering_time added: flowering time of the maize NAM population (no container built)
+
+- New folder. The maize Nested Association Mapping population as its own project released it for Buckler et al.
+  2009: 4,699 recombinant inbred lines of 25 families, each a cross of B73 with one other founder, 1,106 imputed
+  linkage-map markers, and days to anthesis as the published line value across eight environments, 66.02 to 91.23
+  days (mean 77.16, SD 3.68). Grouped 20x3 splits holding out whole families (60 splits, 8 or 9 families and
+  1,442 to 1,729 lines per test fold), leaf `L-EXP.kind`, `UnseenGroup`. The metric is `mean_group_pearsonr` on the family from context under
+  the per-group rule adopted earlier today: 69.3% of the target's variance lies between the 25 families, and a
+  predictor given each test family's true mean scores a pooled r of 0.793 against ridge's 0.209 and an untuned
+  LightGBM's 0.231, while scoring exactly 0 within a family. Per family the same two score 0.351 (SE 0.005,
+  positive on 60 of 60 splits) and 0.258.
+- Two facts were measured rather than assumed, and both are asserted in `_clean`. The genotype table's marker
+  columns are unnamed (`i0` to `i1105`); the released marker list's fourth column is the global index, a
+  permutation, and sorting on it gives linkage order, which the data confirms, since adjacent columns correlate at
+  a median |r| of 0.980 within a chromosome and 0.014 across the nine chromosome boundaries, against 0.035 under a
+  random reordering. The markers therefore ship under the source's own names with chromosome and map position. The
+  genotype table also carries no line identifier; within a family its rows are an in-order subsequence of the line
+  table's and hold its exact values, so a greedy in-order match names all 4,699, with 4,678 of the values already
+  unique inside their family. The id is recovered, checked and then dropped as an identifier.
+- What leaves and what is left out: days to silk and the anthesis-silking interval sit in the same three columns,
+  measured on the same plants within days of the target, so both go (LEAK-10). The archive's four per-plot tables
+  are not read, since the source publishes the line value itself. The line table holds 5,463 lines over 27
+  families against the genotype table's 4,699 over 25: families 17 and 27 have no genotype row at all, and within
+  the others 126 to 196 of each family's 190 to 200 lines are genotyped.
+- The calls are the source's imputation and cannot be checked from the release: no cell is missing and 1.44% carry
+  an intermediate dosage where that imputation is uncertain. No two lines share a marker profile.
+- Probes, all clean: no test row has an exact feature copy in training over 60 splits, the 1-NN R^2 is -0.756 for
+  the closest tenth and -1.009 over all, the best single marker is worth 0.050 on the declared metric against a
+  random forest's 0.303, a random forest beats the dummy on 100% of the splits by +0.3026 (SE 0.0087), no column
+  is flagged by the dtype probe, and the generated-data probe finds identity at 5.0% against 5.0% shuffled.
+- The group probe, run after the rest over nine of the sixty splits (three of the twenty repeats): an untuned
+  LightGBM scores a pooled R^2 of 0.233 on folds of random lines and 0.047 on folds of whole families, a gap of 0.186, and the learnability figures across
+  unseen families are negative for every model tried (ridge -0.500, random forest -0.028, LightGBM -0.025, 5-NN
+  -0.222). That is the between-family component, not an absence of signal: 69.3% of the variance sits between the
+  families, no model predicts an unseen cross's mean from markers alone, and the declared metric does not ask it
+  to, while ridge scores 0.351 per family over all 60 splits and a random forest 0.303 over the 30 the task probe
+  runs. The split comment now says so, because a reader who scores this
+  dataset with a pooled R^2 would conclude the task is unlearnable.
+- A correction made the same day, before the review panel: the first version of this entry, the split comment and
+  the review said the dataset ships 3 repeats of 3 folds and quoted every model figure as measured on those nine
+  splits. It ships 20 repeats of 3 folds, 60 splits; the figures were measured on a split set built by hand with
+  the recommended dimensions rather than on the definition's own. Re-measured on the shipped splits the numbers
+  move little (ridge per family 0.348 to 0.351, LightGBM 0.256 to 0.258, the oracle's pooled r 0.814 to 0.793),
+  so nothing it argued changes, but every count and figure now names the splits it was measured on.
+- `accepted_check_warnings` carries `groups_test_groups_few` with that evidence: 25 families is few, and it is
+  inherent to the split the use case asks for.
+- `dataset check`: 0 errors, 0 warnings, 1 info over 28 checks; README generated. Nothing built. The record's
+  review carries three issues for the curator (the genotype to ship on, which flowering trait, and whether the
+  breeder's cross is new), and the review panel has not run.
+
+## 2026-11-26, astrazeneca_chembl_logd74: every measured number re-run under one recipe (text only, nothing built)
+
+The notes quoted figures from three different measurements, two of them taken before the five merged compound
+pairs were dropped, and a reader could not tell which recipe produced which. One run on the shipped 4,190
+compounds and the shipped nine folds now produces all of them, and the recipe is written into the notes: an
+untuned LightGBM at its defaults on the recommended encoding of the SMILES column, the training mean of the same
+fold and a 1-NN over Morgan fingerprints (radius 2, 2,048 bits) as the baselines, a close analog at Tanimoto 0.7,
+and R^2 against that training mean.
+
+Three claims changed. The assay's noise floor keeps its value and gains its estimator: a single measurement's SD
+from duplicate pairs is the SD of their differences over root two, which is what AstraZeneca's published 0.07 to
+0.10 reports, and that is 0.106 over the 47 stereocentre-inverted pairs the shipped compounds hold with the one
+1.55 pair excluded that the stereoisomer decision argues is a label error (0.191 with it); the notes had 0.11
+from 43 pairs and did not state the exclusion. MolLogP is no longer called the task's strongest single feature,
+because alone it loses to the training mean on all nine folds (R^2 -0.165); the multi-fragment bullet keeps the
+point it needed, that the descriptor is computed on the substance rather than the compound. The fold figures and
+the split counts are restated on the shipped data, where the split bullet still carried the pre-drop 2,413
+scaffold groups over 4,195 compounds against the 2,411 over 4,190 that ship: RMSE 0.711, MAE 0.542, R^2 0.650
+against a training mean of 1.202, 1-NN 1.243, close analogs 22.7% against 45.9% over random draws, RMSE 0.747
+without a close analog against 0.570 with one.
+
+`dataset check` passes with 0 errors and 0 warnings over 28 checks, and README.md is regenerated. No container was
+saved and no field, split or metric changed.
+
+## 2026-11-26, genomic_prediction_soy_yield: the metric overrule recorded, the metric and the split signed off, verdict ship (text only, nothing built)
+
+- `genomic_prediction_soy_yield`, the metric overrule (issue 6, change to C: record the exception and amend the rule
+  in the same change). The rule was amended earlier the same day, under the cross-dataset decision covering the
+  three datasets of this shape, so the record carries the application of the new per-group rule rather than a
+  standing exception: a standing exception would file a departure from a rule we now follow, and the rule already
+  lists this dataset among its cases as applied. The overrule itself is recorded in the open, because the source
+  does name a metric: Azodi et al. 2019's Pearson's r pooled over the held-out lines, "the standard metric for GP
+  performance", is the overruled original, and the measurements that carry it are the ones the rule asks to be
+  reported — on the values that ship, 55.7% of the line-value variance lies between the 39 families, a family-mean
+  oracle scores a pooled r of 0.69 (RMSE 234 kg/ha) against ridge's 0.23 (360) and exactly 0 within a family, and
+  the non-recurrent parent's own trial yield predicts its family's mean at r 0.94 over the 38 families, so the
+  family ranking costs the breeder nothing. The rule's cases row is brought to those figures, where it had the ones
+  measured before the 19th environment went in (54.3%, 0.683, 0.236 and 0.937). `dataset.py` is untouched: the
+  declared metric stays `mean_group_pearsonr` on the family, from context, and its reason already names the original
+  and reports both measurements.
+- `genomic_prediction_soy_yield`, the sign-off. The declared metric and the declared split are checked as they
+  stand and the verdict is ship: every issue is resolved, no record field disagrees with the definition and nothing
+  is parked. The record carries the two sign-off lines (the metric; the split, grouped on `family` over the 39
+  biparental crosses, 20x3 folds, `UnseenGroup`, leaf L-EXP.kind) and the verdict. Nothing built, and no
+  `dataset check` was run, since no definition changed.
+- `genomic_prediction_soy_yield`, corrected wording in the review (no decision). The dependency passage shared by
+  issues 5 and 6 had made the metric what keeps the blank marker cells harmless and called a restored pooled metric
+  a question about what was recorded. It now separates the three: the blanks are no leak, since the pattern names
+  the cross and a breeder facing a new cross knows its parents (inference, for a cross not yet genotyped); the
+  split is what keeps a genuine leak out, because under a random split the missingness points a test line at its
+  own siblings in training; and the metric keeps out a score paid for a family ranking the breeder already holds,
+  so restoring a pooled metric would reopen a question of task validity, the footing the blind reviewer's exclusion
+  vote was measured on. The measurement tables, the options, the recommendations and the issue numbers are
+  unchanged.
+
+## 2026-11-26, astrazeneca_chembl_logd74: the five "twice-measured" compounds are merged pairs and are dropped (4,195 -> 4,190; nothing built)
+
+- `astrazeneca_chembl_logd74`, the rows. The five ChEMBL ids that carry two activities each are not one compound
+  measured twice. In CHEMBL_20 each was two separately registered compounds, a stereo-defined form and an undefined
+  or differently defined one, with its own measured value: clemastine defined (3.48) and undefined (3.04,
+  CHEMBL315157), quinine (2.16, CHEMBL97) and quinidine (2.26, CHEMBL522505), the nomifensine racemate (2.08) and
+  one enantiomer (2.11, CHEMBL51697), timolol undefined (-0.35, CHEMBL173706) and (S) (-0.22), atropine fully
+  undefined (-0.09, CHEMBL9751) and its tropane-defined form (-0.66). MoleculeNet's copy of that release still
+  carries both members of every pair, under the two ids and with the two structures, and holds 4,200 rows with
+  4,200 distinct ids and 4,200 distinct structures, which is how the pairing was read: for each merged id the
+  partner is the member of its 2D structure group that no longer carries an activity of its own, and every pairing
+  is confirmed by an exact value match. ChEMBL has merged each pair onto one id and one structure since, so the
+  download no longer says which value belongs to which compound.
+- `astrazeneca_chembl_logd74`, what the change moves. All ten activities are dropped (`MERGED_IDS`, asserted in
+  `_clean`), so the set is 4,190 compounds instead of 4,195. The averaging decided earlier is withdrawn: it built a
+  row for a compound that was never measured and gave quinine quinidine's value, and it contradicted the
+  stereoisomer decision, which keeps stereo variants as distinct compounds. The merge did not take in every
+  stereoisomer, so nomifensine's other enantiomer (CHEMBL400964) and a third cinchona alkaloid (CHEMBL1294) keep
+  their own row. The split is unchanged in kind: 2,411 scaffold groups instead of 2,413, the largest still the bare
+  benzene ring at 76 compounds (1.8%), 1,863 groups of one, five compounds without a ring. The stereo groups are 77
+  over 168 compounds (from 79 over 172), and all 4,190 InChIKeys are distinct. The metric stays `mae` and loses
+  from its reason the clause about "the assay's own repeats", a spread that is stereochemistry between two
+  compounds rather than assay repeatability. `_clean` also names `standard_type` and `parent_molecule_chembl_id` in
+  `drop_columns`, which the removed groupby had dropped implicitly, and resets the index, which the splits require.
+- `astrazeneca_chembl_logd74`, left open (issue 7). Three numbers in the notes do not reproduce or predate the
+  drop: the noise floor of about 0.11 from "43 enantiomer pairs" (31 pairs and SD 0.211 on the shipped data, about
+  0.12 only if the 1.55 label-error pair is excluded), MolLogP's R^2 of 0.134 (-0.167 against the training mean),
+  and every fold figure, which re-measures in the same range but not on the same values (RMSE 0.698 -> 0.710, MAE
+  0.528 -> 0.542). None is read outside the notes and none changes a decision.
+- `dataset check`: 0 errors, 0 warnings, 28 checks; README regenerated. Not built.
+
+## 2026-11-26, genomic_prediction_soy_yield: the Purdue trial's IN_2014 joins the correction, with three more review decisions (every target value changes; nothing built)
+
+- `genomic_prediction_soy_yield`, the data (issue 4). The definition now reads the package's third release object,
+  the Purdue trial `soyin`, and takes its IN_2014 as a 19th environment: 5,549 line yields converted from bu/ac at
+  67.25 kg/ha, the bushel-per-acre constant, which the plots the two releases share confirm (5,199 matched IN_2013
+  yields, median ratio 67.250, least-squares slope through the origin 67.249, r 0.9916). It goes in because all six
+  of the common checks stand in every one of its 160 blocks (629 check plots, 3 to 16 a block), so the environment
+  effect and the field-block effect are built there exactly as for the other 18 and no line plot sits where the
+  checks of the adjustment were not grown. IN_2015 stays out on data quality: 1,680 yields over 840 lines and not
+  one check plot, so neither correction can be built there. IN_2013 stays out as the plots the quality-assured table
+  already holds, and after the change the line table repeats no (environment, line) pair it did not repeat before
+  (572, every one inside the quality-assured release). `gen.in` stays unread, MaCH-imputed and recovering no line:
+  of IN_2014's 5,549 strains the 416 the shipped frame does not already hold have no `gen.qa` row either, so the
+  frame keeps its 5,143 rows and 4,312 markers.
+  `RAW_FILES`, `_load_raw` and the download instructions gain the two Purdue phenotype tables with their checksums.
+- `genomic_prediction_soy_yield`, what the change moves. Every target value is measured again on more of the
+  source's own plots: 62,478 line plots over 19 environments, 1,867 blocks and 7,923 common-check plots, against
+  56,929 over 18, 1,707 and 7,294; 12 plots a line against 11; 46 check strains with 40 family founders among them
+  against 45 and 39. The line values run 2,101 to 4,603 kg/ha (mean 3,582, SD 352, 235 within a family) against
+  2,029 to 4,584 (3,578, 354, 237) and agree with them at pooled r 0.9862 (Spearman 0.9828), within-family 0.9696
+  (lowest family 0.938), difference SD 59 kg/ha and 56 within a family. The environment effects span 2,979 kg/ha
+  against 2,972, the shrunken block effects have SD 317 against 318, the entry-mean heritability rises to 0.797
+  from 0.789 (0.822 published), and the between-family share of the variance to 55.7% from 55.3%. On the 60 shipped
+  splits the declared metric moves by at most 0.007 — ridge 0.2167 to 0.2180, GBLUP 0.2253 to 0.2259, untuned
+  LightGBM 0.2045 to 0.1996, ridge on family-centred markers 0.2971 to 0.2961 — where a fold moves it by 0.02 to
+  0.03, so the change settles no decision and overturns none. The record's `collection_period` becomes 2011-2014,
+  and the scope, row and time-basis sentences 19 environments; both decision tables, the notes and the accepted
+  few-groups text carry the re-measured figures, and the model scores that were not re-run are labelled as
+  predating the change. `dataset check`: 0 errors, 0 warnings, 1 info over 28 checks. Nothing built.
+- `genomic_prediction_soy_yield`, the blank marker cells (issue 5, change to B). The cells stay blank and the
+  justification is replaced in the `_clean` comment, the missing-calls note and the missing-share decision. A
+  marker is blank exactly where the cross does not segregate, so the donor parent carries the common parent's
+  allele and the design determines the value — the breeder does know it — and it is kept blank because the shared
+  allele cannot be read from the shipped matrix: the common parent has no genotype row, and all 500 markers that
+  segregate in two or more families carry both homozygotes in every such family. A fill would be our inference
+  rather than the source's call, and it buys nothing: within a family the indicators score -0.028 against the
+  calls' +0.213, and a family-mean fill moves the declared metric by +0.0009. The refuted sentence ("imputing would
+  invent the call a breeder does not have either") is gone, and the note now says that a breeder meeting the same
+  pattern in a new cross is inference rather than measurement. No data changes.
+- `genomic_prediction_soy_yield`, the public companion file (issue 7, change to B). A new note under the version
+  bullet records the exposure with its measured size: the linked CC0 deposit carries a second, independently
+  derived yield for these lines, 4,230 of our 4,312 markers are shared so a participant matches a published line by
+  genotype alone for 91.9% of test rows, its values correlate 0.63 row-wise and 0.30 within a family with ours, a
+  blend with the best honest model lifts the declared metric from 0.30848 to 0.399, and a join on the published
+  line ids reaches about 0.9 within a family against the honest 0.308. The note says plainly that no remedy removes
+  it — the markers are the features and the line identifiers are in the public file too — and that it is recorded
+  so a reader knows the bound: honest models still rank honestly, while a leaderboard open to the web can be topped
+  by a lookup.
+- `genomic_prediction_soy_yield`, the computed line value (issue 8, as implemented). The target stays and the
+  departure from keeping the source's rows is written down as an exception in the record's comments and the
+  definition's notes, updated for IN_2014: 62,478 plot yields over 19 environments, 1,867 blocks, the 40 family
+  founders left out of the check set, an environment span of 2,979 kg/ha and a block SD of 317 against a line SD of
+  352, values 2,101 to 4,603 kg/ha at an entry-mean heritability of 0.797, agreeing with a plain mean of a line's
+  raw plots at r 0.945 pooled and 0.904 within a family. The rule's own Cases table is untouched by this change and
+  still needs the row.
+
+## 2026-11-26, genomic_prediction_soy_yield and the cross-dataset items: the metric carries the blank marker cells, and the marker scope (text only, nothing built)
+
+- `genomic_prediction_soy_yield`, the review. Issue 6, the metric exception, gains a `Depends on:` passage that
+  writes down what the panel measured but never stated as a coupling: the blank marker calls name the cross exactly
+  (clustering on the missing-value mask alone recovers the 39 families at adjusted Rand 1.0000, and all 4,185
+  distinct patterns over the 5,143 lines lie inside one family), pooled that mask is worth R^2 +0.163 against the
+  genotype values' +0.002 and predicts a held-out family's mean at r 0.665 against 0.346 from the mean genotype,
+  while within a family it scores r -0.028 against the calls' +0.213 and a family-mean fill moves the declared
+  metric by +0.0009. So the declared per-family metric is what keeps issue 5 a question about what the notes claim
+  rather than about what was recorded, and restoring the source's pooled metric reopens issue 5 and the blind
+  reviewer's exclusion vote, both measured on that pooled footing. Issue 5 gets the one-line pointer back. No
+  option, recommendation or issue number changes, and nothing in the data, the definition or the splits.
+- The cross-dataset file. A new item at the end of the TabBench-Bio section asks whether the
+  `Class-dependent Recording` marker should widen from classes to a grouping that carries the target: the rule on
+  gaps filled from neighbouring rows already describes the shape ("the missing values then mark a class"), but
+  marker and rules are written about classes, so the soy case cannot be stated and is re-derived each time. It
+  names the two neighbouring cases that mark the edges of the test, `gse40279_methylation_age` (a feature that was
+  an exact coarsening of the group key, dropped) and `gse147221_schizophrenia_methylation` (cases as EDTA whole
+  blood, controls as blood-donor buffy coat, with no metric choice that defuses it), and offers leaving the marker
+  as it is, widening its wording with the test that decides it, or a second marker for the grouped case; the
+  recommendation is to widen. The 13 records that carry the marker today are all classification tasks, so no
+  marked dataset changes under any option. No rule file is touched.
+
+## 2026-11-26, astrazeneca_chembl_logd74 and genomic_prediction_soy_yield: the logD metric and the soy few-groups warning (Andrej's review decisions, no container built)
+
+- `astrazeneca_chembl_logd74`, the metric. The declared metric becomes `mae` in log units with the origin `context`,
+  in place of the regression fallback (which happened to be `rmse`). The deposit defines no metric, and the two
+  benchmarks that made a task of it declare different ones; the one taken is TDC's, the definer whose task design
+  this definition follows (the Bemis-Murcko scaffold hold-out and one prediction per compound), while MoleculeNet's
+  RMSE is paired with the random split over its own reprocessed copy, both rejected here. The reason names both
+  definers, says why the tie breaks that way, and keeps the measurement: over eight candidate models the ranking is
+  identical under MAE, RMSE, median absolute error, the share within 0.5 and within 1.0 log, Spearman and a 3-band
+  accuracy (per-fold Kendall tau 1.00 on 7 of the 9 folds, 0.929 on the other two), and an L1-trained LightGBM does
+  not win on MAE either (0.552 against 0.528). `dataset check` ends at 0 errors, 0 warnings and 0 info over 28
+  checks, and the README is regenerated on the new metric. The errors in log units elsewhere in the notes were
+  measured as RMSEs over the nine shipped folds and are labelled as such; the one bound stated in the metric's own
+  units, the six multi-fragment rows, now reads about 0.0014 on the declared MAE per fold.
+- `astrazeneca_chembl_logd74`, the averaging. The five compounds the assay measured twice keep shipping as one row
+  each, holding the mean, and the departure from the rule that keeps the source's rows is now written down: an
+  exception line in the record and in the notes, and an exception row in the splits rules' Cases table. The three
+  facts that set it apart from `superconductivity`, which weighted its repeats instead: 0.12% of the deposit against
+  40% of the rows there, true protocol replicates inside one document and one assay, and no split consequence, both
+  rows of a pair carrying the same structure and scaffold. Nothing in the data changes.
+- `genomic_prediction_soy_yield`, the few-groups warning. `accepted_check_warnings` now carries
+  `groups_test_groups_few` with its measured reason, so `dataset check` ends at 0 errors, 0 warnings and 1 info over
+  28 checks (1 warning before), the warning ignored rather than raised. Every figure in the reason depends on the
+  target, so all were measured again on the values the rebuild of the same day ships, over the 60 shipped splits:
+  39 families, 13 per test fold, 1,642 to 1,776 lines scored per fold; GBLUP, ridge, random forest and LightGBM each
+  beat the dummy on 60 of 60 folds; per-family r has SD 0.09 to 0.10, a standard error of 0.015 to 0.017 against a
+  mean of 0.18 to 0.23, 12 to 16 standard errors from zero; 38 of the 39 families score positive under ridge and all
+  39 under the other three; and a null that shuffles the labels inside each test family (500 runs, each scored over
+  the 60 folds) gives mean +0.0001, SD 0.0031, max 0.0089, with the measured score 68 null SDs above it at the
+  p = 0.002 floor of 500 runs. No data, target, split or metric change.
+- The records. logD's issues 2 and 5 are resolved and its review has nothing open; soy's issue 3 is resolved, its
+  issue 1 is closed as void for the superseded target and asked again as issue 8, for the construction that ships
+  now, with the rebuild's measurements and an options table (keep the computed line value and record the exception,
+  ship the plot rows, or ship a plain per-line mean). `gse40279_methylation_age` gets the sign-off lines for its
+  declared metric and split and the ship verdict; its own check stays deferred, so its README is still stale against
+  its definition.
+
+## 2026-11-26, curation rules: the per-group metric, a measured third-party model, and a coarsening of the group key (Andrej's decisions on the cross-dataset items, no dataset changed)
+
+- The metric rules carry a new rule, MET-18, beside the two it narrows (a competition's and a paper's metric): when
+  the scored rows fall into groups the actor does not choose between, and a predictor that knows nothing but each
+  group's mean beats the models under a pooled score, the metric is declared per group and the pooled score is named
+  as the original from context, whether or not it is the source's. The declaration reports the between-group share of
+  the target's variance and what the group-mean predictor scores against the models. Its Cases rows are the three
+  datasets that took this call: protein_model_quality_rf_pcp and huesken_sirna_efficacy, whose rows move from
+  exceptions to the paper-metric rule to applications of the new one, and genomic_prediction_soy_yield (54.3% between
+  families, a family-mean oracle at pooled r 0.683 against ridge's 0.236 and exactly 0 within a family), the first
+  case where the clause overrules a source's deliberate choice. The metric patterns table and the source-metric
+  tension in the principles name the new rule.
+- The evidence and provenance rules say what a third party's published model does to a decision. One fitted on this
+  dataset's own rows and labels is no longer waved past as pretraining overlap: its gain is measured on our shipped
+  splits against a control fitted elsewhere and declared in a `Potential leak, kept on purpose:` note, and it never
+  excludes the dataset. Exclusion runs the other way only, when a model or rule fitted on other data, which never saw
+  this dataset, scores better on it than the models we fit, because the task then adds nothing. The Cases row in both
+  files is gse40279_methylation_age: over its 60 shipped splits the two clocks fitted on these rows gain 0.633 years
+  RMSE (5.279 to 4.645) while three clocks fitted elsewhere gain 0.115 together (5.163) and the best external clock
+  alone loses to the baseline (5.976), so the external route is worse and the dataset stays.
+- The rule that keeps a group id out of the features gets its Cases entry: a column that is a deterministic function
+  of the group key is treated as the key and left out too, the test being whether the feature varies within a group.
+  The case is gse40279_methylation_age, where each of the nine assay plates holds exactly one ethnicity, so that
+  column is an exact coarsening of the key and is dropped, while both sexes occur on every plate (female share 0.312
+  to 0.728) and `sex` stays. The rule's own sentence is unchanged.
+- Two cross-dataset items changed no file. A public derived copy of a rebuilt dataset's target gets no rule and no
+  probe: the collection fits the models itself, so looking a label up on the web is not a route a scored model has.
+  The wide-table item stays open and still blocks that dataset's build: the curator asked for a memory-, runtime- and
+  token-efficient treatment of very wide tables rather than only raising the parquet thrift limits, and the item now
+  puts that question with seven options (raising the limits, column-subset reads, a kernel path, another layout, a
+  feature budget or a reduced sibling, sampled-column probes) and what each costs.
+
+## 2026-11-26, genomic_prediction_soy_yield: the line value from the common check plots alone (Andrej's decision, no container built)
+
+- The target. Each plot is now corrected for its environment and for its field block, both measured on the check
+  plots alone, and a line's value is the mean of its own corrected plots; before, the environment effects were
+  fitted over all 56,929 line plots and the field block entered as one slope on an index of all 45 check strains.
+  That is model 1 of Diers et al. 2018, with the block effects shrunk by `vb / (vb + ve / n)` (0.43 to 0.92 over
+  the 1,707 blocks), and it is how Lennart's build of this dataset computes the value. No line's yield enters
+  another line's value any more, so the `Potential leak, kept on purpose:` note is gone.
+- The checks of the correction are the six grown across the trial (IA3023, the common parent, with U06-100052,
+  LD04-11056, LD04-13265, IA2094 and U09-215057): 7,294 plots that fill all 1,707 blocks. The other 39 strains of
+  the check table are the families' own founder parents, 38 standing only in their own family's blocks and
+  LD02-4485 fathering family 12 while serving as a general check in 18 families. Taking the founders in as well
+  moves the line values by 27.8 kg/ha SD and the declared metric 0.005 up for ridge and 0.001 down for LightGBM.
+- What moved: line values 2,029 to 4,584 kg/ha (mean 3,578, SD 354) against 2,099 to 4,602 (3,607, SD 353), the two
+  correlating 0.9925 pooled and 0.987 within a family (lowest family 0.956, difference SD 44 kg/ha and 39 within a
+  family); the entry-mean heritability 0.789 against 0.809, with 0.822 published by Diers et al.; the between-family
+  share 55.3% against 54.3%; the plain mean of a line's plots now correlating 0.937. Over 3 grouped folds the
+  declared metric moves from 0.207 to 0.198 (ridge by eigendecomposition) and from 0.223 to 0.229 (untuned
+  LightGBM), inside a fold-to-fold spread of 0.03 to 0.06. `dataset check` is unchanged at 0 errors, 1 warning
+  (`groups_test_groups_few`) and 1 info over 28 checks.
+- The notes: the target, check-plot and plain-mean bullets are rewritten on the new construction, a bullet records
+  what the change moved, the maturity figures are re-measured (within-family r 0.266 with an R8 line value built the
+  same way; ridge 0.198 falling to 0.182 when the maturity component is taken out), and `_decisions` compares the
+  shipped value with the founders taken in, with the environment-only value and with the plain mean.
+- The record: issue 2 of its review is resolved with the measurements, the founder-parent point of the column audit
+  closes with it, issues 1, 4 and 7 get a turn naming the figures that were measured on the superseded values, and
+  the panel's summary line says which two points the change closed.
 
 ## 2026-11-26, every definition rebuilt on the restructured package (174 containers)
 
@@ -763,6 +1378,110 @@ screening, attacked by a full review panel, its review in the record. Open quest
 - The better-data items of the old datasets, the review-page issues that never reached their records (mic,
   polish_companies_bankruptcy, website_phishing) and the parked issues reopened are in those records' reviews.
 
+## 2026-11-25, gse40279_methylation_age added: chronological age from whole-blood methylation (no container built)
+
+- New folder. Hannum et al.'s GEO series GSE40279 as deposited: 656 whole-blood 450K samples, one person each,
+  473,034 average-beta probes, chronological age 19 to 101. The authors' KNN imputation is undone from the origin by
+  reading BeadStudio's signal file, whose `max(B, 0) / (A + B + 100)` reproduces the deposit to 3.14e-07 over all its
+  cells, so 430,448 cells (0.139%) go back to missing. Grouped 20x3 splits holding out whole assay plates (9 plates
+  of 17 to 92 samples, leaf `L-PLACE.groups`, `UnseenGroup`), scored by the regression fallback, rmse in years. No
+  container is built: the written frame cannot be read by the plain `pd.read_parquet` the container loader uses, which
+  is the cross-dataset framework item below.
+- After the review panel (full tier, 11 roles), the changes it settled without a decision: `ethnicity` is dropped from
+  the features, because each of the nine plates holds exactly one ethnicity, so the column is a deterministic
+  two-level coarsening of the group key, while both sexes occur on every plate and `sex` stays; the use case,
+  `fit_reason` and the prediction-point bullet are rewritten on the clock builder who chooses a model by its held-out
+  error in years, with the forensic estimate named as the decision the clock serves and the aging rate as a purpose
+  rather than an actor (the fit stays `direct`); and the metric reason now says where we looked and weighs the
+  field's absolute-error practice against the fallback, which stands.
+- The splits comment: the grounds for rejecting the site key (the number of distinct partitions and the fold sizes)
+  are replaced by the experiment that decides the key, plate labels permuted inside cells of ethnicity by age
+  quintile, which splits the plate split's +1.79 years over random people into +1.5 for plate membership and +0.25
+  for cohort composition; added are the 41 distinct training sides and test sets of the 60 splits, 0.0% of test rows
+  keeping their own plate against the site key's 32.3%, the 8 Sentrix lots of which 4 cross a plate (a lot-held-out
+  split is easier, clock 5.93 against 6.12), the place the leaf means (the assay batch), the distance behind the
+  nearest-neighbour figure (Euclidean, 60.4% by sample correlation), the two untested transfers with UCSD's 100%, and
+  the two-component split (UCSD against the rest) as the bound on what the shipped split cannot test. The pair-key
+  sentence is corrected: the 12-group key is the weakest of the three, not the stricter option.
+- Also written: `accepted_check_warnings` for `task_group_count_low` and `groups_test_groups_few`, with the evidence
+  that now exists (four model families beating the dummy on 60 of 60 splits and shuffled ages on 0 of 60 over three
+  seeds, per-split RMSE 4.62 to 6.66 with a fold-to-fold sd of 1.24, plates of 17 to 92 samples), and the clause that
+  304 of the 430,448 restored cells are measured rather than imputed.
+- The record: the panel's eleven reports and five open decisions in its `## Review` (how far the published-clock
+  contamination is declared, the `ethnicity` drop, the group key's departure, the metric, and the two warning
+  acceptances), the assessment line, and `priority` 2 confirmed. Two items went to this directory's `REVIEW.md`
+  instead: the amendment of the rules that say another party's model and pretraining overlap never change a decision,
+  and the wide-parquet reader fix in `src/data_foundry/`, which blocks any build of this folder. A third item there
+  proposes the Cases row that a deterministic function of the group key is treated as the key.
+
+## 2026-11-25, genomic_prediction_soy_yield added: SoyNAM genomic selection for yield (no container built)
+
+- New folder. 5,143 recombinant inbred lines of 39 biparental families from the SoyNAM project's own release, read
+  from the CRAN package (`soybase`: `data.line.qa`, `data.check.qa`, `gen.qa`), not from the benchmark's standardized
+  cut. The features are 4,312 quality-assured SNP calls (0/1/2, 25.65% not scored by the design of a nested
+  association panel); the target `yield_kg_ha` is ours to fit, the line effect of `yield = mu + b * block index +
+  environment + line` by least squares over the 56,929 plot yields, with the block index from the check plots alone
+  so no line's yield enters another's. Grouped 20x3 splits holding out whole families (leaf `L-EXP.kind`,
+  `UnseenGroup`, `context="all_rows"`), scored by `mean_group_pearsonr` on the family. `dataset check` 0 errors, 1
+  warning (`groups_test_groups_few`, for the curator) and 1 info over 28 checks; the probes raise no flag (four model
+  families beat the dummy on 100% of the 60 splits, a within-family permutation over 500 runs gives p = 0.002, 0 of
+  102,860 test rows have an exact feature copy in training, 1-NN R^2 -0.42).
+- Prose, after the review panel (full tier, 11 roles; no data changed, the frame and both decision tables are
+  identical before and after): the target fit is attributed to the package's own `BLUP()` and the two real departures
+  from Diers et al. 2018 are named (two stages with block BLUPs from 10 check varieties; the entry random and no
+  environment term), with the planting-date departure recorded as immaterial since the covariate is absent from the
+  quality-assured release and is constant within an environment. The fit statement is rewritten on the germplasm with
+  its measured direction (the breadth costs about 0.06 of within-family ability rather than flattering the score),
+  keeping `fit="approximate"`, with the measurement in the notes. Corrected: the single-marker sentence (the 0.145 is
+  the missingness, a label of the cross, not a QTL), "45 check cultivars" (4 near-ubiquitous checks, 3 covering 18
+  families, 38 family founders, with the 38 kg/ha and -0.005 to -0.007 sensitivity), the heritability (0.808, with
+  Diers' 0.822 beside it) and three slips (19 Zenodo files, 401 lines, 43.2%).
+- New in the notes and the comments: the dropped plot traits' worth (+0.391 against the markers' +0.213, stacked
+  +0.12), `set` as considered and rejected with the load-bearing seed-42 shuffle, the block structure of the
+  missingness with the pooled-against-within-family numbers, the maturity paragraph, the licence clause (the data is
+  the GPL-3 package's, the CC0 record is the derived cut we do not read), the parent-yield fact (r = 0.937) in the
+  metric reason, the departure from the source's split on the declared metric (0.036 to 0.117, not the 0.309 in
+  R^2), the context gain (+0.0795) in the splits comment and the grouping definition, and the half-sib limit accepted
+  inside the time-basis text.
+- The record: the panel's reports and seven open decisions in its `## Review` (the exception for a target we fit, the
+  check-only environment fix, the few-groups acceptance, the unread `soyin` object, the blank marker cells, the
+  metric exception, and a public companion file that recovers the target), the assessment line, and `priority` 4 to
+  3. Two items went to this file instead: the amendment of the source-metric rule, which spans three datasets, and
+  how to record a public derived copy of a rebuilt dataset's target.
+
+## 2026-11-25, astrazeneca_chembl_logd74 added: AstraZeneca's shake-flask logD7.4 assay (no container built)
+
+- New folder. 4,195 compounds of ChEMBL assay CHEMBL3301363 (document CHEMBL3301361, AstraZeneca's 2015 deposit of
+  publicly disclosed compounds), read from the ChEMBL activity endpoint in five pages of 1,000. The structure is the
+  one feature, a `SMILES` special feature in RDKit's canonical form with every fragment and the stereochemistry kept;
+  the target `logd74` is the measured value as deposited, with the five twice-measured compounds averaged. Grouped
+  3x3 splits on the Bemis-Murcko scaffold (2,413 groups, leaf `L-EXP.kind`, `UnseenGroup`), metric `rmse` as the
+  regression fallback. `dataset check` 0 errors, 0 warnings over 28 checks; the task, leak and group probes raise no
+  flag (LightGBM R^2 0.659 against the dummy on 9 of 9 splits, 0.0% of test rows with an exact feature copy in
+  training, 1-NN R^2 0.032 on the closest tenth, IID-against-grouped gap 0.057).
+- The group key is the structure without its common salts and solvents and without repeated identical fragments
+  (`group_structures`), not the shipped SMILES. On the shipped SMILES one record, levofloxacin hemihydrate written as
+  its parent twice plus a water, had the parent's scaffold string twice and grouped apart from the same chemical,
+  landing on the other side of 6 of 9 folds. `FragmentRemover` alone does not fix it (it keeps both parent copies,
+  which is why the check run against it reproduced the old 2,414 groups); the two steps together give 2,413 groups,
+  change that one row's group and leave every other row where it was.
+- The download is pinned by the sha256 and byte size of each of the five pages, and `_clean` asserts the six
+  activities whose `parent_molecule_chembl_id` differs from their `molecule_chembl_id`, so a further re-pointing
+  fails the check instead of changing a structure unseen. The download description now says that the deposit is
+  CHEMBL_20 while the endpoint answers from CHEMBL_37, and names the four activities ChEMBL re-pointed onto hydrate
+  records since.
+- Prose, after the review panel: the fit statement names the disclosure population and the end-of-range shrinkage
+  (the measured numbers moved to the notes to keep the summary short); the time-basis reason replaces "no clock
+  orders the rows" with the recoverable disclosure order and the control that rules a temporal split out; the
+  stereoisomer decision no longer reads its 1.55 spread as a floor (it is an enantiomer pair, a label error, and the
+  real bound is 0.5 or less); the analog shares are the shipped folds' 22.9% and 46.0%; the group counts, the
+  dropped-field sentence and the identifier rule citation are corrected; and new bullets record the raw file's sort
+  by the target with the load-bearing seed-42 shuffle, the publicly recoverable labels and the measured
+  ranking-invariance of the metric.
+- The record: the panel's reports and five open decisions in its `## Review` (the fit grade and the marker, the
+  written exception for the averaging, the collection facts, whether to repair the four re-pointed rows, and a cases
+  row in the metric rules), the assessment line, and `priority` 3 to 2.
+
 ## 2026-11-25, every definition imports `data_foundry.definition` (no container built)
 
 - The package's `v2/` moved into the package proper (codebase review of 2026-11-25): the definition API is
@@ -792,6 +1511,99 @@ screening, attacked by a full review panel, its review in the record. Open quest
 - `BENCHMARK_CHANGES_TODO.md` rewritten as the hand-off to the TabArena refactor: the changes in the order an adapter
   meets them, the open decisions apart, and every dataset list recomputed from the 174 definitions (the metric table
   of 2026-10-21 was out of date: 26 metric names in use, 19 tasks on `rmsle`).
+
+## 2026-11-25 (evening), fugaku_hpc_job_failure_1m: every source row prepared (no container built)
+
+- The preparation writes every source row and `_make_splits` caps the test windows at 500,000 rows, so the training
+  floor counts the full source without `SplitPlan.before_sampling`, which the framework drops. The shipped rows, split
+  roles and window counts are unchanged (compared row by row). The accepted thin-newest-period warning no longer fires
+  and is removed. Check 0 errors, 0 warnings; peak 90.9 GB.
+
+## 2026-11-25 (afternoon), economic_well_being_prediction_challenge: every country tested once (no container built)
+
+- The split is whole countries in 9 folds, one repeat (seven folds of 3 countries, two of 2, the framework's grouped
+  k-fold with its fixed seed), replacing leave one country out over the 16 countries surveyed in 2014-2016, which
+  never tested 9 of the 25 countries (Andrej). Chosen over 3 x 3 on a measurement of 20 draws per design against leave
+  one country out over all 25 (record CC line). Check 0 errors, 0 warnings; accepted warnings rewritten, the one on
+  never-tested rows removed.
+
+## 2026-11-25, PR #59 review: the curator's marks of the night (no container built)
+
+- duolingo_spaced_repetition_recall_1m (Andrej, issues 10 B, 11 B, 13 B, 9 D; 8 and H as implemented): the session's
+  exercise count is dropped (known only when the session ends); the label is the source's round(p), more than half
+  right, scored by the source's pooled ROC AUC; the learner id is an input; the published delta is replaced by the time
+  from the word's last practice to the end of the learner's previous lesson, known at the lesson's start. Check 0
+  errors, 0 warnings.
+- fugaku_hpc_job_failure_1m (Andrej, issue 7 D): a one-day gap with the label filter replaces the exception; training
+  shares 65.3 / 80.3 / 90.9%. Verdict ship.
+- economic_well_being_prediction_challenge (Andrej, issue 9 b): Zindi's Test.csv joins with labels recovered from the
+  pinned source table where the match is unambiguous (7,164 of 7,194 rows); 28,618 rows in 25 countries; leave one
+  country out over the 16 countries surveyed in 2014-2016. Verdict ship.
+- chromophore_optical_properties_db, geoai_ground_level_no2_estimation_challenge, meituan_food_delivery_time: verdict
+  ship; chromophore's score stays per row (issue 4, as implemented).
+- fugaku_hpc_job_failure_1m, text only: the maturity note no longer reads as if no gap had been chosen; it names
+  the one-day gap. Duolingo, economic, fugaku and chromophore records: the review's Outcome states the final task.
+
+## 2026-11-24 (evening), PR #59 review: the curator's marks of the afternoon (no container built)
+
+- duolingo_spaced_repetition_recall becomes `duolingo_spaced_repetition_recall_1m` (Andrej, issue 12 B): training sides
+  hold every earlier session (86.5 / 78.3 / 70.8%) and a benchmark samples 1M; test windows are capped at 500k by the
+  collection's budget, replacing the fixed 1M / 111,111 draw; standard declared windows, one-day gap kept; the test
+  pinning the old draw is removed. Check 0 errors, 0 warnings. Issue 11 answered (why binary, not regression).
+- fugaku_hpc_job_failure becomes `fugaku_hpc_job_failure_1m` (Andrej, issue 5 C): every training row after the label
+  filter, test windows capped at 500k; the preparation reads with Arrow's `self_destruct` and writes rows in time
+  order; the thin-newest-period warning, which the test-window sample makes, is accepted. Framework changes for it,
+  meant for their own PR: `order_rows` does not copy a frame already in order, the data summary counts duplicate rows
+  by row hashes, and a `_1m` version may build its own splits. Check peak memory 58.9 GB.
+- meituan_food_delivery_time (Andrej, H and issue 5 B): a 3-hour gap before each test day (training data taken at
+  21:00), windows training on 59.5 / 73.2 / 87.0%; the newest window's length accepted; `split_leaf` set. Check 0
+  errors, 0 warnings. Verdict ship.
+- geoai_ground_level_no2_estimation_challenge (Andrej, issue 2 B and issue 3 b): `TimeBasis("RetrospectiveFillIn")`
+  and `split_leaf = "L-FILL.whole"`; the use case ends "to map daily exposure between monitors". Checked on the code
+  only (no data on this machine). Verdict ship.
+- The split tree's catalogue entry-date question and SPLIT-37 step 4 accept a final date rebuilt from the data and
+  checked (cross-dataset decision, B); papyrus_bioactivity's split walk follows it.
+- economic_well_being_prediction_challenge (Andrej, issues 4/5 use case b, 10 B, 9 B): the prediction point is today, an
+  agency mapping past survey years with today's layers; the construction masks are removed, the four land-cover
+  columns restored, population density and night lights kept (16 inputs); the licence records the DHS terms and
+  non-commercial academic use. Recovering the 7 test countries' labels reached 97.43% on Train.csv, under the 99.9%
+  bar, so 18 countries still ship (issue 9 reopened with options). Random forest RMSE 0.110 over the 10 splits.
+- papyrus_bioactivity (Andrej, issue 1 C and the Horizon's windows): expanding windows on `entry_year`, the year a compound's
+  measurements end (the newest document year behind its means, taken per source connectivity so aliases share one
+  year), in place of the three scaffold folds: the curator's windows 2022 with 2023, then 2021, then 2020,
+  training 93.6 / 87.3 / 81.2% of the rows, no gap, `split_leaf = "L-CAT.entry-date"`. One `TemporalSplits` window
+  length cannot state a two-year window beside one-year ones, so the windows are built in `_make_splits` from the
+  constant `TEST_WINDOWS`, and the declared horizon is the newest window's two years. No training label is in flight at any cut,
+  which the first-document year could not give (0 against 0.7-1.7% of the training rows). The `scaffold` column
+  leaves with the grouping (it was the group key, never a model input); the 1,667 compounds with no dated document
+  take the earliest year and always train. Check 0 errors, 0 warnings, 1 info (a horizon in years cannot be
+  cross-checked against an integer year column); 692,017 rows and the same 7 inputs, test windows of 44,132 /
+  43,716 / 42,209 rows. The windows are signed off (Horizon item H, option D): no rule asks for windows of one
+  length, the rule on small windows asks for the wider window that absorbs the cut-short 2023, the horizon check
+  measures the newest window, and ten temporal definitions of the working copy build their windows in
+  `_make_splits` as this one does.
+- chromophore_optical_properties_db (Andrej, issues 3 B, H B, 5 B): six one-year windows 2015-2020 on each dye's first
+  publication year (Crossref years pinned in a small CSV), scaffold grouping removed, the betaine dye's extrapolated
+  gas row dropped (17,509 rows); `split_leaf` L-CAT.entry-date. Check 0 errors; 6 windows against a target of 9 and
+  the SMILES column accepted.
+
+## 2026-11-24, PR #59 review aligned with the latest split rules (no container built)
+
+- Text only, after the latest split rules (structured time basis, the split tree's step IDs and leaves, the
+  person-only gap questions) were merged: the splits comments and review items of chromophore_optical_properties_db,
+  duolingo_spaced_repetition_recall, economic_well_being_prediction_challenge, fugaku_hpc_job_failure and
+  meituan_food_delivery_time name the tree leaf they reach and quote the current rule text; geoai's issue 2 asks for
+  the structured time basis. duolingo's `task_summary.known` is shortened below the summary length limit. No split,
+  feature or target changed; `dataset check` gives 0 errors on all six.
+- fugaku_hpc_job_failure (Andrej): the definition names its split-tree leaf, `split_leaf = "L-ORDER.windows"`; the
+  other six PR #59 definitions set theirs with their open split decisions.
+- The seven PR #59 definitions give their walk through the split decision tree as a curation bullet ("Split walk"),
+  step by step to the leaf, and say where the shipped split departs from it (chromophore, economic, papyrus's
+  open alternative). Text only; the READMEs follow at the next `dataset check`.
+- economic_well_being_prediction_challenge (Andrej): whole countries held out with all their survey years, the
+  source's own test, in place of the temporal × unseen-country split: leave one country out on the 10 countries
+  surveyed in 2014-2016 (1 x 10); time basis `UnseenGroup`, leaf L-PLACE.groups; `ID` dropped. Accepted with the
+  split: few test countries per split, 8 countries never tested, 1 x 10 instead of 3 x 3.
 
 ## 2026-11-23, every definition names its split-tree leaf; `RetrospectiveFillIn` and `Target: Fixed Delay` in use (no container built)
 
@@ -871,6 +1683,7 @@ decision with its Resolved and CC lines; the departures table of `split_tree.md`
   stationary-relation test over them; a flat reading that a person signs off as `StationaryRelation` goes on to the
   forced step (a catalogue to its family-key step), otherwise the windows stay (SPLIT-32; the tree's
   `[ORDER.small]` and `[CAT.small]`, both questions a person answers). The tree test allows an empty departures table.
+
 ## 2026-11-23, ai4d_lab_tanzania_tourism_classification_challenge retired as `Too Small` (Andrej's decision of 2026-11-20, no container built)
 
 - The release is three dated survey waves (2012, 2013, 2014), recovered by matching its rows to the statistics
@@ -912,6 +1725,25 @@ Changes to the split rules and checks after the split-rules review; no definitio
   tree), no longer "something dated": a second dated column, a linked release, outside facts, or a quantity that
   counts calendar time; where nothing dated exists, evidence only a time order explains, named in `splits_comment`.
 
+## 2026-11-23, PR #59 review marks: meituan_food_delivery_time, cross-dataset fixes (no container built)
+
+- meituan_food_delivery_time (Andrej): the target is now the minutes from courier acceptance to delivery
+  (`remaining_minutes`), with the elapsed minutes as an input (issue 3 B). The newest test window runs from 24 October
+  to the end of the data, so the 62 acceptances up to 00:23 on 25 October are scored (issue 2 C, 67,411 test rows);
+  `_make_splits` builds the windows by hand. The check's warning that this window is longer than a day is left open
+  for the curator (issue 5). Prebooked orders keep no booked slot (issue 4 A). Documentation: `da_id` and the courier
+  position. The horizon question (gap for training and tuning time) is answered with measured gaps and left open.
+- fugaku_hpc_job_failure (Andrej): the requests fixed at submission are inputs (issue 4 B): requested nodes and cores,
+  CPU frequency (categorical) and the memory limit (its "unlimited" code as missing plus an `mszl_unlimited` flag; the
+  encoding is open as issue 6), 388 to 393 inputs; time limit and priority stay out. The four-month windows are
+  confirmed (horizon, as implemented) and the splits comment names length, step, gap, unit and window count. Check 0
+  errors, 0 warnings.
+- Documentation fixes the column audits found (cross-dataset item, go ahead), text only, in
+  chromophore_optical_properties_db, duolingo_spaced_repetition_recall, economic_well_being_prediction_challenge and
+  geoai_ground_level_no2_estimation_challenge. geoai's issue 3 answered (what the sources did).
+- The review page shows a record's items in the order of its `**Order:**` line, and gives cross-dataset items with an
+  options table the same buttons as a dataset issue.
+
 ## 2026-11-22, the split-rules review: the time basis as one declaration (no container built)
 
 Lennart's review of the split rules, applied across the definitions of the split work:
@@ -926,6 +1758,28 @@ Lennart's review of the split rules, applied across the definitions of the split
   comment (no date or order documented, a forward use case, a dated survey wave would test drift).
 - The old way is refused from here on (`ALLOW_UNSTRUCTURED` false), and every definition record names one collection
   type (`STRICT_COLLECTION_TYPES` true).
+
+## 2026-11-21, review of PR #59's datasets under the split rules: a full panel re-check (no container built)
+
+Andrej's review of the seven datasets PR #59 adds (papyrus_bioactivity not re-checked: the model provider's safeguards
+stopped its agents). For chromophore_optical_properties_db, duolingo_spaced_repetition_recall,
+economic_well_being_prediction_challenge, fugaku_hpc_job_failure, geoai_ground_level_no2_estimation_challenge and
+meituan_food_delivery_time: split and column audits on the data, then the full review panel (claim audit, domain
+practitioner, precedent check, blind review and task gamer where the data was available, advocate, critic, mediator,
+editor).
+- Records: collection type, collection facts and `collection_period` set (chromophore 1967-2020 measured); each record's
+  `## Review` gets this round's issues, Horizon blocks and the panel's reports; an Assessment line per record.
+- Definitions: text only, as the panels settled without a decision (no row, feature, target, split or metric change):
+  the timestamp's meaning on duolingo (the lesson's end, measured); geoai's `known`, `fit_reason`, satellite and agency
+  notes; economic's same-place check, target rescale and scope notes; meituan's protocol line against reading other
+  test rows, splits comment, `da_id`, `dt` and long-order notes; fugaku's row-identity and cohort notes, the fiscal-year
+  cut, the live-history gap, the recipe path and a typo; chromophore's ET(30), solvent-effect, OLED-host and charge-form
+  notes. All six builds are stale.
+- Open for the curator (records' reviews): among them meituan's 62 tail rows, which the newest-window rule now
+  rejects (the definition does not run as merged), and its target counted from placement; duolingo's exercise count,
+  75% cutoff, gap and windows; economic's split by year and country; chromophore's split by first publication year
+  and one vote per dye; fugaku's requested resources and training cap. Cross-dataset items (rules and framework) are
+  on the review page.
 
 ## 2026-11-19, split check marks of the evening (no container built)
 
@@ -1181,6 +2035,49 @@ where the leaf differs from what ships or from a credible source split.
   donor.
 - The metric table lists `net_revenue_at_cost`; the adapter item says the spec carries no `optimum`.
 
+## 2026-11-16: Repair custom temporal definitions and verify both builds
+
+- Rename the working-copy definitions to `duolingo_spaced_repetition_recall` and `fugaku_hpc_job_failure`, matching
+  their records and raw-input owners. Plain names support custom capped splits; the collection's `_1m` suffix
+  selects automatic sampling of full training history. Update record pointers, current outcome headers and the
+  benchmark method-check reference. Historical reports and build/source identities remain retained.
+- Keep the approved fixed training draws and test caps. Apply the current temporal sampler to the test sides after
+  explicitly drawing the training rows with the original seed and class quotas. `SplitPlan.before_sampling` retains
+  eligible history after label-availability filtering; the unchanged temporal floor is evaluated before the draw.
+  Validate matching folds, integer/unique/in-range positions and disjoint sides. Existing default behavior is unchanged.
+- Build both from clean source `a6a4ac56259a656b235696d1e74d0a8c36f68f68`:
+  - `duolingo_spaced_repetition_recall`: UUID `01a1e3a8-8cac-768b-9020-b03d7cb94769`, checksum `v2:8c78ceb1edbf5b54d0dbbe689e14fcc84fc1f0a6bea2db3f488d6135b0d192ab`, 1,429,456 rows.
+  - `fugaku_hpc_job_failure`: UUID `01a1e3af-55a4-7df0-bd28-5009e8991055`, checksum `v2:4cfcfaad3da1a6271ad90e17ac9589a303bd8573baf5fe23acdd52e508f09f8d`, 2,500,499 rows.
+- Saved reload and separate traced-input-only checks reproduce both checksums, with zero errors/warnings.
+  Fugaku retains two informational heavy-check skips. Three regenerated Fugaku prepared tables are byte-identical
+  to the archived inputs. Every final value/dtype/category/order, predictor, label, metric and ordered fold matches
+  the prior accepted containers, so their dated scientific/model evidence is reusable without new fits.
+- Full suite: 2,543 passed, 301 skipped, 44 library warnings. All three previously reported failures are fixed;
+  fixed-membership and eligibility-validation regressions are included. No check was skipped to hide those failures.
+- Only these two current builds were refreshed. The remaining five PR59 cards stay marked stale; documented
+  downstream method checks remain pending. No data or container is committed, and the draft is not merged.
+
+## 2026-11-16: Make curation reports portable
+
+- Remove execution-system status, private run paths and collection references from the review reports and comments. Keep the scientific findings, numerical results, source/build identities, curator decisions and issue resolutions.
+- Leave dataset definitions, generated cards, data, models and splits unchanged. Existing current-main API migration and test failures remain open; this documentation cleanup does not resolve them.
+
+## 2026-11-16: PR59 rebased onto current main (Myunghwan)
+
+- Rebase the existing draft onto `aaf96ffbb`, retaining the seven accepted datasets, six deferrals, QoS rejection
+  and November 12 SuperLender redistribution exclusion. Preserve both sides of shared documentation conflicts.
+- Move the seven full reviews into their curation records with the maintained migration script. Preserve every
+  issue, curator turn and panel response; remove the folder copies. Move legacy provenance fields into `Source`
+  declarations, retaining their literal values. Clear the rejected SuperLender record's priority and keep its
+  historical metric exception in the current Cases-table vocabulary.
+- Keep the historical build UUIDs/checksums and original source/build commits. Mark the generated cards stale;
+  no data build, model fit or claim change is performed. Raw inputs removed by the November 12 retention cleanup
+  are not claimed to have been rechecked.
+- The accepted Duolingo and Fugaku training caps remain unchanged. Current main's full-history budget protocol
+  needs separate migration/requalification: Fugaku's custom `_1m` declaration is rejected, Duolingo's legacy
+  sampler call and variant pointer require repair. These are open compatibility gates, not new curator decisions
+  or accepted exceptions. Keep the PR draft until they are resolved.
+
 ## 2026-11-13, wine_world_cost: split by producer, use case reframed (Andrej's decisions, no container built)
 
 Andrej's decisions of 2026-11-10 and 2026-11-11 on the dataset's review.
@@ -1259,6 +2156,291 @@ Andrej's decisions of 2026-11-11 and 2026-11-12 on the dataset's review.
   after it in a window the source does not state.
 - The record: the review in `## Review`, the decisions as CC lines. The container changes (columns, size); it needs a
   rebuild.
+
+## 2026-11-12 (SuperLender excluded from redistributable contribution)
+
+- Myunghwan rejected `loan_default_prediction_challenge` for this release: the original DSN/Zindi challenge Rules / Datasets and packages prohibit redistribution to nonparticipants, including public GitHub/Kaggle uploads. Source: https://zindi.world/competitions/data-science-nigeria-challenge-1-loan-default-prediction (checked 2026-11-12). No applicable source-owner permission is established; a participant copy does not grant it.
+- Set the record to `No`, remove its working-copy package and clear `v2_path`. Preserve earlier scientific acceptance, qualification and build history; this release decision supersedes ship acceptance without asserting a scientific defect. Raw inputs and existing containers remain local and untouched. Reopen only with suitable redistribution permission or a licensed source.
+
+## 2026-11-10: Chromophore integrated into the accepted draft batch
+
+- Add the curator-accepted and built `chromophore_optical_properties_db` package, preserving the clean source/build commits and resolved review history. Its generated definition, README and REVIEW are byte-identical to the verified build version; no dataset build or model fit is repeated for integration.
+- Preserve the existing seven accepted packages, including the concurrent Papyrus addition, all decision-only records, shared history and main-branch framework changes. Add only the Chromophore record/package and scoped shared documentation.
+- Mark the accepted record `DF: Yes` for the PR while retaining the official claim mirror until merge. The one-name no-steal claim update refreshes its completed build/PR note and expiry, preserving stage and original claim time.
+
+## 2026-11-10: Chromophore built and reproduced
+
+- Built the accepted `chromophore_optical_properties_db` definition at clean Git revision `8a50be6ccb71d6b8fb77047ba7603028dd37e596`: format 2, 17,510 rows, three predictors, 3,335 groups and nine folds. UUID `01a1c4ae-5ada-74a4-b90e-d5924662a442`; checksum `v2:97decdfc67653a344bdbc617300599730e279e24d81cdd2d821e68525f89ccb2`.
+- Saved-container reload and checksum verification pass. The complete ordered frame and all nine ordered train/test memberships equal the accepted qualification; no new task-probe sweep was needed. Existing signal and family-variation findings remain applicable.
+- The build read one pinned CSV (3,213,377 bytes). Reproduction using only that traced input gives the same checksum; a local raw-input ZIP with SHA256 manifest was verified. No containers or raw data enter Git, and no previous container was removed.
+- Native build has zero errors or unaccepted warnings; the specific accepted gas/no-solvent warning and conflicting-response information are unchanged. Tests: 2,017 passed, 286 skipped; exact CI lint scope passes. Repository-wide lint retains pre-existing legacy-notebook findings outside CI scope; no unrelated formatting changes were made.
+- This selected local build preserves the curator's 1A/2A, declared RMSE and gas acceptance. The active claim stays until normal integration; no push or publication is included.
+
+## 2026-11-10: Chromophore accepted by curator
+
+- Myunghwan chose "1A, 2A, RMSE as declared, accept gas warning, ship" for `chromophore_optical_properties_db`. Independent decision-register/precedent review found zero conflicts; no rule exception or amendment is required.
+- Keep the implemented input/target weighting (193 removals; only 50 full-source-record repeats; 143 additional weighting removals) and retain 61 conflicting input sets / 124 current rows with approximate fit and unresolved individual causes. Preserve all qualification and panel history; resolve both numbered issues without removing them.
+- Record fallback RMSE as checked and accept only `dataset_smiles_column` for the 20 gas observations with no solvent molecule. Regenerate the README through the native check. Data, target, predictor contract, metric and grouping/fold logic remain unchanged; existing fitted evidence remains applicable.
+- Scientific acceptance only. The dataset stays unbuilt and locally uncommitted with the active claim preserved; no build, push or publication follows this verdict.
+
+## 2026-11-10: Papyrus addition to the existing curation draft (Myunghwan)
+
+- Integrate the accepted, verified Papyrus package into draft PR59, retaining original clean source/build commits and exact definition/generated report/full review. Set the record's DF:Yes integration proposal while retaining ownership/WIP until main.
+- Refresh only Papyrus's claim note and expiry, preserving Myunghwan, triage and original claim time. All six previous accepted packages and prior rejection/holds remain unchanged. No new build/model, data upload, collection registration, ready transition or merge.
+
+## 2026-11-10: Papyrus requested build and local commits
+
+- Build only `papyrus_bioactivity`: format 2, UUID `01a1c4a3-5dd9-7593-8c3b-19181baab684`, checksum `v2:08eb2e46164bb6dbb4f13509ecae23b7f124da5557b178805cc24bb11ddaf47c`, from clean accepted-definition commit `f3f5797fde2b9cd7eeca788bb5bbf35e5f905499`, using pinned Data Foundry runtime `9048f36a1bcf7da3687fde04b18ef79cd7a1201e`. Preserve all 692,017 rows, seven inputs, three scaffold folds, fallback RMSE and pointwise protocol. Zero build errors/warnings.
+- Saved reload and a check from only traced inputs reproduce the checksum. Independently regenerate both prepared tables from the original publisher inputs in private scratch; every value/dtype/order matches. Manifested local backup: 5 files, 856,881,288bytes, archive/source hashes verified. No input/container enters Git.
+- Built rows, labels, features, order, splits and saved prediction labels exactly match qualification, so existing models/probes remain applicable. No new sweep or retraining needed. Checks: 2014 tests passed/285 skipped; pinned Ruff, records/pointers, review parser and diff checks pass. Full catalog retains 17 pre-existing RowBudget import failures; owned-definition import passes.
+- Local build/commit only; current claim and Yes/WIP(DF)/priority3 retained. No DF:Yes, registry membership, claim release, push, PR or merge. Other staged records and datasets untouched. No superseded Papyrus container existed to remove.
+
+## 2026-11-10: Papyrus scientific inclusion accepted (Myunghwan)
+
+- Record Myunghwan's explicit "ship it" on the completed `papyrus_bioactivity` review, keeping fallback RMSE as declared. Independent consistency review finds no departure or additional issue. Preserve original source means, all692,017rows/seven inputs, scaffold folds, repaired label-independent ordering and pointwise prediction restrictions.
+- Scientific review is complete; retain approximate assay/endpoint/stereo/cohort/sequence limits and the distinct protein-conditioned-task rationale with864same-thrombin matches. Preserve the full review history, Yes/WIP(DF), priority3 and current reservation.
+- No definition/generated README/data/model/split change, build, curation commit, DF:Yes, claim release, push or PR update. Ready for a separately requested build.
+
+## 2026-11-09: Chromophore qualification for added review
+
+- Added `chromophore_optical_properties_db` from pinned Figshare v3 experimental measurements: first absorption-peak wavelength in nm, two typed SMILES inputs and medium state, fallback RMSE and approximate fit.
+- The implemented repeat policy retains 17,510 rows / 6,498 dyes / 3,335 groups. Join dye scaffolds by nonempty InChI and canonical tautomer identity; all nine current folds pass tested identity separation. Historical pre-correction scores remain separate.
+- Native checks: 27, zero errors, one proposed gas/no-solvent warning. Completed task, leakage, raw, dtype and bounded group probes, strict train-only diagnostics and full independent panel with debate, mediation and cold editing. Strict exploratory LightGBM mean RMSE 56.655 nm versus native mean baseline 106.481; held-out-family variation remains material.
+- Two independent curator choices remain: equal-response multiplicity (193 input/target repeats versus 50 full-record repeats) and retention of differing responses (61 sets / 124 current rows). Priority 3; earlier source-count, metric-origin and scope claims are corrected in the dated assessment. No human final-inclusion mark, container build, commit or publication.
+
+## 2026-11-09: Papyrus pooled bioactivity qualification (Myunghwan)
+
+- Add `papyrus_bioactivity`: 692,017 original mean-pChEMBL labels across 5,057 proteins, seven intrinsic compound/protein inputs and three scaffold-disjoint folds. Retain recognized complete source means; no new aggregate or Ki-only cut. Explicit approximate pre-assay structural generalization, without chronological validity.
+- Repair inherited label-dependent row ordering using a known-input sort and fixed shuffle, confirmed by independent attacks and full target-perturbation controls. Merge exact source-connectivity aliases before splitting; mask unknown classification. Keep train-fitted transformations and frozen per-query inference, excluding held-out-record statistics.
+- Full independent panel recommends inclusion after applied documentation fixes, with zero separate issues. Strict bounded LightGBM RMSE0.977244 versus converged Ridge1.080116 and protein mean1.130486; final27checks pass without warnings. Document mixed-endpoint/stereo/cohort/sequence limits and864 same-thrombin overlaps under the distinct protein-conditioned-task rationale.
+- Record remains WIP(DF), priority3, with human inclusion verdict pending. No build, container, curation commit or publication.
+
+## 2026-11-09: Football deferred by curator
+
+- Myunghwan deferred `football_match_probability_prediction` because the demonstrated incremental model-performance gain is weak. Set `TBD -> 2nd Tier` / `DF: Suspended`, preserving priority 4, the settled ordinary-temporal choice and all exploratory evidence.
+- The bounded study gives engineered LightGBM log loss 1.018451 versus logistic regression 1.023423 (0.486% reduction, wins two of three windows), and best tested heuristic 1.056243. Preserve the measured small gain and model/preprocessing limits; no scientific rejection, No Signal/Trivial marker or general gain threshold is inferred.
+- Release the named active reservation through the official workflow. Publish only this decision record and changelog to the existing draft; no Football build, exploratory package or raw data is published.
+
+## 2026-11-09, Meituan addition to the existing curation draft (Myunghwan)
+
+- Integrate the approved forecast-free Meituan package into existing draft PR59, preserving original build/source commits and all five prior dataset packages plus rejection/hold decisions. Set the accepted record's DF: Yes integration proposal, retaining its actual ownership/WIP mirror. No new data, split, feature, model or build change. Separate draft PR66 is superseded.
+
+## 2026-11-09 (SuperLender addition to the existing curation draft)
+
+- Add the explicitly accepted, locally built SuperLender package to draft PR #59 alongside its existing four accepted datasets. Preserve both SuperLender commits and the original clean build revision in ancestry; all three package files match the verified source exactly. Keep AUROC, 4,368 distinct scored borrowers, 32 predictors and the nine borrower-disjoint random folds, with ForcedIIDFromTemporal/approximate limits.
+- Set the accepted record's DF: Yes proposal and clear its settled TBD placeholder, retaining the actual Myunghwan/triage WIP mirror until merge. Refresh only this named claim's note and expiry; preserve its stage and original claim date.
+- Resolve shared README/CHANGELOG insertions by retaining both candidate histories. The existing four packages, prior No/hold decisions and newer XuetangX hold remain unchanged. No data/container upload, new build/model fit, collection registration, merge or claim release is performed.
+
+## 2026-11-09, Meituan build and verification (Myunghwan)
+
+- Built the approved forecast-free acceptance-time task: 568,545 rows, 15 features and three future-day windows. Container `01a1c240-670c-7619-accd-dcfb6e721d9c`, format 2; checksum `v2:1c8113474925271ced300ea5c8142a758859f26f0fc76c69aa8306cf3a03c594`; clean definition commit `3762163a`.
+- Saved container reload and checksum verification pass. A check from the one traced raw CSV reproduces the full checksum; typed data and every ordered train/test array match the qualified definition. No new task sweep: the recent forecast-free qualification has identical rows and splits.
+- Zero errors and zero unaccepted warnings; retain the curator-approved 62-row unused-tail warning and conflicting-profile information. No new scientific issue. Traced input backup remains local, outside Git.
+- Full tests: 2,017 pass and 286 skip. Repository-wide lint reports inherited issues in unchanged files; changed Python passes lint and formatting. No unrelated formatting fixes.
+- First container for this task; no superseded container removed. No raw data or container committed, and no push or publication requested.
+
+## 2026-11-09, Meituan forecast-free primary (Myunghwan)
+
+- Curator chose independent delivery-time prediction without either platform forecast. Remove both derived forecast features; recorded promise remains only an external baseline. Preserve accepted-at point, total target, prebooks and strict all-event training cutoffs. Requalify the changed feature set; assisted results remain sensitivity evidence. No build.
+
+## 2026-11-09, Meituan human review page (Myunghwan)
+
+- Corrected issue-body indentation so the supported collector separates the short problem from its evidence and options. No task, data or split change; the local page is scoped to Meituan, excluding unrelated cross-dataset issues.
+
+## 2026-11-08 (SuperLender requested build and local commits; built November 9 UTC)
+
+- Built only `loan_default_prediction_challenge`: format 2, UUID `01a1be30-45b2-71ef-901f-e94be6c0c4dd`, checksum `v2:322cbc2623bd4067697bf91c009aec047dedc6b204ba35d8c6bd16cd861dc120`, from clean definition commit `73360580f6752ec1713d2d7d0e8d11e4d4efafcf`. Preserve all 4,368 labeled rows, 32 predictors, approved context ROC AUC and the exact nine ForcedIIDFromTemporal/approximate random folds. Fresh raw-ID lineage confirms zero borrower overlap in every fold.
+- Save/reload verification and a check from the four traced raw inputs reproduce the checksum exactly; zero errors and warnings. The local input backup contains 4 files (5,003,658 bytes). Native scorer checks and fold hashes match qualification. No full model/probe rerun was needed because rows, labels, features and splits are unchanged.
+- Tests: 2,017 passed, 286 skipped. Pinned Ruff lint/format, strict record validation and diff checks pass. No unrelated definition was rebuilt, no prior container was deleted and no raw data or container enters Git.
+- Local build/commit only. Claim remains held for integration; no DF: Yes, registry membership, push, PR, merge or data redistribution is applied. Original-source redistribution permission remains unresolved and separate from scientific acceptance.
+
+## 2026-11-08 (SuperLender explicit ship verdict)
+
+- Myunghwan explicitly said 'ship this', confirming the completed review's default-ship disposition after independent consistency review. Preserve context ROC AUC, Random (IID)/ForcedIIDFromTemporal approximate evaluation and all previously approved limitations. No recipe, data, predictor, label or split change.
+- Clarify the metric Cases row: the exception is to MET-4 only; MET-11's context-origin requirement is followed, not excepted. This corrects the decision register's exception-to-Must classification without changing the approved metric or general rules.
+- The verdict accepts the definition for a later requested build under review-added-datasets. Keep the existing ownership claim and preserve resolved issues and historical panel; no build, source commit, publication, DF: Yes or claim release was performed.
+
+## 2026-11-08 (SuperLender split-field choice and review completion)
+
+- Myunghwan accepted random or temporal evaluation with care about borrower overlap. Keep the existing ForcedIIDFromTemporal/approximate random splits and align the record's required_split to Random (IID), after independent actual-mark consistency and a fresh raw/native-ID check: 4,368 scored borrowers and zero train/test borrower overlap in all nine unchanged folds.
+- All numbered issues, metric and record fields are settled. Apply the current procedure's default ship disposition: ready for a separately requested build. Preserve resolved issues and historical panel, retain the ownership claim, and leave DF: Yes for integration. No recipe, data, labels, predictors, split indices, build or source commit changed.
+
+## 2026-11-08 (SuperLender curator metric choice)
+
+- Myunghwan chose AUROC after discussion of the majority accuracy baseline and source error-rate scoring. Declare context `roc_auc`, preserving the computable original and documenting the case-specific MET-4 departure after independent consistency review. No general metric rule changes.
+- Data, Good/Bad labels, 32 predictors, cleaning and all nine forced-IID folds remain unchanged. Required_split still awaits its own mark; no overall ship decision or build is inferred. Issue 4 closes with the metric choice; issues 1–3 and the original panel remain as history. Regenerate README and rerun affected checks.
+
+## 2026-11-08 (XuetangX curator hold)
+
+- Myunghwan deferred XuetangX MOOC dropout despite its value: the raw records are activities with one dropout
+  label per learner-course enrollment, so constructing tabular samples requires chosen aggregation and further
+  task design. Aggregation is not adopted by default; the candidate is not straightforward enough to pursue now.
+- Record `TBD -> 2nd Tier` / `DF: Suspended` and preserve prior screening, qualification and curator history.
+  Source timing remains unaccepted; no proven leakage or poor-data rejection is inferred. The official
+  reservation is released. Revisit only on explicit curator reconsideration of a suitable tabular task.
+- This update publishes the decision record only. Exploratory definition, data and detailed reviews remain
+  local; no XuetangX dataset package, build or container is added.
+
+## 2026-11-08, Meituan accepted-at and interval boundary (Myunghwan)
+
+- Curator confirmed acceptance-time prediction and requires every observed training event before test acceptance. Explicitly verify all six event clocks are covered by the delivery-time guard, and assert training ends before every test acceptance. Data, features and split memberships are unchanged; recheck evidence before reusing scores. No build.
+
+## 2026-11-08, Meituan delivery duration (Myunghwan)
+
+- Added `meituan_food_delivery_time`: 568,545 accepted orders, 17 features, acceptance-time ETA updates with total placement-to-delivery minutes, and three future-day windows using only labels known at each midnight refit. All prebooked orders remain.
+- Native checks: zero errors, one explained unused-tail warning (62 orders); task probes have no flags. Full independent panel leaves one curator question about forecast snapshot availability. Definition, generated evidence and review are local; no container built.
+
+## 2026-11-06 (SuperLender current-workflow review preparation)
+
+- Carried the qualified SuperLender definition and Myunghwan's applied keep/keep/accept decisions from the preserved 1964e1b2 checkout into an isolated checkout at 9048f36a. The current upstream candidate record had no intervening changes. The definition and existing data recipe are unchanged; no overall inclusion, split-field or metric mark is inferred.
+- Restored resolved review issues 1–3 with their original November 5 decisions, following the current history-retention convention. The original full panel remains. The record still has '?' for required_split and the definition remains approximate forced IID. No container was saved or dataset commit made.
+
+## 2026-11-06 (combined accepted datasets and curator decisions)
+
+- Integrate the four accepted GeoAI ground-level NO2, Economic Well-being, Duolingo session-performance and
+  Fugaku job-failure packages. Preserve each verified source/build commit in history and its generated build card.
+  Exact definitions, data protocols and source evidence are unchanged; independent split-case notes and the
+  Duolingo prediction-protocol follow-up are retained.
+- Add `DF: Yes` bookkeeping for accepted records while retaining their actual claim/WIP mirrors until integration.
+  Remove Fugaku's stale AI-filled verification tag after the recorded curator approval and completed reviews.
+- Record QoS as `No` / `Not Representative`, and AirQo African, Fannie Mae, DESI and Busara as temporary
+  `TBD -> Yes` / `DF: Suspended` holds. Preserve previous comments, attribution and reopening conditions.
+  Held reservations are released through the official claims procedure; accepted reservations remain until merge.
+- Raw data, containers, private evidence packets and local archives remain outside Git. No scientific task,
+  cohort, split or metric is changed by this integration.
+
+## 2026-11-06, verified Fugaku build
+
+- Built `fugaku_hpc_job_failure_1m` as `01a1ae4e-b3ba-76cc-8c72-d588a0a10bab` from clean source
+  `c84f9b391016b94a8168083ff6b3e39ff999c7fc` using upstream source `9048f36a`.
+  Format 2 and checksum `v2:b655fe6b87263768dd5a2e1232484929a22c3364e7daeeaa6b5cb6a30dc4a06d` match the November 5
+  build. The accepted definition, data, class meanings, predictor scope, all split memberships and metric remain
+  unchanged. Original decisions, the formal SPLIT-10 exception and first-tuned-benchmark recheck remain in force; no
+  new human input or mark was needed.
+- Native saved-container reload and minimal-input reproduction pass with exactly the checked checksum, 0 errors, 0
+  warnings and 2 known informational heavy-check skips. Full build took 524 seconds, peak 20.5 GiB. Suite: 2,017
+  passed, 286 skipped; strict 2,091-record/pointer and scoped lint/format checks pass. The refreshed native review
+  page has three historical resolved issues, zero open marks and zero field decisions. Focused independent claim,
+  precedent, mediator and cold-editor reports remain separately dated from the historical
+  actual-data/model/column/split evidence reused after exact identity checks.
+- The fresh trace closes to 43 files (29,687,404,633 payload bytes), exactly the existing local
+  `fugaku-raw-inputs-2026-11-05.zip`. Every archive payload and current source SHA-256/size was freshly reverified; no
+  duplicate archive was needed. Minimal verification independently copied all four prepared outputs and their marker. It did not rerun preparation or write through source links; framework source is unchanged.
+- Retain the explicitly documented generic raw-CLI, float32 neighbour-diagnostic and legacy generated-review-wording
+  limitations. No clean full native leak-CLI or HPO result is claimed. Earlier dated reports that state a then-pending
+  build or archive check are preserved as history; this entry records subsequent completion. Keep prior containers
+  because frozen reviewed checkouts and identity evidence reference them. No raw files or containers were deleted.
+  Dataset branch, containers, input archive and run artifacts remain local; no push, PR or main integration occurred.
+
+## 2026-11-06, Fugaku qualification refresh
+
+- Repeat the requested add/review/build cycle with source `9048f36a`.
+  That source and numerical dependencies are identical to the actual runtime used by the completed November5 cycle;
+  preserve the accepted task, source-bound decisions,
+  resolved IDs1–3, all dated reports, formal SPLIT-10 exception and first-tuned-benchmark recheck.
+- New focused panel: claim, precedent, mediator and cold editor. No column/split/target/feature rule changed; prior
+  verified audits and model/probe outputs are reused after a fresh native27-check and exact
+  full-data/category/membership/spec/version/scorer comparison. Checksum stays
+  `v2:b655fe6b87263768dd5a2e1232484929a22c3364e7daeeaa6b5cb6a30dc4a06d`; no new human input is required. Existing
+  generic raw-CLI, float32 neighbour-diagnostic and generated-review-template limitations remain explicit; no full
+  clean leak-CLI or HPO result is claimed.
+
+## 2026-11-05 (GeoAI qualification refresh build verified)
+
+- Rebuilt only `geoai_ground_level_no2_estimation_challenge` from clean commit `a40b46997a5bb7b08a2bac87187c74c109512466`: format 2, UUID `01a1ae48-7d06-76ac-9741-a58d8233b176`, checksum `v2:79bbb806dd322f6c3586bb61f7d86fa3d4315d8e2de3c5f1bdb0015e24596f20`. The checksum is exactly equal to the preceding November build; no definition, data or metadata changes were needed.
+- All 27 bundle checks pass, zero errors/warnings; saved-container reload verifies. A traced-input-only check reproduces the checksum from one 10,000,397-byte Train.csv. The new raw-input ZIP passes CRC and source SHA-256 checks. Rows, all nine splits and raw-input selection are unchanged.
+- The focused review and editor follow-through are complete. Prior acceptance, resolved issue 1, source RMSE and documented limits remain intact; no new human input or collection-wide probe sweep is needed. Previous containers remain referenced audit baselines and were retained. Local commits do not publish the dataset upstream.
+
+## 2026-11-05 (GeoAI qualification refresh)
+
+- Repeated the accepted GeoAI review under the updated review procedures. The reviewed source is `9048f36a`, exactly the source used by the previous cycle: 32 procedure hashes and 168 tracked source files match. No definition, data, target, metric, feature, context or split changes.
+- Fresh independent claim and precedent audits and mediator support reusing the October acceptance and prior completed evidence. All values/dtypes/metadata, nine folds and checksum exactly match the previous November container. One fresh LightGBM fold also reproduces every saved prediction. The full historical model/probe sweeps are reused with their recorded limitations, not described as new fits.
+- Current checks: 27 passed, zero errors/warnings; dtype zero flags; 2,017 tests passed, 286 skipped after the 18 localhost-dependent cases passed on exact retry. Priority remains 3, issue 1 stays resolved and no new human input is needed. The editor's presentation repairs and new build verification are complete.
+
+## 2026-11-05 (GeoAI current-main build verified)
+
+- Built only `geoai_ground_level_no2_estimation_challenge` from clean definition commit `2687a3ae2ebd33135af563cf9605e3adbc2897b6`: format 2, UUID `01a1adf0-eb77-7e00-8228-2b3c1bc263db`, checksum `v2:79bbb806dd322f6c3586bb61f7d86fa3d4315d8e2de3c5f1bdb0015e24596f20`. No crashes, errors or warnings; all 27 bundle checks pass.
+- Saved-container reload verified. A check against only the traced Train.csv (10,000,397 bytes) reproduces the full checksum; the raw-input ZIP backup passes CRC and source SHA-256 verification. Rows, all nine splits and traced inputs are unchanged from the October build. Current metadata serialization and the explanatory context comment account for the checksum difference.
+- The complete current group probe matches the historical printed results: IID/grouped LightGBM R2 0.788/0.636; grouped ridge 0.396, random forest 0.631, LightGBM 0.634 and kNN 0.554. These full-frame-imputation diagnostics remain indicative. Per-group label permutation is inapplicable to this per-sample target. No new curator question or collection-wide probe sweep is needed.
+- The resolved review and original acceptance remain preserved. The October container is still referenced by its historical checkout and retained; no unreferenced superseded container was deleted. The generated dataset table removed on current main is not reintroduced. Local build and commits do not establish upstream publication.
+
+## 2026-11-05 (GeoAI requalified against updated main)
+
+- Restored the previously accepted `geoai_ground_level_no2_estimation_challenge` definition and decision history on main `9048f36a`. Myunghwan explicitly requested this add/review/build cycle using the prior decisions; the accepted QC, regional and observed-day coverage limits remain documented.
+- Current independent claim/split and column audits confirm identical rows, values, missingness, dtypes, eleven predictors, target, all nine station folds and RMSE scoring. Expanded leak/raw-state and dtype probes and current task probes found no new material defect. The raw-order flag reflects date-major observations across stations. Historical fold-safe results remain applicable after exact input/split/runtime comparison and one bit-for-bit reproduced fold.
+- Focused review includes an isolated participant task gamer across all nine folds, precedent consistency, mediator and editor. Calendar and same-day training-station label improvements are legitimate signal. Clarified the existing context contract: each held-out-station query uses only its own row; the labeled training archive at other stations remains available. No scientific transformation changed and no new curator choice is needed.
+- Restored issue 1 as resolved, retaining the original October 30 acceptance and November 5 reuse instruction. The review file remains in the repository under the current history-retention rule. The final checksum differs from October because current schema serializes an empty special-features field and the definition has one additional explanatory curation-comment bullet; independent canonical checksum comparisons account for both changes exactly.
+- Current bundle checks: 27 passed, zero errors/warnings. Full tests: 2,016 passed, 286 skipped. GeoAI lint/format and record/pointer validation pass; whole-repository lint/format findings match the baseline, including its existing example syntax error. The completed grouped-model rerun and requested build are recorded in the entry above.
+
+## 2026-11-05
+
+- Repeat the economic well-being cycle with source `9048f36a`, identical to the previous qualified runtime. Preserve all scientific decisions, definition, frame, scorer and sixteen positional splits; reuse unchanged seven-role panel/probe evidence after identity checks and a focused reuse audit, mediation and editor. Current review-store carry-forward authorization is saved without reimporting historical closed-item marks.
+- Requested installed-runtime rebuild from clean `b4ac95ff0f853de54117555ae24bd013c3630fd4`: UUID `01a1ae48-ee3d-73ae-bf99-a2b037658716`, same checksum `v2:67814a2cb764b9b4774b509d02aeb05b24c17f34e225e371229d3163fcf821f3`; reload and traced-input reproduction pass. One raw CSV, 5,829,604 bytes, SHA-256 backup manifest verified locally. Native27checks: zero errors/warnings, three infos. Updated-runtime suite: 2,017 passed, 286 skipped, 12 library warnings. Prior containers remain referenced by historical commits and are retained. No code push, PR update or claim release.
+- Build the requalified economic well-being definition from clean commit `197d469d2931d8949f5454bc4d839f6b05558ef8`: UUID `01a1adf2-7ba6-7a75-a157-1c1451ba511e`, format 2, checksum `v2:67814a2cb764b9b4774b509d02aeb05b24c17f34e225e371229d3163fcf821f3`. Reload and traced-input-only reproduction pass; zero build errors/warnings, three infos. Local SHA-256-manifested raw backup verified. The original accepted branch still references its earlier container, which is retained; no historical container or raw file deleted.
+- Final current-main suite: 2,016 passed, 286 skipped, twelve library warnings. Review history retains the closed timing/target issues and the seven-role focused panel; no new curator input. Separate local commits only; existing PR unchanged.
+- Requalify `economic_well_being_prediction_challenge` against main `9048f36a`, preserving Myunghwan’s prior annual timing, supplied-index and temporal × unseen-country decisions. Decode R/U as Rural/Urban under current CLEAN-12; all rows, labels, numeric values and country-year membership sets remain unchanged, with canonical order and indices regenerated. Restore resolved review issues with original IDs/dates and retain the completed focused panel. Document the accepted candidate-specific higher-ranked use-case override in SPLIT-3 Cases without amending the global rule.
+- Native checks: 27, zero errors/warnings, three infos. New dtype, all-sixteen-split task and refreshed leak/raw probes pass execution; no_spread remains the previously investigated finding, with prior prediction scores independently reverified by ID. Participant-kit review finds no demonstrated exploit beyond honest/random controls. An independent replacement participant review used contractual input isolation, without enforced filesystem isolation. No new curator input is needed.
+
+## 2026-11-05, `duolingo_spaced_repetition_recall_1m_clf`: qualification repeat
+
+- Repeat add, added review and the requested local build using reviewed source `9048f36a`; preserve the prior accepted task, eight predictors, AUROC, equal records and temporal 1M/111111 protocol. No scientific definition, data, label or split change.
+- Fresh definition/API checks pass with zero errors/warnings and exact approved values/category/label/six-array equality. Prior numerical/probe/participant evidence is fingerprinted and verified reusable; a focused independent claim/precedent, mediator and editor recheck finds no new decision. Preserve original mark identity and record the latest explicit retention instruction in the supported review store.
+- Clarify TP-7's rule strength without rewriting historical curator text. The previously measured future-counter exploit and required benchmark-side own-row checks remain explicit; this repeat does not certify downstream enforcement.
+- Built `01a1ae4b-07ce-7d55-b885-f6b11cb52d72` from clean source `90e77a7ccbaadc25d903a32e255298f7ca31694a`, format 2, unchanged checksum `v2:c20f832bb366fbe3e87b547b5ddf83cca1c5877f6d3f4e7bd16c1d9a25b6e6e3`: 1,429,456 rows, eight predictors, zero errors/warnings. Saved reload and traced-input-only reproduction pass; exact prior data/splits and saved scores match. The one-file raw backup passed CRC/SHA verification. Historical containers still referenced by preserved earlier checkouts remain available; no raw files or containers are deleted.
+
+## 2026-11-05, `duolingo_spaced_repetition_recall_1m_clf`: requalified on current main
+
+- Reapply Myunghwan's approved >=75% session-performance classifier on updated main, retaining AUROC, numerical session_seen, equal weights and the temporal 1M/111111 windows with a one-day gap. Preserve original dated decisions and resolved issue IDs; retain REVIEW.md under the current history convention.
+- Current native checks report zero errors/warnings. Exact values, category state, labels and all six split arrays match the prior accepted package; saved predictions score identically. Fresh leak, task, dtype and raw-state checks and an independent focused panel are complete.
+- The participant attack and independent refutation find later test-history counters reconstruct earlier labels on 3.32-5.18% of rows, adding 0.0210-0.0349 AUROC to frozen honest predictions. Apply the current LEAK-9 own-row evaluation protocol while preserving legitimate histories; add the required benchmark method check to BENCHMARK_CHANGES_TODO. A clean build does not establish downstream enforcement.
+- Myunghwan requested the repeated build and local commits. Commit the reviewed source before the build; raw data, containers, process evidence and review-page exports stay local.
+- Built format-2 container `01a1adef-2da5-75af-9a38-674925897d45`, checksum `v2:c20f832bb366fbe3e87b547b5ddf83cca1c5877f6d3f4e7bd16c1d9a25b6e6e3`, from clean source `8429113143096b5f196312d7cca1089cb18197ab`: 1,429,456 rows, eight predictors, zero errors/warnings. Saved reload and traced-input reproduction pass; rows, split memberships and the single raw input are unchanged. A local raw-input ZIP passed CRC/SHA verification. Preserve the historical container still referenced by the earlier checkout; no raw files or containers are deleted.
+
+## 2026-11-05, verified Fugaku build on updated main
+
+- Built `fugaku_hpc_job_failure_1m` as `01a1ae07-bfad-7795-a282-7279d0d067dc` from clean source
+  `1061a759c76f07a50ed2df4433a4a7d577368471` (main `9048f36a`), format 2, checksum
+  `v2:b655fe6b87263768dd5a2e1232484929a22c3364e7daeeaa6b5cb6a30dc4a06d`. The definition is unchanged from the accepted
+  task; the checksum difference from November 3 is solely the new empty special-feature metadata field. Original
+  decisions and the first-tuned-benchmark recheck remain in force.
+- Native saved-container reload and minimal-warehouse reproduction pass with exactly the checked
+  checksum, 0 errors, 0 warnings and 2 known informational heavy-check skips. Full build took 554 seconds, peak 19.7 GiB.
+  Updated-main suite: 2,017 passed, 286 skipped; strict 2,091-record/pointer and scoped lint/format checks pass. The
+  preserved probe limitations remain, including generic raw-CLI inapplicability and the separately supplemented
+  float32 neighbour diagnostic failure; no full clean leak-CLI or HPO result is claimed.
+- The 43-file input closure (29,687,404,633 bytes) is backed up locally as `fugaku-raw-inputs-2026-11-05.zip`. Every
+  archive payload and current source SHA-256/size matches its manifest; the fresh build trace matches that exact
+  dependency closure. Minimal verification independently copies all four declared preparation outputs and their marker. The minimal check does not rerun preparation or
+  write through source links; framework source is unchanged.
+- Keep the November 3 container because its frozen reviewed checkout and identity evidence still reference it. No raw
+  or prior container was deleted. Containers, archive and run artifacts remain local and outside git; only generated
+  card/overview/log metadata are committed. No dataset branch push or integration to main occurred.
+
+- The native generated card still carries legacy boilerplate saying settled REVIEW.md is removed. The newer
+  persistent-review procedure governs: all resolved history remains in REVIEW.md. The generated card was not
+  hand-edited; this template wording mismatch is documented without changing framework source.
+
+## 2026-11-05, Fugaku current-main refresh
+
+- Reapply the accepted `fugaku_hpc_job_failure_1m` package to main `9048f36a`. Preserve Myunghwan’s original target,
+  inputs, exact temporal memberships, ROC-AUC metric, qualified SPLIT-10 exception, overall ship and
+  first-tuned-benchmark recheck. Restore the original issue IDs1–3 and full historical panel in persistent
+  `REVIEW.md`, with actual human turns and resolved outcomes. No old mark receives a new source identity; no generated
+  overview table is restored.
+- Current focused panel (claim, column, split, precedent, mediator, cold editor): ship with the accepted
+  qualifications; no new curator decision. Reuse past models only after exact data/category/split/metric/library
+  identity and all six old/current scorer comparisons. Fresh updated dtype/format/raw-period diagnostics and
+  source/maturity checks do not establish a new retained-feature defect. The source cohort, reporting-clock,
+  parent-unit and separately supplemented native float32 diagnostic limits remain explicit.
+- The framework checksum changes from `v2:c7436e8df22a906088cadbb4d641da32cd709976aeaa43e087ac12ff278475cd` to
+  `v2:b655fe6b87263768dd5a2e1232484929a22c3364e7daeeaa6b5cb6a30dc4a06d` only because the new schema serializes empty
+  `special_features`. Restoring the old metadata encoding on the actual current container exactly recovers the
+  accepted checksum. No row, target, category, predictor or membership changes.
+- Current native check:27 checks,0errors,0warnings,2known heavy-check informational skips. Updated-main
+  tests:2,017passed,286skipped. All176definitions import; strict2,091-record vocabulary and pointer checks pass;
+  scoped Ruff/format pass. New native raw checks are invoked directly on bounded actual-source windows because the
+  generic raw CLI cannot unwrap this loader; a clean full native leak CLI is not claimed.
+
 
 ## 2026-11-12, the split count in scored units (SPLIT-33), in a PR of its own (no container built)
 
@@ -6837,3 +8019,7 @@ Lennart's marks and notes on the review page (scope: the 125 built datasets and 
   (shipped notebook, sibling runs, helper files); notebook outputs and execution counts are cleared.
 - Removed `homeq_default_prediction`: retired on 2026-09-24 (`No (Retired)`, class-conditional generation artefacts;
   see `curation/records/homeq_default_prediction.md` and `curation/audits/beyondarena_leak_audit_2026-09-24.md`).
+
+- 2026-11-09 — meituan_food_delivery_time: complete fresh 15-feature qualification after Myunghwan chose forecast-free independent ETA; preserve source cohorts and all-event cutoffs, resolve issue1 with actual words, retain prior assisted evidence as sensitivity. Fresh probes and two-seed models pass; metric/warning/final inclusion pending.
+
+- 2026-11-09 — meituan_food_delivery_time: Myunghwan approves final inclusion of the forecast-free definition, fallback RMSE in minutes and retaining 62 unused October 25 rows; record the specific accepted warning and close scientific review. No data/feature/split change or build/commit request.

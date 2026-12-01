@@ -129,7 +129,8 @@ The protocol is the default, not a constraint on the task (SPLIT-1 in
 
 - **Other splits.** A definition whose task needs other folds or repeats declares them where it can
   (`GroupedSplits(kind="leave_one_group_out")`; for windows, `TemporalSplits(window=None, cutoffs=...)`,
-  `Temporal(label_known_on=...)` and `Temporal(exclude_test_entities_on=...)`, in
+  `Temporal(label_known_on=...)` (with `label_known_by="train_end"` for a snapshot gap) and
+  `Temporal(exclude_test_entities_on=...)`, in
   [definitions.md](definitions.md#the-split-declarations)), else implements `_make_splits` (returning a `SplitPlan`);
   it says why in `splits_comment` and accepts the check `splits_dimensions_off_protocol` with that reason in
   `accepted_check_warnings` (leave one group out needs no acceptance: the check knows the pattern). Precedent:
