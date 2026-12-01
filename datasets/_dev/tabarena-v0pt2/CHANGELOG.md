@@ -40,6 +40,17 @@
   `01a24b30-39b5-7d74-9c37-5f3ed9ad7211`; `dataset build` 0 errors, 0 warnings, 1 info
   (`splits_feature_rare_rate_shift`, a check newer than the last build).
 
+## 2026-12-01, `milk_nir_composition`: the curator's first decisions (no container built)
+
+- `cow_id` stays a feature and the 59 samples of the five fresh cows stay, both as implemented (Andrej); the notes
+  name the decisions. No data, split or metric change.
+- The split and the metric are checked: the declared `rmse` of fat in % w/w is the source's RMSEP on each window (test
+  residuals combined into a root-mean-square error, no bias correction, no SEP); only the average over four windows
+  instead of one pooled test set is the benchmark's.
+- Record: `domain`, `required_split` and `tag` set to the definition's values. Still open: the raw count blocks
+  (models reading them, measured on the four windows, are worse or equal) and the horizon (with the 30% floor at most
+  six windows: week 4 and week 3 from its second day added).
+
 ## 2026-12-01, 15 wide and many-class datasets of the large add run, ported onto main (no container built)
 
 The definitions, records and reviews of 15 datasets of the large add run (2026-11-09, Lennart), taken unchanged from
