@@ -70,20 +70,26 @@ advocat, and reflect upon our past decisions to fix them"). A decision that surv
    and split auditors, the domain practitioner, the blind reviewer, the task gamer and the precedent checker, with
    `dataset check` and the probes run first. They get the definition and the record's `## Comments`, never the earlier
    review or its panel, so they find what they find rather than confirm what was decided.
-4. **The devil's advocate.** In the same message, one `devils-advocate` agent per dataset gets the decisions on trial
-   with the evidence each cited. It argues the strongest case against each, reproduces the evidence on the data, runs
-   the experiment that would show it wrong, and returns per decision: stands, weakened or falls, with its numbers
-   beside the recorded ones and, for one that is weakened or falls, why it went wrong.
+4. **The devil's advocate.** In the same message, one `devils-advocate` agent per dataset gets the record with its
+   full review, the decisions on trial with the evidence each cited, and the raw data. It has two jobs of equal
+   weight. First, what everybody overlooked: it maps the questions the earlier review asked and tests the ones nobody
+   asked (the source's limitations and later critiques, how the rows and the outcome came to be, what the definition
+   assumes without saying, whether the dataset does the job it was added for). Second, the decisions: it argues the
+   strongest case against each, reproduces the evidence on the data and runs the experiment that would show it wrong,
+   returning per decision stands, weakened or falls, with its numbers beside the recorded ones. For each confirmed
+   overlooked problem and each decision that is weakened or falls, it says why it was missed or went wrong.
 5. **Defense and judgment.** The `advocate` defends the past decisions, as the earlier curator's side; the `critic`
-   argues the devil's advocate's case and the fresh panel's findings; one rebuttal each (review_panel.md, Phase B).
-   The `mediator` then rules on each past decision: **stands** (it stays closed), **reopen** (a weighing call the
-   second curator could reasonably take otherwise) or **falls** (a fact refutes it), and on each new finding of the
-   fresh panel as in a first panel. Facts first: it runs the decisive experiment where the two sides disagree on one.
+   argues the devil's advocate's case (the overlooked problems and the decisions) and the fresh panel's findings; one
+   rebuttal each (review_panel.md, Phase B). The `mediator` then rules on each past decision: **stands** (it stays
+   closed), **reopen** (a weighing call the second curator could reasonably take otherwise) or **falls** (a fact refutes
+   it), and on each overlooked problem and each new finding of the fresh panel as in a first panel. Facts first: it runs
+   the decisive experiment where the two sides disagree on one.
 6. **Issues.** Each decision the mediator reopens, or that falls, becomes a numbered issue with the next number of
    the record's review and a `**Reopens:**` bullet (its number, the decision, who and when; the closed issue stays as
    it is). The row marked `(implemented)` is the earlier decision and the recommendation is the mediator's: keeping
-   the decision is a fair recommendation, with why the point still deserves a look. A new finding of the fresh panel
-   that needs the curator is a new issue without `**Reopens:**`. The bar is the brief's
+   the decision is a fair recommendation, with why the point still deserves a look. An overlooked problem of the
+   devil's advocate, or a new finding of the fresh panel, that needs the curator is a new issue without
+   `**Reopens:**`. The bar is the brief's
    ([`references/second_round_brief.md`](references/second_round_brief.md)): an issue only where the second curator
    could reasonably decide otherwise; a dataset with none is fine. The `**Main points:**` line gains "Second round
    (<date>, for <curator>): issues N and M (short names)."; the reports join the record's panel block
