@@ -160,6 +160,26 @@ risk 0): the use case is written from the paper's aim, not named by the source, 
      - Kendall tau between the order under RMSE and under the within-location-year r, per test season 2009 to 2015: 0.33, 0.56, 0.18, 0.21, 0.36, 0.38, 0.56 (mean 0.38 over the 6 windows 2010-2015, 0.37 with 2009); grouped by location-year x maturity group 0.35; the two groupings agree with each other at 0.76.
      - RMSE splits into a location-year-level part (each location-year's mean error) and a within part (the rest); its order follows the level part at tau 0.97 and the within part at 0.33; on 3 random folds of the records, as the challenge split, it followed the within part at 0.95 to 0.97 but the within-location-year correlation only at 0.44 to 0.51 (0.13 to 0.18 by location-year x maturity group), so the challenge's RMSE scored the error within an environment, not the ranking B scores.
      - The task gamer's exploit (a line's presence in later seasons, read from outside the window) is within noise under RMSE (-0.07 to +0.01) and worth +0.02 to +0.05 within-location-year r, more than the top tier's spread; the protocol line now forbids it under either metric.
+     - Model order under both metrics across the same fits (AI, 2026-12-01), the design of genomic_prediction_soy_yield's
+       measurement (Kendall tau between the order by RMSE and the order by the within-group r, per window and on the
+       means over the windows) on the tuned run of issue 4: the 7 shipped windows, settings chosen on the training
+       seasons by RMSE, the rules (training mean, location mean, location mean + trend, + line history) and the
+       untuned LightGBMs; the oracles and shuffled-label runs left out.
+
+       | Set (7 windows 2009-2015) | Predictors | tau, by location-year x maturity group: mean of the windows (lowest) | on the means | tau, by location-year: mean (lowest) | on the means |
+       |---|---|---|---|---|---|
+       | rules and models | 10 | 0.03 (-0.23) | 0.05 | 0.02 (-0.28) | -0.05 |
+       | models only (4 tuned, 2 untuned) | 6 | -0.49 (-0.87) | -0.47 | -0.50 (-1.00) | -0.33 |
+       | rules and models, plus the 4 models with settings chosen by the within-group r | 14 | -0.15 (-0.34) | -0.16 | -0.13 (-0.34) | -0.31 |
+
+       Among the fitted models the order is reversed: the three best under RMSE (the two ridges and LightGBM on the
+       ids, 12.47 to 13.18) rank lines worst within a test (0.135 to 0.141, against 0.176 to 0.195 for the other
+       three, RMSE 13.89 to 14.76), and settings chosen by the
+       within-group r buy ranking at a cost in RMSE (issue 4's table). The sibling's 0.91 (0.78 per split on average)
+       does not hold here in any set.
+     - The group-mean condition of the metric rule, with tuned models: each test location-year x maturity group's own
+       mean scores RMSE 6.79 (6.47 to 7.13 per window) against the best tuned model's 12.47 (ridge with weather), lower
+       on 7 of 7 windows by 5.7 (SE 0.5).
    * **Consistency:**
      - protein_model_quality_rf_pcp and huesken_sirna_efficacy moved to the within-group correlation when a pooled score rewarded the groups' means[^met5]; there it replaced a fallback, here it would overrule a competition's metric.
      - loan_default_prediction_imperial_college overruled a research-run competition's metric on measurements[^met4]; zillow_prize and rossmann_store_sales kept sponsored competitions' metrics, not measured against a changed split.
@@ -177,7 +197,7 @@ risk 0): the use case is written from the paper's aim, not named by the source, 
      | B | Within location-year x maturity group | the mean correlation within each location-year and maturity group (`mean_group_pearsonr`), on a column of location, year and maturity group that the score reads and models never see; the challenge's RMSE named as the original it replaces | scores the ranking the breeder acts on; the closest proxy for one test; follows protein and huesken | overrules a competition's metric; the third case of the reason, so an amendment comes with it; the absolute level leaves the score |
      | C | Within location-year | the same score grouped by location-year only | the breeders' usual environment; larger groups (74 to 88 per season) | a location-year pools 2 to 4 tests, so part of the score ranks tests, not lines |
 
-   * **Recommendation:** B: on our split RMSE does not score the ranking the breeder acts on (tau 0.38, 0.09 among the competitive models), and grouping by maturity group too answers the objection that a location-year pools tests; B or C adds one rule (below), under which genomic_prediction_soy_yield keeps its pooled r; A if you weigh the challenge's verbatim metric higher. **Decision:** A, B or C (B and C bring the rule change)?
+   * **Recommendation:** B: on our split RMSE does not score the ranking the breeder acts on (tau 0.38, 0.09 among the competitive models), and grouping by maturity group too answers the objection that a location-year pools tests; B or C adds one rule (below), under which genomic_prediction_soy_yield keeps its pooled r; A if you weigh the challenge's verbatim metric higher. Unchanged by the tuned run of 2026-12-01, which makes the case stronger: across the same fits tau is about 0 (0.03, rules and models) and negative among the models (-0.49), and the group-mean condition holds with tuned models. **Decision:** A, B or C (B and C bring the rule change)?
 
    **Notes for the AI:** on B, add a scoring column in `_clean` (for example `location_year_mg` = location, year and maturity group joined), declare `metric = Metric.from_context("mean_group_pearsonr", reason=..., inputs={"group": "location_year_mg"})` with the reason naming the challenge's RMSE as the overruled original (MET-11 context, amended 2026-11-03), the breeder's within-test ranking, tau 0.38 on the 6 windows 2010-2015 (0.37 on the 7 shipped; 0.09 among the 9 competitive models) and the location-mean-plus-trend baseline ranked 3rd of 15 under RMSE on those 6 windows (4th on the 7 shipped); check that `feature_columns` drops the scoring column; rewrite the Metric bullet of the notes and drop the first gap of `fit_reason` (it then reads "scored within location-year x maturity group"); add the metrics.md Cases row; the amendment of MET-5 / MET-11 takes the wording of the across-datasets item under "### Rules" in the working copy's REVIEW.md (the main session adds it; decided once with genomic_prediction_soy_yield), not a draft of this file; decide genomic_prediction_soy_yield's issue 1 in the same pass and write in each record the tau that sets them apart; re-run `dataset check` and the task probes. On C, the same with location and year only. On A, a CC line in the record naming the reason (the challenge's verbatim metric, kept with the note of what it scores on held-out seasons). Measurements: `m1_metric_order.py`, `m1_summary.log` and `m2_exploit_under_r.py` in the run's work files.
 
@@ -194,8 +214,8 @@ risk 0): the use case is written from the paper's aim, not named by the source, 
    - genomic_prediction_soy_yield, decided together with this issue, now ships the within-family correlation (Andrej,
      2026-11-26), the first case that overruled a source's deliberate metric under that last condition[^c-sib].
    - Here the first two conditions hold for option B: location, year and maturity group are columns, and the breeder
-     ranks the entries of one test. The last is measured only on untuned models, which the rule does not accept as
-     the bar; the port fitted no model.
+     ranks the entries of one test. The last now holds with tuned models too (Experiments, 2026-12-01: the group-mean
+     oracle 6.79 against the best tuned model's 12.47, 7 of 7 windows).
 
      | Predictor (held-out seasons 2010-2015, mean of 6 windows) | RMSE (bu/acre) |
      |---|---|
@@ -203,8 +223,8 @@ risk 0): the use case is written from the paper's aim, not named by the source, 
      | location mean + yield trend | 12.99 |
      | LightGBM variants, untuned | 13.13-14.60 |
 
-   - Still to run before B can be applied under the rule: one model with its capacity chosen on the training seasons
-     (LightGBM tuned per window) against the location-year-mean predictor under RMSE, on the shipped windows.
+   - Run on 2026-12-01 (Experiments): tuned LightGBM and ridge on the 7 shipped windows against the group-mean
+     predictor under RMSE; the group mean wins on every window, so all three conditions hold for B.
 
    [^c-met18]: **MET-18** (Should; narrows MET-4 and MET-5): score inside the group when the rows come in groups the
      actor works within; conditions 1 and 2 settle it where the source names no metric, and condition 3 (a group-mean
@@ -280,7 +300,9 @@ risk 0): the use case is written from the paper's aim, not named by the source, 
        features no better than the training mean, while the single feature `state` reaches 14.24.
      - Under the within-group score of issue 1, B, the line's own earlier yields sit in the top tier with LightGBM and
        ridge (0.20 to 0.23), so the rule of a single column matches the models under either metric.
-     - Every model so far is untuned, which the rules do not accept as the test of a signal or of a rule[^t2].
+     - With settings chosen on the training seasons (tuned check below), the ridges beat the location mean + trend
+       under RMSE on 6 and 7 of 7 windows by 0.3 to 0.6 bu/acre, tuned LightGBM does not, and under the within-group
+       score no model beats the line's shrunk earlier mean (the best within 0.003, SE 0.01)[^t2].
    * **Effect on the task:** the 1,504 daily weather columns, the dataset's distinctive content, add nothing measured:
      adding the weekly weather to a location-mean model makes it worse (13.92 against 13.15, on 5 of 6 windows). What
      ships is in effect a location, trend and line-history table with a wide block a model has to learn to ignore.
@@ -296,14 +318,43 @@ risk 0): the use case is written from the paper's aim, not named by the source, 
      | location mean + trend + shrunk line history | 13.04 (6 windows); 13.13 (7 shipped) | panel |
      | LightGBM variants with daily, weekly or no weather, untuned | 13.13 to 14.60 | mediator |
 
+     Tuned check (AI, 2026-12-01), the 7 shipped windows 2009-2015. Each model's settings are chosen on the training
+     seasons alone: each of the last three training seasons is predicted from the seasons before it, and the settings
+     with the best mean RMSE over the three are refit on the whole training side (LightGBM: 16 settings with early
+     stopping; ridge: 17 penalties, and for all features also the weight of the weather block, 4 weights from 0.3 to
+     0.01). One seed; every tuned model is refit once on shuffled labels with its chosen settings. The line history is
+     a line's mean deviation from its location-year's mean over the training seasons, shrunk by n/(n+5), added to the
+     location mean + trend; this trend fit gives 13.06 where the panel's gave 13.31. Differences are paired per window:
+     mean (SE over the 7 windows), wins of 7.
+
+     | Predictor | RMSE (bu/acre) | RMSE vs location mean + trend | mean r within location-year x maturity group | r vs line history |
+     |---|---|---|---|---|
+     | training mean | 16.67 | | 0 | |
+     | location mean + trend | 13.06 | | 0 | |
+     | location mean + trend + line history | 12.99 | | 0.196 | |
+     | ridge, ids + year + maturity group, tuned | 12.74 | -0.32 (0.13), 6 of 7 | 0.135 | -0.061 (0.018), 0 of 7 |
+     | ridge, all features, weather weight tuned | 12.47 | -0.60 (0.11), 7 of 7 | 0.141 | -0.055 (0.015), 0 of 7 |
+     | LightGBM, ids + year + maturity group, tuned | 13.18 | +0.12 (0.16), 3 of 7 | 0.140 | -0.056 (0.015), 0 of 7 |
+     | LightGBM, all features, tuned | 14.11 | +1.05 (0.43), 1 of 7 | 0.176 | -0.020 (0.010), 1 of 7 |
+     | LightGBM, all features, untuned (300 trees) | 13.89 | +0.83 (0.32), 2 of 7 | 0.195 | -0.001 (0.012), 4 of 7 |
+     | LightGBM, all features, settings chosen by the within-group r | 13.95 | +0.89 (0.40), 1 of 7 | 0.193 | -0.003 (0.009), 3 of 7 |
+     | the tuned models refit on shuffled labels | 16.68 to 16.88 | | -0.002 to 0.011 | |
+     | oracle: each test location-year x maturity group's own mean | 6.79 | | 0 | |
+
+     - Under RMSE the two tuned ridges beat the rules, also the line history (-0.53, SE 0.15, 7 of 7 with the weather;
+       -0.25, SE 0.18, 4 of 7 without): a gain of 2-5% of the rules' error. The weather helps the ridge only at the
+       smallest weight tried (0.01, chosen on all 7 windows: 12.47 against 12.74 without it); tuned LightGBM trails
+       the rules and its own untuned 300 trees.
+     - Under the within-group score no tuned model beats the line history; models whose settings are chosen by that
+       score match it (LightGBM above; the ridge with weather -0.002, SE 0.007, 3 of 7, at RMSE 24.18).
+     - Every tuned model beats its shuffled-label run on 7 of 7 windows under both scores (RMSE 2.8 to 4.2 lower,
+       r 0.13 to 0.17 higher): the signal is real.
+
    * **Consistency:** sepsis_survival_minimal_clinical_records was retired when the methods beat a simple rule by a gain
      too small for the decision, and breast_cancer_prediction when a single read matched them; california was kept on
      a real gain[^t4].
    * **Panel:** the panel read the location mean + trend against the training mean as a small real signal and did not
      weigh a single-column rule against the models; no agent argued for retiring.
-   * **Unknown:** whether a model with its capacity chosen on the training seasons clears the location mean + trend
-     (RMSE) or the line's earlier mean (within-group score) on most windows; the same tuned run the consistency check
-     of issue 1 asks for settles both.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
@@ -312,9 +363,11 @@ risk 0): the use case is written from the paper's aim, not named by the source, 
      | B | Ship only after the tuned check | tuned LightGBM and a ridge on the ids, per window, paired against the location mean + trend (RMSE) and the line's earlier mean (within-group r); ship if they win on most windows, otherwise back to you under the single-rule test | answers the probe's flag with the evidence the rules name; one run serves issue 1 too | one more measurement before shipping |
      | C | Retire as `Trivial` | the record set to `No` | no task whose models trail a lookup | on untuned evidence only; the rules want tuned methods before a match retires |
 
-   * **Recommendation:** B: the column rules lead or match every model fitted so far, but all of them were untuned, so
-     neither shipping nor retiring rests on the evidence the rules ask for; decide issue 1 first, since the metric
-     names the rule to beat. **Decision:** A, B or C?
+   * **Recommendation:** A (changed from B, whose tuned check is now run): under RMSE the tuned ridges win on 6 and 7
+     of 7 windows, a small gain; under the within-group score (issue 1, B) the line's shrunk earlier mean matches the
+     best models, which leaves the call to you, and the AI would still ship, since that baseline is a per-line mean
+     fitted on the training labels, the breeder's own yardstick rather than a single column, and every model clears
+     shuffled labels on 7 of 7; C if you read a match with the line history as `Trivial`. **Decision:** A, B or C?
 
    **Notes for the AI:** on B, per shipped window fit a LightGBM tuned on the training seasons (inner split by season)
    and a ridge with its penalty chosen the same way, on all features and on the ids and year alone, against the
