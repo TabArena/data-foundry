@@ -140,7 +140,7 @@ data for the candidates and set `cutoffs`; in both cases rewrite `task_summary.s
      - Every model family scores a ROC AUC between 0.975 and 0.997 (LightGBM 0.9973), while the true positive rate at a 0.1% false positive rate moves by points (0.929-0.945).
      - The paper asks for performance "at lower false positive rates (1 in 1000 or below)" ([arXiv 2012.07634](https://arxiv.org/abs/2012.07634), Sec. 1), a range and no single bound, and reports several criteria side by side, so the definition declares the fallback ROC AUC[^met5].
    * **Effect on the task:** a partial ROC AUC with `max_fpr=1e-3` scores where a vendor operates, with about 60 false positives per test window, enough for a stable estimate; it also makes the no-gap split optimistic: training up to the window's start adds 1.3-3.0 points of the true positive rate at 0.1% (0.00006-0.0007 ROC AUC), so it needs a gap of about 7 days[^split10].
-   * **Experiments:** the split auditor measured the gap effect above; families spread in log loss (0.053 / 0.078 / 0.134). Not run: the rank of several methods under both metrics across the three windows.
+   * **Experiments:** the split auditor measured the gap effect above; families spread in log loss (0.053 / 0.078 / 0.134). The rank of five families under both metrics across the three windows is measured in the consistency check below (2026-12-01).
    * **Consistency:** ROC AUC matches ember2024_malware_detection (as implemented), naticusdroid, ugr16 and website_phishing. A partial ROC AUC would be the third exception of its kind (after protein_model_quality_rf_pcp and huesken_sirna_efficacy), so it is a proposal to amend the paper-metric rule, not another exception[^p-exc]. It is decided on sorel's own facts, not together with ember2024[^met10]; here the source states a range, where ember's code fixes `max_fpr=5e-3`.
    * **Panel:** the critic and the domain practitioner want the partial ROC AUC at the paper's 1e-3; the advocate and the precedent checker keep the ROC AUC, since a bound picked from a range would be ours.
    * **Options:**
@@ -169,7 +169,7 @@ data for the candidates and set `cutoffs`; in both cases rewrite `task_summary.s
    * **Background:**
      - The paper says of its baselines that "there remains significant room for improvement, particularly at the lower false positive rates (which the large size of the SOREL-20M corpus now allows us to evaluate with confidence)" (Sec. 1), and it names EMBER's test set (200,000 files) as too small for that region "due to variance issues".
      - ember2024_malware_detection's issue 1 now recommends its partial ROC AUC (up to 0.5%, the bound of the authors' tuning code) in a consistency check of the same date; phreshphish_phishing_pages is scored in its low-rate region since 2026-11-26. Each call stays per dataset.
-   * **Experiments:** from today's task probe on all 1,251,351 files (untuned models, 3 of 3 windows) and the README's windows; the partial ROC AUC itself is not measured:
+   * **Experiments:** from today's task probe on all 1,251,351 files (untuned models, 3 of 3 windows) and the README's windows:
 
      | Family | ROC AUC | log loss |
      |---|---|---|
@@ -183,6 +183,38 @@ data for the candidates and set `cutoffs`; in both cases rewrite `task_summary.s
      | Feb-Mar 2019 | 77,057 | about 54,000 | about 54 |
      | Jan-Feb 2019 | 99,209 | about 61,000 | about 61 |
 
+     2026-12-01, five families fitted on each window's benchmark training sample (1M files, the oldest window
+     985,619) and scored on all its test files (the same families and scripts as ember2024_malware_detection's run of
+     the same date): the untuned linear model, random forest and LightGBM of the task probe, a larger LightGBM (1,000
+     trees, 255 leaves) and an MLP (two hidden layers). Mean over the 3 windows, the range across them in brackets;
+     partial ROC AUC up to a 0.1% false positive rate, standardised (`roc_auc_score(max_fpr=1e-3)`):
+
+     | Family | ROC AUC | partial ROC AUC to 0.1% | TPR at 0.1% FPR | TPR at 1% FPR |
+     |---|---|---|---|---|
+     | LightGBM, larger | 0.9991 (0.9991-0.9992) | 0.979 (0.978-0.981) | 0.970 (0.969-0.972) | 0.989 (0.987-0.990) |
+     | random forest | 0.9977 (0.9971-0.9981) | 0.967 (0.965-0.969) | 0.948 (0.946-0.950) | 0.974 (0.972-0.977) |
+     | MLP | 0.9972 (0.9965-0.9976) | 0.948 (0.939-0.954) | 0.955 (0.954-0.956) | 0.981 (0.979-0.983) |
+     | LightGBM, untuned | 0.9971 (0.9968-0.9974) | 0.942 (0.933-0.950) | 0.918 (0.907-0.933) | 0.966 (0.966-0.967) |
+     | linear | 0.9852 (0.9845-0.9856) | 0.571 (0.546-0.594) | 0.352 (0.223-0.445) | 0.862 (0.844-0.876) |
+
+     Per window: Kendall tau between the five families' order by ROC AUC and by each low-rate score, and a bootstrap of
+     the benign test files (500 resamples with replacement, the malicious files fixed): the share of resamples that
+     keep the window's observed order of all five families.
+
+     | Window | Benign files | Tau: partial AUC / TPR 0.1% / TPR 1% | Full order kept: ROC AUC / partial AUC / TPR 0.1% | Pair that swaps (share kept) |
+     |---|---|---|---|---|
+     | Mar-Apr 2019 | 65,345 | 0.8 / 0.6 / 0.6 | 100% / 94% / 97% | random forest over MLP in partial AUC (95%); MLP over random forest in TPR 0.1% (97%) |
+     | Feb-Mar 2019 | 54,072 | 0.8 / 0.8 / 0.8 | 100% / 58% / 99% | untuned LightGBM over MLP in partial AUC (58%) |
+     | Jan-Feb 2019 | 61,493 | 1.0 / 0.8 / 0.8 | 100% / 71% / 99% | MLP over untuned LightGBM in partial AUC (71%) |
+
+     Reading: the low-rate scores and the ROC AUC agree on the top (larger LightGBM) and the bottom (linear) in every
+     window and every resample; they differ only in the middle, where the MLP moves up under the true positive rates.
+     The ROC AUC spreads the four non-linear families over 0.002, the partial ROC AUC over 3.7 points (linear 0.57
+     against 0.985). With 54 to 65 false positives in the region, the bootstrap SE of the partial ROC AUC is 0.001 to
+     0.002 for the larger LightGBM and the random forest, 0.003 to 0.004 for the untuned LightGBM and 0.008 to 0.012
+     for the MLP; only the MLP / untuned LightGBM pair swaps in a sizeable share of the resamples, in the two windows
+     where the two are 0.003 to 0.004 apart (0.020 apart in the newest window, 99% kept).
+
    * **Options:**
 
      | | Option | What it does | Pro | Con |
@@ -191,7 +223,7 @@ data for the candidates and set `cutoffs`; in both cases rewrite `task_summary.s
      | b | Move to B, the partial ROC AUC up to a 0.1% false positive rate | declared from context, the bound from the paper's "1 in 1000 or below"; no amendment of the paper-metric rule | scores the region the paper names as the dataset's purpose; a kind of score the collection lacks; in line with ember2024_malware_detection's issue 1 as now recommended | 54 to 65 false positives bound the region in each window, fewer benign files than the EMBER test set the paper calls too small for it; the 1.3 to 3.0 points that the last 30 days' labels add at 0.1% then weigh on the test windows' gap (H) |
 
      Effort: a new library metric with its reference check, an effort note under today's rules, not a con.
-   * **Recommendation:** b, as for ember2024_malware_detection: the ceiling, the new kind of score and the source's own stated purpose point to the low false-positive region, and the bound is the end of the range the source names; the noise from about 60 false positives per window is the real cost, and a resampling of the benign test files on the cluster would show whether the families keep their order under it. On b the gap stays the call of the windows (H), not of this issue. **Decision:** a or b?
+   * **Recommendation:** b, as for ember2024_malware_detection: the ceiling, the new kind of score and the source's own stated purpose point to the low false-positive region, and the bound is the end of the range the source names; the noise from about 60 false positives per window was the open cost, and the resampling of the benign test files (2026-12-01) shows the families keep their order under it except one pair 0.003 to 0.004 apart. Unchanged after the run, and firmer: the partial ROC AUC spreads the families by points where the ROC AUC spreads them by thousandths, and the noise moves only near-ties. On b the gap stays the call of the windows (H), not of this issue. **Decision:** a or b?
 
    [^c2-met10]: **MET-10** (Weigh; factor added 2026-11-26): a metric that scores something no metric of the library scores (a fixed base rate, the low false-positive region, a top-k, a cost) counts for it, as it adds to what the benchmark tests; the work of adding it counts against no option. Also: when the call stays in doubt, the metric that adds diversity wins.
    [^c2-met18]: **MET-18** (Should): score inside the group when the actor works within groups; protein_model_quality_rf_pcp and huesken_sirna_efficacy, written as exceptions to the paper-metric rule before it, now enter on its conditions 1 and 2.
@@ -289,7 +321,7 @@ data for the candidates and set `cutoffs`; in both cases rewrite `task_summary.s
      - naticusdroid_android_permissions_dataset was retired because test malware had unrecoverable family siblings in training, so the verdict is a curator's call, not a formality.
    * **Background:** the release has no family label and no similarity hash (the 11 behaviour tags are detection-name tokens and leave as label-side), so the families cannot be recovered; the split is temporal, and a detector does meet new variants of families it was trained on.
    * **Effect on the task:** under a temporal split a known family's new variant is what the use case scores, as in ember2024_malware_detection; naticusdroid's split was random, which put siblings of the same moment on both sides. The share bounds how much of the 0.997 comes from recognising families.
-   * **Experiments:** today's leak probe (all 1,251,351 files; the copies over the 3 windows, the neighbours on the first split; no share measured):
+   * **Experiments:** today's leak probe (all 1,251,351 files; the copies over the 3 windows, the neighbours on the first split):
 
      | Measure | Value |
      |---|---|
@@ -297,6 +329,28 @@ data for the candidates and set `cutoffs`; in both cases rewrite `task_summary.s
      | Label agreement with the nearest training file, closest tenth | 0.996 |
      | Label agreement with the nearest training file, all | 0.931 |
      | Each file's distance to its nearest other file alone (no label), ROC AUC | 0.662 |
+
+     2026-12-01, the share (option C): for every test file of each window, its nearest file among the window's
+     benchmark training sample (the 1M files a benchmark fits on), exact Euclidean search in the leak probe's
+     neighbour space (2,313 numbers standardised on the training sample, the 8 categoricals one-hot; the first
+     sighting left out, as a near copy is the file's content, not its date). The nearest file's label agreement by
+     distance is flat at 99.8% below 0.5 in every window, then 98.1-99.1% from 0.5 to 3, 97-98.5% from 3 to 8 and 92-95%
+     beyond 10, so a near copy is a nearest training file within distance 0.5 (typical nearest distance 5.2-5.5).
+     Scores of the untuned LightGBM on all test files, without the files with a near copy, and on those files only:
+
+     | Window | Test files with a near copy (benign / malicious) | Label agreement of the near copy | ROC AUC: all / without / near copies only | Partial ROC AUC to 0.1%: all / without |
+     |---|---|---|---|---|
+     | Mar-Apr 2019 | 20.0% (18.6% / 23.8%) | 99.8% | 0.9968 / 0.9961 / 0.9990 | 0.933 / 0.934 |
+     | Feb-Mar 2019 | 20.8% (18.5% / 26.3%) | 99.8% | 0.9971 / 0.9966 / 0.9985 | 0.942 / 0.938 |
+     | Jan-Feb 2019 | 21.3% (18.3% / 26.2%) | 99.8% | 0.9974 / 0.9968 / 0.9991 | 0.950 / 0.943 |
+
+     Without the near copies the untuned LightGBM loses 0.0005 to 0.0007 ROC AUC (3 of 3 windows; benign-bootstrap SE
+     of a window's ROC AUC below 0.0001) and -0.001 to 0.006 of the partial ROC AUC (its SE 0.003 to 0.004). The other
+     families lose 0.0003 to 0.0015 ROC AUC and 0.005 to 0.018 partial ROC AUC (the linear model, the random forest and the MLP most),
+     and the order of the five families (issue 2) is the same with and without them in every window, under both
+     metrics. At a looser distance of 3 (agreement 99.2-99.4%) the share is 40% (36-37% of benign, 47-48% of malicious
+     files) and the untuned LightGBM without them scores 0.9963-0.9968 ROC AUC. The share counts look-alikes in the
+     training sample only: in the two newer windows the files older than a year are not in it.
 
    * **Consistency:** ember2024_malware_detection (near copies kept as the task, with the share and the score with and without them); naticusdroid_android_permissions_dataset (retired, random split)[^i6-split25]. The verdicts the rule allows are natural, an entity fix, a temporal fix and not recoverable[^i6-leak42].
    * **Panel:** the domain practitioner named the nearest-neighbour agreement as family memorisation, "real but flatters the model"; no issue was raised.
@@ -309,8 +363,8 @@ data for the candidates and set `cutoffs`; in both cases rewrite `task_summary.s
      | C | Natural verdict with a measured share | as B, plus the share of test files whose nearest earlier file lies within the distance of near copies, and the ROC AUC of the files with and without one | the rule's share; the same form as ember2024_malware_detection | the near-copy distance is ours (no similarity hash in the release) |
      | D | Not recoverable: retire | as naticusdroid_android_permissions_dataset | no family memorisation in any score | the split is temporal, so the variants are the use case; drops the largest public static-detection table |
 
-     Effort for C: a nearest-neighbour run over the vectors on the cluster.
-   * **Recommendation:** C: the families are what a detector meets after its refit, so the look-alikes are natural under the temporal split, and the share with the split of the score shows how far family recognition carries it, as ember2024_malware_detection does; B if no run is wanted. **Decision:** A, B, C or D?
+     Effort for C: a nearest-neighbour run over the vectors on the cluster (done 2026-12-01, see Experiments).
+   * **Recommendation:** C: the families are what a detector meets after its refit, so the look-alikes are natural under the temporal split, and the share with the split of the score shows how far family recognition carries it, as ember2024_malware_detection does. Unchanged after the 2026-12-01 run: a fifth of the test files has a near copy, and leaving them out costs under 0.001 ROC AUC and changes no family's place, so family recognition does not carry the score. **Decision:** A, B, C or D?
 
    **Notes for the AI:** on B or C, add a note after the exact-copies note in `curation_comments` with the verdict (natural, LEAK-42, SPLIT-13) and the numbers; on C, first measure on the cluster for each window the distance from every test file to its nearest earlier file (standardised vector, a sample of the train side as in the leak probe), pick the near-copy distance where the nearest file's label agreement stops rising, and report the share by class and the ROC AUC of untuned LightGBM with and without those files. On D, retire with the marker the curator names. Re-run `dataset check`.
 
