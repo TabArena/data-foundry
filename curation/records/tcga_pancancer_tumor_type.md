@@ -73,7 +73,7 @@ questions.
 
 **Main points:** Keep the four classes sequenced only at BCGSC under a written exception, or ship the other 28 types (decide
 with `sarcoma_methylation_classification` issue 2); confirm the colon and rectum merge, the patient split with its
-stated optimism (decide with `treehouse_pediatric_tumor_type` issue 1 and `cns_tumor_methylation_classification` issue 2), and dropping both quality flags of the source.
+stated optimism (decide with `treehouse_pediatric_tumor_type` issue 1 and `cns_tumor_methylation_classification` issue 2), and dropping both quality flags of the source. Recheck (2026-12-01, for Andrej): issues 5, 6 (`Selection Bias` for confirmed primaries standing in for metastases of unknown primary, the split's declared basis).
 
 **Record judgment:** valid. TCGA's open GDC files with the PanCanAtlas flagship paper; the batch-corrected PanCanAtlas
 matrix is avoided. Fit approximate: primary tumours of known type stand in for the metastases of unknown primary the
@@ -166,6 +166,74 @@ decision is about. Priority 3: gap +, use case 0, source +, shape +, risk -.
    * **Recommendation:** A. **Decision:** A or B?
 
    [^q1]: **CLEAN-1** (Should): clean to the state an expert would ship, adopting the data owners' published list of bad rows. **CLEAN-11** (Should): a row leaves only when it is no task row or a copy.
+
+5. **Mark the record `Selection Bias`, as its rows are confirmed primary tumours while the use case types metastases of unknown primary?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules (the use-case rule amended on 2026-11-11, the field check of a score), decided alike with the same issue opened today for `sarcoma_methylation_classification`; nobody raised it before.
+   * **Problem:**
+     - Every row is an untreated primary tumour taken from the organ that names its class, and the rows the source's pathology review found unclear are dropped (issue 4), while the use case is a metastasis whose origin no one could find.
+     - `fit_reason` names the stand-in, but the record carries no `Selection Bias`, which the selection rule gives for "only typical or confirmed cases" and which `sarcoma` and `lung_adenocarcinoma_metastasis` carry for the same gap[^sb5].
+     - Under the amended use-case rule a primary's organ is settled before its profile is taken, the ground on which `lung_cancer` was retired, so the stand-in deserves an explicit call[^use5].
+   * **Background:** the GDC sample-type filter drops the 394 metastatic files, 368 of them melanomas (SKCM keeps 103 primaries); 221 more files leave on the working groups' pathology exclusions, 39 of them lung tumours without a clear histology. TCGA also accepted a tumour only with a high tumour content (its biospecimen criteria), so the shipped profiles are cleaner than a biopsy of a metastasis.
+   * **Effect on the task:** none on the data; the scores hold for typical primaries of known sites, and the gap to a metastasis of unknown primary is the selection.
+   * **Experiments:** today's task probe (10,000 of the 58,383 genes, 5 of 9 splits) against what the field reports for TCGA-trained tissue-of-origin classifiers ([CUP-AI-Dx, Zhao et al. 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7553237)):
+
+     | Measure | Value | Source |
+     |---|---|---|
+     | Log loss, LightGBM / linear / random forest / class shares | 0.167 / 0.252 / 0.442 / 3.204 | task probe |
+     | Macro ROC AUC, LightGBM | 0.998 (`solved` flag) | task probe |
+     | Top-1 accuracy on TCGA primaries, cross-validation / held-out test | 98.5% / 96.7% | CUP-AI-Dx |
+     | Top-1 accuracy on two independent clinical series | 87.0% / 72.5% | CUP-AI-Dx |
+
+   * **Unknown:** our top-1 accuracy was not computed (the probe reports log loss and ROC AUC), so the match with the field's figure on primaries is read from the macro ROC AUC only.
+   * **Consistency:** `lung_adenocarcinoma_metastasis` was kept (2026-11-11) because its actor's tool is an expression tissue-of-origin test, the tool this task stands for, and tools of that kind are trained on primaries of known origin; `lung_cancer` (retired 2026-11-10) had no such use, its histology being read from the slide that settles it. `ljubljana_primary_tumor` (kept, approximate) is the other tissue-of-origin task.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Approximate fit, no marker (implemented) | `fit_reason` names the stand-in; no marker | no change | misses a concern `sarcoma` and `lung_adenocarcinoma_metastasis` mark; the field's numbers are in no note |
+     | b | Add `Selection Bias` | the marker, an Assessment line with the field's figures and the filter's counts, a clause in `fit_reason` on confirmed, high-content primaries | follows both precedents; names the gap the field measures (97% on primaries, 73-87% clinically) | none found |
+     | c | Retire like `lung_cancer` | `No (Retired)`, `No Good Target / Scientific Discovery` | no task scored on labels the organ already settles | tissue-of-origin tests are built this way and the curation keeps one (`lung_adenocarcinoma_metastasis`); loses the largest many-class expression task |
+     | d | Add the metastases as rows | the 394 metastatic files join, one profile per patient | rows nearer the use case | 368 of the 394 are melanomas, so the specimen (lymph node, skin) would mark one class |
+
+   * **Recommendation:** b; the selection is a concern flag that leaves the verdict, option c would treat the tool the use case names like a cross-check of the slide, and option d would add a class-specific route. **Decision:** a, b, c or d (decide alike with `sarcoma_methylation_classification`)?
+
+   **Notes for the AI:** on b, add `Selection Bias` to `decision_markers`, an Assessment line (394 metastatic files dropped, 368 melanomas; 221 pathology exclusions; the CUP-AI-Dx figures with the link), a clause in `fit_reason` ("the rows are untreated primaries of high tumour content whose type the source's pathology review confirmed; tissue-of-origin classifiers trained on them reach about 97% on TCGA primaries and 73-87% in clinical series"), a CC line and `Andrej` in `checked_by`; re-run `dataset check`. On c, `No (Retired)` with the marker and a CC line, `v2_path` cleared, the folder removed. On d, widen `PRIMARY_SAMPLE_TYPES` to the metastatic types, keep one file per patient (primary first), re-run `dataset check` and the leak and task probes, and add the specimen route to the `Class-dependent Recording` notes.
+
+   [^sb5]: **Selection bias** (selection.md, Patterns): rows not drawn from the population the use case predicts for,
+     such as only typical or confirmed cases (`sarcoma`), are marked `Selection Bias`; the verdict is usually still
+     `Yes`, the gap is named in `fit_reason`, and a selection alone never makes the fit None.
+   [^use5]: **USE-1** (Must; amended 2026-11-11): a label read from the same specimen the features measure and settled
+     before them leaves only a cross-check; a label found by a separate work-up is ground truth, also for a retrospective
+     series of resolved cases; `lung_adenocarcinoma_metastasis` kept with an expression tissue-of-origin test as the
+     actor's tool. **TP-11** (Must): check the score against what the field reports; a gap from selected rows is
+     explained by the selection, and a score in line with the field needs nothing more.
+
+6. **Declare the split's basis as a new patient at the TCGA sites, or as a tumour from a hospital and laboratory the data does not hold?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's split decision tree; the port onto main declared the first answer with no curator words, and `sarcoma_methylation_classification` has the same question open from its port.
+   * **Problem:**
+     - The definition declares the random leaf for a new item of the kinds the data holds, while its own time-basis text and splits comment say the use case (a biopsy of any hospital, sequenced in a clinical laboratory) meets hospitals and laboratories the data does not hold[^leaf6].
+     - On that reading the tree takes the place step, where the sites fail the enough-groups check (the leukaemia comes from one site, 71 of 78 adrenocortical carcinomas from another) and each patient has one row, so it ends at a random split forced from a group, with a group basis naming site and sequencing centre[^place6].
+   * **Effect on the task:** none on the rows or the folds; the README and the data tags say either that the type is fixed and other places are untested, or that the split is random although the use case holds out a place (`ForcedIIDFromGrouped`).
+   * **Consistency:** `sarcoma` and `lung_adenocarcinoma_metastasis` declare the first; `pheochromocytoma_paraganglioma_metastasis` and `deafness_gene_carrier_hearing_loss` reach the forced place leaf. Issue 3's option B (sites held out, the leukaemia by patient) would be a departure from either leaf.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | A new patient's tumour (implemented) | `Timeless` on the random leaf; other hospitals and laboratories named as untested | same as `sarcoma`; matches issue 3's "a lab types the tumours of new patients" | the declared basis is not the use case the definition writes |
+     | b | A tumour from another hospital and laboratory | `Timeless` plus a group basis on the tissue source site and the sequencing centre, the forced place leaf | the tag tells a reader the use case asks for more than the split tests, as the splits comment already says | departs from `sarcoma` unless it moves too |
+
+   * **Recommendation:** b, decided with issue 3 and with `sarcoma_methylation_classification` issue 6: here the use case names a cancer of unknown primary, which by its nature comes from outside the 695 sites and the two sequencing centres. **Decision:** a or b?
+
+   **Notes for the AI:** on b, set `split_leaf = "L-PLACE.random"`, keep the `Timeless` time basis and add `group_basis = GroupBasis(...)` (imported from `data_foundry.definition`) naming the tissue source site (695 sites, one type each) and the sequencing centre, why they cannot be held out (the leukaemia's one site, 71 of 78 adrenocortical carcinomas at one site, four classes at one centre) and the overlap left (every test patient's site and centre are in training); re-run `dataset check` and the split tests.
+
+   [^leaf6]: **SPLIT-36** (the split decision tree, walked from the collection type) and **SPLIT-34** (banked tumour
+     specimens profiled by a laboratory are experimental results); the tree's first question for them is what the
+     model meets in use: a new item of the kinds held, or another laboratory, site or instrument.
+   [^place6]: **SPLIT-35**: when the use case holds out a group the split cannot hold out, the split is random with
+     `ForcedIIDFromGrouped` and a group basis that names the group and the overlap left; the enough-groups check counts
+     places as one when a test fold cannot hold whole groups with every class present.
 
 **Review panel:** ship after changes (mediator). Full panel; the rebuttal round was skipped because the advocate's and the critic's briefs converged. Claim audit: no validity claim refuted; the plate batch measured (as strong as the site batch) and two counts corrected. Column audit: no column leak; the route lives in the non-polyadenylated gene types (noted). Split audit: right with notes (patient split, optimism stated). Task gamer: no exploit beats noise. Blind review: would benchmark; asks for fewer genes and a log, kept raw by the lossless rule. Applied with no decision: the plate sentence, GDC Data Release 46.0 and Hoadley et al. 2018 cited, the primary-only filter, 284 glioblastomas, the route note, the top-1/top-3 note, raw TPM kept; the colon and rectum merge (issue 2) implemented. Not finished: the hidden-group, task and full-width leak probes. Disputed and handed over: the four BCGSC classes (issue 1). The builder's draft, which the advocate, critic, split audit, column audit and precedent check answer, numbered the issues differently: its issue 2 (site split) is issue 3 here, and its issue 3 (colon and rectum) is issue 2 here. The mediator's 'about 1,400 rows' for the BCGSC classes is 1,123 (173 + 388 + 411 + 151, dataset.py).
 
