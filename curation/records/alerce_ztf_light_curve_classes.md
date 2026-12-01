@@ -6,6 +6,8 @@ checked_by:
 - Andrej
 suggestion: TBD -> Yes
 priority: 4
+decision_markers:
+- Selection Bias
 tags:
 - AI-Filled (Verify)
 - Survey
@@ -54,6 +56,14 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-11-29):** review panel (full): ship after changes; disputed: USE-1 and USE-8 (the follow-up use case and the fit reason, a Must gap or wording; the same remedy, made), SPLIT-23 (same-star averaging over test rows rebuilt from the coordinates: a note, a declared context or coarser coordinates; settled as a note), TP-8 (the rarest classes' share of the loss; measured by the mediator, holds); for the curator: issues 1-4. Priority 4: gap +, use case +, source +, shape +, risk - (physics and astronomy and multiclass are thin; the broker's deployed classifier on these features; the open issues are a scope departure from htru2 and a measured selection of catalogued sources, not the rows or the split).
 
+CC (2026-11-30, Andrej): `Selection Bias` marker added (review issue 2, B: "Add the marker."), as on kepler_dr24_tce_vetting: the labelled rows are the ZTF sources an external catalogue lists, the use case classifies the sources no catalogue lists, and the two differ strongly (a classifier separates labelled from unlabelled sources at ROC AUC 0.946, 0.917 without position; median |b| 30 against 7 degrees; median g detections 25 against 13; test rows re-weighted to the stream's predicted class mix score log loss 1.125 against 0.209). The 152 features and `dataset.py` stay.
+
+CC (2026-11-30, Andrej): the declared metric (log_loss) is checked, kept over the paper's tuning criterion (balanced accuracy) (review issue 3, A): "As far as I understand the paper reports multiple metrics and there is no particular reason to use hard metrics, so we go with log loss".
+
+CC (2026-11-30, Andrej): `gal_l` and `gal_b` stay as features, as in the source and the deployed broker (review issue 4, A); the `Selection Bias` marker names the catalogues' sky footprint that carries a small part of their gain (|b| alone gives 0.0093 of their 0.011 log-loss gain).
+
+**Assessment (AI, 2026-11-30):** issues 2-4 applied as marked (`Selection Bias` added; `log_loss` and the galactic coordinates kept; `dataset.py` unchanged). For issue 1 (open), the raw light curves were downloaded from the ALeRCE API for a class-stratified sample of 15,462 labelled objects (all ids of a class up to 1,500; detections up to 2020-06-09) and models compared on the same 3 star-grouped folds x 2 seeds: LightGBM on the 152 features log loss 0.509 and balanced accuracy 0.742; a bidirectional GRU on the light curve 0.795 / 0.625; a 1D-CNN 0.907 / 0.570; either network with the 152 features added 0.618-0.629 / 0.669-0.675. The sequence models do better only on the rarest supernova classes (SNIbc, SLSN).
+
 ## Review
 
 **Outcome:** added. The labelled set of the ALeRCE light-curve classifier (Sanchez-Saez et al. 2021, Zenodo 4279623,
@@ -63,9 +73,10 @@ recommends shipping after changes; the changes that needed no decision are made 
 sample building, `fit_reason` led by light-curve length, the scope note with the search for light-curve models, the
 metric reason rewritten, notes on same-star averaging and the young-stellar-object clusters in `splits_comment`, the
 forward branch in `time_basis`, `sgscore1 == 0.5` set to missing, four text fixes, and the `groups_labels_constant`
-warning accepted with the split: 3 of 5,780 multi-id groups carry two classes from separate cross-matches). Four
-issues are left: scope against htru2 (1), the `Selection Bias` marker (2), the metric (3) and the galactic
-coordinates (4).
+warning accepted with the split: 3 of 5,780 multi-id groups carry two classes from separate cross-matches). Decided
+2026-11-30: the `Selection Bias` marker is added (2), `log_loss` stays (3), `gal_l` and `gal_b` stay (4). Open:
+scope against htru2 (1), now with a measured sequence-model test (LightGBM on the features beats a GRU and a 1D-CNN
+on the raw light curves).
 
 Validity:
 * SEL-1 and SEL-2 hold: the source's own task and release; SEL-12 holds on the deployed feature classifier, a stated
@@ -97,9 +108,9 @@ released, so it is a lead for the data scout, not an issue.
 Weighed: source +, size +, gap + (no physics and astronomy task accepted), deployed tabular use +, selection -
 (issue 2).
 
-**Main points:** Keep the task in scope on the deployed feature classifier, departing from htru2 (1); add the
-`Selection Bias` marker, as on kepler_dr24_tce_vetting (2); keep `log_loss` with the rewritten reason, or the paper's
-macro recall (3); keep `gal_l`, `gal_b` (4).
+**Main points:** Keep the task in scope, departing from htru2 on the measured fact that LightGBM on the 152
+features beats sequence models on the raw light curves (log loss 0.509 against 0.795 on a 15,462-object sample) (1).
+Settled: `Selection Bias` added (2), `log_loss` (3), `gal_l` and `gal_b` kept (4).
 
 **Issues for Andrej:**
 
@@ -151,6 +162,48 @@ macro recall (3); keep `gal_l`, `gal_b` (4).
      models are clearly better, judged per dataset. Vectorized image, text, audio or time-series data is fine where
      tabular models are competitive." principles.md, "Consistent judgement": like cases alike, an exception names its
      fact.
+
+   **Andrej (2026-11-30, discuss):** Test a sequence model first, then decide
+
+   **Answer (AI, 2026-11-30):**
+   * Asked: does a model on the raw light curves beat the tabular model on the 152 features?
+   * The light curves are obtainable: the ALeRCE API serves each ZTF id's alert detections (time, band, difference
+     and corrected magnitude, error, sign); the paper's Zenodo record holds none. Downloaded for a class-stratified
+     sample, every id of a class up to 1,500 per class: 15,462 objects (all 24 SLSN, 94 SNIbc, 328 SNII and 1,272
+     SNIa; 1,500 of each large class), all found, cut at 9 June 2020 as the features file (median 55 detections, at
+     most 256 kept per object, evenly spaced).
+   * Run: on these objects, the same folds for every model, 3 folds grouped by star (`sky_object`) x 2 seeds:
+     LightGBM (hessian floor 1) on the 152 features; a two-layer bidirectional GRU and a dilated 1D-CNN on the
+     per-detection sequence (time since first detection, gap, band, magnitude minus the object's median, error,
+     sign); each network also with the 152 features joined before its head. The networks stop early on a held-out
+     tenth of the training stars. Log loss lower is better, balanced accuracy higher; mean of the 2 seeds:
+
+     | Model | Log loss | Balanced accuracy | Log loss, at most 13 detections (1,341 objects) |
+     |---|---|---|---|
+     | LightGBM, 152 features | 0.509 | 0.742 | 0.777 |
+     | GRU, light curve | 0.795 | 0.625 | 1.121 |
+     | 1D-CNN, light curve | 0.907 | 0.570 | 1.184 |
+     | GRU, light curve + 152 features | 0.618 | 0.675 | 0.788 |
+     | 1D-CNN, light curve + 152 features | 0.629 | 0.669 | 0.810 |
+     | class shares | 2.530 | 0.067 | |
+
+     LightGBM wins on both seeds and both metrics; the sequence alone is 0.29-0.40 worse in log loss, and with the
+     features added the networks still trail LightGBM alone. The sequence models do better only on the rarest
+     transients (mean negative log probability of the true class against LightGBM: SNIbc 2.8 against 4.0 and SLSN 3.6
+     against 3.8 with the GRU; SNII 0.90 against 1.23 with the GRU and the features), classes of 24 to 328 objects.
+   * What the sample covers: a class-balanced draw (so the log loss is not the full task's 0.21), detections only
+     (no non-detections and no AllWISE colours, which the features carry), untuned networks of one size. A tuned
+     transformer in the style of ATAT may close part of the gap; nothing here shows a sequence model "clearly
+     better", the test the rule asks for[^sel12].
+   * Options:
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep in scope (implemented) | the dataset as now; the scope note gets this test | measured: the tabular model beats sequence models on the raw light curves, the fact that sets it apart from htru2 | untuned networks, a sample of the set |
+     | B | Out of scope, as htru2 | `No`, `Wrong Domain / Source Modality` | follows htru2's call | against the measurement here |
+
+   * Recommendation: A, with this result written into the scope note of `curation_comments` once you decide;
+     htru2 went `No` without such a test. **Decision:** A or B?
 
 2. **Mark the record `Selection Bias`?**
 
@@ -205,6 +258,12 @@ macro recall (3); keep `gal_l`, `gal_b` (4).
      "objects picked for measurement when the use case predicts for the objects that were not picked", are marked
      `Selection Bias`, a concern flag; the verdict is usually still `Yes` (Andrej, 2026-10-20). USE-8 (Must): write
      how closely the data mirrors the use case.
+
+   **Andrej (2026-11-30, change):** Option B: Add the marker.
+
+   **Resolved (2026-11-30, Andrej):** B. `Selection Bias` is on the record's decision markers, with a CC line that
+   carries the tables above; `dataset.py` is unchanged (152 features, the gap stays in `fit_reason` and the class-mix
+   note), so no check was re-run.
 
 3. **Score by log loss, or by the paper's tuning criterion (balanced accuracy)?**
 
@@ -261,6 +320,12 @@ macro recall (3); keep `gal_l`, `gal_b` (4).
      and the task acts on hard decisions at that point; it is "coarse on small folds". **MET-8** (Should): prefer the
      probabilities; "a probability serves any threshold and cost a user later picks".
 
+   **Andrej (2026-11-30, ok):** As far as I understand the paper reports multiple metrics and there is no particular
+   reason to use hard metrics, so we go with log loss
+
+   **Resolved (2026-11-30, Andrej):** A as implemented: `log_loss`, the fallback, with the rewritten reason;
+   `dataset.py` unchanged; the metric's CC line is in the comments.
+
 4. **Keep `gal_l`, `gal_b` as features?**
 
    * **Problem:**
@@ -299,6 +364,11 @@ macro recall (3); keep `gal_l`, `gal_b` (4).
 
    [^sdss]: sdss_17's record judgment: the sky position stays; it also carries the footprint of the targeting
      programmes, part of the selection the marker names (Lennart and Andrej).
+
+   **Andrej (2026-11-30, ok):** As implemented (A).
+
+   **Resolved (2026-11-30, Andrej):** A as implemented: `gal_l` and `gal_b` stay (152 features), with the
+   `Selection Bias` marker of issue 2 naming the catalogues' footprint, as on sdss_17; `dataset.py` unchanged.
 
 **Review panel:** ship after changes (mediator). Tier full: seven evidence agents, the advocate and the critic with
 one rebuttal each, the mediator. Claim audit: the data claims hold (counts, classes, files, licence, checksum, groups,

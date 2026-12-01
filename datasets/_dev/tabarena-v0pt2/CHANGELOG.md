@@ -1,5 +1,29 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-11-30, the curator's first marks on the thirteen gap datasets (no container built)
+
+The decided issues are resolved in each record's `## Review`; the questions in the notes are answered there and stay
+open.
+
+- els2002_bachelors_attainment (Andrej, issues 1 B, 2 B): the target is a bachelor's within 72 months of college entry
+  (`F3PS2BA` 0 to 72) for entrants of 2003 to 2005: 6,357 students (61.3% Yes), 40 features; whole base-year high
+  schools are held out as in the HSLS sibling (733 schools, `L-FORCED.groups`, `ForcedGroupedFromTemporal`; LightGBM
+  ROC AUC 0.740 random and grouped). Race stays a feature while issue 3 waits on a consistency question.
+- hsls09_postsecondary_enrollment (Andrej, issues 1 B, 3 B): the parent's religion (`P1RELIGGRP`, `P2RELIGGRP`) is
+  dropped, 1,979 features; the split already holds out whole schools. Race and ethnicity get issue 4, tied to the ELS
+  sibling's issue 3.
+- london_passenger_mode_choice (Andrej, horizon B): nine two-month test windows, October-November 2013 to
+  February-March 2015, each training on 52% to 97% of the trips; the short newest period accepted (every March is a
+  fieldwork low).
+- bacteremia_vienna (Andrej, issue 2 B): the fit is approximate (the source does not say which request and culture
+  make a row).
+- alerce_ztf_light_curve_classes (Andrej, issue 2 B): the record takes the `Selection Bias` marker; `log_loss` and
+  the galactic coordinates are kept.
+- tanzania_rural_water_points_2015 (Andrej, issue 1 A): retired as `Duplicate` of `pump_it_up_tanzania_water_points`,
+  folder removed.
+- Signed off as built: the Ofsted horizon, crash2's three undated deaths left out, London's licence note, HSLS's early
+  college starters, bacteremia's owner question not sent.
+
 ## 2026-11-27 to 11-29, thirteen gap datasets added with full review panels (no container built)
 
 Datasets for thin areas of v0.2 (physics and astronomy, education and social science, multiclass, clinical), each

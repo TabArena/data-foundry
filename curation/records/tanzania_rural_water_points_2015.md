@@ -4,8 +4,9 @@ name: Water Points Location in Rural Water Supply - July 2015 (Tanzania Ministry
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
-suggestion: TBD -> Yes
-priority: 3
+suggestion: 'No'
+decision_markers:
+- Duplicate
 tags:
 - AI-Filled (Verify)
 - Database Snapshot
@@ -28,7 +29,6 @@ source_links:
 - '# the portal''s Terms and Conditions, 2017 and 2020 versions (Wayback)'
 - https://web.archive.org/web/20170203083859/http://opendata.go.tz/pages/kanuni-na-masharti
 - https://web.archive.org/web/20200429182821/http://opendata.go.tz/en/pages/kanuni-na-masharti
-v2_path: datasets/_dev/tabarena-v0pt2/tanzania_rural_water_points_2015/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -54,9 +54,14 @@ CC (2026-11-29, Andrej): build the open alternative to pump_it_up if one exists 
 
 **Assessment (AI, 2026-11-29):** review panel (full): don't ship as its own task, `Duplicate` of `pump_it_up_tanzania_water_points` (made in either case: the point's name replaced by a stable id, placeholder names and the unknown source type missing, the two borehole spellings merged, a `splits_comment` and the measured neighbour reliance in `fit_reason`, notes corrected); disputed: PROV-6/PROV-7 (which release stays: issue 1, shared with `pump_it_up_tanzania_water_points`'s issue 1; on the same 34,017 points Pump it Up's inputs win by 0.118 log loss under random folds and 0.157 under district folds), USE-10/USE-9 and TP-2 (the use-case reading and split if this record stays); for the curator: issues 1-2. Priority 3: gap +, use case -, source +, shape +, risk - (the use case is ours and overstates the fit; recommended `Duplicate`).
 
+CC (2026-11-30, Andrej): `No` / `Duplicate` of `pump_it_up_tanzania_water_points` (review issue 1, A: "Keep Pump it Up, this record Duplicate."; PROV-6). The Ministry's July 2015 register is the same water-point register, label and actor as Pump it Up's competition cut: 68.4% of Pump it Up's located points match a point here by name and position, with labels agreeing on 97.2% (99.84% on 34,072 points matched one to one); on the same 34,017 points and folds Pump it Up's inputs score better (log loss 0.585 against 0.703 under random folds, 0.796 against 0.953 under held-out districts), and this release's columns add nothing on top. The folder leaves the working copy; issue 2 (use case and split) is moot.
+
+**Assessment (AI, 2026-11-30):** retired as `Duplicate` on the curator's mark: `suggestion` `No`, marker `Duplicate`, `v2_path` cleared, the dataset folder removed from the working copy. The evidence is the pair test of the review (5 folds x 2 seeds, untuned LightGBM, 34,017 matched points with one label). Pump it Up's record names this one as the duplicate; whether a larger Pump it Up can be built from both releases is answered in Pump it Up's review (issue 1).
+
 ## Review
 
-**Outcome:** added; recommended `No` (`Duplicate` of `pump_it_up_tanzania_water_points`). The Tanzanian Ministry of
+**Outcome:** not added; retired on 2026-11-30 as `No` (`Duplicate` of `pump_it_up_tanzania_water_points`, issue 1
+A); the folder is removed and issue 2 is moot. As added and reviewed: the Tanzanian Ministry of
 Water's rural water-point register of July 2015, from the government portal's datastore dump: is a rural water point
 functional, functional but in need of repair, or not functional; 81,991 points x 10 features (place, coordinates, an
 id of the point's name, source type, population served), random 3 x 3 folds, fallback `log_loss`. The review panel recommends not shipping it as its own task: it
@@ -69,8 +74,8 @@ give skill 0.273 over the class prior, nearly all from neighbours' status, and h
 are missing, notes corrected. Weighed: the Ministry's own first-party release with 22,652 more points (+) against a
 copy of one register that carries none of the inputs that score the task (-).
 
-**Main points:** Which release of the register stays, decided once with Pump it Up's issue 1, recommended this
-record `Duplicate` (1); only if this record stays, the use case and split (2).
+**Main points:** Decided: Pump it Up keeps the task and this record is its `Duplicate` (1); the use case and split
+are moot (2).
 
 **Record judgment:** valid as data, not as its own task. A government register with a three-class status, real and
 tied to the portal's release by md5 at a pinned commit; the licence is the portal's general terms, a note for the
@@ -147,6 +152,13 @@ release checklist. Its rows are mostly the points Pump it Up was drawn from, wit
    [^ev4]: **EV-4** (Must): a licence or redistribution terms are never evidence for a verdict; they are a note and
      an item of the release checklist.
 
+   **Andrej (2026-11-30, change):** Option A: Keep Pump it Up, this record Duplicate.
+
+   **Resolved (2026-11-30, Andrej):** A. This record is `No` with the `Duplicate` marker naming
+   `pump_it_up_tanzania_water_points` (PROV-6, the pair test above), `v2_path` cleared and the folder removed from the
+   working copy; the CC line is in the comments. Pump it Up's issue 1 is resolved the same way, and issue 2 here is
+   moot.
+
 2. **Only if this record stays: fill in points within mapped villages, or hold out whole districts?**
 
    * **Problem:**
@@ -200,6 +212,9 @@ release checklist. Its rows are mostly the points Pump it Up was drawn from, wit
      (a signal here); step 2, whether the signal is large enough to change the decision, is the curator's call.
      Precedent: forest_fires, retired as too small (2026-11-11).
      **SPLIT-4** (Must): the split follows what the deployed model meets; the gap between splits never decides.
+
+   **Resolved (2026-11-30, Andrej):** moot: issue 1 A retired this record as `Duplicate`, so no use case or split
+   ships; `dataset.py` was not changed before the folder was removed.
 
 **Review panel:** don't ship as its own task; `Duplicate` of `pump_it_up_tanzania_water_points` (mediator). Claim
 audit: 35 claims, 28 hold, 4 slightly wrong (fixed), 3 untested (the archived licence and page quotes). Blind review:

@@ -53,14 +53,25 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-11-27):** review panel (full): ship after changes (made: reserve codes per column, so 43 standardised scores keep their negative values; the GPA and credits of grades 9 to 11 added after a test of their missingness; 423 answer-scale columns ordered; the fit, the collection window, the outcome wording and the school-key note corrected); disputed: USE-8/CLEAN-22 (all columns or an actor-test list); SPLIT-24/SPLIT-36 (regime, leaf) and SEL-1 (race, sex) differ only from the `els2002_bachelors_attainment` panel; SEL-1 (religion); USE-3/USE-5 (the 263 early starters); for the curator: issues 1-3 (1: shared with `els2002_bachelors_attainment`, its issue 2). Priority 4: gap 0, use case +, source +, shape +, risk 0 (no leak; the open calls change the inputs, not whether it ships).
 
+CC (2026-11-30, Andrej): the split stays grouped by school and the inputs stay all columns of the 2009 and 2012 rounds, while `els2002_bachelors_attainment` is now grouped by high school too (review issue 1, B: "Align the split, keep the input policies. Note that we drop race & ethnicity though."); the race and ethnicity drop waits for the consistency question in the ELS sibling's issue 3 and has its own item here (issue 4).
+
+CC (2026-11-30, Andrej): the 263 students who started college in 2011 or 2012 stay, with the note (review issue 2, A, as implemented).
+
+CC (2026-11-30, Andrej): the parent's religious group (`P1RELIGGRP`, `P2RELIGGRP`) is dropped (review issue 3, B: "Drop both.").
+
+CC (2026-11-30, Andrej): the declared split (grouped on `school`, rebuilt from the school's administrator and counselor answers, 934 schools, 3 repeats of 3 folds, `UnseenGroup`) is checked, as implemented; the ELS sibling now holds out whole schools too.
+
+**Assessment (AI, 2026-11-30):** with the religion columns dropped, `dataset check` gives 0 errors and 0 warnings: 17,323 students, 1,979 features (1,981 before), 9 school-grouped splits. The split is unchanged, so the group probe was not run again (random 0.887 against grouped 0.887 in the review). Race and ethnicity (`X1RACE` and the related columns) stay until issue 4 is decided.
+
 ## Review
 
 **Outcome:** added. The HSLS:09 public-use student file (NCES, 2018): 17,323 students of the national 9th-grade
 cohort of fall 2009, predicted at the end of 11th grade (spring 2012) on whether they attend any college or other
-postsecondary school by February 2016 (75.3% Yes), from 1,981 columns of the base year, the first follow-up and the
+postsecondary school by February 2016 (75.3% Yes), from 1,979 columns of the base year, the first follow-up and the
 grades 9 to 11, held out by whole schools (934, rebuilt from the school's questionnaire answers), scored by ROC AUC
-(fallback). The AI recommends shipping it; the panel's changes are made (below), and three questions are left to
-Andrej, the first of them shared with `els2002_bachelors_attainment`.
+(fallback). Decided 2026-11-30: the split stays by school and the ELS sibling now holds out schools too (issue 1, B),
+the 263 early starters stay (issue 2, A), the parent's religion is dropped (issue 3, B). Open: race and ethnicity
+(issue 4), which waits on the consistency question in the ELS sibling's issue 3.
 
 ```text
 Verdict: ship after changes (made).
@@ -100,9 +111,8 @@ For the curator: issue 1 (shared with ELS's issue 2: inputs, split, race and sex
   June"; He et al. study "a close outcome"; a median of 18 students per school; the school-key note corrected; notes on
   the 263 early starters and on race and sex.
 
-**Main points:** One input policy, split regime and stance on race and sex for the two NCES cohorts, or each as
-built (1, the same options as ELS's issue 2); keep the 263 students who started college in 2011 or 2012 with a note, or drop some or all of
-them (2); keep or drop the parent's religion (3).
+**Main points:** Keep or drop race and ethnicity (`X1RACE` and the related columns) as in the ELS sibling (issue 4,
+decided with the ELS sibling's issue 3).
 
 **Issues for Andrej:**
 
@@ -173,6 +183,15 @@ them (2); keep or drop the parent's religion (3).
    [^sel1]: **SEL-1** (Must): ethics; bemtpl97 (CC 2026-11-05, Lennart) dropped `sex` only because a law bars it for
      the actor.
 
+   **Andrej (2026-11-30, change):** Option B: Align the split, keep the input policies. Note that we drop race & ethnicity though.
+
+   **Resolved (2026-11-30, Andrej):** B for the split and the inputs. This definition stays as built: all columns of
+   the two known rounds plus the grades, whole schools held out (`L-PLACE.groups`, `UnseenGroup`); the ELS sibling now
+   holds out whole high schools too (its issue 2, B; there LightGBM scores 0.740 grouped and random alike). The race
+   part of the note waits: the ELS sibling's drop of race (its issue 3) departs from the rule on a factor the actor may
+   no longer use, which removes a factor only when a law bars it, and is open there as a consistency question. So race
+   and ethnicity stay in this definition for now, and their drop has its own item here (issue 4).
+
 2. **Keep the 263 students who started college before or around the prediction point?**
 
    * **Problem:**
@@ -214,6 +233,11 @@ them (2); keep or drop the parent's religion (3).
    [^use3]: **USE-3** (Must): the inputs and the rows are what the actor has at the prediction point; **USE-5**
      (Must): the target is what the actor acts on.
 
+   **Andrej (2026-11-30, ok):** As implemented (A).
+
+   **Resolved (2026-11-30, Andrej):** A, the 263 students who started college in 2011 or 2012 stay (17,323 rows), with
+   the anomaly note that names them.
+
 3. **Keep the parent's religion as an input?**
 
    * **Problem:**
@@ -237,6 +261,47 @@ them (2); keep or drop the parent's religion (3).
 
    **Notes for the AI:** on B, drop `P1RELIGGRP` and `P2RELIGGRP` in `_clean` step 3 with a note bullet citing
    review issue 3, re-run `dataset check`, and add a CC line.
+
+   **Andrej (2026-11-30, change):** Option B: Drop both.
+
+   **Resolved (2026-11-30, Andrej):** B. `P1RELIGGRP` and `P2RELIGGRP` leave in `_clean` step 3 (`RELIGION`), with a
+   notes bullet citing this issue. `dataset check`: 0 errors, 0 warnings; 17,323 rows, 1,979 features (1,981 before),
+   9 school-grouped splits.
+
+4. **Drop race and ethnicity (`X1RACE` etc.) as in the ELS sibling?**
+
+   * **Problem:**
+     - Your note on issue 1 says race and ethnicity leave; the student's race and ethnicity (`X1RACE`, `X1HISPANIC`,
+       `X1WHITE`, `X1BLACK` and the like, with their 2012 copies) and the parents' race (`X1PAR1RACE`, `X1PAR2RACE`,
+       `X1MOMRACE`, `X1DADRACE`, with their 2012 copies) ship as inputs.
+     - The same drop in the ELS sibling (its issue 3, B) departs from the rule on a factor the actor may no longer
+       use, which removes a factor when today's law bars it for the actor[^r4-tension]; no law bars race for advising
+       outreach.
+   * **Effect on the task:** none measurable; without sex, race, the parents' race and religion LightGBM scores ROC
+     AUC 0.881 against 0.880 (3 school-grouped folds); race alone was not measured.
+   * **Consistency:** the ELS sibling's issue 3 holds the consistency question (the precedents `cps88wages`,
+     `diabetes_130_us`, `nhanes_dxa_body_fat` keep race; the fact that could set the two NCES tasks apart is colleges'
+     own practice, Texas A&M and EAB). This dataset's actor differs: a district or college-access programme at the
+     end of 11th grade, not a college; the practice cited there is a college's.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep (implemented) | 1,979 features; the race columns stay with their note | the rule as written and its precedents | the siblings differ if ELS drops race |
+     | B | Drop | the student's and the parents' race and ethnicity columns leave | the two NCES tasks alike, as your note on issue 1 asks | needs the same exception or amendment as ELS's issue 3, with a fact that holds for this actor too |
+
+   * **Recommendation:** decide with the ELS sibling's issue 3: if you take the drop there as an amendment, B follows
+     here; if as an exception for colleges' practice, A, since this actor is not a college, unless the exception names
+     advising programmes too. **Decision:** A or B?
+
+   **Notes for the AI:** on B, drop the student's and the parents' race and ethnicity columns of both rounds by name
+   in `_clean` step 3 (list them from the raw header: `X1RACE`, `X1HISPANIC`, `X1WHITE`, `X1BLACK`, `X1ASIAN` and the
+   other `X1` race flags, `X1PAR1RACE`, `X1PAR2RACE`, `X1MOMRACE`, `X1DADRACE`, their `X2` copies, and the student
+   questionnaire's own race items), rewrite the "Kept as inputs" bullet and `known`, re-run `dataset check` and add a
+   CC line; sex stays unless you say otherwise.
+
+   [^r4-tension]: principles.md, "Tensions", the row on a rating factor known at the prediction point against a factor
+     the actor may no longer use (USE-1, USE-6; amended 2026-11-09, Andrej).
 
 **Review panel:** ship after changes (mediator). Claim audit: 30 claims, 24 hold, 2 refuted (the reserve-code masking and the two checklist rows resting on it; fixed), 2 partly wrong in wording (fixed), 2 untested. Blind review: include with changes; main concern the masked negative values (fixed). Task gamer: nothing beyond the noise of ±0.003. Debate: agreed on the masking fix, the wording, the scales and the school split; the grades 9 to 11 settled by the mediator's test (added); disputed: the input policy (issue 1); the split and race and sex differ only from the ELS panel (issue 1); the 263 early starters (issue 2), religion (issue 3).
 

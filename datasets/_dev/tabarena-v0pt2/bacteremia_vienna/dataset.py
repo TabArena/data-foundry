@@ -114,12 +114,12 @@ class BacteremiaVienna(AbstractCuratedDataset):
             "(August to December 2010) are not public. We set 25 impossible values (haematocrit near 0, potassium "
             "36.6) to missing."
         ),
-        fit="direct",
+        fit="approximate",
         fit_reason=(
-            "The inputs are the tests taken when the culture is requested and the label is the culture's result, as "
-            "in use. The tool would score later patients, which a random split does not test; the public file has no "
-            "dates. The source excluded patients by their culture's result (contaminants, fungi, isolates without a "
-            "species, rare species; about 3%), so the task is slightly cleaner than in deployment."
+            "The inputs are the tests taken with the culture request and the label is its result, but the paper "
+            "keeps one row per patient without saying which request of a patient with several gives the "
+            "values, nor whether the label is that request's culture or any of the stay. The tool scores later "
+            "patients, which a random split does not test; 3% were excluded by their culture's result."
         ),
     )
 
@@ -235,6 +235,8 @@ class BacteremiaVienna(AbstractCuratedDataset):
         - No duplicate rows; no two patients share all 51 predictors.
         - One row per patient; the paper counts patients, not culture episodes, and does not say which request of a
           patient with several gives the laboratory values, nor whether the label covers every culture of the stay.
+          An unverified label definition is a known gap, so the fit is approximate; it goes back to direct if the
+          owner confirms the index request and its culture.
         - The number format scores ROC AUC 0.617 alone (leak probe 17), from the eosinophil count and share: a value
           of 0, written without decimals, is the value itself (eosinopenia goes with bacteremia, single-feature ROC
           AUC 0.62), not a recording difference. Every other column has the same mix of formats in both classes.

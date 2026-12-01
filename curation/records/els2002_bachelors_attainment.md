@@ -51,13 +51,22 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-11-27):** review panel (full): ship after changes; disputed: SEL-6, LEAK-23, LEAK-24 and USE-5 (the degree read at one date, six- to nine-year windows), USE-3 (the feature scope against the HSLS sibling); for the curator: issues 1-3. Priority 3: gap 0, use case +, source +, shape +, risk - (gap: education is not thin among the accepted definitions; risk: an open Must issue on the label window).
 
+CC (2026-11-30, Andrej): the target is a bachelor's degree within 72 months of the first entry into college, not the degree held at the 2012 interview (review issue 1, B: "Bachelor's within 72 months of entry."); entrants of 2003 to 2005 only, the 36 without an entry year dropped, the 44 early starters kept with a note.
+
+CC (2026-11-30, Andrej): the split is aligned with the NCES sibling `hsls09_postsecondary_enrollment`, both grouped by school, and each keeps its input policy (review issue 2, B: "Align the split, keep the input policies."); here the 40 columns a college holds at entry stay.
+
+CC (2026-11-30, Andrej): the declared split (grouped on `high_school`, the base-year high school from the student id, 733 schools, 3 repeats of 3 folds, about 2,120 test students a fold, `ForcedGroupedFromTemporal`) is checked, changed from random students by review issue 2, B.
+
+**Assessment (AI, 2026-11-30):** on the public file, `F3PS2BA` is -3 for every student without a bachelor's and set (33 to 100 months, none imputed) for every student with one; the new label keeps 6,357 students (entry 2003 105, 2004 5,960, 2005 292), 3,899 Yes (61.3%; by entry year 41%, 63%, 26%); 353 of the 4,252 degree holders by 2012 on these rows finished after 72 months. `dataset check`: 0 errors, 0 warnings, 40 features, 9 grouped splits. Group probe (LightGBM, 3 x 3 folds): ROC AUC 0.740 random and 0.740 grouped by high school, gap 0.000; task probe: random forest 0.751, linear 0.748, LightGBM 0.740, best single feature (`hs_gpa_band`) 0.705, dummy 0.5; leak probe: no feature alone above 0.705, missingness at most 0.519, no shared high school across a split, no gain of an entry year's own training rows. Race (issue 3) stays open after a consistency check.
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it after the panel's changes, which are made. The data is the public
-student file of NCES's Education Longitudinal Study of 2002: 6,473 students whose first college was a four-year
-institution, entered 2003 to 2006 (92% in 2004), with 40 features known at college entry (the 2002 and 2004 waves, the
-high-school record, the entry facts). The target is a bachelor's degree or higher by the 2012 interview (66.1% Yes),
-as Gándara et al. (AERA Open 2024) label it; the split is random students, the score ROC AUC.
+student file of NCES's Education Longitudinal Study of 2002: 6,357 students whose first college was a four-year
+institution, entered 2003 to 2005 (94% in 2004), with 40 features known at college entry (the 2002 and 2004 waves, the
+high-school record, the entry facts). Since 2026-11-30 the target is a bachelor's degree within 72 months of entry
+(61.3% Yes; issue 1, B) and whole high schools are held out, as in the HSLS sibling (issue 2, B); the score is ROC
+AUC. Race as a feature (issue 3) is open.
 
 Validity: the source is public, de-identified federal data and the use case (a four-year college's student-success
 model at entry) fits approximately, as the source names it. No leak: the best single feature, the GPA band, reaches
@@ -79,12 +88,11 @@ response; all are fixed. After the changes `dataset check` passes and the leak a
 Weighed: size and source for it, no gap (education is not thin among the accepted definitions); the narrow feature scope against the sibling
 `hsls09_postsecondary_enrollment` stays open (issue 2).
 
-For the curator: the target horizon (issue 1), inputs, split and protected attributes aligned with the HSLS sibling
-or not (issue 2, decided once with the sibling's issue 1), and race as a feature (issue 3).
+For the curator: race as a feature (issue 3). Decided 2026-11-30: the 72-month label (issue 1, B) and the split by
+high school with the inputs as built (issue 2, B); on the new rows LightGBM scores 0.740 grouped and random alike.
 
-**Main points:** Keep the source's label "bachelor's by 2012", or a fixed 72 months from entry (issue 1); treat this
-dataset and the HSLS sibling alike on inputs, split and protected attributes, or keep each as built (issue 2, the
-same options as the sibling's issue 1); keep race and ethnicity as a feature (issue 3).
+**Main points:** Keep race and ethnicity as a feature, or drop it as an exception or an amendment of the rule on a
+factor the actor may no longer use (issue 3, open after a consistency check).
 
 **Record judgment:** valid. The record's fields agree with the definition (the source year 2015, `GOV Website`,
 `Binary Classification`, education). The screening's reading that Gándara et al.'s n = 15,244 matches the four-year
@@ -163,6 +171,18 @@ Appendix C variable list was not found.
      horizon, over the rows followed that long"; **LEAK-24** (Must): a target right-censored in the newest periods "is
      cut where follow-up is complete".
 
+   **Andrej (2026-11-30, change):** Option B: Bachelor's within 72 months of entry.
+
+   **Resolved (2026-11-30, Andrej):** B. The target is `bachelors_within_72_months`: `F3PS2BA` (months from the first
+   postsecondary entry to the bachelor's) from 0 to 72. `F3PS2BA` is -3 for every student without a bachelor's, and
+   every student with one has a value (33 to 100 months, none imputed). The rows keep the entrants of 2003 to 2005; the
+   80 of 2006 and the 36 without an entry year leave, and the 44 early starters stay with a note (their months count
+   from the 2003 entry). The result: 6,357 students, 3,899 Yes (61.3%); 353 of the 4,252 degree holders by 2012 on
+   these rows finished after 72 months. `question`, `predicted`, `row`, `changes`, the rows and target bullets and the
+   time basis are rewritten, and the counts in the notes are measured again on the new rows. `dataset check`: 0 errors,
+   0 warnings. Task probe (5 of 9 splits): random forest 0.751, LightGBM 0.740, best single feature 0.705; the leak
+   probe flags nothing.
+
 2. **Treat this dataset and its NCES sibling `hsls09_postsecondary_enrollment` alike on inputs, split and protected attributes?**
 
    * **Problem:**
@@ -234,6 +254,18 @@ Appendix C variable list was not found.
    [^s-use3]: **USE-3** (Must): "Name the prediction point: when the model is used and what is known then." The actor
      test: a feature ships when the actor of the use case holds it at the prediction point.
 
+   **Andrej (2026-11-30, change):** Option B: Align the split, keep the input policies.
+
+   **Resolved (2026-11-30, Andrej):** B, both grouped by school. This dataset gets a `Grouping` on `high_school`, the
+   base-year high school (the student id's first four digits, anonymised; 733 schools, 1 to 40 students, median 7),
+   with `split_leaf` `L-FORCED.groups` and the time basis `ForcedGroupedFromTemporal`: the use case scores a college's
+   next entering class, which has no usable windows, so the tree's forced step holds out whole schools; the HSLS sibling
+   keeps its own leaf (`L-PLACE.groups`). The 40 inputs stay, and the features bullet says why they are narrower than
+   the sibling's. Group probe on the new label (LightGBM, 3 x 3 folds): ROC AUC 0.740 random and 0.740 grouped, gap
+   0.000; random forest 0.752 across groups. The leak probe finds no high school on both sides of a split. `dataset
+   check`: 0 errors, 0 warnings, 9 grouped splits of about 2,120 test students. The sibling's issue 1 records the same
+   decision.
+
 3. **Keep race and ethnicity as a feature?**
 
    * **Problem:**
@@ -270,6 +302,36 @@ Appendix C variable list was not found.
    [^r-tension]: principles.md, "Tensions", a rating factor known at the prediction point against a factor the actor
      may no longer use (P3 and P4; USE-1, USE-6): the factor leaves the features when today's law bars it for the
      actor (amended 2026-11-09, Andrej).
+
+   **Andrej (2026-11-30, change):** Option B: Drop.
+
+   **Answer (AI, 2026-11-30):** a consistency check before B is applied; race stays in the definition until you answer.
+   - **The departure:** the rule on a factor known at the prediction point against a factor the actor may no longer
+     use takes a factor out of the features only when today's law bars it for the actor[^r-a1]. No law bars race in a
+     college's advising model after entry: the 2025 guidance that extended the admissions ruling to "all aspects of
+     student life" was vacated, and "admissions" left the use case. So B departs from that rule.
+   - **The precedents:** race and ethnicity are kept as inputs in `cps88wages`, `diabetes_130_us`,
+     `nhanes_dxa_body_fat` and the HSLS sibling (`X1RACE`, its issue 1 asks about it now, issue 4 there); the one drop
+     of a protected factor so far, `sex` in bemtpl97 and the EU motor tables, rests on a law (Test-Achats).
+   - **The fact that could set this case apart:** what colleges do in practice. Texas A&M removed race from its
+     vendor's (EAB's) risk score after The Markup's reporting (2021-03-30); the domain practitioner reads Title VI as a
+     risk that keeps colleges from using it and cites EAB's and Texas A&M's practice; Gándara et al. study exactly the
+     bias such a factor brings. No such practice is recorded for the precedents above.
+   - **The score does not decide:** LightGBM 0.758 with and without race (3 x 3 folds, measured before the new label).
+   - **The question:**
+
+     | | Option | What it means |
+     |---|---|---|
+     | A | Keep race (implemented) | the rule as written; the precedents hold |
+     | B1 | Drop as an exception | `**Exception to**` the rule for this dataset, the fact being what colleges do in practice (Texas A&M, EAB); the rule and the precedents stay |
+     | B2 | Drop as an amendment | the rule gains "or the actors of the use case have widely stopped using it, even without a law"; then the HSLS sibling (issue 4 there) and the precedents are read again against it |
+
+   - **Recommendation:** B1 if you want the drop: the practice is specific to college student-success scores and is
+     documented, so it sets this case apart without changing how insurance, health or wage tasks are judged; B2 would
+     reopen the precedents. **Decision:** A, B1 or B2?
+
+   [^r-a1]: principles.md, "Tensions", the row on a rating factor known at the prediction point against a factor the
+     actor may no longer use (USE-1, USE-6; amended 2026-11-09, Andrej).
 
 **Review panel:** ship after changes (mediator). Claim audit: 30 claims, 26 hold (two with a wording fix), 3 refuted or partly refuted (minor, fixed), 1 untested. Blind review: include with changes; main concern the cohort filter, answered by the code (first institution four-year). Task gamer: no exploit. Debate: agreed on the split, the metric, no leak and the nine fixes; disputed: the target horizon (issue 1) and the feature scope (issue 2); race (issue 3) left to the curator.
 
