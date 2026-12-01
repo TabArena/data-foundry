@@ -256,7 +256,19 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
    * **Problem:**
      - The neuropathologist always has the age and the tumour's location, and the domain practitioner names both as strong cues (ependymoma subgroups by site, medulloblastoma against adult tumours by age); the sarcoma sibling ships its site and manifestation from its paper's table.
      - Their blanks follow the class in part: age is missing for 299 cases, 92% of one control class and 88% of another, and location for 430, up to 59% of one glioblastoma subclass, which the rule on class-specific recording asks to measure before shipping[^leak13_8].
-   * **Effect on the task:** not measured; the inputs would be nearer the pathologist's, and the task moves from the classifier's betas-only view to the actor's.
+   * **Effect on the task:** none measurable on the score: with the betas, the three columns change the log loss by -0.0002 (SE 0.0002) and their blanks alone by -0.0001 (SE 0.0001); the inputs would be nearer the pathologist's, and the task moves from the classifier's betas-only view to the actor's.
+   * **Experiments (2026-12-01):** the task gamer's logistic regression (C=0.05, standardised on the training rows) on the 5,000 probes of highest variance over each split's training rows plus `material`, the shipped 30 splits, log loss. Supplementary Table 2 joined on the Sentrix id for all 2,801 cases (its material agrees with GEO's for 2,797); age as a number with the training median for blanks and a missing flag, sex and the location's first part (supratentorial, posterior fossa, spinal, mesenchyme, meningeal unspecified, peripheral nerve) one-hot with missing as a level; blanks: age 299, sex 57, location 430. Differences are paired over the 30 splits:
+
+     | Variant | Log loss | Accuracy | Difference to betas and material: mean, SE, range over splits |
+     |---|---|---|---|
+     | Betas and material (as shipped) | 0.1149 | 0.969 | |
+     | Plus age, sex and location | 0.1147 | 0.969 | -0.0002, SE 0.0002, -0.0018 to +0.0024 |
+     | Plus only the three missing flags | 0.1149 | 0.970 | -0.0001, SE 0.0001, -0.0011 to +0.0017 |
+     | Material only, no betas | 4.061 | 0.064 | |
+     | Material and the three missing flags, no betas | 3.952 | 0.093 | |
+     | Material, age, sex and location, no betas | 3.191 | 0.201 | |
+
+     The setup reproduces the gamer's baseline: 0.1170 on the first three splits, as reported (0.1174 with the probes picked over all rows, as the gamer did; 0.1148 over all 30 splits). Without the betas the blanks carry some class information (4.06 to 3.95) and the three columns more (3.19), but the betas already hold it. The SE treats the 30 splits as independent, though the ten repeats share rows, so the per-split range is the safer noise guide.
    * **Consistency:** `sarcoma_methylation_classification` ships `site` and `manifestation` and has the blank question open (its issue 8); `tcga_pancancer_tumor_type` ships no clinical column. The histology stays out in every option, as in the sarcoma sibling (it is part of the work-up that set the class).
    * **Options:**
 
@@ -265,7 +277,7 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
      | a | Betas and material only (implemented) | as now; the two claims corrected to "in the source's table, not shipped" | the DKFZ classifier's own inputs; no class-tied blanks | the actor's age and location are left out though the source has them |
      | b | Add age, sex and the location's compartment | three columns from Supplementary Table 2, after a run with and without them and with their blanks alone | inputs the actor holds; consistent with the sarcoma sibling | class-tied blanks to measure; a fourth source file to download |
 
-   * **Recommendation:** b if the run shows the blanks alone give no gain beyond the noise, else a; either way the two claims are corrected. **Decision:** a or b?
+   * **Recommendation:** b: the run shows the blanks alone give no gain beyond the noise (-0.0001, SE 0.0001), so the condition set for b holds; the columns themselves add nothing measurable to this model either, so b is a matter of the actor's inputs, not of the score. Either way the two claims are corrected. **Decision:** a or b?
 
    **Notes for the AI:** a model run is needed before b (on the cluster): logistic regression as the task gamer's (5,000 probes plus material, 30 splits) with and without age, sex and location, and with only their missing flags. On b, download Supplementary Table 2 (https://static-content.springer.com/esm/art%3A10.1038%2Fnature26000/MediaObjects/41586_2018_BFnature26000_MOESM3_ESM.xlsx) in `download_description`, join on the Sentrix id, keep `Age (years at operation)` as a number, `Sex` and the first part of `Tumour Location` (supratentorial, posterior fossa, spinal, ...) as categories with "not available" as missing; drop the diagnosis, centre, review mode, stage, purity, TCGA class, date and array id; rewrite `known`, the Prediction point and fit note; re-run `dataset check` and the leak probe. On a, change the two sentences only.
 
