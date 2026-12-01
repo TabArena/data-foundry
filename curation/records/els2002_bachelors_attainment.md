@@ -65,6 +65,8 @@ CC (2026-12-01, Andrej): issue 3: race and ethnicity stay as a feature (A): "Agr
 
 **Assessment (AI, 2026-12-01):** `race_ethnicity` (`F1RACE`) was never removed, so no code changed; the race bullet of `curation_comments` now records the decision in place of "Dropping it is a decision for the curator." `dataset check`: 0 errors, 0 warnings, 1 info (`groups_not_clustered`); 6,357 rows, 40 features, 9 splits grouped by high school (3 x 3 folds).
 
+CC (2026-12-01, Andrej): verdict ship; every review issue is resolved, the definition stays as built (bachelor's within 72 months, 6,357 students, 40 features, whole high schools held out).
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it after the panel's changes, which are made. The data is the public
