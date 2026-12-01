@@ -2,7 +2,7 @@
 
 Who is working on which dataset right now. A claim covers the dataset's curation record and its dataset folder. One file per claim under `claims/`, written by `data-foundry-curation claims` (claim, release, renew); do not edit by hand. An expired claim can be taken over.
 
-As of 2026-12-01 09:30 UTC: 562 claim(s) (Andrej 206, Lennart 337, Myunghwan 19).
+As of 2026-12-01 09:30 UTC: 554 claim(s) (Andrej 206, Lennart 329, Myunghwan 19).
 
 ## Andrej
 
@@ -222,7 +222,6 @@ As of 2026-12-01 09:30 UTC: 562 claim(s) (Andrej 206, Lennart 337, Myunghwan 19)
 | `aacr_genie_cancer_type_from_panel` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `acic2016_cpp_covariates` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `acp_lung_cancer` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
-| `adni_mci_to_alzheimers_conversion` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `aeolus_rebuilt` | review | 2026-11-10 | 2026-11-17 (expired) | test windows (#78): window decisions, switch and re-check; delivery_eta data change |
 | `af2bind_binding_residues` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `anopheles_malaria_nir` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
@@ -270,7 +269,6 @@ As of 2026-12-01 09:30 UTC: 562 claim(s) (Andrej 206, Lennart 337, Myunghwan 19)
 | `cll_sub_111_expression` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `cns_tumor_methylation_antwerp_epicv2` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `cns_tumor_methylation_charite_epic` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
-| `cns_tumor_methylation_prospective_validation` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `coda_mpra_k562_hepg2_sknsh` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `combat_covid_donor_level_scrna` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `consumer_complaints` | review | 2026-11-10 | 2026-11-17 (expired) | test windows (#78): window decisions, switch and re-check; delivery_eta data change |
@@ -319,7 +317,6 @@ As of 2026-12-01 09:30 UTC: 562 claim(s) (Andrej 206, Lennart 337, Myunghwan 19)
 | `energinet_elspot_day_ahead_prices` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `enzgfm_enzyme_kcat` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `epf_day_ahead_electricity_price_benchmark` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
-| `esol_delaney_aqueous_solubility` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `experimental_bandgap_transfer_benchmark` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `fama_french_factors` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `fe_co_ni_alloy_properties` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
@@ -392,10 +389,8 @@ As of 2026-12-01 09:30 UTC: 562 claim(s) (Andrej 206, Lennart 337, Myunghwan 19)
 | `iupac_inorganic_precursor_solubility_nomad` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `jarvis_dft_3d_properties` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `kaggle_alzheimers_disease_synthetic` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
-| `kdd_cup_09_churn` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `kononova_solid_state_synthesis_recipes` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `l1000_chemical_unseen_expression` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
-| `lassobench_dna` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `layered_tmd_dft_energies` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `lenz_rchop_dlbcl_gene_expression` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `liang_materials_optimization_datasets` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
@@ -430,11 +425,9 @@ As of 2026-12-01 09:30 UTC: 562 claim(s) (Andrej 206, Lennart 337, Myunghwan 19)
 | `muraro_human_pancreas_celltype` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `music_sudden_cardiac_death` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `national_wilms_tumor_study_relapse` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
-| `nba_rookie_performance_prediction` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `ncctg_lung_cancer_survival` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `neurips2021_bmmc_modality_prediction` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `nhanes_hypertension_lifestyle` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
-| `nhanes_lab_panel_all_cause_mortality` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `nki_70_gene_breast_cancer` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `norway_stanford_breast_cancer_gene_expression` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `nsfh_marriage_to_divorce` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
@@ -530,7 +523,6 @@ As of 2026-12-01 09:30 UTC: 562 claim(s) (Andrej 206, Lennart 337, Myunghwan 19)
 | `tdm_gauntlet_acl_text_classification` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `tem1_beta_lactamase_fitness` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `thermoelectric_synthesis_operation_sequences` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
-| `thyroid_allbp` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `thyroid_sick` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `tian2026_lsdr10_ps1_photometric_redshift` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
 | `tobacco_leaf_chemistry_nir` | triage | 2026-12-01 | 2026-12-08 | screening: Zotero domain benchmarks |
