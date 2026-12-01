@@ -3,6 +3,7 @@ unique_name: pecarn_pediatric_head_trauma_citbi
 name: PECARN Identification of Children at Very Low Risk of Clinically Important Brain Injuries after Head Trauma (public-use dataset)
 checked_by:
 - AI (UNVERIFIED)
+- Andrej
 suggestion: TBD -> Yes
 priority: 4
 tags:
@@ -41,3 +42,7 @@ type_adapter_id: curation-record-v1
 - as published: 42,412 children enrolled at 25 North American emergency departments, 2004-2006 (PECARN datasets page); one row per child with the history and examination findings recorded before imaging. Columns ...; target: Clinically important traumatic brain injury (death, neurosurgery, intubation over 24 hours or hospital admission of 2 nights or more for TBI); access: request (request form and a three-year Research Data Use Agreement from the PECARN data centre).
 - Why: A different pediatric emergency-department diagnosis task with a strong prospective multi-centre source and a decision someone acts on; the same kind of setting as the appendicitis record (clinical findings at presentation, decide on imaging or surgery).
 - Adds: About 54 times more children than the appendicitis set, prospective collection across 25 sites, a widely used published rule as baseline. PECARN also offers the blunt abdominal trauma set (12,044 children, intra-abdominal injury needing intervention) as a sibling.
+
+CC (2026-11-27, Andrej): left out of the add batch of 2026-11-27 and kept as `TBD -> Yes`: the PECARN public-use file is
+released only on request, with a three-year Research Data Use Agreement and IRB approval or exemption, so it waits until
+a person files that request.
