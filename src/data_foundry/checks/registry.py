@@ -396,6 +396,12 @@ _TABLE: tuple[tuple[str, tuple[Severity, ...], Stage, str], ...] = (
         "Rows are no closer to their own group than chance: the grouping may not be needed.",
     ),
     (
+        "groups_below_floor",
+        ("error",),
+        "splits",
+        "A grouped split rests on fewer than 3 groups, the floor below which a held-out score cannot be read.",
+    ),
+    (
         "groups_test_groups_few",
         ("warning",),
         "splits",
