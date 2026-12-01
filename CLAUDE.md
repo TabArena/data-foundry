@@ -25,7 +25,8 @@ skills in `.claude/skills/`. Read AGENTS.md first.
     agents (`.claude/agents/`); the open questions go into the record's `## Review`; also "is X ready?";
   * `/review-added-datasets`: the curator decides on the review page built from the records' `## Review` sections;
     the decisions are checked for consistency and applied; on datasets another curator settled, a second round runs
-    a fresh panel and a devil's advocate against every past decision, and reopens the ones that do not hold;
+    a fresh panel and a devil's advocate (what everybody overlooked, and the case against every past decision), and
+    reopens the ones that do not hold;
   * `/review-split-tree`: the split decision tree as a page to read and review.
 * **Claims (who works on what):** a live board on the remote's `claims` branch
   (`data-foundry-curation claims list|claim|release`,

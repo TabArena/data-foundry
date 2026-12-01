@@ -35,10 +35,13 @@ reviews (the `CHANGELOG.md` entries since the review dates, `git log origin/main
   only. They are told not to read the record's `## Review`: the point is to see what they find unanchored. The claim
   auditor's claims list includes the claims of the review's answers, quoted without the decision they led to.
 * **The devil's advocate** (`devils-advocate`, one per dataset): the decisions on trial, the record with its full
-  review, and the raw data. It returns its verdict per decision (stands, weakened, falls) and the reflection.
+  review, and the raw data. It returns the overlooked problems it confirmed (the questions no issue, panel report or
+  answer asked), one line per gap it looked at and found sound, its verdict per decision (stands, weakened, falls),
+  and the reflection for each.
 * **The advocate**: defends the past decisions as the earlier curator's side, from the fresh panel's reports and the
   devil's advocate's; it concedes a decision whose evidence does not hold.
-* **The critic**: argues the devil's advocate's case and the fresh panel's findings that the past decisions missed.
+* **The critic**: argues the devil's advocate's case (the overlooked problems and the decisions) and the fresh
+  panel's findings that the past decisions missed.
 * **The mediator**: every report, both briefs and both rebuttals, and the record's review. Per past decision: stands
   (one line, what was tried), reopen (a weighing call the second curator could reasonably take otherwise: each side's
   best evidence) or falls (the fact that refutes it); per new finding as in a first panel. It runs the decisive
@@ -54,7 +57,7 @@ An issue only where the reviewing curator could reasonably decide otherwise:
 * a decision departs from a rule or a precedent without a fact that sets the case apart, or is the third exception of
   its kind;
 * a decision that matters was closed with no curator words in the review;
-* the fresh panel finds what the first round did not, and it needs a decision;
+* the devil's advocate or the fresh panel finds what the first round overlooked, and it needs a decision;
 * whether the dataset is worth shipping at all, or whether the retirement it replaces was right.
 
 Not issues: wording, a stale count or sentence that changes no decision, a decision that stands. Zero issues for a
