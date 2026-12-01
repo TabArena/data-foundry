@@ -64,8 +64,8 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
             "fares, fuel and congestion-charge cost."
         ),
         split=(
-            "Later trips: six quarters from October 2013 to March 2015, each tested on a model trained on every "
-            "earlier survey day; a household's trips share one day, so it never sits on both sides."
+            "Later trips: nine two-month windows from October 2013 to March 2015, each tested on a model trained on "
+            "every earlier survey day; a household's trips share one day, so it never sits on both sides."
         ),
         changes=(
             "We dropped the trip, household, person and trip-number ids and replaced the survey year and the date "
@@ -163,7 +163,8 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
           trips share date, start time and distance with another trip (household members travelling together; 99.7%
           of such groups share one mode), and the date with the traveller's profile rebuilds persons and households.
           A method that groups the unlabelled test rows this way lowers log loss from 0.638 to 0.607 (0.024 to 0.035
-          per split, noise ±0.0025; tuned LightGBM, 6 splits); no label crosses the split. Each test trip is
+          per split, noise ±0.0025; tuned LightGBM, measured on the six quarterly windows used before 2026-11-30); no
+          label crosses the split. Each test trip is
           predicted from the training rows and its own features only; no feature or model step may use other test
           rows, and a method that reads them is called out and not benchmarked (as for
           spanish_motor_insurance_coverage_level_2022_2024 and loan_default_prediction_imperial_college).
@@ -186,26 +187,33 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
     )
     temporal = Temporal(
         on="travel_date",
-        splits=TemporalSplits(window=3, unit="months", n_windows=6, min_train_fraction=0.5),
+        splits=TemporalSplits(window=2, unit="months", n_windows=9, min_train_fraction=0.5),
     )
+    accepted_check_warnings = {
+        "time_newest_period_short": (
+            "Decided (Andrej, 2026-11-30): every March is a fieldwork low (860 / 1,030 / 892 trips in 2013 / 2014 / "
+            "2015), and March 2015's mode shares lie between those of 2013 and 2014, so the short newest period is a "
+            "season, not a cut."
+        ),
+    }
     splits_comment = """
-        Leaf L-ORDER.windows of the split tree (a survey; the use case predicts trips of later survey days; the
-        travel date is recorded for every trip). The source tests a model trained on the first two survey years
-        (April 2012 to March 2014) on the third (April 2014 to March 2015), "to emulate the use case of predicting
-        future trips" (Hillel et al. 2018, 2.2). Windows of a survey year give two at most, the older on 33.9% of the
-        trips, short of SPLIT-14's three; so the windows are calendar quarters, the time unit the decision is made in
-        being a day and the source silent on a refit cadence (assumed: a refit as each quarter's diaries are
-        processed). The six windows are every quarter that trains on half the trips or more; Oct-Dec and Jan-Mar
-        are tested twice, Apr-Jun and Jul-Sep once, every training side holds every season, and the windows cover
-        the source's own test year. Six is below the target of nine (3 x 3 folds for about 54,000 training trips);
-        shorter windows would reach nine (nine two-month windows all train on 52.4% to 96.8%), so the quarter is an
-        assumed cadence that the curator signs off. The window length sets the count, not the difficulty: a model
-        trained on 12 months scores within 0.0025 log loss whether it predicts 0 or 4 quarters ahead (LightGBM 0.6776
-        to 0.6801, test quarters April 2014 to March 2015). No gap: the diary records the mode on the travel day. Each
-        household is surveyed on one day (Hillel et al. 2018, 2.1.1; true of all 17,616 households in the file), so
-        a household's and a person's trips are always on one side. Protocol (LEAK-9): each test trip is predicted
-        from the training rows and its own features only; no feature or model step may use other test rows (they
-        reveal co-travellers and households), and a method that reads them is called out and not benchmarked.
+        Leaf L-ORDER.windows of the split tree (a survey; the use case predicts trips of later survey days; the travel
+        date is recorded for every trip). The source tests a model trained on the first two survey years (April 2012 to
+        March 2014) on the third (April 2014 to March 2015), "to emulate the use case of predicting future trips"
+        (Hillel et al. 2018, 2.2). Windows of a survey year give two at most, the older on 33.9% of the trips, short of
+        SPLIT-14's three. The source names no refit cadence (a planner re-estimates every few years), so the length is
+        assumed, and with no cadence known the count decides (as for sberbank_housing_market_forecasting): nine
+        two-month windows, signed off by the curator on 2026-11-30, from Oct-Nov 2013 to Feb-Mar 2015, each training on
+        every earlier day (52.4% to 96.8% of the trips) and testing 2,623 to 5,330 trips. Every two-month pair of the
+        year is tested, Oct-Nov, Dec-Jan and Feb-Mar twice, every training side holds every season, and the windows
+        cover the source's own test year. The newest window (Feb-Mar 2015) is the smallest: every March is a fieldwork
+        low. The window length sets the count, not the difficulty: a model trained on 12 months scores within 0.0025 log
+        loss whether it predicts 0 or 4 quarters ahead (LightGBM 0.6776 to 0.6801, test quarters April 2014 to March
+        2015). No gap: the diary records the mode on the travel day. Each household is surveyed on one day (Hillel et
+        al. 2018, 2.1.1; true of all 17,616 households in the file), so a household's and a person's trips are always on
+        one side. Protocol (LEAK-9): each test trip is predicted from the training rows and its own features only; no
+        feature or model step may use other test rows (they reveal co-travellers and households), and a method that
+        reads them is called out and not benchmarked.
     """
 
     def _load_raw(self, raw_dir: Path) -> pd.DataFrame:

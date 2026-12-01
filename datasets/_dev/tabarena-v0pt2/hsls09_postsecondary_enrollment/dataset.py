@@ -75,6 +75,10 @@ DATA_COLLECTION_COLUMNS = (
 )
 
 
+# The parent's religious group (2009, 2012): no school or programme records it, so it is no input (curation notes).
+RELIGION = ("P1RELIGGRP", "P2RELIGGRP")
+
+
 # The answer scales whose codes run in the scale's order (curation notes): one column of each family of columns whose
 # codes carry the same words. Every decoded column of these families is an ordered category in code order.
 SCALE_FAMILIES = (
@@ -304,7 +308,11 @@ class Hsls09PostsecondaryEnrollment(AbstractCuratedDataset):
           `X1BLACK` and their 2012 copies) and the parents' race (`X1PAR1RACE`, `X1PAR2RACE`, `X1MOMRACE`,
           `X1DADRACE` and their 2012 copies). They are known at the prediction point, no law bars them for advising
           outreach, and the model does not lean on them: without them and religion it scores ROC AUC 0.881 against
-          0.880 (LightGBM, 3 school-grouped folds). Whether they stay is review issue 1.
+          0.880 (LightGBM, 3 school-grouped folds). Whether race and ethnicity stay is decided together with the ELS
+          sibling (review issue 4).
+        - Dropped: the parent's religious group (`P1RELIGGRP`, `P2RELIGGRP`, 2009 and 2012). No school records a
+          family's religion and no source of this task uses it, and a programme that targets help would not use it;
+          together with sex and race it moved the score by 0.001 (review issue 3, B).
         - Anomaly: the public-use file recodes, suppresses and swaps values between records for disclosure
           avoidance (Duprey et al. 2018, section 6.9), the 2016 items included, at undisclosed rates; the
           restricted-use file is licensed only and is not used.
@@ -361,7 +369,8 @@ class Hsls09PostsecondaryEnrollment(AbstractCuratedDataset):
         school_items = [c for c in df.columns if c.startswith(("A1", "C1")) and (df[c] != -5).any()]
         key = df[school_items].astype(str).agg("|".join, axis=1)  # the raw file has no blank cell
         df = pd.concat([df, anonymize_ids(key).rename("school")], axis=1)
-        # 3. Columns that are no features: the id, the data collection, imputation flags and imputation draws
+        # 3. Columns that are no features: the id, the data collection, imputation flags and imputation draws, and the
+        #    parent's religion
         draws = [
             f"{wave}{name}{i}{suffix}"
             for wave in ("X1", "X2")
@@ -369,7 +378,7 @@ class Hsls09PostsecondaryEnrollment(AbstractCuratedDataset):
             for i in range(1, 6)
         ]
         flags = [c for c in df.columns if c.endswith("_IM")]
-        df = df.drop(columns=["STU_ID", *DATA_COLLECTION_COLUMNS, *draws, *flags])
+        df = df.drop(columns=["STU_ID", *DATA_COLLECTION_COLUMNS, *draws, *flags, *RELIGION])
         # 4. Reserve codes are missing values (CLEAN-10): the negative codes of each column's value labels, so the
         #    real negative values of the standardised scores stay; a column without labels takes `RESERVE_CODES`
         features = [c for c in df.columns if c not in (self.target, "school")]

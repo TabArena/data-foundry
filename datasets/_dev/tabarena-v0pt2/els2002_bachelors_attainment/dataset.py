@@ -9,10 +9,12 @@ import pandas as pd
 from data_foundry.definition import (
     AbstractCuratedDataset,
     FeatureTypes,
+    Grouping,
     Metric,
     Source,
     TaskSummary,
     TimeBasis,
+    anonymize_ids,
     decode,
     set_missing,
 )
@@ -543,8 +545,10 @@ NAMES = {
     "F3PSTIMING": "college_entry_timing",
     "F3PS1START": "college_entry_year",
 }
-# Columns read only to choose the rows and build the target.
-ROW_COLUMNS = ["F3PS1LVL", "F3ATTAINMENT", "F3ATTAINMENTIM"]
+# Columns read only to choose the rows, build the target and the high school of the split.
+ROW_COLUMNS = ["STU_ID", "F3PS1LVL", "F3ATTAINMENT", "F3ATTAINMENTIM", "F3PS2BA"]
+# The bachelor's counts when it came within 72 months of the first entry (150% of four years, the federal window).
+WINDOW_MONTHS = 72
 
 # Codes outside every scale: -1 don't know, -2 refused, -3 item skip, -4 nonrespondent, -5 suppressed, -6 multiple
 # response, -7 partial interview, -8 component skip, -9 missing (the codebook's reserve codes, CLEAN-10).
@@ -565,8 +569,8 @@ OFF_SCALE = {
 class Els2002BachelorsAttainment(AbstractCuratedDataset):
     task_summary = TaskSummary(
         question=(
-            "Will a student who enters a four-year college earn a bachelor's degree or higher by the 2012 interview, "
-            "eight years after the cohort's expected high-school graduation?"
+            "Will a student who enters a four-year college earn a bachelor's degree within 72 months (six years) of "
+            "first entering college?"
         ),
         use_case=(
             "A four-year college's student-success model scores each entering student, to plan advising and "
@@ -575,12 +579,12 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
         ),
         row=(
             "One student of the US Education Longitudinal Study of 2002 (10th graders of 2002) whose first college "
-            "was a four-year institution, entered 2003 to 2006 (92% in 2004), answering the 2012 follow-up."
+            "was a four-year institution, entered 2003 to 2005 (94% in 2004), answering the 2012 follow-up."
         ),
         predicted=(
-            "Whether the student holds a bachelor's degree or higher at the third follow-up interview in 2012, "
-            "eight years after the cohort's expected high-school graduation (six to nine years after the "
-            "student's first entry)."
+            "Whether the student earned a bachelor's degree within 72 months of first entering college, the federal "
+            "graduation-rate window (150% of four years), counted from the months to the bachelor's the 2012 "
+            "follow-up records."
         ),
         known=(
             "What a college can know at entry: sex, race and ethnicity, language, birth month, parents' education, "
@@ -588,11 +592,15 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
             "activities and work in school, the high school's type, size and region, and the college's sector, "
             "state and entry year."
         ),
-        split=("Random students of the same cohort; a later entering class, the use case's next year, stays untested."),
+        split=(
+            "Whole high schools are held out, so the test students come from schools not seen in training; a later "
+            "entering class, the use case's next year, stays untested."
+        ),
         changes=(
             "We keep 40 of the public file's 4,012 columns, the application-type record at college entry, and drop "
-            "every later wave; entrants of 2007 and later (under six years to finish) and imputed outcomes are "
-            "dropped."
+            "every later wave; we turn the attainment at the 2012 interview into a degree within 72 months of entry, "
+            "so entrants of 2006 and later (not followed that long), those without an entry year and imputed "
+            "outcomes are dropped."
         ),
         fit="approximate",
         fit_reason=(
@@ -644,14 +652,14 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
         follow-ups and the postsecondary-transcript composites; the codebook `Codebook_ELS_02_12.txt` gives every
         label below.
 
-        - Prediction point: the student's entry into their first four-year college (2003 to 2006; 92% in fall
+        - Prediction point: the student's entry into their first four-year college (2003 to 2005; 94% in fall
           2004). Every feature is known by then: the 2002 and 2004 waves (10th and 12th grade), the high-school
           transcript, and the facts of the entry itself (the college's sector, whether it is out of state, the year,
           immediate or delayed entry). The second follow-up (2006, mostly during college) and every third follow-up
           variable but these entry facts are dropped. Whether the college is out of state is read from the second
           follow-up's `F2PS1OUT`, which compares it with the 2004 (or 2002) address; the third follow-up's
-          `F3PS1OUT` uses the 2012 address. The two agree on all 6,019 kept rows where both exist; `F2PS1OUT` leaves
-          437 missing instead of 35.
+          `F3PS1OUT` uses the 2012 address. The two agree on all 5,978 kept rows where both exist; `F2PS1OUT` leaves
+          362 missing instead of 33.
         - Rows: third follow-up respondents whose first postsecondary institution was a four-year institution
           (`F3PS1LVL` = 1; 6,820), the population of a four-year college's student-success model (Gándara et al.
           2024 keep "students who attended four-year postsecondary institutions"). Students who reached a four-year
@@ -659,17 +667,21 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
           college record this file does not carry.
         - Rows: 47 students whose highest education NCES imputed (`F3ATTAINMENTIM` = 1) are dropped: their label is
           a model's guess, not an observation.
-        - Rows: the 300 students who first entered college in 2007 to 2012 are dropped: they had under six years
-          (150% of the normal time, the federal graduation-rate window) to finish by the 2012 interview, and their
-          share with a degree falls to 15% (2006) and 0% (2010 to 2012) against 69% for 2004. The 36 whose entry
-          year is missing stay. The result: 6,473 students, 4,281 (66.1%) with the degree. The label is read at the
-          2012 interview for all, so a 2003 entrant had about nine years and a 2006 entrant about six; 92% entered
-          in 2004.
+        - Rows: entrants of 2003 to 2005 (`F3PS1START`, the year only on the public file), the students the 2012
+          interview followed for 72 months after entry. The 80 entrants of 2006 (not followed 72 months), the 300 of
+          2007 to 2012 and the 36 without an entry year are dropped. The result: 6,357 students, 3,899 (61.3%) with
+          a bachelor's within 72 months; 94% entered in 2004 (review issue 1, B).
         - Rows: 44 students first attended their four-year college in 2003, before their 2004 high-school
-          credential (dual or early enrolment); they stay.
-        - Target: `F3ATTAINMENT` ("Highest level of education earned as of F3") 6 or higher (bachelor's degree,
-          post-baccalaureate certificate, master's, doctorate), as Gándara et al. label it, shipped as "No"/"Yes"
-          (CLEAN-25).
+          credential (dual or early enrolment); they stay, and their 72 months count from that 2003 entry.
+        - Target: a bachelor's degree within 72 months of the first postsecondary entry, the federal graduation-rate
+          window (150% of the normal four years), which a college reports for its entering class: `F3PS2BA`
+          ("Number of months between PS entry and BA completion") from 0 to 72, shipped as "No"/"Yes" (CLEAN-25).
+          `F3PS2BA` is -3 for every student without a bachelor's (`F3ATTAINMENT` 1 to 5), every student with one
+          has a value (33 to 100 months), and none is imputed. The source's label, a bachelor's or higher by the
+          2012 interview (`F3ATTAINMENT` 6 or higher, as Gándara et al. label it), gave a 2003 entrant about nine
+          years and a 2005 entrant about seven; 353 of its 4,252 degree holders on these rows (8.3%) finished after
+          72 months and are No here. The share with the degree by entry year: 2003 41%, 2004 63%, 2005 26%
+          (review issue 1, B).
         - Features (40 of 4,012): the record a four-year college holds at admission or can obtain then, by the actor
           test: demographics and the family (the 2004 composites, which NCES completed from the 2002 ones), the
           transcript's GPA band and curriculum, the highest math course, the study's own 10th- and 12th-grade tests
@@ -677,7 +689,9 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
           and work hours, the high school's control, urbanicity, region, free-lunch share and enrollment, and the
           entry facts. The study's attitude scales, time-use and parent, teacher and school questionnaires are left
           out: a college does not hold them. The 2002 individualized-education-plan flag (`BYIEPFLG`) is left out
-          too: a college does not hold it. The full public 2002 and 2004 waves are an option for the curator.
+          too: a college does not hold it. Narrower than the sibling `hsls09_postsecondary_enrollment` on purpose:
+          the rows are chosen by events at college entry, so the actor is the college and its record at entry sets
+          the columns (review issue 2).
         - Features suppressed on the public file are not available: the transcript GPA as a number (`F1RGP`), SAT,
           ACT and PSAT scores, AP counts, credits, the college's selectivity (`F3PS1SLC`); the restricted-use file
           holds them.
@@ -688,7 +702,7 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
         - Reserve codes (-1 to -9: don't know, refused, legitimate skip, nonrespondent, suppressed, multiple
           response, partial interview, component skip, missing) are missing values (CLEAN-10); in the numeric
           composites only -4, -8 and -9 are codes, since the SES composite runs to -2.12 and holds -1.0 as a value.
-          54.3% of the students miss at least one feature, most often siblings at home (17%), 10th-grade work
+          53.5% of the students miss at least one feature, most often siblings at home (17%), 10th-grade work
           hours (16%) and the high school's total enrollment (14%). Off-scale states are missing too: "no sports
           programs at school" (99) in the athletics level and "Don't know" (9) in the 12th-grade expectation.
         - Codes are decoded into the codebook's words (CLEAN-12); scales are ordered categories in the codebook's
@@ -706,29 +720,33 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
           after entry). The design weights are not used: the 2002 sampling does not depend on the outcome, but a row
           needs a 2012 response, which can; the source scores unweighted.
         - High schools: the students come from 733 base-year schools (the school is the first four digits of the
-          student id), a median of 8 kept students each. Holding whole schools out changes nothing (LightGBM ROC AUC
-          0.756 grouped against 0.758 random, 3 x 3 folds), so the split stays random and the school id is not
-          shipped.
+          student id), 1 to 40 kept students each, a median of 7. The split holds whole schools out, as the NCES
+          sibling `hsls09_postsecondary_enrollment` does (review issue 2, B); it costs nothing against random
+          students (LightGBM ROC AUC 0.740 both, 3 x 3 folds), and the anonymised school (`high_school`) ships only
+          as the group of the split.
         - Note: the raw file is ordered by student id, that is by sampling stratum and school, and the degree share
           drifts along it (time probe); it is the sample design's order, not time, and the base class shuffles.
-        - Anomaly: the cohort is the study's 2004 senior cohort plus 2002 sophomores who left school early; 266
-          students first took part in 2004 and lack the 2002 questionnaire; 53 of them (freshened in 2004) also lack
-          the 2002 tests.
+        - Anomaly: the cohort is the study's 2004 senior cohort plus 2002 sophomores who left school early; 283
+          students did not answer the 2002 questionnaire (most of them freshened into the sample in 2004), and 51
+          lack the 2002 tests.
     """
-    split_leaf = "L-FORCED.random"
+    split_leaf = "L-FORCED.groups"
     time_basis = TimeBasis(
-        "ForcedIIDFromTemporal",
+        "ForcedGroupedFromTemporal",
         """
-        one national cohort, 10th graders of 2002 who entered a four-year college in 2003 to 2006 (92% in 2004) and
+        one national cohort, 10th graders of 2002 who entered a four-year college in 2003 to 2005 (94% in 2004) and
         were followed to 2012. The use case scores a college's next entering class, but the entry years are not
-        successive classes of one population (the later ones are delayed entrants), and 2005 and 2006 hold under 400
-        students, too few for three windows; no later cohort shares the questionnaire (HSLS:09 asks other
-        questions). Students have one row each, so the split is random. Not tested: a later entering class.
+        successive classes of one population (the later ones are delayed entrants), and 2003 and 2005 hold under
+        400 students, too few for three windows; no later cohort shares the questionnaire (HSLS:09 asks other
+        questions). Whole high schools are held out, as in the NCES sibling `hsls09_postsecondary_enrollment`, whose
+        students are grouped by school too: the students of one school share its programmes and peers, and an
+        entering class brings students of high schools the college has not admitted from. Not tested: a later
+        entering class.
         """,
     )
 
     # Task
-    target = "bachelors_by_2012"
+    target = "bachelors_within_72_months"
     problem_type = "binary_classification"
     metric = Metric.fallback(
         reason=(
@@ -738,31 +756,54 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
         )
     )
     splits_comment = """
+        Default splits, grouped by base-year high school (`high_school`): whole schools are held out, as in the NCES
+        sibling `hsls09_postsecondary_enrollment` (review issue 2, B: the split aligned across the two cohorts, each
+        keeping its own inputs). Holding schools out costs nothing against random students (LightGBM ROC AUC 0.740
+        both, 3 x 3 folds).
         Gándara et al. split 80:20 at random, stratified by outcome and race, 30 times.
     """
+    grouping = Grouping(
+        on="high_school",
+        labels="per_sample",
+        prediction_unit="row",
+        context="none",
+        definition="""
+            One group is a base-year high school (2002), the first four digits of the student id (codebook); it
+            agrees with the 2004 school (`F1SCH_ID`) for 99.7% of the students. ELS:2002 sampled schools and then
+            students within them, so the students of one school share its programmes, peers and neighbourhood. 733
+            schools, 1 to 40 students each in the task, a median of 7.
+            The first college's id is suppressed in the public file, so the high school is the only school key. Each
+            student is one prediction.
+        """,
+    )
 
     def _load_raw(self, raw_dir: Path) -> pd.DataFrame:
         return pd.read_csv(raw_dir / "els_02_12_byf3pststu_v1_0.csv", usecols=[*NAMES, *ROW_COLUMNS], low_memory=False)
 
     def _clean(self, raw: pd.DataFrame) -> pd.DataFrame:
         df = raw
-        # 1. Rows: first college a four-year institution, observed (not imputed) attainment, entry by 2006 (notes).
+        # 1. Rows: first college a four-year institution, observed (not imputed) attainment, entry 2003 to 2005, the
+        #    entrants followed 72 months by the 2012 interview (notes).
         df = df.loc[(df["F3PS1LVL"] == 1) & (df["F3ATTAINMENT"] > 0) & (df["F3ATTAINMENTIM"] == 0)]
-        df = df.loc[~df["F3PS1START"].between(2007, 2012)]
-        # 2. Target: a bachelor's degree or higher by the 2012 interview (codes 6 to 10).
-        df["bachelors_by_2012"] = (df["F3ATTAINMENT"] >= 6).map({False: "No", True: "Yes"})
+        df = df.loc[df["F3PS1START"].between(2003, 2005)]
+        # 2. Target: a bachelor's within 72 months of the first entry; F3PS2BA is -3 for every student without one
+        #    (F3ATTAINMENT 1 to 5), and every student with one has a value.
+        within = df["F3PS2BA"].between(0, WINDOW_MONTHS)
+        df[self.target] = within.map({False: "No", True: "Yes"})
+        # 3. The base-year high school: the first four digits of the six-digit student id (codebook), anonymised.
+        df["high_school"] = anonymize_ids(df["STU_ID"] // 100)
         df = df.drop(columns=ROW_COLUMNS).rename(columns=NAMES)
-        # 3. Reserve codes and off-scale states to missing (CLEAN-10, CLEAN-14).
+        # 4. Reserve codes and off-scale states to missing (CLEAN-10, CLEAN-14).
         coded = [col for col in NAMES.values() if col not in NUMERIC]
         df = set_missing(df, dict.fromkeys(coded, RESERVE_CODES))
         df = set_missing(df, dict.fromkeys(NUMERIC, NUMERIC_RESERVE_CODES))
         df = set_missing(df, OFF_SCALE)
-        # 4. Codes into the codebook's words (CLEAN-12); flags stay 0/1.
+        # 5. Codes into the codebook's words (CLEAN-12); flags stay 0/1.
         df = decode(df, {**CODE_LABELS, "birth_month": BIRTH_MONTH_LABELS})
         return df
 
     def _feature_types(self, df: pd.DataFrame) -> FeatureTypes:
         return FeatureTypes(
-            categorical=[col for col in CODE_LABELS if col not in ORDINAL] + FLAGS,
+            categorical=[col for col in CODE_LABELS if col not in ORDINAL] + FLAGS + ["high_school"],
             ordinal={**ORDINAL, "birth_month": BIRTH_MONTH_LEVELS},
         )

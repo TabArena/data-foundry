@@ -53,6 +53,10 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-11-27):** review panel (full): ship after changes; disputed: SPLIT-36 (no "several places, no key" branch in the place step), SPLIT-32 (the agreed `UnseenGroup` fails the check; `ForcedIIDFromTemporal` implemented), MET-8 (log loss over ROC AUC); for the curator: issues 1-5. Priority 4: gap 0, use case +, source +, shape +, risk 0 (the open issues change the tree text, the tag and the metric, not the split or the rows).
 
+CC (2026-11-30, Andrej): issue 1: the three deaths without a date stay out (as implemented, A): 20,124 rows.
+
+**Assessment (AI, 2026-11-30):** for issue 5 (Andrej asked for a target of no death, head-injury death and bleeding death), the outcome form's main cause of the 3,076 deaths within 28 days: head injury 1,224 (39.8%), bleeding 1,063 (34.6%), multi organ failure 442 (14.4%), other 266 (8.6%), pulmonary embolism 39, myocardial infarction 29, stroke 13; every death has a cause, 'other' holds sepsis, ARDS, mixed causes and 14 'Missing data'. LightGBM, 3 folds x 3 repeats: the binary task 0.840 ROC AUC; four classes (alive, head injury, bleeding, other death) log loss 0.451 against 0.593 for the constant, all-cause death read off it 0.839, head injury against the rest 0.920, bleeding 0.808, other 0.722; three classes with the 789 other deaths dropped score all-cause death 0.863 on the rows left, a selection on the outcome. Issue 5 stays open with the options.
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it after the panel's changes, which are made. The data are the CRASH-2
@@ -99,9 +103,9 @@ the notes were corrected (the GCS zeros, the late-death range).
 
 Weighed: size +, source + (the trial's own CC BY release), gap + (no trauma task in the benchmark), site key withheld -.
 
-**Main points:** Confirm the three undated deaths are left out (1); add a "several places, no key" branch to the tree's
-place step (2); keep `ForcedIIDFromTemporal` as the time basis (3); keep ROC AUC over log loss (4); a second trauma
-task from the cause of death (5, optional).
+**Main points:** The three undated deaths stay out (1, decided). Open: add a "several places, no key" branch to the
+tree's place step (2); keep `ForcedIIDFromTemporal` as the time basis (3); keep ROC AUC over log loss (4); keep the
+binary target, or a cause-of-death target (four classes measured) or a bleeding sibling (5).
 
 **Issues for Andrej:**
 
@@ -127,6 +131,11 @@ task from the cause of death (5, optional).
 
    [^1]: **USE-5** (Must): predict what the actor would act on; check how the source built its label before
      accepting it.
+
+   **Andrej (2026-11-30, ok):** As implemented (A).
+
+   **Resolved (2026-11-30, Andrej):** A: the three deaths without a date stay out, 20,124 rows (3,076 deaths,
+   15.3%). Nothing changed in `dataset.py`; the record has the CC line.
 
 2. **Add a "several places, no key" branch to the tree's place step, with this dataset as its first example?**
 
@@ -286,6 +295,78 @@ task from the cause of death (5, optional).
      | B | Add the sibling | a second folder on the same patients, target built from the cause of death | the haemorrhage-control decision directly | two tasks on one cohort; no published model for it |
 
    * **Recommendation:** A, unless the benchmark wants a second trauma task. **Decision:** A or B?
+
+   **Andrej (2026-11-30, discuss):** Can we construct a three-class classification task with it as no-death,
+   head-injury death, and bleeding death?
+
+   **Answer (AI, 2026-11-30):** Yes, but only with the other causes of death as a fourth class; which target should
+   the task have?
+
+   * **Problem:**
+     - A quarter of the deaths within 28 days have a cause other than head injury or bleeding, so a three-class target
+       of exactly those classes has to drop or reassign 789 deaths.
+     - Dropping them selects rows by their outcome and makes the task easier than in use; calling them "no death" is
+       false.
+     - The classes the note asks for separate well, and a model of them loses nothing on all-cause death.
+   * **Background:**
+     - What was checked: the outcome form's cause-of-death coding, whether a cause target suits the entry-form
+       inputs, the use case and a metric, and LightGBM (300 trees, untuned) on the binary and the multiclass targets,
+       3 folds x 3 repeats of random patients stratified by the binary label, the same folds for every target.
+     - The coding: one main cause per death, ticked by the hospital's clinician on the outcome form from seven codes;
+       every one of the 3,076 deaths within 28 days has one, so there is no "unknown" code. The "other" code's free
+       text holds sepsis, ARDS, respiratory failure, mixed causes ("bleeding & head injury", "head injury & multi
+       organ failure", about 20) and "Missing data" (14). The 10 deaths after day 28 stay "no death".
+     - The inputs: all twelve are on the entry form, before randomisation; the cause is only the target. The Glasgow
+       Coma Scale carries the head-injury deaths, blood pressure and heart rate the bleeding deaths.
+     - The use case: the decisions it names differ by cause (haemorrhage control and transfusion for bleeding, imaging
+       and neurosurgery for a head injury), so a risk per cause matches them more closely than all-cause death[^10].
+     - The metric: a multiclass target takes the fallback log loss[^9]; Perel's C statistic is for all-cause death,
+       and no source publishes a model of the causes.
+   * **Experiments:** the causes of the 3,076 deaths within 28 days:
+
+     | Cause | Deaths | Share | Median day of death |
+     |---|---|---|---|
+     | head injury | 1,224 | 39.8% | 2 |
+     | bleeding | 1,063 | 34.6% | 0 |
+     | multi organ failure | 442 | 14.4% | 3 |
+     | other | 266 | 8.6% | 2 |
+     | pulmonary embolism | 39 | 1.3% | 5 |
+     | myocardial infarction | 29 | 0.9% | 2 |
+     | stroke | 13 | 0.4% | 4 |
+
+     The targets, LightGBM, mean over the 9 folds (SD of the binary ROC AUC 0.004, of the log losses at most 0.006):
+
+     | Target | Rows | Class counts | Log loss (constant) | ROC AUC, all-cause death | ROC AUC per class against the rest |
+     |---|---|---|---|---|---|
+     | binary, all-cause death (implemented) | 20,124 | 17,048 / 3,076 | 0.317 (0.428) | 0.840 | |
+     | four classes: alive, head injury, bleeding, other death | 20,124 | 17,048 / 1,224 / 1,063 / 789 | 0.451 (0.593) | 0.839 | head 0.920, bleeding 0.808, other 0.722 |
+     | three classes, the other deaths dropped | 19,335 | 17,048 / 1,224 / 1,063 | 0.309 (0.445) | 0.863 | head 0.925, bleeding 0.816 |
+     | three classes: alive, bleeding, any other death | 20,124 | 17,048 / 1,063 / 2,013 | 0.401 (0.526) | 0.839 | bleeding 0.808, other 0.847 |
+     | binary sibling: bleeding death against the rest | 20,124 | 19,061 / 1,063 | | | bleeding 0.806 |
+
+     All-cause death read off the four-class model (one minus the probability of "alive") scores as the binary
+     model does (0.839 against 0.840). Dropping the 789 other deaths raises it to 0.863 on the rows left: those deaths
+     are later and harder to foresee (multi organ failure, sepsis), and a model in use meets them.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | One binary task, all-cause death (implemented) | as now; ROC AUC | Perel's published task and C statistic; no cause attribution needed | the bleeding and head-injury decisions are scored on one mixed target |
+     | b | Four classes replace the binary target | alive, head-injury death, bleeding death, other death; log loss; every row kept | the classes asked for, with the rest kept honest; matches the decisions the use case names; all-cause discrimination unchanged (0.839) | no published model of the causes; the cause is one clinician's attribution, some mixed; "other death" is a mixed class (0.722) |
+     | c | Three classes, the other deaths dropped | alive, head-injury death, bleeding death; 19,335 rows | exactly the classes asked for | drops 789 deaths (26%) by their outcome, an easier task than in use (0.863 against 0.839) |
+     | d | Three classes: alive, bleeding death, any other death | head-injury deaths merged with the other causes; every row kept | keeps the rows; isolates the haemorrhage-control decision | head-injury death loses the class the note asks for |
+     | e | Keep the binary task and add a bleeding sibling | the issue's B: a second folder, bleeding death against the rest | Perel's task stays; the bleeding decision gets its own target | two tasks on one cohort[^11]; the head-injury distinction is lost there too |
+
+   * **Recommendation:** b: it gives the three classes asked for without a selection on the outcome, in one task
+     instead of two on the same patients, and it keeps what the binary task measures; a stays the safe choice if
+     Perel's published task and metric should be what the benchmark scores. Under b, issue 4's metric question is
+     settled by the target (log loss). **Decision:** a, b, c, d or e?
+
+   [^9]: **MET-8** (Should): with no fixed threshold metric or unique source metric, score classification by "the
+     fallback, `roc_auc` for binary and `log_loss` for multiclass tasks".
+   [^10]: **USE-5** (Must): "Predict what the actor would act on, at the resolution they act on it."
+   [^11]: **PROV-7** (Must): "Records that share a source but give different tasks are not duplicates. The comments
+     say why they are distinct."
 
 **Review panel:** ship after changes (mediator). Claims: 35, 29 hold, 3 refuted (fixed: the GCS zero count, the late-death range, "the box adds nothing"), 3 untested. Blind review: include with changes; its main concern, GCS parts missing more often than in the hbiostat dictionary, is our recode of a part of 0 to missing, now documented with its count. Task gamer: no exploit above noise (best +0.001; honest tuning +0.006). Agreed: random split, no leak, entry-form inputs. Disputed: the tree branch (SPLIT-36, issue 2), the time basis (SPLIT-32: the agreed `UnseenGroup` fails the check, issue 3), the metric (MET-8, issue 4).
 

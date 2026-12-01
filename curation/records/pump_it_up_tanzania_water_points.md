@@ -58,6 +58,10 @@ request, an open-alternative search and leaving it out); the licence question st
 
 **Assessment (AI, 2026-11-29):** review panel (full): ship after changes (made: the water's quality, the outlet type and the visit date out of the features, the extraction columns kept with a measured note, blank zeros, a population of 1 and the organisations' placeholders set to missing, notes corrected); disputed: LEAK-38/LEAK-10 (extraction `other`), MET-4/MET-8 (accuracy or log loss), PROV-6 (which release of the register ships: issue 1, shared with `tanzania_rural_water_points_2015`'s issue 1); for the curator: issues 1-6. Priority 4: gap +, use case +, source +, shape +, risk - (a second release of the same register, one of the two goes; householders' names in `wpt_name`).
 
+CC (2026-11-30, Andrej): this release keeps the task; `tanzania_rural_water_points_2015`, the Ministry's July 2015 release of the same register, is `No` / `Duplicate` of this one (review issue 1, A; with the sibling's issue 1, "Option A: Keep Pump it Up, this record Duplicate."). Note: "We keep this one, but would it actually be possible to construct a larger one based on all information we have?" (answered in issue 1; the choice is issue 7).
+
+**Assessment (AI, 2026-11-30):** a larger dataset from what is public: the competition's unlabelled test set (14,850 points of the same 2011-2013 mapping) matches the July 2015 register by name and 0.01-degree cell for 9,851 points, 8,778 one to one (on the labelled set such matches agree on the label 99.86%); labelled from the register they would add 14.8% (about 68,100 points). Added to training on held-out districts (untuned LightGBM, 3 folds x 3 repeats, scored on the original rows), they lower log loss from 0.965 to 0.943 (9 of 9 folds) and leave accuracy at 0.650 against 0.647. The register's other 40,969 points lack the build and operation columns; its 2015-2016 file has no surviving copy (open.africa links to the dead statistics.go.tz portal); WPdx-Basic's about 28,300 Tanzanian points are NGO mappings of 2005-2010 with another label scheme. Open as issue 7.
+
 ## Review
 
 **Outcome:** added. DrivenData's "Pump it Up" competition (2015) on the Tanzanian national water-point mapping of
@@ -68,14 +72,15 @@ original files, on your call of 2026-11-29. The review panel recommends shipping
 validity: what the mapping visit read is out (the water's quantity and quality, the outlet type, the visit date),
 the extraction columns stay with a measured note, and the district split is ours with the framing stated; value:
 untuned LightGBM reaches 0.657 accuracy against 0.543 for the majority class; quality: placeholders and blank
-zeros set to missing. Open: which of the two releases of the register ships (issue 1), the householders' names in
-`wpt_name` (2), the extraction columns (3), the split framing (4), the metric (5) and the licence note (6). Weighed:
+zeros set to missing. Decided 2026-11-30: this release ships and the July 2015 register is its `Duplicate` (issue
+1). Open: the householders' names in `wpt_name` (2), the extraction columns (3), the split framing (4), the metric
+(5), the licence note (6) and whether to add the competition's test points labelled from the register (7). Weighed:
 a large real register with a named maintenance use (+) against an approximate fit (features and status from one
 visit) and a sibling release of the same register (-).
 
-**Main points:** Which release of the register ships (1); keep, replace or drop the householders' names (2); keep
-the extraction columns with the note (3); confirm the district split (4); accuracy or log loss (5); the licence stays
-a note (6).
+**Main points:** Keep, replace or drop the householders' names (2); keep the extraction columns with the note (3);
+confirm the district split (4); accuracy or log loss (5); the licence stays a note (6); keep the labelled set or add
+8,778 test points labelled from the register (7). Settled: this release ships, the register is its `Duplicate` (1).
 
 **Record judgment:** valid. A government register with a three-class status and a maintenance use the competition
 names; real data, tied to the source by md5. The fit is approximate: every feature was recorded at the visit that
@@ -148,6 +153,52 @@ visit's own readings are dropped.
      Precedent: tanzania_tourism_prediction became a `Duplicate` of ai4d_lab_tanzania at 97.9% label agreement
      (2026-11-05, Lennart).
    [^ev4]: **EV-4** (Must): a licence or redistribution terms are never evidence for a verdict.
+
+   **Andrej (2026-11-30, ok):** We keep this one, but would it actually be possible to construct a larger one based on
+   all information we have?
+
+   **Resolved (2026-11-30, Andrej):** A, with the sibling's issue 1 (change, "Option A: Keep Pump it Up, this record
+   Duplicate."): this dataset keeps the task, `tanzania_rural_water_points_2015` is `No` / `Duplicate` and its folder
+   is removed; `dataset.py` here is unchanged; the CC line is in the comments.
+
+   **Answer (AI, 2026-11-30):**
+   * Asked: could a larger dataset be built from Pump it Up, the 2015 register and other public releases?
+   * Checked what is public (2026-11-30):
+     - Pump it Up's own unlabelled test set: 14,850 points of the same mapping (2011-2013), all 39 features, no
+       label; in DrivenData's GitHub copy, under the competition's terms.
+     - The Ministry's July 2015 register (the retired sibling): 86,945 points, the label, about 10 columns,
+       mostly place; the portal's terms.
+     - The register's 2015-2016 file: listed on open.africa, but its link points to the dead statistics.go.tz
+       portal (no copy in the datastore, none found elsewhere). RUWASA's successor system publishes no point file.
+     - WPdx-Basic, Tanzania (CC BY 4.0): about 28,300 points, NGO and WaterAid mappings of 2005-2010 (89 rows
+       dated 2011-2013), another label scheme ("non-functional, dry season", "abandoned"); not the Ministry's
+       register and years before this mapping.
+   * Measured, matching by name and a 0.01-degree cell as in issue 1:
+
+     | | Points | Matched to the register | Matched one to one |
+     |---|---|---|---|
+     | labelled set, with coordinates | 57,588 | 39,395 (labels agree 97.2%) | 34,716 (labels agree 99.86%) |
+     | unlabelled test set, with coordinates | 14,393 | 9,851 | 8,778 |
+     | register points matched by neither | 40,969 of 86,945 | | |
+
+     The 8,778 test points matched one to one take the register's label: 54.3% functional, 38.7% non functional,
+     7.0% in need of repair, the labelled set's mix (54.3 / 38.4 / 7.3%).
+   * Does it help? The 8,778 points (after the definition's cleaning) added to training, scored only on the
+     original labelled rows of held-out districts (untuned LightGBM, 400 trees, `wpt_name` and the date left out,
+     3 district folds x 3 repeats; log loss lower is better):
+
+     | Training rows | Train size, mean | Accuracy (SD) | Log loss (SD) |
+     |---|---|---|---|
+     | the labelled set (implemented) | 39,559 | 0.650 (0.014) | 0.965 (0.082) |
+     | plus the 8,778 recovered test points | 45,411 | 0.647 (0.013) | 0.943 (0.072) |
+
+     Log loss improves on 9 of 9 folds, by 0.022 on average; accuracy does not move.
+   * What else does not add up: the register's 40,969 points that Pump it Up lacks carry none of its build and
+     operation columns, which score the task (issue 1's pair test); joining them would leave about 20 columns
+     missing on 41% of rows. WPdx's points are older and labelled differently.
+   * So: one larger dataset is possible, about 68,100 points (+14.8%), by labelling Pump it Up's test set from the
+     register; it is a join of two releases that no source published, and it gains little. Whether to build it is
+     a new decision, issue 7.
 
 2. **Keep the householders' names in the water-point names, replace them with a stable id, or drop the name column?**
 
@@ -353,6 +404,48 @@ visit's own readings are dropped.
 
    [^ev4b]: **EV-4** (Must): "a no-redistribution rule is a one-line note in the record ..., never the reason for a
      `No`"; terms that bear on shipping are items of the release checklist.
+
+7. **Add the competition's unlabelled test points, labelled from the July 2015 register?**
+
+   * **Problem:**
+     - 8,778 of the competition's 14,850 unlabelled test points match a register point one to one by name and
+       position; on the labelled set such matches agree on the label 99.86% of the time, so the register's label can
+       stand in for the hidden one[^prov6c].
+     - That would make the dataset 14.8% larger (about 68,100 points), but as a join of two releases that no source
+       published: the features from the competition's file, the label from the Ministry's register.
+   * **Background:** the test points come from the same mapping (dated 2011-2013, as the labelled set) and, matched,
+     carry the same class mix. The rest of the register (40,969 points) lacks the build and operation columns, and
+     the 2015-2016 register and WPdx add nothing usable (issue 1's answer).
+   * **Effect on the task:** more training rows on held-out districts; a scored row's label would come from another
+     release for 13% of the rows.
+   * **Experiments:** untuned LightGBM (400 trees), 3 district folds x 3 repeats, scored only on the original
+     labelled rows; accuracy higher is better, log loss lower is better:
+
+     | Training rows | Accuracy (SD) | Log loss (SD) | Folds better in log loss |
+     |---|---|---|---|
+     | the labelled set (implemented) | 0.650 (0.014) | 0.965 (0.082) | |
+     | plus 8,778 recovered test points | 0.647 (0.013) | 0.943 (0.072) | 9 of 9 |
+
+   * **Consistency:** the review keeps to the source's release and its own preparation; no dataset so far was
+     enlarged by labelling a competition's hidden test set from another release.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep the labelled set (implemented) | 59,339 points, as published | the competition's release as it is; one source per row | the larger set is not used |
+     | B | Add the recovered test points | read `test_values.csv`, match the register by name and 0.01-degree cell one to one, take its `STATUS_GROUP`, flag nothing in the features; about 68,100 points | 14.8% more rows; log loss better on every fold (0.022) | a join no source published; a second raw file under other terms (the register's portal terms); accuracy unchanged; 13% of labels read from another release |
+
+   * **Recommendation:** A: the gain is small (0.022 log loss, no accuracy gain) and the larger set mixes two
+     releases' provenance in one label column; B if you want the larger task. **Decision:** A or B?
+
+   **Notes for the AI:** B: add the register's file as a second `Source` (the portal's terms, the pinned waterdash
+   commit), read `test_values.csv` in `_load_raw`, match it one to one by upper-cased `wpt_name` and the
+   0.01-degree cell, take the register's `STATUS_GROUP` lower-cased, keep the original rows first; say so in a
+   curation bullet with the counts; rerun `dataset check`, the leak and the task probes, and update every count in
+   `task_summary`, `curation_comments` and `splits_comment`.
+
+   [^prov6c]: **PROV-6** (Must): different versions or cuts of one underlying dataset are duplicates when neither adds
+     a distinct task; under B the retired register would supply only the label of the added rows.
 
 **Review panel:** ship after changes (mediator), once issue 1 names this release canonical. Claim
 audit: about 30 claims, all data claims hold to the digit; uniqueness refuted (the sibling release), the water-quality

@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: london_passenger_mode_choice
 container_format: 2
-checksum: v2:d54bdde5e3fa89046a1d39e7dbcca997c53e0c73e96a9767e4a44a42ee5bbbe9
+checksum: v2:7c1314cbc91dd61fe2dc36e949cb5b993073dd3aee77a149668c0e9c49ebc780
 build: null
 build_stale: false
 raw_files:
@@ -30,78 +30,79 @@ task:
   group_time_on: null
   grouping: null
 splits:
-  n_repeats: 6
+  n_repeats: 9
   n_folds: 1
   random_state: 4267
-  time_horizon: 3
+  time_horizon: 2
   time_horizon_unit: months
   time_gap: null
   time_gap_unit: null
   reason: 'Leaf L-ORDER.windows of the split tree (a survey; the use case predicts
-    trips of later survey days; the
+    trips of later survey days; the travel
 
-    travel date is recorded for every trip). The source tests a model trained on the
-    first two survey years
+    date is recorded for every trip). The source tests a model trained on the first
+    two survey years (April 2012 to
 
-    (April 2012 to March 2014) on the third (April 2014 to March 2015), "to emulate
-    the use case of predicting
+    March 2014) on the third (April 2014 to March 2015), "to emulate the use case
+    of predicting future trips"
 
-    future trips" (Hillel et al. 2018, 2.2). Windows of a survey year give two at
-    most, the older on 33.9% of the
+    (Hillel et al. 2018, 2.2). Windows of a survey year give two at most, the older
+    on 33.9% of the trips, short of
 
-    trips, short of SPLIT-14''s three; so the windows are calendar quarters, the time
-    unit the decision is made in
+    SPLIT-14''s three. The source names no refit cadence (a planner re-estimates every
+    few years), so the length is
 
-    being a day and the source silent on a refit cadence (assumed: a refit as each
-    quarter''s diaries are
+    assumed, and with no cadence known the count decides (as for sberbank_housing_market_forecasting):
+    nine
 
-    processed). The six windows are every quarter that trains on half the trips or
-    more; Oct-Dec and Jan-Mar
+    two-month windows, signed off by the curator on 2026-11-30, from Oct-Nov 2013
+    to Feb-Mar 2015, each training on
 
-    are tested twice, Apr-Jun and Jul-Sep once, every training side holds every season,
-    and the windows cover
+    every earlier day (52.4% to 96.8% of the trips) and testing 2,623 to 5,330 trips.
+    Every two-month pair of the
 
-    the source''s own test year. Six is below the target of nine (3 x 3 folds for
-    about 54,000 training trips);
+    year is tested, Oct-Nov, Dec-Jan and Feb-Mar twice, every training side holds
+    every season, and the windows
 
-    shorter windows would reach nine (nine two-month windows all train on 52.4% to
-    96.8%), so the quarter is an
+    cover the source''s own test year. The newest window (Feb-Mar 2015) is the smallest:
+    every March is a fieldwork
 
-    assumed cadence that the curator signs off. The window length sets the count,
-    not the difficulty: a model
+    low. The window length sets the count, not the difficulty: a model trained on
+    12 months scores within 0.0025 log
 
-    trained on 12 months scores within 0.0025 log loss whether it predicts 0 or 4
-    quarters ahead (LightGBM 0.6776
+    loss whether it predicts 0 or 4 quarters ahead (LightGBM 0.6776 to 0.6801, test
+    quarters April 2014 to March
 
-    to 0.6801, test quarters April 2014 to March 2015). No gap: the diary records
-    the mode on the travel day. Each
+    2015). No gap: the diary records the mode on the travel day. Each household is
+    surveyed on one day (Hillel et
 
-    household is surveyed on one day (Hillel et al. 2018, 2.1.1; true of all 17,616
-    households in the file), so
+    al. 2018, 2.1.1; true of all 17,616 households in the file), so a household''s
+    and a person''s trips are always on
 
-    a household''s and a person''s trips are always on one side. Protocol (LEAK-9):
-    each test trip is predicted
+    one side. Protocol (LEAK-9): each test trip is predicted from the training rows
+    and its own features only; no
 
-    from the training rows and its own features only; no feature or model step may
-    use other test rows (they
+    feature or model step may use other test rows (they reveal co-travellers and households),
+    and a method that
 
-    reveal co-travellers and households), and a method that reads them is called out
-    and not benchmarked.'
+    reads them is called out and not benchmarked.'
   n_train:
     min: 42520
-    max: 76103
+    max: 78463
   n_test:
-    min: 4983
-    max: 7248
+    min: 2623
+    max: 5330
 bundle_checks:
   ok: true
   errors: []
-  warnings:
-  - splits_dimensions_off_protocol
-  - time_newest_period_short
+  warnings: []
   infos:
   - dataset_duplicate_rows
-  accepted: {}
+  accepted:
+    time_newest_period_short: 'Decided (Andrej, 2026-11-30): every March is a fieldwork
+      low (860 / 1,030 / 892 trips in 2013 / 2014 / 2015), and March 2015''s mode
+      shares lie between those of 2013 and 2014, so the short newest period is a season,
+      not a cut.'
 decisions: []
 ---
 
@@ -111,7 +112,7 @@ decisions: []
 
 Multiclass classification of `travel_mode`, scored with `log_loss` on temporal splits by `travel_date`. 81,086 rows and 23 features. Source: Other (2018).
 
-Not built yet. The current definition gives checksum `v2:d54bdde5e3fa89046a1d39e7dbcca997c53e0c73e96a9767e4a44a42ee5bbbe9`.
+Not built yet. The current definition gives checksum `v2:7c1314cbc91dd61fe2dc36e949cb5b993073dd3aee77a149668c0e9c49ebc780`.
 
 ## In brief
 
@@ -125,7 +126,7 @@ Not built yet. The current definition gives checksum `v2:d54bdde5e3fa89046a1d39e
 
 **Known at prediction time.** The trip's date, start time and purpose, the traveller's age, sex, licence, fare type and household car ownership, and the straight-line distance with each mode's journey-planner duration, interchanges, fares, fuel and congestion-charge cost.
 
-**What the test data stands for.** Later trips: six quarters from October 2013 to March 2015, each tested on a model trained on every earlier survey day; a household's trips share one day, so it never sits on both sides.
+**What the test data stands for.** Later trips: nine two-month windows from October 2013 to March 2015, each tested on a model trained on every earlier survey day; a household's trips share one day, so it never sits on both sides.
 
 **Our changes to the source.** We dropped the trip, household, person and trip-number ids and replaced the survey year and the date parts by one travel date.
 
@@ -282,7 +283,8 @@ al. (2018); the codebook is the case study CS_LPMC.pdf. It is the only data file
   trips share date, start time and distance with another trip (household members travelling together; 99.7%
   of such groups share one mode), and the date with the traveller's profile rebuilds persons and households.
   A method that groups the unlabelled test rows this way lowers log loss from 0.638 to 0.607 (0.024 to 0.035
-  per split, noise ±0.0025; tuned LightGBM, 6 splits); no label crosses the split. Each test trip is
+  per split, noise ±0.0025; tuned LightGBM, measured on the six quarterly windows used before 2026-11-30); no
+  label crosses the split. Each test trip is
   predicted from the training rows and its own features only; no feature or model step may use other test
   rows, and a method that reads them is called out and not benchmarked (as for
   spanish_motor_insurance_coverage_level_2022_2024 and loan_default_prediction_imperial_college).
@@ -296,36 +298,39 @@ al. (2018); the codebook is the case study CS_LPMC.pdf. It is the only data file
 
 ## Splits
 
-Expanding-window temporal splits: 6 test window(s) of 3 months, walking back from the newest data, newest first; train is all earlier data. The test windows by `travel_date`, as listed: 2015-01-01 to 2015-03-31 (4,983 test, 76,103 train rows); 2014-10-01 to 2014-12-31 (7,134 test, 68,969 train rows); 2014-07-01 to 2014-09-30 (6,955 test, 62,014 train rows); 2014-04-01 to 2014-06-30 (7,248 test, 54,766 train rows); 2014-01-01 to 2014-03-31 (5,304 test, 49,462 train rows); 2013-10-01 to 2013-12-31 (6,942 test, 42,520 train rows).
+Expanding-window temporal splits: 9 test window(s) of 2 months, walking back from the newest data, newest first; train is all earlier data. The test windows by `travel_date`, as listed: 2015-02-01 to 2015-03-31 (2,623 test, 78,463 train rows); 2014-12-01 to 2015-01-31 (4,397 test, 74,066 train rows); 2014-10-01 to 2014-11-30 (5,097 test, 68,969 train rows); 2014-08-01 to 2014-09-30 (4,306 test, 64,663 train rows); 2014-06-01 to 2014-07-31 (5,330 test, 59,333 train rows); 2014-04-01 to 2014-05-31 (4,567 test, 54,766 train rows); 2014-02-01 to 2014-03-31 (2,822 test, 51,944 train rows); 2013-12-01 to 2014-01-31 (4,303 test, 47,641 train rows); 2013-10-01 to 2013-11-30 (5,121 test, 42,520 train rows).
 
-Leaf L-ORDER.windows of the split tree (a survey; the use case predicts trips of later survey days; the
-travel date is recorded for every trip). The source tests a model trained on the first two survey years
-(April 2012 to March 2014) on the third (April 2014 to March 2015), "to emulate the use case of predicting
-future trips" (Hillel et al. 2018, 2.2). Windows of a survey year give two at most, the older on 33.9% of the
-trips, short of SPLIT-14's three; so the windows are calendar quarters, the time unit the decision is made in
-being a day and the source silent on a refit cadence (assumed: a refit as each quarter's diaries are
-processed). The six windows are every quarter that trains on half the trips or more; Oct-Dec and Jan-Mar
-are tested twice, Apr-Jun and Jul-Sep once, every training side holds every season, and the windows cover
-the source's own test year. Six is below the target of nine (3 x 3 folds for about 54,000 training trips);
-shorter windows would reach nine (nine two-month windows all train on 52.4% to 96.8%), so the quarter is an
-assumed cadence that the curator signs off. The window length sets the count, not the difficulty: a model
-trained on 12 months scores within 0.0025 log loss whether it predicts 0 or 4 quarters ahead (LightGBM 0.6776
-to 0.6801, test quarters April 2014 to March 2015). No gap: the diary records the mode on the travel day. Each
-household is surveyed on one day (Hillel et al. 2018, 2.1.1; true of all 17,616 households in the file), so
-a household's and a person's trips are always on one side. Protocol (LEAK-9): each test trip is predicted
-from the training rows and its own features only; no feature or model step may use other test rows (they
-reveal co-travellers and households), and a method that reads them is called out and not benchmarked.
+Leaf L-ORDER.windows of the split tree (a survey; the use case predicts trips of later survey days; the travel
+date is recorded for every trip). The source tests a model trained on the first two survey years (April 2012 to
+March 2014) on the third (April 2014 to March 2015), "to emulate the use case of predicting future trips"
+(Hillel et al. 2018, 2.2). Windows of a survey year give two at most, the older on 33.9% of the trips, short of
+SPLIT-14's three. The source names no refit cadence (a planner re-estimates every few years), so the length is
+assumed, and with no cadence known the count decides (as for sberbank_housing_market_forecasting): nine
+two-month windows, signed off by the curator on 2026-11-30, from Oct-Nov 2013 to Feb-Mar 2015, each training on
+every earlier day (52.4% to 96.8% of the trips) and testing 2,623 to 5,330 trips. Every two-month pair of the
+year is tested, Oct-Nov, Dec-Jan and Feb-Mar twice, every training side holds every season, and the windows
+cover the source's own test year. The newest window (Feb-Mar 2015) is the smallest: every March is a fieldwork
+low. The window length sets the count, not the difficulty: a model trained on 12 months scores within 0.0025 log
+loss whether it predicts 0 or 4 quarters ahead (LightGBM 0.6776 to 0.6801, test quarters April 2014 to March
+2015). No gap: the diary records the mode on the travel day. Each household is surveyed on one day (Hillel et
+al. 2018, 2.1.1; true of all 17,616 households in the file), so a household's and a person's trips are always on
+one side. Protocol (LEAK-9): each test trip is predicted from the training rows and its own features only; no
+feature or model step may use other test rows (they reveal co-travellers and households), and a method that
+reads them is called out and not benchmarked.
 
-6 repeat(s) x 1 fold(s) with seed 4267; train 42,520 to 76,103 rows, test 4,983 to 7,248 rows. Prediction horizon: 3 months.
+9 repeat(s) x 1 fold(s) with seed 4267; train 42,520 to 78,463 rows, test 2,623 to 5,330 rows. Prediction horizon: 2 months.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
-| 0 | 0 | 76103 | 4983 | 2012-04-01 00:00:00 | 2014-12-31 00:00:00 | 2015-01-01 00:00:00 | 2015-03-31 00:00:00 |
-| 1 | 0 | 68969 | 7134 | 2012-04-01 00:00:00 | 2014-09-30 00:00:00 | 2014-10-01 00:00:00 | 2014-12-31 00:00:00 |
-| 2 | 0 | 62014 | 6955 | 2012-04-01 00:00:00 | 2014-06-30 00:00:00 | 2014-07-01 00:00:00 | 2014-09-30 00:00:00 |
-| 3 | 0 | 54766 | 7248 | 2012-04-01 00:00:00 | 2014-03-31 00:00:00 | 2014-04-01 00:00:00 | 2014-06-30 00:00:00 |
-| 4 | 0 | 49462 | 5304 | 2012-04-01 00:00:00 | 2013-12-31 00:00:00 | 2014-01-01 00:00:00 | 2014-03-31 00:00:00 |
-| 5 | 0 | 42520 | 6942 | 2012-04-01 00:00:00 | 2013-09-30 00:00:00 | 2013-10-01 00:00:00 | 2013-12-31 00:00:00 |
+| 0 | 0 | 78463 | 2623 | 2012-04-01 00:00:00 | 2015-01-31 00:00:00 | 2015-02-01 00:00:00 | 2015-03-31 00:00:00 |
+| 1 | 0 | 74066 | 4397 | 2012-04-01 00:00:00 | 2014-11-30 00:00:00 | 2014-12-01 00:00:00 | 2015-01-31 00:00:00 |
+| 2 | 0 | 68969 | 5097 | 2012-04-01 00:00:00 | 2014-09-30 00:00:00 | 2014-10-01 00:00:00 | 2014-11-30 00:00:00 |
+| 3 | 0 | 64663 | 4306 | 2012-04-01 00:00:00 | 2014-07-31 00:00:00 | 2014-08-01 00:00:00 | 2014-09-30 00:00:00 |
+| 4 | 0 | 59333 | 5330 | 2012-04-01 00:00:00 | 2014-05-31 00:00:00 | 2014-06-01 00:00:00 | 2014-07-31 00:00:00 |
+| 5 | 0 | 54766 | 4567 | 2012-04-01 00:00:00 | 2014-03-31 00:00:00 | 2014-04-01 00:00:00 | 2014-05-31 00:00:00 |
+| 6 | 0 | 51944 | 2822 | 2012-04-01 00:00:00 | 2014-01-31 00:00:00 | 2014-02-01 00:00:00 | 2014-03-31 00:00:00 |
+| 7 | 0 | 47641 | 4303 | 2012-04-01 00:00:00 | 2013-11-30 00:00:00 | 2013-12-01 00:00:00 | 2014-01-31 00:00:00 |
+| 8 | 0 | 42520 | 5121 | 2012-04-01 00:00:00 | 2013-09-30 00:00:00 | 2013-10-01 00:00:00 | 2013-11-30 00:00:00 |
 
 
 ### The test windows
@@ -334,20 +339,25 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | Jan 2015 - Mar 2015 | 4983 | 0.939 | cycle 2.6%, drive 44.4%, public transport 34.9%, walk 18.1% | cycle 3.0%, drive 44.0%, public transport 35.5%, walk 17.5% | 0.015 | age (0.01), driving_traffic_percent (0.01), fueltype (0.01) | 1: cost_driving_ccharge | 0 |
-| 1 | Oct 2014 - Dec 2014 | 7134 | 0.851 | cycle 3.3%, drive 41.7%, public transport 38.9%, walk 16.1% | cycle 3.0%, drive 43.9%, public transport 35.4%, walk 17.7% | 0.019 | purpose (0.02), cost_driving_fuel (0.01), dur_walking (0.01) |  | 0 |
-| 2 | Jul 2014 - Sep 2014 | 6955 | 0.765 | cycle 3.7%, drive 41.2%, public transport 36.0%, walk 19.2% | cycle 2.9%, drive 44.6%, public transport 34.8%, walk 17.7% | 0.015 | purpose (0.02), age (0.01), car_ownership (0.01) |  | 0 |
-| 3 | Apr 2014 - Jun 2014 | 7248 | 0.675 | cycle 3.3%, drive 44.5%, public transport 34.3%, walk 18.0% | cycle 2.6%, drive 45.1%, public transport 34.7%, walk 17.5% | 0.004 | car_ownership (0.00), driving_traffic_percent (0.00), distance (0.00) |  | 0 |
-| 4 | Jan 2014 - Mar 2014 | 5304 | 0.61 | cycle 2.6%, drive 46.2%, public transport 34.4%, walk 16.8% | cycle 2.7%, drive 44.7%, public transport 35.1%, walk 17.5% | 0.016 | driving_traffic_percent (0.02), fueltype (0.01), age (0.01) | 1: cost_driving_ccharge | 0 |
-| 5 | Oct 2013 - Dec 2013 | 6942 | 0.524 | cycle 2.1%, drive 44.9%, public transport 35.6%, walk 17.5% | cycle 3.0%, drive 44.6%, public transport 35.0%, walk 17.5% | 0.014 | fueltype (0.01), purpose (0.01), age (0.01) | 1: cost_driving_ccharge | 0 |
+| 0 | Feb 2015 - Mar 2015 | 2623 | 0.968 | cycle 2.9%, drive 43.5%, public transport 35.3%, walk 18.2% | cycle 2.8%, drive 43.7%, public transport 35.9%, walk 17.7% | 0.04 | age (0.04), faretype (0.04), driving_traffic_percent (0.03) |  | 0 |
+| 1 | Dec 2014 - Jan 2015 | 4397 | 0.913 | cycle 2.6%, drive 43.0%, public transport 36.5%, walk 17.9% | cycle 3.0%, drive 44.4%, public transport 35.6%, walk 17.0% | 0.015 | car_ownership (0.01), dur_walking (0.01), distance (0.01) |  | 0 |
+| 2 | Oct 2014 - Nov 2014 | 5097 | 0.851 | cycle 3.5%, drive 42.3%, public transport 38.9%, walk 15.4% | cycle 3.1%, drive 44.4%, public transport 34.9%, walk 17.6% | 0.022 | purpose (0.02), cost_driving_fuel (0.01), dur_walking (0.01) | 1: cost_driving_ccharge | 0 |
+| 3 | Aug 2014 - Sep 2014 | 4306 | 0.797 | cycle 4.1%, drive 42.2%, public transport 35.9%, walk 17.8% | cycle 2.8%, drive 44.6%, public transport 34.7%, walk 17.9% | 0.023 | purpose (0.02), age (0.02), distance (0.01) | 1: cost_driving_ccharge | 0 |
+| 4 | Jun 2014 - Jul 2014 | 5330 | 0.732 | cycle 3.5%, drive 41.2%, public transport 35.4%, walk 19.8% | cycle 2.9%, drive 44.8%, public transport 35.2%, walk 17.1% | 0.011 | dur_driving (0.01), fueltype (0.01), dur_walking (0.01) |  | 0 |
+| 5 | Apr 2014 - May 2014 | 4567 | 0.675 | cycle 2.9%, drive 45.4%, public transport 33.9%, walk 17.8% | cycle 2.9%, drive 44.4%, public transport 35.1%, walk 17.6% | 0.008 | age (0.01), driving_traffic_percent (0.01), dur_driving (0.01) |  | 0 |
+| 6 | Feb 2014 - Mar 2014 | 2822 | 0.641 | cycle 3.2%, drive 43.2%, public transport 35.5%, walk 18.0% | cycle 2.7%, drive 44.8%, public transport 34.8%, walk 17.7% | 0.041 | driving_traffic_percent (0.04), age (0.03), dur_driving (0.03) |  | 0 |
+| 7 | Dec 2013 - Jan 2014 | 4303 | 0.588 | cycle 1.7%, drive 47.3%, public transport 35.1%, walk 15.8% | cycle 2.9%, drive 44.3%, public transport 35.3%, walk 17.4% | 0.012 | dur_driving (0.01), purpose (0.01), fueltype (0.01) |  | 0 |
+| 8 | Oct 2013 - Nov 2013 | 5121 | 0.524 | cycle 2.2%, drive 45.0%, public transport 34.9%, walk 17.8% | cycle 3.0%, drive 44.6%, public transport 34.9%, walk 17.5% | 0.018 | fueltype (0.02), dur_pt_access (0.01), distance (0.01) | 1: cost_driving_ccharge | 0 |
 
 ## Bundle checks
 
-0 error(s), 2 warning(s), 1 info (29 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
-- **warning** `splits_dimensions_off_protocol`: 6 test window(s) with their own training side, against the 9 splits an IID split of 81,086 scored units would get (SPLIT-33). (hint: SPLIT-15 aims at that count and accepts fewer: the splits comment names the target, the count reached and what stops more windows (the use case's horizon or gap, the training floor, the least test window); then accept this warning with it.)
-- **warning** `time_newest_period_short`: The newest 30 days hold 28 rows a day against a median of 77 over the 30-day spans before (36%). (hint: Check whether the release cut the newest period before its outcomes were complete (a scrape that keeps only ended cases, a download before late reports): compare its target rate with earlier periods, and cut the data where follow-up is complete; or accept it with the reason (a seasonal low, a real decline).)
 - **info** `dataset_duplicate_rows`: 110 exact duplicate row(s) (0.1% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
+
+Accepted on purpose:
+
+- `time_newest_period_short`: Decided (Andrej, 2026-11-30): every March is a fieldwork low (860 / 1,030 / 892 trips in 2013 / 2014 / 2015), and March 2015's mode shares lie between those of 2013 and 2014, so the short newest period is a season, not a cut.
 
 ## Data checks
 

@@ -2,31 +2,39 @@
 report_format: data-foundry-report-v2
 unique_name: els2002_bachelors_attainment
 container_format: 2
-checksum: v2:c24de9a6239bc3f897dc7070b7f5963e50ef6cb0c54b39b55adcb4b8a79090af
+checksum: v2:b32f6ff197ff463bd99f2d5362c55697ebcf9323c54d03f141579cd9a343f363
 build: null
 build_stale: false
 raw_files:
   els_02_12_byf3pststu_v1_0.csv: f5b724ea2367f5a1234953b28df68b9ac2248d91732b1f39ccc2cbd6b803c22b
 data:
-  n_rows: 6473
+  n_rows: 6357
   n_features: 40
   dtypes:
-    category: 36
-    float64: 5
+    category: 37
+    float64: 4
+    int64: 1
   n_test_dataset_rows: null
 task:
-  target: bachelors_by_2012
+  target: bachelors_within_72_months
   problem_type: binary_classification
   metric: roc_auc
   metric_origin: fallback
   scoring_columns: null
-  split_regime: iid
-  stratify_on: bachelors_by_2012
+  split_regime: grouped_non_iid
+  stratify_on: bachelors_within_72_months
   time_on: null
-  group_on: null
-  group_labels: null
+  group_on: high_school
+  group_labels: per_sample
   group_time_on: null
-  grouping: null
+  grouping:
+    prediction_unit: row
+    aggregation: null
+    context: none
+    n_groups: 733
+    test_groups_per_fold:
+      min: 237
+      max: 252
 splits:
   n_repeats: 3
   n_folds: 3
@@ -35,19 +43,30 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
-  reason: Gándara et al. split 80:20 at random, stratified by outcome and race, 30
-    times.
+  reason: 'Default splits, grouped by base-year high school (`high_school`): whole
+    schools are held out, as in the NCES
+
+    sibling `hsls09_postsecondary_enrollment` (review issue 2, B: the split aligned
+    across the two cohorts, each
+
+    keeping its own inputs). Holding schools out costs nothing against random students
+    (LightGBM ROC AUC 0.740
+
+    both, 3 x 3 folds).
+
+    Gándara et al. split 80:20 at random, stratified by outcome and race, 30 times.'
   n_train:
-    min: 4315
-    max: 4316
+    min: 4003
+    max: 4427
   n_test:
-    min: 2157
-    max: 2158
+    min: 1930
+    max: 2354
 bundle_checks:
   ok: true
   errors: []
   warnings: []
-  infos: []
+  infos:
+  - groups_not_clustered
   accepted: {}
 decisions: []
 ---
@@ -56,25 +75,25 @@ decisions: []
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Binary classification of `bachelors_by_2012`, scored with `roc_auc` on IID splits. 6,473 rows and 40 features. Source: GOV Website (2015).
+Binary classification of `bachelors_within_72_months`, scored with `roc_auc` on grouped splits by `high_school`. 6,357 rows and 40 features. Source: GOV Website (2015).
 
-Not built yet. The current definition gives checksum `v2:c24de9a6239bc3f897dc7070b7f5963e50ef6cb0c54b39b55adcb4b8a79090af`.
+Not built yet. The current definition gives checksum `v2:b32f6ff197ff463bd99f2d5362c55697ebcf9323c54d03f141579cd9a343f363`.
 
 ## In brief
 
-**Question.** Will a student who enters a four-year college earn a bachelor's degree or higher by the 2012 interview, eight years after the cohort's expected high-school graduation?
+**Question.** Will a student who enters a four-year college earn a bachelor's degree within 72 months (six years) of first entering college?
 
 **Use case.** A four-year college's student-success model scores each entering student, to plan advising and retention support for those least likely to finish (Gándara et al. 2024 name budgeting and student-success interventions). A national survey cohort stands in for one college's own students.
 
-**One row.** One student of the US Education Longitudinal Study of 2002 (10th graders of 2002) whose first college was a four-year institution, entered 2003 to 2006 (92% in 2004), answering the 2012 follow-up.
+**One row.** One student of the US Education Longitudinal Study of 2002 (10th graders of 2002) whose first college was a four-year institution, entered 2003 to 2005 (94% in 2004), answering the 2012 follow-up.
 
-**Predicted.** Whether the student holds a bachelor's degree or higher at the third follow-up interview in 2012, eight years after the cohort's expected high-school graduation (six to nine years after the student's first entry).
+**Predicted.** Whether the student earned a bachelor's degree within 72 months of first entering college, the federal graduation-rate window (150% of four years), counted from the months to the bachelor's the 2012 follow-up records.
 
 **Known at prediction time.** What a college can know at entry: sex, race and ethnicity, language, birth month, parents' education, occupations and income, the high-school GPA band, courses, the study's math and reading tests, plans, activities and work in school, the high school's type, size and region, and the college's sector, state and entry year.
 
-**What the test data stands for.** Random students of the same cohort; a later entering class, the use case's next year, stays untested.
+**What the test data stands for.** Whole high schools are held out, so the test students come from schools not seen in training; a later entering class, the use case's next year, stays untested.
 
-**Our changes to the source.** We keep 40 of the public file's 4,012 columns, the application-type record at college entry, and drop every later wave; entrants of 2007 and later (under six years to finish) and imputed outcomes are dropped.
+**Our changes to the source.** We keep 40 of the public file's 4,012 columns, the application-type record at college entry, and drop every later wave; we turn the attainment at the 2012 interview into a degree within 72 months of entry, so entrants of 2006 and later (not followed that long), those without an entry year and imputed outcomes are dropped.
 
 > **Use case fit: approximate (a stand-in with a known gap).** A college knows grades, test scores and family facts at admission, but its own students and its SAT or ACT scores (suppressed here; the study's own tests stand in), and it holds financial aid (Pell) and full-time status at entry, which the file lacks; the national sample mixes colleges, and the cohort entered in 2004, so the next class is untested.
 
@@ -124,14 +143,16 @@ Only curators run `build`, when the dataset ships.
 | year | 2015 |
 | domain | education |
 | license | CC0 1.0 (US federal government data; data.gov lists the study under cc-zero) |
-| data_tags | IID, ForcedIIDFromTemporal |
+| data_tags | Non-IID, Grouped, ForcedGroupedFromTemporal |
 | reference | nces2015els2002 |
-| rows x columns | 6,473 x 41 |
-| task.target | bachelors_by_2012 |
+| rows x columns | 6,357 x 42 |
+| task.target | bachelors_within_72_months |
 | task.problem_type | binary_classification |
 | task.metric | roc_auc |
-| task.split_regime | iid |
-| task.stratify_on | bachelors_by_2012 |
+| task.split_regime | grouped_non_iid |
+| task.stratify_on | bachelors_within_72_months |
+| task.group_on | high_school |
+| task.group_labels | per_sample |
 
 **Metric**
 
@@ -143,9 +164,9 @@ Only curators run `build`, when the dataset ships.
 | reason | Gándara et al. (AERA Open 2024, Analysis Methods) report accuracy and fairness gaps (statistical parity, equal opportunity, predictive equality, equalized odds) and fix no threshold or cost for a decision (MET-6); NCES defines no task, so the fallback ROC AUC. |
 
 <details>
-<summary>Feature types: 17 categorical, 19 ordinal, 0 string, 0 datetime</summary>
+<summary>Feature types: 18 categorical, 19 ordinal, 0 string, 0 datetime</summary>
 
-- categorical (17): `sex`, `race_ethnicity`, `native_language`, `mother_occupation`, `father_occupation`, `family_composition`, `hs_curriculum_concentration`, `plans_after_high_school`, `hs_control`, `hs_urbanicity`, `hs_region`, `hs_attendance_pattern`, `college_sector`, `college_entry_timing`, `ever_dropped_out`, `college_out_of_state`, `bachelors_by_2012`
+- categorical (18): `sex`, `race_ethnicity`, `native_language`, `mother_occupation`, `father_occupation`, `family_composition`, `hs_curriculum_concentration`, `plans_after_high_school`, `hs_control`, `hs_urbanicity`, `hs_region`, `hs_attendance_pattern`, `college_sector`, `college_entry_timing`, `ever_dropped_out`, `college_out_of_state`, `high_school`, `bachelors_within_72_months`
 - ordinal (19): `generational_status (SM born in Puerto Rico or non-US country < SM born in US; mother born in PR/non-US < SM and mother both born in US)`, `parents_highest_education (Did not finish high school < Graduated from high school or GED < Attended 2-year school, no degree < Graduated from 2-year school < Attended college, no 4-year degree < Graduated from college < Completed Master's degree or equivalent < Completed PhD, MD, other advanced degree)`, `mother_education (Did not finish high school < Graduated from high school or GED < Attended 2-year school, no degree < Graduated from 2-year school < Attended college, no 4-year degree < Graduated from college < Completed Master's degree or equivalent < Completed PhD, MD, other advanced degree)`, `father_education (Did not finish high school < Graduated from high school or GED < Attended 2-year school, no degree < Graduated from 2-year school < Attended college, no 4-year degree < Graduated from college < Completed Master's degree or equivalent < Completed PhD, MD, other advanced degree)`, `family_income_2001 (None < $1,000 or less < $1,001-$5,000 < $5,001-$10,000 < $10,001-$15,000 < $15,001-$20,000 < $20,001-$25,000 < $25,001-$35,000 < $35,001-$50,000 < $50,001-$75,000 < $75,001-$100,000 < $100,001-$200,000 < $200,001 or more)`, `siblings_at_home (0 siblings < 1 sibling < 2 siblings < 3 siblings < 4 siblings < 5 siblings < 6 siblings < 7 or more siblings)`, `hs_gpa_band (0.00 - 1.00 < 1.01 - 1.50 < 1.51 - 2.00 < 2.01 - 2.50 < 2.51 - 3.00 < 3.01 - 3.50 < 3.51 - 4.00)`, `highest_math_course (No math course or math course is other < Pre-algebra, general or consumer math < Algebra I < Geometry < Algebra II < Trigonometry, pre-calculus, or calculus)`, `expected_education_grade10 (Less than high school graduation < High school graduation or GED only < Attend or complete 2-year college/school < Attend college, 4-year degree incomplete < Graduate from college < Obtain Master's degree or equivalent < Obtain PhD, MD, or other advanced degree)`, `expected_education_grade12 (Less than high school graduation < GED or other equivalency only < High school graduation only < Attend or complete 2-year college/school < Attend college, 4-year degree incomplete < Graduate from college < Obtain Master's degree or equivalent < Obtain PhD, MD, or other advanced degree)`, `school_activities_grade10 (0 school-sponsored activities < 1 school-sponsored activity < 2 school-sponsored activities < 3 school-sponsored activities < 4 school-sponsored activities < 5 school-sponsored activities < 6 school-sponsored activities < 7 school-sponsored activities < 8 or more school-sponsored activities)`, `school_activities_grade12 (0 school-sponsored activities < 1 school-sponsored activity < 2 school-sponsored activities < 3 school-sponsored activities < 4 school-sponsored activities < 5 school-sponsored activities < 6 school-sponsored activities < 7 school-sponsored activities < 8 school-sponsored activities < 9 or more school-sponsored activities)`, `athletics_level_grade10 (Did not participate < Junior varsity participation < Varsity participation < Varsity captain)`, `work_hours_grade10 (Did not work during 01-02 school year < 1-5 hours a week < 6-10 hours a week < 11-15 hours a week < 16-20 hours a week < 21-25 hours a week < 26-30 hours a week < 31-35 hours a week < 36-40 hours a week < Over 40 hours a week)`, `work_hours_grade12 (Did not work during 03-04 school year < 1-5 hours a week < 6-10 hours a week < 11-15 hours a week < 16-20 hours a week < 21-25 hours a week < 26-30 hours a week < 31-35 hours a week < 36-40 hours a week < Over 40 hours a week)`, `hs_free_lunch_percent (0-5 percent < 6-10 percent < 11-20 percent < 21-30 percent < 31-50 percent < 51-75 percent < 76-100 percent)`, `hs_grade10_enrollment (1-99 students < 100-199 students < 200-299 students < 300-399 students < 400-549 students < 550-699 students < 700 or more students)`, `hs_total_enrollment (1-399 students < 400-599 students < 600-799 students < 800-999 students < 1,000-1,199 students < 1,200-1,599 students < 1,600-1,999 students < 2,000-2,499 students < 2,500 or more students)`, `birth_month (1982 or earlier < 1983-01 < 1983-02 < 1983-03 < 1983-04 < 1983-05 < 1983-06 < 1983-07 < 1983-08 < 1983-09 < 1983-10 < 1983-11 < 1983-12 < 1984-01 < 1984-02 < 1984-03 < 1984-04 < 1984-05 < 1984-06 < 1984-07 < 1984-08 < 1984-09 < 1984-10 < 1984-11 < 1984-12 < 1985-01 < 1985-02 < 1985-03 < 1985-04 < 1985-05 < 1985-06 < 1985-07 < 1985-08 < 1985-09 < 1985-10 < 1985-11 < 1985-12 < 1986-01 < 1986-02 < 1986-03 < 1986-04 < 1986-05 < 1986-06 < 1986-07 < 1986-08 < 1986-09 < 1986-10 < 1986-11 < 1986-12 < 1987-01 < 1987-02 < 1987-03 < 1987-04 < 1987-05 < 1987-06 < 1987-07 < 1987-08 < 1987-09 < 1987-10 < 1987-11 < 1987-12 < 1988 or later)`
 - string (0): none
 - datetime (0): none
@@ -170,15 +191,15 @@ Only curators run `build`, when the dataset ships.
 
 ## Sample rows
 
-The first 5 of 6,473 rows of the final frame (random rows: the frame is shuffled); 12 of 41 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 6,357 rows of the final frame (random rows: the frame is shuffled); 12 of 42 columns, the target first. Cells are cut at 40 characters.
 
-| bachelors_by_2012 | siblings_at_home | generational_status | family_income_2001 | expected_education_grade10 | math_score_grade10 | reading_score_grade10 | athletics_level_grade10 | school_activities_grade10 | work_hours_grade10 | hs_grade10_enrollment | hs_total_enrollment |
+| bachelors_within_72_months | siblings_at_home | generational_status | family_income_2001 | expected_education_grade10 | math_score_grade10 | reading_score_grade10 | athletics_level_grade10 | school_activities_grade10 | work_hours_grade10 | hs_grade10_enrollment | hs_total_enrollment |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| No | 1 sibling | SM and mother both born in US | $25,001-$35,000 | Obtain PhD, MD, or other advanced degree | 61.7 | 59.41 | Varsity participation | 5 school-sponsored activities | 16-20 hours a week | 1-99 students | nan |
-| Yes | 2 siblings | SM and mother both born in US | $75,001-$100,000 | Obtain Master's degree or equivalent | 50.58 | 44.87 | Junior varsity participation | 0 school-sponsored activities | Did not work during 01-02 school year | 100-199 students | 800-999 students |
-| Yes | 0 siblings | SM and mother both born in US | $75,001-$100,000 | Obtain Master's degree or equivalent | 55.66 | 60.15 | Junior varsity participation | 3 school-sponsored activities | Did not work during 01-02 school year | 100-199 students | 600-799 students |
-| Yes | 1 sibling | SM and mother both born in US | $200,001 or more | Obtain Master's degree or equivalent | 57.47 | 55.47 | Varsity participation | 1 school-sponsored activity | 1-5 hours a week | 200-299 students | 600-799 students |
-| Yes | 1 sibling | SM and mother both born in US | $50,001-$75,000 | Graduate from college | 55.82 | 68.41 | Varsity participation | 1 school-sponsored activity | 1-5 hours a week | 1-99 students | 1-399 students |
+| No | 1 sibling | SM and mother both born in US | $35,001-$50,000 | Obtain Master's degree or equivalent | 55.97 | 53.62 | Varsity participation | 1 school-sponsored activity | Did not work during 01-02 school year | 200-299 students | 800-999 students |
+| Yes | 1 sibling | SM and mother both born in US | $50,001-$75,000 | Obtain Master's degree or equivalent | 55.68 | 53.25 | Junior varsity participation | 0 school-sponsored activities | Did not work during 01-02 school year | 200-299 students | 800-999 students |
+| Yes | 2 siblings | SM and mother both born in US | $50,001-$75,000 | Graduate from college | 49.04 | 50.17 | Varsity participation | 0 school-sponsored activities | Did not work during 01-02 school year | 200-299 students | 800-999 students |
+| Yes | 1 sibling | SM and mother both born in US | $75,001-$100,000 | Obtain Master's degree or equivalent | 47.21 | 57.44 | Varsity participation | 0 school-sponsored activities | 1-5 hours a week | 1-99 students | 600-799 students |
+| Yes | 2 siblings | SM born in Puerto Rico or non-US country | $50,001-$75,000 | Graduate from college | 59.52 | 57.32 | Did not participate | 1 school-sponsored activity | Did not work during 01-02 school year | 700 or more students | 2,500 or more students |
 
 ## Curation notes
 
@@ -187,14 +208,14 @@ ELS:2002 public-use release that holds the base year (2002), the first (2004), s
 follow-ups and the postsecondary-transcript composites; the codebook `Codebook_ELS_02_12.txt` gives every
 label below.
 
-- Prediction point: the student's entry into their first four-year college (2003 to 2006; 92% in fall
+- Prediction point: the student's entry into their first four-year college (2003 to 2005; 94% in fall
   2004). Every feature is known by then: the 2002 and 2004 waves (10th and 12th grade), the high-school
   transcript, and the facts of the entry itself (the college's sector, whether it is out of state, the year,
   immediate or delayed entry). The second follow-up (2006, mostly during college) and every third follow-up
   variable but these entry facts are dropped. Whether the college is out of state is read from the second
   follow-up's `F2PS1OUT`, which compares it with the 2004 (or 2002) address; the third follow-up's
-  `F3PS1OUT` uses the 2012 address. The two agree on all 6,019 kept rows where both exist; `F2PS1OUT` leaves
-  437 missing instead of 35.
+  `F3PS1OUT` uses the 2012 address. The two agree on all 5,978 kept rows where both exist; `F2PS1OUT` leaves
+  362 missing instead of 33.
 - Rows: third follow-up respondents whose first postsecondary institution was a four-year institution
   (`F3PS1LVL` = 1; 6,820), the population of a four-year college's student-success model (Gándara et al.
   2024 keep "students who attended four-year postsecondary institutions"). Students who reached a four-year
@@ -202,17 +223,21 @@ label below.
   college record this file does not carry.
 - Rows: 47 students whose highest education NCES imputed (`F3ATTAINMENTIM` = 1) are dropped: their label is
   a model's guess, not an observation.
-- Rows: the 300 students who first entered college in 2007 to 2012 are dropped: they had under six years
-  (150% of the normal time, the federal graduation-rate window) to finish by the 2012 interview, and their
-  share with a degree falls to 15% (2006) and 0% (2010 to 2012) against 69% for 2004. The 36 whose entry
-  year is missing stay. The result: 6,473 students, 4,281 (66.1%) with the degree. The label is read at the
-  2012 interview for all, so a 2003 entrant had about nine years and a 2006 entrant about six; 92% entered
-  in 2004.
+- Rows: entrants of 2003 to 2005 (`F3PS1START`, the year only on the public file), the students the 2012
+  interview followed for 72 months after entry. The 80 entrants of 2006 (not followed 72 months), the 300 of
+  2007 to 2012 and the 36 without an entry year are dropped. The result: 6,357 students, 3,899 (61.3%) with
+  a bachelor's within 72 months; 94% entered in 2004 (review issue 1, B).
 - Rows: 44 students first attended their four-year college in 2003, before their 2004 high-school
-  credential (dual or early enrolment); they stay.
-- Target: `F3ATTAINMENT` ("Highest level of education earned as of F3") 6 or higher (bachelor's degree,
-  post-baccalaureate certificate, master's, doctorate), as Gándara et al. label it, shipped as "No"/"Yes"
-  (CLEAN-25).
+  credential (dual or early enrolment); they stay, and their 72 months count from that 2003 entry.
+- Target: a bachelor's degree within 72 months of the first postsecondary entry, the federal graduation-rate
+  window (150% of the normal four years), which a college reports for its entering class: `F3PS2BA`
+  ("Number of months between PS entry and BA completion") from 0 to 72, shipped as "No"/"Yes" (CLEAN-25).
+  `F3PS2BA` is -3 for every student without a bachelor's (`F3ATTAINMENT` 1 to 5), every student with one
+  has a value (33 to 100 months), and none is imputed. The source's label, a bachelor's or higher by the
+  2012 interview (`F3ATTAINMENT` 6 or higher, as Gándara et al. label it), gave a 2003 entrant about nine
+  years and a 2005 entrant about seven; 353 of its 4,252 degree holders on these rows (8.3%) finished after
+  72 months and are No here. The share with the degree by entry year: 2003 41%, 2004 63%, 2005 26%
+  (review issue 1, B).
 - Features (40 of 4,012): the record a four-year college holds at admission or can obtain then, by the actor
   test: demographics and the family (the 2004 composites, which NCES completed from the 2002 ones), the
   transcript's GPA band and curriculum, the highest math course, the study's own 10th- and 12th-grade tests
@@ -220,7 +245,9 @@ label below.
   and work hours, the high school's control, urbanicity, region, free-lunch share and enrollment, and the
   entry facts. The study's attitude scales, time-use and parent, teacher and school questionnaires are left
   out: a college does not hold them. The 2002 individualized-education-plan flag (`BYIEPFLG`) is left out
-  too: a college does not hold it. The full public 2002 and 2004 waves are an option for the curator.
+  too: a college does not hold it. Narrower than the sibling `hsls09_postsecondary_enrollment` on purpose:
+  the rows are chosen by events at college entry, so the actor is the college and its record at entry sets
+  the columns (review issue 2).
 - Features suppressed on the public file are not available: the transcript GPA as a number (`F1RGP`), SAT,
   ACT and PSAT scores, AP counts, credits, the college's selectivity (`F3PS1SLC`); the restricted-use file
   holds them.
@@ -231,7 +258,7 @@ label below.
 - Reserve codes (-1 to -9: don't know, refused, legitimate skip, nonrespondent, suppressed, multiple
   response, partial interview, component skip, missing) are missing values (CLEAN-10); in the numeric
   composites only -4, -8 and -9 are codes, since the SES composite runs to -2.12 and holds -1.0 as a value.
-  54.3% of the students miss at least one feature, most often siblings at home (17%), 10th-grade work
+  53.5% of the students miss at least one feature, most often siblings at home (17%), 10th-grade work
   hours (16%) and the high school's total enrollment (14%). Off-scale states are missing too: "no sports
   programs at school" (99) in the athletics level and "Don't know" (9) in the 12th-grade expectation.
 - Codes are decoded into the codebook's words (CLEAN-12); scales are ordered categories in the codebook's
@@ -249,69 +276,104 @@ label below.
   after entry). The design weights are not used: the 2002 sampling does not depend on the outcome, but a row
   needs a 2012 response, which can; the source scores unweighted.
 - High schools: the students come from 733 base-year schools (the school is the first four digits of the
-  student id), a median of 8 kept students each. Holding whole schools out changes nothing (LightGBM ROC AUC
-  0.756 grouped against 0.758 random, 3 x 3 folds), so the split stays random and the school id is not
-  shipped.
+  student id), 1 to 40 kept students each, a median of 7. The split holds whole schools out, as the NCES
+  sibling `hsls09_postsecondary_enrollment` does (review issue 2, B); it costs nothing against random
+  students (LightGBM ROC AUC 0.740 both, 3 x 3 folds), and the anonymised school (`high_school`) ships only
+  as the group of the split.
 - Note: the raw file is ordered by student id, that is by sampling stratum and school, and the degree share
   drifts along it (time probe); it is the sample design's order, not time, and the base class shuffles.
-- Anomaly: the cohort is the study's 2004 senior cohort plus 2002 sophomores who left school early; 266
-  students first took part in 2004 and lack the 2002 questionnaire; 53 of them (freshened in 2004) also lack
-  the 2002 tests.
-- Time basis: ForcedIIDFromTemporal: one national cohort, 10th graders of 2002 who entered a four-year college in 2003 to 2006 (92% in 2004) and were followed to 2012. The use case scores a college's next entering class, but the entry years are not successive classes of one population (the later ones are delayed entrants), and 2005 and 2006 hold under 400 students, too few for three windows; no later cohort shares the questionnaire (HSLS:09 asks other questions). Students have one row each, so the split is random. Not tested: a later entering class.
+- Anomaly: the cohort is the study's 2004 senior cohort plus 2002 sophomores who left school early; 283
+  students did not answer the 2002 questionnaire (most of them freshened into the sample in 2004), and 51
+  lack the 2002 tests.
+- Time basis: ForcedGroupedFromTemporal: one national cohort, 10th graders of 2002 who entered a four-year college in 2003 to 2005 (94% in 2004) and were followed to 2012. The use case scores a college's next entering class, but the entry years are not successive classes of one population (the later ones are delayed entrants), and 2003 and 2005 hold under 400 students, too few for three windows; no later cohort shares the questionnaire (HSLS:09 asks other questions). Whole high schools are held out, as in the NCES sibling `hsls09_postsecondary_enrollment`, whose students are grouped by school too: the students of one school share its programmes and peers, and an entering class brings students of high schools the college has not admitted from. Not tested: a later entering class.
 
 ## Splits
 
-Repeated 3-fold cross-validation over the rows, stratified on `bachelors_by_2012`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 6,473 rows (SPLIT-33).
+Repeated 3-fold cross-validation keeping each group of `high_school` whole (shuffled group k-fold, a new draw per repeat), stratified on `bachelors_within_72_months`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 6,357 rows (SPLIT-33).
 
+Default splits, grouped by base-year high school (`high_school`): whole schools are held out, as in the NCES
+sibling `hsls09_postsecondary_enrollment` (review issue 2, B: the split aligned across the two cohorts, each
+keeping its own inputs). Holding schools out costs nothing against random students (LightGBM ROC AUC 0.740
+both, 3 x 3 folds).
 Gándara et al. split 80:20 at random, stratified by outcome and race, 30 times.
 
-3 repeat(s) x 3 fold(s) with seed 4267; train 4,315 to 4,316 rows, test 2,157 to 2,158 rows.
+3 repeat(s) x 3 fold(s) with seed 4267; train 4,003 to 4,427 rows, test 1,930 to 2,354 rows.
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
-| 0 | 0 | 4315 | 2158 |
-| 0 | 1 | 4315 | 2158 |
-| 0 | 2 | 4316 | 2157 |
-| 1 | 0 | 4315 | 2158 |
-| 1 | 1 | 4315 | 2158 |
-| 1 | 2 | 4316 | 2157 |
-| 2 | 0 | 4315 | 2158 |
-| 2 | 1 | 4315 | 2158 |
-| 2 | 2 | 4316 | 2157 |
+| 0 | 0 | 4135 | 2222 |
+| 0 | 1 | 4344 | 2013 |
+| 0 | 2 | 4235 | 2122 |
+| 1 | 0 | 4289 | 2068 |
+| 1 | 1 | 4212 | 2145 |
+| 1 | 2 | 4213 | 2144 |
+| 2 | 0 | 4003 | 2354 |
+| 2 | 1 | 4284 | 2073 |
+| 2 | 2 | 4427 | 1930 |
+
+## Group structure
+
+One group is a base-year high school (2002), the first four digits of the student id (codebook); it
+agrees with the 2004 school (`F1SCH_ID`) for 99.7% of the students. ELS:2002 sampled schools and then
+students within them, so the students of one school share its programmes, peers and neighbourhood. 733
+schools, 1 to 40 students each in the task, a median of 7.
+The first college's id is suppressed in the public file, so the high school is the only school key. Each
+student is one prediction.
+
+| field | value |
+|---|---|
+| group column | `high_school` |
+| labels | per_sample |
+| order inside a group | none |
+| prediction unit | row |
+| known about a group when predicting | none |
+
+| statistic | value |
+|---|---|
+| groups | 733 |
+| rows per group (min / median / max) | 1 / 7.0 / 40 |
+| largest group | 0.6% of the rows |
+| test groups per fold | 237 to 252 |
+| groups of two or more rows with a single label | 9.3% |
+| nearest neighbour in the same group | 0.4% of the rows (chance: 0.2%) |
+| label variance explained by the group | 0.18 (shuffled groups: 0.13) |
+
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
+- **info** `groups_not_clustered`: Rows are no closer to their own group than chance (0.4% of nearest neighbours vs 0.2%), and the group explains no more of the label than shuffled groups (0.18 vs 0.13). (hint: The grouping may not be needed: compare IID and grouped scores with `data-foundry probe group`.)
 
 ## Data checks
 
 ### Feature summary
 
 <details>
-<summary>Show the table (41 rows)</summary>
+<summary>Show the table (42 rows)</summary>
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
-| siblings_at_home | category | 1116 | 17.24 | 8 | 1 sibling, 2 siblings, 0 siblings, 3 siblings, 4 siblings, 5 siblings, 7 or mor… |
-| work_hours_grade10 | category | 1065 | 16.45 | 10 | Did not work during 01-02 school year, 6-10 hours a week, 1-5 hours a week, 11-… |
-| hs_total_enrollment | category | 926 | 14.31 | 9 | 1,200-1,599 students, 1-399 students, 800-999 students, 400-599 students, 600-7… |
-| generational_status | category | 782 | 12.08 | 3 | SM and mother both born in US, SM born in US; mother born in PR/non-US, SM born… |
-| athletics_level_grade10 | category | 640 | 9.89 | 4 | Varsity participation, Did not participate, Junior varsity participation, Varsi… |
-| expected_education_grade10 | category | 608 | 9.39 | 7 | Graduate from college, Obtain Master's degree or equivalent, Obtain PhD, MD, or… |
-| hs_free_lunch_percent | category | 504 | 7.79 | 7 | 0-5 percent, 11-20 percent, 6-10 percent, 31-50 percent, 21-30 percent, 51-75 p… |
-| hs_gpa_band | category | 464 | 7.17 | 7 | 3.51 - 4.00, 3.01 - 3.50, 2.51 - 3.00, 2.01 - 2.50, 1.51 - 2.00, 1.01 - 1.50, 0… |
-| hs_curriculum_concentration | category | 460 | 7.11 | 4 | Academic concentrator, Other, Occupational concentrator, Academic and occupatio… |
-| college_out_of_state | category | 437 | 6.75 | 2 | 0.0, 1.0 |
-| expected_education_grade12 | category | 386 | 5.96 | 8 | Graduate from college, Obtain Master's degree or equivalent, Obtain PhD, MD, or… |
-| school_activities_grade10 | category | 350 | 5.41 | 9 | 0 school-sponsored activities, 1 school-sponsored activity, 2 school-sponsored … |
-| work_hours_grade12 | category | 260 | 4.02 | 10 | Did not work during 03-04 school year, 16-20 hours a week, 11-15 hours a week, … |
-| school_activities_grade12 | category | 234 | 3.62 | 10 | 2 school-sponsored activities, 3 school-sponsored activities, 1 school-sponsore… |
-| highest_math_course | category | 231 | 3.57 | 6 | Trigonometry, pre-calculus, or calculus, Algebra II, Geometry, Algebra I, Pre-a… |
-| plans_after_high_school | category | 227 | 3.51 | 6 | Four-year college or university, Two-year community college, Early hs grad atte… |
-| college_entry_timing | category | 133 | 2.05 | 2 | Immediate postsecondary enrollment, Delayed postsecondary enrollment |
-| native_language | category | 75 | 1.16 | 6 | English, Pacific Asian/Southeast Asian language, Spanish, Other language, West/… |
-| birth_month | category | 27 | 0.42 | 56 | 1986-01, 1986-03, 1986-04, 1986-07, 1985-12, 1986-05, 1986-02, 1985-11, 1986-08… |
+| siblings_at_home | category | 1076 | 16.93 | 8 | 1 sibling, 2 siblings, 0 siblings, 3 siblings, 4 siblings, 5 siblings, 7 or mor… |
+| work_hours_grade10 | category | 1040 | 16.36 | 10 | Did not work during 01-02 school year, 6-10 hours a week, 1-5 hours a week, 11-… |
+| hs_total_enrollment | category | 910 | 14.31 | 9 | 1,200-1,599 students, 1-399 students, 800-999 students, 400-599 students, 600-7… |
+| generational_status | category | 754 | 11.86 | 3 | SM and mother both born in US, SM born in US; mother born in PR/non-US, SM born… |
+| athletics_level_grade10 | category | 622 | 9.78 | 4 | Varsity participation, Did not participate, Junior varsity participation, Varsi… |
+| expected_education_grade10 | category | 588 | 9.25 | 7 | Graduate from college, Obtain Master's degree or equivalent, Obtain PhD, MD, or… |
+| hs_free_lunch_percent | category | 494 | 7.77 | 7 | 0-5 percent, 11-20 percent, 6-10 percent, 31-50 percent, 21-30 percent, 51-75 p… |
+| hs_gpa_band | category | 451 | 7.09 | 7 | 3.51 - 4.00, 3.01 - 3.50, 2.51 - 3.00, 2.01 - 2.50, 1.51 - 2.00, 1.01 - 1.50, 0… |
+| hs_curriculum_concentration | category | 449 | 7.06 | 4 | Academic concentrator, Other, Occupational concentrator, Academic and occupatio… |
+| college_out_of_state | category | 362 | 5.69 | 2 | 0.0, 1.0 |
+| expected_education_grade12 | category | 359 | 5.65 | 8 | Graduate from college, Obtain Master's degree or equivalent, Obtain PhD, MD, or… |
+| school_activities_grade10 | category | 340 | 5.35 | 9 | 0 school-sponsored activities, 1 school-sponsored activity, 2 school-sponsored … |
+| work_hours_grade12 | category | 239 | 3.76 | 10 | Did not work during 03-04 school year, 16-20 hours a week, 11-15 hours a week, … |
+| highest_math_course | category | 211 | 3.32 | 6 | Trigonometry, pre-calculus, or calculus, Algebra II, Geometry, Algebra I, Pre-a… |
+| school_activities_grade12 | category | 209 | 3.29 | 10 | 2 school-sponsored activities, 3 school-sponsored activities, 1 school-sponsore… |
+| plans_after_high_school | category | 201 | 3.16 | 6 | Four-year college or university, Two-year community college, Early hs grad atte… |
+| college_entry_timing | category | 96 | 1.51 | 2 | Immediate postsecondary enrollment, Delayed postsecondary enrollment |
+| native_language | category | 73 | 1.15 | 6 | English, Pacific Asian/Southeast Asian language, Spanish, Other language, West/… |
+| birth_month | category | 25 | 0.39 | 56 | 1986-01, 1986-03, 1986-04, 1986-07, 1986-05, 1985-12, 1986-02, 1985-11, 1986-08… |
 | college_sector | category | 3 | 0.05 | 3 | 4-year public, 4-year private, not-for-profit, 4-year private, for-profit |
 | family_income_2001 | category | 0 | 0 | 13 | $50,001-$75,000, $100,001-$200,000, $75,001-$100,000, $35,001-$50,000, $25,001-… |
 | hs_grade10_enrollment | category | 0 | 0 | 7 | 1-99 students, 200-299 students, 100-199 students, 400-549 students, 300-399 st… |
@@ -328,101 +390,102 @@ Gándara et al. split 80:20 at random, stratified by outcome and race, 30 times.
 | father_occupation | category | 0 | 0 | 17 | Manager, administrator, Professional A, Professional B, Craftsperson, Proprieto… |
 | ever_dropped_out | category | 0 | 0 | 2 | 0, 1 |
 | hs_attendance_pattern | category | 0 | 0 | 11 | BY public - F1 public (no transfer), BY private - F1 private (no transfer), BY … |
-| bachelors_by_2012 | category | 0 | 0 | 2 | Yes, No |
-| math_score_grade12 | float64 | 337 | 5.21 | 2725 | 74.97, 74.61, 51.39, 61.26, 60.7, 65.07, 58.61, 64.83, 62.36, 57.63 |
-| math_score_grade10 | float64 | 55 | 0.85 | 2807 | 71.53, 50.11, 57.92, 59.43, 56.45, 58.58, 57.65, 58.95, 53.01, 60.69 |
-| reading_score_grade10 | float64 | 55 | 0.85 | 579 | 60.27, 59.66, 58.55, 61.63, 58.3, 56.58, 55.47, 56.21, 59.04, 61.14 |
-| college_entry_year | float64 | 36 | 0.56 | 4 | 2004.0, 2005.0, 2003.0, 2006.0 |
-| ses_composite | float64 | 3 | 0.05 | 327 | 1.21, 1.36, 1.06, 0.97, 0.54, 0.8, 0.37, 0.95, 0.71, 1.29 |
+| bachelors_within_72_months | category | 0 | 0 | 2 | Yes, No |
+| high_school | category | 0 | 0 | 733 | 9d4e01fd32a5, 24bb672c191f, 95ab7eab94cd, fc24018b69bd, 8b2d9b7f0479, e229a0031… |
+| math_score_grade12 | float64 | 302 | 4.75 | 2697 | 74.97, 74.61, 51.39, 60.7, 58.61, 61.26, 62.36, 65.07, 57.63, 62.22 |
+| math_score_grade10 | float64 | 51 | 0.8 | 2770 | 71.53, 50.11, 58.58, 57.92, 56.45, 50.59, 57.22, 59.43, 54.1, 58.95 |
+| reading_score_grade10 | float64 | 51 | 0.8 | 574 | 60.27, 59.66, 58.55, 61.63, 58.3, 61.14, 56.58, 55.47, 51.89, 61.26 |
+| ses_composite | float64 | 2 | 0.03 | 327 | 1.21, 1.36, 1.06, 0.97, 0.8, 0.54, 0.37, 0.95, 1.29, 1.12 |
+| college_entry_year | int64 | 0 | 0 | 3 | 2004, 2005, 2003 |
 
 </details>
 
 ### Target distribution
 
-| bachelors_by_2012 | count | pct |
+| bachelors_within_72_months | count | pct |
 |---|---|---|
-| Yes | 4281 | 66.14 |
-| No | 2192 | 33.86 |
+| Yes | 3899 | 61.33 |
+| No | 2458 | 38.67 |
 
 ### Numeric features
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
-| math_score_grade10 | 6418 | 56.0359 | 8.47874 | 22.52 | 86.68 |
-| reading_score_grade10 | 6418 | 55.7378 | 8.56468 | 26.39 | 78.76 |
-| ses_composite | 6470 | 0.371733 | 0.700894 | -2.12 | 1.87 |
-| math_score_grade12 | 6136 | 56.0095 | 8.54384 | 25.02 | 79.85 |
-| college_entry_year | 6437 | 2004.05 | 0.329391 | 2003 | 2006 |
+| math_score_grade10 | 6306 | 56.1788 | 8.38556 | 22.52 | 86.68 |
+| reading_score_grade10 | 6306 | 55.8849 | 8.495 | 26.39 | 78.76 |
+| ses_composite | 6355 | 0.378244 | 0.698674 | -2.12 | 1.87 |
+| math_score_grade12 | 6055 | 56.1301 | 8.46021 | 26.36 | 79.85 |
+| college_entry_year | 6357 | 2004.03 | 0.248184 | 2003 | 2005 |
 
 ### Categorical features
 
 <details>
-<summary>Show the table (160 rows)</summary>
+<summary>Show the table (165 rows)</summary>
 
 | column | rank | value | count | pct |
 |---|---|---|---|---|
-| athletics_level_grade10 | 1 | Varsity participation | 2179 | 33.66 |
-| athletics_level_grade10 | 2 | Did not participate | 1990 | 30.74 |
-| athletics_level_grade10 | 3 | Junior varsity participation | 1282 | 19.81 |
-| athletics_level_grade10 | 4 | &lt;NA> | 640 | 9.89 |
-| athletics_level_grade10 | 5 | Varsity captain | 382 | 5.9 |
-| bachelors_by_2012 | 1 | Yes | 4281 | 66.14 |
-| bachelors_by_2012 | 2 | No | 2192 | 33.86 |
-| birth_month | 1 | 1986-01 | 509 | 7.86 |
-| birth_month | 2 | 1986-03 | 486 | 7.51 |
-| birth_month | 3 | 1986-04 | 481 | 7.43 |
-| birth_month | 4 | 1986-07 | 468 | 7.23 |
-| birth_month | 5 | 1985-12 | 460 | 7.11 |
-| college_entry_timing | 1 | Immediate postsecondary enrollment | 5956 | 92.01 |
-| college_entry_timing | 2 | Delayed postsecondary enrollment | 384 | 5.93 |
-| college_entry_timing | 3 | &lt;NA> | 133 | 2.05 |
-| college_out_of_state | 1 | 0.0 | 4445 | 68.67 |
-| college_out_of_state | 2 | 1.0 | 1591 | 24.58 |
-| college_out_of_state | 3 | &lt;NA> | 437 | 6.75 |
-| college_sector | 1 | 4-year public | 4213 | 65.09 |
-| college_sector | 2 | 4-year private, not-for-profit | 2054 | 31.73 |
-| college_sector | 3 | 4-year private, for-profit | 203 | 3.14 |
+| athletics_level_grade10 | 1 | Varsity participation | 2155 | 33.9 |
+| athletics_level_grade10 | 2 | Did not participate | 1942 | 30.55 |
+| athletics_level_grade10 | 3 | Junior varsity participation | 1264 | 19.88 |
+| athletics_level_grade10 | 4 | &lt;NA> | 622 | 9.78 |
+| athletics_level_grade10 | 5 | Varsity captain | 374 | 5.88 |
+| bachelors_within_72_months | 1 | Yes | 3899 | 61.33 |
+| bachelors_within_72_months | 2 | No | 2458 | 38.67 |
+| birth_month | 1 | 1986-01 | 505 | 7.94 |
+| birth_month | 2 | 1986-03 | 478 | 7.52 |
+| birth_month | 3 | 1986-04 | 471 | 7.41 |
+| birth_month | 4 | 1986-07 | 459 | 7.22 |
+| birth_month | 5 | 1986-05 | 455 | 7.16 |
+| college_entry_timing | 1 | Immediate postsecondary enrollment | 5948 | 93.57 |
+| college_entry_timing | 2 | Delayed postsecondary enrollment | 313 | 4.92 |
+| college_entry_timing | 3 | &lt;NA> | 96 | 1.51 |
+| college_out_of_state | 1 | 0.0 | 4412 | 69.4 |
+| college_out_of_state | 2 | 1.0 | 1583 | 24.9 |
+| college_out_of_state | 3 | &lt;NA> | 362 | 5.69 |
+| college_sector | 1 | 4-year public | 4144 | 65.19 |
+| college_sector | 2 | 4-year private, not-for-profit | 2029 | 31.92 |
+| college_sector | 3 | 4-year private, for-profit | 181 | 2.85 |
 | college_sector | 4 | &lt;NA> | 3 | 0.05 |
-| ever_dropped_out | 1 | 0 | 6403 | 98.92 |
-| ever_dropped_out | 2 | 1 | 70 | 1.08 |
-| expected_education_grade10 | 1 | Graduate from college | 2167 | 33.48 |
-| expected_education_grade10 | 2 | Obtain Master's degree or equivalent | 1833 | 28.32 |
-| expected_education_grade10 | 3 | Obtain PhD, MD, or other advanced degree | 1605 | 24.8 |
-| expected_education_grade10 | 4 | &lt;NA> | 608 | 9.39 |
-| expected_education_grade10 | 5 | Attend college, 4-year degree incomplete | 102 | 1.58 |
-| expected_education_grade12 | 1 | Graduate from college | 2279 | 35.21 |
-| expected_education_grade12 | 2 | Obtain Master's degree or equivalent | 2133 | 32.95 |
-| expected_education_grade12 | 3 | Obtain PhD, MD, or other advanced degree | 1399 | 21.61 |
-| expected_education_grade12 | 4 | &lt;NA> | 386 | 5.96 |
-| expected_education_grade12 | 5 | Attend or complete 2-year college/school | 139 | 2.15 |
-| family_composition | 1 | Mother and father | 4560 | 70.45 |
-| family_composition | 2 | Mother only | 931 | 14.38 |
-| family_composition | 3 | Mother and male guardian | 554 | 8.56 |
-| family_composition | 4 | Father only | 151 | 2.33 |
-| family_composition | 5 | Father and female guardian | 129 | 1.99 |
-| family_income_2001 | 1 | $50,001-$75,000 | 1422 | 21.97 |
-| family_income_2001 | 2 | $100,001-$200,000 | 1165 | 18 |
-| family_income_2001 | 3 | $75,001-$100,000 | 1146 | 17.7 |
-| family_income_2001 | 4 | $35,001-$50,000 | 1021 | 15.77 |
-| family_income_2001 | 5 | $25,001-$35,000 | 557 | 8.6 |
-| father_education | 1 | Graduated from college | 1638 | 25.31 |
-| father_education | 2 | Graduated from high school or GED | 1272 | 19.65 |
-| father_education | 3 | Completed Master's degree or equivalent | 864 | 13.35 |
-| father_education | 4 | Completed PhD, MD, other advanced degree | 650 | 10.04 |
-| father_education | 5 | Attended college, no 4-year degree | 647 | 10 |
-| father_occupation | 1 | Manager, administrator | 1111 | 17.16 |
-| father_occupation | 2 | Professional A | 970 | 14.99 |
-| father_occupation | 3 | Professional B | 676 | 10.44 |
-| father_occupation | 4 | Craftsperson | 623 | 9.62 |
-| father_occupation | 5 | Proprietor, owner | 471 | 7.28 |
-| generational_status | 1 | SM and mother both born in US | 4488 | 69.33 |
-| generational_status | 2 | &lt;NA> | 782 | 12.08 |
-| generational_status | 3 | SM born in US; mother born in PR/non-US | 699 | 10.8 |
-| generational_status | 4 | SM born in Puerto Rico or non-US country | 504 | 7.79 |
-| highest_math_course | 1 | Trigonometry, pre-calculus, or calculus | 4499 | 69.5 |
-| highest_math_course | 2 | Algebra II | 1364 | 21.07 |
+| ever_dropped_out | 1 | 0 | 6297 | 99.06 |
+| ever_dropped_out | 2 | 1 | 60 | 0.94 |
+| expected_education_grade10 | 1 | Graduate from college | 2123 | 33.4 |
+| expected_education_grade10 | 2 | Obtain Master's degree or equivalent | 1812 | 28.5 |
+| expected_education_grade10 | 3 | Obtain PhD, MD, or other advanced degree | 1588 | 24.98 |
+| expected_education_grade10 | 4 | &lt;NA> | 588 | 9.25 |
+| expected_education_grade10 | 5 | Attend college, 4-year degree incomplete | 99 | 1.56 |
+| expected_education_grade12 | 1 | Graduate from college | 2243 | 35.28 |
+| expected_education_grade12 | 2 | Obtain Master's degree or equivalent | 2115 | 33.27 |
+| expected_education_grade12 | 3 | Obtain PhD, MD, or other advanced degree | 1390 | 21.87 |
+| expected_education_grade12 | 4 | &lt;NA> | 359 | 5.65 |
+| expected_education_grade12 | 5 | Attend or complete 2-year college/school | 129 | 2.03 |
+| family_composition | 1 | Mother and father | 4508 | 70.91 |
+| family_composition | 2 | Mother only | 906 | 14.25 |
+| family_composition | 3 | Mother and male guardian | 535 | 8.42 |
+| family_composition | 4 | Father only | 142 | 2.23 |
+| family_composition | 5 | Father and female guardian | 126 | 1.98 |
+| family_income_2001 | 1 | $50,001-$75,000 | 1397 | 21.98 |
+| family_income_2001 | 2 | $100,001-$200,000 | 1154 | 18.15 |
+| family_income_2001 | 3 | $75,001-$100,000 | 1134 | 17.84 |
+| family_income_2001 | 4 | $35,001-$50,000 | 1000 | 15.73 |
+| family_income_2001 | 5 | $25,001-$35,000 | 545 | 8.57 |
+| father_education | 1 | Graduated from college | 1621 | 25.5 |
+| father_education | 2 | Graduated from high school or GED | 1237 | 19.46 |
+| father_education | 3 | Completed Master's degree or equivalent | 852 | 13.4 |
+| father_education | 4 | Completed PhD, MD, other advanced degree | 643 | 10.11 |
+| father_education | 5 | Attended college, no 4-year degree | 638 | 10.04 |
+| father_occupation | 1 | Manager, administrator | 1093 | 17.19 |
+| father_occupation | 2 | Professional A | 963 | 15.15 |
+| father_occupation | 3 | Professional B | 671 | 10.56 |
+| father_occupation | 4 | Craftsperson | 598 | 9.41 |
+| father_occupation | 5 | Proprietor, owner | 463 | 7.28 |
+| generational_status | 1 | SM and mother both born in US | 4419 | 69.51 |
+| generational_status | 2 | &lt;NA> | 754 | 11.86 |
+| generational_status | 3 | SM born in US; mother born in PR/non-US | 694 | 10.92 |
+| generational_status | 4 | SM born in Puerto Rico or non-US country | 490 | 7.71 |
+| high_school | 1 | 9d4e01fd32a5 | 40 | 0.63 |
+| high_school | 2 | 24bb672c191f | 27 | 0.42 |
 
-(100 more rows not shown)
+(105 more rows not shown)
 
 </details>
 

@@ -55,19 +55,23 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-11-27):** review panel (full): ship after changes (text only, applied: LEAK-9 protocol line for co-travellers read from test rows, the late-read level of service relabelled a kept potential leak, the congestion-charge note, four sentences fixed); disputed: the window layout (SPLIT-12, SPLIT-15), the rule for the joint trips (LEAK-9, not LEAK-30) and the LEAK-10 reasoning (one later tariff, not no change), the last two settled; for the curator: issues H and 2. Priority 5: gap +, use case +, source +, shape +, risk 0 (the data file's licence is read only as "for research", no verdict by EV-4; the co-traveller channel is closed by the protocol line).
 
+CC (2026-11-30, Andrej): the declared horizon (two months, no gap, windows starting 2015-02-01, 2014-12-01, 2014-10-01, 2014-08-01, 2014-06-01, 2014-04-01, 2014-02-01, 2013-12-01 and 2013-10-01) is checked, as the source names no refit cadence (it tests one held-out survey year), a model a year stale scores within 0.0025 log loss of a fresh one, so the length sets the count and not the difficulty, and nine two-month windows reach the target count with every window training on half the trips or more, as on sberbank_housing_market_forecasting ("Option B: Nine two-month windows."). The short newest period (every March is a fieldwork low) is accepted as a season.
+
+CC (2026-11-30, Andrej): the data file's licence is accepted as read: ship with the note that the article is CC BY 4.0 and names the full dataset as its supplementary material, while the EPFL file's own terms say only "can be used for research" (issue 2, A).
+
+**Assessment (AI, 2026-11-30):** `dataset check` on the nine two-month windows: 0 errors, 0 warnings (`time_newest_period_short` accepted), 81,086 rows, 23 features, 9 splits of 1 fold; test windows Feb-Mar 2015 back to Oct-Nov 2013 hold 2,623 / 4,397 / 5,097 / 4,306 / 5,330 / 4,567 / 2,822 / 4,303 / 5,121 trips and train on 96.8% / 91.3% / 85.1% / 79.7% / 73.2% / 67.5% / 64.1% / 58.8% / 52.4% of them, so none under half. Untuned LightGBM log loss 0.643 (SD 0.039) over the nine windows, against 0.643 (SD 0.037) on the six quarters; logistic regression 0.683 (SD 0.034). The co-traveller probe (0.638 to 0.607) was measured on the six quarters and is dated so in the definition.
+
 ## Review
 
-**Outcome:** added; ship after text-only changes (applied). 81,086 London trips of 2012-2015 with the mode each
-traveller took and the times and costs of all four modes. Validity: a direct fit to the planner's simulation the source
-built it for; no label crosses the split and every household sits on one date; the late-read journey-planner values and
-the co-travellers in the test rows are kept under potential-leak notes, the latter with a protocol line. Value: a clear
-signal (a linear model 0.685 against 1.143 for always guessing the class shares), scored by log loss, the source's own
-metric. Quality: about 1,000 wrong congestion charges noted, four wrong sentences fixed. Weighed: size +, source +,
-gap +, data-file licence unread. Left for you: the window layout (H) and the data file's licence (2).
+**Outcome:** added; ship. 81,086 London trips of 2012-2015 with the mode each traveller took and the times and costs of
+all four modes, tested on nine two-month windows (Oct-Nov 2013 to Feb-Mar 2015, decided 2026-11-30) and scored by log
+loss, the source's own metric. Validity: a direct fit to the planner's simulation the source built it for; no label
+crosses the split and every household sits on one date; the late-read journey-planner values and the co-travellers in
+the test rows are kept under potential-leak notes, the latter with a protocol line. Value: a clear signal (a linear model
+0.685 against 1.143 for always guessing the class shares). Quality: about 1,000 wrong congestion charges noted, four
+wrong sentences fixed. The data file's licence ships with its note (issue 2, A).
 
-**Main points:** Sign off the window layout: six quarters as built, nine two-month windows (the mediator's lean, as on
-sberbank), windows of the source's year, or half-years? And ship with the data file's licence read only as "can be used for
-research"?
+**Main points:** Nothing open: the window layout is nine two-month windows (H, B) and the licence note stands (2, A).
 
 **Record judgment:** valid. A peer-reviewed dataset built for the planner's mode-choice simulation, with the source's
 own later-year test and metric; no leak crosses the split, and every household sits on one date.
@@ -137,6 +141,16 @@ the record, re-run `dataset check` and regenerate the README.
 [^h-floor]: **SPLIT-14** (Must): at least three windows, each training on at least half the data (30% only as the
   curator's exception), with at least 33 scored units per test window.
 
+**Andrej (2026-11-30, change):** Option B: Nine two-month windows.
+
+**Resolved (2026-11-30, Andrej):** B: nine two-month windows, no gap, Feb-Mar 2015 back to Oct-Nov 2013, each trained
+on every earlier day. `dataset.py` now declares `TemporalSplits(window=2, unit="months", n_windows=9,
+min_train_fraction=0.5)`, accepts `time_newest_period_short` (every March is a fieldwork low) with the date of this
+decision, and its `task_summary.split` and `splits_comment` name the nine windows and the reason (no cadence known, the
+count decides, as on sberbank); the co-traveller probe's figures are dated to the six quarters. `dataset check`: 0
+errors, 0 warnings, 81,086 rows, 23 features, 9 windows of 2,623 to 5,330 trips training on 52.4% to 96.8% (none under
+half); untuned LightGBM 0.643 (SD 0.039) over the nine windows. The record carries the horizon's CC line.
+
 **Issues for Andrej:**
 
 2. **Ship with the data file's licence read only as "can be used for research"?**
@@ -163,6 +177,12 @@ the record, re-run `dataset check` and regenerate the README.
 
    [^l-ev4]: **EV-4** (Must): a licence, another benchmark's use or a model's pretraining data is no evidence for a verdict on
      the task.
+
+   **Andrej (2026-11-30, ok):** As implemented (A).
+
+   **Resolved (2026-11-30, Andrej):** A: ship with the licence note as it stands (the article CC BY 4.0, naming the full
+   dataset as its supplement; the EPFL file "can be used for research"; the supplement unread). No change to
+   `dataset.py`; the record carries the CC line.
 
 **Review panel:** ship after changes (mediator). Claim audit: 42 claims, 35 hold, none refuted on substance, 3 wording
 slips (fixed), 4 untested (the data file's licence among them, issue 2). Blind review: would include with small changes;

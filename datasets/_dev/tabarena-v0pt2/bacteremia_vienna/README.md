@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: bacteremia_vienna
 container_format: 2
-checksum: v2:ddb1d5069d854694000cca32c73a4373344b3e1b2efec3317943ed8049382842
+checksum: v2:ed8f292939c7b036a1683a094599ffad112d12beb341f9cc602e1fe6a71d93d4
 build: null
 build_stale: false
 raw_files:
@@ -63,7 +63,7 @@ decisions:
 
 Binary classification of `bacteremia`, scored with `roc_auc` on IID splits. 14,691 rows and 51 features. Source: Other (2023).
 
-Not built yet. The current definition gives checksum `v2:ddb1d5069d854694000cca32c73a4373344b3e1b2efec3317943ed8049382842`.
+Not built yet. The current definition gives checksum `v2:ed8f292939c7b036a1683a094599ffad112d12beb341f9cc602e1fe6a71d93d4`.
 
 ## In brief
 
@@ -81,7 +81,7 @@ Not built yet. The current definition gives checksum `v2:ddb1d5069d854694000cca3
 
 **Our changes to the source.** This is the owner's public version, slightly modified for privacy; the study's later validation patients (August to December 2010) are not public. We set 25 impossible values (haematocrit near 0, potassium 36.6) to missing.
 
-> **Use case fit: direct (the rows, features and split mirror the use case).** The inputs are the tests taken when the culture is requested and the label is the culture's result, as in use. The tool would score later patients, which a random split does not test; the public file has no dates. The source excluded patients by their culture's result (contaminants, fungi, isolates without a species, rare species; about 3%), so the task is slightly cleaner than in deployment.
+> **Use case fit: approximate (a stand-in with a known gap).** The inputs are the tests taken with the culture request and the label is its result, but the paper keeps one row per patient without saying which request of a patient with several gives the values, nor whether the label is that request's culture or any of the stay. The tool scores later patients, which a random split does not test; 3% were excluded by their culture's result.
 
 ## Files in this folder
 
@@ -262,6 +262,8 @@ codes only; it is not a model input. The Vanderbilt Biostatistics repository (hb
 - No duplicate rows; no two patients share all 51 predictors.
 - One row per patient; the paper counts patients, not culture episodes, and does not say which request of a
   patient with several gives the laboratory values, nor whether the label covers every culture of the stay.
+  An unverified label definition is a known gap, so the fit is approximate; it goes back to direct if the
+  owner confirms the index request and its culture.
 - The number format scores ROC AUC 0.617 alone (leak probe 17), from the eosinophil count and share: a value
   of 0, written without decimals, is the value itself (eosinopenia goes with bacteremia, single-feature ROC
   AUC 0.62), not a recording difference. Every other column has the same mix of formats in both classes.
