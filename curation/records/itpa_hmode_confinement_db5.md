@@ -3,10 +3,16 @@ unique_name: itpa_hmode_confinement_db5
 name: ITPA Global H-mode Confinement Database (HDB5.2.3)
 checked_by:
 - AI (UNVERIFIED)
+- Andrej
 suggestion: TBD -> Yes
 priority: 4
 tags:
 - AI-Filled (Verify)
+- Non-IID (Grouped)
+- Experimental Results
+- 'Samples: Over Time'
+- 'Time: Dated'
+- 'Entities: Recur'
 original_source: Other
 year: '2021'
 domain: physics & astronomy
@@ -17,6 +23,7 @@ source_links:
 - https://doi.org/10.11578/1814950
 - https://datacommons.princeton.edu/discovery/catalog/doi-10-11578-1814950
 - https://indico.ukaea.uk/event/449/contributions/1660/attachments/578/978/EPS_proceedings_2026.pdf
+v2_path: datasets/_dev/tabarena-v0pt2/itpa_hmode_confinement_db5/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -40,3 +47,1649 @@ type_adapter_id: curation-record-v1
 - as published: Tokamak H-mode discharge entries (one row per steady-state time slice): the standard ELMy H-mode set Std5 has 5,919 entries from 15 conventional tokamaks (Hall et al., EPS 2026 proceedings, Sec. ...; target: Thermal energy confinement time tau_E,th (s), the quantity the IPB98(y,2) and ITPA20 scaling laws regress; access: open.
 - Why: Real measured multi-machine experiments under CC BY 4.0, with a paper-defined regression (the confinement scaling law, used for ITER and SPARC projections); predicting a machine not in the data is the use, so a grouped split by device mirrors it, and the database waves (Std5new = 3,386 entries added in DB5) give a ...
 - Adds: The first measured physics-experiment regression; grouped (device) and temporal (database wave) structure; mixed types (device, divertor and wall material, heating method, isotope as categoricals next to numeric engineering parameters)
+
+**Assessment (AI, 2026-11-27):** collection facts set from the data at /add-dataset: `Experimental Results` (measured discharges of 19 tokamaks, set up by each device's programme), `Samples: Over Time` and `Time: Dated` (`DATE` of each shot, 1982 to 2017), `Entities: Recur` (a device has up to 2,652 rows and a shot up to 15 time slices). Split leaf L-PLACE.groups: grouped by device (`UnseenGroup`).
+
+**Assessment (AI, 2026-11-27):** correction to the collection-facts line above: "measured discharges of 19 tokamaks" counts the release (19 devices in the sheet); 13 ship (the DB5 standard set without the spherical tokamaks, ELMy H-mode phases only, `TAUTH` present).
+
+**Assessment (AI, 2026-11-27):** review panel (full): ship after changes (made: `PLTH` replaced by the planned loss power `POHM + PNBI + PICRH + PECRH - PFLOSS`, `PHASE` and `HYBRID` dropped, four sentinel codes read as missing, notes on `Q95`, the published scaling laws and the ASDEX Upgrade targets, "in-sample" in the metric's original); disputed: LEAK-41 (`PLTH`, settled by the mediator's rebuild), USE-5 (the ASDEX Upgrade target), SPLIT-14/SPLIT-36 (JET and ASDEX Upgrade in one test fold); for the curator: issues 1-5. Priority 4: gap +, use case +, source +, shape +, risk - (a quarter of ASDEX Upgrade's targets follow an undocumented rule; two of nine splits train on a fifth of the rows).
+
+**Assessment (AI, 2026-11-30):** answer to the curator's question on issue 1 (a temporal split by campaign): the shot date (`DATE`) is valid on every shipped row but 79 of JT-60U's 100, 1982 to 2017; only JET (1988-2016) and ASDEX Upgrade (1995-2017) run past 2006, D3D ends in 2004, JT-60U in 2006, the other nine tokamaks by 1998. Expanding windows by campaign year from 2002 (seven, training on 51.1% to 89.9%) never test an unseen tokamak: LightGBM (400 trees, seeds 0-2) 0.151 and least squares on the eight IPB98(y,2) logs 0.206 RMSE of ln tau, against 0.539 and 0.350 with whole tokamaks held out (the shipped 9 splits, reproduced) and 0.115 on random rows. The split tree gives `L-PLACE.groups` for the design use case; the choice is put to the curator as issue 6, and issue 1 stays open.
+
+## Review
+
+**Outcome:** added. The PPPL release (CC BY 4.0, 2021) of the ITPA global H-mode confinement database DB5.2.3: 6,014
+steady time slices of ELMy H-mode discharges from 13 conventional tokamaks (the DB5 standard set without the spherical
+tokamaks), the natural log of the thermal energy confinement time as the target, 57 engineering and operating
+parameters as features, whole tokamaks held out (3 folds x 3 repeats), scored by RMSE on ln tau, the scale the scaling
+laws are fitted and quoted on. The AI recommends shipping it; the panel's changes are made (judgment record below). Six calls are
+left: the ASDEX Upgrade target, the split (whole tokamaks or campaign year, issue 6), the fold assignment, the form of
+the `PLTH` fix, the row selection and the metric's origin label.
+
+```text
+Verdict: ship after changes (made).
+Validity: SEL-2 holds; USE-1 holds (fit approximate, as stated); USE-5 open on 525 ASDEX Upgrade targets (issue 1);
+  LEAK-41 triggered by `PLTH`, fixed (replaced by the planned loss power; its dW/dt part gained OLS 0.041);
+  LEAK-10 triggered by `PHASE` and `HYBRID`, fixed (dropped, as `ELMTYPE`); LEAK-10 weak for `Q95`, kept with a note;
+  SPLIT-36 / SPLIT-4 hold (whole devices held out); the fold design is a weighing call (issue 2).
+Value: TP-4 does not apply: IPB98(y,2) and ITPA20 were fitted on these devices (oracle OLS 0.220 vs 0.326 per split);
+  random forest beats the mean on 5 of 5 probed splits (skill +0.79); LightGBM R^2 0.98 on random-row folds against -0.34 on device folds
+  (mean over the 9 folds of each).
+Quality: CLEAN-14 sentinels fixed; MET-2 wording fixed; EV-6 JET-fold sentence fixed.
+Weighed: real field task +, 13 uneven devices -, JET+AUG test folds train on 19-20% -.
+For the curator: issue 1 (AUG target), issue 2 (fold assignment), issues 3-5 minor.
+```
+
+The shipped definition (RMSE of ln tau on the 9 shipped splits, untuned, lower is better; one run on 2026-11-27,
+LightGBM the mean of seeds 0 to 2 with row and column subsampling, seed sd 0.012; the formulas and the least-squares
+fit are deterministic; the random-row line is the builder's baseline script, re-run on the shipped definition, 3 random-row folds):
+
+| Model | RMSE |
+|---|---|
+| training mean | 1.078 |
+| least squares on the 8 IPB98(y,2) logs (current, field, density, planned loss power, major radius, elongation, inverse aspect ratio, mass) | 0.350 |
+| LightGBM, all features | 0.539 |
+| published IPB98(y,2) / ITPA20 formulas with the planned loss power (outside information, see the notes) | 0.299 / 0.304 |
+| LightGBM, random rows instead of devices (3 random-row folds) | 0.115 |
+
+`dataset check`: 0 errors, the 2 group warnings (`groups_test_groups_few`, `groups_largest_share_high`), whose
+acceptance goes with issue 2. Probes after the changes: no exact feature copy across the split (0 of 18,042 test rows, summed over the 9 splits),
+best single feature `IP` (R^2 0.26 across devices), 1-NN R^2 -0.13 on the closest tenth; task probe flags `no_spread`
+and `unstable`, as before, and no longer `one_feature`.
+
+**Main points:** Keep the released ASDEX Upgrade targets and ask the database contacts, or use the codebook's WTH/PLTH
+(1; your question on a split by campaign is answered there); hold out whole tokamaks or split by campaign year (6,
+new: a split by year tests only ASDEX Upgrade and JET on later shots, LightGBM 0.151 against 0.539); keep JET and
+ASDEX Upgrade in different test folds (2); keep the planned loss power or drop it (3); add the Std5 selection to the
+question for the contacts (4); and the metric's origin label (5); keep, drop or replace `Q95`, fitted
+with the dropped beta (7).
+
+**Record judgment:** valid. The record fields agree with the definition. The collection-facts line of 2026-11-27 said
+"19 tokamaks"; that counts the release, and 13 ship: a correction line is added below it.
+
+**Issues for Andrej:**
+
+1. **Keep the released ASDEX Upgrade targets, or recompute them by the codebook's formula?**
+
+   * **Problem:**
+     - On 523 of ASDEX Upgrade's 2,133 rows (24.5%) and 2 of JT-60U's, the released `TAUTH` departs from the
+       codebook's own definition WTH/PLTH, thermal stored energy over thermal loss power (median ratio 1.08, range 0.67 to 1.48); every other row agrees within 1%.
+     - The departing rows cluster by campaign: 92% of 1998, all of 1999 and all of 2017; no documented denominator
+       reproduces them, and all rows share one update date.
+     - The definition ships the released value and says so in its notes[^i1-use5].
+   * **Effect on the task:** about 9% of the rows; whenever ASDEX Upgrade is in test (3 of 9 splits), part of the
+     score measures that undocumented rule. The median shift is about 0.08 in ln tau, against the least-squares
+     baseline's 0.350 (outcome table).
+   * **Experiments:** a log-linear fit on ASDEX Upgrade's consistent rows, predicting the departing rows (column
+     auditor):
+
+     | Target compared against | RMSE | Bias |
+     |---|---|---|
+     | released `TAUTH` | 0.267 | +0.078 |
+     | ln(WTH/PLTH), the codebook's formula | 0.213 | -0.014 |
+
+   * **Consistency:** a label whose construction is undocumented may ship with `fit="approximate"` and a note naming
+     the gap; `fit` is already approximate. No earlier dataset recomputed a released target from its parts.
+   * **Panel:** the advocate and the critic both end at A plus a question to the ITPA contacts (D); the column auditor
+     recommends B, since the codebook defines the quantity. The released value is what ITPA20 was fitted on, and an
+     undocumented device correction (fast ions, radiation) explains the clustering as well as a stale value does.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Released value (implemented) | ships `TAUTH` as published, with the note | the owners' value; what ITPA20 was fitted on | 525 rows follow an undocumented rule |
+     | B | Codebook formula | target ln(WTH/PLTH) on every row; changes 525 rows | the documented quantity; agrees better with ASDEX Upgrade's own consistent rows | our recomputation of a published label; a correction the owners made would be undone |
+     | C | Drop the 525 rows | removes the departing rows | every label follows one rule | loses 9% of the rows and two ASDEX Upgrade campaigns entirely |
+     | D | A and ask | A now; one question to the ITPA database contacts on the 1998-99 and 2017 values; switch to B if they confirm a stale value | no change on a guess; settled by the source | open until they answer |
+
+   * **Recommendation:** D: the shift is small, the evidence for B is indirect, and the owners can settle it; take B if
+     they confirm the codebook value. **Decision:** A, B, C or D?
+
+   **Notes for the AI:** on B, in `_clean` set `log_tau_th = log(WTH / PLTH)` on every row (read `WTH` and `PLTH`
+   before they are dropped), rewrite the target bullet and the anomaly in `curation_comments`, and add a CC line. On
+   C, drop rows where `abs(TAUTH / (WTH / PLTH) - 1) > 0.01` and update the row counts. On D, draft the question with
+   issue 4's (the Std5 selection) for Andrej to send; nothing changes in the definition. Re-run `dataset check` and
+   the task and group probes after B or C.
+
+   [^i1-use5]: **USE-5** (Must): "Check how the source built its label before accepting it. [...] A label from a
+     named publication whose construction is undocumented (the quantity, its scale or the rule that sets it) and cannot
+     be checked may ship with `fit="approximate"` and a note naming the gap; decide the details case by case."
+
+   **Andrej (2026-11-30, discuss):** If there are campaign differences like that, why don't we use a temporal split by
+   campaign?
+
+   **Answer (AI, 2026-11-30):**
+
+   - Asked: why the split holds out whole tokamaks rather than splitting by campaign, given that the departing ASDEX
+     Upgrade targets cluster in campaigns.
+   - What the data has on time: every row has its shot date (`DATE`, dropped as a feature), 1982 to 2017. The 79
+     JT-60U rows have no valid date. The release has no campaign column. A device's hardware era (`DIVNAME`: ASDEX
+     Upgrade DIV-I to DIV-IId, JET MARK0 to ILW) and the database release flags (DB2, DB3, DB4) come closest.
+   - Which tokamaks span how long: only JET (1988-2016, 19 years with rows) and ASDEX Upgrade (1995-2017, 20 years)
+     run past 2006. D3D runs 1987-2004 and JT-60U 1994-2006. The other nine tokamaks hold 1 to 6 years each, and five
+     of them a single year or two. Every tokamak but ASDEX Upgrade, JET, D3D and JT-60U ends by 1998.
+   - A split by campaign year is possible: expanding windows on the shot date (2002, 2003, 2004-2010, 2011-2012,
+     2013-2014, 2015, 2016-2017) train on 51.1% to 89.9% of the rows. But no test window holds a tokamak missing
+     from its training side. Before 2002 too few rows lie earlier (46.0% before 2000). D3D is tested only up to 2004
+     and the dated JT-60U rows up to 2006, so from 2011 on only ASDEX Upgrade and JET are tested. So the split tests a later campaign on ASDEX Upgrade and JET,
+     machines it has trained on. The use case is a machine not yet built.
+   - Measured with the review's models and seeds (LightGBM 400 trees, seeds 0-2; least squares on the eight
+     IPB98(y,2) logs) in the table of issue 6: by campaign year, LightGBM scores 0.151 and least squares 0.206. Holding
+     out whole tokamaks, they score 0.539 and 0.350. The year split comes close to the random-row score (0.115), and it
+     reverses the ranking: LightGBM beats the scaling law by recalling the device.
+   - It does not settle this issue. Under the year split the 1998-99 rows (404 of the 523) train the model and the
+     2016-17 rows (100) are scored in the newest window. The undocumented rule stays in the label either way. LightGBM
+     on the departing ASDEX Upgrade rows: 0.420 to 0.461 on the three device splits with ASDEX Upgrade in test, 0.203
+     on the 100 of 2016-17 in the newest year window.
+   - Tree walk[^i1-tree]: Experimental results, "what does the model meet in use?" A machine the data does not contain
+     leads to the place step, and 13 tokamaks are enough to hold out, so the leaf is `L-PLACE.groups`, as shipped. A
+     later campaign on a machine the data contains is the tree's other branch ("later samples"). It fits a device
+     team projecting its own next campaign, not the design use case. The time basis already names it as untested.
+   - The choice of split is a new decision: issue 6. This issue (the released targets against the codebook's formula)
+     stays open, with its options as they were.
+
+   [^i1-tree]: **SPLIT-36** (Should): walk the split decision tree from the record's collection type. Its rule for a
+     use case that meets both: "A use case that meets both another place and a later time takes the place step; its
+     time basis names the later time as untested."
+
+2. **Keep JET and ASDEX Upgrade in different test folds?**
+
+   * **Problem:**
+     - JET (2,652 rows, 44%) and ASDEX Upgrade (2,133, 35%) hold 79% of the rows, and the random group folds put both
+       in the test fold of 2 of the 9 splits.
+     - Those two splits train on 1,159 and 1,217 rows (19% and 20%), and a third (JET alone in test) on 48%; no
+       grouped dataset has shipped a training side below about 56%[^i2-split14].
+     - Both bundle warnings (`groups_test_groups_few`, `groups_largest_share_high`) follow from the 13 real devices
+       and are accepted with this decision.
+   * **Effect on the task:** the two splits test extrapolation from small machines with no large device in training,
+     harsher than a design projection, which always has JET and ASDEX Upgrade in its fit. Least squares stays ahead of
+     LightGBM on both (table below).
+   * **Experiments:** per shipped split, on the shipped definition (the outcome table's run):
+
+     | Split | Test devices | Train rows (share) | Least squares | LightGBM |
+     |---|---|---|---|---|
+     | 0/2 | CMOD, D3D, JET, PBXM | 2,870 (48%) | 0.228 | 1.135 |
+     | 1/2 | AUG, JET, PBXM, TCV | 1,159 (19%) | 0.251 | 0.626 |
+     | 2/1 | AUG, JET, TDEV, TFTR | 1,217 (20%) | 0.264 | 0.609 |
+     | the other 6 | 4-5 small devices, AUG among them in 0/0 | 3,788 to 5,724 (63% to 95%) | 0.240 to 0.580 | 0.284 to 0.537 |
+
+   * **Consistency:** heart_disease, huesken_sirna_efficacy, airfoil_self_noise, sat11_hand_algo_runtime,
+     online_shoppers and sendy accepted the same two warnings; their texts give the training share when the large
+     group is in test (56% to 63%), which here is 19% to 48%. `Grouping` has no fold option; other definitions
+     override `_make_splits`.
+   * **Panel:** Everyone accepts A. The critic and the blind reviewer prefer B. The split auditor recommends A with
+     a note and calls B the mild fix. The precedent checker takes B if the split code can express it, otherwise A. All
+     rule out C, since devices of 2 to 16 rows would score as whole folds.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Random group folds (implemented) | 3 x 3 random device folds; `splits_comment` names the two splits on 19-20%; both warnings accepted | no custom code; the framework's assignment | two of nine scores come from training on a fifth of the rows, with no precedent |
+     | B | JET and ASDEX Upgrade apart | a `_make_splits` override that never puts both in one test fold; each repeat holds JET out once; both warnings accepted | every split trains on about 44% or more; each split resembles a projection with a large machine in the fit | custom split code; the assignment is constrained, not random |
+     | C | Leave one device out | 13 folds, 1 repeat | each device tested once | folds of 2 to 16 rows dominate a per-split mean; JET alone sets a per-row one |
+
+   * **Recommendation:** B: it removes the one departure from precedent at the cost of a small override, and the
+     ranking is unchanged; A is acceptable with its note. **Decision:** A, B or C?
+
+   **Notes for the AI:** on B, override `_make_splits` in `dataset.py`: per repeat, assign JET and AUG to two
+   different folds (rotating which fold, seeded), then fill the folds with the other 11 devices at random toward
+   equal row counts; keep 3 folds x 3 repeats; state the rule and the training shares in `splits_comment` and
+   `task_summary.split`; accept both warnings with the reason (13 real devices, holding one out is the use case,
+   rows per test fold, signal across groups: random forest 0.39, LightGBM 0.43 per row). On A, add the two splits
+   and their training shares to `splits_comment` and accept both warnings with the same reason. Re-run
+   `dataset check` and the group and task probes.
+
+   [^i2-split14]: **SPLIT-14** (Must), written for temporal windows and applied here by its reason (critic, split
+     auditor): "Every window trains on at least 50% of the data. A window under 50% is the curator's exception for
+     that dataset, down to 30% and never below." **SPLIT-36** (Should): the split is decided by walking the decision
+     tree from the record's collection type; here `L-PLACE.groups`, held-out devices.
+
+3. **Replace `PLTH` by the planned loss power, or simply drop it?**
+
+   * **Problem:**
+     - `PLTH`, the target's denominator, carries dW/dt, the rate of change of the stored energy measured in
+       the discharge: `PLTH` plus the codebook's dW/dt
+       term equals the heating sum minus `PFLOSS` to 0.4% on every device, so it cannot be a feature[^i3-leak41].
+     - The definition now ships the planned loss power `P_loss_planned = POHM + PNBI + PICRH + PECRH - PFLOSS`, the
+       scaling laws' power without the measured part; its parts also ship.
+   * **Effect on the task:** trees are indifferent; a linear model needs the sum to recover the scaling law's power
+     term.
+   * **Experiments:** the shipped features with the power column swapped, RMSE of ln tau on the 9 shipped splits
+     (the outcome table's run; LightGBM the mean of seeds 0 to 2, seed sd 0.012 to 0.014):
+
+     | Power input | Least squares, 8 scaling logs | LightGBM, all features |
+     |---|---|---|
+     | `PLTH` (as built) | 0.309 | 0.538 |
+     | planned loss power (implemented) | 0.350 | 0.539 |
+     | no power column | 0.414 | 0.526 |
+
+   * **Consistency:** noaa_afsc_bottom_trawl_survey_cpue, fremtpl2, frempl and msha dropped the realised denominator
+     and kept the part known at the start as its own column (frempl's length to 31 December), as A does.
+   * **Panel:** the advocate proposed the replacement and the critic accepted it; the critic's first remedy was a
+     plain drop, since the parts already ship.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Planned loss power (implemented) | `PLTH` out, `P_loss_planned` in | keeps the scaling law's input; the remedy the rule names | a column we build |
+     | B | Plain drop | `PLTH` out, nothing added | minimal features; no column of our own | a linear model must rebuild the sum from its parts |
+
+   * **Recommendation:** A: it is the rule's own remedy and keeps the field's input. **Decision:** A or B?
+
+   **Notes for the AI:** on B, remove `P_loss_planned` from `NUMERIC_FEATURES` and `_clean`, the "Added" bullet and
+   the "planned loss power" wording in `task_summary.known`, `changes` and the baselines note (keep the gain numbers
+   in the `PLTH` bullet); re-run `dataset check` and the task probe.
+
+   [^i3-leak41]: **LEAK-41** (Must): "A column the task uses as a weight (the metric's row weight, the training
+     weight, a rate target's denominator) whose value is set or cut after the prediction point is never a model input,
+     whatever it scores"; a part known at the start ships as its own column.
+
+4. **Ask the database contacts how the source's Std5 set was selected?**
+
+   * **Problem:**
+     - The source's paper (Hall and co-authors, 2026) counts 5,919 entries in 15 devices for their ELMy Std5; the
+       definition's selection gives 6,014 rows in 13 devices, and no combination of the release's flags tried
+       reproduces the source's count[^i4-prov13].
+     - The source's 15 devices come back only if ELM-free rows are kept as well (they add T-10 and TUMAN-3M),
+       although the source says it keeps ELMy rows only.
+   * **Effect on the task:** the shipped rows differ from the source's set by about 100 rows and two small devices;
+     the task and split do not change.
+   * **Experiments:** claim auditor, row counts of other selections:
+
+     | Selection | Rows | Devices |
+     |---|---|---|
+     | DB5 standard, no spherical, ELMy, `TAUTH` present (implemented) | 6,014 | 13 |
+     | the same with ELM-free phases | 7,273 | 15 |
+     | ELMy without the `TAUTH` filter | 6,028 | 13 |
+     | ELMy with spherical tokamaks | 6,250 | 16 |
+     | ELMy without Ohmic-only heating | 5,957 | 12 |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep, noted (implemented) | the selection as built; the anomaly in the notes | the source's selection as far as the flags allow | the source's exact set unknown |
+     | B | Keep and ask | A, plus this question in issue 1's message to the contacts | one message settles both; no change on a guess | open until they answer |
+
+   * **Recommendation:** B if issue 1 is decided D. Otherwise A, since a question sent for this alone is not worth
+     it. **Decision:** A or B?
+
+   **Notes for the AI:** on B, add the Std5 question (which flags give 5,919 entries in 15 devices) to the draft of
+   issue 1's message; no definition change.
+
+   [^i4-prov13]: **PROV-13** (Must), cited by the mediator as a weighing call here: "check whether the origin has
+     the clean data before keeping the damage or retiring the dataset, and repair or rebuild from the origin when it
+     has them." The shipped selection is not damaged, only unconfirmed against the source's count.
+
+5. **Label the metric's origin `source` or `fallback`?**
+
+   * **Problem:**
+     - The source's paper reports RMSE of its log-linear fits next to R², so the source gives more than one
+       criterion[^i5-met5].
+     - Both labels give the same score: `rmse` on ln tau.
+   * **Effect on the task:** none on the score; only the label and the reason the page shows change.
+   * **Consistency:** open_soil_spectral_library kept `source` for the source's fitting criterion (RMSE); gallstone
+     and heart_disease took `fallback` where several metrics stood side by side.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | `source` (implemented) | `Metric.source("rmse", ...)` citing Hall et al. | RMSE on ln tau is the source's own fitting criterion and error | the source's RMSE is in-sample, not a held-out score (now said in `original`) |
+     | B | `fallback` | `Metric.fallback("rmse", ...)` | no claim that the source ranks by it | the same score under a weaker label |
+
+   * **Recommendation:** A, following open_soil_spectral_library. **Decision:** A or B?
+
+   **Notes for the AI:** on B, change `Metric.source` to the fallback form with a reason ("the source reports RMSE and
+   R² of in-sample fits") and re-run `dataset check`.
+
+   [^i5-met5]: **MET-5** (Should): "A paper's metric is the source's metric only when it is one deliberate choice
+     [...] A paper that reports several metrics side by side [...] without naming the one that decides has no unique
+     original: declare the fallback." The R² of a least-squares fit is its RMSE rescaled by the target's spread
+     (precedent checker), which is the case for A.
+
+6. **Hold out whole tokamaks, or split by campaign year?**
+
+   * **Problem:**
+     - Every row but 79 JT-60U rows carries its shot date (1982 to 2017), so a split by campaign year can be built.
+     - Windows that train on half the rows or more start in 2002, when only ASDEX Upgrade, JET, D3D (to 2004) and
+       JT-60U (to 2006) still have shots, all four also in training.
+     - Such a split tests later campaigns of machines the model has seen, while the use case is a planned machine
+       (ITER, SPARC) with no rows[^i6-tree].
+   * **Effect on the task:** the shipped split scores extrapolation to an unseen tokamak. A split by campaign year
+     would score interpolation on two known machines. The task gets about four times easier, and the ranking of the
+     models reverses.
+   * **Experiments:** RMSE of ln tau, lower is better, untuned. LightGBM (400 trees, seeds 0-2, seed sd 0.003 to
+     0.012) and least squares on the eight IPB98(y,2) logs, as in the review's outcome table. The year windows leave
+     out the 79 undated JT-60U rows.
+
+     | Split | Test splits | Training share | Unseen tokamaks in test | Training mean | Least squares | LightGBM | LightGBM on the departing ASDEX Upgrade rows |
+     |---|---|---|---|---|---|---|---|
+     | whole tokamaks held out (implemented) | 9 (3 x 3 device folds) | 19.3% to 95.2% | all | 1.078 | 0.350 | 0.539 | 0.420 to 0.461 (all 523 in test in 3 splits) |
+     | campaign year, expanding windows | 7 (2002, 2003, 2004-10, 2011-12, 2013-14, 2015, 2016-17) | 51.1% to 89.9% | none | 0.612 | 0.206 | 0.151 | 0.203 on the 100 of 2016-17 (404 of 1998-99 in training) |
+     | random rows (builder's baseline, for scale) | 3 | 66.7% | none | | | 0.115 | |
+
+   * **Consistency:** the definition already weighed the database release (DB2, DB3/4, DB5) as a time key and did not
+     take it, for the same reason. Its time basis names "a later period on the same machines" as not tested.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Whole tokamaks held out (implemented) | `Grouping` on `device`, 3 x 3 folds; the fold assignment is issue 2 | the design use case: a machine with no rows; the leaf the tree gives; the scaling law beats LightGBM, as the field expects | uneven folds (issue 2); a later campaign stays untested |
+     | B | Campaign year | `temporal` on the shot date, seven expanding windows from 2002; `DATE` kept as the time column; the 79 undated JT-60U rows dropped | uses the dates; every window trains on half the rows or more | tests only ASDEX Upgrade and JET (and D3D, JT-60U early) on their own later shots, which the design use case never meets; close to a random-row score; changes the use case to a device team's next campaign |
+
+   * **Recommendation:** A. The use case is a machine not yet built, and a split by campaign year never tests an
+     unseen tokamak. It would also leave the label question of issue 1 open: the departing rows train the model or
+     are scored in the newest window. **Decision:** A or B?
+
+   **Notes for the AI:** on B, add `DATE` as a datetime column in `_clean` (parse `YYYYMMDD`; drop the 79 rows
+   without a valid date), replace `grouping` by `Temporal(on="shot_date", splits=TemporalSplits(window=..., cutoffs=(
+   "2016-01-01", "2015-01-01", "2013-01-01", "2011-01-01", "2004-01-01", "2003-01-01", "2002-01-01")))` with windows
+   that end at the next cutoff, set the time basis and `split_leaf` to the order-and-windows leaf with the departure
+   from `L-PLACE.groups` in `splits_comment`, rewrite `task_summary` (use case, split, fit), drop issue 2's fold
+   question, then re-run `dataset check` and the task and time probes.
+
+   [^i6-tree]: **SPLIT-36** (Should): the split is decided by walking the tree from the record's collection type.
+     For Experimental results, "another laboratory, site or instrument" leads to the place step, and several groups
+     give `L-PLACE.groups`. A use case that meets both another place and a later time takes the place step, and its
+     time basis names the later time as untested.
+
+7. **Keep `Q95`, from the equilibrium fit that also gives the dropped beta?**
+
+   * **Problem:**
+     - `Q95` comes from the equilibrium fit, and on ASDEX Upgrade the codebook multiplies it by (1 + 0.5 `BEILI2`^2),
+       a function of the dropped beta.
+     - Within a device, log(`Q95` / cylindrical q from `IP`, `BT`, `AMIN`, `RGEO`, `KAPPA`) correlates 0.49 with
+       `BEILI2`.
+     - The definition keeps it under a `Potential leak, kept on purpose:` note[^i7-10]; the panel applied it without
+       asking you.
+   * **Effect on the task:** no measured gain: least squares on the eight scaling logs 0.309 without it and 0.435 with
+     it, LightGBM 0.547 without and 0.549 with (measured with `PLTH` and `PHASE` still in).
+   * **Background:** neither IPB98(y,2) nor ITPA20 uses q95; operators set it through current and field, so it is a
+     design quantity read through a fit.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep with the note (implemented) | `Q95` as released | a quantity operators plan with | carries a trace of the stored energy for no measured gain |
+     | B | Drop `Q95` | one feature fewer | no measured cost; removes the beta trace | loses a familiar design quantity |
+     | C | Replace by cylindrical q | compute q_cyl from `IP`, `BT`, `AMIN`, `RGEO`, `KAPPA` in `_clean` | the design quantity without the fit's beta term | our own construction; a function of shipped columns, so it adds little a model cannot build |
+
+   * **Recommendation:** B: the note keeps a trace of the outcome for nothing measurable, and q_cyl adds nothing the
+     shipped columns lack. **Decision:** A, B or C?
+
+   **Notes for the AI:** on A, add a CC line. On B, remove `Q95` from `NUMERIC_FEATURES`, move the note to the
+   dropped list, re-run `dataset check` and the probes on the current features. On C, add `q_cyl` with its formula in
+   the notes and measure it against B.
+
+   [^i7-10]: **LEAK-10** (Must): among the values that go, "a value fitted from the same measurement that gives the
+     label"; the rule names no exception for it.
+
+**Review panel:** ship after changes (mediator). Claim audit: 30 claims, 24 hold, 3 partly refuted (fixed: the
+JET-fold sentence, `PL` = `PLTH` + `PFLOSS` on 91% of rows, the metric's "in-sample"), 3 untested. Blind review: include
+with changes; its main concerns the unbalanced device folds and the `INDENT` sentinel (fixed). Debate: agreed on the
+task, the device split, dropping `PHASE` and `HYBRID`, the sentinels and the note on the published scaling laws; disputed: `PLTH`, settled by
+the mediator's rebuild (its gain is the dW/dt; replaced by the planned loss power, issue 3), the ASDEX Upgrade target
+(issue 1) and the fold assignment (issue 2).
+
+<details><summary>Mediator</summary>
+
+**Mediator: itpa_hmode_confinement_db5 (2026-11-27)**
+
+**Judgment record**
+
+```text
+Verdict: ship after changes.
+Validity: SEL-2 holds; USE-1 holds (fit approximate, as stated); USE-5 open on 525 ASDEX Upgrade targets (issue 1);
+  LEAK-41 triggered by `PLTH`, fixed (replaced by the planned loss power; the dW/dt part gains OLS 0.043);
+  LEAK-10 triggered by `PHASE` and `HYBRID`, fixed (dropped, as `ELMTYPE`); LEAK-10 weak for `Q95`, kept with a note;
+  SPLIT-36 / SPLIT-4 hold (whole devices held out); the fold design is a weighing call (issue 2).
+Value: TP-4 does not apply: IPB98(y,2) and ITPA20 were fitted on these devices (oracle OLS 0.220 vs 0.326 per fold);
+  models beat the mean on 9 of 9 splits.
+Quality: CLEAN-14 sentinels and spellings fixed; MET-2 wording fixed.
+Weighed: real field task +, 13 uneven devices -, JET+AUG folds train on 19-20% -.
+For the curator: issue 1 (AUG target, A or B), issue 2 (fold assignment), issues 3-5 minor.
+```
+
+**The disputed fact: what `PLTH` carries (decisive experiment)**
+
+Question: is the 0.04 OLS gain of `PLTH` over the heating sum the dW/dt correction (critic) or device power
+accounting (advocate)? I rebuilt the loss power without the dW/dt terms in two ways: `PLTH` plus each device's
+codebook dW/dt term (codebook 135: ASDEX DWDIA/3 + 2 DWMHD/3; AUG, CMOD, D3D, PBXM, PDX, TCV DWMHD; the rest DWDIA),
+and the codebook's heating terms minus `PFLOSS`. Raw rows matched one to one to the shipped rows; dW/dt present on
+6,013 of 6,014 rows.
+
+**`PLTH` + dW/dt equals the heating sum minus `PFLOSS`.** Device medians of the ratio are 1.000 on 12 devices and
+0.996 on AUG. So the whole gap between `PLTH` and the planned power is the dW/dt term; no power accounting is left.
+The gap is large on the old ASDEX (not ASDEX Upgrade): |dW/dt| / PLTH has median 13% and 90th percentile 57% there,
+against 0.5% / 2.6% on AUG and 0.8% / 4.2% on JET.
+
+RMSE of ln tau on the 9 shipped splits (LightGBM untuned, mean of 3 seeds; seed sd per split up to 0.04):
+
+| Power input | OLS, 8 scaling logs | OLS, 3 old-ASDEX folds | OLS, other 6 | LightGBM, all features |
+|---|---|---|---|---|
+| `PLTH` (shipped) | **0.309** | 0.429 | 0.249 | 0.540 |
+| `PLTH` + dW/dt (no dW/dt) | 0.352 | 0.532 | 0.261 | 0.533 |
+| codebook heating − `PFLOSS` | 0.350 | 0.528 | 0.261 | n/a |
+| heating sum − `PFLOSS` | 0.350 | 0.528 | 0.261 | n/a |
+| no power (7 inputs) | 0.414 | 0.535 | 0.354 | 0.524 (no `PLTH`) |
+| `PLTH` + dW/dt as its own column | n/a | n/a | n/a | 0.528 |
+
+**Settled for the critic.** The OLS gain of `PLTH` (0.043; 0.10 on the old-ASDEX folds, 0.012 elsewhere) is the
+stored-energy derivative, which moves with the target's numerator. The advocate's "power accounting" is refuted:
+ASDEX's PLTH/heating of 0.88 is exactly its dW/dt. The power exponent within a device is unchanged (-0.695 vs -0.696,
+column auditor), so the physics survives the fix; the gain is a cross-device effect of non-steady slices. Trees gain
+nothing from `PLTH` (0.540 vs 0.524 without, inside seed noise). The steady-slice fact that would set this case apart
+from noaa and fremtpl2 fails on ASDEX.
+
+**Rule.** LEAK-41 (Must): a rate target's denominator cut after the prediction point is never an input, whatever it
+scores; a part known at the start ships as its own column. Remedy ladder: fix the definition. Both sides accepted
+the replacement by the planned loss power (advocate rebuttal 2, critic rebuttal), so it needs no decision.
+
+**Changes to make now (no decision needed)**
+
+All in `dataset.py` unless stated.
+
+1. **LEAK-41.** Remove `PLTH` from `NUMERIC_FEATURES`. In `_clean`, add `P_loss_planned = POHM + PNBI + PICRH + PECRH
+   - PFLOSS` (each NaN as 0; none is missing in the shipped rows, none ≤ 0) and add it to `NUMERIC_FEATURES`. Comments:
+   move `PLTH` to the dropped list ("carries the realised dW/dt; PLTH + the codebook's dW/dt term equals the planned
+   power to 0.4% on every device"), report the gain (OLS 0.309 with `PLTH`, 0.352 with the planned power, 0.414
+   without power; LightGBM 0.540 / 0.533 / 0.524), and drop "the thermal loss power `PLTH` (the scaling laws' power…)"
+   from the kept list. `task_summary.known`: "the thermal loss power" → "the planned loss power (heating minus fast-ion
+   losses)". Update the baselines note: OLS on the 8 logs now 0.35.
+2. **LEAK-10.** Remove `PHASE` and `HYBRID` from `CATEGORICAL_FEATURES`; move them to "Dropped as outcomes of the
+   discharge" ("the ELM regime and improved-H label observed, as `ELMTYPE`"); drop "and the H-mode type" from
+   `task_summary.known`. Gain: OLS 0.309 → 0.274 with `PHASE`; LightGBM 0.549 vs 0.550.
+3. **CLEAN-14.** In `_clean`, set to NaN: `INDENT` = -9,999,999 (825 JET rows), `XPLIM` = -9.999e-09 (same 825 rows),
+   `ENBI` = -9.999e-09 (35 AUG rows), `FUELRATE` = -9.999e-09 (3 AUG rows). Say so in the comments.
+4. **LEAK-10, weak: `Q95`.** Keep, with a `Potential leak, kept on purpose:` note: from the equilibrium fit; on ASDEX
+   multiplied by (1 + 0.5 BEILI2^2); log(Q95/q_cyl) correlates 0.49 with BEILI2 within a device; across devices OLS
+   0.309 → 0.435 with it, LightGBM 0.549 vs 0.547. Correct the kept-list reason: neither IPB98(y,2) nor ITPA20 uses q95;
+   it is a design specification.
+5. **TP-4.** Add a note: IPB98(y,2) 0.264 and ITPA20 0.27 were fitted on these devices (IPB98 on 1,325 shipped rows of
+   11 devices, ITPA20 on DB5.2.3); the same OLS fitted on all rows scores 0.220 vs 0.326 per fold, so they are not a
+   TP-4 rule. Add to the task (`task_summary` or notes): coefficients fitted on this database are outside information.
+6. **MET-2.** `Metric.original`: add "in-sample, on subsets of Std5".
+7. **Writing (EV-6).** JET-fold sentence → "with JET in the test fold (3 of 9 splits) LightGBM scores 0.58 to 1.20, the
+   least-squares fit 0.23 to 0.25". "`PL` (= `PLTH` + `PFLOSS`)" → "on 91% of rows". AUG target bullet: add the bias
+   test (a fit on AUG's consistent rows: bias +0.078 against the released value, -0.014 against WTH/PLTH; campaigns
+   1998-99 and 2017). Record `curation/records/itpa_hmode_confinement_db5.md`, Assessment: "19 tokamaks" → "19 in the
+   release, 13 shipped".
+8. Rebuild and re-run `dataset check` and the probes after 1-3 (the score table in the notes changes).
+
+**Issues for the curator, ranked**
+
+1. **ASDEX Upgrade target, 525 rows off the codebook (USE-5, Must; P3).** 523 AUG rows (24.5%) and 2 JT-60U rows break
+   TAUTH = WTH/PLTH (median ratio 1.08, 0.67 to 1.48), clustered in 1998-99 and 2017. Best for B: the codebook defines
+   the quantity, and a fit on AUG's clean rows agrees with WTH/PLTH (bias -0.014 vs +0.078). Best for A: the released
+   value is what ITPA20 was fitted on, and an undocumented device correction fits the clustering too; the shift is
+   ~0.08 in ln on 9% of rows. Both debaters ended at A + a question to the ITPA contacts (D); the column auditor
+   recommends B. A task change: its own decision item. Settled by the contacts' answer.
+2. **Fold assignment (SPLIT-36 / SPLIT-14's reason, Weigh; P4).** Splits 1/2 and 2/1 test JET and AUG together and
+   train on 1,159 / 1,217 rows (19-20%); 0/2 trains on 48%. No grouped precedent below ~56%. A: accept both group
+   warnings (they follow from 13 real devices) and name these splits in `splits_comment`. B: keep JET and AUG in
+   different test folds (every split trains ≥ ~44%), which needs a `_make_splits` override (`Grouping` has no fold
+   option; other definitions override `_make_splits`). Ranking is the same on those splits. Everyone accepts A; B is
+   called better by critic, split auditor, blind reviewer.
+3. **Form of the LEAK-41 fix (Weigh; P7).** Applied: replace `PLTH` with `P_loss_planned` (keeps the scaling law's
+   input). Alternative: plain drop, since its parts already ship (CLEAN-2, minimal features). Trees are indifferent;
+   linear models need the sum.
+4. **Row selection (PROV-13, Weigh).** The source's Std5 count (5,919 rows, 15 devices) is not reproduced; 15 devices
+   are reachable only with ELM-free rows. Ask with issue 1.
+5. **Metric origin `source` vs fallback (MET-5, Weigh).** Hall reports RMSE and R²; both give `rmse` on ln tau, same
+   score; only the label differs.
+
+**Agreed facts**
+
+- The task is real; holding out a tokamak is the field's question; 0 devices shared across train/test in 9 folds;
+  IID R² 0.985 vs -0.27 grouped.
+- Models beat the mean on 9/9 splits (mean 1.08, LightGBM 0.549, OLS 0.309, OLS + LightGBM residual 0.287).
+- Trees fail the JET folds by poor extrapolation, not an unwinnable floor (bounded-model floor 0.155-0.206).
+- No row exploit: no copies, order, format, test-statistic or neighbour leak (task gamer).
+- RMSE on ln tau is the field's scale; MET-17 device weighting does not apply (distinct operating points).
+- `PHASE`/`HYBRID` are observed in the discharge; sentinels and `HYBRID` spellings are defects.
+
+**Task gamer's exploits**
+
+| Exploit | Rule | Status |
+|---|---|---|
+| Published scaling law as prediction or offset (+0.065 over best honest) | TP-4 / outside information (LEAK-9 protocol line) | new to the definition; fixed by change 5 |
+| Power-balance residual, i.e. dW/dt (+0.032 LightGBM, +0.002 OLS) | LEAK-41 | new; this experiment shows it is the dW/dt part of `PLTH`; fixed by change 1 |
+
+**Consistency with precedent**
+
+- `PLTH` dropped now follows noaa_afsc_bottom_trawl_survey_cpue, fremtpl2, frempl and msha (realised denominator
+  out, the part known at the start kept, as frempl's length to 31 December). The fact offered to set it apart
+  (steady slices) is refuted on ASDEX.
+- `PHASE`/`HYBRID` dropped follows the definition's own `ELMTYPE` drop and LEAK-10; LEAK-38 does not apply (timing
+  documented).
+- TP-4 not applied: departs from audiology_diagnosis and ljubljana_breast_cancer, set apart by the fact that the
+  published laws were fitted on these devices; written down by change 5.
+- Group warnings: consistent with heart_disease, huesken, airfoil, sat11, online_shoppers, sendy; the 19-20% training
+  share has no precedent (issue 2).
+- `rmse` on a shipped log target: ames_housing.
+
+</details>
+
+<details><summary>Claim audit</summary>
+
+**Claim audit: itpa_hmode_confinement_db5**
+
+**Verdict:** 30 claims tested. 24 hold, 3 are partly refuted (writing fixes only), 3 are untested. Nothing refutes the
+task, the target, the rows or the split. The metric holds: the source reports RMSE of its log fits, and the size of
+its numbers points to natural log. Two problems come from the data and were not written down: `HYBRID` spells the
+same state two ways depending on the device, and `PLTH` holds a dW/dt correction.
+
+Tests: the raw xlsx (SHA-256 matches the manifest) and the definition's container, run on a compute node.
+
+**Claims**
+
+| # | Claim | Source | Test | Result | Evidence | Rule |
+|---|---|---|---|---|---|---|
+| 9 | xlsx sheet DB5V2.3 is 14,153 x 192 | curation_comments | read the raw file | holds | (14153, 192); 19 devices in the sheet | PROV-8 |
+| 12 | SELDB5 = 1 gives 7,568 rows; minus 281 spherical; 1,259 `PHASE = H` dropped (removes T-10, TUMAN-3M); 14 missing TAUTH; leaves 6,014 rows of 13 devices | curation_comments | rebuild the filter | holds | 7,568 / 281 / 1,259 (no NaN PHASE) / [T10, TUMAN3M] / 14 / 6,014 rows of 13 devices | PROV-13 |
+| 12b | "no combination of the release's flags gives 5,919" | curation_comments | 3 more combinations | holds (untested beyond those) | all phases without ST and with TAUTH: 7,273 rows / 15 devices (the only way to reach 15 devices is to keep ELM-free H); ELMy without the TAUTH filter: 6,028 / 13; ELMy with ST: 6,250 / 16 | PROV-13 |
+| 13 | TAUTH = WTH/PLTH within 1% on 91% of rows; the rest are 24.5% of AUG and 2 JT-60U rows | curation_comments | ratio on the shipped rows | holds | 91.3%; off: AUG 523 (24.5%), JT60U 2 of 100 | USE-5 |
+| 14 | `PL = PLTH + PFLOSS` | curation_comments | relative difference | **partly refuted** | equal within 1% on only 91.0% of rows. The drop of `PL` is still right (it is the loss power before correction) | writing.md |
+| 18 | IP and BT signs are device orientation conventions | curation_comments | share of negative signs per device | holds | negative IP: CMOD 100%, TDEV 100%, JET 99%; negative BT: AUG 100%, CMOD 100%, JET 95%, TCV 9%. IGRADB: +1 5,595, -1 38, NaN 381 | CLEAN-14 |
+| 19 | FUELRATE has blanks; NEL is text in the raw file | curation_comments | raw dtypes | holds | both are object dtype; 9,437 blank FUELRATE cells in the full sheet | CLEAN-14 |
+| 20 | baselines on 9 splits: mean 1.08, LGBM 0.55, OLS on 8 logs 0.31, IPB98 0.26, ITPA20 0.27, IID LGBM 0.11 | curation_comments | reran OLS; checked whether `nan_to_num` in the builder's script changed any score | holds | OLS 0.309; 0 rows have a non-finite input, so `nan_to_num` changed nothing. The other numbers match `scaling_baselines.csv` | EV-1 |
+| 20b | "With JET in the test fold LightGBM scores 1.20 and the least-squares fit 0.23" | curation_comments, builder report | count the folds that hold JET | **partly refuted** (picks one fold) | JET is in the test fold in 3 of 9 folds: LGBM 1.20 / 0.58 / 0.62 (mean 0.80), OLS 0.23 / 0.24 / 0.25. The note quotes only the worst fold | EV-6, writing.md |
+| 23 | COMPASS-D 0.56 m, JET 2.9 m, JT-60U 3.3 m | grouping.definition | median RGEO per device | holds | 0.56 / 2.91 / 3.26 | — |
+| 23b | quotes: ITPA20 "predicts tau_E = 3.07 +- 0.46 s"; "updated tau_E projections for ITER and SPARC"; spherical tokamaks excluded "owing to their distinct transport physics"; "important tools for quantifying, comparing and predicting…" | grouping, curation_comments | read Hall et al. 2026 | holds | all four are verbatim on pp. 1-2. The ITPA20 number is quoted from Hall et al., not from the NF 2021 paper | EV-4 |
+| 24 | JET 2,652, AUG 2,133, then 431, down to TFTR 2; JET 44% | splits_comment, task_summary | value_counts | holds | JET 2,652 (44.1%), AUG 2,133, ASDEX 431, …, TFTR 2 | — |
+| 6, 21 | whole devices held out | task_summary, time_basis | device overlap between train and test in each fold | holds | 0 shared devices in all 9 folds; 4-5 devices per test fold | SPLIT-36 |
+| 3, 30 | 1982 to 2017; a shot has up to 15 slices | task_summary, record | DATE range and slices per shot (shipped rows) | holds | 19820622 to 20171026; at most 15 per shot (23 in the whole sheet) | — |
+| 30b | "measured discharges of 19 tokamaks" | record Assessment 11-27 | devices in the sheet | holds for the release | 19 in the sheet, but 13 ship. The Assessment line does not say that | writing.md |
+| 25 | metric `rmse` on ln tau, origin `source` (Hall eqs. 2-3, RMSE 0.14 / 0.15) | dataset.py metric | (a) read the source; (b) is it natural log or log10; (c) score a dummy on every fold with `scorer` | holds | (a) eqs. 2-3 give RMSE 0.14 and 0.15 for OLS log-linear fits, next to R² (MET-5: a second criterion is reported, so `source` versus fallback is the curator's call, as the builder's issue 3 says). (b) The paper does not name the base. sd(ln tau) is 0.79 and Hall's R² is 0.96 or more, which implies a residual of about 0.16 on ln; on log10 it would be about 0.07. So 0.14-0.15 fits ln, our scale (MET-3). (c) The scorer equals the manual RMSE on 9/9 folds (dummy 0.69 to 1.29). No scoring columns are needed | MET-1, MET-2, MET-3 |
+| 25b | the source's RMSE is the score of a held-out machine | implied by `origin=source` | read eqs. 2-3 | **partly refuted** | Hall's RMSE is the in-sample residual of a fit on subsets of Std5, not an error on a held-out device. Same formula on the same scale, but it does not measure the same thing. `original` should say "in-sample" | MET-2 |
+| 5, 17 | 59 features; the device is not a feature | dataset.py | `feature_columns` | holds | 59; `device` excluded | — |
+| 17b | `PHASE` is the ELMy type: "large, small or high-frequency ELMs" | curation_comments | levels; the codebook | untested (meaning of the suffix) | levels HGELM 3,559, HSELM 1,495, HGELMH 906, HSELMH 54. The `…H` suffix is not explained in the .doc ("The phase of the discharge at TIME"), and the PDF could not be read here. HGELMH is almost all JET (866 of 906) | CLEAN-14 |
+| 26, 27 | CC BY 4.0, DOI 10.11578/1814950, 2021 | sources | the saved landing page | holds | "Creative Commons Attribution 4.0 International" | EV-4 |
+| 11 | codebook numbers (TAUTH 138, PLTH 136) | curation_comments, dataset.py | the .doc | untested | the .doc numbers them TAUTH 139 and PLTH 137. The comments cite the DB4v5 PDF, which could not be read here. Cosmetic | — |
+| 10, 2, 4, 7, 8, 15, 16, 22, 29 | prediction point, use case, target, changes, fit, the drop lists, the leaf, the screening block | various | read against the code and the source | hold | every column named in the drop lists is absent from the 59 features. The fit `approximate` reason (ITER is 6.2 m against at most 3.3 m) is consistent | — |
+| 28 | no accepted warnings | dataset.py | — | holds | the two group warnings are only proposed | — |
+
+**Claims implied by the definition**
+
+| Claim | Test | Result | Evidence | Rule |
+|---|---|---|---|---|
+| `HYBRID` is one feature with one meaning | crosstab of levels by device | **refuted (cleaning)** | "HYBRID" occurs only on D3D (101 rows); "YES" only on AUG, JET and JT60U (454). "NO" exists only on AUG and JET; every other device is "UNKNOWN". The levels mostly encode which device recorded the flag. Under device hold-out, "HYBRID" is an unseen level whenever D3D is in test | CLEAN-14 |
+| `PLTH` is a planned design parameter | compare PLTH with input power minus PFLOSS; OLS with each | holds as the field's convention, with a caveat | PLTH differs from POHM+PNBI+PECRH+PICRH−PFLOSS by more than 5% on 13.8% of rows. That difference correlates −0.95 with DWDIA/PLTH, so PLTH carries the dW/dt correction the comments say is dropped. OLS on 8 logs: 0.309 with PLTH, 0.350 with the uncorrected input power. Part of the gap may be incomplete power columns. Every scaling law uses PLTH, and the builder's issue 4 raises it | LEAK-1, USE-3 |
+| `Q95` adds nothing beyond the engineering parameters | OLS on 8 logs + log Q95 vs + log of the cylindrical q from IP, BT, a, R, kappa | open (not a leak finding) | + Q95: 0.290 mean (fold r0f1 0.466 → 0.223, fold r2f0 0.301 → 0.755); + engineering q: 0.311. log(Q95/q_cyl) median per device ranges from 0.11 to 0.58. Q95 carries information from the equilibrium fit that the engineering formula does not, and its effect is unstable across folds | LEAK-1 |
+| no row copies across the split | leak probe | holds | 0 exact copies in 18,042 test rows; all slices of a shot are within one device | LEAK-16 |
+
+**Builder checklist: items marked pass without evidence**
+
+| Item | Finding |
+|---|---|
+| Notes match code (pass) | Not fully: claim 20b (one JET fold quoted out of three) and claim 14 (PL equality holds on 91%). The probe table also leaves out two flags from the time probe: `sorted_by_target`, and `period_values` on `XGASA`/`PGASA` (21 levels, p 2e-175). These are harmless under a device split, but they are not reported. |
+| Spans set by outcome (pass, "none") | No test is given. The row filter itself selects on discharge outcomes: ELMy phase, and the SELDB5 standard-set criteria. This follows the source's own selection, so it is acceptable, but the verdict should say so rather than "none". |
+| Dtypes and cleaning (pass) | Misses the `HYBRID` level spellings above. |
+| Uniqueness (pass, "screening grep") | Confirmed: a search of the records for tokamak or confinement finds only this record. |
+| Licence (pass) | Confirmed from the landing page. |
+| Reproducibility (pass) | The xlsx SHA-256 matches the builder's and the manifest (2a7f…31d0). The curl line itself was not re-run. |
+| All-row leakage (pass) | Confirmed by reading `_clean`: no derived or aggregated feature; only `abs` and the log of the target. |
+
+**Refuted and untested, ranked**
+
+1. **`HYBRID` level spellings** (CLEAN-14, Should). This is a feature-quality problem under device hold-out. Mildest
+   fix: map "HYBRID" to "YES" in `_clean`. The curator can weigh whether "UNKNOWN" versus "NO" (device bookkeeping)
+   should also be merged or the column dropped; this ties into the builder's issue 4, option B.
+2. **Metric `original` reads as if it were a test error** (MET-2, Weigh). Hall's RMSE 0.14 and 0.15 are in-sample
+   fit residuals on subsets. The scale is right (ln), so the score is unchanged. Fix: add "in-sample, on subsets of
+   Std5" to `original`. This changes nothing in the builder's issue 3 choice between `source` and fallback.
+3. **The JET-fold sentence** (writing.md, EV-6). Fix: "with JET in the test fold (3 of 9) LightGBM scores 0.58 to
+   1.20, the least-squares fit 0.23 to 0.25".
+4. **`PL = PLTH + PFLOSS`** (writing.md). Fix: "PL is PLTH + PFLOSS on 91% of rows".
+5. **`PLTH` carries dW/dt** (LEAK-1, Weigh): already the builder's issue 4. Add the evidence above to it: a −0.95
+   correlation with DWDIA/PLTH, 13.8% of rows off by more than 5%, and OLS RMSE 0.309 vs 0.350. No change is needed
+   if PLTH stays as the field's input, but the comment "stored-energy derivatives dropped" should say that PLTH keeps
+   the correction.
+6. Untested: the meaning of the `…H` suffix in `PHASE`, the DB4v5 PDF numbering, and the exact Std5 selection
+   (5,919 rows, 15 devices). The 15 devices can only come from keeping ELM-free phases, which suggests that Hall's
+   "ELMy" Std5 count includes some H rows of T-10 or TUMAN-3M. This is worth asking in the builder's issue 2, option
+   D.
+
+</details>
+
+<details><summary>Column audit</summary>
+
+**Column audit: itpa_hmode_confinement_db5 (2026-11-27)**
+
+Prediction point (curation comments): the design of a planned tokamak or scenario, engineering parameters fixed,
+nothing measured. Target `log_tau_th` = ln(TAUTH), codebook 138: `TAUTH = WTH / PLTH`. Codebook read: DB4v5_variables.pdf
+(text extracted) and the DB5v2.3 short list. Rows checked: the 6,014 shipped rows, rebuilt from the raw sheet.
+
+**Verdict: no column is a copy of the target or a stored energy; two kept columns are outcomes of the discharge that
+carry signal (`PHASE` across devices, `Q95` within a device), and a quarter of ASDEX Upgrade's targets break the
+codebook's own definition.** Everything else is fine.
+
+**Files**
+
+Three files in the release (xlsx, .doc short list, codebook pdf); the xlsx is read, the other two are documentation, as
+`curation_comments` says. No file left out.
+
+**Problems, ranked**
+
+**1. `PHASE` is the ELM regime observed in the discharge, and it carries signal across devices (LEAK-1, Should)**
+- Codebook 12: "the phase of the discharge at TIME" (large/small ELMs, normal/high frequency). It encodes the observed
+  ELM type: the PHASE x ELMTYPE table puts all type-II ELMs in HSELM/HSELMH, and nearly all type-I ELMs in HGELM/HGELMH.
+  `ELMTYPE` was dropped as an outcome of the discharge; `PHASE` holds the same information and was kept.
+- Within a device, H98(y,2) differs by PHASE (log, device-demeaned): HGELM +0.065, HSELM -0.002, HSELMH -0.082,
+  HGELMH -0.124.
+- On the 9 shipped device splits, adding PHASE dummies to the least-squares fit on the eight scaling logs lowers RMSE
+  from 0.309 to 0.274; LightGBM does not use it (0.549 with it, 0.550 without).
+- A design can aim for a regime (type-I ELMy for ITER), but large vs small ELMs and their frequency come out of the
+  discharge.
+- Options: A keep (as implemented); B drop `PHASE`, the same as `ELMTYPE` (the rows stay restricted to ELMy H-mode);
+  C keep only large vs small ELMs and drop the high-frequency suffix. **Recommendation: B**, for consistency with the
+  `ELMTYPE` drop. The use case gives no planned ELM size.
+
+**2. ASDEX Upgrade target: 523 of 2,133 rows (24.5%) break `TAUTH = WTH/PLTH`, and the recomputed value fits better (USE-5, question)**
+- TAUTH / (WTH/PLTH) on these rows: median 1.081 (range 0.67 to 1.48). The other devices match to 1% (JT-60U has 2
+  exceptions).
+- The rows bunch by year: 92% of 1998 rows, 100% of 1999 rows, 100% of 2017 rows, 20% of 2016, near 0 otherwise. All
+  rows were last updated on the same date (LCUPDATE 2018-04-03/04), so the update date does not explain it. No
+  documented denominator reproduces them (PL, PLTH-PRAD, PLTH+DWMHD, WMHD/PLTH: at most 7% within 1%).
+- A log-linear fit on AUG's consistent rows predicts the off rows with RMSE 0.267 and bias +0.078 against the released
+  TAUTH. Against ln(WTH/PLTH) it gives RMSE 0.213 and bias -0.014. So the released value looks like a correction or a
+  stale value of AUG's 1998-99 and 2017 campaigns, not like the codebook's quantity.
+- Options: A keep the released TAUTH (as implemented); B target = ln(WTH/PLTH) on every row (the codebook definition;
+  this changes 525 rows); C drop the 525 rows; D ask the database contacts. **Recommendation: B, with D as a note.**
+  This is a task change, so it needs its own decision item.
+
+**3. `Q95` comes from the equilibrium fit and carries the plasma's beta within a device (LEAK-1, Weigh)**
+- Codebook 63: "from an MHD equilibrium fit". On ASDEX the codebook formula multiplies by (1 + 0.5 BEILI2^2), and
+  BEILI2 is beta_p + li/2, a stored-energy quantity that we drop.
+- The part of Q95 that the engineering q (from IP, BT, AMIN, RGEO, KAPPA, all shipped) does not explain,
+  log(Q95/q_cyl), correlates with BEILI2 at r = 0.49 within a device, and with H98 at r = 0.36. With device dummies it
+  lowers the in-sample RMSE of the log-linear fit from 0.178 to 0.153.
+- Across devices, the same term makes the least-squares fit worse (0.309 to 0.435, from one fold at 1.43), and
+  LightGBM ignores it (0.549 to 0.547 without it). So the leak is real in kind but small in effect.
+- The builder's note "PLTH and Q95 are the scaling laws' own inputs" holds for PLTH, not for Q95: neither IPB98(y,2)
+  nor ITPA20 uses q95. They use IP and BT.
+- Options: A keep (as implemented); B drop `Q95` (its design part is already in IP, BT, AMIN, RGEO, KAPPA).
+  **Recommendation: B**: it removes a stored-energy channel at no cost to the grouped score.
+
+**4. `HYBRID` is partly defined by achieved confinement (LEAK-1, Weigh)**
+- Codebook 13 lists the values NO / YES / IH ("Improved H-mode (AUG)") / HYBRID (DIII-D) / UNKNOWN. In the shipped
+  rows, only AUG (436 YES), D3D (101 HYBRID), JET (6 YES) and JT-60U (12 YES) are marked; 3,216 rows are UNKNOWN.
+- Device-demeaned log H98: HYBRID +0.31, YES +0.22, NO -0.16. With device dummies, the in-sample RMSE drops from 0.178
+  to 0.163. Across devices it hurts the least-squares fit (0.309 to 0.378) because each device codes it differently;
+  LightGBM does not use it.
+- A hybrid scenario can be planned, but "improved H-mode" is a classification made after the discharge.
+- Options: A keep (as implemented); B drop. **Recommendation: B, weakly.** Its cross-device signal is nil, and its
+  within-device signal is confinement that was already achieved.
+
+**5. `PLTH` is the target's denominator: keep it, as the field does (LEAK-4 checked, fine)**
+- ln tau = ln WTH - ln PLTH exactly on 91% of rows. PLTH = PL - PFLOSS, and PL = heating + POHM - dW/dt, so it holds the
+  measured Ohmic power and the stored-energy derivative.
+- The dW/dt part is small: |dW/dt|/PLTH has median 0.7%, 90th percentile 5.6%. With device dummies, log(PLTH / planned
+  heating) has coefficient 0.05 and does not change RMSE (0.1778 both ways). The fitted power exponent is -0.695 with
+  PLTH and -0.696 with planned heating (POHM+PNBI+PICRH+PECRH-PFLOSS, all shipped), so the denominator does not bend
+  the exponent.
+- On device splits, the least-squares fit scores 0.309 with PLTH and 0.350 with planned heating. The gap comes from
+  device power accounting (ASDEX PLTH/heating median 0.88, PDX 0.94), not from dW/dt. LightGBM: 0.549 with PLTH, 0.539
+  without.
+- The leak probe ranks it nowhere near the top as a single feature (IP is first at R^2 0.26). Verdict: fine. PLTH is the
+  scaling laws' own regressor, and a design fixes it.
+
+**6. Minor**
+- `POHM`: an outcome of the discharge (loop voltage x IP; JT-60U shots >= 33635, 88 of 100 rows, from the Te profile;
+  D3D from a bremsstrahlung formula). It is 4-5% of PLTH on the large devices and about 100% on COMPASS and TCV
+  (Ohmic + ECRH). 8 rows are negative (PBXM 6, TFTR 2), which the codebook allows (inductive correction). Dropping it
+  changes nothing (LightGBM 0.551). Keep; PLTH contains it anyway.
+- `NEL`: on 29 JET rows (NELFORM = 1) it is estimated from NEV and NE0, the profile densities that we drop. Too few to
+  matter; keep.
+- `ECHMODE`/`ECHLOC`/`ICSCHEME`/`ICANTEN` = `OFF` means "power 0 now but > 0 at some other time in the discharge":
+  a look at the whole shot, but only 1 row each (ICSCHEME, ICANTEN). Fine.
+- `MEFF`: from measured concentrations on JET and TFTR, from the gases elsewhere. It is planned in substance; keep.
+
+**Column table**
+
+Known at prediction = known at the design stage of a planned machine or scenario.
+
+| column | meaning (codebook) | known at prediction? | dtype and cleaning | verdict | rule |
+|---|---|---|---|---|---|
+| IP | plasma current, A (abs) | yes, set | float; abs of device sign convention | fine | CLEAN-14 |
+| BT | vacuum toroidal field at RGEO, T (abs) | yes, set | float; abs | fine | |
+| Q95 | safety factor at 95% flux, from equilibrium fit | partly: carries beta within a device | float | question: drop (problem 3) | LEAK-1 |
+| IGRADB | ion grad-B drift toward (+1) / away (-1) from X-point | yes | float +-1, NaN 381 | fine (binary code) | |
+| IEML | ergodic coil current, A | yes | float; AUG 98% missing | fine | |
+| NEL | line-averaged density, m^-3 | yes (target density) | text to number; 29 JET rows estimated from profiles | fine | |
+| FUELRATE | extra gas fuel rate, e/s | yes | blanks to NaN; only AUG and JET | fine | |
+| XGASZ, XGASA | extra gas Z, A | yes | numeric codes | fine | |
+| MEFF | effective mass, amu | yes in substance | float | fine | |
+| PGASA, PGASZ, BGASA, BGASZ, BGASA2, BGASZ2 | working and beam gas A, Z | yes | ints | fine | |
+| RGEO, AMIN, KAPPA, KAPPAA, KAREA, DELTA, DELTAU, DELTAL, INDENT, AREA, VOL, SURFFORM | geometry from equilibrium fit | yes (planned shape) | float; DELTAU/L and AREA missing for whole devices | fine | |
+| SEPLIM, XPLIM | separatrix / X-point to wall distance | yes | float; device-level missing | fine | |
+| POHM | Ohmic power from loop voltage | no, an outcome; small share | float, 8 negative | fine (minor 6) | |
+| ENBI, PINJ, PINJ2, COCTR, PNBI | beam energy and powers, co-fraction | yes | float | fine | |
+| PFLOSS | beam shine/orbit loss, formula of IP, NEL, PINJ | yes (same formula at design) | float | fine | |
+| ECHFREQ, PECRHC, PECRH, ICFREQ, PICRHC, PICRH | RF frequencies and powers | yes | float | fine | |
+| TORQ | beam torque from formula | yes | float; only D3D and JET | fine | |
+| PLTH | thermal loss power = heating + POHM - dW/dt - PFLOSS | yes in substance (the scaling power) | float | fine (problem 5) | LEAK-4 |
+| AUXHEAT | auxiliary heating type | yes | category | fine | |
+| PHASE | observed ELM regime at TIME | no | category | leak: drop (problem 1) | LEAK-1 |
+| HYBRID | hybrid / improved H-mode flag | partly | category, 54% UNKNOWN | question: drop (problem 4) | LEAK-1 |
+| PELLET | pellet / gas fuelling | yes | category | fine | |
+| CONFIG | magnetic configuration | yes | category | fine | |
+| WALMAT, DIVMAT, LIMMAT | wall, divertor, limiter materials | yes | category | fine | |
+| EVAP | wall conditioning | yes | category, 11 NaN | fine | |
+| PREMAG | pre-magnetisation at startup | yes | category; whole devices missing | fine | |
+| ECHMODE, ECHLOC, ICSCHEME, ICANTEN | RF wave mode, launch, scheme, phasing | yes (`OFF` = whole-shot view, 1 row each) | category | fine | |
+| device | tokamak (group column) | n/a | category | group only | |
+| log_tau_th (target) | ln(TAUTH), TAUTH = WTH/PLTH | n/a | 525 rows off the definition | question (problem 2) | USE-5 |
+
+Dtype probe: 0 of 59 columns flagged; my own pass agrees. No ordinal column, and no reversed code.
+
+Evidence: my own runs (LightGBM untuned, 400 trees, the
+9 shipped splits).
+
+</details>
+
+<details><summary>Split audit</summary>
+
+**Split audit: itpa_hmode_confinement_db5 (2026-11-27)**
+
+**Verdict: right with notes.** Grouping by tokamak is the right split and the right leaf. No fold is unwinnable for
+trees; the JET folds are lost by models that cannot extrapolate. Two of the nine splits hold out JET and ASDEX Upgrade
+together and train on a fifth of the rows. That is a fold-design weakness. It is not a wrong split.
+
+**Tree walk (SPLIT-36)**
+
+Experimental Results (measured discharges, each device's own programme) -> EXP.meets: the model meets *another
+instrument* (a planned tokamak such as ITER or SPARC) -> Place step -> PLACE.several: yes, 13 devices ->
+**L-PLACE.groups**, `UnseenGroup`. This matches `split_leaf` and the shipped grouped 3x3 split. EXP.kind ("a kind the
+data does not contain") would also fit, since a device is a kind of machine. It reaches the same key and the same
+time basis, so nothing changes. `Samples: Over Time` / `Time: Dated` (shot `DATE`, 1982-2017) do not change the leaf.
+The use case is a new machine, not a later campaign on the same ones, and the splits comment weighs and rejects the
+release-wave key for that reason. The time probe flags only that the raw file is ordered by device. The grouping
+removes that order. Drift to note for the claim auditor: the record's Assessment line says "19 tokamaks", but the
+shipped rows hold 13.
+
+Group key (SPLIT-24): `TOK` is the source's own device id, a true group. The device is not a feature. Shots (up to 15
+slices each) nest inside devices, so no shot crosses the split. One prediction is one row (SPLIT-23): each slice gets
+its own projection from its own parameters, as a scaling law is applied.
+
+**Findings, ranked**
+
+**1. JET's confinement times lie above every other device's (P4, SPLIT-36 / USE-1). The use case asks for this, and it does not make a fold unwinnable**
+
+| Shipped split | Test devices | Train rows (share) | Test rows above train max of y | Floor for any model bounded by train y | OLS on 8 log scaling inputs | LightGBM, all features | OLS + LightGBM on its residual |
+|---|---|---|---|---|---|---|---|
+| 0/0 | AUG,JFT2M,TCV,TDEV,TFTR | 3,788 (63%) | 0% | 0.000 | 0.232 | 0.391 | 0.183 |
+| 0/1 | ASDEX,COMPASS,JT60U,PDX | 5,370 (89%) | 0% | 0.031 | 0.466 | 0.521 | 0.409 |
+| 0/2 | CMOD,D3D,**JET**,PBXM | 2,870 (48%) | 32% (JET 37%) | 0.206 | 0.227 | 1.198 | 0.232 |
+| 1/0 | ASDEX,COMPASS,JFT2M,JT60U,TDEV | 5,387 (90%) | 0% | 0.075 | 0.401 | 0.389 | 0.338 |
+| 1/1 | CMOD,D3D,PDX,TFTR | 5,482 (91%) | 0% | 0.000 | 0.244 | 0.582 | 0.235 |
+| 1/2 | **AUG,JET**,PBXM,TCV | 1,159 (19%) | 19% (JET 35%) | 0.155 | 0.241 | 0.578 | 0.262 |
+| 2/0 | CMOD,COMPASS,JFT2M,JT60U,PBXM | 5,724 (95%) | 0% | 0.046 | 0.304 | 0.405 | 0.254 |
+| 2/1 | **AUG,JET**,TDEV,TFTR | 1,217 (20%) | 19% (JET 35%) | 0.155 | 0.248 | 0.616 | 0.295 |
+| 2/2 | ASDEX,D3D,PDX,TCV | 5,087 (85%) | 0% | 0.000 | 0.421 | 0.265 | 0.376 |
+| mean | | | | | 0.309 | 0.549 | **0.287** |
+
+RMSE of ln tau; untuned, our own run. The floor column is the RMSE a perfect model scores when its predictions are
+clipped to the training target range, which is what any tree ensemble is.
+
+- JET's largest ln tau (+0.28) is above every other device's largest (D3D -1.08, JT-60U -1.11). With JET in test, 35%
+  of its rows lie above anything in training, and that holds in all three JET folds.
+- A bounded model's floor on those folds is 0.155 to 0.206, below what OLS scores (0.227 to 0.248), so trees *can* win
+  there. LightGBM's 0.58 to 1.20 comes from poor extrapolation in the features, not from the range bound. A tree
+  ensemble on top of the log-linear base (OLS + LightGBM on its residual) scores 0.232 on the JET fold and is the best
+  of the three on average (0.287). The task rewards a model with a monotone, physics-shaped extrapolation. That is
+  how the field projects ITER, so I read it as the use case working, not a defect.
+- What would settle this: nothing more. Size extrapolation is the use case (USE-1), and lower tree scores never choose
+  a split (SPLIT-4).
+
+**2. Two of nine splits train on ~20% of rows: JET and ASDEX Upgrade in test together (P4, SPLIT-33 spirit; weigh)**
+
+JET (2,652 rows, 44%) and AUG (2,133, 35%) make up 79% of the data. In splits 1/2 and 2/1 both are in test. The model
+then trains on 1,159 or 1,217 rows of the other 11 devices, with D3D (388) and ASDEX (431) as its largest. The design
+projection never works like that: ITER is projected with JET and AUG in the fit. These two splits measure something
+harsher than the use case: extrapolation from small machines with no large-database device in training. They do not
+change the ranking (OLS 0.24 against LightGBM 0.58 to 0.62, in line with the other folds), but they carry 2 of the 9
+scores. Split 0/2 trains on 48%. The `groups_largest_share_high` and `groups_test_groups_few` warnings come from the
+same imbalance, and both follow from the chosen split (13 real devices, JET is one machine), so accept them with the
+decision.
+
+Options:
+- **A (implemented):** ship the random 3x3 group folds and accept both warnings; note in the splits comment that two
+  splits test JET and AUG together on 19-20% training.
+- **B:** constrain the assignment so JET and AUG never share a test fold (JET's fold and AUG's fold each fill up with
+  small devices). Every split then trains on at least ~44% of rows, and each repeat holds JET out exactly once. This
+  needs a fixed or stratified group assignment. Check whether `Grouping` supports one; otherwise it is a code change.
+- **C:** leave-one-device-out (13 folds, 1 repeat). Results below. It scores the tiny devices (TFTR 2 rows, TDEV 10,
+  TCV 11, COMPASS 16) as whole folds, so a per-split mean is dominated by noise (OLS on TCV 0.81, COMPASS 0.69).
+  Row-weighted, JET alone sets the score.
+
+Recommendation: A, with the note. B is the mild fix if the curator wants every split to resemble "projection with
+the big machines in training". Do not take C.
+
+Leave-one-device-out (RMSE of ln tau):
+
+| Held-out device | Rows | Above train max | OLS 8 logs | LightGBM | OLS + LightGBM residual |
+|---|---|---|---|---|---|
+| JET | 2,652 | 35% | 0.187 | 1.093 | 0.223 |
+| AUG | 2,133 | 0% | 0.222 | 0.366 | 0.187 |
+| ASDEX | 431 | 0% | 0.490 | 0.369 | 0.378 |
+| D3D | 388 | 0% | 0.252 | 0.385 | 0.157 |
+| JT60U | 100 | 0% | 0.315 | 0.216 | 0.203 |
+| PDX | 97 | 0% | 0.320 | 0.338 | 0.254 |
+| JFT2M | 70 | 0% | 0.255 | 0.296 | 0.217 |
+| PBXM | 59 | 0% | 0.256 | 0.349 | 0.361 |
+| CMOD | 45 | 0% | 0.107 | 0.697 | 0.273 |
+| COMPASS | 16 | 0% | 0.690 | 0.666 | 0.507 |
+| TCV | 11 | 0% | 0.808 | 0.304 | 0.756 |
+| TDEV | 10 | 0% | 0.399 | 0.160 | 0.118 |
+| TFTR | 2 | 0% | 0.286 | 0.589 | 0.230 |
+| mean / row-weighted | | | 0.353 / 0.248 | 0.448 / 0.777 | 0.297 / 0.228 |
+
+Even with every other device in training, JET is the one device out of range. It is the closest analogue in the data
+to projecting a larger machine.
+
+**3. Fold scores are noisy: few groups, very uneven (P6, weigh; no change)**
+
+OLS ranges from 0.23 to 0.47 across splits, and the spread comes from which small devices land together
+(ASDEX/COMPASS folds are worst). Thirteen devices are all the database has (SPLIT-27: three model families beat the
+mean on 9 of 9 splits, and per-row learnability across groups is 0.41 to 0.45). The `fit_reason` already names this.
+No remedy short of more devices, and the source's 15-device Std5 is not reproducible (builder issue 2).
+
+**4. Not tested, correctly stated**
+
+The time basis says ITER-scale extrapolation (R 6.2 m against the data's 3.3 m maximum) and a later campaign on the
+same machines are not tested. A size-ordered split (train on smaller machines, test the largest) would mirror the
+ITER step literally, but it gives one split. Leaving JET out in each repeat (option B) is the closest repeated
+version.
+
+**Checks with nothing found**
+
+- Copies across the split: none exact. Shots nest inside devices.
+- Hidden groups: the group probe gives IID R^2 0.985 against -0.27 grouped. The gap is the device effect the grouping
+  removes, which is intended.
+- Labels in flight / gap: not applicable (no temporal split; each slice's target is measured in its own shot).
+- Training history: all other devices, as the use case's fit would use.
+
+Scripts and outputs: the split auditor's own run (LightGBM and OLS on the shipped and leave-one-device-out splits).
+
+</details>
+
+<details><summary>Domain practitioner</summary>
+
+**Domain practitioner: itpa_hmode_confinement_db5**
+
+Playing a tokamak confinement physicist who projects the thermal energy confinement time of a planned device or scenario (ITER baseline, SPARC, an upgrade) from its engineering parameters, the way IPB98(y,2) and ITPA20 are used.
+
+**Fit: approximate, which I agree with.** A held-out tokamak is the question I ask the scaling database. But every held-out device here lies inside or just at the edge of the training range. ITPA20 put ITER at R 6.2 m and Ip 15 MA, while the data stops at R 3.4 m and Ip 5.1 MA. The field's own extrapolation tests also order machines from small to large instead of drawing them at random. That ordering is the gap named in `fit_reason` (USE-8).
+
+**Metric: partly.** RMSE on ln tau is the field's own scale: Hall et al. 2026 report it, and Butt, Verdoolaege, Kaye and Kolemen 2026 use "the log-space RMSE". MET-3 and MET-5 hold. The score is per time slice, though, and JET plus ASDEX Upgrade hold 80% of the rows. Weighting each device once (MET-17) is the alternative to weigh. See gap 3.
+
+**Gaps between the dataset and my decision, ranked by how much they change the task**
+
+All numbers are untuned and averaged over the 9 shipped splits, as RMSE of ln tau.
+
+1. **A random device hold-out mixes interpolation with extrapolation (USE-8, fit approximate).** My question is "the next, larger machine". On average, though, a test fold holds small devices placed between training devices.
+   - How the field tests extrapolation: Butt et al. 2026 (arXiv:2604.22728, with Verdoolaege and Kaye, ITPA database authors) use a machine hierarchy. For each held-out machine they "refit ... using data from the admissible source machines below it", ordered by time, by median tau or by a "reactorward" score. They also use a percentile split on tau.
+   - What the shipped folds still show: 3 of the 9 folds put JET, the largest-bore device, in the test fold, so size extrapolation is partly tested. On those folds, OLS on the 8 log scaling inputs scores 0.24 and LightGBM on all features 0.80. On the other 6 folds the scores are 0.35 and 0.43.
+   - What I would change: nothing in the split, because the grouped split is the right family (SPLIT-36) and 13 devices cannot support a train-small, test-large ladder with enough test units. I would state in the notes that ITER lies 1.8 times beyond the largest R and 2.9 times beyond the largest Ip, so no fold measures the projection itself.
+
+2. **Some inputs are achieved values of the discharge, not settings a designer fixes.** None of them is a leak in the sense of the target (LEAK-4 passes). Each is a design assumption that the database records after the fact.
+   - **`PLTH`, the thermal loss power.** It is the heating minus dW/dt minus fast-ion losses. It sits a median 6% and a 95th percentile 32% below the summed heating powers. The target is `WTH / PLTH`, so measurement error in `PLTH` enters the target with exponent -1. This is the known errors-in-variables issue behind the debate over the power-degradation exponent. It cannot be removed: every scaling law takes P_loss as its input, and a designer sets P_loss by plan (heating plus alpha power). Keep it.
+   - **`PHASE`, the ELM type (large, small or high-frequency).** It is classified from the discharge. It carries real signal: adding its dummies to the 8-input OLS lowers RMSE from 0.309 to 0.274 over all folds, and from 0.239 to 0.206 with JET in test. As a designer, I fix "type-I ELMy baseline" as an assumption, so it works as a scenario label. Whether small ELMs are reached, however, is an outcome. It is defensible as a conditional ("tau if the plasma runs in this ELM regime") but should be named as a kept, discharge-recorded input in the notes.
+   - **`POHM`, `PFLOSS`, `TORQ`.** Ohmic power comes from the loop voltage, and fast losses and torque from beam codes. A designer gets all three from predictive codes. Dropping them with `PHASE` and `HYBRID` changes LightGBM by only 0.03 (0.549 to 0.519, slightly better), so they matter little.
+   - **`HYBRID`.** It is coded inconsistently across devices: DIII-D writes `HYBRID`, AUG, JET and JT-60U write `YES`, and 79% of rows are `UNKNOWN`. Under a device hold-out, the `HYBRID` level exists only in DIII-D. Mapping `HYBRID` to `YES` is a one-line cleaning fix (CLEAN). Expected effect: small.
+
+3. **The unit I act on is a machine, but the score counts time slices (MET-1, MET-17).** I make one projection per device or scenario. A device's row count reflects how long and how much its database contributors submitted (JET 2,238 shots, TFTR 2), not how much it matters.
+   - **Effect of weighting each device once:** per split, the model ranking under device-weighted RMSE agrees with the per-row ranking at Kendall tau 0.43 to 1.00 (mean 0.71) over 7 models.
+     - The order at the top holds both ways: published ITPA20 0.27 per row and 0.30 per device, then OLS with ELM type, then the OLS plus LightGBM-residual hybrid, then OLS.
+     - LightGBM's gap narrows: 0.549 against OLS 0.309 per row, 0.561 against 0.377 per device. Its worst error is on JET (bias -0.85 in ln tau, meaning it predicts 2.3 times too short), and per-row scoring weights that error heavily.
+   - **Against device weighting:** 4 devices have 2 to 16 rows (TFTR, TDEV, TCV, COMPASS). Each would weigh as much as JET, and TCV and COMPASS are ohmic-dominated H-modes (median POHM/PLTH about 1.0) far from reactor conditions. That makes the score noisy.
+   - **My pick:** per-row RMSE on ln tau as declared, with a note on the 80% JET plus AUG share and the device-weighted numbers above. A device weight is the alternative the curator may prefer under MET-17. It is not a clear win here because the small devices are the least reactor-relevant.
+
+4. **Which rows ship: 6,014 ELMy rows instead of the source's Std5 of 5,919.** This does not change my use. The standard set exists to fit ELMy H-mode scalings, and ITPA20 is "for ELMy H-mode plasmas". The anomaly is already noted.
+
+**Would I use this model, and what would make me trust it**
+
+- I would trust a model that **extrapolates monotonically in size, current and power, with sensible exponents.** The 8-input log-linear OLS (0.31) and the published ITPA20 (0.27, in-sample: it was fit on earlier releases of these rows) are what I use today.
+- A **log-linear base with a learned correction on all features** scores 0.287 per row. It beats OLS alone on most of the folds without JET (0.299 against 0.345) and is slightly worse with JET (0.263 against 0.239). That is exactly the headroom the field is exploring. The benchmark rewards that model class, which is a reason to ship it.
+- **Plain tree ensembles fail on held-out large machines.** LightGBM's per-device bias reaches +1.11 on COMPASS and -0.85 on JET. A physicist would not use them, and the benchmark correctly ranks them low (TP-4 is met: models beat the mean, 1.08, on 9 of 9 folds).
+- **What I miss as a practitioner:** a predictive uncertainty. ITPA20's ITER projection is quoted as 3.07 ± 0.46 s, and point RMSE does not score that interval. This is outside what the collection's metrics offer, so I note it only.
+
+**What an expert would change**
+
+- Recode `HYBRID` (`HYBRID` to `YES`). This is a cleaning fix and needs no decision.
+- Name `PHASE` and `PLTH` in the notes as discharge-recorded inputs, kept on purpose as the scenario's assumed regime and loss power, with the measured gain (`PHASE`: -0.035 RMSE in OLS). Dropping `PHASE` is the cautious option; I lean to keeping it.
+- Add one sentence to `fit_reason` or the time-basis text: the field tests extrapolation by machine hierarchy (Butt et al. 2026), and ITER lies 1.8 times beyond the largest R and 2.9 times beyond the largest Ip in the data.
+- Metric: keep `rmse` on ln tau, origin source. Record the device-weighted check above as weighed and not taken (MET-17), or let the curator take it.
+
+**Sources**
+
+- The definition and builder report of this dataset, and the builder's baseline table.
+- My own run on the 9 shipped splits (LightGBM and OLS, untuned).
+- Verdoolaege et al., Nucl. Fusion 61 076006 (2021), and Hall et al., EPS 2026 proceedings, both as cited in the record.
+- Butt, Verdoolaege, Kaye, Kolemen, "Revisiting confinement scalings and fusion performance with a perspective optimized for extrapolation", [arXiv:2604.22728](https://arxiv.org/abs/2604.22728) (2026): the machine-hierarchy and percentile hold-outs, scored by log-space RMSE. No device weighting scheme is stated there or in what I could read of the ITPA20 work.
+- [Size-scaling contribution, APS DPP 2023](https://meetings-archive.aps.org/dpp/2023/jp11/86).
+
+</details>
+
+<details><summary>Blind review</summary>
+
+**Blind review: ITPA global H-mode confinement database (DB5), target `log_tau_th`**
+
+Worked only from the clean room (`data.parquet`, `task.md`) and the public web (Princeton Data Commons record).
+I opened no other local file.
+
+**Verdict**
+
+**Include with changes.** This is a real, well-known scientific task: predicting the thermal energy confinement time
+of a tokamak you have not seen yet, which is how the ITER scaling laws are used. The data look real and the signal is
+strong. Two things need fixing: the device-grouped 3-fold split is badly unbalanced, and a sentinel value is left in
+`INDENT`.
+
+**What the task is**
+
+- Each row is a steady-state ELMy H-mode time slice from one of 13 tokamaks. `PHASE` takes only HGELM, HSELM, HGELMH
+  and HSELMH.
+- The target is ln(tau_th) in seconds. Device means range from -4.3 (COMPASS, about 13 ms) to -1.29 (JET, about
+  0.27 s). These values are physically plausible.
+- The use case is a confinement scaling law for a new device. Fusion physicists fit these laws (IPB98(y,2), ITPA20)
+  before a machine is designed or run. Holding out whole devices matches that use.
+- Licence: CC BY 4.0, per the Data Commons record ("Creative Commons Attribution 4.0 International").
+
+**Concerns, most serious first**
+
+**1. The device-grouped 3-fold split is badly unbalanced, so the score depends on which fold the big devices land in**
+
+**Evidence**
+
+- Rows per device: JET 2,652 (44%), AUG 2,133 (35%), ASDEX 431, D3D 388, JT60U 100, PDX 97, JFT2M 70, PBXM 59,
+  CMOD 45, COMPASS 16, TCV 11, TDEV 10, TFTR 2.
+- I assigned devices at random to 3 folds, with 3 seeds. Test folds ranged from 174 to 5,183 rows.
+- When JET and AUG are held out together, the model trains on about 830 rows from small or old machines and must
+  extrapolate about 1.5 in ln(tau).
+- LightGBM RMSE (200 trees, all features) for each fold:
+
+| Seed | Held-out devices | Test rows | LightGBM RMSE |
+|---|---|---|---|
+| 0 | AUG, D3D, JET, TDEV | 5,183 | 0.64 |
+| 1 | CMOD, COMPASS, D3D, JT60U | 549 | 0.88 |
+| 2 | ASDEX, CMOD, JET, JT60U | 3,228 | 1.13 |
+| any | small-device folds | — | about 0.38–0.41 |
+
+- Mean RMSE over the 9 folds:
+
+| Model | Mean RMSE |
+|---|---|
+| Predict the training mean | 1.11 |
+| IPB98(y,2), fixed published coefficients, no fit | 0.36 |
+| Log-linear fit on the 8 standard scaling variables | 0.45 |
+| LightGBM on all columns | 0.60 |
+| LightGBM on all columns plus the log scaling variables | 0.58 |
+
+- R² inside a single held-out device is meaningless here. It is often below -3 because the variance within one
+  device is small.
+- A row-level random split gives R² = 0.98. Device grouping is therefore essential, and the task as defined uses it
+  correctly.
+
+**What I would change**
+
+- Build the folds so the big machines are spread across them, for example:
+  - JET in one fold, AUG in another, and the remaining devices balanced by row count; or
+  - leave-one-device-out on the devices with at least about 50 rows.
+- Consider dropping TFTR (2 rows), or merging the tiny devices (TFTR, TDEV, TCV, COMPASS) into one fold.
+- Use RMSE or MAE on ln(tau) as the metric, not R².
+
+**2. Sentinel value left in `INDENT`**
+
+**Evidence**
+
+- 825 rows have `INDENT = -9,999,999`, and all of them are JET. Real values run from 0 to 0.20.
+- This drags the column mean to -1.38e6.
+- Smaller sentinels:
+  - `ENBI` (35 rows) and `FUELRATE` (3 rows) hold -9.999e-09.
+  - `POHM` has 8 negative values. These may be real (current ramp or transformer effects).
+
+**What I would change**
+
+- Set `INDENT` values below -1 to NaN.
+- Map the -9.999e-09 values to NaN or 0, following the DB5 documentation.
+
+**3. Hardware and era columns act as device fingerprints**
+
+**Evidence**
+
+- `WALMAT`, `DIVMAT`, `LIMMAT`, `EVAP`, `ECHFREQ`, `ICFREQ`, `ICANTEN`, `PREMAG` and `CONFIG` almost identify the
+  device. For example, `WALMAT = IN/C` occurs only on JET, and `C-W` and `W` occur only on AUG.
+- Under a device holdout they cannot be used to look up a device's level, but trees can split on them spuriously.
+- This is part of why LightGBM extrapolates worse than a 9-parameter power law.
+
+**What I would change**
+
+- Keep them, because ITPA itself studies wall-material effects. The README should say that most of these are device
+  identity proxies.
+- Optionally, offer the log-transformed engineering variables. LightGBM does not need them, but they help linear and
+  neural models.
+
+**4. Shared variable between the target and the features (not a leak, but worth stating)**
+
+**Evidence**
+
+- tau_th = W_th / P_loss, where P_loss is roughly POHM + absorbed auxiliary power - dW/dt.
+- The heating-power columns (`POHM`, `PNBI`, `PICRH`, `PECRH`, `PINJ`, `PFLOSS`) are in the features. P_loss itself
+  and W_th are not, which is correct.
+- Using these columns is standard practice: the scaling laws use power as an engineering input, and the power is
+  known before the shot.
+- The IPB98 residual with P = POHM + PNBI + PICRH + PECRH has mean 0.04 and SD 0.29 (correlation 0.95).
+- P enters the target with exponent -1, so part of the "signal" is the known 1/P dependence. Fusion literature
+  criticises this, but it is the accepted framework.
+
+**What I would change**
+
+- Nothing in the data. Mention it in the README.
+
+**5. Rows within a device are not independent**
+
+- Many rows are time slices of the same discharge or session.
+- The device grouping makes this harmless for the split. It does mean the effective sample size is closer to 13
+  devices than to 6,014 rows, which feeds back into concern 1.
+
+**6. Minor points**
+
+- `IEML` is missing in 49% of rows.
+- `XPLIM` is missing in 48% and has 914 negative values; these may be legitimate signed distances.
+- `TORQ` is missing in 84%.
+- `HYBRID` takes both `YES` and `HYBRID` as values (454 and 101 rows), which may be the same category coded twice.
+- `PELLET` has a single row with `D` next to `GP_D`, which looks like an inconsistent code.
+- There are no exact duplicate rows, and no duplicates on (device, IP, BT, NEL, PINJ).
+
+**What I could not check**
+
+- I could not see how the 6,014 rows were selected from DB5. I did not download the xlsx (Globus) or read the
+  paper's subset definitions (STD5, ITER-like subset). So I cannot confirm the filter is the published ELMy subset,
+  or that `log_tau_th` is the DB5 TAUTH column and not a recomputed value.
+- I could not confirm the DB5 sentinel conventions for `INDENT`, `ENBI` and `FUELRATE`.
+- I did not read the EPS 2026 proceedings link.
+- IPB98(y,2) was fitted on the older DB3, which overlaps these devices. Its low RMSE is therefore somewhat optimistic
+  as a "physics baseline".
+- The tool's actual fold assignment is not given. My folds are random device-to-fold assignments, so the exact
+  imbalance in the shipped splits may differ.
+
+</details>
+
+<details><summary>Task gamer</summary>
+
+**Task gamer: itpa_hmode_confinement_db5**
+
+Kit: the participant kit (6,014 rows, 13 devices, 9 device-held-out splits, RMSE on ln tau_th).
+
+**Verdict:** the rows themselves resist gaming. There are no copies across devices, and no order, format, group-statistic or neighbour leak. The one real exploit is outside knowledge: published confinement scaling laws (IPB98(y,2), ITPA20, the Std5 fit) were fitted on these same devices, held-out ones included. Using them cuts RMSE from 0.306 (best honest model) to 0.24-0.25. The biggest score effect is not an exploit at all: an untuned tree model cannot extrapolate across machine size.
+
+**Scores (mean RMSE over 9 splits; lower is better)**
+
+| Model | Mean | Per split (r0f0..r2f2) |
+|---|---|---|
+| B0 untuned LightGBM on `features()` | 0.560 | 0.345 0.561 1.222 0.378 0.598 0.610 0.408 0.650 0.273 |
+| B0 + random-noise column (3 seeds) | 0.558-0.564 | per-split spread up to 0.06 (r1f2 0.592-0.653) |
+| H1 OLS log-linear, IPB98 variables, fit per fold | 0.326 | 0.228 0.493 0.221 0.386 0.234 0.242 0.390 0.248 0.494 |
+| H2 LightGBM on the H1 residual (best honest) | 0.306 | 0.179 0.468 0.218 0.318 0.235 0.250 0.278 0.309 0.497 |
+| O1 same OLS fitted on all rows, test devices included (oracle) | 0.220 | 0.209 0.257 0.170 0.259 0.208 0.185 0.281 0.181 0.231 |
+
+**Exploits ranked by gain**
+
+| # | Exploit | Script | Honest score | Exploited score | Gain (per split, range) | A deployed model has it? | Fix |
+|---|---|---|---|---|---|---|---|
+| 1 | Published scaling law, used as the prediction (Std5 table fit 0.071·I^1.2…; IPB98(y,2); ITPA20), or as an offset with LightGBM on the residual | attack E1-E3, E1b | 0.306 (H2) / 0.560 (B0) | 0.241 (IPB98 + LGBM residual); 0.253 Std5; 0.261 IPB98; 0.270 ITPA20 | vs H2: +0.065 mean, per split -0.06 to +0.23 (r2f2 0.497->0.268, r0f1 0.468->0.290; r0f0 and r2f1 worse); vs B0: +0.32 | Partly. A real new machine would use such a law, but one fitted without that machine. Here every held-out device helped fit the coefficients (the oracle OLS on all rows reaches 0.220; the per-fold OLS reaches 0.326). | Cannot be fixed in the data. State in the task that coefficients fitted on this database (IPB98, ITPA20, DB5 fits) are outside information, or hold out a device that postdates IPB98/ITPA20 (none here). |
+| 2 | Power-balance residual (PLTH - (POHM+PNBI-PFLOSS+PECRH+PICRH))/PLTH, essentially -dW/dt/P, taken from the stored-energy trace | attack E4, E4b | 0.560 (B0) / 0.326 (H1) | 0.529 / 0.325 | B0: +0.032 mean (per split +0.003 to +0.075; the noise spread on the mean is 0.006). OLS: +0.002, nothing. | Unclear. dW/dt is measured from the same energy signal that sets the label. A design-point prediction assumes dW/dt≈0. | Mild: nothing needed for honest models. If strictness is wanted, replace PLTH with the heating-power sum, but that costs honest OLS 0.045 (C1 below), mostly on ASDEX. |
+
+Neither exploit uses the rows themselves: #1 is outside knowledge, and #2 is small and model-dependent.
+
+**Flaws that hurt an honest model**
+
+| What is wrong | Honest choice that avoids it | Baseline | Honest alternative | Fix to the task |
+|---|---|---|---|---|
+| Several splits train only on small or mid-size machines and test on JET/AUG (r1f2: 1,159 train rows, 4,855 test rows; r2f1: 1,217 / 4,797; r0f2 tests JET without it in training). Tree models cannot extrapolate tau above the training range: B0 scores 1.22 on r0f2. | Log-linear (power-law) OLS, or a tree on its residual | 0.560 | 0.306 (H2), 0.326 (H1) | Not a defect of the data. JET and AUG hold 80% of the rows, though, so these folds dominate. Report per-device RMSE, or weight devices equally, if the goal is new-machine generalisation. |
+| Rows outside the standard ELMy set (PHASE HSELM/HGELMH/HSELMH, 2,455 rows) | Train on HGELM only | 0.306 (H2) | 0.318 (hybrid), 0.320 (OLS) | None: dropping them does not help. |
+
+**Findings**
+
+1. **Published scaling laws.** IPB98(y,2) was fitted on DB3, and ITPA20 and the Std5 fit (EPS 2026 proceedings, Table 1) on DB5. All of these contain the 13 devices of this kit. As a fixed formula, the Std5 fit alone scores 0.253, against 0.326 for the same power law fitted per fold. LightGBM on the IPB98 residual reaches 0.241. The oracle OLS fitted on all rows (0.220) shows the gain is what the coefficients learned from the held-out machines. Mildest fix: a task note forbidding published coefficients.
+2. **dW/dt in PLTH.** PLTH matches POHM+PNBI-PFLOSS+PECRH+PICRH within about 1% for most devices, but not for ASDEX (median -13%, mean -22%). The leftover is a dW/dt-type correction. As an explicit feature it gains 0.03 for LightGBM and nothing for OLS. Replacing PLTH with the heating sum loses 0.045 for OLS (0.326 -> 0.371). PLTH is the standard scaling input, so I count it as signal. What would decide it: the DB5 definition of PLTH, and whether ASDEX's gap is dW/dt or a different absorbed-power accounting.
+
+**Attacks that found nothing**
+
+- Formats (decimals per numeric column + NA flags) alone: 0.941, worse than a constant. Added to the baseline: 0.557 vs 0.560, inside noise. Added to the hybrid: 0.309 vs 0.306.
+- Exact feature-row duplicates: 0. Across devices: 0.
+- Row order: lag-1 correlation of the OLS residual in file order is -0.003. Within-device correlation of the label with position is |r| ≤ 0.09. The row position as a feature (hybrid): 0.306 -> 0.306. Within-device position percentile: 0.309.
+- Test-group statistics (device means of the physics variables over the test rows, which `context: none` forbids): OLS 0.452 and LGBM 0.595, both worse. Device row count: 0.569, worse.
+- Label of the 5 nearest training rows in physics space: 0.673, worse.
+- Sibling machines (PDX/PBX-M share a vessel; ASDEX/AUG share a site): the hybrid's PBXM error is large whether or not PDX is in training (0.70/0.88 with PDX, 0.30 also with PDX). No sibling advantage.
+- ITPA20 with a per-fold intercept refit: 0.282, worse than the raw formula.
+- No weight column and no time column. No columns look standardised or rank-transformed (raw SI units).
+
+**Not checked**
+
+- Lookup of rows in the published DB5 file. The Princeton DataCommons record exists; I did not download the data, and it would work trivially.
+- The exact DB5 definitions of PLTH and PFLOSS.
+- Tuned GBMs and other model families.
+- The 2026 arXiv residual-learning paper (arXiv 2608.20684) and the leave-one-tokamak-out write-up from the search. Per the search summary, they report that flexible models lose when a whole machine is held out. This matches B0 against H1.
+
+Sources: [EPS 2026 proceedings](https://indico.ukaea.uk/event/449/contributions/1660/attachments/578/978/EPS_proceedings_2026.pdf), [DB5 data record](https://datacommons.princeton.edu/discovery/catalog/doi-10-11578-1814950), [arXiv 2608.20684](https://arxiv.org/pdf/2608.20684)
+
+</details>
+
+<details><summary>Precedents</summary>
+
+**Precedent check: itpa_hmode_confinement_db5 (2026-11-27)**
+
+**Verdict:** mostly consistent. The split, the two group warnings, the metric and the feature transforms follow
+precedent. Three decisions depart from it with no fact written down that sets this case apart: `PLTH` kept as a
+feature (LEAK-41), two of nine splits that train on 19-20% of the rows (no grouped precedent below about 56%), and
+`PHASE`/`HYBRID` kept (LEAK-10). A fourth, the published scaling law against the models (TP-4), is a check that was not
+run in the form TP-4 asks for. There is a fact that sets this case apart, and it should be written down.
+
+Sources: the decision register (6,814 decisions), the sibling definitions under the same leaf
+and of the same collection type, the Cases tables of `task_probes.md`, `metrics.md`, `splits.md` and
+`leak_checks.md`, and the column and split auditors' runs (the column auditor's fits,
+the split auditor's report). I scored the published IPB98(y,2) formula on the shipped rows myself (pandas,
+arithmetic only).
+
+**Decision by decision**
+
+| Decision | Closest precedents | Reading |
+|---|---|---|
+| Grouped by device, leaf `L-PLACE.groups`, `UnseenGroup` | heart_disease (3 hospitals, kept 2026-10-27), gossis_icu_hospital_mortality, early_learning_predictors (same leaf); airfoil_self_noise's chord question ("difficulty decides nothing", SPLIT-4, 2026-10-20) | consistent. Issue 1's options C (JET/JT-60U always in training) and D (random rows) would choose the split by how hard it is, which SPLIT-4 and the airfoil precedent rule out |
+| Accept `groups_test_groups_few` | heart_disease (3 hospitals, Lennart), huesken_sirna_efficacy (30 genes, Myunghwan / Lennart 2026-11-04), airfoil_self_noise (33 setups), sat11_hand_algo_runtime (32 families, Andrej 2026-11-23), lung_cancer_epithelial_genexp (6 periods), online_shoppers (months, Andrej 2026-11-19), sendy (Andrej 2026-11-23) | consistent. Every accepted text names three things: the groups are all the source has and holding one out is the use case, how many units each fold scores, and the signal across groups shown by several model families (SPLIT-27). The builder's draft has all three (RF 0.41, LGBM 0.45 per row across devices; smallest test fold 290 rows) |
+| Accept `groups_largest_share_high` | heart_disease ("Cleveland is a real hospital, one of three"), online_shoppers (November 44%, the same share as JET here), sendy (22.6%) | consistent. JET is one machine, not a catch-all value. The precedents also state the training share when the large group is in test (heart_disease 62%, online_shoppers 56.4%, sendy 59.5-63.2%). Here that share is 48% for JET alone and 19-20% for JET with AUG; see departure 2 |
+| Target `ln TAUTH`, identity scale, `rmse` | ames_housing (`rmse` on the shipped `log_SalePrice`, origin source); the house default for a log target is `rmsle` with `target_transform="log"` (house_sales, perth_house_prices, houses, diamonds, video_transcoding_time_prediction) | departs from the default, and the data gives a reason: tau runs from 0.009 to 1.32 s (median 0.13), so log1p(tau) is close to tau itself (sd 0.115 against 0.795 for ln tau). `rmsle` would score near-absolute seconds, dominated by JET and JT-60U, not the field's log scale. Ames is the precedent for RMSE on a shipped log. Write the reason into the notes so MET-3's default is not read as forgotten |
+| Origin `source`, not `fallback` (MET-5) | open_soil_spectral_library (the source's tuning criterion, RMSE on log1p, kept as source; Lennart 2026-11-04); forest_fires (ranked by MAD: kept); gallstone_disease and heart_disease (several metrics side by side: fallback) | consistent if Hall et al. fit by least squares on the log. The fitting criterion is then RMSE on ln tau, and R^2 is the same quantity rescaled per fold, as in open_soil. The fallback for regression would be `rmse` too, so the score is the same either way; only the label changes. The claim auditor should confirm the fit criterion in Hall et al. |
+| No log-transformed input features (issue 1, option B) | CLEAN-2 (scaling is the pipeline's job); memory rule "minimal preprocessing" | consistent with A. Logs of positive inputs would also change nothing for tree models (a monotone transform), only for linear ones |
+| Rows: DB5 standard set, ELMy, no spherical tokamaks (6,014; the source counts 5,919) | "source task before our own"; PROV-13 | consistent: the source's selection, as far as the release's flags allow. The anomaly is written down |
+| Collection type `Experimental Results` | the `Expanding Science Catalogue` records (superconductivity, open_soil_spectral_library: a scientific database that grows by releases) | a judgement call: the ITPA database grew release by release (DB2 to DB5), which reads like a catalogue. The catalogue walk (CAT.next-items: "items from elsewhere (other sites or instruments)" leads to no, then the family-key step) also reaches a grouped split on the device, so no split changes. No item needed |
+
+No drift found. The group-warning acceptances by Lennart (2026-10-27), Myunghwan (2026-10-26), and Andrej (2026-11-19,
+2026-11-23) read the same. No third exception of one kind turned up.
+
+**Departures for the curator**
+
+**1. Keep `PLTH`, the denominator of the target, as a feature?**
+
+* **Problem:**
+  - The target is `TAUTH = WTH / PLTH` (codebook 138), and `PLTH` is the realised thermal loss power: heating minus
+    dW/dt minus fast-ion losses. Its dW/dt term moves with the stored energy, which is the target's numerator.
+  - LEAK-41 keeps a rate target's realised denominator out of the features, whatever it scores[^l41]. noaa_afsc_bottom_trawl_survey_cpue
+    dropped the area swept (Lennart, 2026-11-06), the planned effort reaching the model through region and date.
+    fremtpl2, frempl_french_motor_personal_line and msha_mine_injury_frequency kept the realised exposure out of the
+    features (2026-11-06 to 2026-11-08).
+  - The definition keeps `PLTH` because every scaling law regresses on it. That is the field's convention, not a fact
+    about when `PLTH` exists. The heating powers (`PNBI`, `PICRH`, `PECRH`, `POHM`) already ship. They are the part
+    known at the start, which is what LEAK-41 says to ship.
+  - Measured (column auditor, 9 shipped splits, RMSE of ln tau): untuned LightGBM 0.549 with `PLTH`, 0.539 without,
+    0.535 with the heating sum in its place. A least-squares fit on 8 log inputs scores 0.309 with `PLTH` and 0.414
+    with the heating sum. Within a device, the fitted power exponent is -0.69 on `PLTH` and about 0 on the heating sum.
+    The scaling law's power dependence sits in the realised denominator.
+  - PLTH / summed heating: median 0.94; device medians range from 0.53 (TFTR) and 0.59 (PDX) to 1.00 (TDEV).
+
+| Option | Pro | Con |
+|---|---|---|
+| a. Keep `PLTH`, with the distinguishing fact written down: in a steady slice dW/dt is small, and a design team sets P_loss (ITER's projection takes P_loss as given), so the realised value stands for a planned one | the field's own task; the published laws are defined on it | LEAK-41 is a Must and does not yield to convention; the -0.69 against 0 exponent says the realised part carries the dependence |
+| b. Drop `PLTH`, keep the heating powers (the planned part) | follows noaa and the exposure precedents; trees lose nothing (0.549 to 0.539) | linear and physics-shaped models lose 0.10; the task no longer matches the published scaling laws |
+| c. Replace `PLTH` with `PLTH` minus the dW/dt term, if the release has dW/dt (`DWDIA`/`DWMHD` are dropped as stored-energy derivatives) | keeps the loss-power concept without the outcome-driven part | still includes the fast-ion loss correction, which is computed after the shot; needs a check that the term can be rebuilt |
+
+**Recommendation:** a only if the curator accepts the steady-slice fact as what sets this apart from noaa. Otherwise b.
+Either way, the gain and the fact go in the notes.
+
+**2. Two of nine splits train on 19-20% of the rows: accept, or keep JET and AUG apart?**
+
+* **Problem:**
+  - JET (44%) and AUG (35%) share a test fold in splits 1/2 and 2/1. Those splits train on 1,159 and 1,217 rows of
+    the eleven small devices (split auditor).
+  - No accepted grouped definition trains below about 56% when its largest group is in test: online_shoppers 56.4%,
+    sendy 59.5%, heart_disease 62%. The nearest rule is temporal: SPLIT-14 sets a 50% floor, 30% only as the
+    curator's exception and never below[^s14]. It does not bind grouped splits, but its reason does: "a much smaller
+    train side is too unlike the real application". ITER is projected with JET and AUG in the fit.
+  - The ranking does not change on those two splits (OLS 0.24 against LightGBM 0.58-0.62), but they carry 2 of the 9
+    scores.
+
+| Option | Pro | Con |
+|---|---|---|
+| a. Accept as is. What sets it apart: a grouped split with 13 fixed devices, and the floor is written for windows | no code change; the use case is still held out | a train side no precedent went near; the splits comment must name the two splits and their shares |
+| b. Assign folds so JET and AUG never share a test fold (split auditor's B) | every split trains on at least about 44%; each repeat holds JET out once | a constrained group assignment, possibly a code change; not done on any v0.2 definition yet |
+
+**Recommendation:** b if `Grouping` can express it; otherwise a, with the shares in the splits comment.
+
+**3. Keep `PHASE` and `HYBRID`, classified from the discharge?**
+
+* **Problem:**
+  - The definition says both are "recorded from the discharge". LEAK-10 drops a field whose timing is known to be
+    late[^l10]. LEAK-38's keep-with-a-note applies only when the timing is undocumented, in data the owner released
+    for its own challenge[^l38]. Neither condition holds here.
+  - Measured gain: none (LightGBM 0.549 with, 0.550 without).
+
+| Option | Pro | Con |
+|---|---|---|
+| a. Keep. What sets it apart: the ELMy regime is the design's target (ITER's baseline is a type-I ELMy H-mode), so the planned regime is known at the prediction point | the actor plans the regime | the column holds the regime observed, not the one planned; no precedent keeps a known-late field |
+| b. Drop both (the builder's cautious option) | follows LEAK-10; costs nothing measured | loses the ELM-type split the source fits within |
+
+**Recommendation:** b. It follows LEAK-10 and costs nothing measured.
+
+**4. The published scaling law against the models (TP-4)**
+
+* **Problem:**
+  - TP-4 step 1 compares a formula the field publishes with the best methods, paired per split. A formula that beats
+    them is proof of `Trivial`[^tp4]. audiology_diagnosis (a textbook rule) and ljubljana_breast_cancer (a published
+    prognostic index) were retired on it (Andrej, 2026-11-10).
+  - IPB98(y,2) scores 0.264 mean RMSE and beats untuned LightGBM on 8 of 9 shipped splits (all but 2/2), and the
+    least-squares refit on 7 of 9. On the 4,689 shipped rows outside its 1998 fitting set (`DB3V5` not 1) it scores
+    0.228; on JET's 2,346 later rows, 0.206. Tuned methods were not run.
+  - What sets it apart: TP-4 counts only "a rule not fitted on these data". IPB98(y,2) was fitted on 1,325 of the
+    shipped rows (`DB3V5` = 1), which cover 11 of the 13 devices. ITPA20 was fitted on DB5.2.3 itself. Their
+    coefficients have seen every test device. The same form refitted on each training side scores 0.309. That refit
+    is a learned method, and with a tree on its residual it reaches 0.287 (split auditor).
+
+| Option | Pro | Con |
+|---|---|---|
+| a. Not a TP-4 rule, because it was fitted on these devices. Write that fact and the numbers in the notes | true to TP-4's wording; the refit form is what a participant can learn | the 1998 formula still beats untuned trees on rows it never saw |
+| b. Treat it as a TP-4 rule and run tuned methods on the 9 splits; a match makes the dataset a candidate to drop | the strictest reading of the amended TP-4 | scores a formula against the rows and devices it was fitted on |
+
+**Recommendation:** a. The builder's checklist marks "Worth benchmarking" as passed with no TP-4 line. Add one, so
+this case is not later read as an exception to audiology and ljubljana.
+
+[^l41]: **LEAK-41** (Must): a column the task uses as a rate target's denominator, set or cut after the prediction
+    point, is never a model input; a part known at the start ships as its own column; the definition reports the
+    column's gain.
+[^s14]: **SPLIT-14** (Must, temporal): every window trains on at least 50%; down to 30% as the curator's exception,
+    never below.
+[^l10]: **LEAK-10** (Must): a feature holds only what existed at the prediction point; a column recorded after the
+    outcome is out.
+[^l38]: **LEAK-38** (Should): fields of undocumented timing in data the owner released for its own challenge stay
+    with a `Potential leak, kept on purpose:` note.
+[^tp4]: **TP-4** (Must, amended 2026-11-12): a rule not fitted on these data (a formula the field publishes) that
+    beats the methods is proof of `Trivial`; one that matches them makes the dataset a candidate to drop.
+
+</details>
+
+<details><summary>Advocate</summary>
+
+**Advocate: itpa_hmode_confinement_db5 (opening brief, 2026-11-27)**
+
+**Position: ship, after the cheap fixes in point 7.** The task, the target, the rows, the split and the metric hold up
+under every evidence report. The real problems are a sentinel left in a column, one category spelled two ways, and
+a choice on two regime columns. Each one is fixed by dropping or recoding a column (the remedy ladder: fix the
+definition). None of them touches the task.
+
+All numbers are RMSE of ln tau, untuned, on the 9 shipped splits, unless stated otherwise.
+
+**1. A real task and the right split (P3 and P4: USE-1 Must, SPLIT-36 Should, SPLIT-4 Must)**
+
+- **Claim:** holding out a whole tokamak is the question the field asks this database: project tau_E for a machine
+  whose discharges nobody has seen, as IPB98(y,2) and ITPA20 are used for ITER and SPARC.
+- **Evidence:**
+  - Every agent that judged the task agrees. The blind reviewer ("a real, well-known scientific task ... holding out
+    whole devices matches that use"; verdict: include) worked without our notes. So did the domain practitioner ("a
+    held-out tokamak is the question I ask"), the split auditor ("the right split and the right leaf") and the
+    precedent checker (consistent with heart_disease, gossis and early_learning on `L-PLACE.groups`).
+  - 0 devices are shared between train and test in all 9 folds.
+  - The group probe gives an IID R^2 of 0.985 against -0.27 grouped, so the device grouping is what makes the task
+    honest.
+- **Answers:** "trees fail on the JET folds" (LightGBM 1.20 on fold 0/2).
+  - SPLIT-4 is a Must: the split follows the application, not how hard it is. The airfoil precedent rules out options
+    C and D of builder issue 1 on the same ground.
+  - The fold is winnable. A model bounded by the training target range has a floor of only 0.155 to 0.206 there,
+    and OLS + LightGBM on its residual scores 0.232 (split auditor).
+  - So the task rewards monotone, physics-shaped extrapolation. That is the use case working, not a defect.
+
+**2. Worth benchmarking. The published laws are not a TP-4 rule (P6: TP-4 Must, SPLIT-27 Should)**
+
+- **Claim:** the task separates model classes, and nothing learned on these rows makes it trivial.
+- **Evidence:**
+  - Model scores: training mean 1.08, LightGBM 0.549, OLS on the 8 log scaling inputs 0.309, OLS + LightGBM on its
+    residual 0.287. Models beat the mean on 9 of 9 splits.
+  - Per-row learnability across groups is 0.41 (RF) and 0.45 (LGBM).
+  - The task gamer found no exploit in the rows. It tested copies, row order, value formats, test-group statistics,
+    nearest neighbours and sibling machines, and none of them gained anything.
+- **Answers:** "IPB98(y,2) (0.264) and ITPA20 (0.27) beat the learned models" (precedent checker, departure 4; task
+  gamer, exploit 1).
+  - TP-4 counts only a rule *not fitted on these data*. IPB98(y,2) was fitted on 1,325 of the shipped rows (`DB3V5`
+    = 1), which cover 11 of the 13 devices. ITPA20 was fitted on DB5.2.3 itself.
+  - The task gamer's oracle settles where the gain comes from. The same OLS fitted on all rows, test devices
+    included, scores 0.220, against 0.326 when it is fitted per fold. The published coefficients score well because
+    they have already seen the test machines.
+  - This is the audiology/ljubljana test with the opposite answer. Those were rules from outside the data; these
+    are fits of the data.
+- **Fix:** take precedent checker option (a). Write a TP-4 line in the notes with these numbers, so this case is not
+  later read as an exception. Add a sentence to the task that published coefficients fitted on this database are
+  outside information.
+- **Conceded:** tuned methods were not run. The task gamer's IPB98 + LightGBM-residual (0.241) shows how much
+  headroom a physics prior gives. That is a fact for the notes, not a reason to retire.
+
+**3. `PLTH` stays: the realised part carries nothing measurable (P4: LEAK-41 Must, read by its own test)**
+
+- **Claim:** LEAK-41 removes a denominator "whose value is set or cut after the prediction point". `PLTH` is the
+  loss power a design team sets (ITER's projection takes P_loss as given). In a steady slice the realised value
+  equals the planned one to within a few percent.
+- **Evidence (column auditor, the column auditor's fits):**
+  - |dW/dt| / PLTH: median 0.7%, 90th percentile 5.6%.
+  - Power exponent within a device: -0.695 on `PLTH` and -0.696 on the planned heating sum (POHM + PNBI + PICRH +
+    PECRH - PFLOSS, all shipped). The precedent checker's "about 0 on the heating sum" is not in the column auditor's fits, which it
+    cites as its source. The measurement says the power dependence sits in the planned power, not in the realised
+    correction.
+  - Across devices, OLS scores 0.309 with `PLTH` and 0.350 with the heating sum. That gap comes from each device's
+    power accounting (ASDEX's PLTH/heating median is 0.88), not from dW/dt.
+  - The task gamer's explicit dW/dt feature gains OLS 0.002 and LightGBM 0.03. LightGBM scores 0.549 with `PLTH`
+    and 0.539 without it.
+- **What sets it apart from fremtpl2 and noaa:** there, the exposure is a duration cut after the prediction point,
+  and it scored as a weight-alone predictor. Here no row's planned and realised power differ by more than the
+  dW/dt term, and that term carries no gain. LEAK-41's own procedure is to report the column's gain and decide. The
+  gain is reported above, and it is nil for the leak part.
+- **Fix:** write this gain into the notes, as LEAK-41 asks. Correct the comment "stored-energy derivatives dropped"
+  to say that `PLTH` keeps the dW/dt correction (claim auditor, item 5).
+
+**4. The target as released (P3 and P5: USE-5 Must; principles tension "a better version against our own fix")**
+
+- **Claim:** `ln TAUTH` is the thermal confinement time the source recommends and the one ITPA20 was fitted on.
+- **Evidence:**
+  - The codebook ratio WTH/PLTH holds to 1% on 91.3% of the rows.
+  - The exceptions are 523 ASDEX Upgrade rows (24.5% of that device), clustered in 1998-99 and 2017, plus 2 JT-60U
+    rows.
+- **Answers:** column auditor problem 2 (recompute `ln(WTH/PLTH)` on 525 rows).
+  - The recomputed value fits a model trained on AUG's consistent rows better (bias -0.014 against +0.078).
+  - But no documented formula reproduces the released value, and the release is the version the field fits on.
+    Rewriting a quarter of one device's targets on an inference is our own fix where the source has its own
+    version.
+- **Recommendation:** keep A and ask the database contacts (D) as a note. B is a defensible alternative, and it is
+  a task change, so it gets its own decision item. It moves 525 of 6,014 rows by a median of 8% in tau (about 0.08
+  in ln). It does not decide whether to ship.
+
+**5. Metric: RMSE on ln tau is the field's own score (P6: MET-3 Must, MET-5 Should, MET-17 Should)**
+
+- **Evidence:**
+  - Hall et al. 2026 report RMSE 0.14 and 0.15 for their log-linear fits. Against sd(ln tau) 0.79 and R^2 of 0.96
+    or more, that size fits the natural log, our scale (claim auditor, MET-3).
+  - Butt, Verdoolaege, Kaye and Kolemen 2026 score their extrapolation tests by "the log-space RMSE".
+  - The scorer matches a hand-computed RMSE on 9 of 9 folds.
+  - `rmsle` would score near-absolute seconds (log1p(tau) has sd 0.115), so the departure from the house default is
+    justified, as on ames_housing (precedent checker).
+  - Source or fallback (MET-5): the fallback for regression is `rmse` as well, so the score is identical either way.
+- **MET-17 (device weighting) does not apply.** It weights a unit once when its extra rows are "repeats the source's
+  protocol made". The slices here are distinct operating points (scans of current, power and density), and each is
+  its own projection (SPLIT-23).
+  - The practitioner measured the effect anyway: Kendall tau 0.43 to 1.00 between per-row and per-device rankings,
+    and the top order is the same both ways.
+  - Device weighting would give TFTR's 2 rows the weight of JET's 2,652.
+- **Fix:** add "in-sample, on subsets of Std5" to `original` (claim auditor, MET-2). The score does not change.
+
+**6. Accept both group warnings. The JET+AUG folds need a note, not a new split (P4: SPLIT-27, SPLIT-36)**
+
+- **Evidence:**
+  - `groups_test_groups_few`: 13 devices are all the source has. The precedents heart_disease, huesken, airfoil,
+    sat11 and sendy accepted the same warning with the same three facts, and the builder's draft names them.
+  - `groups_largest_share_high`: JET is one real machine at 44%. online_shoppers was accepted at the same share.
+- **Answers:** "two splits train on 19-20% of the rows".
+  - SPLIT-14's floor is written for temporal windows.
+  - The ranking on those two splits matches the other seven (OLS 0.24 against LightGBM 0.58-0.62), so they do not
+    distort the comparison.
+  - Leave-one-device-out, the alternative, makes TFTR's 2 rows a fold (split auditor).
+- **Fix:** name the two splits and their training shares in `splits_comment`.
+  - The split auditor's option B (JET and AUG never in the same test fold) is a fine improvement if the API can
+    express it. In a quick look I found no fold-assignment option on `Grouping`. That is unverified, and B is not
+    needed to ship.
+
+**7. Concede the real defects. Each is a one-line fix in `_clean` (P7: CLEAN-14 Should; P4: LEAK-10 Must)**
+
+- **Sentinels (blind reviewer):** `INDENT` holds -9,999,999 on 825 JET rows. The README shows a minimum of -1e7
+  and a mean of -1.38e6, against real values of 0 to 0.20.
+  - `ENBI` (35 rows) and `FUELRATE` (3 rows) hold -9.999e-09.
+  - Fix: set them to missing. This is a real bug the builder's checklist missed, and it is cheap and safe.
+- **`HYBRID`:** "HYBRID" occurs only on D3D and "YES" only on AUG, JET and JT-60U (claim auditor). Map "HYBRID" to
+  "YES". If the curator reads it as an outcome (improved H-mode is classified after the discharge), drop it
+  instead: LightGBM loses nothing either way.
+- **`PHASE`:**
+  - The case for keeping it: it can stand as the scenario's assumed ELM regime. The practitioner leans to keep, and
+    the rows are already selected on ELMy H-mode, as the source does.
+  - The case against: it records the ELM type observed in the discharge, and `ELMTYPE` was dropped for that reason
+    (column auditor).
+  - Its gain: OLS 0.309 to 0.274, LightGBM nil.
+  - LEAK-10 is a Must, and I cannot show the regime was planned rather than observed. So I do not oppose dropping
+    it, which costs the trees nothing. If it stays, it needs a `Potential leak, kept on purpose:` note with that
+    gain.
+- **`Q95`:** keep it.
+  - q95 is a design specification (ITER's baseline is specified at q95 about 3). This is domain knowledge, not a
+    measurement.
+  - Across devices it makes OLS worse (0.309 to 0.435) and leaves LightGBM unchanged (0.549 to 0.547). The
+    within-device beta channel the column auditor found therefore gives a participant no advantage on the shipped
+    splits.
+  - A note covers it.
+
+**Judgment record (draft):**
+
+- Validity: USE-1 holds (fit approximate, correctly stated); SPLIT-36 and SPLIT-4 hold; LEAK-41 holds for `PLTH`
+  (gain reported, leak part nil); LEAK-10 triggered for `PHASE` and `HYBRID` (fix: drop, or keep with a note at the
+  curator's call).
+- Value: TP-4 does not apply to the published laws, which were fitted on these devices; models beat the mean on 9 of
+  9 splits.
+- Quality: CLEAN-14 sentinels and `HYBRID` coding fixed.
+- For the curator: the AUG target rows (A or B), and `PHASE` (keep with a note, or drop).
+
+</details>
+
+<details><summary>Critic</summary>
+
+**Critic: itpa_hmode_confinement_db5 (opening brief, 2026-11-27)**
+
+**Position: ship only after changes.** The task is real: projecting tau_E for a machine the model has not seen is the field's question, and the grouped split is the right family. But the definition keeps four inputs that the discharge itself produced, one of them under a Must that does not give way to "every scaling law uses it". A quarter of one device's targets break the codebook's own definition. Sentinel codes ship as numbers. And the one comparison TP-4 requires was never written down. All of these can be fixed in the definition. None of them calls for exclusion.
+
+Ranked by principle (validity, then value, then quality) and by strength within each.
+
+**1. The ASDEX Upgrade target is a different quantity on 24.5% of its rows (USE-5, Must; P3)**
+
+- **Problem:** 523 of AUG's 2,133 rows (plus 2 JT-60U rows) break `TAUTH = WTH/PLTH`, the codebook definition the record cites. On those rows the median ratio is 1.081 and the range runs from 0.67 to 1.48. Every other device matches within 1% (column auditor, claim auditor 13).
+- **Evidence that this is not noise:** the bad rows cluster by campaign: 92% of 1998, 100% of 1999 and 100% of 2017. A log-linear fit on AUG's consistent rows predicts the bad rows with RMSE 0.267 and bias +0.078 against the released TAUTH, but RMSE 0.213 and bias -0.014 against ln(WTH/PLTH). No documented denominator reproduces the released value (at most 7% of those rows within 1%).
+- **Effect:** about 9% of all rows carry a label that follows another rule. Whenever AUG is in test (3 of 9 splits, 35% of the rows), part of the score measures that undocumented correction, not confinement.
+- **Remedy (mildest):** recompute the target as ln(WTH/PLTH) on every row, which is the codebook definition and changes 525 rows, and note it. If the curator prefers the released value, ship it with `fit` reason and notes naming the gap, and ask the ITPA contacts. Either way this is a task change and needs its own decision item.
+
+**2. `PLTH` is the target's realised denominator (LEAK-41, Must; P4)**
+
+- **Problem:** the target is WTH/PLTH. `PLTH` is the loss power measured after the shot: heating minus dW/dt minus fast-ion losses. LEAK-41 keeps a rate target's realised denominator out of the features "whatever it scores". It also says "a part known at the start ships as its own column", and here those parts (`POHM`, `PNBI`, `PECRH`, `PICRH`, `PFLOSS`) already ship.
+- **Evidence:**
+  - The gap between PLTH and the summed heating correlates -0.95 with DWDIA/PLTH (claim auditor), so `PLTH` carries the stored-energy derivative the comments claim was dropped.
+  - On the 9 shipped splits, OLS on the 8 logs scores 0.309 with `PLTH` and 0.350 with the heating sum. The loss is concentrated on the three ASDEX folds (0.466 → 0.580, 0.401 → 0.487, 0.421 → 0.515; column auditor, the column auditor's fits).
+  - LightGBM scores 0.549 with `PLTH` and 0.539 without it.
+  - The task gamer's power-balance residual gains LightGBM 0.032, five times the noise spread of 0.006.
+- **Precedent:** noaa_afsc_bottom_trawl_survey_cpue, fremtpl2, frempl and msha all dropped the realised denominator. "The field's convention" is not a fact about when the value exists.
+- **Correction to the record of evidence:** the precedent checker says the within-device power exponent is "about 0 on the heating sum" and that OLS with the heating sum scores 0.414. Its own cited source says otherwise: the column auditor's fits gives exponents of -0.696 on the heating sum and -0.695 on `PLTH`, and 0.350 for OLS. The physics survives without `PLTH`, which makes dropping it cheap.
+- **Remedy:** drop `PLTH`; the planned parts stay. Report the gain in the notes, as LEAK-41 requires. If the curator keeps it, the distinguishing fact (a steady slice, dW/dt with a median of 0.7%) and the -0.95 correlation must be written down as a `Potential leak, kept on purpose:` note. The curation comment saying the stored-energy derivatives were dropped must also be corrected.
+
+**3. `PHASE` and `HYBRID` are classified from the discharge (LEAK-10, Must; P4)**
+
+- **Problem:** the definition drops `ELMTYPE` as "an outcome of the discharge a design does not know", yet keeps `PHASE`, which holds the same information. All type-II ELMs are in HSELM/HSELMH and nearly all type-I ELMs are in HGELM/HGELMH (column auditor). The definition itself says both columns are "recorded from the discharge". `HYBRID`'s "improved H-mode" is a label given after achieved confinement.
+- **Evidence:**
+  - `PHASE` dummies lower OLS from 0.309 to 0.274 over the 9 splits, and from 0.239 to 0.206 with JET in test (domain practitioner).
+  - Within a device, log H98 shifts from +0.065 (HGELM) to -0.124 (HGELMH) by `PHASE`, and by +0.31 / +0.22 / -0.16 for HYBRID / YES / NO.
+  - Dropping both costs LightGBM nothing (0.550 against 0.549).
+- **Why the exceptions do not apply:** LEAK-38's keep-with-note covers only fields of undocumented timing, and here the timing is documented. The "designer plans type-I ELMy" argument covers at most large versus small ELMs, not the observed frequency suffix or the improved-H label. The rows are already restricted to ELMy H-mode, which is the planned regime.
+- **Remedy:** drop `PHASE` and `HYBRID`, consistent with the `ELMTYPE` drop. The weaker alternative is to keep only large versus small ELMs, with a kept-on-purpose note giving the 0.035 gain.
+
+**4. `Q95` carries beta through the equilibrium fit (LEAK-10, graded weak; P4)**
+
+- **Problem:**
+  - `Q95` is "from an MHD equilibrium fit". On ASDEX the codebook formula multiplies it by (1 + 0.5 BEILI2^2), and BEILI2 is a stored-energy quantity the definition drops.
+  - The builder's justification ("the scaling laws' own inputs") is wrong for `Q95`: neither IPB98(y,2) nor ITPA20 uses it.
+- **Evidence:**
+  - Within a device, log(Q95/q_cyl) correlates 0.49 with BEILI2 and 0.36 with H98. It lowers the in-sample RMSE from 0.178 to 0.153.
+  - Across devices it is unstable: one fold goes from 0.30 to 0.76, another from 0.47 to 0.22 (claim auditor). Without it LightGBM scores 0.547 against 0.549.
+- **Remedy:** drop `Q95`. Its design part is already in `IP`, `BT`, `AMIN`, `RGEO` and `KAPPA`. This is a weaker point than 2 and 3, and I would accept a kept-on-purpose note if the curator weighs it so.
+
+**5. Two of nine splits train on 19-20% of the rows (SPLIT-14's reason, Should by analogy; P4)**
+
+- **Problem:** JET (44%) and AUG (35%) share the test fold in splits 1/2 and 2/1. Those splits train on 1,159 and 1,217 rows of small machines, and split 0/2 trains on 48%. The use case never looks like this: ITER is projected with JET and AUG in the fit.
+- **Evidence:** no accepted grouped definition trains below about 56% with its largest group in test (online_shoppers 56.4%, sendy 59.5%, heart_disease 62%; precedent checker). SPLIT-14 binds windows, not groups, but its reason applies: "a much smaller train side is too unlike the real application". These two splits carry 2 of the 9 scores. The blind reviewer flagged the imbalance unprompted.
+- **Remedy:** assign folds so that JET and AUG never share a test fold. Every split then trains on at least about 44%, and each repeat holds JET out once. If `Grouping` cannot express this, accept the warnings with both splits and their training shares named in `splits_comment`. Leave-one-device-out is not the answer (TFTR has 2 rows).
+
+**6. The published law beats every learned method, and TP-4 was not run (TP-4, Must; P6)**
+
+- **Problem:** the builder's checklist marks "worth benchmarking" as passed, with no TP-4 line.
+- **Evidence:**
+  - IPB98(y,2) as a fixed formula scores 0.264 and ITPA20 scores 0.27.
+  - The best learned methods found by the panel score worse: OLS plus a LightGBM residual 0.287 (split auditor), the task gamer's best honest model 0.306, OLS 0.309, LightGBM 0.549.
+  - On the 4,689 shipped rows outside IPB98's 1998 fitting set, IPB98 scores 0.228, and 0.206 on JET's later rows (precedent checker).
+  - The task gamer counts it as the top exploit, with a gain of 0.065 over its best honest model.
+- **Effect:** either the formula is a TP-4 rule, in which case it beats the methods and that is proof of `Trivial`, or it is outside information fitted on the test devices, in which case participants who use it win by memory, not modelling. Today neither reading is written down, so this case would later read as an unmarked exception to audiology_diagnosis and ljubljana_breast_cancer.
+- **Remedy:** run TP-4 step 1 with tuned methods, paired per split against IPB98 and ITPA20, and record the result with the fact that sets this case apart (the coefficients were fit on 11 or 13 of these devices). Add a task note that coefficients fitted on this database are outside information. In the same pass, add "in-sample, on subsets of Std5" to the metric's `original` (MET-2, claim auditor 25b). Hall's 0.14-0.15 is a fit residual, not a held-out error.
+
+**7. Sentinel codes ship as numbers, and `HYBRID` is coded by device (CLEAN-10, CLEAN-14, Should; P7)**
+
+- **Problem:**
+  - `INDENT` = -9,999,999 and `XPLIM` = -9.999e-09 ship on the same 825 JET rows. Real `INDENT` values run from 0 to 0.20, and the sentinel pulls the column mean to -1.4e6.
+  - `ENBI` (35 AUG rows) and `FUELRATE` (3 AUG rows) hold -9.999e-09.
+  - The builder, the dtype probe (0 flags) and the column auditor ("fine") all missed this. Only the blind reviewer caught it, and I re-counted it on the clean-room data.
+  - `HYBRID` writes the same state as "HYBRID" on D3D (101 rows) and "YES" on AUG, JET and JT-60U, so under device hold-out the level is unseen whenever D3D is in test.
+- **Effect:** a sentinel is a JET-era fingerprint that tree models can split on, and it corrupts any linear or neural model that does not clip it.
+- **Remedy:** a cheap fix with no decision needed: map these codes to NaN in `_clean`, and map "HYBRID" to "YES" if `HYBRID` is not dropped under point 3. Also fix the two writing errors the claim auditor found: the JET-fold sentence quotes 1 of 3 folds (LightGBM 0.58 to 1.20, OLS 0.23 to 0.25), and `PL = PLTH + PFLOSS` holds on 91% of rows, not all.
+
+</details>
+
+<details><summary>Advocate rebuttal</summary>
+
+**Advocate: itpa_hmode_confinement_db5 (rebuttal, 2026-11-27)**
+
+The critic and I agree on more than we disagree:
+
+- The task is real and the grouped split is the right family.
+- Nothing calls for exclusion.
+- Points 5 and 7 need the same fixes from both of us.
+
+Two points remain open. Point 2 (`PLTH`) is a real dispute. Point 1 (the ASDEX Upgrade targets) is a weighing call.
+
+| Critic's point | My answer | In short |
+|---|---|---|
+| 1. AUG target | dispute in part | a call for the curator, not a Must failure; ask the ITPA contacts first |
+| 2. `PLTH` | dispute | the realised part carries no gain; if LEAK-41 is read strictly, rebuild the planned loss power instead of dropping it |
+| 3. `PHASE`, `HYBRID` | concede | drop both |
+| 4. `Q95` | dispute, weakly | keep it with a note; the critic accepts that too |
+| 5. JET+AUG folds | concede | same remedy as mine |
+| 6. TP-4 | concede the line, dispute the reading | the published laws are fits of these devices; record the TP-4 line |
+| 7. Sentinels, `HYBRID` coding, writing | concede | includes the `XPLIM` sentinel I missed |
+
+**1. AUG target: dispute in part (USE-5)**
+
+- **What I concede:** the facts. 525 rows depart from the codebook formula and cluster by campaign. A fit on AUG's
+  consistent rows agrees better with ln(WTH/PLTH): bias -0.014, against +0.078 for the released value. B is the
+  codebook's own definition, so it is not a fix of our own invention as I said in my brief, and I withdraw that
+  argument.
+- **What I dispute:** that USE-5 forces B now.
+  - The released `TAUTH` is what the database owners publish and what ITPA20 was fitted on.
+  - A device-specific correction that is undocumented here (for example a fast-ion or radiation term in AUG's
+    analysis chain) is as consistent with the clustering by campaign as a stale value is.
+  - The size of the effect is bounded. The median shift is about 0.08 in ln tau, on 9% of the rows, against a best
+    honest RMSE of about 0.29. It does not change what the task asks.
+- **What follows:** a decision item for the curator, as both briefs say. I hold A, with the question to the ITPA
+  contacts (D). I do not object to B if the curator prefers the codebook value.
+
+**2. `PLTH`: dispute (LEAK-41)**
+
+- **The critic's own correction supports keeping it.** the column auditor's fits gives a power exponent of -0.695 on `PLTH` and
+  -0.696 on the planned heating sum. The dependence the scaling law needs is in the planned power, and the realised
+  correction adds nothing to it.
+- **Where the OLS gap comes from:** the gap is 0.309 against 0.350, and the critic locates it in the three ASDEX
+  folds. That is ASDEX's power accounting: PLTH over the heating sum has a median of 0.88 there, from beam and
+  absorption corrections. It is not dW/dt. |dW/dt|/PLTH has a median of 0.7% and a 90th percentile of 5.6%.
+- **The task gamer's +0.032 for LightGBM:**
+  - That residual mixes dW/dt with the same device accounting, so it does not isolate dW/dt.
+  - LightGBM also scores better *without* `PLTH` (0.539 against 0.549). A column a model does better without gives
+    it no leak advantage on this benchmark.
+- **The precedents differ in kind.**
+  - fremtpl2's exposure, used as a free feature, scored like the leak itself (0.24343).
+  - noaa's area swept is a duration and effort that is cut by the outcome.
+  - Here, nothing measured shows `PLTH`'s realised part predicting the target.
+- **If the curator reads LEAK-41 strictly,** the mildest fix is not to drop `PLTH`. Rebuild the planned loss power
+  instead: PLTH plus the dW/dt term (`DWMHD`, else `DWDIA`, the column the auditor used). That is LEAK-41's own
+  remedy: "a part known at the start ships as its own column", as with frempl's length to 31 December. It keeps the
+  field's input and removes exactly the part set after the shot. It needs one check: that the term exists on every
+  row.
+- **Either way,** the gain goes in the notes, and the comment "stored-energy derivatives dropped" is corrected. We
+  agree on that.
+
+**3. `PHASE` and `HYBRID`: concede (LEAK-10)**
+
+The critic is right that the frequency suffix (HGELMH) and the improved-H label are observed, not planned. The rows
+are already restricted to ELMy H-mode, which is the planned regime, and dropping both costs LightGBM nothing (0.550
+against 0.549). Drop both, consistent with `ELMTYPE`. Keeping only large against small ELMs, with a note, can stay
+as the curator's alternative. Dropping `HYBRID` also makes the recode moot.
+
+**4. `Q95`: dispute, weakly (LEAK-10, graded weak)**
+
+- On the shipped splits `Q95` gives a participant nothing. LightGBM scores 0.549 with it and 0.547 without it. OLS
+  is unstable with it, and worse on average (0.309 to 0.435).
+- A weak leak with no measurable effect on the score fits a `Potential leak, kept on purpose:` note.
+- q95 is how a design is specified. ITER's baseline is set at q95 of about 3; that is domain knowledge, not a
+  measurement.
+- The critic accepts this option. It is a weighing call for the curator, and I would not contest a drop.
+
+**5. JET and AUG in the same test fold: concede**
+
+The remedy is the same as mine: separate them if `Grouping` can express it, otherwise name both splits and their
+training shares in `splits_comment`.
+
+**6. TP-4: concede the line, dispute the reading**
+
+- **Conceded:** the TP-4 line is missing, and it must be written. A tuned run paired against IPB98 and ITPA20 is a
+  fair check to record, along with the task note on outside coefficients and the MET-2 change to `original`.
+- **Disputed:** "it beats the methods, so `Trivial`". TP-4 step 1 counts only a rule "not fitted on these data".
+  IPB98 was fitted on 1,325 of the shipped rows (11 of 13 devices), and ITPA20 on DB5.2.3 itself.
+  - IPB98's 0.228 on rows outside its fitting set still comes from devices whose other rows set its coefficients.
+  - The task gamer's oracle shows what that is worth. The same OLS fitted on all rows scores 0.220, and 0.326 when
+    fitted per fold, which is the whole gap between the formulas and the learned models.
+  - So the formula wins by memory of the test machines, which is the critic's second reading, not proof of
+    `Trivial`. The tuned run informs the notes; it cannot turn a fit of these data into a TP-4 rule.
+
+**7. Sentinels, `HYBRID` coding and writing errors: concede in full**
+
+- I add `XPLIM`'s -9.999e-09 on the same 825 JET rows, which my brief missed.
+- Map all of these codes to NaN in `_clean`.
+- Fix the JET-fold sentence (3 of 9 folds: LightGBM 0.58 to 1.20, OLS 0.23 to 0.25) and "PL = PLTH + PFLOSS on 91%
+  of rows".
+
+**What is left for the mediator**
+
+- **`PLTH`:** keep it with the gain noted, or replace it with the planned loss power. Dropping it is the critic's
+  remedy, and it breaks the field's input for no measured gain.
+- **AUG target:** A or B, a weighing call.
+- **`Q95`:** keep it with a note, or drop it, a weighing call.
+
+Everything else is agreed.
+
+</details>
+
+<details><summary>Critic rebuttal</summary>
+
+**Critic rebuttal: itpa_hmode_confinement_db5 (2026-11-27)**
+
+The advocate and I now agree on most of this. One point stays in dispute (`PLTH`). The rest are conceded, or conceded with a condition.
+
+**Advocate's points**
+
+| # | Advocate's point | My answer |
+|---|---|---|
+| 1 | The task is real and the device split is right | **Concede.** I never disputed the task or the split family. |
+| 2 | The published laws are not a TP-4 rule | **Concede, on the condition the advocate already accepts.** The oracle is decisive: OLS fitted on all rows scores 0.220, against 0.326 when fitted per fold. That shows the published coefficients win by having seen the test devices. This is exactly the fact that sets the case apart from audiology and ljubljana. The TP-4 line and the "outside information" task note must go into the definition. Without them, the case reads as an unmarked exception. |
+| 3 | `PLTH` stays: the realised part carries nothing | **Dispute, narrowed.** See below. |
+| 4 | Keep the released AUG target, with a note | **Concede to A plus D.** USE-5 lets a label whose construction is undocumented ship with `fit="approximate"` and a note naming the gap. `fit` is already approximate. The note must give the 525 rows, the campaigns (1998-99, 2017), the median ratio of 1.08, and the bias test (+0.078 against -0.014). B stays a decision item for the curator. |
+| 5 | Metric: rmse on ln tau, and MET-17 does not apply | **Concede.** The slices are distinct operating points (scans), not repeats made by a protocol, so SPLIT-23 holds. Adding "in-sample" to `original` is agreed. |
+| 6 | Accept both warnings; the JET+AUG folds need a note | **Concede to shipping with the note if `Grouping` cannot assign folds.** Option B (JET and AUG never in the same test fold) remains the better split. The 19-20% training shares have no grouped precedent, so the curator should be asked whether the API gap is worth closing. It does not block shipping. |
+| 7a | Sentinels and `HYBRID` coding | **Agreed.** The advocate's list leaves out `XPLIM` = -9.999e-09, which sits on the same 825 JET rows as the `INDENT` sentinel (I counted it on the clean-room data). It is fixed the same way. |
+| 7b | `PHASE`: the advocate does not oppose dropping it | **Agreed.** Drop it (LEAK-10). `HYBRID` follows it, as the advocate allows. |
+| 7c | `Q95` is a design specification, so keep it | **Concede, with a note.** q95 is set in the design (ITER about 3). Across devices the measured beta part gives a participant nothing: OLS gets worse (0.309 to 0.435) and LightGBM is unchanged. The note should name the ASDEX formula's BEILI2 term, the within-device correlation of 0.49 with BEILI2, and the correction to the builder's note (neither IPB98 nor ITPA20 uses q95). |
+
+**Still disputed: `PLTH` (LEAK-41, Must)**
+
+- **What I concede:** within a device, the dW/dt part carries almost nothing. The power exponents are -0.695 and -0.696. The in-sample RMSE is 0.178 with `PLTH` against 0.182 with the heating sum. |dW/dt| / PLTH has a median of 0.7%.
+- **What I dispute:**
+  - **LEAK-41 is not a gain test.** It says "never a model input, whatever it scores". The gain report it asks for documents the decision; it does not make it.
+  - **The cross-device gain is not explained.** On the shipped splits, OLS gains 0.041 from `PLTH` over the heating sum, almost all of it on the three ASDEX folds (0.580 → 0.466, 0.487 → 0.401, 0.515 → 0.421). The advocate calls this "power accounting". But the codebook defines ASDEX's PL as POHM + PNBI − DWDIA/3 − 2·DWMHD/3, so ASDEX's gap (heating sum about 12-13% above PLTH) is at least partly the stored-energy derivative. That is the part LEAK-41 is about.
+  - **The task gamer's own measurement.** Its explicit dW/dt feature gains LightGBM 0.032, against a noise spread of 0.006. So the advocate's "nil for the leak part" holds for OLS, not for trees.
+- **The decisive experiment (for the mediator):** on the ASDEX folds, rebuild PL without its DWDIA/DWMHD terms from the raw columns. Then score OLS with that value in place of `PLTH`.
+  - If the 0.04 gain goes away, the gain is the stored-energy derivative. Then `PLTH` should be dropped, or replaced by that planned value, and the heating powers already ship.
+  - If the gain stays, it is power accounting, and the advocate's keep-with-a-note is right.
+- **Either way:** the comment saying "stored-energy derivatives dropped" must be corrected, and the gain goes into the notes. On that both sides already agree.
+
+</details>
