@@ -23,6 +23,7 @@ source_links:
 - https://www.drivendata.org/competitions/7/pump-it-up-data-mining-the-water-table/page/25/
 - https://data.waterpointdata.org/
 - https://github.com/drivendataorg/pump-it-up/tree/70c2e78aeecc2bf34983f687aa1163022b6f0c3c/data
+- https://github.com/WorldBank-Transport/waterdash/blob/64c18a1e4331f7fcd94faec1cce470ade464dfd2/app/data/ckan-waterpoints.json
 v2_path: datasets/_dev/tabarena-v0pt2/pump_it_up_tanzania_water_points/dataset.py
 needs_review:
 - ai_unverified
@@ -62,25 +63,30 @@ CC (2026-11-30, Andrej): this release keeps the task; `tanzania_rural_water_poin
 
 **Assessment (AI, 2026-11-30):** a larger dataset from what is public: the competition's unlabelled test set (14,850 points of the same 2011-2013 mapping) matches the July 2015 register by name and 0.01-degree cell for 9,851 points, 8,778 one to one (on the labelled set such matches agree on the label 99.86%); labelled from the register they would add 14.8% (about 68,100 points). Added to training on held-out districts (untuned LightGBM, 3 folds x 3 repeats, scored on the original rows), they lower log loss from 0.965 to 0.943 (9 of 9 folds) and leave accuracy at 0.650 against 0.647. The register's other 40,969 points lack the build and operation columns; its 2015-2016 file has no surviving copy (open.africa links to the dead statistics.go.tz portal); WPdx-Basic's about 28,300 Tanzanian points are NGO mappings of 2005-2010 with another label scheme. Open as issue 7.
 
+CC (2026-12-01, Andrej): issue 7: the competition's unlabelled test points are added, labelled from the Ministry's July 2015 register (option B): "Option B: Add the recovered test points. If log loss improves this is clearly the same data for the same task from the same source. The competition likely also took it from the source we are now using." The register stays retired as a dataset of its own (`No` / `Duplicate` of this one, issue 1); here it is a second source that supplies only the label of the 8,778 added points.
+
+**Assessment (AI, 2026-12-01):** issue 7 B applied. Of the 14,850 test points, 14,393 have coordinates and 8,778 match one register point one to one by upper-cased name and 0.01-degree cell; they take its `STATUS_GROUP`: 54.3% functional, 7.0% functional needs repair, 38.7% non functional (the labelled set 54.3 / 7.3 / 38.4%). None is an exact copy of another row, so the frame grows from 59,339 to 68,117 points (12.9% with a register label; 54.3 / 7.2 / 38.5%), 28 features plus the name, 125 districts. In the register, 176 of the added points are recorded as under construction and 105 share name and cell with a labelled point. On the shipped district folds (untuned LightGBM, 400 trees, 3 folds x 3 repeats, scored on the labelled rows), log loss 0.960 -> 0.943 (better on 9 of 9 folds) and accuracy 0.652 -> 0.652; `dataset check` 0 errors; task probe: LightGBM 0.670 accuracy against 0.542 for the majority class, no flags; leak probe: no single feature above 0.624.
+
 ## Review
 
 **Outcome:** added. DrivenData's "Pump it Up" competition (2015) on the Tanzanian national water-point mapping of
-2011-2013: is a rural water point functional, functional but in need of repair, or non functional; 59,339 points x 28
-features plus the point's name as text, whole districts held out (125 `lga`, 3 folds x 3 repeats), `accuracy`, the
-competition's classification rate. Built from DrivenData's own GitHub copy, byte-identical to the competition's
-original files, on your call of 2026-11-29. The review panel recommends shipping after changes, and they are made:
-validity: what the mapping visit read is out (the water's quantity and quality, the outlet type, the visit date),
-the extraction columns stay with a measured note, and the district split is ours with the framing stated; value:
-untuned LightGBM reaches 0.657 accuracy against 0.543 for the majority class; quality: placeholders and blank
-zeros set to missing. Decided 2026-11-30: this release ships and the July 2015 register is its `Duplicate` (issue
-1). Open: the householders' names in `wpt_name` (2), the extraction columns (3), the split framing (4), the metric
-(5), the licence note (6) and whether to add the competition's test points labelled from the register (7). Weighed:
-a large real register with a named maintenance use (+) against an approximate fit (features and status from one
-visit) and a sibling release of the same register (-).
+2011-2013: is a rural water point functional, functional but in need of repair, or non functional; 68,117 points x 28
+features plus the point's name as text (the competition's 59,339 labelled points and 8,778 of its unlabelled test
+points, labelled from the Ministry's July 2015 register), whole districts held out (125 `lga`, 3 folds x 3 repeats),
+`accuracy`, the competition's classification rate. Built from DrivenData's own GitHub copy, byte-identical to the
+competition's original files, on your call of 2026-11-29. The review panel recommends shipping after changes, and
+they are made: validity: what the mapping visit read is out (the water's quantity and quality, the outlet type, the
+visit date), the extraction columns stay with a measured note, and the district split is ours with the framing
+stated; value: untuned models reach 0.670 accuracy against 0.542 for the majority class; quality: placeholders and
+blank zeros set to missing. Decided: this release ships and the July 2015 register is its `Duplicate` (issue 1,
+2026-11-30); the register's labels add the matched test points (issue 7, 2026-12-01). Open: the householders' names
+in `wpt_name` (2), the extraction columns (3), the split framing (4), the metric (5) and the licence note (6).
+Weighed: a large real register with a named maintenance use (+) against an approximate fit (features and status from
+one visit) and 13% of labels read from another release (-).
 
 **Main points:** Keep, replace or drop the householders' names (2); keep the extraction columns with the note (3);
-confirm the district split (4); accuracy or log loss (5); the licence stays a note (6); keep the labelled set or add
-8,778 test points labelled from the register (7). Settled: this release ships, the register is its `Duplicate` (1).
+confirm the district split (4); accuracy or log loss (5); the licence stays a note (6). Settled: this release ships,
+the register is its `Duplicate` (1), and its labels add 8,778 of the competition's test points (7).
 
 **Record judgment:** valid. A government register with a three-class status and a maintenance use the competition
 names; real data, tied to the source by md5. The fit is approximate: every feature was recorded at the visit that
@@ -199,6 +205,9 @@ visit's own readings are dropped.
    * So: one larger dataset is possible, about 68,100 points (+14.8%), by labelling Pump it Up's test set from the
      register; it is a join of two releases that no source published, and it gains little. Whether to build it is
      a new decision, issue 7.
+
+   * Decided 2026-12-01 (issue 7, B): the 8,778 test points are added with the register's label; the register stays
+     retired as a dataset and is a second source of this one.
 
 2. **Keep the householders' names in the water-point names, replace them with a stable id, or drop the name column?**
 
@@ -446,6 +455,45 @@ visit's own readings are dropped.
 
    [^prov6c]: **PROV-6** (Must): different versions or cuts of one underlying dataset are duplicates when neither adds
      a distinct task; under B the retired register would supply only the label of the added rows.
+
+   **Andrej (2026-12-01, change):** Option B: Add the recovered test points.
+
+   If log loss improves this is clearly the same data for the same task from the same source. The competition likely
+   also took it from the source we are now using.
+
+   **Resolved (2026-12-01, Andrej):** B: the competition's test points that match the register one to one are added
+   with the register's status.
+   * `dataset.py`: a second `Source` (role `part`), the register's datastore dump at the pinned waterdash commit
+     (64c18a1e) under the portal's terms; `test_values.csv` joins the DrivenData copy's files. `_load_raw` reads
+     `test_values.csv`, keeps the points with coordinates (14,393 of 14,850), matches them by upper-cased `wpt_name`
+     and 0.01-degree cell where the key occurs once on each side (8,778 points), takes the register's
+     `STATUS_GROUP` lower-cased and appends them after the labelled rows; `_clean` is unchanged (none of the 8,778
+     is an exact copy). A curation bullet gives the counts and your reason; every count in `task_summary`,
+     `curation_comments` and the decision texts is redone on the 68,178 raw rows.
+   * Data: 68,117 points (59,339 labelled + 8,778 added, 12.9% with a register label), 28 features plus the name,
+     125 districts; classes 54.3% functional, 7.2% functional needs repair, 38.5% non functional (added points 54.3 /
+     7.0 / 38.7%). 176 of the added points are under construction in the register and 105 share name and cell with
+     a labelled point; both stay as matched.
+   * The issue's experiment on the shipped district folds (untuned LightGBM, 400 trees, `wpt_name` left out, 3 folds
+     x 3 repeats):
+
+     | Training rows | Scored rows | Accuracy (SD) | Log loss (SD) |
+     |---|---|---|---|
+     | labelled only | labelled test rows | 0.652 (0.014) | 0.960 (0.113) |
+     | plus the 8,778 added | labelled test rows | 0.652 (0.016) | 0.943 (0.106) |
+     | labelled only | all test rows | 0.652 (0.013) | 0.958 (0.108) |
+     | plus the 8,778 added | all test rows | 0.653 (0.014) | 0.941 (0.102) |
+     | class priors | labelled test rows | 0.543 | 0.891 |
+
+     Log loss improves on 9 of 9 folds, accuracy on 6 of 9; this untuned model's log loss stays above the priors'
+     (it overfits), while the task probe's LightGBM reaches 0.760.
+   * Checks: `dataset check` 0 errors (warnings: no licence on DrivenData's copy, as before); task probe: best family
+     0.670 accuracy against 0.542 for the majority class on 5 of 9 splits, no flags; leak probe: no feature alone
+     above 0.624 (`extraction_type`), all features 0.704, no exact feature copies across the folds; the depth-6 tree
+     (leaves of at least 300) tops out at 85.6% non functional, the extraction columns carry 0.041 accuracy (0.653
+     against 0.612).
+   * The register stays retired as a dataset of its own (issue 1); it is a source of labels here, and the
+     record's comments say so.
 
 **Review panel:** ship after changes (mediator), once issue 1 names this release canonical. Claim
 audit: about 30 claims, all data claims hold to the digit; uniqueness refuted (the sibling release), the water-quality

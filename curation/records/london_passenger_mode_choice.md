@@ -61,6 +61,8 @@ CC (2026-11-30, Andrej): the data file's licence is accepted as read: ship with 
 
 **Assessment (AI, 2026-11-30):** `dataset check` on the nine two-month windows: 0 errors, 0 warnings (`time_newest_period_short` accepted), 81,086 rows, 23 features, 9 splits of 1 fold; test windows Feb-Mar 2015 back to Oct-Nov 2013 hold 2,623 / 4,397 / 5,097 / 4,306 / 5,330 / 4,567 / 2,822 / 4,303 / 5,121 trips and train on 96.8% / 91.3% / 85.1% / 79.7% / 73.2% / 67.5% / 64.1% / 58.8% / 52.4% of them, so none under half. Untuned LightGBM log loss 0.643 (SD 0.039) over the nine windows, against 0.643 (SD 0.037) on the six quarters; logistic regression 0.683 (SD 0.034). The co-traveller probe (0.638 to 0.607) was measured on the six quarters and is dated so in the definition.
 
+**Assessment (AI, 2026-12-01):** issues 3 and 4 (open) measured on the nine two-month windows with the record's LightGBM (300 trees, learning rate 0.05; honest log loss 0.642). Without the 12 level-of-service columns (11 features left) it scores 0.713, worse on every window by 0.059 to 0.088. Co-travelling parties (household, date, start time and distance): 11,436 parties of 2 to 7 trips hold 26,348 trips (32.5%); party size and youngest age read from the other test rows lower log loss by 0.024 (0.015-0.030). Merged into one row per party (66,174 rows, with the party size, youngest age, members under 16 and licence holders as features) the honest model scores 0.626 per row and the same exploit gains 0.000 (-0.004 to 0.007).
+
 ## Review
 
 **Outcome:** added; ship (issues 3 and 4 open). 81,086 London trips of 2012-2015 with the mode each traveller took and the times and costs of
@@ -72,7 +74,10 @@ the test rows are kept under potential-leak notes, the latter with a protocol li
 wrong sentences fixed. The data file's licence ships with its note (issue 2, A).
 
 **Main points:** Keep the journey-planner columns, read around 2016-17 for trips of 2012-15, on a ground the late-read
-rule does not name (3)? Keep the co-traveller channel open under a protocol line (4)? Settled: nine two-month windows (H, B) and the licence note (2, A).
+rule does not name (3)? Dropping them costs 0.071 log loss on every window and removes the inputs the planner
+changes. Close the co-traveller channel by merging each party into one row (4, new option D: the exploit's 0.024 gain
+falls to 0.000), or keep it open under the protocol line? Settled: nine two-month windows (H, B) and the licence note
+(2, A).
 
 **Record judgment:** valid. A peer-reviewed dataset built for the planner's mode-choice simulation, with the source's
 own later-year test and metric; no leak crosses the split, and every household sits on one date.
@@ -210,7 +215,7 @@ half); untuned LightGBM 0.643 (SD 0.039) over the nine windows. The record carri
      |---|---|---|---|---|
      | A | Keep with the note (implemented) | ship as built; the CC line names the keep as a departure from the rule's text, on the ground above | matches the sberbank, house_sales and tunisian keeps; the values are what a planner's model reads | the ground is not in the rule; a later case could cite it for a value that does carry the outcome |
      | B | Keep after a no-gain test on the traceable part | price the 2012-13 trips at the rates of their own day (the charge before June 2014, each year's fares), refit, keep only if the score does not move | puts the keep on the rule's own late-pull clause, as onlinenewspopularity | the traceable part is the tariff only, a near-constant shift a model hardly uses, so the test would pass and still say nothing about the durations, which cannot be dated |
-     | C | Drop the level-of-service columns | the rule read strictly | removes the times and costs the task exists for; date, purpose, person and distance alone are a different, weaker task, so in practice a retirement |
+     | C | Drop the level-of-service columns | the 12 columns go (23 to 11 features) | the rule read strictly: no value read after the trips remains | log loss 0.642 to 0.713 on every window; the times and costs the task exists for are gone, so no input moves when the network or a price changes, the planner's use case; date, purpose, person and distance alone are a different, weaker task, so in practice a retirement |
 
    * **Recommendation:** A: no channel carries a trip's outcome into a later journey-planner query, B's test is weak by
      construction, and C ends the task. If the ground should bind later cases, the rule's late-pull clause would need a
@@ -226,6 +231,34 @@ half); untuned LightGBM 0.643 (SD 0.039) over the nine windows. The record carri
    [^l10-3]: **LEAK-10** (Must): attributes looked up after the outcome go unless the data shows they did not change; a
      value read at a later pull that cannot be located row by row goes when it may carry a gain and stays with a note
      only when the part that can be traced shows none.
+
+   **Andrej (2026-12-01, discuss):** You didn't name any con's for C, if it is such a good solution, why don't you
+   recommend it?
+
+   **Answer (AI, 2026-12-01):**
+   * Asked: C's cons, and why C is not the recommendation.
+   * The table's row C was broken: it had one cell too few, so its con ("removes the times and costs the task exists
+     for ... in practice a retirement") sat in the Pro column and the Con column was empty. The row is fixed in the
+     table above. C was never the recommendation: it ends the use case.
+   * Run: the record's LightGBM (300 trees, learning rate 0.05, month in place of the date) on the nine shipped
+     windows, with and without the 12 level-of-service columns (`dur_walking`, `dur_cycling`, `dur_pt_access`,
+     `dur_pt_rail`, `dur_pt_bus`, `dur_pt_int`, `pt_interchanges`, `dur_driving`, `cost_transit`,
+     `cost_driving_fuel`, `cost_driving_ccharge`, `driving_traffic_percent`). Log loss, lower is better:
+
+     | Features | Log loss, mean | Range over the nine windows |
+     |---|---|---|
+     | all 23 (A) | 0.642 | 0.590-0.706 |
+     | without the level of service, 11 (C) | 0.713 | 0.649-0.780 |
+     | class shares | 1.140 | 1.089-1.175 |
+
+     C is worse on every window, by 0.059 to 0.088 (mean 0.071).
+   * What remains under C: the date and start time, the purpose, the traveller (age, sex, licence, fare type, bus
+     fare scale), the household's cars and fuel type, and the straight-line distance. They carry 86% of the gain over
+     the class shares (0.427 of 0.498), so the task stays learnable, but as "which mode does this person take for a
+     trip of this length". The planner's question, how travellers react to a change of times, interchanges or
+     prices, needs exactly the inputs C removes: no remaining column changes when the network or a fare does.
+   * Recommendation: A, unchanged; C is the strict reading of the rule and, in effect, a retirement of the use case.
+     **Decision:** A, B or C?
 
 4. **Keep the co-traveller channel in the test rows open under a protocol line?**
 
@@ -258,6 +291,69 @@ half); untuned LightGBM 0.643 (SD 0.039) over the nine windows. The record carri
    [^l9-4]: **LEAK-9** (Should): an evaluation leak, where a model can read other test rows, is fixed in the scoring
      or by a protocol line the benchmark checks, not in the data; a method that learns from the test block is called
      out and not benchmarked.
+
+   **Andrej (2026-12-01, discuss):** Couldn't the several rides of multiple people be merged into one sample with no.
+   of household members riding as a feature? Or are the remaining features of the samples too different? How can
+   there be a leak if with a temporal split we simply can make sure that same rides don't appear in both train and
+   test?
+
+   **Answer (AI, 2026-12-01):**
+   * Asked: (a) how there is a leak when the temporal split keeps a ride on one side; (b) whether a party's trips can
+     be merged into one row with the number of travellers as a feature.
+   * (a) Nothing crosses from train to test: co-travellers share a date, so they always sit in the same test window.
+     The channel runs between test rows. From the unlabelled rows of one window, a method sees that two rows are one
+     party (same date, start time and distance) and reads the party's size and its youngest member's age, which no
+     row's own features hold. No label leaks; the method uses context a per-trip prediction does not have. That is an
+     evaluation leak[^l9-4], and it pays: 0.024 log loss below.
+   * (b) The parties (household, date, start time and distance): 11,436 of 2 to 7 trips (8,906 of 2, 1,768 of 3, 762
+     of 4 or more), 26,348 trips (32.5%). What the members share: the mode (it differs in 0.6% of parties), the
+     purpose (differs in 2.8%), the level of service (each duration differs in under 0.5%, the fuel cost in 7%). What
+     differs: the persons. Age differs in 94% of parties, sex in 73%, licence in 53%, fare type in 54% (and with it the
+     transit fare, 52%); 47% include a child under 16, 51% span more than 20 years of age. So the trip is shared and
+     the travellers are not: a merged row has to reduce them.
+   * Merged row (D), as tested: the party's mode (the majority; the oldest member's on a tie), the oldest member's
+     profile, purpose and fares, the shared level of service, and four party columns: travellers, youngest age,
+     members under 16, licence holders. 81,086 trips become 66,174 rows (14,912 fewer, 18.4%).
+   * Run: the record's LightGBM (300 trees, learning rate 0.05) on the nine shipped windows. The exploits add context
+     read from the other rows of the same side (training rows for training, test rows for test): the party's size and
+     youngest age, then the person-day (trips that day, their order, the longest). Log loss, lower is better; gain =
+     honest minus exploited, mean (range) over the nine windows:
+
+     | Data | Model | Log loss, mean | Gain from the other test rows |
+     |---|---|---|---|
+     | trips as shipped (A) | honest | 0.642 | |
+     | | smoothing predictions within a party | 0.635 | 0.008 (0.005-0.010) |
+     | | party size and youngest age from the test rows | 0.619 | 0.024 (0.015-0.030) |
+     | | the same plus the person-day | 0.617 | 0.026 (0.020-0.030) |
+     | merged parties (D) | honest, per row | 0.626 | |
+     | | honest, each row weighted by its travellers | 0.604 | |
+     | | party size and youngest age from the test rows | 0.626 | 0.000 (-0.004 to 0.007) |
+     | | the same plus the person-day | 0.623 | 0.003 (-0.006 to 0.009) |
+
+   * Merging closes the co-traveller channel in the data (0.024 to 0.000) and turns what the exploit read into
+     declared features: on the same rows (each party's oldest member) the per-trip model scores 0.645 and the merged
+     model 0.626. The person-day channel left is about the noise (0.003; five noise columns moved the score by
+     ±0.0025 per window). The merged scores are not comparable with the per-trip ones: other rows, other targets.
+   * Whether the party is known before the mode is chosen decides whether D's party columns are honest inputs. The
+     source's simulation predicts one trip at a time and does not say; activity-based models that schedule joint
+     tours before mode choice would have them. That is the cost of D's task change, next to the members' profiles.
+   * Options:
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Protocol line (implemented) | rows and features as now; the note and the protocol sentence | follows the two precedents and LEAK-9's remedy; keeps every trip and each traveller's profile | the channel stays in the data (0.024), closed only if participants keep the protocol |
+     | B | One trip per party | keep the trip with the lowest `trip_id` per party | closes most of the companion channel | drops 14,912 trips; the kept member is arbitrary; the party size is lost; persons stay rebuildable (not measured) |
+     | C | Coarsen the start time | round `start_time` (e.g. to the hour) | keeps every trip | costs real signal; date and distance still match parties (not measured) |
+     | D | Merge each party into one row | 66,174 rows; party mode; oldest member's profile; travellers, youngest age, members under 16, licence holders | closes the channel in the data (gain 0.024 to 0.000) and declares the party as features; honest 0.626 per row | the row becomes a party trip and the other members' profiles shrink to four counts (ages differ in 94% of parties); 18.4% fewer rows; assumes the party is known before the mode; departs from the source's per-trip task and LEAK-9's remedy ("not in the data") |
+
+   * Recommendation: D, if the goal is no open channel: it is the only option measured to close it, at no loss of
+     signal, and the party it declares is information a planner's joint-trip step can hold. A if the per-trip row of
+     the source should stay; then the channel stays under the protocol line, as for the two precedents. D departs
+     from LEAK-9's remedy (a protocol line, not the data), so a confirmed D is either an exception with the fact above
+     or a change to that rule. **Decision:** A, B, C or D?
+   * On D, the AI merges by household, date, start time and distance in `_clean` (the household read before it is
+     dropped), adds the four party columns, rewrites `row`, `known`, `changes`, the counts and the LEAK-9 note, re-runs
+     `dataset check` and the probes, and measures the windows' sizes again.
 
 **Review panel:** ship after changes (mediator). Claim audit: 42 claims, 35 hold, none refuted on substance, 3 wording
 slips (fixed), 4 untested (the data file's licence among them, issue 2). Blind review: would include with small changes;

@@ -63,6 +63,10 @@ CC (2026-11-30, Andrej): the declared split (grouped on `school`, rebuilt from t
 
 **Assessment (AI, 2026-11-30):** with the religion columns dropped, `dataset check` gives 0 errors and 0 warnings: 17,323 students, 1,979 features (1,981 before), 9 school-grouped splits. The split is unchanged, so the group probe was not run again (random 0.887 against grouped 0.887 in the review). Race and ethnicity (`X1RACE` and the related columns) stay until issue 4 is decided.
 
+CC (2026-12-01, Andrej): race and ethnicity (the student's `X1RACE`, `X1HISPANIC`, `X1WHITE`, `X1BLACK` and the like, and the parents' race, both rounds) stay as inputs (review issue 4, A: "Since no law forbids it, we keep it. Also, the predictions would be used to decide who to choose for advising, application and financial-aid help, where considering sensitive features may even lead to more fairness."); this settles the race part that issue 1's decision of 2026-11-30 left waiting, as keep.
+
+**Assessment (AI, 2026-12-01):** no column changes; the race note in `curation_comments` now records the decision. `dataset check`: 0 errors, 0 warnings, 17,323 students, 1,979 features, 9 school-grouped splits. The ELS sibling's race question (its issue 3) gets the same reasons as an answer, so the two siblings stay alike unless the curator sets ELS apart there.
+
 ## Review
 
 **Outcome:** added. The HSLS:09 public-use student file (NCES, 2018): 17,323 students of the national 9th-grade
@@ -70,8 +74,8 @@ cohort of fall 2009, predicted at the end of 11th grade (spring 2012) on whether
 postsecondary school by February 2016 (75.3% Yes), from 1,979 columns of the base year, the first follow-up and the
 grades 9 to 11, held out by whole schools (934, rebuilt from the school's questionnaire answers), scored by ROC AUC
 (fallback). Decided 2026-11-30: the split stays by school and the ELS sibling now holds out schools too (issue 1, B),
-the 263 early starters stay (issue 2, A), the parent's religion is dropped (issue 3, B). Open: race and ethnicity
-(issue 4), which waits on the consistency question in the ELS sibling's issue 3.
+the 263 early starters stay (issue 2, A), the parent's religion is dropped (issue 3, B). Decided 2026-12-01: race and
+ethnicity stay (issue 4, A; no law forbids them, and the help the predictions target may be fairer with them).
 
 ```text
 Verdict: ship after changes (made).
@@ -111,8 +115,7 @@ For the curator: issue 1 (shared with ELS's issue 2: inputs, split, race and sex
   June"; He et al. study "a close outcome"; a median of 18 students per school; the school-key note corrected; notes on
   the 263 early starters and on race and sex.
 
-**Main points:** Keep or drop race and ethnicity (`X1RACE` and the related columns) as in the ELS sibling (issue 4,
-decided with the ELS sibling's issue 3).
+**Main points:** All four issues are decided; race and ethnicity stay as inputs (issue 4, A, 2026-12-01).
 
 **Issues for Andrej:**
 
@@ -302,6 +305,14 @@ decided with the ELS sibling's issue 3).
 
    [^r4-tension]: principles.md, "Tensions", the row on a rating factor known at the prediction point against a factor
      the actor may no longer use (USE-1, USE-6; amended 2026-11-09, Andrej).
+
+   **Andrej (2026-12-01, ok):** Since no law forbids it, we keep it. Also, the predictions would be used to decide who to choose for advising, application and financial-aid help, where considering sensitive features may even lead to more fairness.
+
+   **Resolved (2026-12-01, Andrej):** A. The student's and the parents' race and ethnicity columns of both rounds stay
+   as inputs; this also settles the race part of issue 1's decision, which waited on it, as keep. In `dataset.py` only
+   the "Kept as inputs" bullet changed: it now cites this decision and its reasons. `dataset check`: 0 errors, 0
+   warnings; 17,323 rows, 1,979 features, 9 school-grouped splits. The ELS sibling's issue 3 gets these reasons as
+   the answer to its consistency question.
 
 **Review panel:** ship after changes (mediator). Claim audit: 30 claims, 24 hold, 2 refuted (the reserve-code masking and the two checklist rows resting on it; fixed), 2 partly wrong in wording (fixed), 2 untested. Blind review: include with changes; main concern the masked negative values (fixed). Task gamer: nothing beyond the noise of ±0.003. Debate: agreed on the masking fix, the wording, the scales and the school split; the grades 9 to 11 settled by the mediator's test (added); disputed: the input policy (issue 1); the split and race and sex differ only from the ELS panel (issue 1); the 263 early starters (issue 2), religion (issue 3).
 

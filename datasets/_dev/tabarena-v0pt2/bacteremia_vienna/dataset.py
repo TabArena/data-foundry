@@ -15,7 +15,8 @@ from data_foundry.definition import (
     Metric,
     Source,
     TaskSummary,
-    TimeBasis,
+    Temporal,
+    TemporalSplits,
     drop_columns,
 )
 
@@ -83,6 +84,14 @@ SEX = {1: "male", 2: "female"}
 """The data dictionary: 1 = male, 2 = female. Contested: the paper's Table 1 gives 58.06% female, and code 1 is 58.1%
 of rows, so the paper reads code 1 as female. The dictionary's decoding is kept as the owner's file."""
 
+WINDOW_ROWS = 1457
+"""Rows per test window: five windows over the newest half of the ID rank. The curator chose five windows of 1,469
+rows (2026-12-01); with the 60-row gap the oldest of those trains on 7,286 rows (49.6%), under half, so the windows
+are 12 rows shorter until the horizon block is signed off (the oldest then trains on 7,346 rows, 50.0%)."""
+GAP_ROWS = 60
+"""Rows left out between training and each test window, about one week at the file's 267 patients a month: the
+culture result arrives one to five days after the request."""
+
 COUNTS = ["BASO", "EOS", "LYM", "MONO", "NEU"]
 SHARES = ["BASOR", "EOSR", "LYMR", "MONOR", "NEUR"]
 
@@ -108,7 +117,10 @@ class BacteremiaVienna(AbstractCuratedDataset):
             "Age, sex and 49 routine laboratory values: blood count with differential, coagulation, electrolytes, "
             "kidney and liver values, enzymes, glucose, lipids and CRP. Which tests were ordered varies by patient."
         ),
-        split="Random patients of the same hospital and years, so the test data stands for other patients then.",
+        split=(
+            "Later patients: five windows of 1,457 patients on the newest half of the order of the IDs, which is "
+            "taken as the order of the requests, each trained on every earlier patient."
+        ),
         changes=(
             "This is the owner's public version, slightly modified for privacy; the study's later validation patients "
             "(August to December 2010) are not public. We set 25 impossible values (haematocrit near 0, potassium "
@@ -118,8 +130,8 @@ class BacteremiaVienna(AbstractCuratedDataset):
         fit_reason=(
             "The inputs are the tests taken with the culture request and the label is its result, but the paper "
             "keeps one row per patient without saying which request of a patient with several gives the "
-            "values, nor whether the label is that request's culture or any of the stay. The tool scores later "
-            "patients, which a random split does not test; 3% were excluded by their culture's result."
+            "values, nor whether the label is that request's culture or any of the stay; 3% were excluded by their "
+            "culture's result."
         ),
     )
 
@@ -213,7 +225,28 @@ class BacteremiaVienna(AbstractCuratedDataset):
           one); the source does not say, and its data dictionary gives ID as "1-14691" while the file runs to 62,455,
           more than the 23,765 patients screened. The ID itself adds nothing to LightGBM (5-fold ROC AUC 0.781 with,
           0.780 without), but the gap to the nearest ID as a feature raises it from 0.778 to 0.790, so dropping the ID
-          is necessary. The shipped rows are reordered, so neither the ID nor the row order reaches a model.
+          is necessary. The ID's rank (`id_rank`, 1 to 14,691) orders the split and ships as its time key, never as
+          an input (below): a rank keeps the order and loses the gaps.
+        - Time order: the ID order is taken as the order of the requests (CC 2026-12-01, Andrej), a judgement call
+          (SPLIT-22), since no row has a date and the owner does not say how the IDs were assigned. The check against
+          something dated: the paper's Table 2 compares the derivation period (January 2006 to July 2010) with the
+          validation period (August to December 2010), and the 7 missing shares that shift by at least 1 point there
+          and trend along the ID (p < 0.01) all move the same way from the first to the last ID fifth (sign test p
+          about 0.008; sodium missing 6.4% to 11.4%, the paper 8.8% to 12.4%; creatine kinase 17.0% to 12.4%, the
+          paper 14.2% to 11.0%), and so do the 3 medians that move (CRP, neutrophil share, phosphate).
+          Cholinesterase's reporting pattern (last digit 0) changes once, after the second ID fifth, a step in
+          practice. The bacteremia rate stays at 7.3% to 8.8% by fifths (p 0.17). Against it: the IDs are not the
+          paper's consecutive numbers and their gaps go with the label (above), so the numbering is not a plain count
+          of requests; the evidence is period aggregates, not row dates. Row dates, or the owner's account of how the
+          IDs were assigned, would overturn it either way.
+        - The time key is no model input (`Temporal(..., time_of="label")`): the rank is a place in an undocumented
+          numbering, not a date the laboratory holds at the request.
+        - Stationary relation along the rank (LightGBM, 5 seeds, ROC AUC; forward against contemporaneous training of
+          the same size on the newest three periods; floor 0.003): flat on tenths of the rank (gaps -0.001, -0.005,
+          -0.005), not flat on fifths (newest fifth 0.778 forward against 0.787, +0.009 ± 0.004); a model trained on
+          the first half scores the second half as random training of the same size does (0.783 both). The windows
+          cost at most about 0.01 ROC AUC against random training; measured on 2026-11-30 with the ID rank's tenths
+          and fifths, not on the shipped windows.
         - We rename the 51 predictors from the dictionary's codes to English names with their units (`FEATURES`); the
           dictionary swaps the units of MCV and MCH and gives GGT in G/L, the values are in fl, pg and U/L.
           `sex` is decoded from the dictionary's 1 = male, 2 = female (CLEAN-12). The paper contests it: its Table 1
@@ -246,22 +279,37 @@ class BacteremiaVienna(AbstractCuratedDataset):
           derivation folds, an operating point rather than a fixed threshold, so no threshold metric is declared
           (MET-6).
     """
-    split_leaf = "L-FORCED.random"
-    time_basis = TimeBasis(
-        "ForcedIIDFromTemporal",
-        """
-        the tool scores later patients at the same hospital (the paper validated on August to December 2010 after
-        deriving on January 2006 to July 2010), but the public file has no dates and holds only the derivation
-        period. The ID orders something: along it, pancreatic amylase is missing in 43% of the first fifth and 53% of
-        the last, sodium in 6% and 11% (chi-square p < 1e-11), while the bacteremia rate stays at 7.3% to 8.8% (p =
-        0.17). Against the paper's dated Table 2 (derivation period against the August to December 2010 validation
-        period), the 7 missing shares that shift by at least 1 point there and trend along the ID all move the same
-        way along it (sign test p about 0.008), and cholinesterase's reporting pattern changes once, after the second
-        ID fifth. The IDs themselves are undocumented and not the paper's consecutive numbers (1 to 62,455 with gaps
-        whose size goes with the label), and no row has a date. Taking the ID order as time is a judgement call; the
-        split does not take it. Not tested: later patients, such as the study's validation period.
-        """,
+    split_leaf = "L-ORDER.windows"
+    temporal = Temporal(
+        on="id_rank",
+        splits=TemporalSplits(window=WINDOW_ROWS, unit="rows", n_windows=5, gap=GAP_ROWS),
+        # the rank of an undocumented ID, not a date the laboratory holds: it orders the split, no input
+        time_of="label",
     )
+    splits_comment = """
+        Five test windows of 1,457 patients over the newest half of the ID rank, newest first, each trained on every
+        earlier patient up to 60 rows before the window (CC 2026-12-01, Andrej: five windows on the ID rank, the ID
+        order taken as time):
+
+        | Test window (ID rank) | Train rows (share) | Test rows | Yes |
+        |---|---|---|---|
+        | 13,235-14,691 | 13,174 (89.7%) | 1,457 | 150 |
+        | 11,778-13,234 | 11,717 (79.8%) | 1,457 | 98 |
+        | 10,321-11,777 | 10,260 (69.8%) | 1,457 | 124 |
+        | 8,864-10,320 | 8,803 (59.9%) | 1,457 | 103 |
+        | 7,407-8,863 | 7,346 (50.0%) | 1,457 | 107 |
+
+        The tool scores later patients, and the paper validated on a later period (derived on January 2006 to July
+        2010, validated on August to December 2010, not public). The file has no dates; the ID order is taken as the
+        order of the requests, a judgement call checked against the paper's dated Table 2 (the curation notes give
+        the check, the evidence against it, and what would overturn it: row dates, or the owner's account of the IDs).
+        A window of 1,457 patients is about five and a half months at the file's 267 patients a month, close to the
+        paper's five-month validation period; the source names no refit cadence. The curator chose windows of 1,469
+        rows; with the gap the oldest of those trains on 49.6%, so they are 12 rows shorter until the horizon is
+        signed off. Gap: 60 rows, about one week, for the culture result, which arrives one to five days after the
+        request; the rank has no calendar, so the gap is an estimate. The time key `id_rank` is the ID's rank, no
+        model input; the ID itself is dropped.
+    """
 
     # Task
     target = "bacteremia"
@@ -280,7 +328,8 @@ class BacteremiaVienna(AbstractCuratedDataset):
         # the target as No / Yes (CLEAN-25)
         df[self.target] = df["BloodCulture"].map({"no": "No", "yes": "Yes"})
         assert df[self.target].notna().all()
-        # the identifier and the raw target
+        # the time key: the ID's rank (its order, not its gaps; curation notes), then the identifier and the raw target
+        df["id_rank"] = df["ID"].rank(method="first").astype(int)
         df = drop_columns(df, ["ID", "BloodCulture"])
         # impossible values to missing: haematocrit near 0 (MCHC normal, RBC missing), potassium 36.62 mmol/L
         df.loc[df["HCT"] < 1, "HCT"] = np.nan
@@ -345,11 +394,12 @@ class BacteremiaVienna(AbstractCuratedDataset):
                 shares,
             ),
             Decision(
-                "ID order is not used as time",
+                "ID order taken as time",
                 "Along the ID, the missing share of some tests drifts while the bacteremia rate does not; the drifts "
-                "point the way the paper's dated Table 2 shifts from the derivation to the validation period, but the "
-                "IDs are undocumented and no row has a date, so the split is random (ForcedIIDFromTemporal) unless "
-                "the ID order is accepted as time.",
+                "point the way the paper's dated Table 2 shifts from the derivation to the validation period, so the "
+                "ID order is taken as the order of the requests (CC 2026-12-01, Andrej), a judgement call: the IDs "
+                "are undocumented and no row has a date. Row dates or the owner's account of the IDs would overturn "
+                "it. The split is five windows on the ID's rank.",
                 by_id,
             ),
             Decision(

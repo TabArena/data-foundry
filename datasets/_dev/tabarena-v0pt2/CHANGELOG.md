@@ -1,5 +1,23 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-01, the curator's second marks on the gap datasets (no container built)
+
+The decided issues are resolved in each record's `## Review`; the questions in the notes are answered there with
+measurements and stay open (ALeRCE 5, London 3 and 4, Kepler 1, ELS 3, crash2 3).
+
+- bacteremia_vienna (Andrej, issues 1 B, 4 B): the ID order is taken as time; five windows of 1,457 patients on the ID
+  rank with a 60-row gap (`L-ORDER.windows`), each training on 50.0% to 89.7% of the rows (1,469-row windows would
+  train the oldest on 49.6%); the windows wait on the new horizon block H. The ID stays out of the features.
+- crash2_trauma_early_death (Andrej, issue 5 b): four classes replace the binary target: alive at 28 days (17,048),
+  death from head injury (1,224), from bleeding (1,063), from another cause (789); multiclass, fallback `log_loss`.
+  Issues 2 (C, listed under `L-PLACE.random`) and 4 signed off as built.
+- pump_it_up_tanzania_water_points (Andrej, issue 7 B): 8,778 of the competition's unlabelled test points, matched one
+  to one by name and 0.01-degree cell to the Ministry of Water's July 2015 register, take the register's status:
+  68,117 points (54.3% functional, 7.2% needs repair, 38.5% non functional); the register is a second source.
+- alerce_ztf_light_curve_classes (Andrej, issue 1 A): kept in scope; the scope note gives the sequence-model test
+  (log loss: LightGBM on the 152 features 0.509, GRU 0.795, 1D-CNN 0.907).
+- hsls09_postsecondary_enrollment (Andrej, issue 4 A): race and ethnicity stay as inputs; notes only.
+
 ## 2026-11-30, the curator's first marks on the thirteen gap datasets (no container built)
 
 The decided issues are resolved in each record's `## Review`; the questions in the notes are answered there and stay

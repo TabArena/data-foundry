@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: alerce_ztf_light_curve_classes
 container_format: 2
-checksum: v2:b4f7565a66038a8403bd01b41badf045d134a44c28dd2592be85a9997894952a
+checksum: v2:9f1d52a5c202eff6770b3e1b62703cc82d20d42918fc5aa6b32b3a8ee388d467
 build: null
 build_stale: false
 raw_files:
@@ -84,7 +84,7 @@ decisions: []
 
 Multiclass classification of `classALeRCE`, scored with `log_loss` on grouped splits by `sky_object`. 123,496 rows and 152 features. Source: Other (2020).
 
-Not built yet. The current definition gives checksum `v2:b4f7565a66038a8403bd01b41badf045d134a44c28dd2592be85a9997894952a`.
+Not built yet. The current definition gives checksum `v2:9f1d52a5c202eff6770b3e1b62703cc82d20d42918fc5aa6b32b3a8ee388d467`.
 
 ## In brief
 
@@ -280,8 +280,14 @@ Sanchez-Saez et al. (2021).
   published comparison of a light-curve (sequence) model on this labelled set was found (searched
   2026-11-29). The nearest, by the ALeRCE team (ATAT, Cabrera-Vives et al. 2024, A&A 689, A289), puts a
   transformer on light curves plus tabular features at macro F1 82.9 against 79.4 for ALeRCE's balanced
-  hierarchical random forest on 429 features, on the simulated ELAsTiCC set, not ZTF. Tabular models are
-  competitive here, not shown to be better (SEL-12).
+  hierarchical random forest on 429 features, on the simulated ELAsTiCC set, not ZTF. Measured here: the
+  alert light curves (detections up to 9 June 2020, from the ALeRCE API) of a class-stratified sample of
+  15,462 labelled objects (every id of a class up to 1,500), 3 folds grouped by star x 2 seeds: LightGBM on
+  the 152 features scores log loss 0.509 and balanced accuracy 0.742, a bidirectional GRU on the light curve
+  0.795 / 0.625, a dilated 1D-CNN 0.907 / 0.570, and either network with the 152 features added 0.618-0.629
+  / 0.669-0.675; the sequence models do better only on the rarest supernova classes (SNIbc, SLSN). The
+  networks are untuned and see detections only (no non-detections, no AllWISE colours). Tabular models are
+  competitive here, and beat the sequence models tested (SEL-12).
 - Classes: the 15 of the paper's bottom level, as named there; the hierarchical top level (transient,
   stochastic, periodic) is another framing of the same labels and is not shipped.
 - Time basis: RetrospectiveFillIn: the paper trains on the catalogue-labelled sources and classifies the 868,371 ZTF sources of the same period with features computed at the same data cut (9 June 2020; Sec. 5.3, the Zenodo classifications), so the test objects stand for unlabelled sources of that period, which are not later than the labelled ones (first-alert year 2020 for 1.2% of the unlabelled against 4.7% of the labelled). The daily-stream (forward) reading is not taken: every feature is read at the 9 June 2020 cut, so no row holds a source as of its first classification; forward against contemporaneous by the id's year scores 0.293 against 0.276 (2019) and 0.175 against 0.171 (2020), a partial reading on two years that mostly shifts the class mix. Not tested: sources ZTF finds later, with shorter light curves, and the unlabelled stream's class mix.
@@ -304,6 +310,8 @@ The source's random split of ids scores the same (log loss 0.2094 against 0.2090
   same region; a split by sky tile raises the YSO log loss from 0.52 to 0.91.
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 82,273 to 82,370 rows, test 41,126 to 41,223 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|

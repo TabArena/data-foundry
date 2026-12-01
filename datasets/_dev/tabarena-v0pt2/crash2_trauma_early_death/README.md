@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: crash2_trauma_early_death
 container_format: 2
-checksum: v2:c7b59b1b91cce4e3e81c04e84b0b9b65e6e6a3d03433183fc3ab8bb128ba3bd5
+checksum: v2:23fc1bed7549546c413bf80a83bd81c7300197fda5843c75a4c1f996bc3f6876
 build: null
 build_stale: false
 raw_files:
@@ -15,13 +15,13 @@ data:
     float64: 10
   n_test_dataset_rows: null
 task:
-  target: died_within_28_days
-  problem_type: binary_classification
-  metric: roc_auc
+  target: outcome_28_days
+  problem_type: multiclass_classification
+  metric: log_loss
   metric_origin: fallback
   scoring_columns: null
   split_regime: iid
-  stratify_on: died_within_28_days
+  stratify_on: outcome_28_days
   time_on: null
   group_on: null
   group_labels: null
@@ -57,19 +57,19 @@ decisions: []
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Binary classification of `died_within_28_days`, scored with `roc_auc` on IID splits. 20,124 rows and 12 features. Source: Other (2015).
+Multiclass classification of `outcome_28_days`, scored with `log_loss` on IID splits. 20,124 rows and 12 features. Source: Other (2015).
 
-Not built yet. The current definition gives checksum `v2:c7b59b1b91cce4e3e81c04e84b0b9b65e6e6a3d03433183fc3ab8bb128ba3bd5`.
+Not built yet. The current definition gives checksum `v2:23fc1bed7549546c413bf80a83bd81c7300197fda5843c75a4c1f996bc3f6876`.
 
 ## In brief
 
-**Question.** Will a bleeding trauma patient die in hospital within four weeks?
+**Question.** Will a bleeding trauma patient die in hospital within four weeks, and if so, of a head injury, of bleeding or of another cause?
 
-**Use case.** An emergency clinician, at the first assessment of an adult trauma patient who is bleeding or at risk of it, estimates the risk of early death from a few bedside measurements to triage the patient and speed up imaging, surgery and transfusion, as the CRASH-2 prognostic model was built to do (Perel et al. 2012).
+**Use case.** An emergency clinician, at the first assessment of an adult trauma patient who is bleeding or at risk of it, estimates the risk of early death from a few bedside measurements to triage the patient, as the CRASH-2 prognostic model was built to do (Perel et al. 2012); the risk per cause points to the decision: imaging and neurosurgery for a head injury, haemorrhage control and transfusion for bleeding.
 
 **One row.** One adult trauma patient with, or at risk of, significant bleeding, enrolled within eight hours of injury at one of 274 hospitals in 40 countries (CRASH-2 trial, May 2005 to January 2010).
 
-**Predicted.** Whether the patient dies in hospital within 28 days of randomisation (15% do).
+**Predicted.** Whether the patient dies in hospital within 28 days of randomisation, and the main cause of death the hospital's clinician gave: alive (84.7%), head injury death (6.1%), bleeding death (5.3%), other death (3.9%).
 
 **Known at prediction time.** Age, sex, hours since injury, blunt or penetrating injury, systolic blood pressure, respiratory rate, capillary refill time, heart rate and the Glasgow Coma Scale with its three parts, as written on the entry form before randomisation.
 
@@ -77,7 +77,7 @@ Not built yet. The current definition gives checksum `v2:c7b59b1b91cce4e3e81c04e
 
 **Our changes to the source.** We keep only the entry-form items and drop the outcome form (deaths, surgery, transfusions, the trial drug's doses), the trial numbers and the randomisation date; the 80 patients without an outcome form and 3 deaths without a date are left out.
 
-> **Use case fit: approximate (a stand-in with a known gap).** The inputs are what the clinician has at the bedside and the label is the trial's primary outcome, but the test patients come from hospitals seen in training, while the model is used at others; the country's income level, a predictor of the published model, is withheld.
+> **Use case fit: approximate (a stand-in with a known gap).** The inputs are what the clinician has at the bedside and the label is the trial's primary outcome split by the main cause of death, but the test patients come from hospitals seen in training, while the model is used at others; the country's income level, a predictor of the published model, is withheld; the cause is one clinician's attribution, and no published model predicts it.
 
 ## Files in this folder
 
@@ -128,25 +128,25 @@ Only curators run `build`, when the dataset ships.
 | reference | crash2data2015 |
 | copy: hbiostat crash2 | Other: https://hbiostat.org/data/repo/crash2.html; license: hbiostat.org/data: 'Permission is granted to anyone wishing to use the data sets provided here', citing the original paper and noting 'Data obtained from http://hbiostat.org/data courtesy of the Vanderbilt University Department of Biostatistics'; the data itself is CC BY 3.0 (the publication) |
 | rows x columns | 20,124 x 13 |
-| task.target | died_within_28_days |
-| task.problem_type | binary_classification |
-| task.metric | roc_auc |
+| task.target | outcome_28_days |
+| task.problem_type | multiclass_classification |
+| task.metric | log_loss |
 | task.split_regime | iid |
-| task.stratify_on | died_within_28_days |
+| task.stratify_on | outcome_28_days |
 
 **Metric**
 
 | field | value |
 |---|---|
-| name | `roc_auc` (standard; takes proba; higher is better) |
+| name | `log_loss` (standard; takes proba; lower is better) |
 | origin | fallback: the default for the problem type: the source defines no metric the task would use in practice |
-| definition | area under the ROC curve |
-| reason | Perel et al. 2012 (BMJ 345:e5166), the prognostic model on these patients, judge it by discrimination (C statistic) and calibration side by side, with no single criterion (MET-5); the trial's own papers test a treatment, not a prediction. A C statistic with calibration asks for probabilities: the fallback ROC AUC is the C statistic (MET-8). |
+| definition | mean of -log p(true class) |
+| reason | No source scores the cause of death: Perel et al. 2012 (BMJ 345:e5166), the prognostic model on these patients, predict all-cause death and judge it by discrimination (C statistic) and calibration side by side, with no single criterion (MET-5); the trial's own papers test a treatment, not a prediction. A risk per cause asks for probabilities: the multiclass fallback, log loss (MET-8; CC 2026-12-01, Andrej). |
 
 <details>
 <summary>Feature types: 3 categorical, 0 string, 0 datetime</summary>
 
-- categorical (3): `sex`, `injury_type`, `died_within_28_days`
+- categorical (3): `sex`, `injury_type`, `outcome_28_days`
 - string (0): none
 - datetime (0): none
 
@@ -173,13 +173,13 @@ Only curators run `build`, when the dataset ships.
 
 The first 5 of 20,124 rows of the final frame (random rows: the frame is shuffled); 12 of 13 columns, the target first. Cells are cut at 40 characters.
 
-| died_within_28_days | sex | age | hours_since_injury | injury_type | systolic_bp | respiratory_rate | capillary_refill_time | heart_rate | gcs_eye | gcs_motor | gcs_verbal |
+| outcome_28_days | sex | age | hours_since_injury | injury_type | systolic_bp | respiratory_rate | capillary_refill_time | heart_rate | gcs_eye | gcs_motor | gcs_verbal |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| No | female | 58 | 2 | blunt | 70 | 44 | 4 | 140 | 4 | 6 | 5 |
-| No | male | 22 | 5 | blunt | 110 | 18 | 3 | 120 | nan | nan | nan |
-| No | male | 18 | 0.5 | penetrating | 50 | 25 | 2 | 50 | 4 | 6 | 5 |
-| Yes | male | 17 | 1 | penetrating | nan | 30 | 5 | 60 | 3 | 5 | 4 |
-| No | male | 70 | 3.5 | blunt | 80 | 18 | 2 | 68 | 4 | 6 | 5 |
+| Alive | male | 19 | 3 | blunt | 110 | 18 | 6 | 104 | 3 | 6 | 4 |
+| Alive | male | 22 | 6 | blunt | 110 | 20 | 5 | 100 | 4 | 6 | 4 |
+| Alive | male | 40 | 1 | blunt | 120 | 20 | 2 | 96 | 3 | 5 | 3 |
+| Alive | female | 26 | 3 | blunt | 120 | 16 | 3 | 100 | 4 | 6 | 5 |
+| Alive | female | 40 | 1 | penetrating | 100 | 26 | 2 | 100 | 4 | 6 | 4 |
 
 ## Curation notes
 
@@ -203,15 +203,26 @@ Biostatistics), made from the trials unit's CSV, read with the trials unit's dat
   it cannot be a feature. Its effect (death from all causes 14.5% against 16.0%, CRASH-2 Lancet 2010)
   stays in the label as variation the inputs cannot explain. The trial numbers (box and pack) do not reveal
   it without the randomisation list.
-- Target: Yes when the outcome form dates the death at most 28 days after randomisation, the trial's primary
-  outcome; 3,076 of 20,124 patients (15.3%), the death count Perel et al. 2012 give for 20,127 patients. Ten
-  deaths dated 30 to 397 days after randomisation are No: alive at day 28.
+- Target, four classes (CC 2026-12-01, Andrej: "the four task target is the most reasonable for triaging
+  since it is the one that actually can steer treatment decisions"), in place of the binary death within 28
+  days shipped until 2026-12-01: a death the outcome form dates at most 28 days after randomisation (the
+  trial's primary outcome; 3,076 of 20,124 patients, 15.3%, the death count Perel et al. 2012 give for 20,127
+  patients) is split by the form's main cause of death: Head injury death 1,224 (6.1%), Bleeding death 1,063
+  (5.3%), Other death 789 (3.9%: multi organ failure 442, other 266, pulmonary embolism 39, myocardial
+  infarction 29, stroke 13); every other patient is Alive, 17,048 (84.7%). Ten deaths dated 30 to 397 days
+  after randomisation are Alive: alive at day 28. Every death within 28 days has a cause: one main cause,
+  ticked by the hospital's clinician from seven codes; the "other" code's free text holds sepsis, ARDS,
+  respiratory failure, about 20 mixed causes ("bleeding & head injury") and 14 "Missing data", so Other death
+  is a mixed class. Three classes of exactly no death, head-injury death and bleeding death would drop the 789
+  other deaths by their outcome, an easier task than in use; all-cause death read off the four classes (one
+  minus the probability of Alive) scores as the binary task did (LightGBM, 3 folds x 3 repeats, ROC AUC 0.839
+  against 0.840; 2026-11-30).
 - Rows left out: the 80 patients without an outcome form (no label), and 3 patients whose outcome form gives a
   cause of death (multi organ failure) but no date and no discharge, so the day of death is unknown.
 - Dropped: every column of the outcome form (filled in at death, discharge or day 28), the form numbers, the
   trial's box and pack numbers (a box went to one hospital: a site fragment), the form's route to the trial
   centre (a trial procedure and a site proxy) and the randomisation date (in a random split, a hospital's
-  enrolment period).
+  enrolment period). The cause of death leaves after it builds the target.
 - Missing values: a Glasgow Coma Scale part of 0 is missing (the dictionary's ranges start at 1). 1,642 rows
   have a part of 0: in 1,639 all three parts are 0 and the total differs from their sum; in 3 only the verbal
   part is 0 and the total equals eye + motor, so those 3 totals are set missing too; the total, recorded in
@@ -226,14 +237,16 @@ Biostatistics), made from the trials unit's CSV, read with the trials unit's dat
 - Note: the Glasgow Coma Scale parts and total stay numbers (CLEAN-14): the dictionary gives no words per
   level.
 - Note: the model of Perel et al. 2012 also uses the country's income level, which the release withholds.
-- Time basis: ForcedIIDFromTemporal: patients enrolled one by one from May 2005 to January 2010, each dated by randomisation; a model at the first assessment is used on later patients, but the use case's question is a new hospital, which the release cannot key (Group basis). Later patients are untested. Forward against contemporaneous training on the last three half-years moves ROC AUC by +0.001, -0.009 and -0.016 (SE about 0.004): the relation leans not flat, and the death rate falls from 19.0% (2005) to 14.7% (2009), so it is not taken as stationary. The randomisation date is dropped: in a random split it stands for a hospital's enrolment period, and it adds +0.001.
-- Group basis: ForcedIIDFromGrouped: the use case predicts for patients of hospitals the model has not seen (Perel et al. 2012 validate the model on another country's trauma registry), but the release withholds the hospital and the country, which the trials unit gives only on request. Each treatment box of eight packs went to one hospital, so a box is a fragment of a hospital: 2,719 boxes, median 8 patients, a patient's death correlating 0.16 with the death rate of the rest of their box. Overlap left: test patients have patients of their own hospital in training. Grouping by box moves ROC AUC by +0.001 (SE 0.002), noise; the training rows' death rate of the patient's box adds +0.004 (SE 0.001), a lower bound of the optimism for a new hospital. Calibration at a new hospital, where Perel's income term is missing, is not measured.
+- Time basis: ForcedIIDFromTemporal: patients enrolled one by one from May 2005 to January 2010, each dated by randomisation; a model at the first assessment is used on later patients, but the use case's question is a new hospital, which the release cannot key (Group basis). Later patients are untested. On all-cause death (the binary target shipped until 2026-12-01), forward against contemporaneous training on the last three half-years moves ROC AUC by +0.001, -0.009 and -0.016 (SE about 0.004): the relation leans not flat, and the death rate falls from 19.0% (2005) to 14.7% (2009), so it is not taken as stationary. The randomisation date is dropped: in a random split it stands for a hospital's enrolment period, and it adds +0.001.
+- Group basis: ForcedIIDFromGrouped: the use case predicts for patients of hospitals the model has not seen (Perel et al. 2012 validate the model on another country's trauma registry), but the release withholds the hospital and the country, which the trials unit gives only on request. Each treatment box of eight packs went to one hospital, so a box is a fragment of a hospital: 2,719 boxes, median 8 patients, a patient's death correlating 0.16 with the death rate of the rest of their box. Overlap left: test patients have patients of their own hospital in training. On all-cause death (the binary target shipped until 2026-12-01), grouping by box moves ROC AUC by +0.001 (SE 0.002), noise; the training rows' death rate of the patient's box adds +0.004 (SE 0.001), a lower bound of the optimism for a new hospital. Calibration at a new hospital, where Perel's income term is missing, is not measured.
 
 ## Splits
 
-Repeated 3-fold cross-validation over the rows, stratified on `died_within_28_days`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 20,124 rows (SPLIT-33).
+Repeated 3-fold cross-validation over the rows, stratified on `outcome_28_days`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 20,124 rows (SPLIT-33).
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 13,416 rows, test 6,708 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
@@ -265,7 +278,7 @@ Repeated 3-fold cross-validation over the rows, stratified on `died_within_28_da
 |---|---|---|---|---|---|
 | sex | category | 1 | 0 | 2 | male, female |
 | injury_type | category | 0 | 0 | 3 | blunt, penetrating, blunt and penetrating |
-| died_within_28_days | category | 0 | 0 | 2 | No, Yes |
+| outcome_28_days | category | 0 | 0 | 4 | Alive, Head injury death, Bleeding death, Other death |
 | gcs_verbal | float64 | 2366 | 11.76 | 5 | 5.0, 4.0, 1.0, 2.0, 3.0 |
 | gcs_eye | float64 | 2360 | 11.73 | 4 | 4.0, 3.0, 1.0, 2.0 |
 | gcs_motor | float64 | 2360 | 11.73 | 6 | 6.0, 5.0, 4.0, 1.0, 3.0, 2.0 |
@@ -281,10 +294,12 @@ Repeated 3-fold cross-validation over the rows, stratified on `died_within_28_da
 
 ### Target distribution
 
-| died_within_28_days | count | pct |
+| outcome_28_days | count | pct |
 |---|---|---|
-| No | 17048 | 84.71 |
-| Yes | 3076 | 15.29 |
+| Alive | 17048 | 84.71 |
+| Head injury death | 1224 | 6.08 |
+| Bleeding death | 1063 | 5.28 |
+| Other death | 789 | 3.92 |
 
 ### Numeric features
 
@@ -305,11 +320,13 @@ Repeated 3-fold cross-validation over the rows, stratified on `died_within_28_da
 
 | column | rank | value | count | pct |
 |---|---|---|---|---|
-| died_within_28_days | 1 | No | 17048 | 84.71 |
-| died_within_28_days | 2 | Yes | 3076 | 15.29 |
 | injury_type | 1 | blunt | 11151 | 55.41 |
 | injury_type | 2 | penetrating | 6521 | 32.4 |
 | injury_type | 3 | blunt and penetrating | 2452 | 12.18 |
+| outcome_28_days | 1 | Alive | 17048 | 84.71 |
+| outcome_28_days | 2 | Head injury death | 1224 | 6.08 |
+| outcome_28_days | 3 | Bleeding death | 1063 | 5.28 |
+| outcome_28_days | 4 | Other death | 789 | 3.92 |
 | sex | 1 | male | 16866 | 83.81 |
 | sex | 2 | female | 3257 | 16.18 |
 | sex | 3 | &lt;NA> | 1 | 0 |

@@ -22,6 +22,11 @@ LABEL_DAYS = 28
 """The trial's primary outcome is death in hospital within four weeks; the outcome form closes at discharge, transfer
 or day 28 after randomisation, whichever comes first."""
 
+CAUSE_CLASSES = {"head injury": "Head injury death", "bleeding": "Bleeding death"}
+"""The outcome form's main cause of a death within 28 days, as the target's classes; the other five codes (multi
+organ failure, other, pulmonary embolism, myocardial infarction, stroke) are "Other death", and a patient not dead in
+hospital by day 28 is "Alive"."""
+
 # The baseline items of the entry form (questions 4 to 14), read before randomisation: the model inputs, renamed.
 BASELINE = {
     "sex": "sex",
@@ -46,7 +51,7 @@ DROPPED_COLUMNS = {
     "trandomised": "randomisation date: dates the row; in a random split a proxy of the site's enrolment period",
     "outcomeid": "database number of the outcome form (missing for the 80 patients without one)",
     "ddeath": "outcome form: date of death (builds the target)",
-    "cause": "outcome form: main cause of death",
+    "cause": "outcome form: main cause of death (builds the target)",
     "scauseother": "outcome form: cause of death in words",
     "status": "outcome form: discharged, still in hospital or transferred, if alive",
     "ddischarge": "outcome form: date of discharge, transfer or day 28",
@@ -83,18 +88,25 @@ and the total equals eye + motor, so those 3 totals were summed with a part not 
 
 class Crash2TraumaEarlyDeath(AbstractCuratedDataset):
     task_summary = TaskSummary(
-        question="Will a bleeding trauma patient die in hospital within four weeks?",
+        question=(
+            "Will a bleeding trauma patient die in hospital within four weeks, and if so, of a head injury, of "
+            "bleeding or of another cause?"
+        ),
         use_case=(
             "An emergency clinician, at the first assessment of an adult trauma patient who is bleeding or at risk "
-            "of it, estimates the risk of early death from a few bedside measurements to triage the patient and "
-            "speed up imaging, surgery and transfusion, as the CRASH-2 prognostic model was built to do "
-            "(Perel et al. 2012)."
+            "of it, estimates the risk of early death from a few bedside measurements to triage the patient, as the "
+            "CRASH-2 prognostic model was built to do (Perel et al. 2012); the risk per cause points to the decision: "
+            "imaging and neurosurgery for a head injury, haemorrhage control and transfusion for bleeding."
         ),
         row=(
             "One adult trauma patient with, or at risk of, significant bleeding, enrolled within eight hours of "
             "injury at one of 274 hospitals in 40 countries (CRASH-2 trial, May 2005 to January 2010)."
         ),
-        predicted="Whether the patient dies in hospital within 28 days of randomisation (15% do).",
+        predicted=(
+            "Whether the patient dies in hospital within 28 days of randomisation, and the main cause of death the "
+            "hospital's clinician gave: alive (84.7%), head injury death (6.1%), bleeding death (5.3%), other "
+            "death (3.9%)."
+        ),
         known=(
             "Age, sex, hours since injury, blunt or penetrating injury, systolic blood pressure, respiratory rate, "
             "capillary refill time, heart rate and the Glasgow Coma Scale with its three parts, as written on the "
@@ -111,9 +123,10 @@ class Crash2TraumaEarlyDeath(AbstractCuratedDataset):
         ),
         fit="approximate",
         fit_reason=(
-            "The inputs are what the clinician has at the bedside and the label is the trial's primary outcome, "
-            "but the test patients come from hospitals seen in training, while the model is used at others; the "
-            "country's income level, a predictor of the published model, is withheld."
+            "The inputs are what the clinician has at the bedside and the label is the trial's primary outcome "
+            "split by the main cause of death, but the test patients come from hospitals seen in training, while "
+            "the model is used at others; the country's income level, a predictor of the published model, is "
+            "withheld; the cause is one clinician's attribution, and no published model predicts it."
         ),
     )
 
@@ -164,7 +177,8 @@ class Crash2TraumaEarlyDeath(AbstractCuratedDataset):
         the trials unit gives only on request. Each treatment box of eight packs went to one hospital, so a box is a
         fragment of a hospital: 2,719 boxes, median 8 patients, a patient's death correlating 0.16 with the
         death rate of the rest of their box. Overlap left: test patients have patients of their own hospital in
-        training. Grouping by box moves ROC AUC by +0.001 (SE 0.002), noise; the training rows' death rate of the
+        training. On all-cause death (the binary target shipped until 2026-12-01), grouping by box moves ROC AUC by
+        +0.001 (SE 0.002), noise; the training rows' death rate of the
         patient's box adds +0.004 (SE 0.001), a lower bound of the optimism for a new hospital. Calibration at a new
         hospital, where Perel's income term is missing, is not measured.
         """,
@@ -174,8 +188,8 @@ class Crash2TraumaEarlyDeath(AbstractCuratedDataset):
         """
         patients enrolled one by one from May 2005 to January 2010, each dated by randomisation; a model at the first
         assessment is used on later patients, but the use case's question is a new hospital, which the release cannot
-        key (Group basis). Later patients are untested. Forward against contemporaneous training on the last three
-        half-years moves ROC AUC by +0.001, -0.009 and -0.016 (SE about 0.004): the relation leans not flat, and the
+        key (Group basis). Later patients are untested. On all-cause death (the binary target shipped until
+        2026-12-01), forward against contemporaneous training on the last three half-years moves ROC AUC by +0.001, -0.009 and -0.016 (SE about 0.004): the relation leans not flat, and the
         death rate falls from 19.0% (2005) to 14.7% (2009), so it is not taken as stationary. The randomisation date
         is dropped: in a random split it stands for a hospital's enrolment period, and it adds +0.001.
         """,
@@ -208,15 +222,26 @@ class Crash2TraumaEarlyDeath(AbstractCuratedDataset):
           it cannot be a feature. Its effect (death from all causes 14.5% against 16.0%, CRASH-2 Lancet 2010)
           stays in the label as variation the inputs cannot explain. The trial numbers (box and pack) do not reveal
           it without the randomisation list.
-        - Target: Yes when the outcome form dates the death at most 28 days after randomisation, the trial's primary
-          outcome; 3,076 of 20,124 patients (15.3%), the death count Perel et al. 2012 give for 20,127 patients. Ten
-          deaths dated 30 to 397 days after randomisation are No: alive at day 28.
+        - Target, four classes (CC 2026-12-01, Andrej: "the four task target is the most reasonable for triaging
+          since it is the one that actually can steer treatment decisions"), in place of the binary death within 28
+          days shipped until 2026-12-01: a death the outcome form dates at most 28 days after randomisation (the
+          trial's primary outcome; 3,076 of 20,124 patients, 15.3%, the death count Perel et al. 2012 give for 20,127
+          patients) is split by the form's main cause of death: Head injury death 1,224 (6.1%), Bleeding death 1,063
+          (5.3%), Other death 789 (3.9%: multi organ failure 442, other 266, pulmonary embolism 39, myocardial
+          infarction 29, stroke 13); every other patient is Alive, 17,048 (84.7%). Ten deaths dated 30 to 397 days
+          after randomisation are Alive: alive at day 28. Every death within 28 days has a cause: one main cause,
+          ticked by the hospital's clinician from seven codes; the "other" code's free text holds sepsis, ARDS,
+          respiratory failure, about 20 mixed causes ("bleeding & head injury") and 14 "Missing data", so Other death
+          is a mixed class. Three classes of exactly no death, head-injury death and bleeding death would drop the 789
+          other deaths by their outcome, an easier task than in use; all-cause death read off the four classes (one
+          minus the probability of Alive) scores as the binary task did (LightGBM, 3 folds x 3 repeats, ROC AUC 0.839
+          against 0.840; 2026-11-30).
         - Rows left out: the 80 patients without an outcome form (no label), and 3 patients whose outcome form gives a
           cause of death (multi organ failure) but no date and no discharge, so the day of death is unknown.
         - Dropped: every column of the outcome form (filled in at death, discharge or day 28), the form numbers, the
           trial's box and pack numbers (a box went to one hospital: a site fragment), the form's route to the trial
           centre (a trial procedure and a site proxy) and the randomisation date (in a random split, a hospital's
-          enrolment period).
+          enrolment period). The cause of death leaves after it builds the target.
         - Missing values: a Glasgow Coma Scale part of 0 is missing (the dictionary's ranges start at 1). 1,642 rows
           have a part of 0: in 1,639 all three parts are 0 and the total differs from their sum; in 3 only the verbal
           part is 0 and the total equals eye + motor, so those 3 totals are set missing too; the total, recorded in
@@ -234,14 +259,14 @@ class Crash2TraumaEarlyDeath(AbstractCuratedDataset):
     """
 
     # Task
-    target = "died_within_28_days"
-    problem_type = "binary_classification"
+    target = "outcome_28_days"
+    problem_type = "multiclass_classification"
     metric = Metric.fallback(
         reason=(
-            "Perel et al. 2012 (BMJ 345:e5166), the prognostic model on these patients, judge it by discrimination "
-            "(C statistic) and calibration side by side, with no single criterion (MET-5); the trial's own papers "
-            "test a treatment, not a prediction. A C statistic with calibration asks for probabilities: the fallback "
-            "ROC AUC is the C statistic (MET-8)."
+            "No source scores the cause of death: Perel et al. 2012 (BMJ 345:e5166), the prognostic model on these "
+            "patients, predict all-cause death and judge it by discrimination (C statistic) and calibration side by "
+            "side, with no single criterion (MET-5); the trial's own papers test a treatment, not a prediction. A "
+            "risk per cause asks for probabilities: the multiclass fallback, log loss (MET-8; CC 2026-12-01, Andrej)."
         )
     )
 
@@ -253,10 +278,12 @@ class Crash2TraumaEarlyDeath(AbstractCuratedDataset):
         # 1. Rows without a label: no outcome form (80 patients), or a cause of death without a date (3 patients).
         df = df[df["outcomeid"].notna()]
         df = df[~(df["cause"].notna() & df["ddeath"].isna())]
-        # 2. The target: a death dated within 28 days of randomisation (the trial's primary outcome). Both dates are
-        #    whole days since 1960 in the Stata file.
-        death_day = df["ddeath"] - df["trandomised"]
-        df["died_within_28_days"] = np.where(death_day.le(LABEL_DAYS), "Yes", "No")
+        # 2. The target: a death dated within 28 days of randomisation (the trial's primary outcome), by its main
+        #    cause of death; everyone else is alive at day 28. Both dates are whole days since 1960 in the Stata file.
+        died = (df["ddeath"] - df["trandomised"]).le(LABEL_DAYS)
+        cause = df["cause"].astype(object)
+        assert cause[died].notna().all(), "a death within 28 days without a cause"
+        df["outcome_28_days"] = np.where(died, cause.map(CAUSE_CLASSES).fillna("Other death"), "Alive")
         # 3. A Glasgow Coma Scale part of 0 is a part not assessed; a total that equals eye + motor while the verbal
         #    part is 0 was summed with a part not assessed (3 rows), so it is missing too.
         summed_without_verbal = df["gcsverbal"].eq(0) & df["gcs"].eq(df["gcseye"] + df["gcsmotor"])

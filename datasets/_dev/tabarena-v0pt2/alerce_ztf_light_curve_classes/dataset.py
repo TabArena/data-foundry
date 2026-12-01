@@ -237,8 +237,14 @@ class AlerceZtfLightCurveClasses(AbstractCuratedDataset):
           published comparison of a light-curve (sequence) model on this labelled set was found (searched
           2026-11-29). The nearest, by the ALeRCE team (ATAT, Cabrera-Vives et al. 2024, A&A 689, A289), puts a
           transformer on light curves plus tabular features at macro F1 82.9 against 79.4 for ALeRCE's balanced
-          hierarchical random forest on 429 features, on the simulated ELAsTiCC set, not ZTF. Tabular models are
-          competitive here, not shown to be better (SEL-12).
+          hierarchical random forest on 429 features, on the simulated ELAsTiCC set, not ZTF. Measured here: the
+          alert light curves (detections up to 9 June 2020, from the ALeRCE API) of a class-stratified sample of
+          15,462 labelled objects (every id of a class up to 1,500), 3 folds grouped by star x 2 seeds: LightGBM on
+          the 152 features scores log loss 0.509 and balanced accuracy 0.742, a bidirectional GRU on the light curve
+          0.795 / 0.625, a dilated 1D-CNN 0.907 / 0.570, and either network with the 152 features added 0.618-0.629
+          / 0.669-0.675; the sequence models do better only on the rarest supernova classes (SNIbc, SLSN). The
+          networks are untuned and see detections only (no non-detections, no AllWISE colours). Tabular models are
+          competitive here, and beat the sequence models tested (SEL-12).
         - Classes: the 15 of the paper's bottom level, as named there; the hierarchical top level (transient,
           stochastic, periodic) is another framing of the same labels and is not shipped.
     """
