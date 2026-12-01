@@ -51,6 +51,8 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-11-27):** review panel (full): ship after changes; disputed: SEL-5 (the label-rule inputs kept by a reading of the rule or by an amendment for rules that set part of the labels), LEAK-10 (the agreed recount of `tce_count_on_star` does not remove the unlabelled-sibling signal); for the curator: issues 1-3. Priority 4: gap +, use case 0, source +, shape +, risk 0 (physics and astronomy and multiclass are thin; the fit is approximate, labels from earlier vetting and partly rules; the open issues change notes, a marker or a rule's text, not the rows or the split).
 
+**Assessment (AI, 2026-12-01):** review issue 1 (retire for the label rules?), measured with untuned LightGBM, 3 star-grouped folds x 3 seeds: rules on shipped columns set at most 571 of the 15,737 labels (3.6%: 135 radius relabels, 171 MES-ratio, 265 period-459 days), at most 1,740 (11.1%) if the bootstrap rule, which read a later version of the shipped `boot_fap`, set every non-transiting label in its region; the rest are TCERT's human dispositions and two external contaminator lists. All rows 0.262 log loss, macro ROC AUC 0.976; rule inputs dropped 0.289, 0.968; the 1,389 rows over 25 Earth radii or at 455-465 days dropped 0.286, 0.973 on 14,348 rows (0.281 for the full model on the same rows); a depth-3 tree 0.878 on all features, 0.812 on the rule columns only. Retirement is not what the label-rule rule gives here; the options are in the issue, nothing changed in the definition.
+
 ## Review
 
 **Outcome:** added. NASA's Kepler Q1-Q17 DR24 threshold-crossing events with the Autovetter's training labels (NASA
@@ -94,7 +96,7 @@ odd-even statistic and transit count, stellar errors all 0).
 
 Weighed: source +, size +, gap + (no physics and astronomy task accepted), selection - (issue 3).
 
-**Main points:** Keep the label-rule inputs as a reading of the rule, or by amending it (1); keep the star's full TCE
+**Main points:** Keep the label-rule inputs as a reading of the rule or by amending it, drop them, or drop the 1,389 rows the rules made in full (1; retirement measured and not supported, 2026-12-01); keep the star's full TCE
 count with a note on the unlabelled-sibling signal (2); add the `Selection Bias` marker (3); keep
 the stellar values and errors that still show follow-up spectroscopy (4); keep the star split despite the cross-star
 ephemeris twins (5).
@@ -166,6 +168,81 @@ ephemeris twins (5).
      target is a rule.
    [^must]: principles.md, "Exceptions and amendments": "A Must has no exceptions: only a higher-ranked Must overrides
      it, and anything else is an amendment." The builder's first draft kept the inputs "as an exception", withdrawn.
+
+   **Andrej (2026-12-01, discuss):** To me this sounds like a case for retirement. If the target was set by deterministic rules on the features, we treat it as deterministic and retire usually. Why didn't you see that? Or am I wrong?
+
+   **Answer (AI, 2026-12-01):** the review saw the rules, but it did not put retirement on the table or say why it
+   does not follow; that was a miss. On the numbers, you are right for two regions and not for the task.
+   - **Asked:** is the target set by deterministic rules on the features, so that we retire it as in the earlier
+     rule cases?
+   - **Where the labels come from** (the DR24 Autovetter document, KSCI-19091 section 6; McCauliff et al. 2015
+     section 4 for the method's first, Q1-Q12 training set, which used only human dispositions):
+     - planet candidate (3,600): the Kepler vetting team's (TCERT) dispositions in the cumulative KOI table, from the
+       manual Q1-Q12 and Q1-Q16 vetting, matched by ephemeris; the one rule is that a candidate over 25 Earth radii
+       became a false positive (135 relabelled);
+     - false positive (9,596): TCERT's false positives, the 135 relabelled candidates, and up to 1,437 events matched
+       to an external list of eclipsing-binary contaminators (added "if they were not already included among the TCERT
+       false positives"), so at least 8,024 are TCERT's own;
+     - non-transiting (2,541): up to 1,790 events TCERT's vetters called "not KOIs" in Q1-Q12 (in that triage two or
+       more vetters saw each event, McCauliff et al.), KOIs TCERT flagged not-transit-like, 210 matched to an external list of
+       RR Lyrae contaminators, and three rules: the 459-day period (265), both MES ratios under 0.5 (171) and the
+       bootstrap false-alarm test at 1e-11 of the 9.3 pipeline (count not given).
+     - The document does not give the counts after overlaps, so the human share is a bound: rules on columns we ship
+       set at most 571 labels (135 + 171 + 265, 3.6%); if the bootstrap rule set every non-transiting label in its
+       region of the shipped `boot_fap` (1,169), at most 1,740 (11.1%). The external lists (up to 1,647) read no
+       shipped column. The rest, at least about 85%, are human vetting decisions.
+   - **What the rules decide:** the period region (215 rows at 455-465 days, all non-transiting) is rule-made in
+     full. The radius region (1,193 rows) is rule-made in that it can hold no planet candidate; which of false
+     positive (1,027) and non-transiting (166) a row is was not set by the radius. The MES region (171 rows: 91
+     non-transiting, 80 false positive) and the bootstrap region (1,807 rows: 1,169, 633, 5) are mixed.
+   - **The precedents:** we retired when a rule set the whole label: NEWS2 (the published score is the label),
+     `audiology_diagnosis` (the hearing-loss type is read off the audiogram we ship), `biomechanical_orthopaedic`
+     (spondylolisthesis by the slip we ship), the first two `Trivial`, the rule beating or matching the methods. We kept
+     when the rule's part was dropped or did not carry the target: `account_debt_south_africa` (the inputs dropped,
+     the rest shipped) and `thyroid_discordant` (the label a reading of five tests, shallow trees well below the
+     methods). The label-rule rule itself does not say retire: drop the rule's inputs and test the rest; ship without
+     them when the rest is a real task; retire only when the rest has no signal, too few features are left, or the
+     rule beats the methods.
+   - **Measured** (untuned LightGBM, 3 star-grouped folds x 3 seeds; dummy log loss 0.934):
+
+     | Setting | Rows | log loss | macro ROC AUC |
+     |---|---|---|---|
+     | all rows, all 91 features (implemented) | 15,737 | 0.262 | 0.976 |
+     | the same model, scored outside the radius and 459-day regions | 14,348 | 0.281 | 0.973 |
+     | radius and 459-day rows dropped (D) | 14,348 | 0.286 | 0.973 |
+     | radius, 459-day and MES rows dropped | 14,214 | 0.284 | 0.973 |
+     | rule inputs dropped, 84 features (B) | 15,737 | 0.289 | 0.968 |
+     | depth-3 tree, all features | 15,737 | 0.533 | 0.878 |
+     | depth-3 tree, the rule columns only (radius, period, `boot_fap`, the MES statistics) | 15,737 | 0.659 | 0.812 |
+     | outside every rule region (the review's run, all features) | | 0.249 | |
+
+   - **Reading:** none of the retirement grounds holds. Without the rule inputs the rest predicts nearly as well
+     (0.289 against 0.262, 0.968 against 0.976 macro AUC); the rules on their own columns reach 0.812, far below the
+     methods; outside every rule region the task is as hard as on all rows. The rules shape 3.6% to 11.1% of the
+     labels, not the target. Where you are right: the period region, and the radius region's exclusion of planet
+     candidates, are rule-made in full, and a model gets those 1,389 rows (8.8%) almost free (log loss 0.085 in the
+     radius region). Dropping them costs little (0.286 against 0.281 for the full model on the same rows).
+   - **What the review weighed, and missed:** it counted the rule regions and measured them, and it asked only
+     whether the inputs stay as a reading or by an amendment (A or C). It did not test the rule's retirement grounds
+     in the issue, and it did not offer the rows the rules made in full as a choice. Both are below.
+   - **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep, as a reading of the rule (implemented) | 15,737 rows, 91 features | the task as the Autovetter was trained; 0.262 | keeps 1,389 rows whose class a rule fixed; our reading |
+     | B | Drop the rule inputs | 84 features: no `tce_prad`, `tce_prad_err`, bootstrap statistics, `tce_rsnrmes`; 0.289 | the rule's first branch, literally | loses the planet radius, a vetter's first read; the period stays, so the 459-day rows stay free |
+     | C | Keep, and amend the rule | as A, plus a partial-rule clause in the rule | a written answer for the next catalogue | an amendment from one dataset |
+     | D | Drop the rows the rules made in full | 14,348 rows (radius over 25 Earth radii or period 455-465 days, 1,389 dropped), 91 features; 0.286 | removes exactly the labels a rule fixed; keeps every input for the human-vetted rest | the model never sees giant-radius or 459-day events, which a vetter's rule settles anyway; MES and bootstrap rows stay |
+     | E | Retire (`Trivial`) | out of the benchmark | | no ground holds: the rest carries the task (0.289) and the rules reach 0.812 against 0.976 |
+
+   - **Recommendation:** D: it removes the part you object to, the labels a rule set in full, and leaves a task
+     labelled by people (with the mixed MES and bootstrap regions noted), at a cost of 0.005 log loss on the same
+     rows; no rule reading or amendment is needed. A stays defensible. Not E. **Decision:** A, B, C, D or E?
+
+   **Notes for the AI:** on D, drop in `_clean`, before the column drops, the rows with `tce_prad` over 25 or
+   `tce_period` from 455 to 465 days (1,389), rewrite the label-rule bullet, `task_summary` and every count (rows,
+   classes, stars, smallest class per fold), re-run `dataset check` and the task, leak and group probes, add a CC
+   line. On B, as the notes above say.
 
 2. **Keep the star's full TCE count, with a note on the unlabelled-sibling signal?**
 

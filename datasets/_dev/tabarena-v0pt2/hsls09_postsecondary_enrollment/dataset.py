@@ -308,8 +308,9 @@ class Hsls09PostsecondaryEnrollment(AbstractCuratedDataset):
           `X1BLACK` and their 2012 copies) and the parents' race (`X1PAR1RACE`, `X1PAR2RACE`, `X1MOMRACE`,
           `X1DADRACE` and their 2012 copies). They are known at the prediction point, no law bars them for advising
           outreach, and the model does not lean on them: without them and religion it scores ROC AUC 0.881 against
-          0.880 (LightGBM, 3 school-grouped folds). Whether race and ethnicity stay is decided together with the ELS
-          sibling (review issue 4).
+          0.880 (LightGBM, 3 school-grouped folds). Race and ethnicity stay by the curator's decision (review issue
+          4, A, 2026-12-01): no law forbids them, and the predictions decide who gets advising, application and
+          financial-aid help, where considering them may even make that help fairer.
         - Dropped: the parent's religious group (`P1RELIGGRP`, `P2RELIGGRP`, 2009 and 2012). No school records a
           family's religion and no source of this task uses it, and a programme that targets help would not use it;
           together with sex and race it moved the score by 0.001 (review issue 3, B).

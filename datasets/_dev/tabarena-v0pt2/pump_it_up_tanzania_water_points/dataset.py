@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +27,16 @@ in 0a30e02e (2017-01-15)."""
 
 RAW_FOLDER = "drivendataorg_pump-it-up"
 
+REGISTER_COMMIT = "64c18a1e4331f7fcd94faec1cce470ade464dfd2"
+"""The commit of the World Bank's water dashboard repository `WorldBank-Transport/waterdash` (2015-12-11) that holds the
+Ministry of Water's July 2015 register as the portal's datastore dump."""
+
+REGISTER_FILE = "waterdash/ckan-waterpoints.json"
+
+MATCH_CELL = 0.01
+"""The position cell, in degrees (about 1.1 km), within which a test point and a register point of the same name are
+one point."""
+
 ZERO_MEANS_MISSING = ("gps_height", "construction_year", "population", "amount_tsh")
 """Columns whose 0 is the survey's blank: in Dodoma, Kagera, Mbeya and Tabora every row has 0 in all four (and in most
 of Mwanza's and Shinyanga's), so 0 there is not recorded, not sea level, year 0, nobody or no head."""
@@ -34,11 +45,11 @@ PLACEHOLDERS = {
     "funder": ("0", "-", "Unknown", "unknown", "Not Known", "Not known", "not known"),
     "installer": ("0", "-", "Unknown", "unknown", "Not Known", "Not known", "not known"),
 }
-"""Spellings of "not recorded" in the organisation names (`0` on the same 777 rows in both columns)."""
+"""Spellings of "not recorded" in the organisation names (`0` on the same 917 rows in both columns)."""
 
 SAME_VISIT_READINGS = ("quantity", "quantity_group", "water_quality", "quality_group")
-"""The water read at the visit that records the status: `dry` (6,246 points) is 96.9% non functional and `unknown`
-quality (1,876 points, most likely no water to sample) 84.1%; `quantity_group` is an exact copy of `quantity` and
+"""The water read at the visit that records the status: `dry` (7,166 points) is 97.0% non functional and `unknown`
+quality (2,115 points, most likely no water to sample) 84.3%; `quantity_group` is an exact copy of `quantity` and
 `quality_group` a grouping of `water_quality`."""
 
 SAME_VISIT_OUTLET = ("waterpoint_type", "waterpoint_type_group")
@@ -48,6 +59,39 @@ Ministry's register: 34.2% stolen and 30.0% broken pumps where pump and outlet a
 COPIED_COLUMNS = ("payment_type",)
 """`payment_type` is `payment` with its levels renamed one to one (never pay = never pay, pay per bucket = per
 bucket, ...)."""
+
+
+def _match_key(names: pd.Series, longitude: pd.Series, latitude: pd.Series) -> pd.Series:
+    """The point's name upper-cased and stripped, and its 0.01-degree cell: one key per point of the mapping."""
+    lon = (longitude.astype(float) / MATCH_CELL).round().astype(int).astype(str)
+    lat = (latitude.astype(float) / MATCH_CELL).round().astype(int).astype(str)
+    return names.astype(str).str.upper().str.strip() + "|" + lon + "|" + lat
+
+
+def _read_register(path: Path) -> pd.DataFrame:
+    """The Ministry's July 2015 register (the portal's datastore dump): one row per record, in the datastore's order."""
+    with open(path, encoding="utf-8") as fh:
+        payload = json.load(fh)
+    fields = [f["id"] for f in payload["result"]["fields"]]
+    register = pd.DataFrame(payload["result"]["records"], columns=fields)
+    return register.sort_values("_id", kind="stable").reset_index(drop=True)
+
+
+def _label_from_register(test: pd.DataFrame, register: pd.DataFrame) -> pd.DataFrame:
+    """The competition's unlabelled test points that match one register point one to one, with its status.
+
+    A test point with coordinates matches when its key (:func:`_match_key`) occurs once among the test points and once
+    in the register; it takes the register's `STATUS_GROUP`, lower-cased (the competition's spelling).
+    """
+    test = test[test["longitude"] > 1]  # longitude 0 is the blank GPS reading
+    test_key = _match_key(test["wpt_name"], test["longitude"], test["latitude"])
+    register_key = _match_key(register["WATER_POINT_NAME"], register["LONGITUDE"], register["LATITUDE"])
+    unique_register = register_key.map(register_key.value_counts()).eq(1)
+    status = pd.Series(
+        register.loc[unique_register, "STATUS_GROUP"].str.lower().to_numpy(), index=register_key[unique_register]
+    )
+    one_to_one = test_key.map(test_key.value_counts()).eq(1) & test_key.isin(status.index)
+    return test[one_to_one].assign(status_group=test_key[one_to_one].map(status).to_numpy())
 
 
 class PumpItUpTanzaniaWaterPoints(AbstractCuratedDataset):
@@ -63,12 +107,13 @@ class PumpItUpTanzaniaWaterPoints(AbstractCuratedDataset):
         ),
         row=(
             "One water point as recorded by the national water-point mapping (GeoData Consultants for the Ministry of "
-            "Water, region by region, 2011-2013; 31 rows dated 2002-2004), from the competition's labelled set with "
-            "exact copies dropped."
+            "Water, region by region, 2011-2013; 37 rows dated 2002-2004): the competition's labelled set with exact "
+            "copies dropped, and those of its unlabelled test points that match the Ministry's July 2015 register one "
+            "to one, labelled from the register (13% of rows)."
         ),
         predicted=(
             "The point's status at the mapping visit: functional, functional needs repair, or non functional (the "
-            "source's three classes)."
+            "source's three classes; for the added test points, the status the register records)."
         ),
         known=(
             "The register's description of the point: where it is, its altitude, who funded and built it and when, "
@@ -80,16 +125,17 @@ class PumpItUpTanzaniaWaterPoints(AbstractCuratedDataset):
             "whose status was not checked, mapped in the same campaign as its neighbours."
         ),
         changes=(
-            "We drop what the visit read (the quantity and quality of water, the outlet type and the visit date: a dry "
-            "point or a missing outlet is almost always non functional), hold out whole districts instead of random "
-            "points, treat recorded zeros and placeholders as missing, and drop exact copies and copied columns."
+            "We drop what the visit read (water quantity and quality, the outlet type, the visit date), hold out "
+            "whole districts instead of random points, set recorded zeros and placeholders to missing, drop exact "
+            "copies and copied columns, and add 8,778 of the competition's unlabelled test points labelled from the "
+            "Ministry's July 2015 register."
         ),
         fit="approximate",
         fit_reason=(
             "Features and status come from one visit, so the mapping's description of a point stands in for a "
             "register read before it; the pump type's 'other' level may in part record a pump found removed. A "
-            "district not yet checked is our framing; the competition scored random points. The status is the "
-            "state then, not a later failure."
+            "district not yet checked is our framing; the competition scored random points. On 13% of rows the "
+            "status is the register's, which agrees with the competition's on 99.86% of matched labelled points."
         ),
     )
 
@@ -123,7 +169,26 @@ class PumpItUpTanzaniaWaterPoints(AbstractCuratedDataset):
             license=None,  # the repository states no license; the competition rules above still apply
             year="2017",
             name="DrivenData's own GitHub repository of winning solutions, folder data/",
-            files=(f"{RAW_FOLDER}/training_values.csv", f"{RAW_FOLDER}/training_labels.csv"),
+            files=(
+                f"{RAW_FOLDER}/training_values.csv",
+                f"{RAW_FOLDER}/training_labels.csv",
+                f"{RAW_FOLDER}/test_values.csv",
+            ),
+        ),
+        Source(
+            role="part",
+            platform="GitHub",
+            name="the Ministry of Water's register of July 2015, the label of the added test points",
+            url=(
+                f"https://github.com/WorldBank-Transport/waterdash/blob/{REGISTER_COMMIT}/app/data/ckan-waterpoints.json"
+            ),
+            license=(
+                "Tanzania Government Open Data Portal: none on the dataset page; the portal's Terms and Conditions "
+                "grant royalty-free use, modification and redistribution with attribution of the source and the "
+                "download date. The waterdash repository has no licence file of its own."
+            ),
+            year="2015",
+            files=(REGISTER_FILE,),
         ),
     )
     data_tags = ("Spatial",)
@@ -143,32 +208,43 @@ class PumpItUpTanzaniaWaterPoints(AbstractCuratedDataset):
 
         mkdir -p local-data-warehouse/pump_it_up_tanzania_water_points/{RAW_FOLDER}
         cd local-data-warehouse/pump_it_up_tanzania_water_points/{RAW_FOLDER}
-        for f in training_values.csv training_labels.csv; do curl --fail -sSL -o $f https://raw.githubusercontent.com/drivendataorg/pump-it-up/{MIRROR_COMMIT}/data/$f; done
+        for f in training_values.csv training_labels.csv test_values.csv; do curl --fail -sSL -o $f https://raw.githubusercontent.com/drivendataorg/pump-it-up/{MIRROR_COMMIT}/data/$f; done
 
-        md5: training_values.csv 7f81583401fcd17fd588208179f22441, training_labels.csv 743edfcd5364347eae58377a8788d54d.
+        md5: training_values.csv 7f81583401fcd17fd588208179f22441, training_labels.csv 743edfcd5364347eae58377a8788d54d,
+        test_values.csv 76b3f3b6ae95a0fc283c8f7afab09017.
         The same md5 sums hold for the Wayback Machine's captures (2020-12-31) of DrivenData's original public S3
         files, s3.amazonaws.com/drivendata/data/7/public/4910797b-ee55-40a7-8668-10efd5c1b960.csv (training set
         values) and .../0bf8bc6e-30d0-4c50-956a-603fc693d966.csv (training set labels), the public URLs that the
         competitors' code in the same repository (aratik/WaterPumpsGBM.R) reads; no capture of the competition's data
         page was found to show the link itself.
+
+        The labels of the added test points come from the Ministry of Water's register "Water Points Location in Rural
+        Water Supply - July 2015" (Tanzania Government Open Data Portal; the portal no longer serves the file). Its
+        CKAN datastore dump (data.takwimu.org resource a94b3653-55f4-4455-9bed-42b92d5c4370, 86,945 records) is
+        committed to the World Bank's water dashboard repository; we read it at the pinned commit
+        ({REGISTER_COMMIT}, 2015-12-11; 42,976,132 bytes, md5 c7328e7b591dee539e57a61809de1048):
+
+        mkdir -p local-data-warehouse/pump_it_up_tanzania_water_points/waterdash
+        curl --fail -sSL -o local-data-warehouse/pump_it_up_tanzania_water_points/{REGISTER_FILE} https://raw.githubusercontent.com/WorldBank-Transport/waterdash/{REGISTER_COMMIT}/app/data/ckan-waterpoints.json
     """
     curation_comments = """
-        We start with training_values.csv and training_labels.csv of the competition (the labelled training set), from DrivenData's own GitHub repository drivendataorg/pump-it-up, joined on id.
+        We start with training_values.csv and training_labels.csv of the competition (the labelled training set), from DrivenData's own GitHub repository drivendataorg/pump-it-up, joined on id, and add the points of its unlabelled test_values.csv that the Ministry's July 2015 register labels (below).
 
         - Prediction point: a planner reads the register for a district whose points have not been checked, before a repair round. The register's description of a point (location, altitude, funder, installer, construction year, pump and source type, management, payment, population, scheme, permit) stands for what is known then; in this data it was recorded at the same mapping visit as the status (USE-3), so the fit is approximate. A district not yet checked is our framing; the competition scored a random sample of the same mapping.
-        - Provenance: DrivenData's rules give the data for competition use only ("solely for the purpose and duration of the Competition") and forbid participants to "transmit, duplicate, publish, redistribute or otherwise provide or make available the Data"; no licence is stated. The curator (Andrej, 2026-11-29) chose to build from a public re-upload; whether the benchmark may ship it is his open question. The copy read is DrivenData's own repository (commit 70c2e78a); both files are byte-identical (md5) to the Wayback Machine's 2020-12-31 captures of DrivenData's original public S3 files, two independent copies (download_description). The shape matches the competition's: 59,400 rows, id plus 39 features, labels 54.3% functional, 7.3% functional needs repair, 38.4% non functional.
-        - Files left out: test_values.csv (14,850 points) and SubmissionFormat.csv have no labels (the competition scored them privately).
-        - Dropped `quantity` and its exact copy `quantity_group` (LEAK-1, USE-3): the quantity of water read at the visit that records the status. `dry` (6,246 points, 10.5%) is 96.9% non functional: a point that gives no water is not operational, which is what the label says ("non functional - the waterpoint is not operational"). A planner choosing which points to visit does not know it.
-        - Dropped `water_quality` and its grouping `quality_group` (LEAK-10): also read at the visit. Their `unknown` level (1,876 points, most likely no water to sample) is 84.1% non functional, against 18-50% for every level that was read; on the same register, the Ministry's July 2015 release, unknown quality is 68-96% not functional within every source type.
-        - Dropped `waterpoint_type` and its grouping `waterpoint_type_group` (LEAK-10, LEAK-38): their `other` level (6,377 points) is 82.2% non functional and records hardware found removed or broken at the visit. Matched to the Ministry's July 2015 register by name and position (38,301 points with the same status), its `HARDWARE_PROBLEM` field reads: where pump and outlet are both `other` (3,111 points), 34.2% stolen pumps, 30.0% broken, 17.0% no problem and 88.0% non functional, against 0.9%, 8.9%, 64.6% and 33.5% where neither is; 3,043 of the 3,111 are `OTHER` in the register's own outlet field, which that release drops for the same reason.
-        - Potential leak, kept on purpose: `extraction_type`, `extraction_type_group` and `extraction_type_class` share one `other` level (6,427 points, 80.8% non functional; 4,736 of them also `other` outlets). On the matched points, extraction `other` with a named outlet (1,120 points) has 5.4% stolen pumps, 23.4% broken and 42.1% no problem (0.9%, 8.9% and 64.6% where neither is `other`): a graded difference, not a record of removed hardware. After the drops above, no group of at least 300 points of a depth-6 tree is above 85.8% non functional. The three columns carry 0.038 accuracy (untuned LightGBM, 9 district splits: 0.658 against 0.620 without them). Revisit if a codebook says `other` is written at the visit.
-        - `date_recorded` is the date of the mapping visit that records the status, which a planner does not hold for a visit not yet made: it stays in the frame as a non-feature (time-column actor test) and is no model input; as a feature it adds 0.002 accuracy.
+        - Provenance: DrivenData's rules give the data for competition use only ("solely for the purpose and duration of the Competition") and forbid participants to "transmit, duplicate, publish, redistribute or otherwise provide or make available the Data"; no licence is stated. The curator (Andrej, 2026-11-29) chose to build from a public re-upload; whether the benchmark may ship it is his open question. The copy read is DrivenData's own repository (commit 70c2e78a); both files are byte-identical (md5) to the Wayback Machine's 2020-12-31 captures of DrivenData's original public S3 files, two independent copies (download_description). The shape of the labelled set matches the competition's: 59,400 rows, id plus 39 features, labels 54.3% functional, 7.3% functional needs repair, 38.4% non functional.
+        - Added test points (the curator's call, 2026-12-01: "If log loss improves this is clearly the same data for the same task from the same source. The competition likely also took it from the source we are now using."): the competition's test_values.csv (14,850 points of the same mapping, all 39 features, no label; the competition scored them privately) is matched to the Ministry of Water's register of July 2015 (86,945 records, read from the portal's datastore dump at the pinned waterdash commit). A test point with coordinates (14,393) matches when its name, upper-cased and stripped, and its 0.01-degree cell occur once among the test points and once in the register; 8,778 points match one to one and take the register's `STATUS_GROUP`, lower-cased: 54.3% functional, 7.0% functional needs repair, 38.7% non functional (the labelled set: 54.3%, 7.3%, 38.4%). On the labelled set the same match agrees with the competition's label on 99.86% of points (34,716). In the raw frame they follow the labelled rows; they get the same cleaning, and none is an exact copy of another row; 6 are dated 2004, the rest 2011-2013; they fall in 120 of the 125 districts. The register is retired as a dataset of its own (a duplicate release of this mapping, with about ten columns); here it supplies only these labels, under the portal's terms (use and redistribution with attribution). In the register, 176 of the 8,778 are recorded as under construction and 105 share name and cell with a labelled point (another competition id); both kept as matched. Measured on the shipped district folds (untuned LightGBM, 400 trees, 3 folds x 3 repeats, `wpt_name` left out, scored on the competition's labelled rows): log loss 0.960 with the labelled rows alone, 0.943 with the added points (better on 9 of 9 folds; both above the class priors' 0.891, as an untuned 400-tree model overfits); accuracy 0.652 with and without (higher on 6 of 9 folds).
+        - Files left out: SubmissionFormat.csv (no data), and the 6,072 test points without a one-to-one match (457 without coordinates).
+        - Dropped `quantity` and its exact copy `quantity_group` (LEAK-1, USE-3): the quantity of water read at the visit that records the status. `dry` (7,166 points, 10.5%) is 97.0% non functional: a point that gives no water is not operational, which is what the label says ("non functional - the waterpoint is not operational"). A planner choosing which points to visit does not know it.
+        - Dropped `water_quality` and its grouping `quality_group` (LEAK-10): also read at the visit. Their `unknown` level (2,115 points, most likely no water to sample) is 84.3% non functional, against 19-49% for every level that was read; on the same register, the Ministry's July 2015 release, unknown quality is 68-96% not functional within every source type.
+        - Dropped `waterpoint_type` and its grouping `waterpoint_type_group` (LEAK-10, LEAK-38): their `other` level (7,325 points) is 81.9% non functional and records hardware found removed or broken at the visit. Matched to the Ministry's July 2015 register by name and position (38,301 labelled points with the same status), its `HARDWARE_PROBLEM` field reads: where pump and outlet are both `other` (3,111 points), 34.2% stolen pumps, 30.0% broken, 17.0% no problem and 88.0% non functional, against 0.9%, 8.9%, 64.6% and 33.5% where neither is; 3,043 of the 3,111 are `OTHER` in the register's own outlet field, which that release drops for the same reason.
+        - Potential leak, kept on purpose: `extraction_type`, `extraction_type_group` and `extraction_type_class` share one `other` level (7,405 points, 80.8% non functional; 5,451 of them also `other` outlets). On the matched labelled points, extraction `other` with a named outlet (1,120 points) has 5.4% stolen pumps, 23.4% broken and 42.1% no problem (0.9%, 8.9% and 64.6% where neither is `other`): a graded difference, not a record of removed hardware. After the drops above, no group of at least 300 points of a depth-6 tree is above 85.6% non functional. The three columns carry 0.041 accuracy (untuned LightGBM, 9 district splits: 0.653 against 0.612 without them). Revisit if a codebook says `other` is written at the visit.
+        - `date_recorded` is the date of the mapping visit that records the status, which a planner does not hold for a visit not yet made: it stays in the frame as a non-feature (time-column actor test) and is no model input; as a feature it added 0.002 accuracy (labelled set).
         - Dropped `id` (a random competition key: correlation with the recording date 0.004), `recorded_by` (one value, GeoData Consultants Ltd) and `payment_type` (`payment` with its seven levels renamed one to one).
-        - Missing values: `longitude` 0 with `latitude` -2e-08 (1,812 points in Mwanza and Shinyanga) is the blank GPS reading, set to missing. `gps_height`, `construction_year` and `population` are 0 for every point of Dodoma, Kagera, Mbeya and Tabora and for 88% and 97% of Mwanza's and Shinyanga's: the mapping did not record them there, so 0 is set to missing in all three (20,438, 20,709 and 21,381 points). A few true zeros may go with them: altitudes near sea level on the coast (under 1% of Dar es Salaam's and Pwani's points read 0) and points with no users (22% of Iringa's points read 0 people). `amount_tsh` (total static head, "amount water available to waterpoint") is 0 for 70% of points, 100% in the same four regions and 98.6% and 99.7% in Mwanza and Shinyanga, so its 0 is set to missing too; where it is recorded, some zeros may mean no water found (0 is 50.1% non functional there, against 22.2% above 0). `population` of exactly 1 (7,025 points, 53.5% non functional against 34.5% above 1) is no count of people around a public point and is set to missing, as the Ministry's July 2015 release does. `funder` and `installer` read `0` on the same 777 points, and `-`, `Unknown` or `Not known` in other spellings on a few more: set to missing.
-        - Kept as published: the coarser groupings `extraction_type_group`, `extraction_type_class`, `management_group`, `source_type` and `source_class` (each a function of a finer column that merges levels, no exact copy), `region_code` and `district_code` (codes that do not map one to one to region names: Shinyanga carries codes 11, 14 and 17), `num_private` (not documented, 98.7% zeros), and the free-text spellings of `funder` (1,896 values) and `installer` (2,145, e.g. `DWE`, `Government`, `Commu`).
-        - Anomaly: 31 points are dated 2002 or 2004 although the mapping ran from 2011 to 2013, and 9 points were built after their recording year; most likely typed dates, kept as published.
-        - Duplicates: we drop the 61 rows that repeat another row in every kept column and the label, the visit date aside (LEAK-19): 72 rows were exact copies on all 39 raw features, and more became copies once the visit's readings were dropped. Three pairs that differ only in the label stay (`dataset_conflicting_duplicate_rows`), one of them already in the raw features, two created by the drops. 59,339 points remain. The district is one of the columns, so copies would fall on one side of the grouped split anyway.
-        - Dtypes: categorical for the administrative units, organisations, scheme names, pump, source, management and payment types and the two yes/no flags (`public_meeting`, `permit`, with missing); `wpt_name` (37,399 names such as Shuleni "at the school", Zahanati "dispensary") as text.
+        - Missing values: `longitude` 0 with `latitude` -2e-08 (1,812 points in Mwanza and Shinyanga) is the blank GPS reading, set to missing. `gps_height`, `construction_year` and `population` are 0 for every point of Dodoma, Kagera, Mbeya and Tabora and for 88% and 97% of Mwanza's and Shinyanga's: the mapping did not record them there, so 0 is set to missing in all three (23,549, 23,805 and 24,488 points). A few true zeros may go with them: altitudes near sea level on the coast (under 1% of Dar es Salaam's and Pwani's points read 0) and points with no users (22% of Iringa's points read 0 people). `amount_tsh` (total static head, "amount water available to waterpoint") is 0 for 70% of points, 100% in the same four regions and 98.6% and 99.7% in Mwanza and Shinyanga, so its 0 is set to missing too; where it is recorded, some zeros may mean no water found (outside the four regions, 0 is 46.7% non functional, against 22.2% above 0). `population` of exactly 1 (8,070 points, 53.5% non functional against 34.6% above 1) is no count of people around a public point and is set to missing, as the Ministry's July 2015 release does. `funder` and `installer` read `0` on the same 917 points, and `-`, `Unknown` or `Not known` in other spellings on a few more: set to missing.
+        - Kept as published: the coarser groupings `extraction_type_group`, `extraction_type_class`, `management_group`, `source_type` and `source_class` (each a function of a finer column that merges levels, no exact copy), `region_code` and `district_code` (codes that do not map one to one to region names: Shinyanga carries codes 11, 14 and 17), `num_private` (not documented, 98.7% zeros), and the free-text spellings of `funder` (2,033 values) and `installer` (2,294, e.g. `DWE`, `Government`, `Commu`).
+        - Anomaly: 37 points are dated 2002 or 2004 although the mapping ran from 2011 to 2013, and 11 points were built after their recording year; most likely typed dates, kept as published.
+        - Duplicates: we drop the 61 rows that repeat another row in every kept column and the label, the visit date aside (LEAK-19): 72 rows of the labelled set were exact copies on all 39 raw features, and more became copies once the visit's readings were dropped. Three pairs that differ only in the label stay (`dataset_conflicting_duplicate_rows`), one of them already in the raw features, two created by the drops. 59,339 labelled points remain, and with the 8,778 added test points (none a copy) 68,117. The district is one of the columns, so copies would fall on one side of the grouped split anyway.
+        - Dtypes: categorical for the administrative units, organisations, scheme names, pump, source, management and payment types and the two yes/no flags (`public_meeting`, `permit`, with missing); `wpt_name` (43,174 names such as Shuleni "at the school", Zahanati "dispensary") as text.
         - Metric: the competition's classification rate, the share of points whose predicted class is the true class (accuracy), as its leaderboard states (MET-4).
     """
 
@@ -208,7 +284,13 @@ class PumpItUpTanzaniaWaterPoints(AbstractCuratedDataset):
         folder = raw_dir / RAW_FOLDER
         values = pd.read_csv(folder / "training_values.csv")
         labels = pd.read_csv(folder / "training_labels.csv")
-        return values.merge(labels, on="id", how="inner", validate="one_to_one")
+        labelled = values.merge(labels, on="id", how="inner", validate="one_to_one")
+        # The competition's unlabelled test points, labelled from the Ministry's register where they match one to one;
+        # the competition's labelled rows come first.
+        recovered = _label_from_register(
+            pd.read_csv(folder / "test_values.csv"), _read_register(raw_dir / REGISTER_FILE)
+        )
+        return pd.concat([labelled, recovered], ignore_index=True)
 
     def _clean(self, raw: pd.DataFrame) -> pd.DataFrame:
         df = raw.copy()
@@ -277,25 +359,25 @@ class PumpItUpTanzaniaWaterPoints(AbstractCuratedDataset):
             Decision(
                 "The quantity of water read at the visit is dropped",
                 "A dry point gives no water, which is what non functional means; a planner does not know it before "
-                "the visit. Points by quantity and status (raw file).",
+                "the visit. Points by quantity and status (raw rows).",
                 quantity,
             ),
             Decision(
                 "The water quality read at the visit is dropped",
-                "Unknown quality (no sample, most likely no water) is 84.1% non functional, against 18-50% for every "
-                "level that was read. Points by water quality and status (raw file).",
+                "Unknown quality (no sample, most likely no water) is 84.3% non functional, against 19-49% for every "
+                "level that was read. Points by water quality and status (raw rows).",
                 quality,
             ),
             Decision(
                 "The outlet type is dropped",
                 "Its `other` level records hardware found removed or broken at the visit: matched to the Ministry's "
                 "July 2015 register, points whose pump and outlet are both `other` have 34.2% stolen and 30.0% broken "
-                "pumps, against 0.9% and 8.9% where neither is. Points by outlet type and status (raw file).",
+                "pumps, against 0.9% and 8.9% where neither is. Points by outlet type and status (raw rows).",
                 outlet,
             ),
             Decision(
                 "Zeros of altitude, construction year, population and static head are missing values",
-                "Share of zeros by region (raw file): whole regions have 0 in all four, the survey's blank.",
+                "Share of zeros by region (raw rows): whole regions have 0 in all four, the survey's blank.",
                 zeros,
             ),
         ]

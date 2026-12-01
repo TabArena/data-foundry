@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: bacteremia_vienna
 container_format: 2
-checksum: v2:ed8f292939c7b036a1683a094599ffad112d12beb341f9cc602e1fe6a71d93d4
+checksum: v2:e126178e9804a3ca7480888271b55041e1798b326dbb4e6977123cc6145dd8e2
 build: null
 build_stale: false
 raw_files:
@@ -14,7 +14,7 @@ data:
   dtypes:
     category: 2
     float64: 49
-    int64: 1
+    int64: 2
   n_test_dataset_rows: null
 task:
   target: bacteremia
@@ -22,37 +22,91 @@ task:
   metric: roc_auc
   metric_origin: source
   scoring_columns: null
-  split_regime: iid
+  split_regime: temporal_non_iid
   stratify_on: bacteremia
-  time_on: null
+  time_on: id_rank
+  time_of: label
   group_on: null
   group_labels: null
   group_time_on: null
   grouping: null
 splits:
-  n_repeats: 3
-  n_folds: 3
+  n_repeats: 5
+  n_folds: 1
   random_state: 4267
-  time_horizon: null
-  time_horizon_unit: null
-  time_gap: null
-  time_gap_unit: null
-  reason: null
+  time_horizon: 1457
+  time_horizon_unit: steps
+  time_gap: 60
+  time_gap_unit: steps
+  reason: 'Five test windows of 1,457 patients over the newest half of the ID rank,
+    newest first, each trained on every
+
+    earlier patient up to 60 rows before the window (CC 2026-12-01, Andrej: five windows
+    on the ID rank, the ID
+
+    order taken as time):
+
+
+    | Test window (ID rank) | Train rows (share) | Test rows | Yes |
+
+    |---|---|---|---|
+
+    | 13,235-14,691 | 13,174 (89.7%) | 1,457 | 150 |
+
+    | 11,778-13,234 | 11,717 (79.8%) | 1,457 | 98 |
+
+    | 10,321-11,777 | 10,260 (69.8%) | 1,457 | 124 |
+
+    | 8,864-10,320 | 8,803 (59.9%) | 1,457 | 103 |
+
+    | 7,407-8,863 | 7,346 (50.0%) | 1,457 | 107 |
+
+
+    The tool scores later patients, and the paper validated on a later period (derived
+    on January 2006 to July
+
+    2010, validated on August to December 2010, not public). The file has no dates;
+    the ID order is taken as the
+
+    order of the requests, a judgement call checked against the paper''s dated Table
+    2 (the curation notes give
+
+    the check, the evidence against it, and what would overturn it: row dates, or
+    the owner''s account of the IDs).
+
+    A window of 1,457 patients is about five and a half months at the file''s 267
+    patients a month, close to the
+
+    paper''s five-month validation period; the source names no refit cadence. The
+    curator chose windows of 1,469
+
+    rows; with the gap the oldest of those trains on 49.6%, so they are 12 rows shorter
+    until the horizon is
+
+    signed off. Gap: 60 rows, about one week, for the culture result, which arrives
+    one to five days after the
+
+    request; the rank has no calendar, so the gap is an estimate. The time key `id_rank`
+    is the ID''s rank, no
+
+    model input; the ID itself is dropped.'
   n_train:
-    min: 9794
-    max: 9794
+    min: 7346
+    max: 13174
   n_test:
-    min: 4897
-    max: 4897
+    min: 1457
+    max: 1457
 bundle_checks:
   ok: true
   errors: []
-  warnings: []
+  warnings:
+  - task_label_time_gap
+  - splits_dimensions_off_protocol
   infos: []
   accepted: {}
 decisions:
 - Differential shares rebuilt from the counts
-- ID order is not used as time
+- ID order taken as time
 - Missing tests kept as missing values
 - Impossible values set to missing
 ---
@@ -61,9 +115,9 @@ decisions:
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Binary classification of `bacteremia`, scored with `roc_auc` on IID splits. 14,691 rows and 51 features. Source: Other (2023).
+Binary classification of `bacteremia`, scored with `roc_auc` on temporal splits by `id_rank`. 14,691 rows and 51 features. Source: Other (2023).
 
-Not built yet. The current definition gives checksum `v2:ed8f292939c7b036a1683a094599ffad112d12beb341f9cc602e1fe6a71d93d4`.
+Not built yet. The current definition gives checksum `v2:e126178e9804a3ca7480888271b55041e1798b326dbb4e6977123cc6145dd8e2`.
 
 ## In brief
 
@@ -77,11 +131,11 @@ Not built yet. The current definition gives checksum `v2:ed8f292939c7b036a1683a0
 
 **Known at prediction time.** Age, sex and 49 routine laboratory values: blood count with differential, coagulation, electrolytes, kidney and liver values, enzymes, glucose, lipids and CRP. Which tests were ordered varies by patient.
 
-**What the test data stands for.** Random patients of the same hospital and years, so the test data stands for other patients then.
+**What the test data stands for.** Later patients: five windows of 1,457 patients on the newest half of the order of the IDs, which is taken as the order of the requests, each trained on every earlier patient.
 
 **Our changes to the source.** This is the owner's public version, slightly modified for privacy; the study's later validation patients (August to December 2010) are not public. We set 25 impossible values (haematocrit near 0, potassium 36.6) to missing.
 
-> **Use case fit: approximate (a stand-in with a known gap).** The inputs are the tests taken with the culture request and the label is its result, but the paper keeps one row per patient without saying which request of a patient with several gives the values, nor whether the label is that request's culture or any of the stay. The tool scores later patients, which a random split does not test; 3% were excluded by their culture's result.
+> **Use case fit: approximate (a stand-in with a known gap).** The inputs are the tests taken with the culture request and the label is its result, but the paper keeps one row per patient without saying which request of a patient with several gives the values, nor whether the label is that request's culture or any of the stay; 3% were excluded by their culture's result.
 
 ## Files in this folder
 
@@ -132,15 +186,17 @@ Only curators run `build`, when the dataset ships.
 | year | 2023 |
 | domain | medical & healthcare |
 | license | CC BY 4.0 |
-| data_tags | IID, ForcedIIDFromTemporal |
+| data_tags | Non-IID, Temporal |
 | reference | heinze2023bacteremia,ratzinger2014risk |
 | copy: Vanderbilt Biostatistics data repository (bacteremia) | Other: https://hbiostat.org/data/repo/cbacteremia; license: CC BY 4.0 |
-| rows x columns | 14,691 x 52 |
+| rows x columns | 14,691 x 53 |
 | task.target | bacteremia |
 | task.problem_type | binary_classification |
 | task.metric | roc_auc |
-| task.split_regime | iid |
+| task.split_regime | temporal_non_iid |
 | task.stratify_on | bacteremia |
+| task.time_on | id_rank |
+| task.time_of | label |
 
 **Metric**
 
@@ -193,15 +249,15 @@ Only curators run `build`, when the dataset ships.
 
 ## Sample rows
 
-The first 5 of 14,691 rows of the final frame (random rows: the frame is shuffled); 12 of 52 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 14,691 rows of the final frame (the oldest rows: the frame is sorted by `id_rank`); 12 of 53 columns, the target first. Cells are cut at 40 characters.
 
 | bacteremia | sex | age | mean_corpuscular_volume_fl | haemoglobin_g_dl | haematocrit_pct | platelets_g_l | mean_corpuscular_haemoglobin_pg | mean_corpuscular_haemoglobin_concentrat… | red_cell_distribution_width_pct | mean_platelet_volume_fl | lymphocytes_g_l |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| No | male | 27 | 87.9 | 11.2 | 32.5 | 212 | 30 | 34.3 | 14.4 | 10.6 | 0.6 |
-| No | female | 71 | 85.5 | 11.3 | 31.9 | 38 | 30.6 | 35.5 | 16.8 | nan | 0.6 |
-| No | male | 44 | 91.7 | 12.9 | 39.2 | 502 | 30 | 32.6 | 14.3 | 9.6 | 4.1 |
-| No | female | 75 | 88.4 | 10.4 | 30.9 | 87 | 29.6 | 33.8 | 15.6 | 12.7 | 1.2 |
-| No | female | 37 | 86.9 | 13.1 | 39.8 | 125 | 28.6 | 32.9 | 12.6 | 11.4 | 0.7 |
+| No | female | 62 | 99.3 | 11.5 | 35.9 | 307 | 31.5 | 31.8 | 19.5 | 10.8 | 0.4 |
+| No | male | 72 | 85.1 | 10.3 | 34.7 | 182 | 26 | 30.6 | 15 | 9.7 | 0.4 |
+| No | male | 46 | 96.3 | 7.4 | 22.8 | 64 | 31.2 | 32.4 | 19.7 | 11.1 | 1.5 |
+| No | male | 84 | 91.3 | 10.3 | 31.1 | 309 | 30.4 | 33.3 | 13.8 | 8.5 | 1.3 |
+| No | female | 38 | 85.1 | 13.7 | 38.7 | 183 | 30.2 | 35.3 | 12.6 | 10 | 0.8 |
 
 ## Curation notes
 
@@ -240,7 +296,28 @@ codes only; it is not a model input. The Vanderbilt Biostatistics repository (hb
   one); the source does not say, and its data dictionary gives ID as "1-14691" while the file runs to 62,455,
   more than the 23,765 patients screened. The ID itself adds nothing to LightGBM (5-fold ROC AUC 0.781 with,
   0.780 without), but the gap to the nearest ID as a feature raises it from 0.778 to 0.790, so dropping the ID
-  is necessary. The shipped rows are reordered, so neither the ID nor the row order reaches a model.
+  is necessary. The ID's rank (`id_rank`, 1 to 14,691) orders the split and ships as its time key, never as
+  an input (below): a rank keeps the order and loses the gaps.
+- Time order: the ID order is taken as the order of the requests (CC 2026-12-01, Andrej), a judgement call
+  (SPLIT-22), since no row has a date and the owner does not say how the IDs were assigned. The check against
+  something dated: the paper's Table 2 compares the derivation period (January 2006 to July 2010) with the
+  validation period (August to December 2010), and the 7 missing shares that shift by at least 1 point there
+  and trend along the ID (p < 0.01) all move the same way from the first to the last ID fifth (sign test p
+  about 0.008; sodium missing 6.4% to 11.4%, the paper 8.8% to 12.4%; creatine kinase 17.0% to 12.4%, the
+  paper 14.2% to 11.0%), and so do the 3 medians that move (CRP, neutrophil share, phosphate).
+  Cholinesterase's reporting pattern (last digit 0) changes once, after the second ID fifth, a step in
+  practice. The bacteremia rate stays at 7.3% to 8.8% by fifths (p 0.17). Against it: the IDs are not the
+  paper's consecutive numbers and their gaps go with the label (above), so the numbering is not a plain count
+  of requests; the evidence is period aggregates, not row dates. Row dates, or the owner's account of how the
+  IDs were assigned, would overturn it either way.
+- The time key is no model input (`Temporal(..., time_of="label")`): the rank is a place in an undocumented
+  numbering, not a date the laboratory holds at the request.
+- Stationary relation along the rank (LightGBM, 5 seeds, ROC AUC; forward against contemporaneous training of
+  the same size on the newest three periods; floor 0.003): flat on tenths of the rank (gaps -0.001, -0.005,
+  -0.005), not flat on fifths (newest fifth 0.778 forward against 0.787, +0.009 ± 0.004); a model trained on
+  the first half scores the second half as random training of the same size does (0.783 both). The windows
+  cost at most about 0.01 ROC AUC against random training; measured on 2026-11-30 with the ID rank's tenths
+  and fifths, not on the shipped windows.
 - We rename the 51 predictors from the dictionary's codes to English names with their units (`FEATURES`); the
   dictionary swaps the units of MCV and MCH and gives GGT in G/L, the values are in fl, pg and U/L.
   `sex` is decoded from the dictionary's 1 = male, 2 = female (CLEAN-12). The paper contests it: its Table 1
@@ -272,25 +349,58 @@ codes only; it is not a model input. The Vanderbilt Biostatistics repository (hb
   it for every model (MET-5). Its low-risk cut-off is fit per model to a 1% post-test probability on the
   derivation folds, an operating point rather than a fixed threshold, so no threshold metric is declared
   (MET-6).
-- Time basis: ForcedIIDFromTemporal: the tool scores later patients at the same hospital (the paper validated on August to December 2010 after deriving on January 2006 to July 2010), but the public file has no dates and holds only the derivation period. The ID orders something: along it, pancreatic amylase is missing in 43% of the first fifth and 53% of the last, sodium in 6% and 11% (chi-square p < 1e-11), while the bacteremia rate stays at 7.3% to 8.8% (p = 0.17). Against the paper's dated Table 2 (derivation period against the August to December 2010 validation period), the 7 missing shares that shift by at least 1 point there and trend along the ID all move the same way along it (sign test p about 0.008), and cholinesterase's reporting pattern changes once, after the second ID fifth. The IDs themselves are undocumented and not the paper's consecutive numbers (1 to 62,455 with gaps whose size goes with the label), and no row has a date. Taking the ID order as time is a judgement call; the split does not take it. Not tested: later patients, such as the study's validation period.
 
 ## Splits
 
-Repeated 3-fold cross-validation over the rows, stratified on `bacteremia`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 14,691 rows (SPLIT-33).
+Expanding-window temporal splits: 5 test window(s) of 1457 rows, walking back from the newest data, newest first; train is all earlier data up to a gap of 60 rows. The test windows by `id_rank`, as listed: 13235 to 14691 (1,457 test, 13,174 train rows); 11778 to 13234 (1,457 test, 11,717 train rows); 10321 to 11777 (1,457 test, 10,260 train rows); 8864 to 10320 (1,457 test, 8,803 train rows); 7407 to 8863 (1,457 test, 7,346 train rows).
 
-3 repeat(s) x 3 fold(s) with seed 4267; train 9,794 rows, test 4,897 rows.
+Five test windows of 1,457 patients over the newest half of the ID rank, newest first, each trained on every
+earlier patient up to 60 rows before the window (CC 2026-12-01, Andrej: five windows on the ID rank, the ID
+order taken as time):
 
-| repeat | fold | n_train | n_test |
+| Test window (ID rank) | Train rows (share) | Test rows | Yes |
 |---|---|---|---|
-| 0 | 0 | 9794 | 4897 |
-| 0 | 1 | 9794 | 4897 |
-| 0 | 2 | 9794 | 4897 |
-| 1 | 0 | 9794 | 4897 |
-| 1 | 1 | 9794 | 4897 |
-| 1 | 2 | 9794 | 4897 |
-| 2 | 0 | 9794 | 4897 |
-| 2 | 1 | 9794 | 4897 |
-| 2 | 2 | 9794 | 4897 |
+| 13,235-14,691 | 13,174 (89.7%) | 1,457 | 150 |
+| 11,778-13,234 | 11,717 (79.8%) | 1,457 | 98 |
+| 10,321-11,777 | 10,260 (69.8%) | 1,457 | 124 |
+| 8,864-10,320 | 8,803 (59.9%) | 1,457 | 103 |
+| 7,407-8,863 | 7,346 (50.0%) | 1,457 | 107 |
+
+The tool scores later patients, and the paper validated on a later period (derived on January 2006 to July
+2010, validated on August to December 2010, not public). The file has no dates; the ID order is taken as the
+order of the requests, a judgement call checked against the paper's dated Table 2 (the curation notes give
+the check, the evidence against it, and what would overturn it: row dates, or the owner's account of the IDs).
+A window of 1,457 patients is about five and a half months at the file's 267 patients a month, close to the
+paper's five-month validation period; the source names no refit cadence. The curator chose windows of 1,469
+rows; with the gap the oldest of those trains on 49.6%, so they are 12 rows shorter until the horizon is
+signed off. Gap: 60 rows, about one week, for the culture result, which arrives one to five days after the
+request; the rank has no calendar, so the gap is an estimate. The time key `id_rank` is the ID's rank, no
+model input; the ID itself is dropped.
+
+5 repeat(s) x 1 fold(s) with seed 4267; train 7,346 to 13,174 rows, test 1,457 rows. Prediction horizon: 1457 steps. Gap between train and test: 60 steps. The time column `id_rank` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
+| repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
+|---|---|---|---|---|---|---|---|
+| 0 | 0 | 13174 | 1457 | 1 | 13174 | 13235 | 14691 |
+| 1 | 0 | 11717 | 1457 | 1 | 11717 | 11778 | 13234 |
+| 2 | 0 | 10260 | 1457 | 1 | 10260 | 10321 | 11777 |
+| 3 | 0 | 8803 | 1457 | 1 | 8803 | 8864 | 10320 |
+| 4 | 0 | 7346 | 1457 | 1 | 7346 | 7407 | 8863 |
+
+
+### The test windows
+
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows bacteremia_vienna`.
+
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 13235 - 14691 | 1457 | 0.897 | Yes 10.3% (about 150) | Yes 7.8% (about 1,028) | 0.05 | mean_corpuscular_volume_fl (0.05), mean_corpuscular_haemoglobin_pg (0.04), norm… | 0 |
+| 1 | 11778 - 13234 | 1457 | 0.798 | Yes 6.7% (about 98) | Yes 7.9% (about 928) | 0.083 | aptt_sec (0.08), mean_corpuscular_haemoglobin_concentration_g_dl (0.05), lipase… | 0 |
+| 2 | 10321 - 11777 | 1457 | 0.698 | Yes 8.5% (about 124) | Yes 7.8% (about 805) | 0.134 | aptt_sec (0.13), lipase_u_l (0.07), mean_corpuscular_haemoglobin_concentration_… | 0 |
+| 3 | 8864 - 10320 | 1457 | 0.599 | Yes 7.1% (about 103) | Yes 8.0% (about 700) | 0.109 | lipase_u_l (0.11), aptt_sec (0.05), alkaline_phosphatase_u_l (0.03) | 0 |
+| 4 | 7407 - 8863 | 1457 | 0.5 | Yes 7.3% (about 107) | Yes 8.1% (about 593) | 0.177 | lipase_u_l (0.18), mean_corpuscular_haemoglobin_concentration_g_dl (0.08), mean… | 0 |
 
 ## Decisions
 
@@ -302,9 +412,9 @@ The five shares sum to 100 on every complete row and equal each count over the s
 |---|---|---|
 | 13959 | 13959 | 1 |
 
-### 2. ID order is not used as time
+### 2. ID order taken as time
 
-Along the ID, the missing share of some tests drifts while the bacteremia rate does not; the drifts point the way the paper's dated Table 2 shifts from the derivation to the validation period, but the IDs are undocumented and no row has a date, so the split is random (ForcedIIDFromTemporal) unless the ID order is accepted as time.
+Along the ID, the missing share of some tests drifts while the bacteremia rate does not; the drifts point the way the paper's dated Table 2 shifts from the derivation to the validation period, so the ID order is taken as the order of the requests (CC 2026-12-01, Andrej), a judgement call: the IDs are undocumented and no row has a date. Row dates or the owner's account of the IDs would overturn it. The split is five windows on the ID's rank.
 
 | ID | ID range | bacteremia rate | pancreatic amylase missing | sodium missing | cholinesterase missing |
 |---|---|---|---|---|---|
@@ -337,55 +447,57 @@ Haematocrit near 0 and one potassium of 36.62.
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
+0 error(s), 2 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
+- **warning** `task_label_time_gap`: The splits leave a gap (60 steps) on a time that dates the label (`id_rank`). (hint: A split on when the label became known trains only on labels known at each window's start, which is what a gap for the label's delay simulates (SPLIT-10). Drop the gap, or accept this warning with the planning or refit delay it stands for.)
+- **warning** `splits_dimensions_off_protocol`: 5 test window(s) with their own training side, against the 9 splits an IID split of 14,691 scored units would get (SPLIT-33). (hint: SPLIT-15 aims at that count and accepts fewer: the splits comment names the target, the count reached and what stops more windows (the use case's horizon or gap, the training floor, the least test window); then accept this warning with it.)
 
 ## Data checks
 
 ### Feature summary
 
 <details>
-<summary>Show the table (52 rows)</summary>
+<summary>Show the table (53 rows)</summary>
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
 | sex | category | 0 | 0 | 2 | male, female |
 | bacteremia | category | 0 | 0 | 2 | No, Yes |
 | pancreatic_amylase_u_l | float64 | 7114 | 48.42 | 280 | 13.0, 17.0, 21.0, 16.0, 14.0, 15.0, 18.0, 12.0, 19.0, 20.0 |
-| triglycerides_mg_dl | float64 | 5061 | 34.45 | 538 | 83.0, 76.0, 91.0, 93.0, 90.0, 85.0, 87.0, 88.0, 86.0, 75.0 |
-| cholesterol_mg_dl | float64 | 5045 | 34.34 | 339 | 123.0, 122.0, 147.0, 150.0, 117.0, 143.0, 148.0, 133.0, 126.0, 139.0 |
+| triglycerides_mg_dl | float64 | 5061 | 34.45 | 538 | 83.0, 76.0, 91.0, 93.0, 90.0, 85.0, 88.0, 86.0, 87.0, 75.0 |
+| cholesterol_mg_dl | float64 | 5045 | 34.34 | 339 | 123.0, 122.0, 147.0, 143.0, 150.0, 117.0, 148.0, 133.0, 135.0, 126.0 |
 | glucose_mg_dl | float64 | 4192 | 28.53 | 389 | 98.0, 103.0, 101.0, 100.0, 99.0, 107.0, 104.0, 96.0, 109.0, 97.0 |
 | amylase_u_l | float64 | 3913 | 26.64 | 488 | 37.0, 34.0, 33.0, 29.0, 42.0, 44.0, 38.0, 39.0, 27.0, 43.0 |
-| lipase_u_l | float64 | 3699 | 25.18 | 444 | 13.0, 17.0, 20.0, 10.0, 19.0, 15.0, 12.0, 14.0, 16.0, 11.0 |
-| uric_acid_mg_dl | float64 | 3061 | 20.84 | 169 | 4.2, 4.4, 4.1, 4.7, 5.1, 4.3, 4.8, 4.6, 5.2, 4.5 |
-| fibrinogen_mg_dl | float64 | 2567 | 17.47 | 1084 | 691.0, 636.0, 595.0, 659.0, 425.0, 594.0, 683.0, 666.0, 643.0, 818.0 |
-| aptt_sec | float64 | 2549 | 17.35 | 631 | 35.0, 36.0, 37.1, 36.1, 34.9, 36.5, 36.6, 36.7, 37.0, 39.7 |
-| normotest_pct | float64 | 2467 | 16.79 | 149 | 81.0, 89.0, 76.0, 91.0, 75.0, 79.0, 84.0, 80.0, 73.0, 93.0 |
-| cholinesterase_ku_l | float64 | 2447 | 16.66 | 997 | 3.79, 4.7, 4.1, 5.79, 3.9, 3.81, 5.09, 3.8, 3.4, 3.88 |
-| creatine_kinase_u_l | float64 | 2080 | 14.16 | 1506 | 31.0, 37.0, 42.0, 25.0, 38.0, 36.0, 33.0, 21.0, 35.0, 40.0 |
+| lipase_u_l | float64 | 3699 | 25.18 | 444 | 13.0, 17.0, 10.0, 20.0, 19.0, 15.0, 12.0, 14.0, 16.0, 11.0 |
+| uric_acid_mg_dl | float64 | 3061 | 20.84 | 169 | 4.2, 4.4, 4.1, 4.7, 4.3, 5.1, 4.8, 4.6, 5.2, 3.9 |
+| fibrinogen_mg_dl | float64 | 2567 | 17.47 | 1084 | 691.0, 636.0, 595.0, 659.0, 425.0, 666.0, 594.0, 683.0, 489.0, 643.0 |
+| aptt_sec | float64 | 2549 | 17.35 | 631 | 35.0, 36.1, 37.1, 36.0, 36.5, 34.9, 36.6, 36.7, 35.9, 37.0 |
+| normotest_pct | float64 | 2467 | 16.79 | 149 | 81.0, 89.0, 76.0, 75.0, 91.0, 79.0, 84.0, 80.0, 73.0, 93.0 |
+| cholinesterase_ku_l | float64 | 2447 | 16.66 | 997 | 3.79, 3.81, 3.9, 5.09, 4.7, 5.79, 4.1, 3.8, 4.99, 3.2 |
+| creatine_kinase_u_l | float64 | 2080 | 14.16 | 1506 | 31.0, 37.0, 42.0, 25.0, 38.0, 36.0, 33.0, 35.0, 21.0, 40.0 |
 | potassium_mmol_l | float64 | 2009 | 13.68 | 407 | 3.9, 4.0, 3.8, 4.1, 3.7, 4.2, 4.3, 3.91, 4.01, 3.6 |
 | magnesium_mmol_l | float64 | 1869 | 12.72 | 146 | 0.8, 0.79, 0.83, 0.82, 0.81, 0.77, 0.78, 0.84, 0.85, 0.76 |
-| ldh_u_l | float64 | 1714 | 11.67 | 1137 | 188.0, 192.0, 206.0, 218.0, 190.0, 170.0, 176.0, 201.0, 198.0, 200.0 |
-| albumin_g_l | float64 | 1676 | 11.41 | 401 | 36.5, 29.8, 31.4, 34.3, 34.7, 35.3, 28.9, 35.5, 33.4, 35.2 |
-| total_protein_g_l | float64 | 1583 | 10.78 | 649 | 70.5, 69.1, 70.3, 71.3, 68.1, 64.3, 74.4, 70.0, 73.6, 69.7 |
-| bilirubin_mg_dl | float64 | 1441 | 9.81 | 885 | 0.59, 0.58, 0.47, 0.57, 0.53, 0.45, 0.43, 0.5, 0.54, 0.6 |
-| alkaline_phosphatase_u_l | float64 | 1400 | 9.53 | 672 | 64.0, 72.0, 65.0, 63.0, 60.0, 70.0, 74.0, 73.0, 77.0, 71.0 |
+| ldh_u_l | float64 | 1714 | 11.67 | 1137 | 188.0, 192.0, 206.0, 218.0, 190.0, 170.0, 176.0, 198.0, 201.0, 200.0 |
+| albumin_g_l | float64 | 1676 | 11.41 | 401 | 36.5, 29.8, 31.4, 34.3, 34.7, 35.3, 28.9, 33.4, 35.5, 29.7 |
+| total_protein_g_l | float64 | 1583 | 10.78 | 649 | 70.5, 70.3, 69.1, 71.3, 64.3, 68.1, 74.4, 70.0, 72.9, 73.6 |
+| bilirubin_mg_dl | float64 | 1441 | 9.81 | 885 | 0.59, 0.58, 0.57, 0.53, 0.47, 0.45, 0.43, 0.54, 0.5, 0.6 |
+| alkaline_phosphatase_u_l | float64 | 1400 | 9.53 | 672 | 64.0, 72.0, 65.0, 60.0, 63.0, 70.0, 74.0, 77.0, 71.0, 73.0 |
 | sodium_mmol_l | float64 | 1282 | 8.73 | 58 | 138.0, 139.0, 137.0, 136.0, 140.0, 135.0, 141.0, 134.0, 133.0, 142.0 |
-| calcium_mmol_l | float64 | 1276 | 8.69 | 185 | 2.3, 2.21, 2.26, 2.25, 2.27, 2.17, 2.2, 2.14, 2.22, 2.32 |
+| calcium_mmol_l | float64 | 1276 | 8.69 | 185 | 2.3, 2.21, 2.26, 2.25, 2.27, 2.17, 2.2, 2.14, 2.32, 2.22 |
 | ggt_u_l | float64 | 1262 | 8.59 | 858 | 17.0, 21.0, 20.0, 19.0, 16.0, 23.0, 15.0, 22.0, 14.0, 26.0 |
-| phosphate_mmol_l | float64 | 1242 | 8.45 | 306 | 0.94, 1.01, 1.03, 0.96, 0.93, 0.9, 0.98, 0.97, 1.05, 0.86 |
+| phosphate_mmol_l | float64 | 1242 | 8.45 | 306 | 0.94, 1.01, 0.96, 1.03, 0.93, 0.9, 0.98, 0.97, 0.86, 1.05 |
 | asat_u_l | float64 | 1154 | 7.86 | 650 | 22.0, 20.0, 21.0, 18.0, 23.0, 24.0, 19.0, 26.0, 25.0, 27.0 |
 | platelet_distribution_width_pct | float64 | 1102 | 7.5 | 167 | 11.4, 11.5, 10.8, 11.6, 11.0, 11.8, 11.7, 10.9, 11.9, 12.2 |
-| alat_u_l | float64 | 987 | 6.72 | 578 | 17.0, 14.0, 16.0, 18.0, 13.0, 19.0, 15.0, 20.0, 12.0, 22.0 |
-| basophils_pct | float64 | 732 | 4.98 | 419 | 0.0, 0.9901, 1.3889, 1.1236, 1.3699, 1.2346, 0.9804, 0.9009, 1.1765, 1.2987 |
-| eosinophils_pct | float64 | 732 | 4.98 | 927 | 0.0, 2.7027, 1.4706, 1.6129, 2.0, 1.8182, 1.5873, 1.4286, 1.3889, 1.4085 |
+| alat_u_l | float64 | 987 | 6.72 | 578 | 17.0, 14.0, 18.0, 16.0, 13.0, 19.0, 15.0, 20.0, 12.0, 22.0 |
+| basophils_pct | float64 | 732 | 4.98 | 419 | 0.0, 0.9901, 1.1236, 1.3889, 1.3699, 0.9009, 1.2346, 0.9804, 1.4085, 1.2987 |
+| eosinophils_pct | float64 | 732 | 4.98 | 927 | 0.0, 2.7027, 1.4706, 2.0, 1.6129, 1.8182, 1.5873, 1.4286, 1.3889, 1.4085 |
 | lymphocytes_pct | float64 | 732 | 4.98 | 3121 | 14.2857, 16.6667, 0.0, 12.5, 20.0, 25.0, 10.0, 11.1111, 9.0909, 33.3333 |
-| monocytes_pct | float64 | 732 | 4.98 | 2334 | 0.0, 9.0909, 10.0, 8.3333, 11.1111, 7.6923, 12.5, 6.6667, 7.1429, 6.25 |
-| neutrophils_pct | float64 | 732 | 4.98 | 3850 | 66.6667, 75.0, 0.0, 80.0, 83.3333, 85.7143, 71.4286, 50.0, 77.7778, 87.5 |
+| monocytes_pct | float64 | 732 | 4.98 | 2334 | 0.0, 9.0909, 10.0, 8.3333, 11.1111, 7.6923, 12.5, 7.1429, 6.6667, 6.25 |
+| neutrophils_pct | float64 | 732 | 4.98 | 3850 | 66.6667, 75.0, 0.0, 80.0, 83.3333, 85.7143, 71.4286, 50.0, 77.7778, 72.7273 |
 | neutrophils_g_l | float64 | 728 | 4.96 | 374 | 5.4, 5.1, 5.3, 6.5, 4.3, 6.3, 4.5, 6.0, 7.1, 4.9 |
-| mean_platelet_volume_fl | float64 | 702 | 4.78 | 71 | 10.0, 10.1, 10.2, 10.3, 9.9, 9.8, 9.6, 10.6, 10.5, 9.7 |
-| red_blood_cells_t_l | float64 | 461 | 3.14 | 65 | 4.1, 3.7, 3.8, 3.9, 4.0, 3.5, 4.2, 4.3, 3.4, 3.6 |
-| white_blood_cells_g_l | float64 | 462 | 3.14 | 2710 | 8.1, 8.3, 7.7, 10.4, 11.7, 7.36, 7.65, 9.1, 6.99, 6.78 |
+| mean_platelet_volume_fl | float64 | 702 | 4.78 | 71 | 10.0, 10.1, 10.2, 10.3, 9.9, 9.8, 9.6, 10.6, 9.7, 10.5 |
+| red_blood_cells_t_l | float64 | 461 | 3.14 | 65 | 4.1, 3.7, 3.8, 3.9, 4.0, 3.5, 4.2, 4.3, 3.4, 4.4 |
+| white_blood_cells_g_l | float64 | 462 | 3.14 | 2710 | 8.1, 8.3, 7.7, 10.4, 11.7, 7.65, 6.78, 9.1, 6.99, 7.36 |
 | lymphocytes_g_l | float64 | 262 | 1.78 | 114 | 0.8, 0.9, 0.7, 0.6, 1.0, 1.1, 1.2, 0.5, 0.4, 1.3 |
 | monocytes_g_l | float64 | 246 | 1.67 | 67 | 0.6, 0.7, 0.5, 0.8, 0.9, 0.4, 1.0, 0.3, 1.1, 1.2 |
 | blood_urea_nitrogen_mg_dl | float64 | 172 | 1.17 | 947 | 12.1, 10.9, 10.4, 12.9, 11.0, 11.9, 12.4, 12.5, 12.3, 9.8 |
@@ -394,13 +506,14 @@ Haematocrit near 0 and one potassium of 36.62.
 | basophils_g_l | float64 | 146 | 0.99 | 18 | 0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.7, 0.6, 0.9, 1.1 |
 | eosinophils_g_l | float64 | 135 | 0.92 | 36 | 0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9 |
 | haematocrit_pct | float64 | 66 | 0.45 | 401 | 33.8, 33.0, 35.4, 31.2, 30.4, 33.7, 33.4, 31.5, 38.0, 32.4 |
-| red_cell_distribution_width_pct | float64 | 56 | 0.38 | 173 | 13.5, 13.3, 13.9, 13.2, 13.4, 14.4, 13.6, 12.8, 14.2, 13.7 |
-| mean_corpuscular_volume_fl | float64 | 42 | 0.29 | 506 | 88.3, 87.2, 87.0, 87.7, 86.6, 89.0, 86.1, 87.6, 88.5, 90.1 |
-| platelets_g_l | float64 | 42 | 0.29 | 718 | 204.0, 168.0, 194.0, 139.0, 169.0, 165.0, 218.0, 198.0, 214.0, 175.0 |
+| red_cell_distribution_width_pct | float64 | 56 | 0.38 | 173 | 13.5, 13.3, 13.9, 13.2, 13.4, 14.4, 13.6, 12.8, 14.2, 13.1 |
+| mean_corpuscular_volume_fl | float64 | 42 | 0.29 | 506 | 88.3, 87.2, 87.0, 87.7, 86.6, 88.5, 89.0, 86.1, 87.6, 90.1 |
+| platelets_g_l | float64 | 42 | 0.29 | 718 | 204.0, 168.0, 194.0, 139.0, 169.0, 165.0, 218.0, 214.0, 198.0, 175.0 |
 | mean_corpuscular_haemoglobin_pg | float64 | 42 | 0.29 | 232 | 29.6, 30.1, 30.0, 29.8, 29.9, 29.5, 29.7, 30.2, 29.2, 29.4 |
 | mean_corpuscular_haemoglobin_concentration_g_dl | float64 | 42 | 0.29 | 124 | 33.7, 33.1, 33.2, 33.9, 33.3, 34.0, 33.6, 33.4, 33.0, 33.8 |
-| haemoglobin_g_dl | float64 | 41 | 0.28 | 157 | 10.0, 10.5, 11.2, 10.3, 10.4, 9.8, 11.9, 11.4, 9.4, 10.7 |
+| haemoglobin_g_dl | float64 | 41 | 0.28 | 157 | 10.0, 10.5, 10.3, 11.2, 9.8, 10.4, 11.9, 11.4, 9.4, 10.1 |
 | age | int64 | 0 | 0 | 85 | 66, 67, 68, 64, 65, 60, 63, 62, 61, 69 |
+| id_rank | int64 | 0 | 0 | 14691 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 |
 
 </details>
 
@@ -414,7 +527,7 @@ Haematocrit near 0 and one potassium of 36.62.
 ### Numeric features
 
 <details>
-<summary>Show the table (50 rows)</summary>
+<summary>Show the table (51 rows)</summary>
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
@@ -468,6 +581,7 @@ Haematocrit near 0 and one potassium of 36.62.
 | platelet_distribution_width_pct | 13589 | 12.2932 | 2.18943 | 6.6 | 25.3 |
 | red_blood_cells_t_l | 14230 | 3.93573 | 0.774083 | 1 | 8.2 |
 | white_blood_cells_g_l | 14229 | 11.2272 | 12.915 | 0 | 604.47 |
+| id_rank | 14691 | 7346 | 4241.07 | 1 | 14691 |
 
 </details>
 

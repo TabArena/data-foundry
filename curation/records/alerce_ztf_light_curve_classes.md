@@ -64,6 +64,10 @@ CC (2026-11-30, Andrej): `gal_l` and `gal_b` stay as features, as in the source 
 
 **Assessment (AI, 2026-11-30):** issues 2-4 applied as marked (`Selection Bias` added; `log_loss` and the galactic coordinates kept; `dataset.py` unchanged). For issue 1 (open), the raw light curves were downloaded from the ALeRCE API for a class-stratified sample of 15,462 labelled objects (all ids of a class up to 1,500; detections up to 2020-06-09) and models compared on the same 3 star-grouped folds x 2 seeds: LightGBM on the 152 features log loss 0.509 and balanced accuracy 0.742; a bidirectional GRU on the light curve 0.795 / 0.625; a 1D-CNN 0.907 / 0.570; either network with the 152 features added 0.618-0.629 / 0.669-0.675. The sequence models do better only on the rarest supernova classes (SNIbc, SLSN).
 
+CC (2026-12-01, Andrej): kept in scope, a stated departure from htru2 (review issue 1, A: "Reply (A): Keep in scope"), on the measured fact that LightGBM on the 152 features beats sequence models on the raw light curves (log loss 0.509 against 0.795 for a GRU and 0.907 for a 1D-CNN on a class-stratified sample of 15,462 objects, 3 star-grouped folds x 2 seeds); the result is now in the scope note of `curation_comments`.
+
+**Assessment (AI, 2026-12-01):** issue 1 applied: the scope note in `curation_comments` gives the sequence-model test; `dataset check` 0 errors, 0 warnings (123,496 rows, 152 features, 9 splits of 3 repeats x 3 folds grouped by star). Issue 5 (open) measured on the 9 shipped splits with LightGBM (hessian floor 1): same-star pooling from the coordinates gains 0.0063 log loss (0.0054-0.0072) over 0.2116; one row per star (the id with most detections; 117,590 rows) or one test row per star leaves no gain (0.0000) with the honest score unchanged on the same rows (0.2085 and 0.2082); coarsening `gal_l`, `gal_b` to 0.1 or 1 degree leaves the twin the nearest test row for 77% and 69% of the ids that have one; no other feature pairs the ids (the nearest test row on the other 150 features is the twin for 1.2%).
+
 ## Review
 
 **Outcome:** added. The labelled set of the ALeRCE light-curve classifier (Sanchez-Saez et al. 2021, Zenodo 4279623,
@@ -74,9 +78,10 @@ sample building, `fit_reason` led by light-curve length, the scope note with the
 metric reason rewritten, notes on same-star averaging and the young-stellar-object clusters in `splits_comment`, the
 forward branch in `time_basis`, `sgscore1 == 0.5` set to missing, four text fixes, and the `groups_labels_constant`
 warning accepted with the split: 3 of 5,780 multi-id groups carry two classes from separate cross-matches). Decided
-2026-11-30: the `Selection Bias` marker is added (2), `log_loss` stays (3), `gal_l` and `gal_b` stay (4). Open:
-scope against htru2 (1), now with a measured sequence-model test (LightGBM on the features beats a GRU and a 1D-CNN
-on the raw light curves).
+2026-11-30: the `Selection Bias` marker is added (2), `log_loss` stays (3), `gal_l` and `gal_b` stay (4). Decided
+2026-12-01: kept in scope (1, A), on the measured fact that LightGBM on the features beats a GRU and a 1D-CNN on the
+raw light curves, now in the scope note. Open: same-star pooling over the test rows (5), now with measured options
+that close it in the data.
 
 Validity:
 * SEL-1 and SEL-2 hold: the source's own task and release; SEL-12 holds on the deployed feature classifier, a stated
@@ -108,9 +113,10 @@ released, so it is a lead for the data scout, not an issue.
 Weighed: source +, size +, gap + (no physics and astronomy task accepted), deployed tabular use +, selection -
 (issue 2).
 
-**Main points:** Keep the task in scope, departing from htru2 on the measured fact that LightGBM on the 152
-features beats sequence models on the raw light curves (log loss 0.509 against 0.795 on a 15,462-object sample) (1).
-Keep same-star averaging over the test rows open under a note (5)? Settled: `Selection Bias` added (2), `log_loss` (3), `gal_l` and `gal_b` kept (4).
+**Main points:** Close same-star pooling over the test rows in the data (5)? One row per star (the id with most
+detections, 117,590 rows) removes the 0.0063 gain and leaves the honest score unchanged on the same rows; coarser
+coordinates do not separate the pairs. Settled: kept in scope (1, A), `Selection Bias` added (2), `log_loss` (3),
+`gal_l` and `gal_b` kept (4).
 
 **Issues for Andrej:**
 
@@ -204,6 +210,14 @@ Keep same-star averaging over the test rows open under a note (5)? Settled: `Sel
 
    * Recommendation: A, with this result written into the scope note of `curation_comments` once you decide;
      htru2 went `No` without such a test. **Decision:** A or B?
+
+   **Andrej (2026-12-01, ok):** Reply (A): Keep in scope
+
+   **Resolved (2026-12-01, Andrej):** A as implemented: the task stays in scope, a stated departure from htru2 on the
+   measured fact that LightGBM on the 152 features beats a GRU and a 1D-CNN on the raw light curves (log loss 0.509
+   against 0.795 and 0.907; 15,462 objects, 3 star-grouped folds x 2 seeds). The scope note in `curation_comments`
+   now gives this test; `dataset check` 0 errors, 0 warnings (123,496 rows, 152 features, 9 splits); the record has
+   the CC line.
 
 2. **Mark the record `Selection Bias`?**
 
@@ -400,6 +414,66 @@ Keep same-star averaging over the test rows open under a note (5)? Settled: `Sel
 
    [^a5-23]: **SPLIT-23** (Must): the source's use case, cited, decides what one prediction is (a row or a whole
      group) and what is known about a new group when predicting; the label structure alone does not.
+
+   **Andrej (2026-12-01, discuss):** Ideally we don't want to keep any leaks. What can we do about this?
+
+   **Answer (AI, 2026-12-01):**
+   * Asked: options that close same-star pooling in the data rather than by a note, each measured.
+   * The route: only the coordinates pair a star's ids. Per feature, the ids of one star share the exact value in at
+     most 4.8% of the 5,780 multi-id stars, and the nearest test row on the other 150 features (rank-scaled) is the
+     star's other id for 1.2% of the ids that have one. So the pairs are matched through `gal_l`, `gal_b` or not at
+     all.
+   * Run: LightGBM (hessian floor 1) on the 9 shipped grouped splits (3 repeats x 3 folds). The exploit on the shipped
+     data averages the predictions of test rows within 3.5 arcseconds. On coarsened coordinates, it pairs each test
+     row with its nearest test row on all features (coordinates as a near-exact key) and averages the two when their
+     distance is under a threshold chosen on the training side, where the groups are known. Log loss, lower is
+     better; gain = honest minus exploited, mean (range) over the 9 splits:
+
+     | Variant | Rows | Features | Honest log loss | Exploit gain | Twin is the nearest test row |
+     |---|---|---|---|---|---|
+     | as shipped (A) | 123,496 | 152 | 0.2116 (0.206-0.218) | 0.0063 (0.0054-0.0072) | by coordinates, all |
+     | one test row per star, the id with most detections (C) | 123,496; 39,197 tested per fold of 41,165 | 152 | 0.2082 | 0.0000 (at most 0.0002) | no twin in test |
+     | one row per star, the id with most detections | 117,590 | 152 | 0.2085 (0.201-0.219) | 0.0000 | no twin |
+     | one row per star, each band's features from the id with more detections in it | 117,590 | 152 | 0.2084 | 0.0000 | no twin |
+     | `gal_l`, `gal_b` rounded to 0.1 degree | 123,496 | 152 | 0.2117 | attack loses 0.024 | 77% |
+     | rounded to 1 degree | 123,496 | 152 | 0.2116 | attack loses 0.050 | 69% |
+     | \|b\| in their place | 123,496 | 151 | 0.2127 | attack loses 0.002 | 12% |
+     | both dropped | 123,496 | 150 | 0.2223 | 0.0000 | 1% |
+
+   * One row per star and one test row per star close the channel: no test row has a same-star partner, and the gain
+     is 0. Their honest scores are on fewer test rows (the shorter twin ids leave); the shipped model scores 0.2082 on
+     the same rows, so neither changes the honest score. Taking each band from the id with more detections in it
+     gains nothing (0.2084 against 0.2085), and it builds rows the broker never sees.
+   * Coarsening hides the pairs from my attack but not from the data: at 0.1 or 1 degree the twin is still the nearest
+     test row for 69-77% of the ids that have one. The attack loses only because it cannot tell which rows have a
+     twin (precision 12-25%); a better one may not lose. \|b\| keeps a star's ids equal to about 1e-5 degrees, so it
+     stays a partial key (not attacked directly). Dropping both closes it at 0.011 log loss, the cost issue 4 weighed.
+   * What one row per star changes: the row becomes a star's longest ZTF light curve rather than each id; 5,906 ids
+     go (4.8%, the second light curve of a star seen in two fields); every group is one row, so the grouped split
+     equals a split of stars and the `task_group_labels_mismatch` warning (3 stars with two classes) goes away; the
+     source and the broker classify each id, so this departs from the source's row (SPLIT-23)[^a5b].
+   * Options:
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Note (implemented) | context `none`; the note names the 0.0063 gain and the coordinates as the route | every id kept, as the source and the broker | the channel stays open in the data, closed only by the note |
+     | B | Declare the star as group context | pooling a star's ids is allowed | no gap between what is declared and what the data allows | misstates the use case (the broker scores one id at a time); rewards pooling |
+     | C | One test row per star | score only the id with most detections of each multi-id star; training keeps all ids | closes the channel (gain 0.0000); honest score unchanged; training keeps every light curve | a custom split step of our own; 4.8% of test rows go; test and training rows differ in kind |
+     | D | One row per star | keep the id with most detections of each star everywhere (117,590 rows) | closes the channel in the data (gain 0.0000); honest score unchanged; no custom split; the two-class warning goes | 5,906 ids go; the row is a star, not each id as in the source; the second light curve is lost to training |
+     | E | Coarsen or drop the coordinates | round to 0.1 or 1 degree, \|b\| only, or drop | rounding and \|b\| keep the honest score (0.2116-0.2127) | rounding does not separate the pairs (69-77% still nearest); dropping costs 0.011 and reopens issue 4 |
+
+   * Recommendation: D: it closes the channel for every row with a one-line change in `_clean`, keeps the honest
+     score, and needs no split code; C is the choice if the second light curve should stay in training. A, B and E
+     leave the channel open. C and D close in the data a channel that the rule for reading other test rows closes
+     by a protocol line, so a confirmed C or D is an exception with the fact above (no signal lost) or a change to
+     that rule; london_passenger_mode_choice issue 4 asks the same. **Decision:** A, B, C, D or E?
+   * On D, the AI keeps per `sky_object` the id with the most detections (`n_det_1` + `n_det_2`, read before they are
+     dropped; ties by `oid`), drops the accepted `task_group_labels_mismatch` warning, rewrites the same-star texts in
+     `curation_comments`, `splits_comment`, the grouping definition and `task_summary` (117,590 rows), re-runs
+     `dataset check` and the group and leak probes.
+
+   [^a5b]: **SPLIT-23** (Must): the source's use case, cited, decides what one prediction is (a row or a whole group);
+     under D one prediction is one star, which the broker meets as one id per field.
 
 **Review panel:** ship after changes (mediator). Tier full: seven evidence agents, the advocate and the critic with
 one rebuttal each, the mediator. Claim audit: the data claims hold (counts, classes, files, licence, checksum, groups,

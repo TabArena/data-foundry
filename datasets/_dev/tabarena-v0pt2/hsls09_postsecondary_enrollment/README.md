@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: hsls09_postsecondary_enrollment
 container_format: 2
-checksum: v2:72da81590e9f4dfd9b1267fcc5e7abd7f8fc1828e388817601c47cb77651b823
+checksum: v2:763265b3f79b04f53f9fe5073d812f8effd6d72279b41e6a3a9374c6aa983aec
 build: null
 build_stale: false
 raw_files:
@@ -65,7 +65,7 @@ decisions: []
 
 Binary classification of `attended_college_by_2016`, scored with `roc_auc` on grouped splits by `school`. 17,323 rows and 1,979 features. Source: GOV Website (2018).
 
-Not built yet. The current definition gives checksum `v2:72da81590e9f4dfd9b1267fcc5e7abd7f8fc1828e388817601c47cb77651b823`.
+Not built yet. The current definition gives checksum `v2:763265b3f79b04f53f9fe5073d812f8effd6d72279b41e6a3a9374c6aa983aec`.
 
 ## In brief
 
@@ -248,8 +248,9 @@ We start with the student file of the HSLS:09 public-use release of 2018 (`hsls_
   `X1BLACK` and their 2012 copies) and the parents' race (`X1PAR1RACE`, `X1PAR2RACE`, `X1MOMRACE`,
   `X1DADRACE` and their 2012 copies). They are known at the prediction point, no law bars them for advising
   outreach, and the model does not lean on them: without them and religion it scores ROC AUC 0.881 against
-  0.880 (LightGBM, 3 school-grouped folds). Whether race and ethnicity stay is decided together with the ELS
-  sibling (review issue 4).
+  0.880 (LightGBM, 3 school-grouped folds). Race and ethnicity stay by the curator's decision (review issue
+  4, A, 2026-12-01): no law forbids them, and the predictions decide who gets advising, application and
+  financial-aid help, where considering them may even make that help fairer.
 - Dropped: the parent's religious group (`P1RELIGGRP`, `P2RELIGGRP`, 2009 and 2012). No school records a
   family's religion and no source of this task uses it, and a programme that targets help would not use it;
   together with sex and race it moved the score by 0.001 (review issue 3, B).
@@ -270,6 +271,8 @@ We start with the student file of the HSLS:09 public-use release of 2018 (`hsls_
 Repeated 3-fold cross-validation keeping each group of `school` whole (shuffled group k-fold, a new draw per repeat), stratified on `attended_college_by_2016`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 17,323 rows (SPLIT-33).
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 11,268 to 11,836 rows, test 5,487 to 6,055 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
