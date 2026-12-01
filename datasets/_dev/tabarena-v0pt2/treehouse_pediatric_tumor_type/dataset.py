@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from data_foundry.v2 import AbstractCuratedDataset, Decision, FeatureTypes, Grouping, Metric, TaskSummary, anonymize_ids
+from data_foundry.definition import AbstractCuratedDataset, Decision, FeatureTypes, Grouping, Metric, TaskSummary, anonymize_ids
 
 CLINICAL_FILE = "GSE294351_clinical_Treehouse-Tumor-Compendium-25.01-PolyA_20250131v1.tsv.gz"
 """The compendium's clinical table: one row per RNA-seq dataset (13,359), keyed by `th_dataset_id`."""

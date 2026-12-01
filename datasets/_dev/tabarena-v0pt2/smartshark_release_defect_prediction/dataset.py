@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from data_foundry.v2 import AbstractCuratedDataset, Decision, FeatureTypes, Grouping, Metric, TaskSummary, decode
+from data_foundry.definition import AbstractCuratedDataset, Decision, FeatureTypes, Grouping, Metric, TaskSummary, decode
 
 # The label window: a file counts as defective when a validated bug that was in it at the release is fixed within
 # this many days after the release (curation notes, the target bullet).

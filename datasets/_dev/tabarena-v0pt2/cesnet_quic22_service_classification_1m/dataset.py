@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
-from data_foundry.v2 import (
+from data_foundry.definition import (
     AbstractCuratedDataset,
     Decision,
     FeatureTypes,

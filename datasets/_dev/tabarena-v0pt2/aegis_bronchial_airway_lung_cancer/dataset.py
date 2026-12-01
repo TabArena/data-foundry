@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 import pandas as pd
-from data_foundry.v2 import AbstractCuratedDataset, FeatureTypes, Metric, TaskSummary, decode, drop_columns
+from data_foundry.definition import AbstractCuratedDataset, FeatureTypes, Metric, TaskSummary, decode, drop_columns
 
 SERIES_MATRIX = "GSE66499_series_matrix.txt.gz"
 # The Bioconductor annotation of the array; its featureSet table types every transcript cluster.

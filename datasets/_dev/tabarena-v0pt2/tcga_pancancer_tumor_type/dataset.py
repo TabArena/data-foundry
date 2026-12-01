@@ -11,7 +11,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.csv as pacsv
 import pyarrow.parquet as pq
-from data_foundry.v2 import AbstractCuratedDataset, Decision, Metric, TaskSummary
+from data_foundry.definition import AbstractCuratedDataset, Decision, Metric, TaskSummary
 
 PRIMARY_SAMPLE_TYPES = ("Primary Tumor", "Primary Blood Derived Cancer - Peripheral Blood")
 """The GDC sample types of a primary tumour: a solid primary (TCGA code 01) and the blood of the leukaemia (03)."""
