@@ -6,6 +6,8 @@ checked_by:
 - Andrej
 suggestion: TBD -> Yes
 priority: 4
+decision_markers:
+- Selection Bias
 tags:
 - AI-Filled (Verify)
 - Survey
@@ -53,16 +55,20 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** review issue 1 (retire for the label rules?), measured with untuned LightGBM, 3 star-grouped folds x 3 seeds: rules on shipped columns set at most 571 of the 15,737 labels (3.6%: 135 radius relabels, 171 MES-ratio, 265 period-459 days), at most 1,740 (11.1%) if the bootstrap rule, which read a later version of the shipped `boot_fap`, set every non-transiting label in its region; the rest are TCERT's human dispositions and two external contaminator lists. All rows 0.262 log loss, macro ROC AUC 0.976; rule inputs dropped 0.289, 0.968; the 1,389 rows over 25 Earth radii or at 455-465 days dropped 0.286, 0.973 on 14,348 rows (0.281 for the full model on the same rows); a depth-3 tree 0.878 on all features, 0.812 on the rule columns only. Retirement is not what the label-rule rule gives here; the options are in the issue, nothing changed in the definition.
 
+CC (2026-12-01, Andrej): the TCEs whose class a label rule fixed in full are dropped (review issue 1, D: "Drop the rows the rules made in full."): planet radius over 25 Earth radii (1,193) and a period of 455 to 465 days (215), 1,389 together; all inputs stay. He also asked to check that no other rule sets labels and that the other labels are honest; the remaining partly rule-made sources are issue 6.
+
+CC (2026-12-01, Andrej): `Selection Bias` marker added (review issue 3, B: "Add the marker."): the labelled TCEs are the bright, earlier-vetted ones, the use case classifies the fainter unlabelled ones; the verdict stays `Yes`.
+
+**Assessment (AI, 2026-12-01):** issue 1 D applied in `dataset.py`: 14,348 rows (planet candidate 3,600, false positive 8,569, non-transiting 2,179) on 9,062 stars, 91 features, 9 grouped splits, smallest class per test fold 684; `dataset check` 0 errors, 0 warnings. Task probe: LightGBM log loss 0.258 (macro ROC AUC 0.973) against dummy 0.940, linear 0.434, best single feature 0.698; leak probe: depth-2/3 tree 0.815/0.882 against 0.972, no exact copies; group probe: IID-grouped gap 0.002. Remaining label sources, from KSCI-19091 section 6, McCauliff et al. 2015 section 4 and Mullally et al. 2015: TCERT's human dispositions (two or more vetters per event; the Q1-Q16 centroid test by an automatic rule system, audited by vetters where undecided), and three partly rule-made sources counted on the shipped rows: MES ratios under 0.5 (134 rows: 64 non-transiting, 70 false positives), `boot_fap` over 1e-11 (1,620: 990, 625, 5 candidates), the RR Lyrae ephemeris match (281 rows at 0.5661-0.5676 days on 278 stars: 266 non-transiting, 15 false positives); none sets its region's class in full. A scan of every numeric feature for a one-class run in sorted order found only the RR Lyrae period (249 in a row; shuffled labels 16-21) and the long-period tail (59 non-transiting and 1 candidate above 544 days). Dropping the RR Lyrae rows gives 0.2905 (from 0.2861, untuned LightGBM, 3 star-grouped folds x 3 seeds), dropping all three regions 0.3056 on 12,335 rows with 881 non-transiting left. The dropped rule-made siblings add nothing over the shipped columns (0.2861 to 0.2858).
+
 ## Review
 
 **Outcome:** added. NASA's Kepler Q1-Q17 DR24 threshold-crossing events with the Autovetter's training labels (NASA
-Exoplanet Archive, `q1_q17_dr24_tce`): 15,737 labelled events on 9,865 stars, 3 classes (planet candidate 3,600,
-astrophysical false positive 9,596, non-transiting phenomenon 2,541), grouped by star, scored by the fallback log
-loss. The full review panel recommends shipping after changes; the changes that needed no decision are made (in
-`dataset.py`: the label-rule note rewritten with the 459-day rule, the four stellar provenance codes dropped, three
-more placeholder blocks set missing, notes on the twins across stars and on the unlabelled siblings, the licence
-corrected). Three issues are left: on what grounds the label-rule inputs stay (1), the unlabelled-sibling signal (2)
-and the `Selection Bias` marker (3).
+Exoplanet Archive, `q1_q17_dr24_tce`): 14,348 labelled events on 9,062 stars after the 1,389 events whose class a
+label rule fixed were dropped (2026-12-01), 3 classes (planet candidate 3,600, astrophysical false positive 8,569,
+non-transiting phenomenon 2,179), grouped by star, scored by the fallback log loss; marked `Selection Bias`. Settled:
+the rule-made rows dropped (1, D), the marker added (3). Open: the unlabelled-sibling signal (2), the stellar errors
+(4), the cross-star twins (5) and the three partly rule-made label sources that remain (6).
 
 Validity:
 * SEL-1 and SEL-2 hold: the source's own task (a random forest on these attributes), open NASA data; SEL-12 holds: on the
@@ -70,14 +76,15 @@ Validity:
   stand-in for the light curves.
 * USE-1 and USE-8 hold with an approximate fit; `fit_reason` now names the 459-day rule and the absent Autovetter
   statistics (its ranks 1, 2, 6-10 and 14).
-* SEL-5 and LEAK-4 triggered: the inputs of four label rules are shipped and kept; the grounding is the curator's
-  (issue 1).
+* SEL-5 and LEAK-4 triggered: the rows two label rules set in full are dropped, their inputs kept (issue 1, D); three
+  partly rule-made sources remain (issue 6).
 * LEAK-10 triggered twice: the provenance codes are dropped (fixed); the unlabelled-sibling signal cannot be removed
   by the definition (issue 2). LEAK-42 verdict 1, natural, for the twins across stars (noted).
 * USE-10 and SPLIT-32 hold: grouped by star, `L-FILL.unit`, `RetrospectiveFillIn`.
 
-Value: TP-2 and TP-4 hold; MET-8's fallback computes on all 9 folds (smallest class 806 per test fold). Untuned, on
-the shipped grouped splits after the review's changes (91 features; task probe on 5 of the 9 splits, the trees on 3):
+Value: TP-2 and TP-4 hold; MET-8's fallback computes on all 9 folds (smallest class 684 per test fold after issue 1's
+drop; after it the task probe gives LightGBM 0.258, macro ROC AUC 0.973). Untuned, on the shipped grouped splits after
+the review's changes and before issue 1's drop (91 features; task probe on 5 of the 9 splits, the trees on 3):
 
 | Model | log loss (lower is better) | macro ROC AUC |
 |---|---|---|
@@ -96,10 +103,10 @@ odd-even statistic and transit count, stellar errors all 0).
 
 Weighed: source +, size +, gap + (no physics and astronomy task accepted), selection - (issue 3).
 
-**Main points:** Keep the label-rule inputs as a reading of the rule or by amending it, drop them, or drop the 1,389 rows the rules made in full (1; retirement measured and not supported, 2026-12-01); keep the star's full TCE
-count with a note on the unlabelled-sibling signal (2); add the `Selection Bias` marker (3); keep
-the stellar values and errors that still show follow-up spectroscopy (4); keep the star split despite the cross-star
-ephemeris twins (5).
+**Main points:** Keep the star's full TCE count with a note on the unlabelled-sibling signal (2); keep the stellar
+values and errors that still show follow-up spectroscopy (4); keep the star split despite the cross-star ephemeris
+twins (5); keep the three label sources that are partly rules or matches (MES ratios, bootstrap, RR Lyrae), or drop
+the RR Lyrae window or all three (6). Settled 2026-12-01: the 1,389 rule-made rows dropped (1), `Selection Bias` (3).
 
 **Issues for Andrej:**
 
@@ -244,6 +251,26 @@ ephemeris twins (5).
    classes, stars, smallest class per fold), re-run `dataset check` and the task, leak and group probes, add a CC
    line. On B, as the notes above say.
 
+   **Andrej (2026-12-01, discuss):** Reply (D): Drop the rows the rules made in full.
+
+   Also double check whether this is the only case of rule based target setting and make sure that the other samples targets are honest measurements
+
+   **Resolved (2026-12-01, Andrej):** D, the TCEs whose class a label rule fixed in full are dropped.
+   - `dataset.py`: `_clean` drops, on the raw values and before the column drops, the labelled TCEs with `tce_prad`
+     over 25 or `tce_period` from 455 to 465 days (1,389: 1,027 false positives, 362 non-transiting; 803 stars lose
+     all their labelled TCEs); every input stays. The label-rule bullet, `task_summary` (row, label, changes, fit),
+     the counts in the notes and the grouping were rewritten; figures not measured again are dated "before the
+     rule-made drop".
+   - Check: 0 errors, 0 warnings; 14,348 rows (planet candidate 3,600, false positive 8,569, non-transiting 2,179) on
+     9,062 stars, 91 features, 9 grouped splits, smallest class per test fold 684.
+   - Probes: task probe LightGBM log loss 0.258, macro ROC AUC 0.973 (dummy 0.940, linear 0.434, best single feature
+     0.698); leak probe depth-2/3 trees 0.815/0.882 against 0.972, no exact copies; group probe IID-grouped gap 0.002.
+     The dropped siblings stay counted in `tce_count_on_star` and add nothing over the shipped columns (0.2861 to
+     0.2858, untuned LightGBM, 3 star-grouped folds x 3 seeds).
+   - The second part (other rule-made labels, and how the rest were made) is checked in issue 6: three label sources
+     still act on what the shipped columns show, none sets its region's class in full; the rest are the vetting
+     team's dispositions.
+
 2. **Keep the star's full TCE count, with a note on the unlabelled-sibling signal?**
 
    * **Problem:**
@@ -332,6 +359,12 @@ ephemeris twins (5).
    [^selbias]: selection.md, "Selection bias": rows not drawn from the population the use case predicts for are marked
      `Selection Bias`, a concern flag; the verdict is usually still `Yes` (Andrej, 2026-10-20).
 
+   **Andrej (2026-12-01, change):** Option B: Add the marker.
+
+   **Resolved (2026-12-01, Andrej):** B, `Selection Bias` added to the record's decision markers; the verdict stays `Yes`;
+   `dataset.py` unchanged (`fit_reason` and the selection note already name the gap). The alerce record already
+   carries the marker from its own review (2026-11-30).
+
 4. **Keep the stellar values and errors, which still show follow-up spectroscopy of a star?**
 
    * **Problem:**
@@ -390,6 +423,65 @@ ephemeris twins (5).
 
    [^k5-42]: **LEAK-42** (Must): repeats of a unit the data does not record get a verdict; "natural" (distinct units
      that look alike) keeps the split, and the notes give the share of test rows with a look-alike in training.
+
+6. **Keep the three label sources that still act on what the shipped columns show?**
+
+   * **Problem:**
+     - After issue 1's drop, 2,013 of the 14,348 shipped TCEs (14%) sit where a label rule or an automatic match
+       added labels: the RR Lyrae ephemeris match (281 TCEs at 0.5661-0.5676 days on 278 stars: 266
+       non-transiting, 15 false positives), the MES-ratio test (134: 64 non-transiting, 70 false positives) and the
+       bootstrap test (1,620 with `boot_fap` over 1e-11: 990 non-transiting, 625 false positives, 5 candidates).
+     - None sets its region's class in full, unlike the two dropped in issue 1: each rule added a label only where
+       TCERT had none ("if they were not already included"), and the bootstrap rule read the 9.3 pipeline's
+       bootstrap, not the shipped `boot_fap`.
+     - The labels there are part rule, part human, and the source does not give the split after overlaps[^sel5b].
+   * **Background:** where the other labels come from (KSCI-19091 section 6; McCauliff et al. 2015 section 4;
+     Mullally et al. 2015):
+     - planet candidates (3,600) and TCERT false positives: the Q1-Q12 and Q1-Q16 KOI catalogues; each KOI's light
+       curve read by at least two vetters, a third on disagreement; in Q1-Q16 the centroid test was an automatic
+       rule system, with two vetters auditing what it could not decide, and ephemeris matches marked 960 KOIs false
+       positive. Human judgments on the vetting reports, not measurements.
+     - non-transiting: up to 1,790 events TCERT's vetters unanimously rejected in the Q1-Q12 triage, and KOIs TCERT
+       flagged not transit-like.
+     - eclipsing-binary contaminators: 1,437 TCEs ephemeris-matched to a contaminating star, added as false
+       positives where TCERT had none; they are the twins across stars of issue 5 (in families of five or more
+       shipped TCEs: 778 rows, 402 in one-class families).
+   * **Data check:** a scan of every numeric feature for the longest one-class run in sorted order (shuffled labels
+     give 16 to 21) finds only the RR Lyrae period (249 non-transiting in a row) and the long-period tail (59
+     non-transiting and 1 candidate above 544 days, no documented rule; long periods have few transits). The
+     centroid offsets give runs of 67 to 83 false positives at their extremes, the signal the vetters read.
+   * **Effect on the task:** untuned LightGBM, 3 star-grouped folds x 3 seeds, out of fold: log loss 0.814 in the
+     MES region, 0.490 in the bootstrap region, 0.254 elsewhere; these regions are harder, not free.
+   * **Experiments:**
+
+     | Rows | Rows left | Non-transiting left | log loss | macro ROC AUC |
+     |---|---|---|---|---|
+     | all shipped (A) | 14,348 | 2,179 | 0.2861 | 0.9725 |
+     | RR Lyrae window dropped (B) | 14,067 | 1,913 | 0.2905 | 0.9711 |
+     | RR Lyrae, MES and bootstrap regions dropped (C) | 12,335 | 881 | 0.3056 | 0.9647 |
+
+   * **Consistency:** issue 1 (D) dropped only the regions a rule set in full; `thyroid_discordant` kept a label read
+     from tests the shallow-tree test did not carry. Here the depth-3 tree reaches macro ROC AUC 0.882 against 0.972.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep, with the note (implemented) | 14,348 rows; the label-rule note names the three sources and their counts | the line issue 1 drew (only regions a rule set in full go); keeps the non-transiting class | about 14% of rows carry labels partly set by a rule or a match |
+     | B | Drop the RR Lyrae window | 14,067 rows (281 dropped) | removes the one remaining group a period alone picks out (95% one class) | 15 false positives in it are TCERT's; 0.004 log loss |
+     | C | Drop all three regions | 12,335 rows (2,013 dropped) | only labels no rule touched | removes 60% of the non-transiting class (881 left) and most of TCERT's events in the regions too |
+
+   * **Recommendation:** A: no region is set in full, the regions are the hardest part of the task, and C would gut
+     the non-transiting class; B if the RR Lyrae window counts as made in full for you. **Decision:** A, B or C?
+
+   **Notes for the AI:** A is implemented (the bullet "Note: three label sources still act on what the shipped
+   columns show" in `curation_comments`); add a CC line. On B, add `tce_period` from 0.5660 to 0.5676 days to the
+   `rule_made` mask in `_clean`, rewrite the two label-rule bullets and the counts, re-run `dataset check` and the
+   task, leak and group probes. On C, also the MES-ratio region (`tce_robstat` and `tce_model_snr` over
+   `tce_max_mult_ev` both under 0.5) and `boot_fap` over 1e-11, the same re-runs.
+
+   [^sel5b]: **SEL-5** (Must): a label a rule assigns from columns we ship: drop the rule's inputs first and test what
+     the rest predicts. **LEAK-4** (Must): a depth-2 or depth-3 tree on the label's defining columns shows whether the
+     target is a rule.
 
 **Review panel:** ship after changes (mediator). Tier full: seven evidence agents, the advocate and the critic with one
 rebuttal each, the mediator. Claim audit: 35 claims, 27 hold, 3 refuted (the MES-rule count, "rule regions are harder",
