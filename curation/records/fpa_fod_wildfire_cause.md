@@ -178,18 +178,32 @@ horizon (H).
      - The fields are on the report when it is filed, but older systems code different sets of causes (Georgia, Mississippi and South Carolina never code power lines, fireworks or firearms).
      - The test years are one system, and an untuned LightGBM scores better without the fields in 3 of 3 years (log loss lower by 0.029-0.125).
    * **Effect on the task:** if the fields were a proxy of a system's labelling habit, models would be ranked on conventions absent from the test years; the linear fit says they are not.
-   * **Experiments:** the mediator's logistic regression (one-hot categories, 200k training fires), window 2022 only: all fields 1.4151, without the two system fields 1.4491, without all five 1.4501; dropping them costs the linear model 0.034, so the untuned LightGBM's gain is its instability (the task gamer saw 1.6-6.4 from such a model). Only the 2022 window finished within the 25-minute limit; 2023 and 2024 were not run. Running them would show whether the 0.034 loss holds on all three windows rather than on one.
+   * **Experiments:** the mediator's logistic regression (one-hot categories, 200k training fires), window 2022 only: all fields 1.4151, without the two system fields 1.4491, without all five 1.4501; dropping them costs the linear model 0.034, so the untuned LightGBM's gain is its instability (the task gamer saw 1.6-6.4 from such a model).
+
+     The same model on all three windows (2026-12-01; one-hot categories with levels under 20 fires pooled, the hour and coordinates scaled, a random sample of each train side, seed 0; log loss, cost = loss without the fields minus loss with all, paired SE over the test fires):
+
+     | Training fires | Variant | 2024 | 2023 | 2022 |
+     |---|---|---|---|---|
+     | 200k | all fields | 1.4184 | 1.5072 | 1.4111 |
+     | 200k | without the two system fields | 1.4442 | 1.5341 | 1.4386 |
+     | 200k | without all five | 1.4639 | 1.5028 | 1.4353 |
+     | 200k | cost of dropping the two system fields | +0.026 (SE 0.001) | +0.027 (SE 0.002) | +0.028 (SE 0.001) |
+     | 200k | cost of dropping all five | +0.046 (SE 0.002) | −0.004 (SE 0.002) | +0.024 (SE 0.002) |
+     | 1M | cost of dropping the two system fields | +0.024 | +0.027 | +0.034 |
+     | 1M | cost of dropping all five | +0.047 | −0.001 | +0.028 |
+
+     The 2022 run reproduces the mediator's within 0.004. Dropping the two system fields costs the linear model 0.024-0.034 in every window; dropping all five costs 0.024-0.047 in 2024 and 2022 and nothing in 2023 (−0.004 to −0.001). With the one-hot capped at 64 levels per column, as in the task probe, the costs are smaller (system fields +0.010 to +0.027, all five +0.001 to +0.041) and none is negative.
    * **Consistency:** noaa_storm_events_damage kept the reporting office as an input. Columns were dropped only when they marked a single class (hepatitis_c_prediction, gallstone_disease), which these fields do not. Not deciding from the untuned LightGBM gain follows the rule on few-window comparisons[^s21b].
-   * **Panel:** the critic asked for the linear run before deciding; the advocate, the column auditor and the domain practitioner keep the fields (who reports is known at discovery); the mediator recommends a on the strength of the run above (one window).
+   * **Panel:** the critic asked for the linear run before deciding; the advocate, the column auditor and the domain practitioner keep the fields (who reports is known at discovery); the mediator recommends a on the strength of the 2022 run above.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
      | a | Keep all five (implemented) | the report's filer as inputs | known at discovery[^u6]; the linear model needs them | carry the older systems' habits in training |
-     | b | Drop the two system fields | `source_system_type`, `source_system` out | they are one value in every test year | the linear model loses 0.034 |
-     | c | Drop all five | agency and units out too | no filer's habit at all | the linear model loses 0.035; the unit is the strongest single input |
+     | b | Drop the two system fields | `source_system_type`, `source_system` out | they are one value in every test year | the linear model loses 0.024-0.034 in each of the three windows |
+     | c | Drop all five | agency and units out too | no filer's habit at all | the linear model loses 0.024-0.047 in 2024 and 2022, nothing in 2023; the unit is the strongest single input |
 
-   * **Recommendation:** a: the fields are known when the report is filed[^u6], and the one linear fit (2022) points the same way; ask for the 2023 and 2024 runs if one window is not enough. **Decision:** a, b or c?
+   * **Recommendation:** a: the fields are known when the report is filed[^u6], and the linear fit points the same way in all three windows (unchanged by the 2023 and 2024 runs; only dropping all five is neutral in 2023). **Decision:** a, b or c?
 
    **Notes for the AI:** on b or c, add the columns to a drop list in `_clean` and to `_feature_types`, update `known` and the curation note, re-run `dataset check` and the task probes. The mediator's script is `lin.py` in the run's scratch.
 
@@ -318,7 +332,18 @@ horizon (H).
      - If federal systems fill the county during the investigation, its presence follows the cause and was not known at discovery[^p9-l10].
    * **Background:** in the test years the code is missing for 0-7% of the fires and for no cause more than another; it is missing for 60% of the federal records overall, most likely by agency and region.
    * **Effect on the task:** only training years carry the pattern; today's leak probe gives the missing indicator alone a macro ROC AUC of 0.500, and the test years cannot reward it.
-   * **Unknown:** when federal systems fill the county (at the report or later) was not looked up; the column auditor's check of the missing flag within federal records and agency was not run.
+   * **Experiments:** the column auditor's check (2026-12-01), on the 465,864 federal records with a named cause (all 1992-2020, so training years only): the code's missingness follows the reporting agency, not the cause within it. It is missing for every record of BIA (114,464), NPS (18,816) and the tribes (4,290), and for 86% of FWS, 48% of FS and 26% of BLM records. BIA files about half of the federal arson and debris-burning fires and 79% of the misuse-by-a-minor fires, against 9% of the natural fires, which makes the pooled spread by cause.
+
+     | Test (federal records) | Result |
+     |---|---|
+     | missing flag alone, macro one-vs-rest ROC AUC, pooled | 0.509 |
+     | the same within each agency with both values (BLM, FS, FWS), weighted by size | 0.494 |
+     | the same within each NWCG unit (397 units with both values), weighted by size | 0.499 |
+     | logistic regression, 5-fold log loss gain from adding the flag to the agency | 0.0027 (SE 0.0001) |
+     | the same, added to agency and unit | 0.0030 (SE 0.0001) |
+     | the same, added to agency, unit, state and year | 0.0006 (SE 0.0001) |
+
+   * **Unknown:** when federal systems fill the county (at the report or later) was not looked up.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
