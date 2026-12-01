@@ -182,7 +182,7 @@ cannot be tested as a group.
      - The arrays carry a scan-batch signature that follows the label: the benign share runs from 6% to 65% by scan day, the expression tells one scan day from the rest at ROC AUC 0.67 to 0.91, and the scan day alone scores 0.62.
      - On the sibling, with the same mechanism (cancer share 4% to 70% by scan period, a period signature at 0.90 to 0.98 within each class), you held out whole scan periods on 2026-11-12, because random folds scored 0.05 to 0.14 above held-out periods at equal training size.
      - Here the measured gap is small and within noise, a fact that may set the case apart, but it was measured on other folds than the sibling's equal-size comparison, and a random split that rewards reading a batch's label share is what the rule warns of[^s29].
-   * **Background:** the scan dates come from the CEL headers (19 scan days in 6 scan months); the definition does not read them. Issue 3's forward windows on the scan order would keep each scan day on one side too, if cut at scan-day boundaries.
+   * **Background:** the scan dates come from the CEL headers (19 scan days in 9 calendar months); the definition does not read them. Issue 3's forward windows on the scan order would keep each scan day on one side too, if cut at scan-day boundaries.
    * **Effect on the task:** a random split lets a model read a scan day's cancer share when it can tell the day; the measurements below show no model doing so.
    * **Experiments:** the review panel's split auditor (L2 logistic regression on the 5,000 most variable clusters) and the curation notes (out-of-fold predictions of 3 repeats of 3-fold CV, scored within scan days and pooled):
 
@@ -194,18 +194,29 @@ cannot be tested as a group.
      | logistic regression, within scan days against pooled | 0.768 against 0.748 |
      | LightGBM, within scan days against pooled | 0.674 against 0.671 |
 
+     The sibling's comparison (2026-12-01): held-out scan periods against random folds at equal training size, on the shipped frame (639 first arrays, all clusters and sex), with the sibling's models (default L2 logistic regression on standardised inputs, untuned LightGBM). The scan date of every array comes from its CEL header. The six periods are sixths of the date rank, cut at whole scan days: 90 to 118 arrays each, 16% to 30% benign, against 6% to 65% by single scan day. "Random" uses stratified random test sets of the same size as the held-out ones, so the training size is equal:
+
+     | Design | LR held out | LR random | LR difference | LightGBM held out | LightGBM random | LightGBM difference |
+     |---|---|---|---|---|---|---|
+     | grouped 3-fold over the 6 periods (all 15 pairings) against random 3-fold (20 repeats) | 0.757 (SD 0.034 over 15 period pairs) | 0.752 (SD 0.013 over repeats) | +0.005 | 0.670 (SD 0.045) | 0.669 (SD 0.017) | +0.001 |
+     | each of the 15 period pairs against 10 random test sets of its size, paired | 0.757 | 0.755 | +0.001 (SE 0.009) | 0.670 | 0.670 | -0.001 (SE 0.012) |
+     | one period held out (6) against random 6-fold (20 repeats) | 0.782 (SE 0.023) | 0.765 | +0.017 | 0.699 (SE 0.033) | 0.673 | +0.026 |
+     | each period against 10 random test sets of its size, paired | 0.782 | 0.739 | +0.043 (SE 0.029) | 0.699 | 0.639 | +0.060 (SE 0.037) |
+     | each calendar month held out (8 of 9; 2011-03 has 2 arrays) against 10 random test sets of its size, paired | 0.754 | 0.794 | -0.039 (SE 0.033) | 0.594 | 0.688 | -0.095 (SE 0.053) |
+
+     Held-out periods score as high as random folds at equal training size, unlike the sibling's 0.05 to 0.14 drop. Only the single early months fall: 2010-11, 2011-02 and 2011-06 (14 to 30 arrays, 1 to 6 benign) score LR 0.667, 0.704 and 0.706 against 0.812, 0.801 and 0.884 random, and LightGBM 0.500, 0.395 and 0.471 against 0.648, 0.716 and 0.779. On so few benign patients these AUCs are very noisy, and no period-level design shows the drop.
+
    * **Consistency:** `lung_cancer_epithelial_genexp` holds out six scan periods, forced from temporal (Andrej, 2026-11-12), with the reason that random folds scored clearly higher; no measurement here shows that gap.
-   * **Unknown:** held-out scan periods against random folds at equal training size, the sibling's comparison; not run.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
      | A | Random patients (implemented) | the split as now, with issue 3 deciding its time basis or a forward split | no gap measured here; every scan batch in every training pool | departs from the sibling's design on the same mechanism; the deciding comparison was not run at equal training size |
-     | B | Whole scan periods held out | the scan date of each kept array read from the CEL headers, cut into periods of whole scan days, grouped 3-fold over the periods; time basis `ForcedGroupedFromTemporal` | the sibling's design; no scan batch on both sides | few periods (6 scan months) give noisy folds; tests transfer across processing batches more than new patients; replaces issue 3's forward windows |
+     | B | Whole scan periods held out | the scan date of each kept array read from the CEL headers, cut into periods of whole scan days, grouped 3-fold over the periods; time basis `ForcedGroupedFromTemporal` | the sibling's design; no scan batch on both sides | few periods (six of whole scan days) give noisy folds; tests transfer across processing batches more than new patients; replaces issue 3's forward windows |
 
      Effort: B reads the scan dates from the 2.8 GB CEL archive's headers, as issue 3's b and c do.
 
-   * **Recommendation:** A, with the measured gap named as the fact that sets the case apart from the sibling; if you take issue 3's b, cut its windows at scan-day boundaries, which keeps the batches apart anyway. B if the sibling's design should hold for both. **Decision:** A or B?
+   * **Recommendation:** A, with the measured gap named as the fact that sets the case apart from the sibling; the equal-size comparison (2026-12-01) confirms it: held-out periods score as high as random folds (+0.001, SE 0.009 for LR; -0.001, SE 0.012 for LightGBM), where the sibling's dropped 0.05 to 0.14; if you take issue 3's b, cut its windows at scan-day boundaries, which keeps the batches apart anyway. B if the sibling's design should hold for both. **Decision:** A or B?
 
    **Notes for the AI:**
    - This issue and issue 3 decide one split: on B, issue 3 resolves with it; on A, issue 3 stands as written, and its windows (option b) are cut at scan-day boundaries.
