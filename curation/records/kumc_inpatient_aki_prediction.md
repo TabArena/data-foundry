@@ -240,12 +240,35 @@ moment and the decision (Perspective #2, risk at admission); the label counts eq
        | kNN, 50 neighbours, Jaccard (3 folds) | -0.0031 | -0.018 |
 
      - Today's probes on the shipped definition: near copies at similarity 0.85 hold 3.1% of the rows, with a grouped-minus-random gap of -0.001; 0.3% of the test rows have their exact profile in training, and a lookup of its label gains +0 on 9 of 9 splits.
+     - Runs of 2026-12-01 on the shipped frame, the link rebuilt as in the notes (same sex and race, age band within one, at least 4 history flags on both stays, Jaccard 0.8 on the 192 history and 26 comorbidity flags): 14,358 pairs, 12,795 rows (16.6%) with a partner, a partner of an AKI stay with AKI in 23.5% against 8.4%, as before; the same rule across sexes links 415 pairs (0.45% of the rows).
+     - Carried-label test: in the linked pairs, taken both ways (28,716), the stay's history flag for acute and unspecified renal failure (CCS 157) against the partner's `aki_during_stay`; the statistic is the flag's share when the partner has AKI minus its share when it has not, against 10,000 shuffles of the labels over all stays, and 10,000 shuffles within 20 strata (decile of an out-of-fold LightGBM AKI risk x the partner's own CCS 157 flag), which keep what the partner's own record says about its label. The second row holds the pairs whose partner has no CCS 157 flag itself, where the flag in the stay can come from the partner's stay: there the stay holds the flag in 85 of 1,760 pairs with an AKI partner, against 19.6 expected at the rate of the pairs without, an excess of about 65 pairs (under 1% of the 7,259 AKI stays). The cross-sex pairs hold no CCS 157 flag, so they give no control.
+
+       | Linked pairs | Partner AKI / no AKI | CCS 157 in the stay, partner AKI / no AKI | Difference | Shuffled labels: mean (SD), p | Shuffled within risk strata: mean (SD), p |
+       |---|---|---|---|---|---|
+       | all | 2,849 / 25,867 | 39.2% / 24.2% | +0.150 | 0.000 (0.022), p < 0.0001 (z 6.7) | 0.111 (0.019), p 0.021 (z 2.1) |
+       | partner without CCS 157 | 1,760 / 19,581 | 4.8% / 1.1% | +0.037 | 0.000 (0.009), p 0.0007 (z 4.4) | 0.006 (0.010), p 0.004 (z 3.2) |
+
+     - Connected components of the link: 4,443 components of two stays or more hold the 12,795 linked rows, median size 2; one chain of 197 rows (0.26% of the rows, 8.6% AKI, lookalike profiles rather than one patient), the next largest 34.
+
+       | Component size | Components | Rows |
+       |---|---|---|
+       | 2 | 2,914 | 5,828 |
+       | 3 | 833 | 2,499 |
+       | 4-5 | 444 | 1,911 |
+       | 6-10 | 187 | 1,366 |
+       | 11-50 | 64 | 994 |
+       | 197 | 1 | 197 |
+
+     - Grouped by component against the shipped split: the shipped 3 x 3 folds, each component moved into the fold of its first row (about 5,600 rows move per repeat), so the two splits differ only in the linked rows; ROC AUC, random minus grouped, paired over the 9 folds. Grouping also holds out lookalike stays of distinct patients and the legitimate earlier stays, so the gap is an upper bound on the leak; the order of the two models does not change.
+
+       | Model | Random | Grouped | Difference, all test rows (SE) | Difference, linked test rows (SE) |
+       |---|---|---|---|---|
+       | untuned LightGBM | 0.6926 | 0.6877 | 0.0049 (0.0012), 8 of 9 folds | 0.0214 (0.0050), 9 of 9 |
+       | random forest, 300 deep trees | 0.6648 | 0.6594 | 0.0054 (0.0019), 8 of 9 | 0.0200 (0.0066), 8 of 9 |
+
    * **Consistency:**
      - sepsis_survival_minimal_clinical_records keeps repeat admissions on both sides (Lennart, 2026-10-06); liberty_mutual_fire_peril_loss_cost keeps a real link that carries no label.
      - frempl_french_motor_personal_line groups on a link written from the recording (one record starts the day the other ends, the driver a year older); here the link rests on coarse bands and flags that also make distinct patients look alike.
-   * **Unknown:**
-     - Whether a later stay's history flag for acute renal failure matches its partner's AKI label above shuffled labels, the test for a label carried forward; not run.
-     - How large the link's connected components are, which decides whether grouping would hold most stays together; not run.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
@@ -254,9 +277,9 @@ moment and the decision (Perspective #2, risk at admission); the label counts eq
      | B | Group stays by the rebuilt link | the link's connected components as groups of a grouped random split, the link kept out of the features | removes the detectable part of the leak, as the rules aim to where the evidence allows | the link finds a lower bound of the repeats (16.6% of rows against 44-61%); it also takes out the legitimate earlier stays; a key from coarse bands is less certain than a recording rule |
      | C | Drop one stay of each linked pair | the partnered rows thinned to one stay per link | no linked pair crosses the split | loses up to 16.6% of the rows, the sicker, richly coded stays; the use case scores every admission, returning ones included |
 
-     Effort: B needs the link built in the definition and the two tests under Unknown run on the data; C needs the label shares before and after the drop.
+     Effort: B needs the link built in the definition (the tests are run, above); C needs the label shares before and after the drop.
 
-   * **Recommendation:** A, with the verdict written into the notes: the use case scores returning patients too, about half of the measured gain is one a dated split would also allow, and the link is too coarse to serve as a key; B if the carried-label test reads clearly above shuffled labels. **Decision:** A, B or C?
+   * **Recommendation:** B, changed from A by the runs of 2026-12-01, which met the condition this recommendation set for B: the carried-label test reads clearly above shuffled labels (z 4.4 where the partner lacks the flag, z 3.2 with labels shuffled within risk strata); the components are small (median 2, 98.5% of the linked rows in components of 50 stays or fewer), so grouping holds no large share of the stays together, at a cost of 0.005 ROC AUC (SE 0.0012) overall. The 197-row chain could ship as single stays, as the near-copy check treats clusters of more than 100 rows. A stays defensible: the carried label reaches about 65 pairs, under 1% of the AKI stays, about half of the grouped gap is one a dated split would allow, and the link is a similarity rule on coarse bands. **Decision:** A, B or C?
 
    **Notes for the AI:**
    - Before the decision, if wanted: the carried-label test (in linked pairs, the history flag for acute and unspecified renal failure, CCS 157, of one stay against the partner's `aki_during_stay`, against shuffled labels) and the component sizes of the link, on the compute nodes.
