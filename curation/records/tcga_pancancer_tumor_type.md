@@ -73,7 +73,7 @@ questions.
 
 **Main points:** Keep the four classes sequenced only at BCGSC under a written exception, or ship the other 28 types (decide
 with `sarcoma_methylation_classification` issue 2); confirm the colon and rectum merge, the patient split with its
-stated optimism (decide with `treehouse_pediatric_tumor_type` issue 1 and `cns_tumor_methylation_classification` issue 2), and dropping both quality flags of the source. Recheck (2026-12-01, for Andrej): issues 5, 6 (`Selection Bias` for confirmed primaries standing in for metastases of unknown primary, the split's declared basis).
+stated optimism (decide with `treehouse_pediatric_tumor_type` issue 1; on `cns_tumor_methylation_classification` the panel made the same call, with no curator issue), and dropping both quality flags of the source. Recheck (2026-12-01, for Andrej): issues 5, 6 (`Selection Bias` for confirmed primaries standing in for metastases of unknown primary, the split's declared basis).
 
 **Record judgment:** valid. TCGA's open GDC files with the PanCanAtlas flagship paper; the batch-corrected PanCanAtlas
 matrix is avoided. Fit approximate: primary tumours of known type stand in for the metastases of unknown primary the
@@ -135,7 +135,7 @@ decision is about. Priority 3: gap +, use case 0, source +, shape +, risk -.
      - Holding out whole sites raises a linear model's log loss from 0.144 to 0.195 and from 0.137 to 0.233 (two seeds).
      - A split by site is unworkable: one site holds the whole leukaemia class and 71 of the 78 adrenocortical carcinomas.
    * **Effect on the task:** models are ranked on new patients of known sites; the scores are optimistic for a lab whose samples come from hospitals not in the training data, as the splits comment states.
-   * **Consistency:** as `sarcoma_methylation_classification` (2026-10-22); the same call is open as `treehouse_pediatric_tumor_type` issue 1 and `cns_tumor_methylation_classification` issue 2: decide the three alike[^s1].
+   * **Consistency:** as `sarcoma_methylation_classification` (2026-10-22); the same call is open as `treehouse_pediatric_tumor_type` issue 1, and the panel made the same call on `cns_tumor_methylation_classification` without a curator issue: decide them alike[^s1].
    * **Options:**
 
      | | Option | What it does | Pro | Con |
