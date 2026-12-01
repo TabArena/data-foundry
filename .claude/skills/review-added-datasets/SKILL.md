@@ -1,6 +1,6 @@
 ---
 name: review-added-datasets
-description: "The curator's review of what /add-dataset did: builds the review page from the open review issues (the `## Review` section of each curation record, with its review-panel reports, for an added dataset or a record without a folder), with one verdict per dataset and marks per open issue, as a local HTML file or a Claude artifact; then reads the curator's decisions back, checks each against the rules and similar past decisions (asking the curator to reflect when one looks inconsistent) and applies them to the definition and the record. On datasets the curator has not looked at whose reviews another curator (or an earlier round) already settled, it runs a second round: it re-reviews them on the current branch and today's rules, double-checks the earlier findings, ranks the past decisions by how much they were debated and reopens the disputed ones as issues. Use after /add-dataset, when the curator wants to review the open issues of the working copy, wants to review datasets another curator added or settled (a colleague's PR, a second look), or asks to apply, rebuild or republish such a review page."
+description: "The curator's review of what /add-dataset did: builds the review page from the open review issues (the `## Review` section of each curation record, with its review-panel reports, for an added dataset or a record without a folder), with one verdict per dataset and marks per open issue, as a local HTML file or a Claude artifact; then reads the curator's decisions back, checks each against the rules and similar past decisions (asking the curator to reflect when one looks inconsistent) and applies them to the definition and the record. On datasets the curator has not looked at whose reviews another curator (or an earlier round) already settled, it runs a second round: a fresh review panel on the current branch and today's rules, a devil's advocate that argues against every past decision and reproduces its evidence, a debate and a mediator's ruling per decision (stands, reopen, falls); the decisions that do not hold come back as issues, with a reflection on why they went wrong. Use after /add-dataset, when the curator wants to review the open issues of the working copy, wants to review datasets another curator added or settled (a colleague's PR, a second look), or asks to apply, rebuild or republish such a review page."
 argument-hint: "[--names a,b]"
 user-invocable: true
 ---
@@ -52,38 +52,56 @@ closed issues (Lennart, 2026-11-29: "when i want to review datasets I have never
 ofc), we want them to rerun the review and check what the agents might find and as part of this also double check the
 findings of prior curators"). `--keep-settled` is only for an explicit ask to look back.
 
+The second round reflects on the past decisions: it argues against each as a devil's advocate and fixes the ones that
+do not hold (Lennart, 2026-12-01: "we want to reflect upon past decisions, try to argue against them as a devils
+advocat, and reflect upon our past decisions to fix them"). A decision that survives the attack is a result too.
+
 1. **The current state.** Work on the branch that holds the datasets with the latest `main` merged in (the PR's branch
    after a merge of `main`, or `main` itself), so the definitions, the checks and the knowledge skills are today's. A
    decision is weighed under the rules as they read now; a rule that changed since the decision is named in the issue.
-2. **The debated past decisions.** `review_page.py debated --names <the records>` lists each record's closed issues,
-   the most debated first: the curator's `change` and `discuss` marks, a consistency check, a call that kept the
-   implemented option against the recommendation, rounds of the AI's answers, a parked issue and the issue's length;
-   a decision with no curator words in the review is flagged too (it was never argued on the page). Next to that list,
-   the review panel's disputed points (the advocate against the critic, the points the mediator handed to the curator)
-   are the second source.
-3. **The review, again.** A few agents in parallel, three datasets each, with the brief in
-   [`references/second_round_brief.md`](references/second_round_brief.md) and the ranked list of their records. They
-   re-read each record (the issues and their turns, the panel's reports, the `CC` lines), the definition and its
-   README as they are now, the rules and the precedents (`decision_register.py`), and:
-   - re-weigh the debated decisions and the panel's disputed points;
-   - double-check the earlier findings: each claim the definition and the review make against the evidence they cite;
-   - look for what is new under today's rules and checks (a rule added or amended since the panel ran, a check that
-     did not exist).
-
-   When the curator asks for a full re-check, or a changed rule or check bears on a dataset, the agents also run
-   `dataset check` and the probes the change touches, as `/add-dataset` does for an existing folder (it rebuilds the
-   frame, never a container); otherwise they work from the recorded evidence.
-4. **Disputed points become issues.** An agent opens an issue only where the second curator could reasonably decide
-   otherwise; a dataset with none is fine. Each takes the next number of the record's review, with a
-   `**Reopens:**` bullet when it reopens a closed issue (its number, the decision, who and when); the closed issue
-   stays as it is. The row marked `(implemented)` is the earlier decision, and the recommendation is the agent's own
-   view: keeping the decision is a fair recommendation, with why the point still deserves a look. The
-   `**Main points:**` line gains "Second round (<date>, for <curator>): issues N and M (short names)."
-5. **Then as usual.** The main session reads every diff (as after an apply), runs `review_page.py check`, builds the
+2. **The decisions on trial.** All of them: `review_page.py debated --names <the records>` lists each record's closed
+   issues, the most debated first (the curator's `change` and `discuss` marks, a consistency check, a call that kept
+   the implemented option against the recommendation, rounds of the AI's answers, a parked issue, the issue's length;
+   a decision with no curator words in the review is flagged too). Beside them stand the choices built into the
+   definition that no issue argued (rows, columns, target, prediction point, split, metric, accepted warnings,
+   exceptions) and the first panel's disputed points.
+3. **A fresh panel, not anchored.** Phase A of the review panel of `/add-dataset`
+   ([review_panel.md](../add-dataset/references/review_panel.md)) runs again on today's definition: the claim, column
+   and split auditors, the domain practitioner, the blind reviewer, the task gamer and the precedent checker, with
+   `dataset check` and the probes run first. They get the definition and the record's `## Comments`, never the earlier
+   review or its panel, so they find what they find rather than confirm what was decided.
+4. **The devil's advocate.** In the same message, one `devils-advocate` agent per dataset gets the decisions on trial
+   with the evidence each cited. It argues the strongest case against each, reproduces the evidence on the data, runs
+   the experiment that would show it wrong, and returns per decision: stands, weakened or falls, with its numbers
+   beside the recorded ones and, for one that is weakened or falls, why it went wrong.
+5. **Defense and judgment.** The `advocate` defends the past decisions, as the earlier curator's side; the `critic`
+   argues the devil's advocate's case and the fresh panel's findings; one rebuttal each (review_panel.md, Phase B).
+   The `mediator` then rules on each past decision: **stands** (it stays closed), **reopen** (a weighing call the
+   second curator could reasonably take otherwise) or **falls** (a fact refutes it), and on each new finding of the
+   fresh panel as in a first panel. Facts first: it runs the decisive experiment where the two sides disagree on one.
+6. **Issues.** Each decision the mediator reopens, or that falls, becomes a numbered issue with the next number of
+   the record's review and a `**Reopens:**` bullet (its number, the decision, who and when; the closed issue stays as
+   it is). The row marked `(implemented)` is the earlier decision and the recommendation is the mediator's: keeping
+   the decision is a fair recommendation, with why the point still deserves a look. A new finding of the fresh panel
+   that needs the curator is a new issue without `**Reopens:**`. The bar is the brief's
+   ([`references/second_round_brief.md`](references/second_round_brief.md)): an issue only where the second curator
+   could reasonably decide otherwise; a dataset with none is fine. The `**Main points:**` line gains "Second round
+   (<date>, for <curator>): issues N and M (short names)."; the reports join the record's panel block
+   ([review_file_format.md](references/review_file_format.md), "Review panel").
+7. **Reflection.** An issue whose decision falls or is weakened carries a `**Reflection:**` bullet: why the decision
+   went wrong (evidence missing, evidence misread, a rule that misled, a rule changed since, or a weighing the evidence
+   now tips). When a rule misled, the main session drafts the amendment in its knowledge file for the curator to
+   confirm, as for any point that spans datasets.
+8. **Then as usual.** The main session reads every diff (as after an apply), runs `review_page.py check`, builds the
    page with `--names` of the round (a record with nothing reopened stays settled and off the page) and hands it over
-   (Step 2). It tells the curator, per dataset, what was reopened and, in one line each, what was weighed and left
-   closed. The marks are applied by Step 4; a mark that changes another curator's decision names that curator in its
-   `CC` line, and when the datasets sit in that curator's open PR, the change goes on its branch.
+   (Step 2). It tells the curator, per dataset, what was reopened and, in one line each, the decisions that stand.
+   The marks are applied by Step 4; a mark that changes another curator's decision names that curator in its `CC`
+   line, and when the datasets sit in that curator's open PR, the change goes on its branch.
+
+**Tiers.** `full` (the default for datasets the curator has never looked at): steps 3 to 5 as above, about eleven
+agents per dataset, in waves within the concurrency limit of
+[agent_runs.md](../knowledge-data-foundry/references/agent_runs.md). `focused` (on the curator's ask, or for a
+dataset the curator reviewed before): the claim auditor, the devil's advocate and the mediator.
 
 ## Step 1: Build the page
 

@@ -128,7 +128,9 @@ whose `**Reopens:**` bullet, right after the problem, names the closed issue, it
 (`Issue 2, settled by Andrej on 2026-11-26 as option c.`). Its options table marks that decision `(implemented)`, so
 "As implemented" keeps it. The review's `**Main points:**` line then ends with `Second round (<date>, for
 <curator>): issues N and M (<short names>).` An issue a second round opens on a point no one raised before has no
-`**Reopens:**` bullet.
+`**Reopens:**` bullet. An issue whose earlier decision falls or is weakened in the second round has a
+`**Reflection:**` bullet after `**Panel:**`: why the decision went wrong (evidence missing, evidence misread, a rule
+that misled, a rule changed since, or a weighing the evidence now tips).
 
 The parser stops on text before the first issue, a heading inside the issues and a number used twice. A bold label
 that is not one of the review's blocks (`**Split:**` at the start of a line) is text of the issue it stands in, and
@@ -189,6 +191,10 @@ Blind review: would benchmark; main concern the year column. Debate: agreed on t
   opens the panel and ends the issues.
 * The panel stays as the run wrote it, also once every issue is resolved.
 * The review of a record without a folder has no panel: the panel runs on a definition.
+* A second round adds to the one panel block, never a second block (the parser stops on one): its recommendation
+  goes first, as the summary's new first sentence (`ship after changes (second-round mediator, 2026-12-01).`), the
+  first round's summary follows unchanged, and its reports follow the first round's as sections titled
+  `Second round <date>: <role>` (`Second round 2026-12-01: Devil's advocate`).
 
 The parser stops on a second panel, a block label after the panel, a panel without its summary, text between the
 sections, a `<details>` without its `</details>` (or with a fenced block left open), a `</details>` without its

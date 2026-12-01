@@ -119,6 +119,7 @@ decisive evidence also goes into the record's comments as `CC` and `Assessment` 
 | Tier | Agents | When |
 |---|---|---|
 | `full` (default) | all of phase A, the advocate and the critic with one rebuttal each, the mediator, the editor: 11 agents and 2 resumed turns | a new folder |
+| `second round` | phase A again without the earlier review, the `devils-advocate`, the advocate and the critic with one rebuttal each, the mediator, the editor | `/review-added-datasets`, a second round on datasets another curator settled ([its SKILL.md](../../review-added-datasets/SKILL.md), "A second round") |
 | `focused` | the claim auditor, the auditors the change touches (columns, split, or both), the task gamer when the change touches the features, the target or the split, the mediator, the editor | a re-check after a change, an answer to a review mark |
 
 A full panel costs on the order of a million tokens per dataset (an estimate from the agents' reading and probing);
