@@ -3,6 +3,7 @@ unique_name: siab_long_term_unemployment
 name: 'SIAB Regional File: long-term unemployment risk of job seekers at registration (statistical profiling)'
 checked_by:
 - AI (UNVERIFIED)
+- Andrej
 suggestion: TBD -> Yes
 priority: 4
 decision_markers:
@@ -41,3 +42,6 @@ type_adapter_id: curation-record-v1
 - as published: 2% random sample of German administrative labour-market biographies; version 7517: 1,827,903 people, 62,340,521 spell rows; the paper's task table: 643,690 unemployment episodes of 303,724 people, ...; target: Long-term unemployment: continuously unemployed for more than one year after the episode starts (the German PES definition); access: request.
 - Why: A real labour-market decision with a documented prediction point, a temporal split and a peer-reviewed task definition; administrative data, not survey answers.
 - Adds: Labour (no accepted dataset); a large temporal task with socio-demographics, employment history and last-job features (industry, skill level, wage). Risks: SEL-1 (algorithmic profiling of job seekers is contested; the paper leaves gender and nationality out); the episode table must be built from spell data (heavy ...
+
+CC (2026-11-27, Andrej): left out of the add batch of 2026-11-27 and kept as `TBD -> Yes`: the SIAB regional file is
+released only on application to the IAB research data centre (FDZ), so it waits until a person files that application.
