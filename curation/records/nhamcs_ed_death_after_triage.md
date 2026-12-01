@@ -3,6 +3,7 @@ unique_name: nhamcs_ed_death_after_triage
 name: NHAMCS ED death after triage
 checked_by:
 - AI (UNVERIFIED)
+- Andrej
 suggestion: TBD -> Yes
 priority: 2
 decision_markers:
@@ -59,6 +60,22 @@ type_adapter_id: curation-record-v1
 
 Created 2026-11-30 as a sibling task of `nhamcs_ed_hospitalization` on the same NHAMCS ED public-use files: death in the ED or in hospital, with the triage nurse's immediacy level as an input (a clinical decision correction task).
 
+CC (2026-11-30, Andrej): the visits transferred to another or a psychiatric hospital leave the task as outcome unknown (review issue 1, option B); the chronic-condition boxes stay (issue 2, option A).
+
+**Assessment (AI, 2026-11-30):** applied issue 1 B: 3,128 transfers dropped, 112,603 visits and 408 deaths; TP-4 after the drop 22-33% below the triage level's rates (logistic regression, 2019-2022). Issue 4 opened from the horizon note (half-year windows, 9 splits).
+
+CC (2026-11-30, Andrej): five one-year test windows, 2018-2022, the 2018 window by exception (review issue 3, option B; issue 4, option A; horizon option B, one-year windows plus 2018, which the curator prefers over signing off A).
+
+**Exception to SPLIT-14 (2026-11-30, Andrej):** the 2018 window trains on 49.996% of the visits (56,298 of 112,603), 4 short of half. Fact: the only other window before the pandemic, beside 2019; the 2020-2022 windows carry a doubled death rate. Serves P4: a split that mirrors the application, testing the years before the pandemic as well as the pandemic years a deployed model met; half-year windows, which would reach nine splits without an exception, were declined to keep a whole survey year and its deaths together.
+
+CC (2026-11-30, Andrej): the declared horizon (one survey year per window, no gap, five windows 2018-2022 with 2018 by exception; option B, not a sign-off of A) is checked.
+
+CC (2026-12-01, Andrej): the declared split (five yearly windows, 2018-2022) is checked and kept.
+
+CC (2026-12-01, Andrej): the declared metric (log loss from context) is checked and kept.
+
+CC (2026-12-01, Andrej): verdict ship; every review issue resolved.
+
 **Assessment (AI, 2026-11-30):** review panel (full): ship after changes; disputed: USE-5 (transfers kept as alive), LEAK-13 and LEAK-10 (the chronic-condition block); for the curator: issues 1-3, H. Applied: zero vital signs outside arrest and vitals typed into the wrong field set to missing (CLEAN-11), substance misuse added as the 22nd chronic box (CLEAN-12), metric log_loss from context instead of the roc_auc fallback (MET-1, MET-8), target stated as death in the ED or in this hospital (USE-5); an untuned logistic regression beats each triage level's death rate by 22-32% in log loss on the four test years (16-23% without the 903 arrest and unconscious visits). Priority 2: gap 0, use case 0 (fit approximate: deaths after a transfer or discharge unseen), source +, shape +, risk - (43-59 deaths per test window, the transfers and chronic block open, better data found).
 
 ## Review
@@ -79,8 +96,8 @@ Created 2026-11-30 as a sibling task of `nhamcs_ed_hospitalization` on the same 
 
   | | Option | What it does | Test windows | Pro | Con |
   |---|---|---|---|---|---|
-  | A | One year, 2019-2022, no gap (implemented) | Each year 2019-2022 tested on every earlier year | 4: 2019 13,559 visits / 43 deaths, 2020 9,587 / 47, 2021 10,471 / 57, 2022 10,164 / 59; train 91.2% down to 62.2% | the survey's round; every window above the half floor | only 2019 before the pandemic |
-  | B | A plus 2018 | As A with a fifth window | 5: adds 2018 14,106 / 45; trains on 49.98% | two pre-pandemic test years | needs your exception (issue 3) |
+  | A | One year, 2019-2022, no gap | Each year 2019-2022 tested on every earlier year | 4: 2019 13,559 visits / 43 deaths, 2020 9,587 / 47, 2021 10,471 / 57, 2022 10,164 / 59; train 91.2% down to 62.2% | the survey's round; every window above the half floor | only 2019 before the pandemic |
+  | B | A plus 2018 (implemented) | As A with a fifth window | 5: adds 2018 14,106 / 45; trains on 49.98% | two pre-pandemic test years | needs your exception (issue 3) |
   | C | B plus 2017 | As B with a sixth window | 6: adds 2017 12,157 / 30; trains on 39.48% | three pre-pandemic years | a deep exception; 30 deaths |
   | D | Two-year windows | 2017-18, 2019-20, 2021-22 | 3: 26,263 / 75, 23,146 / 90, 20,635 / 116; lowest train 39.48% | more deaths per window | wider than a yearly refit; needs an exception |
   | E | One year with a one-year gap | Each year tested on the years up to two before it | 4: as A; 2019 then trains on 49.98% | the position of a public-file user | 2019 needs your exception; the release lag is not checked |
@@ -95,6 +112,10 @@ Created 2026-11-30 as a sibling task of `nhamcs_ed_hospitalization` on the same 
 [^hres]: Earlier calls: kickstarter, ieee, sberbank, mercedes, wine_quality and alfa_battle_2_0_task_2 were resized to shorter windows (2026-11-18 to 11-20, Andrej: "the one-year length was our convention"); `nhanes_dxa_body_fat` kept its survey cycle as "the finest time" (2026-11-26).
 [^h10]: **SPLIT-10** (Should): when a label is known only some time after its row, a model refit at a window's start knows only the rows whose label had arrived; simulate that with a gap.
 [^h14]: **SPLIT-14** (Must): at least 3 windows, each training on at least half of the data; a window under half is the curator's exception for that dataset, down to 30%.
+
+   **Andrej (2026-11-30, change):** Option B: A plus 2018. I don't want to sign off, I am actually in favor of B.
+
+   **Resolved (2026-11-30, Andrej):** B: one-year windows, no gap, with 2018 as a fifth window by exception (issue 3), not a sign-off of A. After the transfers left (issue 1), 2018 holds 13,734 visits and 45 deaths and trains on 49.996%; the definition has `n_windows=5`.
 
 **Issues for the curator:**
 
@@ -120,6 +141,10 @@ Created 2026-11-30 as a sibling task of `nhamcs_ed_hospitalization` on the same 
    **Notes for the AI:** on B, read `TRANPSYC` in `OUTCOME_ITEMS`, drop rows with `TRANOTH == 1` (and `TRANPSYC == 1` if the curator includes them) in step 2 of `_clean`, rewrite the row and fit text, the target bullet and the counts, and re-run `dataset check`, the leak and task probes and the TP-4 baseline (the triage-level rates against untuned models on the four windows).
 
    [^t1]: **USE-5** (Must): predict what the actor would act on, and check how the source built its label. Precedents: `cirrhosis` (2026-10-14) and `heart_failure_followup_survival` (2026-10-21) drop rows whose outcome is unknown.
+
+   **Andrej (2026-11-30, change):** Option B: Drop the transfers. Even though the deployed model meets the patients, if they are transferred soon after admission, they are less important than others. Also, keeping them skews the distribution due to censoring. Dropping the patients does not lose too much since we still have >100K rows.
+
+   **Resolved (2026-11-30, Andrej):** B: the 2,066 visits transferred to another hospital and the 1,066 to a psychiatric hospital (3,128 in all, 4 coded both) leave the task as outcome unknown, like the 917 admitted visits of unknown status; the psychiatric transfers go too, as the same reason holds (their later death is not recorded either). None of them died in the department, so all 408 deaths stay: 112,603 visits. Transfers were mostly levels 2-3 (1,197 and 1,492 visits). Consistent with `cirrhosis` and `heart_failure_followup_survival` (unknown outcomes dropped) and `diabetes_130_us` (encounters whose outcome a later disposition hides removed). After the drop, TP-4 holds: logistic regression 22-33% below the level's rates on log loss in 2019-2022 (15-25% without the arrest visits), ROC AUC 0.94-0.98 against 0.84-0.89. `dataset check` 0 errors, the same 3 warnings as before; leak probe: no copies; task probe: linear beats the dummy on every window.
 
 2. **Keep the 22 chronic-condition boxes and their count as inputs?**
 
@@ -156,6 +181,10 @@ Created 2026-11-30 as a sibling task of `nhamcs_ed_hospitalization` on the same 
 
    [^c1]: **LEAK-13** (Must): class-specific recording conventions are harmonised; **LEAK-10** (Must): a feature holds only what existed at the prediction point.
 
+   **Andrej (2026-11-30, as implemented):** (no note)
+
+   **Resolved (2026-11-30, Andrej):** A: the 22 chronic-condition boxes and their count stay as inputs, with the note.
+
 3. **Add 2018 as a fifth test window by exception to the half-of-the-data floor?**
 
    * **Problem:**
@@ -178,6 +207,51 @@ Created 2026-11-30 as a sibling task of `nhamcs_ed_hospitalization` on the same 
 
    [^w1]: **SPLIT-14** (Must): at least 3 windows, each training on at least half of the data; a window under half is the curator's exception, down to 30%. **SPLIT-15** (Should for the older windows): aim at the SPLIT-33 count of splits.
    [^w2]: `hotel_booking_demand`: a window training on 48.3% kept by the curator's exception.
+
+   **Answer (AI, 2026-11-30):**
+   * **Changed numbers:** after the transfers left (issue 1), a 2018 window trains on 49.996% of the rows (56,298 of 112,603), 4 rows under the floor, not 22.
+   * **Related:** half-year windows (issue 4, B) would give two pre-pandemic windows without an exception and settle this issue.
+
+   **Andrej (2026-11-30, change):** Option B: Add 2018 by exception.
+
+   **Resolved (2026-11-30, Andrej):** B: five yearly windows, 2018-2022; the 2018 window trains on 49.996% of the visits (56,298 of 112,603), 4 short of half, by exception; the four others on 62.2% to 91.2%. `n_windows=5`, the splits comment and the accepted `splits_train_under_half` warning carry the reason; TP-4 on 2018: logistic regression 25.6% below the level's rates (ROC AUC 0.979 against 0.903). `dataset check` 0 errors; task probe: linear beats the dummy on 5 of 5 windows.
+
+4. **Test windows of one survey year or of half a year?**
+
+   * **Problem:**
+     - The horizon of one survey year is our assumption: the source says nothing on how often a triage model is refitted.
+     - One-year windows give 4 splits against the 9 the split protocol aims at[^h2]; half-year windows would give 9.
+   * **How the data were collected:** NHAMCS draws a new national sample of hospitals each year, and each sampled emergency department reports the visits of one randomly assigned 4-week period of that year, abstracted from the visit records of that period. The public file dates a visit by year, month and weekday; it has no day. So a year is the survey's sampling round, not a wave dated after the fact. The month is in the file, so half-year windows can be cut; the two halves of a year hold different hospitals of that year's sample.
+   * **Why whole years were chosen:** to keep each window one complete sampling round and enough deaths per window (43-59 a year against 21-33 a half-year)[^h3].
+   * **Experiments:** the comparison with the triage levels (untuned logistic regression and LightGBM against each level's training death rate, log loss; after the transfers left).
+
+     | Windows | Splits | Test deaths per window | Train share of the first window | LR log loss below the level's rates | LightGBM |
+     |---|---|---|---|---|---|
+     | one year, 2019-2022 (implemented) | 4 | 43-59 (206 in all) | 61.7% | 22-33% (SD 5.5) | 9-25% |
+     | half a year, 2018-H2 to 2022-H2 | 9 | 21-33 (229 in all) | 56.6% | 9-41% (SD 8.7), below the rates in 9 of 9 | -21% to +36% (worse than the rates in 2 of 9) |
+
+   * **Effect on the task:** half-years reach the 9 splits, test 2018-H2 and 2019-H1 before the pandemic (two pre-pandemic windows, which issue 3 asks for by exception), and train on the newest half-year each time. Each window's score rests on about 25 deaths, so single windows swing more (one LightGBM window 21% worse than the rates); the mean over 9 windows is about as stable as over 4.
+   * **Consistency:** the horizon is the curator's call[^h1]; wider windows are preferred where small ones make the score noise[^h3]; the older windows aim at the split protocol's count[^h2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | One-year windows (implemented) | 4 windows, 2019-2022 | one sampling round per window; 43-59 deaths each | 4 splits; one pre-pandemic window |
+     | B | Half-year windows | `half_year` time column from year and month (or `month` order), 9 windows of 6 months, 2018-H2 to 2022-H2, horizon 6 months | 9 splits; two pre-pandemic windows without an exception (issue 3 becomes moot); a refit every 6 months is plausible | 21-33 deaths per window, noisier single windows[^h3]; the halves split a sampling round, so seasons alternate between windows |
+
+   * **Recommendation:** B, medium confidence: it reaches the split count and the second pre-pandemic window without an exception, and the noise per window is spread over 9 windows. **Decision:** A or B? (B settles issue 3.)
+
+   **Andrej (2026-11-30, horizon, discuss):** Since the one year is our assumption, we could easily reduce to half year and get the required no. of splits. Was the data collected in survey waves with the date retrospectively, or what is the reason for using whole years?
+
+   **Notes for the AI:** On B: add a `half_year` column (year + 0.5 for months 7-12) as the time column, not a feature (the year and month stay inputs as now), `Temporal(on="half_year", splits=TemporalSplits(window=1, unit="unique", n_windows=9), horizon=6, horizon_unit="months")` or the equivalent the API takes; rewrite `splits_comment` (why half-years, the 9 windows, 56.6% first train share) and the `split` summary; close issue 3 as superseded by this decision; re-run `dataset check`, `dataset windows` and the time and leak probes. Evidence script: the add run's TP-4 script with half-year windows, one LightGBM seed.
+
+   [^h1]: **SPLIT-12** (Should): the horizon is a human judgment from the source; the curator signs off on the horizon and the test windows.
+   [^h2]: **SPLIT-33** (Should) and **SPLIT-15**: 9 splits for a table of this size; a temporal task aims at that count and accepts fewer with the reason.
+   [^h3]: **SPLIT-17** (Should): widen windows that get too small; where windows near the floor make each window's score noise, use wider windows and fewer splits.
+
+   **Andrej (2026-11-30, as implemented):** In this case we go with one year windows, to get enough positives and also to keep a full year survey together as test data, reflecting the data collection process (side note: not the use case, but still is reasonable to avoid specifics introduced in new surveys stretching over windows). Horizon: Option B, A plus 2018.
+
+   **Resolved (2026-11-30, Andrej):** A: one-year windows, plus the 2018 window of issue 3 (horizon option B). The splits comment gives the reason: a window keeps one whole survey year, enough deaths and a year's sample together.
 
 **Review panel:** ship after changes (mediator). Claim audit: 24 claims, 20 hold, 3 refuted (all fixed; the third, two more unlabelled 2014 values, was cosmetic and its code comment now names them), 1 untested (the chronic block, measured by the mediator). Blind review: include with changes; main concerns the rare positives per test year and the metric. Task gamer: could not game the task (best attack +0.0015 ROC AUC, within noise). Debate: agreed on no leak, not trivial, the row filters, log loss and the 2018 window; disputed: the transfers (issue 1) and the chronic block (issue 2). Full panel, 11 agents and two rebuttal turns. The blind reviewer and the task gamer ran as general-purpose agents told to stay in their folders, since the custom agents and the gamer's guard were not loaded in this session; reading the codebook PDF loaded a repository CLAUDE.md into the blind reviewer's context, which it says it did not use, and its report cites no rule or curation note, so it was kept.
 

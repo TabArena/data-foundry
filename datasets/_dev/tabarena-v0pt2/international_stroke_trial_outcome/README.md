@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: international_stroke_trial_outcome
 container_format: 2
-checksum: v2:943db7524ca43a82e44693206c5cdfbc6bdbb876448dc25dca54e59016e625a6
+checksum: v2:42b83135f6589bd1fc6cd5835f124744ca400e1451b0195485ddb0715b946fa5
 build: null
 build_stale: false
 raw_files:
@@ -34,8 +34,8 @@ task:
     context: none
     n_groups: 464
     test_groups_per_fold:
-      min: 148
-      max: 161
+      min: 147
+      max: 164
 splits:
   n_repeats: 3
   n_folds: 3
@@ -46,11 +46,11 @@ splits:
   time_gap_unit: null
   reason: null
   n_train:
-    min: 11668
-    max: 13866
+    min: 12147
+    max: 13563
   n_test:
-    min: 5419
-    max: 7617
+    min: 5722
+    max: 7138
 bundle_checks:
   ok: true
   errors: []
@@ -68,25 +68,25 @@ decisions:
 
 Multiclass classification of `six_month_outcome`, scored with `log_loss` on grouped splits by `hospital`. 19,285 rows and 27 features. Source: Other (2011).
 
-Not built yet. The current definition gives checksum `v2:943db7524ca43a82e44693206c5cdfbc6bdbb876448dc25dca54e59016e625a6`.
+Not built yet. The current definition gives checksum `v2:42b83135f6589bd1fc6cd5835f124744ca400e1451b0195485ddb0715b946fa5`.
 
 ## In brief
 
-**Question.** Six months after a clinically suspected acute stroke, will a patient be dead, dependent, independent but not recovered, or fully recovered, judged from the randomisation form at a hospital the model has not seen?
+**Question.** Six months after a clinically suspected acute stroke, will a patient be dead, dependent on others or independent, judged from the randomisation form at a hospital the model has not seen?
 
 **Use case.** At admission, once the stroke physician has examined the patient, graded consciousness and classified the stroke, a model refines the six-month prognosis to inform the family, plan rehabilitation and discharge, or select patients for a trial.
 
 **One row.** One of 19,285 patients randomised within 48 hours of stroke onset in the International Stroke Trial (IST-1), 1991-1996, at 464 hospitals in 36 countries; 150 patients with no six-month outcome are left out.
 
-**Predicted.** The six-month outcome from a blinded follow-up, a postal questionnaire answered by the patient (a telephone interview in Italy): dead (22%), dependent on others for daily activities (41%), independent but not recovered (20%) or fully recovered (17%). Only death means the same everywhere: the other three are the patient's own answer, and their shares vary by country (dead, dependent, not recovered, recovered: UK 27/52/11/10%, Poland 30/24/21/26%, Sweden 12/29/35/23%).
+**Predicted.** The six-month outcome from a blinded follow-up, a postal questionnaire answered by the patient (a telephone interview in Italy): dead (22%), dependent on others for daily activities (41%) or independent (37%). Dependency is the patient's own answer and its share varies by country (dead, dependent, independent: UK 27/52/21%, Poland 30/24/46%, Sweden 12/29/58%).
 
 **Known at prediction time.** Age, sex, hours since onset, symptoms on waking, consciousness, eight neurological deficits, the Oxfordshire stroke subtype, blood pressure, atrial fibrillation, prior aspirin or heparin, whether a CT was done and showed an infarct, the country, the month and local time, and the trial drugs allocated.
 
-**What the test data stands for.** Whole hospitals are held out, so the test data stands for the patients of hospitals the model has never seen. Not tested: a later period at a known hospital, and a hospital in a country outside the trial (holding out whole countries scores log loss 1.181 against 1.113).
+**What the test data stands for.** Whole hospitals are held out, so the test data stands for the patients of hospitals the model has never seen. Not tested: a later period at a known hospital, and a hospital in a country outside the trial (holding out whole countries scores log loss 0.926 against 0.867).
 
 **Our changes to the source.** We keep only the randomisation form, drop the 150 patients without an outcome, and record the infarct on CT as unknown for the 6,373 patients who had no CT before randomisation.
 
-> **Use case fit: approximate (a stand-in with a known gap).** The inputs are the physician's form at randomisation and the outcome a blinded follow-up, as at admission. But care predates thrombolysis and thrombectomy; the form lacks pre-stroke dependency, living alone and a severity score (NIHSS or GCS); the subtype is computed from deficits the model sees; and the non-death classes are self-reported, with shares that vary by country, which the country feature (about 0.03 log loss) may partly encode.
+> **Use case fit: approximate (a stand-in with a known gap).** The inputs are the physician's form at randomisation and the outcome a blinded follow-up, as at admission. But care predates thrombolysis and thrombectomy; the form lacks pre-stroke dependency and a severity score; the subtype is computed from deficits the model sees; and dependency is self-reported, its share varying by country, which the country feature (0.02 log loss) may partly encode: accepted.
 
 ## Files in this folder
 
@@ -159,13 +159,13 @@ Only curators run `build`, when the dataset ships.
 | name | `log_loss` (standard; takes proba; lower is better) |
 | origin | fallback: the default for the problem type: the source defines no metric the task would use in practice |
 | definition | mean of -log p(true class) |
-| reason | The data paper (Sandercock et al. 2011) offers the data for planning trials and sample-size calculations and names no prediction metric; the trial report (Lancet 1997) compared the share dead or dependent between the treatment arms, not a prognosis; the DataShare page and the codebook name none. The four-class outcome is scored with the multiclass fallback (MET-1, MET-8). |
+| reason | The data paper (Sandercock et al. 2011) offers the data for planning trials and sample-size calculations and names no prediction metric; the trial report (Lancet 1997) compared the share dead or dependent between the treatment arms, not a prognosis; the DataShare page and the codebook name none. The three-class outcome is scored with the multiclass fallback (MET-1, MET-8). |
 
 <details>
 <summary>Feature types: 18 categorical, 3 ordinal, 0 string, 1 datetime</summary>
 
 - categorical (18): `sex`, `stroke_subtype`, `country`, `symptoms_on_waking`, `atrial_fibrillation`, `ct_before_randomisation`, `infarct_visible_on_ct`, `heparin_within_24h`, `aspirin_within_3d`, `trial_aspirin`, `deficit_face`, `deficit_arm_hand`, `deficit_leg_foot`, `deficit_dysphasia`, `deficit_hemianopia`, `deficit_visuospatial`, `deficit_brainstem_cerebellar`, `deficit_other`
-- ordinal (3): `conscious_level (unconscious < drowsy < fully alert)`, `trial_heparin (none < low dose < medium dose)`, `six_month_outcome (dead < dependent < not recovered < recovered)`
+- ordinal (3): `conscious_level (unconscious < drowsy < fully alert)`, `trial_heparin (none < low dose < medium dose)`, `six_month_outcome (dead < dependent < independent)`
 - string (0): none
 - datetime (1): `randomisation_month (%Y-%m)`
 
@@ -194,11 +194,11 @@ The first 5 of 19,285 rows of the final frame (random rows: the frame is shuffle
 
 | six_month_outcome | hospital | hours_since_onset | conscious_level | sex | age | symptoms_on_waking | atrial_fibrillation | ct_before_randomisation | infarct_visible_on_ct | heparin_within_24h | aspirin_within_3d |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| recovered | 6 | 7 | fully alert | male | 61 | no | no | yes | no | no | no |
-| dependent | 72 | 27 | fully alert | female | 77 | yes | yes | yes | no | no | yes |
-| dependent | 294 | 14 | drowsy | female | 82 | no | no | yes | yes | yes | no |
-| recovered | 18 | 30 | fully alert | female | 73 | no | no | yes | no | no | yes |
-| dead | 265 | 22 | fully alert | male | 85 | no | no | yes | no | no | no |
+| dependent | 143 | 15 | fully alert | male | 67 | no | no | no | nan | no | no |
+| dead | 113 | 11 | drowsy | female | 78 | yes | no | yes | yes | yes | no |
+| independent | 37 | 23 | fully alert | male | 68 | no | no | no | nan | no | no |
+| dependent | 366 | 16 | fully alert | male | 68 | no | no | yes | no | no | no |
+| dependent | 2 | 23 | fully alert | female | 88 | no | yes | yes | yes | no | no |
 
 ## Curation notes
 
@@ -207,36 +207,36 @@ We start with IST_corrected.csv (version 2, the corrected file; 19,435 patients 
 - Prediction point: the randomisation form, completed by the physician at entry within 48 hours of onset (`hours_since_onset` 1 to 48), after the examination, the consciousness grading, the Oxfordshire classification and any CT, with the trial drugs allocated by the randomisation itself. Everything later is left out: the 14-day/discharge form (treatments given, final diagnosis, recurrent strokes, discharge, death; DASP14 to DDEADX), the 6-month follow-up (FDEAD to FOAC), the derived outcome indicators (DIED, TD, SET14D, ID14, DEAD1-8, H14 to NCB14), compliance (NCCODE, CMPLASP, CMPLHEP) and the form dates (FU1_RECD, FU2_DONE, FU1_COMP).
 - EXPDD, EXPD6 and EXPD14 are the trial's predicted probabilities of death or dependence at six months, death at six months and death at 14 days, from a model the codebook does not describe (possibly fit on these outcomes, LEAK-27); left out.
 - Release files: the original version of the data (IST_data, with errors in the event dates that the erratum describes) is superseded by the corrected file; the tab-delimited copy repeats it; the papers, the protocol and the commentary are documentation. Only IST_corrected.csv is read.
-- Target: OCCODE ("Six month outcome (1-dead/2-dependent/3-not recovered/4-recovered/8 or 9 - missing status"); the file has 0 (97 patients) and 9 (53) for a missing status, and those 150 are dropped. Four ordered classes, as the record keeps (CC 2026-11-02, Lennart); dead or dependent is the trial's primary outcome. Collected six months after randomisation by a postal questionnaire to the patient, in Italy by a telephone interview, blinded to the treatment (Sandercock et al. 2011 and the trial report, Lancet 1997, per the screening; not re-read). OCCODE 2 includes 128 patients whom the follow-up form records as dead (FDEAD Y), whose death "is not necessarily within 6 months"; the source's code is kept; OCCODE 2 also holds 421 patients whose follow-up form says recovered (FRECOVER Y), as dependence takes precedence. Only death means the same in every country: dependent, not recovered and recovered are the patient's own postal answer, and their shares vary by country (dead, dependent, not recovered, recovered: UK 27/52/11/10%, Poland 30/24/21/26%, Sweden 12/29/35/23%); the corrected file has no column for the follow-up method (FMETHOD is in the codebook only). Under the hospital split the country is worth 0.025 to 0.030 log loss (dropping it: 1.1536, worse on 9 of 9 folds), which may partly encode how the outcome was assessed; it stays, as a new hospital's country is known.
+- Target: OCCODE ("Six month outcome (1-dead/2-dependent/3-not recovered/4-recovered/8 or 9 - missing status"); the file has 0 (97 patients) and 9 (53) for a missing status, and those 150 are dropped. Three ordered classes (curator's decision, 2026-11-30): dead, dependent, and independent, which merges OCCODE 3 (not recovered) and 4 (recovered); dead or dependent is the trial's primary outcome. The outcome code is built from two yes/no answers of the follow-up form besides death: dependent (FDENNIS) takes precedence, and an independent patient is not recovered or recovered by the recovery answer (FRECOVER). The recovery answer barely follows the patient's data (LightGBM 1.1% better than its shares, hospital folds) and the country explains more than everything else, so that boundary records how each country answered rather than how the patient fared; it is merged. The dependency answer follows the patient's data (17.8% better than its shares), and the country adds a fifth of that gain, which may be care, case mix or answering habit; accepted, as most of the signal is the patient's (approximate fit). Three-class shares 22%, 41% and 37%. Worth benchmarking (TP-4): LightGBM log loss 0.867 under the hospital folds against 0.965 for the outcome shares of each subtype and consciousness level (10.0-12.1% higher, 9 of 9 folds) and 1.067 for the class shares. Collected six months after randomisation by a postal questionnaire to the patient, in Italy by a telephone interview, blinded to the treatment (Sandercock et al. 2011 and the trial report, Lancet 1997, per the screening; not re-read). OCCODE 2 includes 128 patients whom the follow-up form records as dead (FDEAD Y), whose death "is not necessarily within 6 months"; the source's code is kept; OCCODE 2 also holds 421 patients whose follow-up form says recovered (FRECOVER Y), as dependence takes precedence. Only death means the same in every country: dependency is the patient's own postal answer, and its share varies by country (dead, dependent, independent: UK 27/52/21%, Poland 30/24/46%, Sweden 12/29/58%); the corrected file has no column for the follow-up method (FMETHOD is in the codebook only). Under the hospital split the country is worth about 0.02 log loss (three classes: 0.867 with it, 0.889 without), which may partly encode how the outcome was assessed; it stays, as a new hospital's country is known, and without it the other inputs name a patient's country no better than the largest country does (35.4% against 32.4%).
 - `infarct_visible_on_ct` (RVISINF, "Infarct visible on CT (Y/N)") is N for 6,410 of the file's 6,411 patients without a CT before randomisation (6,373 of them with an outcome), so its N mixed "no infarct seen" with "not scanned"; it is made missing where `ct_before_randomisation` is no (the one such patient with Y, a contradiction, too). `ct_before_randomisation` stays a feature.
 - Pilot phase: the first 984 patients (January 1991 to March 1993) were entered on the pilot form, which had no atrial fibrillation and no prior aspirin ("not coded for pilot phase"), and for 344 of them no prior heparin; these stay missing. The pilot coded the medium heparin dose as H ("M is coded as H=high in pilot"), merged into the medium dose.
-- `local_hour` and `local_minute` (HOURLOCAL, MINLOCAL, the local time of randomisation) are 99 for 348 patients: missing. `local_weekday` (DAYLOCAL, "Estimate of local day of week (assuming RDATE is Oxford)") is coded 1 to 7 and the codebook does not name the days; the counts (1,751 and 2,050 for 1 and 7 against 2,943 to 3,314 for the others) suggest 1 is Sunday. It is a cycle, so it stays numeric. The local hour, minute and weekday are trial artefacts with no prognostic meaning (dropping all three costs 0.0009 log loss, within noise); they stay, as known at the prediction point.
+- `local_hour` and `local_minute` (HOURLOCAL, MINLOCAL, the local time of randomisation) are 99 for 348 patients: missing. `local_weekday` (DAYLOCAL, "Estimate of local day of week (assuming RDATE is Oxford)") is coded 1 to 7 and the codebook does not name the days; the counts (1,751 and 2,050 for 1 and 7 against 2,943 to 3,314 for the others) suggest 1 is Sunday. It is a cycle, so it stays numeric. The local hour, minute and weekday are trial artefacts with no prognostic meaning (dropping all three cost 0.0009 log loss on the four classes, within noise); they stay, as known at the prediction point.
 - `randomisation_month` (RDATE, year and month) is written with Polish month abbreviations in the file's cp1250 encoding ("paź-95") and parsed to the month. It is known at the prediction point and stays a feature.
 - `hospital` (HOSPNUM, 466 hospitals in the file, 464 with an outcome) is the group column, never a feature; the numbers follow roughly the order in which hospitals joined (rank correlation with a hospital's first month 0.91). `country` (36) stays a feature, as a new hospital's country is known; CNTRYNUM, its numeric code, is left out.
-- The deficits (RDEF1-8) keep "can't assess" (C) as a level of its own. The Oxfordshire subtype is computed by the randomisation program from the deficits and consciousness, not written by the physician: of the 18,660 patients who share their deficits and consciousness with another patient, no such group holds two subtypes, and a gradient-boosted model predicts the subtype from them at 98.7% accuracy (every LACS patient is fully alert, every TACS has two or three of the face, arm and leg deficits). It stays: not an exact copy, and dropping it changes log loss by 0.0004.
+- The deficits (RDEF1-8) keep "can't assess" (C) as a level of its own. The Oxfordshire subtype is computed by the randomisation program from the deficits and consciousness, not written by the physician: of the 18,660 patients who share their deficits and consciousness with another patient, no such group holds two subtypes, and a gradient-boosted model predicts the subtype from them at 98.7% accuracy (every LACS patient is fully alert, every TACS has two or three of the face, arm and leg deficits). It stays: not an exact copy, and dropping it changed log loss by 0.0004 on the four classes.
 - The allocated trial drugs (`trial_aspirin`, `trial_heparin`) are set by the randomisation and known at the prediction point; kept. The trial found small effects on this outcome (Lancet 1997).
 - No duplicate rows; one pair of patients shares every randomisation value except the hospital, the month and the local hour, minute and weekday.
 - Codes get the codebook's words (CLEAN-12): Y/N flags yes/no; consciousness fully alert, drowsy, unconscious (ordered); the subtype keeps the Oxfordshire abbreviations (TACS, PACS, POCS, LACS; OTH as other); heparin none, low dose, medium dose (ordered).
 - Dated care (`Outdated`, a note): the patients were treated before thrombolysis (14 of them got it) and thrombectomy, and the form has no NIHSS; today's prognosis would add these. The task, a prognosis at admission, is still made.
 - Anomaly: the data paper gives the trial period as 1992-1996; the file's months run from January 1991 (the pilot) to May 1996.
-- Time basis: UnseenGroup: the prognosis is made at hospitals the trial did not include, so whole hospitals are held out (464 hospitals, 1 to 524 patients each). The rows carry the month of randomisation (January 1991 to May 1996), and the use case also meets later patients, but the step from 1990s care to today's is not one a window inside 1991-1996 can test, so the split does not weigh the dates. Not tested: a later period at a known hospital, and a hospital in a country outside the trial: only 1-3% of a fold's test rows come from a country absent from its training rows, and holding out whole countries scores log loss 1.181 against 1.113 (LightGBM, 3 repeats of 3 folds), so the score does not stand for a new country.
+- Time basis: UnseenGroup: the prognosis is made at hospitals the trial did not include, so whole hospitals are held out (464 hospitals, 1 to 524 patients each). The rows carry the month of randomisation (January 1991 to May 1996), and the use case also meets later patients, but the step from 1990s care to today's is not one a window inside 1991-1996 can test, so the split does not weigh the dates. Not tested: a later period at a known hospital, and a hospital in a country outside the trial: only 1-3% of a fold's test rows come from a country absent from its training rows, and holding out whole countries scores log loss 0.926 against 0.867 (LightGBM, 3 repeats of 3 folds), so the score does not stand for a new country.
 
 ## Splits
 
 Repeated 3-fold cross-validation keeping each group of `hospital` whole (shuffled group k-fold, a new draw per repeat), stratified on `six_month_outcome`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 19,285 rows (SPLIT-33).
 
-3 repeat(s) x 3 fold(s) with seed 4267; train 11,668 to 13,866 rows, test 5,419 to 7,617 rows.
+3 repeat(s) x 3 fold(s) with seed 4267; train 12,147 to 13,563 rows, test 5,722 to 7,138 rows.
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
-| 0 | 0 | 13255 | 6030 |
-| 0 | 1 | 11668 | 7617 |
-| 0 | 2 | 13647 | 5638 |
-| 1 | 0 | 13866 | 5419 |
-| 1 | 1 | 12043 | 7242 |
-| 1 | 2 | 12661 | 6624 |
-| 2 | 0 | 13840 | 5445 |
-| 2 | 1 | 12429 | 6856 |
+| 0 | 0 | 13275 | 6010 |
+| 0 | 1 | 13076 | 6209 |
+| 0 | 2 | 12219 | 7066 |
+| 1 | 0 | 13007 | 6278 |
+| 1 | 1 | 13416 | 5869 |
+| 1 | 2 | 12147 | 7138 |
+| 2 | 0 | 12706 | 6579 |
+| 2 | 1 | 13563 | 5722 |
 | 2 | 2 | 12301 | 6984 |
 
 ## Group structure
@@ -256,10 +256,10 @@ One group is a hospital that randomised patients into IST-1 (464 hospitals with 
 | groups | 464 |
 | rows per group (min / median / max) | 1 / 23.0 / 524 |
 | largest group | 2.7% of the rows |
-| test groups per fold | 148 to 161 |
-| groups of two or more rows with a single label | 1.6% |
+| test groups per fold | 147 to 164 |
+| groups of two or more rows with a single label | 3.1% |
 | nearest neighbour in the same group | 1.3% of the rows (chance: 0.6%) |
-| label variance explained by the group | 0.07 (shuffled groups: 0.02) |
+| label variance explained by the group | 0.09 (shuffled groups: 0.03) |
 
 The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
@@ -309,10 +309,10 @@ The codebook codes RVISINF Y/N only, and the patients without a CT before random
 | trial_aspirin | category | 0 | 0 | 2 | no, yes |
 | trial_heparin | category | 0 | 0 | 3 | none, medium dose, low dose |
 | country | category | 0 | 0 | 36 | UK, ITAL, SWIT, POLA, NETH, SWED, AUSL, NORW, ARGE, CZEC |
-| six_month_outcome | category | 0 | 0 | 4 | dependent, dead, not recovered, recovered |
+| six_month_outcome | category | 0 | 0 | 3 | dependent, independent, dead |
 | randomisation_month | datetime64\[ns\] | 0 | 0 | 65 | 1995-11-01 00:00:00, 1995-10-01 00:00:00, 1995-12-01 00:00:00, 1996-01-01 00:00… |
 | local_hour | float64 | 346 | 1.79 | 24 | 16.0, 12.0, 15.0, 17.0, 11.0, 14.0, 10.0, 13.0, 18.0, 9.0 |
-| local_minute | float64 | 346 | 1.79 | 60 | 31.0, 34.0, 21.0, 25.0, 36.0, 40.0, 39.0, 35.0, 19.0, 32.0 |
+| local_minute | float64 | 346 | 1.79 | 60 | 34.0, 31.0, 21.0, 36.0, 25.0, 40.0, 35.0, 39.0, 32.0, 19.0 |
 | hospital | int64 | 0 | 0 | 464 | 134, 39, 121, 1, 2, 6, 290, 10, 73, 344 |
 | hours_since_onset | int64 | 0 | 0 | 48 | 24, 12, 6, 36, 8, 10, 4, 30, 5, 20 |
 | age | int64 | 0 | 0 | 82 | 74, 75, 81, 73, 80, 76, 72, 79, 71, 82 |
@@ -326,9 +326,8 @@ The codebook codes RVISINF Y/N only, and the patients without a CT before random
 | six_month_outcome | count | pct |
 |---|---|---|
 | dependent | 7884 | 40.88 |
+| independent | 7160 | 37.13 |
 | dead | 4241 | 21.99 |
-| not recovered | 3864 | 20.04 |
-| recovered | 3296 | 17.09 |
 
 ### Numeric features
 
@@ -345,7 +344,7 @@ The codebook codes RVISINF Y/N only, and the patients without a CT before random
 ### Categorical features
 
 <details>
-<summary>Show the table (69 rows)</summary>
+<summary>Show the table (68 rows)</summary>
 
 | column | rank | value | count | pct |
 |---|---|---|---|---|
@@ -403,14 +402,14 @@ The codebook codes RVISINF Y/N only, and the patients without a CT before random
 | sex | 1 | male | 10319 | 53.51 |
 | sex | 2 | female | 8966 | 46.49 |
 | six_month_outcome | 1 | dependent | 7884 | 40.88 |
-| six_month_outcome | 2 | dead | 4241 | 21.99 |
-| six_month_outcome | 3 | not recovered | 3864 | 20.04 |
-| six_month_outcome | 4 | recovered | 3296 | 17.09 |
+| six_month_outcome | 2 | independent | 7160 | 37.13 |
+| six_month_outcome | 3 | dead | 4241 | 21.99 |
 | stroke_subtype | 1 | PACS | 7792 | 40.4 |
 | stroke_subtype | 2 | LACS | 4616 | 23.94 |
 | stroke_subtype | 3 | TACS | 4604 | 23.87 |
+| stroke_subtype | 4 | POCS | 2218 | 11.5 |
 
-(9 more rows not shown)
+(8 more rows not shown)
 
 </details>
 

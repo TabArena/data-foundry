@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: ed_uti_urine_culture_prediction
 container_format: 2
-checksum: v2:2550fda387ca19b8e3e7cad2633d17d41a536cbcd0392e02b8d3f675e2d53efc
+checksum: v2:3ec1e8cf5698f3f36524cfcb23ad8629279ffde8d2178236990f46555c7165fa
 build: null
 build_stale: false
 data:
   n_rows: 57861
-  n_features: 178
+  n_features: 177
   dtypes:
-    category: 176
+    category: 175
     float64: 2
     int64: 2
   n_test_dataset_rows: null
@@ -107,27 +107,27 @@ decisions: []
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Binary classification of `UCX_abnormal`, scored with `roc_auc` on temporal splits by `visit_order`. 57,861 rows and 178 features. Source: Other (2018).
+Binary classification of `UCX_abnormal`, scored with `roc_auc` on temporal splits by `visit_order`. 57,861 rows and 177 features. Source: Other (2018).
 
-Not built yet. The current definition gives checksum `v2:2550fda387ca19b8e3e7cad2633d17d41a536cbcd0392e02b8d3f675e2d53efc`.
+Not built yet. The current definition gives checksum `v2:3ec1e8cf5698f3f36524cfcb23ad8629279ffde8d2178236990f46555c7165fa`.
 
 ## In brief
 
 **Question.** Will the urine culture of this emergency department visit come back positive?
 
-**Use case.** When the ED provider has examined a patient with a possible urinary tract infection, sent a urine culture and recorded a diagnosis, the health system's model flags visits where that diagnosis is likely wrong, to add or withhold antibiotics before the culture returns one to two days later (Taylor et al. 2018 compare their models with the provider's diagnosis).
+**Use case.** When the urinalysis of an ED patient with a possible urinary tract infection returns and a urine culture is sent, before the provider records a diagnosis, the health system's model predicts the culture, to guide antibiotics before it returns one to two days later, the task of Taylor et al. (2018).
 
 **One row.** One adult ED visit with a urine culture and a symptom that may come from a UTI, at four EDs of one US health system, 2013-2016, without the first quarter of the history, whose culture results are incomplete.
 
 **Predicted.** Whether the culture grows more than 10^4 colony forming units (27% do).
 
-**Known at prediction time.** The provider's UTI diagnosis for the visit, the urinalysis, symptoms and exam findings, chief complaint, demographics and arrival mode, vitals and blood labs as five-level codes, past diagnoses and outpatient medication classes.
+**Known at prediction time.** The urinalysis, symptoms and exam findings, chief complaint, demographics and arrival mode, vitals and blood labs as five-level codes, past diagnoses and outpatient medication classes.
 
 **What the test data stands for.** Nine windows of later visits in the file's order, which follows time, each trained on every earlier visit, as when the health system scores its next patients with a model fit on the past.
 
-**Our changes to the source.** We keep the provider's diagnosis as an input, which the paper left out; drop the treatment, disposition and outpatient antibiotic columns, the four identical copies of each vital and the first 26% of the history; and rebuild the visit order from the file.
+**Our changes to the source.** We drop the provider's diagnosis, as the paper did, the treatment, disposition and outpatient antibiotic columns, the four identical copies of each vital and the first 26% of the history; and rebuild the visit order from the file.
 
-> **Use case fit: approximate (a stand-in with a known gap).** The visit order is rebuilt from the file, not dated; each vital's reading is unknown, so some may postdate the diagnosis; no column keys patients. A positive culture stands in for a UTI needing treatment (some are colonisation or contamination) and the threshold's unit is ambiguous; collection method, pregnancy and earlier cultures are not released. The cohort exists because a culture was sent, as in the use case.
+> **Use case fit: approximate (a stand-in with a known gap).** The visit order is rebuilt from the file, not dated; each vital's reading is unknown, so some may postdate the urinalysis; no column keys patients. A positive culture stands in for a UTI needing treatment (some are colonisation or contamination) and the threshold's unit is ambiguous; collection method, pregnancy and earlier cultures are not released. The cohort exists because a culture was sent, as in the use case.
 
 ## Files in this folder
 
@@ -175,7 +175,7 @@ Only curators run `build`, when the dataset ships.
 | license | CC BY 4.0 |
 | data_tags | Non-IID, Temporal |
 | reference | taylor2018predicting |
-| rows x columns | 57,861 x 180 |
+| rows x columns | 57,861 x 179 |
 | task.target | UCX_abnormal |
 | task.problem_type | binary_classification |
 | task.metric | roc_auc |
@@ -195,9 +195,9 @@ Only curators run `build`, when the dataset ships.
 | definition | Area under the ROC curve of the predicted probability of a positive urine culture |
 
 <details>
-<summary>Feature types: 166 categorical, 10 ordinal, 0 string, 0 datetime</summary>
+<summary>Feature types: 165 categorical, 10 ordinal, 0 string, 0 datetime</summary>
 
-- categorical (166): `ua_clarity`, `ua_color`, `ua_nitrite`, `ua_urobili`, `CVA_tenderness`, `abd_tenderness`, `abd_soft`, `abd_distended`, `abd_gaurding`, `abd_mass`, `abd_rebound`, `abd_rigidity`, `back_pain`, `fatigue`, `fever`, `vag_bleeding`, `vag_discharge`, `abd_distended2`, `abd_pain`, `gen_neg`, `pelvic_pain`, `alert`, `ams`, `weakness`, `oriented`, `psychiatric_confusion`, `flank_pain`, `dec_urine_vol`, `diff_urinating`, `dysuria`, `hematuria`, `polyuria`, `chief_complaint`, `gender`, `race`, `ethnicity`, `lang`, `maritalStatus`, `employStatus`, `insurance_status`, `arrival`, `Temp_First`, `HR_First`, `SBP_First`, `DBP_First`, `RR_First`, `O2_Sat_First`, `O2_Amount_First`, `O2_Dependency_First`, `GCS_First`, `Absolute_Lymphocyte_Count`, `Alanine_Aminotransferase`, `Alkaline_Phosphatase`, `ANC`, `Anion_Gap`, `Aspartate_Aminotransferase`, `Basophils`, `BUN`, `Calcium`, `Chloride`, `CO2`, `Creatinine`, `Eosinophils`, `Glucose`, `Hematocrit`, `Hemoglobin`, `Lymphocytes`, `MCH`, `MCHC`, `MCV`, `Monocytes`, `MPV`, `Neutrophils`, `Platelets`, `Potassium`, `RBC`, `RDW`, `Sodium`, `WBC`, `Abdominal_hernia`, `Abdominal_pain`, `Acute_and_unspecified_renal_failure`, `Anal_and_rectal_conditions`, `Calculus_of_urinary_tract`, `Cancer`, `Chronic_renal_failure`, `Congestive_heart_failure__nonhypertensive`, `Coronary_atherosclerosis_and_other_heart_disease`, `Delirium__dementia__and_amnestic_and_other_cognitive_disorders`, `Diabetes_mellitus_with_complications`, `Diabetes_mellitus_without_complication`, `Diabetes_or_abnormal_glucose_tolerance_complicating_pregnancy__childbirth__or_the_puerperium`, `Genitourinary_congenital_anomalies`, `Genitourinary_symptoms_and_ill_defined_conditions`, `Heart_valve_disorders`, `HIV_infection`, `Hodgkins_disease`, `Hyperplasia_of_prostate`, `Inflammatory_conditions_of_male_genital_organs`, `Leukemias`, `Maintenance_chemotherapy__radiotherapy`, `Menstrual_disorders`, `Nephritis__nephrosis__renal_sclerosis`, `Non_Hodgkins_lymphoma`, `Other_and_ill_defined_heart_disease`, `Other_female_genital_disorders`, `Other_male_genital_disorders`, `Other_non_epithelial_cancer_of_skin`, `Pancreatic_disorders__not_diabetes_`, `Paralysis`, `Parkinsons_disease`, `Poisoning_by_nonmedicinal_substances`, `Prolapse_of_female_genital_organs`, `Pulmonary_heart_disease`, `Screening_and_history_of_mental_health_and_substance_abuse_codes`, `Septicemia__except_in_labor_`, `Sexually_transmitted_infections__not_HIV_or_hepatitis_`, `Substance_related_disorders`, `Urinary_tract_infections`, `ANALGESIC_AND_ANTIHISTAMINE_COMBINATION`, `ANALGESICS`, `ANESTHETICS`, `ANTI_OBESITY_DRUGS`, `ANTIALLERGY`, `ANTIARTHRITICS`, `ANTIASTHMATICS`, `ANTICOAGULANTS`, `ANTIDOTES`, `ANTIFUNGALS`, `ANTIHISTAMINE_AND_DECONGESTANT_COMBINATION`, `ANTIHISTAMINES`, `ANTIHYPERGLYCEMICS`, `ANTINEOPLASTICS`, `ANTIPARKINSON_DRUGS`, `ANTIPLATELET_DRUGS`, `ANTIVIRALS`, `AUTONOMIC_DRUGS`, `BIOLOGICALS`, `BLOOD`, `CARDIAC_DRUGS`, `CARDIOVASCULAR`, `CNS_DRUGS`, `COLONY_STIMULATING_FACTORS`, `CONTRACEPTIVES`, `COUGH_COLD_PREPARATIONS`, `DIAGNOSTIC`, `DIURETICS`, `EENT_PREPS`, `ELECT_CALORIC_H2O`, `GASTROINTESTINAL`, `HERBALS`, `HORMONES`, `IMMUNOSUPPRESANT`, `INVESTIGATIONAL`, `MISCELLANEOUS_MEDICAL_SUPPLIES__DEVICES__NON_DRUG`, `MUSCLE_RELAXANTS`, `PRE_NATAL_VITAMINS`, `PSYCHOTHERAPEUTIC_DRUGS`, `SEDATIVE_HYPNOTICS`, `SKIN_PREPS`, `SMOKING_DETERRENTS`, `THYROID_PREPS`, `UNCLASSIFIED_DRUG_PRODUCTS`, `VITAMINS`, `UTI_diag`, `UCX_abnormal`
+- categorical (165): `ua_clarity`, `ua_color`, `ua_nitrite`, `ua_urobili`, `CVA_tenderness`, `abd_tenderness`, `abd_soft`, `abd_distended`, `abd_gaurding`, `abd_mass`, `abd_rebound`, `abd_rigidity`, `back_pain`, `fatigue`, `fever`, `vag_bleeding`, `vag_discharge`, `abd_distended2`, `abd_pain`, `gen_neg`, `pelvic_pain`, `alert`, `ams`, `weakness`, `oriented`, `psychiatric_confusion`, `flank_pain`, `dec_urine_vol`, `diff_urinating`, `dysuria`, `hematuria`, `polyuria`, `chief_complaint`, `gender`, `race`, `ethnicity`, `lang`, `maritalStatus`, `employStatus`, `insurance_status`, `arrival`, `Temp_First`, `HR_First`, `SBP_First`, `DBP_First`, `RR_First`, `O2_Sat_First`, `O2_Amount_First`, `O2_Dependency_First`, `GCS_First`, `Absolute_Lymphocyte_Count`, `Alanine_Aminotransferase`, `Alkaline_Phosphatase`, `ANC`, `Anion_Gap`, `Aspartate_Aminotransferase`, `Basophils`, `BUN`, `Calcium`, `Chloride`, `CO2`, `Creatinine`, `Eosinophils`, `Glucose`, `Hematocrit`, `Hemoglobin`, `Lymphocytes`, `MCH`, `MCHC`, `MCV`, `Monocytes`, `MPV`, `Neutrophils`, `Platelets`, `Potassium`, `RBC`, `RDW`, `Sodium`, `WBC`, `Abdominal_hernia`, `Abdominal_pain`, `Acute_and_unspecified_renal_failure`, `Anal_and_rectal_conditions`, `Calculus_of_urinary_tract`, `Cancer`, `Chronic_renal_failure`, `Congestive_heart_failure__nonhypertensive`, `Coronary_atherosclerosis_and_other_heart_disease`, `Delirium__dementia__and_amnestic_and_other_cognitive_disorders`, `Diabetes_mellitus_with_complications`, `Diabetes_mellitus_without_complication`, `Diabetes_or_abnormal_glucose_tolerance_complicating_pregnancy__childbirth__or_the_puerperium`, `Genitourinary_congenital_anomalies`, `Genitourinary_symptoms_and_ill_defined_conditions`, `Heart_valve_disorders`, `HIV_infection`, `Hodgkins_disease`, `Hyperplasia_of_prostate`, `Inflammatory_conditions_of_male_genital_organs`, `Leukemias`, `Maintenance_chemotherapy__radiotherapy`, `Menstrual_disorders`, `Nephritis__nephrosis__renal_sclerosis`, `Non_Hodgkins_lymphoma`, `Other_and_ill_defined_heart_disease`, `Other_female_genital_disorders`, `Other_male_genital_disorders`, `Other_non_epithelial_cancer_of_skin`, `Pancreatic_disorders__not_diabetes_`, `Paralysis`, `Parkinsons_disease`, `Poisoning_by_nonmedicinal_substances`, `Prolapse_of_female_genital_organs`, `Pulmonary_heart_disease`, `Screening_and_history_of_mental_health_and_substance_abuse_codes`, `Septicemia__except_in_labor_`, `Sexually_transmitted_infections__not_HIV_or_hepatitis_`, `Substance_related_disorders`, `Urinary_tract_infections`, `ANALGESIC_AND_ANTIHISTAMINE_COMBINATION`, `ANALGESICS`, `ANESTHETICS`, `ANTI_OBESITY_DRUGS`, `ANTIALLERGY`, `ANTIARTHRITICS`, `ANTIASTHMATICS`, `ANTICOAGULANTS`, `ANTIDOTES`, `ANTIFUNGALS`, `ANTIHISTAMINE_AND_DECONGESTANT_COMBINATION`, `ANTIHISTAMINES`, `ANTIHYPERGLYCEMICS`, `ANTINEOPLASTICS`, `ANTIPARKINSON_DRUGS`, `ANTIPLATELET_DRUGS`, `ANTIVIRALS`, `AUTONOMIC_DRUGS`, `BIOLOGICALS`, `BLOOD`, `CARDIAC_DRUGS`, `CARDIOVASCULAR`, `CNS_DRUGS`, `COLONY_STIMULATING_FACTORS`, `CONTRACEPTIVES`, `COUGH_COLD_PREPARATIONS`, `DIAGNOSTIC`, `DIURETICS`, `EENT_PREPS`, `ELECT_CALORIC_H2O`, `GASTROINTESTINAL`, `HERBALS`, `HORMONES`, `IMMUNOSUPPRESANT`, `INVESTIGATIONAL`, `MISCELLANEOUS_MEDICAL_SUPPLIES__DEVICES__NON_DRUG`, `MUSCLE_RELAXANTS`, `PRE_NATAL_VITAMINS`, `PSYCHOTHERAPEUTIC_DRUGS`, `SEDATIVE_HYPNOTICS`, `SKIN_PREPS`, `SMOKING_DETERRENTS`, `THYROID_PREPS`, `UNCLASSIFIED_DRUG_PRODUCTS`, `VITAMINS`, `UCX_abnormal`
 - ordinal (10): `ua_bacteria (none < few < moderate < many < marked)`, `ua_bili (negative < small < moderate < large)`, `ua_blood (negative < small < moderate < large)`, `ua_epi (negative < small < moderate < large)`, `ua_glucose (negative < small < moderate < large)`, `ua_ketones (negative < small < moderate < large)`, `ua_leuk (negative < small < moderate < large)`, `ua_protein (negative < small < moderate < large)`, `ua_rbc (negative < small < moderate < large)`, `ua_wbc (negative < small < moderate < large)`
 - string (0): none
 - datetime (0): none
@@ -224,7 +224,7 @@ Only curators run `build`, when the dataset ships.
 
 ## Sample rows
 
-The first 5 of 57,861 rows of the final frame (the oldest rows: the frame is sorted by `visit_order`); 12 of 180 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 57,861 rows of the final frame (the oldest rows: the frame is sorted by `visit_order`); 12 of 179 columns, the target first. Cells are cut at 40 characters.
 
 | UCX_abnormal | ua_bacteria | ua_bili | ua_blood | ua_clarity | ua_color | ua_epi | ua_glucose | ua_ketones | ua_leuk | ua_nitrite | ua_ph |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -240,19 +240,8 @@ We start with S1 File.csv, the paper's minimal data set (80,387 visits, 220 colu
 the figshare article are documentation and are not read: S2 File.R (the authors' analysis code), S1 Table (the
 variable list) and S2 Table (the ICD-9/10 codes that define a UTI diagnosis).
 
-- Prediction point: the end of the ED work-up, when the provider has recorded a diagnosis and the culture is
-  pending. The task corrects the provider's diagnosis, so `UTI_diag` (a UTI ICD code among the visit's ED
-  diagnoses, S2 Table) is an input (USE-6). The paper left out "Medications received during the ED visit and
-  ED diagnosis ... to eliminate the influence of provider knowledge" because it predicted the culture without
-  the provider, and compared its models with the diagnosis afterwards; its R code drops `abx`, `dispo`,
-  `UTI_diag` and `abxUTI` from the full model. In the shipped rows 16.4% have a UTI diagnosis, 65.1% of them
-  with a positive culture, against 20.1% of the rest. The coded diagnosis changes inside the test period: at
-  0.73 of each block, about two thirds along the kept order, it steps once in both blocks (rate 0.179 to
-  0.150 in training, 0.168 to 0.146 in validation; share of positive cultures coded 0.42 to 0.34 and 0.40 to
-  0.34; positive predictive value 0.64 to 0.67 and 0.65 to 0.69), while the culture and antibiotic rates stay:
-  a coding change, not the patients, most likely the ICD-9 to ICD-10 switch of 1 October 2015 (S2 Table
-  lists both code sets).
-- Dropped as the decision or after it (LEAK-10): `abx` (antibiotics in the ED), `abxUTI` (UTI diagnosis or
+- Prediction point: the urinalysis result, with the culture sent and before the provider records a diagnosis or decides on antibiotics, the paper's task: it left out "Medications received during the ED visit and ED diagnosis ... to eliminate the influence of provider knowledge" and compared its models with the diagnosis afterwards; its R code drops `abx`, `dispo`, `UTI_diag` and `abxUTI` from the full model. `UTI_diag` (a UTI ICD code among the visit's ED diagnoses, S2 Table) is therefore no input (curator's decision, 2026-12-01; first kept as the input a correction task would hold). It adds nothing to the score once the urinalysis is in (LightGBM ROC AUC 0.887 with and without it, within 0.0016 in every window), and its coding changes inside the test period: at 0.73 of each block, about two thirds along the kept order, it steps once in both blocks (rate 0.179 to 0.150 in training, 0.168 to 0.146 in validation; share of positive cultures coded 0.42 to 0.34 and 0.40 to 0.34; positive predictive value 0.64 to 0.67 and 0.65 to 0.69), while the culture and antibiotic rates stay: a coding change, not the patients, most likely the ICD-9 to ICD-10 switch of 1 October 2015 (S2 Table lists both code sets). In the kept rows 16.4% have a UTI diagnosis, 65.1% of them with a positive culture, against 20.1% of the rest.
+- Dropped as the decision or after it (LEAK-10): `UTI_diag` (above), `abx` (antibiotics in the ED), `abxUTI` (UTI diagnosis or
   antibiotics: equals `UTI_diag` OR `abx` in every row), `alt_diag`, `dispo`, `disposition`, and the outpatient
   classes ANTIBIOTICS, ANTIINFECTIVES and ANTIINFECTIVES_MISCELLANEOUS: ANTIBIOTICS is Yes in 46.8% of visits
   with ED antibiotics against 1.4% without (1.9% against 0.1% and 3.0% against 0.1% for the other two), which a
@@ -292,8 +281,13 @@ variable list) and S2 Table (the ICD-9/10 codes that define a UTI diagnosis).
   0.94-0.95 at 26-32% of the training blocks), so where to cut is a weighing call. In the first 15.7% of each
   block (10,101 + about 2,470 visits) `UTI_diag` is also a copy of `abx` (equal in every training row there)
   and `alt_diag` is 0: the paper's Table 3 counts 6,717 positive visits with a documented UTI diagnosis, which
-  the file reaches (6,719) only without these rows, so there the diagnosis the task corrects was not recorded
-  (USE-7). Run 2026-11-30.
+  the file reaches (6,719) only without these rows, so there the diagnosis was not recorded
+  (USE-7). Run 2026-11-30. Record marker `Data Quality Issue` (curator's decision, 2026-12-01): the early
+  months of the extraction were not linked to the diagnosis and microbiology tables as the later ones were (an
+  inference; the paper does not mention it). Measured on the nine windows (LightGBM): kept, the defective rows
+  only lower the score (log loss 0.3699 with every row, 0.3645 from 15.7%, 0.3622 from 26%, 0.3630 from 32%),
+  a cost of 3% of the inputs' gain over the class share (0.6011); they are recognisable from the inputs
+  (early against later at ROC AUC 0.87), but no test visit is early, so a model cannot profit from them.
 - Exact duplicate rows (every column but `ID`, `PATID` and `split`) dropped, keeping the first: 1,624 of the
   kept rows; 69% of the duplicate sets in the full file are adjacent rows, a collection artefact (LEAK-18,
   LEAK-16). 113 sets of identical inputs with both labels (226 rows) stay.
@@ -322,7 +316,7 @@ variable list) and S2 Table (the ICD-9/10 codes that define a UTI diagnosis).
   UTI diagnosis in 2.5% of the first visits, 7.5% of the last); the check's rarer-value shifts
   (`Diabetes_mellitus_with_complications`, `SMOKING_DETERRENTS`, `IMMUNOSUPPRESANT`, the mental health
   history) are that filling, which the health system's next visits share. Kept.
-- What carries the signal (untuned LightGBM on the nine windows, run 2026-11-30): ROC AUC 0.887 (0.875-0.894)
+- What carries the signal (untuned LightGBM on the nine windows, run 2026-11-30, with `UTI_diag` then an input): ROC AUC 0.887 (0.875-0.894)
   against 0.645 for the diagnosis's training rates, log loss 29-36% lower in all nine windows; the urinalysis
   alone 0.879; without `UTI_diag` 0.887 (within 0.0016 in every window); without the vitals and blood labs
   0.886 (log loss 0.0006 better to 0.0046 worse). Within each diagnosis group the model ranks at 0.849 (UTI
@@ -415,7 +409,7 @@ Each test window against its train side, by statistics of the data, never of a m
 ### Feature summary
 
 <details>
-<summary>Show the table (180 rows)</summary>
+<summary>Show the table (179 rows)</summary>
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
@@ -480,7 +474,7 @@ Each test window against its train side, by statistics of the data, never of a m
 | Hemoglobin | category | 6998 | 12.09 | 5 | 3, 1, 2, 4, 5 |
 | WBC | category | 6998 | 12.09 | 5 | 1, 5, 2, 3, 4 |
 
-(120 more rows not shown)
+(119 more rows not shown)
 
 </details>
 
@@ -503,7 +497,7 @@ Each test window against its train side, by statistics of the data, never of a m
 ### Categorical features
 
 <details>
-<summary>Show the table (549 rows)</summary>
+<summary>Show the table (547 rows)</summary>
 
 | column | rank | value | count | pct |
 |---|---|---|---|---|
@@ -568,7 +562,7 @@ Each test window against its train side, by statistics of the data, never of a m
 | Alkaline_Phosphatase | 2 | 2 | 12983 | 22.44 |
 | Alkaline_Phosphatase | 3 | 1 | 12868 | 22.24 |
 
-(489 more rows not shown)
+(487 more rows not shown)
 
 </details>
 

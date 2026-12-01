@@ -3,6 +3,7 @@ unique_name: international_stroke_trial_outcome
 name: 'The International Stroke Trial (IST) database: six-month outcome'
 checked_by:
 - AI (UNVERIFIED)
+- Andrej
 suggestion: TBD -> Yes
 priority: 3
 decision_markers:
@@ -69,6 +70,12 @@ CC (2026-11-02, Lennart): raised from `nci_aids_antiviral_screen`'s review as th
 multiclass-against-binary framing (flagged 2026-10-31), now that the NCI screen ships the binary target: "it is fine
 and does not matter too much, either priority is fine". No change; the framing stays as the record has it.
 
+CC (2026-11-30, Andrej): the declared split (whole hospitals held out, 3 repeats of 3 folds) is checked and kept.
+
+CC (2026-11-30, Andrej): the declared metric (log loss, the multiclass fallback) is checked and kept.
+
+CC (2026-11-30, Andrej): three outcome classes, dead, dependent and independent, with the country kept and its possible answering habit accepted as a risk of the approximate fit (review issue 1, option C).
+
 **Assessment (AI, 2026-11-30):** review panel (full): ship after changes; disputed: USE-5 (four classes or dead-or-dependent: the three non-death classes are the patient's postal answer and their shares vary by country, which the country feature, worth about 0.03 log loss, may encode); for the curator: issue 1. Applied without a decision: the question says "clinically suspected acute stroke" (about 600 haemorrhages and 420 non-strokes among the patients), the subtype is noted as computed by the randomisation program (98.7% predictable from the deficits and consciousness, kept), `fit_reason` names the missing pre-stroke dependency, living alone and severity score and the self-reported classes, `predicted` gives the country shares, the split and time basis name a hospital in a new country as untested (country-held-out log loss 1.181 against 1.113, SPLIT-32), `local_weekday` numeric with a trial-artefact note (CLEAN-14), `hospital` out of the categorical list, smaller notes (the duplicate pair, OCCODE 2 with 421 recovered, the follow-up method and article licence not re-read), and `Outdated` added as a note (SEL-18: before thrombolysis and thrombectomy, no NIHSS). Priority 3: gap +, use case 0, source +, shape +, risk - (gap: multiclass is thin among the accepted definitions; use case 0: the source names uses, not a decision, and the fit is approximate; risk: three of the four classes partly measure each country's follow-up, issue 1).
 
 ## Review
@@ -123,6 +130,73 @@ and does not matter too much, either priority is fine". No change; the framing s
    [^cc]: Lennart, 2026-11-02, on this record: "it is fine and does not matter too much, either priority is fine".
    [^use5]: **USE-5** (Must): predict what the actor would act on; check how the source built its label; a label whose construction cannot be checked may ship with `fit="approximate"` and a note naming the gap. Principle P3 (a real use case: the real-world target).
    [^nci]: `nci_aids_antiviral_screen`, Lennart, 2026-11-02: binary "following the default usage of the field".
+
+   **Andrej (2026-11-30, discuss):** I feel like there must be more options than that or that we need more background information on why countries differ or how we could align this more. For example the distinction of dependent and not recovered, how is it made? Is dead or dependent the only harmonization we can make?
+
+   **Answer (AI, 2026-11-30):**
+   * **Asked:** how dependent and not recovered are told apart, why countries differ, and which other harmonisations exist.
+   * **How the classes are made:** the six-month form records two yes/no answers besides death, "Dependent at 6 month follow-up" (`FDENNIS`) and "Fully recovered at 6 month follow-up" (`FRECOVER`). The file shows how the outcome code is built from them. Dead comes first; then dependent whenever the patient answers dependent (7,274 also not recovered, 420 who also say fully recovered); then, for independent patients, not recovered (3,800) or recovered (3,289). So dependent against not recovered is the dependency question, and not recovered against recovered is the recovery question, asked of independent patients only. I could not retrieve the questionnaire's exact wording (the IST-1 report pages were not readable), and the method per country is missing from the file (`FMETHOD` is in the codebook only); Italy used telephone interviews, the others post.
+   * **Why countries differ, measured:** the boundaries differ in how much the patient's own data predicts them, and in how much the country adds (LightGBM on 3 x 3 hospital folds, log loss).
+
+     | Target | Rows | Model gain over class shares | Country's share of that gain |
+     |---|---|---|---|
+     | dead (vs alive) | 19,285 | 19.7% | 3.0% |
+     | dependent (vs independent), the alive | 15,044 | 17.8% | 20.6% |
+     | not recovered (vs recovered), the alive independent | 7,160 | 1.1% | more than all of it: without the country the model is worse than the shares (log loss 0.698 against 0.691; with it 0.683) |
+     | at home (vs care home, other), the alive | 14,890 | 20.1% | 20.7% |
+     | four classes | 19,285 | 15.1% | 13.4% |
+     | three classes (dead, dependent, independent) | 19,285 | 18.7% | 10.8% |
+     | dead or dependent | 19,285 | 23.2% | 11.3% |
+
+   * **What it shows:** death is measured alike everywhere (the country adds 3% of the model's gain). The dependency answer is predicted well from the patient but also carries a country effect (a fifth). The recovery answer is barely predictable from the patient (1.1% better than its shares); without the country the model does worse than the shares, so the country is the only input that helps. That boundary is mostly how each country answered, not how the patient fared. Place of residence is no cleaner: whether a dependent patient lives in a care home follows each country's care system.
+   * **Options (A and B as above):**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Four classes (implemented) | as now | the finest outcome | its fourth class rests on the recovery answer, which the patient's data barely predicts and the country mostly decides |
+     | B | Dead or dependent | binary, 63% positive | the trial's primary outcome | drops the dead against dependent order; the dependency boundary's country effect stays |
+     | C | Three classes: dead, dependent, independent | merges not recovered with recovered; ordered multiclass | drops only the boundary the patient's data cannot predict; keeps a multiclass, ordered task; the highest model gain of the multiclass versions (18.7%) and the lowest country share (10.8%) | the dependency boundary's country effect stays (named in the note); not a published endpoint by itself, though it is the trial's two outcomes nested |
+     | D | Dead at six months | binary, 22% positive | the one outcome measured alike in every country | loses the functional outcome a family and a rehabilitation plan act on |
+
+   * **Recommendation:** C: it drops the one boundary that mostly measures the country (the recovery answer) and keeps the functional outcome and the multiclass, ordered task; D if only outcomes measured alike everywhere should ship. **Decision:** A, B, C or D?
+
+   **Notes for the AI:** On C: map `six_month_outcome` 1 to "dead", 2 to "dependent", 3-4 to "independent" in `_clean` (decode labels and the ordered categories), keep `multiclass_classification` and log loss; rewrite `question`, `predicted`, the target bullet of `curation_comments` (the shares then dead 22%, dependent 41%, independent 37%) and `fit_reason` (the dependency answer's country effect); re-run `dataset check` and the probes. On D: binary `dead_at_six_months` from OCCODE 1 (FDEAD Y with OCCODE 2 stays dependent, as the source codes it), metric as the fallback. Evidence: LightGBM 300 trees, 15 leaves, 3 repeats of 3 hospital-grouped folds; country's share = (log loss without country - with) / (prior - with); above 100% when the model without the country is worse than the prior.
+
+   **Andrej (2026-11-30, discuss):** (no note)
+
+   **Answer (AI, 2026-11-30):**
+   * **Asked:** the issue is marked discuss without a note.
+   * **Open:** options A-D and the recommendation (C, three classes) stand as in the answer above; a note says what is still unclear, or a mark settles it.
+
+   **Andrej (2026-11-30, discuss):** This is a tough choice, what would be the most representative task, aligned with the use case, where no model can exploit information about the data collection process?
+
+   **Answer (AI, 2026-11-30):**
+   * **Asked:** the most representative task for the use case in which no model can exploit how the data were collected.
+   * **Where the collection process enters:** only the non-death answers depend on how each country followed up (post, or telephone in Italy). A model exploits that through `country`: it is worth 3% of the model's gain for death, 21% for dependency and twice the gain for recovery.
+   * **Without `country`, the habit cannot be read from the other inputs:** the remaining features name a patient's country at 35.4% accuracy against 32.4% for always guessing the UK (hospital-grouped folds, 36 countries). Dropping `country` therefore removes the habit from what a model can use. The labels still vary by country, as test noise, not as a lookup.
+   * **Options (A-D as above):**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | D | Dead at six months | binary, `country` kept | the one outcome measured alike everywhere; nothing about collection to exploit; the country's 3% is care and case mix | loses the functional outcome (dependency) a family and a rehabilitation plan act on |
+     | F | Three classes, `country` as a non-feature | dead, dependent, independent; `country` dropped as a recording proxy | the functional outcome the use case needs; no input carries the follow-up habit (35.4% against 32.4%) | loses the country's real case-mix signal (three-class log loss 0.867 to 0.889, 2.5%); dependency labels stay noisier by country |
+
+   * **Recommendation:** F, medium confidence: the most representative of the use case, and no model can exploit the collection process. D is the strict choice if a label measured alike everywhere matters more than the functional outcome. **Decision:** A, B, C, D or F?
+
+   **Notes for the AI:** On F: as C (three classes), and add `NonFeature("country", "proxy", "the follow-up method (post, or telephone in Italy) and each country's answering habit for the non-death classes; not recoverable from the other inputs, 35.4% against 32.4%")`; rewrite `fit_reason` and the country bullet. Evidence: LightGBM, 3 hospital-grouped folds, country from the other features.
+
+   **Andrej (2026-11-30, discuss):** Dropping the country does not sound like a good solution here since it just may lead to models exploiting this information implicitly. Also, would a better alternative be to accept the country differences as real differences across countries?
+
+   **Answer (AI, 2026-11-30):**
+   * **Asked:** whether dropping `country` invites implicit exploitation, and whether to accept the country differences as real instead.
+   * **Implicit exploitation, measured:** without `country`, the other inputs name a patient's country at 35.4% accuracy against 32.4% for always guessing the UK. Little is left to exploit, so F would not lead models to the country by another route. Its cost is the real case-mix and care signal that `country` also carries.
+   * **Accepting the differences as real** works where the answer depends on the patient. It fits the dependency answer: the patient's data predicts it well (17.8% better than its shares), and the country adds a fifth, which may be care, case mix or answering habit. It does not fit the recovery answer: the patient's data predicts it only 1.1% better than its shares, and the country explains more than everything else. That boundary records how each country answered, not how its patients fared.
+   * **What follows:** C, three classes (dead, dependent, independent) with `country` kept, accepts the country differences as real where they can be. It drops only the boundary that is mostly the collection process. A keeps that boundary; F and D are no longer needed.
+   * **Recommendation:** C: three classes, `country` kept as a feature, the dependency boundary's country share named in `fit_reason` as accepted. **Decision:** A, B, C, D or F?
+
+   **Andrej (2026-11-30, discuss):** In this case we go with C and accept the risk of partially modeling answering habits, which is enough for an approximate fit of the tasks since most of the signal is clearly carried by patient signal, while the country signal may or may not be influenced by the data collection process and whatever we do is based on assumptions anyway.
+
+   **Resolved (2026-11-30, Andrej):** C: three ordered classes, dead (22%), dependent (41%) and independent (37%, OCCODE 3 and 4 merged), with `country` kept as a feature; the risk that the country partly encodes the dependency answer's habit is accepted and named in `fit_reason` (approximate fit). LightGBM log loss 0.867 under the hospital folds, 10.0-12.1% below the outcome shares of each subtype and consciousness level (9 of 9 folds); `country` worth 0.022 (worse without on 9 of 9); whole countries held out 0.926. `dataset check` 0 errors, 0 warnings; leak probe: no copies; task probe: linear beats the dummy on every split.
 
 **Review panel:** ship after changes (mediator). Claim audit: 27 claims, 22 hold, 3 refuted (wording, fixed), 2 untested (the follow-up method and the article's licence, marked as not re-read). Blind review: include with small changes; main concern the outcome measured differently by country. Task gamer: could not game the task (hospital aggregates gain 0.0001 tuned, within noise). Debate: agreed on every text and type change, the hospital split and the metric; disputed: USE-5, four classes or dead-or-dependent (issue 1).
 

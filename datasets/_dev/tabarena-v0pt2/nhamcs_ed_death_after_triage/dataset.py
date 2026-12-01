@@ -89,7 +89,7 @@ TRIAGE_ITEMS = [
     "NOCHRON",
     "TOTCHRON",
 ]
-OUTCOME_ITEMS = ["DOA", "DIEDED", "ADMITHOS", "HDSTAT", "TRANOTH"]
+OUTCOME_ITEMS = ["DOA", "DIEDED", "ADMITHOS", "HDSTAT", "TRANOTH", "TRANPSYC"]
 
 # The codebook's words (doc22-ed-508.pdf); the value labels of every year's Stata file agree, 2014-2022, but for the
 # wording of two levels (residence 3, payer 3), and 2014 words EPISODE 1/2 differently and leaves SEEN72 -7
@@ -178,13 +178,13 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
         ),
         row=(
             "One visit to a US hospital emergency department sampled by the National Hospital Ambulatory Medical Care "
-            "Survey in 2014-2022, with a triage level recorded; visits dead on arrival and admitted visits whose "
-            "hospital discharge status is unknown are left out."
+            "Survey in 2014-2022, with a triage level recorded; visits dead on arrival, admitted visits whose "
+            "hospital discharge status is unknown and visits transferred to another hospital are left out."
         ),
         predicted=(
             "Whether the patient died in the emergency department or in this hospital: in the department, or, when "
-            "admitted to this hospital, before discharge from it. A patient transferred to another hospital left "
-            "this hospital alive and counts as alive."
+            "admitted to this hospital, before discharge from it. Patients transferred to another hospital, whose "
+            "later death is not recorded, are left out."
         ),
         known=(
             "The triage level, the first vital signs and pain score, up to five reasons for the visit in the "
@@ -204,8 +204,8 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
         fit="approximate",
         fit_reason=(
             "The inputs are what the triage desk holds, and the level is the nurse's own estimate. The target is "
-            "death in the ED or in this hospital, not death in general: the 2,066 task visits transferred to another "
-            "hospital and the 1,066 transferred to a psychiatric hospital count as alive, as do patients discharged "
+            "death in the ED or in this hospital, not death in general: the 3,128 visits transferred to another or a "
+            "psychiatric hospital are left out, and patients discharged "
             "home, and their later deaths are not seen. Children and adults are pooled."
         ),
     )
@@ -270,15 +270,17 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
           visit and the triage level ("Immediacy with which patient should be seen", IMMEDR). The level stays an
           input: it is the nurse's own estimate, made before the outcome, and the task refines it (USE-6).
         - Target `died`: "Died in ED" (DIEDED), or, for a patient admitted to this hospital, a hospital discharge
-          status of dead (HDSTAT 2): 408 deaths among the 115,731 task rows (138 died in the department, 271 in
+          status of dead (HDSTAT 2): 408 deaths among the 112,603 task rows (138 died in the department, 271 in
           hospital; one 2016 visit is coded both). Deaths per year 45, 43, 39, 30, 45, 43, 47, 57 and 59 (2014-2022): 0.27% of
-          the 2014 rows, 0.58% of the 2022 rows, after fewer transfers out (271 in 2014, 125 in 2022) and the pandemic
-          years.
+          the 2014 rows, 0.59% of the 2022 rows, rising through the pandemic years.
         - The target is death in the ED or in this hospital, not death in general (USE-5, fit approximate): hospital
-          status is abstracted only for patients admitted to this hospital, so the 2,066 task visits transferred to a
-          non-psychiatric hospital (TRANOTH) and the 1,066 transferred to a psychiatric hospital (TRANPSYC) left this
-          hospital alive and count as alive (none of them is coded dead), and deaths after a discharge home are not
-          seen.
+          status is abstracted only for patients admitted to this hospital, so a patient transferred out has no
+          recorded outcome after the transfer. The 2,066 task visits transferred to a non-psychiatric hospital
+          (TRANOTH) and the 1,066 transferred to a psychiatric hospital (TRANPSYC), 3,128 in all (4 coded both, none
+          died in the department), are left out as outcome unknown, like the admitted visits of unknown status
+          (curator's decision, 2026-11-30: one rule for every unknown death; a transfer soon after arrival leaves the
+          department's care, and keeping them as alive mislabels the sickest; over 100,000 rows remain). They are
+          mostly levels 2-3 (1,197 and 1,492). Deaths after a discharge home are not seen.
         - Left out as outside the task: visits dead on arrival (DOA), whose outcome precedes triage, and admitted
           visits whose discharge status is unknown or blank (HDSTAT -8, -9), whose target is not known: 51 and 917
           visits of the 167,945 of 2014-2022.
@@ -286,7 +288,9 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
           that triages), 7 (a department without nursing triage), -8 unknown and -9 blank. The level is the input the
           task corrects, and "Since 2012, this item is NOT imputed" (2022 codebook). This drops 51,246 visits (31% of
           the visits left after the two filters above) and 226 of their 634 deaths: IMMEDR -8 34,267 visits (125
-          deaths), 7 7,010 (30), -9 5,417 (50), 0 4,552 (21). 115,731 visits and 408 deaths remain.
+          deaths), 7 7,010 (30), -9 5,417 (50), 0 4,552 (21). 115,731 visits and 408 deaths remained before the
+          transfers left; 112,603 visits and 408 deaths remain. Model numbers below were measured on the 115,731 visits
+          unless a bullet says otherwise.
         - Years: 2014-2022. 2012 and 2013 lack 17 of the 22 chronic-condition boxes and the fourth and fifth reasons
           for visit; before 2012 the level was imputed.
         - Not read, as recorded after triage (LEAK-10, USE-3): waiting time and length of visit, diagnostic services,
@@ -306,10 +310,10 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
           circular feature (LEAK-4, SEL-5). With respiratory arrest and the one "dead on arrival" reason of a visit
           not coded DOA, 903 visits hold 144 of the 408 deaths (35%): the task is partly to recognise them.
           The task is more than the level and these reasons (TP-4; untuned logistic regression against each level's
-          training death rate, the four test years 2019-2022): log loss 22-32% below the level's rates, ROC AUC
-          0.94-0.98 against 0.84-0.88, ROC AUC within levels 1-3 0.79-0.97 (logistic regression and LightGBM); with
-          the 903 visits left out, 16-23% and 0.92-0.97 against 0.76-0.85. Untuned LightGBM gains less (7-29%, and
-          on rare positives without the 903 visits loses on one year).
+          training death rate, the five test years 2018-2022, measured after the transfers left): log loss 22-33%
+          below the level's rates, ROC AUC 0.94-0.98 against 0.84-0.90, ROC AUC within levels 1-3 0.78-0.99
+          (logistic regression and LightGBM); with the 903 visits left out, 15-25% and 0.92-0.97 against 0.76-0.86.
+          Untuned LightGBM gains less (9-25%, and on rare positives without the 903 visits loses on one year).
         - 2018 uses two codes without a value label in its file (20152, 26754): taken in the words of the 2018-2022
           codebooks' tabular list (hemorrhagic fevers, stomatitis).
         - Codes that mean unknown become missing (-9 blank, -8 unknown, -7 not applicable for the 72-hour item). A heart
@@ -370,7 +374,7 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
             "and over-triage, several criteria (MET-5), so no source fixes one metric; the original is their ROC AUC, "
             "also the binary fallback. Log loss is declared from context: the task refines a risk the nurse's level "
             "already sets, so what counts is whether a model's probability beats each level's own death rate, which "
-            "log loss scores and a ranking does not (TP-4 is measured on it: 22-32% below the level's rates); the "
+            "log loss scores and a ranking does not (TP-4 is measured on it: 22-33% below the level's rates); the "
             "pooled ROC AUC (0.94-0.98) is carried by level 1 and the 903 arrest and unconscious visits, which hold "
             "35% of the deaths. Log loss, a strictly proper rule, scores calibration and discrimination together "
             "(MET-1, MET-8), as on heart_disease and gusto_i_mi_mortality. Unweighted: the survey weights produce "
@@ -382,11 +386,18 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
     split_leaf = "L-ORDER.windows"
     temporal = Temporal(
         on="year",
-        splits=TemporalSplits(window=1, unit="unique", n_windows=4),
+        splits=TemporalSplits(window=1, unit="unique", n_windows=5),
         horizon=1,
         horizon_unit="years",
         time_unit="years",
     )
+    accepted_check_warnings = {
+        "splits_train_under_half": (
+            "The curator's exception (Andrej, 2026-11-30): the 2018 window trains on 49.996% of the visits (56,298 of "
+            "112,603), 4 visits short of half; it is the second window before the pandemic, beside four on 62.2% to "
+            "91.2%."
+        ),
+    }
     splits_comment = """
         Leaf L-ORDER.windows: a triage model is fitted on the visits seen so far and used on later visits; the survey
         year orders the visits. Each test window is one survey year, NHAMCS's sampling round: each sampled hospital
@@ -394,11 +405,13 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
         season rather than later visits of the same ones, and a half-year window would hold 21-33 deaths (SPLIT-17).
         The month ships as an input and, with the year, orders the visits by month, but no window is cut shorter than
         the round. The length and the refit are an assumption, since the source is silent on how a deployed model is
-        refitted (SPLIT-12): one window per annual round, refitted yearly. The target of SPLIT-33 is 9 splits; 4 are
-        reached: a fifth window, 2018, would train on 49.98% of the rows (57,844 of 115,731), under the
-        half-the-data floor by 22 rows, and a sixth, 2017, on 39.5%, both for the curator's exception (review). The
-        four windows test 2019, the last year before the pandemic, and the three pandemic years 2020-2022, in which
-        the death rate rises from 0.3% to 0.5-0.6% and fewer patients are transferred out. No gap: the label is
+        refitted (SPLIT-12): one window per annual round, refitted yearly. The target of SPLIT-33 is 9 splits; 5 are
+        reached: the fifth window, 2018, trains on 49.996% of the rows (56,298 of 112,603), under the half-the-data
+        floor by 4 rows, by the curator's exception (Andrej, 2026-11-30), so that two windows test the years before
+        the pandemic; a sixth, 2017, would train on 39.5%. Half-year windows were weighed and declined (Andrej,
+        2026-11-30): a window keeps one whole survey year, enough deaths, and a year's sample together. The five
+        windows test 2018 and 2019, the last years before the pandemic, and the three pandemic years 2020-2022, in which
+        the death rate rises from 0.3% to 0.5-0.6%. No gap: the label is
         known at the department or hospital discharge, days to weeks after the visit, against windows of a year; this
         assumes the department trains on its own records, while a model built from the public files would wait for
         NCHS's release, about two years (not checked). Hospital codes are re-drawn every year, so a hospital may
@@ -424,9 +437,11 @@ class NhamcsEdDeathAfterTriage(AbstractCuratedDataset):
         df = raw
         # 1. The target: died in the ED, or died in this hospital after admission.
         df = df.assign(died=((df["DIEDED"] == 1) | (df["HDSTAT"] == 2)).map({False: "No", True: "Yes"}))
-        # 2. Rows outside the task: dead on arrival; admitted with an unknown discharge status.
+        # 2. Rows outside the task: dead on arrival; admitted with an unknown discharge status; transferred to another
+        # hospital or a psychiatric hospital, whose later death is not recorded (curator's decision, 2026-11-30).
         unknown_status = (df["ADMITHOS"] == 1) & df["HDSTAT"].isin([-8, -9]) & (df["DIEDED"] != 1)
-        df = df.loc[(df["DOA"] != 1) & ~unknown_status]
+        transferred = ((df["TRANOTH"] == 1) | (df["TRANPSYC"] == 1)) & (df["DIEDED"] != 1)
+        df = df.loc[(df["DOA"] != 1) & ~unknown_status & ~transferred]
         # 3. USE-7: only visits with a triage level 1-5.
         df = df.loc[df["IMMEDR"].isin([1, 2, 3, 4, 5])]
         # 4. Names.

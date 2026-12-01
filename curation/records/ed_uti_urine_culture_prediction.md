@@ -3,8 +3,12 @@ unique_name: ed_uti_urine_culture_prediction
 name: Predicting urinary tract infections in the emergency department with machine learning (Taylor et al. 2018), minimal dataset S1 File
 checked_by:
 - AI (UNVERIFIED)
+- Andrej
 suggestion: TBD -> Yes
 priority: 2
+decision_markers:
+- Selection Bias
+- Data Quality Issue
 tags:
 - AI-Filled (Verify)
 - Non-IID (Temporal)
@@ -66,6 +70,22 @@ type_adapter_id: curation-record-v1
 **Assessment (AI, 2026-11-30):** collection facts corrected while adding the dataset: `Time: Lost` to `Time: Inferred`, `Non-IID (Grouped)` to `Non-IID (Temporal)`, `required_split` Grouped to Temporal (NON-IID).
 - The file is in time order inside each `split` block (rows 1-64,310 training, 64,311-80,387 validation): lab reporting changes fall at the same relative position in both blocks (urobilinogen 76% to 1% not reported at 4-6%, the absolute lymphocyte count from always to 22% not reported at 4-6%, the bacteria level "none" appears at 20%), the share with a past UTI diagnosis grows from 2.5% to 7.5% as the health record fills, and the two blocks' profiles over 40 bins correlate at 0.96. No date in the release checks it (SPLIT-22).
 - `PATID` does not identify patients: it rises with the row number, and visits sharing one differ in gender (agreement in 46% of multi-visit PATIDs), race (29%) and age (median span 30 years). `Entities: Recur` stays (the paper's 55,365 patients), but no key exists, so the grouped split by patient is impossible; the definition uses windows on the rebuilt order (L-ORDER.windows).
+
+CC (2026-11-30, Andrej): the rebuilt visit order is accepted as time (review issue 3, option A); the metric stays ROC AUC from the source (issue 5, option A); `Selection Bias` added for the cultured cohort (issue 6, option B).
+
+CC (2026-11-30, Andrej): the declared horizon (nine windows of 3,200 visits on the rebuilt visit order) is checked and kept.
+
+CC (2026-12-01, Andrej): the provider's UTI diagnosis is no input; the task predicts the culture at the urinalysis result, the paper's task (review issue 2, option B).
+
+CC (2026-12-01, Andrej): the 45 outpatient medication classes stay with the note (review issue 4, option A); issues that weigh realism against leak risk name the trade-off (G, in the writing guide).
+
+CC (2026-12-01, Andrej): the dataset goes forward with the 26% cut and the `Data Quality Issue` marker: the early extraction defect is confined to the cut period, cannot be exploited and costs at most 3% of the signal (review issue 1, option D).
+
+CC (2026-12-01, Andrej): the declared split (nine windows of 3,200 visits on the rebuilt visit order) is checked and kept.
+
+CC (2026-12-01, Andrej): the declared metric (ROC AUC from the source) is checked and kept.
+
+CC (2026-12-01, Andrej): verdict ship; every review issue resolved.
 
 **Assessment (AI, 2026-11-30):** review panel (full): ship after changes; disputed: USE-7 (cut the early rows at 26% of each block, where the culture labels are incomplete, or only at 15.7%, where the coded diagnosis copies the antibiotic column), USE-6 (keep the provider's UTI diagnosis as an input though the paper and the 2_month precedent set it aside as a comparator; it adds nothing to the score and its coding shifts inside the test period), SPLIT-22 (the rebuilt order; the ICD-9 to ICD-10 dated check agrees, change points at 0.731 and 0.736 of the two blocks); for the curator: issues 1-6, H. Applied without a decision: `splits_comment` (seven-week windows, the reason for walking back from the newest, the 200-visit gap measured at -0.0003 ROC AUC, what would overturn the order, the dated check); notes lead the row cut with the model-free nitrite step and record the residual undercount (observed/expected 0.94-0.95 at 26-32%), the coding step of `UTI_diag`, the unfitted urinalysis rules of TP-4 (best 0.747, ranked 0.815, LightGBM 0.887, ahead in all nine windows), the paper's 0.904 as not like for like (TP-11), "Potential leak, kept on purpose" notes for the authors' all-visit k-means codes (LEAK-30) and the 45 outpatient medication classes (LEAK-10), the duplicate rule cited as LEAK-18/LEAK-16 with 113 sets and Table 3's 6,719; `ua_nitrite` "other" set to missing (CLEAN-14) and the 724 failed-join visits noted (CLEAN-10); `fit_reason` names the culture as a stand-in for a treatable UTI, the ambiguous threshold unit and the missing collection method, pregnancy and earlier cultures (USE-5); record: the culture delay stated as 24-48 hours. Priority 2: gap 0, use case 0, source +, shape +, risk - (use case 0: the correction framing is ours, the paper uses the diagnosis only as its comparator, fit approximate; risk -: the 15.7-26% label cut has no precedent, the order is rebuilt without a date, and the coded diagnosis shifts inside the test windows).
 
@@ -134,6 +154,52 @@ type_adapter_id: curation-record-v1
    [^use7]: **USE-7** (Must): a row that lacks the input the prediction acts on is no task row: drop it rather than keep it as missing. Cases bias_correction (Lennart, 2026-10-15), heloc, web_page_phishing.
    [^leaf]: The rule for a case no earlier dataset reached: the AI suggests and the human reviewer decides; **USE-5** (Must): check how the source built its label before accepting it.
 
+   **Andrej (2026-12-01, discuss):** This seems like a major issue with the dataset, independent of just unsuitable rows, this seems to reveal underlying issues with the dataset. Are you sure we can go forward with it?
+
+   **Answer (AI, 2026-12-01):**
+   * **Asked:** whether the defect in the early rows points to problems in the whole dataset, and whether it can go forward.
+   * **What the defect is:** in the first part of each block, two fields were not filled the way they are later. The diagnosis copies the antibiotic column (the first 15.7%), and positive cultures are missing (up to about 26%: nitrite-positive visits culture positive in 19-73%, against 76-87% later). Both point to the extraction: the early months' records were not linked to the diagnosis and microbiology tables as the later ones were. The paper does not mention it; its random 80/20 split mixed these rows into both sides.
+   * **Why it is confined to that period:** three checks that do not depend on each other agree from 26% on.
+     - The paper's own count: its Table 3's 6,717 positive visits with a UTI diagnosis are reached (6,719) only without the early rows.
+     - The model-free nitrite step: the culture-positive share of nitrite-positive visits is stable at 76-87% from 26% on.
+     - A model's observed/expected ratio: about 1.00 (0.93-1.09) from 26% on.
+     - The blind reviewer, without our notes, found the same low-positive stretch and nothing later.
+     - The positive rate per 2% bin stays at 23-29% over the kept rows, and every test window lies in the newest 14 months, far from the cut.
+   * **What remains uncertain:** the cause is inferred, not documented; a small undercount remains at 26-32% (observed/expected 0.94-0.95), in training rows only; and the visit order is rebuilt (issue 3, accepted). With the diagnosis now dropped (issue 2), the cut rests on the incomplete labels alone.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Go forward with the 26% cut (implemented) | as now | the defect is located and removed; three independent checks agree on the rest; the test windows are far from it | the cause stays undocumented |
+     | D | A, and add the `Data Quality Issue` marker | as A; the marker and a note on the record | flags the extraction defect for every later reader | none found |
+     | E | Retire | `No`, `Data Quality Issue` | no dataset with an undocumented extraction defect | loses a large real ED task whose kept rows pass every check |
+     | F | Park and ask the authors (Taylor et al.) what happened in the early months | the dataset waits, parked, until an answer | a documented cause | an answer may not come; blocks a dataset that checks clean |
+
+   * **Recommendation:** D: the defect does not reach the kept rows by any check we have, and the marker keeps it visible. **Decision:** A, B, C, D, E or F?
+
+   **Andrej (2026-12-01, discuss):** Whether we retire this dataset or accept the data quality issue depends on how much models can exploit the issue and how much it dominates the true signal we want to predict for the task. Assess that.
+
+   **Answer (AI, 2026-12-01):**
+   * **Asked:** how much a model can exploit the defect, and how large it is next to the signal the task predicts.
+   * **Test:** LightGBM on the shipped nine test windows (all in the newest 35% of the order, unchanged), trained on every earlier visit from four cut points; log loss lower is better.
+
+     | Training rows kept | ROC AUC | Log loss | Against the 26% cut |
+     |---|---|---|---|
+     | every row (no cut) | 0.8852 | 0.3699 | worse in 9 of 9 windows (log loss +0.0077) |
+     | from 15.7% | 0.8870 | 0.3645 | worse in 8 of 9 (+0.0023) |
+     | from 26% (shipped) | 0.8877 | 0.3622 | |
+     | from 32% | 0.8872 | 0.3630 | worse in 7 of 9 (+0.0008) |
+     | the class share alone | | 0.6011 | |
+
+   * **Exploiting it:** a model cannot gain from the defect: kept, the defective rows only lower the score, as label noise that teaches too few positives. They are recognisable from the inputs (early against later at ROC AUC 0.87, mostly urobilinogen, bacteria, the chief complaint and GCS, which were recorded differently then), so a model would learn "early-looking visits are rarely positive". No test visit is early, so that learning costs, never pays. With the cut, no defective row remains.
+   * **Its size against the signal:** the inputs cut log loss by 0.239 from the class share (39.7%). Keeping every defective row would cost 0.0077 of that, 3%. The residual after the cut is smaller still. The 4,541 visits at 26-32% are positive in 23.5% against 27.7% later, about 190 missing positives in 58,441 labels (0.3%). Cutting them too (32%) does not improve the score.
+   * **Reading:** the defect is real but confined. Removed, it leaves no trace a model can use or that measurably moves the score, and the signal is the urinalysis's, as in the paper.
+   * **Recommendation:** D, go forward with the 26% cut and add the `Data Quality Issue` marker with this measurement. **Decision:** A, D, E or F?
+
+   **Andrej (2026-12-01, reply):** Agree.
+
+   **Resolved (2026-12-01, Andrej):** D: the first 26% of each block stay dropped and the record gets the `Data Quality Issue` marker; the definition's rows bullet carries the inferred cause and the measurement (kept, the defective rows cost 3% of the inputs' gain and cannot help on any test window; nothing measurable remains after the cut). `dataset check` 0 errors, 0 warnings.
+
 2. **Keep the provider's UTI diagnosis as an input?**
 
    * **Problem:**
@@ -171,6 +237,10 @@ type_adapter_id: curation-record-v1
    **Notes for the AI:** on B, add `UTI_diag` to `AFTER_DECISION` (as the comparator), rewrite `use_case` (the health system's model at the urinalysis result, before the provider's decision), `known`, `changes` and the prediction-point bullet (keep the coding-shift sentence as evidence); on A, add the distinguishing fact to the prediction-point bullet; re-run `dataset check` and the leak and task probes; add a `CC` line. Reflection for the curator: what sets this apart from SUPPORT2 now that the coded diagnosis shifts over time?
 
    [^use6]: **USE-6** (Must): anything known at the prediction point is a legitimate input; a forecast the task corrects is the task's input. 2_month_survival_rate_prediction (Lennart, 2026-10-26): "the source's task is an objective estimate set beside the physician's", so the physician's estimate is no input.
+
+   **Andrej (2026-12-01, change):** Option B: Drop it and reframe at the urinalysis result.
+
+   **Resolved (2026-12-01, Andrej):** B: `UTI_diag` joins the columns after the prediction point; the prediction point is the urinalysis result, before the provider's diagnosis, the paper's task; `use_case`, `known`, `changes` and the prediction-point bullet rewritten, the coding-shift evidence kept. 57,861 rows, 177 features. The task no longer corrects a clinician's assessment: it predicts the culture at the urinalysis, as Taylor et al. did. `dataset check` 0 errors, 0 warnings; leak probe: no copies, the urinalysis leads (white cells alone 0.794); task probe: LightGBM beats the dummy on every window.
 
 3. **Accept the rebuilt visit order as time (`Time: Inferred`)?**
 
@@ -211,6 +281,10 @@ type_adapter_id: curation-record-v1
 
    [^split22]: **SPLIT-22** (Should): the raw file order can be the time order without a timestamp; check against something dated independent of the order where the data or its surroundings hold any, else against evidence only a time order explains, which makes the order a judgement call written into `splits_comment` with what would overturn it. Cases diabetes_130_us, fremtpl2, wine_quality.
 
+   **Andrej (2026-11-30, as implemented):** (no note)
+
+   **Resolved (2026-11-30, Andrej):** A: the rebuilt visit order stays as time (`Time: Inferred`), with the caveat and the dated check in `splits_comment`.
+
 4. **Keep the 45 outpatient medication classes with a note, or drop them?**
 
    * **Problem:**
@@ -243,6 +317,26 @@ type_adapter_id: curation-record-v1
 
    [^leak10]: **LEAK-10** (Must): a feature holds only what existed at the prediction point and never gives the target away; a column recorded after the outcome goes. **LEAK-6** (Must): measure before acting.
 
+   **Andrej (2026-12-01, discuss):** This will be a pure judgement call based an whether we rather take the risk of a leak (A) or reduce the realism of the task (B). It seems like cases like this will reappear. Is that covered in our rules already? I believe it would be valuable if in the stated issue, like this one it would be clear that there is a realism vs. leak risk trade-off. Similarly other leak risk trade-offs might occur with no. of rows or columns in general. What do you think?
+
+   **Answer (AI, 2026-12-01):**
+   * **Asked:** whether the rules cover a column of unknown timing, and whether issues should name a realism-against-leak-risk trade-off.
+   * **Covered in part:** the leak rule's clause on values read at a later pull keeps such values with a note only when the part that can be traced shows no gain, else they go, each a case-by-case call of the curator[^l10]. Here nothing can be traced and dropping all 45 changes no score, so the clause allows A and leaves the call to you. The list of tensions between principles names "a real task against a leak" and "a weak transductive leak against the data as published", but not this one: realism (the information the decision maker holds) against the risk that a column postdates the prediction point.
+   * **I agree it is worth stating:** the same trade-off came up today in PiPS2's late blood values (issue 1), the Danish partial panels (issue 4) and here, each time with rows or columns at stake. Two ways to write it down:
+
+     | | Change | Where | Pro | Con |
+     |---|---|---|---|---|
+     | G | Issues name the trade-off | the writing guide for review issues: an issue whose options weigh realism against leak risk (rows or columns kept against a possible leak) says so in a `Trade-off:` line under the problem, with what each side costs as measured | the curator sees the kind of call at once; no rule changes | none found |
+     | H | G, plus a row in the tensions table | principles, "Tensions": realism against leak risk; the side that wins: keep with a note when the traceable part shows no gain, drop when it shows one (the later-pull clause); cases PiPS2 bloods, Danish partial panels, this issue | one place for the precedent; future cases cite it | a rule text change, which goes through its own review |
+
+   * **Recommendation for this issue:** A (keep with the note), as before, narrowly. **For the rules:** G now, H in a separate guidance change, if you agree. **Decision:** A or B for the columns; G, H or neither for the rules?
+
+   [^l10]: **LEAK-10** (Must), the clause on values read at a later pull: where late cells cannot be located row by row, the values go when they may carry a gain and stay with a note only when the part that can be traced shows none; a case-by-case call of the curator.
+
+   **Andrej (2026-12-01, discuss):** I agree with adding G and with keeping the 45 because AUC is not really affected.
+
+   **Resolved (2026-12-01, Andrej):** A: the 45 outpatient medication classes stay with the note. Checked on log loss too: dropping them changes it by +0.0002 (per window -0.0015 to +0.0021; ROC AUC -0.0002), so the reason holds on both metrics. G applied: the writing guide's issue bullets and the review file format add an optional `**Trade-off:**` line for options that weigh realism against leak risk.
+
 5. **Keep ROC AUC, the paper's metric, or score log loss?**
 
    * **Problem:**
@@ -266,6 +360,10 @@ type_adapter_id: curation-record-v1
 
    [^met]: **MET-5** (Should): a paper's metric is the source's metric only when it is one deliberate choice. **MET-8** (Should): for the same goal, prefer the probabilities when no unique metric exists.
 
+   **Andrej (2026-11-30, as implemented):** (no note)
+
+   **Resolved (2026-11-30, Andrej):** A: ROC AUC from the source, the paper's one named criterion.
+
 6. **Add the `Selection Bias` marker for the cultured cohort?**
 
    * **Problem:**
@@ -287,6 +385,10 @@ type_adapter_id: curation-record-v1
    **Notes for the AI:** on B, add `Selection Bias` to the record's tags through the store API; `fit_reason` already names the selection.
 
    [^use8]: **USE-8** (Must): write how closely the data mirrors the use case; a selection bias is judged against the real-world setting, and either way `fit_reason` names the selection and the marker stays (Lennart, 2026-10-27).
+
+   **Andrej (2026-11-30, change):** Option B: Add Selection Bias.
+
+   **Resolved (2026-11-30, Andrej):** B: `Selection Bias` added to the record's markers; `row` and `fit_reason` already name the selection (only visits with a urine culture).
 
 **Review panel:** ship after changes (mediator). Claim audit: 21 claims, 18 hold, 3 off in wording (Table 3 count 6,719 not 6,718; 113 sets of identical inputs with both labels, not 108; the diagnosis's gain within 0.0016 per window, not 0.0012; all fixed), the paper's 0.904 not like for like (note added). Column audit: no decision-changing leak; `ua_nitrite` "other" set to missing and the 724 failed-join visits noted; the medication classes raised (issue 4). Split audit: the windows are right; text fixes applied (seven weeks, the walk-back reason, the gap measured). Blind review: include with changes; its main concern, that the order is a sorting artefact, is refuted by the split audit and the dated check, and its "no stated reason" for the dropped rows came from lacking our notes. Task gamer: no exploit above random-column noise (±0.0013). Debate: agreed on the leak checks, the note fixes and the unfitted-rule test of TP-4 (run: passes); disputed: USE-7, where to cut the early rows (issue 1), USE-6, the provider's diagnosis as input (issue 2), and SPLIT-22, the dated check as a gate (run: agrees; issue 3). Full tier: eleven agents and two rebuttal turns; the blind reviewer and the task gamer saw only their own materials. Counts recounted on the shipped rows supersede the reports: the failed-join visits are 724 at 21.0% positive (column audit, advocate and mediator: 741 at 20.9%), the `ua_nitrite` "other" results 106 shipped and 150 in the file (reports: 109), and Table 3's count 6,719 (advocate: 6,717).
 

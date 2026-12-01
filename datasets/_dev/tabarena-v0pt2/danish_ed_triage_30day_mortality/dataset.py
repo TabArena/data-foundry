@@ -92,9 +92,9 @@ class DanishEdTriage30dayMortality(AbstractCuratedDataset):
             "the triage level and reprioritise who is seen first, the aim of Kristensen et al. (2017)."
         ),
         row=(
-            "One presentation to the emergency department of Nordsjaelland University Hospital, Hillerod, with a full "
-            "routine blood panel and a triage level, in one of two periods: 22 Sep 2009 - 28 Feb 2010 and "
-            "4 Sep - 13 Dec 2013."
+            "One presentation to the emergency department of Nordsjaelland University Hospital, Hillerod, with a "
+            "triage level and the routine blood panel as far as it was taken, in one of two periods: 22 Sep 2009 - "
+            "28 Feb 2010 and 4 Sep - 13 Dec 2013."
         ),
         predicted=(
             "Whether the patient died within 30 days of presentation, from the Danish Civil Registration System, "
@@ -112,15 +112,15 @@ class DanishEdTriage30dayMortality(AbstractCuratedDataset):
         ),
         changes=(
             "We pool the two cohorts, which the paper kept apart for development (2010) and validation (2013), "
-            "keep the paper's analysis set, round three converted 2010 blood tests to the laboratory's reporting "
-            "resolution, and drop the stay, intensive care and readmission columns, which are known only later."
+            "add the patients whose panel is incomplete, round three converted 2010 blood tests to the laboratory's "
+            "reporting resolution, and drop the stay, intensive care and readmission columns, known only later."
         ),
         fit="approximate",
         fit_reason=(
             "Inputs and a registry outcome for every patient match the decision, but 30-day death only proxies "
             "urgency: it counts chronic and terminal disease, and fast treatment lowers it. The random split mixes "
             "two triage systems and cannot test a later year, so the calibration shift the paper met (its 2010 model "
-            "overestimated 2013 risk) stays untested. Patients without a full panel or sent to fast track are missing."
+            "overestimated 2013 risk) stays untested. Patients sent to fast track are missing."
         ),
     )
 
@@ -153,7 +153,7 @@ class DanishEdTriage30dayMortality(AbstractCuratedDataset):
         the whole dataset as one zip, then
 
         mkdir -p local-data-warehouse/danish_ed_triage_30day_mortality && cd local-data-warehouse/danish_ed_triage_30day_mortality
-        mv ~/Downloads/doi_10_5061_dryad_m2bq5__v20181128.zip . && unzip doi_10_5061_dryad_m2bq5__v20181128.zip
+        mv <download folder>/doi_10_5061_dryad_m2bq5__v20181128.zip . && unzip doi_10_5061_dryad_m2bq5__v20181128.zip
         sha256sum doi_10_5061_dryad_m2bq5__v20181128.zip *.rda
         # bdb0df27b52d6159420c16dd7a9effdc34082d5deb12f10669c9554d477574e7  doi_10_5061_dryad_m2bq5__v20181128.zip
         # 2254d025b1cfe354229d6cee1102a40b7940cd3c152ef520c4b69a39ffee6508  PrimaryDataAkutDB_Upload2017.rda
@@ -171,31 +171,38 @@ class DanishEdTriage30dayMortality(AbstractCuratedDataset):
         We start with the two R files of the authors' Dryad deposit (doi:10.5061/dryad.m2bq5), exported to CSV: PrimaryDataAkutDB (the Acute Admission Database, 22 Sep 2009 - 28 Feb 2010, 6,249 presentations, 21 columns) and ValidationDataTriageDB (the TRIAGE study, 4 Sep - 13 Dec 2013, 6,383 presentations, 18 columns), each with a ReadME (read; their variable lists are all the deposit holds). Both cohorts come from the emergency department of Nordsjaelland University Hospital; the deposit keeps only the paper's variables and no admission time, personal ID or birthday (ReadMEs).
 
         - The two files are stacked under one set of names; `cohort_year` (2010 or 2013) says which file a row comes from. The paper developed its model on 2010 and validated it on 2013 (Methods, "Statistics").
-        - Rows: the paper's analysis set, patients "with a full routine biochemical screening ... and vital status" and a triage category (Methods; Results). In 2010 this gives the paper's 5,371 patients and 284 deaths exactly. In 2013 it gives 5,494 patients and 219 deaths, not the paper's 5,738 and 234: the deposit holds only 5,600 rows with a full panel, so the paper's 2013 set cannot be rebuilt from it. Rows without a full panel die at the same rate (2010: 5.0% against 5.3%; 2013: 4.2% against 4.1%).
+        - Rows: every presentation with a triage level, 12,430, of which 574 died (6,203 and 325 in 2010, 6,227 and 249 in 2013); the curator added the 1,565 patients whose panel is incomplete (71 deaths), their missing tests left missing (2026-11-30). The paper's analysis set, patients "with a full routine biochemical screening ... and vital status" (Methods), is the 10,865 with a full panel: in 2010 it rebuilds the paper's 5,371 patients and 284 deaths exactly; in 2013 it gives 5,494 and 219, not the paper's 5,738 and 234, as the deposit holds only 5,600 rows with a full panel. Rows without a full panel die at the same rate (2010: 4.9% against 5.3%; 2013: 4.1% against 4.0%); they are another mix (red triage 7.6% against 1.8%, intensive care 2.4% against 1.6%, median age 59 against 63, as the paper says), and 959 of them had no panel at all. Which tests are missing predicts death at ROC AUC 0.534 (0.562 within the partial rows), and the gap adds nothing to a model on the full-panel rows (LightGBM ROC AUC 0.899 trained on full rows, 0.898 on all; measured before the definition's rounding was applied to the added rows).
         - The 63 rows triaged blue in 2013 are dropped (59 with a full panel). The paper says no patient of the lowest level was included ("no patients categorized at the lowest level of urgency were included", Methods) and its 2013 table counts only green to red; 2010 has no blue. Blue rows died at 14% (9 of 63), far above green (2.0%), so the deposit's blue may not be the fast-track level the paper describes; undocumented.
-        - The triage system changed between the cohorts: HAPT in 2010, DEPT (HAPT customised for local conditions in 2011) in 2013 (Methods, "Triage"). Red holds 3.0% of the kept 2010 rows and 0.6% of the kept 2013 rows (the paper's 2013 table: 33 patients), so a level does not mean the same in both years; `cohort_year` tells a model which system set it.
+        - The triage system changed between the cohorts: HAPT in 2010, DEPT (HAPT customised for local conditions in 2011) in 2013 (Methods, "Triage"). Red holds 3.0% of the 2010 full-panel rows and 0.6% of the 2013 ones (the paper's 2013 table: 33 patients), so a level does not mean the same in both years. `cohort_year` stays a feature (curator's decision, 2026-11-30): it partly names the triage system in force (HAPT or DEPT), which a deployed model knows, and the flat stationary-relation reading on the 2013 window supports pooling the periods. Unlike pheochromocytoma_paraganglioma_metastasis, whose cohort flag became a non-feature, the cohort is recoverable from the other features at ROC AUC 0.963 (albumin alone 0.759), so dropping the year would not hide it; the year states it openly. Limitation: under the random split the year also carries each period's death rate (at the same features, 2010 patients died more: observed/expected 1.2-1.6 against 0.7-1.0 in 2013), which a later year, belonging to neither cohort, does not offer.
         - Dropped as known only after the triage decision (LEAK-10): length of stay, intensive care admission and days, and readmission within 30 days, declared as outcomes in `non_features`.
         - Dropped: the Glasgow coma score, recorded in 2010 only (missing for every 2013 row), so in the pooled table it would mostly name the cohort.
         - Missing values: in 2013, 91 rows of the deposit (63 kept) have all four vital signs at 0, a placeholder for not recorded; set to missing. Other missing values stay missing.
-        - Class-dependent recording (record marker `Class-dependent Recording`; harmonised, LEAK-13): in 2010, about four in five values of potassium, sodium and creatinine carry six or more digits (3.266996 mmol/L) and the rest the laboratory's resolution (one decimal for potassium, whole numbers for the other two); the three are converted or not together (all albumin and LDH values and most CRP values carry the long digits too, haemoglobin and leukocytes none). Patients with the unconverted values died at 8.4% (89 of 1,058) against 4.5% (195 of 4,313) (the format alone: ROC AUC 0.561 in 2010). In 2013, 21% of sodium values are whole numbers (a tenth would be by chance) and those patients died at 7.3% against 3.1%. A model could read the format rather than the values, so potassium and creatinine are rounded to the laboratory's resolution in 2010 and sodium to whole mmol/L in both cohorts. After it, the number format alone scores ROC AUC 0.694 (probe 17), all from CRP (0.705, the same as CRP's value alone, 0.703): a CRP's digits follow its size and the reporting floors (1.0, 2.9), so they carry the value, not a recording artefact. The unconverted 2010 values also sit elsewhere (median sodium 136 against 138 mmol/L, creatinine 75 against 71 umol/L), which rounding cannot undo: sicker patients or another analyser, undocumented. After rounding, the unconverted group can still be told from the other 2010 rows by their values (gradient boosting ROC AUC 0.72-0.75), but it adds nothing to predicting death beyond the features: on the 2010 rows of the nine shipped splits, the true group flag or a cross-fitted group score lowers ROC AUC by 0.0001 to 0.0012 and raises log loss by 0.0001 to 0.0006 on average (logistic regression and LightGBM), and its odds ratio for death, 1.94 crude, falls to 1.15-1.19 (95% CI 0.85-1.60) given the features: sicker patients, not an outcome-linked recording, so it is kept.
+        - Class-dependent recording (record marker `Class-dependent Recording`; harmonised, LEAK-13): in 2010, about four in five values of potassium, sodium and creatinine carry six or more digits (3.266996 mmol/L) and the rest the laboratory's resolution (one decimal for potassium, whole numbers for the other two); the three are converted or not together (all albumin and LDH values and most CRP values carry the long digits too, haemoglobin and leukocytes none). Patients with the unconverted values died at 8.4% (89 of 1,058) against 4.5% (195 of 4,313) (the format alone: ROC AUC 0.561 in 2010). In 2013, 21% of sodium values are whole numbers (a tenth would be by chance) and those patients died at 7.3% against 3.1%. A model could read the format rather than the values, so potassium and creatinine are rounded to the laboratory's resolution in 2010 and sodium to whole mmol/L in both cohorts. After it, the number format alone scores ROC AUC 0.694 (probe 17), all from CRP (0.705, the same as CRP's value alone, 0.703): a CRP's digits follow its size and the reporting floors (1.0, 2.9), so they carry the value, not a recording artefact. The unconverted 2010 values also sit elsewhere (median sodium 136 against 138 mmol/L, creatinine 75 against 71 umol/L), which rounding cannot undo: sicker patients or another analyser, undocumented. After rounding, the unconverted group can still be told from the other 2010 rows by their values (gradient boosting ROC AUC 0.72-0.75), but it adds nothing to predicting death beyond the features: on the 2010 rows of the nine shipped splits, the true group flag or a cross-fitted group score lowers ROC AUC by 0.0001 to 0.0012 and raises log loss by 0.0001 to 0.0006 on average (logistic regression and LightGBM), and its odds ratio for death, 1.94 crude, falls to 1.15-1.19 (95% CI 0.85-1.60) given the features: sicker patients, not an outcome-linked recording, so it is kept. The added partial-panel rows bring no new recording difference: in 2010 they are mostly in the laboratory's own format (80% unconverted, against 20% of the full-panel rows), which the rounding removes; after it the format alone scores ROC AUC 0.536 on them, and the missing flags with the format add 0.001-0.002 to a model on all features.
         - Anomaly: albumin is lower in 2013 (median 37.2 against 42.0 g/L, the paper's Table 1) and every 2010 albumin value carries the long digits, so the 2010 values were converted or recalibrated by a rule the deposit does not give. The paper had to recalibrate its model for 2013 and names "biochemical assays used" among the possible reasons (Discussion). Kept as published.
         - Anomaly: CRP's lowest value is 1.0 in 2010 (15% of kept rows) and 2.9 in 2013 (42%), two reporting floors. CRP is in mg/L (median 5, maximum 728), though both ReadMEs write "nmol/L", a typo: no conversion is applied. Kept as published.
         - Anomaly: haemoglobin heaps at 10.0 mmol/L in 2013 (255 kept rows against 74 at 9.9, and 23 above, all whole numbers: 11.0, 12.0, 15.0): the 2013 laboratory reports haemoglobin of 10 and more as whole numbers, as it does CRP of 10 and more, a change of reporting resolution, not a cap; the format carries no class signal. Kept as published.
-        - Impossible values, kept as published (the ReadMEs give no correction; six cells of 10,865 rows): ages 112 and 113 (2013), respiratory rate 96 (2013), haemoglobin 15.0 mmol/L (2013), creatinine 5 and 7 umol/L (2010).
+        - Impossible values, kept as published (the ReadMEs give no correction; six cells of 12,430 rows): ages 112 and 113 (2013), respiratory rate 96 (2013), haemoglobin 15.0 mmol/L (2013), creatinine 5 and 7 umol/L (2010).
         - Anomaly: age is rounded down to whole years by the depositors. Five kept 2013 rows are aged 14 to 16 though the TRIAGE study took patients from 17 (2010's 16-year-olds fit its "age > 16"); kept.
-        - Repeat presentations (LEAK-42, verdict 4, not recoverable): no patient id, admission time or birthday survives, so a patient presenting twice within a cohort, or in both cohorts, cannot be linked. Repeats exist: 881 of the 6,249 2010 presentations (14%) were readmitted within 30 days (the dropped readmission column), and the paper counts 6,279 patients in the 2010 database. The tests find no copies to drop: no two rows share every feature value, the nearest neighbour is never a near copy (smallest distance 0.565 on scaled features), and presumed repeat pairs (same cohort, sex and age, close creatinine, haemoglobin and albumin) die together at 6-12%, against 7.3% for random pairs. The random split stays, with an unknown share of patients on both sides.
-        - Worth benchmarking (TP-4): on the nine shipped splits (3,622 test rows, 168 deaths per split on average), log loss is 0.1875 for the outcome's rate, 0.1799 for each triage level's own death rate (ROC AUC 0.640) and the same for each level's rate per cohort, against 0.1309 for logistic regression and 0.1287 for LightGBM (ROC AUC 0.896 and 0.902; without `cohort_year` 0.1332 and 0.1306): 26-28.5% below the triage levels' rates on 9 of 9 splits. Within a triage level the models rank at ROC AUC 0.80-0.83 (red) and 0.87-0.90 (the others).
+        - Repeat presentations (LEAK-42, verdict 4, not recoverable): no patient id, admission time or birthday survives, so a patient presenting twice within a cohort, or in both cohorts, cannot be linked. Repeats exist: 881 of the 6,249 2010 presentations (14%) were readmitted within 30 days (the dropped readmission column), and the paper counts 6,279 patients in the 2010 database. The tests find no copies to drop: among the full-panel rows no two share every feature value (one pair of added 2013 rows does: yellow, male, 28, no blood test and no vital sign, both survived; kept, as two such presentations are plausible), the nearest neighbour is never a near copy (smallest distance 0.565 on scaled features), and presumed repeat pairs (same cohort, sex and age, close creatinine, haemoglobin and albumin) die together at 6-12%, against 7.3% for random pairs. The random split stays, with an unknown share of patients on both sides.
+        - Worth benchmarking (TP-4): on the nine shipped splits (4,143 test rows, 191 deaths per split on average), log loss is 0.1871 for the outcome's rate, 0.1803 for each triage level's own death rate (ROC AUC 0.640) and 0.1801 for each level's rate per cohort, against 0.1328 for logistic regression and 0.1342 for LightGBM (ROC AUC 0.887 and 0.891; without `cohort_year` 0.1346 and 0.1349): 23-30.5% below the triage levels' rates for logistic regression and 21.6-29% for LightGBM, on 9 of 9 splits.
     """
 
     # Task
     target = "death_within_30_days"
     problem_type = "binary_classification"
-    metric = Metric.fallback(
+    metric = Metric.from_context(
+        "log_loss",
         reason=(
-            "The paper reports two criteria side by side, ROC AUC for discrimination and the Brier score with "
-            "calibration plots (Table 2, Figs. 3-4), and ranks by neither alone (MET-5); no competition. So the "
-            "fallback, ROC AUC, which is also the paper's headline comparison with the triage level."
-        )
+            "The paper reports ROC AUC and the Brier score with calibration plots side by side (Table 2, Figs. 3-4) "
+            "and ranks by neither alone, so it has no unique original (MET-5; the headline comparison with the triage "
+            "level is ROC AUC). The decision acts on absolute risk: the paper maps predicted 30-day risk to fixed "
+            'bands (green below 1%, yellow 1-10%, orange 10-25%, red above 25%; Table 3), and says ROC AUC "cannot '
+            'indicate failure to model calibration", the failure its 2010 model met in 2013 ("systematically '
+            'overestimated"). A model with balanced class weights ranks as well as plain LightGBM (ROC AUC 0.897 '
+            "against 0.898 on the shipped splits) but sends 20% of patients to red instead of 4%; log loss (0.218 "
+            "against 0.132) and the Brier score flag it. So log loss from context, as for heart_disease and "
+            "gusto_i_mi_mortality (curator's decision, 2026-11-30)."
+        ),
     )
     non_features = (
         NonFeature("length_of_stay", "outcome", "Days admitted, known at discharge."),
@@ -239,8 +246,9 @@ class DanishEdTriage30dayMortality(AbstractCuratedDataset):
 
     def _clean(self, raw: dict[str, pd.DataFrame]) -> pd.DataFrame:
         df = _stack(raw)
-        # the paper's analysis set: a full panel and a triage level, without the excluded lowest level (blue)
-        df = df.loc[df[LABS].notna().all(axis=1) & df["triage"].isin(TRIAGE_LEVELS)].copy()
+        # every presentation with a triage level, without the excluded lowest level (blue); patients whose panel is
+        # incomplete stay, their missing tests missing (curator's decision, 2026-11-30)
+        df = df.loc[df["triage"].isin(TRIAGE_LEVELS)].copy()
         # all four vital signs at 0: not recorded (2013)
         df.loc[df[VITALS].eq(0).all(axis=1), VITALS] = np.nan
         # 2010: potassium and creatinine to the laboratory's resolution, so the conversion's format is gone

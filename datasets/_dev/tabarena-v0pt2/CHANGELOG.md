@@ -1,5 +1,56 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-01, review marks: ed_uti_urine_culture_prediction issue 1 (no container built)
+
+- The 26% cut stays; the rows bullet names the early extraction defect and its measured size (record marker
+  `Data Quality Issue`). README regenerated; `dataset check` 0 errors, 0 warnings.
+
+## 2026-12-01, review marks: ed_uti_urine_culture_prediction (no container built)
+
+- `UTI_diag`, the provider's diagnosis, is no longer an input: the prediction point is the urinalysis result, the
+  paper's task. 177 features. README regenerated; `dataset check` 0 errors, 0 warnings.
+
+## 2026-11-30, review marks, round 5: international_stroke_trial_outcome (no container built)
+
+- The six-month outcome has three ordered classes, dead, dependent and independent (not recovered and recovered
+  merged), with `country` kept; the notes' model numbers recomputed. README regenerated; `dataset check` 0 errors,
+  0 warnings.
+
+## 2026-11-30, review marks, round 4: danish_ed_triage_30day_mortality (no container built)
+
+- The 1,565 presentations with an incomplete blood panel are added, their missing tests missing: 12,430 rows, 574
+  deaths. `cohort_year` stays a feature, its note now naming the triage system and the limitation. README
+  regenerated; `dataset check` 0 errors, 0 warnings.
+
+## 2026-11-30, review marks, round 3: nhamcs_ed_death_after_triage and pips2_clinician_survival_predictions (no container built)
+
+- `nhamcs_ed_death_after_triage`: five yearly test windows, 2018-2022; the 2018 window trains on 49.996% of the
+  visits by the curator's exception (accepted `splits_train_under_half`).
+- `pips2_clinician_survival_predictions`: a 72-hour landmark (patients alive on day 3; 76 earlier deaths leave) and
+  the target `survival_band` (days 3-13, weeks 14-55, months or more), multiclass, log loss: 1,748 rows. README
+  regenerated; `dataset check` 0 errors, 0 warnings.
+
+## 2026-11-30, review marks: nhamcs_ed_death_after_triage (no container built)
+
+- The 3,128 visits transferred to another or a psychiatric hospital (`TRANOTH`, `TRANPSYC`) leave the task as outcome
+  unknown: 112,603 visits, 408 deaths. Counts, target note, TP-4 figures and the 2018 train share rewritten;
+  `dataset check` 0 errors, the same 3 warnings.
+
+## 2026-11-30, review marks: danish_ed_triage_30day_mortality and pips2_clinician_survival_predictions (no container built)
+
+- `danish_ed_triage_30day_mortality`: metric log loss from context instead of the ROC AUC fallback (the triage
+  decision acts on absolute risk bands); README regenerated.
+- `pips2_clinician_survival_predictions`: metric log loss from context instead of the ROC AUC fallback; the forced
+  random split's limitation written into `splits_comment` and the summary; two inputs, `on_anticancer_treatment` and
+  `agreed_survival_estimate`, joined by content from the PiPS2 validation release (doi:10.5522/04/13117589, a new
+  `part` source and raw file), 5 patients who cannot be placed dropped: 1,824 rows, 38 features. `dataset check`
+  0 errors, 0 warnings for both.
+
+## 2026-11-30, danish_ed_triage_30day_mortality: download recipe without a local path
+
+- `download_description` (and the README) name the browser's download folder as `<download folder>` instead of one
+  machine's path. Definition otherwise unchanged; no container built.
+
 ## 2026-11-30, ed_uti_urine_culture_prediction added (no container built)
 
 - New folder `ed_uti_urine_culture_prediction`: the minimal data set of Taylor et al. 2018 (PLOS ONE supplement on

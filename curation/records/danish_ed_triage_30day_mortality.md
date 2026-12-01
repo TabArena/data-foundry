@@ -3,6 +3,7 @@ unique_name: danish_ed_triage_30day_mortality
 name: Danish ED triage, 30-day mortality (Nordsjælland)
 checked_by:
 - AI (UNVERIFIED)
+- Andrej
 suggestion: TBD -> Yes
 priority: 3
 decision_markers:
@@ -49,13 +50,23 @@ Found as better data for `nhamcs_ed_death_after_triage` by the data scout of 202
 
 **Assessment (AI, 2026-11-30):** marker `Class-dependent Recording`: in 2010, potassium, sodium and creatinine are converted (six or more digits) in about four of five rows and at the laboratory's resolution in the rest, and the unconverted rows died at 8.4% against 4.5% (corrected 2026-11-30 from 9.0% against 4.4%; format alone ROC AUC 0.561); in 2013, whole-number sodium values (21%, against a tenth by chance) died at 7.3% against 3.1%. The definition rounds potassium and creatinine to the laboratory's resolution in 2010 and sodium to whole mmol/L in both cohorts; afterwards the number format alone scores 0.694, all from CRP, whose digits follow its value (CRP's value alone 0.703).
 
+CC (2026-11-30, Andrej): the metric is log loss from context, not the ROC AUC fallback: the triage decision acts on absolute risk bands, which ROC AUC does not score (review issue 2, option B).
+
+**Assessment (AI, 2026-11-30):** applied: `Metric.from_context("log_loss")` with the reason (Table 3's risk bands, the paper's "cannot indicate failure to model calibration", a balanced-weights LightGBM at ROC AUC 0.897 against 0.898 but log loss 0.218 against 0.132); the third case of log loss from context where the source scores calibration (after gusto_i_mi_mortality and heart_disease), kept for the curator's later rule refinement.
+
+CC (2026-11-30, Andrej): `cohort_year` stays a feature, with the limitation and the triage-system note (review issue 1, option A); the forced random split stays, its risk accepted (issue 3, option A); the patients with an incomplete panel are added (issue 4, option B).
+
+CC (2026-11-30, Andrej): the declared split (random 3 x 3, stratified, `ForcedIIDFromTemporal`) is checked and kept.
+
+CC (2026-11-30, Andrej): the declared metric (log loss from context) is checked and kept.
+
 **Assessment (AI, 2026-11-30):** review panel (full): ship after changes (mediator); disputed: USE-3 (`cohort_year`, a period death rate that random folds reward), MET-1 against MET-5 (log loss from context or the ROC AUC fallback); for the curator: issues 1-3. Applied without a decision: the rounding cites LEAK-13, with the unconverted 2010 group's null result (recognisable at ROC AUC 0.72-0.75, adds nothing to predicting death beyond the features on 9 shipped splits); three numbers corrected (red is 3.0% of the kept 2010 rows, not 5.1%; the 2013 haemoglobin heap at 10.0 mmol/L is a change of reporting resolution with 23 rows above, not a cap; unconverted rows died at 8.4% against 4.5%, not 9.0% against 4.4%); `fit_reason` names the proxy target and the untested calibration shift between periods; LEAK-42 verdict 4 (not recoverable) with its evidence; the TP-4 log-loss figures (26-28.5% below each triage level's death rate, 9 of 9 splits); six impossible cells kept as published and the CRP unit typo noted; `Time: Dated` and `Dated Event Log` (SPLIT-34), time basis and split note reworded, the split unchanged; dataset check 0 errors, 0 warnings. Priority 3: gap 0, use case 0, source +, shape +, risk 0 (use case 0: the paper names the triage decision, but the fit is approximate, a proxy target and a split that cannot test a later period; risk 0: no leak, the open issues are a feature, the metric and a sign-off, all recommended to ship).
 
 ## Review
 
 **Outcome:** added. 10,865 presentations to the emergency department of Nordsjaelland University Hospital in two cohorts (22 Sep 2009 - 28 Feb 2010, 4 Sep - 13 Dec 2013; Kristensen et al. 2017, Dryad, CC0) with 30-day death from the civil registry (503, 4.6%), from the nurse's triage level, age, sex, four vital signs, the eight-test routine blood panel and the cohort's year; random 3 x 3 folds stratified by the outcome, tagged forced from temporal (L-FORCED.random); the AI recommends shipping it; the panel's note and record fixes are applied, the two changes issues 1 and 2 recommend are not. Verdict: ship after changes. Validity: SEL holds (CC0, a real prospective cohort); USE-1 holds (approximate fit); USE-5 holds (registry death for every resident), the proxy target now named in `fit_reason` (USE-8); LEAK-10 triggered, fixed (stay, intensive care and readmission are non-features); LEAK-13 triggered, fixed (2010 potassium and creatinine and all sodium rounded to the laboratory's resolution), and the unconverted 2010 group that stays recognisable adds nothing to predicting death (the mediator's test on the 2010 rows of the nine splits); LEAK-42 verdict 4, not recoverable (no patient id; no copies, repeat pairs do not die together); SPLIT-36 reaches L-FORCED.random with `ForcedIIDFromTemporal`; SPLIT-34 `Time: Dated` and `Dated Event Log` set on the record (two dated cohort files). Value: TP-4 holds on log loss (26-28.5% below each triage level's own death rate, 9 of 9 splits); TP-11 holds (the source split reproduces the paper: logistic regression ROC AUC 0.900 against 0.908, Brier score 3.40% against 3.40%); not too small (smallest test class 167). Quality: CLEAN-11, six impossible cells kept as published with a note; three wrong numbers in the notes and record corrected (the red share, the unconverted rows' death rates, the haemoglobin heap). Weighed: source +, use case +, size 0, two periods -. For the curator: issue 1 (`cohort_year` a feature or not), issue 2 (the metric) and issue 3 (the forced split's two questions for a person).
 
-**Main points:** Make `cohort_year` a non-feature (issue 1, recommended), declare log loss from context instead of the ROC AUC fallback (issue 2, recommended), and confirm that nobody signs off the flat reading of the forced split and that its risk is accepted (issue 3, recommended no and no).
+**Main points:** Make `cohort_year` a non-feature (issue 1, recommended), declare log loss from context instead of the ROC AUC fallback (issue 2, recommended), and confirm that nobody signs off the flat reading of the forced split and that its risk is accepted (issue 3, recommended no and no); add the 1,565 partial-panel patients (issue 4, recommended, medium confidence).
 
 **Issues for the curator:**
 
@@ -91,6 +102,38 @@ Found as better data for `nhamcs_ed_death_after_triage` by the data scout of 202
    [^use3]: **USE-3** (Must): name the prediction point: when the model is used and what is known then. A value that did not exist at that point is a leak.
    [^pheo]: pheochromocytoma_paraganglioma_metastasis, Andrej, 2026-11-25: the cohort flag made a provenance non-feature, "a new patient belongs to neither".
 
+   **Andrej (2026-11-30, discuss):** Is it reasonable to assume that the cohort_year is only influencing the target due to the new triage system? Or are there cohort effects that could be exploited by models? Test if the cohort is predictable from the other features. Since the triage system changed, could it be that part of the data is outdated? Or are both still in use? If not, is the assumption that multiple ones are in use and combining data from multiple ones with that as a feature is reasonable?
+
+   **Answer (AI, 2026-11-30):**
+   * **Asked:** whether the year acts only through the triage system, whether the cohort can be told from the other features, and whether the 2010 rows are outdated.
+   * **Not only the triage system:** the year is a level shift in death at the same features, not a change in what the triage levels mean. A logistic regression gains from the year (log loss 0.1299 to 0.1280, 14 of 15 folds) but not from year x triage on top (0.1280, 8 of 15). A pooled LightGBM without the year under-predicts 2010 deaths and over-predicts 2013 deaths at every level but red: observed/expected 2010 green 1.6, yellow 1.3, orange 1.2; 2013 green 0.7, yellow 0.9, orange 1.0. So at the same blood tests, vitals and triage level, a 2010 patient died more often. Causes the data cannot separate: the population (the 2013 file's ReadME says "patients admitted to hospital from the emergency department", the 2010 one "triaged in the ED"), care between the periods, and the triage system.
+   * **The cohort is predictable from the other features:** LightGBM tells 2013 from 2010 at ROC AUC 0.963 without the year. Albumin carries most of it (alone 0.759; the assay or conversion moved its median from 42.0 to 37.2 g/L). Next come CRP's digits and the 2013 rows' missing vital signs (12-18% against 1-11%). Without albumin and CRP it falls to 0.784, and without the triage level it stays at 0.962. So dropping `cohort_year` (option B) removes the explicit label, but a model can still find the cohort through albumin and use the period's death rate.
+   * **The 2010 rows are not outdated for prediction:** training on both cohorts beats training on one cohort alone when scoring that cohort. 2013 test folds: log loss 0.1275 (2013 only), 0.1135 (both, no year), 0.1120 (both, with year); 9 of 9 each. 2010 test folds: 0.1599, 0.1537, 0.1509.
+   * **The triage systems:** the hospital replaced HAPT with DEPT in 2011, so at this hospital only DEPT, the 2013 system, is still in use. A deployed model meets DEPT patients of a later year, who belong to neither cohort's period; I did not check which Danish EDs use HAPT today.
+   * **What this means for the options:** pooling with the year (A) is reasonable for the random split. It gives the model the period's death rate, which a later period does not have, but albumin hands most of that to the model anyway. B is the principled choice (it follows pheochromocytoma) with a smaller effect than its wording suggests. Recommendation unchanged: B, now low confidence; A is defensible with this evidence written into the notes.
+
+   **Notes for the AI:** evidence: LightGBM 300 trees, 15 leaves; cohort AUC by 5-fold CV; O/E out of fold, 5 folds x 3 seeds; logistic regression on log-transformed CRP, creatinine, leukocytes and LDH, 5 x 3 folds; pooling test on 3 x 3 folds within one cohort, the other cohort added to training.
+
+   **Andrej (2026-11-30, discuss):** It seems like this is
+
+   **Answer (AI, 2026-11-30):**
+   * **Asked:** the note ends after "It seems like this is"; the rest did not reach the page.
+   * **Open:** the issue stays open with options A and B and the evidence above; a new note with the rest of the thought, or a mark, settles it.
+
+   **Andrej (2026-11-30, discuss):** Since the test points towards a stationary relation, I would say it is reasonable to add the year as a feature under the assumption that differences are attributable to a different triage protocol and different albumin. What do you think? What is the safest choice here, given that if we drop the year models would still exploit the information implicitly?
+
+   **Answer (AI, 2026-11-30):**
+   * **Asked:** whether keeping the year is reasonable, and which choice is safest when dropping it leaves the information in the features.
+   * **Dropping the year does not hide the cohort:** the features name it at ROC AUC 0.963, albumin alone at 0.759. A model without the year still learns the period's death rate, only less directly. Measured on 2013 test folds, the explicit year adds little over the implicit route (log loss 0.1135 without, 0.1120 with).
+   * **Keeping the year is the safer of the two:** it states openly what a model can use anyway. It names the triage system in force (HAPT or DEPT), which a deployed model knows. And it lets a model attribute the level shift to the period instead of bending the albumin and CRP effects to carry it, which would distort them for a later period.
+   * **What sets this apart from pheochromocytoma_paraganglioma_metastasis,** where the cohort flag became a non-feature: here the cohort is recoverable from the features at 0.96, so dropping the flag would not remove it, and the year names a triage system the deployed model knows. Your reading of the flat stationary-relation test supports pooling both periods.
+   * **What neither option fixes:** a later period belongs to neither cohort. Its death rate and assay are untested either way (issue 3), and the forced tag says so.
+   * **Recommendation:** A, keep `cohort_year` as a feature, with the note on why this differs from pheochromocytoma. This reverses my earlier B: the measured recoverability makes B a label change without a safety gain. **Decision:** A or B?
+
+   **Andrej (2026-11-30, discuss):** Agree. We go with A, but state this as a limitation and also keep a note that it partially represents the triage system in force (HAPT or DEPT), which a deployed model knows and that a stationary relation check is additional support.
+
+   **Resolved (2026-11-30, Andrej):** A: `cohort_year` stays a feature. The triage bullet of `curation_comments` now says that it partly names the triage system in force (HAPT or DEPT), which a deployed model knows, that the flat stationary-relation reading supports pooling, and what sets it apart from pheochromocytoma_paraganglioma_metastasis (the cohort is recoverable from the features at 0.963). It also names the limitation: under the random split the year carries each period's death rate, which a later year does not offer.
+
 2. **Keep the ROC AUC fallback, or declare log loss from context?**
 
    * **Problem:**
@@ -123,6 +166,29 @@ Found as better data for `nhamcs_ed_death_after_triage` by the data scout of 202
    [^met1]: **MET-1** (Must): the declared metric scores the real task: the decision of the use case, at the unit the actor acts on, the way a practitioner would have chosen a model for it in practice.
    [^met5]: **MET-5** (Should): a paper's metric is the source's metric only when it is one deliberate choice; a paper that reports several metrics side by side has no unique original: declare the fallback.
    [^met8]: **MET-8** (Should): for the same goal, prefer the probabilities; when no threshold metric is fixed or the source has no unique metric, score classification by a strictly proper scoring rule or a ranking metric. heart_disease, 2026-11-29: log loss from context.
+
+   **Andrej (2026-11-30, discuss):** Regardless of our rules, what would be the best way to benchmark what the source needs?
+
+   **Answer (AI, 2026-11-30):**
+   * **Asked:** the best way to score what the source needs, regardless of our rules.
+   * **What the source needs:** an absolute 30-day risk at triage, mapped to fixed bands (green below 1%, yellow 1-10%, orange 10-25%, red above 25%, Table 3), which set who is seen first. A model is useful when a patient's predicted risk is right in absolute terms, because the bands cut at fixed probabilities. Ranking alone is not enough. The paper itself checks this with the Brier score and calibration plots, and its 2010 model failed exactly there in 2013 ("systematically overestimated").
+   * **Test:** four predictions on the shipped 3 x 3 folds, among them LightGBM trained with balanced class weights. That model ranks as well as plain LightGBM but inflates every risk, the error that matters for the bands.
+
+     | Model | ROC AUC | Log loss | Brier | Patients in green | Deaths in green | Patients in red | Death rate in red |
+     |---|---|---|---|---|---|---|---|
+     | triage level's death rate | 0.640 | 0.180 | 0.0432 | 0% | 0% | 1.2% | 22% |
+     | logistic regression | 0.900 | 0.128 | 0.0352 | 49% | 2.6% | 4.3% | 42% |
+     | LightGBM | 0.898 | 0.132 | 0.0358 | 62% | 6.1% | 4.1% | 41% |
+     | LightGBM, balanced weights | 0.897 | 0.218 | 0.0695 | 39% | 1.1% | 20% | 18% |
+
+   * **What it shows:** ROC AUC cannot tell the last two apart (0.898 against 0.897). Yet the balanced model sends 20% of patients to red instead of 4%, at a death rate of 18% instead of 41%, which defeats the band. Log loss and the Brier score both flag it (0.218 against 0.132; 0.0695 against 0.0358).
+   * **Best metric for the source:** a strictly proper scoring rule on the probability. Log loss is the better of the two here, because the green band's cut sits at 1% and half or more of the patients fall below it (49-62%). Log loss charges without limit for a death predicted near 0 (a death at 0.5% costs 5.3, at 2% 3.9), while the Brier score caps each error at 1 (0.99 and 0.96). So a death the model put in green, when it belonged in yellow, counts for more under log loss. The Brier score is the paper's own calibration score and remains a sound second choice. A cost-weighted band score would be closer still, but the source gives no costs.
+   * **The split:** what the source most needs to know is whether the model holds in a later period, the failure it met; two cohorts give one such window, so the random split cannot score it (issue 3).
+   * **Recommendation:** B, log loss, as before; the evidence above goes into the metric's reason.
+
+   **Andrej (2026-11-30, change):** Option B: Log loss from context.
+
+   **Resolved (2026-11-30, Andrej):** B: log loss from context. `metric` is `Metric.from_context("log_loss", ...)`, its reason naming the risk bands, the paper's quote on calibration, the balanced-weights test and heart_disease and gusto_i_mi_mortality as precedents; `dataset check` 0 errors, 0 warnings.
 
 3. **Leave the forced random split as it is: no sign-off of the flat reading, and its risk accepted?**
 
@@ -157,6 +223,73 @@ Found as better data for `nhamcs_ed_death_after_triage` by the data scout of 202
    [^split32]: **SPLIT-32** (Should): how the data was collected for the use case is information for the split; a changed coding or assay between periods counts against a stationary relation.
    [^forced]: pheochromocytoma_paraganglioma_metastasis (2026-11-29, Lennart: two cohorts, different assays, stays forced); differentiated_thyroid_cancer_recurrence and caracas_cervical_cancer (2026-11-18, Andrej: named practice changes).
    [^regensburg]: regensburg_pediatric_appendicitis, Andrej, 2026-11-19: the flat reading on two periods signed off as `StationaryRelation` (L-FORCED.flat-random).
+
+   **Andrej (2026-11-30, as implemented):** (no note)
+
+   **Resolved (2026-11-30, Andrej):** A: `ForcedIIDFromTemporal` stays; nobody signs off the flat reading, and the risk of the forced random split is accepted.
+
+4. **Keep only patients with the full blood panel, or add the 1,565 with a partial one?**
+
+   * **Problem:**
+     - The definition keeps the paper's analysis set, patients with all eight blood tests[^use8]; the deposit also holds 1,565 triaged patients (832 in 2010, 733 in 2013) with at least one test missing, and 71 of them died.
+     - They die at the kept rows' rate (2010: 4.9% against 5.3%; 2013: 4.1% against 4.0%), but they are another mix: red triage 7.6% against 1.8%, intensive care 2.4% against 1.6%, median age 59 against 63, as the paper says ("younger, had a higher rate of admission to ICU").
+     - 959 of them miss seven or eight tests, so they had no panel at triage; the task's prediction point is the panel being back (`task_summary`), so for them only triage, vital signs, age and sex are known.
+   * **Effect on the task:** B grows the task by 14% (12,430 rows, 574 deaths) and gives real missing values for a model to handle; its population becomes every triaged patient of the two periods, not the paper's. A keeps the paper's set and its exact 2010 count (5,371 patients, 284 deaths).
+   * **Experiments:** LightGBM on 3 x 3 folds stratified by death and panel (4,143 test rows, 191 deaths, 24 of them in partial rows); ROC AUC higher is better, log loss lower is better.
+
+     | Measure | Value |
+     |---|---|
+     | which tests are missing alone (eight flags and their count), ROC AUC | 0.515 ± 0.006 |
+     | full-panel test rows: trained on full rows (A) / on all rows (B), ROC AUC | 0.899 / 0.898 (B better on 2 of 9 splits) |
+     | full-panel test rows: A / B, log loss | 0.1322 / 0.1312 (B better on 8 of 9) |
+     | all test rows under B: without / with explicit missing flags, ROC AUC | 0.893 / 0.893 (6 of 9) |
+     | partial test rows: trained on all rows / on full rows only, ROC AUC | 0.853 / 0.737 |
+
+     | Tests missing | Rows | Deaths | Rate |
+     |---|---|---|---|
+     | 1 | 222 | 14 | 6.3% |
+     | 2-6 | 384 | 20 | 5.2% |
+     | 7-8 (no panel) | 959 | 37 | 3.9% |
+
+   * **Consistency:** A follows the source's analysis set, as the definition builds it first[^src]; B follows the rule to keep rows unless they separate the classes for a reason other than the target[^clean], which the missing tests do not (0.515).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Full panel only (implemented) | as now, 10,865 rows | the paper's analysis set and prediction point (the panel is back); its 2010 count is rebuilt exactly | drops 14% of the rows; a deployed tool meets patients with a partial panel |
+     | B | Add every partial-panel row | 12,430 rows, 574 deaths; the tests stay missing | real missing values; every triaged patient; no leak from the missing tests (0.515); does not hurt the full-panel rows | departs from the paper's set; 959 rows have no panel, so the prediction point becomes "at triage, with whatever tests are back" |
+     | C | Add rows missing up to six tests | 11,471 rows, 537 deaths | keeps the prediction point (a panel was taken) | a cut-off of our own; only 606 rows |
+
+   * **Recommendation:** B, medium confidence: the missing tests carry no death signal of their own, the full-panel rows score the same, and a triage tool meets these patients; the prediction point's wording changes to the tests back at triage. **Decision:** A, B or C?
+
+   **Notes for the AI:** On B: drop the `df[LABS].notna().all(axis=1)` condition in `_clean` (keep the triage filter); rewrite the Rows bullet of `curation_comments`, `task_summary` (`known`, `rows`, `fit_reason`: the panel as far as it was taken), the README's counts and the TP-4 and TP-11 figures (TP-11 stays on the full-panel subset); re-run `dataset check`, the leak and task probes. On C: the condition becomes `df[LABS].isna().sum(axis=1) <= 6`, the same notes. Experiment: one LightGBM run (300 trees, 15 leaves) per split; the counts exclude the blue and untriaged rows.
+
+   [^use8]: **USE-8** (Must): write how closely the data mirrors the use case, its fit: the rows, the features, the label's timing and the split.
+   [^src]: The source task first: the paper's analysis set, "a full routine biochemical screening ... and vital status" (Methods).
+   [^clean]: Minimal preprocessing (the curator's standing practice): fix or drop only what separates the classes for reasons other than the target.
+
+   **Andrej (2026-11-30, note):** What do you mean with no leak from the missing tests (0.515)? If we have a leak currently, this would be a strong argument.
+
+   **Answer (AI, 2026-11-30):**
+   * **Asked:** what "no leak from the missing tests (0.515)" means, and whether there is a leak now.
+   * **There is no leak now.** The current task has no missing blood tests: every row has all eight, so there is no missingness to leak.
+   * **The number is about option B.** Adding the partial-panel rows brings in missing tests. A leak would mean that which tests are missing tells the model who died, for instance if tests were skipped for patients already known to be dying, or added after deterioration. A model given only the eight "missing" flags and their count predicts death at ROC AUC 0.515 (0.5 is chance). So the missingness carries no death signal of its own, and adding the rows does not create a leak.
+   * **So it is not an argument for B,** only the removal of a possible argument against it. The arguments for B stay the 14% more rows and the patients a triage tool meets; the one against it stays the departure from the paper's analysis set and the prediction point (959 rows have no panel).
+   * **Recommendation:** unchanged, B at medium confidence. A is equally safe on leakage.
+
+   **Andrej (2026-11-30, discuss):** First check whether there could be class dependent recording with these new samples.
+
+   **Answer (AI, 2026-11-30):**
+   * **Asked:** whether the 1,565 partial-panel rows bring class-dependent recording.
+   * **The missing tests:** which tests are missing predicts death at ROC AUC 0.534 on all rows and 0.562 within the partial rows. In 2010 the partial rows that died lack potassium, sodium and haemoglobin less often (54% against 72%): with 41 deaths, a weak pattern.
+   * **The number format:** the 2010 partial rows are mostly in the laboratory's own format (80% unconverted, against 20% of the full rows), the group that died more in the full rows too (partial rows: 5.5% against 2.5%). The definition already rounds potassium, creatinine and sodium to the laboratory's resolution, which removes that format. After the rounding, the format alone scores 0.536 on the partial rows (0.728 on the full rows, from CRP's digits following its value, as noted).
+   * **Combined:** the missing flags and the rounded format together add ROC AUC 0.001-0.002 to a model on all features (0.891 to 0.892-0.893).
+   * **Reading:** the partial rows bring the same kind of recording difference the record's `Class-dependent Recording` marker already names, and the definition's rounding covers it. They bring no new one that a model can use.
+   * **Recommendation:** B as before, adding the rows: the note on the marker gets one line on the partial rows. **Decision:** A, B or C?
+
+   **Andrej (2026-11-30, change):** Option B: Add every partial-panel row.
+
+   **Resolved (2026-11-30, Andrej):** B: every presentation with a triage level stays, its missing tests missing: 12,430 rows, 574 deaths (1,565 rows and 71 deaths added). TP-4 after the change: logistic regression 23-30.5% and LightGBM 21.6-29% below the triage levels' rates on log loss, 9 of 9 splits. The recording check above goes into the marker's note; one pair of added rows shares every value (kept). `dataset check` 0 errors, 0 warnings; leak probe: missing flags alone at most 0.516, no copies across splits; task probe: linear beats the dummy on every split.
 
 **Review panel:** ship after changes (mediator). Claim audit: 27 claims, 22 hold, 3 refuted (numbers, corrected), 2 untested (the recognisable unconverted 2010 group, then tested by the mediator and found to add nothing; repeat presenters, untestable without an id). Blind review: include with changes; main concerns the missing 2013 rows, the cohorts' different measurement and the source's own split. Task gamer: not gameable beyond `cohort_year` (+0.005 ROC AUC). Debate: agreed on the task, the forced random split and every note fix; disputed: USE-3 (`cohort_year`, issue 1) and MET-1 against MET-5 (the metric, issue 2); for a person: SPLIT-8 (issue 3). Numbers corrected after the reports below were written: red is 3.0% of the kept 2010 rows, not 5.1% (the split audit still quotes 5.1%); the unconverted 2010 rows died at 8.4% against 4.5%, not 9.0% against 4.4%; the 2013 haemoglobin value 10.0 is a heap of a reporting-resolution change, not a cap.
 

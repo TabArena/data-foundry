@@ -25,6 +25,7 @@ LABEL_PERIOD_START = 0.26
 model trained on later visits expects 1.4 to 4 times the positives the file records."""
 
 AFTER_DECISION = [
+    "UTI_diag",  # the provider's UTI diagnosis: the paper's comparator, not an input at the urinalysis result
     "abx",  # antibiotics given or prescribed in the ED: the treatment decision
     "abxUTI",  # "UTI diagnosis or antibiotics", the paper's second comparator
     "alt_diag",  # an alternative infectious diagnosis found by key words in the ED diagnoses
@@ -35,7 +36,7 @@ AFTER_DECISION = [
     "ANTIINFECTIVES",
     "ANTIINFECTIVES_MISCELLANEOUS",
 ]
-"""Columns recorded with or after the provider's decision, which the task corrects."""
+"""Columns recorded with or after the provider's diagnosis and treatment decision, which follow the prediction point."""
 
 IDENTIFIERS = ["ID", "PATID", "split"]
 """The row number, a patient number that does not identify patients, and the paper's 80/20 split (curation notes)."""
@@ -59,10 +60,9 @@ class EdUtiUrineCulturePrediction(AbstractCuratedDataset):
     task_summary = TaskSummary(
         question="Will the urine culture of this emergency department visit come back positive?",
         use_case=(
-            "When the ED provider has examined a patient with a possible urinary tract infection, sent a urine "
-            "culture and recorded a diagnosis, the health system's model flags visits where that diagnosis is likely "
-            "wrong, to add or withhold antibiotics before the culture returns one to two days later (Taylor et al. "
-            "2018 compare their models with the provider's diagnosis)."
+            "When the urinalysis of an ED patient with a possible urinary tract infection returns and a urine culture "
+            "is sent, before the provider records a diagnosis, the health system's model predicts the culture, to "
+            "guide antibiotics before it returns one to two days later, the task of Taylor et al. (2018)."
         ),
         row=(
             "One adult ED visit with a urine culture and a symptom that may come from a UTI, at four EDs of one US "
@@ -71,7 +71,7 @@ class EdUtiUrineCulturePrediction(AbstractCuratedDataset):
         ),
         predicted="Whether the culture grows more than 10^4 colony forming units (27% do).",
         known=(
-            "The provider's UTI diagnosis for the visit, the urinalysis, symptoms and exam findings, chief complaint, "
+            "The urinalysis, symptoms and exam findings, chief complaint, "
             "demographics and arrival mode, vitals and blood labs as five-level codes, past diagnoses and outpatient "
             "medication classes."
         ),
@@ -80,14 +80,14 @@ class EdUtiUrineCulturePrediction(AbstractCuratedDataset):
             "visit, as when the health system scores its next patients with a model fit on the past."
         ),
         changes=(
-            "We keep the provider's diagnosis as an input, which the paper left out; drop the treatment, disposition "
-            "and outpatient antibiotic columns, the four identical copies of each vital and the first 26% of the "
-            "history; and rebuild the visit order from the file."
+            "We drop the provider's diagnosis, as the paper did, the treatment, disposition and outpatient antibiotic "
+            "columns, the four identical copies of each vital and the first 26% of the history; and rebuild the "
+            "visit order from the file."
         ),
         fit="approximate",
         fit_reason=(
             "The visit order is rebuilt from the file, not dated; each vital's reading is unknown, so some may "
-            "postdate the diagnosis; no column keys patients. A positive culture stands in for a UTI needing "
+            "postdate the urinalysis; no column keys patients. A positive culture stands in for a UTI needing "
             "treatment (some are colonisation or contamination) and the threshold's unit is ambiguous; collection "
             "method, pregnancy and earlier cultures are not released. The cohort exists because a culture was sent, "
             "as in the use case."
@@ -135,19 +135,8 @@ class EdUtiUrineCulturePrediction(AbstractCuratedDataset):
         the figshare article are documentation and are not read: S2 File.R (the authors' analysis code), S1 Table (the
         variable list) and S2 Table (the ICD-9/10 codes that define a UTI diagnosis).
 
-        - Prediction point: the end of the ED work-up, when the provider has recorded a diagnosis and the culture is
-          pending. The task corrects the provider's diagnosis, so `UTI_diag` (a UTI ICD code among the visit's ED
-          diagnoses, S2 Table) is an input (USE-6). The paper left out "Medications received during the ED visit and
-          ED diagnosis ... to eliminate the influence of provider knowledge" because it predicted the culture without
-          the provider, and compared its models with the diagnosis afterwards; its R code drops `abx`, `dispo`,
-          `UTI_diag` and `abxUTI` from the full model. In the shipped rows 16.4% have a UTI diagnosis, 65.1% of them
-          with a positive culture, against 20.1% of the rest. The coded diagnosis changes inside the test period: at
-          0.73 of each block, about two thirds along the kept order, it steps once in both blocks (rate 0.179 to
-          0.150 in training, 0.168 to 0.146 in validation; share of positive cultures coded 0.42 to 0.34 and 0.40 to
-          0.34; positive predictive value 0.64 to 0.67 and 0.65 to 0.69), while the culture and antibiotic rates stay:
-          a coding change, not the patients, most likely the ICD-9 to ICD-10 switch of 1 October 2015 (S2 Table
-          lists both code sets).
-        - Dropped as the decision or after it (LEAK-10): `abx` (antibiotics in the ED), `abxUTI` (UTI diagnosis or
+        - Prediction point: the urinalysis result, with the culture sent and before the provider records a diagnosis or decides on antibiotics, the paper's task: it left out "Medications received during the ED visit and ED diagnosis ... to eliminate the influence of provider knowledge" and compared its models with the diagnosis afterwards; its R code drops `abx`, `dispo`, `UTI_diag` and `abxUTI` from the full model. `UTI_diag` (a UTI ICD code among the visit's ED diagnoses, S2 Table) is therefore no input (curator's decision, 2026-12-01; first kept as the input a correction task would hold). It adds nothing to the score once the urinalysis is in (LightGBM ROC AUC 0.887 with and without it, within 0.0016 in every window), and its coding changes inside the test period: at 0.73 of each block, about two thirds along the kept order, it steps once in both blocks (rate 0.179 to 0.150 in training, 0.168 to 0.146 in validation; share of positive cultures coded 0.42 to 0.34 and 0.40 to 0.34; positive predictive value 0.64 to 0.67 and 0.65 to 0.69), while the culture and antibiotic rates stay: a coding change, not the patients, most likely the ICD-9 to ICD-10 switch of 1 October 2015 (S2 Table lists both code sets). In the kept rows 16.4% have a UTI diagnosis, 65.1% of them with a positive culture, against 20.1% of the rest.
+        - Dropped as the decision or after it (LEAK-10): `UTI_diag` (above), `abx` (antibiotics in the ED), `abxUTI` (UTI diagnosis or
           antibiotics: equals `UTI_diag` OR `abx` in every row), `alt_diag`, `dispo`, `disposition`, and the outpatient
           classes ANTIBIOTICS, ANTIINFECTIVES and ANTIINFECTIVES_MISCELLANEOUS: ANTIBIOTICS is Yes in 46.8% of visits
           with ED antibiotics against 1.4% without (1.9% against 0.1% and 3.0% against 0.1% for the other two), which a
@@ -187,8 +176,13 @@ class EdUtiUrineCulturePrediction(AbstractCuratedDataset):
           0.94-0.95 at 26-32% of the training blocks), so where to cut is a weighing call. In the first 15.7% of each
           block (10,101 + about 2,470 visits) `UTI_diag` is also a copy of `abx` (equal in every training row there)
           and `alt_diag` is 0: the paper's Table 3 counts 6,717 positive visits with a documented UTI diagnosis, which
-          the file reaches (6,719) only without these rows, so there the diagnosis the task corrects was not recorded
-          (USE-7). Run 2026-11-30.
+          the file reaches (6,719) only without these rows, so there the diagnosis was not recorded
+          (USE-7). Run 2026-11-30. Record marker `Data Quality Issue` (curator's decision, 2026-12-01): the early
+          months of the extraction were not linked to the diagnosis and microbiology tables as the later ones were (an
+          inference; the paper does not mention it). Measured on the nine windows (LightGBM): kept, the defective rows
+          only lower the score (log loss 0.3699 with every row, 0.3645 from 15.7%, 0.3622 from 26%, 0.3630 from 32%),
+          a cost of 3% of the inputs' gain over the class share (0.6011); they are recognisable from the inputs
+          (early against later at ROC AUC 0.87), but no test visit is early, so a model cannot profit from them.
         - Exact duplicate rows (every column but `ID`, `PATID` and `split`) dropped, keeping the first: 1,624 of the
           kept rows; 69% of the duplicate sets in the full file are adjacent rows, a collection artefact (LEAK-18,
           LEAK-16). 113 sets of identical inputs with both labels (226 rows) stay.
@@ -217,7 +211,7 @@ class EdUtiUrineCulturePrediction(AbstractCuratedDataset):
           UTI diagnosis in 2.5% of the first visits, 7.5% of the last); the check's rarer-value shifts
           (`Diabetes_mellitus_with_complications`, `SMOKING_DETERRENTS`, `IMMUNOSUPPRESANT`, the mental health
           history) are that filling, which the health system's next visits share. Kept.
-        - What carries the signal (untuned LightGBM on the nine windows, run 2026-11-30): ROC AUC 0.887 (0.875-0.894)
+        - What carries the signal (untuned LightGBM on the nine windows, run 2026-11-30, with `UTI_diag` then an input): ROC AUC 0.887 (0.875-0.894)
           against 0.645 for the diagnosis's training rates, log loss 29-36% lower in all nine windows; the urinalysis
           alone 0.879; without `UTI_diag` 0.887 (within 0.0016 in every window); without the vitals and blood labs
           0.886 (log loss 0.0006 better to 0.0046 worse). Within each diagnosis group the model ranks at 0.849 (UTI
