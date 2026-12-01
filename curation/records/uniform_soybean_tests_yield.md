@@ -99,6 +99,8 @@ pooled score is recommended under the same rule).
 Port onto main (2026-12-01, for Lennart): the horizon (H), a consistency check on issue 1 (the within-group metric
 rule is now written, and genomic_prediction_soy_yield was decided under it), and issues 2 and 3 (the pedigree clusters
 fitted over all lines, the protocol line against reading rows outside a window).
+Recheck (2026-12-01, for Andrej): issue 4 (a per-location or per-line mean against the untuned models); the horizon (H)
+now proposes accepting today's windows-count warning.
 
 **Record judgment:** valid. The data of Shook et al. (2021, PLOS ONE), the USDA Uniform Soybean Tests' reports of
 2003-2015 converted by the authors, as the MLCAS2021 challenge released them; the publisher's download links are dead,
@@ -126,8 +128,11 @@ risk 0): the use case is written from the paper's aim, not named by the source, 
   | B | One season, the 2008 window added | as A, plus 2008 under your exception for a training share under half | 8 windows, the oldest trained on 41.2% | one split closer to the 9 targeted | a window trained on under half the records; it adds no kind of season the others lack |
   | C | Two seasons | 2014-2015, 2012-2013 and 2010-2011, each tested on the seasons before it | 3 x 12,089-13,216 records (152-173 location-years) | more location-years per window | the second season is predicted without the first's yields, which the breeder never does; 3 windows |
 
-* **Recommendation:** A: the season is the unit the breeder decides in, and no window needs an exception.
-  **Decision:** A, B or C?
+* **Recommendation:** A: the season is the unit the breeder decides in, and no window needs an exception. With A,
+  accept the warning `splits_dimensions_off_protocol` of today's check (7 windows against the 9 targeted), which
+  follows from these windows: "7 of the 9 splits an IID split would get: the 2008 window would train on 41.2% of the
+  records, and windows overlapping by a season would predict a season without the one before it, which the breeder
+  never does." (Recheck against main's rules, AI, 2026-12-01.) **Decision:** A, B or C?
 
   [^h-s12]: **SPLIT-12** (Should): the horizon is a human judgment from the source; the curator signs off on the
     horizon and the test windows of every new temporal dataset (Lennart, 2026-11-10).
@@ -264,6 +269,65 @@ risk 0): the use case is written from the paper's aim, not named by the source, 
 
    [^p-l9]: **LEAK-9**: an evaluation leak; a protocol line states what a method may read when the data cannot
      prevent it.
+
+4. **Ship it while a per-location or per-line mean does about as well as every model fitted so far?**
+
+   * **Raised (AI, 2026-12-01):** a recheck against main's rules: the test of a single feature or rule against the
+     methods was amended after the panel[^t4], and today's task probe flags the shipped splits.
+   * **Problem:**
+     - Under RMSE, the location's earlier mean alone scores 13.71 and the location mean plus the yield trend 12.99,
+       ahead of every LightGBM the panel tried (13.13 to 14.60); today's task probe finds untuned models on all 1,504
+       features no better than the training mean, while the single feature `state` reaches 14.24.
+     - Under the within-group score of issue 1, B, the line's own earlier yields sit in the top tier with LightGBM and
+       ridge (0.20 to 0.23), so the rule of a single column matches the models under either metric.
+     - Every model so far is untuned, which the rules do not accept as the test of a signal or of a rule[^t2].
+   * **Effect on the task:** the 1,504 daily weather columns, the dataset's distinctive content, add nothing measured:
+     adding the weekly weather to a location-mean model makes it worse (13.92 against 13.15, on 5 of 6 windows). What
+     ships is in effect a location, trend and line-history table with a wide block a model has to learn to ignore.
+   * **Experiments:**
+
+     | Predictor | RMSE (bu/acre) | Source |
+     |---|---|---|
+     | training mean | 16.68 (6 windows); 16.81 (5 probed) | panel; task probe |
+     | LightGBM, all features, untuned | 16.59; 17.01 (beats the mean on 3 of 5 splits) | panel; task probe |
+     | `state` alone, chosen on each training side | 14.24 (5 of 5 splits) | task probe |
+     | location's earlier mean | 13.71 | panel |
+     | location mean + trend | 12.99 (6 windows); 13.31 (7 shipped) | panel |
+     | location mean + trend + shrunk line history | 13.04 (6 windows); 13.13 (7 shipped) | panel |
+     | LightGBM variants with daily, weekly or no weather, untuned | 13.13 to 14.60 | mediator |
+
+   * **Consistency:** sepsis_survival_minimal_clinical_records was retired when the methods beat a simple rule by a gain
+     too small for the decision, and breast_cancer_prediction when a single read matched them; california was kept on
+     a real gain[^t4].
+   * **Panel:** the panel read the location mean + trend against the training mean as a small real signal and did not
+     weigh a single-column rule against the models; no agent argued for retiring.
+   * **Unknown:** whether a model with its capacity chosen on the training seasons clears the location mean + trend
+     (RMSE) or the line's earlier mean (within-group score) on most windows; the same tuned run the consistency check
+     of issue 1 asks for settles both.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship as now (implemented) | the notes keep that RMSE mostly scores each location-year's level | a real signal over the mean; hard data for tabular models | ships without the test the rules now ask for; a column rule leads every model tried |
+     | B | Ship only after the tuned check | tuned LightGBM and a ridge on the ids, per window, paired against the location mean + trend (RMSE) and the line's earlier mean (within-group r); ship if they win on most windows, otherwise back to you under the single-rule test | answers the probe's flag with the evidence the rules name; one run serves issue 1 too | one more measurement before shipping |
+     | C | Retire as `Trivial` | the record set to `No` | no task whose models trail a lookup | on untuned evidence only; the rules want tuned methods before a match retires |
+
+   * **Recommendation:** B: the column rules lead or match every model fitted so far, but all of them were untuned, so
+     neither shipping nor retiring rests on the evidence the rules ask for; decide issue 1 first, since the metric
+     names the rule to beat. **Decision:** A, B or C?
+
+   **Notes for the AI:** on B, per shipped window fit a LightGBM tuned on the training seasons (inner split by season)
+   and a ridge with its penalty chosen the same way, on all features and on the ids and year alone, against the
+   location mean + trend (RMSE) and the line's shrunk training mean (`mean_group_pearsonr` within location-year x
+   maturity group); report per window, paired, with shuffled-label runs; write the table into this issue. On C, set
+   the record to `No` with `Trivial`, a CC line, and the cases row of the single-rule test.
+
+   [^t4]: **TP-4** (Must; amended 2026-11-12, Lennart and Andrej): a raw feature chosen on each training side, or a
+     rule not fitted on the data, against the best methods paired per split: it beats them, `Trivial`; it matches
+     them, a candidate to drop, the curator's call; the methods win on most splits, the gain is weighed (step 2).
+     Cases: sepsis_survival_minimal_clinical_records, breast_cancer_prediction (retired), california (kept).
+   [^t2]: **TP-2** (Should; amended 2026-11-11, Lennart and Andrej) and **TP-1**: a signal is tested with tuned methods
+     of several families against shuffled labels, never one untuned run; a probe flag is a question, not a verdict.
 
 **Review panel:** ship after changes (mediator). Tier full: claim auditor, column auditor, split auditor, domain
 practitioner, blind reviewer, task gamer, precedent checker, advocate and critic with one rebuttal each, mediator.

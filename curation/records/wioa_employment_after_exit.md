@@ -116,6 +116,7 @@ level (217 of 1,023,443 exits)"; `splits_rows_unused`, "By design: the 77,215 ex
 after rais_employment_separation_1m issue 1). Issue 2: codes, or "words [code]" (recommended), with the same letter as
 rais issue 5 and sinan issue 4. Your verdict also accepts the two proposed warnings. Port onto main (2026-12-01, for
 Lennart): the horizon (H).
+Recheck (2026-12-01, for Andrej): issues 3 and 4 (the constant-column warning, a January to March 2024 window).
 
 **Record judgment:** valid. The US Department of Labor's own administrative records, with SPRA's record layout, its
 cleaning appendices and DOL's disclaimer; the screening's risks were each met (the post-exit items dropped, the
@@ -291,6 +292,61 @@ year, 1,023,443 over three years.
      is decoded into those words; credit_g (Lennart, 2026-10-31: "we want the right labels in all cases").
    [^amend]: principles.md, "Exceptions and amendments": three exceptions of one reason make an amendment due.
      rais_employment_separation_1m issue 5 and sinan_dengue_case_screening_1m issue 4 (AI, 2026-11-09, pending).
+
+3. **Accept the constant-column warning on `pirl913_indian_native_american_programs`, as proposed?**
+
+   * **Raised (AI, 2026-12-01):** a recheck against main's rules: today's check still warns
+     (`dataset_constant_column`), and no decision box carried the proposal; the other proposed warning,
+     `splits_rows_unused`, is now an info and needs no acceptance.
+   * **Problem:** the column holds 1 on 217 of 1,023,443 exits and is blank on the rest, so the check sees one value; the
+     record layout has no code for "not served", so the blank is the other level, and the column is a rare 0/1 flag.
+   * **Effect on the task:** a model reads it as present or missing; 217 exits carry it.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep the column, accept the warning (implemented) | the column stays; `accepted_check_warnings` (not yet written) gets `dataset_constant_column` with the reason: "pirl913_indian_native_american_programs is 1 or blank: the layout has no code for not served, so the blank is the other level (217 of 1,023,443 exits)" | keeps a programme flag the case manager knows | a column that matters for 0.02% of the exits |
+     | B | Drop the column | one feature fewer | no near-empty column | loses the flag of the 217 exits served by those programmes |
+
+   * **Recommendation:** A: the blank is a level, not a missing value, and the flag is known at the last service.
+     **Decision:** A or B?
+
+   **Notes for the AI:** on A, write the reason into `accepted_check_warnings`; on B, drop `PIRL913` in `_clean` and
+   from the kept items; either way re-run `dataset check`.
+
+4. **Add January to March 2024 as a fourth test window, under your exception for a training share under half?**
+
+   * **Raised (AI, 2026-12-01):** a recheck against main's rules: the choice of test windows now prefers windows in
+     other seasons over those just before the newest, and a window under half the rows is the curator's exception down
+     to 30%[^w15]; the panel chose the windows before that wording.
+   * **Problem:**
+     - The three windows are April to December 2024, so no test window holds a January to March exit, a season whose
+       outcome quarter is the third; the 77,215 exits of January to March 2024 are in no split at all.
+     - A window from January 2024 behind the same nine-month gap trains on the exits of January 2022 to March 2023,
+       445,976 of 1,023,443 (43.6%), under the floor but above the 30% the exception allows.
+   * **Effect on the task:** a fourth window with its own training side, 70.1% employed among its exits (68.9% to 71.0%
+     in the three windows, by exit month from today's leak probe); its training side holds the 2022 exits, whose
+     `previous_known_outcome` is always Unknown (the look-back lies before the files), so the person's history is
+     known for fewer of its training rows.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Three windows, April to December 2024 (implemented) | as now | every window trains on more than half; the 3 splits targeted for this size are reached | no January to March season tested; 77,215 exits unused |
+     | B | Add January to March 2024 | cutoffs from 2024-01-01; that window trains on 43.6% under your exception, with a CC line and the accepted warning `splits_train_under_half` | all four seasons tested; every exit of 2024 is scored | a window under half the rows; its training side is mostly exits without a readable history |
+
+   * **Recommendation:** A: the targeted count is reached without an exception, and the added window's training side is
+     the part of the frame where the person's history cannot be read; B if you want every season of the exit year
+     tested. **Decision:** A or B?
+
+   **Notes for the AI:** on B, add `"2024-01-01"` to the cutoffs of `TemporalSplits`, accept `splits_train_under_half`
+   with the reason after your CC line, rewrite the splits comment (four quarters, the 43.6% window and why) and the
+   gap-rows sentence of the notes; re-run `dataset check` and the task, leak and later-rows probes.
+
+   [^w15]: **SPLIT-15** (amended 2026-11-10, Lennart and Andrej): prefer windows in other years, then other seasons,
+     over the windows just before the newest; the number aims at SPLIT-33's count (3 for this size). **SPLIT-14**
+     (amended 2026-11-11, Lennart): a window under 50% is the curator's exception, down to 30%; exceptions kept windows
+     that added years, seasons, events or test rows the newest windows lack.
 
 **Review panel:** ship after changes (mediator), as the Title I version without a row budget. Tier full: claim auditor,
 column auditor, split auditor, domain practitioner, blind reviewer, task gamer, precedent checker, advocate and critic
