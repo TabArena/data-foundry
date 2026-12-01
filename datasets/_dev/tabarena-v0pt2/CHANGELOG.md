@@ -8,6 +8,9 @@ measurements and stay open (ITPA 6, crash2 3).
 - bacteremia_vienna (Andrej, horizon H): horizon signed off as built, five windows of 1,457 patients on the ID rank
   with a 60-row gap; the label-gap and five-of-nine-splits warnings accepted.
 - els2002_bachelors_attainment (Andrej, issue 3 A): race and ethnicity stay as inputs, as on HSLS; notes only.
+- ofsted_school_inspection_outcomes (Andrej, issues 2 B, 5 A): the 851 inspections of exempt outstanding schools are
+  dropped (still read for the history feature): 39,800 rows, 6,790 Yes (17.1%); the record gains `Outdated`. Issues
+  1, 3 and 4 kept as built.
 
 ## 2026-12-01, the curator's second marks on the gap datasets (no container built)
 
