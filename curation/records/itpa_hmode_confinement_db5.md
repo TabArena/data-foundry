@@ -56,21 +56,25 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-11-30):** answer to the curator's question on issue 1 (a temporal split by campaign): the shot date (`DATE`) is valid on every shipped row but 79 of JT-60U's 100, 1982 to 2017; only JET (1988-2016) and ASDEX Upgrade (1995-2017) run past 2006, D3D ends in 2004, JT-60U in 2006, the other nine tokamaks by 1998. Expanding windows by campaign year from 2002 (seven, training on 51.1% to 89.9%) never test an unseen tokamak: LightGBM (400 trees, seeds 0-2) 0.151 and least squares on the eight IPB98(y,2) logs 0.206 RMSE of ln tau, against 0.539 and 0.350 with whole tokamaks held out (the shipped 9 splits, reproduced) and 0.115 on random rows. The split tree gives `L-PLACE.groups` for the design use case; the choice is put to the curator as issue 6, and issue 1 stays open.
 
+CC (2026-12-01, Andrej): issue 7, `Q95` dropped from the features (option B): "Option B: Drop Q95."
+
+**Assessment (AI, 2026-12-01):** `Q95` dropped (issue 7, B): its `Potential leak, kept on purpose:` note moved to the dropped list of the definition. `dataset check`: 0 errors, 6,014 rows, 56 features (57 before), 9 splits (3 device folds x 3 repeats), the two group warnings as before (`groups_test_groups_few`, 4-5 of 13 tokamaks per test fold; `groups_largest_share_high`, JET 44%). RMSE of ln tau on the 9 shipped splits: LightGBM (400 trees, mean of seeds 0-2) 0.546 without `Q95` (0.549 in a second run) against 0.539 with it, within about one seed sd (0.012 to 0.016); with JET in test 0.60 to 1.12; random rows 0.116 against 0.115; least squares on the eight scaling logs 0.350 (no `Q95` in it). Task probe on all 9 splits: best family random forest 0.474 with `Q95`, LightGBM 0.480 without (skill +0.792 and +0.788, dummy 1.078); flags none before, `no_spread` after.
+
 ## Review
 
 **Outcome:** added. The PPPL release (CC BY 4.0, 2021) of the ITPA global H-mode confinement database DB5.2.3: 6,014
 steady time slices of ELMy H-mode discharges from 13 conventional tokamaks (the DB5 standard set without the spherical
-tokamaks), the natural log of the thermal energy confinement time as the target, 57 engineering and operating
+tokamaks), the natural log of the thermal energy confinement time as the target, 56 engineering and operating
 parameters as features, whole tokamaks held out (3 folds x 3 repeats), scored by RMSE on ln tau, the scale the scaling
-laws are fitted and quoted on. The AI recommends shipping it; the panel's changes are made (judgment record below). Six calls are
-left: the ASDEX Upgrade target, the split (whole tokamaks or campaign year, issue 6), the fold assignment, the form of
+laws are fitted and quoted on. The AI recommends shipping it; the panel's changes are made (judgment record below), and
+`Q95` is dropped (issue 7, decided 2026-12-01). Six calls are left: the ASDEX Upgrade target, the split (whole tokamaks or campaign year, issue 6), the fold assignment, the form of
 the `PLTH` fix, the row selection and the metric's origin label.
 
 ```text
 Verdict: ship after changes (made).
 Validity: SEL-2 holds; USE-1 holds (fit approximate, as stated); USE-5 open on 525 ASDEX Upgrade targets (issue 1);
   LEAK-41 triggered by `PLTH`, fixed (replaced by the planned loss power; its dW/dt part gained OLS 0.041);
-  LEAK-10 triggered by `PHASE` and `HYBRID`, fixed (dropped, as `ELMTYPE`); LEAK-10 weak for `Q95`, kept with a note;
+  LEAK-10 triggered by `PHASE` and `HYBRID`, fixed (dropped, as `ELMTYPE`); LEAK-10 weak for `Q95`, dropped (issue 7);
   SPLIT-36 / SPLIT-4 hold (whole devices held out); the fold design is a weighing call (issue 2).
 Value: TP-4 does not apply: IPB98(y,2) and ITPA20 were fitted on these devices (oracle OLS 0.220 vs 0.326 per split);
   random forest beats the mean on 5 of 5 probed splits (skill +0.79); LightGBM R^2 0.98 on random-row folds against -0.34 on device folds
@@ -82,27 +86,28 @@ For the curator: issue 1 (AUG target), issue 2 (fold assignment), issues 3-5 min
 
 The shipped definition (RMSE of ln tau on the 9 shipped splits, untuned, lower is better; one run on 2026-11-27,
 LightGBM the mean of seeds 0 to 2 with row and column subsampling, seed sd 0.012; the formulas and the least-squares
-fit are deterministic; the random-row line is the builder's baseline script, re-run on the shipped definition, 3 random-row folds):
+fit are deterministic; the random-row line is the builder's baseline script, re-run on the shipped definition, 3 random-row folds; the LightGBM lines re-run on 2026-12-01 after `Q95` was
+dropped, seed sd 0.016):
 
 | Model | RMSE |
 |---|---|
 | training mean | 1.078 |
 | least squares on the 8 IPB98(y,2) logs (current, field, density, planned loss power, major radius, elongation, inverse aspect ratio, mass) | 0.350 |
-| LightGBM, all features | 0.539 |
+| LightGBM, all features (0.539 with `Q95`) | 0.546 |
 | published IPB98(y,2) / ITPA20 formulas with the planned loss power (outside information, see the notes) | 0.299 / 0.304 |
-| LightGBM, random rows instead of devices (3 random-row folds) | 0.115 |
+| LightGBM, random rows instead of devices (3 random-row folds; 0.115 with `Q95`) | 0.116 |
 
-`dataset check`: 0 errors, the 2 group warnings (`groups_test_groups_few`, `groups_largest_share_high`), whose
+`dataset check` (2026-12-01, 56 features): 0 errors, the 2 group warnings (`groups_test_groups_few`, `groups_largest_share_high`), whose
 acceptance goes with issue 2. Probes after the changes: no exact feature copy across the split (0 of 18,042 test rows, summed over the 9 splits),
 best single feature `IP` (R^2 0.26 across devices), 1-NN R^2 -0.13 on the closest tenth; task probe flags `no_spread`
-and `unstable`, as before, and no longer `one_feature`.
+and `unstable`, as before, and no longer `one_feature`. Task probe on all 9 splits (2026-12-01): random forest 0.474
+with `Q95`, LightGBM 0.480 without it (dummy 1.078), flag `no_spread` after the drop.
 
 **Main points:** Keep the released ASDEX Upgrade targets and ask the database contacts, or use the codebook's WTH/PLTH
 (1; your question on a split by campaign is answered there); hold out whole tokamaks or split by campaign year (6,
 new: a split by year tests only ASDEX Upgrade and JET on later shots, LightGBM 0.151 against 0.539); keep JET and
 ASDEX Upgrade in different test folds (2); keep the planned loss power or drop it (3); add the Std5 selection to the
-question for the contacts (4); and the metric's origin label (5); keep, drop or replace `Q95`, fitted
-with the dropped beta (7).
+question for the contacts (4); and the metric's origin label (5). `Q95` is dropped (7, decided).
 
 **Record judgment:** valid. The record fields agree with the definition. The collection-facts line of 2026-11-27 said
 "19 tokamaks"; that counts the release, and 13 ship: a correction line is added below it.
@@ -423,6 +428,26 @@ with the dropped beta (7).
 
    [^i7-10]: **LEAK-10** (Must): among the values that go, "a value fitted from the same measurement that gives the
      label"; the rule names no exception for it.
+
+   **Andrej (2026-12-01, change):** Option B: Drop Q95.
+
+   **Resolved (2026-12-01, Andrej):** B. `Q95` removed from `NUMERIC_FEATURES`; its `Potential leak, kept on purpose:`
+   note moved into the dropped list of `curation_comments` (the fitted value, its beta factor on ASDEX, the 0.49
+   correlation, the cost of the drop), the codebook numbers and the feature-list comment updated, and the stale
+   LightGBM figures rewritten (all features 0.55, JET folds 0.60 to 1.12). `dataset check`: 0 errors, 6,014 rows, 56
+   features, 9 splits, the two group warnings unchanged (4-5 of 13 tokamaks per test fold, JET 44% of rows; their
+   acceptance still goes with issue 2).
+   Measured on the current features (RMSE of ln tau, 9 shipped splits, lower is better):
+
+   | Model | with `Q95` | without `Q95` |
+   |---|---|---|
+   | LightGBM, mean of 3 seeds (seed sd 0.012 / 0.016) | 0.539 | 0.546 (0.549 in a second run) |
+   | LightGBM, 3 random-row folds | 0.115 | 0.116 |
+   | task probe, best family | 0.474 (random forest) | 0.480 (LightGBM) |
+   | task probe flags | none | `no_spread` |
+
+   The drop costs LightGBM about 0.01, within one seed sd; the least-squares fit on the eight scaling logs (0.350) does
+   not use `Q95`.
 
 **Review panel:** ship after changes (mediator). Claim audit: 30 claims, 24 hold, 3 partly refuted (fixed: the
 JET-fold sentence, `PL` = `PLTH` + `PFLOSS` on 91% of rows, the metric's "in-sample"), 3 untested. Blind review: include

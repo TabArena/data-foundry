@@ -184,6 +184,8 @@ measurements and stay open (ALeRCE 5, London 3 and 4, Kepler 1, ELS 3, crash2 3)
 - alerce_ztf_light_curve_classes (Andrej, issue 1 A): kept in scope; the scope note gives the sequence-model test
   (log loss: LightGBM on the 152 features 0.509, GRU 0.795, 1D-CNN 0.907).
 - hsls09_postsecondary_enrollment (Andrej, issue 4 A): race and ethnicity stay as inputs; notes only.
+- itpa_hmode_confinement_db5 (Andrej, issue 7 B): `Q95` dropped from the features (the safety factor comes from the
+  same equilibrium fit as the dropped beta); 56 features, LightGBM RMSE of ln tau 0.546 against 0.539 with it.
 
 ## 2026-11-30, the curator's first marks on the thirteen gap datasets (no container built)
 
