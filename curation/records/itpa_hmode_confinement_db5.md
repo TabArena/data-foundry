@@ -60,6 +60,8 @@ CC (2026-12-01, Andrej): issue 7, `Q95` dropped from the features (option B): "O
 
 **Assessment (AI, 2026-12-01):** `Q95` dropped (issue 7, B): its `Potential leak, kept on purpose:` note moved to the dropped list of the definition. `dataset check`: 0 errors, 6,014 rows, 56 features (57 before), 9 splits (3 device folds x 3 repeats), the two group warnings as before (`groups_test_groups_few`, 4-5 of 13 tokamaks per test fold; `groups_largest_share_high`, JET 44%). RMSE of ln tau on the 9 shipped splits: LightGBM (400 trees, mean of seeds 0-2) 0.546 without `Q95` (0.549 in a second run) against 0.539 with it, within about one seed sd (0.012 to 0.016); with JET in test 0.60 to 1.12; random rows 0.116 against 0.115; least squares on the eight scaling logs 0.350 (no `Q95` in it). Task probe on all 9 splits: best family random forest 0.474 with `Q95`, LightGBM 0.480 without (skill +0.792 and +0.788, dummy 1.078); flags none before, `no_spread` after.
 
+**Assessment (AI, 2026-12-01):** answer to the curator's question on issue 6 (temporal drift, and whether the device split rescues the task), measured on the 56 shipped features (RMSE of ln tau; LightGBM 400 trees, seeds 0-2; least squares on the eight IPB98(y,2) logs). Within a machine the scaling residual at fixed engineering parameters falls from 2011 on JET (-0.070 against +0.017 to +0.089 before) and from 2005 on ASDEX Upgrade (-0.054 and -0.063 against +0.019 and +0.057), about -0.06 per decade; forward training on a machine's earlier campaigns scores its later ones 0.115 to 0.224 (LightGBM) against 0.091 to 0.109 for training of the same size from any year (least squares 0.166 to 0.238 against 0.161 to 0.198). The device folds do not separate time: in 5 of the 9 shipped splits, 28% to 34% of the training rows are later than every test row. The six machines started from 1994 on, held out and trained on 1,008 rows of the older machines, score 0.325 (least squares) and 0.379 (LightGBM, seed sd 0.019) with rows before 1994 only, against 0.262 and 0.317 with rows of any year: training on later rows flatters by about 0.06, both models alike. On the current features: device split 0.350 / 0.546, campaign-year windows 0.206 / 0.151. Recommended: keep whole tokamaks and write the measured drift and leak into the time basis; issue 6 stays open.
+
 ## Review
 
 **Outcome:** added. The PPPL release (CC BY 4.0, 2021) of the ITPA global H-mode confinement database DB5.2.3: 6,014
@@ -105,7 +107,9 @@ with `Q95`, LightGBM 0.480 without it (dummy 1.078), flag `no_spread` after the 
 
 **Main points:** Keep the released ASDEX Upgrade targets and ask the database contacts, or use the codebook's WTH/PLTH
 (1; your question on a split by campaign is answered there); hold out whole tokamaks or split by campaign year (6,
-new: a split by year tests only ASDEX Upgrade and JET on later shots, LightGBM 0.151 against 0.539); keep JET and
+new: a split by year tests only ASDEX Upgrade and JET on later shots, LightGBM 0.151 against 0.546; your question on
+drift is answered there: drift exists within a machine, and training on later rows flatters the device split by about
+0.06 RMSE for both models alike, so a note in the time basis is recommended); keep JET and
 ASDEX Upgrade in different test folds (2); keep the planned loss power or drop it (3); add the Std5 selection to the
 question for the contacts (4); and the metric's origin label (5). `Q95` is dropped (7, decided).
 
@@ -397,6 +401,87 @@ question for the contacts (4); and the metric's origin label (5). `Q95` is dropp
      For Experimental results, "another laboratory, site or instrument" leads to the place step, and several groups
      give `L-PLACE.groups`. A use case that meets both another place and a later time takes the place step, and its
      time basis names the later time as untested.
+
+   **Andrej (2026-12-01, discuss):** Is there temporal drift? If yes, how high is the risk of misrepresenting tasks
+   and does splitting by Groups really rescue the task?
+
+   **Answer (AI, 2026-12-01):**
+   * You ask whether confinement drifts over time, how far that can mislead the benchmark, and whether holding out
+     whole tokamaks protects against it.
+   * **Checked:** on the shipped 56 features, RMSE of ln tau, lower is better, untuned. LightGBM 400 trees, mean of
+     seeds 0-2; least squares (OLS) on the eight IPB98(y,2) logs. The shot date is read from the release (79 JT-60U
+     rows undated).
+   * **Yes, there is drift within a machine.** At fixed engineering parameters, JET's confinement is lower from 2011
+     (its ITER-like metal wall) and ASDEX Upgrade's from 2005 (its tungsten wall). The wall material ships as a
+     feature (`WALMAT`), yet the drift remains. Residual of OLS with a device intercept, mean by era:
+
+     | Device | 1995-99 | 2000-04 | 2005-10 | 2011-17 | Slope per decade |
+     |---|---|---|---|---|---|
+     | JET | +0.047 | +0.017 | no rows | -0.070 | -0.059 |
+     | ASDEX Upgrade | +0.019 | +0.057 | -0.054 | -0.063 | -0.057 |
+
+     A model trained on a machine's earlier campaigns predicts its later campaigns worse than a model trained on the
+     same number of that machine's rows from any year. The other devices are always in training, and half of the
+     late rows are scored:
+
+     | Test | OLS forward | OLS any year | LightGBM forward | LightGBM any year |
+     |---|---|---|---|---|
+     | JET 2011-16 | 0.238 | 0.198 | 0.224 | 0.091 |
+     | JET 2015-16 | 0.185 | 0.162 | 0.115 | 0.091 |
+     | ASDEX Upgrade 2011-17 | 0.205 | 0.184 | 0.152 | 0.109 |
+     | ASDEX Upgrade 2015-17 | 0.166 | 0.161 | 0.135 | 0.100 |
+
+   * **The device groups do not separate time.** Each machine ran for years alongside the others. In 5 of the 9
+     shipped splits, 28% to 34% of the training rows are later than every test row. These are the folds that test only
+     older machines (ASDEX, PDX, D3D, JT-60U and the small ones). In the folds that test JET or ASDEX Upgrade, at most
+     3% of the training rows are later than every test row.
+   * **What training on later rows is worth (the risk):** the machines that started in 1994 or later (ASDEX Upgrade,
+     Alcator C-Mod, COMPASS, JT-60U, TCV, TdeV: 2,315 rows) are held out. They are scored once trained only on the older
+     machines' rows from before 1994, and once trained on the same number of those machines' rows drawn from any
+     year:
+
+     | Training of the held-out new machines | OLS | LightGBM (seed sd 0.019) |
+     |---|---|---|
+     | older machines, rows before 1994 only (1,008 rows) | 0.325 | 0.379 |
+     | older machines, 1,008 rows of any year | 0.262 | 0.317 |
+     | older machines, all their rows | 0.261 | 0.322 |
+
+     Later rows of the training machines lower the error by about 0.06 for both models, about a fifth. Per machine,
+     the past-only test is mostly too small to read: before 1988 only ASDEX, PDX and seven D3D rows exist, so D3D and
+     JET trained on the past alone score 1.0 to 2.9. On ASDEX Upgrade alone, training on the past alone costs OLS
+     +0.041 and LightGBM +0.021 (about one seed sd).
+   * **Does the grouped split rescue the task?** Mostly:
+
+     | Split | OLS | LightGBM | Best |
+     |---|---|---|---|
+     | whole tokamaks held out (implemented, 9 splits) | 0.350 | 0.546 | OLS |
+     | new machines, past-only training (above) | 0.325 | 0.379 | OLS |
+     | campaign year, 7 expanding windows (issue 6 B) | 0.206 | 0.151 | LightGBM |
+     | random rows (3 folds) | | 0.116 | |
+
+     The drift that a split by year measures sits within a machine and is small: 0.02 to 0.13 for LightGBM and 0.005
+     to 0.04 for OLS. The device shift is far larger (0.15 against 0.55). Holding out machines keeps the task on the
+     larger shift, and the scaling law stays best, as the field expects. It does not remove the time leak: training
+     on later rows of other machines flatters the score by about 0.06 RMSE. Both models gain alike, so the order holds.
+     A split that also trains only on the past gives one test set at most, the newest machines on rows before 1994. It
+     cannot test JET or the older machines, so it gives one split, not nine.
+   * **Options** (the split itself stays issue 6's choice; these options set what its time basis says):
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Whole tokamaks, with the measured time leak noted | issue 6 A; the time basis adds the drift (JET from 2011, ASDEX Upgrade from 2005, about -0.06 ln tau) and the leak (training on later rows lowers RMSE by about 0.06 for the post-1994 machines) | the use case's split; the scaling law stays best in every variant | the score is about a fifth better than for a machine designed only from earlier data |
+     | A0 | Whole tokamaks as they are (implemented) | issue 6 A; the time basis unchanged | no change | the measured leak is not written down |
+     | B | Campaign year | issue 6 B | tests the drift the data shows | never tests an unseen machine; LightGBM overtakes the scaling law |
+     | C | Newest machines, past-only training | one split: the six machines from 1994 on, trained on the rows before 1994 | no future rows at all | one split, so the repeats and the per-fold size checks fail; JET never tested |
+
+   * **Recommendation:** A. The split answers the use case, and the drift moves both models alike. The note tells a
+     reader that the score is about a fifth better than a machine designed only from earlier data would get.
+     **Decision:** A, A0, B or C (with issue 6's A or B)?
+
+   **Notes for the AI:** on A, add to `time_basis` (and the split's note in `curation_comments`) the residual drift by
+   era for JET and ASDEX Upgrade and the past-only comparison (0.325 / 0.379 against 0.262 / 0.317), and say that a
+   machine designed from earlier data alone is untested; then re-run `dataset check`. On C, the split is a custom
+   single fold, which the protocol's repeats refuse, so it would need an exception.
 
 7. **Keep `Q95`, from the equilibrium fit that also gives the dropped beta?**
 

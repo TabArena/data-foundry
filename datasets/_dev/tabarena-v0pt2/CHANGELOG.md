@@ -167,6 +167,16 @@
 ||||||| parent of fa9e2abd (Add thirteen gap datasets to the TabArena v0.2 working copy, each with a full review)
 ||||||| parent of 40c42049 (Apply the curator's first marks on the thirteen gap datasets)
 ||||||| parent of b17ba807 (Apply the curator's second marks on the gap datasets)
+||||||| parent of f91c1771 (Apply the curator's third marks: bacteremia horizon, ELS race; answer ITPA 6 and crash2 3)
+## 2026-12-01, the curator's third marks on the gap datasets (no container built)
+
+The decided issues are resolved in each record's `## Review`; the questions in the notes are answered there with
+measurements and stay open (ITPA 6, crash2 3).
+
+- bacteremia_vienna (Andrej, horizon H): horizon signed off as built, five windows of 1,457 patients on the ID rank
+  with a 60-row gap; the label-gap and five-of-nine-splits warnings accepted.
+- els2002_bachelors_attainment (Andrej, issue 3 A): race and ethnicity stay as inputs, as on HSLS; notes only.
+
 ## 2026-12-01, the curator's second marks on the gap datasets (no container built)
 
 The decided issues are resolved in each record's `## Review`; the questions in the notes are answered there with

@@ -713,7 +713,10 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
           spring-2004 status for 128 students.
         - Race and ethnicity ship as a feature, as in Gándara et al., whose question is the bias of such models
           across racial groups; the use case is a live advising model after admission, not an admissions decision.
-          Dropping it is a decision for the curator.
+          It stays by the curator's decision (review issue 3, A, 2026-12-01), as in the NCES sibling
+          `hsls09_postsecondary_enrollment`: no law bars it for advising after entry, and the model decides who gets
+          advising and student-success help. LightGBM scores 0.758 ROC AUC with and without it (3 folds x 3 seeds,
+          measured before the 72-month label).
         - Not read: the BRR replicate-weight file (variance estimation only), the school file `els_02_12_byf1sch`
           (its public 2002 and 2004 school measures that a college could know are already on the student file as
           the high-school columns), and the institution files `f2inst` and `f3inst` (one row per college attended
