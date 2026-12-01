@@ -2,18 +2,18 @@
 report_format: data-foundry-report-v2
 unique_name: itpa_hmode_confinement_db5
 container_format: 2
-checksum: v2:c4cf1ea8191bd5536d76ce7fd9a2ae4e60c8f7c6946b698772c87fba2b48ba55
+checksum: v2:52413fc3c35bb36ab41b2fe7e53279fdf9663a0bb19a95689347fb04dbb373b5
 build: null
 build_stale: false
 raw_files:
   HDB5V2.3.xlsx: 2a7f5392d803c5b3bb814f784e5bca6fcce4820ea9f19992bd3f0390206831d0
 data:
   n_rows: 6014
-  n_features: 57
+  n_features: 56
   dtypes:
     Float64: 1
     category: 13
-    float64: 39
+    float64: 38
     int64: 6
   n_test_dataset_rows: null
 task:
@@ -70,9 +70,9 @@ decisions: []
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Regression of `log_tau_th`, scored with `rmse` on grouped splits by `device`. 6,014 rows and 57 features. Source: Other (2021).
+Regression of `log_tau_th`, scored with `rmse` on grouped splits by `device`. 6,014 rows and 56 features. Source: Other (2021).
 
-Not built yet. The current definition gives checksum `v2:c4cf1ea8191bd5536d76ce7fd9a2ae4e60c8f7c6946b698772c87fba2b48ba55`.
+Not built yet. The current definition gives checksum `v2:52413fc3c35bb36ab41b2fe7e53279fdf9663a0bb19a95689347fb04dbb373b5`.
 
 ## In brief
 
@@ -138,7 +138,7 @@ Only curators run `build`, when the dataset ships.
 | data_tags | Non-IID, Grouped, UnseenGroup |
 | reference | verdoolaege2021updated |
 | copy: Princeton Data Commons (PPPL), HDB5V2.3.xlsx with the variable definitions | Other (2021): https://doi.org/10.11578/1814950; license: CC BY 4.0 |
-| rows x columns | 6,014 x 59 |
+| rows x columns | 6,014 x 58 |
 | task.target | log_tau_th |
 | task.problem_type | regression |
 | task.metric | rmse |
@@ -185,15 +185,15 @@ Only curators run `build`, when the dataset ships.
 
 ## Sample rows
 
-The first 5 of 6,014 rows of the final frame (random rows: the frame is shuffled); 12 of 59 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 6,014 rows of the final frame (random rows: the frame is shuffled); 12 of 58 columns, the target first. Cells are cut at 40 characters.
 
-| log_tau_th | IP | BT | Q95 | IGRADB | IEML | NEL | FUELRATE | XGASZ | XGASA | MEFF | PGASA |
+| log_tau_th | IP | BT | IGRADB | IEML | NEL | FUELRATE | XGASZ | XGASA | MEFF | PGASA | PGASZ |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| -1.01837 | 2.74909e+06 | 2.33825 | 2.83714 | 1 | 0 | 6.00156e+19 | 1.69607e+22 | 0 | 0 | 2.00909 | 2 |
-| -1.85478 | 1.20513e+06 | 1.72663 | 4.35403 | 1 | 0 | 3.82922e+19 | nan | 0 | 0 | 2 | 2 |
-| -3.20843 | 596400 | 1.843 | 4.987 | 1 | nan | 6.81e+19 | 7.902e+22 | 0 | 0 | 2 | 2 |
-| -2.40263 | 997000 | 2.454 | 4.599 | 1 | nan | 8.481e+19 | 1.914e+22 | 0 | 0 | 2 | 2 |
-| -1.17648 | 2.74986e+06 | 2.1946 | 2.76212 | 1 | 0 | 6.29609e+19 | 3.4842e+22 | 0 | 0 | 2.05098 | 2 |
+| -1.78797 | 1.523e+06 | 2.07161 | 1 | 0 | 8.431e+19 | nan | 0 | 0 | 2 | 2 | 1 |
+| -2.05799 | 1.19273e+06 | 1.68391 | 1 | 0 | 3.7154e+19 | nan | 0 | 0 | 2 | 2 | 1 |
+| -0.569263 | 3.98501e+06 | 3.20705 | 1 | 0 | 3.57109e+19 | 6.33239e+21 | 0 | 0 | 1.9927 | 2 | 1 |
+| -2.58947 | 1.113e+06 | 5.219 | 1 | 0 | 4.078e+20 | nan | 0 | 0 | 2 | 2 | 1 |
+| -1.9951 | 997000 | 2.09 | 1 | 0 | 2.377e+19 | nan | 0 | 0 | 2 | 2 | 1 |
 
 ## Curation notes
 
@@ -203,16 +203,15 @@ We start with HDB5V2.3.xlsx (sheet DB5V2.3, 14,153 rows x 192 columns) of the PP
 - Rows: the DB5 standard set (`SELDB5 = 1`, 7,568 rows), without the spherical tokamaks NSTX, MAST and START (281 rows; the source's analyses exclude them for their "distinct transport physics"), restricted to ELMy H-mode phases (`PHASE` other than `H`, the ELM-free H-mode; 1,259 rows dropped, which removes T-10 and TUMAN-3M), and without the 14 rows whose `TAUTH` is missing: 6,014 rows of 13 tokamaks. ITPA20 is the scaling "for ELMy H-mode plasmas", and Hall et al. restrict the standard sets to ELMy H-mode. Anomaly: Hall et al. count 5,919 entries in 15 devices for their Std5; no combination of the release's flags we tried gives that count (ELMy without Ohmic-only heating gives 5,957 in 12), so the source's exact selection is not reproduced.
 - Target: `log_tau_th`, the natural log of `TAUTH`, the estimated thermal energy confinement time in seconds (codebook 138: `TAUTH = WTH / PLTH`, the thermal stored energy over the thermal loss power; the ratio holds to 1% on 91% of the rows; the rest are a quarter of ASDEX Upgrade's rows and two of JT-60U's, where the release's `TAUTH` departs from it). Anomaly: the 523 ASDEX Upgrade rows lie in the campaigns of 1998-99 and 2017 (median ratio 1.08, 0.67 to 1.48); a log-linear fit on ASDEX Upgrade's consistent rows predicts them with a bias of +0.078 against the released value and -0.014 against WTH/PLTH, so the released value there follows a rule the codebook does not give. The released value ships. The scaling laws are fit on the log, and their residual error is quoted on it.
 - Dropped as the target's parts or quantities that carry the stored energy: every stored energy (`WDIA`, `WMHD`, `WKIN`, `WEKIN`, `WIKIN`, `WTOT`, `WTH`, the fast-ion energies `WFPER`, `WFPAR`, `WFFORM`, `WFANI`, `WFICRH`, `WFICRHP`, `WFICFORM`, `WFANIIC`, `ICFORM`), every confinement time (`TAUDIA`, `TAUMHD`, `TAUTH1`, `TAUTH2`, `TAUTOT`) and their corrections (`TAUC92`, `TAUC93`), every enhancement factor (`H89`, `HITER96L`, `H93`, `HITER92Y`, `HEPS97`, `HIPB98Y*`), every beta (`BEILI2`, `BEIMHD`, `BEPMHD`, `BETMHD`, `BEPDIA`, `BMHDMDIA`: the stored energy over the field energy), the stored-energy derivatives (`DWDIA`, `DWDIAPAR`, `DWMHD`, `DWHC`), the thermal loss power `PLTH` (the target's denominator, which carries the realised dW/dt: `PLTH` plus the codebook's dW/dt term equals the planned power to 0.4% on every device), the uncorrected loss power `PL` (`PLTH` + `PFLOSS` on 91% of rows), and the magnetic-axis radius `RMAG` (its Shafranov shift grows with beta).
-- Dropped as outcomes of the discharge a design does not know: temperatures (`TEV`, `TE0`, `TE0TSC`, `TIV`, `TI0`, `TICX0`), profile and edge densities (`NEV`, `NE0`, `NE0TSC`, `NESEP`, `NESOL`, `DNELDT`, `NELFORM`), radiated power `PRAD`, effective charge (`ZEFF`, `ZEFFNEO`), loop voltage `VSURF` and what is computed from it (`TAUCR`), alpha power `PALPHA`, D-alpha emission (`DALFMP`, `DALFDV`), ELM type and statistics (`ELMTYPE`, `ELMFREQ`, `ELMMAX`, `ELMDUR`, `ELMINT`), the internal transport barrier flags (`ITB`, `ITBTYPE`), `PHASE` and `HYBRID` (the ELM regime and the improved-H label as observed, like `ELMTYPE`; `PHASE` still selects the rows), rotation (`VTOR0` and the empty rotation columns), the transition times (`OLTIME`, `LHTIME`) and the derived inversion radius `RHOINV`.
+- Dropped as outcomes of the discharge a design does not know: temperatures (`TEV`, `TE0`, `TE0TSC`, `TIV`, `TI0`, `TICX0`), profile and edge densities (`NEV`, `NE0`, `NE0TSC`, `NESEP`, `NESOL`, `DNELDT`, `NELFORM`), radiated power `PRAD`, effective charge (`ZEFF`, `ZEFFNEO`), loop voltage `VSURF` and what is computed from it (`TAUCR`), alpha power `PALPHA`, D-alpha emission (`DALFMP`, `DALFDV`), ELM type and statistics (`ELMTYPE`, `ELMFREQ`, `ELMMAX`, `ELMDUR`, `ELMINT`), the internal transport barrier flags (`ITB`, `ITBTYPE`), `PHASE` and `HYBRID` (the ELM regime and the improved-H label as observed, like `ELMTYPE`; `PHASE` still selects the rows), rotation (`VTOR0` and the empty rotation columns), the transition times (`OLTIME`, `LHTIME`) and the derived inversion radius `RHOINV`. `Q95` goes with them: it comes from the equilibrium fit, which also gives the dropped beta; on ASDEX the codebook multiplies it by (1 + 0.5 `BEILI2`^2), and within a device log(`Q95` / the cylindrical q from `IP`, `BT`, `AMIN`, `RGEO`, `KAPPA`) correlates 0.49 with `BEILI2`. Neither IPB98(y,2) nor ITPA20 uses it, and the design's current, field and shape stay. Cost of the drop (LightGBM on the shipped features, 9 shipped splits, mean of 3 seeds, seed sd about 0.015): 0.546 and 0.549 without `Q95` in two runs, 0.539 with it.
 - Dropped as identifiers, provenance or selection flags: `TOK_ID` (the device is the group column), `DIVNAME` (a device's own name for its divertor era), `LCUPDATE`, `DATE`, `SHOT`, `TIME`, `TIME_ID`, `T1`, `T2`, `TPI` (ASDEX only), `ISEQ` (a device's scan label), the beam source codes `BSOURCE`, `BSOURCE2`, the TRANSP torques `TORQBM`, `TORQIN` and `SPIN` (mostly missing), and every standard-set flag (`STANDARD`, `SELDB*`, `IAEA92`, `DB2P5`, `DB2P8`, `DB3IS`, `DB3V5`, `IAE2000N`, `IAE2000X`, `HMWS2003`, `IAE2004S`, `IAE2004I`, `DB3DONLY`, `HMWS2005`, `OJK2006`, `STDDB4V5`, `AAREA`, `STD3`); the empty columns (`FBS`, `RHOQ2`, `WROT`, the main-species rotation, `PMAIN`, `PDIV`, `GP_MAIN`, `GP_DIV`) go with them.
-- Kept as the design's parameters: current, field, `Q95` (a design specification; neither IPB98(y,2) nor ITPA20 uses it) and the drift direction; line-averaged density and fuelling; fuel and beam gases; size and shape; the heating powers, beam energy, co-injected fraction and torque; configuration, wall, divertor and limiter materials, wall conditioning (`EVAP`), pellets and gas puffing, the heating schemes.
-- Added: `P_loss_planned`, the planned loss power `POHM + PNBI + PICRH + PECRH - PFLOSS` (a missing part counts as 0; none is missing or non-positive in the shipped rows), the scaling laws' power without the dW/dt measured in the discharge. Gain of the realised `PLTH` (RMSE of ln tau, 9 shipped splits): least squares on the eight scaling logs 0.309 with `PLTH`, 0.350 with the planned power, 0.414 with no power; LightGBM on the other shipped features with each 0.538, 0.539 and 0.526 (mean of 3 seeds, seed sd about 0.013). The gain is the old ASDEX's dW/dt (|dW/dt| / `PLTH` median 13% there, under 1% on JET and ASDEX Upgrade).
-- Potential leak, kept on purpose: `Q95` comes from the equilibrium fit; on ASDEX the codebook multiplies it by (1 + 0.5 `BEILI2`^2), and within a device log(`Q95` / the cylindrical q from `IP`, `BT`, `AMIN`, `RGEO`, `KAPPA`) correlates 0.49 with `BEILI2`, the dropped beta. Across devices it gives nothing (measured with `PLTH` and `PHASE` still in): least squares on the eight scaling logs 0.309 without it, 0.435 with it; LightGBM 0.549 with it, 0.547 without.
+- Kept as the design's parameters: current, field and the drift direction; line-averaged density and fuelling; fuel and beam gases; size and shape; the heating powers, beam energy, co-injected fraction and torque; configuration, wall, divertor and limiter materials, wall conditioning (`EVAP`), pellets and gas puffing, the heating schemes.
+- Added: `P_loss_planned`, the planned loss power `POHM + PNBI + PICRH + PECRH - PFLOSS` (a missing part counts as 0; none is missing or non-positive in the shipped rows), the scaling laws' power without the dW/dt measured in the discharge. Gain of the realised `PLTH` (RMSE of ln tau, 9 shipped splits): least squares on the eight scaling logs 0.309 with `PLTH`, 0.350 with the planned power, 0.414 with no power; LightGBM on the other shipped features with each 0.538, 0.539 and 0.526 (mean of 3 seeds, seed sd about 0.013; measured with `Q95` still in). The gain is the old ASDEX's dW/dt (|dW/dt| / `PLTH` median 13% there, under 1% on JET and ASDEX Upgrade).
 - `PHASE` with the scaling logs (and `PLTH`) lowered the least-squares RMSE from 0.309 to 0.274 (LightGBM 0.549 with it, 0.550 without); it is dropped as an outcome, the regime the rows are restricted to is the design's.
 - `IP` and `BT` ship as magnitudes: their signs are each device's orientation convention (the codebook: "CMOD: Normally negative IP values", "AUG: Normally negative BT values"), not physics; `IGRADB` keeps the drift direction relative to the X-point.
 - `FUELRATE` holds blanks for missing values in the release; they are read as missing. `NEL` is stored as integers in m^-3.
 - Sentinels for missing values are read as missing: `INDENT` = -9,999,999 and `XPLIM` = -9.999e-09 (the same 825 JET rows), `ENBI` = -9.999e-09 (35 ASDEX Upgrade rows), `FUELRATE` = -9.999e-09 (3 ASDEX Upgrade rows).
-- Note: the held-out devices ask for extrapolation in size, which tree models do not do. On the 9 shipped splits (RMSE of ln tau, lower is better, untuned): the training mean 1.08, LightGBM on all features 0.54, ordinary least squares on the logs of the eight IPB98(y,2) inputs (current, field, density, planned loss power, major radius, elongation, inverse aspect ratio, mass) 0.35. With JET in the test fold (3 of 9 splits) LightGBM scores 0.61 to 1.14, the least-squares fit 0.23 to 0.26. Random rows instead of devices: LightGBM 0.11.
+- Note: the held-out devices ask for extrapolation in size, which tree models do not do. On the 9 shipped splits (RMSE of ln tau, lower is better, untuned): the training mean 1.08, LightGBM on all features 0.55, ordinary least squares on the logs of the eight IPB98(y,2) inputs (current, field, density, planned loss power, major radius, elongation, inverse aspect ratio, mass) 0.35. With JET in the test fold (3 of 9 splits) LightGBM scores 0.60 to 1.12, the least-squares fit 0.23 to 0.26. Random rows instead of devices: LightGBM 0.11.
 - Note: the published IPB98(y,2) and ITPA20 formulas score 0.30 and 0.30 with the planned loss power (0.26 and 0.27 with the release's `PLTH`), but they are no reference rule for this task: IPB98(y,2) was fitted on 1,325 of the shipped rows (11 of the 13 devices), ITPA20 on DB5.2.3 itself. The same least-squares fit on all rows, test devices included, scores 0.220 against 0.326 fitted per split, so the formulas win by having seen the test devices.
 - Time basis: UnseenGroup: the use case is a tokamak the data does not contain, so the split holds out whole devices (13) with all their discharges; each row is a steady time slice whose engineering parameters were set before the shot. Not tested: a later period on the same machines, and extrapolation in size beyond JET to ITER.
 
@@ -223,6 +222,8 @@ Repeated 3-fold cross-validation keeping each group of `device` whole (shuffled 
 Every test fold holds tokamaks the model has not seen. The 13 devices are very uneven (JET 2,652 rows, ASDEX Upgrade 2,133, then 431 and fewer down to TFTR's 2), so the three folds differ widely in size. The database release (DB2, DB3/4, DB5) was weighed as a temporal key and not taken: the use case is a new machine, not a later campaign on the same ones.
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 1,159 to 5,724 rows, test 290 to 4,855 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
@@ -272,11 +273,11 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 ### Feature summary
 
 <details>
-<summary>Show the table (59 rows)</summary>
+<summary>Show the table (58 rows)</summary>
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
-| NEL | Float64 | 0 | 0 | 4915 | 8.019e+19, 1.051e+20, 3.41e+19, 3.91e+19, 3.361e+19, 1.037e+20, 4.317e+19, 1.10… |
+| NEL | Float64 | 0 | 0 | 4915 | 1.051e+20, 8.019e+19, 3.41e+19, 1.037e+20, 3.361e+19, 3.91e+19, 1.068e+20, 3.56… |
 | ECHLOC | category | 2100 | 34.92 | 5 | NONE, UNKNOWN, OUT, IN, LFS_UPPER |
 | ECHMODE | category | 1723 | 28.65 | 4 | NONE, X, UNKNOWN, O |
 | PREMAG | category | 1192 | 19.82 | 2 | NO, YES |
@@ -290,45 +291,44 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 | ICSCHEME | category | 0 | 0 | 6 | NONE, UNKNOWN, HMIN, H2NDHARM, HE3MIN-T, OFF |
 | ICANTEN | category | 0 | 0 | 5 | NONE, DIPOLE, UNKNOWN, MONOPOLE, OFF |
 | device | category | 0 | 0 | 13 | JET, AUG, ASDEX, D3D, JT60U, PDX, JFT2M, PBXM, CMOD, COMPASS |
-| TORQ | float64 | 5047 | 83.92 | 967 | 3.272, 3.126, -32.5146, -9.3681, -12.8631, -13.9194, -29.2053, -4.8975, -11.69,… |
-| XPLIM | float64 | 3703 | 61.57 | 1963 | 0.09, 0.106, 0.087, 0.111, 0.056, 0.0, 0.07, 0.06, 0.11, 0.205 |
-| IEML | float64 | 2966 | 49.32 | 43 | 0.0, 2140.0, 5127.0, 5487.0, 5117.0, 4032.0, 4101.0, 5453.0, 4178.0, 3049.0 |
-| FUELRATE | float64 | 1776 | 29.53 | 2610 | 0.0, 1.912e+22, 1.913e+22, 1.914e+22, 1.915e+22, 1.91e+22, 1.916e+22, 1.931e+22… |
+| TORQ | float64 | 5047 | 83.92 | 967 | 3.0478, -14.3379, -23.8314, -20.0482, -10.5172, -6.2815, -16.8436, -21.346, -11… |
+| XPLIM | float64 | 3703 | 61.57 | 1963 | 0.09, 0.106, 0.087, 0.06, 0.056, 0.0, 0.11, 0.111, 0.07, 0.149 |
+| IEML | float64 | 2966 | 49.32 | 43 | 0.0, 2140.0, 4101.0, 5117.0, 5127.0, 4032.0, 5487.0, 5453.0, 4111.0, 3049.0 |
+| FUELRATE | float64 | 1776 | 29.53 | 2610 | 0.0, 1.912e+22, 1.913e+22, 1.914e+22, 1.915e+22, 1.91e+22, 1.931e+22, 1.928e+22… |
 | ECHFREQ | float64 | 1735 | 28.85 | 4 | 0.0, 140000000000.0, 110000000000.0, 60000000000.0 |
-| INDENT | float64 | 866 | 14.4 | 60 | 0.0, 0.1898, 0.1674, 0.1585, 0.1604, 0.1308, 0.1401, 0.1538, 0.1436, 0.1148 |
+| INDENT | float64 | 866 | 14.4 | 60 | 0.0, 0.1898, 0.1465, 0.1463, 0.1507, 0.1846, 0.1109, 0.1767, 0.04, 0.1148 |
 | IGRADB | float64 | 381 | 6.34 | 2 | 1.0, -1.0 |
-| DELTAU | float64 | 365 | 6.07 | 4023 | 0.0, 0.174, 0.18, 0.177, 0.179, 0.1112, 0.1171, 0.176, 0.1151, 0.17 |
-| DELTAL | float64 | 365 | 6.07 | 3621 | 0.0, 0.43, 0.3807, 0.3793, 0.494, 0.42, 0.3835, 0.2763, 0.3881, 0.2832 |
-| COCTR | float64 | 355 | 5.9 | 76 | 1.0, 0.722, 0.38, 0.4722, 0.5313, 0.6079, 0.4485, 0.5577, 0.487, 0.608 |
-| SEPLIM | float64 | 140 | 2.33 | 4462 | 0.18, 0.039, 0.037, 0.043, 0.044, 0.042, 0.046, 0.04, 0.045, 0.038 |
-| ENBI | float64 | 126 | 2.1 | 3197 | 42000.0, 0.0, 60030.0, 53000.0, 60160.0, 59990.0, 60070.0, 60020.0, 60050.0, 60… |
-| PICRHC | float64 | 32 | 0.53 | 1250 | 0.0, 2179000.0, 2135000.0, 1188000.0, 1037000.0, 3482000.0, 3345000.0, 1860000.… |
-| AREA | float64 | 16 | 0.27 | 3265 | 0.5027, 1.364, 1.351, 1.233, 1.363, 1.246, 1.249, 1.347, 1.344, 1.342 |
-| Q95 | float64 | 15 | 0.25 | 3827 | 2.97, 3.0, 3.82, 3.36, 3.32, 2.99, 3.369, 3.337, 3.326, 3.119 |
+| DELTAU | float64 | 365 | 6.07 | 4023 | 0.0, 0.18, 0.174, 0.177, 0.179, 0.1112, 0.176, 0.1151, 0.1171, 0.249 |
+| DELTAL | float64 | 365 | 6.07 | 3621 | 0.0, 0.43, 0.3807, 0.494, 0.3835, 0.42, 0.3793, 0.3881, 0.3595, 0.352 |
+| COCTR | float64 | 355 | 5.9 | 76 | 1.0, 0.38, 0.722, 0.4779, 0.4749, 0.5479, 0.5758, 0.4676, 0.416, 0.485 |
+| SEPLIM | float64 | 140 | 2.33 | 4462 | 0.18, 0.039, 0.037, 0.043, 0.046, 0.044, 0.042, 0.04, 0.045, 0.064 |
+| ENBI | float64 | 126 | 2.1 | 3197 | 42000.0, 0.0, 60030.0, 53000.0, 60160.0, 60070.0, 59990.0, 60020.0, 60010.0, 60… |
+| PICRHC | float64 | 32 | 0.53 | 1250 | 0.0, 2179000.0, 2135000.0, 1188000.0, 3015000.0, 1528000.0, 2633000.0, 1592000.… |
+| AREA | float64 | 16 | 0.27 | 3265 | 0.5027, 1.364, 1.351, 1.363, 1.233, 1.246, 1.347, 1.249, 1.344, 1.93 |
 | ICFREQ | float64 | 2 | 0.03 | 66 | 0.0, 30000000.0, 42400000.0, 36500000.0, 80000000.0, 42300000.0, 37000000.0, 40… |
-| DELTA | float64 | 1 | 0.02 | 3661 | 0.0, 0.2406, 0.246, 0.2495, 0.2533, 0.2423, 0.2527, 0.2524, 0.2277, 0.2389 |
-| PECRHC | float64 | 1 | 0.02 | 378 | 0.0, 1278000.0, 1140000.0, 600000.0, 1287000.0, 1292000.0, 1005000.0, 1120000.0… |
+| DELTA | float64 | 1 | 0.02 | 3661 | 0.0, 0.2406, 0.246, 0.2495, 0.2423, 0.2533, 0.2524, 0.2389, 0.2277, 0.2527 |
+| PECRHC | float64 | 1 | 0.02 | 378 | 0.0, 1140000.0, 600000.0, 1278000.0, 1988000.0, 1311000.0, 1198000.0, 1011000.0… |
 | IP | float64 | 0 | 0 | 3249 | 1000000.0, 1001000.0, 1002000.0, 1800000.0, 999800.0, 1027000.0, 999100.0, 9990… |
-| BT | float64 | 0 | 0 | 3026 | 1.993, 2.469, 2.001, 1.992, 2.191, 2.465, 2.204, 2.48, 3.08, 2.473 |
-| XGASA | float64 | 0 | 0 | 14 | 0.0, 2.0, 1.0, 4.0, 20.18, 14.0, 39.95, 3.0, 14.01, 39.95 |
-| MEFF | float64 | 0 | 0 | 1591 | 2.0, 1.5, 1.0, 1.987, 1.989, 1.988, 1.99, 1.991, 1.993, 1.992 |
+| BT | float64 | 0 | 0 | 3026 | 1.993, 2.469, 2.001, 1.992, 2.191, 2.48, 2.204, 3.08, 2.465, 2.486 |
+| XGASA | float64 | 0 | 0 | 14 | 0.0, 2.0, 1.0, 4.0, 20.18, 14.0, 39.95, 14.01, 3.0, 39.95 |
+| MEFF | float64 | 0 | 0 | 1591 | 2.0, 1.5, 1.0, 1.987, 1.989, 1.988, 1.991, 1.99, 1.993, 1.992 |
 | PGASA | float64 | 0 | 0 | 5 | 2.0, 1.0, 2.5, 3.0, 4.0 |
-| RGEO | float64 | 0 | 0 | 1997 | 1.4, 1.649, 1.642, 1.654, 1.653, 1.641, 1.648, 1.645, 1.65, 1.643 |
-| AMIN | float64 | 0 | 0 | 3450 | 0.4, 0.617, 0.619, 0.618, 0.613, 0.62, 0.612, 0.609, 0.5142, 0.5053 |
-| KAPPA | float64 | 0 | 0 | 2298 | 1.0, 1.769, 1.77, 1.767, 1.773, 1.799, 1.791, 1.78, 1.771, 1.789 |
+| RGEO | float64 | 0 | 0 | 1997 | 1.4, 1.649, 1.642, 1.654, 1.653, 1.641, 1.648, 1.645, 1.643, 1.647 |
+| AMIN | float64 | 0 | 0 | 3450 | 0.4, 0.617, 0.619, 0.618, 0.613, 0.62, 0.609, 0.5142, 0.612, 0.616 |
+| KAPPA | float64 | 0 | 0 | 2298 | 1.0, 1.769, 1.77, 1.767, 1.773, 1.78, 1.771, 1.791, 1.789, 1.799 |
 | KAPPAA | float64 | 0 | 0 | 3966 | 1.0001, 1.599, 1.618, 1.588, 1.592, 1.595, 1.601, 1.625, 1.629, 1.587 |
-| KAREA | float64 | 0 | 0 | 3556 | 1.565, 1.568, 1.578, 1.562, 1.563, 1.592, 1.574, 1.576, 1.558, 1.573 |
-| VOL | float64 | 0 | 0 | 3560 | 13.79, 13.73, 13.8, 12.82, 12.98, 12.85, 12.83, 12.71, 13.6, 13.69 |
-| SURFFORM | float64 | 0 | 0 | 5876 | 22.1079, 23.2133, 59.0326, 131.6239, 131.5475, 23.7689, 64.2022, 177.7053, 136.… |
-| POHM | float64 | 0 | 0 | 4912 | 0.0, 204800.0, 152800.0, 186100.0, 208100.0, 352800.0, 147800.0, 191000.0, 1701… |
-| PINJ | float64 | 0 | 0 | 3632 | 0.0, 3450000.0, 3600000.0, 3250000.0, 3500000.0, 2430000.0, 2420000.0, 2501000.… |
-| PINJ2 | float64 | 0 | 0 | 2527 | 0.0, 2508000.0, 2509000.0, 2507000.0, 2516000.0, 2512000.0, 2515000.0, 2510000.… |
-| PNBI | float64 | 0 | 0 | 4224 | 0.0, 4970000.0, 4891000.0, 4957000.0, 4974000.0, 4976000.0, 4982000.0, 4944000.… |
-| PFLOSS | float64 | 0 | 0 | 4977 | 0.0, 147300.0, 274200.0, 152600.0, 366800.0, 303400.0, 232500.0, 295500.0, 4509… |
-| PECRH | float64 | 0 | 0 | 379 | 0.0, 1278000.0, 1140000.0, 600000.0, 1236000.0, 346200.0, 1098000.0, 1051000.0,… |
-| PICRH | float64 | 0 | 0 | 1274 | 0.0, 2469000.0, 1743000.0, 3767000.0, 1398000.0, 2632000.0, 1395000.0, 1832000.… |
-| P_loss_planned | float64 | 0 | 0 | 5923 | 4789100.0, 4816700.0, 4817600.0, 4813700.0, 4755100.0, 4749000.0, 4756100.0, 60… |
-| log_tau_th | float64 | 0 | 0 | 5102 | -2.2424, -2.1337, -2.2586, -2.1875, -2.2509, -2.1111, -2.2808, -2.0739, -2.1261… |
+| KAREA | float64 | 0 | 0 | 3556 | 1.565, 1.568, 1.578, 1.563, 1.562, 1.592, 1.574, 1.558, 1.573, 1.576 |
+| VOL | float64 | 0 | 0 | 3560 | 13.79, 13.73, 13.8, 12.85, 12.98, 12.82, 13.69, 13.6, 12.83, 12.71 |
+| SURFFORM | float64 | 0 | 0 | 5876 | 22.1079, 23.2133, 131.5475, 131.6239, 59.0326, 48.0915, 48.7846, 59.738, 26.454… |
+| POHM | float64 | 0 | 0 | 4912 | 0.0, 204800.0, 152800.0, 186100.0, 227000.0, 195200.0, 191000.0, 116000.0, 1701… |
+| PINJ | float64 | 0 | 0 | 3632 | 0.0, 3450000.0, 3600000.0, 3250000.0, 3500000.0, 2501000.0, 2420000.0, 2430000.… |
+| PINJ2 | float64 | 0 | 0 | 2527 | 0.0, 2508000.0, 2509000.0, 2507000.0, 2516000.0, 2510000.0, 2512000.0, 2515000.… |
+| PNBI | float64 | 0 | 0 | 4224 | 0.0, 4970000.0, 4891000.0, 4957000.0, 4974000.0, 4969000.0, 4982000.0, 4944000.… |
+| PFLOSS | float64 | 0 | 0 | 4977 | 0.0, 274200.0, 147300.0, 530300.0, 366800.0, 333100.0, 295500.0, 190900.0, 5171… |
+| PECRH | float64 | 0 | 0 | 379 | 0.0, 1140000.0, 1278000.0, 600000.0, 1198000.0, 1522000.0, 346200.0, 1009000.0,… |
+| PICRH | float64 | 0 | 0 | 1274 | 0.0, 2469000.0, 1743000.0, 2632000.0, 2675000.0, 2243000.0, 1702000.0, 1547000.… |
+| P_loss_planned | float64 | 0 | 0 | 5923 | 4817600.0, 4789100.0, 4813700.0, 4816700.0, 6765100.0, 2541100.0, 4796000.0, 85… |
+| log_tau_th | float64 | 0 | 0 | 5102 | -2.2424, -2.1337, -2.2586, -2.2808, -2.2509, -2.1875, -2.1111, -2.1261, -2.0739… |
 | XGASZ | int64 | 0 | 0 | 7 | 0, 1, 2, 10, 7, 18, 16 |
 | PGASZ | int64 | 0 | 0 | 2 | 1, 2 |
 | BGASA | int64 | 0 | 0 | 5 | 2, 1, 0, 3, 4 |
@@ -347,13 +347,12 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 ### Numeric features
 
 <details>
-<summary>Show the table (46 rows)</summary>
+<summary>Show the table (45 rows)</summary>
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
 | IP | 6014 | 1.4091e+06 | 817309 | 159300 | 5.134e+06 |
 | BT | 6014 | 2.20774 | 0.583745 | 0.8132 | 5.821 |
-| Q95 | 5999 | 3.82883 | 0.878297 | 1.873 | 11.13 |
 | IGRADB | 5633 | 0.986508 | 0.163727 | -1 | 1 |
 | IEML | 3048 | 67.7708 | 549.152 | 0 | 5541 |
 | NEL | 6014 | 5.964e+19 | 3.24813e+19 | 1.166e+19 | 4.26e+20 |
