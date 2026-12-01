@@ -69,7 +69,7 @@ are optimistic for a new hospital, because diagnosis and study are entangled (is
 
 **Main points:** Confirm the patient split with its stated optimism (decide with `tcga_pancancer_tumor_type` and
 `cns_tumor_methylation_classification`), keep age and sex although their missingness follows the study, keep
-acute megakaryoblastic leukaemia as a class beside acute myeloid leukaemia, and keep every gene.
+acute megakaryoblastic leukaemia as a class beside acute myeloid leukaemia, and keep every gene. Recheck (2026-12-01, for Andrej): issues 6, 7, 8 and 9 (`Selection Bias` for settled diagnoses of research cohorts, the split's declared basis when a new hospital sends the tumour, the `Class-dependent Recording` marker with the classes one study holds, the 155 relapse and post-treatment samples whose diagnosis was already known).
 
 **Record judgment:** valid. A data descriptor in Scientific Data with a public GEO deposit, consistently processed
 RNA-seq from 37 studies; the paediatric cut is a task of its own beside `tcga_pancancer_tumor_type` (336 TCGA rows of
@@ -189,6 +189,148 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
 
    [^type]: **SPLIT-34**: patient data without dates is experimental results when the data has no time dimension (a tumour's type measured on banked specimens); a catalogue is the growing database or programme itself, not a one-off deposit or a closed programme.
    [^cat]: **SPLIT-36** and **SPLIT-37**: a catalogue whose use case stays with items like those it holds takes the family-key step, which holds out whole families such as a site or a survey.
+
+6. **Mark the record `Selection Bias`, as its rows are settled diagnoses of research cohorts with the rare diagnoses left out?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules (the selection-bias pattern, the field check of a score and the use-case rule amended on 2026-11-11); decided alike with `sarcoma_methylation_classification` issue 7, `tcga_pancancer_tumor_type` issue 5 and `cns_tumor_methylation_classification` issue 4, opened today; nobody raised it before.
+   * **Problem:**
+     - 2,368 of the 3,256 datasets come from three research programmes (TARGET 1,337, St Jude 695, TCGA 336) whose tumours carry a settled, harmonised diagnosis, and the 84 rare diagnoses a tumour board meets (211 datasets) are dropped by the class floor, while the use case is a tumour whose diagnosis is uncertain.
+     - `fit_reason` names both gaps, but the record carries no `Selection Bias`, which the selection-bias pattern gives for "only typical or confirmed cases" and which all three siblings are asked to carry today[^sb6].
+   * **Background:** the label is the source's harmonised clinical diagnosis (histology, immunophenotype, cytogenetics), found by a work-up apart from the RNA-seq, so it is ground truth under the amended use-case rule and not a cross-check of the profile[^use6]. Treehouse's own clinical partner hospitals (11 studies, 300 datasets) are the rows nearest the use case, but their diagnoses are settled too.
+   * **Effect on the task:** none on the data; the scores hold for settled diagnoses of the 27 commoner types.
+   * **Experiments:** today's task probe (10,000 of the 54,573 features drawn at random, 30 splits):
+
+     | Measure | Value | Source |
+     |---|---|---|
+     | Log loss, selected linear / linear / LightGBM / random forest / class shares | 0.159 / 0.161 / 0.257 / 0.438 / 2.582 | task probe |
+     | Macro ROC AUC, linear | 0.999 (`solved` flag) | task probe |
+     | Datasets from TARGET, St. Jude and TCGA | 2,368 of 3,256 (73%) | clinical table |
+     | Rare diagnoses dropped by the floor | 84 diagnoses, 211 datasets | decision table |
+
+   * **Unknown:** the field's figure for the same question (Comitani et al. 2023 report accuracy among several metrics on their own series) was not read for this recheck, so the field check stops at our own probe.
+   * **Consistency:** `sarcoma` and `lung_adenocarcinoma_metastasis` carry the marker with an approximate fit; `lung_cancer` was retired because the slide settles its label, which does not hold for a diagnosis from a full work-up[^tp11_6].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Approximate fit, no marker (implemented) | `fit_reason` names settled diagnoses and the dropped rare ones; no marker | no change | misses a concern the three siblings are asked to mark |
+     | b | Add `Selection Bias` | the marker, an Assessment line with the counts above, the field's figure added to the fit once read | same as the siblings; names the gap in the record | none found |
+     | c | Retire like `lung_cancer` | `No (Retired)`, `No Good Target / Scientific Discovery` | no task scored on settled cases only | the label comes from a separate work-up and expression diagnosis is in clinical use; departs from `sarcoma` |
+
+   * **Recommendation:** b; a concern flag that leaves the verdict. **Decision:** a, b or c (decide alike with the three siblings)?
+
+   **Notes for the AI:** on b, add `Selection Bias` to `decision_markers`, an Assessment line (2,368 of 3,256 from TARGET, St. Jude and TCGA; 84 diagnoses and 211 datasets below the floor; the task probe's log losses), the field's figure from Comitani et al. 2023 (PMC10033451) in `fit_reason` once read, a CC line and `Andrej` in `checked_by`. On c, `No (Retired)` with the marker and a CC line, `v2_path` cleared, the folder removed.
+
+   [^sb6]: **Selection bias** (selection.md, Patterns; Andrej, 2026-10-20): rows not drawn from the population the use
+     case predicts for, such as only typical or confirmed cases (`sarcoma`), are marked `Selection Bias`; the verdict is
+     usually still `Yes`, and the gap is named in `fit_reason`.
+   [^use6]: **USE-1** (Must; amended 2026-11-11): a label read from the specimen the features measure and settled before
+     them leaves only a cross-check; a label found by a separate work-up is ground truth, also for a retrospective
+     series of resolved cases.
+   [^tp11_6]: **TP-11** (Must): check the score against what the field reports; a gap from selected rows is explained by
+     the selection, and a score in line with the field needs nothing more.
+
+7. **Declare the split's basis as a new patient of the compendium's studies, or as a tumour sent by a hospital the data does not hold?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's split decision tree; the port declared the first answer with no curator words; decided alike with `tcga_pancancer_tumor_type` issue 6, `cns_tumor_methylation_classification` issue 5 and `sarcoma_methylation_classification` issue 6, and with issue 1 here (the split itself) and issue 5 (the collection type).
+   * **Problem:**
+     - The definition declares whole patients held out for a new item of the kinds the data holds, while its own time basis and splits comment say the scores are optimistic for "a hospital or study whose sequencing the compendium does not hold", the case Treehouse's clinical partners bring[^leaf7].
+     - On that reading the tree takes the place step: the 37 studies fail the enough-groups check (4 classes come from one study alone, 11 have only one study with 3 or more donors), so they count as one place, and as 212 patients have 2 to 8 datasets the walk ends at whole patients held out with the other place untested[^place7].
+     - That leaf (`UnseenGroup`, units, the other place untested) no definition has reached yet, so it goes to a reviewer, unlike the siblings' forced random leaf, which they reach because each patient there has one row.
+   * **Background:** the clinical table names each dataset's study (`study_id`, dropped as a feature) and repository; the places differ in kind: TARGET is a multi-centre programme, St. Jude and each of Treehouse's 11 partner studies (300 datasets) one institution, and TCGA's tissue source site is in its barcode. No hospital column was missed, unlike the CNS sibling.
+   * **Effect on the task:** none on the rows or the folds; the README's time-basis line says either that the diagnosis is fixed and other hospitals are untested, or that the use case holds out a place the split cannot.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | A new patient of the compendium's studies (implemented) | `Timeless` on the item leaf; other hospitals named as untested in the prose | no change; same as `sarcoma` | the declared basis is not the use the fit and splits comment describe |
+     | b | A tumour from a hospital the data does not hold | `UnseenGroup` on the place step's units leaf, the study named as the place left untested | the tag says the use asks for more than the split tests; in step with the recommendation for `tcga_pancancer_tumor_type` and `cns_tumor_methylation_classification` | a leaf with no precedent, for a reviewer to add |
+
+   * **Recommendation:** b, decided with the siblings: Treehouse's clinical use is a partner hospital sending a new child's tumour; issue 1's study split would be the place step's grouped leaf, which the enough-groups check rules out. **Decision:** a or b?
+
+   **Notes for the AI:** on b, set `split_leaf = "L-PLACE.units"` and `TimeBasis("UnseenGroup", ...)` naming the study as the place (37 studies, 4 classes from one alone, 11 with one study of 3 or more donors) and the transfer left untested (the 0.984 to 0.85 drop of the splits comment); the reviewer adds the leaf's first example to the split tree; re-run `dataset check` and the split tests. If issue 5 takes the catalogue type, its notes apply instead.
+
+   [^leaf7]: **SPLIT-36** (the split decision tree, walked from the collection type) and **SPLIT-34** (banked tumour
+     specimens are experimental results): the tree's first question for them is what the model meets in use, a new
+     item of the kinds held or another laboratory, site or instrument.
+   [^place7]: Place step of the split tree: several places that fail the enough-groups check (every test fold holding
+     whole groups with every class present) count as one; with one place, units of several rows met new give whole
+     units held out with the other place untested; a leaf no definition reached goes to a human reviewer (**SPLIT-36**).
+
+8. **Add the `Class-dependent Recording` marker, and keep the classes that one study holds?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules on class-dependent recording; the definition fixes two recording marks of the study and keeps two more with a note, but the record has no marker and no curator ruled on the keeps; decided alike with `tcga_pancancer_tumor_type` issue 1, `sarcoma_methylation_classification` issue 3 and `cns_tumor_methylation_classification` issue 6.
+   * **Problem:**
+     - The study is recorded with the class: 4 classes come from one study alone (65 datasets: cervical, breast and melanoma from TCGA, the dysembryoplastic neuroepithelial tumour from THR11) and 7 more take 90% or more from one, and the expression tells studies apart within a diagnosis at a median ROC AUC of 0.97.
+     - The definition already fixed two marks of the study (TPM written precision, the age's decimals) and keeps the study trace in the expression and the missing age and sex with notes, and the marker rule asks for `Class-dependent Recording` whenever the artefact was fixed or kept, which all three siblings carry[^cdr8].
+     - A class from a separate source is dropped once the source confirms it, and a fourth keep of a class-tied route calls for the written line the across-datasets item on route classes asks for[^l14_8].
+   * **Background:** all 3,256 datasets are poly(A) RNA-seq through one pipeline (the compendium's PolyA edition), so no library-protocol route exists; the route is the study's sequencing. The format mark is gone: today, 99.8% of the positive values of TCGA/TARGET and of the other studies are written with 8 or more decimals and 96% with 15 or more (300 random genes), so the leak probe's number-format score (0.990 on 10,000 genes, against 0.988 for all features) reads which genes are zero.
+   * **Effect on the task:** holding out the study lowers accuracy from 0.984 to 0.85 where a class keeps 30 or more training datasets (TARGET's acute myeloid leukaemia 0.98 to 0.35); the route itself (rows of one study pulled towards the classes only that study holds) is not measured.
+   * **Experiments:** counted today on the clinical table of the shipped cut:
+
+     | Study | Classes it holds alone or at 90% or more | Datasets of these classes |
+     |---|---|---|
+     | TCGA | cervical, breast, melanoma (alone); testicular 0.98, thyroid 0.94, pheochromocytoma 0.92 | 210 |
+     | St. Jude (THR24) | acute megakaryoblastic leukaemia 0.99, choroid plexus carcinoma 0.96 | 119 |
+     | TARGET | rhabdoid tumour 0.96, Wilms tumour 0.91 | 211 |
+     | THR11 | dysembryoplastic neuroepithelial tumour (alone) | 12 |
+
+   * **Unknown:** the route test needs a model run (on the cluster): score TCGA's rows of the mixed classes (glioma, hepatocellular carcinoma, adrenocortical carcinoma, synovial sarcoma) and the other studies' rows of the same classes, and compare the probability each puts on the TCGA-only classes, as `sarcoma` did for its arrays.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | No marker, all 27 classes (implemented) | the two fixes and the two kept notes stand; no marker | no change | the record misses the marker the rule asks for; the keeps carry no curator call |
+     | b | Add the marker, keep all 27 classes | `Class-dependent Recording` (fixed and kept with notes); the route test run and noted | every class trains and tests; same as the three siblings so far | the classes one study holds stay |
+     | c | Add the marker, drop the 4 classes one study holds alone | 23 classes, 3,191 datasets | no class that is a single study | the 7 classes at 90% or more stay; loses young-adult carcinomas TCGA alone holds |
+     | d | Add the marker, drop the 11 classes at 90% or more | 16 classes, 2,704 datasets | no class a study nearly owns | loses 552 datasets and Wilms tumour, rhabdoid tumour and the megakaryoblastic leukaemia |
+
+   * **Recommendation:** b, with the route test run before Andrej rules on c, and the line for keeps decided once for the four datasets. **Decision:** a, b, c or d?
+
+   **Notes for the AI:** on b, add `Class-dependent Recording` to `decision_markers` with an Assessment line (fixed: TPM precision, age decimals; kept with notes: the study trace in the expression, age and sex missing by study), run the route test on the cluster and add its numbers to the "diagnosis is entangled with the study" bullet, a CC line and `Andrej` in `checked_by`. On c or d, drop the classes in `_clean` after the floor (`largest study's share` of the decision table, 1.00 or 0.90 and above), update `predicted`, the counts and the notes, re-run `dataset check` and the task and leak probes.
+
+   [^cdr8]: **LEAK-13 to LEAK-15** and **LEAK-39** (Must): class-specific recording is harmonised or dropped after
+     measuring what the fix removes; the marker `Class-dependent Recording` says, for any dataset where they apply,
+     whether the artefact was fixed, kept with a note or is still open.
+   [^l14_8]: **LEAK-14** (Must): a class that comes from a separate source or assay is dropped once the paper confirms
+     it. `sarcoma_methylation_classification` issue 3: the second keep of a class-tied recording; a third calls for a
+     written amendment (the across-datasets item on route classes).
+
+9. **Drop the 155 relapse and post-treatment samples, whose diagnosis was known before they were sequenced?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules: the rule on labels already known when the features are recorded was amended on 2026-11-29 to drop a group of rows the source names, such as recurrent presentations; nobody raised it before.
+   * **Problem:**
+     - The TARGET and TCGA barcodes name 155 datasets as recurrent or post-treatment samples (TARGET sample types 04, 40, 41, 42 and 02; TCGA 02), taken after the diagnosis the row is labelled with was made.
+     - For them the label is already known when the expression is recorded, and the amended rule drops such a named group and keeps the rest[^sel7_9].
+   * **Background:** 125 of the 155 patients also have a diagnosis sample in the data, in the same fold under the patient grouping; 30 enter only through a later sample. The other studies give no sample type, so their timing is unstated and the rule does not reach them; the grouping text names "diagnosis and relapse" samples.
+   * **Effect on the task:** small; no class falls below the 10-donor floor.
+
+     | Class | Later samples | Datasets before / after |
+     |---|---|---|
+     | acute myeloid leukaemia | 71 (43 recurrent marrow, 25 post-treatment marrow, 3 other) | 452 / 381 |
+     | acute lymphoblastic leukaemia | 65 | 880 / 815 |
+     | neuroblastoma | 9 | 217 / 208 |
+     | Wilms tumour | 5 | 143 / 138 |
+     | glioma | 5 (TCGA recurrent) | 347 / 342 |
+     | all | 155 | 3,256 / 3,101 (patients 3,010 / 2,980) |
+
+   * **Consistency:** `pheochromocytoma_paraganglioma_metastasis` dropped its recurrent presentations (2026-11-29); `stroke_prediction` and `cdc_diabetes_health_indicators` are the retirements for undatable known labels.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Keep them (implemented) | 3,256 datasets | a tumour board does re-profile relapses | rows whose label was known before the profile |
+     | b | Drop the samples the barcodes name | 3,101 datasets of 2,980 patients | follows the amended rule and its precedent | 155 fewer datasets, 30 patients leave |
+     | c | Keep them with a written exception | a note that a relapse re-profile can revise the diagnosis | keeps the rows | a departure without a fact that sets it apart: the label is the first diagnosis, not a revision |
+
+   * **Recommendation:** b. **Decision:** a, b or c?
+
+   **Notes for the AI:** on b, drop in `shipped_cut` (before the class floor) the datasets whose TARGET sample type (fourth barcode field, first two characters) is 02, 04, 40, 41 or 42 and whose TCGA sample type (characters 14-15) is 02; keep TCGA 06 (metastatic) and 05 (new primary), whose timing is unstated; add the count to `changes` and a curation-notes bullet, remove "and relapse" from the grouping text, update the row and patient counts; re-run `dataset check` and the task probe.
+
+   [^sel7_9]: **SEL-7** (Must; amended 2026-11-29, Lennart): a label already known when the features are recorded is
+     predicted by nobody; when the source shows that for a group of rows it names the label may already be known
+     (patients who come back with a recurrence), that group is dropped and the rest kept; when the timing is unstated,
+     the rule does not apply.
 
 **Review panel:** ship after changes (mediator). Full panel; the rebuttal round was skipped because the advocate's and the critic's briefs converged. Claim audit: no claim refuted. Column audit: one cleaning fix, the precision mark left by the TPM rounding (applied). After the fix, 98% of the positive values of every study are written with 15 or more decimals (the direct count). The leak probe's format check still scores macro ROC AUC 0.975 (0.978 before), but it counts at most 8 decimals, so it reads which genes are zero, which is expression, not the mark. Split audit: right with notes (patient split, optimism stated). Task gamer: barely gameable (formats about 0.002 log loss). Blind review: include with changes (finds it near-trivial and too wide; issue 4). Applied with no decision: every TPM rounded alike, the five THR49 second deposits dropped, the near pairs checked by id noted, diagnosis from scratch named in the fit, the Comitani et al. metrics re-read (fallback kept). Disputed and handed over: the split (issue 1), age and sex missingness (issue 2), the AMKL class (issue 3), width (issue 4). The panel's reports below predate the drop (3,261 datasets; 3,256 after it).
 

@@ -193,7 +193,7 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
      - The tree types a reference set of banked tumours as experimental results, and for a new item of the kinds the data holds it ends at a random split with the `Timeless` basis, which the port declares[^leaf].
      - If the use case is a tumour sent by a lab outside the 31 referring centres (the use issue 2's option b would test), the tree takes the place step instead, and with centres too concentrated by class to hold out it ends at a random split forced from a group, with a group basis naming the centre[^place].
    * **Effect on the task:** none on the data; the README says either that the class is fixed and other centres are untested, or that the split is random although the use case holds out a centre (the centre effect of issue 2).
-   * **Consistency:** `cns_tumor_methylation_classification` (no centre column), `sarcoma` and `lung_adenocarcinoma_metastasis` declare option a.
+   * **Consistency:** `cns_tumor_methylation_classification` (52 tissue sources in the paper's Supplementary Table 2, its own split basis open as issue 5), `sarcoma` and `lung_adenocarcinoma_metastasis` declare option a.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
