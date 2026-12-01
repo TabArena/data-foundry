@@ -1,0 +1,6 @@
+name: smartshark_release_defect_prediction
+holder: Andrej
+stage: review
+claimed_at: '2026-12-01T10:15:06Z'
+expires_at: '2026-12-08T10:15:06Z'
+note: 'Wide and many-class datasets from PR #67 (Andrej)'

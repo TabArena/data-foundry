@@ -1,6 +1,6 @@
 name: uniform_soybean_tests_yield
 holder: Andrej
-stage: triage
+stage: review
 claimed_at: '2026-11-25T15:04:34Z'
-expires_at: '2026-12-02T15:04:34Z'
-note: 'TabBench-Bio review: the benchmark''s records (Andrej)'
+expires_at: '2026-12-08T10:15:06Z'
+note: 'Wide and many-class datasets from PR #67 (Andrej)'
