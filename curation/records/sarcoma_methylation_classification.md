@@ -254,7 +254,7 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
    * **Problem:**
      - `manifestation` is missing for all 28 controls, as a control tissue is no tumour, and for 28 of the 1,049 tumours, so with three sites it flags the 28 controls and 4 tumours.
      - A sample sent for typing arrives as a suspected tumour with its manifestation entered, so the blank tells the class from a fact the sender does not hold[^leak13_8].
-   * **Effect on the task:** small as measured, since the betas recognise the controls too; the drop of `manifestation` alone was not measured.
+   * **Effect on the task:** none as measured: dropping `manifestation` alone moves the log loss by +0.0002 (SE 0.0001), inside the noise, since the betas recognise the controls too.
    * **Experiments:** the task gamer's logistic regression (3,000 top-variance probes with the clinical columns, 30 splits, log loss):
 
      | Variant | Log loss |
@@ -262,7 +262,18 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
      | As shipped | 0.1119 |
      | Plus format features (missing values, exact 0 and 1 betas, clinical missingness) | 0.1116 |
      | Without `site` and `manifestation` | 0.1046 |
-     | Without `manifestation` alone | not measured |
+
+     Rerun (2026-12-01) on the shipped frame and its 30 splits: the same model (C=0.05, standardised on the training rows, missing betas set to the training mean, clinical columns one-hot with missing as a level), the 3,000 probes picked by variance over each split's training rows and, as the gamer did, over all rows. Differences are paired over the 30 splits against the shipped columns (`site`, `site_tissue`, `manifestation`):
+
+     | Variant | Log loss, probes by training variance | Log loss, probes by all-row variance | Difference to shipped (training variance): mean, SE, range over splits |
+     |---|---|---|---|
+     | As shipped | 0.1101 | 0.1093 | |
+     | Plus format features | 0.1100 | 0.1091 | -0.0002, SE 0.0001, -0.0006 to +0.0007 |
+     | Without `site`, `site_tissue` and `manifestation` | 0.1045 | 0.1039 | -0.0056, SE 0.0006, -0.0119 to +0.0011 |
+     | Without `manifestation` alone | 0.1103 | 0.1095 | +0.0002, SE 0.0001, -0.0003 to +0.0007 |
+     | `site` and `manifestation`, no `site_tissue` | 0.1107 | 0.1098 | +0.0005, SE 0.0001, -0.0005 to +0.0014 |
+
+     The run without clinical columns reproduces the gamer's 0.1046 (0.1045), and the format features again gain 0.0002 to 0.0003; the shipped row scores 0.0018 below the gamer's 0.1119, which predates the cleaning of `site` (197 spellings then, 186 places now). The SE treats the 30 splits as independent, though the ten repeats share rows, so the per-split range is the safer noise guide.
 
    * **Consistency:** `gallstone_disease` dropped `Hyperlipidemia`, recorded for one class only, and `heart_failure_followup_survival` set outcome-filled values back to missing; the CNS sibling ships no clinical columns, so this is a call for this dataset only.
    * **Options:**
@@ -273,7 +284,7 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
      | b | Drop `manifestation` | `site` and `site_tissue` stay | no class-specific blank; the measured variant without the clinical columns scored better | loses primary, recurrence or metastasis for the tumours |
      | c | Drop the three control classes | 1,049 tumours, 60 classes | no non-tumour class and no convention left | the classifier has the controls for samples with too little tumour; departs from the CNS sibling, which keeps its 9 |
 
-   * **Recommendation:** b, if a run without `manifestation` alone (logistic regression as the gamer's, 30 splits) costs nothing beyond the noise of about 0.0005; else a, with the convention named as a kept potential leak. **Decision:** a, b or c?
+   * **Recommendation:** b: the run without `manifestation` alone costs +0.0002 (SE 0.0001), inside the noise of about 0.0005, so the condition set for b holds. **Decision:** a, b or c?
 
    **Notes for the AI:** a model run is needed before applying b (on the cluster, not the login machine): the gamer's logistic regression with and without `manifestation`, same probes and splits. On b, drop `manifestation` in `_clean`, rewrite the Clinical columns and Controls bullets of `curation_comments`, `known` in `task_summary` and the Outcome's feature list; on a, add a `Potential leak, kept on purpose:` bullet for the blanks. Re-run `dataset check` and the leak probe.
 
