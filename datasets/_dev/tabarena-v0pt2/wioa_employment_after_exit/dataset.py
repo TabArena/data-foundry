@@ -6,11 +6,13 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
 from data_foundry.definition import (
     AbstractCuratedDataset,
     Decision,
     FeatureTypes,
     Metric,
+    Source,
     TaskSummary,
     Temporal,
     TemporalSplits,
@@ -685,16 +687,31 @@ class WioaEmploymentAfterExit(AbstractCuratedDataset):
 
     # Dataset
     unique_name = "wioa_employment_after_exit"
-    year = "2026"
     domain = "social science"
-    source = "GOV Website"
-    source_url = "https://www.dol.gov/agencies/eta/performance/results/national"
-    license = (
-        "Public domain (US Government work); DOL ETA's disclaimer makes receipt of the data an agreement to use it "
-        "for valid research purposes only, not to identify any individual, and to suppress published summaries of "
-        "fewer than 3 individuals"
+    sources = (
+        Source(
+            role="publication",
+            platform="GOV Website",
+            url="https://www.dol.gov/agencies/eta/performance/results/national",
+            license=(
+                "Public domain (US Government work); DOL ETA's disclaimer makes receipt of the data an agreement to use "
+                "it for valid research purposes only, not to identify any individual, and to suppress published "
+                "summaries of fewer than 3 individuals"
+            ),
+            year="2026",
+            bibtex="""
+                @misc{dol_eta_wioa_performance_records_2026,
+                  title = {{WIOA} Individual Performance Records (Public Use File), {PY} 2023 {Q4}, {PY} 2024 {Q4} and {PY} 2025 {Q3}},
+                  author = {{U.S. Department of Labor, Employment and Training Administration}},
+                  year = {2026},
+                  howpublished = {\\url{https://www.dol.gov/agencies/eta/performance/results/national}},
+                  note = {Record layout: PY 2025 Q3 WIOA Performance Records Public Use File, Social Policy Research Associates, July 2026}
+                }
+            """,
+        ),
     )
     data_tags = ("Spatial",)
+    split_leaf = "L-ORDER.windows"
     download_description = """
         The WIOA Individual Performance Records public use files of the US Department of Labor, Employment and Training Administration (no login): PY 2025 Q3 from the national results page, PY 2024 Q4 and PY 2023 Q4 from its Performance Data Archive page (https://www.dol.gov/node/167922). The PY 2023 Q4 link ends in .csv and serves the unzipped CSV (5.4 GB).
 
@@ -706,15 +723,6 @@ class WioaEmploymentAfterExit(AbstractCuratedDataset):
         wget "https://www.dol.gov/sites/dolgov/files/ETA/Performance/pdfs/PY2025/WIOA%20Performance%20Records%20Public%20Use%20File%20Disclaimer_PY2025.pdf"
 
         The first run writes wioa_exiters_q2_employment.parquet next to them (`_prepare_raw_files`: the matured exits of each file's range, all programmes).
-    """
-    bibtex = """
-        @misc{dol_eta_wioa_performance_records_2026,
-          title = {{WIOA} Individual Performance Records (Public Use File), {PY} 2023 {Q4}, {PY} 2024 {Q4} and {PY} 2025 {Q3}},
-          author = {{U.S. Department of Labor, Employment and Training Administration}},
-          year = {2026},
-          howpublished = {\\url{https://www.dol.gov/agencies/eta/performance/results/national}},
-          note = {Record layout: PY 2025 Q3 WIOA Performance Records Public Use File, Social Policy Research Associates, July 2026}
-        }
     """
     curation_comments = """
         We start with three WIOA Individual Performance Records public use files of DOL ETA (PIRL items; record layout by Social Policy Research Associates, SPRA): PY 2023 Q4 (report quarter ending 2024-06-30), PY 2024 Q4 (2025-06-30) and PY 2025 Q3 (2026-03-31).
@@ -764,7 +772,7 @@ class WioaEmploymentAfterExit(AbstractCuratedDataset):
         splits=TemporalSplits(window=3, unit="months", cutoffs=("2024-04-01", "2024-07-01", "2024-10-01"), gap=9),
     )
     splits_comment = """
-        Three test windows of one quarter of exits each: October to December 2024 (newest), July to September 2024 and April to June 2024. Each trains on the exits up to nine months before its window (a 9-month gap): 703,369, 626,808 and 541,907 exits, 68.7%, 61.2% and 53.0% of the frame. The outcome of an exit is employment in the second quarter after its exit quarter, read from the state's unemployment insurance wage records. For the newest training quarter (Q-4) that is quarter Q-2, which ended three months before the window starts, and employers report a quarter's wages within about a month of its end (the general UI reporting rule; an inference, not read in a source here), so a state refitting its model when a window starts holds these labels. A 6-month gap would admit labels of quarter Q-1, which ends as the window starts. DOL's own files fill an outcome only four quarters after the exit quarter, to take in interstate and supplemental wage matches, which turn about 0.5% to 1% of labels to employed later; a 12-month gap that waited for them would leave the oldest window below half the rows in training, and the newest training quarter is worth about +0.002 ROC AUC at equal training size (gap 9 against 12). The gap also keeps a returning person's later-measured label out of training. The exits of January to March 2024 (77,215) fall in the gap of every window and are in no split; January to March 2025 is out of the frame (see the notes).
+        A test window is one quarter of exits, and each trains on the exits up to nine months before it. With the gap, a quarter before April 2024 would train on less than half the rows (the oldest window here trains on 53.0%), and January to March 2025 is out of the frame, so the windows are the three newest quarters, each a different season (SPLIT-15). The outcome of an exit is employment in the second quarter after its exit quarter, read from the state's unemployment insurance wage records. For the newest training quarter (Q-4) that is quarter Q-2, which ended three months before the window starts, and employers report a quarter's wages within about a month of its end (the general UI reporting rule; an inference, not read in a source here), so a state refitting its model when a window starts holds these labels. A 6-month gap would admit labels of quarter Q-1, which ends as the window starts. DOL's own files fill an outcome only four quarters after the exit quarter, to take in interstate and supplemental wage matches, which turn about 0.5% to 1% of labels to employed later; a 12-month gap that waited for them would leave the oldest window below half the rows in training, and the newest training quarter is worth about +0.002 ROC AUC at equal training size (gap 9 against 12). The gap also keeps a returning person's later-measured label out of training. The exits of January to March 2024 (77,215) fall in the gap of every window and are in no split; January to March 2025 is out of the frame (see the notes).
     """
 
     prepared_raw_files = (PREPARED_FILE,)

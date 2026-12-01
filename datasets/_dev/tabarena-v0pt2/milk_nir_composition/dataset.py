@@ -6,11 +6,13 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
 from data_foundry.definition import (
     AbstractCuratedDataset,
     Decision,
     FeatureTypes,
     Metric,
+    Source,
     Spectrum,
     TaskSummary,
     Temporal,
@@ -116,29 +118,34 @@ class MilkNirComposition(AbstractCuratedDataset):
 
     # Dataset
     unique_name = "milk_nir_composition"
-    year = "2023"
     domain = "chemistry & material science"
-    source = "Other"
-    source_url = "https://doi.org/10.5281/zenodo.8263430"
-    license = "CC BY 4.0"
+    sources = (
+        Source(
+            role="publication",
+            platform="Other",
+            url="https://doi.org/10.5281/zenodo.8263430",
+            license="CC BY 4.0",
+            year="2023",
+            bibtex=r"""
+                @dataset{diazolivares2023milknir,
+                  author = {Diaz-Olivares, Jose A. and van Nuenen, Arnout and Gote, Martin J. and Fonseca Diaz, Valeria and
+                            Saeys, Wouter and Adriaens, Ines and Aernouts, Ben},
+                  title = {Near-infrared spectra dataset of milk composition in transmittance mode},
+                  year = {2023},
+                  version = {0.0.1},
+                  publisher = {Zenodo},
+                  doi = {10.5281/zenodo.8263430},
+                  url = {https://doi.org/10.5281/zenodo.8263430}
+                }
+            """,
+        ),
+    )
     data_tags = ()
     download_description = """
         mkdir -p local-data-warehouse/milk_nir_composition
         wget -O local-data-warehouse/milk_nir_composition/data_table.csv \\
           "https://zenodo.org/records/8263430/files/data_table.csv?download=1"
         md5sum local-data-warehouse/milk_nir_composition/data_table.csv  # 7cd61315ad73fbdc6461ad85f59b6f90
-    """
-    bibtex = r"""
-        @dataset{diazolivares2023milknir,
-          author = {Diaz-Olivares, Jose A. and van Nuenen, Arnout and Gote, Martin J. and Fonseca Diaz, Valeria and
-                    Saeys, Wouter and Adriaens, Ines and Aernouts, Ben},
-          title = {Near-infrared spectra dataset of milk composition in transmittance mode},
-          year = {2023},
-          version = {0.0.1},
-          publisher = {Zenodo},
-          doi = {10.5281/zenodo.8263430},
-          url = {https://doi.org/10.5281/zenodo.8263430}
-        }
     """
     curation_comments = """
         We start with `data_table.csv` (Zenodo record 8263430, version 0.0.1, 2023-08-18, md5 7cd61315...; 1,224 rows x 1,038 columns), described in the data paper Diaz-Olivares et al., Data in Brief 51 (2023) 109767 (doi 10.1016/j.dib.2023.109767).
@@ -180,8 +187,9 @@ class MilkNirComposition(AbstractCuratedDataset):
             gap=3,
         ),
     )
+    split_leaf = "L-ORDER.windows"
     splits_comment = """
-        Four test windows, each one measurement week of the trial: weeks 8 (from 2017-07-25), 7 (from 2017-07-11), 6 (from 2017-06-27) and 5 (from 2017-06-13), each window three days from its start, which holds all of that week's samples, taken over 1 to 3 days (162, 168, 84 and 166 milkings). Each trains on every earlier week (1,062, 894, 810 and 644 milkings, 53% of the rows for the oldest window), the calibration maintenance the source asks for ("how to maintain them in time", data paper section 1; the research article: "By adding new samples to the calibration set ... the models can be made robust"). The test weeks are two weeks apart, so the calibration is refitted every fortnight; on a farm the references come from milk recording every 4 to 6 weeks. A three-day gap stands for the laboratory's delay ("within no more than three days"); each test week starts 4 to 13 days after the last milking of the week before it, so the gap removes no row. The source's real-time evaluation trained once on week 1 and tested on weeks 2 to 8 (Diaz-Olivares et al. 2020); week 4 and earlier need not be test windows here, as four windows with more than half of the rows on their train side exist (week 4's would hold 47.8%; SPLIT-14). The cows recur across the windows, as on a farm: 98.1% of a window's test milkings on average (98.8% pooled) are of a cow seen in training; four cows that calved during the trial appear only in weeks 6 to 8 and are new to the model in their first test window.
+        Four test windows, each one measurement week of the trial: weeks 8 (from 2017-07-25), 7 (from 2017-07-11), 6 (from 2017-06-27) and 5 (from 2017-06-13), each window three days from its start, which holds all of that week's samples, taken over 1 to 3 days (162, 168, 84 and 166 milkings). Each trains on every earlier week (1,062, 894, 810 and 644 milkings, 53% of the rows for the oldest window), the calibration maintenance the source asks for ("how to maintain them in time", data paper section 1; the research article: "By adding new samples to the calibration set ... the models can be made robust"). The test weeks are two weeks apart, so the calibration is refitted every fortnight; on a farm the references come from milk recording every 4 to 6 weeks. A three-day gap stands for the laboratory's delay ("within no more than three days"); each test week starts 4 to 13 days after the last milking of the week before it, so the gap removes no row. The source's real-time evaluation trained once on week 1 and tested on weeks 2 to 8 (Diaz-Olivares et al. 2020); week 4 and earlier need not be test windows here, as four windows with more than half of the rows on their train side exist (week 4's would hold 47.8%; SPLIT-14). An IID split of the 1,224 milkings would get 30 splits (SPLIT-15); the four weeks are all that keep half the rows for training, and a fifth (week 4) would need the curator's exception. The cows recur across the windows, as on a farm: 98.1% of a window's test milkings on average (98.8% pooled) are of a cow seen in training; four cows that calved during the trial appear only in weeks 6 to 8 and are new to the model in their first test window.
     """
     special_features = (
         Spectrum(

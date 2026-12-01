@@ -1,5 +1,31 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-01, 15 wide and many-class datasets of the large add run, ported onto main (no container built)
+
+The definitions, records and reviews of 15 datasets of the large add run (2026-11-09, Lennart), taken unchanged from
+its branch and brought to main's definition API and record rules, so they can be curated on their own:
+`aegis_bronchial_airway_lung_cancer`, `alfa_bank_credit_history_default_1m`,
+`cesnet_quic22_service_classification_1m`, `cns_tumor_methylation_classification`, `ember2024_malware_detection_1m`,
+`fpa_fod_wildfire_cause_1m`, `kumc_inpatient_aki_prediction`, `milk_nir_composition`,
+`sarcoma_methylation_classification`, `smartshark_release_defect_prediction`, `sorel_20m_malicious_pe_1m`,
+`tcga_pancancer_tumor_type`, `treehouse_pediatric_tumor_type`, `uniform_soybean_tests_yield`,
+`wioa_employment_after_exit`.
+
+- Each folder's review moved into its record's `## Review`; imports from `data_foundry.definition`; `sources` in place
+  of the single source fields; `split_leaf` on every definition and `time_basis` on the splits that are not temporal
+  (kumc's `ForcedIIDFromTemporal` tag becomes its time basis).
+- The `_1m` versions keep every training row: `version_of` and their own row budgets go, and
+  `alfa_bank_credit_history_default_1m`'s own `_make_splits` becomes a declared `Temporal(...,
+  exclude_test_entities_on="client_key")` with the same positions. The texts that said a random million per train side
+  now say the benchmark samples the train sides.
+- Records: collection type, collection facts and `collection_period` set from each source; the claim copy leaves the
+  records (the claims board holds them); `WIP (DF)` becomes `DF: Yes`.
+- New issues in the reviews, each one decision for the curator: the horizon sign-off of the temporal ones, the forced or
+  open split leaves (aegis, kumc, alfa_bank), and points where a rule amended since 2026-11-09 bears on an open issue.
+- Not checked: the raw files are not in this worktree's warehouse, so no `dataset check` ran and the READMEs are those
+  of 2026-11-09. `alfa_bank_credit_history_default_1m` needs a `time_unit` decision (its review) before it builds, and
+  its README fails the row-budget test until it is rebuilt.
+
 ## 2026-11-30, later rows that tell a test row's label: the LEAK-9 sweep (issue #164; no container built)
 
 - A new probe, `data-foundry probe later-rows`, reads each temporal dataset's shipped frame with no model: does a

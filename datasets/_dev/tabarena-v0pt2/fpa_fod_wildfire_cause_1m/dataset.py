@@ -6,12 +6,13 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
 from data_foundry.definition import (
     AbstractCuratedDataset,
     Decision,
     FeatureTypes,
     Metric,
-    RowBudget,
+    Source,
     TaskSummary,
     Temporal,
     TemporalSplits,
@@ -92,8 +93,8 @@ class FpaFodWildfireCause1m(AbstractCuratedDataset):
             "the land there; and the agency, unit and reporting system that filed the report."
         ),
         split=(
-            "Each of the calendar years 2022, 2023 and 2024 is a test window (44,931 to 49,610 fires); training is a "
-            "random million of all earlier fires from 1992 on, as for a model refit once a year."
+            "Each of the calendar years 2022, 2023 and 2024 is a test window (44,931 to 49,610 fires); training is all "
+            "earlier fires from 1992 on, as for a model refit once a year, of which a benchmark fits on a million."
         ),
         changes=(
             "We leave out the undetermined fires (15.0% of 2021's fires, 28.8% of 2023's) and those coded 'Other "
@@ -112,16 +113,30 @@ class FpaFodWildfireCause1m(AbstractCuratedDataset):
 
     # Dataset
     unique_name = "fpa_fod_wildfire_cause_1m"
-    version_of = "fpa_fod_wildfire_cause"
-    version_comment = """
-        Every train side holds 1,738,296 to 1,832,837 fires, above the 1M-row budget, so the dataset ships only as this version (definitions.md, Lennart 2026-10-21). We sample per test window (v2 split protocol): each window keeps all of its 44,931 to 49,610 fires (under 500k), and its train side is a random 1M of all earlier fires, drawn in one random order for all windows so the train sides overlap; the frame keeps only the 1,141,248 fires a split uses. The sample is random rather than the latest fires, so the train sides cover all 30 to 32 earlier years.
-    """
-    year = "2026"  # the edition we pin (PROV-9: a source that grows by editions); the first edition is of 2013
     domain = "environmental science & climate"
-    source = "GOV Website"
-    source_url = "https://doi.org/10.2737/RDS-2013-0009.7"
-    license = "Public Domain"  # US Government data, "can be used without additional permissions or fees"
+    sources = (
+        Source(
+            role="publication",
+            platform="GOV Website",
+            url="https://doi.org/10.2737/RDS-2013-0009.7",
+            license="Public Domain",  # US Government data, "can be used without additional permissions or fees"
+            year="2026",  # the edition we pin (PROV-9: a source that grows by editions); the first edition is of 2013
+            bibtex="""
+                @misc{short2026fpafod,
+                  author = {Short, Karen C.},
+                  title = {Spatial wildfire occurrence data for the United States, 1992-2024 [{FPA\\_FOD\\_20260615}]},
+                  year = {2026},
+                  edition = {7th},
+                  publisher = {Forest Service Research Data Archive},
+                  address = {Fort Collins, CO},
+                  doi = {10.2737/RDS-2013-0009.7},
+                  howpublished = {\\url{https://doi.org/10.2737/RDS-2013-0009.7}},
+                }
+            """,
+        ),
+    )
     data_tags = ("Spatial",)
+    split_leaf = "L-ORDER.windows"
     download_description = """
         The 7th edition (Short 2026, https://doi.org/10.2737/RDS-2013-0009.7) ships as sqlite, gpkg, gdb and accdb files in the USFS Research Data Archive, which answered HTTP 403 to this machine on 2026-11-08 and 2026-11-09. We read the same table from the USFS map service that serves it (layer Fire_FPA_FOD_7th_Fires, 2,661,383 records), every attribute without the geometry, in 1,331 pages of 2,000 records by OBJECTID; `_prepare_raw_files` joins the pages into fpa_fod_7th_fires.parquet and checks the record count. The service serves the current edition, so the count check fails once it moves to an 8th.
 
@@ -131,18 +146,6 @@ class FpaFodWildfireCause1m(AbstractCuratedDataset):
         for start in $(seq 1 2000 2661383); do
           curl -sS -G "$L/query" --data-urlencode "where=objectid>=$start AND objectid<$((start + 2000))" --data-urlencode "outFields=*" --data-urlencode "returnGeometry=false" --data-urlencode "orderByFields=objectid" --data-urlencode "f=json" | gzip > "pages/page_$(printf %08d $start).json.gz"
         done
-    """
-    bibtex = """
-        @misc{short2026fpafod,
-          author = {Short, Karen C.},
-          title = {Spatial wildfire occurrence data for the United States, 1992-2024 [{FPA\\_FOD\\_20260615}]},
-          year = {2026},
-          edition = {7th},
-          publisher = {Forest Service Research Data Archive},
-          address = {Fort Collins, CO},
-          doi = {10.2737/RDS-2013-0009.7},
-          howpublished = {\\url{https://doi.org/10.2737/RDS-2013-0009.7}},
-        }
     """
     curation_comments = """
         We start with the 7th edition of the Fire Program Analysis fire-occurrence database (FPA FOD, Short 2026; 2,661,383 fires of 1992-2024), every attribute of the USFS map-service layer that serves it.
@@ -163,6 +166,7 @@ class FpaFodWildfireCause1m(AbstractCuratedDataset):
         - Note: the class shares drift (power lines and equipment rise since 2019, arson falls). The fires without a determined cause or with "Other causes" are 49.1%, 48.4% and 46.7% of the 2022, 2023 and 2024 records, no rise at the end that would mark causes still being investigated (LEAK-24). The undetermined share alone rises, 15.0% (2021), 22.2%, 28.8%, 28.7% (2024), as states such as Kansas stop coding "Other causes"; within 2024 it shows no fall-off at the end (by quarter 23.5%, 30.8%, 31.4%, 28.3%, Q4 below Q3), so no censoring signature. A second edition to compare against was not obtained.
         - Note: 22,320 kept fires (1.2%) share every input with another fire, mostly separate fires at one survey-section point on one day (a lightning storm, fires along a railroad), with different names; 597 such groups hold two causes. Kept (LEAK-18): copies share their date, so they never fall on both sides of a split.
         - Note: counts computed over all rows, test rows included, help a little: fires at the same point (+0.016 to +0.021 log loss) and fires of the same unit on the same day (+0.002 to +0.013), near the noise of 0.006-0.011 (task gamer, LightGBM). A participant uses past-only counts, and same-day counts only of the fires reported so far.
+        - Row budget: every train side holds 1,738,296 to 1,832,837 fires, above TabArena v0.2's budget of 1M training rows, so the dataset ships only as this `_1m` version (Lennart, 2026-10-21). Each test window keeps all of its 44,931 to 49,610 fires (under 500k), and the train sides keep every earlier fire; a benchmark sub-samples them. Until 2026-12-01 the definition drew a random 1M of all earlier fires itself, so that the train sides covered all 30 to 32 earlier years; the framework now leaves the train sample to the benchmark, whose default takes the newest fires (an open review issue).
     """
 
     # Task
@@ -182,10 +186,9 @@ class FpaFodWildfireCause1m(AbstractCuratedDataset):
     )
 
     splits_comment = """
-        Each of the calendar years 2024, 2023 and 2022 (newest first) is a test window, and the train side is a random 1M of the fires discovered before it, from 1992 on, as for a model refit once a year after the season. A year covers every season, so no window is one atypical fire season. No gap: the cause is recorded in the fire report, closed after containment, and 10 to 15 training fires per window (0.001%) were contained only after the window began; when each cause was determined is not recorded. The reporting systems changed in 2020-2021 (curation notes): the test years are 99.9% interagency records (InFORM), the training sides 3% (2022) to 8% (2024). Recent history scores better: untuned LightGBM (300k sampled training fires) gives log loss 1.363 / 1.461 / 1.353 (2024 / 2023 / 2022) on the full history and 1.302 / 1.378 / 1.339 on the fires since 2016, and a regularized LightGBM gains 0.055 on average from the last 10 years only; the date is a feature and the recent years are on the train side, so a participant may weight them. A history from 2020 only would leave the 2022 window 88,503 training fires of its 229,751 (38.5%), and a later start (2005, 2010, 2015) is open to the curator.
+        A calendar year is the test window, and each trains on the fires discovered before it, from 1992 on, as for a model refit once a year after the season. A year covers every season, so no window is one atypical fire season. No gap: the cause is recorded in the fire report, closed after containment, and 10 to 15 training fires per window (0.001%) were contained only after the window began; when each cause was determined is not recorded. The reporting systems changed in 2020-2021 (curation notes): the test years are 99.9% interagency records (InFORM), the training sides 3% (2022) to 8% (2024). Recent history scores better: untuned LightGBM (300k sampled training fires) gives log loss 1.363 / 1.461 / 1.353 (2024 / 2023 / 2022) on the full history and 1.302 / 1.378 / 1.339 on the fires since 2016, and a regularized LightGBM gains 0.055 on average from the last 10 years only; the date is a feature and the recent years are on the train side, so a participant may weight them. A history from 2020 only would leave the 2022 window 88,503 training fires of its 229,751 (38.5%), and a later start (2005, 2010, 2015) is open to the curator.
     """
     temporal = Temporal(on="discovery_date", splits=TemporalSplits(window=1, unit="years", n_windows=3))
-    row_budget = RowBudget(train=1_000_000, test=500_000)
 
     prepared_raw_files = (PREPARED,)
 

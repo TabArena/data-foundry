@@ -7,7 +7,16 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from data_foundry.definition import AbstractCuratedDataset, Decision, FeatureTypes, Metric, TaskSummary
+
+from data_foundry.definition import (
+    AbstractCuratedDataset,
+    Decision,
+    FeatureTypes,
+    Metric,
+    Source,
+    TaskSummary,
+    TimeBasis,
+)
 
 MATRICES = {
     "450k": "GSE140686_GPL13534_matrix_processed.txt.gz",
@@ -122,14 +131,43 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
 
     # Dataset
     unique_name = "sarcoma_methylation_classification"
-    year = "2020"
     domain = "medical & healthcare"
-    # GEO series GSE140686 (public 2020-03-01) and the paper's supplementary tables (Nature Communications, 2021)
-    source = "Other"
-    source_url = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE140686"
-    license = (
-        "No licence stated on GEO for GSE140686; the paper and its supplementary data are CC BY 4.0; the probe lists "
-        "of mnp_training are MIT"
+    sources = (
+        # GEO series GSE140686 (public 2020-03-01) and the paper's supplementary tables (Nature Communications, 2021)
+        Source(
+            role="publication",
+            platform="Other",
+            url="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE140686",
+            license=(
+                "No licence stated on GEO for GSE140686; the paper and its supplementary data are CC BY 4.0; the probe "
+                "lists of mnp_training are MIT"
+            ),
+            year="2020",
+            bibtex="""
+                @article{koelsche2021sarcoma,
+                  title={Sarcoma classification by {DNA} methylation profiling},
+                  author={Koelsche, Christian and Schrimpf, Daniel and Stichel, Damian and Sill, Martin and Sahm, Felix and
+                          Reuss, David E. and Blattner, Mirjam and Worst, Barbara and Heilig, Christoph E. and Beck, Katja
+                          and others},
+                  journal={Nature Communications},
+                  volume={12},
+                  number={1},
+                  pages={498},
+                  year={2021},
+                  doi={10.1038/s41467-020-20603-4}
+                }
+            """,
+        ),
+    )
+    split_leaf = "L-EXP.random"
+    time_basis = TimeBasis(
+        "Timeless",
+        """
+        the methylation class of a profiled tumour does not change once it is assigned; the reference cases are
+        banked tumours of 1,077 patients, sent by 31 centres and studies and profiled from 2013 to 2019 (an array date
+        the definition drops), so when a tumour was profiled plays no role. Not tested: tumours from a centre the
+        reference set does not hold, or profiled on a later array.
+        """,
     )
     download_description = """
         We download GEO's processed matrices of GSE140686 (minfi `preprocessIllumina` per sample, 2019-11-19; the
@@ -147,20 +185,6 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
         MNP=https://raw.githubusercontent.com/mwsill/mnp_training/ece7262015b896d31078d8125091c83c06158d59/filter
         for f in xy_11551probes.vh20151030.txt snp_7998probes.vh20151030.txt amb_3965probes.vh20151030.txt \\
             epicV1B2_32260probes.vh20160325.txt; do wget -P filter $MNP/$f; done
-    """
-    bibtex = """
-        @article{koelsche2021sarcoma,
-          title={Sarcoma classification by {DNA} methylation profiling},
-          author={Koelsche, Christian and Schrimpf, Daniel and Stichel, Damian and Sill, Martin and Sahm, Felix and
-                  Reuss, David E. and Blattner, Mirjam and Worst, Barbara and Heilig, Christoph E. and Beck, Katja
-                  and others},
-          journal={Nature Communications},
-          volume={12},
-          number={1},
-          pages={498},
-          year={2021},
-          doi={10.1038/s41467-020-20603-4}
-        }
     """
     curation_comments = """
         We start with GEO's processed beta matrices of GSE140686 (450k and EPIC) and the paper's Supplementary Data 1 (Koelsche et al. 2021), which gives the methylation class of each of the 1,077 reference cases.

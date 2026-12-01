@@ -8,7 +8,18 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from data_foundry.definition import AbstractCuratedDataset, Decision, FeatureTypes, Grouping, Metric, TaskSummary, decode
+
+from data_foundry.definition import (
+    AbstractCuratedDataset,
+    Decision,
+    FeatureTypes,
+    Grouping,
+    Metric,
+    Source,
+    TaskSummary,
+    TimeBasis,
+    decode,
+)
 
 # The label window: a file counts as defective when a validated bug that was in it at the release is fixed within
 # this many days after the release (curation notes, the target bullet).
@@ -65,11 +76,28 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
 
     # Dataset
     unique_name = "smartshark_release_defect_prediction"
-    year = "2021"
     domain = "technology & internet"
-    source = "Other"  # the authors' Zenodo replication kit, the first release of this data
-    source_url = "https://doi.org/10.5281/zenodo.5675024"
-    license = "Apache-2.0"  # Zenodo: "All materials are licensed under the Apache 2.0 License (see LICENSE file)"
+    sources = (
+        Source(
+            role="publication",
+            platform="Other",  # the authors' Zenodo replication kit, the first release of this data
+            url="https://doi.org/10.5281/zenodo.5675024",
+            license="Apache-2.0",  # Zenodo: "All materials are licensed under the Apache 2.0 License (see LICENSE file)"
+            year="2021",
+            bibtex="""
+                @article{herbold2022problems,
+                  title = {Problems with {SZZ} and features: An empirical study of the state of practice of defect prediction data collection},
+                  author = {Herbold, Steffen and Trautsch, Alexander and Trautsch, Fabian and Ledel, Benjamin},
+                  journal = {Empirical Software Engineering},
+                  volume = {27},
+                  number = {2},
+                  pages = {42},
+                  year = {2022},
+                  doi = {10.1007/s10664-021-10092-4}
+                }
+            """,
+        ),
+    )
     download_description = """
         The release-level archive of the authors' replication kit on Zenodo (doi 10.5281/zenodo.5675024, 616 MB, md5 e81b745db794beecfcabd4e8cff14036); the archive DO_NOT_USE_release-level-data.tar.gz (6M-SZZ labels) is not used, as the authors ask.
         mkdir -p local-data-warehouse/smartshark_release_defect_prediction && cd local-data-warehouse/smartshark_release_defect_prediction
@@ -78,18 +106,6 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
         wget -O LICENSE https://zenodo.org/api/records/5675024/files/LICENSE/content
         wget -O Replication-Notebook.ipynb https://zenodo.org/api/records/5675024/files/Replication-Notebook.ipynb/content
         tar xzf release-level-data.tar.gz   # release-level-data/<project>-<version>{_aggregated.csv,.json,_bug_fixes.json}
-    """
-    bibtex = """
-        @article{herbold2022problems,
-          title = {Problems with {SZZ} and features: An empirical study of the state of practice of defect prediction data collection},
-          author = {Herbold, Steffen and Trautsch, Alexander and Trautsch, Fabian and Ledel, Benjamin},
-          journal = {Empirical Software Engineering},
-          volume = {27},
-          number = {2},
-          pages = {42},
-          year = {2022},
-          doi = {10.1007/s10664-021-10092-4}
-        }
     """
     curation_comments = """
         We start with the 398 files `<project>-<version>_aggregated.csv` of release-level-data.tar.gz (the authors' replication kit, IND-JLMIV+R labels), each release dated from its `<project>-<version>.json`: 154,271 file-release rows of 38 projects, 2001-07-14 to 2018-08-17, 4,189 numeric features (the paper says 4,198; the ISSUE block has 63 columns, not 72).
@@ -129,6 +145,16 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
         context="none",
         definition="""
             One group is an Apache project with all its releases. The source's experiment is cross-project: "We then use all data from projects other than the release for training, the data from the release itself for testing" (Herbold et al. 2022, Sec. 5.9), the setting of a team without defect data of its own. Holding out whole projects also keeps every release of a file on one side: a bug labels a file in every release between its inducing change and its fix, so a file's earlier release in training would hand over the label of its later one. Each row is one prediction, made from that file's measures at its release.
+        """,
+    )
+    split_leaf = "L-PLACE.groups"
+    time_basis = TimeBasis(
+        "UnseenGroup",
+        """
+        the source's experiment is cross-project: a team without defect data of its own predicts its release from
+        the releases of other projects (Herbold et al. 2022, Sec. 5.9), so whole projects are held out and the release
+        dates are not weighed. It cannot test a later release of a project the model knows, nor a later era of all
+        projects.
         """,
     )
     splits_comment = """

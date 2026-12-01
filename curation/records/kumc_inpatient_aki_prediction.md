@@ -3,6 +3,7 @@ unique_name: kumc_inpatient_aki_prediction
 name: Multi-perspective AKI prediction in general hospital populations (KUMC EMR)
 checked_by:
 - Lennart
+- Andrej
 data_foundry_status:
 - 'DF: Yes'
 suggestion: 'Yes'
@@ -11,8 +12,15 @@ decision_markers:
 - Selection Bias
 tags:
 - AI-Filled (Verify)
+- 'Samples: Over Time'
+- 'Time: Lost'
+- 'Target: Varying Delay'
+- 'Entities: Recur'
+- 'Features: Read Later'
+- Clinical Study
 original_source: Other
 year: '2018'
+collection_period: Nov 2007 - Dec 2016
 domain: medical & healthcare
 problem_type: Binary Classification
 source_links:
@@ -185,6 +193,30 @@ moment and the decision (Perspective #2, risk at admission); the label counts eq
    **Notes for the AI:** on B, in `dataset.py`: `RACE_LABELS = {1: "White", 2: "African American", 3: "Asian", 4: "Other"}`, `BASE_NAMES["race"] = "race"`, decoded with the others in `_clean`, `race` in `categorical`; rewrite the race bullet (inferred, with the shares); re-run `dataset check` and the dtype probes.
 
    [^c12r]: **CLEAN-12** (Should; amended 2026-11-01, Lennart): "A code whose codebook says in words what it means is decoded into those words"; "A code with no words (an id, a detector column, an anonymized code) stays as shipped."
+
+4. **Keep the random split of stays, declared forced from a lost time order?**
+
+   * **Raised (AI, 2026-12-01):** in the port of the definition onto main's split decision tree and time-basis rules; the random split ships unchanged, its `ForcedIIDFromTemporal` tag now declared as the time basis, and the tree's forced leaf goes to you.
+   * **Problem:**
+     - The use case scores later admissions, but the file has no admission date and no patient key, and its row order is unrelated to the features, so no order can be rebuilt.
+     - The split decision tree, walked from a clinical study for later patients at the same hospital, ends at a forced random split, which a reviewer sees[^tree].
+     - Only you can replace it: with a reason to treat later admissions as interchangeable with these, or by declining the risk of a forced split and retiring the task[^forced].
+   * **Background:** the stays run from November 2007 to December 2016, across the switch from ICD-9 to ICD-10 coding, and the record's facts are samples over time, time lost, a target known only at discharge, and features read after admission.
+   * **Effect on the task:** the score is likely optimistic by an unknown amount against a split by admission date; nothing in the file can measure it.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Random stays, forced (implemented) | random stays as now; time basis `ForcedIIDFromTemporal`, naming the later years as untested | the only split the file allows; says plainly what it cannot test | optimistic by an unknown amount for a later year |
+     | b | Random stays, assumed stationary | the same split; time basis `AssumedStationaryRelation` with your reason and name | the KDIGO creatinine criteria and the kidney physiology they read do not change with the year | nine years of changing practice and a coding switch stand against it; no measurement backs it |
+     | c | Retire as too risky | the task leaves, marked `Not Representative` | no score that may flatter a hospital's later admissions | the only public admission-day AKI task of a general hospital, open under CC0, leaves |
+
+   * **Recommendation:** a: the coding switch and nine years of practice stand against assuming the relation flat, and the forced tag already names what stays untested. **Decision:** a, b or c?
+
+   **Notes for the AI:** a keeps `split_leaf = "L-FORCED.random"` and the forced time basis. On b: `time_basis = TimeBasis("AssumedStationaryRelation", <the curator's reason, eight words or more, naming why time cannot be measured and what a dated release would test>, set_by=<curator>, on=<date>)` and `split_leaf = "L-FORCED.assumed-random"`; update the split bullet of the curation notes and `task_summary.split`. On c: the record's suggestion `No` with the `Not Representative` marker (leaf `L-FORCED.too-risky`), and the folder retired as the other retirements were. Re-run the split and time-basis tests.
+
+   [^tree]: **SPLIT-36**: the split is decided by walking the split decision tree from the record's collection type; a clinical study for later patients at the same clinic with no recorded date takes the order and windows step, and an order that is lost leads to the forced step, whose questions on a reason and on the risk only a person answers. **SPLIT-34**: collection types.
+   [^forced]: **SPLIT-8** and **SPLIT-32**: a forward use case without usable time ships a forced split whose time basis names why and what stays untested; a person may instead give a reason from the domain or the use case (`AssumedStationaryRelation`) where nothing can be measured, or decline the risk and retire the task.
 
 **Review panel:** ship after changes (mediator). Tier full: the claim, column and split auditors, the domain
 practitioner, the blind reviewer, the task gamer and the precedent checker, then the advocate and the critic with one

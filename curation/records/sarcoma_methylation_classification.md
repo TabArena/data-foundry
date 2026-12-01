@@ -3,6 +3,7 @@ unique_name: sarcoma_methylation_classification
 name: 'Sarcoma classification by DNA methylation profiling: reference set (1,077) and validation set (428), GEO GSE140686'
 checked_by:
 - Lennart
+- Andrej
 data_foundry_status:
 - 'DF: Yes'
 suggestion: 'Yes'
@@ -13,8 +14,11 @@ decision_markers:
 tags:
 - AI-Filled (Verify)
 - Many features
+- 'Samples: No Time Dimension'
+- Experimental Results
 original_source: Other
 year: '2020'
+collection_period: Jul 2013 - Jan 2019
 domain: medical & healthcare
 required_split:
 - Random (IID)
@@ -59,11 +63,13 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (made: `site` cleaned losslessly and `site_tissue` added, the Ewing's apostrophe, the `Class-dependent Recording` marker for the array type, task_summary and splits_comment naming the referring centre as the larger hidden group (+0.57 log loss against +0.019 for chip mates; a centre split leaves about 74 unseen-class test rows per fold), the Controls and clinical-columns notes reworded on the measured null, the date, abstention, small-class and shared-array note fixes); disputed: SEL-4 (clustering-only classes, one test with cns_tumor_methylation_classification), SPLIT-29/30/31 (referring centre), LEAK-39/LEAK-15 (array route kept, with tcga_pancancer_tumor_type's BCGSC), TP-1/TP-3 (near the ceiling); for the curator: issues 1-4. Priority 4: gap + (multiclass thin), use case + (classifier in routine sarcoma pathology, 29 of 59 discrepant cases revised), source + (Nature Communications paper, GEO), shape + (1,077 patients, 405,844 features), risk - (clustering-drawn labels, centre and array tied to the class, near the ceiling).
 
+**Assessment (AI, 2026-12-01):** port onto main's collection facts: `Experimental Results` with `Samples: No Time Dimension`, as patient data whose target is a tumour's class measured on banked specimens (SPLIT-34, rule 5; the precedents `sarcoma` and `lung_adenocarcinoma_metastasis`). One tumour per patient and the class exists with the profile, so no `Time:`, `Target:` or `Entities:` fact. `collection_period` Jul 2013 - Jan 2019: Supplementary Data 1's `Batch` (the array date) runs from 2013-07-04 to 2019-01-10, with 64 of 1,077 cases undated. Split leaf L-EXP.random with the `Timeless` time basis; the shipped random split is unchanged. Whether the use case is a tumour from another centre instead (a forced random split with a group basis) is issue 6 of the review, tied to issue 2.
+
 ## Review
 
 **Outcome:** added. The DKFZ reference set of the sarcoma methylation classifier (Koelsche et al. 2021, GEO GSE140686): 1,077 tumours, one per patient, 405,842 CpG beta values plus the site, its tissue and the manifestation, 63 methylation classes (the four clustering-only chondrosarcoma subgroups shipped as their two families), random 3 x 10 folds stratified by class, log loss as the fallback metric. The panel recommends shipping after changes; the changes are made (`site` cleaned and `site_tissue` added, the Ewing's apostrophe, the `Class-dependent Recording` marker, the referring centre named in the task summary and the split notes, the notes on controls, dates, abstention, small classes and shared arrays). No container is built yet: very wide frames hit pyarrow's read limit, a build blocker, fixed in the package before the build. Kept as in the CNS sibling, with no issue: the 40 arrays shared with `cns_tumor_methylation_classification`, the three control classes, and `site` and `manifestation` as inputs. `dataset check`: 0 errors and one warning, `task_stratify_high_cardinality` (63 classes, ten of 7 cases). The panel proposes accepting it with the builder's sentence, "63 classes of 7 to 59 tumours; stratifying on the target keeps every class in every training side". That sentence is not yet in `accepted_check_warnings`; issue 5 asks whether to accept it. Two more checks, duplicates and pure feature values, were skipped for width (`dataset_duplicates_skipped`, `dataset_pure_feature_value_skipped`) and run by hand with nothing found. `Bone, limbs, upper limbs, femur` (4 rows) is kept as in the source and noted.
 
-**Main points:** One test for clustering-drawn classes in both methylation datasets (issue 1); keep the random split with the referring centre stated (issue 2); keep the array type's small shortcut, decided with `tcga_pancancer_tumor_type` (issue 3); judge the value after the build, as the score is near the ceiling (issue 4).
+**Main points:** One test for clustering-drawn classes in both methylation datasets (issue 1); keep the random split with the referring centre stated (issue 2); keep the array type's small shortcut, decided with `tcga_pancancer_tumor_type` (issue 3); judge the value after the build, as the score is near the ceiling (issue 4). Port onto main (2026-12-01): issue 6 (the split's declared basis, with issue 2).
 
 **Record judgment:** valid. A diagnostic classifier in routine use, from a Nature Communications paper and its GEO deposit; one tumour per patient, no leak in the shipped columns. The record now carries `Class-dependent Recording` for the array type, which follows the class (31 of 63 classes on one array) but gives a small measured shortcut.
 
@@ -179,6 +185,28 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
    * **Recommendation:** A. **Decision:** accept the warning with this text, yes or no?
 
    **Notes for the AI:** on yes, add to `accepted_check_warnings` in `dataset.py`: `task_stratify_high_cardinality`: "63 classes of 7 to 59 tumours; stratifying on the target keeps every class in every training side". Re-run `dataset check`.
+
+6. **Declare the split's basis as a new patient's tumour, or as a tumour from a centre the data does not hold?**
+
+   * **Raised (AI, 2026-12-01):** in the port of the definition onto main's split decision tree; neither option changes the split or the scores, only its declared basis and the README's time-basis line.
+   * **Problem:**
+     - The tree types a reference set of banked tumours as experimental results, and for a new item of the kinds the data holds it ends at a random split with the `Timeless` basis, which the port declares[^leaf].
+     - If the use case is a tumour sent by a lab outside the 31 referring centres (the use issue 2's option b would test), the tree takes the place step instead, and with centres too concentrated by class to hold out it ends at a random split forced from a group, with a group basis naming the centre[^place].
+   * **Effect on the task:** none on the data; the README says either that the class is fixed and other centres are untested, or that the split is random although the use case holds out a centre (the centre effect of issue 2).
+   * **Consistency:** `cns_tumor_methylation_classification` (no centre column), `sarcoma` and `lung_adenocarcinoma_metastasis` declare option a.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | A new patient's tumour (implemented) | `Timeless`: the class is fixed once assigned; other centres named as untested | matches the use case's wording and issue 2's recommendation; same as the siblings | the centre effect stays in the notes, not in the declared basis |
+     | b | A tumour from another centre | `Timeless` plus a group basis on the referring centre (a random split forced from a group) | names the centre effect in the declared basis | departs from the siblings; fits only if the use case is a new lab |
+
+   * **Recommendation:** a, decided with issue 2: b only if issue 2 names a new lab as the use case. **Decision:** a or b?
+
+   **Notes for the AI:** on b, set `split_leaf = "L-PLACE.random"`, keep the `Timeless` time basis and add `group_basis = GroupBasis(...)` (imported from `data_foundry.definition`) naming the referring centre (`Supplier`, 31 centres and studies), why it cannot be held out (about 74 test tumours per fold whose class has no training tumour) and the overlap left; re-run the split tests.
+
+   [^leaf]: **SPLIT-34** (rule 5: patient data without dates is experimental results when a tumour's type is measured on banked specimens) and **SPLIT-36** (the split decision tree, walked from the collection type).
+   [^place]: **SPLIT-35**: when the use case holds out a group the split cannot key or hold out, the split is random with `ForcedIIDFromGrouped` and a group basis that names the group and the overlap left.
 
 **Review panel:** ship after changes (mediator). The rebuttal round was skipped, as the advocate's and the critic's briefs converged. Claims: all hold but one recording claim on the controls (refuted in scope, note reworded). Columns: no leak; `site` cleaning fixed. Split: IID right, optimism understated (referring centre; fixed in the notes). Blind review: would exclude for width and the ceiling (answered, issue 4). Task gamer: no exploit beat the noise. Agreed: the drops, the split regime, the controls. Agreed, left to the curator: the referring centre (issue 2), the array route (issue 3). Disputed: clustering-drawn classes (issue 1, the critic wants it decided with cns first), the value near the ceiling (issue 4, the blind reviewer would exclude).
 

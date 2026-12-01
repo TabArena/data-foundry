@@ -3,6 +3,7 @@ unique_name: tcga_pancancer_tumor_type
 name: 'TCGA PanCancer Atlas: Cell-of-Origin Patterns Dominate the Molecular Classification of 10,000 Tumors from 33 Types of Cancer'
 checked_by:
 - Lennart
+- Andrej
 data_foundry_status:
 - 'DF: Yes'
 suggestion: 'Yes'
@@ -11,8 +12,12 @@ decision_markers:
 - Class-dependent Recording
 tags:
 - AI-Filled (Verify)
+- 'Samples: No Time Dimension'
+- 'Entities: Recur'
+- Experimental Results
 original_source: GOV Website
 year: '2018'
+collection_period: Unknown
 domain: medical & healthcare
 problem_type: Multiclass Classification
 original_data_state: Database (or multiple to-be-joined tables)

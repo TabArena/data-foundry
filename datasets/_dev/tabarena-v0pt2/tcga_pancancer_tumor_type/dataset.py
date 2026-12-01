@@ -11,7 +11,8 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.csv as pacsv
 import pyarrow.parquet as pq
-from data_foundry.definition import AbstractCuratedDataset, Decision, Metric, TaskSummary
+
+from data_foundry.definition import AbstractCuratedDataset, Decision, Metric, Source, TaskSummary, TimeBasis
 
 PRIMARY_SAMPLE_TYPES = ("Primary Tumor", "Primary Blood Derived Cancer - Peripheral Blood")
 """The GDC sample types of a primary tumour: a solid primary (TCGA code 01) and the blood of the leukaemia (03)."""
@@ -201,13 +202,39 @@ class TcgaPancancerTumorType(AbstractCuratedDataset):
 
     # Dataset
     unique_name = "tcga_pancancer_tumor_type"
-    year = "2018"
     domain = "medical & healthcare"
-    source = "GOV Website"
-    source_url = "https://gdc.cancer.gov/about-data/publications/pancanatlas"
-    license = (
-        "NCI Genomic Data Commons open-access tier (no login): under the NIH Genomic Data Sharing policy, users do not "
-        "try to identify participants and acknowledge the GDC and the dataset in publications"
+    sources = (
+        Source(
+            role="publication",
+            platform="GOV Website",
+            url="https://gdc.cancer.gov/about-data/publications/pancanatlas",
+            license=(
+                "NCI Genomic Data Commons open-access tier (no login): under the NIH Genomic Data Sharing policy, users "
+                "do not try to identify participants and acknowledge the GDC and the dataset in publications"
+            ),
+            year="2018",
+            bibtex="""
+                @article{hoadley2018cell,
+                  title={Cell-of-Origin Patterns Dominate the Molecular Classification of 10,000 Tumors from 33 Types of Cancer},
+                  author={Hoadley, Katherine A and Yau, Christina and Hinoue, Toshinori and Wolf, Denise M and Lazar, Alexander J and Drill, Esther and Shen, Ronglai and Taylor, Alison M and Cherniack, Andrew D and Thorsson, V{\\'e}steinn and others},
+                  journal={Cell},
+                  volume={173},
+                  number={2},
+                  pages={291--304.e6},
+                  year={2018},
+                  doi={10.1016/j.cell.2018.03.022}
+                }
+            """,
+        ),
+    )
+    split_leaf = "L-EXP.random"
+    time_basis = TimeBasis(
+        "Timeless",
+        """
+        the cancer type of a profiled primary tumour does not change once its pathology is read; the profiles were
+        measured on banked specimens, so when a tumour was resected plays no role, and one profile per patient ships.
+        It cannot test tumours from hospitals not in the data or profiles sequenced in another laboratory.
+        """,
     )
     download_description = """
         The open-access STAR-Counts files of the GDC (Data Release 46.0, 2026-08-10; listed on 2026-11-08) and the
@@ -223,18 +250,6 @@ class TcgaPancancerTumorType(AbstractCuratedDataset):
         gdc-client download -m gdc_manifest_primary.txt -d star_counts
         # 3. The PanCanAtlas sample quality annotations (md5 05ddd2270fb1fb24fbdc2fe9bf7384e5):
         wget -O merged_sample_quality_annotations.tsv https://api.gdc.cancer.gov/data/1a7d7be8-675d-4e60-a105-19d4121bdebf
-    """
-    bibtex = """
-        @article{hoadley2018cell,
-          title={Cell-of-Origin Patterns Dominate the Molecular Classification of 10,000 Tumors from 33 Types of Cancer},
-          author={Hoadley, Katherine A and Yau, Christina and Hinoue, Toshinori and Wolf, Denise M and Lazar, Alexander J and Drill, Esther and Shen, Ronglai and Taylor, Alison M and Cherniack, Andrew D and Thorsson, V{\\'e}steinn and others},
-          journal={Cell},
-          volume={173},
-          number={2},
-          pages={291--304.e6},
-          year={2018},
-          doi={10.1016/j.cell.2018.03.022}
-        }
     """
     curation_comments = """
         We start with the GDC's open-access STAR-Counts gene expression files of the 33 TCGA projects (one file per RNA aliquot, GENCODE v36, Data Release 46.0), with the PanCanAtlas sample quality annotations (`merged_sample_quality_annotations.tsv`).

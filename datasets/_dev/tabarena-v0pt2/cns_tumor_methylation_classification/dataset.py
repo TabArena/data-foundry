@@ -8,7 +8,16 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from data_foundry.definition import AbstractCuratedDataset, Decision, FeatureTypes, Metric, TaskSummary
+
+from data_foundry.definition import (
+    AbstractCuratedDataset,
+    Decision,
+    FeatureTypes,
+    Metric,
+    Source,
+    TaskSummary,
+    TimeBasis,
+)
 
 BETA_FILE = "GSE90496_beta.txt.gz"
 """GEO's processed data: one row per array probe, then per sample its beta value and its detection p-value."""
@@ -138,14 +147,42 @@ class CnsTumorMethylationClassification(AbstractCuratedDataset):
 
     # Dataset
     unique_name = "cns_tumor_methylation_classification"
-    year = "2018"
     domain = "medical & healthcare"
-    # GEO series of the DKFZ (Heidelberg), public with the Nature paper; the paper is the first publication of the task
-    source = "Other"
-    source_url = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE90496"
-    license = (
-        "Public GEO data: NCBI places no restrictions on its use or distribution, though submitters may claim rights "
-        "(GEO disclaimer); the submitters state no licence"
+    sources = (
+        # GEO series of the DKFZ (Heidelberg), public with the Nature paper; the paper is the first publication of the
+        # task
+        Source(
+            role="publication",
+            platform="Other",
+            url="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE90496",
+            license=(
+                "Public GEO data: NCBI places no restrictions on its use or distribution, though submitters may claim "
+                "rights (GEO disclaimer); the submitters state no licence"
+            ),
+            year="2018",
+            bibtex="""
+                @article{capper2018dna,
+                  title={{DNA} methylation-based classification of central nervous system tumours},
+                  author={Capper, David and Jones, David T. W. and Sill, Martin and Hovestadt, Volker and Schrimpf, Daniel and Sturm, Dominik and Koelsche, Christian and Sahm, Felix and Chavez, Lukas and Reuss, David E. and others},
+                  journal={Nature},
+                  volume={555},
+                  number={7697},
+                  pages={469--474},
+                  year={2018},
+                  doi={10.1038/nature26000}
+                }
+            """,
+        ),
+    )
+    split_leaf = "L-EXP.random"
+    time_basis = TimeBasis(
+        "Timeless",
+        """
+        the methylation class of a profiled tumour or control sample does not change once it is assigned; the
+        reference cohort holds banked samples of 2,801 patients, profiled for the classifier up to 2016 with no date
+        per sample, so when a sample was profiled plays no role. Not tested: samples from centres or laboratories the
+        reference cohort does not hold, or profiled on a later array.
+        """,
     )
     download_description = """
         From GEO series GSE90496 (reference set of GSE109381), into the dataset's raw folder; the IDATs
@@ -159,18 +196,6 @@ class CnsTumorMethylationClassification(AbstractCuratedDataset):
 
         The first run writes `betas.float64` (9.6 GB), `betas_probes.txt` and `betas_samples.txt` next to them
         (`_prepare_raw_files`, about 4 minutes).
-    """
-    bibtex = """
-        @article{capper2018dna,
-          title={{DNA} methylation-based classification of central nervous system tumours},
-          author={Capper, David and Jones, David T. W. and Sill, Martin and Hovestadt, Volker and Schrimpf, Daniel and Sturm, Dominik and Koelsche, Christian and Sahm, Felix and Chavez, Lukas and Reuss, David E. and others},
-          journal={Nature},
-          volume={555},
-          number={7697},
-          pages={469--474},
-          year={2018},
-          doi={10.1038/nature26000}
-        }
     """
     curation_comments = """
         We start with `GSE90496_beta.txt.gz` (the beta values of the 2,801 arrays as GEO processed them), the series matrix `GSE90496_series_matrix.txt.gz` (the methylation class and the material of each sample) and `GSE90496_methylationclassdescription.xlsx` (the class names) of GEO series GSE90496, the reference set of Capper et al. (2018).

@@ -9,7 +9,17 @@ import tempfile
 from pathlib import Path
 
 import pandas as pd
-from data_foundry.definition import AbstractCuratedDataset, FeatureTypes, Metric, TaskSummary, decode, drop_columns
+
+from data_foundry.definition import (
+    AbstractCuratedDataset,
+    FeatureTypes,
+    Metric,
+    Source,
+    TaskSummary,
+    TimeBasis,
+    decode,
+    drop_columns,
+)
 
 SERIES_MATRIX = "GSE66499_series_matrix.txt.gz"
 # The Bioconductor annotation of the array; its featureSet table types every transcript cluster.
@@ -66,11 +76,38 @@ class AegisBronchialAirwayLungCancer(AbstractCuratedDataset):
 
     # Dataset
     unique_name = "aegis_bronchial_airway_lung_cancer"
-    year = "2015"
     domain = "medical & healthcare"
-    source = "GOV Website"
-    source_url = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE66499"
-    license = "Public Domain"
+    sources = (
+        Source(
+            role="publication",
+            platform="GOV Website",
+            url="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE66499",
+            license="Public Domain",
+            year="2015",
+            bibtex="""
+                @article{silvestri2015bronchial,
+                  title={A Bronchial Genomic Classifier for the Diagnostic Evaluation of Lung Cancer},
+                  author={Silvestri, Gerard A. and Vachani, Anil and Whitney, Duncan and Elashoff, Michael and Porta Smith, Kate and Ferguson, J. Scott and Parsons, Ed and Mitra, Nandita and Brody, Jerome and Lenburg, Marc E. and Spira, Avrum and {AEGIS Study Team}},
+                  journal={New England Journal of Medicine},
+                  volume={373},
+                  number={3},
+                  pages={243--251},
+                  year={2015},
+                  doi={10.1056/NEJMoa1504601}
+                }
+            """,
+        ),
+    )
+    split_leaf = "L-FORCED.random"
+    time_basis = TimeBasis(
+        "ForcedIIDFromTemporal",
+        """
+        the trials enrolled patients from 2009 to 2015, but the series matrix records no date per patient; the scan
+        dates in the CEL headers order the arrays, and the definition does not read them, so the split is random. A
+        forward split on the scan order is open for the curator in the record's review. Not tested: patients examined
+        after every training patient.
+        """,
+    )
     download_description = """
         The series matrix of GEO GSE66499 (the RMA values and the sample characteristics):
 
@@ -81,18 +118,6 @@ class AegisBronchialAirwayLungCancer(AbstractCuratedDataset):
         wget -P local-data-warehouse/aegis_bronchial_airway_lung_cancer https://bioconductor.org/packages/release/data/annotation/src/contrib/pd.hugene.1.0.st.v1_3.14.1.tar.gz
 
         The CEL files (GSE66499_RAW.tar, 2.8 GB, https://ftp.ncbi.nlm.nih.gov/geo/series/GSE66nnn/GSE66499/suppl/GSE66499_RAW.tar) are not read by the definition; the curation checks used their scan dates and raw intensities.
-    """
-    bibtex = """
-        @article{silvestri2015bronchial,
-          title={A Bronchial Genomic Classifier for the Diagnostic Evaluation of Lung Cancer},
-          author={Silvestri, Gerard A. and Vachani, Anil and Whitney, Duncan and Elashoff, Michael and Porta Smith, Kate and Ferguson, J. Scott and Parsons, Ed and Mitra, Nandita and Brody, Jerome and Lenburg, Marc E. and Spira, Avrum and {AEGIS Study Team}},
-          journal={New England Journal of Medicine},
-          volume={373},
-          number={3},
-          pages={243--251},
-          year={2015},
-          doi={10.1056/NEJMoa1504601}
-        }
     """
     curation_comments = """
         We start with the series matrix of GEO GSE66499 (Veracyte, public 2015-05-17): 680 arrays (Affymetrix Human Gene 1.0 ST, GPL6244) of 639 patients, the "RMA normalization" values of 33,297 transcript clusters, and the sample characteristics tissue, gender and cancer_yes_no.

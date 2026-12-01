@@ -3,15 +3,24 @@ unique_name: fpa_fod_wildfire_cause
 name: 'Spatial wildfire occurrence data for the United States, 1992-2024 (FPA FOD, 7th edition): wildfire cause'
 checked_by:
 - Lennart
+- Andrej
 data_foundry_status:
 - 'DF: Yes'
 suggestion: 'Yes'
 priority: 3
 tags:
 - AI-Filled (Verify)
+- Non-IID (Temporal)
+- 'Samples: Over Time'
+- 'Time: Dated'
+- 'Target: Varying Delay'
+- Dated Event Log
 original_source: GOV Website
 year: '2026'
+collection_period: 1992-2024
 domain: environmental science & climate
+required_split:
+- Temporal (NON-IID)
 problem_type: Multiclass Classification
 original_data_state: One Table
 source_links:
@@ -57,6 +66,8 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (the eight documentation changes applied; issues 1-3 stay at option (a) unless the curator chooses otherwise); disputed: SPLIT-20 against SPLIT-14 (start of the training history), LEAK-13/USE-6 (the reporting fields, settled by a linear fit on 2022: 1.4151 with all fields, 1.4501 without the five), LEAK-25 citation (fixed); for the curator: issues 1-4. Priority 3: gap +, use case 0, source +, shape +, risk - (multiclass is thin; the use case is ours, not the source's; USFS archive with Short's ESSD papers; 1.14M fires, mixed types, temporal; the labelled population is about half of each test year and the training history spans the 2020-2021 reporting break).
 
+**Assessment (AI, 2026-12-01):** port of the definition onto main's API and record rules; Lennart's curation is unchanged. Definition: one publication `Source` in place of the old source fields; `version_of`, `version_comment` and `row_budget` removed (the `_1m` name carries the collection's budget), so the container keeps every earlier fire and a benchmark sub-samples each train side (until now the definition drew a random 1M of all years); `split_leaf = "L-ORDER.windows"`. Record: `required_split` and the `Non-IID (Temporal)` tag set to the definition's values; collection type `Dated Event Log` (one fire report per row with its discovery date), `Samples: Over Time`, `Time: Dated`, `Target: Varying Delay` (the cause the report records once the fire is investigated and the report closed), `collection_period: 1992-2024` (the 7th edition). For the curator: the horizon (H) and issues 5 and 6 of the review. The README is not regenerated (no build).
+
 ## Review
 
 **Outcome:** added as `fpa_fod_wildfire_cause_1m`. The general cause of a US wildfire (11 named causes of the NWCG
@@ -75,7 +86,32 @@ Quality: missingness that differs by cause (hour, county, owner) documented per 
 Weighed: size +, gap +, source +, use case 0, risk − (about half of each test year's fires have a named cause; the reporting break).
 
 **Main points:** Where the training history starts (issue 1, a weighing call the panel split on); confirm leaving out "Other causes"
-(2), keeping the reporting fields (3) and the map-service download (4).
+(2), keeping the reporting fields (3) and the map-service download (4). Port onto main (2026-12-01, for Lennart): the
+horizon (H) and issues 5 and 6 (the benchmark's train sample of the newest million fires; the three newest years as
+test windows).
+
+**Horizon:**
+
+* **Verdict:** keep one calendar year per window with no gap (medium-high confidence): a year holds every fire season
+  once, and the use case is a model refit once a year after the season; no source gives a refit cadence. Written in the
+  port onto main (AI, 2026-12-01), since the curator now signs off the horizon of every temporal dataset[^h-s12].
+* **Length:** one calendar year of discovery dates; no source on how often a cause model would be refit.
+* **Gap:** none: the cause is recorded in the fire report, closed after containment, and 10 to 15 training fires per
+  window were contained only after the window began; when each cause was determined is not recorded, and the
+  undetermined share shows no fall-off at the end of 2024.
+* **Time frame:** 1992-2024, the 7th edition; where the training history starts is issue 1, which years are tested is
+  issue 6. Each train side keeps every earlier fire (1,738,296 to 1,832,837), and a benchmark fits on a million.
+* **Options:**
+
+  | | Option | What it does | Test windows | Pro | Con |
+  |---|---|---|---|---|---|
+  | A | One calendar year, no gap (implemented) | 2024, 2023 and 2022 | 3 windows of 46,707, 44,931 and 49,610 fires, all tested | every season once; one refit a year | no source on a refit cadence |
+  | B | One quarter, no gap | the three newest quarters of 2024 | 3 windows of about 10,000 to 15,000 fires (not counted) | a model refit each quarter | each window is one season; the fire season's quarter dominates the score |
+
+* **Recommendation:** A: a year is the unit fire seasons and prevention plans run on. **Decision:** A or B?
+
+  [^h-s12]: **SPLIT-12** (Should): the horizon is a human judgment from the source; the curator signs off on the
+    horizon and the test windows of every new temporal dataset (Lennart, 2026-11-10).
 
 **Issues for Lennart:**
 
@@ -171,6 +207,51 @@ Weighed: size +, gap +, source +, use case 0, risk − (about half of each test 
    * **Recommendation:** a; revisit when the archive answers or the service moves to an 8th edition. **Decision:** a or b?
 
    [^p9]: **PROV-9** (Must): the year is the year of the first publication; a source that grows over time takes the year of the snapshot we pin.
+
+5. **Accept the benchmark's default train sample, the newest million fires, in place of a random million of all years?**
+
+   * **Problem:**
+     - Until the port the definition drew each train side as a random million of all earlier fires since 1992, so that it covered every year; issue 1's option a describes that sample.
+     - A `_1m` version may no longer sample its own train sides: the container keeps every earlier fire, and a benchmark draws a million by the default rule, the newest year extended back until it holds a million fires[^p5-budget].
+     - At the mean of about 57,000 labelled fires a year (1,879,544 over 33 years), the newest million reach back about 17 years, to the mid-2000s (estimated, not counted on the data).
+   * **Port:** opened by the port onto main (AI, 2026-12-01); the split itself (the windows and the frame of named-cause fires) is unchanged.
+   * **Effect on the task:** a benchmark that uses the default trains on the recent history, much as issue 1's option d would; recent history scored better in the split auditor's runs (since 2016: 1.302 / 1.378 / 1.339 against 1.363 / 1.461 / 1.353 on the full history, log loss, 2024 / 2023 / 2022). The container still holds every year, so a method may sample its own way.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | The benchmark's default (implemented) | the container keeps all fires since 1992; the default fits on the newest million | the collection's one rule for every `_1m` version; the full history stays available | no longer the random sample of all years that issue 1's option a weighed |
+     | b | Cut the history in the definition | settle issue 1 on its option d (a start year) so that both the container and the sample start there | one stated history | gives up the oldest decades in the container too |
+
+   * **Recommendation:** a; decide issue 1 on its own reason, knowing that the default sample already leans to recent years. **Decision:** a or b?
+
+   **Notes for the AI:** on b, apply issue 1's option d (its notes for the AI); count on the data where the newest
+   million of each train side starts and replace the estimate above.
+
+   [^p5-budget]: knowledge-data-foundry definitions.md, "Larger than the row budget: the `_1m` version": the test side is capped in the container, the train side keeps every row, and a benchmark sub-samples it (Lennart, 2026-11-10); the refusal of a custom split on a `_1m` version stays (Lennart, 2026-11-30).
+
+6. **Keep the three newest years as test windows, or spread them over the history?**
+
+   * **Problem:**
+     - The rule on choosing test windows, amended after this dataset was added, prefers windows in other years over the windows just before the newest, and asks for a reason when the windows walk back from the newest[^p6-s15].
+     - The windows are 2024, 2023 and 2022, and the splits comment gives no reason for that choice beyond a year holding every season.
+     - Every train side holds 92% or more of the fires, so older test years would still keep half the fires in training (2014: about two thirds, estimated from the mean of fires a year).
+   * **Port:** opened by the port onto main (AI, 2026-12-01).
+   * **Background:** the test years 2022-2024 are 99.9% interagency records (InFORM), the system agencies report in today; years before 2021 come from the federal and state systems, with other cause conventions and "Other causes" under 1%.
+   * **Effect on the task:** older windows would test the model on reporting systems and conventions the deployment no longer meets; the newest three test it only on InFORM years.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | 2024, 2023, 2022 (implemented) | the newest three years; the reason goes into the splits comment: only these years are reported in the system a deployed model meets | tests the deployment's system | three years of one system, little spread in conditions |
+     | b | 2024, 2019, 2014 | the newest year and two older ones | other years and fire seasons, as the rule prefers | two windows test reporting systems no agency uses now |
+
+   * **Recommendation:** a, with the reason written into the splits comment. **Decision:** a or b?
+
+   **Notes for the AI:** on a, add the sentence to `splits_comment`; on b, `TemporalSplits(window=1, unit="years",
+   cutoffs=(2024, 2019, 2014))` and run `dataset windows` for the target and drift of each candidate year.
+
+   [^p6-s15]: **SPLIT-15** (Must for the newest window, Should for the others; amended 2026-11-10, Lennart and Andrej): prefer windows in other years, then other seasons, over the windows just before the newest; walking back from the newest needs its reason too.
 
 **Review panel:** ship after changes (mediator). Ten agents; the rebuttal round was skipped under the budget rule, since
 the advocate's and the critic's briefs converged on everything but the reporting fields, which the mediator settled

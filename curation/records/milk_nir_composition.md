@@ -3,6 +3,7 @@ unique_name: milk_nir_composition
 name: Near-infrared spectra dataset of milk composition in transmittance mode (on-farm, Hooibeekhoeve, 2017)
 checked_by:
 - Lennart
+- Andrej
 data_foundry_status:
 - 'DF: Yes'
 suggestion: 'Yes'
@@ -10,8 +11,15 @@ priority: 4
 tags:
 - AI-Filled (Verify)
 - Spectral Data
+- 'Samples: Over Time'
+- 'Time: Dated'
+- 'Target: Varying Delay'
+- 'Entities: Recur'
+- 'Features: Revised Later'
+- Panel Data
 original_source: Other
 year: '2023'
+collection_period: May 2017 - Jul 2017
 problem_type: Regression
 original_data_state: One Table
 source_links:
@@ -45,6 +53,8 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (made: the spectrum rebuilt from the deposit's raw counts with each milking's own dark and white readings, since the deposit's `Trans_Tot` uses the week's mean references, later milkings and test rows included, exact to 5e-15 in the four whole weeks; cost on the four windows ridge 0.0983 to 0.0996, PLS-15 0.1095 to 0.1125; the axis declared as the source's nominal 960 + 2.86 nm per pixel; the false notes on the referencing, the "%" (the source's percent-transmittance convention) and the axis rewritten; the prediction point at the end of the sensor's cycle, up to 144 s after milking; notes on the single 2.59% milking, 67% of week 7's squared error, and on the fresh cows, normal milk, not colostrum, the article's Table 3 reproduced; the source's protocol score, ridge 0.101, beside the shipped windows, not as headroom); disputed: LEAK-30 / PROV-13 (which causal rebuild: settled for the milking's own pair over a 30-minute mean of our own), EV-8 (the source's 0.0826 as headroom: settled, no), EV-4 / PROV-15 (a note on another benchmark's results: settled, none), USE-6 against CLEAN-22 / CLEAN-26 (the 768 raw instrument columns: open); for the curator: issues 1-3 (the raw readings, left out; `cow_id`, kept; the 59 fresh-cow samples, kept); the spectrum-guide lines across datasets. Priority 4: gap 0, use case + (the source names the robot's real-time monitoring, fit direct), source + (the authors' deposit with a data paper and a research article), shape + (1,224 milkings, a spectrum with a cow id and times, temporal), risk 0 (the measured leak is fixed by the rebuild; the open calls change no validity).
 
+**Assessment (AI, 2026-12-01):** port onto main's collection facts: `Panel Data`, as the same 41 cows, each identified by `Cow_ID`, at dated milkings, nearly every cow on many occasions (SPLIT-34, panel data first). `Samples: Over Time` and `Time: Dated`: every milking carries its Unix time. `Target: Varying Delay`: the laboratory's fat value arrives "within no more than three days". `Entities: Recur`: the cows. `Features: Revised Later`: the deposit's normalised spectrum `Trans_Tot` was referenced with the whole week's dark and white readings, later milkings included (the definition rebuilds it from each milking's own pair). `collection_period` May 2017 - Jul 2017. Split leaf `L-ORDER.windows` (later milkings of the same cows on a shared calendar, four weekly windows; temporal, so no time basis); the splits comment now names the 30 splits an IID split would get. For the curator: the horizon (H).
+
 ## Review
 
 **Outcome:** added; the AI recommends shipping it. Milk fat (% w/w) of one milking from an on-farm near-infrared transmittance sensor on a milking robot,
@@ -73,6 +83,7 @@ the spectrum guide are an across-datasets item; three record fields (`required_s
 **Main points:** Three calls: leave the sensor's 768 raw readings out, as the definition does now, or ship them as three
 more spectra (issue 1, a weighing call; leaving them out is recommended); keep `cow_id` (issue 2, recommended); keep the
 59 samples of the five fresh cows (issue 3, recommended).
+Port onto main (2026-12-01, for Lennart): the horizon (H).
 
 **Record fields that disagree with the definition:**
 
@@ -85,6 +96,35 @@ and a research article (Comput. Electron. Agric. 2020, read as its preprint) tha
 metric; the article's Table 3 is reproduced exactly from the deposit. The screening's "`Trans_Tot` in %" is the source's
 percent-transmittance convention, and its "fat may have missing values" does not hold for the deposit (fat on all 1,224
 rows). The priority moves from 3 to 4 (gap 0, use case +, source +, shape +, risk 0).
+
+**Horizon:**
+
+* **Verdict:** keep one measurement week per window, refitted every fortnight, with a three-day gap (medium
+  confidence): the gap is the source's laboratory delay, but no source gives a refit cadence. Written in the port onto
+  main (AI, 2026-12-01), since the curator now signs off the horizon of every temporal dataset[^h-s12].
+* **Length:** one measurement week of the trial (its samples taken over 1 to 3 days), the unit the trial sampled in;
+  the test weeks are two weeks apart, so the calibration is refitted every fortnight, where a farm gets references
+  from milk recording every 4 to 6 weeks.
+* **Gap:** three days, the laboratory's delay ("within no more than three days", data paper section 3.1); each test
+  week starts 4 to 13 days after the last milking before it, so the gap removes no row.
+* **Time frame:** May to July 2017, the eight weeks of the trial. The source's own real-time evaluation trained once on
+  week 1 and tested weeks 2 to 8; here the windows walk back from week 8 while training keeps half the rows: 4 windows
+  against the 30 splits an IID split of 1,224 milkings would get[^h-s15]; week 4's window would train on 47.8%.
+* **Options:**
+
+  | | Option | What it does | Test windows | Pro | Con |
+  |---|---|---|---|---|---|
+  | A | One week, three-day gap (implemented) | weeks 5 to 8, each tested on every earlier week | 4 x 84-168 milkings, trained on 644-1,062 | the calibration maintenance the source asks for; every window trains on more than half | 4 of the 30 splits targeted; the fortnightly refit is ours |
+  | B | As A, week 4 added | weeks 4 to 8, week 4 under your exception for a training share under half | 5 windows, week 4 trained on 47.8% (about 59 test milkings) | one more window | a window trained on under half the rows |
+  | C | The source's protocol | train on week 1 only, test weeks 2 to 8 | 1 split | the source's real-time evaluation | one split, trained on about a quarter of the rows; tests no calibration update |
+
+* **Recommendation:** A: the trial's weeks are the only time unit the source gives, and every window keeps half the
+  rows. **Decision:** A, B or C?
+
+  [^h-s12]: **SPLIT-12** (Should): the horizon is a human judgment from the source; the curator signs off on the
+    horizon and the test windows of every new temporal dataset (Lennart, 2026-11-10).
+  [^h-s15]: **SPLIT-15** and **SPLIT-14**: the number of windows aims at the splits an IID split would get (30 for
+    two thirds of 1,224 rows), at least three, never a train side under half the data without the curator's exception.
 
 **Issues for Lennart:**
 

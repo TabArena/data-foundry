@@ -3,6 +3,7 @@ unique_name: smartshark_release_defect_prediction
 name: SmartSHARK release-level defect prediction data (Herbold, Trautsch, Trautsch, Ledel 2022), IND-JLMIV+R labels
 checked_by:
 - Lennart
+- Andrej
 data_foundry_status:
 - 'DF: Yes'
 suggestion: 'Yes'
@@ -11,8 +12,15 @@ tags:
 - AI-Filled (Verify)
 - Non-IID (Grouped)
 - Many features
+- 'Samples: Over Time'
+- 'Time: Dated'
+- 'Target: Varying Delay'
+- 'Entities: Recur'
+- 'Features: Read Later'
+- Panel Data
 original_source: Other
 year: '2021'
+collection_period: 2001-2018
 domain: technology & internet
 required_split:
 - Grouped (NON-IID)
@@ -48,6 +56,8 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (applied: ages in months and the release year, a protocol line and a note for the next-release link that still gains 0.046 ROC AUC after the rounding, per-file fix dates (31 rows turn defective, 4,074 in all), the target names the 16.8% already reported, fit approximate, notes on `ISSUE_*` at collection, `_improvment` as Jira's "wish" type and the 279 release dates); rebuttal round skipped (the briefs converged); disputed: LEAK-25 (the left cohort cut reads the label), LEAK-9 (a protocol line against a +0.046 link), LEAK-10 (`ISSUE_*` read at collection), MET-1/MET-5 (pooled or within release); for the curator: issues 1-5 (5: two check-warning acceptances). Priority 3: gap 0, use case 0, source +, shape +, risk - (use case: a real QA ranking with an approximate fit and size dominating; source: peer-reviewed kit with validated links; shape: 113,066 rows x 3,260 features, grouped; risk: a protocol-only leak and an open cohort rule).
 
+**Assessment (AI, 2026-12-01):** port onto main's collection facts: `Panel Data`, as the release-level files name each file by its path in every dated release, and most rows are files seen in two or more releases (81% link to the same file in the project's next release; SPLIT-34, panel data first). `Samples: Over Time` and `Time: Dated`: each release's date is in its JSON. `Target: Varying Delay`: a bug counts when its fix comes after the release (median 234 days). `Entities: Recur`: files across releases, releases within projects. `Features: Read Later`: the `ISSUE_*` counts read priority and type as Jira held them at the 2018-2019 collection. `collection_period` 2001-2018 (the kit's 398 releases, 2001-07-14 to 2018-08-17). Split leaf `L-PLACE.groups` with the time basis `UnseenGroup`: a project whose own defect history the model has not seen, 38 projects (the source's cross-project experiment); a later release of a known project stays untested. For the curator: a consistency check on issue 4.
+
 ## Review
 
 **Outcome:** added. File-level defect prediction for 280 releases of 38 Apache Java projects (Herbold et al.,
@@ -62,6 +72,8 @@ protocol line forbids it (issue 2).
 **Main points:** Keep the left cohort cut that reads the first linked fix (issue 1); accept a protocol line, not
 thinned releases, against the next-release link (issue 2); keep the `ISSUE_*` counts (issue 3); score pooled or within
 release, alike with `github_pull_request_acceptance` (issue 4); accept two check warnings (issue 5).
+Port onto main (2026-12-01, for Lennart): a consistency check on issue 4 (the within-group metric rule is now
+written).
 
 **Record judgment:** valid, approximate fit (the one-year window and the pooled score are ours); open are the cohort
 cut (issue 1) and the next-release link (issue 2). Value: file size alone equals untuned LightGBM pooled (0.783), so
@@ -163,6 +175,22 @@ case 0, source +, shape +, risk - (fit approximate, size dominates, a protocol-o
 
    [^m1]: **MET-1** (Must): the declared metric scores the real task, at the unit the actor acts on. **MET-5** (Should): a paper's metric is the source's only when it is one deliberate choice; otherwise the fallback, with the reported metrics in the reason.
 
+   **Consistency check (AI, 2026-12-01):** written in the port onto main; findings only, the issue stays open.
+   - The metric rule this issue waited for is now written: where the rows fall into groups that are a column of the
+     table and the actor acts inside one group at a time, the source's metric is computed within the group; where the
+     source names no metric, these two facts settle it[^c-met18].
+   - Here the source ranks by no single metric (the definition declares the fallback), the team ranks the files of one
+     release, and option B keeps the release as a scoring column, so the written rule reads as B.
+   - The rule asks the declaration to report the share of the target's variance between releases and what a predictor
+     that knows only each release's defect rate scores pooled; neither is measured yet, and the port fitted no model.
+   - The metric registry has no within-group ROC AUC yet (its within-group metrics are a correlation, a normalised
+     RMSE and a top-k overlap), so B still needs the metric code the notes name.
+
+   [^c-met18]: **MET-18** (Should; narrows MET-4 and MET-5): score inside the group when the rows come in groups the
+     actor works within; the group is a column of the table and the actor acts inside one group at a time. These
+     settle the metric where the source names none: the source's metric computed within the group, the pooled score
+     named as the original from context (MET-11).
+
 5. **Accept the two check warnings, few test projects and the Gini value -1?**
 
    * **Problem:**
@@ -243,7 +271,7 @@ Issue 3. ISSUE_* fields read at collection (P4, LEAK-10 Should/weak; critic).
 - Column auditor/advocate: best single column 0.626, the standard "prior bugs" feature; a note is enough.
 - What would settle it: one grouped run with and without ISSUE_* (minutes). This is a weighing call because the kit has no history to show actual retyping.
 
-Cross-dataset items (kept for the review page as the curator asked): scoring within groups (issue 2) and late-filled values (issue 3).
+Cross-dataset items (kept for the curator's review, as the curator asked): scoring within groups (issue 2) and late-filled values (issue 3).
 
 4. TASK GAMER EXPLOITS MAPPED
 - Exploit 1, next-release self-link (+0.053): LEAK-10 Must (a join across rows to future counts); LEAK-9 if a protocol line is needed. NEW. The definition has no "Potential leak, kept on purpose" note for it. Fixed by change 2a.

@@ -3,14 +3,27 @@ unique_name: wioa_employment_after_exit
 name: 'WIOA Individual Performance Records (PIRL public use file): employment after exit from workforce programmes'
 checked_by:
 - Lennart
+- Andrej
 data_foundry_status:
 - 'DF: Yes'
 suggestion: 'Yes'
 priority: 3
 tags:
 - AI-Filled (Verify)
+- Non-IID (Temporal)
+- 'Samples: Over Time'
+- 'Time: Dated'
+- 'Target: Fixed Delay'
+- 'Target: Revised Later'
+- 'Entities: Recur'
+- 'Features: Revised Later'
+- Dated Event Log
 original_source: GOV Website
+year: '2026'
+collection_period: Jan 2022 - Mar 2025
 domain: social science
+required_split:
+- Temporal (NON-IID)
 problem_type: Binary Classification
 original_data_state: One Table
 source_links:
@@ -50,6 +63,8 @@ type_adapter_id: curation-record-v1
 CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of the large candidates (most rows, most features).
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes, as the Title I version `wioa_employment_after_exit` without a row budget (1,023,443 adult, dislocated-worker and DWG exits of 2022 to 2024, 162 features, test windows April to December 2024 behind a 9-month gap, fallback `roc_auc`). Applied: Title I only with one use case (a case manager's follow-up decision at the last planned service; the cohort-rate clause removed, USE-1, USE-5); the test windows moved back one quarter, so January to March 2025 (DOL's first report, and Texas's incomplete 2025Q3 wages: 0.398 employed against 0.623 a quarter earlier) leaves the frame (LEAK-24; train shares 53.0 / 61.2 / 68.7%); American Samoa and Palau dropped (no wage records, LEAK-39); race, Hispanic ethnicity and sex dropped (29 CFR 38.6(b), UIPL 41-94); `previous_known_outcome` added from exits at least four quarters back, Unknown where Texas and Utah ids do not link or the look-back lies before 2022 (USE-10; +0.002 to +0.007 ROC AUC on returning persons); PIRL 304, 1410 and 2516 masked after the exit; the 1,117 located invalid-SSN exits kept as a mix with New York's group noted (LEAK-25 as amended 2026-11-02); the CLEAN-10/11/14/5 fixes; notes on the release codings, NAICS 999999, one-day closures, Montana's blank wages and the gap's reason (the state's own wage records). Age and disability with the items that reveal them are dropped as the implemented option of issue 1. Disputed: SEL-1 (age and disability: issue 1), LEAK-24 (the first-report lag left after the Texas cut: settled by the shift; grading LEAK-24 by severity is a rule item across datasets), USE-10 (settled: added); for the curator: issues 1-2. Priority 3: gap 0, use case 0, source +, shape +, risk 0 (gap: social science is not thin among the 151 accepted definitions; use case: the per-person follow-up decision is ours, fit approximate; risk: no leak left open, the issues are an ethics reading and the codes).
+
+**Assessment (AI, 2026-12-01):** port of the definition onto main's API and record rules; Lennart's curation is unchanged. Definition: one publication `Source` in place of the old source fields; `split_leaf = "L-ORDER.windows"`; the splits comment keeps the reasons and says why the windows are the three newest quarters. Record: `year`, `required_split` and the `Non-IID (Temporal)` tag set to the definition's values; collection type `Dated Event Log` (one exit per row with its exit date; a returning person is under a tenth of the exits, so no panel), `Samples: Over Time`, `Time: Dated`, `Target: Fixed Delay` (employment in the second quarter after exit) and `Target: Revised Later` (later files revise matured outcomes), `Entities: Recur` (returning persons by state and encrypted id), `Features: Revised Later` (each release redraws the altered wages and recodes local boards), `collection_period: Jan 2022 - Mar 2025` (the exits with an outcome in the three files). For the curator: the horizon (H) of the review. The README is not regenerated (no build).
 
 ## Review
 
@@ -99,13 +114,8 @@ level (217 of 1,023,443 exits)"; `splits_rows_unused`, "By design: the 77,215 ex
 
 **Main points:** Issue 1: keep age, disability and the items that reveal them out (implemented, recommended; decide
 after rais_employment_separation_1m issue 1). Issue 2: codes, or "words [code]" (recommended), with the same letter as
-rais issue 5 and sinan issue 4. Your verdict also accepts the two proposed warnings.
-
-**Record fields that disagree with the definition:**
-
-- `year`: record `(none)`, definition `2026`.
-- `required_split`: record `(none)`, definition `Temporal (NON-IID)`.
-- `tag`: record `(none)`, definition `Non-IID (Temporal)`.
+rais issue 5 and sinan issue 4. Your verdict also accepts the two proposed warnings. Port onto main (2026-12-01, for
+Lennart): the horizon (H).
 
 **Record judgment:** valid. The US Department of Labor's own administrative records, with SPRA's record layout, its
 cleaning appendices and DOL's disclaimer; the screening's risks were each met (the post-exit items dropped, the
@@ -114,6 +124,33 @@ decided). Two readings of the screening are superseded: the population is the Ti
 follow-up decision exists only for them), and the prediction point is the last planned service, so the service items
 count as inputs, not only the 63 entry items. The size check's bound holds: at most 410,644 Title I exits a program
 year, 1,023,443 over three years.
+
+**Horizon:**
+
+* **Verdict:** keep one calendar quarter of exits per window behind a nine-month gap (medium confidence): DOL reports
+  and adjusts the employment rate by quarter, and the gap lets the newest training exits' outcome quarter end three
+  months before the window, as the state's own wage records need. Written in the port onto main (AI, 2026-12-01), since
+  the curator now signs off the horizon of every temporal dataset[^h-s12].
+* **Length:** one quarter of exit dates, the unit of DOL's quarterly files and reports; no source says how often a
+  state or local board would refit a per-person model.
+* **Gap:** nine months: the outcome of the newest training quarter is employment in the quarter that ended three months
+  before the window, and employers report a quarter's wages within about a month (an inference, not read in a source);
+  a six-month gap would admit outcome quarters that end as the window starts, and twelve months (DOL's own wait for
+  interstate matches) would leave the oldest window under half the rows.
+* **Time frame:** exits of January 2022 to December 2024 from three quarterly files; January to March 2025 is out
+  (first-report labels, Texas's incomplete wages); January to March 2024 lies in the gap of every window.
+* **Options:**
+
+  | | Option | What it does | Test windows | Pro | Con |
+  |---|---|---|---|---|---|
+  | A | One quarter, nine-month gap (implemented) | October to December, July to September and April to June 2024 | 3 windows of 75,283, 79,202 and 88,374 exits, all tested | DOL's reporting unit; labels the state holds at each window's start | the one-month wage-reporting lag is inferred, not sourced |
+  | B | One quarter, twelve-month gap | the same quarters, trained on exits up to a year before | 3 windows of the same exits | waits for the interstate and supplemental matches DOL waits for | the oldest window trains under half the rows; the newest training quarter is lost (about +0.002 ROC AUC at equal size) |
+
+* **Recommendation:** A: the state's own wage records hold the labels by each window's start, and twelve months breaks
+  the training floor. **Decision:** A or B?
+
+  [^h-s12]: **SPLIT-12** (Should): the horizon is a human judgment from the source; the curator signs off on the
+    horizon and the test windows of every new temporal dataset (Lennart, 2026-11-10).
 
 **Issues for Lennart:**
 

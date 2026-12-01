@@ -6,19 +6,18 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
 from data_foundry.definition import (
     AbstractCuratedDataset,
     Decision,
     Metric,
-    RowBudget,
-    SplitPlan,
+    Source,
     TaskSummary,
     Temporal,
     TemporalSplits,
     decode,
     drop_columns,
 )
-from data_foundry.definition.splits import sample_temporal_splits
 
 TRAIN_DIR = "train_data"
 TARGET_FILE = "train_target.csv"
@@ -54,8 +53,6 @@ WINDOW = 500_000
 """Applications per test window: the competition tested on the 500,000 applications after its 3,000,000 training ones
 (test_target.csv)."""
 SPLIT_WINDOWS = TemporalSplits(window=WINDOW, unit="rows", n_windows=3)
-BUDGET = RowBudget(train=1_000_000, test=500_000)
-"""TabArena v0.2's row budget; applied in `_make_splits`, since `row_budget` cannot be declared next to it."""
 
 
 def _mix64(x: np.ndarray) -> np.ndarray:
@@ -156,8 +153,8 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
         ),
         split=(
             "Each test window is 500,000 consecutive applications, as the competition tested on the 500,000 after its "
-            "training ones; training is a random million of all earlier ones, without other applications of the "
-            "window's clients."
+            "training ones; training is all earlier ones without other applications of the window's clients, of which "
+            "a benchmark fits on a million."
         ),
         changes=(
             "We count the codes of each application's products as the organisers' baseline did, split the labelled "
@@ -172,20 +169,32 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
 
     # Dataset
     unique_name = "alfa_bank_credit_history_default_1m"
-    version_of = "alfa_bank_credit_history_default"
-    version_comment = """
-        We sample per test window: each window keeps its 500,000 applications, and its train side is a random 1M of all earlier applications that remain after the repeat-client filter, drawn in one random order for all windows (stratified on the target); the frame keeps only the rows a split uses. The full table has 3,000,000 applications, so every train side (1.5M to 2.5M) is over TabArena v0.2's budget of 1M.
-    """
-    year = "2022"
     domain = "finance"
-    source = "Other"
-    source_url = "https://ods.ai/competitions/dl-fintech-bki"
-    license = (
-        "Competition rules (Data Fest 2022 rules, 6.1.5 and 6.1.9): participants must not reproduce, publish or pass "
-        "on the data without the organiser's consent. The organiser still hosts the files without a login on ODS.ai; "
-        "the later Hugging Face copy mllab/alfa_bki (2023) is labelled CC BY 4.0 by its uploader"
+    sources = (
+        Source(
+            role="publication",
+            platform="Other",
+            url="https://ods.ai/competitions/dl-fintech-bki",
+            license=(
+                "Competition rules (Data Fest 2022 rules, 6.1.5 and 6.1.9): participants must not reproduce, publish "
+                "or pass on the data without the organiser's consent. The organiser still hosts the files without a "
+                "login on ODS.ai; the later Hugging Face copy mllab/alfa_bki (2023) is labelled CC BY 4.0 by its "
+                "uploader"
+            ),
+            year="2022",
+            bibtex=r"""
+                @misc{AlfaBank2022CreditHistories,
+                  author = {{Alfa-Bank} and {Open Data Science}},
+                  title  = {Data Fest 2022: Credit Scoring Competition on Credit History Data},
+                  year   = {2022},
+                  howpublished = {\url{https://ods.ai/competitions/dl-fintech-bki}},
+                  note   = {Data science competition on ODS.ai, 4 June to 31 July 2022; baselines at https://github.com/SmirnovValeriy/dl-fintech-bki}
+                }
+            """,
+        ),
     )
     data_tags = ("Anonymized",)
+    split_leaf = "L-ORDER.exception"
     download_description = """
         The organiser's files on the competition's data tab (https://ods.ai/competitions/dl-fintech-bki/data), downloadable without a login (checked 2026-11-09). We download the labelled training files; the test labels were never released.
 
@@ -197,15 +206,6 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
 
         This gives train_target.csv (28,888,898 bytes, sha256 9aa12a8e...7df9), description.xlsx and the 12 files train_data/train_data_<0-11>.pq (403,391,940 bytes; 26,162,717 product rows of 3,000,000 applications). Fallback: the Hugging Face copy pytorch-lifestream/alfa-scoring-bki (same row counts, 2026-11-08). `_prepare_raw_files` counts the codes per application once into application_features.parquet.
     """
-    bibtex = r"""
-        @misc{AlfaBank2022CreditHistories,
-          author = {{Alfa-Bank} and {Open Data Science}},
-          title  = {Data Fest 2022: Credit Scoring Competition on Credit History Data},
-          year   = {2022},
-          howpublished = {\url{https://ods.ai/competitions/dl-fintech-bki}},
-          note   = {Data science competition on ODS.ai, 4 June to 31 July 2022; baselines at https://github.com/SmirnovValeriy/dl-fintech-bki}
-        }
-    """
     curation_comments = """
         We start with train_target.csv and the 12 product files train_data/train_data_*.pq of the Data Fest 2022 credit-history competition (Alfa-Bank with ODS.ai), from the organiser's files on ODS.ai.
 
@@ -216,9 +216,10 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
         - Note: the competition rules call the data "fictitious credit histories" of a "fictitious client" (rules 3.3), while the competition page calls them carefully anonymised data of Alfa-Bank's clients. The table shows the structure of a real bureau extract: every `is_zero_*`, `pclose_flag` and `fclose_flag` = 1 falls into a single code of the field it summarises (the interval holding zero), and `rn`, which orders the products by opening date, moves `pre_since_opened` one way in 99.53% of the 14.8M changes between consecutive products (42% the other way with the pairs shuffled), so the random interval numbers keep one order. No row-counter pattern (codes against the id modulo k < 200) and no too-even marginals beyond the quantile intervals.
         - Time: the data has no dates, but the organiser's description of the fields states the order (description.xlsx, sheet 1, row `id`, re-read 2026-11-09): "Идентификатор заявки. Заявки пронумерованы так, что более поздним заявкам соответствует более поздняя дата." (Application id. The applications are numbered so that a later application has a later date.) Also the 12 files hold consecutive blocks of 250,000 ids. We keep `id` as the time column `time_index` (SPLIT-7, SPLIT-22).
         - Dropped: `pre_loans_total_overdue` (current overdue debt) has code 1 on one product of the 26,162,717 and code 0 on all others, so its count of code 0 equals `n_products` on every other application; code 0 of `pre_loans_max_overdue_sum` sits on that same product. The three counts go (`ONE_PRODUCT_CODES`). Code 0 is not "no overdue debt": by `is_zero_over2limit`, 7% of products have some, so the organisers' intervals put all values but one into one interval and the field carries nothing as published. Five other codes occur on one product each and stay.
-        - Repeat clients: there is no client id, but a client's later bureau report lists the same products again, with the newer ones after them. We link two applications when the earlier history, read on the fields that do not change between reports (`STATIC_FIELDS`), is the start of the later one or equals it, over at least 6 products (`client_keys`): 60,048 links join 103,519 applications (3.5%) into 48,841 clients. Over linked pairs the later application defaults in 89.0% of cases when the earlier one did and in 2.0% when it did not, while the earlier one had defaulted in only 47.3% of the later defaults: the earlier flag was most likely set after the later application, so it carries the later application's own outcome (SPLIT-9, as for alfa_battle_2_0_task_2). `_make_splits` removes from each training side the applications linked to an application of the test window, 7,743 to 13,224 per window (first decision); in the newest window the 131 test applications whose linked earlier application defaulted default at 71.0%, the other linked ones at 2.3% and the unlinked ones at 3.3%. Untuned LightGBM on 1M training rows gains -0.0007 to +0.0019 ROC AUC from the linked rows on the whole window and +0.0024 to +0.0102 on the linked test applications (one draw per window; two draws from one pool differ by 0.0016). Histories under 6 products are not linked, so the filter is partial; at 6 products and more, links at long distance agree less (later default after an earlier one: 53% for pairs over 1,000,000 ids apart, against 91% within 300,000), so some links are chance matches, which only cost training rows.
+        - Repeat clients: there is no client id, but a client's later bureau report lists the same products again, with the newer ones after them. We link two applications when the earlier history, read on the fields that do not change between reports (`STATIC_FIELDS`), is the start of the later one or equals it, over at least 6 products (`client_keys`): 60,048 links join 103,519 applications (3.5%) into 48,841 clients. Over linked pairs the later application defaults in 89.0% of cases when the earlier one did and in 2.0% when it did not, while the earlier one had defaulted in only 47.3% of the later defaults: the earlier flag was most likely set after the later application, so it carries the later application's own outcome (SPLIT-9, as for alfa_battle_2_0_task_2). Each training side leaves out the applications linked to an application of the test window (`exclude_test_entities_on`), 7,743 to 13,224 per window (first decision); in the newest window the 131 test applications whose linked earlier application defaulted default at 71.0%, the other linked ones at 2.3% and the unlinked ones at 3.3%. Untuned LightGBM on 1M training rows gains -0.0007 to +0.0019 ROC AUC from the linked rows on the whole window and +0.0024 to +0.0102 on the linked test applications (one draw per window; two draws from one pool differ by 0.0016). Histories under 6 products are not linked, so the filter is partial; at 6 products and more, links at long distance agree less (later default after an earlier one: 53% for pairs over 1,000,000 ids apart, against 91% within 300,000), so some links are chance matches, which only cost training rows.
         - Note: the newest 120,000 applications default at 2.5% to 2.9% per block of 20,000, against 3.0% to 4.5% in the 300,000 before (leak probe 13 on 40 periods: the newest two pooled at z -3.6; second decision). A model trained on the applications before 2,500,000 predicts most of the fall: its mean prediction drops from 3.6% to 2.9-3.1% there, and the observed minus predicted rate (-0.2 to -0.5 points) stays within that of the blocks from 2,620,000 to 2,740,000 (-0.3 to -0.5). So it reads as a change in who applied more than as defaults not yet flagged (LEAK-24); the organiser released one extraction, so no later labels can settle it.
         - Duplicates: with `time_index` no two applications are equal. Without it, 53,699 applications share their counts with another (17,048 profiles, 53,079 of them one-product histories), 12,743 of them in profiles with both labels: natural repeats of coarse codes (LEAK-18), kept. Of the 300 applications with an identical history of 5 or more products (150 pairs), every pair shares its label: the same client's report twice; at 6 products and more they are linked.
+        - Row budget: every train side holds 1,492,257 to 2,486,776 applications after the repeat-client filter, over TabArena v0.2's budget of 1M training rows, so the dataset ships as this `_1m` version. Each test window holds 500,000 applications, at the test budget, so none is sampled; the train sides keep every earlier application, and a benchmark sub-samples them (until 2026-12-01 the definition drew a random 1M of all earlier applications itself, in one random order for all windows; the framework no longer lets a `_1m` version build its own split).
     """
 
     # Task
@@ -236,11 +237,14 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
 
     # Splits
     splits_comment = """
-        A scoring model is refit on the applications so far and used on the next ones. We use 3 test windows of 500,000 consecutive applications, newest first: ids 2,500,000-2,999,999, 2,000,000-2,499,999 and 1,500,000-1,999,999, each training on the applications before it, which hold 83%, 67% and 50% of the rows (SPLIT-11, SPLIT-14). The window is the competition's own: it trained on 3,000,000 applications and tested on the next 500,000 (ids 3,000,000-3,499,999 in test_target.csv), whose labels are not public, so we cut the labelled applications by their stated order (SPLIT-12, SPLIT-19). The window is a count of applications because the data has no dates; the months it spans are unknown (the competition: "M months" of training, "the following K months" of test).
-        From each training side we remove the applications linked to an application of the test window (curation_comments, "Repeat clients"; 13,224, 10,642 and 7,743): their default flags were most likely not known when the test applications were made (SPLIT-9). Then each training side is a random 1,000,000 of what remains (one random order for all windows, stratified on the target) and each window keeps its 500,000 rows. So of the 3,000,000 source applications the frame keeps 2,503,777: the 1,500,000 of the three test windows and the 1,003,777 earlier ones (about two thirds of the ids below 1,500,000) that a training sample draws; the rest leave through the row budget and the repeat-client removal, and no row is filtered by its target. The budget is applied in `_make_splits`, so the container records no `row_budget`.
+        A scoring model is refit on the applications so far and used on the next ones (SPLIT-11). The window is the competition's own: it trained on 3,000,000 applications and tested on the next 500,000 (ids 3,000,000-3,499,999 in test_target.csv), whose labels are not public, so we cut the labelled applications by their stated order (SPLIT-12, SPLIT-19). A fourth window of that size would train on a third of the rows, so the windows are the newest three (SPLIT-14, SPLIT-15). The window is a count of applications because the data has no dates; the months it spans are unknown (the competition: "M months" of training, "the following K months" of test).
+        Each training side leaves out the applications linked to an application of the test window (curation_comments, "Repeat clients"; 13,224, 10,642 and 7,743, newest window first): their default flags were most likely not known when the test applications were made (SPLIT-9). No row is filtered by its target. The removal takes the oldest window's training side to 1,492,257 of the 3,000,000 applications (49.7%), just under SPLIT-14's floor of half (an open review issue).
         No gap, an exception to SPLIT-10 that serves SPLIT-14's training floor, as for alfa_battle_2_0_task_2 (2026-10-21): none of the conditions of SPLIT-10 as amended 2026-11-05 for no gap holds, as the default has no stated horizon and the data no label dates, so a refit at a window's start would not yet have known every training label. The measurements show no shortcut beyond the repeat clients removed above, and the fall of the default rate at the release end follows the applicants (curation_comments). A gap of 250,000 applications, half a window, costs untuned LightGBM 0.0015 and 0.0010 ROC AUC on the two newest windows at equal training size (500,000 rows, two draws each, which differ by up to 0.003): an upper bound on what the newest training labels add, as it mixes in the cost of older data. Such a gap would leave the oldest window 42% of the rows (SPLIT-14).
     """
-    temporal = Temporal(on="time_index", horizon=WINDOW, horizon_unit="steps")
+    # Each training side without the applications linked to the window's (curation notes, "Repeat clients"). The
+    # train sampler of a `_1m` version on a numeric time column needs `time_unit`, what one step counts; an
+    # application id counts applications, not time, so it is left to the curator (open review issue).
+    temporal = Temporal(on="time_index", splits=SPLIT_WINDOWS, exclude_test_entities_on="client_key")
 
     # The product table (26M rows) is counted and linked once; `_load_raw` starts from the result.
     prepared_raw_files = (FEATURES_FILE,)
@@ -274,23 +278,9 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
         assert ((df[total_overdue] != df["n_products"]).sum(), (df[one_product] > 0).sum()) == (1, 1)
         assert (df[max_overdue] == df[one_product]).all(), f"{max_overdue} no longer marks the same product"
         df = drop_columns(df, list(ONE_PRODUCT_CODES))
-        # 4. `client_key` links applications of one client; `_make_splits` uses it and drops it.
+        # 4. `client_key` links applications of one client; the split reads it (`exclude_test_entities_on`) and the
+        #    frame drops it after the split.
         return df
-
-    def _make_splits(self, df: pd.DataFrame) -> SplitPlan:
-        # The windows, then each training side without the applications linked to the window's, then the budget.
-        windows = SPLIT_WINDOWS.splits(df, self.temporal.on)
-        client = df["client_key"].to_numpy()
-        splits = {}
-        for repeat, folds in windows.items():
-            train, test = (np.asarray(side) for side in folds[0])
-            same_client = np.isin(client[train], np.unique(client[test]))
-            splits[repeat] = {0: (train[~same_client].tolist(), test.tolist())}
-        df, splits, trimmed = sample_temporal_splits(
-            df, splits, BUDGET, stratify_on=self.target, random_state=self.SPLIT_RANDOM_STATE
-        )
-        assert trimmed, "no split side exceeds the row budget"
-        return SplitPlan(splits=splits, df=drop_columns(df, ["client_key"]))
 
     def _decisions(self, raw: pd.DataFrame, df: pd.DataFrame) -> list[Decision]:
         frame = raw[["id", "flag", "client_key"]].sort_values("id", kind="stable").reset_index(drop=True)
@@ -322,8 +312,8 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
                 title="Training sides without the earlier applications of the test window's clients",
                 why=(
                     "A client's earlier application, linked by its bureau history (`client_keys`), carries the later "
-                    "one's outcome: its default flag was most likely set after the later application. `_make_splits` "
-                    "removes these earlier applications from each training side (SPLIT-9)."
+                    "one's outcome: its default flag was most likely set after the later application. Each training "
+                    "side leaves these earlier applications out (`exclude_test_entities_on`, SPLIT-9)."
                 ),
                 evidence=pd.DataFrame(rows).set_index("split"),
             ),

@@ -3,14 +3,19 @@ unique_name: treehouse_pediatric_tumor_type
 name: 'Treehouse Tumor Compendium v25.01 PolyA: consistently processed RNA-seq from 13,359 tumours, GEO GSE294351'
 checked_by:
 - Lennart
+- Andrej
 data_foundry_status:
 - 'DF: Yes'
 suggestion: 'Yes'
 priority: 3
 tags:
 - AI-Filled (Verify)
+- 'Samples: No Time Dimension'
+- 'Entities: Recur'
+- Experimental Results
 original_source: Other
 year: '2025'
+collection_period: Unknown
 domain: medical & healthcare
 problem_type: Multiclass Classification
 original_data_state: Database (or multiple to-be-joined tables)
@@ -106,7 +111,7 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
      - A tumour board always knows the patient's age and sex, so this missingness is not realistic.
    * **Effect on the task:** small: age and sex as values lower the log loss from 0.193 to 0.189, the missing indicators on top to 0.183 (3%); for acute megakaryoblastic leukaemia from 0.365 to 0.270.
    * **Experiments:** logistic regression on 100 principal components, first fold of 3 repeats; the task gamer measured about 0.006 for the same features, matching.
-   * **Consistency:** no precedent; the curator left calls on values missing or filled by route open for the cross-dataset review page, and the call is taken here per dataset[^a2].
+   * **Consistency:** no precedent; the curator left calls on values missing or filled by route open for the cross-dataset review, and the call is taken here per dataset[^a2].
    * **Panel:** the builder, the advocate and the task gamer ("defensible") keep both; the critic and the practitioner find the missingness unrealistic, and the critic asks for an explicit call[^a1].
    * **Options:**
 
@@ -119,7 +124,7 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
 
    **Notes for the AI:** on B, drop `age_at_diagnosis` and `sex` in `_clean`, update `known`, the curation comments and the notes on age; re-run `dataset check` and the task probe.
 
-   [^a2]: Earlier call: the curator's decisions page of the large-datasets run (Lennart, 2026-11-09) kept the rule question on late or missing values open for the review page.
+   [^a2]: Earlier call: the curator's decisions on the large datasets (Lennart, 2026-11-09) kept the rule question on late or missing values open for a cross-dataset review.
    [^a1]: **LEAK-15** (Must): a recording artefact that runs through several features that matter in practice and cannot be undone retires the dataset; a subset does not help when it also separates same-label rows. **USE-6** (Must): anything known at the prediction point is a legitimate input.
 
 3. **Keep acute megakaryoblastic leukaemia as a class beside acute myeloid leukaemia?**
@@ -162,6 +167,28 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
 
    [^p2]: Precedent: `coad_colon_adenocarcinoma`, 2026-10-15 (Lennart), ships 36,355 features; a model's input cap is never an argument.
    [^w1]: **TP-3** (Must): if tuned methods spread, keep the dataset. **CLEAN-22** (Must): columns leave for what they are, never for how many there are.
+
+5. **Type the compendium as experimental results rather than as a growing catalogue?**
+
+   * **Raised (AI, 2026-12-01):** in the port of the definition onto main's split decision tree and collection types; the record now carries `Experimental Results`, and the donor split ships unchanged as that type's leaf.
+   * **Problem:**
+     - Every record needs one collection type: the rows are banked tumour specimens of patients, without dates, which the rules type as experimental results, as for `tcga_pancancer_tumor_type` and `sarcoma`[^type].
+     - Treehouse has released its tumour compendium in successive versions, which reads like a growing catalogue.
+     - Typed as a catalogue, the tree would hold out a family key such as the study, the split issue 1 weighs as its option B, so the donor split that ships would become a departure for a reviewer[^cat].
+   * **Effect on the task:** none on the data or the scores; the type decides under which leaf of the tree the split is declared, and issue 1 decides the split itself.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Experimental results (implemented) | the record's type; the donor split declared as whole patients held out, time basis `Timeless` | the rule for patient data without dates; matches the two TCGA siblings; the shipped split is the leaf | the compendium's later versions are not read as a growing source |
+     | b | Expanding science catalogue | the record's type changes; the split follows the catalogue's family-key step | reads the compendium as the growing resource it is | the rows are a closed deposit of finished studies; the donor split becomes a departure unless issue 1 takes the study split |
+
+   * **Recommendation:** a; issue 1 settles the split on its own. **Decision:** a or b?
+
+   **Notes for the AI:** a keeps the record's `Experimental Results` tag, `split_leaf = "L-EXP.item"` and the `Timeless` time basis. On b: swap the record's tag for `Expanding Science Catalogue` through the store API; with issue 1 at B, group on the study with `split_leaf = "L-FAMILY.key"` and `TimeBasis("UnseenGroup", ...)`; with issue 1 at A, the donor split is a departure, for a reviewer to add to the split tree's departure table. Re-run the split and collection-type tests.
+
+   [^type]: **SPLIT-34**: patient data without dates is experimental results when the data has no time dimension (a tumour's type measured on banked specimens); a catalogue is the growing database or programme itself, not a one-off deposit or a closed programme.
+   [^cat]: **SPLIT-36** and **SPLIT-37**: a catalogue whose use case stays with items like those it holds takes the family-key step, which holds out whole families such as a site or a survey.
 
 **Review panel:** ship after changes (mediator). Full panel; the rebuttal round was skipped because the advocate's and the critic's briefs converged. Claim audit: no claim refuted. Column audit: one cleaning fix, the precision mark left by the TPM rounding (applied). After the fix, 98% of the positive values of every study are written with 15 or more decimals (the direct count). The leak probe's format check still scores macro ROC AUC 0.975 (0.978 before), but it counts at most 8 decimals, so it reads which genes are zero, which is expression, not the mark. Split audit: right with notes (patient split, optimism stated). Task gamer: barely gameable (formats about 0.002 log loss). Blind review: include with changes (finds it near-trivial and too wide; issue 4). Applied with no decision: every TPM rounded alike, the five THR49 second deposits dropped, the near pairs checked by id noted, diagnosis from scratch named in the fit, the Comitani et al. metrics re-read (fallback kept). Disputed and handed over: the split (issue 1), age and sex missingness (issue 2), the AMKL class (issue 3), width (issue 4). The panel's reports below predate the drop (3,261 datasets; 3,256 after it).
 
@@ -226,7 +253,7 @@ ISSUES FOR THE CURATOR (ranked)
    - Problem: missing age marks AMKL (82/93) and choroid plexus carcinoma (23/26), AUC 0.90/0.92. Log loss 0.189 -> 0.183 overall, and 0.365 -> 0.270 for AMKL.
    - For keeping (builder, advocate, gamer: "defensible"): age and sex are real inputs, and the gain is 3%.
    - Against (critic, practitioner): a tumour board always has age and sex, so this missingness is unrealistic. The critic asks for an explicit curator call.
-   - Decision needed: keep with the note, or drop age and sex. The curator kept this kind of call (late-filled and missing values) open for the cross-dataset review page.
+   - Decision needed: keep with the note, or drop age and sex. The curator kept this kind of call (late-filled and missing values) open for the cross-dataset review.
 3. AMKL as a class beside AML, and the broad labels (P3: USE-5, TP-7; Should, a weighing call).
    - Problem: AMKL is a WHO subtype of AML and 99% from St. Jude, so log loss charges an AMKL -> AML call in full. The NOS class carries 10x its row share of the log loss.
    - For keeping: these are the source's harmonised labels, and AMKL has its own management (practitioner).
