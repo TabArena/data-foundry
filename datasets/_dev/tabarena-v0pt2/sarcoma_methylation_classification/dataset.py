@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from data_foundry.v2 import AbstractCuratedDataset, Decision, FeatureTypes, Metric, TaskSummary
+from data_foundry.definition import AbstractCuratedDataset, Decision, FeatureTypes, Metric, TaskSummary
 
 MATRICES = {
     "450k": "GSE140686_GPL13534_matrix_processed.txt.gz",

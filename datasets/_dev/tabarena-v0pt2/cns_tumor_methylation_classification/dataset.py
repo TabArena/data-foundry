@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from data_foundry.v2 import AbstractCuratedDataset, Decision, FeatureTypes, Metric, TaskSummary
+from data_foundry.definition import AbstractCuratedDataset, Decision, FeatureTypes, Metric, TaskSummary
 
 BETA_FILE = "GSE90496_beta.txt.gz"
 """GEO's processed data: one row per array probe, then per sample its beta value and its detection p-value."""

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from data_foundry.v2 import (
+from data_foundry.definition import (
     AbstractCuratedDataset,
     Decision,
     Metric,
@@ -18,7 +18,7 @@ from data_foundry.v2 import (
     decode,
     drop_columns,
 )
-from data_foundry.v2.splits import sample_temporal_splits
+from data_foundry.definition.splits import sample_temporal_splits
 
 TRAIN_DIR = "train_data"
 TARGET_FILE = "train_target.csv"
