@@ -70,9 +70,9 @@ Probes: the final leak-stability run did not finish. Its first lines match the b
 For the curator: 1, the server address and network as inputs; 2, the closed world of 102 services; 3, class-weighted log loss; 4, accept the check warning `task_stratify_high_cardinality`.
 ```
 
-One more drop is decided with `ember2024_malware_detection`, issue 3: the smallest server-side size bin, constant only in the shipped frame (6 of the 7.0M sampled flows, none drawn), is dropped here; ember's issue 3 sets the rule for both. Under main's row budget the 6 flows most likely ship (issue 5, from the port onto main).
+One more drop is decided with `ember2024_malware_detection`, issue 3: the smallest server-side size bin, constant only in the shipped frame (6 of the 7.0M sampled flows, none drawn), is dropped here; ember's issue 3 sets the rule for both. Under main's row budget 5 of the 6 flows ship, counted on the prepared sample on 2026-12-01 (issue 5, from the port onto main).
 
-**Main points:** Keep the server's address and network as inputs or drop them as the source's models do; keep the closed world of 102 services or add an "other" class; score plain or class-weighted log loss; accept the stratify warning. Since the port onto main (2026-12-01): sign off the test windows (H), and keep or drop the smallest server-side size bin (5).
+**Main points:** Keep the server's address and network as inputs or drop them as the source's models do; keep the closed world of 102 services or add an "other" class; score plain or class-weighted log loss; accept the stratify warning. Since the port onto main (2026-12-01): sign off the test windows (H), and keep or drop the smallest server-side size bin (5). Recheck (2026-12-01, for Andrej): issues 6, 7 (the 1-in-20 sample taken before the windows, the whole-flow columns kept as a potential leak).
 
 **Horizon:**
 
@@ -83,7 +83,9 @@ One more drop is decided with `ember2024_malware_detection`, issue 3: the smalle
   the evaluation paper trains one model on the first week and tests it on each of the next three, which trains on 21%
   of the service flows and scores one model on three periods. Weekly windows train the week of 14 November on 49.2%
   and the week of 7 November on 21.4%; four days is the widest length that keeps every window at half or more (59.7%,
-  69.4% and 87.8%)[^h-split14].
+  69.4% and 87.8% of the release's service flows, and of the 1-in-20 sample; the regenerated README's window table
+  gives 62.9%, 73.2% and 92.5% because its base is the shipped frame, which keeps only 500k of the newest window's
+  860k sampled flows)[^h-split14].
 * **Gap:** none: the label is the server name of the connection's own first packet, known when the flow record is
   exported.
 * **Time frame:** 31 October to 27 November 2022, the release's four weeks; the windows are its last twelve days, the
@@ -194,8 +196,8 @@ and the splits comment; re-run `dataset check`.
 
    * **Problem:**
      - `dataset check` warns that the split is stratified on `service`, which has 102 values.
-     - `service` is the target itself, stratified on purpose so each 500k test window and 1M train side keeps its rare services (15-24 test flows of the rarest).
-   * **Effect on the task:** none; the draw keeps the class shares of each window, which the check takes for a high-cardinality column other than the target.
+     - `service` is the target itself, stratified on purpose so each 500k test window keeps its rare services (15-24 test flows of the rarest), and a benchmark's 1M draw from a train side keeps the class shares (`train_sampling` stratifies on the service); since the port onto main each train side holds every earlier flow of the sample (4.19M to 6.17M), so it is no longer a stratified draw in the container (corrected 2026-12-01).
+   * **Effect on the task:** none; the draws keep the class shares of each window and of a benchmark's training million, which the check takes for a high-cardinality column other than the target.
    * **Consistency:** keeping every class in each window follows the rare-class rule[^tp8].
    * **Options:**
 
@@ -206,7 +208,7 @@ and the splits comment; re-run `dataset check`.
 
    * **Recommendation:** A. **Decision:** accept the warning with this text, yes or no?
 
-   **Notes for the AI:** on yes, write `accepted_check_warnings = {"task_stratify_high_cardinality": "service is the target (102 classes); the row budget is stratified on it on purpose so each test window and train side keeps its rare services (15-24 test flows of the rarest)"}` in `dataset.py` and re-run `dataset check`.
+   **Notes for the AI:** on yes, write `accepted_check_warnings = {"task_stratify_high_cardinality": "service is the target (102 classes); the row budget is stratified on it on purpose so each 500k test window keeps its rare services (15-24 test flows of the rarest) and a benchmark's 1M training draw keeps the class shares"}` in `dataset.py` and re-run `dataset check`.
 
    [^tp8]: **TP-8**: rare classes stay; the cut keeps every class in each window.
 
@@ -214,10 +216,18 @@ and the splits comment; re-run `dataset check`.
 
    * **Problem:**
      - `psize_bin1_rev` (server packets under 16 bytes) is 1 to 3 in 6 of the 7.0M sampled flows and 0 in all others; it was dropped as constant because none of the 6 was in the earlier frame of a random 1M per train side[^clean5].
-     - Main's row budget, met in the port onto main (AI, 2026-12-01), keeps every earlier flow on a train side and caps only the test windows, so the container now holds the 7.0M sampled flows but the newest window's unsampled ones, and the 6 flows most likely ship.
+     - Main's row budget, met in the port onto main (AI, 2026-12-01), keeps every earlier flow on a train side and caps only the test windows, so the container now holds the 7.0M sampled flows but the newest window's unsampled ones, and 5 of the 6 flows ship (counted below).
      - The column is then constant neither over the task rows nor in the shipped frame, so the reason given for the drop no longer holds; ember2024_malware_detection's issue 3 (one rule for both) has the same answer turn.
-   * **Effect on the task:** none measurable: 6 non-zero values in millions of flows.
-   * **Experiments:** none; the raw data was not available in the port, so where the 6 flows fall was not checked.
+   * **Effect on the task:** none measurable: 5 non-zero values in 6.67M shipped flows. All six non-zero flows are `apple-privaterelay` (76,201 flows in the frame), so the column carries a sliver of that class's signal, nothing more.
+   * **Experiments:** counted on the prepared 1-in-20 sample (7,026,437 flows of the 102 services, Prague days as `_clean` sets them; no model), 2026-12-01; `psize_bin1` (client side) is 0 in every flow:
+
+     | Flow's day | `psize_bin1_rev` | Where it falls | Ships |
+     |---|---|---|---|
+     | 3 November | 1 | train side of all three windows | yes |
+     | 4 November (two flows) | 1, 1 | train side of all three windows | yes |
+     | 14 November | 2 | train side of all three windows | yes |
+     | 21 November | 1 | middle window's test period, train side of the newest | yes (in the frame; tested only if drawn into the middle window's 500k) |
+     | 24 November | 3 | newest window | only if drawn into its 500k of 860,292 |
    * **Options:**
 
      | | Option | What it does | Pro | Con |
@@ -225,11 +235,55 @@ and the splits comment; re-run `dataset check`.
      | A | Drop (implemented) | `psize_bin1_rev` stays in the dropped constants | the column set as reviewed | drops a column that is not constant, with a reason that no longer holds |
      | B | Keep | `psize_bin1_rev` ships, with the client side's `psize_bin1` still dropped as constant | the histogram as the source publishes it; the constant-column rule as written | one more column of almost only zeros |
 
-   * **Recommendation:** B, if the rebuilt frame holds any of the 6 flows; A stays right if all 6 fall in the newest window's unsampled flows. **Decision:** A or B?
+   * **Recommendation:** B: the count settles the condition (5 of the 6 flows are in the frame, 4 of them on every train side), so the column is not constant in what ships and the drop's reason no longer holds. **Decision:** A or B?
 
-   **Notes for the AI:** on B, remove `"psize_bin1_rev"` from the constant-column drop in `_clean`, rewrite the "Constant over the task rows" bullet and the histogram bullet (31 count columns), re-run `dataset check`; check first on the rebuilt frame how many of the 6 flows it holds.
+   **Notes for the AI:** on B, remove `"psize_bin1_rev"` from the constant-column drop in `_clean` and its comment, rewrite the "Constant over the task rows" bullet (the client side's bin only; the server side's 6 non-zero flows, all `apple-privaterelay`, 5 in the frame) and the histogram bullet (31 count columns, 133 features), re-run `dataset check`. On A, rewrite the drop's reason (it is no longer "none in the shipped frame").
 
    [^clean5]: **CLEAN-5** (Should): drop constant columns, all-missing columns and exact copies of another column.
+
+6. **Keep the fixed 1-in-20 sample of the release, taken before the windows are cut?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules: the panel recorded the sample as a departure under "Changed (no decision needed)", so no curator has decided it, and the guide sentence the departure cites is gone from main.
+   * **Problem:**
+     - `_prepare_raw_files` keeps 1 flow in 20 of the release (a fixed hash of the flow id) before any window is cut: 7,026,437 of the release's 140.47M service flows, so each train side holds 4.19M to 6.17M flows instead of about 84M to 123M.
+     - The departure note cites a definitions-guide sentence that a temporal frame is not sampled before the split, which main's guide has replaced by windows built on the full data and train sides that keep all earlier rows (a benchmark draws its million at fit time), and no guide rule names a sample taken before the windows.
+     - The reason given still holds: the 28 daily files hold 153M flows (89 GB unpacked), which no build holds.
+   * **Effect on the task:** for the benchmark's fit, none expected: it draws a random 1M of the newest year before each window, here all earlier flows, and a uniform hash keeps every day and service at the same rate (class shares of the sample match the release per window and train side, chi-square p 0.35 to 0.99, the definition's note). What changes is what a model can see beyond 1M rows (at most 6.17M flows), and rarer server addresses appear less often in the history: 0.06% to 0.14% of test rows carry a category the train side never shows (the README's window table, mostly `dst_ip`), which a full history would lower.
+   * **Experiments:** none run; the effect of a larger history on the score was not measured.
+   * **Consistency:** no other v0.2 definition samples before its windows; `_1m` versions keep every train row and cap the test windows at 500k.
+   * **Panel:** recorded as a departure by the builder; nobody disputed it (the panel's agreed changes).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep the 1-in-20 sample (implemented) | the departure note reworded to cite main's guide (train sides keep every earlier row) and the size that forbids it | a benchmark's 1M draw has the release's mix; the build fits | history beyond 6.17M flows is lost; a departure from the row budget's rule |
+     | B | A larger fixed sample (1 in 10) | the same hash with a smaller modulus: about 14.05M service flows, train sides about 8.4M to 12.3M | twice the history for models that read more than 1M rows; fewer unseen addresses | a frame about twice as large (6.67M rows now); build memory not measured; no change for a 1M fit |
+
+   * **Recommendation:** A: the sample changes nothing for the benchmark's 1M fit, and a larger one doubles the build for models that read beyond the budget; the point deserves a look because a departure from the row budget's rule was never put to a curator and its cited rule has changed. **Decision:** A or B?
+
+   **Notes for the AI:** on A, reword the "Departure:" bullet of `curation_comments`: the row budget's rule (definitions guide, "Larger than the row budget": every train side keeps all earlier rows) instead of the removed "a temporal frame is not sampled" sentence; re-run `dataset check`. On B, set `SAMPLE_ONE_IN = 10`, re-run `_prepare_raw_files` (the whole zip is read again), update every count in `curation_comments`, the splits comment and the Horizon block, re-run `dataset check` and the task and leak probes.
+
+7. **Keep the whole-flow columns, which exist only once the flow ends?**
+
+   * **Raised (AI, 2026-12-01):** in a recheck against main's rules: every input the definition keeps under a "Potential leak, kept on purpose" note gets its own curator issue; this one was settled by the panel's use-case rewording, with no curator words.
+   * **Problem:**
+     - The flow's counters (`duration`, bytes and packets each way), `flow_end_reason` and the 30 packet-histogram columns are computed over the whole flow, so they exist only when the flow record is exported (idle for 65 s, or after 5 minutes).
+     - The definition keeps them because the use case was reworded to labelling exported records (reporting, accounting, audit); the source's evaluation paper names inline uses, "QoS prioritization, or the enforcement of network-usage policies", which act before the flow ends.
+   * **Effect on the task:** at a point right after the first 30 packets, without these columns and `time_first`, a LightGBM scores mean log loss 0.260 against 0.220 with the shipped features (3 windows, the panel's task gamer); the panel measured a gain of 0.034 to 0.045 per window.
+   * **Consistency:** the record's screening counts the flow statistics, histograms and end reasons among the inputs of the paper's own LightGBM, so the source's model reads them too; the prediction point is the use case's[^c7-use3].
+   * **Panel:** the task gamer found the gain; the mediator had the use case reworded to the export point and the score put in the notes; nobody asked to drop the columns.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep them at the export point (implemented) | the use case labels exported flow records; the first-30-packets score stays in the notes | the operator's flow record as exported; the source's model reads the same columns | not the inline decision the source names first |
+     | B | Drop them: predict after the first 30 packets | `duration`, bytes and packets each way, `flow_end_reason` and the 30 histogram columns leave (96 features); the use case returns to the inline decision | fits QoS prioritization and policy enforcement, the source's named uses | departs from the paper's input set; the reporting use case loses information it holds |
+
+   * **Recommendation:** A: reporting and audit act on the exported record, and the paper's model reads the same columns; the point deserves a look because the source's first-named use acts before the flow ends. **Decision:** A or B?
+
+   **Notes for the AI:** on B, drop the 36 whole-flow columns in `_clean` and `_feature_types` (keep `ppi_len`, `ppi_duration`, `ppi_roundtrips`, which count the first 30 packets), rewrite the use case, `known`, the prediction-point bullet and the histogram bullet, re-run `dataset check` and the task and leak probes; decide `time_first` on its own (the monitor holds the start time at either point).
+
+   [^c7-use3]: **USE-3** (Must): name the prediction point; a value that did not exist at that point is a leak (with **LEAK-10**, Must: a feature holds only what existed at the prediction point).
 
 **Review panel:** ship after changes (mediator). Tier full: claim auditor, column auditor, split auditor, domain practitioner, blind reviewer, task gamer, precedent checker, advocate, critic, mediator; the rebuttal round was skipped, as the advocate's and the critic's briefs converged on ship after changes. The mediator ran no new experiment. Final leak-stability run: did not finish; its first lines match the builder's run (all features 0.984). Claim audit: no claim that bears on validity refuted; negative gaps, the QUIC version attribution and the feature count corrected. Blind review: would benchmark; main concern the server address. Task gamer: the whole-flow columns gain 0.034-0.045 log loss over a first-30-packets point (the use case reworded to exported records, the number in the notes). Debate: agreed on the split, the dropped server name and the export point; disputed: the address (issue 1), the closed world (issue 2), class weighting (issue 3).
 
