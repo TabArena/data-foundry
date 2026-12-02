@@ -444,11 +444,8 @@ Each of these definitions carries a LEAK-9 protocol line; the check above applie
   a test window reveal its labels (a drive is recognised across months).
 - [ ] **turkcell_radio_link_failure_prediction_1m:** a test row's label is the next day's row of the same link end,
   which the test window holds; score each test row on its own.
-- [ ] **smartshark_release_defect_prediction:** predict each row from the training rows and its own features; the same
-  file in a later release gives the label away.
 - [ ] **ppnn_ecmwf_t2m_postprocessing_germany_1m:** a 14-day test window holds a station's later rows; no feature or
   model step may use other test rows.
-- [ ] **uniform_soybean_tests_yield:** only the rows of a window's train and test indices are read; later seasons never.
 - [ ] **acs_food_stamps_2014_2024_1m:** fit only on the split's train rows; later survey years' labelled rows are never
   added (+0.003 to +0.006 ROC AUC if they are).
 - [ ] **chile_school_dropout_mineduc_1m:** a model sees only its split's rows; a later window holds the same students
