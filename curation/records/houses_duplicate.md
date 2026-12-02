@@ -4,6 +4,8 @@ name: houses
 suggestion: 'No'
 decision_markers:
 - Duplicate
+collections:
+- ScoringBench (univariate)
 year: '1990'
 required_split:
 - Random (IID)

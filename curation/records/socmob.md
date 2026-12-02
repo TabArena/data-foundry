@@ -12,6 +12,7 @@ tags:
 collections:
 - TabArena Reject
 - TabSTAR
+- ScoringBench (univariate)
 source_links:
 - https://www.openml.org/search?type=data&id=541&sort=runs&status=active
 source_row: 459

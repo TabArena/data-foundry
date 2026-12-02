@@ -20,6 +20,7 @@ tags:
 collections:
 - TabArena Reject
 - TabSTAR
+- ScoringBench (univariate)
 original_source: Kaggle
 year: '2017'
 collection_period: Unknown

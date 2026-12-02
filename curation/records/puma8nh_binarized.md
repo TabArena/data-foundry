@@ -11,6 +11,7 @@ tags:
 - 'Samples: No Time Dimension'
 collections:
 - https://arxiv.org/abs/2611.13001
+- ScoringBench (univariate)
 original_source: Website
 collection_period: Not applicable (generated)
 domain: Other

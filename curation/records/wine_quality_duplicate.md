@@ -4,6 +4,8 @@ name: wine_quality
 suggestion: 'No'
 decision_markers:
 - Duplicate
+collections:
+- ScoringBench (univariate)
 original_source: UCI
 year: '2009'
 required_split:

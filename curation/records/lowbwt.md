@@ -9,6 +9,8 @@ decision_markers:
 - Missing source information
 tags:
 - AI-Filled (Verify)
+collections:
+- ScoringBench (univariate)
 year: '?'
 domain: medical & healthcare
 required_split:

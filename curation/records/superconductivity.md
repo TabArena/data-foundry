@@ -18,6 +18,8 @@ tags:
 - 'Time: Dated'
 - 'Entities: Recur'
 - Expanding Science Catalogue
+collections:
+- ScoringBench (univariate)
 original_source: UCI
 year: '2018'
 collection_period: Unknown

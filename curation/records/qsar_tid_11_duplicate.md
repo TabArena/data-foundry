@@ -8,6 +8,7 @@ decision_markers:
 - Duplicate
 collections:
 - TabSTAR
+- ScoringBench (univariate)
 source_links:
 - https://www.openml.org/d/3050
 source_row: 354

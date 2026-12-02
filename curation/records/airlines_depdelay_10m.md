@@ -9,6 +9,8 @@ decision_markers:
 tags:
 - Non-IID (Temporal)
 - AI-Filled (Verify)
+collections:
+- ScoringBench (univariate)
 original_source: GOV Website
 year: '2013'
 domain: Other

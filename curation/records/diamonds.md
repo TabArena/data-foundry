@@ -15,6 +15,8 @@ tags:
 - 'Entities: Recur'
 - Database Snapshot
 - Non-IID (Grouped)
+collections:
+- ScoringBench (univariate)
 original_source: Other
 year: '2007'
 collection_period: Feb 2007

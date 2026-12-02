@@ -8,6 +8,7 @@ decision_markers:
 - Ethical Issue
 collections:
 - TabArena Reject
+- ScoringBench (univariate)
 source_links:
 - https://www.openml.org/d/531
 - https://jakubnowosad.com/spData/reference/boston.html

@@ -16,6 +16,8 @@ tags:
 - 'Samples: Over Time'
 - 'Time: Dated'
 - Expanding Science Catalogue
+collections:
+- ScoringBench (univariate)
 original_source: UCI
 year: '2015'
 collection_period: 1956-2005

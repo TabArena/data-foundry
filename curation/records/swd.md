@@ -4,6 +4,8 @@ name: SWD
 suggestion: 'No'
 decision_markers:
 - Missing source information
+collections:
+- ScoringBench (univariate)
 year: '?'
 required_split:
 - Random (IID)

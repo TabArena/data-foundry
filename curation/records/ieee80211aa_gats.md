@@ -4,6 +4,8 @@ name: IEEE80211aa-GATS
 suggestion: 'No'
 decision_markers:
 - Missing source information
+collections:
+- ScoringBench (univariate)
 year: '2022'
 required_split:
 - Random (IID)

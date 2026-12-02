@@ -13,6 +13,8 @@ priority: 2
 tags:
 - 'Samples: One Moment'
 - Database Snapshot
+collections:
+- ScoringBench (univariate)
 original_source: Other
 year: '1999'
 collection_period: '1990'
