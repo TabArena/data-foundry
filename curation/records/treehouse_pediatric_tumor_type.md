@@ -55,6 +55,8 @@ type_adapter_id: curation-record-v1
 
 CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of the large candidates (most rows, most features).
 
+CC (2026-12-02, Andrej): acute megakaryoblastic leukaemia stays a class of its own beside acute myeloid leukaemia, the source's 27 labels kept with the note on the hierarchy (review issue 3, ok, A).
+
 **Assessment (AI, 2026-11-08):** distinct from tcga_pancancer_tumor_type (PROV-7): only the paediatric cut ships (3,477 datasets, 366 of them TCGA tumours); the whole compendium would be a version of the TCGA task (PROV-6).
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (every TPM rounded alike, LEAK-13; the five THR49 second deposits dropped, SPLIT-24; both applied); disputed: SPLIT-1/SPLIT-23/LEAK-39 (patient vs study split), LEAK-15/USE-6 (age and sex missing by study), USE-5/TP-7 (AMKL beside AML), TP-3/CLEAN-22 (width); for the curator: issues 1-4. Priority 3: gap +, use case 0, source +, shape +, risk - (multiclass is thin; a tumour board's diagnosis, fit approximate; a Scientific Data descriptor with a GEO deposit; 3,256 rows x 54,573 features, grouped; diagnosis entangled with the study).
@@ -96,7 +98,44 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
      | B | Split by study | hold out whole studies | stands for a new hospital | 11 of 27 classes come 90% or more from one study and leave training when it is tested |
      | C | A as shipped plus a cross-study variant | a second dataset over the classes several studies hold | measures transfer across studies | a second dataset to curate; fewer classes |
 
-   * **Recommendation:** A, decided together with the two sibling issues. **Decision:** A, B or C?
+   **Andrej (2026-12-02, discuss):** In general, this sounds too optimistic. Think about whether such a good performance even is realistic for this task
+
+   **Answer (AI, 2026-12-02):** the score is in line with what the field reports for the common childhood tumour types: a published classifier trained on the same compendium (Treehouse, TARGET, St. Jude, TCGA) reaches a macro F1 of 0.997 in cross-validation, and the optimism that is ours lies in the study (accuracy 0.967 to 0.944, log loss 0.135 to 0.259 with the study held out) and in the 27 common, settled diagnoses, not in the level itself.
+     - Published classifiers of childhood tumours from RNA-seq:
+
+       | Classifier | Data | Validation | Score |
+       |---|---|---|---|
+       | OTTER (Comitani et al., Nat Med 29:656, 2023) | 13,313 samples, 455 classes; Treehouse, TCGA, TARGET, St. Jude, GTEx | 5 x 5-fold cross-validation on the reference | macro F1 0.997, median macro AUPRC 0.955 |
+       | OTTER | same | held-out test set, major paediatric malignancies | mean AUPRC above 0.99 |
+       | OTTER | prospective cohort of one hospital (163 tumours, any diagnosis) | against the pathologist | 65.6% concordant; 88.9% matched or refined |
+       | M&M (Wallis et al., eBioMedicine 111:105506, 2025) | 52 tumour types, one centre's reference | internal / external (KidsFirst) | precision 99% / 98%, recall 76% / 77% (confident calls only) |
+       | CanID (bioRxiv 2025.08.20.671349, preprint) | 3,203 samples, 51 subtypes | three independent cohorts | accuracy 99% (solid), 92-93% (haematological) |
+       | This task, linear model | 3,256 datasets, 27 classes | patient split, 10 x 3 | accuracy 0.965, log loss 0.146, macro ROC AUC 0.9985 |
+
+     - Why so high is plausible: the 27 classes are mostly different lineages (leukaemias, brain tumours, bone and soft-tissue sarcomas, kidney, liver, adult-type carcinomas), and 42 textbook lineage markers alone (PTPRC, MPO, GFAP, PHOX2B, MYOD1, WT1, TG and others) reach accuracy 0.929 and macro ROC AUC 0.994 (issue 4). The hard pairs are where the field's numbers drop too: glioma against the dysembryoplastic neuroepithelial tumour, the NOS embryonal class, hepatoblastoma against hepatocellular carcinoma, the two myeloid leukaemias.
+     - Patient split against leave-one-study-out (option B with the study as group): logistic regression (C = 0.05) on the 500 most variable genes of the training side with age, sex and their flags. A study's datasets are scored when their class keeps 10 or more donors in the other studies: 2,668 of 3,256 datasets.
+
+       | Class | Datasets (studies) | Accuracy, patient | Accuracy, study out | Log loss, patient | Log loss, study out | Study out, called as |
+       |---|---|---|---|---|---|---|
+       | acute lymphoblastic leukaemia | 880 (10) | 0.988 | 0.983 | 0.035 | 0.141 | acute myeloid leukaemia 14 |
+       | acute myeloid leukaemia | 452 (9) | 0.989 | 0.931 | 0.049 | 0.221 | megakaryoblastic leukaemia 21 |
+       | glioma | 347 (19) | 0.968 | 0.939 | 0.152 | 0.264 | dysembryoplastic tumour 7 |
+       | osteosarcoma | 220 (13) | 0.986 | 0.977 | 0.074 | 0.121 | lymphoma 2 |
+       | neuroblastoma | 217 (7) | 0.977 | 0.977 | 0.125 | 0.203 | pheochromocytoma 1 |
+       | medulloblastoma | 118 (11) | 0.975 | 0.983 | 0.151 | 0.152 | |
+       | ependymoma | 101 (9) | 0.891 | 0.772 | 0.334 | 0.806 | glioma 20 |
+       | embryonal rhabdomyosarcoma | 93 (9) | 0.957 | 0.935 | 0.369 | 0.434 | alveolar 3 |
+       | Ewing sarcoma | 83 (10) | 0.916 | 0.892 | 0.307 | 0.474 | osteosarcoma 4 |
+       | alveolar rhabdomyosarcoma | 72 (8) | 0.889 | 0.875 | 0.370 | 0.543 | embryonal 7 |
+       | adrenocortical carcinoma | 33 (6) | 1.000 | 0.970 | 0.160 | 0.266 | |
+       | Wilms tumour | 13 of 143 | 0.615 | 0.538 | 1.231 | 1.189 | osteosarcoma 4 |
+       | all scored datasets | 2,668 | 0.967 | 0.944 | 0.135 | 0.259 | |
+
+     - The largest drops are single studies: TARGET's acute myeloid leukaemia 0.989 to 0.939 (called the megakaryoblastic type, which St. Jude alone holds), THR37's ependymomas 0.846 to 0.231, St. Jude's gliomas 0.992 to 0.908, THR08's acute myeloid leukaemias 0.889 to 0.333.
+     - 588 datasets cannot be scored with their study held out: cervical, breast, melanoma and the dysembryoplastic tumour (one study each) and almost all of the megakaryoblastic leukaemia, choroid plexus carcinoma, thyroid, testicular, pheochromocytoma, rhabdoid and Wilms datasets. A study split leaves them without training data, so B cannot test them either.
+     - The drop depends on the model: the earlier figure (0.984 to 0.85, TARGET's acute myeloid leukaemia 0.35) came from 100 principal components and a stricter class rule; with 500 genes the drop is 0.023 in accuracy, and log loss nearly doubles.
+
+   * **Recommendation:** A, with the splits comment's numbers replaced by today's (accuracy 0.967 to 0.944 and log loss 0.135 to 0.259 with the study held out, 588 datasets not testable that way) and the published figures added to `fit_reason`: the level is realistic for these 27 diagnoses, and B tests only 82% of the rows and takes the 11 classes held 90% or more by one study out of training when that study is tested. C stays the way to score transfer across studies. **Decision:** A, B or C?
 
    **Notes for the AI:** on B or C, the splits need a study column kept as the group (`study_id`), never as a feature; re-run the task and group probes. Apply the same choice to `tcga_pancancer_tumor_type` issue 3 and `cns_tumor_methylation_classification` (its chip-split change) unless the curator sets them apart.
 
@@ -119,8 +158,29 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
      |---|---|---|---|---|
      | A | Keep age and sex, with the note (implemented) | both as inputs, missing as missing; the curation comments name the leak | real inputs a tumour board uses; gain from the missingness is 3% | a model can partly read the study from missingness |
      | B | Drop age and sex | expression only | no missingness mark | loses their own signal (0.193 to 0.189) |
+     | C | Drop the 505 datasets with a missing age or sex | age and sex kept, every row has both | no missingness mark; age and sex stay | removes 83 of 93 megakaryoblastic leukaemia and 25 of 26 choroid plexus carcinoma datasets, so both classes fall below the floor |
 
-   * **Recommendation:** A. **Decision:** A or B?
+   **Andrej (2026-12-02, discuss):** This missingness might not be realistic, but to me it seems like this is a huge leak, which is a lot worse than less realism
+
+   **Answer (AI, 2026-12-02):** it is a leak: a model trained with the missing flags gets worse than one without age and sex once every age is given, as in use (log loss 0.162 against 0.152; megakaryoblastic leukaemia 0.669 against 0.267), because it learnt the study's empty field as a sign of St. Jude's two classes.
+     - Missing age and sex follow the study: St. Jude (THR24) leaves the age empty for 282 of 695 datasets and the sex for 200; THR15, THR31 and THR37 never give the age, THR08 never the sex; 505 datasets miss one or both. 89% of the megakaryoblastic leukaemia and 96% of the choroid plexus carcinoma datasets miss the age, against 15% to 17% of the next classes.
+     - The two flags alone: log loss 2.466 against 2.582 for the class shares (accuracy 0.289 against 0.270), but ROC AUC 0.879 for the megakaryoblastic leukaemia and 0.920 for the choroid plexus carcinoma.
+     - With and without age, sex and their missingness, on the shipped split (linear model on the 500 most variable genes, 10 x 3 folds; LightGBM on the 1,000 most variable, 3 x 3 folds):
+
+       | Model | Log loss, all | Log loss, the 505 rows missing a value | Log loss, megakaryoblastic leukaemia | Accuracy, megakaryoblastic leukaemia |
+       |---|---|---|---|---|
+       | Linear, genes only | 0.1522 | 0.2140 | 0.267 | 0.914 |
+       | Linear, age and sex as values (missing imputed) | 0.1504 | 0.2115 | 0.258 | 0.914 |
+       | Linear, values and missing flags (as shipped) | 0.1457 | 0.1863 | 0.187 | 0.957 |
+       | Linear as shipped, every flag set to present at test | 0.1616 | 0.2890 | 0.669 | 0.774 |
+       | LightGBM, genes only | 0.2178 | 0.3321 | 0.539 | 0.849 |
+       | LightGBM, age and sex imputed by the median | 0.2102 | 0.3361 | 0.533 | 0.860 |
+       | LightGBM, age and sex with missing as missing | 0.1990 | 0.2748 | 0.243 | 0.903 |
+
+     - The missingness gives 3% of the linear model's log loss and 5% of LightGBM's, 28% and 54% for the megakaryoblastic leukaemia: a gain no model has in use, where a tumour board always knows the age. The ages and sexes themselves add 1% (linear) and 3.5% (LightGBM).
+     - Earlier work called the 3% small and kept it; measured per class and against the use, it is the one input whose signal comes from the recording, not the tumour.
+
+   * **Recommendation:** B, drop age and sex: their own signal is 1% to 3.5% of the log loss, the missingness is a study marker that inflates two classes by 28% to 54%, and C would empty both classes. **Decision:** A, B or C?
 
    **Notes for the AI:** on B, drop `age_at_diagnosis` and `sex` in `_clean`, update `known`, the curation comments and the notes on age; re-run `dataset check` and the task probe.
 
@@ -148,6 +208,8 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
 
    [^c1]: **USE-5** (Must): predict what the actor would act on, at the resolution they act on it. **TP-7** (Must): when the definition builds the target itself (merged or dropped classes), use an established convention.
 
+   **Resolved (2026-12-02, Andrej):** the ok mark: as implemented (A), keep the source's labels with a hierarchy note. Nothing changed: the definition already keeps the 27 labels and names the subtype and the catch-all classes in its notes.
+
 4. **Keep all 54,571 genes although the task is close to saturation?**
 
    * **Problem:**
@@ -163,7 +225,27 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
      | A | Keep every gene (implemented) | 54,571 genes; only all-zero and copied genes dropped | the width is the point of a large-features dataset; families still spread | heavy for some models |
      | B | Filtered gene set | keep the most variable genes | lighter | width is no reason to drop columns; a different task |
 
-   * **Recommendation:** A, no action. **Decision:** A or B?
+   **Andrej (2026-12-02, discuss):** Before deciding this we need to find the cause of saturation. It is 100% a leak.
+
+   **Answer (AI, 2026-12-02):** the saturation comes from lineage biology, not from a leak in the expression: 42 textbook lineage markers alone reach a macro ROC AUC of 0.994 (accuracy 0.929), no sample has a near-copy of another patient, and the study trace the expression carries costs 0.023 in accuracy when the study is held out; the one leak found is the missing age and sex (issue 2).
+     - Feature sets, logistic regression, patient split (3 x 3 folds) and with the study held out (the 2,668 datasets of issue 1); "study" is the 9-way study label predicted from the same genes (balanced accuracy):
+
+       | Genes | Accuracy, patient | Macro ROC AUC | Accuracy on the 2,668, patient | Same, study held out | Study, balanced accuracy | Within acute lymphoblastic leukaemia, TARGET vs the rest (ROC AUC) |
+       |---|---|---|---|---|---|---|
+       | 500 most variable | 0.960 | 0.998 | 0.967 | 0.944 | | 0.999 |
+       | 42 lineage markers | 0.929 | 0.994 | 0.941 | 0.830 | | |
+       | 14 housekeeping (ACTB, GAPDH, B2M, 11 of Eisenberg and Levanon) | 0.743 | 0.972 | 0.767 | 0.528 | 0.480 | 0.986 |
+       | 36 mitochondrial | 0.575 | 0.915 | 0.623 | 0.290 | 0.368 | 0.985 |
+       | 1,000 near-silent (mean log2 TPM below 0.05) | 0.885 | 0.982 | 0.901 | 0.765 | 0.625 | 0.964 |
+       | 9 sex-chromosome (XIST, RPS4Y1, ...) | 0.423 | 0.847 | 0.475 | 0.301 | 0.233 | 0.935 |
+       | 14 random, three draws | 0.62 to 0.69 | 0.939 to 0.955 | 0.67 to 0.74 | 0.37 to 0.51 | 0.26 to 0.42 | 0.75 to 0.98 |
+
+     - Genes without a tissue role carry the study (TARGET's leukaemias told from the others at 0.96 to 0.99) and lose a third of their accuracy when it is held out, so a study shortcut exists; the full gene set loses 0.023, so most of its score transfers across studies.
+     - Near-copies: correlation over the 5,000 most variable genes. No two datasets of different patients reach 0.99, one pair reaches 0.98, 10 reach 0.97. A patient's other datasets correlate at a median 0.905, the nearest other patient's at 0.911, so no hidden second sample of one patient sits across the split. The accuracy is the same without the 2 datasets with a training neighbour above 0.98 (0.9653). The nearest other patient has the same class for 95% of datasets, the same study for 84%.
+     - Ids and sex: the inputs are the genes, the age and the sex; no id, study or file name is a feature. The sex genes name the classes of one sex (testicular 0.985, cervical 0.956, breast 0.874), which is biology.
+     - Where saturation cannot be tested: the 588 datasets of classes one study holds (issue 1); their scores (thyroid, testicular, cervical, melanoma, breast all 1.000 under the patient split) are adult carcinomas of distinct organs, which the lineage markers also separate (0.80 to 0.99).
+
+   * **Recommendation:** A: the cause is biology, and no gene filter would remove the study trace, which issue 1 (the split) and issue 2 (the missing age and sex) handle. **Decision:** A or B?
 
    [^p2]: Precedent: `coad_colon_adenocarcinoma`, 2026-10-15 (Lennart), ships 36,355 features; a model's input cap is never an argument.
    [^w1]: **TP-3** (Must): if tuned methods spread, keep the dataset. **CLEAN-22** (Must): columns leave for what they are, never for how many there are.
