@@ -8,7 +8,10 @@ data_foundry_status:
 - 'DF: Yes'
 suggestion: 'Yes'
 priority: 3
+decision_markers:
+- Class-dependent Recording
 tags:
+- Non-IID (Temporal)
 - Many features
 - AI-Filled (Verify)
 - 'Samples: Over Time'
@@ -21,7 +24,7 @@ year: '2015'
 collection_period: Jan 2009 - Feb 2015
 domain: medical & healthcare
 required_split:
-- Random (IID)
+- Temporal (NON-IID)
 problem_type: Binary Classification
 source_links:
 - https://doi.org/10.1056/NEJMoa1504601
@@ -62,13 +65,23 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 **Assessment (AI, 2026-12-01):** port onto main's collection facts: `Clinical Study`, as patients of two prospective trials enrolled over time (`Samples: Over Time`) with no date in the series matrix. `Time: Inferred`: the CEL headers date each array's scan (the last third from 2013-11-27 on), a date of the lab's processing that orders the patients but is not their bronchoscopy date, as the sibling `lung_cancer_epithelial_genexp` reads its scan order. `Target: Varying Delay`: the diagnosis came from the bronchoscopy or from up to 12 months of follow-up (Whitney et al. 2015). `Entities: Recur`: 23 patients have 2 to 4 arrays of one specimen in the source. `collection_period` Jan 2009 - Feb 2015: the trials' periods on ClinicalTrials.gov (AEGIS-1 January 2009 to May 2013, AEGIS-2 February 2010 to February 2015). The walk from a clinical study with a rebuilt order ends at forward windows, not at the random split that ships; the split is unchanged, declared L-FORCED.random with `ForcedIIDFromTemporal` until the curator decides issue 3 of the review.
 
+CC (2026-12-02, Andrej): the use-case fit stays approximate with the population gap named (review issue 1, ok, B).
+
+CC (2026-12-02, Andrej): the expression values are rebuilt from the CEL files with fRMA, each array normalised on its own against the frozen vectors of hugene.1.0.st.v1frmavecs, in place of the source's per-cohort RMA (review issue 2, change, B).
+
+CC (2026-12-02, Andrej): the split is forward on the arrays' scan order, four windows of whole scan days at the 50% training floor; the scan date orders the split and is no input (review issue 3, change, b).
+
+CC (2026-12-02, Andrej): the record carries `Class-dependent Recording` for the scan batches, whose recording follows the label; the scan-batch note is rewritten in the marker's form (review issue 5, change, B).
+
 ## Review
 
 **Outcome:** added. Bronchial-airway gene expression of 639 smokers with a suspicious lung lesion from the AEGIS-1
 and AEGIS-2 trials (Silvestri et al. 2015, GEO GSE66499): lung cancer or not, from 32,641 transcript clusters and
-sex, one array per patient, random patient folds, scored by ROC AUC as the source built its classifier. The AI recommends shipping it: valid (no leak, copy or exploit found; the per-cohort normalisation is a weak
-leak, measured at no effect, issue 2), worth benchmarking (logistic regression 0.750 against a dummy at 0.500 on
-every split checked), clean (no missing values). Weighed: a strong source; 639 rows; only two cohorts, too few groups
+sex, one array per patient, scored by ROC AUC as the source built its classifier; since 2026-12-02 the values are
+fRMA, built per array from the CEL files (issue 2), and the split is forward on the arrays' scan order, four windows of
+whole scan days (issue 3). The AI recommends shipping it: valid (no leak, copy or exploit found; the scan batches are a
+class-dependent recording, issue 5, that the forward windows keep from the score), worth benchmarking (logistic
+regression 0.790 against a dummy at 0.500 on all four windows), clean (no missing values). Weighed: a strong source; 639 rows; only two cohorts, too few groups
 for a cohort split. Left for you: the use-case fit (issue 1) and the normalisation exception (issue 2). Changed after
 the review: the 102 control clusters (lab spike-ins, which carry the scan batch, and background probes) are dropped.
 Together with the 554 clusters that copy another cluster (3 of the 557 copies were control clusters), 32,641 of the
@@ -76,7 +89,7 @@ Together with the 554 clusters that copy another cluster (3 of the 557 copies we
 cannot be tested as a group.
 
 **Main points:** How to state the use-case fit (implemented: approximate, with the population gap named), and whether to keep the source's per-cohort normalised values as an exception although the raw files exist
-(implemented: kept). Port onto main (2026-12-01): issue 3 (a forward split on the arrays' scan order). Recheck (2026-12-01, for Andrej): issues 4 and 5 (scan periods as on the sibling, the recording marker).
+(implemented: kept). Port onto main (2026-12-01): issue 3 (a forward split on the arrays' scan order). Recheck (2026-12-01, for Andrej): issues 4 and 5 (scan periods as on the sibling, the recording marker). Round 3 (2026-12-02): issues 1, 2, 3 and 5 decided and applied; issue 6 (more windows through training shares under 50%) is new.
 
 **Record judgment:** valid. Two prospective multicentre trials (NEJM 2015) on GEO; the sibling
 `lung_cancer_epithelial_genexp` is another cohort and stays its own dataset. Priority 3: gap 0, use case 0, source +, shape 0, risk -.
@@ -104,6 +117,8 @@ cannot be tested as a group.
 
    **Notes for the AI:** on A, rewrite `use_case` in `dataset.py` to triage at bronchoscopy before its result, add the sentence on the commercial test's subgroup, set `fit="direct"` with a `fit_reason` under 70 words; re-run `dataset check`.
 
+   **Resolved (2026-12-02, Andrej):** the ok mark: as implemented (B), fit approximate with the population gap named in `fit_reason`. Nothing changed.
+
    [^u1]: **USE-8** (Must): write how closely the data mirrors the use case, its fit; direct means the rows, the features,
      the label's timing and the split mirror the use case; approximate is a stand-in with a known gap, named as such.
    [^u2]: **USE-9** (Should): before settling on approximate, ask whether the data mirrors another well-defined use case
@@ -124,12 +139,28 @@ cannot be tested as a group.
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
      | A | Keep, exception with a Cases line (implemented) | the source's values; the notes state the measured nil effect; a Cases line in the rule | the source's values; no own re-implementation; mildest remedy | first keep with raw files available |
-     | B | Rebuild with fRMA | per-sample normalisation against a frozen reference | no transductive step | needs R's frozen vectors ported; our values replace the source's; no measured gain |
+     | B | Rebuild with fRMA | per-sample normalisation against a frozen reference | no transductive step; a new patient's array is processed the same way | needs R's frozen vectors; our values replace the source's |
      | C | Our numpy RMA per cohort | ship our re-implementation | none found | the same leak as A, with our values instead of the source's |
 
    * **Recommendation:** A. **Decision:** A, B or C?
 
    **Notes for the AI:** on A, add to LEAK-30's Cases (knowledge-curation, by the curator's word): "`aegis_bronchial_airway_lung_cancer` (2026-11-09): kept; a rebuild needs an external frozen reference (fRMA), measured nil". On B, port fRMA's vectors for pd.hugene.1.0.st.v1, normalise each array alone, re-run the task and leak probes.
+
+   **Andrej (2026-12-02, change):** Option B: Rebuild with fRMA. Another thing: You mention "No measured gain" as a Con. In this case we want to prevent a leak, so of that is no con.
+
+   **Resolved (2026-12-02, Andrej):** change, B (rebuild with fRMA). The "no measured gain" con is dropped from the options table: the rebuild prevents a leak, which needs no gain in score. `dataset.py` now reads `GSE66499_frma_core.tsv.gz`, built from the 680 CEL files with R's own frma 1.62.0 (oligo 1.74.0, pd.hugene.1.0.st.v1 3.14.1, the frozen vectors of hugene.1.0.st.v1frmavecs 1.1.0, target "core"), one array at a time; the R recipe is in `download_description`, nothing was ported. The series matrix now gives only the sample characteristics. Copies are dropped by their probe lists, since fRMA gives 106 of the 557 copies slightly different values. Values rounded to five decimals: the leak probe read the number of decimals written at 0.643 on the unrounded fRMA values, as seven significant digits tie it to the value. The task (`row`, `known`, `changes`), the notes, the download notes and README are updated; check 0 errors.
+   - Measured on the 639 kept arrays (L2 logistic regression on standardised inputs; untuned LightGBM, 3 seeds on the windows):
+
+     | Reading | fRMA | source's RMA |
+     |---|---|---|
+     | four arrays processed together against each alone, largest difference | 0.52 log2 (so every array is processed alone) | - |
+     | correlation with the other value set within an array | 0.953 or more (median 0.969) | - |
+     | array medians | 6.45 to 6.65 | 6.98 to 7.38 |
+     | forward windows, mean ROC AUC, logistic regression / LightGBM | 0.803 / 0.690 | 0.820 / 0.732 |
+     | random patients, 5 repeats of 3 folds, logistic regression / LightGBM | 0.764 (SD 0.017) / 0.686 (SD 0.025) | 0.742 (SD 0.025) / 0.659 (SD 0.036) |
+
+   - The signs disagree between the two splits: on the forward windows (all AEGIS-2 patients, normalised by the source together with the AEGIS-2 arrays that train them) the source's values score higher, on random folds lower. A per-cohort normalisation also removes the cohorts' offset, so the difference cannot be split into a leak and a batch correction; fRMA has neither.
+   - Probes on the fRMA definition (a random sample of 10,000 clusters): leak probe no exact copies (0.0%), nearest-neighbour distance alone 0.508, best single cluster 0.694, all features 0.701 (LightGBM), number format alone 0.438 after the rounding; task probe linear 0.790, beating the dummy on 4 of 4 windows (+0.290, SE 0.017), no flag.
 
    [^l1]: **LEAK-30** (Should when weak): features the source transformed with statistics over all rows (RMA among them)
      are rebuilt from the unprocessed values when the source has them; otherwise kept with a `Potential leak, kept on
@@ -171,6 +202,22 @@ cannot be tested as a group.
    * **Recommendation:** b, as the tree asks; c if you prefer the random split and the test reads flat. **Decision:** a, b or c?
 
    **Notes for the AI:** a keeps `split_leaf = "L-FORCED.random"` and the forced time basis. On b: read each array's scan date from its CEL header in `_load_raw` (download `GSE66499_RAW.tar`), keep it as the order column (not a feature), declare `temporal = Temporal(on=..., splits=TemporalSplits(...))` with the windows the windows check gives at the 50% floor and the scored-unit minimum, set `split_leaf = "L-ORDER.windows"`, remove `time_basis`, rewrite `splits_comment` and `task_summary.split`. On c: run the stationary-relation test over the three windows on the cluster and offer the reading; on the curator's sign-off set `TimeBasis("StationaryRelation", <reading>, set_by=..., on=...)` and `split_leaf = "L-FORCED.flat-random"`. Either way re-run `dataset check` and the split tests.
+
+   **Andrej (2026-12-02, change):** Generally b, but try to get as many windows as possible for the use case. If not possible, do a stationary relation test.
+
+   **Resolved (2026-12-02, Andrej):** change, b (forward windows on the scan order). `dataset.py` reads each array's scan date from its CEL header (`scan_date`, the split's order, no input: `time_of="label"`), declares four windows of whole scan days with `TemporalSplits(window=None, unit="days", cutoffs=...)`, a horizon of one scan day, `split_leaf = "L-ORDER.windows"`, no time basis, and accepts `splits_dimensions_off_protocol` with its reason; `splits_comment`, `task_summary.split` and the notes are rewritten; the record's split field is `Temporal (NON-IID)`. Check 0 errors, 1 accepted warning.
+   - Four is the most the rules allow at the 50% training floor with whole scan days: the newest half starts inside 2013-11-20 (46.6% trained at its start), and the days after it give four windows of at least 33 patients. All AEGIS-1 arrays were scanned before all AEGIS-2 arrays, so the windows test AEGIS-2 patients.
+   - Nine windows of 35 patients fit the floor only by cutting scan days: eight of the nine cuts fall inside a day, putting one scan batch on both sides (issue 5: within one class a model tells a day from the others at ROC AUC 0.84 to 1.00), so they are not used; their scores, for comparison, run from 0.603 to 0.944 (logistic regression, mean 0.790; 4 to 10 benign each). More windows need training shares under 50%, the curator's exception: issue 6.
+   - The windows (fRMA values; L2 logistic regression on standardised inputs, untuned LightGBM over 3 seeds):
+
+     | Window (scan days) | Patients (benign) | Trained on | Logistic regression | LightGBM |
+     |---|---|---|---|---|
+     | 2013-12-10 | 70 (14) | 89.0% | 0.814 | 0.755 |
+     | 2013-12-04, 2013-12-06 | 44 (11) | 82.2% | 0.843 | 0.727 |
+     | 2013-11-27 | 109 (18) | 65.1% | 0.783 | 0.609 |
+     | 2013-11-21, 2013-11-26 | 68 (15) | 54.5% | 0.771 | 0.668 |
+
+   - The stationary-relation test was run as well (LightGBM and TabPFN v3.5, the newest three scan days, five seeds; the issue-5 answer gives the numbers): not flat, as the benign share moves by a factor of 7.2 between scan periods (chi-square p 4e-7), a change in recording; so a random split signed off as stationary (option c) is not available on this reading, and the windows stay.
 
    [^tree]: **SPLIT-36**: a definition's split is decided by walking the split decision tree from the record's collection type; a clinical study for later patients at the same clinic without a recorded date takes the order and windows step on an order rebuilt from the data (**SPLIT-22**), and three windows or more with the training share of **SPLIT-14** and the scored units of **SPLIT-33** give a temporal split.
    [^forced]: **SPLIT-8** and **SPLIT-32**: a forward use case without usable time ships a forced split whose time basis names why and what stays untested; a person may instead sign off a flat stationary-relation reading as `StationaryRelation`.
@@ -253,7 +300,61 @@ cannot be tested as a group.
 
    **Notes for the AI:** on B, add `Class-dependent Recording` to `decision_markers` in the record and a CC line; rewrite the scan-batch bullet of `curation_comments` once, in the marker's note form: what was recorded differently by scan batch (the spike-ins, a scan signature in the expression), how much it gives away (alone, pooled and within scan days) and what was done (the 102 control clusters dropped; the rest kept, as the models do not use it); re-run `dataset check`.
 
+   **Andrej (2026-12-02, change):** Option B: Add the marker. Make sure you investigate further whether this is a leak also with temporal splits
+
+   **Answer (AI, 2026-12-02):** Under the forward windows the scan batch is not a leak: every test window holds whole scan days that no training patient shares, and neither the scan date, nor the clusters that carry the batch, nor training on the test day's own patients raises the score; the batch signature itself is strong (within one class a scan day is told from the others at ROC AUC 0.84 to 1.00, on every class of a scan day with 10 or more of its arrays), so the protection comes from cutting at scan-day boundaries.
+   - Measured on the fRMA values and the four shipped windows (L2 logistic regression on standardised inputs, untuned LightGBM). "Batch clusters" are the clusters whose scan day explains most of their variance on each window's training side, each centred within its class first (an F-test over the training scan days), so they carry the batch and not the label:
+
+     | Reading, per window: 2013-12-10 / 12-04+06 / 11-27 / 11-21+26 | Logistic regression | LightGBM | Mean (LR / LightGBM) |
+     |---|---|---|---|
+     | all features (the task) | 0.814 / 0.843 / 0.783 / 0.771 | 0.755 / 0.727 / 0.609 / 0.668 | 0.803 / 0.690 |
+     | scan date alone (days since the first scan) | 0.500 / 0.470 / 0.500 / 0.569 | 0.500 on all four | 0.535 / 0.500 |
+     | without the 500 batch clusters | 0.827 / 0.837 / 0.790 / 0.779 | 0.751 / 0.758 / 0.590 / 0.657 | 0.808 / 0.689 |
+     | without the 2,000 batch clusters | 0.793 / 0.860 / 0.785 / 0.758 | 0.733 / 0.694 / 0.659 / 0.629 | 0.799 / 0.679 |
+     | the 500 batch clusters alone | 0.685 / 0.581 / 0.683 / 0.681 | 0.615 / 0.650 / 0.532 / 0.654 | 0.657 / 0.613 |
+
+   - What having seen the test day buys: the stationary-relation test (the newest three scan days with 40 patients or more, five seeds; a contemporaneous model trained on half of the day's own patients filled up from earlier days, against a forward model trained on as many earlier patients, scored on the same other half):
+
+     | Scan day | Model | Forward | Contemporaneous | Gap (forward worse) | Reading |
+     |---|---|---|---|---|---|
+     | 2013-12-10 | LightGBM | 0.781 | 0.767 | -0.014 ± 0.030 | inconclusive |
+     | 2013-12-06 | LightGBM | 0.886 | 0.879 | -0.007 ± 0.028 | inconclusive |
+     | 2013-11-27 | LightGBM | 0.759 | 0.815 | +0.057 ± 0.068 | inconclusive |
+     | pooled | LightGBM | | | +0.012 ± 0.027 | inconclusive |
+     | 2013-12-10 | TabPFN v3.5 | 0.764 | 0.772 | +0.008 ± 0.044 | inconclusive |
+     | 2013-12-06 | TabPFN v3.5 | 0.877 | 0.856 | -0.020 ± 0.052 | inconclusive |
+     | 2013-11-27 | TabPFN v3.5 | 0.790 | 0.784 | -0.007 ± 0.032 | inconclusive |
+     | pooled | TabPFN v3.5 | | | -0.006 ± 0.025 | inconclusive |
+
+     Both on a random sample of 10,000 clusters; the relation reads not flat only through the class shares (below).
+   - Read: the scan date gives nothing away (a test day lies after every training day), removing the batch clusters moves the mean score by -0.011 to +0.005, and training on the test day's own patients scores no higher than on earlier days within the noise. The class shares do move with the scan period (benign 8% to 58% between scan periods, factor 7.2, chi-square p 4e-7), which the test reads as a change in recording, the reason for the marker. Earlier work measured the batch only on random patient folds (scan day alone 0.62, models within scan days no worse than pooled); that left open whether a model reads a day's share when the day sits on both sides, which the forward windows now exclude by construction.
+   - No further change is called for, so no new issue; a design that cut scan days (nine windows of 35 patients, issue 3's Resolved line) would reopen it.
+
+   **Resolved (2026-12-02, Andrej):** change, B (add the marker). The record's `decision_markers` carry `Class-dependent Recording`; the scan-batch bullet of the notes is rewritten in the marker's form (what was recorded differently by scan batch, how much it gives away pooled and within class, what was done: the 102 control clusters dropped, the rest kept, the split cutting at scan-day boundaries). Check 0 errors.
+
    [^m1]: **LEAK-13** to **LEAK-15** with the marker clause: "Marker, for a dataset where LEAK-13 to LEAK-15, LEAK-39 or LEAK-40 applies, whether the artefact was fixed, is kept with a note or is still open, and whether the dataset is kept or retired: `Class-dependent Recording`. It says a class, or a grouping that carries the target, was measured, formatted or filled differently, so the recording can give the target away."
+
+6. **Add test windows that train on less than half of the patients, as your exception?**
+
+   * **Raised (AI, 2026-12-02):** in applying issue 3 (forward windows, "as many windows as possible for the use case"); four windows is the most at the 50% training floor with whole scan days.
+   * **Problem:**
+     - The four windows give 4 of the 60 splits SPLIT-33 sets for this size, and all four test AEGIS-2 patients scanned in three weeks (2013-11-21 to 2013-12-10).
+     - More windows of whole scan days exist only with training shares under 50%, which the rule allows down to 30% as the curator's exception with a CC line, never on the AI's word[^w1].
+   * **Effect on the task:** more windows average out the noise of windows of 38 to 109 patients (10 to 21 benign); the AEGIS-1 windows would also test the other trial's later patients, which no window tests now; they train on 31% to 47% of the patients.
+   * **Background:** whole scan days and their cumulative training share: 2013-01-17 (41 patients, 15 benign) trains on 31.0%, 2013-01-22 and 01-23 (59, 14) on 37.4%, 2013-11-20 and 11-21 (80, 21) on 46.6%, 2013-11-26 alone (38, 10) on 59.2%; 2013-01-16 would train on 23.0%, below the 30% limit.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Four windows (implemented) | 2013-12-10, 12-04+06, 11-27, 11-21+26, all at 54.5% or more | within the rule's floor; no exception | 4 splits; AEGIS-2 only |
+     | B | Five windows | 2013-11-21+26 split into 2013-11-26 (59.2%) and 2013-11-20+21 (46.6%) | one more AEGIS-2 window, barely under the floor | an exception for one window at 46.6% |
+     | C | Seven windows | B plus 2013-01-22+23 (37.4%) and 2013-01-17 (31.0%) | tests later AEGIS-1 patients too | three exceptions, one near the 30% limit; the two AEGIS-1 windows train on AEGIS-1 patients only |
+
+   * **Recommendation:** B, as the one window under the floor that loses little training data; C if you want the AEGIS-1 patients tested as well. **Decision:** A, B or C?
+
+   **Notes for the AI:** on B or C, set the cutoffs in `temporal` (B: add 2013-11-26 and 2013-11-20 in place of 2013-11-21; C: also 2013-01-22 and 2013-01-17), accept `splits_train_under_half` with the CC line's reason, name each window under 50% with its share and reason in `splits_comment`, rerun `dataset check` and the leak and task probes.
+
+   [^w1]: **SPLIT-14** (Must): at least 3 windows, every window trains on at least 50% of the data; a window under 50% is the curator's exception down to 30%, with the record's CC line before the definition accepts the warning.
 
 **Review panel:** ship after changes (mediator). Full panel; the rebuttal round was skipped because the advocate's and the critic's briefs converged, so the mediator ran no experiment. The final task probe: linear 0.750, no flag, on 5 of 60 splits. Claim audit: no claim refuted. Column audit: the 57 spike-in control clusters carry the scan batch (ROC AUC 0.621 alone; dropped). Split audit: IID right; the 28 centres untestable. Task gamer: no exploit (best 0.583 against an honest 0.731). The leak probe on the final definition finished late with no flag: 0.0% exact copies over 60 splits, nearest-neighbour distance alone ROC AUC 0.534. Blind review: would benchmark; asked for clinical covariates, which the release does not have (closed). Applied with no decision: the 102 control clusters (spike-ins, background) dropped (32,641 clusters and sex now ship; the reports below give 32,740, the count before this drop), notes on the 227 untyped clusters and the 28 centres, the record's source and metric fixed. Disputed and handed over: the use-case fit (issue 1), the LEAK-30 exception (issue 2).
 
