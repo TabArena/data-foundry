@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: tcga_pancancer_tumor_type
 container_format: 2
-checksum: v2:e5d3c14c45346705622dd7224784cea40216d2367183eacbee5c00f8e8a0f73a
+checksum: v2:1c0750adabd8370e86e2a1c559c1bd46bc3bc6a5cda3dbdd84394248fc3ce0e8
 build: null
 build_stale: false
 data:
@@ -33,19 +33,21 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
-  reason: 'IID over patients, stratified on the cancer type, one row per patient:
-    a lab types the tumours of new patients (as `sarcoma`). Each of the 695 tissue
-    source sites sent tumours of one type only, and the site shows in the profile
-    (two sites of one type told apart at ROC AUC 0.54 to 0.96, median 0.73, over 20
-    types). Holding out whole sites (the leukaemia''s single site split by patient)
-    raises a linear model''s log loss (PCA on 2,000 genes, 3 folds) from 0.144 to
-    0.195 and from 0.137 to 0.233 (two seeds). The sequencing plates are a second
-    such batch: 145 of the 247 plates hold one type (49% of the rows), and two plates
-    of one type from one site are told apart at a median ROC AUC of 0.77. The scores
-    are optimistic for a lab whose samples come from hospitals not in the training
-    data. A split by site is not shipped: one site holds the whole leukaemia class
-    and 71 of the 78 adrenocortical carcinomas, so a fold would train on none or 7
-    of them.'
+  reason: 'IID over patients, stratified on the cancer type, one row per patient,
+    on the forced random leaf L-PLACE.random (curator''s decision, 2026-12-02, Andrej):
+    the use case types tumours from hospitals and laboratories the data does not hold,
+    which the sites and sequencing centres cannot stand for (group basis). Each of
+    the 695 tissue source sites sent tumours of one type only, and the site shows
+    in the profile (two sites of one type told apart at ROC AUC 0.54 to 0.96, median
+    0.73, over 20 types). Holding out whole sites (the leukaemia''s single site split
+    by patient) raises a linear model''s log loss (PCA on 2,000 genes, 3 folds) from
+    0.144 to 0.195 and from 0.137 to 0.233 (two seeds). The sequencing plates are
+    a second such batch: 145 of the 247 plates hold one type (49% of the rows), and
+    two plates of one type from one site are told apart at a median ROC AUC of 0.77.
+    The scores are optimistic for a lab whose samples come from hospitals not in the
+    training data. A split by site is not shipped: one site holds the whole leukaemia
+    class and 71 of the 78 adrenocortical carcinomas, so a fold would train on none
+    or 7 of them.'
   n_train:
     min: 6482
     max: 6483
@@ -73,7 +75,7 @@ decisions:
 
 Multiclass classification of `cancer_type`, scored with `log_loss` on IID splits. 9,724 rows and 58,383 features. Source: GOV Website (2018).
 
-Not built yet. The current definition gives checksum `v2:e5d3c14c45346705622dd7224784cea40216d2367183eacbee5c00f8e8a0f73a`.
+Not built yet. The current definition gives checksum `v2:1c0750adabd8370e86e2a1c559c1bd46bc3bc6a5cda3dbdd84394248fc3ce0e8`.
 
 ## In brief
 
@@ -87,11 +89,11 @@ Not built yet. The current definition gives checksum `v2:e5d3c14c45346705622dd72
 
 **Known at prediction time.** The expression of 58,383 genes in the tumour sample (TPM from RNA sequencing), nothing clinical.
 
-**What the test data stands for.** Random patients, standing for new patients' tumours. Each hospital sent one cancer type and a few types were sequenced at another centre, so the scores are optimistic for a lab whose samples come from elsewhere.
+**What the test data stands for.** Random patients, although the use case meets tumours from hospitals and laboratories the data does not hold: each hospital sent one cancer type and four types were sequenced at a centre of their own, so whole sites or centres cannot be held out and the scores are optimistic for a lab whose samples come from elsewhere.
 
 **Our changes to the source.** We read the GDC's per-sample files instead of the published pan-cancer matrix, which was batch-corrected over all samples, drop the samples the source's quality review flagged and keep one profile per patient.
 
-> **Use case fit: approximate (a stand-in with a known gap).** Primary tumours of known type stand in for the metastases of unknown origin the decision is about, and the classes are TCGA projects, which split some organs by histology. Each hospital site sent one type and five types were sequenced elsewhere, so the data carry batch marks a new lab's sample lacks.
+> **Use case fit: approximate (a stand-in with a known gap).** Untreated, pathology-confirmed primaries of high tumour content stand in for metastases of unknown origin: classifiers trained on TCGA primaries reach about 97% top-1 accuracy on them and 73-87% in clinical series. The classes are TCGA projects, some split by histology; each site sent one type and five types were sequenced away from UNC, batch marks a new lab's sample lacks.
 
 ## Files in this folder
 
@@ -143,7 +145,7 @@ Only curators run `build`, when the dataset ships.
 | year | 2018 |
 | domain | medical & healthcare |
 | license | NCI Genomic Data Commons open-access tier (no login): under the NIH Genomic Data Sharing policy, users do not try to identify participants and acknowledge the GDC and the dataset in publications |
-| data_tags | IID, Timeless |
+| data_tags | IID, Timeless, ForcedIIDFromGrouped |
 | reference | hoadley2018cell |
 | rows x columns | 9,724 x 58,384 |
 | task.target | cancer_type |
@@ -206,7 +208,7 @@ We start with the GDC's open-access STAR-Counts gene expression files of the 33 
 
 - Prediction point: a tumour sample has been RNA-sequenced, and the model names its cancer type from the expression profile alone; no clinical field (sex, age, site of the biopsy) enters. The source names cancers of unknown primary as the clinical use of its classification (Hoadley et al. 2018, Discussion).
 - Source: the data are the GDC's per-sample STAR-Counts files of Data Release 46.0 (`tpm_unstranded`, GENCODE v36); the task, the 33 TCGA cancer types of one primary tumour each, is that of Hoadley et al. (2018, Cell). The PanCanAtlas published the 33-type collection as one resource (Hoadley et al. 2018), hence the year; its RNA matrix (`EBPlusPlusAdjustPANCAN_IlluminaHiSeq_RNASeqV2.geneExp.tsv`) was batch-corrected with EB++ over all samples, sequencing centres and platforms included (STAR Methods, "RNA Data Batch Correction"), a transductive transform. We read the GDC's per-sample re-quantification instead: STAR alignment and counts of every aliquot on its own, released by the GDC in 2022.
-- Rows: the GDC files of a primary tumour, TCGA sample type 01 (solid) or 03 (the leukaemia's blood): 10,308 files of 10,122 patients. Normals, metastases (most melanomas: SKCM keeps 103 primaries), recurrences and second primaries are not the task's sample, so the GDC's sample type filters the files (`PRIMARY_SAMPLE_TYPES`). This filter is why the melanoma class is small: most TCGA melanomas are metastases.
+- Rows: the GDC files of a primary tumour, TCGA sample type 01 (solid) or 03 (the leukaemia's blood): 10,308 files of 10,122 patients. Normals, metastases (most melanomas: SKCM keeps 103 primaries), recurrences and second primaries are not the task's sample, so the GDC's sample type filters the files (`PRIMARY_SAMPLE_TYPES`). This filter is why the melanoma class is small: most TCGA melanomas are metastases. The rows are a selection against the use case (`Selection Bias` on the record): untreated primaries of high tumour content (TCGA's biospecimen criteria) whose type the source's pathology review confirmed, while the use case types a metastasis whose origin no one could find; the 394 metastatic files the filter drops are 368 melanomas and 26 others.
 - Dropped, by the source's own quality flags in the PanCanAtlas annotations (decision table): 183 files marked `Do_not_use` (a prior malignancy or its treatment, a sample outside the study protocol such as pancreatic neuroendocrine tumours in PAAD, failed expression QC) and 221 more that the TCGA working groups' pathology review excluded (`AWG_excluded_because_of_pathology`: 73 prostate samples with degraded RNA, 39 lung tumours without a clear adenocarcinoma or squamous histology, sarcomas of another type, tumours that did not arise in the organ). Their label or their RNA is in doubt by the source's own review; 398 patients leave.
 - One row per patient: 145 patients have two or three primary files (another vial, portion or sequencing run of the same tumour); copies of one tumour across the split would leak (LEAK-17), and the use case is one profile per tumour. We keep the aliquot the PanCanAtlas analysed, then the original poly-A library over the 2024 total-RNA re-sequencing, then vial A, analyte R, the newest plate (`one_file_per_patient`). 9,724 rows.
 - Features: the TPM of every GENCODE v36 gene in the file (`tpm_unstranded`, which sums to one million in every file: a per-sample scale, LEAK-30 does not apply), named `<gene name>_<Ensembl id>`, as published, not logged or filtered (a log or a cut of near-zero genes is the model's choice, and the raw TPM loses nothing); STAR's four alignment counters are no genes. We drop the 2,277 genes that are zero in every shipped tumour (the 44 Y-chromosome copies of the pseudo-autosomal genes among them); no gene copies another, so 58,383 genes ship, 44% of the cells zero. Width is no reason to cut further (CLEAN-22).
@@ -216,12 +218,13 @@ We start with the GDC's open-access STAR-Counts gene expression files of the 33 
 - Metric: the multiclass fallback `log_loss`. Macro ROC AUC saturates (0.998 to 0.999 for a linear model), log loss still spreads model families; for a pathologist, top-1 and top-3 accuracy are the readings the tissue-of-origin field reports, and both follow from the predicted probabilities.
 - Note: `treehouse_pediatric_tumor_type` re-quantifies 9,806 TCGA datasets of the same tumours (TOIL/RSEM); only its paediatric cut ships, which shares 366 TCGA tumours with this task under other labels (record assessment of 2026-11-08), so the two are distinct tasks. The TCGA records with other targets on the same tumours (`tcga_lung_histology`, `tcga_kidney_cancers`, `tcga_coad_molecular_subtype`, `sarcoma`) are distinct tasks too.
 - Time basis: Timeless: the cancer type of a profiled primary tumour does not change once its pathology is read; the profiles were measured on banked specimens, so when a tumour was resected plays no role, and one profile per patient ships. It cannot test tumours from hospitals not in the data or profiles sequenced in another laboratory.
+- Group basis: ForcedIIDFromGrouped (Andrej, 2026-12-02): the use case is a cancer of unknown primary from any hospital, sequenced in a clinical laboratory, so it holds out the tissue source site (the hospital that sent the tumour, aliquot barcode characters 6-7) and the sequencing centre. Neither can be held out with every class present: each of the 695 sites sent one cancer type, one site sent the whole leukaemia class and 71 of the 78 adrenocortical carcinomas, and the oesophageal, stomach, ovarian and leukaemia classes were sequenced only at BCGSC, the other types (glioblastoma aside) only at UNC; the site and centre are no features. Overlap left: a test tumour's sequencing centre is always in training, and so is its site for all but 2.5% of the test tumours (246 of 9,724 over three random folds; 159 of the 695 sites sent one patient). Holding out whole sites instead raises a linear model's log loss from 0.20 to 0.24 (splits comment).
 
 ## Splits
 
 Repeated 3-fold cross-validation over the rows, stratified on `cancer_type`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 9,724 rows (SPLIT-33).
 
-IID over patients, stratified on the cancer type, one row per patient: a lab types the tumours of new patients (as `sarcoma`). Each of the 695 tissue source sites sent tumours of one type only, and the site shows in the profile (two sites of one type told apart at ROC AUC 0.54 to 0.96, median 0.73, over 20 types). Holding out whole sites (the leukaemia's single site split by patient) raises a linear model's log loss (PCA on 2,000 genes, 3 folds) from 0.144 to 0.195 and from 0.137 to 0.233 (two seeds). The sequencing plates are a second such batch: 145 of the 247 plates hold one type (49% of the rows), and two plates of one type from one site are told apart at a median ROC AUC of 0.77. The scores are optimistic for a lab whose samples come from hospitals not in the training data. A split by site is not shipped: one site holds the whole leukaemia class and 71 of the 78 adrenocortical carcinomas, so a fold would train on none or 7 of them.
+IID over patients, stratified on the cancer type, one row per patient, on the forced random leaf L-PLACE.random (curator's decision, 2026-12-02, Andrej): the use case types tumours from hospitals and laboratories the data does not hold, which the sites and sequencing centres cannot stand for (group basis). Each of the 695 tissue source sites sent tumours of one type only, and the site shows in the profile (two sites of one type told apart at ROC AUC 0.54 to 0.96, median 0.73, over 20 types). Holding out whole sites (the leukaemia's single site split by patient) raises a linear model's log loss (PCA on 2,000 genes, 3 folds) from 0.144 to 0.195 and from 0.137 to 0.233 (two seeds). The sequencing plates are a second such batch: 145 of the 247 plates hold one type (49% of the rows), and two plates of one type from one site are told apart at a median ROC AUC of 0.77. The scores are optimistic for a lab whose samples come from hospitals not in the training data. A split by site is not shipped: one site holds the whole leukaemia class and 71 of the 78 adrenocortical carcinomas, so a fold would train on none or 7 of them.
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 6,482 to 6,483 rows, test 3,241 to 3,242 rows.
 
