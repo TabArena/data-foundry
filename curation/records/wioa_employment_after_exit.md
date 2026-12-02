@@ -310,6 +310,8 @@ year, 1,023,443 over three years.
    [^amend]: principles.md, "Exceptions and amendments": three exceptions of one reason make an amendment due.
      rais_employment_separation_1m issue 5 and sinan_dengue_case_screening_1m issue 4 (AI, 2026-11-09, pending).
 
+   **Andrej (2026-12-02, change):** Option B: Decode to "words [code]".
+
    **Resolved (2026-12-02, Andrej):** change, option B: decode to "words [code]". `dataset.py`: the occupation (PIRL
    403, 1306, 1311, 1316), industry (404-406) and CIP (1305) codes become "title [code]" in `_clean`, from three tables
    shipped next to it: the BLS 2018 SOC structure (every level), the Census Bureau's NAICS 2022 codes (every level, the
