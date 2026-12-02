@@ -40,6 +40,13 @@
   `01a24b30-39b5-7d74-9c37-5f3ed9ad7211`; `dataset build` 0 errors, 0 warnings, 1 info
   (`splits_feature_rare_rate_shift`, a check newer than the last build).
 
+## 2026-12-02, `smartshark_release_defect_prediction`: a cohort cut that does not read the label (no container built)
+
+- Each project now starts at its first release with a linked issue in the `ISSUE_*` counts (Andrej), in place of its
+  first linked bug fix, which read the label: 8 releases come in (744 rows, none defective, their label year closed
+  before the project's first linked fix) and 9 go out (1,422 rows, 29 defective). 279 releases and 112,388 rows
+  (was 280 and 113,066), 4,045 defective (3.6%).
+
 ## 2026-12-02, `wioa_employment_after_exit`: codes decoded (no container built)
 
 - Occupation (PIRL 403, 1306, 1311, 1316), industry (404 to 406) and field-of-study (1305) codes are decoded into
