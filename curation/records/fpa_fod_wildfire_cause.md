@@ -62,6 +62,8 @@ type_adapter_id: curation-record-v1
 
 CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of the large candidates, round 2 (wide tables outside biology and medicine, tables with 2M+ rows).
 
+CC (2026-12-02, Andrej): the horizon stays one calendar year per test window with no gap; the check's short-December warning is not accepted in the definition (review horizon H, ok, A as implemented).
+
 **Assessment (AI, 2026-11-08):** the build uses the 7th edition (Short 2026, 1992-2024), which supersedes the 6th the record links (PROV-6); the link and year follow at /add-dataset.
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (the eight documentation changes applied; issues 1-3 stay at option (a) unless the curator chooses otherwise); disputed: SPLIT-20 against SPLIT-14 (start of the training history), LEAK-13/USE-6 (the reporting fields, settled by a linear fit on 2022: 1.4151 with all fields, 1.4501 without the five), LEAK-25 citation (fixed); for the curator: issues 1-4. Priority 3: gap +, use case 0, source +, shape +, risk - (multiclass is thin; the use case is ours, not the source's; USFS archive with Short's ESSD papers; 1.14M fires, mixed types, temporal; the labelled population is about half of each test year and the training history spans the 2020-2021 reporting break).
@@ -116,6 +118,7 @@ horizon (H).
 * **Recommendation:** A: a year is the unit fire seasons and prevention plans run on. With it, accept the check's
   warning `time_newest_period_short` (yes/no): the newest 30 days are December, as low as earlier Decembers (Gap).
   **Decision:** A or B; accept the warning, yes or no?
+  **Resolved (2026-12-02, Andrej):** the ok mark: as implemented (A), one calendar year per window, no gap. Nothing changed: the definition keeps the horizon (which years are tested stays issue 6), and the check's `time_newest_period_short` warning stays a warning, not accepted in the definition, as implemented.
 
   [^h-s12]: **SPLIT-12** (Should): the horizon is a human judgment from the source; the curator signs off on the
     horizon and the test windows of every new temporal dataset (Lennart, 2026-11-10).
@@ -141,9 +144,98 @@ horizon (H).
      | c | From 2020 only | train on the interagency years | the test years' system | the 2022 window trains on 38.5% of its rows, under the floor[^s14] |
      | d | A later start (2005, 2010 or 2015) | train sides from that year on | closer to today's recording (owner and hour recorded more often); meets the floor (to be checked per start year) | gives up the oldest decades; the break in 2020-2021 stays inside any such history |
 
-   * **Recommendation:** a, unless you hold one recording regime above long history: the rule leaves both open[^s20], and the choice rests on that reason, not on the scores above[^s21]. **Decision:** a, b, c or d?
+   * **Recommendation:** a (updated 2026-12-02, after the measurements below). Under the benchmark's million-fire budget, a already trains on the fires since 2004-2005, the same rows as d from 2005. The later starts d 2010 and d 2015 are on average within 0.003 of it for the two tree models, help the linear model by 0.007-0.011, and help TabPFN by 0.018-0.026 only on a sample drawn evenly from the whole history. c and b lose. The rule leaves the choice to the reason, not to a few windows' scores[^s20][^s21], and no option wins across model families. If the container should hold only what a benchmark fits on, d with a 2005 start changes nothing in 2023 and 2024 and only drops the 2004 fires from the 2022 window (random forest +0.014 there, the others within 0.001). **Decision:** a, b, c or d (and for d, which start year)?
 
    **Notes for the AI:** on d, filter `discovery_date` to the start year in `_clean` (after the cause filters), update `row`, `split`, `version_comment` and `splits_comment` (pool sizes per window, the share of each window's training floor), re-run `dataset check` and the task and leak probes; on b, change the test windows to 2018-2020 and drop 2021-2024.
+
+   **Andrej (2026-12-02, discuss):** Before deciding, we should test the performance of all cases. For example for hotel_booking keeping all available data led to models performing worse.
+
+   **Answer (AI, 2026-12-02):** Training on all fires since 1992 does score worse here too: LightGBM is 0.012 worse in 3 of 3 windows and the linear model 0.017 worse. But the benchmark's million-fire budget already cuts the oldest years. On the budget, a and d with a 2005 start train on the same fires. A later start (2010, 2015) changes the two tree models by at most ±0.003 on average. Training only from 2020 (c) loses 0.03, and a model frozen before the reporting change (b's history) loses 0.06-0.10 on the test years.
+      - Setup:
+        - The definition's 1,879,544 fires; the shipped test windows 2022, 2023 and 2024 (option b: its own windows 2018-2020, stated separately).
+        - Each option trains on its history up to the window. "Budget" is the benchmark's default sampler: the newest year, extended back to a million fires. Because the newest year holds fewer, it takes the newest million fires. Histories under a million fires are used whole.
+        - Models:
+          - LightGBM, tuned modestly: two configurations (63 or 255 leaves), learning rate 0.1. The configuration and the number of rounds are chosen by early stopping on the newest year of the train side, then the model is refit on all of it.
+          - Random forest: 100 trees, minimum leaf 10.
+          - Logistic regression: one-hot categories, levels under 20 fires pooled.
+          - TabPFN v3.5: on a random 50,000 fires of each history.
+        - Metric: log loss, the declared metric. The date enters as day number, day of year and weekday.
+        - Paired differences are option minus a; negative is better. "±" is the paired SE over the window's fires; the SE of the mean is over the 3 windows.
+      - What each option trains on (fires in the train side; share of the option's own data, for the training floor):
+
+        | Option | History | 2022 | 2023 | 2024 | Train share 2022 / 2023 / 2024 |
+        |---|---|---|---|---|---|
+        | a, budget | newest million (from 2004-03-08 / 2005-02-02 / 2005-09-12) | 1,000,000 | 1,000,000 | 1,000,000 | 92.5% / 95.1% / 97.5% |
+        | a, no budget | all since 1992 | 1,738,296 | 1,787,906 | 1,832,837 | as above |
+        | d 2005 | since 2005, budget | 953,494 | 1,000,000 (= a) | 1,000,000 (= a) | 87.1% / 91.6% / 95.7% |
+        | d 2010 | since 2010 | 618,731 | 668,341 | 713,272 | 81.4% / 87.9% / 93.9% |
+        | d 2015 | since 2015 | 344,897 | 394,507 | 439,438 | 70.9% / 81.2% / 90.4% |
+        | c | since 2020 | 88,503 | 138,113 | 183,044 | 38.5% / 60.1% / 79.7% (2022 under the floor) |
+        | b's history, scored on 2022-2024 | a model fit once on fires to 2020 (budget), not refit | 1,000,000 | 1,000,000 | 1,000,000 | - |
+
+      - Log loss on the shipped windows:
+
+        | Model | Option | 2022 | 2023 | 2024 | Mean (SE) | Difference to a, budget: 2022 / 2023 / 2024 | Mean difference (SE) | Better in |
+        |---|---|---|---|---|---|---|---|---|
+        | LightGBM | a, budget | 1.2704 | 1.3396 | 1.2709 | 1.2936 (0.0230) | | | |
+        | LightGBM | a, no budget | 1.2815 | 1.3549 | 1.2808 | 1.3057 (0.0246) | +0.011±0.002 / +0.015±0.002 / +0.010±0.001 | +0.012 (0.002) | 0/3 |
+        | LightGBM | d 2005 | 1.2695 | 1.3396 | 1.2709 | 1.2933 (0.0231) | −0.001±0.001 / 0 / 0 | −0.000 (0.000) | 1/3 |
+        | LightGBM | d 2010 | 1.2736 | 1.3416 | 1.2717 | 1.2956 (0.0230) | +0.003±0.001 / +0.002±0.001 / +0.001±0.001 | +0.002 (0.001) | 0/3 |
+        | LightGBM | d 2015 | 1.2789 | 1.3249 | 1.2729 | 1.2922 (0.0164) | +0.009±0.001 / −0.015±0.001 / +0.002±0.001 | −0.001 (0.007) | 1/3 |
+        | LightGBM | c | 1.3175 | 1.3650 | 1.2900 | 1.3242 (0.0219) | +0.047±0.002 / +0.025±0.002 / +0.019±0.002 | +0.031 (0.009) | 0/3 |
+        | LightGBM | b's history, not refit | 1.2855 | 1.3966 | 1.3815 | 1.3545 (0.0348) | +0.015±0.002 / +0.057±0.002 / +0.111±0.003 | +0.061 (0.028) | 0/3 |
+        | Random forest | a, budget | 1.3394 | 1.3872 | 1.2898 | 1.3388 (0.0281) | | | |
+        | Random forest | a, no budget | 1.3480 | 1.3824 | 1.2867 | 1.3390 (0.0280) | +0.009±0.003 / −0.005±0.004 / −0.003±0.002 | +0.000 (0.004) | 2/3 |
+        | Random forest | d 2005 | 1.3533 | 1.3872 | 1.2898 | 1.3434 (0.0285) | +0.014±0.003 / 0 / 0 | +0.005 (0.005) | 0/3 |
+        | Random forest | d 2010 | 1.3449 | 1.3799 | 1.2871 | 1.3373 (0.0271) | +0.006±0.003 / −0.007±0.003 / −0.003±0.003 | −0.002 (0.004) | 2/3 |
+        | Random forest | d 2015 | 1.3583 | 1.3739 | 1.2941 | 1.3421 (0.0244) | +0.019±0.004 / −0.013±0.004 / +0.004±0.003 | +0.003 (0.009) | 1/3 |
+        | Random forest | c | 1.3997 | 1.4007 | 1.3177 | 1.3727 (0.0275) | +0.060±0.004 / +0.014±0.004 / +0.028±0.003 | +0.034 (0.014) | 0/3 |
+        | Random forest | b's history, not refit | 1.3321 | 1.4556 | 1.4323 | 1.4067 (0.0379) | −0.007±0.004 / +0.068±0.005 / +0.142±0.003 | +0.068 (0.043) | 1/3 |
+        | Linear | a, budget | 1.3675 | 1.4322 | 1.3680 | 1.3892 (0.0215) | | | |
+        | Linear | a, no budget | 1.3758 | 1.4656 | 1.3759 | 1.4058 (0.0299) | +0.008±0.001 / +0.033±0.001 / +0.008±0.001 | +0.017 (0.008) | 0/3 |
+        | Linear | d 2005 | 1.3671 | 1.4322 | 1.3680 | 1.3891 (0.0216) | −0.000±0.000 / 0 / 0 | −0.000 (0.000) | 1/3 |
+        | Linear | d 2010 | 1.3658 | 1.4262 | 1.3561 | 1.3827 (0.0219) | −0.002±0.001 / −0.006±0.001 / −0.012±0.001 | −0.007 (0.003) | 3/3 |
+        | Linear | d 2015 | 1.3666 | 1.4179 | 1.3506 | 1.3783 (0.0203) | −0.001±0.002 / −0.014±0.002 / −0.017±0.001 | −0.011 (0.005) | 3/3 |
+        | Linear | c | 1.3878 | 1.4516 | 1.3661 | 1.4018 (0.0256) | +0.020±0.003 / +0.019±0.003 / −0.002±0.002 | +0.013 (0.007) | 1/3 |
+        | Linear | b's history, not refit | 1.4217 | 1.5339 | 1.4979 | 1.4845 (0.0331) | +0.054±0.002 / +0.102±0.003 / +0.130±0.002 | +0.095 (0.022) | 0/3 |
+        | Class shares of the train side | a, budget | 1.7834 | 1.8378 | 1.8851 | 1.8354 (0.0294) | | | |
+        | Class shares of the train side | d 2010 | 1.7624 | 1.8190 | 1.8688 | 1.8167 (0.0307) | −0.021 / −0.019 / −0.016 | −0.019 (0.001) | 3/3 |
+        | Class shares of the train side | d 2015 | 1.7550 | 1.8099 | 1.8586 | 1.8078 (0.0299) | −0.028 / −0.028 / −0.027 | −0.028 (0.001) | 3/3 |
+        | Class shares of the train side | c | 1.7617 | 1.8046 | 1.8485 | 1.8049 (0.0251) | −0.022 / −0.033 / −0.037 | −0.031 (0.005) | 3/3 |
+
+      - TabPFN v3.5, a random 50,000 fires of each history (the same seed; difference to its a):
+
+        | History sampled | 2022 | 2023 | 2024 | Mean (SE) | Difference 2022 / 2023 / 2024 | Mean difference (SE) | Better in |
+        |---|---|---|---|---|---|---|---|
+        | a, since 1992 | 1.2968 | 1.3849 | 1.3091 | 1.3302 (0.0275) | | | |
+        | d 2005 | 1.3046 | 1.3662 | 1.2994 | 1.3234 (0.0215) | +0.008±0.002 / −0.019±0.002 / −0.010±0.002 | −0.007 (0.008) | 2/3 |
+        | d 2010 | 1.2926 | 1.3577 | 1.2875 | 1.3126 (0.0226) | −0.004±0.002 / −0.027±0.002 / −0.022±0.002 | −0.018 (0.007) | 3/3 |
+        | d 2015 | 1.2912 | 1.3455 | 1.2751 | 1.3039 (0.0213) | −0.006±0.002 / −0.039±0.002 / −0.034±0.002 | −0.026 (0.011) | 3/3 |
+        | c | 1.3257 | 1.3503 | 1.2719 | 1.3160 (0.0231) | +0.029±0.002 / −0.035±0.002 / −0.037±0.002 | −0.014 (0.022) | 2/3 |
+        | the default sampler at 50,000: the newest year only (43,652-49,646 fires) | 1.3877 | 1.4066 | 1.3449 | 1.3798 (0.0183) | +0.091±0.003 / +0.022±0.002 / +0.036±0.002 | +0.050 (0.021) | 0/3 |
+
+      - Option b on its own windows 2018-2020 (all fires since 1992 before the window; differences to its budget run):
+
+        | Model | Training | 2018 | 2019 | 2020 | Mean (SE) | Mean difference (SE) | Better in |
+        |---|---|---|---|---|---|---|---|
+        | LightGBM | since 1992, budget (from 2001-2002) | 1.3149 | 1.2450 | 1.4287 | 1.3296 (0.0535) | | |
+        | LightGBM | since 1992, no budget | 1.3097 | 1.2418 | 1.4357 | 1.3291 (0.0568) | −0.001 (0.004) | 2/3 |
+        | LightGBM | since 2010 | 1.3181 | 1.2504 | 1.4200 | 1.3295 (0.0493) | −0.000 (0.004) | 1/3 |
+        | LightGBM | since 2015 | 1.3399 | 1.2663 | 1.4372 | 1.3478 (0.0495) | +0.018 (0.005) | 0/3 |
+        | Random forest | since 1992, budget | 1.2982 | 1.2315 | 1.4661 | 1.3320 (0.0698) | | |
+        | Random forest | since 2010 | 1.3094 | 1.2446 | 1.4769 | 1.3436 (0.0692) | +0.012 (0.001) | 0/3 |
+        | Linear | since 1992, budget | 1.4289 | 1.3841 | 1.5953 | 1.4694 (0.0642) | | |
+        | Linear | since 2010 | 1.4229 | 1.3655 | 1.5551 | 1.4479 (0.0561) | −0.022 (0.010) | 3/3 |
+        | TabPFN (50,000 from 1992) | | 1.3360 | 1.2767 | 1.4715 | 1.3614 (0.0577) | | |
+
+      - Reading:
+        - Andrej's concern holds without the budget. All 1.7-1.8 million fires since 1992 train a worse LightGBM (+0.012, 3/3) and a worse linear model (+0.017, 3/3); the random forest is unchanged. The benchmark never fits on that, because its budget keeps the newest million (since 2004-2005). A method that ignores the default sampler and takes every row of the container would pay the 0.012-0.017.
+        - On the budget, a later start than 2004-2005 does not help the best models. LightGBM changes by +0.002 (d 2010) and −0.001 ± 0.007 (d 2015, mixed across windows), and the random forest by −0.002 and +0.003.
+        - The later starts help the models that use fewer rows or a simpler fit: the linear model by 0.007-0.011 (3/3), and TabPFN on an even sample of the history by 0.018-0.026 (3/3). Most of that gain is the newer class shares: the class shares alone gain 0.019-0.028.
+        - The same pattern holds before the reporting change. On b's windows 2018-2020, a 2010 start leaves LightGBM unchanged, costs the random forest 0.012 and helps the linear model 0.022. So the gain from recent years is drift in the class shares, not only the 2021 system change.
+        - c is worse for every tree model (+0.031 LightGBM, +0.034 random forest) and for the linear model in 2 of 3 windows. Its 2022 window trains on 38.5% of its data, under the training floor.
+        - b drops the test years' reporting system: a model fit on fires to 2020 and not refit loses 0.06-0.10 on 2022-2024, for every model family. b's own windows (log loss 1.33 LightGBM) test systems no agency reports in now.
+        - The default sampler at TabPFN's size, the newest year only, is the worst of the TabPFN draws (+0.050, 0/3). This bears on how a method subsamples, not on the history the container holds.
 
    [^s20]: **SPLIT-20** (Should): decide what the train side holds from the use case: the history a model refit at each window would train on; check the history for breaks (a change of the data collection) and say why.
    [^s14]: **SPLIT-14** (Must): a temporal task has at least 3 windows, and no window's train side holds less than 50% of the data.
