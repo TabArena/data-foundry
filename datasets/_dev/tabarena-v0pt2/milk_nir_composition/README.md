@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: milk_nir_composition
 container_format: 2
-checksum: v2:6073e9b6eadd09234ddad7594320bd41790ac6c6084a3431203e259700c6015b
+checksum: v2:459af585a04483a66829e7baa257eeb60af61aac35ec8f08f47742820e8a6918
 build: null
 build_stale: false
 data:
@@ -31,47 +31,69 @@ task:
     nir_transmittance: spectrum, a group of 256 columns (near_infrared, raw, nm 960
       to 1689.3); numbers a model can read; recommended encoding spectrum-as-is-r1
 splits:
-  n_repeats: 4
+  n_repeats: 6
   n_folds: 1
   random_state: 4267
   time_horizon: 3
   time_horizon_unit: days
   time_gap: 3
   time_gap_unit: days
-  reason: 'Four test windows, each one measurement week of the trial: weeks 8 (from
-    2017-07-25), 7 (from 2017-07-11), 6 (from 2017-06-27) and 5 (from 2017-06-13),
-    each window three days from its start, which holds all of that week''s samples,
-    taken over 1 to 3 days (162, 168, 84 and 166 milkings). Each trains on every earlier
-    week (1,062, 894, 810 and 644 milkings, 53% of the rows for the oldest window),
-    the calibration maintenance the source asks for ("how to maintain them in time",
-    data paper section 1; the research article: "By adding new samples to the calibration
-    set ... the models can be made robust"). The test weeks are two weeks apart, so
-    the calibration is refitted every fortnight; on a farm the references come from
-    milk recording every 4 to 6 weeks. A three-day gap stands for the laboratory''s
-    delay ("within no more than three days"); each test week starts 4 to 13 days after
-    the last milking of the week before it, so the gap removes no row. The source''s
-    real-time evaluation trained once on week 1 and tested on weeks 2 to 8 (Diaz-Olivares
-    et al. 2020); week 4 and earlier need not be test windows here, as four windows
-    with more than half of the rows on their train side exist (week 4''s would hold
-    47.8%; SPLIT-14). An IID split of the 1,224 milkings would get 30 splits (SPLIT-15);
-    the four weeks are all that keep half the rows for training, and a fifth (week
-    4) would need the curator''s exception. The cows recur across the windows, as
-    on a farm: 98.1% of a window''s test milkings on average (98.8% pooled) are of
-    a cow seen in training; four cows that calved during the trial appear only in
-    weeks 6 to 8 and are new to the model in their first test window.'
+  reason: 'Six test windows, each one measurement week of the trial: weeks 8 (from
+    2017-07-25), 7 (from 2017-07-11), 6 (from 2017-06-27), 5 (from 2017-06-13) and
+    4 (from 2017-06-08), and week 3 from its second day (2017-06-03), each window
+    three days from its start, which holds the week''s samples from that day on, taken
+    over 1 to 3 days (162, 168, 84, 166, 59 and 50 milkings). Each trains on every
+    milking more than three days before the window starts (1,062, 894, 810, 644, 585
+    and 374 milkings: 86.8%, 73.0%, 66.2%, 52.6%, 47.8% and 30.6% of the rows), the
+    calibration maintenance the source asks for ("how to maintain them in time", data
+    paper section 1; the research article: "By adding new samples to the calibration
+    set ... the models can be made robust"). The test weeks are 5 to 14 days apart,
+    so the calibration is refitted about every week or fortnight; on a farm the references
+    come from milk recording every 4 to 6 weeks. A three-day gap stands for the laboratory''s
+    delay ("within no more than three days"); weeks 4 to 8 start 4 to 13 days after
+    the last milking of the week before them, so there the gap removes no row. Week
+    3 began one day after week 2 ended, so its window starts on its second day: the
+    gap then keeps out the rest of week 2 and week 3''s first day (2017-06-02, 29
+    milkings, tested in no window), and the window trains on week 1 and week 2''s
+    first day. Two windows train on under half the rows, the curator''s exception
+    to the half-data floor down to 30% (SPLIT-14), granted by Andrej (2026-12-02):
+    week 4 on 47.8% and week 3 on 30.6%, because the source''s own real-time evaluation
+    trained on week 1 alone (308 of 1,165 samples, 26.4%) and tested the seven later
+    weeks, so a few-to-many calibration is the source''s own setting; they add the
+    two earliest calibration updates. The source''s protocol itself (train on week
+    1, test weeks 2 to 8) is one split, under the 30% floor. An IID split of the 1,224
+    milkings would get 30 splits (SPLIT-15); the six windows are the most training
+    sides the trial''s eight sampling bursts give at or above 30% with the laboratory''s
+    delay kept: windows per day or per session inside a week share the week''s training
+    side (a week''s days lie within the three-day gap of one another), and week 3
+    whole or week 2 would train on under 30% (25.8%, 18.2 to 24.6%). The cows recur
+    across the windows, as on a farm: 98.7% of a window''s test milkings on average
+    (99.0% pooled) are of a cow seen in training, all of them in the windows of weeks
+    3, 4, 5 and 8; four cows that calved during the trial appear only in weeks 6 to
+    8 and are new to the model in their first test window.'
   n_train:
-    min: 644
+    min: 374
     max: 1062
   n_test:
-    min: 84
+    min: 50
     max: 168
 bundle_checks:
   ok: true
   errors: []
-  warnings:
-  - splits_dimensions_off_protocol
+  warnings: []
   infos: []
-  accepted: {}
+  accepted:
+    splits_train_under_half: 'Granted by the curator (Andrej, 2026-12-02): week 4
+      (from 2017-06-08) trains on 47.8% and week 3 from its second day (from 2017-06-03)
+      on 30.6% of the milkings, beside weeks 5 to 8 on 52.6 to 86.8%; the source''s
+      own real-time evaluation trained on week 1 alone (26.4%) and tested the later
+      weeks, so a few-to-many calibration is the source''s setting, and the two windows
+      add the earliest calibration updates.'
+    splits_dimensions_off_protocol: '6 of the 30 splits an IID split would get (Andrej,
+      2026-12-02): the trial sampled in eight bursts, and with the laboratory''s three-day
+      delay as the gap and the 30% floor they give at most six training sides; windows
+      per day or session inside a week share the week''s training side, and earlier
+      windows would train on under 30%.'
 decisions:
 - Spectrum rebuilt with each milking's own references
 - Samples of fresh cows kept
@@ -83,7 +105,7 @@ decisions:
 
 Regression of `fat_percent`, scored with `rmse` on temporal splits by `milking_end`. 1,224 rows and 261 features. Source: Other (2023).
 
-Not built yet. The current definition gives checksum `v2:6073e9b6eadd09234ddad7594320bd41790ac6c6084a3431203e259700c6015b`.
+Not built yet. The current definition gives checksum `v2:459af585a04483a66829e7baa257eeb60af61aac35ec8f08f47742820e8a6918`.
 
 ## In brief
 
@@ -97,7 +119,7 @@ Not built yet. The current definition gives checksum `v2:6073e9b6eadd09234ddad75
 
 **Known at prediction time.** At the end of the sensor's cycle, up to 144 seconds after the milking: the milk sample's near-infrared transmittance spectrum (256 pixels, nominally 960 to 1690 nm) referenced with that milking's own dark and white readings, the cow, the milk yield, the time since the previous milking, and the times of this and the previous milking.
 
-**What the test data stands for.** Each test window is one later week of measurements (four windows, the last four of the eight weeks); the model trains on every earlier week, as a calibration maintained with the references received so far.
+**What the test data stands for.** Each test window is one later week of measurements (six windows: weeks 4 to 8 and week 3 from its second day); the model trains on every milking more than three days earlier, as a calibration maintained with the references received so far.
 
 **Our changes to the source.** We rebuild the spectrum from the sensor's raw counts with each milking's own references, as the deposit's normalised spectrum used the whole week's readings, later milkings included. We leave out the raw instrument readings themselves and the other laboratory values of the same sample.
 
@@ -210,23 +232,23 @@ We start with `data_table.csv` (Zenodo record 8263430, version 0.0.1, 2023-08-18
 - The other laboratory values of the same sample (`Prot`, `Lact`, `SCC`, `Urea`) are dropped: they come from the same reference analysis as the target and are not known when the sensor reads (LEAK-10).
 - The spectrum, rebuilt from the deposit's raw counts: per pixel, (`Trans_Sample` - `Trans_Dark`) / (`Trans_White` - `Trans_Dark`) with the milking's own dark and white readings, the referencing against a Spectralon white and a black dark standard that the data paper describes for each sample ("with its corresponding white and dark reference") and the preprint names as the default ("a pair ... every time a milk sample spectrum was recorded"). The ratio is positive on every cell (0.0011 to 8.01; white - dark at least 185 counts), so nothing is clipped. The source reads these values as percent transmittance (Table 1's "%"; its absorbance of 4 to 5 at 1450 nm is log10(100/T)), so an absorbance taken from them is lower by a constant 2. State `raw`: referencing only, no smoothing, baseline, scatter correction or derivative. Declared as a spectrum (`special_features`, CLEAN-26).
 - The axis: the columns are `nir_<nm>` on the source's nominal axis 960 + 2.86 (p - 1) nm for pixel p, from the data paper (Table 1 note b: 256 pixels of a Carl Zeiss 1.7-256 plane grating spectrometer with a cooled InGaAs array, "distributed across a wavelength range of 960 nm to 1690 nm, at a resolution of 2.86 nm per pixel"), pixel 1 at the short-wavelength end. The source publishes no per-pixel calibration of the array, so the axis is nominal; it puts the window the source removed for its very low transmittance (1360 to 1500 nm, the preprint's Methods) at the pixels whose median transmittance is below 0.03, 1360 to 1492 nm, within about one pixel.
-- Not shipped: the deposit's `Trans_Tot`, "Normalized sample transmittance spectra" (Table 1). It is (sample - the week's mean dark) / (the week's mean white - the week's mean dark): to 5e-15 in weeks 2, 3, 7 and 8, and within 2.1e-3 in weeks 1, 4, 5 and 6, whose 46 samples without a reference were in the mean but are not in the deposit (`_decisions`). The data paper describes a pair at the start of each session and every 0.5 h, the preprint a pair with every sample; the deposit follows neither (PROV-13). Each test window is one week, so with `Trans_Tot` a test milking's spectrum depends on the other milkings of its window and on readings up to 45 hours later (85 hours in week 1), which the robot does not have when it predicts (LEAK-30). The references carry no label: ridge on a milking's dark, white or white - dark alone scores as the train mean (0.719 to 0.867 against 0.720 to 0.872). The rebuild's cost on the four windows (absorbance, mean RMSE in % fat): ridge 0.0983 to 0.0996, PLS with 15 components 0.1095 to 0.1125, PLS with 30 components on the Savitzky-Golay first derivative 0.0977 to 0.1017 (2.7 standard errors of a bootstrap over cows). Two other causal rebuilds score alike and were not taken, being constructions of ours, not the source's: the mean of the pairs of the past 30 minutes (0.0997, 0.1097, 0.1028; a free window length, and the 46 missing samples' pairs are not in the deposit) and a hold of one pair per 0.5 h of a session, the documented procedure (0.0982, 0.1123, 0.1001; needs session boundaries we infer).
-- Dropped as features: the raw instrument blocks `Trans_Dark`, `Trans_White` and `Trans_Sample` (768 columns in digital counts). They are known at the prediction point, and the shipped spectrum is built from each milking's own blocks; alone they predict no better than the train mean. Shipping them would let a method choose its own referencing (how often to take references, how to average them), which the data paper names as a research use; the source's on-farm models read the normalised spectrum. A choice for the curator.
+- Not shipped: the deposit's `Trans_Tot`, "Normalized sample transmittance spectra" (Table 1). It is (sample - the week's mean dark) / (the week's mean white - the week's mean dark): to 5e-15 in weeks 2, 3, 7 and 8, and within 2.1e-3 in weeks 1, 4, 5 and 6, whose 46 samples without a reference were in the mean but are not in the deposit (`_decisions`). The data paper describes a pair at the start of each session and every 0.5 h, the preprint a pair with every sample; the deposit follows neither (PROV-13). Each test window is one week, so with `Trans_Tot` a test milking's spectrum depends on the other milkings of its window and on readings up to 45 hours later (85 hours in week 1), which the robot does not have when it predicts (LEAK-30). The references carry no label: ridge on a milking's dark, white or white - dark alone scores as the train mean (0.719 to 0.867 against 0.720 to 0.872). The rebuild's cost on the four windows of weeks 5 to 8 (absorbance, mean RMSE in % fat): ridge 0.0983 to 0.0996, PLS with 15 components 0.1095 to 0.1125, PLS with 30 components on the Savitzky-Golay first derivative 0.0977 to 0.1017 (2.7 standard errors of a bootstrap over cows). Two other causal rebuilds score alike and were not taken, being constructions of ours, not the source's: the mean of the pairs of the past 30 minutes (0.0997, 0.1097, 0.1028; a free window length, and the 46 missing samples' pairs are not in the deposit) and a hold of one pair per 0.5 h of a session, the documented procedure (0.0982, 0.1123, 0.1001; needs session boundaries we infer).
+- Dropped as features: the raw instrument blocks `Trans_Dark`, `Trans_White` and `Trans_Sample` (768 columns in digital counts). They are known at the prediction point, and the shipped spectrum is built from each milking's own blocks; alone they predict no better than the train mean. Shipping them would let a method choose its own referencing (how often to take references, how to average them), which the data paper names as a research use; the source's on-farm models read the normalised spectrum. Left out by the curator's decision of 2026-12-02: the rebuilt spectrum trains the better or an equal model with every method measured (ridge, PLS, TabPFN).
 - Dropped: `SET`, the trial's week number (1 to 8), which follows from the milking time, and the sensor's timestamps `Time_Dark`, `Time_Sample` and `Time_White` (39 to 144 seconds after the end of milking): their offset from the milking's end tracks the milk yield, which is shipped (r 0.83 for the sample's reading), and adds little beyond it (partial correlation with fat given the yield -0.08).
-- Kept as features: `cow_id` (the robot identifies every cow; categorical, 41 cows), `milk_yield_liters`, `milking_interval_seconds` ("Time difference since the last milking", kept as published; it is 245 to 1,118 seconds shorter than the difference of the two milking timestamps, about one milking's duration), `milking_end` (`Time_Milk`, "end of milking process") and `previous_milking` (`Time_PrevMilk`). The two times are Unix seconds, converted to the farm's wall clock (Europe/Brussels, CEST, UTC+2 for every row) and stored without a time zone.
-- Note: 59 samples of five cows (55391, 55392, 55393, 55394, 59137) stay in the data. The related research article (Diaz-Olivares et al. 2020, bioRxiv 10.1101/2020.06.02.129742) removed "Fifty-nine of them [that] originated from four dairy cows that calved during the trial and from one individual animal that was less than five days in milk at the beginning of the experiment. To avoid the inclusion of colostrum samples", leaving 1,165 samples from 36 cows; the data paper releases all 1,224 and names only the 46 samples without a reference as removed. The deposit has no days in milk; without these five cows it gives the article's Table 3 exactly (week 1: 308 samples, weeks 2 to 8: 857), which identifies them. Their milk is not colostrum: its protein reaches at most 3.88% (colostrum's is far above 10%) and its lactose is normal (4.77% on average against 4.70%), so the article's removal also took the transition milk of the weeks after calving. They are the early-lactation milkings health monitoring is for: a fat-to-protein ratio above 1.4, a sign of ketosis, in 11.9% of their samples against 2.0% of the others; and they hold the largest fat value (7.6%, cow 55394, week 8; the article's range ends at 6.25%). As training rows they change nothing measurable (PLS 0.1053 trained with them against 0.1055 without, on the same test rows of the other cows); as test rows they hold 30% of week 8's squared error under ridge (four-window mean 0.0996 with them, 0.0985 without).
+- Kept as features: `cow_id` (the robot identifies every cow; categorical, 41 cows; kept by the curator's decision of 2026-12-01, as a known input of the robot's own herd), `milk_yield_liters`, `milking_interval_seconds` ("Time difference since the last milking", kept as published; it is 245 to 1,118 seconds shorter than the difference of the two milking timestamps, about one milking's duration), `milking_end` (`Time_Milk`, "end of milking process") and `previous_milking` (`Time_PrevMilk`). The two times are Unix seconds, converted to the farm's wall clock (Europe/Brussels, CEST, UTC+2 for every row) and stored without a time zone.
+- Note: 59 samples of five cows (55391, 55392, 55393, 55394, 59137) stay in the data (the curator's decision of 2026-12-01: the data paper's release and the robot's real herd). The related research article (Diaz-Olivares et al. 2020, bioRxiv 10.1101/2020.06.02.129742) removed "Fifty-nine of them [that] originated from four dairy cows that calved during the trial and from one individual animal that was less than five days in milk at the beginning of the experiment. To avoid the inclusion of colostrum samples", leaving 1,165 samples from 36 cows; the data paper releases all 1,224 and names only the 46 samples without a reference as removed. The deposit has no days in milk; without these five cows it gives the article's Table 3 exactly (week 1: 308 samples, weeks 2 to 8: 857), which identifies them. Their milk is not colostrum: its protein reaches at most 3.88% (colostrum's is far above 10%) and its lactose is normal (4.77% on average against 4.70%), so the article's removal also took the transition milk of the weeks after calving. They are the early-lactation milkings health monitoring is for: a fat-to-protein ratio above 1.4, a sign of ketosis, in 11.9% of their samples against 2.0% of the others; and they hold the largest fat value (7.6%, cow 55394, week 8; the article's range ends at 6.25%). As training rows they change nothing measurable (PLS 0.1053 trained with them against 0.1055 without, on the same test rows of the other cows); as test rows they hold 30% of week 8's squared error under ridge (four-window mean 0.0996 with them, 0.0985 without).
 - Note: a window's score hinges on a few milkings. Cow 50435's milking of 2017-07-11 21:38 has a laboratory fat of 2.59%, against 4.3 to 5.5% for the cow's neighbouring milkings; it is 67% of week 7's squared error under ridge (four-window mean 0.0996 with it, 0.0838 without), very likely the preprint's fat test error of -1.573, a sample or laboratory mix-up. It stays, as the source kept it (CLEAN-11, PROV-13). The ranking of model families holds on every window.
 - No duplicate rows and no duplicate spectra; no missing values.
-- Metric: RMSE of fat in % w/w, the source's RMSEP. The related research article (Diaz-Olivares et al. 2020, Computers and Electronics in Agriculture 178:105734) selects its PLS models by the RMSE of cross-validation, reports the RMSEP of the test set (with R2 beside it), and judges the sensor against ICAR's accuracy limits for on-farm and laboratory milk analysers, stated in RMSEP (MET-5: one deliberate criterion). Its real-time models, trained on week 1 and tested on weeks 2 to 8 of the 1,165 samples it kept, reached RMSEP 0.0826% for fat, after removing the 1360 to 1500 nm window, preprocessing and selecting wavelengths (the preprint, Table 4; the journal version was not reachable here). On that protocol (308 and 857 samples) ridge on this spectrum scores 0.101; on the shipped windows 0.0996 (absorbance, mean of the four windows). The protocols differ, so neither number is a target for the other. Training on week 1 only, instead of on every earlier week, raises ridge's four-window mean to 0.121: the calibration maintenance the windows test.
-- Encodings (2026-11-09, on the rebuilt spectrum and the four shipped windows, untuned: LightGBM with 500 trees, learning rate 0.03, 15 leaves and 30% of the bins per tree; ridge with alpha by GCV on standardised bins; PLS with 15 components; the spectrum alone, mean RMSE in % fat): as it is, LightGBM 0.276, ridge 0.107, PLS 0.107; with ALS and SNV 0.219, 0.095, 0.097; with SNV 0.224, 0.095, 0.097; with the Savitzky-Golay first derivative 0.141, 0.105, 0.104. The derivative lowers LightGBM's error on 4 of 4 windows, SNV ridge's on 3 of 4). The recommended encoding stays the spectrum as it is (CLEAN-26); the benchmark compares the candidates on every vibrational dataset. The train-mean dummy scores 0.798, and the cow's training mean alone 0.575.
+- Metric: RMSE of fat in % w/w, the source's RMSEP. The related research article (Diaz-Olivares et al. 2020, Computers and Electronics in Agriculture 178:105734) selects its PLS models by the RMSE of cross-validation, reports the RMSEP of the test set (with R2 beside it), and judges the sensor against ICAR's accuracy limits for on-farm and laboratory milk analysers, stated in RMSEP (MET-5: one deliberate criterion). Its real-time models, trained on week 1 and tested on weeks 2 to 8 of the 1,165 samples it kept, reached RMSEP 0.0826% for fat, after removing the 1360 to 1500 nm window, preprocessing and selecting wavelengths (the preprint, Table 4; the journal version was not reachable here). On that protocol (308 and 857 samples) ridge on this spectrum scores 0.101; on the four windows of weeks 5 to 8 0.0996 (absorbance, their mean). The protocols differ, so neither number is a target for the other. Training on week 1 only, instead of on every earlier week, raises ridge's four-window mean to 0.121: the calibration maintenance the windows test.
+- Encodings (2026-11-09, on the rebuilt spectrum and the four windows of weeks 5 to 8, untuned: LightGBM with 500 trees, learning rate 0.03, 15 leaves and 30% of the bins per tree; ridge with alpha by GCV on standardised bins; PLS with 15 components; the spectrum alone, mean RMSE in % fat): as it is, LightGBM 0.276, ridge 0.107, PLS 0.107; with ALS and SNV 0.219, 0.095, 0.097; with SNV 0.224, 0.095, 0.097; with the Savitzky-Golay first derivative 0.141, 0.105, 0.104. The derivative lowers LightGBM's error on 4 of 4 windows, SNV ridge's on 3 of 4). The recommended encoding stays the spectrum as it is (CLEAN-26); the benchmark compares the candidates on every vibrational dataset. The train-mean dummy scores 0.798, and the cow's training mean alone 0.575.
 
 ## Splits
 
-Expanding-window temporal splits: 4 test window(s) of 3 days, starting at 2017-07-25, 2017-07-11, 2017-06-27, 2017-06-13, newest first; train is all earlier data up to a gap of 3 days. The test windows by `milking_end`, as listed: 2017-07-25 to 2017-07-27 (162 test, 1,062 train rows); 2017-07-11 to 2017-07-13 (168 test, 894 train rows); 2017-06-27 to 2017-06-28 (84 test, 810 train rows); 2017-06-13 to 2017-06-15 (166 test, 644 train rows).
+Expanding-window temporal splits: 6 test window(s) of 3 days, starting at 2017-07-25, 2017-07-11, 2017-06-27, 2017-06-13, 2017-06-08, 2017-06-03, newest first; train is all earlier data up to a gap of 3 days. The test windows by `milking_end`, as listed: 2017-07-25 to 2017-07-27 (162 test, 1,062 train rows); 2017-07-11 to 2017-07-13 (168 test, 894 train rows); 2017-06-27 to 2017-06-28 (84 test, 810 train rows); 2017-06-13 to 2017-06-15 (166 test, 644 train rows); 2017-06-08 to 2017-06-09 (59 test, 585 train rows); 2017-06-03 00:29:04 to 2017-06-03 14:19:39 (50 test, 374 train rows).
 
-Four test windows, each one measurement week of the trial: weeks 8 (from 2017-07-25), 7 (from 2017-07-11), 6 (from 2017-06-27) and 5 (from 2017-06-13), each window three days from its start, which holds all of that week's samples, taken over 1 to 3 days (162, 168, 84 and 166 milkings). Each trains on every earlier week (1,062, 894, 810 and 644 milkings, 53% of the rows for the oldest window), the calibration maintenance the source asks for ("how to maintain them in time", data paper section 1; the research article: "By adding new samples to the calibration set ... the models can be made robust"). The test weeks are two weeks apart, so the calibration is refitted every fortnight; on a farm the references come from milk recording every 4 to 6 weeks. A three-day gap stands for the laboratory's delay ("within no more than three days"); each test week starts 4 to 13 days after the last milking of the week before it, so the gap removes no row. The source's real-time evaluation trained once on week 1 and tested on weeks 2 to 8 (Diaz-Olivares et al. 2020); week 4 and earlier need not be test windows here, as four windows with more than half of the rows on their train side exist (week 4's would hold 47.8%; SPLIT-14). An IID split of the 1,224 milkings would get 30 splits (SPLIT-15); the four weeks are all that keep half the rows for training, and a fifth (week 4) would need the curator's exception. The cows recur across the windows, as on a farm: 98.1% of a window's test milkings on average (98.8% pooled) are of a cow seen in training; four cows that calved during the trial appear only in weeks 6 to 8 and are new to the model in their first test window.
+Six test windows, each one measurement week of the trial: weeks 8 (from 2017-07-25), 7 (from 2017-07-11), 6 (from 2017-06-27), 5 (from 2017-06-13) and 4 (from 2017-06-08), and week 3 from its second day (2017-06-03), each window three days from its start, which holds the week's samples from that day on, taken over 1 to 3 days (162, 168, 84, 166, 59 and 50 milkings). Each trains on every milking more than three days before the window starts (1,062, 894, 810, 644, 585 and 374 milkings: 86.8%, 73.0%, 66.2%, 52.6%, 47.8% and 30.6% of the rows), the calibration maintenance the source asks for ("how to maintain them in time", data paper section 1; the research article: "By adding new samples to the calibration set ... the models can be made robust"). The test weeks are 5 to 14 days apart, so the calibration is refitted about every week or fortnight; on a farm the references come from milk recording every 4 to 6 weeks. A three-day gap stands for the laboratory's delay ("within no more than three days"); weeks 4 to 8 start 4 to 13 days after the last milking of the week before them, so there the gap removes no row. Week 3 began one day after week 2 ended, so its window starts on its second day: the gap then keeps out the rest of week 2 and week 3's first day (2017-06-02, 29 milkings, tested in no window), and the window trains on week 1 and week 2's first day. Two windows train on under half the rows, the curator's exception to the half-data floor down to 30% (SPLIT-14), granted by Andrej (2026-12-02): week 4 on 47.8% and week 3 on 30.6%, because the source's own real-time evaluation trained on week 1 alone (308 of 1,165 samples, 26.4%) and tested the seven later weeks, so a few-to-many calibration is the source's own setting; they add the two earliest calibration updates. The source's protocol itself (train on week 1, test weeks 2 to 8) is one split, under the 30% floor. An IID split of the 1,224 milkings would get 30 splits (SPLIT-15); the six windows are the most training sides the trial's eight sampling bursts give at or above 30% with the laboratory's delay kept: windows per day or per session inside a week share the week's training side (a week's days lie within the three-day gap of one another), and week 3 whole or week 2 would train on under 30% (25.8%, 18.2 to 24.6%). The cows recur across the windows, as on a farm: 98.7% of a window's test milkings on average (99.0% pooled) are of a cow seen in training, all of them in the windows of weeks 3, 4, 5 and 8; four cows that calved during the trial appear only in weeks 6 to 8 and are new to the model in their first test window.
 
-4 repeat(s) x 1 fold(s) with seed 4267; train 644 to 1,062 rows, test 84 to 168 rows. Prediction horizon: 3 days. Gap between train and test: 3 days.
+6 repeat(s) x 1 fold(s) with seed 4267; train 374 to 1,062 rows, test 50 to 168 rows. Prediction horizon: 3 days. Gap between train and test: 3 days.
 
 A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
@@ -236,6 +258,8 @@ A score counts only from a model fitted on each split's training rows: every row
 | 1 | 0 | 894 | 168 | 2017-05-24 19:43:44 | 2017-06-28 13:03:00 | 2017-07-11 11:49:10 | 2017-07-13 08:44:52 |
 | 2 | 0 | 810 | 84 | 2017-05-24 19:43:44 | 2017-06-15 09:08:40 | 2017-06-27 13:06:31 | 2017-06-28 13:03:00 |
 | 3 | 0 | 644 | 166 | 2017-05-24 19:43:44 | 2017-06-09 10:45:26 | 2017-06-13 12:06:47 | 2017-06-15 09:08:40 |
+| 4 | 0 | 585 | 59 | 2017-05-24 19:43:44 | 2017-06-03 14:19:39 | 2017-06-08 12:50:14 | 2017-06-09 10:45:26 |
+| 5 | 0 | 374 | 50 | 2017-05-24 19:43:44 | 2017-05-30 23:58:39 | 2017-06-03 00:29:04 | 2017-06-03 14:19:39 |
 
 
 ### The test windows
@@ -248,6 +272,8 @@ Each test window against its train side, by statistics of the data, never of a m
 | 1 | Jul 2017 | Tue, Wed, Thu | 168 | 0.73 | mean 3.663, median 3.65, p10 2.677, p90 4.533 | mean 3.464, median 3.5, p10 2.35, p90 4.5 | 2.686 | nir_1423.32 (2.69), nir_1409.02 (2.51), nir_1429.04 (2.46) | 0.006 |
 | 2 | Jun 2017 | Tue, Wed | 84 | 0.662 | mean 3.585, median 3.6, p10 2.45, p90 4.615 | mean 3.451, median 3.49, p10 2.349, p90 4.461 | 2.515 | nir_1411.88 (2.52), nir_1423.32 (2.40), nir_1420.46 (2.36) | 0.0714 |
 | 3 | Jun 2017 | Tue, Wed, Thu | 166 | 0.526 | mean 3.472, median 3.52, p10 2.515, p90 4.335 | mean 3.446, median 3.485, p10 2.32, p90 4.507 | 1.625 | nir_1414.74 (1.63), nir_1426.18 (1.61), nir_1417.60 (1.50) | 0 |
+| 4 | Jun 2017 | Thu, Fri | 59 | 0.478 | mean 3.343, median 3.4, p10 2.378, p90 4.056 | mean 3.457, median 3.5, p10 2.32, p90 4.52 | 3.201 | nir_1411.88 (3.20), nir_1423.32 (3.08), nir_1426.18 (2.95) | 0 |
+| 5 | Jun 2017 | Sat | 50 | 0.306 | mean 3.452, median 3.485, p10 2.018, p90 4.657 | mean 3.452, median 3.485, p10 2.293, p90 4.574 | 1.761 | nir_1403.30 (1.76), nir_1431.90 (1.00), nir_1429.04 (1.00) | 0 |
 
 ## Decisions
 
@@ -280,9 +306,13 @@ The research article removed 59 samples of four cows that calved during the tria
 
 ## Bundle checks
 
-0 error(s), 1 warning(s), 0 info (29 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
-- **warning** `splits_dimensions_off_protocol`: 4 test window(s) with their own training side, against the 30 splits an IID split of 1,224 scored units would get (SPLIT-33). (hint: SPLIT-15 aims at that count and accepts fewer: the splits comment names the target, the count reached and what stops more windows (the use case's horizon or gap, the training floor, the least test window); then accept this warning with it.)
+
+Accepted on purpose:
+
+- `splits_train_under_half`: Granted by the curator (Andrej, 2026-12-02): week 4 (from 2017-06-08) trains on 47.8% and week 3 from its second day (from 2017-06-03) on 30.6% of the milkings, beside weeks 5 to 8 on 52.6 to 86.8%; the source's own real-time evaluation trained on week 1 alone (26.4%) and tested the later weeks, so a few-to-many calibration is the source's setting, and the two windows add the earliest calibration updates.
+- `splits_dimensions_off_protocol`: 6 of the 30 splits an IID split would get (Andrej, 2026-12-02): the trial sampled in eight bursts, and with the laboratory's three-day delay as the gap and the 30% floor they give at most six training sides; windows per day or session inside a week share the week's training side, and earlier windows would train on under 30%.
 
 ## Data checks
 
