@@ -33,6 +33,14 @@ FOLLOW_UP_END = pd.Timestamp("2018-01-01")
 DATA_DIR = "release-level-data"
 
 
+def recorded_from(release_date: pd.Series, project: pd.Series, issues: pd.DataFrame) -> pd.Series:
+    """Per row, the date of its project's first release with any linked issue in the six months before it (any
+    `ISSUE_*` count above 0 over the release's files): the start of issue linking, located without the label."""
+    linked = issues.gt(0).any(axis=1)
+    first = release_date.where(linked).groupby(project).min()
+    return project.map(first)
+
+
 class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
     task_summary = TaskSummary(
         question=(
@@ -45,7 +53,7 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
             "this by the cost of quality assurance against the cost of defects)."
         ),
         row=(
-            "One production Java file in one release of one of 38 Apache projects (280 releases from 2005 to 2016; "
+            "One production Java file in one release of one of 38 Apache projects (279 releases from 2002 to 2016; "
             "test files excluded by the source), measured at the release commit."
         ),
         predicted=(
@@ -64,7 +72,7 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
         ),
         changes=(
             "We count only bugs fixed within a year of the release, keep the releases whose year closed by 2018 and "
-            "not before the project's first linked fix, and drop constant and duplicated measures."
+            "not before the project's first release with a linked issue, and drop constant and duplicated measures."
         ),
         fit="approximate",
         fit_reason=(
@@ -111,18 +119,18 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
         We start with the 398 files `<project>-<version>_aggregated.csv` of release-level-data.tar.gz (the authors' replication kit, IND-JLMIV+R labels), each release dated from its `<project>-<version>.json`: 154,271 file-release rows of 38 projects, 2001-07-14 to 2018-08-17, 4,189 numeric features (the paper says 4,198; the ISSUE block has 63 columns, not 72).
 
         - Prediction point: the release commit. Static measures are taken on it, change, refactoring and issue counts on the six months before it (Sec. 5.1; the kit's `mynbou` walks back from the release commit), so every feature exists at the release.
-        - Target: the source calls a file defective when a bug whose inducing changes all precede the release is fixed after it, however much later (Sec. 4.1). Fixes come late (median 234 days; for releases of 2006-2011, 55% of defective files fixed within a year, 74% within two), so the releases before the 2018-2019 collection lost bugs not yet fixed: 3.5% defective in 2017 and 2.0% in 2018 against 4-9% before (LEAK-24). We count a bug when its fix in the file (the file's own fixing commit from `<release>_bug_fixes.json`; the date in the issue column's name, the issue's last fixing commit, where the JSON has none) falls within 365 days of the release, so every release has the same follow-up. The file's own commit labels 31 more rows defective than the issue's date would (4,074 against 4,043). The label is a bug present at the release and fixed within the year, not one found after it: 16.8% of the defective rows' bugs were already reported in Jira at the release.
-        - Cohort: dropped are 56 releases whose year closes after 2018-01-01 (35,390 rows; every project was active after that date, Table 3) and 62 whose year closed before their project's first fix linked to an issue (5,815 rows; 53 Apache Commons releases of 2001-2010, 8 of JSPWiki of 2001-2006, Giraph 0.1.0): no fix of theirs could be recorded (LEAK-25). Left: 113,066 rows, 280 releases of 38 projects, 2005-09-12 to 2016-12-31, 3.6% defective (2.3% to 5.9% by year).
+        - Target: the source calls a file defective when a bug whose inducing changes all precede the release is fixed after it, however much later (Sec. 4.1). Fixes come late (median 234 days; for releases of 2006-2011, 55% of defective files fixed within a year, 74% within two), so the releases before the 2018-2019 collection lost bugs not yet fixed: 3.5% defective in 2017 and 2.0% in 2018 against 4-9% before (LEAK-24). We count a bug when its fix in the file (the file's own fixing commit from `<release>_bug_fixes.json`; the date in the issue column's name, the issue's last fixing commit, where the JSON has none) falls within 365 days of the release, so every release has the same follow-up. The file's own commit labels 31 more rows defective than the issue's date would (4,074 against 4,043 on the 280 releases of the cohort before 2026-12-02). The label is a bug present at the release and fixed within the year, not one found after it: 16.8% of the defective rows' bugs were already reported in Jira at the release.
+        - Cohort: dropped are 56 releases whose year closes after 2018-01-01 (35,390 rows; every project was active after that date, Table 3) and 63 whose year closed before their project's first release with a linked issue, any `ISSUE_*` count above 0 over its files (6,493 rows, 29 defective; 47 Apache Commons releases of 2001-2014, 8 of JSPWiki of 2001-2006, 5 of Parquet of 2013-2014): before issues were linked to commits, no fix of theirs could be linked (LEAK-25). The marker reads the issue counts, which are features, not the label (curator's choice, 2026-12-02); the first linked fix, the earlier marker, read the label. The two agree on all but 17 releases: 8 kept now were cut before (744 rows, none defective: their year closed before the project's first linked fix, in `commons-lang`, `commons-jexl`, `commons-jcs`, `commons-digester` and `giraph`), 9 cut now were kept (1,422 rows, 29 defective, `commons-io`, `commons-validator`, `parquet-mr`, where linked issues appear in the six-month counts up to 9 years after the first linked fix). Left: 112,388 rows, 279 releases of 38 projects, 2002-10-04 to 2016-12-31, 3.6% defective (0% in the 2002-2003 releases, 2.3% to 5.3% by year from 2005).
         - Not split by release date: a bug labels a file in every release from its inducing change to its fix, so 2014, 2015 and 2016 windows trained on all earlier releases give 19%, 8% and 22% of their test positives the same file labelled by the same bug in training (SPLIT-9); the one-year gap that removes it leaves 28%, 36% and 53% of the rows for training (SPLIT-14). The split is by project, the source's cross-project design.
-        - Dropped: `file` (the path), the release name, `imports` (imported classes, dropped by the source's notebook too; it names the project's own packages), 478 columns constant on the kept rows and 452 exact copies of an earlier column (annotation, enum and interface aggregates that coincide when a file has at most one such member). 3,259 measures and the release year remain; the year is known at the release (USE-6), though the source does not use it.
+        - Dropped: `file` (the path), the release name, `imports` (imported classes, dropped by the source's notebook too; it names the project's own packages), 478 columns constant on the kept rows and 456 exact copies of an earlier column (annotation, enum and interface aggregates that coincide when a file has at most one such member). 3,255 measures and the release year remain; the year is known at the release (USE-6), though the source does not use it.
         - Ages rounded: `MOSER_age` and `MOSER_weighted_age` (days since the file's first and weighted commit) are kept in whole months and the release date by its year (`release_year`). Release day minus age in days dates each file's birth to the day, which links 81% of rows to the same file in the project's next release, whose change and issue counts fall inside the label window: ROC AUC 0.787 to 0.839, up in 9 of 9 splits (review panel's task gamer, LEAK-10). The rounding does not stop the link: matching on the file's syntax-tree and size profile within the project, with the birth month and a later year, still finds a next-release row for 77% of rows and gains 0.046 (0.788 to 0.834, up in 9 of 9 splits; noise 0.002), since unchanged files keep their profile.
         - Protocol (LEAK-9): a method predicts each row from the training rows and that row's own features. Linking a test row to the same file in a later release of its project (whose change, bug-fix and issue counts cover the months after the release, inside the label window) is no feature step: it gains 0.046 ROC AUC, and a method that does it is called out and not benchmarked.
         - Anomaly: the `_gini` aggregates lie in [-2, 0], `mynbou`'s formula (aggregation.py) without the usual scale: -2 for one value, -1 for two values one of them 0 (`SM_method_numpar_gini`, 9.9% of rows). Kept as published.
-        - Duplicate rows kept: 2,021 (1.8%) copy another row exactly (distinct small files of one release, median 14 logical lines), 4,332 (3.8%) when the date is left aside (also files unchanged between releases); all copies stay within a project, none crosses a split. 26 rows in 9 groups hold both labels, a real ambiguity (LEAK-18, LEAK-20).
+        - Duplicate rows kept: 3,072 (2.7%) copy another row exactly, 3,077 when the release year is left aside (2,227 groups of small files, median 19 logical lines: distinct files of one release, or one file unchanged between releases of a year); all copies stay within a project, none crosses a split. 26 rows in 9 groups hold both labels, a real ambiguity (LEAK-18, LEAK-20).
         - Note: size carries most of the signal, as in the defect literature: file size alone (`SM_file_lloc`, logical lines) reaches ROC AUC 0.783 pooled, as untuned LightGBM, and 0.821 averaged within release against 0.811 (261 releases, 9 splits; review panel's claim audit).
         - Note: the `ISSUE_<priority>_<type>` counts read the linked issues' priority and type as Jira held them at collection (2018-2019), not at the release; a change after the release cannot be traced in the kit (a weak LEAK-10; the best single one, `ISSUE_major_bug`, reaches ROC AUC 0.626).
         - Note: `ISSUE_*_improvment` counts issues of the Jira type "wish", the name the source's `mynbou` gives that type (its constants.py); it is not a misspelt "improvement", which has its own columns.
-        - Note: 279 release dates for 280 releases, against 398 releases in the kit: the cohort drops 118 releases (56 at the right end, 62 at the left), and `santuario-java-1.0.0` and `santuario-java-1.2` share one release commit date (2010-09-11).
+        - Note: 278 release dates for 279 releases, against 398 releases in the kit: the cohort drops 119 releases (56 at the right end, 63 at the left), and `santuario-java-1.0.0` and `santuario-java-1.2` share one release commit date (2010-09-11).
         - Note: better data for `jm1` (NASA MDP, 21 static measures of one C program, 2004), which keeps its verdict; `eclipse_bug_data_zimmermann` is kept for later. SmartSHARK's later database releases cover more projects, but release-level files exist only for these 398 releases.
     """
 
@@ -209,9 +217,10 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
         # 2. The target: a validated bug in the file at the release, fixed within the horizon after it.
         window_end = df["release_date"] + pd.Timedelta(days=LABEL_HORIZON_DAYS)
         df[self.target] = (df["first_bug_fix"] <= window_end).astype(int)
-        # 3. The cohort: the window closes by the end of follow-up, and not before the project's first linked fix.
-        recorded_from = df.groupby("project")["first_bug_fix"].transform("min")
-        df = df[(window_end <= FOLLOW_UP_END) & (window_end >= recorded_from)]
+        # 3. The cohort: the window closes by the end of follow-up, and not before the project's first release with a
+        # linked issue (read from the `ISSUE_*` counts, not from the label; LEAK-25).
+        start = recorded_from(df["release_date"], df["project"], df.filter(regex="^ISSUE_"))
+        df = df[(window_end <= FOLLOW_UP_END) & (window_end >= start)]
         # 4. Identifiers, the source's label columns and the imports list leave.
         df = df.drop(columns=["release", "file", "imports", "BUGFIX_count", "first_bug_fix"])
         # 4b. Ages in whole months and the release by its year, so no row dates a file's birth to the day (LEAK-10).
@@ -238,8 +247,8 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
         window_end = raw["release_date"] + pd.Timedelta(days=LABEL_HORIZON_DAYS)
         within = raw["first_bug_fix"] <= window_end
         project = raw["release"].str.replace(r"-[0-9][^-]*$", "", regex=True)
-        recorded_from = raw["first_bug_fix"].groupby(project).transform("min")
-        kept = (window_end <= FOLLOW_UP_END) & (window_end >= recorded_from)
+        start = recorded_from(raw["release_date"], project, raw.filter(regex="^ISSUE_"))
+        kept = (window_end <= FOLLOW_UP_END) & (window_end >= start)
         table = pd.DataFrame(
             {
                 "rows": raw.groupby(year).size(),
@@ -258,8 +267,8 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
                 "The source counts a bug however long after the release it was fixed, so the releases just before "
                 "the 2018-2019 collection lose the bugs not yet fixed. Counting fixes within a year gives every "
                 "release the same follow-up. Left out: releases whose year closes after 2018-01-01, and releases "
-                "whose year closed before the project's first fix linked to an issue (no fix of theirs could be "
-                "recorded).",
+                "whose year closed before the project's first release with a linked issue in its six-month issue "
+                "counts (before that, no fix of theirs could be linked).",
                 table,
             ),
         ]
