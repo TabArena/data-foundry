@@ -1,5 +1,13 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-02, `milk_nir_composition`: six test windows (no container built)
+
+- Split: six test windows instead of four (Andrej): week 4 (from 2017-06-08, train 47.8%) and week 3 from its second
+  day (from 2017-06-03, train 30.6%) join weeks 5 to 8, under the curator's exception for a training share under
+  half, as the source trained on week 1 alone; each window stays three days long with the laboratory's three-day gap.
+- The raw count blocks of the sensor stay out (Andrej): the shipped spectrum is the one rebuilt from each milking's
+  own readings.
+
 ## 2026-12-02, `cesnet_quic22_service_classification_1m`: the full release and daily windows (no container built)
 
 - The full release, no sample before the split (Andrej): the definition reads all 140.47M service flows instead of a
