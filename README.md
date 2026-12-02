@@ -2,7 +2,7 @@
 
 Who is working on which dataset right now. A claim covers the dataset's curation record and its dataset folder. One file per claim under `claims/`, written by `data-foundry-curation claims` (claim, release, renew); do not edit by hand. An expired claim can be taken over.
 
-As of 2026-12-02 15:14 UTC: 279 claim(s) (Andrej 247, Lennart 13, Myunghwan 19).
+As of 2026-12-02 15:25 UTC: 278 claim(s) (Andrej 246, Lennart 13, Myunghwan 19).
 
 ## Andrej
 
@@ -164,7 +164,6 @@ As of 2026-12-02 15:14 UTC: 279 claim(s) (Andrej 247, Lennart 13, Myunghwan 19).
 | `noaa_storm_events_damage` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
 | `nyc_tlc_hvfhv_trip_time_fare` | triage | 2026-12-02 | 2026-12-09 | screening |
 | `obesity_estimation` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
-| `ocx24_co2_electroreduction_selectivity` | triage | 2026-12-02 | 2026-12-09 | screening |
 | `ofsted_school_inspection_outcomes` | add | 2026-11-27 | 2026-12-04 | add-dataset (gap batch 2026-11-27, full panel) |
 | `open_soil_spectral_library` | review | 2026-11-12 | 2026-11-19 (expired) | Catalogue split keys (PR #81): collection facts and open split issues |
 | `opv_db_organic_solar_cells` | triage | 2026-12-02 | 2026-12-09 | screening |
