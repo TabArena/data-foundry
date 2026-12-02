@@ -55,61 +55,95 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (made: the use case reworded to labelling exported flow records for reporting, accounting and audit, with the first-30-packets score in the notes, log loss 0.260 against 0.220, USE-3, LEAK-1; the closed world named in the fit note, USE-8; the class mix from the source's per-service sampling in the metric reason, MET-5, MET-6; the 1-in-20 sample of a temporal frame recorded as a departure, class shares hold; split notes on the 31 Oct-1 Nov capture break, the 17 Nov holiday and sampling drift, SPLIT-20; negative inter-packet gaps and dst_asn 65535 to missing, CLEAN-11; ppi_dir as a named CLEAN-14 exception; 132 features; quic_version 0xfaceb00x named as Meta's QUIC stacks). Correction to the screening: the task ships 102 classes and draws from the release's 140.47M service flows; 105 classes and 153M flows are the release's totals. Disputed: USE-6/USE-10 (the server address and network as inputs), USE-5/USE-8 (the closed world), MET-5/MET-16 (class-weighted log loss); for the curator: issues 1-3. Priority 4: gap +, use case +, source +, shape +, risk - (gap: multiclass is thin; use case: the evaluation paper names the operator's decision; source: data article, documented Zenodo release and an evaluation paper; shape: 2.5M rows, 132 features, temporal; risk: the server address is much of the score, a sampled class mix, a closed world).
 
+CC (2026-12-02, Andrej): the server's address (`dst_ip`) and its network (`dst_asn`) stay inputs (review issue 1, ok, as implemented A): the source kept the address out of its models to study the encrypted-traffic features apart, while the operator's use case holds it; the task becomes improving over a lookup of known servers.
+
+CC (2026-12-02, Andrej): the closed world of 102 services stays (review issue 2, ok, as implemented A): we follow the source's task.
+
+CC (2026-12-02, Andrej): the check warning `task_stratify_high_cardinality` stays unaccepted (review issue 4, ok, as implemented B).
+
 ## Review
 
-**Outcome:** added as `cesnet_quic22_service_classification_1m`. QUIC flow records of four weeks on the CESNET2 backbone (31 October to 27 November 2022), labelled with one of 102 web services from the server name, which is not an input; a fixed 1-in-20 hash sample of the release, tested on three 4-day windows (16 to 27 November) with every earlier flow on each train side (a benchmark fits on a random million); the AI recommends shipping it after the panel's changes, which are made.
+**Outcome:** added as `cesnet_quic22_service_classification_1m`. QUIC flow records of four weeks on the CESNET2 backbone (31 October to 27 November 2022), labelled with one of 102 web services from the server name, which is not an input; every flow of the release (140.47M of the 102 services), tested on twelve one-day windows (16 to 27 November, 500k flows each) after a one-day gap, with every flow before the gap on each train side (a benchmark fits on a random million); the AI recommends shipping it after the panel's changes, which are made.
 
 ```text
 Verdict: ship after changes (made).
-Validity: the prediction point is the exported flow record, so the whole-flow counters and histograms are legitimate inputs; the use case now says "label exported flow records" (reporting, accounting, audit), and the notes give the score if the model had only the first 30 packets (log loss 0.260 against 0.220 with whole-flow inputs). The server name and user agent are dropped (the label is mapped from the server name). The closed world of 102 services is named in the fit note. Each split trains on 60-88% of the flows before its window; no gap is needed.
+Validity: the prediction point is the exported flow record, so the whole-flow counters and histograms are legitimate inputs; the use case now says "label exported flow records" (reporting, accounting, audit), and the notes give the score if the model had only the first 30 packets (log loss 0.260 against 0.220 with whole-flow inputs). The server name and user agent are dropped (the label is mapped from the server name). The closed world of 102 services is named in the fit note. Each split trains on 54-96% of the flows, all before a one-day gap that covers the record's export (up to about 6 minutes after the first packet) and a nightly refit.
 Value: real backbone traffic with headroom: LightGBM log loss 0.20, a lookup of the server address 0.84-0.88, the class shares 3.54.
-Quality: negative inter-packet gaps (61 cells) and the reserved network number 65535 are now missing; the packet directions stay +1/-1 numbers as a named exception; the 1-in-20 sample of a temporal frame is recorded as a departure (class shares hold, chi-square p 0.35-0.99).
+Quality: negative inter-packet gaps (1,304 cells) and the reserved network number 65535 (30 flows) are now missing; the packet directions stay +1/-1 numbers as a named exception; the release ships whole, without a sample before the split (2026-12-02).
 Weighed: source +, size +, headroom +, the 2022 view of server addresses before Encrypted Client Hello -.
-Changed (no decision needed): the use case reworded to labelling exported flow records, with the first-30-packets score in the notes; the closed world named in the fit note; the record corrected to 102 classes and 140.47M service flows (the source's 105 and 153M kept as the source's figures); the metric reason notes that the class mix comes from the source's per-service sampling; the 1-in-20 sample recorded as a departure; split notes on the 31 Oct-1 Nov capture break and the 17-18 Nov holiday and bridge day; negative gaps and dst_asn 65535 set to missing; ppi_dir kept numeric as a named exception; feature count 132 and the 0xfaceb00x versions named as Meta's.
+Changed (no decision needed): the use case reworded to labelling exported flow records, with the first-30-packets score in the notes; the closed world named in the fit note; the record corrected to 102 classes and 140.47M service flows (the source's 105 and 153M kept as the source's figures); the metric reason notes that the class mix comes from the source's per-service sampling; the 1-in-20 sample recorded as a departure (replaced on 2026-12-02 by the whole release, issue 6); split notes on the 31 Oct-1 Nov capture break and the 17-18 Nov holiday and bridge day; negative gaps and dst_asn 65535 set to missing; ppi_dir kept numeric as a named exception; feature count 132 (134 on the whole release, both smallest size bins shipped, 2026-12-02) and the 0xfaceb00x versions named as Meta's.
 Probes: the final leak-stability run did not finish. Its first lines match the builder's run (all features macro ROC AUC 0.984, shallow tree 0.647 / 0.667), but its later checks (each feature alone, missing indicators, number format, drop-one, exact copies across the split, nearest-neighbour agreement, target by period) were not seen again on the final frame. Until it is re-run, the builder's run is the only evidence for those checks.
-For the curator: 1, the server address and network as inputs; 2, the closed world of 102 services; 3, class-weighted log loss; 4, accept the check warning `task_stratify_high_cardinality`.
+Probes on the full release (2026-12-02, one-day windows, 5 of the 12 probed, 134 features): task probe log loss, the class shares 3.537, random forest 0.641 (SD 0.071 across windows), the untuned LightGBM 24.5 (it diverged on the 1-in-20 sample too, 22.7), the linear model 25.3 with macro ROC AUC 0.565 (1.30 and 0.965 on the 1-in-20 sample of 2026-12-01: new and unexplained, open); flag few_minority (bitdefender-nimbus with 1 test flow in a probed window). The leak probe is pending: it is rerun on the row budget's sampled rows once the probes take them.
+For the curator: 1, 2, 4, 5 and 6 decided (2026-12-02); open: 3, class-weighted log loss; 7, the whole-flow columns; H, confirm the one-day windows with a one-day gap.
 ```
 
-One more drop is decided with `ember2024_malware_detection`, issue 3: the smallest server-side size bin, constant only in the shipped frame (6 of the 7.0M sampled flows, none drawn), is dropped here; ember's issue 3 sets the rule for both. Under main's row budget 5 of the 6 flows ship, counted on the prepared sample on 2026-12-01 (issue 5, from the port onto main).
+The smallest size bins of both histograms, once dropped as constant with `ember2024_malware_detection`'s issue 3, ship since 2026-12-02 (issue 5, B): on the full release `psize_bin1_rev` is non-zero in 79 flows and `psize_bin1` in 16.
 
-**Main points:** Keep the server's address and network as inputs or drop them as the source's models do; keep the closed world of 102 services or add an "other" class; score plain or class-weighted log loss; accept the stratify warning. Since the port onto main (2026-12-01): sign off the test windows (H), and keep or drop the smallest server-side size bin (5). Recheck (2026-12-01, for Andrej): issues 6, 7 (the 1-in-20 sample taken before the windows, the whole-flow columns kept as a potential leak).
+**Main points:** Keep the server's address and network as inputs or drop them as the source's models do; keep the closed world of 102 services or add an "other" class; score plain or class-weighted log loss; accept the stratify warning. Since the port onto main (2026-12-01): sign off the test windows (H), and keep or drop the smallest server-side size bin (5). Recheck (2026-12-01, for Andrej): issues 6, 7 (the 1-in-20 sample taken before the windows, the whole-flow columns kept as a potential leak). Since the marks of 2026-12-02: the whole release ships (6) with twelve one-day windows after a one-day gap (H, to confirm); 3 and 7 are answered and open.
 
 **Horizon:**
 
-* **Verdict:** keep the three 4-day windows without a gap (medium confidence); opened by the AI on 2026-12-01 in the
-  port onto main, because the curator signs off the windows of every new temporal dataset and the source's weekly
-  periods cannot give three windows that each train on half of the flows[^h-split12].
-* **Length:** four days stands for a refit every few days on the flows whose server name the monitor could still read;
-  the evaluation paper trains one model on the first week and tests it on each of the next three, which trains on 21%
-  of the service flows and scores one model on three periods. Weekly windows train the week of 14 November on 49.2%
-  and the week of 7 November on 21.4%; four days is the widest length that keeps every window at half or more (59.7%,
-  69.4% and 87.8% of the release's service flows, and of the 1-in-20 sample; the regenerated README's window table
-  gives 62.9%, 73.2% and 92.5% because its base is the shipped frame, which keeps only 500k of the newest window's
-  860k sampled flows)[^h-split14].
-* **Gap:** none: the label is the server name of the connection's own first packet, known when the flow record is
-  exported.
-* **Time frame:** 31 October to 27 November 2022, the release's four weeks; the windows are its last twelve days, the
-  only four-day periods that pass the half-the-flows floor, so walking back from the newest needs no other
-  reason[^h-split15]. The oldest window holds the Czech holiday of 17 November and the bridge day after it.
-* **Options:**
+* **Verdict:** one-day windows after a one-day gap, twelve of them (16 to 27 November), implemented on 2026-12-02 at
+  the curator's request for a more diverse split on the full release; medium confidence; open for the curator's
+  confirmation[^h-split12].
+* **Why there was no gap, and why there is one now:** the earlier answer was that the label is the server name of the
+  connection's own first packet. That holds for when the label exists, but the monitor holds a flow's record, and so its
+  label, only at export: up to about 6 minutes after the first packet (65 s idle timeout, 5-minute active timeout,
+  flows up to 364 s long). Without a gap, 1,783 to 3,915 training flows of each 4-day window (at most 0.004% of a train
+  side) were exported after their window began, labels the monitor could not yet hold; the taxi and delivery tasks set
+  a gap wherever any such rows exist[^h-split10]. A gap of minutes would cover that delay; a one-day gap also stands for
+  a nightly refit (the flows up to midnight are labelled and trained on during the next day, and the model labels the
+  day after), the data-snapshot gap of the same rule. The sources are silent on both: the evaluation paper (TMA 2023)
+  trains once on the first week and tests the next three with no gap, and says only that "substantial data drift can
+  develop within a single week" (Sect. VI); CESNET's DataZoo sets train and test periods with no gap option; the
+  Zenodo page names no cadence; the Data in Brief article could not be read (the publisher's page refused the fetch),
+  and the earlier panel cited its Sect. 3.2 only for the export timeouts.
+* **Length and cadence:** one day, a daily refit (assumed; no source gives a cadence). The floor sets the space: a
+  window's train side must hold half of the 140.47M service flows, which first holds for a train side ending on
+  15 November (54.4%); a train side ending on 14 November holds 49.2%[^h-split14]. With a one-day gap the test days are
+  16 to 27 November.
+* **Time frame and diversity:** the twelve days hold four weekend days (19, 20, 26, 27 November), the Czech holiday of
+  17 November and its bridge day, and six working days (16, 21 to 25 November); each has its own train side, so they
+  count as twelve splits, against the 3 that SPLIT-15 aims at for this size[^h-split15]. The YouTube share shows the
+  weekly cycle the windows now cover (6.5% to 7.0% of a weekend day's flows, 4.5% to 5.1% of a working day's). Cost:
+  twelve fits per model instead of three.
+* **Options:** counted on 2026-12-02 on all 140,473,648 service flows with the definition's split code
+  (`TemporalSplits.bounds`, Prague days); test sizes before the 500k cap, train shares of all service flows (the
+  README's window table gives 56.1% to 99.3% for C, its base being the shipped frame of 136,426,482 rows); every
+  window holds all 102 services and 500k of it is tested.
 
-  | | Option | What it does | Test windows | Pro | Con |
-  |---|---|---|---|---|---|
-  | A | Four days, no gap (implemented) | the last three 4-day periods (16 to 19, 20 to 23 and 24 to 27 November), each training on every earlier flow | 3; 684k to 1.29M flows each, 500k tested in each | the widest windows the floor allows; a refit every few days | shorter than the paper's weekly periods; the oldest window leans to a weekend's class mix |
-  | B | Two days, no gap | the last three 2-day periods (22 to 27 November), each training on every earlier flow | 3; not counted, at most 500k tested in each | a refit every two days; a larger training share | a window of two days is all weekend or all weekdays, so the windows differ by the weekly cycle |
+  | | Option | Windows | Test days (weekday mix) | Test windows | Train share | Training flows exported after the window began | Pro | Con |
+  |---|---|---|---|---|---|---|---|---|
+  | A | Four days, no gap (before 2026-12-02) | 3 | 16-19, 20-23, 24-27 Nov (Wed-Sat with the holiday and bridge day; Sun-Wed; Thu-Sun) | 13.69M, 25.77M, 17.18M | 59.7%, 69.4%, 87.8% | 3,387, 1,783, 3,915 | the widest windows the floor allows | each window mixes weekdays unevenly; no gap for the export delay |
+  | B | Two days after a one-day gap | 6 | 16-17, 18-19, 20-21, 22-23, 24-25, 26-27 Nov (Wed-Thu, Fri-Sat, Sun-Mon, Tue-Wed, Thu-Fri, Sat-Sun) | 5.05M to 15.71M | 54.4% to 92.8% | 0 | a refit every two days; twice as many windows | pairs mix a weekend day with a working day in three windows |
+  | C | One day after a one-day gap (implemented) | 12 | 16 to 27 Nov, one day each: 4 weekend days, the holiday and bridge day, 6 working days | 1.87M to 7.89M | 54.4% to 96.4% | 0 | every weekday type tested on its own; a nightly refit; 12 train sides | twelve fits per model; the cadence is assumed |
+  | D | One day after a 15-minute gap | 13 | 15 to 27 Nov, one day each (adds Tuesday 15 Nov) | 1.87M to 7.89M | 54.4% to 98.0% | 0 | covers the export delay with the least lost history | no time for a refit pipeline between snapshot and use |
+  | E | One day after a one-day gap, down to 30% (curator's exception) | 18 | 10 to 27 Nov: adds 10-15 Nov, the second weekend and the end of the paper's drift week | 1.87M to 7.89M | 32.1% to 96.4%; 6 windows under half (32.1%, 37.3%, 42.2%, 45.7%, 47.3%, 49.2%) | 0 | the widest spread; tests the week after Google's certificate change | six windows below the floor, each a named exception |
 
-* **Recommendation:** A: no source gives a refit cadence, and four days is the closest to the paper's weekly periods
-  that the floor allows. **Decision:** A or B?
+  Unseen categories in a test day (one-day windows, C): 0.004% to 0.10% of its flows go to a server address its train
+  side never shows, at most 0.001% to a network; no QUIC version is new. The rarest service of a day keeps about 1.5 to
+  28 flows in its stratified 500k.
+* **Recommendation:** C: the most diverse split the floor allows without an exception, with a gap that covers the
+  export delay and a nightly refit; D if the curator wants the gap to cover only the export delay (one more window), E
+  if the drift week should be tested at the cost of six exceptions. **Decision:** confirm the implemented option, or
+  choose another?
 
-**Notes for the AI:** on B, set `TemporalSplits(window=2, unit="days", n_windows=3)` and rewrite `task_summary.split`
-and the splits comment; re-run `dataset check`.
+**Notes for the AI:** on B, set `TemporalSplits(window=2, unit="days", n_windows=6, gap=1)`; on D,
+`TemporalSplits(window=1, unit="days", n_windows=13, gap=15, gap_unit="minutes")`; on E,
+`TemporalSplits(window=1, unit="days", n_windows=18, gap=1)` and accept `splits_train_under_half` with the curator's CC
+line; on A, `TemporalSplits(window=4, unit="days", n_windows=3)`. Then rewrite `task_summary.split`, the splits
+comment and the Decision table, and re-run `dataset check`.
 
 [^h-split12]: **SPLIT-12** (Should): the curator signs off on the horizon and the test windows of every new temporal
   dataset.
+[^h-split10]: **SPLIT-10** (Should): when a label is known only some time after its row, train on the rows whose label
+  is known by the window's start, with a gap of about the label's delay; a planning gap or a data snapshot is a gap
+  too.
 [^h-split14]: **SPLIT-14** (Must): at least three windows, each training on at least half of the data (down to 30% as
   the curator's exception).
 [^h-split15]: **SPLIT-15** (Must for the newest window, Should for the others): the newest window is always tested;
-  the others are chosen from the use case, and walking back from the newest needs its reason.
+  the others are chosen from the use case, and walking back from the newest needs its reason; the number of windows
+  aims at the count an IID split of the task would get, counted by training side.
 
 **Issues for the curator:**
 
@@ -135,6 +169,8 @@ and the splits comment; re-run `dataset check`.
      | B | Drop both | the side-channel task of the source's models | follows the source's models and `ugr16`; tests the traffic features alone | throws away an input the operator has and uses |
 
    * **Recommendation:** A: the address is a raw field of the flow record, not another predictor's output for the target. **Decision:** A or B?
+
+   **Resolved (2026-12-02, Andrej):** the ok mark: A, `dst_ip` and `dst_asn` stay as categories. Andrej's reason: the departure from the source is fine here, since the source separated the features for analytical purposes while the use case itself would have them; the task then becomes improving over the look-up. The row is in the Cases table of the use-case guide; `dataset.py` unchanged (its shortcut note already gives the operator's view of the address); the record has the CC line.
 
    **Notes for the AI:** on A, add the row to the Cases table of `.claude/skills/knowledge-curation/references/use_case.md` with the curator's reason. On B, add `dst_ip` and `dst_asn` to the dropped columns in `_clean` and `_feature_types`, rewrite the "Potential shortcut" note and `known`, re-run `dataset check` and the leak and task probes.
 
@@ -163,6 +199,8 @@ and the splits comment; re-run `dataset check`.
 
    * **Recommendation:** A, the source's task, with the gap stated in the fit note. **Decision:** A, B or C?
 
+   **Resolved (2026-12-02, Andrej):** the ok mark: A, the 102 services, background flows left out; "we follow the source in this case". `dataset.py` unchanged; the record has the CC line.
+
    **Notes for the AI:** on B or C, change step 1 of `_clean` (map or keep the `-background` classes), the `predicted` and `fit_reason` text and the Decision table, re-run `dataset check` and the task probe.
 
    [^use5]: **USE-5** (Must): predict what the actor would act on, at the resolution they act on it.
@@ -185,7 +223,56 @@ and the splits comment; re-run `dataset check`.
      | A | Plain log loss (implemented) | the fallback on the release's mix | the default; scores the probabilities as used | the mix is the release's sampling, not the network's |
      | B | Class-weighted log loss | each service counts equally | does not depend on the sampling, like the source's macro recall | a new metric choice; the rarest services (15-24 test flows) weigh as much as YouTube |
 
-   * **Recommendation:** A, the default, with the sampling stated in the metric reason. **Decision:** A or B?
+   * **Answer (AI, 2026-12-02):** the sources soften the imbalance in the data and train unweighted, but judge models with class-averaged metrics; measured, plain log loss ranks models like a log loss on the network's own mix, while a class-balanced log loss reorders the close LightGBM variants by how they treat the rare services. The side issue is real but small, and it runs in the operator's favour.
+     - **What the sources say about the imbalance** (quotes):
+       - Data article (Data in Brief 2023, Sect. 3.4): "we decided to use a dynamic sampling ratio for each service to soften the class imbalances in the dataset"; "The top 5% of services are sampled with a 1:15 ratio", "The rest 35% are sampled with a ratio ranging between 1:2 and 1:9", "the bottom 60% of services are not sampled at all"; the ratios were "updated every five minutes", and the user chooses "whether to use the dataset’s service distribution with softened imbalances" or to resample back to the network's with the published counts.
+       - Release README: "Flow counts before sampling can be used to compute sampling ratios of individual services and to resample the dataset back to the original service distribution."
+       - Evaluation paper (TMA 2023, footnote 2): "because each service was sampled in a different ratio during the dataset collection (more prevalent services were subsampled more), the class imbalances in the dataset differ from the true distribution of the original network. As a result, the accuracy and F1-score metrics would be different if the models were deployed there. However, the recall metric is not affected by subsampling and thus translates well into the environment of the original network." The paper trains with plain cross-entropy (Sect. IV-A4) and an unweighted LightGBM, and reports accuracy, provider accuracy, macro F1 and macro recall.
+       - The group's TLS paper on the same collection design (Computer Networks 2023, Sect. 2.1.2): the sampling is meant "to soften the huge imbalances between the top 20 services and the rest"; "For the purpose of training the 200-services classifier, it is suitable to include all samples of the less prevalent services and omit some samples of the top services." Sect. 6.1: "F1-score is more suitable for comparison of classification performance in high-imbalance settings, such as the one with web services traffic."
+       - CESNET-TLS-Year22 (Scientific Data 2024, Methods): "the dynamic sampling strategy ensures that even minority classes are represented with a sufficient amount of flows"; its drift study reports accuracy only.
+       - CESNET DataZoo: no class-weight option; rare classes are handled by `min_train_samples_per_app` (default 100, applications below it are disabled). Its overview notes for the newer QUICEXT-25 release: "Compared to previous datasets, which had a per-application sampler to soften class imbalances, CESNET-QUICEXT-25 used 1:100 uniform sampling WITHOUT class rebalancing." The group's example notebooks train LightGBM unweighted and report accuracy and macro recall.
+       - Practice in the field (Koumar, Hynek, Čejka, CNSM 2023, Sect. VI): "most of the concerned related works do not deploy any imbalanced learn techniques."
+       - Reading: practitioners here soften the imbalance in the data (the per-service sampler), train unweighted on that mix, and judge models with a class-averaged metric next to accuracy; the authors themselves say only the class-averaged recall carries over to the network. Nobody in these sources reweights the loss.
+     - **Experiment (2026-12-02):** the shipped definition on the 1-in-20 sample, its three 4-day windows; per window a stratified draw of 1M flows from every earlier flow as training, scored on all flows of the window (684k to 1.29M, not capped at 500k). Scores: plain log loss (the release's mix), class-balanced log loss (the mean over the 102 services of each service's mean log loss), a network-mix log loss (each service's mean log loss weighted by its flows before sampling in that window, from the release's per-day counts), macro recall, accuracy. Values are the mean ± SD over the 3 windows; differences are paired per window. With 1M training flows LightGBM reaches 0.096 to 0.125, against the 0.20 the record gives for 100k.
+
+       | Model | Plain LL | Class-balanced LL | Network-mix LL | Macro recall | Accuracy | Rarest 50: mean LL | Rarest 50: recall |
+       |---|---|---|---|---|---|---|---|
+       | LightGBM, stabilised, unweighted | **0.096 ± 0.011** | 0.247 ± 0.016 | **0.087 ± 0.010** | 0.938 ± 0.006 | 0.969 ± 0.003 | 0.361 | 0.918 |
+       | LightGBM, stabilised, sqrt-balanced weights | 0.096 ± 0.010 | 0.198 ± 0.012 | 0.093 ± 0.010 | 0.949 ± 0.005 | 0.969 ± 0.003 | 0.273 | 0.937 |
+       | LightGBM, stabilised, balanced weights | 0.108 ± 0.012 | **0.179 ± 0.012** | 0.113 ± 0.012 | **0.954 ± 0.004** | 0.965 ± 0.004 | 0.240 | 0.945 |
+       | the same, probabilities shifted back to the training shares | 0.112 ± 0.012 | 0.393 ± 0.028 | 0.094 ± 0.010 | 0.921 ± 0.007 | 0.965 ± 0.003 | 0.618 | 0.893 |
+       | LightGBM, 63 leaves, unweighted | 0.125 ± 0.011 | 0.409 ± 0.026 | 0.101 ± 0.010 | 0.928 ± 0.005 | 0.966 ± 0.003 | 0.601 | 0.906 |
+       | the same, probabilities shifted to a uniform prior | 0.139 ± 0.013 | 0.271 ± 0.021 | 0.136 ± 0.014 | 0.945 ± 0.004 | 0.963 ± 0.004 | 0.355 | 0.933 |
+       | LightGBM, small (15 leaves, 100 rounds), unweighted | 0.152 ± 0.014 | 0.265 ± 0.012 | 0.154 ± 0.013 | 0.928 ± 0.006 | 0.952 ± 0.004 | 0.347 | 0.915 |
+       | LightGBM, 63 leaves, balanced weights | diverged in 2 of 3 windows (9.3 and 10.9; 0.152 in the third) | | | | | | |
+       | Logistic regression (numeric inputs, one-hot QUIC version, end reason, top 100 networks) | 1.099 ± 0.028 | 2.096 ± 0.055 | 1.089 ± 0.030 | 0.518 ± 0.007 | 0.670 ± 0.008 | 2.94 | 0.395 |
+       | Class shares of the training side | 3.543 ± 0.022 | 6.179 ± 0.006 | 3.112 ± 0.007 | 0.010 | 0.076 | 7.76 | 0 |
+       | Uniform over 102 services | 4.625 | 4.625 | 4.625 | 0.010 | 0.000 | 4.63 | 0.02 |
+
+       "Stabilised": 300 rounds, learning rate 0.1, 63 leaves, L2 1, leaf outputs clamped at 2, a hessian floor of 10; the plain 63-leaf runs use a hessian floor of 1 and no clamp. "Rarest 50": the 50 services with the fewest test flows of the window (3.0% of its flows).
+     - **Does the ranking change?** Not between model families (LightGBM, logistic regression, the class shares rank the same on every score), but yes among the LightGBM variants, in every window:
+
+       | Pair (A minus B, paired over 3 windows) | Plain LL | Class-balanced LL | Network-mix LL | Macro recall |
+       |---|---|---|---|---|
+       | stabilised unweighted minus stabilised balanced | -0.012 ± 0.001 | +0.068 ± 0.005 | -0.026 ± 0.002 | -0.016 ± 0.003 |
+       | stabilised unweighted minus stabilised sqrt-balanced | -0.0006 ± 0.0003 | +0.049 ± 0.008 | -0.006 ± 0.000 | -0.012 ± 0.004 |
+       | 63 leaves unweighted minus small unweighted | -0.027 ± 0.003 | +0.144 ± 0.015 | -0.054 ± 0.003 | -0.000 ± 0.001 |
+
+       Plain log loss picks the unweighted model, the class-balanced one the balanced-weight model; the network-mix log loss keeps the plain ranking of the 10 models that trained, except that the balanced-weight model drops from third to fifth (0.113 on the network, behind its own prior-shifted version, 0.094, and the 63-leaf unweighted model, 0.101). A post-hoc prior shift, no refit, moves a model between the two: the 63-leaf LightGBM goes from 0.409 to 0.271 class-balanced log loss when its probabilities are shifted to a uniform prior, and loses 0.014 plain log loss.
+     - **Where plain log loss comes from:**
+
+       | Model | Top 10 services: share of flows | their share of plain LL | Rarest 50: share of flows | their share of plain LL |
+       |---|---|---|---|---|
+       | LightGBM, stabilised, unweighted | 55.5% | 45.6% | 3.0% | 6.4% |
+       | LightGBM, 63 leaves, unweighted | 55.5% | 37.1% | 3.0% | 8.7% |
+       | LightGBM, stabilised, balanced | 55.5% | 58.6% | 3.0% | 3.9% |
+
+       On the network the mix is steeper: the same top 10 services hold 76% of the flows before sampling, the rarest 50 0.4% (release counts, each window). A class-balanced log loss gives the top 10 services 9.8% of the score and the rarest 50 49%.
+     - **The side issue:** yes, a model can win plain log loss while being worse on the rare services, but the gap is calibration and a few points of recall, not failure. The 63-leaf LightGBM beats the small one by 0.027 ± 0.003 plain log loss at the same macro recall (0.928), while its rarest 50 services score a mean log loss of 0.60 against 0.35 (class-balanced log loss 0.409 against 0.265); the stabilised unweighted model beats the balanced one by 0.012 ± 0.001 with rarest-50 recall 91.8% against 94.5%. A model that is poor on the rare services in the plain sense (logistic regression, rarest-50 recall 40%) loses on every score. The network weighs rare services even less than the release, so the plain-log-loss winner is also the network's winner; plain log loss under-rewards rare-service quality relative to the source's macro recall, it does not reward neglecting them.
+     - **A second effect against weighting:** LightGBM with balanced weights at a plain setting diverged in two of three windows (log loss 9 to 11): the largest weights (about 230 for the rarest service, 41 to 43 of the 1M training flows, against 0.13 for the largest) need clamped leaf outputs to train. A class-balanced score would make that trick part of the task; none of the sources train with class weights.
+     - **Reading for the options:** A scores what an operator deploying on the network would see (the network-mix ranking), B what the source's macro recall measures (each service equal). The two disagree only among close LightGBM variants, by 0.01 to 0.03 plain log loss, and the disagreement is mostly the prior the probabilities carry, which a participant can change after fitting. A network-weighted log loss (each test flow weighted by its service's sampling ratio, from the published counts) would be the most deployment-faithful score, but it is a design weight in the score, which the metric rules leave out, and it ranks like A here.
+
+   * **Recommendation:** A (plain log loss), unchanged, now with evidence: it ranks the models as a log loss on the network's own service mix does (only the balanced-weight model moves, from third to fifth), the sources train unweighted on the softened mix, and the side issue is small (a plain-log-loss win of 0.01 to 0.03 for models less calibrated on the rarest services, at equal or slightly lower macro recall). B would follow the source's class-averaged metrics but reward a post-hoc prior shift (0.409 to 0.271 without a refit) and class weights that make a plain LightGBM diverge. Add to the metric reason that the rarest 50 services carry 4% to 9% of the score (3% of the flows) and that the score does not carry the network's mix, where the top 10 services hold 76% of the flows. **Decision:** A or B?
 
    **Notes for the AI:** on B, declare a class-balanced log loss in `metric` (check the library has one, or propose it), re-run `dataset check` and the task probe.
 
@@ -207,6 +294,8 @@ and the splits comment; re-run `dataset check`.
      | B | Do not accept (implemented) | the warning stays open | none | a known, explained warning stays on the dataset |
 
    * **Recommendation:** A. **Decision:** accept the warning with this text, yes or no?
+
+   **Resolved (2026-12-02, Andrej):** the ok mark: as implemented (B), the warning is not accepted and stays open on the dataset; `dataset.py` unchanged; the record has the CC line.
 
    **Notes for the AI:** on yes, write `accepted_check_warnings = {"task_stratify_high_cardinality": "service is the target (102 classes); the row budget is stratified on it on purpose so each 500k test window keeps its rare services (15-24 test flows of the rarest) and a benchmark's 1M training draw keeps the class shares"}` in `dataset.py` and re-run `dataset check`.
 
@@ -237,6 +326,9 @@ and the splits comment; re-run `dataset check`.
 
    * **Recommendation:** B: the count settles the condition (5 of the 6 flows are in the frame, 4 of them on every train side), so the column is not constant in what ships and the drop's reason no longer holds. **Decision:** A or B?
 
+   **Resolved (2026-12-02, Andrej):** B. Keep.
+   CC (2026-12-02, Andrej): `psize_bin1_rev` ships; on the full release it is non-zero in 79 of 140,473,648 service flows (1 to 3, all `apple-privaterelay`), and the client side's `psize_bin1` is not constant either (16 flows, 11 services), so it ships too: 32 histogram columns.
+
    **Notes for the AI:** on B, remove `"psize_bin1_rev"` from the constant-column drop in `_clean` and its comment, rewrite the "Constant over the task rows" bullet (the client side's bin only; the server side's 6 non-zero flows, all `apple-privaterelay`, 5 in the frame) and the histogram bullet (31 count columns, 133 features), re-run `dataset check`. On A, rewrite the drop's reason (it is no longer "none in the shipped frame").
 
    [^clean5]: **CLEAN-5** (Should): drop constant columns, all-missing columns and exact copies of another column.
@@ -261,6 +353,9 @@ and the splits comment; re-run `dataset check`.
 
    * **Recommendation:** A: the sample changes nothing for the benchmark's 1M fit, and a larger one doubles the build for models that read beyond the budget; the point deserves a look because a departure from the row budget's rule was never put to a curator and its cited rule has changed. **Decision:** A or B?
 
+   **Resolved (2026-12-02, Andrej):** the full release, no sample before the split; the common row budget and sampler do the rest.
+   CC (2026-12-02, Andrej): `_prepare_raw_files` now writes all 153,226,273 flows (140,473,648 of the 102 services) and the departure note is gone; each train side holds 76.5M to 135.4M flows, from which a benchmark draws its 1M, and each one-day test window keeps 500k of its 1.87M to 7.89M flows.
+
    **Notes for the AI:** on A, reword the "Departure:" bullet of `curation_comments`: the row budget's rule (definitions guide, "Larger than the row budget": every train side keeps all earlier rows) instead of the removed "a temporal frame is not sampled" sentence; re-run `dataset check`. On B, set `SAMPLE_ONE_IN = 10`, re-run `_prepare_raw_files` (the whole zip is read again), update every count in `curation_comments`, the splits comment and the Horizon block, re-run `dataset check` and the task and leak probes.
 
 7. **Keep the whole-flow columns, which exist only once the flow ends?**
@@ -279,7 +374,27 @@ and the splits comment; re-run `dataset check`.
      | A | Keep them at the export point (implemented) | the use case labels exported flow records; the first-30-packets score stays in the notes | the operator's flow record as exported; the source's model reads the same columns | not the inline decision the source names first |
      | B | Drop them: predict after the first 30 packets | `duration`, bytes and packets each way, `flow_end_reason` and the 30 histogram columns leave (96 features); the use case returns to the inline decision | fits QoS prioritization and policy enforcement, the source's named uses | departs from the paper's input set; the reporting use case loses information it holds |
 
-   * **Recommendation:** A: reporting and audit act on the exported record, and the paper's model reads the same columns; the point deserves a look because the source's first-named use acts before the flow ends. **Decision:** A or B?
+   * **Answer (AI, 2026-12-02):** the sources name inline uses, but their models, their collection point and the operator's own deployment all work on the exported flow record; A is the realistic task, B a narrower variant that would not serve the named inline uses either.
+     - **Use cases the sources name** (quotes):
+       - Evaluation paper (TMA 2023, Sect. I): "The motivation behind TLS service classification arises from a number of reasons, such as SNI faking [7], Encrypted Client Hello [8], QoS prioritization, or the enforcement of network-usage policies." The same section frames the problem as monitoring: "it might not be feasible for monitoring infrastructure on the service-provider level to handle decryption on such a scale".
+       - The group's TLS paper (Luxemburk and Čejka, "Fine-grained TLS services classification with reject option", Computer Networks 2023, Sect. 1): "Network operators leverage information about web services for firewall decisions, QoS prioritization, and enforcement of network-usage policies."
+       - Data article (Data in Brief 2023, Value of the Data): research uses only, "the design and real-world evaluation of QUIC web services classifiers", traffic-type classifiers, out-of-distribution detection and "other deployment-related problems"; it names no operator decision (no QoS, no early classification).
+       - So there are three candidate uses: (1) inline control (QoS, policy, firewall), named as motivation; (2) visibility on exported flow records (monitoring, reporting, accounting, audit), the frame the paper's own words and pipeline fit; (3) a research benchmark of classifiers on flow records, what the data article offers.
+     - **What the source's models read:** the whole-flow record, not the first 30 packets.
+       - TMA Sect. IV-A1b: "We use all FLOWSTATS fields available in the dataset: the number of transmitted bytes and packets in both directions, the duration of flow, and the flow export reason." The histograms "contain binned counts of packet sizes and inter-packet times for each direction across the entire flow."
+       - Sect. IV-B: the LightGBM uses "the same FLOWSTATS and PSTATS input features"; "LightGBM relies much more on FLOWSTATS features—the relative importance of FLOWSTATS and packet sizes is almost the same" (Sect. IV-B2).
+       - The paper does not separate early from late classification; its only packet-position variant drops the first eight (handshake) packets for robustness to drift (Sect. VI-VII: "In encrypted traffic analysis, it is standard to use the first N packets of communication").
+       - Data article (Sect. 3.2): the exporter ran with "an active timeout of 5 min and an inactive (idle) timeout of 65 s", and the "histograms are not limited to the first 30 packets". The export reason and the duration exist only at export.
+     - **Where the operator deploys it:** a passive collector of exported records, not an in-path device.
+       - Data article (Sect. 3): the monitoring points are "connected to a single or multiple 100 Gbps peering lines via passive optical TAPs"; flows go over IPFIX to "a single flow collector" (IPFIXcol2) and on to the NEMEA framework for "stream-wise and efficient flow processing". A tap sees a copy of the traffic, so it can label but cannot prioritise or block a flow.
+       - The same group's flow extension for classification computes its features over the whole flow and is exported with the record; "the NetTiSA plugin has already been deployed in the production CESNET2 network with eight monitoring probes, with approximately 200 thousand flows each second" (Koumar, Hynek, Pešek, Čejka, NetTiSA, arXiv 2310.05530, Sect. 8). CESNET's production path for classification features is the exported record.
+       - The TLS paper (Sect. 2.1.1) gives the export-time logic for long connections: "the label predicted for the handshake flow can be reused for the rest of the TLS communication", i.e. the first exported record labels the later ones, which is accounting and reporting, not an inline decision.
+     - **Realism and impact:**
+       - Inline QoS or policy enforcement is the higher-stakes use per decision, but it runs on an in-path device that decides within the first few packets; neither the release's collection (passive taps, export after 65 s idle or 5 min) nor its features (the first 30 packets as exported, no per-packet timing of the decision) reproduce that device. Option B's point "after the first 30 packets" is not that point either: 59% of the flows have fewer than 30 packets, so for them B's point is the end of the flow, and a QoS device would not wait 30 packets.
+       - Visibility on exported records is the pipeline CESNET itself runs and what the paper's models implement; with Encrypted Client Hello the server name disappears from exactly these records, which is the paper's stated reason for the work.
+       - The cost of the choice is small: the whole-flow columns gain 0.034 to 0.045 log loss per window (0.220 against 0.260 at the first-30-packets point; the panel's task gamer, 3 windows), a moderate gap; both points leave a hard task.
+
+   * **Recommendation:** A: the evaluation paper's own models read the flow counters, the export reason and the whole-flow histograms; the release comes from passive taps feeding a flow collector, the path CESNET also uses in production for its whole-flow classification features; the inline uses the paper names would need an in-path device that decides within a few packets, which neither option reproduces; B's 30-packet point matches no named device. The whole-flow columns are worth 0.034 to 0.045 log loss. B stays a defensible second task if the benchmark should measure early classification, not a replacement. **Decision:** A or B?
 
    **Notes for the AI:** on B, drop the 36 whole-flow columns in `_clean` and `_feature_types` (keep `ppi_len`, `ppi_duration`, `ppi_roundtrips`, which count the first 30 packets), rewrite the use case, `known`, the prediction-point bullet and the histogram bullet, re-run `dataset check` and the task and leak probes; decide `time_first` on its own (the monitor holds the start time at either point).
 

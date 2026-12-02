@@ -40,6 +40,27 @@
   `01a24b30-39b5-7d74-9c37-5f3ed9ad7211`; `dataset build` 0 errors, 0 warnings, 1 info
   (`splits_feature_rare_rate_shift`, a check newer than the last build).
 
+## 2026-12-02, `milk_nir_composition`: answers, no change
+
+- The rebuilt 256-column spectrum uses only each milking's own readings (rebuilt alone, it matches the shipped row
+  exactly); TabPFN v3.5 is also worse with the raw count blocks. The horizon's scheme with the most windows under the
+  rules is offered for the curator's confirmation.
+
+## 2026-12-02, `cesnet_quic22_service_classification_1m`: the full release and daily windows (no container built)
+
+- The full release, no sample before the split (Andrej): the definition reads all 140.47M service flows instead of a
+  fixed 1-in-20 hash sample; the train sides keep every earlier flow (76.5M to 135.4M) and the benchmark's common
+  sampler draws its million at fit time; each test window keeps 500k flows. The shipped frame has 136,426,482 rows.
+- Split: twelve one-day test windows (16 to 27 November 2022), each after a one-day gap, in place of three four-day
+  windows without a gap: the monitor holds a flow's label only at export, up to about six minutes after its start, so
+  the old windows trained on 1,783 to 3,915 flows per window whose labels were not yet out. The windows cover weekend
+  days, the 17 November holiday and working days; every window trains on 54.4% to 96.4% of the service flows. Open for
+  the curator's confirmation.
+- The smallest size bins of both packet histograms ship (`psize_bin1_rev`, 79 non-zero flows; `psize_bin1`, 16):
+  134 features.
+- Kept as implemented (Andrej): the server's address and network as inputs (a row in the use-case Cases table), the
+  closed world of 102 services, and the stratify warning left unaccepted.
+
 ## 2026-12-01, `milk_nir_composition`: the curator's first decisions (no container built)
 
 - `cow_id` stays a feature and the 59 samples of the five fresh cows stay, both as implemented (Andrej); the notes

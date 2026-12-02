@@ -8,8 +8,6 @@ import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import numpy as np
-
 from data_foundry.definition import (
     AbstractCuratedDataset,
     Decision,
@@ -26,11 +24,8 @@ if TYPE_CHECKING:
     import pandas as pd
 
 ZIP_NAME = "cesnet-quic22.zip"
-SAMPLE_FILE = "flows_sample.parquet"
+FLOWS_FILE = "flows_all.parquet"
 COUNTS_FILE = "flow_counts.parquet"
-
-SAMPLE_ONE_IN = 20
-"""The fixed hash sample `_prepare_raw_files` keeps: a flow whose SplitMix64 hash of its `ID` is 0 modulo 20."""
 
 CHUNK_BYTES = 256 * 1024 * 1024
 """The size of the blocks of a decompressed daily CSV parsed at a time."""
@@ -74,19 +69,22 @@ COLUMNS = (
     "PHIST_SRC_IPT",
     "PHIST_DST_IPT",
 )
-INT_COLUMNS = (
-    "ID",
-    "DST_ASN",
-    "SRC_PORT",
-    "DST_PORT",
-    "PROTOCOL",
-    "BYTES",
-    "BYTES_REV",
-    "PACKETS",
-    "PACKETS_REV",
-    "PPI_LEN",
-    "PPI_ROUNDTRIPS",
-)
+# The integer columns and the smallest type that holds every value of the release (a strict cast: a value out of
+# range fails the preparation). Ports fit 32 bits, packet counts 32 bits (up to 7.3M), the packet sequence's length
+# and round trips 8 bits (up to 30); byte counts reach 9.2 GB.
+INT_COLUMNS = {
+    "ID": "Int64",
+    "DST_ASN": "Int64",
+    "SRC_PORT": "Int32",
+    "DST_PORT": "Int32",
+    "PROTOCOL": "Int16",
+    "BYTES": "Int64",
+    "BYTES_REV": "Int64",
+    "PACKETS": "Int32",
+    "PACKETS_REV": "Int32",
+    "PPI_LEN": "Int8",
+    "PPI_ROUNDTRIPS": "Int8",
+}
 FLOAT_COLUMNS = ("DURATION", "PPI_DURATION")
 BOOL_COLUMNS = ("FLOW_ENDREASON_IDLE", "FLOW_ENDREASON_ACTIVE", "FLOW_ENDREASON_OTHER")
 TIME_COLUMNS = ("TIME_FIRST", "TIME_LAST")
@@ -129,17 +127,6 @@ def histogram_columns() -> list[str]:
     return [f"{prefix}{i}{suffix}" for prefix, suffix in HISTOGRAMS.values() for i in range(1, HIST_BINS + 1)]
 
 
-def _splitmix64(x: np.ndarray) -> np.ndarray:
-    """SplitMix64 of unsigned 64-bit integers: a fixed hash, the same on every machine and parser block."""
-    x = x.astype(np.uint64)
-    with np.errstate(over="ignore"):
-        x = x + np.uint64(0x9E3779B97F4A7C15)
-        x = (x ^ (x >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
-        x = (x ^ (x >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
-        x = x ^ (x >> np.uint64(31))
-    return x
-
-
 def _parse_block(data: bytes, *, header: bool):
     """Parse a block of whole CSV lines of one daily file; every field as text."""
     import polars as pl
@@ -153,8 +140,8 @@ def _parse_block(data: bytes, *, header: bool):
     )
 
 
-def _type_sample(frame):
-    """Type the kept rows: numbers, times and flags; the packet sequence and the histograms as one column per value.
+def _type_flows(frame):
+    """Type the flows: numbers, times and flags; the packet sequence and the histograms as one column per value.
 
     The packet values are 32-bit floats (sizes up to 1,500 bytes and times in milliseconds are exact), missing beyond
     the flow's first packets; the histogram counts are 32-bit integers.
@@ -162,7 +149,7 @@ def _type_sample(frame):
     import polars as pl
 
     frame = frame.with_columns(
-        *[pl.col(c).cast(pl.Int64, strict=True) for c in INT_COLUMNS],
+        *[pl.col(c).cast(pl.Int64, strict=True).cast(getattr(pl, t), strict=True) for c, t in INT_COLUMNS.items()],
         *[pl.col(c).cast(pl.Float64, strict=True) for c in FLOAT_COLUMNS],
         *[pl.col(c).replace_strict({"True": True, "False": False}, return_dtype=pl.Boolean) for c in BOOL_COLUMNS],
         *[pl.col(c).str.to_datetime("%Y-%m-%dT%H:%M:%S%.f", time_unit="us", strict=True) for c in TIME_COLUMNS],
@@ -179,9 +166,13 @@ def _type_sample(frame):
     for name, (prefix, suffix) in HISTOGRAMS.items():
         values = pl.col(name).str.strip_prefix("[").str.strip_suffix("]").str.split(", ").cast(pl.List(pl.Int64))
         exprs += [values.list.get(i).cast(pl.Int32).alias(f"{prefix}{i + 1}{suffix}") for i in range(HIST_BINS)]
-    frame = frame.with_columns(exprs)
+    # Guard: each of the three packet lists is as long as the packet count the release gives (PPI_LEN).
     lengths = [parts.list.get(k).str.split(", ").list.len() for k in range(len(PPI_PARTS))]
-    return frame.with_columns(pl.concat_list(lengths).alias("ppi_list_lengths")).drop(["PPI", *HISTOGRAMS], strict=True)
+    mismatched = frame.select(pl.any_horizontal([n != pl.col("PPI_LEN") for n in lengths]).sum()).item()
+    if mismatched:
+        msg = f"{mismatched} flows have a packet list whose length differs from PPI_LEN"
+        raise ValueError(msg)
+    return frame.with_columns(exprs).drop(["PPI", *HISTOGRAMS], strict=True)
 
 
 class CesnetQuic22ServiceClassification1m(AbstractCuratedDataset):
@@ -194,14 +185,13 @@ class CesnetQuic22ServiceClassification1m(AbstractCuratedDataset):
             "An internet provider's flow monitoring labels each exported flow record of a QUIC connection on its "
             "backbone with the web service behind it, for traffic reporting, accounting and auditing flows whose "
             "server name it cannot read (Encrypted Client Hello hides it, or it is faked), without decrypting the "
-            "connection's first packet; for example with a model refit every few days on the flows whose server "
+            "connection's first packet; for example with a model refit every night on the flows whose server "
             "name it could still read."
         ),
         row=(
             "One QUIC connection to a server on port 443 (a flow record, exported when idle for 65 s or after 5 "
             "minutes) on the backbone of CESNET2, the Czech research and education network of about half a million "
-            "users, 31 October to 27 November 2022; a fixed 1-in-20 sample of the release's 140M service flows "
-            "(7.0M)."
+            "users, 31 October to 27 November 2022; all 140.5M flows of the release's 102 services."
         ),
         predicted=(
             "The web service, from the connection's server name mapped by the authors' list of each service's "
@@ -213,8 +203,9 @@ class CesnetQuic22ServiceClassification1m(AbstractCuratedDataset):
             "the server's address and network (autonomous system); the start time."
         ),
         split=(
-            "Each test window is one of the last three 4-day periods (16 to 27 November 2022), up to 500,000 flows "
-            "each; training is every earlier flow, of which a benchmark fits on a random million."
+            "Each test window is one of the last twelve days (16 to 27 November 2022), 500,000 flows each; "
+            "training is every flow up to the day before the window's previous day (a one-day gap), of which a "
+            "benchmark fits on a random million."
         ),
         changes=(
             "We leave out the server name and the user agent (both read from the decrypted handshake), the flows of "
@@ -263,25 +254,24 @@ class CesnetQuic22ServiceClassification1m(AbstractCuratedDataset):
         We start with `cesnet-quic22.zip` from Zenodo (10.5281/zenodo.7409923): 28 daily CSVs with 153,226,273 QUIC flows of the CESNET2 backbone, 31 October to 27 November 2022, each labelled with a web service from its SNI domain (Luxemburk et al., Data in Brief 2023).
 
         - Prediction point: the flow record is exported (the connection idle for 65 s, or 5 minutes of activity), and the monitor labels the record (for reporting, accounting and audit, not inline enforcement) with a service from what it reads without decrypting the handshake: the packet sizes, directions and gaps, the flow's counters and histograms, the QUIC version in the clear header, the ports and the server's address. The labels it trains on come from the server names it can still read; a test flow's own server name is not an input. Potential leak, kept on purpose: the flow's counters (`duration`, bytes and packets each way), `flow_end_reason` and the packet histograms exist only once the flow ends, which the export point allows; at a point right after the first 30 packets, without these whole-flow columns and `time_first`, a LightGBM scores mean log loss 0.260 against 0.220 with the shipped features (3 windows, review panel's task gamer).
-        - Download: the whole release (all four weeks are training history for the windows). `_prepare_raw_files` reads the 28 daily files once and keeps a fixed 1-in-20 hash sample of the flows by their unique `ID` (7,663,274 flows; no `ID` repeats in it), plus the count of all flows per hour and service for the window table (the row budget, below).
-        - The row budget: before the split, `_prepare_raw_files` keeps a fixed 1-in-20 hash sample of the release's 153,226,273 flows (the SplitMix64 hash of each flow's unique `ID`, so the sample is the same on every run and parser block): 7,663,274 flows, 7,026,437 of the 102 services after `_clean`. The train sides (4.19M to 6.17M flows) are above the 1M budget, so the dataset ships as this `_1m` version. Each 4-day window keeps at most 500k of its 684k to 1.29M flows, drawn at random within the window and stratified on the service (v2 split protocol), and each train side holds every earlier flow. The container records the 1M train budget, and a benchmark sub-samples each train side to 1M flows before a fit (`subsample_train`; by default a random 1M of the newest year before the window, here all earlier flows). The 1-in-20 sample changes no expected class share and leaves every window and train side above its budget.
-        - Departure: the definitions guide asks that a temporal frame is not sampled before the split (a Should); we sample it because the 28 daily files hold 153M flows (89 GB unpacked) that no build can hold. The hash sample keeps every day and every service at the same rate: the class shares of the sample match the release's per window (chi-square over 102 classes, p 0.35 to 0.99 on the test windows and train sides).
+        - Download: the whole release (all four weeks are training history for the windows). `_prepare_raw_files` reads the 28 daily files once and writes every flow, typed, into one parquet file (153,226,273 flows, 15.9 GB; no `ID` repeats), plus the count of all flows per hour and service for the window table.
+        - The row budget: every flow ships before the split, 140,473,648 of the 102 services after `_clean`. The train sides (76.5M to 135.4M flows) are above the 1M budget, so the dataset ships as this `_1m` version. Each one-day test window keeps 500k of its 1.87M to 7.89M flows, drawn at random within the window and stratified on the service (v2 split protocol), and each train side holds every flow before its gap. The container records the 1M train budget, and a benchmark sub-samples each train side to 1M flows before a fit (`subsample_train`: a random 1M of the newest year before the window, here all earlier flows).
         - Rows: the 102 services of the authors' list. We drop the three background classes (`google-background`, `facebook-background`, `default-background`: 8.3% of the release, sampled 1 in 15), the flows of other services that the data article keeps "for open-world scenarios" (Sect. 3.1); the evaluation paper trains and scores on the 102 services (Table I, 102 outputs in its appendix) and names unknown classes as a limitation (Sect. VI).
-        - We drop `QUIC_SNI`, the server name the label is mapped from by `servicemap.csv` (each of the 36,948 names in the sample maps to one class), and `QUIC_USERAGENT` (0.2% of the flows), read like it from the decrypted first packet, which the use case does not read (LEAK-10). `CATEGORY` is a function of the service and leaves.
+        - We drop `QUIC_SNI`, the server name the label is mapped from by `servicemap.csv` (each of the 197,513 names among the service flows maps to one class), and `QUIC_USERAGENT` (0.23% of the flows), read like it from the decrypted first packet, which the use case does not read (LEAK-10). `CATEGORY` is a function of the service and leaves.
         - We drop the flow `ID` and the client's address (`SRC_IP`, anonymised by Crypto-PAn per the data article) (CLEAN-3), and `TIME_LAST`, the start plus `DURATION` (within 30 microseconds).
-        - Constant over the task rows (CLEAN-5): `PROTOCOL` (17, UDP), `DST_PORT` (443, the authors' filter), the first packet's direction (+1, client to server) and gap (0 ms), and the smallest size bin of both histograms (no packet under 16 bytes; 6 of the 7.0M sampled server-side counts are 1 to 3, none in the earlier frame of a random 1M per train side).
-        - The packet sequence ships as published, one numeric column per packet and value (`ppi_ipt_02` to `ppi_ipt_30` in milliseconds, `ppi_dir_02` to `ppi_dir_30` as +1 client to server and -1 server to client, `ppi_size_01` to `ppi_size_30` in bytes of UDP payload), as the paper's LightGBM reads it ("each packet position in PSTATS as a separate feature", Sect. IV-B); positions past the flow's packet count (`ppi_len`, 2 to 30; 59% of the flows have fewer than 30) are missing, where the paper's CNN pads with zeros. We do not scale, clip or zero out any position (the paper's preprocessing and its no-handshake variant are modelling choices). The directions `ppi_dir_02` to `ppi_dir_30` stay numbers (+1 / -1), a named exception to CLEAN-14's rule that a code is a category: the field's sequence models multiply the sizes by the sign, and the numbers are lossless. The library has no special-feature kind for a packet sequence yet, so it is not declared as one; revisit when one lands.
-        - The four packet histograms (8 logarithmic bins of sizes and gaps per direction over the whole flow) ship as 30 count columns named as in the paper (`psize_bin2` to `psize_bin8`, `psize_bin2_rev` ..., `ipt_bin1` to `ipt_bin8_rev`); a direction's size bins sum to its packet count.
-        - The three exclusive end-reason flags become `flow_end_reason` (idle timeout 99.5%, active timeout 0.45%, other 0.04%) (CLEAN-12). The QUIC version, a 32-bit code written in decimal, is its hex code (`0x1` 90.0%, version 1; `0xfaceb002`, `0xfaceb001`, `0xfaceb00e`, the versions of Meta's QUIC stacks (mvfst); `0xff00001d`, IETF draft 29; names from the QUIC working group's versions list), categorical; so are the destination address and its autonomous system number (CLEAN-14). The client port stays a number, as in tls_os_fingerprinting_masaryk_1m.
-        - Potential shortcut, kept on purpose: the server's address (`dst_ip`, 8,255 addresses among the sampled service flows, 3.4% IPv6) and its autonomous system (`dst_asn`, 487) stay as categories. The monitor sees both in the clear at the prediction point (USE-6), and the paper names a lookup of addresses as a classifier of its own (its "IP baseline", 68.68% accuracy, Table I) and an ensemble with it as future work (Sect. VII); its ML models leave the address out. The address is no label construction (the label comes from the server name; 16.7% of the addresses serve several services, and they carry 62.9% of the flows), but it is the strongest input: a LightGBM on 100k sampled training flows scores log loss 0.507 and 0.544 on the newest and oldest windows without either column, 0.497 and 0.534 with the network, and 0.195 and 0.192 with the address and the network (accuracy 86.1% to 94.4%, macro recall 60.0% to 81.5%; one fit per window, 100k test flows). 99.9% of a window's flows go to an address seen before it. Revisit if the benchmark should measure the side-channel task of the paper's models (drop both columns).
+        - Constant over the task rows (CLEAN-5): `PROTOCOL` (17, UDP), `DST_PORT` (443, the authors' filter), and the first packet's direction (+1, client to server) and gap (0 ms). No column is all missing and no column copies another. The smallest size bin of both histograms (packets under 16 bytes) is not constant and ships: `psize_bin1` is non-zero in 16 flows (1, once 5; 11 services), `psize_bin1_rev` in 79 (1 to 3; all `apple-privaterelay`).
+        - The packet sequence ships as published, one numeric column per packet and value (`ppi_ipt_02` to `ppi_ipt_30` in milliseconds, `ppi_dir_02` to `ppi_dir_30` as +1 client to server and -1 server to client, `ppi_size_01` to `ppi_size_30` in bytes of UDP payload), as the paper's LightGBM reads it ("each packet position in PSTATS as a separate feature", Sect. IV-B); positions past the flow's packet count (`ppi_len`, 2 to 30; 59.3% of the flows have fewer than 30) are missing, where the paper's CNN pads with zeros. We do not scale, clip or zero out any position (the paper's preprocessing and its no-handshake variant are modelling choices). The directions `ppi_dir_02` to `ppi_dir_30` stay numbers (+1 / -1), a named exception to CLEAN-14's rule that a code is a category: the field's sequence models multiply the sizes by the sign, and the numbers are lossless. The library has no special-feature kind for a packet sequence yet, so it is not declared as one; revisit when one lands.
+        - The four packet histograms (8 logarithmic bins of sizes and gaps per direction over the whole flow) ship as 32 count columns named as in the paper (`psize_bin1` to `psize_bin8`, `psize_bin1_rev` ..., `ipt_bin1` to `ipt_bin8_rev`); a direction's size bins sum to its packet count.
+        - The three exclusive end-reason flags become `flow_end_reason` (idle timeout 99.5%, active timeout 0.46%, other 0.04%) (CLEAN-12). The QUIC version, a 32-bit code written in decimal, is its hex code (`0x1` 90.0%, version 1; `0xfaceb002` 6.6%, `0xfaceb001`, `0xfaceb00e`, the versions of Meta's QUIC stacks (mvfst); `0xff00001d` 3.4%, IETF draft 29; names from the QUIC working group's versions list), categorical; so are the destination address and its autonomous system number (CLEAN-14). The client port stays a number, as in tls_os_fingerprinting_masaryk_1m.
+        - Potential shortcut, kept on purpose: the server's address (`dst_ip`, 19,046 addresses among the service flows; 14.2% of them IPv6, with 3.4% of the flows) and its autonomous system (`dst_asn`, 1,250) stay as categories. The monitor sees both in the clear at the prediction point (USE-6), and the paper names a lookup of addresses as a classifier of its own (its "IP baseline", 68.68% accuracy, Table I) and an ensemble with it as future work (Sect. VII); its ML models leave the address out. The address is no label construction (the label comes from the server name; 18.7% of the addresses serve several services, and they carry 64.4% of the flows), but it is the strongest input: a LightGBM on 100k training flows of the earlier 1-in-20 sample scores log loss 0.507 and 0.544 on the newest and oldest of its 4-day windows without either column, 0.497 and 0.534 with the network, and 0.195 and 0.192 with the address and the network (accuracy 86.1% to 94.4%, macro recall 60.0% to 81.5%; one fit per window, 100k test flows). 99.9% or more of a window's flows go to an address seen before its gap (0.004% to 0.10% unseen per one-day window). Kept by the curator's decision (2026-12-02): the source left the address out to study the encrypted-traffic features apart, while the operator's use case holds it, so the task is to improve over the lookup.
         - The release's times are UTC: each daily file runs from 23:00 UTC of the day before (local midnight) and flows peak at 9 to 12 UTC. We ship `time_first` in Prague time (UTC+1 for every flow), so the windows are the operator's days.
         - Note: the services were sampled at collection, each at its own rate (the top 5% 1 in 15, the bottom 60% not at all; data article Sect. 3.4), so the class mix is softened against the network's. The score uses the release's mix, unweighted (metric reason); the counts before sampling ship with the release.
         - Anomaly: the first two days (31 October, 1 November) hold about half the flows of the later Mondays and Tuesdays, at every hour of the day (3.3M each, against 7.4M to 7.9M), which the source does not explain; they are training history only.
-        - Repairs (CLEAN-11): 57 sampled flows (61 cells of `ppi_ipt_03` to `ppi_ipt_30`) hold negative inter-packet gaps down to -4 ms, impossible (most likely packets reordered at capture), set to missing; `dst_asn` 65535 (a reserved number, most likely a failed lookup; 1 sampled flow) is set to missing.
-        - Note: 29,987 sampled flows (0.43%) last longer than the 300 s active timeout, up to 360 s, and 8 have a packet-sequence duration a few milliseconds above the flow's; kept as released.
-        - Note: rare services stay (TP-8): the stratified 500k test windows hold about 15 to 24 flows of their rarest service (livescore in the oldest window, uber in the two newest), and the ten rarest services hold 0.08% of a test window's flows and 1.5% of a LightGBM's log loss (oldest window, 100k training flows, with the address). No exact copies: over all shipped columns no two of the 2.5M rows of the earlier frame (a random 1M per train side) are equal. Forced past the default cell budget, the pure-value check finds six server addresses and one network held by a single service (Instagram's 157.240.30.63, Spotify's 35.186.224.25, Google's public resolvers 8.8.8.8 and 8.8.4.4 for `dns-doh`, Apple's network 36183 for `apple-privaterelay`, ...): dedicated servers, the address's signal.
-        - Note: the task is not trivial (TP-4) and not solved, though the task probe flags `solved` on its macro ROC AUC (0.998 for LightGBM, an average of 102 one-against-the-rest scores): on the declared log loss LightGBM scores 0.202, a random forest 0.677, a linear model 0.772, the class shares 3.542 (3 shipped windows, 100k rows per side, LightGBM with a minimum child weight of 1: the untuned default diverged to 24.7). The best single feature is the address (1.041), and the address as a lookup of each server's earlier services scores 0.83 to 0.86 (68.5% to 70.3% accuracy, the paper's IP baseline: 68.68%).
-        - Note: the leak probes find no shortcut beyond the address (stable LightGBM, 20k rows per side, 3 windows): all features macro ROC AUC 0.984, without the address 0.966, the first packets' sizes alone 0.82 to 0.86; the missing indicators (0.582) and the number format (0.649) only repeat the flow's packet count. No test flow has an exact copy in its train side. Probe 13 sees the YouTube share rise on the last weekend (26-27 November), the weekly cycle every earlier weekend shows (6.5% to 7.0% of the flows on weekend days, 4.5% to 5.1% on working days from 2 November), not censoring: the label is set when the connection starts.
+        - Repairs (CLEAN-11): 1,304 flows (one cell each, in `ppi_ipt_02` to `ppi_ipt_30`) hold a negative inter-packet gap down to -153 ms, impossible (most likely packets reordered at capture), set to missing; `dst_asn` 65535 (a reserved number, most likely a failed lookup; 30 flows) is set to missing.
+        - Note: 600,867 flows (0.43%) last longer than the 300 s active timeout, up to 364 s, and 133 have a packet-sequence duration more than a millisecond above the flow's (the packet-sequence duration is rounded to the millisecond); kept as released.
+        - Note: rare services stay (TP-8): every one-day test window holds all 102 services; its stratified 500k keep about 1.5 to 28 flows of its rarest service (bitdefender-nimbus, 7 of 2.27M flows on Saturday 26 November, to livescore, 186 of 3.31M on 18 November). In the earlier frame (4-day windows of the 1-in-20 sample) the ten rarest services held 0.08% of a test window's flows and 1.5% of a LightGBM's log loss (oldest window, 100k training flows, with the address). No exact copies: over the shipped columns no two of the 140,473,648 service flows are equal. Forced past the default cell budget, the pure-value check on the earlier frame found six server addresses and one network held by a single service (Instagram's 157.240.30.63, Spotify's 35.186.224.25, Google's public resolvers 8.8.8.8 and 8.8.4.4 for `dns-doh`, Apple's network 36183 for `apple-privaterelay`, ...): dedicated servers, the address's signal; 15,484 of the 19,046 addresses serve a single service.
+        - Note: the task is not trivial (TP-4) and not solved, though the task probe flags `solved` on its macro ROC AUC (0.998 for LightGBM, an average of 102 one-against-the-rest scores): on the declared log loss LightGBM scores 0.202, a random forest 0.677, a linear model 0.772, the class shares 3.542 (the earlier frame's 3 windows, 100k rows per side, LightGBM with a minimum child weight of 1: the untuned default diverged to 24.7). The best single feature is the address (1.041), and the address as a lookup of each server's earlier services scores 0.83 to 0.86 (68.5% to 70.3% accuracy, the paper's IP baseline: 68.68%).
+        - Note: the leak probes find no shortcut beyond the address (stable LightGBM, 20k rows per side, the earlier frame's 3 windows): all features macro ROC AUC 0.984, without the address 0.966, the first packets' sizes alone 0.82 to 0.86; the missing indicators (0.582) and the number format (0.649) only repeat the flow's packet count. No test flow has an exact copy in its train side. The YouTube share rises on every weekend and on the 17 November holiday (6.5% to 7.0% of the flows on weekend days, 6.4% on the holiday, 4.5% to 5.1% on working days from 2 November), the weekly cycle, not censoring: the label is set when the connection starts.
     """
 
     # Task
@@ -302,20 +292,24 @@ class CesnetQuic22ServiceClassification1m(AbstractCuratedDataset):
 
     # Splits
     splits_comment = """
-        We use each of the last three 4-day periods (16 to 19, 20 to 23 and 24 to 27 November 2022, Prague days of the flow's first packet) as a test window, newest first, and all earlier flows as train data; the horizon is 4 days. The evaluation paper trains one model on the first week and tests it on each of the next three (TMA 2023, Sect. IV-V), which trains on 21% of the service flows and scores one model on three periods. SPLIT-14 asks for at least three windows that each train on at least half of the data: weekly windows cannot give them (the week of 14 November trains on 49.2% of the 140M service flows, the week of 7 November on 21.4%), and four days is the widest length that can (the windows train on 59.7%, 69.4% and 87.8%; five days would leave the oldest at 47.3%). A refit every few days is a plausible cadence for a monitor that labels its training flows from the server names it can still read, and the paper's own drift (Google's certificate change in the second week) built up within days. No gap: the label is the server name of the connection's own first packet, known when the flow record is exported. Each window keeps at most 500k of its flows and each train side every earlier flow of the fixed 1-in-20 sample of the release; a benchmark fits on a random 1M of the newest year before the window, here all earlier flows (the row budget, curation notes).
+        We test each of the last twelve days, 16 to 27 November 2022 (Prague days of the flow's first packet), as its own window, newest first; each trains on every flow up to the day before the window's previous day (a one-day gap). The horizon is one day, a daily refit: the source names no refit cadence (the evaluation paper trains one model on the first week and tests it on each of the next three, TMA 2023, Sect. IV-V; CESNET's DataZoo sets train and test periods without a gap), and its drift builds within days (Google's certificate change in the second week, "substantial data drift can develop within a single week", Sect. VI). The gap: the label is the server name of the connection's own first packet, but the monitor holds a flow's record and label only at export, up to about 6 minutes after its first packet (65 s idle, 5 minutes active); without a gap, 1,783 to 3,915 training flows of the earlier 4-day windows were exported after their window began (SPLIT-10). The one-day gap covers that and stands for the snapshot of a nightly refit: the flows up to midnight are labelled and trained on during the next day, and the model labels the day after. The windows train on 54.4% (16 November) to 96.4% (27 November) of the 140.47M service flows; a window on 15 November would train on 49.2%, below SPLIT-14's half. The twelve days hold four weekend days (19, 20, 26 and 27 November), the Czech holiday of 17 November and its bridge day, and six working days, so a model meets each part of the weekly cycle and the holiday. SPLIT-15's count for the task's size is 3 windows; twelve one-day windows are the diversity the curator asked for (2026-12-02), each with its own train side, at four times the benchmark's fits of three windows. Each window keeps 500k of its flows and each train side every flow before its gap; a benchmark fits on a random 1M of the newest year before the window, here all earlier flows (the row budget, curation notes).
 
-        Notes: 31 October and 1 November are a capture break (half the flows of later days at every hour, a different class mix: Instagram about 10% of the flows against about 4.5% later); they are training history only, and dropping them gains a LightGBM 0.007 to 0.012 log loss, near noise, so they stay. The oldest test window (16 to 19 November) holds the Czech public holiday of 17 November and the bridge day after it, so its class mix leans to a weekend's. Shifts of the release's per-service sampling rates over the month show as drift. Training on only the last 8 days before a window gains about 0.03 log loss: the training history is the participant's choice.
+        Notes: 31 October and 1 November are a capture break (half the flows of later days at every hour, a different class mix: Instagram about 10% of the flows against about 4.5% later); they are training history only, and dropping them gained a LightGBM 0.007 to 0.012 log loss on the earlier 4-day windows, near noise, so they stay. The YouTube share follows the weekly cycle (6.5% to 7.0% on weekend days, 4.5% to 5.1% on working days), so the windows' class mixes differ by weekday. Shifts of the release's per-service sampling rates over the month show as drift. Training on only the last 8 days before a window gained about 0.03 log loss on the earlier windows: the training history is the participant's choice.
     """
-    temporal = Temporal(on="time_first", splits=TemporalSplits(window=4, unit="days", n_windows=3))
+    temporal = Temporal(on="time_first", splits=TemporalSplits(window=1, unit="days", n_windows=12, gap=1))
 
-    prepared_raw_files = (SAMPLE_FILE, COUNTS_FILE)
+    prepared_raw_files = (FLOWS_FILE, COUNTS_FILE)
 
     def _prepare_raw_files(self, raw_dir: Path) -> None:
-        # One pass over the 28 daily CSVs inside the zip (a gzip file each), block by block: the fixed 1-in-20 hash
-        # sample of the flows (by `ID`), typed, and the number of all flows per hour of their start and service.
+        # One pass over the 28 daily CSVs inside the zip (a gzip file each), block by block: every flow, typed and
+        # streamed into one parquet file (the release's 153M flows as text would not fit in memory), and the number
+        # of all flows per hour of their start and service.
         import polars as pl
+        import pyarrow.parquet as pq
 
-        samples, counts = [], []
+        counts = []
+        partial = raw_dir / f"{FLOWS_FILE}.partial"
+        writer, schema = None, None
         with zipfile.ZipFile(raw_dir / ZIP_NAME) as zf:
             names = sorted(n for n in zf.namelist() if re.search(r"/flows-\d{8}\.csv\.gz$", n))
             for name in names:
@@ -345,17 +339,16 @@ class CesnetQuic22ServiceClassification1m(AbstractCuratedDataset):
                             .len()
                             .with_columns(pl.col(pl.String).cast(pl.Categorical))
                         )
-                        ids = block["ID"].cast(pl.UInt64, strict=True).to_numpy()
-                        keep = (_splitmix64(ids) % np.uint64(SAMPLE_ONE_IN)) == 0
-                        # The kept rows' text goes to categories: a filtered text column would hold the whole block.
-                        kept = _type_sample(block.filter(pl.Series(keep))).with_columns(
-                            pl.col(pl.String).cast(pl.Categorical), pl.lit(name.split("/")[-1]).alias("file")
-                        )
-                        samples.append(kept)
+                        table = _type_flows(block).with_columns(pl.lit(name.split("/")[-1]).alias("file")).to_arrow()
+                        if writer is None:
+                            schema = table.schema
+                            writer = pq.ParquetWriter(partial, schema, compression="zstd")
+                        writer.write_table(table.cast(schema))
+                        del block, table
                         if not buf:
                             break
-        sample = pl.concat(samples, how="vertical").with_columns(pl.col(pl.Categorical).cast(pl.String))
-        sample.sort(["TIME_FIRST", "ID"], maintain_order=True).write_parquet(raw_dir / SAMPLE_FILE)
+        writer.close()
+        partial.replace(raw_dir / FLOWS_FILE)
         count = (
             pl.concat(counts)
             .with_columns(pl.col(pl.Categorical).cast(pl.String))
@@ -368,19 +361,21 @@ class CesnetQuic22ServiceClassification1m(AbstractCuratedDataset):
         import pyarrow.parquet as pq
 
         text = ["SRC_IP", "DST_IP", "QUIC_VERSION", "QUIC_SNI", "QUIC_USERAGENT", "APP", "CATEGORY", "file"]
-        return pq.read_table(raw_dir / SAMPLE_FILE, read_dictionary=text).to_pandas()
+        # 153M flows: the arrow buffers are freed column by column while the frame is built.
+        table = pq.read_table(raw_dir / FLOWS_FILE, read_dictionary=text)
+        return table.to_pandas(self_destruct=True, split_blocks=True)
 
     def _clean(self, raw: pd.DataFrame) -> pd.DataFrame:
         import numpy as np
 
-        # Guard: each of the three packet lists is as long as the packet count the release gives (PPI_LEN).
-        lengths = np.stack(raw["ppi_list_lengths"].to_numpy())
-        assert (lengths == raw["PPI_LEN"].to_numpy()[:, None]).all()
         df = raw.rename(columns=RENAME)
 
         # 1. Rows: the flows of the 102 services. The three background classes (Google, Facebook and other services
         #    outside the authors' list) are for open-world studies; the paper's task is the 102 services.
-        df = df[~df["service"].astype("string").str.endswith("-background")].copy()
+        #    (On the categories: 153M text values would not fit.)
+        services = df["service"].cat.categories
+        df = df[~df["service"].isin(services[services.str.endswith("-background")])].copy()
+        df["service"] = df["service"].cat.remove_unused_categories()
 
         # 2. The time of the first packet: the release writes UTC (each daily file runs from 23:00 UTC of the day
         #    before, local midnight); we ship Prague time, UTC+1 for every flow (summer time ended on 30 October
@@ -399,15 +394,15 @@ class CesnetQuic22ServiceClassification1m(AbstractCuratedDataset):
         ipt = [c for c in df.columns if c.startswith("ppi_ipt_")]
         df[ipt] = df[ipt].mask(df[ipt] < 0)
         df["dst_asn"] = df["dst_asn"].astype("Int64").mask(df["dst_asn"] == 65535)
-        df["quic_version"] = df["quic_version"].astype("string").map(lambda v: hex(int(v)), na_action="ignore")
+        df["quic_version"] = df["quic_version"].cat.rename_categories(lambda v: hex(int(v)))
 
         # 5. Columns that leave:
         #    - the server name (SNI), which the label is mapped from, and the user agent, read like it from the
         #      decrypted first packet; the service category, a function of the label (LEAK-10);
         #    - the flow id and the client's anonymised address (CLEAN-3); the end time, the start plus `duration`;
         #    - the constants: the protocol (UDP), the server port (443, the authors' filter), the first packet's
-        #      direction (client to server) and gap (0), the smallest size bin of both directions (no packet under
-        #      16 bytes; 6 server-side counts of 1 to 3 in the 7.0M sampled flows, none in the earlier frame of a random 1M per train side) (CLEAN-5); the end-reason flags (step 3) and the list lengths of the guard.
+        #      direction (client to server) and gap (0) (CLEAN-5); the end-reason flags (step 3). The
+        #      smallest size bins (`psize_bin1`, `psize_bin1_rev`) are non-zero in 16 and 79 flows and ship.
         return drop_columns(
             df,
             [
@@ -421,12 +416,9 @@ class CesnetQuic22ServiceClassification1m(AbstractCuratedDataset):
                 "dst_port",
                 "ppi_dir_01",
                 "ppi_ipt_01",
-                "psize_bin1",
-                "psize_bin1_rev",
                 "FLOW_ENDREASON_IDLE",
                 "FLOW_ENDREASON_ACTIVE",
                 "FLOW_ENDREASON_OTHER",
-                "ppi_list_lengths",
                 "file",
             ],
         )
@@ -447,24 +439,29 @@ class CesnetQuic22ServiceClassification1m(AbstractCuratedDataset):
         service = counts[~counts["background"]]
         total = service["len"].sum()
 
-        # The window designs: weekly windows (the paper's test weeks) against the shipped 4-day windows.
+        # The window designs: weekly windows (the paper's test weeks), three 4-day windows without a gap, and the
+        # shipped days after a one-day gap.
         designs = []
-        for design, starts, days in (
-            ("weekly (the paper's test weeks)", ("2022-11-21", "2022-11-14", "2022-11-07"), 7),
-            ("4 days (shipped)", ("2022-11-24", "2022-11-20", "2022-11-16"), 4),
+        newest_days = [f"2022-11-{d}" for d in range(27, 15, -1)]
+        for design, starts, days, gap in (
+            ("weekly, no gap (the paper's test weeks)", ("2022-11-21", "2022-11-14", "2022-11-07"), 7, 0),
+            ("4 days, no gap", ("2022-11-24", "2022-11-20", "2022-11-16"), 4, 0),
+            ("1 day after a 1-day gap (shipped)", newest_days, 1, 1),
         ):
             for start in starts:
                 begin = pd.Timestamp(start)
                 end = begin + pd.Timedelta(days=days)
+                last = end - pd.Timedelta(days=1)
+                window = f"{begin:%a %d %b}" if days == 1 else f"{begin:%d %b} to {last:%d %b %Y}"
                 designs.append(
                     {
                         "design": design,
-                        "test window": f"{begin:%d %b} to {end - pd.Timedelta(days=1):%d %b %Y}",
+                        "test window": window,
                         "service flows in the window": int(
                             service.loc[service["day"].between(begin, end, "left"), "len"].sum()
                         ),
                         "train share of all service flows": round(
-                            float(service.loc[service["day"] < begin, "len"].sum() / total), 3
+                            float(service.loc[service["day"] < begin - pd.Timedelta(days=gap), "len"].sum() / total), 3
                         ),
                     }
                 )
@@ -477,10 +474,11 @@ class CesnetQuic22ServiceClassification1m(AbstractCuratedDataset):
         background["background share"] = (background.iloc[:, 1] / background.sum(axis=1)).round(3)
         return [
             Decision(
-                "Test windows of four days",
-                "SPLIT-14 asks for three windows that each train on at least half of the data; weekly windows over "
-                "four weeks leave the second and third newest week below it, four days is the widest length that keeps "
-                "three windows above it (counts of all 140M service flows of the release, by the Prague day of the "
+                "Test windows of one day after a one-day gap",
+                "SPLIT-14 asks for at least three windows that each train on at least half of the data; weekly windows "
+                "over four weeks leave the second and third newest week below it. Days after a one-day gap give the "
+                "twelve days from 16 November, each with its own train side: weekdays, two weekends, the 17 November "
+                "holiday and its bridge day (counts of all 140M service flows of the release, by the Prague day of the "
                 "flow's first packet).",
                 windows,
             ),

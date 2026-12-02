@@ -185,6 +185,36 @@ rows). The priority moves from 3 to 4 (gap 0, use case +, source +, shape +, ris
   [^h-a1]: **SPLIT-14** (Must): a training side under half the rows only with the curator's exception, never under 30%.
   [^h-a2]: **SPLIT-15**: windows count by their training sides; folds that share one training side are one split, so the training side must vary.
 
+* **Answer (AI, 2026-12-02):** Correct: the sources give a gap but no horizon. The most windows under every rule are seven training sides: refit every three days at 23:00. Six (option c) if each window is to hold one sampling burst whole, and five if no window may train on under half.
+  - What the sources give:
+    - The data paper and the preprint (Diaz-Olivares et al. 2020, bioRxiv 10.1101/2020.06.02.129742) give the laboratory's delay ("within three days after sample collection"; "within no more than three days").
+    - The preprint's real-time evaluation trains once on week 1 and validates "on all subsequent samples ... over the following seven weeks".
+    - On maintenance it says only that "adding new samples to the calibration set" makes models robust, and it leaves "online calibration maintenance" to future research. Its one cadence is milk recording "every 4 to 6 weeks".
+    - So neither source names a forecast horizon or a refit cadence.
+  - The search used fixed-length windows that walk back from the newest data:
+    - lengths of 6 hours to 4 weeks, with every start hour as the anchor;
+    - the gap of three days;
+    - counting only windows with at least 33 test milkings, and counting windows that share a training side once.
+  - Shorter windows (one day, one session, 12 hours) add no training side. The days of a sampling burst share one training side in weeks 4 to 8 (every milking of a burst sees the same references after the three-day gap). The windows below were rebuilt with the definition's own split code and checked:
+
+    | Option | Windows (distinct training sides) | Test milkings per window | Train shares | Under half (needs your exception) |
+    |---|---|---|---|---|
+    | a: weeks 5 to 8 (implemented) | 4 (4) | 84-168 | 52.6, 66.2, 73.0, 86.8% | none |
+    | c: weeks 3 (from 2017-06-03) to 8 | 6 (6) | 50-168 | 30.6, 47.8, 52.6, 66.2, 73.0, 86.8% | 47.8% (week 4), 30.6% (week 3) |
+    | d': 2-day windows, refit at 01:00 | 8 (5) | 35-121 | 50.2, 52.6, 66.2, 73.0, 86.8% | none |
+    | e: 3-day windows, refit at 23:00 | 9 (7) | 34-132 | 30.1, 47.8, 49.5, 52.6, 66.2, 73.0, 86.8% | 49.5% (2017-06-11), 47.8% (2017-06-08), 30.1% (2017-06-02) |
+    | Free starts, 33 milkings each | 11 (11) | 33 | 30.1-86.8% | 4 |
+
+  - d' and e beat c only by cutting one sampling burst at a clock time:
+    - In e, week 5 is cut at 2017-06-14 23:00. Its first 132 milkings train without the last 38 milkings of week 4 (606 against 644), although their references had arrived by 2017-06-12.
+    - In d', the same week 5 cut gives 614 against 644.
+    - These extra training sides differ by 30 to 38 milkings (2.5 to 3% of the rows). Each extra window has a longer effective gap (4 to 5 days), which the rules allow.
+    - In both, the two newest weeks also fall into two windows each that share one training side, so they count once.
+    - The check accepts e with three warnings: 7 training sides against 30, three windows under half, and the horizon mismatch, since the newest window spans one day.
+  - The free-start row is an upper bound only. Its training sides differ by a single milking, which is not a real calibration update, so it is not an option.
+  - So 30 stays out of reach. The trial sampled in eight bursts, and every rule-keeping scheme gets its training sides from those bursts.
+* **Recommendation (2026-12-02):** e, the most windows that keep every rule: 3-day windows refitted at 23:00 with the three-day gap, 7 training sides. Its windows from 2017-06-02, 2017-06-08 and 2017-06-11 (30.1%, 47.8%, 49.5%) rely on your exception for a share under half; 30.1% is only just above the floor. If you prefer every window to train on all the references the robot holds when its first milking arrives, choose c (6 sides, two exceptions). If you want no exception, choose d' (5 sides). With e, the definition sets `TemporalSplits(window=3, unit="days", gap=3)` with the cutoffs 2017-07-26 23:00, 07-23 23:00, 07-11 23:00, 07-08 23:00, 06-26 23:00, 06-14 23:00, 06-11 23:00, 06-08 23:00 and 06-02 23:00. It accepts `splits_train_under_half`, `splits_dimensions_off_protocol` and `meta_time_horizon_mismatch` with your decision's date. **Decision:** please confirm e, or choose a, b, c, d or d'.
+
 **Issues for Lennart:**
 
 1. **Ship the sensor's 768 raw readings (sample, dark and white counts) as three more spectra?**
@@ -236,14 +266,14 @@ rows). The priority moves from 3 to 4 (gap 0, use case +, source +, shape +, ris
    * The rawest version: the three blocks in the deposit's digital counts (each the average of 100 scans), 256 pixels each. The shipped spectrum is (sample - dark) / (white - dark) of the same row, the source's normalisation, using nothing outside the milking; it drops only the absolute count levels.
    * The better model, measured on the four shipped windows, the spectrum inputs only, untuned, mean RMSE in % fat over the windows with the paired difference to the rebuilt spectrum (standard error of a bootstrap over the test cows, 1,000 draws):
 
-     | Input | Columns | Ridge | PLS, 15 components | PLS, 30 components, first derivative |
-     |---|---|---|---|---|
-     | Rebuilt spectrum, absorbance (shipped) | 256 | 0.0998 | 0.1125 | 0.1017 |
-     | Rebuilt spectrum + the three blocks | 1,024 | 0.1556 (+0.056, SE 0.008) | 0.1178 (+0.005, SE 0.005) | 0.1399 (+0.038, SE 0.004) |
-     | The three blocks only, as three spectra | 768 | 0.2261 (+0.126, SE 0.009) | 0.1178 (+0.005, SE 0.005) | 0.1400 (+0.038, SE 0.004) |
-     | Learnt referencing: log10 of sample, dark, white | 768 | 0.1922 (+0.092, SE 0.006) | 0.1082 (-0.004, SE 0.004) | 0.1327 (+0.031, SE 0.003) |
-     | Learnt referencing: log10 of sample - dark and white - dark | 512 | 0.1173 (+0.018, SE 0.004) | 0.1160 (+0.004, SE 0.003) | 0.1003 (-0.001, SE 0.002) |
-     | Train mean | | 0.798 | | |
+     | Input | Columns | Ridge | PLS, 15 components | PLS, 30 components, first derivative | TabPFN v3.5 (2026-12-02) |
+     |---|---|---|---|---|---|
+     | Rebuilt spectrum, absorbance (shipped) | 256 | 0.0998 | 0.1125 | 0.1017 | 0.1249 |
+     | Rebuilt spectrum + the three blocks | 1,024 | 0.1556 (+0.056, SE 0.008) | 0.1178 (+0.005, SE 0.005) | 0.1399 (+0.038, SE 0.004) | 0.1404 (+0.016, SE 0.006) |
+     | The three blocks only, as three spectra | 768 | 0.2261 (+0.126, SE 0.009) | 0.1178 (+0.005, SE 0.005) | 0.1400 (+0.038, SE 0.004) | 0.1610 (+0.036, SE 0.006) |
+     | Learnt referencing: log10 of sample, dark, white | 768 | 0.1922 (+0.092, SE 0.006) | 0.1082 (-0.004, SE 0.004) | 0.1327 (+0.031, SE 0.003) | 0.1592 (+0.034, SE 0.006) |
+     | Learnt referencing: log10 of sample - dark and white - dark | 512 | 0.1173 (+0.018, SE 0.004) | 0.1160 (+0.004, SE 0.003) | 0.1003 (-0.001, SE 0.002) | 0.1662 (+0.041, SE 0.008) |
+     | Train mean | | 0.798 | | | |
 
    * Read: no input with the blocks beats the rebuilt spectrum by more than 1.2 standard errors, and the standardised ridge is 0.02 to 0.13 worse with them; unscaled PLS reads only the counts when they sit beside the spectrum (their summed variance is about 3 x 10^8 times the absorbance's), hence the equal rows. The best learnt referencing (log of sample - dark and white - dark under PLS on the derivative) ties the rebuilt spectrum, which is that model's referencing done by hand.
    * Ridge and PLS-15 on the rebuilt spectrum reproduce the issue's figures (0.0996 and 0.1125; ridge's alpha grid differs a little).
@@ -258,6 +288,15 @@ rows). The priority moves from 3 to 4 (gap 0, use case +, source +, shape +, ris
    * **Recommendation:** a: the robot holds the blocks, but the shipped spectrum is a row-wise function of them, and on these windows it trains the better or an equal model with every method; c if you want the rawest version whatever it costs the models. **Decision:** a, b or c?
 
    **Notes for the AI:** on b, the issue's notes above; on c, the same renaming and three `Spectrum` declarations, with the rebuilt spectrum and its declaration removed, and `task_summary` and the spectrum notes rewritten; either way re-run `dataset check` and the leak, task and hidden-group probes.
+
+   * **Answer (AI, 2026-12-02):** TabPFN gets worse with the blocks too, so the recommendation stays a; the shipped 256 columns carry nothing from other rows.
+     - TabPFN: version 3.5 (checkpoint of 2026-09-09, the newest the installed package loads), default regressor, untuned, on a GPU, the same four windows, inputs and bootstrap as the table above (its column, dated 2026-12-02). Its feature limit for this version is 20,000 columns, so the 1,024 columns of spectrum + blocks went in whole. Each of its 8 ensemble members reads at most 768 columns, so on the 1,024-column input the package's own balanced feature subsampling gave each member 768 of them, and every column was read by some member; nothing was dropped by hand.
+     - Read: with TabPFN every input with the blocks is worse than the rebuilt spectrum by 0.016 to 0.041 (2.6 to 6.1 standard errors). TabPFN on the rebuilt spectrum (0.1249) is itself 0.025 worse than ridge (SE 0.006, paired, 0.0998 refitted here) and is behind ridge on 4 of 4 windows (0.113 / 0.162 / 0.115 / 0.110 against 0.059 / 0.148 / 0.103 / 0.089). So the recommendation does not change.
+     - Kumo: not run. It is a relational foundation model served through a hosted API that needs an account, and this task is one table with no linked tables for it to use; we do not send the data to outside services.
+     - The 256 shipped columns, checked step by step in the definition: (1) the spectrum is (sample - dark) / (white - dark) per pixel, computed on each row's own three blocks, with no mean, scaling or fit over rows, weeks or cows; (2) the week-mean referencing in the code builds only the deposit's `Trans_Tot` for an assertion and for the decision table, and neither reaches the frame; (3) the axis (pixel p at 960 + 2.86 (p - 1) nm) is the instrument's nominal one from the data paper, the same for every row and not fitted to the data, and only names the columns; (4) the later steps (renaming, the cow as a category, the times converted to the farm's clock, the rows sorted by time) do not touch the spectrum values.
+     - On the sensor side, the 256 pixels are the array's fixed positions, and each block holds that one milking's average of 100 scans. The data paper describes no correction of the counts across samples, but we cannot check this ourselves. The leak was in the deposit's own `Trans_Tot`, which used the week's mean dark and white, and the rebuild removes it.
+     - Checked on the data: the spectrum rebuilt for each milking on its own, through the definition's function, matches the shipped row exactly (largest difference 0.0 over 1,224 x 256 cells). Running the definition's whole cleaning on one week alone (each of weeks 2, 3, 7 and 8), or on the rows in reverse order, also gives a largest difference of 0.0. For contrast, the deposit's week-mean referencing changes by up to 0.0036 when only half of week 8 is kept.
+   * **Recommendation (2026-12-02):** a, unchanged: TabPFN, like the other three methods, trains a better model on the rebuilt spectrum than on any input with the blocks, and the shipped spectrum is a function of each milking's own readings only. **Decision:** a, b or c?
 
 2. **Keep the cow's id as a feature?**
 
