@@ -2,7 +2,7 @@
 
 Who is working on which dataset right now. A claim covers the dataset's curation record and its dataset folder. One file per claim under `claims/`, written by `data-foundry-curation claims` (claim, release, renew); do not edit by hand. An expired claim can be taken over.
 
-As of 2026-12-02 11:36 UTC: 262 claim(s) (Andrej 230, Lennart 13, Myunghwan 19).
+As of 2026-12-02 11:37 UTC: 263 claim(s) (Andrej 231, Lennart 13, Myunghwan 19).
 
 ## Andrej
 
@@ -119,6 +119,7 @@ As of 2026-12-02 11:36 UTC: 262 claim(s) (Andrej 230, Lennart 13, Myunghwan 19).
 | `itpa_hmode_confinement_db5` | add | 2026-11-27 | 2026-12-04 | add-dataset (gap batch 2026-11-27, full panel) |
 | `jm1` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `kdd_cup_09_appetency` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
+| `keel_laser` | triage | 2026-12-02 | 2026-12-09 | screening |
 | `kepler_dr24_tce_vetting` | add | 2026-11-27 | 2026-12-04 | add-dataset (gap batch 2026-11-27, full panel) |
 | `kick` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `kickstarter` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
