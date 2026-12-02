@@ -160,8 +160,8 @@ year, 1,023,443 over three years.
 * **Recommendation:** A: the state's own wage records hold the labels by each window's start, and twelve months breaks
   the training floor. **Decision:** A or B?
 
-  **Resolved (2026-12-02, Andrej):** the ok mark: as implemented (A), one quarter of exits per window behind a
-  nine-month gap. Nothing changed.
+**Resolved (2026-12-02, Andrej):** the ok mark: as implemented (A), one quarter of exits per window behind a
+nine-month gap. Nothing changed.
 
   [^h-s12]: **SPLIT-12** (Should): the horizon is a human judgment from the source; the curator signs off on the
     horizon and the test windows of every new temporal dataset (Lennart, 2026-11-10).
