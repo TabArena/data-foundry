@@ -40,6 +40,14 @@
   `01a24b30-39b5-7d74-9c37-5f3ed9ad7211`; `dataset build` 0 errors, 0 warnings, 1 info
   (`splits_feature_rare_rate_shift`, a check newer than the last build).
 
+## 2026-12-02, `milk_nir_composition`: six test windows (no container built)
+
+- Split: six test windows instead of four (Andrej): week 4 (from 2017-06-08, train 47.8%) and week 3 from its second
+  day (from 2017-06-03, train 30.6%) join weeks 5 to 8, under the curator's exception for a training share under
+  half, as the source trained on week 1 alone; each window stays three days long with the laboratory's three-day gap.
+- The raw count blocks of the sensor stay out (Andrej): the shipped spectrum is the one rebuilt from each milking's
+  own readings.
+
 ## 2026-12-02, `milk_nir_composition`: answers, no change
 
 - The rebuilt 256-column spectrum uses only each milking's own readings (rebuilt alone, it matches the shipped row
