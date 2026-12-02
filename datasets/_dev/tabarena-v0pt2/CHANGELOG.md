@@ -1,5 +1,17 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-02, `ember2024_malware_detection_1m`: label-delay gap, spread windows, partial ROC AUC (no container built)
+
+- Split (Andrej): three windows of four release weeks, from 11 Aug, 29 Sep and 17 Nov 2024, each after a 13-week
+  (91-day) gap, the shortest whole number of weeks covering the authors' label pull 90 or more days after a file's
+  first submission; train 51.6% to 73.4%. Files that fall in no window (first seen 8 to 28 Sep and 27 Oct to 16 Nov
+  2024) leave the container: 2,609,925 of 2,879,940 rows.
+- Metric (Andrej): partial ROC AUC up to a 0.5% false positive rate (McClish-standardised), the rate the authors tune
+  for, in place of the ROC AUC; new library metric `partial_roc_auc` (`max_fpr` required).
+- Accepted warnings: `dataset_missing_value_sentinel` (the -1 values are signed hashing counts, Andrej) and
+  `dataset_constant_column` (`strings_pattern_start_process`, constant once the files in no window leave; constant
+  columns are judged over all task rows, Andrej).
+
 ## 2026-12-02, `aegis_bronchial_airway_lung_cancer`: fRMA per array and forward windows (no container built)
 
 - Expression rebuilt from the CEL files with fRMA, one array at a time (R `frma` with the `hugene.1.0.st.v1frmavecs`
