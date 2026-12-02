@@ -124,8 +124,33 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
   |---|---|---|---|---|---|
   | A | 500,000 applications, no gap (implemented) | ids 2,500,000-2,999,999, 2,000,000-2,499,999 and 1,500,000-1,999,999 | 3 x 500,000, all tested (at the 500,000 test cap) | the competition's own test size | no source on a refit cadence; the oldest window trains on 49.7% (issue 4) |
   | B | 250,000 applications, no gap | the newest three half-size windows, ids 2,250,000-2,999,999 | 3 x 250,000, all tested | every window trains on about 75% or more (the oldest just under 75% once its repeat clients leave; corrected in the recheck of 2026-12-01, was "75% or more") | no reason from the use case; half the test rows |
+  | C | 250,000 applications, gap of 720,000 applications (about 6 months; added 2026-12-02) | the newest three 250,000-application windows, each trained on the applications up to 720,000 before it (`TemporalSplits(window=250_000, unit="rows", n_windows=3, gap=720_000)`) | 3 x 250,000, all tested; train shares 67.5%, 59.2% and 50.9% after the repeat-client filter | trains only on loans whose default had about 6 months to show, by when re-applying clients show almost all defaults; every window above the 50% floor, so issues 3 and 4 need no exception | half the test rows; the months per application are estimated (0.7-0.85 per 100,000); 0.002-0.007 ROC AUC lower than no gap at equal training size |
+  | D | 250,000 applications, gap of 500,000 applications (about 4 months; added 2026-12-02) | as C with `gap=500_000` | 3 x 250,000; train shares 74.8%, 66.5% and 58.2% | the shortest time a 90-day default needs to show (first instalment plus 90 days); more training data than C | defaults that show 4 to 6 months after the issue still train in |
 
-* **Recommendation:** A: the competition's window is the only length a source gives. **Decision:** A or B?
+**Andrej (2026-12-02, discuss):** Why didn't you add a gap? Is it realistic to assume there shouldn't be one?
+
+**Answer (AI, 2026-12-02):** no, a gap is realistic: a default is known only months after the loan is issued, so a scoring model refit at a window's start cannot have the labels of the loans issued in the months before it, and the shipped split trains on them. The data put that delay at about 3 to 6 months, which is about 360,000 to 720,000 applications.
+  - The label: "1 – факт ухода в дефолт" (description.xlsx); neither the competition page nor the rules give a horizon or a days-past-due rule. In retail lending a default is usually 90 or more days past due within 12 months of the issue, so it cannot show earlier than about 4 months after the issue (the first instalment plus 90 days).
+  - Months against ids: products open in both of a client's linked reports gain payment-record months with the id distance (issue 1's answer): about 0.7 to 0.85 months per 100,000 applications (median 3 months at 300,000-500,000 ids apart, 5 at 500,000-750,000, 6 at 750,000-1,000,000). So a window of 500,000 applications spans about 4 months and the 3,000,000 applications about two years.
+  - When the default becomes known, from the clients who came back: among linked pairs the earlier loan's default rate is 2.35% to 3.06% when the second application came within 2 months, 1.63% at 3-5 months, 0.54% at 6-8 and 0.10% at 9-12 (issue 1's table). A client whose default shows gets no new loan, so most defaults have become visible by about 6 months after the issue and almost all by 9; within 2 months none has. In the later report the products added since the earlier one (the earlier loan among them) carry no 30-day delay even where the earlier application defaulted (0 of 278 pairs at 3-5 months), so at the later application that default had not yet shown.
+  - At a window's start, the training rows of the last 3 to 6 months (about 360,000 to 720,000 applications) thus carry defaults the bank could not yet know. The release itself has follow-up after its newest application (the newest 75,000 still default at 2.61%, not near 0), so its labels are more mature than a refit inside the data would have; issue 8's fall at the release end is the remainder.
+  - SPLIT-10, amended (Lennart, 2026-11-05) asks for a gap where late labels are documented and the collection does not cover them, and drops it only where the time step is longer than the delay, the newest period is as complete as a later read, or one fixed horizon makes every label final: none holds here (ids have no calendar step, issue 8 shows the newest period less complete, no horizon is stated).
+  - Effect of a gap, measured (train share after the repeat-client filter, of the 3,000,000 applications; ROC AUC of untuned LightGBM on the newest 600,000 eligible training applications, two seeds each, which differ by at most 0.001):
+
+    | Windows | Gap (applications, about) | Train share, newest / second / oldest window | ROC AUC newest window | ROC AUC second window |
+    |---|---|---|---|---|
+    | 3 x 500,000 | none (implemented) | 82.9% / 66.3% / 49.7% | 0.7380 | 0.7473 |
+    | 3 x 500,000 | 250,000 (2 months) | 74.7% / 58.1% / 41.5% | 0.7357 | 0.7453 |
+    | 3 x 500,000 | 500,000 (4 months) | 66.4% / 49.8% / 33.2% | 0.7325 | 0.7423 |
+    | 3 x 500,000 | 720,000 (6 months) | 59.2% / 42.6% / 25.9% | 0.7310 | 0.7407 |
+    | 3 x 250,000 | none | 91.4% / 83.1% / 74.8% | | |
+    | 3 x 250,000 | 500,000 (4 months) | 74.8% / 66.5% / 58.2% | | |
+    | 3 x 250,000 | 720,000 (6 months) | 67.5% / 59.2% / 50.9% | | |
+
+  - A gap costs 0.002 to 0.007 ROC AUC at equal training size, growing with its length: an upper bound on what the immature newest labels add, as it also moves the training data back in time. Small, but above the seed noise, and it is the advantage the shipped split gives over what the bank could do.
+  - With windows of 500,000 a realistic gap breaks the training floor (33.2% at 4 months, an exception down to the 30% bound; 25.9% at 6 months, under it). Windows of 250,000 applications (about 2 months, Horizon B) hold a 6-month gap with every window on at least half of the data (50.9%), and a 4-month gap at 58.2%; they test 3 x 250,000 applications (about 8,000 to 9,500 defaults each).
+
+* **Recommendation:** C: the shipped no-gap split trains on defaults the bank could not yet know (about 3 to 6 months of loans before each window), and only windows of 250,000 let a gap of the measured delay keep every window at half the data; D if a shorter gap is preferred. A stays possible only as the recorded exception (issue 3). Choosing C or D also answers issue 3 (a gap instead of the exception), issue 4 (no window under half) and issue 8 C. **Decision:** A, B, C or D?
 
   [^h-s12]: **SPLIT-12** (Should): the horizon is a human judgment from the source; the curator signs off on the
     horizon and the test windows of every new temporal dataset (Lennart, 2026-11-10).
@@ -157,7 +182,41 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
      | B | Exclude | the record goes to `No` | follows the rules' words | loses a real-looking 3M-row credit task against a contradicting first-party page |
      | C | Decide after reading the sibling's rules | the dataset waits; the sibling's rules are read for the same wording | a fact that may settle it | a delay; the sibling's rules may not exist in the same form |
 
-   * **Recommendation:** A: the tests and the competition page outweigh one word in a legal text; the critic accepts A but asks that the sibling's rules be read first (C costs one read). **Decision:** A, B or C?
+   **Andrej (2026-12-02, discuss):** Before deciding between A and B, we need to analyze the data very closely and find out whether it was artificially generated or just anonymized.
+
+   **Answer (AI, 2026-12-02):** real bureau reports, anonymised as the organiser describes, not a generated table: 61,961 pairs of applications are the same client's credit report read again later (the stable fields of 6 or more products identical and in order, with newer products appended), against none when the products are shuffled across applications or the fields drawn independently, and the later report is older by about the months its id distance implies. A row generator (independent marginals, a copula, CTGAN) draws applications independently and makes none of this.
+   - Data: the organiser's 12 product files (26,162,717 products of 3,000,000 applications, 59 fields) and train_target.csv; every test on all rows. "Control" is the same statistic with the products shuffled across applications (the joint of each product kept) or with each column shuffled on its own (independent marginals, what the simplest generator gives).
+
+     | Test | Real data | Control | What a generator would give |
+     |---|---|---|---|
+     | Same client re-appears: a history of 6 or more products whose stable fields (limit, planned term, cost, type, currency, holder type, planned-close flag) are the start of a later application's history | 61,961 pairs, 103,519 applications | 0 (products shuffled), 0 (fields independent) | none: rows are drawn independently |
+     | The same, at 3 or more products | 124,138 pairs | 369 (products shuffled) | chance level |
+     | Time runs one way: a shared product's "days since opening" interval in the later report (interval order recovered from `rn`) | older 53.7%, same 46.3%, younger 0.09% | | no direction |
+     | Months between the two reports (growth of the payment record of products open in both) by id distance | median 1 month at 50,000-200,000 ids apart, 2 at 200,000-300,000, 3 at 300,000-500,000, 5 at 500,000-750,000, 6 at 750,000-1,000,000; Spearman 0.46 over 59,815 pairs | | no relation to the id |
+     | Payment-status strings of the shared products agree with the later report's (best shift of 0-18 months) | median agreement 0.977; 76.1% of pairs at 0.95 or more | 0.608; 0.05% (an unrelated later application) | chance level |
+     | What changes between the two reports | limit, term, cost, type, currency 100% equal (the link's fields); outstanding amount changes on 8.9%, status on 6.5%, "days since confirmed" on 34.9% of shared products | | |
+     | Months without a payment record form one block, the months before opening | 97.5% of the products with such months | 0.09% (columns independent) | broken unless the generator models the sequence |
+     | A ratio follows its parts: H(utilisation given outstanding and limit) / H(utilisation) | 0.47 (overdue / limit 0.38, max overdue / limit 0.33, days to planned close given planned term and days since opening 0.18) | 1.00 | 1.00 for independent marginals; approximate for a copula or CTGAN |
+     | A flag agrees with the monthly statuses: products with a 30-60-day delay carry status code 2 somewhere in their 25 months | 75.5% | 0.18% of products without such a delay | weak |
+     | Exact copies of a whole product row (59 fields) | 46.1% | 0.0% (columns independent) | far fewer for any fitted generator |
+
+   - The labels follow a real lender's process, across rows a generator treats as independent: in linked pairs, the later application defaults in 87% to 94% of cases when the earlier one did, against 1.5% to 3.3% when it did not, and the earlier default rate among clients who came back falls with the months between the reports, because a client whose default shows gets no new loan:
+
+     | Months between the reports | Pairs | Earlier application's default rate | Later default when the earlier defaulted |
+     |---|---|---|---|
+     | 0 | 11,366 | 2.35% | 86.9% |
+     | 1-2 | 18,527 | 3.06% | 90.1% |
+     | 3-5 | 17,288 | 1.63% | 94.0% |
+     | 6-8 | 7,186 | 0.54% | 89.7% |
+     | 9-12 | 3,813 | 0.10% | 4 cases |
+
+   - The default rate rises with the risk signals a bureau scorecard uses (all 3,000,000 applications): 3.2% with no product with a 90-day delay, 5.1%, 6.8% and 8.6% with one, two, three or more; 2.9% when the newest product is in the oldest opening interval, rising steadily to 10.2% in the most recent (credit hunger); 5.2% with a single product against 3.0% to 3.5% with more (thin files).
+   - Not testable: Benford's law and rounding, since every amount arrives as an interval number assigned at random (description.xlsx, footnote *); the even counts per interval of the amounts are what quantile intervals give.
+   - What the organisers wrote: the rules (Rules_Data_Fest_2022.pdf, the organiser's link on the competition page, 8 pages, uploaded 2022-07-27) use "вымышлен" once, in 3.3's statement of the task ("данные вымышленных кредитных историй", "вероятность дефолта вымышленного клиента"); the competition page says "Все публикуемые данные тщательно анонимизированы" and asks for credit scoring of Alfa-Bank's clients; description.xlsx gives the anonymisation (intervals and categories renumbered at random); the mllab/alfa_bki card says the data come "from the real data source of credit history bureaus".
+   - The sibling (option C): the card-transactions competition of the same Data Fest 2022 (ods.ai/competitions/dl-fintech-card-transactions) links no rules of its own, and its page speaks of "транзакционной истории клиентов банка"; its files are AlfaBattle 2.0's of 2020. So the sibling's rules cannot settle the word; the data do.
+   - Limit: a real table reworked by noise on single codes cannot be fully excluded, but a reworked table would not keep the same client's reports consistent across applications, ages and months; everything measured fits real bureau reports recoded as the organiser describes, with "вымышленных" as the rules' legal wording for depersonalised records.
+
+   * **Recommendation:** A: the data are the same clients' bureau reports read at different applications, months apart, with a lender's outcomes, which no generator of rows produces; the rules' "вымышленных" is legal wording for depersonalised records, and C is done (the sibling's competition has no rules of its own to read). **Decision:** A or B?
 
    **Notes for the AI:** on A, add a CC line to the record with the reading and the reasons, and a case row in
    `provenance.md` (Cases) through the curator. On B, set the record to `No` with `Synthetic` and retire the folder.
