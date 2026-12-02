@@ -1,5 +1,15 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-02, `aegis_bronchial_airway_lung_cancer`: fRMA per array and forward windows (no container built)
+
+- Expression rebuilt from the CEL files with fRMA, one array at a time (R `frma` with the `hugene.1.0.st.v1frmavecs`
+  frozen vectors, core level), in place of the source's per-cohort RMA (Andrej); 32,641 transcript clusters, values
+  rounded to 5 decimals.
+- Split: forward on the arrays' scan order, four windows of whole scan days, trained on 54.5% to 89.0% of the patients
+  (Andrej); the stationary-relation test reads "not flat" (the benign share moves 7-fold between scan periods).
+- `Class-dependent Recording` marker (Andrej): the scan batch is strong within a class, but under the forward windows
+  neither the scan date nor the most batch-tied clusters move the score.
+
 ## 2026-12-02, `smartshark_release_defect_prediction`: a cohort cut that does not read the label (no container built)
 
 - Each project now starts at its first release with a linked issue in the `ISSUE_*` counts (Andrej), in place of its
