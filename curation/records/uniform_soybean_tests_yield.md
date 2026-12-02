@@ -59,6 +59,10 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 **Assessment (AI, 2026-12-01):** port onto main's collection facts: `Experimental Results`, as the entries of a designed multi-environment yield trial (lines tested in maturity-group tests at trial locations, every season; SPLIT-34). `Samples: Over Time` and `Time: Dated`: every record carries its season (2003-2015). `Target: Fixed Delay`: the yield exists at harvest, a season after the line, its test and the location are known. `Entities: Recur`: lines recur across seasons and locations, locations across seasons. `Features: Read Later`: the authors matched the weather from a gridded product after the seasons, and the pedigree clusters were fitted once over all lines. `collection_period` 2003-2015. Split leaf `L-ORDER.windows` (the trials of later seasons, the season recorded, seven yearly windows of a large table; temporal, so no time basis). For the curator: the horizon (H), a consistency check on issue 1, issues 2 and 3.
 
+CC (2026-12-02, Andrej): horizon kept: one-season windows with no gap, 2009-2015, and the 7-of-9-windows warning accepted (review issue H, ok, A).
+
+CC (2026-12-02, Andrej): the protocol line that forbids a method to read rows outside its window's training and test rows is accepted (review issue 3, ok, a).
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it: the review panel's changes are made, and one call is left for the
@@ -134,6 +138,9 @@ risk 0): the use case is written from the paper's aim, not named by the source, 
   records, and windows overlapping by a season would predict a season without the one before it, which the breeder
   never does." (Recheck against main's rules, AI, 2026-12-01.) **Decision:** A, B or C?
 
+**Resolved (2026-12-02, Andrej):** the ok mark: as implemented (A), one season, no gap, the 7 windows 2009-2015,
+with the warning `splits_dimensions_off_protocol` (7 windows against the 9 targeted) accepted. Nothing changed.
+
   [^h-s12]: **SPLIT-12** (Should): the horizon is a human judgment from the source; the curator signs off on the
     horizon and the test windows of every new temporal dataset (Lennart, 2026-11-10).
   [^h-s15]: **SPLIT-15** and **SPLIT-14**: the number of windows aims at the splits an IID split would get (9 for
@@ -197,7 +204,7 @@ risk 0): the use case is written from the paper's aim, not named by the source, 
      | B | Within location-year x maturity group | the mean correlation within each location-year and maturity group (`mean_group_pearsonr`), on a column of location, year and maturity group that the score reads and models never see; the challenge's RMSE named as the original it replaces | scores the ranking the breeder acts on; the closest proxy for one test; follows protein and huesken | overrules a competition's metric; the third case of the reason, so an amendment comes with it; the absolute level leaves the score |
      | C | Within location-year | the same score grouped by location-year only | the breeders' usual environment; larger groups (74 to 88 per season) | a location-year pools 2 to 4 tests, so part of the score ranks tests, not lines |
 
-   * **Recommendation:** B: on our split RMSE does not score the ranking the breeder acts on (tau 0.38, 0.09 among the competitive models), and grouping by maturity group too answers the objection that a location-year pools tests; B or C adds one rule (below), under which genomic_prediction_soy_yield keeps its pooled r; A if you weigh the challenge's verbatim metric higher. Unchanged by the tuned run of 2026-12-01, which makes the case stronger: across the same fits tau is about 0 (0.03, rules and models) and negative among the models (-0.49), and the group-mean condition holds with tuned models. **Decision:** A, B or C (B and C bring the rule change)?
+   * **Recommendation:** B: on our split RMSE does not score the ranking the breeder acts on (tau 0.38, 0.09 among the competitive models), and grouping by maturity group too answers the objection that a location-year pools tests; B or C adds one rule (below), under which genomic_prediction_soy_yield keeps its pooled r; A if you weigh the challenge's verbatim metric higher. Unchanged by the tuned run of 2026-12-01, which makes the case stronger: across the same fits tau is about 0 (0.03, rules and models) and negative among the models (-0.49), and the group-mean condition holds with tuned models. Updated in the answer of 2026-12-02 below: the group-mean condition holds only with the oracle of the test yields; a group-level predictor built from training rows does not beat the tuned ridge. **Decision:** A, B or C (B and C bring the rule change)?
 
    **Notes for the AI:** on B, add a scoring column in `_clean` (for example `location_year_mg` = location, year and maturity group joined), declare `metric = Metric.from_context("mean_group_pearsonr", reason=..., inputs={"group": "location_year_mg"})` with the reason naming the challenge's RMSE as the overruled original (MET-11 context, amended 2026-11-03), the breeder's within-test ranking, tau 0.38 on the 6 windows 2010-2015 (0.37 on the 7 shipped; 0.09 among the 9 competitive models) and the location-mean-plus-trend baseline ranked 3rd of 15 under RMSE on those 6 windows (4th on the 7 shipped); check that `feature_columns` drops the scoring column; rewrite the Metric bullet of the notes and drop the first gap of `fit_reason` (it then reads "scored within location-year x maturity group"); add the metrics.md Cases row; the amendment of MET-5 / MET-11 takes the wording of the across-datasets item under "### Rules" in the working copy's REVIEW.md (the main session adds it; decided once with genomic_prediction_soy_yield), not a draft of this file; decide genomic_prediction_soy_yield's issue 1 in the same pass and write in each record the tau that sets them apart; re-run `dataset check` and the task probes. On C, the same with location and year only. On A, a CC line in the record naming the reason (the challenge's verbatim metric, kept with the note of what it scores on held-out seasons). Measurements: `m1_metric_order.py`, `m1_summary.log` and `m2_exploit_under_r.py` in the run's work files.
 
@@ -233,6 +240,56 @@ risk 0): the use case is written from the paper's aim, not named by the source, 
    [^c-sib]: genomic_prediction_soy_yield: context `mean_group_pearsonr` on the biparental family, Azodi et al.'s
      pooled Pearson's r named as the original; a family-mean oracle scored pooled r 0.69 against ridge's 0.23.
 
+   **Andrej (2026-12-02):** Isn't the check you made transductive? Would that change anything?
+
+   **Answer (AI, 2026-12-02):** one part was: the group-mean predictor that "wins on every window" (6.79 against
+     12.47) is each test group's mean of the test labels, an oracle; built from training rows only, the best predictor
+     that knows nothing but a group's level (12.82) loses to the tuned ridge with weather (12.47) on 6 of 7 windows, so
+     condition 3 holds only in its oracle reading. The finding the switch rests on, that RMSE hardly scores the ranking
+     within a test, survives an inductive check.
+     - Transductive: the two oracles (each test location-year's, and each location-year x maturity group's, mean of
+       the test yields: 6.79 and 7.69; the "7.3-8.2" of the notes and the Problem), and nothing else.
+     - Inductive: every fitted model and rule. The tuned models chose their settings on the last three training seasons,
+       standardised the numbers with training statistics and were fitted on training rows; the location mean, the
+       trend and the line history read training rows only; the category codes carry ids, no labels.
+     - Per-group scoring, not transduction: the within-group r is the metric computed on each test group's predictions
+       and yields, as RMSE is computed on the test rows; Kendall tau compares the two scores' orders of the same
+       predictions. The RMSE split into a level part and a within part (Experiments) decomposes the score with the test
+       yields, as scoring does, and predicts nothing.
+     - The mediator's first measurement (tau 0.38, untuned models) is not kept as code; as recorded, its models and
+       rules were fitted on the earlier seasons, and its only test-label predictor is the same oracle.
+     - Inductive redo of condition 3 (the 7 shipped windows, the tuned run's predictions): (i) group-level predictors
+       built from training rows only, constant within each test location-year x maturity group; (ii) each model's own
+       predictions averaged within each test location-year x maturity group, which reads no label (the entries of a
+       test are known before the season) and removes all ranking of lines. Paired over the 7 windows, mean (SE), wins.
+
+       | Predictor | RMSE (bu/acre) | mean r within location-year x MG | ridge, all features, tuned minus it (RMSE) | the model averaged within each group minus the model as fitted (RMSE) |
+       |---|---|---|---|---|
+       | oracle (transductive): each test group's mean of the test yields | 6.79 | 0 | | |
+       | location mean + trend (training rows) | 13.06 | 0 | -0.60 (0.11), 7 of 7 | |
+       | + maturity-group effect (training rows) | 12.99 | 0 | | |
+       | + shrunk location x maturity-group effect (training rows) | 12.82 | 0 | -0.36 (0.13), 6 of 7 | |
+       | ridge, ids + year + maturity group, tuned | 12.74 | 0.135 | | +0.035 (0.009), averaged better on 1 of 7 |
+       | ridge, all features, weather weight tuned | 12.47 | 0.141 | | +0.042 (0.009), 1 of 7 |
+       | LightGBM, ids + year + maturity group, tuned | 13.18 | 0.140 | | +0.022 (0.011), 1 of 7 |
+       | LightGBM, all features, tuned | 14.11 | 0.176 | | +0.051 (0.010), 1 of 7 |
+       | LightGBM, all features, untuned (300 trees) | 13.89 | 0.195 | | +0.046 (0.011), 0 of 7 |
+
+     - What changes: the inductive group-level rule does not beat the best tuned model (the ridge on the ids alone ties
+       it, -0.08, SE 0.14, 3 of 7), so condition 3 as a test of a deployable predictor fails here. The sibling
+       genomic_prediction_soy_yield met it with a family-mean oracle too, so that reading would reopen its metric as
+       well.
+     - What stays: removing every bit of a model's ranking of lines within a test costs it only 0.02 to 0.05 bu/acre of
+       RMSE (0.2-0.4%; on the lines new to a window averaging even helps the ridges, 12.45 to 12.41), while the same
+       models' within-group r spans 0.135 to 0.195. Under RMSE nearly all of a model's standing comes from the level it
+       predicts for a new location-year x maturity group; the tau of 0.38 (untuned) and about 0 (tuned) are inductive
+       and stand.
+   * **Recommendation:** B still, with the caveat named: the oracle measures how much of the pooled score the groups'
+     levels carry (the purpose of condition 3, "a model worse than it should be makes any group mean look strong"), and
+     the inductive averaging check confirms it without a label; A if you read condition 3 as requiring a group-level
+     predictor built from training rows to beat the tuned models, which fails here (12.82 against 12.47) and would
+     reopen genomic_prediction_soy_yield's metric too. **Decision:** A, B or C, and which reading of condition 3?
+
 2. **Keep the pedigree cluster, fitted once over all 5,839 lines, the later seasons' lines included?**
 
    * **Raised (AI, 2026-12-01):** in the port onto main; the notes keep it as a potential leak on purpose, and each
@@ -251,6 +308,7 @@ risk 0): the use case is written from the paper's aim, not named by the source, 
      |---|---|---|---|---|
      | a | Keep it with the note (implemented) | `genotype_cluster` stays a feature; the note names the fit over all lines | a breeder knows a new line's parents; no yield was read | the boundaries were drawn with later lines |
      | b | Drop `genotype_cluster` | the cluster leaves the features | nothing of a later line reaches a model | new lines lose their only pedigree information |
+     | c | Ask the authors for the matrix | if supplied, ship an embedding fitted per window on the training lines (or the matrix for methods to use), in place of or beside the clusters | finer pedigree for the new lines, the half of each season that only the cluster now ranks; no fit over later lines | not public; depends on the authors; a per-window column changes the definition |
 
    * **Recommendation:** a: parentage is known before a line is tested, and the weak trace of later lines lies only in
      where 20 boundaries fall. **Decision:** a or b?
@@ -261,6 +319,52 @@ risk 0): the use case is written from the paper's aim, not named by the source, 
 
    [^p-l30]: **LEAK-30**: features the source transformed with statistics over all rows, test rows included; rebuild
      from unprocessed values where the source has them, otherwise keep with a `Potential leak, kept on purpose:` note.
+
+   **Andrej (2026-12-02, discuss):** Can we use the pedigree correlation matrix as a feature?
+
+   **Answer (AI, 2026-12-02):** not from what is published: the 5,839 x 5,839 matrix was never released, and the
+     anonymised line ids cannot be joined to any public parentage, so it cannot be rebuilt; what ships of it, the 20
+     clusters, is the only information a model has on how half of each test season's lines rank (7 of 7 windows).
+     - Availability: the authors' clustering code reads `data/USTrelmatrix_GenoID.csv` (5,839 x 5,839) from a folder
+       that is not in their GitHub repository (which holds only `data_subset/`, the 20 clusters among it); the paper's
+       Drive folder shows no files and the challenge's zip holds only `clusterID_genotype.npy` (checked 2026-12-02).
+     - Derivable: no. The UST reports name each line's parents, and SoyBase and the USDA's UST parentage database hold
+       pedigrees, but the release numbers the lines g1 to g5839 without names, so neither can be joined. Only the
+       authors (Shook, Singh, Sarkar at Iowa State) could supply the matrix or the id-to-name key.
+     - How it could enter, if the authors supplied it: (1) the top principal components or a kernel embedding of the
+       matrix as columns per line; (2) per window, the embedding fitted on the lines of the training seasons only and
+       the new lines projected onto it (a Nystrom-type extension); (3) the line's relatedness to the training lines,
+       for example the kinship-weighted mean of their deviations from their location-year's mean (a pedigree BLUP),
+       which reads training labels and so is a method's work on the window, not a column we ship.
+     - Later seasons: one entry of a pedigree relationship matrix depends only on the two lines' ancestors, so it
+       carries nothing of other lines; components, clusters or a normalisation over all 5,839 lines draw on the later
+       seasons' lines (LEAK-30, weak, as the clusters now), and (2) or (3) per window would avoid that. A method that
+       reads the rows of later lines in the matrix reads lines outside the window, which the protocol line of issue 3
+       already forbids.
+     - Measured with what ships, the clusters as the coarse inductive stand-in for (3): each cluster's shrunk mean
+       deviation from the location-year's mean, from training rows only, and the models of the tuned run with and
+       without `genotype_cluster` (ridge penalty chosen again on the last three training seasons; LightGBM with the
+       tuned run's settings, mean of 3 seeds). 7 shipped windows; lines new to a window are 2,892 to 3,884 rows of
+       5,730 to 7,303 per season. Paired with minus without the cluster, mean (SE), wins of 7.
+
+       | Predictor | Rows | RMSE without -> with | RMSE gain | r within location-year x MG without -> with | r gain |
+       |---|---|---|---|---|---|
+       | location mean + trend + line history; with: shrunk toward the line's cluster | all | 12.99 -> 12.96 | -0.036 (0.025), 5 of 7 | 0.196 -> 0.206 | +0.011 (0.003), 6 of 7 |
+       | the same | new lines | 13.07 -> 13.00 | -0.065 (0.037), 6 of 7 | 0 -> 0.063 | +0.063 (0.010), 7 of 7 |
+       | ridge, ids + year + maturity group, tuned | all | 12.79 -> 12.74 | -0.047 (0.011), 7 of 7 | 0.140 -> 0.135 | -0.005 (0.008), 2 of 7 |
+       | the same | new lines | 12.74 -> 12.68 | -0.060 (0.025), 5 of 7 | 0 -> 0.076 | +0.076 (0.014), 7 of 7 |
+       | LightGBM, ids + year + maturity group, tuned settings | all | 13.11 -> 13.14 | +0.027 (0.047), 4 of 7 | 0.124 -> 0.134 | +0.009 (0.006), 5 of 7 |
+       | the same | new lines | 13.08 -> 13.10 | +0.017 (0.061), 5 of 7 | 0 -> 0.076 | +0.076 (0.019), 7 of 7 |
+
+     - Without the cluster a new line has nothing that sets it apart from the other entries of its test, so every model
+       ranks the new lines at r 0 within a test; with it they reach 0.063 to 0.076 on 7 of 7 windows. Under RMSE the
+       cluster is worth about 0.05 bu/acre to the ridge. A finer relationship matrix could only add to this, by how
+       much the clusters cannot tell; it also answers the Unknown above: the cluster is the only pedigree a new line has.
+     - New option c in the options table (raised 2026-12-02); it needs the authors' file and no change now.
+
+   * **Recommendation:** a: the cluster is the only pedigree a new line has and is worth r +0.06 to +0.08 within a test
+     for them on 7 of 7 windows, while its trace of the later lines lies only in where 20 boundaries fall; c is worth a
+     request to the authors but cannot be acted on with what is published. **Decision:** a, b or c?
 
 3. **Accept the protocol line that forbids a method to read rows outside a window's training and test rows?**
 
@@ -286,6 +390,9 @@ risk 0): the use case is written from the paper's aim, not named by the source, 
      | b | No protocol line, the note only | the exploit is described but not forbidden | one rule less for a benchmark to apply | the gain exceeds the spread of the top models under a within-group score (issue 1, B) |
 
    * **Recommendation:** a: the data cannot hide the later seasons, and the line costs nothing. **Decision:** a or b?
+
+   **Resolved (2026-12-02, Andrej):** the ok mark: as implemented (a), accept the protocol line. Nothing changed: the
+   protocol line stays in the definition as written.
 
    [^p-l9]: **LEAK-9**: an evaluation leak; a protocol line states what a method may read when the data cannot
      prevent it.
