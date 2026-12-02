@@ -2,15 +2,15 @@
 report_format: data-foundry-report-v2
 unique_name: smartshark_release_defect_prediction
 container_format: 2
-checksum: v2:3d7fbf0f645830c6477065a37ed696ab5aae970aa7760ac87319cb5f337ba36f
+checksum: v2:13ab4114bb8a6d4313c5e4ba57dbb417bb1e57ca117dfd1eec6a07f8d9ca67d5
 build: null
 build_stale: false
 data:
-  n_rows: 113066
-  n_features: 3257
+  n_rows: 112388
+  n_features: 3256
   dtypes:
     category: 2
-    float64: 2949
+    float64: 2948
     int32: 1
     int64: 307
   n_test_dataset_rows: null
@@ -32,8 +32,8 @@ task:
     context: none
     n_groups: 38
     test_groups_per_fold:
-      min: 10
-      max: 14
+      min: 9
+      max: 16
 splits:
   n_repeats: 3
   n_folds: 3
@@ -49,16 +49,15 @@ splits:
     held-out projects, and the paper''s filter (releases with at least 100 files and
     five defective files) is not applied, since a small release is still a decision.'
   n_train:
-    min: 57813
-    max: 94049
+    min: 51880
+    max: 96885
   n_test:
-    min: 19017
-    max: 55253
+    min: 15503
+    max: 60508
 bundle_checks:
   ok: true
   errors: []
   warnings:
-  - dataset_missing_value_sentinel
   - groups_test_groups_few
   infos:
   - dataset_duplicates_skipped
@@ -72,9 +71,9 @@ decisions:
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Binary classification of `defect_within_1y`, scored with `roc_auc` on grouped splits by `project`. 113,066 rows and 3,257 features. Source: Other (2021).
+Binary classification of `defect_within_1y`, scored with `roc_auc` on grouped splits by `project`. 112,388 rows and 3,256 features. Source: Other (2021).
 
-Not built yet. The current definition gives checksum `v2:3d7fbf0f645830c6477065a37ed696ab5aae970aa7760ac87319cb5f337ba36f`.
+Not built yet. The current definition gives checksum `v2:13ab4114bb8a6d4313c5e4ba57dbb417bb1e57ca117dfd1eec6a07f8d9ca67d5`.
 
 ## In brief
 
@@ -140,7 +139,7 @@ Only curators run `build`, when the dataset ships.
 | license | Apache-2.0 |
 | data_tags | Non-IID, Grouped, UnseenGroup |
 | reference | herbold2022problems |
-| rows x columns | 113,066 x 3,259 |
+| rows x columns | 112,388 x 3,258 |
 | task.target | defect_within_1y |
 | task.problem_type | binary_classification |
 | task.metric | roc_auc |
@@ -187,15 +186,15 @@ Only curators run `build`, when the dataset ships.
 
 ## Sample rows
 
-The first 5 of 113,066 rows of the final frame (random rows: the frame is shuffled); 12 of 3,259 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 112,388 rows of the final frame (random rows: the frame is shuffled); 12 of 3,258 columns, the target first. Cells are cut at 40 characters.
 
 | defect_within_1y | release_year | AST_annotation | AST_annotationdeclaration | AST_annotationmethod | AST_arraycreator | AST_arrayinitializer | AST_arrayselector | AST_assertstatement | AST_assignment | AST_basictype | AST_binaryoperation |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| No | 2006 | 0 | 0 | 0 | 3 | 3 | 0 | 0 | 16 | 3 | 17 |
-| No | 2015 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 60 | 41 |
-| No | 2005 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| No | 2013 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| No | 2015 | 3 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 4 | 0 |
+| No | 2016 | 2 | 0 | 0 | 8 | 0 | 40 | 0 | 30 | 44 | 76 |
+| No | 2010 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 8 |
+| No | 2016 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
+| No | 2010 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 8 |
+| No | 2016 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 28 | 14 | 38 |
 
 ## Curation notes
 
@@ -219,25 +218,25 @@ We start with the 398 files `<project>-<version>_aggregated.csv` of release-leve
 
 ## Splits
 
-Repeated 3-fold cross-validation keeping each group of `project` whole (shuffled group k-fold, a new draw per repeat), stratified on `defect_within_1y`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 113,066 rows (SPLIT-33).
+Repeated 3-fold cross-validation keeping each group of `project` whole (shuffled group k-fold, a new draw per repeat), stratified on `defect_within_1y`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 112,388 rows (SPLIT-33).
 
 Grouped splits on the project: all releases of a project stay on one side, so a model ranks the files of a project whose defect history it has never seen, as in the source's cross-project experiment. The source tests one release at a time and trains on all releases of the other projects; our folds pool several held-out projects, and the paper's filter (releases with at least 100 files and five defective files) is not applied, since a small release is still a decision.
 
-3 repeat(s) x 3 fold(s) with seed 4267; train 57,813 to 94,049 rows, test 19,017 to 55,253 rows.
+3 repeat(s) x 3 fold(s) with seed 4267; train 51,880 to 96,885 rows, test 15,503 to 60,508 rows.
 
 A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
-| 0 | 0 | 85080 | 27986 |
-| 0 | 1 | 83239 | 29827 |
-| 0 | 2 | 57813 | 55253 |
-| 1 | 0 | 74006 | 39060 |
-| 1 | 1 | 58077 | 54989 |
-| 1 | 2 | 94049 | 19017 |
-| 2 | 0 | 82237 | 30829 |
-| 2 | 1 | 77980 | 35086 |
-| 2 | 2 | 65915 | 47151 |
+| 0 | 0 | 96885 | 15503 |
+| 0 | 1 | 69921 | 42467 |
+| 0 | 2 | 57970 | 54418 |
+| 1 | 0 | 87399 | 24989 |
+| 1 | 1 | 51880 | 60508 |
+| 1 | 2 | 85497 | 26891 |
+| 2 | 0 | 80951 | 31437 |
+| 2 | 1 | 60025 | 52363 |
+| 2 | 2 | 83800 | 28588 |
 
 ## Group structure
 
@@ -254,11 +253,11 @@ One group is an Apache project with all its releases. The source's experiment is
 | statistic | value |
 |---|---|
 | groups | 38 |
-| rows per group (min / median / max) | 151 / 1,315.5 / 19,125 |
-| largest group | 16.9% of the rows |
-| test groups per fold | 10 to 14 |
+| rows per group (min / median / max) | 62 / 1,315.5 / 19,125 |
+| largest group | 17.0% of the rows |
+| test groups per fold | 9 to 16 |
 | groups of two or more rows with a single label | 0.0% |
-| nearest neighbour in the same group | 79.3% of the rows (chance: 7.1%) |
+| nearest neighbour in the same group | 78.8% of the rows (chance: 7.3%) |
 | label variance explained by the group | 0.01 (shuffled groups: 0.00) |
 
 The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
@@ -267,24 +266,24 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ### 1. A one-year label window, and the releases followed up for it
 
-The source counts a bug however long after the release it was fixed, so the releases just before the 2018-2019 collection lose the bugs not yet fixed. Counting fixes within a year gives every release the same follow-up. Left out: releases whose year closes after 2018-01-01, and releases whose year closed before the project's first fix linked to an issue (no fix of theirs could be recorded).
+The source counts a bug however long after the release it was fixed, so the releases just before the 2018-2019 collection lose the bugs not yet fixed. Counting fixes within a year gives every release the same follow-up. Left out: releases whose year closes after 2018-01-01, and releases whose year closed before the project's first release with a linked issue in its six-month issue counts (before that, no fix of theirs could be linked).
 
 | release year | rows | releases | defective, any later fix (source) | defective, fixed within a year | rows kept | releases kept | kept: defective within a year |
 |---|---|---|---|---|---|---|---|
 | 2001 | 114 | 9 | 0.035 | 0 | 0 | 0 | none kept |
-| 2002 | 675 | 13 | 0.009 | 0 | 0 | 0 | none kept |
-| 2003 | 593 | 11 | 0.071 | 0 | 0 | 0 | none kept |
+| 2002 | 675 | 13 | 0.009 | 0 | 26 | 1 | 0 |
+| 2003 | 593 | 11 | 0.071 | 0 | 57 | 1 | 0 |
 | 2004 | 1446 | 13 | 0.063 | 0 | 0 | 0 | none kept |
-| 2005 | 1592 | 11 | 0.058 | 0.011 | 441 | 4 | 0.041 |
-| 2006 | 2629 | 15 | 0.064 | 0.027 | 1225 | 9 | 0.059 |
-| 2007 | 2038 | 10 | 0.073 | 0.046 | 1763 | 9 | 0.053 |
+| 2005 | 1592 | 11 | 0.058 | 0.011 | 454 | 3 | 0.035 |
+| 2006 | 2629 | 15 | 0.064 | 0.027 | 1342 | 10 | 0.05 |
+| 2007 | 2038 | 10 | 0.073 | 0.046 | 2038 | 10 | 0.046 |
 | 2008 | 2289 | 13 | 0.069 | 0.04 | 2289 | 13 | 0.04 |
 | 2009 | 2939 | 11 | 0.094 | 0.053 | 2939 | 11 | 0.053 |
-| 2010 | 7009 | 22 | 0.064 | 0.034 | 6957 | 21 | 0.035 |
+| 2010 | 7009 | 22 | 0.064 | 0.034 | 7009 | 22 | 0.034 |
 | 2011 | 6127 | 29 | 0.087 | 0.047 | 6127 | 29 | 0.047 |
-| 2012 | 9517 | 32 | 0.074 | 0.038 | 9412 | 31 | 0.039 |
-| 2013 | 9795 | 28 | 0.067 | 0.045 | 9795 | 28 | 0.045 |
-| 2014 | 19247 | 39 | 0.041 | 0.023 | 19247 | 39 | 0.023 |
+| 2012 | 9517 | 32 | 0.074 | 0.038 | 9458 | 31 | 0.038 |
+| 2013 | 9795 | 28 | 0.067 | 0.045 | 8840 | 24 | 0.049 |
+| 2014 | 19247 | 39 | 0.041 | 0.023 | 18938 | 38 | 0.023 |
 | 2015 | 25694 | 44 | 0.058 | 0.034 | 25694 | 44 | 0.034 |
 | 2016 | 27177 | 42 | 0.05 | 0.036 | 27177 | 42 | 0.036 |
 | 2017 | 30831 | 47 | 0.035 | 0.031 | 0 | 0 | none kept |
@@ -292,84 +291,83 @@ The source counts a bug however long after the release it was fixed, so the rele
 
 ## Bundle checks
 
-0 error(s), 2 warning(s), 2 info (29 checks run, plus the dataset's own checks).
+0 error(s), 1 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
-- **warning** `dataset_missing_value_sentinel`: 1 numeric column(s) are dominated by a sentinel-looking value: SM_method_numpar_gini=-1 (9.9%). (hint: If it encodes 'missing', replace it with `np.nan` (curation guidelines); if it is a real value, ignore this finding.)
-- **warning** `groups_test_groups_few`: A test fold holds 10 groups (10-14 per fold, 38 groups in all): a score per group rests on few independent units, and a score per row on not many more. (hint: Few groups make a grouped split coarse and its scores vary. Keep the dataset only if its signal across groups is real (`data-foundry probe group`), and accept the warning with that reason.)
-- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 368,482,094 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
-- **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 368,482,094 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
+- **warning** `groups_test_groups_few`: A test fold holds 9 groups (9-16 per fold, 38 groups in all): a score per group rests on few independent units, and a score per row on not many more. (hint: Few groups make a grouped split coarse and its scores vary. Keep the dataset only if its signal across groups is real (`data-foundry probe group`), and accept the warning with that reason.)
+- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 366,160,104 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
+- **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 366,160,104 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
 
 ## Data checks
 
 ### Feature summary
 
 <details>
-<summary>Show the table (3,259 rows)</summary>
+<summary>Show the table (3,258 rows)</summary>
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
 | project | category | 0 | 0 | 38 | manifoldcf, calcite, mahout, deltaspike, tika, commons-math, nutch, knox, kylin… |
 | defect_within_1y | category | 0 | 0 | 2 | No, Yes |
-| DAMBROS_edhh_cbo | float64 | 0 | 0 | 1918 | 0.0, 0.0159, 0.8706, 0.0061, 0.9669, 0.018, 0.3605, 0.043, 0.118, 0.3138 |
-| DAMBROS_edhh_dit | float64 | 0 | 0 | 403 | 0.0, 0.1342, 0.0494, 0.025, 0.0001, 1.3335, 1.0, 0.0181, 0.0183, 0.0498 |
-| DAMBROS_edhh_lcom5 | float64 | 0 | 0 | 824 | 0.0, 0.0145, 0.8253, 0.8062, 0.0498, 0.1009, 0.3034, 1.0, 0.0235, 0.2971 |
-| DAMBROS_edhh_nii | float64 | 0 | 0 | 3732 | 0.0, 0.7453, 0.0203, 0.1038, 0.8635, 0.8926, 0.2763, 0.2775, 0.8703, 0.3298 |
-| DAMBROS_edhh_noc | float64 | 0 | 0 | 483 | 0.0, 0.8481, 0.0498, 0.8262, 1.0, 0.3679, 0.8776, 0.0471, 0.0165, 0.0439 |
-| DAMBROS_edhh_noi | float64 | 0 | 0 | 2235 | 0.0, 0.0151, 0.8209, 0.006, 0.117, 0.0426, 0.2947, 0.0211, 0.0062, 0.1263 |
-| DAMBROS_edhh_rfc | float64 | 0 | 0 | 2802 | 0.0, 0.823, 0.015, 0.006, 0.0211, 0.1191, 0.3017, 0.0436, 0.0997, 0.0159 |
-| DAMBROS_edhh_tloc | float64 | 0 | 0 | 3950 | 0.0, 0.8928, 0.7345, 0.0457, 0.7638, 0.4153, 0.0138, 0.7884, 0.095, 0.873 |
-| DAMBROS_edhh_tna | float64 | 0 | 0 | 1761 | 0.0, 0.0175, 0.3594, 0.0066, 0.0063, 0.0486, 0.049, 0.0171, 0.0232, 0.1049 |
-| DAMBROS_edhh_tna-tnla | float64 | 0 | 0 | 684 | 0.0, 0.0181, 0.0066, 0.3613, 0.0484, 0.0492, 0.0176, 0.0183, 0.9837, 0.1844 |
-| DAMBROS_edhh_tna-tnpa | float64 | 0 | 0 | 1573 | 0.0, 0.049, 0.0483, 0.006, 0.0175, 0.0233, 0.9404, 1.0, 0.1336, 0.0183 |
-| DAMBROS_edhh_tnlpm | float64 | 0 | 0 | 1651 | 0.0, 0.36, 0.0064, 0.0154, 0.8624, 0.1196, 0.3263, 0.8033, 0.3239, 0.0162 |
-| DAMBROS_edhh_tnm | float64 | 0 | 0 | 2391 | 0.0, 0.9291, 0.0169, 0.91, 0.3075, 0.3274, 0.0061, 0.3482, 0.131, 0.3588 |
-| DAMBROS_edhh_tnm-tnlm | float64 | 0 | 0 | 1119 | 0.0, 0.9438, 0.0169, 0.3505, 0.0065, 0.9321, 0.3483, 0.3505, 0.3588, 0.1331 |
-| DAMBROS_edhh_tnm-tnpm | float64 | 0 | 0 | 1544 | 0.0, 0.3583, 0.0486, 0.0169, 0.8894, 0.0158, 0.3497, 0.0493, 0.0242, 0.1278 |
-| DAMBROS_edhh_tnpa | float64 | 0 | 0 | 590 | 0.0, 0.0175, 0.0066, 0.3602, 0.1784, 0.9619, 0.1305, 0.0163, 0.1353, 0.0724 |
-| DAMBROS_edhh_wmc | float64 | 0 | 0 | 2980 | 0.0, 0.9208, 0.8058, 0.0147, 0.0061, 0.8833, 0.0874, 0.0219, 0.3182, 0.8251 |
-| DAMBROS_edpchu_cbo | float64 | 0 | 0 | 1836 | 0.0, 0.3716, 1.01, 0.0503, 0.0185, 0.1367, 0.0005, 0.0068, 0.0253, 0.187 |
-| DAMBROS_edpchu_dit | float64 | 0 | 0 | 585 | 0.0, 0.1367, 0.0503, 0.0253, 1.01, 0.0185, 0.0001, 0.0068, 0.0002, 0.0034 |
-| DAMBROS_edpchu_lcom5 | float64 | 0 | 0 | 868 | 0.0, 1.01, 0.3716, 0.1367, 0.0185, 0.0503, 0.0253, 0.136, 0.0068, 0.3697 |
-| DAMBROS_edpchu_nii | float64 | 0 | 0 | 3506 | 0.0, 1.01, 0.3716, 0.1367, 0.0503, 0.0185, 0.0253, 0.187, 1.02, 1.3816 |
-| DAMBROS_edpchu_noc | float64 | 0 | 0 | 509 | 0.0, 1.01, 0.3716, 0.0503, 0.0185, 0.1367, 1.02, 0.0034, 0.0002, 0.187 |
-| DAMBROS_edpchu_noi | float64 | 0 | 0 | 2218 | 0.0, 0.3716, 1.01, 0.1367, 0.0185, 0.0503, 0.0253, 0.187, 0.0187, 0.0068 |
-| DAMBROS_edpchu_rfc | float64 | 0 | 0 | 2780 | 0.0, 0.1367, 1.01, 0.3716, 0.0185, 0.0503, 1.02, 0.3752, 0.0508, 0.0187 |
-| DAMBROS_edpchu_tloc | float64 | 0 | 0 | 5708 | 0.0, 1.01, 0.3716, 1.02, 0.0503, 0.1367, 0.0185, 1.3816, 1.03, 0.3752 |
-| DAMBROS_edpchu_tna | float64 | 0 | 0 | 1617 | 0.0, 1.01, 0.3716, 0.0185, 0.0503, 0.1367, 0.0068, 0.187, 1.3816, 0.0253 |
-| DAMBROS_edpchu_tna-tnla | float64 | 0 | 0 | 829 | 0.0, 0.0185, 0.3716, 1.01, 0.0503, 0.0068, 0.1367, 0.187, 1.3816, 0.0756 |
-| DAMBROS_edpchu_tna-tnpa | float64 | 0 | 0 | 1450 | 0.0, 1.01, 0.3716, 0.0503, 0.1367, 0.0185, 1.3816, 0.187, 0.0068, 0.0187 |
-| DAMBROS_edpchu_tnlpm | float64 | 0 | 0 | 1603 | 0.0, 0.3716, 1.01, 0.1367, 0.0185, 0.0503, 0.0068, 0.3752, 0.187, 0.0253 |
-| DAMBROS_edpchu_tnm | float64 | 0 | 0 | 2514 | 0.0, 0.3716, 1.01, 0.1367, 0.0503, 0.0185, 0.0508, 0.0068, 1.3816, 0.187 |
-| DAMBROS_edpchu_tnm-tnlm | float64 | 0 | 0 | 1416 | 0.0, 0.3716, 1.01, 0.1367, 0.0503, 0.0185, 0.0068, 0.0508, 1.3816, 0.3901 |
-| DAMBROS_edpchu_tnm-tnpm | float64 | 0 | 0 | 1513 | 0.0, 0.0185, 0.1367, 0.3716, 1.01, 0.0503, 0.3752, 0.0068, 1.3816, 0.187 |
-| DAMBROS_edpchu_tnpa | float64 | 0 | 0 | 789 | 0.0, 0.0185, 0.3716, 0.0068, 0.1367, 1.01, 0.187, 0.0503, 0.0253, 0.0756 |
-| DAMBROS_edpchu_wmc | float64 | 0 | 0 | 3035 | 0.0, 1.01, 0.1367, 0.3716, 0.0185, 0.0503, 1.02, 0.3752, 0.0508, 0.187 |
-| DAMBROS_hh_cbo | float64 | 0 | 0 | 1754 | 0.0, 0.8691, 0.8706, 1.0, 0.8995, 0.9669, 0.981, 0.9799, 0.8721, 0.8633 |
-| DAMBROS_hh_dit | float64 | 0 | 0 | 359 | 0.0, 0.9913, 0.9914, 1.9965, 1.0, 1.9932, 3.0, 1.9497, 1.0, 2.0 |
-| DAMBROS_hh_lcom5 | float64 | 0 | 0 | 730 | 0.0, 1.0, 0.7908, 2.0, 0.8253, 0.9183, 0.8062, 0.7452, 0.8246, 1.8795 |
-| DAMBROS_hh_nii | float64 | 0 | 0 | 3473 | 0.0, 0.7453, 1.6242, 0.7667, 1.0, 0.8635, 2.0, 0.8926, 0.7511, 0.7543 |
-| DAMBROS_hh_noc | float64 | 0 | 0 | 407 | 0.0, 1.0, 0.8481, 2.0, 0.9183, 0.8262, 0.8776, 0.8824, 2.7549, 0.9455 |
-| DAMBROS_hh_noi | float64 | 0 | 0 | 2064 | 0.0, 0.8254, 0.8209, 0.8896, 1.0, 0.8645, 0.856, 0.801, 1.6814, 0.918 |
-| DAMBROS_hh_rfc | float64 | 0 | 0 | 2645 | 0.0, 0.8171, 0.823, 0.8974, 1.683, 0.8803, 0.8202, 0.875, 0.7369, 0.8705 |
-| DAMBROS_hh_tloc | float64 | 0 | 0 | 3785 | 0.0, 0.8928, 0.7345, 0.9179, 0.7638, 0.4153, 0.7559, 0.7884, 0.702, 0.873 |
-| DAMBROS_hh_tna | float64 | 0 | 0 | 1601 | 0.0, 0.9546, 1.0, 0.9769, 0.982, 0.9277, 0.9753, 0.9843, 0.9334, 1.8485 |
-| DAMBROS_hh_tna-tnla | float64 | 0 | 0 | 609 | 0.0, 0.9865, 1.0, 0.9851, 0.982, 0.9728, 0.9877, 2.0, 0.9635, 0.9837 |
-| DAMBROS_hh_tna-tnpa | float64 | 0 | 0 | 1427 | 0.0, 1.0, 0.984, 0.9711, 0.8904, 0.9578, 1.8603, 1.0, 0.9404, 0.9873 |
-| DAMBROS_hh_tnlpm | float64 | 0 | 0 | 1521 | 0.0, 1.0, 0.9787, 0.9442, 0.8624, 0.8424, 2.0, 0.884, 0.8871, 0.8033 |
-| DAMBROS_hh_tnm | float64 | 0 | 0 | 2239 | 0.0, 0.9291, 0.9204, 0.91, 0.8358, 0.8899, 0.911, 0.9465, 0.9683, 0.9754 |
-| DAMBROS_hh_tnm-tnlm | float64 | 0 | 0 | 1025 | 0.0, 0.9438, 0.9253, 1.0, 0.9527, 0.9583, 0.9321, 0.9469, 0.9527, 0.9837 |
-| DAMBROS_hh_tnm-tnpm | float64 | 0 | 0 | 1408 | 0.0, 0.9739, 0.976, 0.9238, 1.0, 0.8894, 0.8618, 0.9505, 0.9899, 1.9308 |
-| DAMBROS_hh_tnpa | float64 | 0 | 0 | 519 | 0.0, 0.9571, 0.9868, 0.9791, 1.0, 1.9261, 0.9619, 0.9645, 0.8892, 2.9008 |
-| DAMBROS_hh_wmc | float64 | 0 | 0 | 2828 | 0.0, 0.9208, 0.8058, 0.8001, 0.9024, 0.6459, 0.8833, 1.749, 0.865, 0.8251 |
-| DAMBROS_hwh_cbo | float64 | 0 | 0 | 3909 | 0.0, 0.0053, 0.005, 0.0173, 0.0152, 0.0223, 0.0037, 0.3333, 0.5, 0.0084 |
-| DAMBROS_hwh_dit | float64 | 0 | 0 | 666 | 0.0, 0.01, 0.0382, 0.0181, 0.0532, 0.0435, 0.046, 0.0476, 0.072, 0.0714 |
-| DAMBROS_hwh_lcom5 | float64 | 0 | 0 | 1397 | 0.0, 0.5, 1.0, 0.3333, 0.0242, 0.0237, 0.6122, 0.25, 0.1237, 0.1111 |
-| DAMBROS_hwh_nii | float64 | 0 | 0 | 7195 | 0.0, 0.0002, 1.0, 0.0055, 0.0005, 0.0097, 0.0269, 0.0051, 0.0108, 0.3333 |
-| DAMBROS_hwh_noc | float64 | 0 | 0 | 640 | 0.0, 0.5, 0.3333, 0.0053, 0.0105, 1.0, 0.6122, 0.0772, 0.1794, 0.9183 |
-| DAMBROS_hwh_noi | float64 | 0 | 0 | 4641 | 0.0, 0.5, 0.0042, 0.0024, 0.004, 0.003, 0.0079, 0.0076, 1.0, 0.0338 |
-| DAMBROS_hwh_rfc | float64 | 0 | 0 | 6162 | 0.0, 0.0022, 0.5, 0.0027, 0.0029, 0.0054, 0.0401, 0.0148, 0.0317, 0.0231 |
+| DAMBROS_edhh_cbo | float64 | 0 | 0 | 1810 | 0.0, 0.0159, 0.8706, 0.0061, 0.9669, 0.018, 0.3605, 0.043, 0.118, 0.3138 |
+| DAMBROS_edhh_dit | float64 | 0 | 0 | 369 | 0.0, 0.1342, 0.0494, 0.025, 0.0001, 1.3335, 1.0, 0.0181, 0.0183, 0.0498 |
+| DAMBROS_edhh_lcom5 | float64 | 0 | 0 | 762 | 0.0, 0.0145, 0.0498, 0.8253, 0.8062, 0.1009, 0.3034, 1.0, 0.0235, 0.2971 |
+| DAMBROS_edhh_nii | float64 | 0 | 0 | 3556 | 0.0, 0.7453, 0.0203, 0.1038, 0.8635, 0.8926, 0.2763, 0.8703, 0.2775, 0.3298 |
+| DAMBROS_edhh_noc | float64 | 0 | 0 | 426 | 0.0, 0.8481, 0.0498, 0.8262, 1.0, 0.8776, 0.3679, 0.0439, 0.0471, 0.0165 |
+| DAMBROS_edhh_noi | float64 | 0 | 0 | 2130 | 0.0, 0.0151, 0.8209, 0.006, 0.117, 0.0426, 0.2947, 0.0211, 0.0062, 0.1263 |
+| DAMBROS_edhh_rfc | float64 | 0 | 0 | 2669 | 0.0, 0.823, 0.015, 0.006, 0.0211, 0.1191, 0.3017, 0.0436, 0.0997, 0.0159 |
+| DAMBROS_edhh_tloc | float64 | 0 | 0 | 3802 | 0.0, 0.8928, 0.7345, 0.0457, 0.7638, 0.4153, 0.0138, 0.7884, 0.095, 0.873 |
+| DAMBROS_edhh_tna | float64 | 0 | 0 | 1656 | 0.0, 0.0175, 0.3594, 0.0066, 0.0063, 0.0486, 0.049, 0.0171, 0.0232, 0.0168 |
+| DAMBROS_edhh_tna-tnla | float64 | 0 | 0 | 652 | 0.0, 0.0181, 0.0066, 0.3613, 0.0484, 0.0492, 0.0176, 0.0183, 0.9837, 0.9435 |
+| DAMBROS_edhh_tna-tnpa | float64 | 0 | 0 | 1477 | 0.0, 0.049, 0.0483, 0.006, 0.0175, 0.0233, 0.9404, 1.0, 0.1336, 0.0183 |
+| DAMBROS_edhh_tnlpm | float64 | 0 | 0 | 1548 | 0.0, 0.0064, 0.36, 0.0154, 0.8624, 0.1196, 0.3263, 0.8033, 0.3239, 0.0162 |
+| DAMBROS_edhh_tnm | float64 | 0 | 0 | 2267 | 0.0, 0.9291, 0.0169, 0.91, 0.3075, 0.3274, 0.0061, 0.3482, 0.131, 0.3588 |
+| DAMBROS_edhh_tnm-tnlm | float64 | 0 | 0 | 1046 | 0.0, 0.9438, 0.0169, 0.3505, 0.0065, 0.9321, 0.3483, 0.3505, 0.3588, 0.1331 |
+| DAMBROS_edhh_tnm-tnpm | float64 | 0 | 0 | 1473 | 0.0, 0.3583, 0.0486, 0.0169, 0.8894, 0.0158, 0.3497, 0.0242, 0.0493, 0.1278 |
+| DAMBROS_edhh_tnpa | float64 | 0 | 0 | 578 | 0.0, 0.0175, 0.0066, 0.3602, 0.1784, 0.9619, 0.1305, 0.0163, 0.1353, 0.9031 |
+| DAMBROS_edhh_wmc | float64 | 0 | 0 | 2841 | 0.0, 0.9208, 0.8058, 0.0147, 0.0061, 0.0874, 0.8833, 0.0219, 0.3182, 0.8251 |
+| DAMBROS_edpchu_cbo | float64 | 0 | 0 | 1742 | 0.0, 0.3716, 1.01, 0.0503, 0.0185, 0.1367, 0.0005, 0.0068, 0.0253, 0.187 |
+| DAMBROS_edpchu_dit | float64 | 0 | 0 | 551 | 0.0, 0.1367, 0.0503, 0.0253, 1.01, 0.0185, 0.0001, 0.0068, 0.0002, 0.0034 |
+| DAMBROS_edpchu_lcom5 | float64 | 0 | 0 | 813 | 0.0, 1.01, 0.3716, 0.1367, 0.0503, 0.0185, 0.0253, 0.136, 0.0068, 0.3697 |
+| DAMBROS_edpchu_nii | float64 | 0 | 0 | 3306 | 0.0, 1.01, 0.3716, 0.1367, 0.0503, 0.0185, 0.0253, 0.187, 1.02, 0.3752 |
+| DAMBROS_edpchu_noc | float64 | 0 | 0 | 454 | 0.0, 1.01, 0.3716, 0.0503, 0.1367, 0.0185, 1.02, 0.0002, 0.0034, 0.187 |
+| DAMBROS_edpchu_noi | float64 | 0 | 0 | 2111 | 0.0, 0.3716, 1.01, 0.1367, 0.0185, 0.0503, 0.0253, 0.187, 1.02, 0.0068 |
+| DAMBROS_edpchu_rfc | float64 | 0 | 0 | 2647 | 0.0, 0.1367, 1.01, 0.3716, 0.0185, 0.0503, 1.02, 0.3752, 0.0068, 0.0508 |
+| DAMBROS_edpchu_tloc | float64 | 0 | 0 | 5532 | 0.0, 1.01, 0.3716, 1.02, 0.0503, 0.1367, 0.0185, 1.3816, 1.03, 0.3752 |
+| DAMBROS_edpchu_tna | float64 | 0 | 0 | 1538 | 0.0, 1.01, 0.3716, 0.0185, 0.0503, 0.1367, 0.0068, 0.187, 1.3816, 0.0253 |
+| DAMBROS_edpchu_tna-tnla | float64 | 0 | 0 | 809 | 0.0, 0.0185, 0.3716, 1.01, 0.0503, 0.0068, 0.1367, 0.187, 1.3816, 0.0756 |
+| DAMBROS_edpchu_tna-tnpa | float64 | 0 | 0 | 1370 | 0.0, 1.01, 0.3716, 0.0503, 0.1367, 0.0185, 1.3816, 0.187, 0.0068, 0.0187 |
+| DAMBROS_edpchu_tnlpm | float64 | 0 | 0 | 1505 | 0.0, 1.01, 0.3716, 0.1367, 0.0503, 0.0185, 0.0068, 0.3752, 0.0253, 0.187 |
+| DAMBROS_edpchu_tnm | float64 | 0 | 0 | 2392 | 0.0, 0.3716, 1.01, 0.1367, 0.0503, 0.0185, 0.0508, 0.0068, 1.3816, 0.187 |
+| DAMBROS_edpchu_tnm-tnlm | float64 | 0 | 0 | 1365 | 0.0, 0.3716, 1.01, 0.1367, 0.0503, 0.0185, 0.0068, 0.0508, 1.3816, 0.3901 |
+| DAMBROS_edpchu_tnm-tnpm | float64 | 0 | 0 | 1457 | 0.0, 0.0185, 0.1367, 0.3716, 1.01, 0.0503, 0.3752, 0.0068, 1.3816, 0.187 |
+| DAMBROS_edpchu_tnpa | float64 | 0 | 0 | 787 | 0.0, 0.0185, 0.3716, 0.0068, 0.1367, 1.01, 0.187, 0.0503, 0.0253, 0.0756 |
+| DAMBROS_edpchu_wmc | float64 | 0 | 0 | 2901 | 0.0, 1.01, 0.1367, 0.3716, 0.0185, 0.0503, 1.02, 0.3752, 0.0508, 0.187 |
+| DAMBROS_hh_cbo | float64 | 0 | 0 | 1648 | 0.0, 0.8691, 0.8706, 1.0, 0.8995, 0.9669, 0.981, 0.9799, 0.8721, 0.8633 |
+| DAMBROS_hh_dit | float64 | 0 | 0 | 325 | 0.0, 0.9913, 0.9914, 1.9965, 1.0, 1.9932, 3.0, 1.9497, 1.0, 0.9874 |
+| DAMBROS_hh_lcom5 | float64 | 0 | 0 | 669 | 0.0, 1.0, 0.7908, 2.0, 0.8253, 0.9183, 0.8062, 0.7452, 0.8246, 3.0 |
+| DAMBROS_hh_nii | float64 | 0 | 0 | 3319 | 0.0, 0.7453, 1.6242, 0.7667, 1.0, 0.8635, 2.0, 0.8926, 0.7511, 0.7543 |
+| DAMBROS_hh_noc | float64 | 0 | 0 | 350 | 0.0, 1.0, 0.8481, 2.0, 0.9183, 0.8262, 0.8776, 0.9027, 0.9455, 2.7549 |
+| DAMBROS_hh_noi | float64 | 0 | 0 | 1962 | 0.0, 0.8254, 0.8209, 0.8896, 1.0, 0.8645, 0.856, 0.801, 1.6814, 0.918 |
+| DAMBROS_hh_rfc | float64 | 0 | 0 | 2520 | 0.0, 0.823, 0.8171, 0.8974, 1.683, 0.8202, 0.8803, 0.875, 0.7369, 1.0 |
+| DAMBROS_hh_tloc | float64 | 0 | 0 | 3650 | 0.0, 0.8928, 0.7345, 0.9179, 0.7638, 0.4153, 0.7559, 0.7884, 0.702, 0.873 |
+| DAMBROS_hh_tna | float64 | 0 | 0 | 1505 | 0.0, 0.9546, 1.0, 0.9769, 0.982, 0.9277, 0.9753, 0.9843, 0.9334, 1.8485 |
+| DAMBROS_hh_tna-tnla | float64 | 0 | 0 | 578 | 0.0, 0.9865, 1.0, 0.9851, 0.982, 0.9728, 0.9877, 2.0, 0.9635, 0.9837 |
+| DAMBROS_hh_tna-tnpa | float64 | 0 | 0 | 1337 | 0.0, 1.0, 0.984, 0.9711, 0.8904, 0.9578, 1.8603, 1.0, 0.9404, 0.9873 |
+| DAMBROS_hh_tnlpm | float64 | 0 | 0 | 1419 | 0.0, 1.0, 0.9442, 0.9787, 0.8624, 0.8424, 2.0, 0.884, 0.8871, 0.8033 |
+| DAMBROS_hh_tnm | float64 | 0 | 0 | 2118 | 0.0, 0.9291, 0.9204, 0.91, 0.8358, 0.8899, 0.911, 0.9465, 0.9754, 0.9683 |
+| DAMBROS_hh_tnm-tnlm | float64 | 0 | 0 | 958 | 0.0, 0.9438, 0.9253, 1.0, 0.9527, 0.9583, 0.9321, 0.9469, 0.9527, 0.9754 |
+| DAMBROS_hh_tnm-tnpm | float64 | 0 | 0 | 1339 | 0.0, 0.9739, 0.976, 0.9238, 1.0, 0.8894, 0.8618, 0.9505, 1.9308, 0.9899 |
+| DAMBROS_hh_tnpa | float64 | 0 | 0 | 510 | 0.0, 0.9571, 0.9868, 0.9791, 1.0, 1.9261, 0.9619, 0.9645, 0.8892, 0.9031 |
+| DAMBROS_hh_wmc | float64 | 0 | 0 | 2698 | 0.0, 0.9208, 0.8058, 0.8001, 0.9024, 0.6459, 0.8833, 1.749, 0.865, 0.8251 |
+| DAMBROS_hwh_cbo | float64 | 0 | 0 | 3739 | 0.0, 0.0053, 0.005, 0.0173, 0.0152, 0.0223, 0.0037, 0.3333, 0.5, 0.0084 |
+| DAMBROS_hwh_dit | float64 | 0 | 0 | 629 | 0.0, 0.01, 0.0382, 0.0181, 0.0532, 0.0435, 0.046, 0.0476, 0.072, 0.0714 |
+| DAMBROS_hwh_lcom5 | float64 | 0 | 0 | 1313 | 0.0, 0.5, 1.0, 0.3333, 0.0237, 0.0242, 0.6122, 0.25, 0.019, 0.3061 |
+| DAMBROS_hwh_nii | float64 | 0 | 0 | 6882 | 0.0, 0.0002, 0.0055, 1.0, 0.0005, 0.0097, 0.0269, 0.0051, 0.0028, 0.0108 |
+| DAMBROS_hwh_noc | float64 | 0 | 0 | 571 | 0.0, 0.5, 0.3333, 0.0053, 0.0105, 1.0, 0.6122, 0.0772, 1.5, 0.9183 |
+| DAMBROS_hwh_noi | float64 | 0 | 0 | 4453 | 0.0, 0.5, 0.0042, 0.0024, 0.004, 0.003, 0.0076, 0.0079, 1.0, 0.0241 |
+| DAMBROS_hwh_rfc | float64 | 0 | 0 | 5914 | 0.0, 0.0022, 0.5, 0.0029, 0.0027, 0.0401, 0.0054, 0.0148, 0.0231, 0.0317 |
 
-(3,199 more rows not shown)
+(3,198 more rows not shown)
 
 </details>
 
@@ -377,78 +375,78 @@ The source counts a bug however long after the release it was fixed, so the rele
 
 | defect_within_1y | count | pct |
 |---|---|---|
-| No | 108992 | 96.4 |
-| Yes | 4074 | 3.6 |
+| No | 108343 | 96.4 |
+| Yes | 4045 | 3.6 |
 
 ### Numeric features
 
 <details>
-<summary>Show the table (3,257 rows)</summary>
+<summary>Show the table (3,256 rows)</summary>
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
-| release_year | 113066 | 2013.56 | 2.45811 | 2005 | 2016 |
-| AST_annotation | 113066 | 2.13141 | 6.8944 | 0 | 332 |
-| AST_annotationdeclaration | 113066 | 0.0102949 | 0.106234 | 0 | 3 |
-| AST_annotationmethod | 113066 | 0.0132401 | 0.214892 | 0 | 8 |
-| AST_arraycreator | 113066 | 0.67986 | 4.54504 | 0 | 235 |
-| AST_arrayinitializer | 113066 | 0.42446 | 9.38557 | 0 | 1029 |
-| AST_arrayselector | 113066 | 2.33567 | 14.0612 | 0 | 787 |
-| AST_assertstatement | 113066 | 0.137495 | 1.27086 | 0 | 56 |
-| AST_assignment | 113066 | 7.62287 | 26.4098 | 0 | 1112 |
-| AST_basictype | 113066 | 11.05 | 61.9685 | 0 | 3984 |
-| AST_binaryoperation | 113066 | 20.4398 | 106.966 | 0 | 4013 |
-| AST_blockstatement | 113066 | 8.87805 | 28.8175 | 0 | 1225 |
-| AST_breakstatement | 113066 | 0.52273 | 3.59513 | 0 | 264 |
-| AST_cast | 113066 | 2.46976 | 52.567 | 0 | 3861 |
-| AST_catchclause | 113066 | 1.1894 | 5.66386 | 0 | 188 |
-| AST_classcreator | 113066 | 5.68686 | 17.7147 | 0 | 479 |
-| AST_classdeclaration | 113066 | 1.17182 | 1.79422 | 0 | 46 |
-| AST_classreference | 113066 | 0.746042 | 5.37094 | 0 | 496 |
-| AST_compilationunit | 113066 | 0.999867 | 0.0115174 | 0 | 1 |
-| AST_constantdeclaration | 113066 | 0.178834 | 2.42783 | 0 | 344 |
-| AST_constructordeclaration | 113066 | 1.20513 | 2.23692 | 0 | 111 |
-| AST_continuestatement | 113066 | 0.180355 | 1.5478 | 0 | 81 |
-| AST_dostatement | 113066 | 0.0215892 | 0.649185 | 0 | 166 |
-| AST_elementarrayvalue | 113066 | 0.0263474 | 0.392794 | 0 | 37 |
-| AST_elementvaluepair | 113066 | 0.124423 | 2.8826 | 0 | 316 |
-| AST_enhancedforcontrol | 113066 | 0.602321 | 2.28824 | 0 | 76 |
-| AST_enumbody | 113066 | 0.0354483 | 0.23398 | 0 | 14 |
-| AST_enumconstantdeclaration | 113066 | 0.271001 | 4.30102 | 0 | 328 |
-| AST_explicitconstructorinvocation | 113066 | 0.147259 | 0.672709 | 0 | 22 |
-| AST_fielddeclaration | 113066 | 4.10827 | 9.84129 | 0 | 485 |
-| AST_forcontrol | 113066 | 0.797242 | 4.21343 | 0 | 237 |
-| AST_formalparameter | 113066 | 12.3967 | 28.4505 | 0 | 837 |
-| AST_forstatement | 113066 | 1.39956 | 5.13446 | 0 | 243 |
-| AST_ifstatement | 113066 | 7.53165 | 27.576 | 0 | 846 |
-| AST_import | 113066 | 7.47354 | 9.62539 | 0 | 168 |
-| AST_innerclasscreator | 113066 | 0.000424531 | 0.027895 | 0 | 3 |
-| AST_interfacedeclaration | 113066 | 0.159164 | 0.519497 | 0 | 37 |
-| AST_lambdaexpression | 113066 | 6.19107e-05 | 0.00786813 | 0 | 1 |
-| AST_literal | 113066 | 32.3196 | 173.576 | 0 | 6938 |
-| AST_localvariabledeclaration | 113066 | 10.1737 | 35.6314 | 0 | 940 |
-| AST_memberreference | 113066 | 57.7645 | 181.43 | 0 | 5789 |
-| AST_methoddeclaration | 113066 | 8.72259 | 22.877 | 0 | 1480 |
-| AST_methodinvocation | 113066 | 36.8689 | 122.812 | 0 | 4118 |
-| AST_node_count | 113066 | 352.529 | 1044.08 | 0 | 37452 |
-| AST_packagedeclaration | 113066 | 0.999575 | 0.0205999 | 0 | 1 |
-| AST_referencetype | 113066 | 42.837 | 187.108 | 0 | 14389 |
-| AST_returnstatement | 113066 | 7.45312 | 24.3626 | 0 | 1572 |
-| AST_statement | 113066 | 0.00541277 | 0.125988 | 0 | 10 |
-| AST_statementexpression | 113066 | 19.511 | 62.1476 | 0 | 2065 |
-| AST_superconstructorinvocation | 113066 | 0.43655 | 1.29619 | 0 | 44 |
-| AST_supermemberreference | 113066 | 0.00107902 | 0.0499297 | 0 | 4 |
-| AST_supermethodinvocation | 113066 | 0.24346 | 1.41344 | 0 | 44 |
-| AST_switchstatement | 113066 | 0.139626 | 0.970756 | 0 | 35 |
-| AST_switchstatementcase | 113066 | 0.662808 | 4.94277 | 0 | 208 |
-| AST_synchronizedstatement | 113066 | 0.0802098 | 0.901556 | 0 | 66 |
-| AST_ternaryexpression | 113066 | 0.485159 | 2.39048 | 0 | 84 |
-| AST_this | 113066 | 2.74497 | 8.93516 | 0 | 464 |
-| AST_throwstatement | 113066 | 1.77365 | 7.75369 | 0 | 215 |
-| AST_tryresource | 113066 | 0.00950772 | 0.338102 | 0 | 64 |
-| AST_trystatement | 113066 | 0.997479 | 4.18218 | 0 | 188 |
+| release_year | 112388 | 2013.53 | 2.51841 | 2002 | 2016 |
+| AST_annotation | 112388 | 2.10062 | 6.84387 | 0 | 332 |
+| AST_annotationdeclaration | 112388 | 0.0104371 | 0.106918 | 0 | 3 |
+| AST_annotationmethod | 112388 | 0.0134 | 0.215882 | 0 | 8 |
+| AST_arraycreator | 112388 | 0.68163 | 4.56198 | 0 | 235 |
+| AST_arrayinitializer | 112388 | 0.43122 | 9.47518 | 0 | 1029 |
+| AST_arrayselector | 112388 | 2.3489 | 14.1073 | 0 | 787 |
+| AST_assertstatement | 112388 | 0.138191 | 1.27457 | 0 | 56 |
+| AST_assignment | 112388 | 7.64389 | 26.5009 | 0 | 1112 |
+| AST_basictype | 112388 | 11.0783 | 62.2011 | 0 | 3984 |
+| AST_binaryoperation | 112388 | 20.5554 | 107.365 | 0 | 4013 |
+| AST_blockstatement | 112388 | 8.94502 | 29.0193 | 0 | 1225 |
+| AST_breakstatement | 112388 | 0.524718 | 3.62238 | 0 | 264 |
+| AST_cast | 112388 | 2.4801 | 52.7268 | 0 | 3861 |
+| AST_catchclause | 112388 | 1.19557 | 5.69012 | 0 | 188 |
+| AST_classcreator | 112388 | 5.68539 | 17.7657 | 0 | 479 |
+| AST_classdeclaration | 112388 | 1.16765 | 1.78551 | 0 | 46 |
+| AST_classreference | 112388 | 0.74629 | 5.38423 | 0 | 496 |
+| AST_compilationunit | 112388 | 0.999786 | 0.0146117 | 0 | 1 |
+| AST_constantdeclaration | 112388 | 0.180918 | 2.43921 | 0 | 344 |
+| AST_constructordeclaration | 112388 | 1.20212 | 2.23454 | 0 | 111 |
+| AST_continuestatement | 112388 | 0.181532 | 1.55312 | 0 | 81 |
+| AST_dostatement | 112388 | 0.0217639 | 0.651321 | 0 | 166 |
+| AST_elementarrayvalue | 112388 | 0.0264441 | 0.394236 | 0 | 37 |
+| AST_elementvaluepair | 112388 | 0.124141 | 2.88652 | 0 | 316 |
+| AST_enhancedforcontrol | 112388 | 0.601016 | 2.29226 | 0 | 76 |
+| AST_enumbody | 112388 | 0.0352351 | 0.233859 | 0 | 14 |
+| AST_enumconstantdeclaration | 112388 | 0.270136 | 4.31197 | 0 | 328 |
+| AST_explicitconstructorinvocation | 112388 | 0.147302 | 0.675541 | 0 | 22 |
+| AST_fielddeclaration | 112388 | 4.10388 | 9.86159 | 0 | 485 |
+| AST_forcontrol | 112388 | 0.802292 | 4.23346 | 0 | 237 |
+| AST_formalparameter | 112388 | 12.4078 | 28.5872 | 0 | 837 |
+| AST_forstatement | 112388 | 1.40331 | 5.15405 | 0 | 243 |
+| AST_ifstatement | 112388 | 7.58977 | 27.8093 | 0 | 846 |
+| AST_import | 112388 | 7.4533 | 9.62989 | 0 | 168 |
+| AST_innerclasscreator | 112388 | 0.000444887 | 0.0286077 | 0 | 3 |
+| AST_interfacedeclaration | 112388 | 0.160026 | 0.520167 | 0 | 37 |
+| AST_lambdaexpression | 112388 | 6.22842e-05 | 0.00789183 | 0 | 1 |
+| AST_literal | 112388 | 32.5101 | 174.209 | 0 | 6938 |
+| AST_localvariabledeclaration | 112388 | 10.2164 | 35.7465 | 0 | 940 |
+| AST_memberreference | 112388 | 57.9812 | 182.212 | 0 | 5789 |
+| AST_methoddeclaration | 112388 | 8.72187 | 22.9495 | 0 | 1480 |
+| AST_methodinvocation | 112388 | 36.9848 | 123.225 | 0 | 4118 |
+| AST_node_count | 112388 | 353.604 | 1048.15 | 0 | 37452 |
+| AST_packagedeclaration | 112388 | 0.999493 | 0.0225149 | 0 | 1 |
+| AST_referencetype | 112388 | 42.9025 | 187.67 | 0 | 14389 |
+| AST_returnstatement | 112388 | 7.48322 | 24.5518 | 0 | 1572 |
+| AST_statement | 112388 | 0.00565897 | 0.136708 | 0 | 16 |
+| AST_statementexpression | 112388 | 19.5682 | 62.3744 | 0 | 2065 |
+| AST_superconstructorinvocation | 112388 | 0.435981 | 1.2951 | 0 | 44 |
+| AST_supermemberreference | 112388 | 0.00104993 | 0.0486387 | 0 | 4 |
+| AST_supermethodinvocation | 112388 | 0.245062 | 1.43215 | 0 | 44 |
+| AST_switchstatement | 112388 | 0.139632 | 0.978525 | 0 | 35 |
+| AST_switchstatementcase | 112388 | 0.659804 | 4.96725 | 0 | 208 |
+| AST_synchronizedstatement | 112388 | 0.0821796 | 0.909733 | 0 | 66 |
+| AST_ternaryexpression | 112388 | 0.488184 | 2.40492 | 0 | 84 |
+| AST_this | 112388 | 2.74788 | 8.96797 | 0 | 464 |
+| AST_throwstatement | 112388 | 1.77219 | 7.78823 | 0 | 215 |
+| AST_tryresource | 112388 | 0.00956508 | 0.339119 | 0 | 64 |
+| AST_trystatement | 112388 | 1.00305 | 4.20253 | 0 | 188 |
 
-(3,197 more rows not shown)
+(3,196 more rows not shown)
 
 </details>
 
@@ -456,13 +454,13 @@ The source counts a bug however long after the release it was fixed, so the rele
 
 | column | rank | value | count | pct |
 |---|---|---|---|---|
-| defect_within_1y | 1 | No | 108992 | 96.4 |
-| defect_within_1y | 2 | Yes | 4074 | 3.6 |
-| project | 1 | manifoldcf | 19125 | 16.91 |
-| project | 2 | calcite | 13070 | 11.56 |
-| project | 3 | mahout | 8866 | 7.84 |
-| project | 4 | deltaspike | 7639 | 6.76 |
-| project | 5 | tika | 7453 | 6.59 |
+| defect_within_1y | 1 | No | 108343 | 96.4 |
+| defect_within_1y | 2 | Yes | 4045 | 3.6 |
+| project | 1 | manifoldcf | 19125 | 17.02 |
+| project | 2 | calcite | 13070 | 11.63 |
+| project | 3 | mahout | 8866 | 7.89 |
+| project | 4 | deltaspike | 7639 | 6.8 |
+| project | 5 | tika | 7453 | 6.63 |
 
 ## Build
 
