@@ -111,6 +111,7 @@ collections:
 - RamanBench
 - TabBench-Bio
 - ScoringBench (multivariate)
+- ScoringBench (univariate)
 - ChemPile
 - tabular-dl-more-data
 - Vectorizing Strings
