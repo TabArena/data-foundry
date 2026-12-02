@@ -42,6 +42,7 @@ Y_CODES = np.searchsorted(CLASSES, Y_MULTI)
 EXPECTED = {
     "roc_auc": (Y_BIN, P_BIN, skm.roc_auc_score(Y01, P_BIN)),
     "average_precision": (Y_BIN, P_BIN, skm.average_precision_score(Y01, P_BIN)),
+    "partial_roc_auc": (Y_BIN, P_BIN, skm.roc_auc_score(Y01, P_BIN, max_fpr=0.005)),
     "f1": (Y_BIN, L_BIN, skm.f1_score(Y_BIN, L_BIN, pos_label="yes")),
     "precision": (Y_BIN, L_BIN, skm.precision_score(Y_BIN, L_BIN, pos_label="yes")),
     "recall": (Y_BIN, L_BIN, skm.recall_score(Y_BIN, L_BIN, pos_label="yes")),
@@ -69,6 +70,7 @@ EXPECTED = {
 PARAMS = {
     "mean_tweedie_deviance": {"power": 1.5, "min_prediction": 1e-9},
     "mean_poisson_deviance": {"min_prediction": 1e-9},
+    "partial_roc_auc": {"max_fpr": 0.005},
 }
 """The params a standard metric needs for its reference value."""
 
@@ -109,6 +111,7 @@ def test_the_registry_is_the_source_of_known_metrics() -> None:
     standard = {name for name, d in METRICS.items() if d.kind == "standard"}
     assert m.known_metrics()["binary_classification"] & standard == {
         "roc_auc",
+        "partial_roc_auc",
         "average_precision",
         "log_loss",
         "accuracy",
@@ -838,3 +841,25 @@ def test_an_average_over_the_classes_counts_every_class_of_labels(name: str) -> 
     assert score(spec, y_true, y_pred) == pytest.approx(skm.f1_score(y_true, y_pred, average=average))
     if name == "f1_macro":
         assert score(spec, y_true, y_pred, labels=["a", "b", "c"]) == pytest.approx(score(spec, y_true, y_pred) * 2 / 3)
+
+
+def test_partial_roc_auc_equals_scikit_learn_and_mcclish_by_hand() -> None:
+    """scikit-learn's standardised partial AUC at several bounds, ties too; McClish's formula by hand; params."""
+    rng = np.random.default_rng(3)
+    y = (rng.uniform(size=20000) < 0.5).astype(int)
+    s = rng.normal(size=20000) + 2.0 * y
+    for max_fpr in (0.001, 0.005, 0.1, 0.5):
+        spec = Metric.source("partial_roc_auc", params={"max_fpr": max_fpr})
+        for scores in (s, np.round(s, 1)):
+            expected = skm.roc_auc_score(y, scores, max_fpr=max_fpr)
+            assert score(spec, y, scores) == pytest.approx(expected, rel=1e-12)
+    # 2 negatives, 2 positives, a positive ranked first and a negative second: up to FPR 0.5 the curve holds TPR 0.5,
+    # so A = 0.25, A_min = 0.125, A_max = 0.5 and the standardised score is 0.5 * (1 + 0.125 / 0.375) = 2/3.
+    spec = Metric.source("partial_roc_auc", params={"max_fpr": 0.5})
+    assert score(spec, [1, 0, 1, 0], [0.9, 0.8, 0.7, 0.6]) == pytest.approx(2 / 3, rel=1e-12)
+    assert np.isnan(score(spec, [0, 0, 0], [0.1, 0.2, 0.3], labels=[0, 1]))
+    with pytest.raises(ValueError, match="missing param"):
+        Metric.source("partial_roc_auc")
+    for bad in (0, 1, 1.5, True, "0.005"):
+        with pytest.raises(ValueError, match="max_fpr"):
+            Metric.source("partial_roc_auc", params={"max_fpr": bad})

@@ -226,6 +226,27 @@ def _roc_auc(y_true, y_pred, *, labels=None, weight=None, **_):
     return float(_sklearn_metrics().roc_auc_score(truth, _positive_proba(y_pred), sample_weight=_row_weight(weight)))
 
 
+def _check_max_fpr(params: Mapping[str, Any]) -> None:
+    _require(params, "max_fpr")
+    rate = params["max_fpr"]
+    if isinstance(rate, bool) or not isinstance(rate, (int, float)) or not 0 < rate < 1:
+        raise ValueError(f"max_fpr is a number in (0, 1), not {rate!r}.")
+
+
+def _partial_roc_auc(y_true, y_pred, *, labels=None, params, **_):
+    """The ROC AUC up to a false positive rate of ``params["max_fpr"]``, standardised by McClish (1989) so that a
+    random ranking scores 0.5 and a perfect one 1: scikit-learn's ``roc_auc_score(max_fpr=...)``. NaN when the scored
+    rows hold one class.
+
+    Tied scores form one point of the curve, so the score does not depend on the row order. The region holds
+    ``max_fpr`` times the negatives' count of false positives, so a small region over few negatives is noisy.
+    """
+    truth = _binary_truth(y_true, labels)
+    if truth.min() == truth.max():
+        return float("nan")
+    return float(_sklearn_metrics().roc_auc_score(truth, _positive_proba(y_pred), max_fpr=float(params["max_fpr"])))
+
+
 def _average_precision(y_true, y_pred, *, labels=None, **_):
     """Average precision; NaN when the scored rows hold one class (no positive, or no negative to rank against)."""
     truth = _binary_truth(y_true, labels)
@@ -542,6 +563,26 @@ METRICS: dict[str, MetricDef] = {
             row_weight=True,
             weighted_definition="area under the ROC curve, each positive-negative pair counted with w_i * w_j, w the "
             "weight input (finite, >= 0)",
+            one_class_undefined=True,
+            optimum=1.0,
+        ),
+        _standard(
+            "partial_roc_auc",
+            _BIN,
+            "proba",
+            _HIGHER,
+            _partial_roc_auc,
+            "sklearn.metrics.roc_auc_score(max_fpr=max_fpr)",
+            "area under the ROC curve up to the false positive rate max_fpr, standardised by McClish (1989): "
+            "0.5 * (1 + (A - A_min) / (A_max - A_min)), A the partial area, A_min = max_fpr^2 / 2 (the diagonal) and "
+            "A_max = max_fpr (a perfect ranking)",
+            params={
+                "max_fpr": "the false positive rate the area is taken up to, in (0, 1); required: the low-rate region "
+                "a detector operates in"
+            },
+            check_params=_check_max_fpr,
+            reference="McClish 1989, Medical Decision Making 9(3):190-195, doi 10.1177/0272989X8900900307; "
+            "scikit-learn's roc_auc_score(max_fpr=...)",
             one_class_undefined=True,
             optimum=1.0,
         ),
