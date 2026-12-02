@@ -1,5 +1,15 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-02, `tcga_pancancer_tumor_type`: Selection Bias and the split's basis (no container built)
+
+- `Selection Bias` marker (Andrej): the rows are confirmed primary tumours (394 metastatic files dropped, 368 of them
+  melanomas), while the use case types cancers of unknown primary.
+- The split's basis is declared as a tumour from another hospital and laboratory (Andrej): place leaf, with a group
+  basis naming the tissue source site and the sequencing centre and why neither is held out yet; 2.5% of test tumours
+  come from a site not seen in training. The folds are unchanged.
+- Kept as implemented (Andrej): colon and rectum merged into colorectal; samples excluded by either quality flag stay
+  out.
+
 ## 2026-12-02, `milk_nir_composition`: six test windows (no container built)
 
 - Split: six test windows instead of four (Andrej): week 4 (from 2017-06-08, train 47.8%) and week 3 from its second
