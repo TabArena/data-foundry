@@ -258,7 +258,7 @@ def test_the_cli_runs_probe_13_alone_on_the_task_time_column(monkeypatch, capsys
     data.feature_sample = None  # a hand-built stand-in for ProbeInput: 3 columns, well under the feature cap
     data.sample_features = lambda *_a, **_kw: data
     monkeypatch.setattr(inputs, "definition", lambda *_a, **_kw: SimpleNamespace(raw=None))
-    monkeypatch.setattr(inputs, "from_definition", lambda _ds: data)
+    monkeypatch.setattr(inputs, "from_definition", lambda _ds, **_kw: data)
     args = argparse.Namespace(time_on=None, period="W", tz=None, positive="1", tail=None, period_only=True)
     result = modes.probe("example", ".", args)
     assert result["target_by_period"]["period"] == "W"
