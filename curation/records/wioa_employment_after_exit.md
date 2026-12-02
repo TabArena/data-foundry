@@ -66,6 +66,16 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 **Assessment (AI, 2026-12-01):** port of the definition onto main's API and record rules; Lennart's curation is unchanged. Definition: one publication `Source` in place of the old source fields; `split_leaf = "L-ORDER.windows"`; the splits comment keeps the reasons and says why the windows are the three newest quarters. Record: `year`, `required_split` and the `Non-IID (Temporal)` tag set to the definition's values; collection type `Dated Event Log` (one exit per row with its exit date; a returning person is under a tenth of the exits, so no panel), `Samples: Over Time`, `Time: Dated`, `Target: Fixed Delay` (employment in the second quarter after exit) and `Target: Revised Later` (later files revise matured outcomes), `Entities: Recur` (returning persons by state and encrypted id), `Features: Revised Later` (each release redraws the altered wages and recodes local boards), `collection_period: Jan 2022 - Mar 2025` (the exits with an outcome in the three files). For the curator: the horizon (H) of the review. The README is not regenerated (no build).
 
+CC (2026-12-02, Andrej): age and disability, with every item that states or reveals them, stay out of the features (review issue 1, ok, A).
+
+CC (2026-12-02, Andrej): the occupation, industry and training-programme codes ship as "title [code]" from the official SOC 2018, NAICS 2022 and CIP 2020 tables, at every level the data carries (review issue 2, change, B).
+
+CC (2026-12-02, Andrej): `pirl913_indian_native_american_programs` stays and the constant-column warning is accepted, since the blank is the "not served" level (review issue 3, ok, A).
+
+CC (2026-12-02, Andrej): the three test windows of April to December 2024 stay; no January to March 2024 window (review issue 4, ok, A).
+
+CC (2026-12-02, Andrej): the horizon stays one quarter of exits per window behind a nine-month gap (review horizon, ok, A).
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it: the review panel's changes are made. Changed since the panel's draft
@@ -101,7 +111,7 @@ the dates). MET-1 and MET-8: `roc_auc` scores the ranking a follow-up list needs
 a cost.
 Quality: CLEAN-10 (codes that only mean unknown, in 7 items with no other blank, set to missing), CLEAN-11 (the tenure
 fill), CLEAN-14 (delivery mode ordered) and CLEAN-5 (calculated items that recode one kept item dropped) fixed; CLEAN-12
-open (issue 2); SPLIT-20 notes on the release codings, the one-day closures and Montana's blank wages.
+fixed (issue 2, decoded to "title [code]" from SOC 2018, NAICS 2022 and CIP 2020, 2026-12-02); SPLIT-20 notes on the release codings, the one-day closures and Montana's blank wages.
 Weighed (priority 3): gap 0 (the mediator had +; social science is not thin among the 151 accepted definitions), use
 case 0 (the mediator had +; the per-person follow-up decision is ours, fit approximate), source + (DOL's documented file
 with SPRA's record layout), shape + (1.0M exits, 162 features of mixed types, temporal), risk 0 (no leak left open; the
@@ -149,6 +159,9 @@ year, 1,023,443 over three years.
 
 * **Recommendation:** A: the state's own wage records hold the labels by each window's start, and twelve months breaks
   the training floor. **Decision:** A or B?
+
+  **Resolved (2026-12-02, Andrej):** the ok mark: as implemented (A), one quarter of exits per window behind a
+  nine-month gap. Nothing changed.
 
   [^h-s12]: **SPLIT-12** (Should): the horizon is a human judgment from the source; the curator signs off on the
     horizon and the test windows of every new temporal dataset (Lennart, 2026-11-10).
@@ -230,6 +243,10 @@ year, 1,023,443 over three years.
      `UNKNOWN_ONLY` (no other blank) and order PIRL 303 (No, Yes, Yes special disabled); restore 1205's label; rewrite
      the same texts; re-run the same checks.
 
+   **Resolved (2026-12-02, Andrej):** the ok mark: as implemented (A), drop every item that states or reveals age or
+   disability. `dataset.py`: no change to the data; the notes and the grounds decision now say the curator decided
+   (no longer pending). The record has the CC line.
+
    [^c38]: 29 CFR 38.5 lists the prohibited bases (race, color, religion, sex, national origin, age, disability,
      political affiliation or belief); 38.6(b): a recipient must not, on a prohibited basis, "Provide to an individual
      any aid, benefit, service, or training that is different, or is provided in a different manner"; 38.6(d) bars
@@ -293,6 +310,30 @@ year, 1,023,443 over three years.
    [^amend]: principles.md, "Exceptions and amendments": three exceptions of one reason make an amendment due.
      rais_employment_separation_1m issue 5 and sinan_dengue_case_screening_1m issue 4 (AI, 2026-11-09, pending).
 
+   **Resolved (2026-12-02, Andrej):** change, option B: decode to "words [code]". `dataset.py`: the occupation (PIRL
+   403, 1306, 1311, 1316), industry (404-406) and CIP (1305) codes become "title [code]" in `_clean`, from three tables
+   shipped next to it: the BLS 2018 SOC structure (every level), the Census Bureau's NAICS 2022 codes (every level, the
+   sectors 31-33, 44-45 and 48-49 as written) and NCES's CIP 2020 codes with the CIP 2010 titles of codes 2020 moved or
+   deleted. The editions follow the codes in the files, not the layout's wording (O*NET 10.0, NAICS 2012): SOC 2018
+   holds 99.9% of the coded occupation exits (O*NET 10.0 76%, SOC 2010 84%), NAICS 2022 all industry codes (NAICS 2012
+   about 90%; the retail codes 455-458 are new in 2022), and the layout links CIP 2020. Each code gets the title of the
+   most detailed level it matches, so a coarsened code reads as its parent (e.g. "Computer Occupations [15-1200]");
+   999999 reads "Wages exist, industry not known [999999]". A code no table holds keeps "[code]" (the curator's
+   instruction, in place of the Notes' raise), counted in the README decision; the bundle check has 0 errors and 0
+   warnings. The probes after the decode match the earlier ones: task probe untuned LightGBM 0.732 ROC AUC, linear
+   0.716, best single feature 0.651 (the first quarter's industry), no flag; leak probe all features 0.709, no single
+   drop moves it by more than 0.004. The record has the CC line. rais_employment_separation_1m issue 5 and sinan_dengue_case_screening_1m
+   issue 4 are not edited here.
+
+   | column | exits with a code | most detailed level | a parent level | no title, "[code]" (distinct codes) |
+   |---|---|---|---|---|
+   | PIRL 403 occupation before entry | 524,062 | 496,681 | 26,651 | 730 (3: SOC 15-1000, 31-1000, 51-5000, an older edition's minor groups) |
+   | PIRL 1306, 1311, 1316 training occupation | 290,489; 18,915; 3,364 | all | 0 | 0 |
+   | PIRL 404 industry 1st quarter before entry | 614,164 | 587,381 (24,659 of them 999999) | 26,783 | 0 |
+   | PIRL 405 industry 2nd quarter before entry | 670,825 | 643,310 (25,640 of them 999999) | 27,515 | 0 |
+   | PIRL 406 industry 3rd quarter before entry | 671,714 | 643,912 (26,366 of them 999999) | 27,802 | 0 |
+   | PIRL 1305 CIP of the training programme | 226,925 | 222,387 | 677 | 3,861 (375) |
+
 3. **Accept the constant-column warning on `pirl913_indian_native_american_programs`, as proposed?**
 
    * **Raised (AI, 2026-12-01):** a recheck against main's rules: today's check still warns
@@ -313,6 +354,10 @@ year, 1,023,443 over three years.
 
    **Notes for the AI:** on A, write the reason into `accepted_check_warnings`; on B, drop `PIRL913` in `_clean` and
    from the kept items; either way re-run `dataset check`.
+
+   **Resolved (2026-12-02, Andrej):** the ok mark: as implemented (A), keep the column and accept the warning.
+   `dataset.py`: `accepted_check_warnings` holds `dataset_constant_column` with the reason above; the record has the CC
+   line.
 
 4. **Add January to March 2024 as a fourth test window, under your exception for a training share under half?**
 
@@ -342,6 +387,9 @@ year, 1,023,443 over three years.
    **Notes for the AI:** on B, add `"2024-01-01"` to the cutoffs of `TemporalSplits`, accept `splits_train_under_half`
    with the reason after your CC line, rewrite the splits comment (four quarters, the 43.6% window and why) and the
    gap-rows sentence of the notes; re-run `dataset check` and the task, leak and later-rows probes.
+
+   **Resolved (2026-12-02, Andrej):** the ok mark: as implemented (A), three windows, April to December 2024. Nothing
+   changed.
 
    [^w15]: **SPLIT-15** (amended 2026-11-10, Lennart and Andrej): prefer windows in other years, then other seasons,
      over the windows just before the newest; the number aims at SPLIT-33's count (3 for this size). **SPLIT-14**
