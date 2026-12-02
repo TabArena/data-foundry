@@ -118,7 +118,7 @@ horizon (H).
 * **Recommendation:** A: a year is the unit fire seasons and prevention plans run on. With it, accept the check's
   warning `time_newest_period_short` (yes/no): the newest 30 days are December, as low as earlier Decembers (Gap).
   **Decision:** A or B; accept the warning, yes or no?
-  **Resolved (2026-12-02, Andrej):** the ok mark: as implemented (A), one calendar year per window, no gap. Nothing changed: the definition keeps the horizon (which years are tested stays issue 6), and the check's `time_newest_period_short` warning stays a warning, not accepted in the definition, as implemented.
+**Resolved (2026-12-02, Andrej):** the ok mark: as implemented (A), one calendar year per window, no gap. Nothing changed: the definition keeps the horizon (which years are tested stays issue 6), and the check's `time_newest_period_short` warning stays a warning, not accepted in the definition, as implemented.
 
   [^h-s12]: **SPLIT-12** (Should): the horizon is a human judgment from the source; the curator signs off on the
     horizon and the test windows of every new temporal dataset (Lennart, 2026-11-10).
