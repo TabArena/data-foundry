@@ -69,13 +69,17 @@ CC (2026-12-01, Andrej): the declared split (temporal on `milking_end`, four exp
 
 CC (2026-12-01, Andrej): the declared metric (`rmse` of fat in % w/w, the source's RMSEP) is checked, after the question whether the two are always interchangeable (review issue 4): the source combines the test residuals into a root-mean-square error with no bias correction and no SEP, the same quantity on each window; only the averaging over four windows instead of one pooled test set is the benchmark's (ranks 20 models alike, Kendall tau 0.94).
 
+CC (2026-12-02, Andrej): the raw count blocks of the sensor (sample, dark and white, 768 columns) stay out; the shipped spectrum is rebuilt from each milking's own readings, the rawest input that trains the better or an equal model with every method measured (review issue 1, discuss, Reply (a)); the precedent for reference blocks published beside a spectrum.
+
+CC (2026-12-02, Andrej): the split gets six windows: weeks 4 to 8 and week 3 from its second day, each three days long with the three-day gap, trained on 30.6% to 86.8% of the rows; week 4 (47.8%) and week 3 (30.6%) are the curator's exception to the half-data floor, granted because the source's own real-time evaluation trained on week 1 alone (horizon H, discuss, Reply (c)).
+
 **Assessment (AI, 2026-12-01):** applying the marks of 2026-12-01. Metric: the preprint (Diaz-Olivares et al. 2020, bioRxiv 10.1101/2020.06.02.129742) defines RMSEP as the test residuals "combined into a root-mean-square error of prediction"; Table 4 reports RMSEP and R2 only, the real-time fat RMSEP 0.0826% without the per-cow bias correction, which is a separate analysis; the data paper fits no model. Mean over the four windows against pooled over their milkings: ridge 0.0998 / 0.1055, PLS-15 0.1125 / 0.1162, PLS-30 on the first derivative 0.1017 / 0.1072. Issue 1 (still open): on the four windows, spectrum inputs only, ridge / PLS-15 / PLS-30 on the first derivative: rebuilt spectrum 0.0998 / 0.1125 / 0.1017; with the three count blocks beside it 0.1556 / 0.1178 / 0.1399; the blocks alone 0.2261 / 0.1178 / 0.1400; log10 of sample, dark and white 0.1922 / 0.1082 / 0.1327; log10 of sample - dark and white - dark 0.1173 / 0.1160 / 0.1003; no input with the blocks better by more than 1.2 standard errors of a bootstrap over test cows. Horizon (still open): with the 30% floor, week 4 (59 test milkings, train 47.8%) and week 3 from 2017-06-03 (50, 30.6%) can become windows; week 3 whole trains on 25.8%, week 2 on 18.2-24.6%; per-day or per-session windows inside a week share the week's training side (the days lie within the three-day gap), so at most six training sides exist at or above 30%.
 
 ## Review
 
 **Outcome:** added; the AI recommends shipping it. Milk fat (% w/w) of one milking from an on-farm near-infrared transmittance sensor on a milking robot,
 41 Holstein cows on one Belgian farm over eight weeks in 2017 (1,224 milkings), from the authors' Zenodo deposit with a
-data paper; four weekly test windows with an expanding calibration, RMSE as the source's RMSEP. The panel found that
+data paper; six weekly test windows with an expanding calibration, RMSE as the source's RMSEP. The panel found that
 the deposit's normalised spectrum was referenced with the mean dark and white readings of the whole trial week, later
 milkings and other test rows included; a test milking's spectrum therefore drew on readings up to 45 hours later (85 in
 week 1). We rebuilt it from the deposit's raw counts with each milking's own dark and white readings, the preprint's
@@ -97,11 +101,12 @@ For the curator: issue 1 (the raw instrument readings), issue 2 (`cow_id`), issu
 the spectrum guide are an across-datasets item; three record fields (`required_split`, `domain`, `tag`).
 Decided (2026-12-01, Andrej): `cow_id` kept (issue 2), the fresh cows kept (issue 3), the split and the metric checked
 (issue 4: the declared RMSE is the source's RMSEP on each window), the three record fields set to the definition's.
+Decided (2026-12-02, Andrej): the raw count blocks left out (issue 1, a); six test windows, weeks 4 to 8 and week 3 from
+its second day, two of them under the curator's exception for a training share under half (H, c).
 
-**Main points:** Two calls left: the sensor's raw readings (issue 1: the rebuilt spectrum trains the better or an equal
-model with every method measured, so leaving the blocks out is still recommended), and the horizon (H: with the 30%
-floor two more windows fit, week 4 and week 3 from its second day, six in all; no window design that keeps the
-laboratory's delay gets closer to 30).
+**Main points:** Nothing open. Decided 2026-12-02: the raw count blocks stay out (issue 1, Reply (a)); the split
+gets six windows, week 4 and week 3 from its second day added under the curator's exception for a training share
+under half (H, Reply (c)).
 
 **Record judgment:** valid. The authors' own CC BY 4.0 deposit (Zenodo 8263430) with a data paper (Data in Brief 2023)
 and a research article (Comput. Electron. Agric. 2020, read as its preprint) that name the actor, the moment and the
@@ -215,6 +220,10 @@ rows). The priority moves from 3 to 4 (gap 0, use case +, source +, shape +, ris
   - So 30 stays out of reach. The trial sampled in eight bursts, and every rule-keeping scheme gets its training sides from those bursts.
 * **Recommendation (2026-12-02):** e, the most windows that keep every rule: 3-day windows refitted at 23:00 with the three-day gap, 7 training sides. Its windows from 2017-06-02, 2017-06-08 and 2017-06-11 (30.1%, 47.8%, 49.5%) rely on your exception for a share under half; 30.1% is only just above the floor. If you prefer every window to train on all the references the robot holds when its first milking arrives, choose c (6 sides, two exceptions). If you want no exception, choose d' (5 sides). With e, the definition sets `TemporalSplits(window=3, unit="days", gap=3)` with the cutoffs 2017-07-26 23:00, 07-23 23:00, 07-11 23:00, 07-08 23:00, 06-26 23:00, 06-14 23:00, 06-11 23:00, 06-08 23:00 and 06-02 23:00. It accepts `splits_train_under_half`, `splits_dimensions_off_protocol` and `meta_time_horizon_mismatch` with your decision's date. **Decision:** please confirm e, or choose a, b, c, d or d'.
 
+**Andrej (2026-12-02, discuss):** Reply (c): Add week 4 and week 3 from its second day. This seems like the most reasonable trade-off with fewer exceptions than e.
+
+**Resolved (2026-12-02, Andrej):** Reply (c), add week 4 and week 3 from its second day: six windows of one measurement week each, three days long with the three-day gap of the laboratory's delay, starting 2017-06-03, 2017-06-08, 2017-06-13, 2017-06-27, 2017-07-11 and 2017-07-25 (50, 59, 166, 84, 168 and 162 test milkings; trained on 30.6%, 47.8%, 52.6%, 66.2%, 73.0% and 86.8% of the rows). The two windows under half are the curator's exception to the half-data floor (down to 30%), granted by Andrej because the source's own real-time evaluation trained on week 1 alone (26.4%); week 3's first day (29 milkings) is tested in no window. In `dataset.py` the cutoffs, `task_summary.split`, the splits comment and the notes that named "the shipped windows" changed, and the definition accepts `splits_train_under_half` and `splits_dimensions_off_protocol` (6 of the 30 splits an IID split would get) with this decision; the record has the CC line. The cows seen in training: 98.7% of a window's test milkings on average (99.0% pooled). The dataset check passes and the task probe flags nothing on the six windows (linear beats the dummy on 6 of 6).
+
 **Issues for Lennart:**
 
 1. **Ship the sensor's 768 raw readings (sample, dark and white counts) as three more spectra?**
@@ -297,6 +306,10 @@ rows). The priority moves from 3 to 4 (gap 0, use case +, source +, shape +, ris
      - On the sensor side, the 256 pixels are the array's fixed positions, and each block holds that one milking's average of 100 scans. The data paper describes no correction of the counts across samples, but we cannot check this ourselves. The leak was in the deposit's own `Trans_Tot`, which used the week's mean dark and white, and the rebuild removes it.
      - Checked on the data: the spectrum rebuilt for each milking on its own, through the definition's function, matches the shipped row exactly (largest difference 0.0 over 1,224 x 256 cells). Running the definition's whole cleaning on one week alone (each of weeks 2, 3, 7 and 8), or on the rows in reverse order, also gives a largest difference of 0.0. For contrast, the deposit's week-mean referencing changes by up to 0.0036 when only half of week 8 is kept.
    * **Recommendation (2026-12-02):** a, unchanged: TabPFN, like the other three methods, trains a better model on the rebuilt spectrum than on any input with the blocks, and the shipped spectrum is a function of each milking's own readings only. **Decision:** a, b or c?
+
+   **Andrej (2026-12-02, discuss):** Reply (a): Rebuilt spectrum only - all checks are in favor of this.
+
+   **Resolved (2026-12-02, Andrej):** Reply (a), rebuilt spectrum only: the three raw count blocks (`Trans_Sample`, `Trans_Dark`, `Trans_White`, 768 columns) stay out, and the shipped spectrum is the one rebuilt from each milking's own sample, dark and white readings (256 columns). The data are unchanged; in `dataset.py` only the blocks note changed, to name the decision; the record has the CC line, which sets the precedent for reference blocks published beside a spectrum.
 
 2. **Keep the cow's id as a feature?**
 
