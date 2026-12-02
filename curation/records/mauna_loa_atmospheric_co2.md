@@ -9,6 +9,7 @@ decision_markers:
 - Time-series (Forecasting)
 collections:
 - TabArena Reject
+- ScoringBench (univariate)
 source_links:
 - https://www.openml.org/d/41187
 source_row: 286

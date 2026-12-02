@@ -4,6 +4,8 @@ name: Another-Dataset-on-used-Fiat-500-(1538-rows)
 suggestion: 'No'
 decision_markers:
 - Duplicate
+collections:
+- ScoringBench (univariate)
 original_source: Kaggle
 year: '2020'
 required_split:

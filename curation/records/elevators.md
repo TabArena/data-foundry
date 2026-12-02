@@ -10,6 +10,7 @@ decision_markers:
 collections:
 - TabArena Reject
 - TabSTAR
+- ScoringBench (univariate)
 source_links:
 - https://www.openml.org/d/216
 - https://mldata-static.ml.tu-berlin.de/repository/data/viewslug/uci-20070111-delta_elevators/1.html

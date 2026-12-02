@@ -12,6 +12,7 @@ tags:
 collections:
 - TabArena Reject
 - TabSTAR
+- ScoringBench (univariate)
 original_source: OpenML
 year: '1995'
 source_links:

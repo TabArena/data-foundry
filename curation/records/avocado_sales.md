@@ -13,6 +13,7 @@ tags:
 collections:
 - TabArena Reject
 - TabSTAR
+- ScoringBench (univariate)
 year: '2018'
 source_links:
 - https://www.kaggle.com/datasets/neuromusic/avocado-prices

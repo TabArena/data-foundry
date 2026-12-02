@@ -10,6 +10,7 @@ tags:
 - Tiny Data
 collections:
 - New (BeyondArena)
+- ScoringBench (multivariate)
 original_source: UCI
 source_links:
 - https://doi.org/10.24432/C5SC7G

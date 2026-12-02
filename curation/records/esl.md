@@ -11,6 +11,7 @@ tags:
 - Tiny Data
 collections:
 - TabArena Reject
+- ScoringBench (univariate)
 source_links:
 - https://www.openml.org/d/1027
 - https://mldata-static.ml.tu-berlin.de/repository/data/viewslug/datasets-arie_ben_david-esl/index.html

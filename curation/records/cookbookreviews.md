@@ -8,6 +8,7 @@ decision_markers:
 - Out-of-scope Task (CTR/RecSys/Ranking)
 collections:
 - TabArena Reject
+- ScoringBench (univariate)
 source_links:
 - https://www.openml.org/d/45744
 source_row: 324
