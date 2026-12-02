@@ -7,6 +7,8 @@ suggestion: TBD -> 2nd Tier
 priority: 2
 tags:
 - AI-Filled (Verify)
+collections:
+- ScoringBench (multivariate)
 year: '2017'
 domain: environmental science & climate
 problem_type: Regression

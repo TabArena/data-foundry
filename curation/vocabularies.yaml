@@ -110,6 +110,7 @@ collections:
 - MulTaBench
 - RamanBench
 - TabBench-Bio
+- ScoringBench (multivariate)
 - ChemPile
 - tabular-dl-more-data
 - Vectorizing Strings

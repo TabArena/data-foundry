@@ -8,6 +8,8 @@ priority: 3
 tags:
 - Non-IID (Grouped)
 - AI-Filled (Verify)
+collections:
+- ScoringBench (multivariate)
 original_source: Other
 year: '2020'
 domain: technology & internet

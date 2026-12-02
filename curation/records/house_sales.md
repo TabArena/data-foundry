@@ -19,6 +19,7 @@ tags:
 collections:
 - TabArena Reject
 - TabSTAR
+- ScoringBench (multivariate)
 original_source: GOV Website
 year: '2015'
 collection_period: May 2014 - May 2015

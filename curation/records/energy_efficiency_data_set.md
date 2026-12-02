@@ -8,6 +8,7 @@ decision_markers:
 - Duplicate
 collections:
 - New (BeyondArena)
+- ScoringBench (multivariate)
 source_links:
 - https://www.kaggle.com/datasets/ujjwalchowdhury/energy-efficiency-data-set
 source_row: 170

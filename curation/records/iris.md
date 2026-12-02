@@ -11,6 +11,7 @@ tags:
 - Tiny Data
 collections:
 - TabArena Reject
+- ScoringBench (multivariate)
 source_links:
 - https://github.com/EpistasisLab/pmlb/blob/master/datasets/iris/metadata.yaml
 source_row: 562
