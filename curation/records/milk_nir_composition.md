@@ -190,7 +190,7 @@ rows). The priority moves from 3 to 4 (gap 0, use case +, source +, shape +, ris
   [^h-a1]: **SPLIT-14** (Must): a training side under half the rows only with the curator's exception, never under 30%.
   [^h-a2]: **SPLIT-15**: windows count by their training sides; folds that share one training side are one split, so the training side must vary.
 
-* **Answer (AI, 2026-12-02):** Correct: the sources give a gap but no horizon. The most windows under every rule are seven training sides: refit every three days at 23:00. Six (option c) if each window is to hold one sampling burst whole, and five if no window may train on under half.
+**Answer (AI, 2026-12-02):** Correct: the sources give a gap but no horizon. The most windows under every rule are seven training sides: refit every three days at 23:00. Six (option c) if each window is to hold one sampling burst whole, and five if no window may train on under half.
   - What the sources give:
     - The data paper and the preprint (Diaz-Olivares et al. 2020, bioRxiv 10.1101/2020.06.02.129742) give the laboratory's delay ("within three days after sample collection"; "within no more than three days").
     - The preprint's real-time evaluation trains once on week 1 and validates "on all subsequent samples ... over the following seven weeks".
@@ -298,7 +298,7 @@ rows). The priority moves from 3 to 4 (gap 0, use case +, source +, shape +, ris
 
    **Notes for the AI:** on b, the issue's notes above; on c, the same renaming and three `Spectrum` declarations, with the rebuilt spectrum and its declaration removed, and `task_summary` and the spectrum notes rewritten; either way re-run `dataset check` and the leak, task and hidden-group probes.
 
-   * **Answer (AI, 2026-12-02):** TabPFN gets worse with the blocks too, so the recommendation stays a; the shipped 256 columns carry nothing from other rows.
+   **Answer (AI, 2026-12-02):** TabPFN gets worse with the blocks too, so the recommendation stays a; the shipped 256 columns carry nothing from other rows.
      - TabPFN: version 3.5 (checkpoint of 2026-09-09, the newest the installed package loads), default regressor, untuned, on a GPU, the same four windows, inputs and bootstrap as the table above (its column, dated 2026-12-02). Its feature limit for this version is 20,000 columns, so the 1,024 columns of spectrum + blocks went in whole. Each of its 8 ensemble members reads at most 768 columns, so on the 1,024-column input the package's own balanced feature subsampling gave each member 768 of them, and every column was read by some member; nothing was dropped by hand.
      - Read: with TabPFN every input with the blocks is worse than the rebuilt spectrum by 0.016 to 0.041 (2.6 to 6.1 standard errors). TabPFN on the rebuilt spectrum (0.1249) is itself 0.025 worse than ridge (SE 0.006, paired, 0.0998 refitted here) and is behind ridge on 4 of 4 windows (0.113 / 0.162 / 0.115 / 0.110 against 0.059 / 0.148 / 0.103 / 0.089). So the recommendation does not change.
      - Kumo: not run. It is a relational foundation model served through a hosted API that needs an account, and this task is one table with no linked tables for it to use; we do not send the data to outside services.
