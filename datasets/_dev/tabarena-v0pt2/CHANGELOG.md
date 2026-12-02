@@ -1,5 +1,14 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-02, `wioa_employment_after_exit`: codes decoded (no container built)
+
+- Occupation (PIRL 403, 1306, 1311, 1316), industry (404 to 406) and field-of-study (1305) codes are decoded into
+  "title [code]" (Andrej), from the official SOC 2018, NAICS 2022 and CIP 2020 tables shipped beside the definition
+  (the editions the codes in the files belong to; the record layout names older ones). A coarsened code reads as its
+  parent; a code no table holds keeps "[code]" (730 occupation and 3,861 CIP exits).
+- The constant-column warning on PIRL 913 is accepted: blank is the "not served" level. Kept as implemented (Andrej):
+  age and disability and the items that reveal them stay out; three windows, April to December 2024.
+
 ## 2026-12-02, `tcga_pancancer_tumor_type`: Selection Bias and the split's basis (no container built)
 
 - `Selection Bias` marker (Andrej): the rows are confirmed primary tumours (394 metastatic files dropped, 368 of them
