@@ -62,6 +62,7 @@ CC (2026-12-02, Andrej): both quality flags of the source stay dropped, `Do_not_
 CC (2026-12-02, Andrej): marked `Selection Bias`: the rows are confirmed, untreated primaries of high tumour content while the use case types metastases of unknown primary; the gap is named in `fit_reason` (review issue 5, change, b).
 CC (2026-12-02, Andrej): the split's declared basis is a tumour from another hospital and laboratory: the forced random leaf with a group basis on the tissue source site and the sequencing centre, the folds unchanged (review issue 6, change, b).
 CC (2026-12-03, Andrej): whole hospital sites are held out, the leukaemia's single site split by patient; the definition moves from the forced random leaf to the place leaf with whole groups held out (`UnseenGroup`), and the sequencing laboratory stays untested (review issue 3, change, B).
+CC (2026-12-03, Andrej): the oesophageal, stomach, ovarian and leukaemia tumours, the four types sequenced only at BCGSC, are dropped: 28 classes and 8,596 rows ship, and every remaining site is a group of its own (review issue 1, change, B).
 
 **Assessment (AI, 2026-11-08):** distinct from treehouse_pediatric_tumor_type, whose paediatric cut holds 366 TCGA tumours: 33 adult TCGA projects against 111 paediatric diagnoses (PROV-7). A tumour-type task over the whole Treehouse compendium would be a version of this one (PROV-6), so only Treehouse's paediatric cut ships.
 
@@ -71,17 +72,17 @@ CC (2026-12-03, Andrej): whole hospital sites are held out, the leukaemia's sing
 
 ## Review
 
-**Outcome:** added. The cancer type of a TCGA primary tumour (32 classes: we merged the colon and rectum projects into one colorectal class, issue 2) from its RNA-seq
-expression: 9,724 patients x 58,383 genes, raw TPM from the GDC's per-sample STAR-Counts files (Data Release 46.0),
-the task of Hoadley et al. (2018, Cell), folds that hold out whole hospital sites (issue 3), fallback log loss. The AI recommends shipping it. No leak,
-copy or shortcut was found; the scores are optimistic for a new laboratory, because plates and sequencing
-centres follow the cancer type. Value: ROC AUC is near 1 for every model, but log loss still separates them (linear 0.11 to 0.17, LightGBM 0.17 to 0.24, random forest 0.35, against 3.24 for the class frequencies). Quality: the source's quality flags drop 404 files, the 2,277 all-zero genes are dropped, and raw TPM ships. Three probe runs on all 58,383 genes did not finish (the hidden-group probe, the task
+**Outcome:** added. The cancer type of a TCGA primary tumour (28 classes: we merged the colon and rectum projects into one colorectal class, issue 2, and dropped the four types sequenced only at BCGSC, issue 1) from its RNA-seq
+expression: 8,596 patients x 58,345 genes, raw TPM from the GDC's per-sample STAR-Counts files (Data Release 46.0),
+the task of Hoadley et al. (2018, Cell), folds that hold out whole hospital sites (issue 3), fallback log loss. The AI recommends shipping it. No
+copy or shortcut was found; the scores are optimistic for a new laboratory, because plates and the glioblastomas'
+sequencing route follow the cancer type. Value: ROC AUC is near 1 for every model, but log loss still separates them (linear 0.11 to 0.17, LightGBM 0.17 to 0.24, random forest 0.35, against 3.24 for the class frequencies). Quality: the source's quality flags drop 404 files, the 2,277 all-zero genes are dropped, and raw TPM ships. Three probe runs on all 58,383 genes did not finish (the hidden-group probe, the task
 probe and the full leak probe); 2,000-gene stand-ins and the builder's own site, route and copy tests answer their
 questions.
 
 **Main points:** Keep the four classes sequenced only at BCGSC under a written exception, or ship the other 28 types (decide
 with `sarcoma_methylation_classification` issue 2); confirm the colon and rectum merge, the patient split with its
-stated optimism (decide with `treehouse_pediatric_tumor_type` issue 1; on `cns_tumor_methylation_classification` the panel made the same call, with no curator issue), and dropping both quality flags of the source. Recheck (2026-12-01, for Andrej): issues 5, 6 (`Selection Bias` for confirmed primaries standing in for metastases of unknown primary, the split's declared basis). Andrej's marks of 2026-12-02: issues 2, 4, 5 and 6 decided; issues 1 and 3 answered with measurements (the BCGSC route is recognised across tissues; a site split costs about 20% in log loss), both now recommended B. Andrej's marks of 2026-12-03: issue 3 decided (B, whole sites held out); issue 1 answered under the site split (the route's error pattern stays), still recommended B.
+stated optimism (decide with `treehouse_pediatric_tumor_type` issue 1; on `cns_tumor_methylation_classification` the panel made the same call, with no curator issue), and dropping both quality flags of the source. Recheck (2026-12-01, for Andrej): issues 5, 6 (`Selection Bias` for confirmed primaries standing in for metastases of unknown primary, the split's declared basis). Andrej's marks of 2026-12-02: issues 2, 4, 5 and 6 decided; issues 1 and 3 answered with measurements (the BCGSC route is recognised across tissues; a site split costs about 20% in log loss), both now recommended B. Andrej's marks of 2026-12-03: issue 3 decided (B, whole sites held out); issue 1 answered under the site split (the route's error pattern stays), then decided in conversation (B, the four BCGSC-only types dropped, 28 classes ship).
 
 **Record judgment:** valid. TCGA's open GDC files with the PanCanAtlas flagship paper; the batch-corrected PanCanAtlas
 matrix is avoided. Fit approximate: primary tumours of known type stand in for the metastases of unknown primary the
@@ -104,8 +105,8 @@ decision is about. Priority 3: gap +, use case 0, source +, shape +, risk -.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Keep with a written exception (implemented) | the route note in the curation comments; the `Class-dependent Recording` marker on the record; the exception, naming tissue biology as the fact that sets the case apart, is written into the record when A is confirmed (not written yet) | keeps 4 real, clinically important classes; the 28-type result shows the task is easy without the route | a departure from the retire precedent; the 2026-12-02 tests show models recognise the route in tissues they never saw from BCGSC, and the errors stay on the centre's side |
-     | B | Ship 28 types | drop the oesophageal, stomach, ovarian and leukaemia tumours | no class tied to its own sequencing centre | about 1,130 rows and 4 classes lost; stomach and ovarian cancers of unknown primary are common |
+     | A | Keep with a written exception | the route note in the curation comments; the `Class-dependent Recording` marker on the record; the exception, naming tissue biology as the fact that sets the case apart, is written into the record when A is confirmed (not written yet) | keeps 4 real, clinically important classes; the 28-type result shows the task is easy without the route | a departure from the retire precedent; the 2026-12-02 tests show models recognise the route in tissues they never saw from BCGSC, and the errors stay on the centre's side |
+     | B | Ship 28 types (implemented) | drop the oesophageal, stomach, ovarian and leukaemia tumours | no class tied to its own sequencing centre | about 1,130 rows and 4 classes lost; stomach and ovarian cancers of unknown primary are common |
 
    * **Recommendation:** B (changed 2026-12-02; unchanged under the site split, 2026-12-03, answers below): the route is recognised in tissues the model never saw from BCGSC, which is the case the rule on separately recorded classes drops; decide `sarcoma_methylation_classification` issue 2 after the same cross-class test. **Decision:** A or B?
 
@@ -179,6 +180,29 @@ decision is about. Priority 3: gap +, use case 0, source +, shape +, risk -.
      - With B the leukaemia leaves, and with it the one class the site split has to split by patient.
 
    * **Recommendation:** B (unchanged): the site split leaves the route and its error pattern in place. **Decision:** A or B?
+
+   **Andrej (2026-12-03, change):** B, ship 28 types (decided in conversation).
+
+   **Resolved (2026-12-03, Andrej):** change, option B (ship 28 types). dataset.py: the oesophageal, stomach, ovarian and leukaemia projects (`BCGSC_ONLY`) leave after the one-file-per-patient step (1,128 tumours: 173, 388, 416 and 151); 28 classes and 8,596 rows ship, 58,345 genes (38 more genes are zero in every remaining tumour). With the leukaemia gone, every remaining group is a whole tissue source site: 634 sites, no per-patient exception. The task summary (question, row, split, changes, `fit_reason`), the time basis, the grouping text, the curation notes (a new bullet for the drop, the route bullet now on the glioblastomas only, the site and plate counts), the splits comment and the decision tables (the drop as a row of the first table, the centre table with a shipped column) are rewritten. The `Class-dependent Recording` marker stays for the glioblastomas, sequenced at the Broad Institute and in a 2024 total-RNA re-sequencing, a route no other shipped type took; whether that route and the single-type plates of the remaining classes are class-dependent recording is checked in a separate issue.
+     - The folds (20 repeats x 3 folds over the 634 sites, stratified on the type; before: 10 x 3 over 845 groups):
+
+       | Measure | Value |
+       |---|---|
+       | test sites / test tumours a fold | 211 or 212 / 2,284 to 3,248 |
+       | training tumours a fold | 5,348 to 6,312 |
+       | test sites also in training | 0 |
+       | classes in every training side | 28 of 28 |
+       | fewest training tumours of a class | 3 (adrenocortical, the fold that holds its large site out); bile duct 7 |
+       | test tumours sharing a plate with training | 93% to 100% |
+
+     - Site split against random patients on the first repeat, all genes:
+
+       | Model | Patient folds, log loss | Site folds, log loss | Site folds, accuracy |
+       |---|---|---|---|
+       | linear (PCA of 5,000 genes) | 0.193 | 0.244 | 95.4% |
+       | LightGBM (2,000 genes) | 0.143 | 0.299 | 96.1% |
+
+     - `dataset check`: 0 errors, 0 warnings. Task probe (10,000 random genes, 5 of the 60 splits): log loss linear 0.258, LightGBM 0.277, random forest 0.506, dummy 3.177; the linear model beats the dummy on every split (SE of its skill 0.006). Flags: few-minority (a test fold can hold 2 adrenocortical carcinomas and 3 bile-duct cancers), which follows from holding the sites out, and solved: the linear model's macro ROC AUC is 0.996, at the flag's 0.995 line (with the 32 classes it was 0.995, but LightGBM was the best family then). Macro ROC AUC saturates on this task, which is why log loss is the metric; the leak probe below finds no mechanism behind it. Leak probe (10,000 random genes, 3 splits): no test row has an exact copy in training (60 splits), the best single gene reaches macro ROC AUC 0.79, a depth-3 tree 0.64, the 1-NN label agreement is 0.83 against 0.06 by chance; the number format alone scores 0.994, the zero / non-zero pattern of the genes, as noted in the curation notes.
 
    [^p1]: Precedent: `prostate_cancer_detection`, retired under the rule on recording artefacts that cannot be undone.
    [^r1]: **LEAK-13** (Must): class-specific recording conventions are harmonised; first measure how much the fix removes. **LEAK-15** (Must): a recording artefact that runs through several features that matter in practice, and that cannot be undone, retires the dataset. **LEAK-39** (Must): rows of one class recorded through a separate route are dropped when models recognise them and the route cannot be aligned. **LEAK-30** (Must): no step fitted on all rows, test rows included, shapes the features.
