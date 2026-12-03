@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: fpa_fod_wildfire_cause_1m
 container_format: 2
-checksum: v2:bbf5a30efcbe1282ec073a39bdd508ade39b257ef7d4fd393a9142888cdd99fe
+checksum: v2:2e06c2651e86fad5f783660a510b358161fcfbee9a3eb4e037182b106f3bf3d6
 build: null
 build_stale: false
 data:
@@ -41,17 +41,19 @@ splits:
     fires per window (0.001%) were contained only after the window began; when each
     cause was determined is not recorded. The reporting systems changed in 2020-2021
     (curation notes): the test years are 99.9% interagency records (InFORM), the training
-    sides 6% (2022) to 14% (2024). Recent history scores better: untuned LightGBM
-    (300k sampled training fires) gives log loss 1.363 / 1.461 / 1.353 (2024 / 2023
-    / 2022) on the full history and 1.302 / 1.378 / 1.339 on the fires since 2016,
-    and a regularized LightGBM gains 0.055 on average from the last 10 years only;
-    the date is a feature and the recent years are on the train side, so a participant
-    may weight them. The history starts in 2005, where the benchmark''s million-fire
-    sample reaches back to anyway: all fires since 1992 train a worse LightGBM (+0.012
-    log loss) and linear model (+0.017) in 3 of 3 windows, later starts (2010, 2015)
-    change the tree models by at most 0.003, and a history from 2020 only would leave
-    the 2022 window 88,503 training fires of its 229,751 (38.5%), under the training
-    floor.'
+    sides 6% (2022) to 14% (2024). The windows are the three newest years because
+    only these years are reported in the interagency system a deployed model meets;
+    older years (2019, 2014) would test reporting systems and cause conventions no
+    agency uses now. Recent history scores better: untuned LightGBM (300k sampled
+    training fires) gives log loss 1.363 / 1.461 / 1.353 (2024 / 2023 / 2022) on the
+    full history and 1.302 / 1.378 / 1.339 on the fires since 2016, and a regularized
+    LightGBM gains 0.055 on average from the last 10 years only; the date is a feature
+    and the recent years are on the train side, so a participant may weight them.
+    The history starts in 2005, where the benchmark''s million-fire sample reaches
+    back to anyway: all fires since 1992 train a worse LightGBM (+0.012 log loss)
+    and linear model (+0.017) in 3 of 3 windows, later starts (2010, 2015) change
+    the tree models by at most 0.003, and a history from 2020 only would leave the
+    2022 window 88,503 training fires of its 229,751 (38.5%), under the training floor.'
   n_train:
     min: 953494
     max: 1048035
@@ -85,7 +87,7 @@ decisions:
 
 Multiclass classification of `nwcg_general_cause`, scored with `log_loss` on temporal splits by `discovery_date`. 1,094,742 rows and 12 features. Source: GOV Website (2026).
 
-Not built yet. The current definition gives checksum `v2:bbf5a30efcbe1282ec073a39bdd508ade39b257ef7d4fd393a9142888cdd99fe`.
+Not built yet. The current definition gives checksum `v2:2e06c2651e86fad5f783660a510b358161fcfbee9a3eb4e037182b106f3bf3d6`.
 
 ## In brief
 
@@ -235,7 +237,7 @@ We start with the 7th edition of the Fire Program Analysis fire-occurrence datab
 
 Expanding-window temporal splits: 3 test window(s) of 1 year, walking back from the newest data, newest first; train is all earlier data. The test windows by `discovery_date`, as listed: 2024-01-01 to 2024-12-31 (46,707 test, 1,048,035 train rows); 2023-01-01 to 2023-12-31 (44,931 test, 1,003,104 train rows); 2022-01-01 to 2022-12-30 (49,610 test, 953,494 train rows). Each test window keeps at most 500k of its rows, drawn at random; each train side holds every earlier row, and a benchmark sub-samples it to 1M rows (by default rows drawn at random from the newest year before each window, extended back in time until it holds that many rows, `subsample_train`).
 
-A calendar year is the test window, and each trains on the fires discovered before it, from 2005 on, as for a model refit once a year after the season. A year covers every season, so no window is one atypical fire season. No gap: the cause is recorded in the fire report, closed after containment, and 10 to 15 training fires per window (0.001%) were contained only after the window began; when each cause was determined is not recorded. The reporting systems changed in 2020-2021 (curation notes): the test years are 99.9% interagency records (InFORM), the training sides 6% (2022) to 14% (2024). Recent history scores better: untuned LightGBM (300k sampled training fires) gives log loss 1.363 / 1.461 / 1.353 (2024 / 2023 / 2022) on the full history and 1.302 / 1.378 / 1.339 on the fires since 2016, and a regularized LightGBM gains 0.055 on average from the last 10 years only; the date is a feature and the recent years are on the train side, so a participant may weight them. The history starts in 2005, where the benchmark's million-fire sample reaches back to anyway: all fires since 1992 train a worse LightGBM (+0.012 log loss) and linear model (+0.017) in 3 of 3 windows, later starts (2010, 2015) change the tree models by at most 0.003, and a history from 2020 only would leave the 2022 window 88,503 training fires of its 229,751 (38.5%), under the training floor.
+A calendar year is the test window, and each trains on the fires discovered before it, from 2005 on, as for a model refit once a year after the season. A year covers every season, so no window is one atypical fire season. No gap: the cause is recorded in the fire report, closed after containment, and 10 to 15 training fires per window (0.001%) were contained only after the window began; when each cause was determined is not recorded. The reporting systems changed in 2020-2021 (curation notes): the test years are 99.9% interagency records (InFORM), the training sides 6% (2022) to 14% (2024). The windows are the three newest years because only these years are reported in the interagency system a deployed model meets; older years (2019, 2014) would test reporting systems and cause conventions no agency uses now. Recent history scores better: untuned LightGBM (300k sampled training fires) gives log loss 1.363 / 1.461 / 1.353 (2024 / 2023 / 2022) on the full history and 1.302 / 1.378 / 1.339 on the fires since 2016, and a regularized LightGBM gains 0.055 on average from the last 10 years only; the date is a feature and the recent years are on the train side, so a participant may weight them. The history starts in 2005, where the benchmark's million-fire sample reaches back to anyway: all fires since 1992 train a worse LightGBM (+0.012 log loss) and linear model (+0.017) in 3 of 3 windows, later starts (2010, 2015) change the tree models by at most 0.003, and a history from 2020 only would leave the 2022 window 88,503 training fires of its 229,751 (38.5%), under the training floor.
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 953,494 to 1,048,035 rows, test 44,931 to 49,610 rows. Prediction horizon: 1 years. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows.
 

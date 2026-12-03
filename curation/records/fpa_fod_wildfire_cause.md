@@ -69,6 +69,18 @@ CC (2026-12-03, Andrej): the training history starts in 2005 (review issue 1, op
 - Reason: a benchmark's million-fire sample reaches back only to 2004-2005 anyway; all fires since 1992 train a worse LightGBM (+0.012) and linear model (+0.017) in 3 of 3 windows; the 1990s records leave hour and land owner unrecorded far more often.
 - Issue 5's option b is now what the definition does; issue 5 stays open for its own decision.
 
+CC (2026-12-03, Andrej): "Other causes" stays left out in every year, 11 named causes (review issue 2, ok, a as implemented).
+
+CC (2026-12-03, Andrej): the five reporting fields (system type, system, agency, NWCG unit, source unit) stay inputs (review issue 3, ok, a as implemented).
+
+CC (2026-12-03, Andrej): the data stay read from the Forest Service's map service with the record count asserted (review issue 4, ok, a as implemented).
+
+CC (2026-12-03, Andrej): the history is cut in the definition, container and train sides from 2005 on (review issue 5, change, b; already implemented with issue 1's option d).
+
+CC (2026-12-03, Andrej): the test windows stay 2024, 2023 and 2022, and the splits comment now gives the reason: only these years come from the interagency system a deployed model meets (review issue 6, ok, a as implemented).
+
+CC (2026-12-03, Andrej): the data stay unchanged; the curation note on counts over all rows stays the protocol line (review issue 7, ok, a as implemented).
+
 **Assessment (AI, 2026-11-08):** the build uses the 7th edition (Short 2026, 1992-2024), which supersedes the 6th the record links (PROV-6); the link and year follow at /add-dataset.
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (the eight documentation changes applied; issues 1-3 stay at option (a) unless the curator chooses otherwise); disputed: SPLIT-20 against SPLIT-14 (start of the training history), LEAK-13/USE-6 (the reporting fields, settled by a linear fit on 2022: 1.4151 with all fields, 1.4501 without the five), LEAK-25 citation (fixed); for the curator: issues 1-4. Priority 3: gap +, use case 0, source +, shape +, risk - (multiclass is thin; the use case is ours, not the source's; USFS archive with Short's ESSD papers; 1.14M fires, mixed types, temporal; the labelled population is about half of each test year and the training history spans the 2020-2021 reporting break).
@@ -264,6 +276,7 @@ horizon (H).
      | b | Keep it as a 12th class | 12 classes | every labelled fire stays | 15-22% of the log loss would come from reading the state and year |
 
    * **Recommendation:** a. **Decision:** a or b?
+   **Resolved (2026-12-03, Andrej):** the ok mark: as implemented (a), leave out the fires coded "Other causes" in every year (11 named causes). Nothing changed.
 
    **Notes for the AI:** on b, remove `OTHER` from the filter in `_clean`, update `row`, `changes`, the curation note and the decision titles, re-run `dataset check` and the leak and task probes.
 
@@ -302,6 +315,7 @@ horizon (H).
      | c | Drop all five | agency and units out too | no filer's habit at all | the linear model loses 0.024-0.047 in 2024 and 2022, nothing in 2023; the unit is the strongest single input |
 
    * **Recommendation:** a: the fields are known when the report is filed[^u6], and the linear fit points the same way in all three windows (unchanged by the 2023 and 2024 runs; only dropping all five is neutral in 2023). **Decision:** a, b or c?
+   **Resolved (2026-12-03, Andrej):** the ok mark: as implemented (a), keep all five reporting fields (system type, system, agency, NWCG unit, source unit) as inputs. Nothing changed.
 
    **Notes for the AI:** on b or c, add the columns to a drop list in `_clean` and to `_feature_types`, update `known` and the curation note, re-run `dataset check` and the task probes. The mediator's script is `lin.py` in the run's scratch.
 
@@ -324,6 +338,7 @@ horizon (H).
      | b | Switch to the archive's sqlite file | once it answers, compare and read that | the DOI's own file | not reachable now |
 
    * **Recommendation:** a; revisit when the archive answers or the service moves to an 8th edition. **Decision:** a or b?
+   **Resolved (2026-12-03, Andrej):** the ok mark: as implemented (a), keep reading the 7th edition from the Forest Service's map service with the record count asserted. Nothing changed.
 
    [^p9]: **PROV-9** (Must): the year is the year of the first publication; a source that grows over time takes the year of the snapshot we pin.
 
@@ -343,6 +358,8 @@ horizon (H).
      | b | Cut the history in the definition (implemented with issue 1's d 2005) | settle issue 1 on its option d (a start year) so that both the container and the sample start there | one stated history | gives up the oldest decades in the container too |
 
    * **Recommendation:** a; decide issue 1 on its own reason, knowing that the default sample already leans to recent years. **Decision:** a or b?
+   **Andrej (2026-12-03, change):** Option b: Cut the history in the definition (implemented with issue 1's d 2005).
+   **Resolved (2026-12-03, Andrej):** change, option b (cut the history in the definition): already implemented with issue 1's option d, the start on 2005-01-01. Nothing changed now; checked on the kept fires: the container and every train side start in 2005 (953,494 / 1,003,104 / 1,048,035 fires for 2022 / 2023 / 2024), and the benchmark's default sample of the newest million uses the 2022 side whole and leaves out only the 3,104 and 48,035 oldest fires of 2005 in 2023 and 2024, as the Problem above states.
 
    **Notes for the AI:** on b, apply issue 1's option d (its notes for the AI); count on the data where the newest
    million of each train side starts and update the counts above.
@@ -366,6 +383,7 @@ horizon (H).
      | b | 2024, 2019, 2014 | the newest year and two older ones | other years and fire seasons, as the rule prefers | two windows test reporting systems no agency uses now |
 
    * **Recommendation:** a, with the reason written into the splits comment. **Decision:** a or b?
+   **Resolved (2026-12-03, Andrej):** the ok mark: as implemented (a), the test windows stay 2024, 2023 and 2022. dataset.py: the reason the option names (only these years are reported in the interagency system a deployed model meets) is now written into `splits_comment`, which it had not been.
 
    **Notes for the AI:** on a, add the sentence to `splits_comment`; on b, `TemporalSplits(window=1, unit="years",
    cutoffs=(2024, 2019, 2014))` and run `dataset windows` for the target and drift of each candidate year.
@@ -389,6 +407,7 @@ horizon (H).
      | b | Also ship past-only counts as features | add the number of earlier fires at the same point and of the unit that day before this one | the legitimate part of the signal reaches every model | an engineered feature the source does not hold; more preprocessing than the task needs |
 
    * **Recommendation:** a: the gain is near noise and the protocol covers it. **Decision:** a or b?
+   **Resolved (2026-12-03, Andrej):** the ok mark: as implemented (a), the data stay unchanged and the curation note stays the protocol line (past-only counts, same-day counts only of the fires reported so far). Nothing changed.
 
    **Notes for the AI:** on b, compute the counts in `_clean` from the discovery date and point only over earlier rows (same-day rows by an order the report gives, else left out), add them to `known`, re-run `dataset check` and the leak and task probes.
 
@@ -415,10 +434,49 @@ horizon (H).
      |---|---|---|---|---|
      | a | Keep the hour as published (implemented) | the hour with its gaps; the curation note gives the shares by cause | known at discovery; the gaps follow the reporting system and measure as no shortcut | a weak class signal in the gaps beyond the state (AUC 0.592) |
      | b | Drop the hour | `discovery_hour` out | no missingness channel at all | loses the hour of the day, known at discovery for most fires |
+     | c | Fill the missing hours with a model's estimate (added 2026-12-03) | `discovery_hour` gap-free: each missing hour replaced by a LightGBM estimate from the other inputs known at discovery, no flag | no gaps in train or test | an engineered value close to a constant (R² 0.18 within the InFORM years); it changes LightGBM by −0.001 to −0.004 only |
 
-   * **Recommendation:** a: the gaps follow who reports, and the flag alone gains nothing. **Decision:** a or b?
+   * **Recommendation:** a (updated 2026-12-03, unchanged choice, see the answer below): the hour cannot be inferred from what is known at discovery (an estimate is barely better than a constant), and the gaps are reports filed without any times, more often for small fires and by reporting system, not a value filled in after the cause; a model given only the gap scores worse than one given the hour, and filling the gaps (c) changes LightGBM by −0.001 to −0.004. **Decision:** a, b or c?
 
-   **Notes for the AI:** on b, add `discovery_time` to the drop list in `_clean` and remove the conversion, update `known`, the curation note and the README, re-run `dataset check` and the leak and task probes.
+   **Notes for the AI:** on b, add `discovery_time` to the drop list in `_clean` and remove the conversion, update `known`, the curation note and the README, re-run `dataset check` and the leak and task probes. On c, fit the estimate in `_clean` on the fires with an hour (inputs known at discovery, never the cause), fill only the gaps, say so in the curation note, re-run the check and probes.
+
+   **Andrej (2026-12-03, discuss):** Is it possible to somehow infer this?
+
+   **Answer (AI, 2026-12-03):** No: nothing known at discovery predicts the hour much better than a constant (circular error 3.26 h against 3.60 h for the median hour in 2024), and the record holds no second copy of it, since a report without the discovery time lacks the containment time too (100% in the test years). The gaps are reports filed without times, more often for small fires and by reporting system; they are not filled in after the cause is known, and a model does not gain from them.
+      - Setup: the definition's fires (2005-2024, named causes) and, for comparison, the undetermined fires of the same years; LightGBM as in issue 1's runs (two configurations, rounds by early stopping on the newest training year), the benchmark's newest million per train side, 3 seeds on the test windows 2022-2024 and 1 seed on 2019-2021 (years with older systems in the test side); log loss.
+      - Can the hour be inferred? A LightGBM regression of the hour on every input known at discovery (agency, units, system, owner, state, county, point, day of year, weekday), never the cause:
+
+        | Imputer fit on | Scored on (fires with an hour) | Circular error, model | Circular error, median hour | Within 2 h, model / median | R² |
+        |---|---|---|---|---|---|
+        | 2021-2023 (InFORM years) | 2024 | 3.26 h | 3.60 h | 40.9% / 39.3% | 0.176 |
+        | 2005-2019 | 2020 | 3.16 h | 3.23 h | 43.2% / 42.6% | 0.010 |
+
+        The only other time in the record, the containment time, is known only later and is missing as well on 98.8% (2005-2021) and 100% (2022-2024) of the reports without a discovery time. No external source holds discovery times for these reports.
+      - Is the missingness a leak or a natural pattern? Measured on the kept fires:
+
+        | Test | 2005-2021 | 2022-2024 |
+        |---|---|---|
+        | hour missing, named-cause fires | 23.1% | 10.4% (14,700 of 141,248) |
+        | hour missing, undetermined fires | 32.8% | 6.6% |
+        | undetermined minus named, within reporting unit and year | +0.6 points | −10.9 points |
+        | containment time missing, when the hour is missing / present | 98.8% / 13.5% | 100% / 18.0% |
+        | hour missing by size class A / B / C / D / E / F / G | 15 / 28 / 28 / 25 / 20 / 12 / 6% | 10 / 11 / 10 / 8 / 6 / 2 / 1% |
+        | logistic regression, 5-fold log loss gain from adding the gap flag to the state | | 0.0052 (SE 0.0003) |
+        | the same, added to the reporting unit | | 0.0009 (SE 0.0001) |
+        | the same, added to unit, state, year and month | | 0.0008 (SE 0.0001) |
+
+        If the hour were filled in once the cause is determined, the undetermined fires would lack it more often than the named ones in the same unit and year; in the test years they lack it less often (−10.9 points), and before 2022 about as often (+0.6). The gap goes with an empty time block (no containment time either) and with small fires, for every cause (debris burning 23% in class A against 4% in class G, 2005-2021); natural fires, mostly seen from lookouts and aircraft, have the hour most often. Within a reporting unit the gap adds 0.0008-0.0009 to a linear model's log loss.
+      - Does a model gain from the gaps? LightGBM, difference to the hour as published (negative is better):
+
+        | Variant | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 |
+        |---|---|---|---|---|---|---|
+        | hour as published (log loss) | 1.2455 | 1.4356 | 1.2953 | 1.2716 | 1.3549 | 1.2748 |
+        | gaps filled with the estimate, no flag (c) | +0.004 | −0.007 | −0.003 | −0.002 | −0.004 | −0.001 |
+        | only the gap flag, no hour | | | | +0.004 | +0.004 | +0.006 |
+        | hour dropped (b) | +0.014 | +0.017 | −0.011 | +0.009 | −0.009 | +0.009 |
+
+        2022-2024 are means over 3 seeds; the seed-to-seed spread of the published variant is 0.001-0.011 (largest in 2023). Removing the gaps (c) leaves the score within the seed spread or slightly better, so the trees do not draw on the gaps; the flag alone does worse than the hour.
+      - Reading: the hour cannot be recovered, and its gaps are a property of how the report was filed (no times at all, small fires, the reporting system), known when the report is. The earlier answer's untuned single-seed test pointed the same way; the tests above add the mechanism (undetermined fires, empty time block) and the tuned, seeded model.
 
    [^p8-l13]: **LEAK-13** (Must): class-specific recording conventions are harmonised, and a column filled in for one class only is dropped; first measure how much the fix removes.
 
@@ -428,7 +486,7 @@ horizon (H).
    * **Problem:**
      - In federal records the county code is missing for 13% (firearms) to 90% (misuse by a minor) of the fires, 79% for arson and debris burning against 48-52% for natural, power-line and recreation fires.
      - If federal systems fill the county during the investigation, its presence follows the cause and was not known at discovery[^p9-l10].
-   * **Background:** in the test years the code is missing for 0-7% of the fires and for no cause more than another; it is missing for 60% of the federal records overall, most likely by agency and region.
+   * **Background:** in the test years the code is missing for 0-7% of the fires and for no cause more than another (corrected 2026-12-03: 0 of the 141,248 kept test fires lack it); it is missing for 60% of the federal records overall, most likely by agency and region.
    * **Effect on the task:** only training years carry the pattern; today's leak probe gives the missing indicator alone a macro ROC AUC of 0.500, and the test years cannot reward it.
    * **Experiments:** the column auditor's check (2026-12-01), on the 465,864 federal records with a named cause (all 1992-2020, so training years only): the code's missingness follows the reporting agency, not the cause within it. It is missing for every record of BIA (114,464), NPS (18,816) and the tribes (4,290), and for 86% of FWS, 48% of FS and 26% of BLM records. BIA files about half of the federal arson and debris-burning fires and 79% of the misuse-by-a-minor fires, against 9% of the natural fires, which makes the pooled spread by cause.
 
@@ -448,10 +506,57 @@ horizon (H).
      |---|---|---|---|---|
      | a | Keep the county as published (implemented) | `fips_code` with its gaps; the note gives the shares by cause | test years show no pattern; state and point carry the place anyway | training rows carry a pattern that may be set after discovery |
      | b | Drop the county | `fips_code` out | no such channel in training | loses a strong place input (macro AUC 0.68 alone), only partly carried by state and point |
+     | c | Fill the missing codes from the point of origin (added 2026-12-03) | an overlay of the point on the Census county boundaries (or, without that file, the county of the nearest coded fire in the same state) fills the 2005-2021 gaps; codes the report gives stay | training rows as complete as the test years, no agency-wide gap | an engineered value (the nearest coded fire is right for 95.6%, 91.1% for federal records; the overlay needs a boundary file and a point-in-polygon step); the county the report names and the overlay can differ near borders |
 
-   * **Recommendation:** a: the test years show no pattern, so no score can rest on it. **Decision:** a or b?
+   * **Recommendation:** c (updated 2026-12-03; it was a), with the Census overlay: the county can be inferred from the point, the gaps come from whole agencies whose systems have no county field, and filling them makes the training rows look like the test years, where no kept fire lacks the code; LightGBM scores better with the filled county in 6 of 6 windows (−0.003 to −0.016 on 2022-2024). If an engineered fill is not wanted, a: the gap carries no cause signal within an agency or unit. **Decision:** a, b or c (and for c, overlay or nearest coded fire)?
 
-   **Notes for the AI:** on b, add `fips_code` to the drop list in `_clean` and to `_feature_types`, update `known` and the curation note, re-run `dataset check` and the leak and task probes.
+   **Notes for the AI:** on b, add `fips_code` to the drop list in `_clean` and to `_feature_types`, update `known` and the curation note, re-run `dataset check` and the leak and task probes. On c, download the Census cartographic county boundaries (a year matching the codes, e.g. 2020) in `download_description`, fill only the missing codes in `_clean` by point-in-polygon (no geometry library is in the environment: a ray-casting test over the state's counties is enough), count the filled codes and the agreement with the reported codes, correct the curation note (no kept test fire lacks the code), re-run the check and the leak and task probes.
+
+   **Andrej (2026-12-03, discuss):** Could we infer this somehow? Is the missingness a leak or a natural pattern?
+
+   **Answer (AI, 2026-12-03):** Yes, the county can be inferred from the point of origin, and its missingness is a natural pattern: whole agencies (BIA, NPS, the tribes, FWS until 2011) file reports without a county, every year, so the gap marks the agency, not the cause; within an agency or unit it tells nothing about the cause, and no kept fire of the test years lacks the code (0 of 141,248; the earlier "0-7%" was wrong). The gap still costs models something: it exists only in training, and filling it improves LightGBM in every window.
+      - What the field is: the 7th edition's metadata defines FIPS_CODE as the county "based on the nominal designation in the fire report (not from a spatial overlay)"; COUNTY and FIPS_NAME are empty wherever the code is (179,825 fires since 2005), so the record holds no second copy.
+      - Where the gaps are (2005 on, all causes):
+
+        | Agency (federal) | Missing | By year |
+        |---|---|---|
+        | BIA, NPS, tribes | 100% | every year 2005-2020 |
+        | FWS | 73% | 100% to 2011, 93% 2012, 53% 2013, 0-36% after |
+        | FS | 9% | 25% in 2005, 100% in 2011, 0-4% otherwise |
+        | BLM | 6% | 1-16% |
+        | nonfederal / interagency systems, 2005-2021 | 5% / 17% | |
+        | every system, 2022-2024 (kept fires) | 0% | |
+
+        The gaps switch on and off by agency and year (a system with or without a county field), not by fire. If the county were added during the investigation, undetermined fires would lack it more often than named ones in the same unit and year: they do not (−0.03 points 2005-2021, +0.02 points 2022-2024).
+      - Does the gap carry the cause beyond the reporter? (named-cause fires; macro one-vs-rest ROC AUC of the flag; logistic regression, 5-fold log loss gain from adding the flag)
+
+        | Fires | Missing | Flag AUC pooled | Within unit | Within unit and year | Gain added to the agency | Gain added to unit, state and year |
+        |---|---|---|---|---|---|---|
+        | federal, 2005-2021 | 39.6% | 0.535 | 0.500 | 0.506 | 0.0004 (SE 0.0001) | −0.0000 (SE 0.0001) |
+        | nonfederal and interagency, 2005-2021 | 4.6% | 0.498 | 0.499 | 0.499 | 0.0010 (SE 0.0001) | 0.0004 (SE 0.0001) |
+        | 2022-2024 | 0.0% | 0.500 | | | 0.0000 | −0.0001 |
+
+        The pooled federal spread by cause (arson 72%, debris 69%, natural 22% missing) is the agency mix: BIA files most federal arson, debris and minor fires and has no county field.
+      - Can the county be inferred? The county of the nearest coded fire in the same state (great-circle distance), scored on a held-out 10% of the coded fires:
+
+        | Held-out coded fires | Right county |
+        |---|---|
+        | all (151,039) | 95.6% |
+        | federal (15,796) | 91.1% |
+        | 2022-2024 (27,164) | 96.8% |
+        | lowest states: NH, IA, AR, NJ, TN | 81-88% |
+
+        An overlay on the Census county boundaries would place every point exactly; it was not run (it needs the boundary file). The point is known at discovery, so either fill uses nothing from after it.
+      - Does filling change models? LightGBM, difference to the county as published (negative is better; 2022-2024 means over 3 seeds):
+
+        | Variant | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 |
+        |---|---|---|---|---|---|---|
+        | county as published (log loss) | 1.2455 | 1.4356 | 1.2953 | 1.2716 | 1.3549 | 1.2748 |
+        | gaps filled from the nearest coded fire (c) | −0.003 | −0.005 | −0.009 | −0.003 | −0.016 | −0.006 |
+        | county dropped (b) | +0.011 | +0.026 | +0.027 | +0.033 | +0.029 | +0.012 |
+
+        Filling is better in 6 of 6 windows and in each of the 9 seeded runs on 2022-2024 (−0.000 to −0.026). The gain comes from training rows whose county the model could not use: in the test years every fire has its county, so the trees spend splits on a gap the test side never shows.
+      - Reading: the earlier recommendation (a, "no score can rest on it") was right that the gap is no leak, but it missed that the gap is a training-only recording difference, and its "0-7% in the test years" was wrong (0%). The gap follows the agency, a feature already; within it the flag carries no cause. Filling it from the point is a minimal fix of a recording difference between the systems, which is why c is recommended; a stays defensible.
 
    [^p9-l10]: **LEAK-10** (Must): every feature has to have existed at the prediction time of its row.
 
