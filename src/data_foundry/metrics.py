@@ -52,12 +52,13 @@ The custom metrics (``kind="custom"``): ``cost_matrix``, ``precision_at_k``, ``a
 ``normalized_weighted_gini``,
 ``ordered_lorenz_gini``, ``rescaled_mean_tweedie_deviance``, ``weighted_pearsonr``, ``mean_group_pearsonr``,
 ``mean_group_normalized_rmse``, ``hierarchical_balanced_accuracy``, ``gini_stability``, ``par_k``,
-``mean_group_top_k_overlap`` and ``normalized_early_detection_utility``. Each :class:`MetricDef` holds its formula, its
-reference, its prediction kind, its input roles and its params. A metric with inputs takes the values of the scored rows
-by role: ``group`` (rows of one unit: an era, a patient, an instance), ``order`` (sorts rows in time: a week, an hour;
-rows arrive in any order, so no metric relies on row position) and ``weight``. A metric scores the rows it receives:
-when a task's prediction unit is a group (the grouping's ``aggregation``, e.g. a customer's last statement), the caller
-aggregates the predictions first; :func:`scorer` does not.
+``mean_group_top_k_overlap``, ``mean_group_roc_auc`` and ``normalized_early_detection_utility``. Each
+:class:`MetricDef` holds its formula, its reference, its prediction kind, its input roles and its params. A metric
+with inputs takes the values of the scored rows by role: ``group`` (rows of one unit: an era, a patient, an instance),
+``order`` (sorts rows in time: a week, an hour; rows arrive in any order, so no metric relies on row position) and
+``weight``. A metric scores the rows it receives: when a task's prediction unit is a group (the grouping's
+``aggregation``, e.g. a customer's last statement), the caller aggregates the predictions first; :func:`scorer` does
+not.
 
 TabArena (later, no change there now) would wrap a spec in an AutoGluon scorer::
 
@@ -1481,6 +1482,21 @@ def _mean_group_top_k_overlap(y_true, y_pred, *, group, params, **_):
     return float((np.bincount(codes, weights=overlap, minlength=n_groups)[keep] / k).mean())
 
 
+# mean_group_roc_auc
+
+
+def _mean_group_roc_auc(y_true, y_pred, *, labels=None, group, **_):
+    """Mean over groups of the ROC AUC within the group (rank-sum formula, ties at half, as scikit-learn's
+    ``roc_auc_score``). A group whose rows hold one class is left out of the mean: no prediction can rank it; NaN when
+    every group holds one class. A group whose predictions are all equal scores 0.5, as a constant does pooled.
+    """
+    positive = _binary_truth(np.asarray(y_true), labels).astype(float)
+    codes, n_groups = _group_codes(group)
+    auc = _rank_auc_per_group(positive, _positive_proba(y_pred), codes, n_groups)
+    auc = auc[np.isfinite(auc)]
+    return float(auc.mean()) if len(auc) else float("nan")
+
+
 # normalized_early_detection_utility (PhysioNet/CinC 2019)
 
 _UTILITY_DEFAULTS = {
@@ -1857,6 +1873,19 @@ _CUSTOM_METRICS = (
         inputs=("group",),
         params={"k": "how many rows per group are the top (Buza: the 10 posts of a day)"},
         check_params=_check_group_top_k,
+        optimum=1.0,
+    ),
+    _custom(
+        "mean_group_roc_auc",
+        _BIN,
+        "proba",
+        _HIGHER,
+        _mean_group_roc_auc,
+        "mean over groups of the ROC AUC within the group; groups whose rows hold one class are left out",
+        "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.roc_auc_score.html (per group); "
+        "Herbold et al. 2022, doi:10.1007/s10664-021-10092-4, Sec. 5.9 (each test release scored on its own)",
+        inputs=("group",),
+        one_class_undefined=True,
         optimum=1.0,
     ),
     _custom(

@@ -974,6 +974,60 @@ def test_mean_group_top_k_overlap_by_hand() -> None:
             Metric.source("mean_group_top_k_overlap", params={"k": bad})
 
 
+# --- mean_group_roc_auc ---------------------------------------------------------------------------------------------
+# No official code: the reference is scikit-learn's roc_auc_score, group by group, over the groups with both classes.
+
+
+def _group_roc_auc_reference(y_true, y_pred, group) -> float:
+    frame = pd.DataFrame({"y": y_true, "p": y_pred, "g": group})
+    aucs = [roc_auc_score(d["y"], d["p"]) for _, d in frame.groupby("g") if d["y"].nunique() == 2]
+    return float(np.mean(aucs))
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_mean_group_roc_auc_equals_per_group_sklearn(seed: int) -> None:
+    rng = np.random.default_rng(seed)
+    n = 20_000
+    group = rng.integers(0, 60, n)
+    rate = rng.uniform(0.0, 0.15, 60)[group]  # releases with 0% to 15% defective files, some with none
+    y = (rng.uniform(size=n) < rate).astype(int)
+    y_pred = np.round(rate + 0.1 * y + rng.normal(scale=0.1, size=n), 2)  # rounded, so ties occur
+    spec = _spec("mean_group_roc_auc", "binary_classification", inputs={"group": "release"})
+    value = score(spec, y, y_pred, group=group)
+    assert value == pytest.approx(_group_roc_auc_reference(y, y_pred, group), rel=1e-9)
+
+
+def test_mean_group_roc_auc_by_hand() -> None:
+    spec = _spec("mean_group_roc_auc", "binary_classification", inputs={"group": "release"})
+    # a: positives 0.9, 0.4 against negatives 0.5, 0.1 -> 3 of 4 pairs -> 0.75; b: perfect -> 1; c: one class, left out
+    y = [1, 1, 0, 0, 1, 0, 0, 0]
+    p = [0.9, 0.4, 0.5, 0.1, 0.8, 0.2, 0.3, 0.6]
+    g = list("aaaabbcc")
+    assert score(spec, y, p, group=g) == pytest.approx((0.75 + 1.0) / 2)
+    # each group counts once whatever its size, and the groups' levels do not matter: shifting b's scores below a's
+    # changes the pooled ROC AUC but not this one
+    p_shifted = [0.9, 0.4, 0.5, 0.1, 0.08, 0.02, 0.3, 0.6]
+    assert score(spec, y, p_shifted, group=g) == pytest.approx((0.75 + 1.0) / 2)
+    # a tie counts half; a constant prediction scores 0.5
+    assert score(spec, [1, 0, 1, 0], [0.5, 0.5, 0.7, 0.2], group=list("aabb")) == pytest.approx((0.5 + 1.0) / 2)
+    assert score(spec, y, [0.3] * 8, group=g) == pytest.approx(0.5)
+    assert np.isnan(score(spec, [1, 0, 0, 0], [0.1, 0.2, 0.3, 0.4], group=list("abcd")))  # no group with both classes
+
+
+def test_mean_group_roc_auc_is_fast_on_one_million_rows() -> None:
+    import time
+
+    rng = np.random.default_rng(0)
+    n = 1_000_000
+    y = (rng.uniform(size=n) < 0.04).astype(int)
+    spec = _spec("mean_group_roc_auc", "binary_classification", inputs={"group": "release"})
+    start = time.perf_counter()
+    score(spec, y, 0.3 * y + rng.uniform(size=n), group=rng.integers(0, 1000, n))
+    elapsed = time.perf_counter() - start
+    print(f"mean_group_roc_auc on 1M rows, 1000 groups: {elapsed:.3f} s")
+    assert elapsed < 5
+
+
 # --- normalized_early_detection_utility (PhysioNet/CinC 2019) ------------------------------------------------------
 # https://github.com/physionetchallenges/evaluation-2019/blob/master/evaluate_sepsis_score.py (master, fetched
 # 2026-10-21): compute_prediction_utility verbatim, and the utility part of evaluate_sepsis_score without file I/O.
@@ -1204,6 +1258,7 @@ def test_every_custom_metric_documents_itself() -> None:
                 "hierarchical_balanced_accuracy",
                 "mean_group_normalized_rmse",
                 "mean_group_pearsonr",
+                "mean_group_roc_auc",
                 "mean_group_top_k_overlap",
                 "net_revenue_at_cost",
                 "normalized_early_detection_utility",
