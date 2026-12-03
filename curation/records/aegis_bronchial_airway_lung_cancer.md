@@ -79,6 +79,10 @@ CC (2026-12-03, Andrej): seven forward windows of whole scan days; the windows o
 
 CC (2026-12-03, Andrej): five forward windows of whole scan days, all testing AEGIS-2 patients; the two AEGIS-1 windows of 2013-01-22 and 2013-01-17 are dropped, as every model scored them near chance, and only the window of 2013-11-20 (46.6%) stays under the half-data training floor as the exception; the scan order tests the later-scanned trial on a later array batch, not later-enrolled patients, as the two trials enrolled over overlapping years (review issue 7, change, b; issue 6's re-mark as B follows it).
 
+CC (2026-12-03, Andrej): the declared split (temporal on `scan_date`, five forward windows of whole scan days at the cutoffs 2013-12-10, 2013-12-04, 2013-11-27, 2013-11-26 and 2013-11-20, all testing AEGIS-2 patients, no gap) is checked and signed off as declared.
+
+CC (2026-12-03, Andrej): the declared metric (ROC AUC of the predicted probability of a lung cancer diagnosis, the source's criterion) is checked and signed off as declared.
+
 ## Review
 
 **Outcome:** added. Bronchial-airway gene expression of 639 smokers with a suspicious lung lesion from the AEGIS-1

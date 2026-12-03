@@ -85,6 +85,10 @@ CC (2026-12-03, Andrej): the discovery hour ships with its gaps, which are repor
 
 CC (2026-12-03, Andrej): the county code ships as published with its gaps, which fall in training only, so the temporal split leaves the test windows without them (review issue 9, ok, a as implemented).
 
+CC (2026-12-03, Andrej): the declared split (temporal on `discovery_date`, three one-year windows 2022, 2023 and 2024, training on the fires since 2005, no gap) is checked and signed off as declared.
+
+CC (2026-12-03, Andrej): the declared metric (plain log loss over the 11 named causes, the fallback for multiclass classification) is checked and signed off as declared.
+
 **Assessment (AI, 2026-11-08):** the build uses the 7th edition (Short 2026, 1992-2024), which supersedes the 6th the record links (PROV-6); the link and year follow at /add-dataset.
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (the eight documentation changes applied; issues 1-3 stay at option (a) unless the curator chooses otherwise); disputed: SPLIT-20 against SPLIT-14 (start of the training history), LEAK-13/USE-6 (the reporting fields, settled by a linear fit on 2022: 1.4151 with all fields, 1.4501 without the five), LEAK-25 citation (fixed); for the curator: issues 1-4. Priority 3: gap +, use case 0, source +, shape +, risk - (multiclass is thin; the use case is ours, not the source's; USFS archive with Short's ESSD papers; 1.14M fires, mixed types, temporal; the labelled population is about half of each test year and the training history spans the 2020-2021 reporting break).
