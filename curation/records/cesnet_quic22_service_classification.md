@@ -67,6 +67,12 @@ CC (2026-12-02, Andrej): the whole-flow columns (the flow's counters, `flow_end_
 
 CC (2026-12-02, Andrej): the declared horizon is checked: three one-day test windows after a one-day gap, on diverse days above the half-of-the-data floor: Sunday 27 November, Tuesday 22 November and the 17 November holiday, replacing the twelve days 16 to 27 November; for data of this size three splits are enough (review issue H, change, F).
 
+CC (2026-12-03, Andrej): the declared horizon (one-day test windows, 3 windows at fixed cutoffs 2022-11-17, 2022-11-22 and 2022-11-27, gap 1 day) is checked and signed off as declared (review issue H, ok).
+
+CC (2026-12-03, Andrej): the declared split (temporal on `time_first`, windows of 1 day, 3 windows at fixed cutoffs, gap 1 day) is checked and signed off as declared.
+
+CC (2026-12-03, Andrej): the declared metric (plain log loss on the release's class mix, the fallback for multiclass classification) is checked and signed off as declared.
+
 ## Review
 
 **Outcome:** added as `cesnet_quic22_service_classification_1m`. QUIC flow records of four weeks on the CESNET2 backbone (31 October to 27 November 2022), labelled with one of 102 web services from the server name, which is not an input; every flow of the release (140.47M of the 102 services), tested on three one-day windows (Thursday 17 November, a public holiday; Tuesday 22 November; Sunday 27 November; 500k flows each) after a one-day gap, with every flow before the gap on each train side (a benchmark fits on a random million); the AI recommends shipping it after the panel's changes, which are made.
@@ -142,6 +148,10 @@ The smallest size bins of both histograms, once dropped as constant with `ember2
 **Andrej (2026-12-02, discuss):** We just want 3 splits for data of this size. One day with a one day gap is reasonable. Just define three diverse days above the 50% floor.
 
 **Resolved (2026-12-02, Andrej):** change (his note): three one-day windows after a one-day gap on diverse days above the 50% floor, "we just want 3 splits for data of this size" (option F): Sunday 27 November (the newest day, which is always tested; a weekend day), Tuesday 22 November (a plain working day) and Thursday 17 November (the public holiday), five days apart, training on 96.4%, 71.2% and 59.7% of the service flows, each on a different history. `dataset.py`: `TemporalSplits(window=1, unit="days", gap=1, cutoffs=("2022-11-27", "2022-11-22", "2022-11-17"))`, the task summary's split text, the splits comment, the row-budget and rare-service notes and the window table (the twelve candidate days, the three shipped ones marked); the record has the CC line.
+
+**Andrej (2026-12-03, ok):** ok.
+
+**Resolved (2026-12-03, Andrej):** the ok mark: as implemented, three one-day windows after a one-day gap (cutoffs 27, 22 and 17 November 2022). `dataset.py` unchanged; the record has the CC line.
 
 **Notes for the AI:** on B, set `TemporalSplits(window=2, unit="days", n_windows=6, gap=1)`; on D,
 `TemporalSplits(window=1, unit="days", n_windows=13, gap=15, gap_unit="minutes")`; on E,
