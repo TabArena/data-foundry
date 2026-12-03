@@ -27,7 +27,7 @@ original_data_state: Database (or multiple to-be-joined tables)
 source_links:
 - https://github.com/sophos/SOREL-20M
 - https://arxiv.org/abs/2012.07634
-v2_path: datasets/_dev/tabarena-v0pt2/sorel_20m_malicious_pe_1m/dataset.py
+v2_path: datasets/_dev/tabarena-v0pt2/sorel_20m_malicious_pe/dataset.py
 type_adapter_id: curation-record-v1
 ---
 
@@ -54,11 +54,11 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 ## Review
 
-**Outcome:** added as `sorel_20m_malicious_pe_1m`. Sophos and ReversingLabs' SOREL-20M Windows executable files (a fixed sixteenth of the release: 1,251,351 files whose SHA-256 begins with 0, first seen from January 2017 to April 2019) with the release's EMBER version 2 vector and the first sighting, tested on three 30-day windows that tile the release's own test set, each training on every earlier file (a benchmark fits on a random million); the AI recommends shipping it after the panel's changes, which are made: the sample's description corrected (prefix 0 is 48.9% malicious against 50.5% for the release, about 40,000 extra benign training files from benign batches of July-August 2017 and June-July 2018; the test windows unaffected), the feed rhythm of the first sighting named in `fit_reason`, and the stated 0 and late values of `header_coff_timestamp` noted as kept.
+**Outcome:** added as `sorel_20m_malicious_pe` (`sorel_20m_malicious_pe_1m` until 2026-12-03, when the 90-day gap brought every train side under the 1M row budget). Sophos and ReversingLabs' SOREL-20M Windows executable files (a fixed sixteenth of the release: 1,251,351 files whose SHA-256 begins with 0, first seen from January 2017 to April 2019) with the release's EMBER version 2 vector and the first sighting, tested on three 30-day windows that tile the release's own test set, each training on every file first seen 90 days or more before it (since 2026-12-03; before, on every earlier file); the AI recommends shipping it after the panel's changes, which are made: the sample's description corrected (prefix 0 is 48.9% malicious against 50.5% for the release, about 40,000 extra benign training files from benign batches of July-August 2017 and June-July 2018; the test windows unaffected), the feed rhythm of the first sighting named in `fit_reason`, and the stated 0 and late values of `header_coff_timestamp` noted as kept.
 
 ```text
 Verdict: ship after changes (made).
-Validity: a real static detector at first sighting; every feature comes from the file's bytes; the detection count and 11 behaviour tags are out (known only later). 0 exact copies across the split; the task gamer found no exploit (every trick within +-0.0002 ROC AUC of a noise column). The split tiles the release's test set; no gap, measured.
+Validity: a real static detector at first sighting; every feature comes from the file's bytes; the detection count and 11 behaviour tags are out (known only later). 0 exact copies across the split; the task gamer found no exploit (every trick within +-0.0002 ROC AUC of a noise column). The split tiles the release's test set; a 90-day gap for the label delay since 2026-12-03 (before: no gap, its effect measured).
 Value: LightGBM 0.9973, random forest 0.9966, linear 0.9861 ROC AUC; families still spread in log loss (0.053 / 0.078 / 0.134) and in the true positive rate at a 0.1% false positive rate (0.929-0.945).
 Quality: the hashed machine, subsystem and PE type decoded into names; 33 all-zero bins dropped; flags categorical; the other hashed blocks plain, as ember2024.
 Weighed: source +, shape +, gap 0, use case 0, risk - (unpublished labels, a benign batch ordered by SHA-256 in the oldest training side).
@@ -68,36 +68,73 @@ Record field: original_source `Company` against `Other` in the definition (Sopho
 
 **Priority 2:** from screening; the largest public table for static malware detection, but 97% of the vector is hashed bins or histograms, the labels come from undisclosed internal sources, and the task sits near its ceiling (ROC AUC 0.997). Factors: gap 0, use case 0, source +, shape +, risk -.
 
-**Main points:** Five calls: keep the SHA-256 prefix 0 sample with its corrected text or switch to an in-band prefix; ROC AUC or a partial ROC AUC up to a 0.1% false positive rate; the first sighting to the minute or to the day; the hashed blocks as plain columns; and whether to accept the missing-value-sentinel warning with the builder's text. Since the port onto main (2026-12-01): sign off the test windows (H). Recheck (2026-12-01, for Andrej): issue 6 (near copies across the windows); a consistency check on issue 2 (the metric under today's weighing rule) and an answer on issue 5 (the -1 values checked on the data).
+**Main points:** Five calls: keep the SHA-256 prefix 0 sample with its corrected text or switch to an in-band prefix; ROC AUC or a partial ROC AUC up to a 0.1% false positive rate; the first sighting to the minute or to the day; the hashed blocks as plain columns; and whether to accept the missing-value-sentinel warning with the builder's text. Since the port onto main (2026-12-01): sign off the test windows (H). Decided 2026-12-03 in principle: H, a gap is required where some training labels would not yet be known (90 days implemented, its length for the curator). Recheck (2026-12-01, for Andrej): issue 6 (near copies across the windows); a consistency check on issue 2 (the metric under today's weighing rule) and an answer on issue 5 (the -1 values checked on the data).
 
 **Horizon:**
 
-* **Verdict:** keep the three 30-day windows without a gap (medium confidence); opened by the AI on 2026-12-01 in the
-  port onto main, because the curator signs off the windows of every new temporal dataset and the source gives no
-  refit cadence[^h-split12].
+* **Verdict:** three 30-day windows of the release's test set after a 90-day gap (since 2026-12-03, Andrej's principle
+  that a gap is required where some training labels would not yet be known; the 90 days inferred, the source gives no
+  delay); opened by the AI on 2026-12-01 in the port onto main, because the curator signs off the windows of every new
+  temporal dataset and the source gives no refit cadence[^h-split12].
 * **Length:** 30 days stands for a monthly refit of the detector; the release has one test set of 88 days after a
   validation set of 43 days (its config.py) and names no refit cadence, so the length is ours. The three windows
-  together are the release's test set, so the oldest trains on exactly its training and validation sets.
-* **Gap:** none. A label waits for the antivirus detections to settle, so a refit at a window's start would not yet
-  know the labels of its last weeks; every label is final in the release (December 2020), and training up to the
-  window's start instead of 30 days before it adds 0.00006 to 0.0007 ROC AUC at equal training size (splits
-  comment)[^h-split10].
+  together are the release's test set.
+* **Gap:** 90 days. A label rests on antivirus detections that come in over weeks to months after a file's first
+  sighting, so a refit at a window's start does not yet hold the labels of its newest files. The release gives no
+  label date or delay, so the 90 days are inferred (the Answer below): 7% of malware is still undetected a month after
+  it appears, a malicious label here needs five vendors, and EMBER2024 labels the same task under the same five-engine
+  rule from detections pulled 90 days after first submission. The train sides end on 14 October, 13 November and
+  13 December 2018 and hold 54.1%, 62.1% and 70.5% of the files[^h-split10].
 * **Time frame:** 1 January 2017 to 11 April 2019, the release's span (a fixed sixteenth of its files); the windows walk
   back from the newest, which the newest-window rule allows with a reason: here the release's own test set[^h-split15].
 * **Options:**
 
   | | Option | What it does | Test windows | Pro | Con |
   |---|---|---|---|---|---|
-  | A | 30 days, no gap (implemented) | three 30-day windows from 12 January 2019, 07:54 UTC, each training on every earlier file | 3; 77,057 to 99,209 files each, all tested | the release's test set; a monthly refit; the late labels' effect is measured and stated | the last weeks' labels were not yet known at a window's start |
-  | B | 30 days after a 30-day gap | the same windows, training on files first seen 30 days or more before each | 3; the same files, all tested | no training label that a refit could not yet hold | departs from the release's own split; costs 0.00006 to 0.0007 ROC AUC at equal training size |
-  | C | 30 days, spread back into 2018 | the newest window and two earlier 30-day windows that keep at least half of the files for training | 3; not counted, all tested | months before the release's test set | the file volume rose fivefold from September 2018, so few earlier months pass the half-the-files floor; the windows fall in the release's training and validation sets |
+  | A | 30 days, no gap (implemented until 2026-12-03) | three 30-day windows from 12 January 2019, 07:54 UTC, each training on every earlier file | 3; 77,057 to 99,209 files each, all tested | the release's test set and split; a monthly refit | the last weeks' labels were not yet known at a window's start: the train sides hold labels a refit could not hold |
+  | B | 30 days after a 30-day gap | the same windows, training on files first seen 30 days or more before each | 3; the same files, all tested; train sides 70.5%, 78.8% and 86.7% of the files | the four weeks many studies wait for detections to settle; keeps the `_1m` version | about 7% of malware is still undetected a month after it appears, and a malicious label needs five vendors, so some training labels would still be unknown |
+  | C | 30 days, spread back into 2018 | the newest window and two earlier 30-day windows that keep at least half of the files for training | 3; not counted, all tested | months before the release's test set | the file volume rose fivefold from September 2018, so few earlier months pass the half-the-files floor; still needs a gap |
+  | D | 30 days after a 90-day gap (curator's principle, implemented) | the same windows, training on files first seen 90 days or more before each (to 14 October, 13 November and 13 December 2018) | 3; the same files, all tested; train sides 677,516, 776,948 and 882,220 files (54.1%, 62.1% and 70.5%) | covers the label delay the evidence supports; the delay EMBER2024 uses for the same task and label rule; every window above half of the files | departs from the release's split (no gap); the 103,399 files of 13 December 2018 to 12 January 2019 are in no split; the oldest train side is 63.2% malicious against 54.2% without the gap (the autumn months of high benign volume fall in the gap); every side under the 1M budget, so the dataset ships whole and loses its `_1m` name |
 
-* **Recommendation:** A: the windows are the release's own test set, and the label-delay rule allows no gap when every
-  label is final at release and the measured effect is stated. **Decision:** A, B or C?
+* **Recommendation:** D: it is the shortest gap among those the evidence supports that covers a delay in which a
+  meaningful share of labels still arrives (a month leaves 7% of malware undetected, and five detections take longer
+  than one), it matches the sibling's 90-day label pull, and it keeps every window above half of the files; a 120-day
+  gap would leave the oldest window 45.0%.
 
-**Notes for the AI:** on B, add `gap=30, gap_unit="days"` to `TemporalSplits`; on C, run `dataset windows` on the raw
-data for the candidates and set `cutoffs`; in both cases rewrite `task_summary.split` and the splits comment, re-run
-`dataset check`.
+**Andrej (2026-12-03, discuss):** You list "the last weeks' labels were not yet known at a window's start" as a con but still recommend that choice. This is unacceptable and I believe now that we might have a problem with our rules. Whenever we can infer that the target for some samples would not yet be known, we should not ship a task without a gap, this would be an exception to avoid. Try to infer the right gap based on realistic target delay for the task, whenever the source gives no information about it.
+
+**Answer (AI, 2026-12-03):** The release dates no label (its `meta.db` holds the first-seen time only, and the detection count is "at the time of collection"), but the published timing of antivirus detections puts the realistic delay at one to three months: a month after it appears 7% of malware is still undetected, and the same task under the same five-engine rule waits 90 days, so the gap is 90 days.
+   - The recommendation of no gap was too lenient: it named the con and then leaned on SPLIT-10's exception for labels final at release with a small measured effect. A label final in December 2020 was still not known to a detector refit in January 2019; a small score gain from the late labels says only that the models tried did not gain much from them.
+   - Source: the paper (Harang and Rudd, 2020, Sec. 2) and the README give no label date or delay; the labels come from "a combination of non-public, internal information as well as a number of static rules and analyses" (README FAQ). The paper says `meta.db` holds first and last seen times; the release's `meta.db` has only `rl_fs_t`, so the delay cannot be measured on the data.
+   - Evidence for the delay:
+
+     | Source | What it reports | What it implies for the gap |
+     |---|---|---|
+     | Damballa (2015), cited by Miller et al. (DIMVA 2016, Sec. 1) | 66% of malware detected within 24 hours, 72% within a week, 93% within a month | after 30 days about 7% of malware has no detection yet |
+     | Miller et al. (2016, Sec. 4, 5.2) | at a 1% false positive rate, training on the labels the scans held at each refit gives 76% detection, on each file's final label revealed 4 weeks or 1 week after first submission 80% or 84%, on the final labels of all files 92%; their final labels come from rescans 8 months after the end of collection | labels known at a refit differ from the final ones, and a no-gap split on final labels overstates detection |
+     | Zhu et al. (USENIX Security 2020, Sec. 2, 4.4) | ten papers wait four weeks for VirusTotal labels to settle; labels of single engines still flip after a year, while a threshold of several engines is stable much sooner | four weeks is the common minimum; a several-engine threshold settles, a single engine does not |
+     | EMBER2024 (Joyce et al., KDD 2025, Sec. 2, 2.4), our ember2024_malware_detection | the same task; malicious at five or more engines, benign at none after a rescan at least 30 days after first submission; detections pulled 90 days or more after it | the same label rule needs 90 days; the sibling ships a 13-week gap for it |
+     | This release | malicious files have five or more detections, benign at most one | a malicious label needs five vendors, later than the first detection the 93% counts |
+
+   - Train sides by gap (the shipped sample, 1,251,351 files; the 30-day test windows from 12 January, 11 February and 13 March 2019):
+
+     | Gap | Train files (oldest / middle / newest window) | Share of the files | Malicious share of the oldest train side |
+     |---|---|---|---|
+     | none | 985,619 / 1,084,828 / 1,161,885 | 78.8% / 86.7% / 92.9% | 54.2% |
+     | 30 days | 882,220 / 985,619 / 1,084,828 | 70.5% / 78.8% / 86.7% | 55.7% |
+     | 60 days | 776,948 / 882,220 / 985,619 | 62.1% / 70.5% / 78.8% | 59.0% |
+     | 90 days (implemented) | 677,516 / 776,948 / 882,220 | 54.1% / 62.1% / 70.5% | 63.2% |
+     | 120 days | 563,592 / 677,516 / 776,948 | 45.0% / 54.1% / 62.1% | 69.4% |
+
+   - 90 days is the longest of these that keeps every window above half of the files; 120 days would need the curator's exception for the oldest window. The files of the 30 days before the oldest window (13 December 2018 to 12 January 2019, 103,399) fall in every window's gap and are in no split.
+   - With every train side under 1M files, the definition's row-budget check asks for the dataset whole: the folder and name are now `sorel_20m_malicious_pe` (was `sorel_20m_malicious_pe_1m`), no train side is sub-sampled, and `dataset check` passes (below).
+
+**Resolved (2026-12-03, Andrej):** discuss, his principle: a task where some training labels would not yet be known at a window's start does not ship without a gap, and where the source gives no delay the gap is inferred from the realistic one (option D). The gap: 90 days, from the timing of antivirus detections and the sibling's 90-day label pull for the same five-engine rule (the Answer). `dataset.py`: `TemporalSplits(window=30, unit="days", cutoffs=(...), gap=90)`, the task summary's split and changes text, the splits comment, the sample note and the ember2024 note; the folder and `unique_name` lose `_1m` (every side is under the row budget); README rebuilt.
+**Decision:** the length of the gap: keep D (90 days), or B (30 days, the four-week minimum, which leaves some labels unknown)?
+
+**Notes for the AI:** on B, set `gap=30` in `TemporalSplits`; the newest train side is then 1,084,828 files, over the 1M
+budget, so the folder and `unique_name` go back to `sorel_20m_malicious_pe_1m`; rewrite `task_summary.split` and the
+splits comment, re-run `dataset check`.
 
 [^h-split12]: **SPLIT-12** (Should): the curator signs off on the horizon and the test windows of every new temporal
   dataset.
