@@ -1,5 +1,15 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-03, `smartshark_release_defect_prediction`: one release tested per held-out project (no container built)
+
+- Split (Andrej, review issues 6 and 2, D): the project folds stay (3 x 3); each test side keeps one release of each
+  held-out project, chosen per repeat from a fixed shuffle of the project's releases, and the project's other releases
+  sit that fold out, as the source tests one release at a time (Herbold et al. 2022, Sec. 5.9). Testing all releases
+  of a held-out project together put each file's next release, whose change and issue counts fall in the label
+  window, in the same test side: linking the two gained +0.019 ± 0.003 ROC AUC, now -0.008 ± 0.004.
+- Accepted warning: `splits_rows_never_tested` (64.5% of rows; three repeats test up to three releases per project).
+- The frame is unchanged (112,388 rows); the release is kept as a number for the split only.
+
 ## 2026-12-03, `uniform_soybean_tests_yield` retired as `No Good Target (yet)` (folder removed)
 
 - `genotype_cluster` dropped as a leak (Andrej, review issue 2, b): the authors' K-means ran on each line's
