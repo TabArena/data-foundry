@@ -66,8 +66,11 @@ outcome or an expert annotation. A table without a genuine predictive target, su
 table, is out. Marker: `No Good Target / Scientific Discovery`.
 
 **SEL-4 (Must; narrows SEL-3).** A label from unsupervised learning is no real predictive task: a molecular subtype
-defined by clustering (PAM50, expression subtypes, NMF clusters). Cases: brca_breast_cancer, glioblastoma,
-ov_ovarian_cancer (Lennart, 2026-10-12).
+defined by clustering (PAM50, expression subtypes, NMF clusters). A clinical classification or a classifier in routine
+use that adopts such a subtype does not lift the rule: the label still comes from clustering the profiles a model reads.
+Where the source also gives a diagnosis made outside those profiles (histology, a marker test), that diagnosis can be
+the target instead. Cases: brca_breast_cancer, glioblastoma, ov_ovarian_cancer (Lennart, 2026-10-12),
+cns_tumor_methylation_classification.
 
 **SEL-5 (Must; narrows SEL-3).** A label a rule assigns from columns we ship: a formula the source publishes (NEWS2),
 or the field's definition of the label by measurements in the table (the type of hearing loss by the audiogram,
@@ -476,6 +479,7 @@ Precedents: how a rule was applied. They never change a rule; an exception is li
 |---|---|---|---|
 | SEL-1 | Pima Indian Diabetes Dataset | out: its subjects or creators ask that it not be used for ML | applied |
 | SEL-4 | brca_breast_cancer, glioblastoma, ov_ovarian_cancer | labels are molecular subtypes defined by clustering: no real predictive task (2026-10-12, Lennart) | applied |
+| SEL-4 | cns_tumor_methylation_classification | the source's methylation classes were drawn by clustering the profiles (29 of 82 tumour classes equal one WHO entity), though a classifier in routine use and WHO 2021 adopted them: re-targeted to the pathologists' WHO 2016 diagnosis, with the clustering-defined medulloblastoma groups 3 and 4 merged into their WHO entity | applied |
 | SEL-5 | account_debt_south_africa | the deterministic rule's inputs dropped; the rest still makes a real task | applied |
 | SEL-5 | central_international_medical_college_and_hospital_health_risk_prediction | the label is NEWS2, and its inputs are the whole task: `Trivial` | applied |
 | SEL-5 | audiology_diagnosis | the type of hearing loss (normal, sensorineural, conductive or mixed), defined by the audiogram: a textbook rule on it, not fitted (an air-bone gap or a tympanogram other than type A, then abnormal air conduction or any of the 40 pattern codes), assigns 194 of 195 cases (accuracy 0.995) against 0.968 for the best model; the rule took in the pattern codes after its first form (0.764) called 45 sensorineural ears normal, codes that name the type themselves; without the audiogram the 11 history answers keep a small signal (log loss 0.713 against 0.762) and no decision: retired with `Trivial` (2026-11-10, Andrej) | applied |

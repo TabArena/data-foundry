@@ -13,6 +13,7 @@ from data_foundry.definition import (
     AbstractCuratedDataset,
     Decision,
     FeatureTypes,
+    GroupBasis,
     Metric,
     Source,
     TaskSummary,
@@ -24,6 +25,134 @@ BETA_FILE = "GSE90496_beta.txt.gz"
 
 PREPARED = ("betas.float64", "betas_probes.txt", "betas_samples.txt")
 """The beta values as a raw float64 matrix (probes x samples, C order), its probe names and its sample columns."""
+
+CASES_FILE = "41586_2018_BFnature26000_MOESM3_ESM.xlsx"
+"""Supplementary Table 2 of Capper et al. (2018), the reference set's case list: per Sentrix id the tissue source, the
+pathological diagnosis (WHO 2016), the mode of histological review, age, sex, location and the methylation class."""
+
+DIAGNOSIS = "Pathological Diagnosis (WHO 2016)"
+"""The case list's column the target comes from: the integrated diagnosis by the WHO classification of 2016."""
+
+MERGED = {
+    # WHO 2016 names one entity, "medulloblastoma, non-WNT/non-SHH", with the provisional variants group 3 and group 4,
+    # which are defined by molecular profiling alone (no single marker): kept apart they would be classes of clustering.
+    "Medulloblastoma, genetically defined, group 3": "Medulloblastoma, non-WNT/non-SHH",
+    "Medulloblastoma, genetically defined, group 4": "Medulloblastoma, non-WNT/non-SHH",
+    # The diagnosis is glioblastoma; the rest describes the sample (low tumour content, inflammation), a reading that
+    # matches the methylation class of inflamed tissue one to one.
+    "Low tumor cell content Glioblastoma, IDH wildtype with high inflammatory cell infiltration": (
+        "Glioblastoma, IDH-wildtype"
+    ),
+    # A variant WHO 2016 lists under its entity, and a fetal sample of the same normal tissue.
+    "Tanycytic ependymoma": "Ependymoma",
+    "Normal pituitary anterior lobe (fetal tissue, gestation week 20)": "Normal pituitary anterior lobe",
+}
+"""Diagnoses written as another one: the clustering-defined medulloblastoma groups into their WHO entity, a sample
+description into its diagnosis, a variant into its entity."""
+
+CLINICAL = {"Age (years at operation)": "age", "Sex": "sex", "Tumour Location": "location"}
+"""The case list's columns the neuropathologist holds for every sample, shipped as features; "not available" is a
+blank. Of the location only its first part ships, the compartment (supratentorial, posterior fossa, spinal, ...)."""
+FAMILY = {
+    "Diffuse astrocytic and oligodendroglial tumours": (
+        "Anaplastic astrocytoma, IDH-mutant",
+        "Anaplastic oligodendroglioma, IDH-mutant and 1p/19q-codeleted",
+        "Diffuse astrocytoma, IDH-mutant",
+        "Diffuse midline glioma, H3 K27M-mutant",
+        "Glioblastoma, IDH-mutant",
+        "Glioblastoma, IDH-wildtype",
+        "Gliosarcoma, IDH-wildtype",
+        "Oligodendroglioma, IDH-mutant and 1p/19q-codeleted",
+    ),
+    "Other astrocytic tumours": (
+        "Anaplastic pilocytic astrocytoma",
+        "Anaplastic pleomorphic xanthoastrocytoma",
+        "Pilocytic astrocytoma",
+        "Pilomyxoid astrocytoma",
+        "Pleomorphic xanthoastrocytoma",
+        "Subependymal giant cell astrocytoma",
+    ),
+    "Ependymal tumours": (
+        "Anaplastic ependymoma",
+        "Ependymoma",
+        "Ependymoma, RELA fusion-positive",
+        "Myxopapillary ependymoma",
+        "Subependymoma",
+    ),
+    "Other gliomas": ("Angiocentric glioma", "Astroblastoma", "Chordoid glioma of the third ventricle"),
+    "Choroid plexus tumours": (
+        "Atypical choroid plexus papilloma",
+        "Choroid plexus carcinoma",
+        "Choroid plexus papilloma",
+    ),
+    "Neuronal and mixed neuronal-glial tumours": (
+        "Central neurocytoma",
+        "Cerebellar liponeurocytoma",
+        "Desmoplastic infantile astrocytoma and ganglioglioma",
+        "Diffuse leptomeningeal glioneuronal tumour",
+        "Dysembryoplastic neuroepithelial tumour",
+        "Ganglioglioma",
+        "Paraganglioma",
+        "Rosette-forming glioneuronal tumour",
+    ),
+    "Tumours of the pineal region": (
+        "Papillary tumour of the pineal region",
+        "Pineal parenchymal tumour of intermediate differentiation",
+        "Pineoblastoma",
+    ),
+    "Embryonal tumours": (
+        "Atypical teratoid/rhabdoid tumour",
+        "CNS embryonal tumour, NOS",
+        "Embryonal tumour with multilayered rosettes, C19MC-altered",
+        "Medulloblastoma, genetically defined, SHH-activated",
+        "Medulloblastoma, genetically defined, WNT-activated",
+        "Medulloblastoma, non-WNT/non-SHH",
+    ),
+    "Tumours of the cranial and paraspinal nerves": ("Melanotic schwannoma", "Schwannoma"),
+    "Meningiomas": ("Atypical meningioma", "Meningioma"),
+    "Mesenchymal, non-meningothelial tumours": (
+        "Ewing sarcoma / peripheral primitive neuroectodermal tumour",
+        "Haemangioblastoma",
+        "Solitary fibrous tumour / haemangiopericytoma",
+    ),
+    "Melanocytic tumours": ("Malignant melanoma", "Melanocytoma"),
+    "Lymphomas and other haematolymphoid tumours": ("Diffuse large B cell lymphoma (DLBCL)", "Plasmacytoma"),
+    "Tumours of the sellar region": (
+        "Adamantinomatous craniopharyngioma",
+        "Granular cell tumour",
+        "Papillary craniopharyngioma",
+        "Pituicytoma",
+        "Spindle cell oncocytoma",
+    ),
+    "Pituitary adenomas (WHO classification of endocrine tumours)": (
+        "Pituitary adenoma ACTH producing",
+        "Pituitary adenoma TSH producing",
+        "Pituitary adenoma densely granulated GH/STH producing",
+        "Pituitary adenoma gonadotropin producing",
+        "Pituitary adenoma prolactin producing",
+        "Pituitary adenoma sparsely granulated GH/STH producing",
+    ),
+    "Tumours outside the CNS classification (bone, sinonasal, eye)": (
+        "Chordoma",
+        "Esthesioneuroblastoma/Olfactory neuroblastoma",
+        "Retinoblastoma",
+    ),
+    "Normal tissue": (
+        "Normal Pons",
+        "Normal cerebellum cortex",
+        "Normal corpus callosum",
+        "Normal cortex",
+        "Normal hypothalamus",
+        "Normal pineal gland",
+        "Normal pituitary anterior lobe",
+    ),
+}
+"""The family of each shipped diagnosis, for a family-level secondary score (review issue 2): the chapters of the WHO
+2016 CNS classification (Louis et al. 2016), the pituitary adenomas by the WHO classification of endocrine tumours
+(2017), the three tumours outside both by their organ, and the normal tissues as one family."""
+MIN_CASES = 8
+"""Diagnoses with fewer cases are left out: the source's own minimum per class ("minimum of eight cases per group"),
+which gives every stratified test fold two cases of each diagnosis."""
 
 N_PROBES_KEPT = 428_799
 """CpG probes the paper kept: "In total, 428,799 probes targeting CpG sites were kept" (Methods). GEO's beta file
@@ -70,6 +199,26 @@ SHARED_WITH_SARCOMA_METHYLATION = (
 chip and position (Sentrix id) in the two series' file lists. Kept here; see the curation notes."""
 
 
+def diagnosis(cases: pd.DataFrame, sentrix: pd.Series) -> pd.Series:
+    """The WHO 2016 diagnosis of each sample (by its Sentrix id), spaces normalised and ``MERGED`` applied."""
+    by_id = cases.set_index(cases["Sentrix ID (.idat)"].str.strip())[DIAGNOSIS]
+    assert by_id.index.is_unique
+    found = sentrix.map(by_id)
+    assert found.notna().all(), "a sample without a row in the case list"
+    return found.str.replace(r"\s+", " ", regex=True).str.strip().replace(MERGED)
+
+
+def clinical(cases: pd.DataFrame, sentrix: pd.Series) -> pd.DataFrame:
+    """The case list's age (a number), sex and location compartment of each sample, "not available" as a blank."""
+    by_id = cases.set_index(cases["Sentrix ID (.idat)"].str.strip())[list(CLINICAL)].rename(columns=CLINICAL)
+    out = by_id.reindex(sentrix.to_numpy()).reset_index(drop=True)
+    out = out.apply(lambda col: col.str.replace(r"\s+", " ", regex=True).str.strip())
+    out = out.mask(out.eq("not available"))
+    out["age"] = pd.to_numeric(out["age"], errors="raise")
+    out["location"] = out["location"].str.split(r"[;,]").str[0].str.strip().str.lower()
+    return out
+
+
 def series_annotation(path: Path) -> pd.DataFrame:
     """One row per sample of the GEO series matrix: accession, title, methylation class, material, Sentrix id."""
     fields: dict[str, list[str]] = {}
@@ -109,39 +258,43 @@ def series_annotation(path: Path) -> pd.DataFrame:
 class CnsTumorMethylationClassification(AbstractCuratedDataset):
     task_summary = TaskSummary(
         question=(
-            "Which of the 91 methylation classes of the DKFZ classifier, 82 tumour classes and 9 normal-tissue "
-            "classes, does a central nervous system tumour sample belong to, judged from its DNA methylation profile?"
+            "Which integrated diagnosis by the WHO classification of 2016 (74 diagnoses, including 7 normal tissues) "
+            "does a central nervous system tumour sample have, judged from its DNA methylation profile?"
         ),
         use_case=(
-            "A neuropathologist assigns a brain or spinal tumour, after surgery or biopsy, to a diagnostic class "
-            "from its methylation array, as the DKFZ classifier of Capper et al. (2018) does in routine diagnostics, "
-            "where it changed the diagnosis in 12% of 1,104 prospective cases."
+            "A neuropathology lab profiles a brain or spinal tumour, after surgery or biopsy, on one methylation "
+            "array and gets the integrated WHO diagnosis, whose molecular part (IDH, 1p/19q, H3 K27M, RELA fusion, "
+            "WNT or SHH activation) otherwise needs several separate tests next to the histology."
         ),
         row=(
-            "One tumour or control-tissue sample of one patient on the Illumina 450k array: the 2,801 samples of the "
-            "classifier's reference cohort (Heidelberg and partner centres, profiled up to 2016)."
+            "One tumour or control-tissue sample of one patient on the Illumina 450k array: 2,782 of the 2,801 samples "
+            "of the DKFZ classifier's reference cohort (Heidelberg and partner centres, profiled 2011 to 2015)."
         ),
         predicted=(
-            "The sample's methylation class as the reference cohort assigned it: 91 classes of 8 to 143 samples, 18 "
-            "of them with 10 or fewer; 119 samples of normal or inflamed tissue form 9 of the classes."
+            "The sample's pathological diagnosis (WHO 2016) from the source's case list, mostly after central review: "
+            "74 diagnoses of 8 to 391 samples, 19 of them with 10 or fewer; 7 are normal tissues (72 samples)."
         ),
         known=(
-            "The methylation level (beta value, 0 to 1) at 428,799 CpG sites, and whether the tissue was "
-            "formalin-fixed and paraffin-embedded or frozen."
+            "The methylation level (beta value, 0 to 1) at 428,799 CpG sites, whether the tissue was formalin-fixed "
+            "and paraffin-embedded or frozen, and the patient's age and sex and the tumour's location compartment "
+            "(supratentorial, posterior fossa, spinal, ...), each blank for some samples."
         ),
         split=(
             "Random samples, stratified by class, so the test data stands for new patients' samples from the same "
             "centres and years; the smallest classes have 2 or 3 samples in a test fold."
         ),
         changes=(
-            "We spell out the class names, add the tissue material as an input (the authors removed its effect "
-            "from the values instead) and leave out the detection p-value GEO ships next to each beta value."
+            "The source predicts its methylation classes, which were partly drawn by clustering these profiles; we "
+            "predict the pathological diagnosis instead, with the two clustering-defined medulloblastoma groups "
+            "merged into their WHO entity and the 19 samples of diagnoses below 8 cases left out. We add the tissue "
+            "material, age, sex and location compartment as inputs."
         ),
         fit="approximate",
         fit_reason=(
-            "The inputs and the classes are those of the classifier pathologists use, but the reference cohort holds "
-            "selected samples of high tumour content whose class was confirmed, and part of the classes were drawn "
-            "by clustering these same profiles; routine cases are less clean and may match no class at all."
+            "The profile is what such a lab measures, but clinicians use the array mainly to refine or correct the "
+            "histology (the methylation class), not to reproduce it; the diagnoses follow WHO 2016, which WHO 2021 "
+            "replaced; and the reference cohort holds selected samples of high tumour content, cleaner than routine "
+            "cases."
         ),
     )
 
@@ -174,16 +327,38 @@ class CnsTumorMethylationClassification(AbstractCuratedDataset):
             """,
         ),
     )
-    split_leaf = "L-EXP.random"
+    split_leaf = "L-PLACE.random"
     time_basis = TimeBasis(
         "Timeless",
         """
-        the methylation class of a profiled tumour or control sample does not change once it is assigned; the
-        reference cohort holds banked samples of 2,801 patients, profiled for the classifier up to 2016 with no date
-        per sample, so when a sample was profiled plays no role. Not tested: samples from centres or laboratories the
-        reference cohort does not hold, or profiled on a later array.
+        the diagnosis of a profiled tumour or control sample does not change once it is made; the reference cohort
+        holds banked samples of 2,801 patients. The source's Supplementary Table 2 gives each array's processing
+        date (2011-06-10 to 2015-12-18), which the frame does not ship: it dates the profiling, not the diagnosis,
+        so when a sample was profiled plays no role. Not tested: samples profiled on a later array.
         """,
     )
+    group_basis = GroupBasis(
+        """
+        the classifier is an online tool that other centres send their profiles to (the source reports five external
+        centres with reclassification rates of 6% to 25%), so the use case is a tumour from a centre the reference
+        cohort does not hold. The source's Supplementary Table 2 gives each case's tissue source (52 centres, trials
+        and registries; the frame does not ship it). Plain folds grouped by it lose diagnoses: 10 diagnoses (128
+        samples, among them four of the seven normal tissues) come from one source only, 25 take 80% or more from
+        one, and Heidelberg alone sent 776 of the kept samples. Overlap left: every test sample's source is in
+        training, but for the 3 sources that sent one sample. Held-out sets of centres that keep every diagnosis in
+        training exist, and the centre is readable from the profile (review issue 12, open).
+        """,
+        set_by="Andrej",
+        on="2026-12-03",
+    )
+    accepted_check_warnings = {
+        "task_stratify_high_cardinality": (
+            "Stratified by the 74 diagnoses on purpose (Andrej, 2026-12-03, review issue 3): every diagnosis has 8 or "
+            "more samples, so each test fold holds 2 or more of each and the log loss is defined in every fold; the "
+            "fixed class shares this gives the test folds are why the protocol forbids rebalancing a test fold's "
+            "probabilities (splits comment)."
+        ),
+    }
     download_description = """
         From GEO series GSE90496 (reference set of GSE109381), into the dataset's raw folder; the IDATs
         (`GSE90496_RAW.tar`, 23 GB) are not needed, the beta file is their processing.
@@ -193,32 +368,36 @@ class CnsTumorMethylationClassification(AbstractCuratedDataset):
         wget $B/suppl/GSE90496_beta.txt.gz                       # 9.9 GB, md5 b96fabf5099991341823506a83fc2945
         wget $B/suppl/GSE90496_methylationclassdescription.xlsx  # md5 19f821d01054c1d62aa6c19922612b9e
         wget $B/matrix/GSE90496_series_matrix.txt.gz             # GEO regenerates it; md5 7fb9d7368438318547a9d8dd71bb5429 (2026-08-29)
+        # Supplementary Table 2 of Capper et al. (2018), the case list with the diagnoses; md5 cbc5a30c5dfb372ae373f9aac8a3fb90 (2026-12-03)
+        wget "https://static-content.springer.com/esm/art%3A10.1038%2Fnature26000/MediaObjects/41586_2018_BFnature26000_MOESM3_ESM.xlsx"
 
         The first run writes `betas.float64` (9.6 GB), `betas_probes.txt` and `betas_samples.txt` next to them
         (`_prepare_raw_files`, about 4 minutes).
     """
     curation_comments = """
-        We start with `GSE90496_beta.txt.gz` (the beta values of the 2,801 arrays as GEO processed them), the series matrix `GSE90496_series_matrix.txt.gz` (the methylation class and the material of each sample) and `GSE90496_methylationclassdescription.xlsx` (the class names) of GEO series GSE90496, the reference set of Capper et al. (2018).
+        We start with `GSE90496_beta.txt.gz` (the beta values of the 2,801 arrays as GEO processed them), the series matrix `GSE90496_series_matrix.txt.gz` (the methylation class, the material and the Sentrix id of each sample) and `GSE90496_methylationclassdescription.xlsx` (the class names) of GEO series GSE90496, the reference set of Capper et al. (2018), and the paper's Supplementary Table 2 (`41586_2018_BFnature26000_MOESM3_ESM.xlsx`, the case list), joined on the Sentrix id: every one of the 2,801 samples has its row, and its material agrees with GEO's for 2,797.
 
-        - Prediction point: a tumour sample, taken at surgery or biopsy, has been profiled on the 450k array, and the model assigns its methylation class from the beta values and the tissue material; no clinical field enters (GEO gives none besides the class and the material).
-        - Rows: all 2,801 samples of the reference set, one per patient ("n=2801 patients", overall design; "2,801 biologically independent samples", Extended Data Fig. 1). No two profiles are equal, and the closest pair correlates 0.951 (centred betas of 20,000 random probes), two normal cerebellum samples, so no tumour seems profiled twice. The GEO accession is an identifier and is not shipped. The validation set (GSE109379, 1,104 samples) is left out: its classes are the classifier's own calls, not a diagnosis.
+        - Prediction point: a tumour sample, taken at surgery or biopsy, has been profiled on the 450k array, and the model gives its integrated WHO 2016 diagnosis from the beta values, the tissue material and the patient's age, sex and the tumour's location compartment, which the neuropathologist holds when the sample comes in; the histology and the centre's diagnosis do not enter.
+        - Rows: 2,782 of the 2,801 samples of the reference set (the 19 of diagnoses below 8 cases are left out, see Target), one per patient ("n=2801 patients", overall design; "2,801 biologically independent samples", Extended Data Fig. 1). No two profiles are equal, and the closest pair correlates 0.951 (centred betas of 20,000 random probes), two normal cerebellum samples, so no tumour seems profiled twice. The GEO accession is an identifier and is not shipped. The validation set (GSE109379, 1,104 samples) is left out: its classes are the classifier's own calls, not a diagnosis.
         - Features: the 428,799 beta values (the methylated share at each CpG site, 0 to 1) as GEO ships them, processed per sample (minfi `preprocessIllumina`: background correction and scaling of each array's two colour channels to control probes, against the array itself or one fixed reference) and not corrected across samples. GEO's file holds exactly the paper's 428,799 probes: none is on the authors' four exclusion lists (3,965 cross-hybridising, 32,260 missing from the EPIC array, 7,998 near a SNP, 11,551 on the X or Y chromosome; mnp_training, `filter/`), and it has no SNP-genotyping or non-CpG probe. No value is missing, and no probe is constant or a copy of another. The detection p-value GEO ships next to each beta value is left out: a quality measure of the probe's signal, which the classifier does not read.
-        - Material: `material` (FFPE or frozen) is a feature. The lab knows it when it profiles a sample, and the authors' classifier reads it too: it removes the material's effect from the values with a linear batch correction fitted on the training samples (mnp_training, `R/batchadjust.R`). The material is tied to the class (34 classes are FFPE only, one is frozen only, 591 samples in all; decision table), but it adds little: alone it lowers the log loss from the class shares' 4.19 to 4.04, and a random forest on the 10,000 probes of highest variance scores 0.728 without it and 0.731 with it (6 shipped splits). The betas carry it anyway (ROC AUC 0.976 from the betas, logistic regression, 3 folds), yet models do not read it as a class cue: in the 56 classes of both materials, samples of their class's rarer material score a log loss of 0.64 against 0.65 for the others (random forest without the column, 3 splits). Frozen samples score better than FFPE ones (0.54 against 0.82), and routine cases are mostly FFPE.
-        - Target: `methylation_class`, the series' characteristic, written as the class description's names ("glioblastoma, IDH wildtype, H3.3 G34 mutant" for `GBM, G34`). 91 classes: 82 tumour classes and 9 classes of normal or inflamed tissue (119 samples), which the classifier has so that a sample of little tumour is recognised as such. The class description relates 36 classes to a WHO entity one to one, 27 as subclasses of a WHO entity and 19 as not equivalent to one (decision table).
-        - Label origin: the classes were drawn from histology together with unsupervised clustering of these same profiles ("All histopathological entities and variants were analysed by unsupervised clustering", Capper et al. 2018, "CNS tumour reference cohort"). The paper counts 29 of the 82 tumour classes as subclasses of a WHO entity (category 2); the class description file, read by `_decisions`, lists 27 (decision table). The count is redone when each subdividing class is checked against the WHO classification of 2021. They are kept as published: they are what the classifier in clinical use assigns and pathologists act on, and the WHO classification of 2021 defines some tumour types and subtypes by their methylation profile (Louis et al. 2021).
-        - Small classes: 7 classes have 8 samples and 18 have 10 or fewer, so a test fold holds 2 or 3 samples of the smallest. The 18 hold 5.6% of the rows and 12.0% of a random forest's log loss (the 10,000 probes of highest variance, 6 shipped splits): about twice their share, not most of the score, so they stay.
-        - Note: the task is near the ceiling by ROC AUC but not by log loss. On the 2,000 probes of highest variance (3 shipped splits) a logistic regression reaches a macro ROC AUC of 1.000 and a log loss of 0.11, LightGBM 0.48 and a random forest 0.80, against 4.19 for the class shares; no single probe comes close (the best one alone scores worse than the class shares). The paper's own cross-validated classifier had an error of 4.3% and an AUC of 0.99; part of the separability comes from classes drawn by clustering these profiles (label origin above).
-        - Note: the arrays were hybridised in batches of 1 to 12 samples per chip (691 chips, the first part of the Sentrix id in the file names), and a class's samples often share one: 59% of the samples have a same-class chip-mate (34% of chip-mates share the class, 2% by chance), while a new patient's sample comes on a new chip. The batch shows weakly: same-class pairs correlate 0.697 on one chip and 0.656 across chips, and in the shipped splits a test sample with a same-class chip-mate in training scores a log loss of 0.97 against 1.00 without one (mean over 81 classes, lower in 58% of them; random forest on the 10,000 probes of highest variance, 3 splits). Holding out whole chips raises the log loss from 0.73 to 0.83 on the classes still in training (6 splits each), mostly because a class's samples leave training together, and leaves 9 to 29 test samples of an absent class in 4 of 6 splits. The split stays random, as in the authors' cross-validation; the chip is not shipped.
-        - Note: 35 arrays of this set are also in GSE140686, the reference of the sarcoma classifier (`sarcoma_methylation_classification`), matched by chip and position: schwannoma 10, melanoma 8, solitary fibrous tumour 7, chordoma 7, Ewing sarcoma 3. They stay here; the two tasks are distinct (91 CNS classes against the sarcoma classes). They are 35 of the 40 arrays `sarcoma_methylation_classification` shares with the Capper series: the other 5 come from the validation set GSE109379, which this dataset leaves out. Both datasets keep their shared arrays; no array repeats within either one. The shared samples are GSM2403937, GSM2403951, GSM2403953, GSM2403955, GSM2403956, GSM2403957, GSM2403958, GSM2403960, GSM2403961, GSM2403962, GSM2404018, GSM2404240, GSM2404242, GSM2404250, GSM2404254, GSM2404430, GSM2404433, GSM2404434, GSM2404472, GSM2404538, GSM2404566, GSM2404610, GSM2404651, GSM2404732, GSM2404852, GSM2405070, GSM2405126, GSM2405127, GSM2405128, GSM2405183, GSM2405218, GSM2405304, GSM2405314, GSM2405370 and GSM2405632 (`SHARED_WITH_SARCOMA_METHYLATION`).
-        - Note on fit: the clinic signs a sample out only at a calibrated score of 0.9 or more and otherwise reports "no match", which about 12% of the prospective cases got (the domain practitioner's figure, not checked); the reference cohort holds selected samples of 70% tumour content or more; and the age, the tumour location and the histology, which the pathologist has, are not in the data. Scores here therefore overstate the performance on routine cases.
+        - Material: Potential leak, kept on purpose: `material` (FFPE or frozen) is a feature, tied to the diagnosis (37 of the 74 diagnoses are FFPE only, 634 samples). The lab knows it when it profiles a sample, and the authors' classifier reads it too: it removes the material's effect from the values with a linear batch correction fitted on the training samples (mnp_training, `R/batchadjust.R`). Measured on the methylation classes before the re-target (2026-12-03), it added little: alone it lowers the log loss from the class shares' 4.19 to 4.04, and a random forest on the 10,000 probes of highest variance scores 0.728 without it and 0.731 with it (6 shipped splits). The betas carry it anyway (ROC AUC 0.976 from the betas, logistic regression, 3 folds), yet models do not read it as a class cue: in the 56 classes of both materials, samples of their class's rarer material score a log loss of 0.64 against 0.65 for the others (random forest without the column, 3 splits). Frozen samples score better than FFPE ones (0.54 against 0.82), and routine cases are mostly FFPE.
+        - Clinical fields: `age` (years at operation), `sex` and `location` (the compartment, the first part of the case list's "Tumour Location": supratentorial 1,296, posterior fossa 828, spinal 131, mesenchyme 55, meningeal unspecified 31, peripheral nerve 12) come from Supplementary Table 2, joined on the Sentrix id; "not available" is a blank (age 298, sex 56, location 429 of the 2,782 rows). The neuropathologist holds all three when a sample comes in. Their blanks follow the source more than the diagnosis, but through the source some diagnoses: the age is blank for the 19 commercial normal-tissue samples (BioChain: 12 of the 13 normal cortex, 7 of the 8 normal cerebellum) and for 25% to 38% of glioblastoma IDH-wildtype, pineoblastoma and diffuse midline glioma (mostly from Burdenko, Moscow); the location is blank for every one of the 38 samples of the NOA trial cohort (anaplastic gliomas) and for 43% of the anaplastic oligodendrogliomas. Measured with and without the columns and with their blanks alone in the review (issue 8 and the blank issue that follows it).
+        - Diagnosis families: `FAMILY` maps each shipped diagnosis to its WHO 2016 chapter (17 families: the pituitary adenomas by the WHO classification of endocrine tumours, the three tumours outside both by organ, the 7 normal tissues as one), for a family-level secondary score (review issue 2); it does not ship yet, as the frame holds a scoring column only when the metric reads it.
+        - Target: `diagnosis`, the case list's "Pathological Diagnosis (WHO 2016)", the integrated diagnosis of the histology and the molecular markers WHO 2016 names (IDH mutation, 1p/19q codeletion, H3 K27M, RELA fusion, WNT or SHH activation, C19MC). 2,492 of the 2,801 cases had a central neuropathology review (Heidelberg 2,022, Bonn 223, Duesseldorf 145, Muenster 102), 290 a local one and 19 none (commercial samples). Spaces are normalised (the file pads some names), and five diagnoses are written as another (`MERGED`): the provisional medulloblastoma groups 3 (77) and 4 (138) as WHO's entity "medulloblastoma, non-WNT/non-SHH", as the groups have no definition outside molecular profiling; "low tumour cell content glioblastoma, IDH wildtype with high inflammatory cell infiltration" (24) as glioblastoma, IDH-wildtype, its diagnosis, since the rest describes the sample; tanycytic ependymoma (1) as ependymoma, a variant WHO lists under it; and one fetal normal pituitary as normal pituitary anterior lobe. The 10 diagnoses that then have fewer than 8 cases (19 samples: anaplastic meningioma 5, anaplastic astrocytoma IDH-wildtype 3, paediatric diffuse astrocytoma 3, anaplastic ganglioglioma 2, six with one) are left out (`MIN_CASES`, the source's own minimum per class). 74 diagnoses remain, 7 of them normal tissues (72 samples); glioblastoma, IDH-wildtype is the largest (391).
+        - Label origin: the source's own target, the methylation class, is not used. The classes were drawn by unsupervised clustering of these same profiles ("All histopathological entities and variants were analysed by unsupervised clustering ... This iterative process led to the designation of 82 CNS tumour classes", Capper et al. 2018), and only 29 of the 82 tumour classes equal one WHO entity; a model would partly recover the clustering that made the labels (SEL-4). The diagnosis comes from the pathologists' review, not from the clustering: 30 of the 74 diagnoses span two or more methylation classes (glioblastoma, IDH-wildtype 15), and cases diagnosed as ganglioglioma, pilocytic astrocytoma or pleomorphic xanthoastrocytoma sit in the methylation class of reactive tissue, so the diagnosis was not rewritten to the class. The molecularly defined diagnoses (H3 K27M 78, RELA fusion 70, WNT 39, C19MC 43) match one methylation class each; the case list does not say whether their marker was tested apart from the array, but either way the label is a fact about the tumour, not a cluster.
+        - Small classes: 19 diagnoses have 10 or fewer samples (166 rows), the smallest 8, so a test fold holds 2 or 3 of them.
+        - Note: on the methylation classes, before the re-target, a logistic regression on the 2,000 probes of highest variance reached a macro ROC AUC of 1.000 and a log loss of 0.11 (LightGBM 0.48, random forest 0.80, class shares 4.19); the diagnosis is harder by construction, as 30 diagnoses span several methylation classes and histology separates some tumours the profile does not (the README's probe gives the scores on the diagnosis).
+        - Note (measured on the methylation classes, before the re-target): the arrays were hybridised in batches of 1 to 12 samples per chip (691 chips, the first part of the Sentrix id in the file names), and a class's samples often share one: 59% of the samples have a same-class chip-mate (34% of chip-mates share the class, 2% by chance), while a new patient's sample comes on a new chip. The batch shows weakly: same-class pairs correlate 0.697 on one chip and 0.656 across chips, and in the shipped splits a test sample with a same-class chip-mate in training scores a log loss of 0.97 against 1.00 without one (mean over 81 classes, lower in 58% of them; random forest on the 10,000 probes of highest variance, 3 splits). Holding out whole chips raises the log loss from 0.73 to 0.83 on the classes still in training (6 splits each), mostly because a class's samples leave training together, and leaves 9 to 29 test samples of an absent class in 4 of 6 splits. The split stays random, as in the authors' cross-validation; the chip is not shipped.
+        - Note: 35 arrays of this set are also in GSE140686, the reference of the sarcoma classifier (`sarcoma_methylation_classification`), matched by chip and position: schwannoma 10, melanoma 8, solitary fibrous tumour 7, chordoma 7, Ewing sarcoma 3. They stay here; the two tasks are distinct (CNS diagnoses against the sarcoma classes). They are 35 of the 40 arrays `sarcoma_methylation_classification` shares with the Capper series: the other 5 come from the validation set GSE109379, which this dataset leaves out. Both datasets keep their shared arrays; no array repeats within either one. The shared samples are GSM2403937, GSM2403951, GSM2403953, GSM2403955, GSM2403956, GSM2403957, GSM2403958, GSM2403960, GSM2403961, GSM2403962, GSM2404018, GSM2404240, GSM2404242, GSM2404250, GSM2404254, GSM2404430, GSM2404433, GSM2404434, GSM2404472, GSM2404538, GSM2404566, GSM2404610, GSM2404651, GSM2404732, GSM2404852, GSM2405070, GSM2405126, GSM2405127, GSM2405128, GSM2405183, GSM2405218, GSM2405304, GSM2405314, GSM2405370 and GSM2405632 (`SHARED_WITH_SARCOMA_METHYLATION`).
+        - Note on fit: the reference cohort holds selected samples of 70% tumour content or more, re-reviewed, in diagnoses of 8 or more cases (marked `Selection Bias`); and the slide, which the pathologist has, is not in the data. In the source's prospective series the classifier gave no class to 127 of 1,104 cases and disagreed with the pathologist for 139 (Results, "Clinical implementation"). Scores here therefore overstate the performance on routine cases. The diagnoses follow WHO 2016; WHO 2021 (CNS5) has since renamed several entities and defines some by their methylation profile.
         - Note: the IDATs (`GSE90496_RAW.tar`, 23 GB) are not downloaded; the beta file is their per-sample processing, so no step over all samples has to be undone.
     """
     splits_comment = """
-        Default splits: random samples, stratified by class, as the authors' three-fold cross-validation (mnp_training, `R/makefolds.R`). One sample per patient, and the classifier types the tumours of new patients. The centres of the samples are not in the data, so the scores hold for new patients of the same centres and years. Samples hybridised on one array chip can fall on both sides. On a new chip or centre the scores are optimistic by about 10 to 15%: holding out whole chips raises the log loss from 0.73 (random folds) to 0.83 (random forest, 6 splits each; curation notes). Protocol: a model scores each test sample on its own; rebalancing a test fold's predicted probabilities to the training class shares uses the test block as a whole (log loss 0.117 to 0.108, measured by the task gamer), which a deployed classifier that types one sample at a time does not have, and a method that does this is called out (LEAK-9).
+        Default splits: random samples, stratified by diagnosis, as the authors' three-fold cross-validation stratified by methylation class (mnp_training, `R/makefolds.R`). One sample per patient, and the classifier types the tumours of new patients. The source's Supplementary Table 2 gives each case's centre (52 tissue sources) and array date (2011 to 2015), which the frame does not ship; the use case is a tumour from any centre, but plain folds grouped by centre lose diagnoses (10 diagnoses come from one source only), so the split is random, forced from the centre grouping (group basis); held-out centre sets that keep every diagnosis in training are review issue 12, as the centre is readable from the profile and a model's log loss rises from 0.37 to 0.80 on held-out centres, and the scores hold for new patients of the same centres and years. Samples hybridised on one array chip can fall on both sides. On a new chip or centre the scores are optimistic by about 10 to 15%: holding out whole chips raised the log loss from 0.73 (random folds) to 0.83 on the methylation classes (random forest, 6 splits each; curation notes). Protocol: a model scores each test sample on its own; rebalancing a test fold's predicted probabilities to the training class shares uses the test block as a whole (log loss 0.117 to 0.108 on the methylation classes, measured by the task gamer), which a deployed classifier that types one sample at a time does not have, and a method that does this is called out (LEAK-9).
     """
 
     # Task
-    target = "methylation_class"
+    target = "diagnosis"
     problem_type = "multiclass_classification"
     metric = Metric.fallback(
         reason=(
@@ -226,7 +405,8 @@ class CnsTumorMethylationClassification(AbstractCuratedDataset):
             "area under the curve (AUC) and the multiclass Brier score' (Methods, 'Classifier performance measures'), "
             "and the authors' code (github.com/mwsill/mnp_training, CVresults.Rmd) reports the AUC, the "
             "misclassification rate, the Brier score and the log loss side by side; none is named as the criterion. "
-            "The calibrated-score threshold of 0.9 decides whether a sample gets a class at all, not which class."
+            "These score the methylation class; for the diagnosis, our target, the source reports only the "
+            "concordance of its calls with the pathologists' diagnoses."
         ),
     )
 
@@ -260,6 +440,7 @@ class CnsTumorMethylationClassification(AbstractCuratedDataset):
             "samples": pd.Index(samples),
             "annotation": series_annotation(raw_dir / "GSE90496_series_matrix.txt.gz"),
             "classes": classes,
+            "cases": pd.read_excel(raw_dir / CASES_FILE, header=1, dtype=str),
         }
 
     def _clean(self, raw: dict) -> pd.DataFrame:
@@ -275,61 +456,87 @@ class CnsTumorMethylationClassification(AbstractCuratedDataset):
         df = pd.DataFrame(values.T, columns=raw["probes"], copy=False)
         # 3. The material the DNA came from (formalin-fixed paraffin-embedded or frozen), known to the lab.
         df["material"] = annotation["material"].to_numpy()
-        # 4. The target: the methylation class, in the source's words (the class description's names).
-        abbreviation, name = raw["classes"].columns[:2]
-        names = pd.Series(
-            raw["classes"][name].str.removeprefix("methylation class ").str.strip().to_numpy(),
-            index=raw["classes"][abbreviation].str.strip().to_numpy(),
-        )
-        target = annotation["methylation_class"].str.strip().map(names)
-        assert target.notna().all(), set(annotation.loc[target.isna(), "methylation_class"])
-        df[self.target] = target.to_numpy()
-        # 5. No missing beta value, no constant probe and no repeated profile to handle (curation notes).
+        # 4. The target: the pathologists' WHO 2016 diagnosis from the case list (not the methylation class, which was
+        #    partly drawn by clustering these profiles), with the clustering-defined medulloblastoma groups merged.
+        df[self.target] = diagnosis(raw["cases"], annotation["sentrix"]).to_numpy()
+        # 5a. The age, sex and location compartment the neuropathologist holds (review issue 8), blanks as missing.
+        for name, values in clinical(raw["cases"], annotation["sentrix"]).items():
+            df[name] = values.to_numpy()
+        # 5. Diagnoses below the source's minimum of 8 cases leave (19 samples in 10 diagnoses).
+        counts = df[self.target].map(df[self.target].value_counts())
+        df = df.loc[counts >= MIN_CASES].reset_index(drop=True)
+        assert set(df[self.target]) == {dx for members in FAMILY.values() for dx in members}
+        assert len(df) == 2_782, len(df)
+        assert df[self.target].nunique() == 74, df[self.target].nunique()
+        # 6. No missing beta value, no constant probe and no repeated profile to handle (curation notes).
         return df
 
     def _feature_types(self, df: pd.DataFrame) -> FeatureTypes:
-        return FeatureTypes(categorical=["material"])
+        return FeatureTypes(categorical=["material", "sex", "location"])
 
     def _decisions(self, raw: dict, df: pd.DataFrame) -> list[Decision]:
-        annotation = raw["annotation"]
-        classes = raw["classes"]
-        abbreviation, relation = classes.columns[0], classes.columns[3]
-        relation_of = pd.Series(
-            classes[relation].fillna("control tissue").to_numpy(), index=classes[abbreviation].str.strip()
+        annotation, cases = raw["annotation"], raw["cases"]
+        written = cases.set_index(cases["Sentrix ID (.idat)"].str.strip())[DIAGNOSIS]
+        written = annotation["sentrix"].map(written).str.replace(r"\s+", " ", regex=True).str.strip()
+        shipped = diagnosis(cases, annotation["sentrix"])
+        counts = shipped.map(shipped.value_counts())
+        step = pd.Series("kept as written", index=annotation.index)
+        step[written != shipped] = "written as another diagnosis"
+        step[counts < MIN_CASES] = "left out: diagnosis below 8 cases"
+        by_step = (
+            pd.DataFrame(
+                {"diagnosis as written": written, "step": step, "shipped as": shipped.where(counts >= MIN_CASES)}
+            )
+            .loc[step != "kept as written"]
+            .value_counts(dropna=False)
+            .rename("samples")
+            .reset_index()
+            .sort_values(["step", "samples"], ascending=[False, False], kind="stable")
+            .set_index("diagnosis as written")
         )
-        relation = (
-            annotation["methylation_class"].str.strip().map(relation_of).rename("relation to WHO (class description)")
+        kept = counts >= MIN_CASES
+        spans = (
+            annotation.loc[kept]
+            .groupby(shipped[kept])["methylation_class"]
+            .nunique()
+            .value_counts()
+            .sort_index(kind="stable")
+            .rename("diagnoses")
+            .rename_axis("methylation classes the diagnosis spans")
+            .to_frame()
         )
-        by_relation = (
-            pd.crosstab(relation, annotation["material"], margins=True, margins_name="all")
-            .join(annotation.groupby(relation)["methylation_class"].nunique().rename("classes"))
-            .fillna({"classes": annotation["methylation_class"].nunique()})
-            .astype(int)
-        )
-        per_class = pd.crosstab(annotation["methylation_class"], annotation["material"])
-        kind = pd.Series("both materials", index=per_class.index)
-        kind[per_class["Frozen"] == 0] = "FFPE only"
-        kind[per_class["FFPE"] == 0] = "frozen only"
+        per_dx = pd.crosstab(df[self.target], df["material"])
+        kind = pd.Series("both materials", index=per_dx.index)
+        kind[per_dx["Frozen"] == 0] = "FFPE only"
+        kind[per_dx["FFPE"] == 0] = "frozen only"
         by_material = pd.DataFrame(
-            {"classes": kind.value_counts(), "samples": per_class.sum(axis=1).groupby(kind).sum()}
-        ).rename_axis("material within the class")
+            {"diagnoses": kind.value_counts(), "samples": per_dx.sum(axis=1).groupby(kind).sum()}
+        ).rename_axis("material within the diagnosis")
         return [
             Decision(
-                title="Target: the 91 methylation classes as published",
+                title="Target: the WHO 2016 diagnosis, not the methylation class",
                 why=(
-                    "The reference set's class is the label of the DKFZ classifier in clinical use. The class "
-                    "description relates each tumour class to the WHO classification of 2016: one to one, a subclass "
-                    "of a WHO entity (mostly drawn by clustering the profiles), or not equivalent to a WHO entity; "
-                    "the 9 control classes are normal or inflamed tissue."
+                    "The methylation classes were partly drawn by clustering these same profiles, so a model would "
+                    "recover the clustering that made the labels. The pathologists' integrated diagnosis comes from "
+                    "outside the profiles: most diagnoses span one methylation class, but many span several."
                 ),
-                evidence=by_relation,
+                evidence=spans,
             ),
             Decision(
-                title="The tissue material is a feature, though tied to the class",
+                title="Diagnoses merged or left out",
+                why=(
+                    "The provisional medulloblastoma groups 3 and 4 have no definition outside molecular profiling and "
+                    "become WHO's entity non-WNT/non-SHH; a sample description becomes its diagnosis; a variant and "
+                    "a fetal sample join their entity; diagnoses below the source's minimum of 8 cases leave."
+                ),
+                evidence=by_step,
+            ),
+            Decision(
+                title="The tissue material is a feature, though tied to the diagnosis",
                 why=(
                     "The lab knows whether the DNA came from formalin-fixed paraffin-embedded or frozen tissue, and "
-                    "the authors' classifier reads it to correct the values. In the reference set many classes come "
-                    "from one material only."
+                    "the authors' classifier reads it to correct the values. In the reference set many diagnoses "
+                    "come from one material only."
                 ),
                 evidence=by_material,
             ),
