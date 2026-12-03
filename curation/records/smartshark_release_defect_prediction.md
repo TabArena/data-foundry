@@ -82,7 +82,8 @@ that tests one release per held-out project, so a test file's next release is ne
 gains nothing.
 
 **Main points:** The left cohort cut now reads the first release with a linked issue, not the first linked fix (issue 1, decided 2026-12-02); the next-release link is closed by testing one release per held-out project, the source's own design (issues 2 and 6, D, decided 2026-12-03); the `ISSUE_*` counts dropped (issue 3), the mean ROC AUC within release declared (issue 4) and the two check warnings
-left unaccepted (issue 5), decided 2026-12-03.
+left unaccepted (issue 5), decided 2026-12-03. Open: whether 30 splits (10 repeats) suffice in place of 60
+(issue 7, raised 2026-12-03: the same model order for pairs more than 0.018 apart at half the cost).
 Port onto main (2026-12-01, for Lennart): a consistency check on issue 4 (the within-group metric rule is now
 written). Recheck (2026-12-01, for Andrej): issue 6 (whole projects or later releases); consistency checks on issues
 2 (protocol-line precedents), 4 (group-mean numbers) and 5 (today's group probe).
@@ -499,6 +500,83 @@ case 0, source +, shape +, risk - (fit approximate, size dominates).
    [^s6-floor]: **SPLIT-14** (Must): at least 3 windows, each training on at least 50% of the rows; a window under 50% is the curator's exception for that dataset, down to 30%.
    [^s6-use10]: **USE-10** (Must): decide from the use case whether the entity is new or known; for a known entity its history is legitimate and the split temporal; a cold start is tested by a grouped split.
    [^s6-gap]: **SPLIT-10** (Should): when a label is known only some time after its row, training holds only rows whose outcome window has closed before the test window.
+
+7. **Keep 60 splits (20 repeats), or test with fewer?**
+
+   * **Raised (2026-12-03):** Andrej's mark on the declared split; the definition stays as implemented until decided.
+
+   **Andrej (2026-12-03, discuss):** 60 splits are quite a lot. Are you sure we need that many?
+
+   **Answer (AI, 2026-12-03):** No: 30 splits (10 repeats) give the same model order as 60 for every pair of models
+   more than 0.018 apart, in every one of 2,000 random draws of 10 of the 20 repeats, and their means lie within 0.002
+   of the 60-split means; the one pair that flips is file size against a slower LightGBM, a tie that 60 splits do not
+   resolve either (ahead on 32 of 60 splits).
+   - Why 60: each split tests one release of each held-out project (issue 6, D), and since the metric became the mean
+     ROC AUC within release (issue 4, B) the protocol counts releases as the scored unit. A training side of some 186
+     releases is under 500 units, so the protocol's count gives 20 repeats of 3 folds[^s7-repeats]; with the project
+     as the unit (38) it gave 3 before, which left 64.5% of the rows untested.
+   - The scores vary mostly with which releases are tested, not with the training side: the ROC AUC of one release
+     differs between releases by an SD of 0.095 (LightGBM slow, below), and the same release tested in different
+     repeats by 0.018. Repeats add distinct releases while each project cycles through a fixed shuffle of its
+     releases (median 5 releases per project, at most 25), so after 10 repeats most further tests re-test a release.
+   - Measured on the shipped 60 splits: file size alone (`SM_file_lloc`), a logistic regression (signed log, standard
+     scaling, L2, C = 0.01), LightGBM default (200 trees) and LightGBM slow (800 trees, learning rate 0.02, 15 leaves,
+     a fifth of the columns per tree, row subsampling 0.8; nothing chosen on the data). Fewer splits are the first 3,
+     5 or 10 repeats, as the protocol would draw them, and 2,000 random draws of that many of the 20 repeats.
+
+     | Repeats (splits) | 20 (60) | 10 (30) | 5 (15) | 3 (9) |
+     |---|---|---|---|---|
+     | Rows never tested | 3.5% | 22.6% | 49.3% | 64.5% |
+     | Releases tested (with both classes) | 270 (245) | 222 (198) | 150 (130) | 102 (86) |
+     | Release tests in all | 760 | 380 | 190 | 114 |
+     | File size, mean within release ± SE over splits | 0.834 ± 0.003 | 0.833 ± 0.005 | 0.832 ± 0.007 | 0.824 ± 0.009 |
+     | LightGBM slow | 0.832 ± 0.004 | 0.833 ± 0.004 | 0.833 ± 0.007 | 0.828 ± 0.011 |
+     | LightGBM default | 0.810 ± 0.004 | 0.810 ± 0.005 | 0.805 ± 0.008 | 0.801 ± 0.012 |
+     | Logistic regression | 0.792 ± 0.004 | 0.790 ± 0.005 | 0.789 ± 0.008 | 0.783 ± 0.012 |
+     | SD of a model's mean over draws of that many repeats | | 0.003-0.004 | 0.005-0.007 | 0.008-0.010 |
+     | Draws giving the 60-split order of all four models | 100% | 85% | 75% | 64% |
+     | Draws flipping file size and LightGBM slow (gap +0.002) | 0% | 15% | 25% | 35% |
+     | Draws flipping any other pair (gaps 0.018 to 0.042) | 0% | 0% | 0% | 0.9% (LightGBM default against logistic regression) |
+     | Fit time of the three fitted models, 16 cores (minutes) | 37 | 19 | 9 | 6 |
+
+   - Paired differences on the first repeats (mean ± SE, splits ahead), within release:
+
+     | Pair | 60 splits | 30 splits | 15 splits | 9 splits |
+     |---|---|---|---|---|
+     | file size minus LightGBM slow | +0.002 ± 0.002 (32 of 60) | +0.000 ± 0.003 (16 of 30) | -0.001 ± 0.003 (6 of 15) | -0.004 ± 0.003 (2 of 9) |
+     | LightGBM slow minus LightGBM default | +0.022 ± 0.002 (56 of 60) | +0.023 ± 0.003 (26 of 30) | +0.028 ± 0.003 (14 of 15) | +0.027 ± 0.005 (8 of 9) |
+     | LightGBM default minus logistic regression | +0.018 ± 0.003 (50 of 60) | +0.020 ± 0.005 (26 of 30) | +0.016 ± 0.008 (11 of 15) | +0.018 ± 0.010 (7 of 9) |
+
+   - Pooled ROC AUC, for comparison: the same pairs keep their order; file size and LightGBM slow tie there too
+     (+0.001 ± 0.003 for LightGBM slow at 60 splits) and flip in 30% of the draws of 10 repeats.
+   - What the second ten repeats buy: an SE 0.7 times as large (0.0033 against 0.0047, so differences of about 0.007
+     instead of 0.010 reach two SE), 48 more releases tested and a further 19% of the rows; at twice the cost of every
+     method run on the task (75,000 training rows by 3,231 features per split).
+   - The earlier count was not checked against the cost: the 20 repeats were taken from the protocol's tier when the
+     metric changed, without measuring whether the ranking needs them.
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | 20 repeats, 60 splits (implemented) | the protocol's count for the scored releases | the protocol's tier, no exception; 270 of 279 releases tested (3.5% of rows never); smallest SE (0.003) | twice the cost of B for the same order of models more than 0.018 apart; repeats 11-20 mostly re-test releases |
+     | B | 10 repeats, 30 splits | the first 10 repeats of the shipped plan | half the cost; means within 0.002 of 60 splits; every pair more than 0.018 apart in the same order in all draws | a departure from the protocol's 20-repeat tier (your exception); 22.6% of rows and 57 releases never tested; SE 0.005 |
+     | C | 5 repeats, 15 splits | the first 5 repeats | a quarter of the cost; pairs more than 0.018 apart still in order | 49% of rows never tested; SE 0.007; the 60-split order of all four models in 75% of draws |
+     | D | 3 repeats, 9 splits (the count before the metric change) | the first 3 repeats | the cheapest; the count of most grouped tasks | 64.5% of rows never tested; SE 0.009-0.012; one draw in a hundred flips models 0.018 apart |
+
+   * **Recommendation:** B: 30 splits keep every ordering the 60 resolve and cost half; the second ten repeats mainly
+     narrow the SE from 0.005 to 0.003. A if you prefer to stay on the protocol's tier and test nearly every release.
+     **Decision:** A, B, C or D?
+
+   **Notes for the AI:** on B, C or D, in `_make_splits` keep only the first 10, 5 or 3 repeats of the grouped default
+   (the first repeats are the ones measured here); update `splits_comment`, the never-tested numbers in
+   `accepted_check_warnings` (22.6%, 49.3% or 64.5% of rows), and accept the dimensions warning the check raises with
+   the curator's reason; the 60-split numbers in the metric reason, the size note and the record then move to the kept
+   splits (re-read them on the kept splits). Re-run `dataset check` and the task probe; add a CC line naming the
+   repeats and the curator's reason, and the split's CC line `the declared split ... is checked` once the split box is
+   signed off.
+
+   [^s7-repeats]: **SPLIT-33** (Should): repeated 3-fold cross-validation with 20, 10, 3 or 1 repeats as the training side holds fewer than 500, 2,500 or 250,000 units, or more; the unit is the scored unit (the rows the metric combines into one term of its score) when each lies in one group. Why: the noise of a score follows the number of units scored.
 
 **Review panel:** ship after changes (mediator). Full panel; the rebuttal round was skipped because the advocate's and
 the critic's briefs converged. Claim audit: no validity claim refuted; the target wording (16.8% already reported),
