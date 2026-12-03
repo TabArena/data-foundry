@@ -38,6 +38,10 @@ LARGE_FIRE_SOURCES = ["IA-ICS209", "IA-MTBS"]
 """Records drawn only from the ICS-209 situation reports or the MTBS perimeters, which exist for fires that grew large:
 4,038 and 220 records, whose cause is named only for 629 and 23 lightning fires and 2 power-line fires."""
 
+START = pd.Timestamp("2005-01-01")
+"""The first discovery date kept: the history a benchmark's million-fire train sample reaches back to anyway
+(2004-2005), without the 1990s records, which leave the hour and the land owner unrecorded far more often."""
+
 OWNER_MISSING = "MISSING/NOT SPECIFIED"
 """The land owner's code for an owner not recorded (CLEAN-10)."""
 
@@ -81,8 +85,8 @@ class FpaFodWildfireCause1m(AbstractCuratedDataset):
             "planning prevention."
         ),
         row=(
-            "One US wildfire of 1992-2024 from the federal, state and local fire reports the Forest Service compiles "
-            "(7th edition, 2.66 million fires), with a named cause: 1,879,544 fires."
+            "One US wildfire of 2005-2024 from the federal, state and local fire reports the Forest Service compiles "
+            "(7th edition, 2.66 million fires of 1992-2024), with a named cause: 1,094,742 fires."
         ),
         predicted=(
             "The general cause the fire report finally records, one of 11 named causes of the national standard "
@@ -94,7 +98,8 @@ class FpaFodWildfireCause1m(AbstractCuratedDataset):
         ),
         split=(
             "Each of the calendar years 2022, 2023 and 2024 is a test window (44,931 to 49,610 fires); training is all "
-            "earlier fires from 1992 on, as for a model refit once a year, of which a benchmark fits on a million."
+            "earlier fires from 2005 on (953,494 to 1,048,035), as for a model refit once a year, of which a benchmark "
+            "fits on at most a million."
         ),
         changes=(
             "We leave out the undetermined fires (15.0% of 2021's fires, 28.8% of 2023's) and those coded 'Other "
@@ -106,7 +111,7 @@ class FpaFodWildfireCause1m(AbstractCuratedDataset):
         fit_reason=(
             "The inputs are known at discovery and the test years follow the training years, but the actor is ours, "
             "the undetermined fires the use case serves most are left out, the source holds no lightning or weather "
-            "inputs, and the test years come from one interagency system (InFORM) while 92-97% of the training fires "
+            "inputs, and the test years come from one interagency system (InFORM) while 86-94% of the training fires "
             "come from older systems."
         ),
     )
@@ -150,6 +155,7 @@ class FpaFodWildfireCause1m(AbstractCuratedDataset):
     curation_comments = """
         We start with the 7th edition of the Fire Program Analysis fire-occurrence database (FPA FOD, Short 2026; 2,661,383 fires of 1992-2024), every attribute of the USFS map-service layer that serves it.
 
+        - We keep the fires discovered from 2005 on and leave out the 784,802 named-cause fires of 1992-2004. A benchmark's million-fire train sample reaches back only to 2004-2005 anyway, and the older records leave the hour (30-60% in the 1990s) and the land owner unrecorded far more often. Trained on all fires since 1992, LightGBM scores 0.012 and a linear model 0.017 worse in log loss than on the newest million, in 3 of 3 windows; later starts (2010, 2015) leave the tree models within 0.003.
         - The prediction point is the discovery of the fire: the model knows what the first fire report holds (date and hour, the point of origin, state, county and land owner, and the agency, unit and system that report it). The target is the general cause the closed report records, in the NWCG cause standard of August 2020, to which Short mapped the older systems' codes.
         - We leave out the 689,382 fires whose cause is "Missing data/not specified/undetermined" (25.9%): the pool the use case would score, not a class.
         - We leave out the 91,803 fires coded "Other causes", the standard's residual ("any wildfire that does not fit into the identified general or specific cause", BLM glossary). Until 2020 it holds under 1% of each year's fires; from 2021, when the interagency systems (IRWIN, then InFORM) replace the federal and state ones, it holds 18-28%, most of it in a few states (share of each state's fires in 2021-2024: Colorado 26-69%, Michigan 49-95%, Indiana 49-70%, Kansas 77-78% in 2021-2022 and 0-2% after): a recording convention of those states' reports, read off the state and the year (decision tables; LEAK-13). LEAK-25 as amended on 2026-11-02 (noaa_storm_events_damage) keeps such a class only when it is not read off the recording context, and that fails here (next sentence). Kept as a class, it would be 25-35% of the labelled fires of each test window, against 0.6% of the training years before 2021. On the three test years, an untuned LightGBM on the state and the date alone ranks the class with ROC AUC 0.77-0.80, about as well as on every input (0.78-0.82; one seed per year).
@@ -157,16 +163,16 @@ class FpaFodWildfireCause1m(AbstractCuratedDataset):
         - We drop two other encodings of the cause (LEAK-10): NWCG_CAUSE_CLASSIFICATION (Human or Natural, "Natural" exactly where the target is) and NWCG_CAUSE_AGE_CATEGORY ("Minor" for every fire of "Misuse of fire by a minor").
         - We drop what is known only after discovery (LEAK-10): the containment date, day and time, the final size and its class, the fire's name (it can spell the cause: 2,287 of the 2,512 names with "LIGHTNING" are Natural), the fire code for cost tracking, the complex, and the ICS-209 and MTBS ids and name, which exist only for fires that grew large.
         - We drop the record ids (FOD_ID, FPA_ID, OBJECTID, GLOBALID, the local report and incident numbers) and the copies of kept columns: the fire year and day of year (the date), the two unit names (their codes), and the county name and number (the five-digit FIPS code).
-        - The discovery time, local "HHMM", becomes `discovery_hour`, the hour with the minutes as a fraction. It is missing for 31% of the records, by reporting system and state (federal systems 0.3%, nonfederal 43%, interagency 22%: IRWIN 68%, InFORM 10%, where Texas reports 63% without a time and most states none), and falls with the system change (30-60% in the 1990s, 4-16% since 2020). In the test years it differs by cause, from 2.8% (Natural) to 21.5% (Smoking) and 0% for firearms (human against natural ROC AUC 0.545, 0.592 within state). Its missingness is no shortcut to the cause: with the hour replaced by a missing-value flag, untuned LightGBM scores no better than without the column (log loss 1.456 against 1.438 in 2024, 1.478 against 1.428 in 2022, 1.512 against 1.502 in 2023).
-        - The land owner "MISSING/NOT SPECIFIED" is set missing (CLEAN-10): 1,077,672 records, 60% of the nonfederal records and 1.4% of the federal ones, 37-64% of each year's fires before 2021 and about 0% after (at most 0.1% for any cause in the test years); two "Private" become "PRIVATE".
+        - The discovery time, local "HHMM", becomes `discovery_hour`, the hour with the minutes as a fraction. It is missing for 31% of the records (21.5% of the kept fires), by reporting system and state (federal systems 0.3%, nonfederal 43%, interagency 22%: IRWIN 68%, InFORM 10%, where Texas reports 63% without a time and most states none), and falls with the system change (30-60% in the 1990s, 4-16% since 2020). In the test years it differs by cause, from 2.8% (Natural) to 21.5% (Smoking) and 0% for firearms (human against natural ROC AUC 0.545, 0.592 within state). Its missingness is no shortcut to the cause: with the hour replaced by a missing-value flag, untuned LightGBM scores no better than without the column (log loss 1.456 against 1.438 in 2024, 1.478 against 1.428 in 2022, 1.512 against 1.502 in 2023).
+        - The land owner "MISSING/NOT SPECIFIED" is set missing (CLEAN-10): 1,077,672 records (294,260 of the kept fires), 60% of the nonfederal records and 1.4% of the federal ones, 37-64% of each year's fires before 2021 and about 0% after (at most 0.1% for any cause in the test years); two "Private" become "PRIVATE".
         - The point is the fire's point of origin (NAD 83), "at least as precise as a Public Land Survey System section"; its precision follows the reporting system (Florida's records hold 2 decimals), not the cause within a system (the number format alone: macro ROC AUC 0.509). The county is the five-digit FIPS code from the report (missing for 60% of federal records). In federal records its missingness differs by cause, from 13% (firearms) to 90% (misuse by a minor), 79% for arson and debris burning against 48-52% for natural, power-line and recreation fires, most likely by agency and region; in the test years it is missing for 0-7% of the fires and for no cause more than another. Kept as published, no missing-value flag.
         - The reporting fields stay (system type, system, NWCG agency and unit, source unit): the report is filed by them, so they are known at discovery (USE-6). They carry each system's recording conventions (the older systems of Georgia, Mississippi and South Carolina never code power lines, fireworks or firearms), and the test years are one system (InFORM): untuned LightGBM scores better without them in all three test years (log loss 1.403 against 1.432 in 2024, 1.490 against 1.615 in 2023, 1.378 against 1.433 in 2022; one seed, 300k training fires), but a logistic regression scores worse without them (2022: 1.4151 with all fields, 1.4491 without the two system fields, 1.4501 without all five; 200k training fires), so the untuned model's gain is its instability, not a proxy (open to the curator).
         - Note: `source_reporting_unit` is the source system's own unit code; 20 codes (111,013 records) stand for different units in different systems (numeric fire-department codes of Missouri and Colorado), which the state and the NWCG unit tell apart. Kept as published.
         - Note: the Idaho National Guard's training range (unit USIDIDNG) reports 710 fires since 2020, all "Firearms and explosives use", 561 of the 1,355 of that class in the test years: a property of the place, known at discovery, kept.
         - Note: the class shares drift (power lines and equipment rise since 2019, arson falls). The fires without a determined cause or with "Other causes" are 49.1%, 48.4% and 46.7% of the 2022, 2023 and 2024 records, no rise at the end that would mark causes still being investigated (LEAK-24). The undetermined share alone rises, 15.0% (2021), 22.2%, 28.8%, 28.7% (2024), as states such as Kansas stop coding "Other causes"; within 2024 it shows no fall-off at the end (by quarter 23.5%, 30.8%, 31.4%, 28.3%, Q4 below Q3), so no censoring signature. A second edition to compare against was not obtained.
-        - Note: 22,320 kept fires (1.2%) share every input with another fire, mostly separate fires at one survey-section point on one day (a lightning storm, fires along a railroad), with different names; 597 such groups hold two causes. Kept (LEAK-18): copies share their date, so they never fall on both sides of a split.
+        - Note: 3,826 kept fires (0.35%) share every input with another fire, mostly separate fires at one survey-section point on one day (a lightning storm, fires along a railroad), with different names; 108 such groups hold two causes. Kept (LEAK-18): copies share their date, so they never fall on both sides of a split.
         - Note: counts computed over all rows, test rows included, help a little: fires at the same point (+0.016 to +0.021 log loss) and fires of the same unit on the same day (+0.002 to +0.013), near the noise of 0.006-0.011 (task gamer, LightGBM). A participant uses past-only counts, and same-day counts only of the fires reported so far.
-        - Row budget: every train side holds 1,738,296 to 1,832,837 fires, above TabArena v0.2's budget of 1M training rows, so the dataset ships only as this `_1m` version (Lennart, 2026-10-21). Each test window keeps all of its 44,931 to 49,610 fires (under 500k), and the train sides keep every earlier fire; a benchmark sub-samples them. Until 2026-12-01 the definition drew a random 1M of all earlier fires itself, so that the train sides covered all 30 to 32 earlier years; the framework now leaves the train sample to the benchmark, whose default takes the newest fires (an open review issue).
+        - Row budget: the train sides hold 953,494 (2022), 1,003,104 (2023) and 1,048,035 (2024) fires; the two newest are above TabArena v0.2's budget of 1M training rows, so the dataset ships only as this `_1m` version (Lennart, 2026-10-21). Each test window keeps all of its 44,931 to 49,610 fires (under 500k), and the train sides keep every earlier fire since 2005; a benchmark sub-samples them, by default the newest million (all of 2022's, all but the 3,104 and 48,035 oldest of 2023's and 2024's). Until 2026-12-01 the definition drew a random 1M of all earlier fires since 1992 itself; the framework now leaves the train sample to the benchmark.
     """
 
     # Task
@@ -186,7 +192,7 @@ class FpaFodWildfireCause1m(AbstractCuratedDataset):
     )
 
     splits_comment = """
-        A calendar year is the test window, and each trains on the fires discovered before it, from 1992 on, as for a model refit once a year after the season. A year covers every season, so no window is one atypical fire season. No gap: the cause is recorded in the fire report, closed after containment, and 10 to 15 training fires per window (0.001%) were contained only after the window began; when each cause was determined is not recorded. The reporting systems changed in 2020-2021 (curation notes): the test years are 99.9% interagency records (InFORM), the training sides 3% (2022) to 8% (2024). Recent history scores better: untuned LightGBM (300k sampled training fires) gives log loss 1.363 / 1.461 / 1.353 (2024 / 2023 / 2022) on the full history and 1.302 / 1.378 / 1.339 on the fires since 2016, and a regularized LightGBM gains 0.055 on average from the last 10 years only; the date is a feature and the recent years are on the train side, so a participant may weight them. A history from 2020 only would leave the 2022 window 88,503 training fires of its 229,751 (38.5%), and a later start (2005, 2010, 2015) is open to the curator.
+        A calendar year is the test window, and each trains on the fires discovered before it, from 2005 on, as for a model refit once a year after the season. A year covers every season, so no window is one atypical fire season. No gap: the cause is recorded in the fire report, closed after containment, and 10 to 15 training fires per window (0.001%) were contained only after the window began; when each cause was determined is not recorded. The reporting systems changed in 2020-2021 (curation notes): the test years are 99.9% interagency records (InFORM), the training sides 6% (2022) to 14% (2024). Recent history scores better: untuned LightGBM (300k sampled training fires) gives log loss 1.363 / 1.461 / 1.353 (2024 / 2023 / 2022) on the full history and 1.302 / 1.378 / 1.339 on the fires since 2016, and a regularized LightGBM gains 0.055 on average from the last 10 years only; the date is a feature and the recent years are on the train side, so a participant may weight them. The history starts in 2005, where the benchmark's million-fire sample reaches back to anyway: all fires since 1992 train a worse LightGBM (+0.012 log loss) and linear model (+0.017) in 3 of 3 windows, later starts (2010, 2015) change the tree models by at most 0.003, and a history from 2020 only would leave the 2022 window 88,503 training fires of its 229,751 (38.5%), under the training floor.
     """
     temporal = Temporal(on="discovery_date", splits=TemporalSplits(window=1, unit="years", n_windows=3))
 
@@ -219,15 +225,17 @@ class FpaFodWildfireCause1m(AbstractCuratedDataset):
         # 2. Records drawn only from the large-fire datasets have no discovery report, and carry a cause only when it
         #    was lightning (LEAK-10, LEAK-13).
         df = df[~df["source_system"].isin(LARGE_FIRE_SOURCES)]
-        # 3. Drop the other encodings of the cause, the values known only after discovery, the ids and the copies.
+        # 3. The history starts in 2005, as far back as a benchmark's million-fire train sample reaches anyway.
+        df = df[df["discovery_date"] >= START]
+        # 4. Drop the other encodings of the cause, the values known only after discovery, the ids and the copies.
         df = drop_columns(df, TARGET_ENCODINGS + AFTER_DISCOVERY + IDENTIFIERS + COPIES)
-        # 4. The discovery time, local "HHMM" (every value is four digits, hours 00-23, minutes 00-59), as the hour of
+        # 5. The discovery time, local "HHMM" (every value is four digits, hours 00-23, minutes 00-59), as the hour of
         #    the day with the minutes as a fraction: a position on the day's cycle, a number (CLEAN-14).
         hhmm = df["discovery_time"]
         assert hhmm.dropna().str.fullmatch(r"([01]\d|2[0-3])[0-5]\d").all()
         df["discovery_hour"] = pd.to_numeric(hhmm.str.slice(0, 2)) + pd.to_numeric(hhmm.str.slice(2, 4)) / 60
         df = df.drop(columns=["discovery_time"])
-        # 5. The owner not recorded is missing (CLEAN-10); two rows spell PRIVATE in lower case.
+        # 6. The owner not recorded is missing (CLEAN-10); two rows spell PRIVATE in lower case.
         df["owner_descr"] = df["owner_descr"].replace({OWNER_MISSING: np.nan, "Private": "PRIVATE"})
         return df
 
