@@ -76,6 +76,10 @@ CC (2026-12-02, Andrej): the three test windows of April to December 2024 stay; 
 
 CC (2026-12-02, Andrej): the declared horizon is checked: it stays one quarter of exits per window behind a nine-month gap (review horizon, ok, A).
 
+CC (2026-12-03, Andrej): the declared split (temporal on the exit quarter, windows of 3 months, 3 windows at fixed cutoffs 2024-04-01, 2024-07-01 and 2024-10-01, gap 9 months) is checked and signed off as declared.
+
+CC (2026-12-03, Andrej): the declared metric (ROC AUC, the fallback for binary classification) is checked and signed off as declared.
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it: the review panel's changes are made. Changed since the panel's draft
