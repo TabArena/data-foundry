@@ -2,15 +2,15 @@
 report_format: data-foundry-report-v2
 unique_name: treehouse_pediatric_tumor_type
 container_format: 2
-checksum: v2:70c7307be21875248c53501fab03c615c9070afc487565b6e00e9d19ea0cbe77
+checksum: v2:45e5b434dfa0640356d42627a1b906c95969d951ab7fc2ac94d783180ae79a79
 build: null
 build_stale: false
 data:
   n_rows: 3256
-  n_features: 54573
+  n_features: 54571
   dtypes:
-    category: 3
-    float64: 54572
+    category: 2
+    float64: 54571
   n_test_dataset_rows: null
 task:
   target: diagnosis
@@ -50,11 +50,11 @@ splits:
     regression on 100 principal components), so the scores are optimistic for a hospital
     whose sequencing the compendium does not hold.'
   n_train:
-    min: 2151
-    max: 2187
+    min: 2146
+    max: 2186
   n_test:
-    min: 1069
-    max: 1105
+    min: 1070
+    max: 1110
 bundle_checks:
   ok: true
   errors: []
@@ -74,9 +74,9 @@ decisions:
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Multiclass classification of `diagnosis`, scored with `log_loss` on grouped splits by `donor`. 3,256 rows and 54,573 features. Source: Other (2025).
+Multiclass classification of `diagnosis`, scored with `log_loss` on grouped splits by `donor`. 3,256 rows and 54,571 features. Source: Other (2025).
 
-Not built yet. The current definition gives checksum `v2:70c7307be21875248c53501fab03c615c9070afc487565b6e00e9d19ea0cbe77`.
+Not built yet. The current definition gives checksum `v2:45e5b434dfa0640356d42627a1b906c95969d951ab7fc2ac94d783180ae79a79`.
 
 ## In brief
 
@@ -88,11 +88,11 @@ Not built yet. The current definition gives checksum `v2:70c7307be21875248c53501
 
 **Predicted.** The tumour's harmonised diagnosis, one of the 27 held by 10 or more donors: acute lymphoblastic leukaemia (27%), acute myeloid leukaemia (14%), glioma (11%), osteosarcoma, neuroblastoma, Wilms tumour and 21 more.
 
-**Known at prediction time.** The expression of 54,571 genes as log2(TPM + 1), and the patient's age at diagnosis and sex.
+**Known at prediction time.** The expression of 54,571 genes as log2(TPM + 1).
 
 **What the test data stands for.** Whole patients are held out, so the test data stands for new patients; most diagnoses come mostly from one or two studies, so test patients share the study, and its processing, of training patients.
 
-**Our changes to the source.** We take the paediatric and young-adult cut only, drop the 84 diagnoses with fewer than 10 patients (211 datasets), 2 patients given two diagnoses and 5 tumours' second deposit, join a patient's datasets across studies, round the age down to whole years and every TPM to two decimals, removing two marks of the source study.
+**Our changes to the source.** We take the paediatric and young-adult cut only, drop the 84 diagnoses with fewer than 10 patients (211 datasets), 2 patients given two diagnoses and 5 tumours' second deposit, join a patient's datasets across studies, drop the patient's age and sex, which are missing by study, and round every TPM to two decimals, removing marks of the source study.
 
 > **Use case fit: approximate (a stand-in with a known gap).** Tumours of settled diagnosis stand in for the uncertain case a tumour board brings, and the rare diagnoses a board meets are left out. Diagnosis and study are entangled: 11 of the 27 classes come 90% or more from one study, so a model can partly recognise the study. The diagnosis is made from scratch: the model gets no provisional diagnosis, which a board would have.
 
@@ -143,7 +143,7 @@ Only curators run `build`, when the dataset ships.
 | license | Not stated for the data: released on NCBI GEO (GSE294351) 'without access restrictions' (Beale et al. 2025); the descriptor is CC BY 4.0 |
 | data_tags | Non-IID, Grouped, Timeless |
 | reference | beale2025treehouse |
-| rows x columns | 3,256 x 54,575 |
+| rows x columns | 3,256 x 54,573 |
 | task.target | diagnosis |
 | task.problem_type | multiclass_classification |
 | task.metric | log_loss |
@@ -162,9 +162,9 @@ Only curators run `build`, when the dataset ships.
 | reason | The source is a data descriptor (Beale et al. 2025, Scientific Data) that releases the compendium and trains no classifier; its uses (Table 5) name diagnostic classification without a metric. Comitani et al. (2023, Nature Medicine), who classify childhood cancers from RNA-seq on other data, report accuracy, precision, recall, the area under the precision-recall curve and a hierarchical similarity, tune on micro-F1 and select models on macro-F1 (full text, PMC10033451): several metrics, none chosen as the one, so the multiclass fallback. |
 
 <details>
-<summary>Feature types: 3 categorical, 0 string, 0 datetime</summary>
+<summary>Feature types: 2 categorical, 0 string, 0 datetime</summary>
 
-- categorical (3): `sex`, `donor`, `diagnosis`
+- categorical (2): `donor`, `diagnosis`
 - string (0): none
 - datetime (0): none
 
@@ -189,32 +189,30 @@ Only curators run `build`, when the dataset ships.
 
 ## Sample rows
 
-The first 5 of 3,256 rows of the final frame (random rows: the frame is shuffled); 12 of 54,575 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 3,256 rows of the final frame (random rows: the frame is shuffled); 12 of 54,573 columns, the target first. Cells are cut at 40 characters.
 
 | diagnosis | 5S_rRNA | 5_8S_rRNA | 7SK | A1BG | A1BG-AS1 | A1CF | A2M | A2M-AS1 | A2ML1 | A2ML1-AS1 | A2ML1-AS2 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| glioma | 0 | 0 | 0 | 3.79181 | 1.81147 | 0.0285692 | 10.1039 | 0.895303 | 0.0426443 | 0 | 0 |
-| acute myeloid leukemia | 0 | 0 | 0 | 6.42694 | 2.45943 | 0 | 0.555816 | 0.0565835 | 0.0703893 | 0 | 0 |
-| acute myeloid leukemia | 0 | 0 | 0 | 2.854 | 3.25096 | 0.124328 | 2.91073 | 0.516015 | 2.14731 | 0.62293 | 0 |
-| embryonal rhabdomyosarcoma | 0 | 0 | 1.02148 | 4.25172 | 3.27501 | 0.0565835 | 6.96578 | 0.226509 | 0.15056 | 0 | 0 |
-| acute lymphoblastic leukemia | 4.42358 | 0 | 0 | 4.50398 | 4.13586 | 0 | 1.69153 | 0.83996 | 0.411426 | 0 | 0 |
+| acute myeloid leukemia | 0 | 0 | 0 | 3.49825 | 0.516015 | 0 | 0.0976108 | 0.0840643 | 0.124328 | 0 | 0 |
+| acute myeloid leukemia | 0 | 0 | 0.536053 | 1.78241 | 0.226509 | 0 | 1.10434 | 0.871844 | 0.15056 | 0 | 0 |
+| ependymoma | 0 | 0 | 0.432959 | 4.26379 | 4.0018 | 0.0565835 | 8.33963 | 1.23266 | 3.89724 | 0 | 0 |
+| ependymoma | 4.47832 | 0 | 0 | 4.10434 | 3.34625 | 0.124328 | 6.23132 | 0.650765 | 2.04614 | 0 | 0 |
+| acute lymphoblastic leukemia | 0 | 0 | 0 | 5.95 | 3.09255 | 0 | 0.565597 | 0.400538 | 0.0285692 | 0 | 0 |
 
 ## Curation notes
 
 We start with the Treehouse Tumor Compendium v25.01 PolyA on GEO (GSE294351): the clinical table and the matrix of log2(TPM + 1) over 58,581 HUGO genes, 13,359 datasets from 42 studies, all processed by the TOIL pipeline (STAR, RSEM 1.2.25, GRCh38, GENCODE 23).
 
-- Prediction point: a tumour of a child, adolescent or young adult has been sequenced (RNA-seq), and its diagnosis is to be confirmed or revised from the expression with the patient's age and sex; the descriptor lists "Provide diagnostic classification for individuals" among the compendium's uses (Table 5), and its abstract says the compendia are used "to infer molecular diagnosis".
+- Prediction point: a tumour of a child, adolescent or young adult has been sequenced (RNA-seq), and its diagnosis is to be confirmed or revised from the expression; the descriptor lists "Provide diagnostic classification for individuals" among the compendium's uses (Table 5), and its abstract says the compendia are used "to infer molecular diagnosis".
 - Rows: the datasets the source flags `pedaya` yes ("pediatric, adolescent and young adult (pedaya, age <= 30)", Fig. 1; the flagged ages run from 0 to 32), 3,477 of 13,359. One dataset is "data generated from one sample"; the source merged technical replicates or kept one of them, and kept samples of one tumour "that might have different biology". The adult datasets (9,621, most of them TCGA) are left out: a tumour-type task over them is the task of `tcga_pancancer_tumor_type` (PROV-6), and only the paediatric cut is a task of its own (PROV-7). The cut still holds 366 TCGA datasets of patients aged up to 30 (336 after the class floor) and 1,337 TARGET datasets; TARGET is also the source of `target_pediatric_relapse_transcriptome`, whose target is another one.
 - Group: the donor (patient). TARGET gives no donor id for 529 of its paediatric datasets and names one patient under each project that sequenced it (`TARGET-20-PARBTV` and `TARGET-21-PARBTV`), so the donor is built from the ids: TARGET's patient code (USI), TCGA's patient barcode, the Treehouse donor id (the dataset id without its sample suffix), the study's donor id, and St. Jude's patient id where a dataset carries one; datasets that share any of these are one donor, hashed. This joins the datasets of 15 TARGET patients without a donor id (one of them, PARBTV, sequenced by two TARGET projects) and of 2 St. Jude patients in two deposits each. Six tumours deposited twice by NCI sarcoma studies (THR49 and THR30) carry no shared id; each pair has the same sex, an age within a year and a correlation of 0.9958 to 0.9973 over the expressed genes, while no other pair of datasets of different donors in the cut passes 0.9913, so the six pairs are listed in `SAME_TUMOUR` and joined (LEAK-17; decision table). They are the same tumour by similarity, not by a shared id, so the THR49 copy of each is dropped (SPLIT-24; 5 datasets, the sixth pair's donor is dropped below for its two diagnoses), as for other copies found without an id. The 4 other pairs of datasets of different donors above 0.99 (the highest 0.9914, two TCGA cervical carcinomas of women aged 24) were checked by their ids only: their TCGA patient barcodes differ, so they stay two donors (LEAK-19). 3,010 donors remain; 212 have 2 to 8 datasets.
 - Two donors the source gives two diagnoses are dropped (5 datasets): St. Jude's SJLGG065, a dysembryoplastic neuroepithelial tumour in THR11 and a glioma in THR24, and one NCI tumour, Ewing sarcoma in THR30 and CIC-rearranged sarcoma in THR49 (the class of the later study, below the floor).
 - Target: the source's harmonised diagnosis (`disease`), kept for the 27 diagnoses held by 10 or more donors (3,256 datasets). The 84 others (211 datasets; 72 have fewer than 5 datasets) are dropped: below 10 donors a class has fewer than 3 donors in some test fold of the grouped split (TP-5, TP-8), the floor sarcoma used for its MPNST. Merging them into an "other" class has no convention behind it (TP-7). The smallest classes kept are breast invasive carcinoma (10 donors), synovial sarcoma (11), dysembryoplastic neuroepithelial tumour (12) and hepatoblastoma (12).
 - Note: the source's labels are kept as written, also where one is a subtype of another or a catch-all: acute megakaryoblastic leukaemia (88 donors, 99% from St. Jude, THR24) is a type of acute myeloid leukaemia in the WHO classification and a class of its own here; `glioma` holds low- and high-grade gliomas; `lymphoma` and `supratentorial embryonal tumor NOS` are not specified further. Under the grouped split the two myeloid classes separate (4 of 452 acute myeloid leukaemia datasets predicted as the megakaryoblastic type, 7 of 93 the other way; logistic regression on 100 principal components), but holding out TARGET, which has no megakaryoblastic leukaemia, leaves 35% of its AML recognised.
-- Dropped: `icd_disease`, the ICD-O code of the diagnosis (an encoding of the target); the ids (`th_dataset_id`, `study_accession`, `study_dataset_id`, `study_donor_id`); the study (`study_id`, `source_name`), which is no property of the tumour and would let a model name the batch; `organism` and `pedaya`, constant on these rows.
-- Features: the genes as published, log2(TPM + 1) computed per dataset (each dataset's TPM sums to 1e6 within 0.002%, so no scaling over datasets: LEAK-30 holds), minus the 3,657 genes with no expression in any kept dataset and the 353 whose values copy an earlier gene's: 54,571 genes; plus the age at diagnosis and the sex. Width is no reason to drop genes (CLEAN-22).
+- Dropped: `icd_disease`, the ICD-O code of the diagnosis (an encoding of the target); the ids (`th_dataset_id`, `study_accession`, `study_dataset_id`, `study_donor_id`); the study (`study_id`, `source_name`), which is no property of the tumour and would let a model name the batch; `organism` and `pedaya`, constant on these rows; the patient's age at diagnosis (`age_at_dx`) and sex (below).
+- Features: the genes as published, log2(TPM + 1) computed per dataset (each dataset's TPM sums to 1e6 within 0.002%, so no scaling over datasets: LEAK-30 holds), minus the 3,657 genes with no expression in any kept dataset and the 353 whose values copy an earlier gene's: 54,571 genes, the only inputs. Width is no reason to drop genes (CLEAN-22).
 - Every TPM is put on RSEM's grid of two decimals (`on_tpm_grid`, LEAK-13): the datasets of every study are on it except TCGA's and TARGET's, where 0.2% of the positive values are (TPM 0.0101, 0.0201, 0.0301 where the rest have 0.01, 0.02, 0.03), so an exact low value names the source, and the source the diagnosis for several classes. Rounding moves a value by at most 0.0071 in log2 units and leaves the other studies' values as published. Every value is recomputed this way, also those already on the grid (they move by less than 1e-9): recomputing only the off-grid values had left TCGA's and TARGET's values with about 16 written decimals against 12 for the other studies, a new mark of the source (it lowered a linear model's log loss by 0.002 on top of the expression); now 98% of the positive values of both groups are written with 15 or more. The leak probe's number-format check, which counts at most 8 decimals, still scores macro ROC AUC 0.975 (0.978 before): it reads which genes are zero, which is expression, not the mark. It removes the mark, not the study's trace in the expression: on 1,500 low-expressed genes, LightGBM separates TARGET from the other studies within acute lymphoblastic leukaemia at ROC AUC 0.997 before and 0.998 after, within neuroblastoma 0.96 and 0.94.
-- Age: `unknown` (407 datasets) is missing, and every age is rounded down to whole years. TARGET writes the age with two decimals from the days at diagnosis (99% of its datasets fractional), TCGA as whole years with `.00`, most Treehouse sites as whole years and St. Jude both ways (54% fractional), so a fractional age points at the study and through it at the diagnosis: alone, it separates acute myeloid leukaemia from the rest at ROC AUC 0.71 and Wilms tumour at 0.69 (LEAK-13: one precision for every row). After the rounding the age's format says only whether it is missing (below).
-- Sex: `unknown` (311 datasets) is missing.
-- Potential leak, kept on purpose: age and sex are missing by study, not by patient (St. Jude's THR24 gives no age for 282 of its 695 datasets and no sex for 200; THR37 gives neither, THR15 and THR31 no age, THR08 no sex), and a tumour board always knows both. The missingness marks the two classes St. Jude holds alone: 89% of the acute megakaryoblastic leukaemia and 96% of the choroid plexus carcinoma datasets lack the age (88% and 89% the sex), so missing age alone scores ROC AUC 0.90 and 0.92 for them. Measured on the shipped splits (logistic regression on 100 principal components, first fold of 3 repeats): age and sex as values lower the log loss from 0.193 to 0.189, the missing indicators on top to 0.183, and for acute megakaryoblastic leukaemia from 0.365 to 0.270. Kept: both are inputs a tumour board uses (USE-6), and the gain from their missingness is 3% of the log loss; dropping age and sex removes it at the cost of their own signal.
+- Dropped: the age at diagnosis and the sex, whose missingness marks the study and through it two classes (curator decision of 2026-12-03, LEAK-15). They are missing by study, not by patient: St. Jude's THR24 gives no age for 282 of its 695 datasets and no sex for 200, THR15, THR31 and THR37 never give the age and THR08 never the sex (505 datasets miss one or both; `unknown` stood for 407 ages and 311 sexes). 89% of the acute megakaryoblastic leukaemia and 96% of the choroid plexus carcinoma datasets, two classes St. Jude holds almost alone, lack the age, against 15% to 17% for the next classes, so the missing flags alone score ROC AUC 0.88 and 0.92 for them. A tumour board always knows both, so the gain is one no model has in use: a linear model trained with the flags scores log loss 0.146 on the shipped split, but 0.162 once every age and sex is given at test, worse than 0.152 without age and sex (acute megakaryoblastic leukaemia 0.669 against 0.267). Their own signal, the values without the missingness, lowered the log loss by 1% (linear) to 3.5% (LightGBM), which does not outweigh it; dropping only the rows missing a value would remove 83 of 93 megakaryoblastic leukaemia and 25 of 26 choroid plexus carcinoma datasets. The age had also been written with the study's precision (TARGET with two decimals from the days at diagnosis, TCGA as whole years), a second mark of the study (LEAK-13) that the drop removes too.
 - Potential leak, kept on purpose: the diagnosis is entangled with the study. Of the 16 diagnoses with 30 or more donors, Wilms tumour (0.91), thyroid carcinoma (0.94), rhabdoid tumour (0.96), testicular germ cell tumour (0.98) and acute megakaryoblastic leukaemia (0.99) come 90% or more from one study, and so do six of the smaller classes, four of them from one study alone (11 of the 27 classes, 552 datasets; decision table). The expression carries the study: within a diagnosis, one study against the others separates at a median ROC AUC of 0.97 (29 pairs, 0.75 to 1.00; logistic regression on 100 principal components, out of fold by donor). Whether models use it: where a held-out study leaves 30 or more training datasets of its class, accuracy falls from 0.984 under the donor split to 0.85 with the study held out (2,345 datasets), 0.945 without TARGET's acute myeloid leukaemia; the classes held by one study cannot be scored that way. Kept: the study is no feature, a split by study removes those 11 classes from training (splits comment), and much of the signal carries across studies: with its largest study held out, glioma keeps an accuracy of 0.91 (0.98 under the donor split), medulloblastoma 1.00 (1.00), neuroblastoma 0.99 (1.00), osteosarcoma 0.99 (0.99), embryonal rhabdomyosarcoma 1.00 (1.00) and alveolar rhabdomyosarcoma 0.81 (0.85). Revisit when a cross-study variant over the classes several studies hold is wanted.
 - Time basis: Timeless: the diagnosis of a profiled tumour does not change once it is made; the datasets are banked tumours of the compendium's studies, so when a tumour was sequenced plays no role, and a patient's datasets (up to 8) stay on one side. It cannot test a hospital or study whose sequencing the compendium does not hold.
 
@@ -224,7 +222,7 @@ Repeated 3-fold cross-validation over the groups of `donor` (one label each), st
 
 Grouped by donor, stratified on the diagnosis: 10 repeats of 3-fold cross-validation over the 3,010 donors, so a patient's datasets (up to 8) stay on one side and the test data stands for new patients of the studies the compendium holds. A split by study would stand for a new hospital, but 11 of the 27 classes come 90% or more from one study and would leave training whenever their study is tested. Where a class keeps 30 or more training datasets, holding out its study lowers accuracy from 0.984 to 0.85 (0.945 without TARGET's acute myeloid leukaemia; logistic regression on 100 principal components), so the scores are optimistic for a hospital whose sequencing the compendium does not hold.
 
-10 repeat(s) x 3 fold(s) with seed 4267; train 2,151 to 2,187 rows, test 1,069 to 1,105 rows.
+10 repeat(s) x 3 fold(s) with seed 4267; train 2,146 to 2,186 rows, test 1,070 to 1,110 rows.
 
 A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
@@ -233,36 +231,36 @@ A score counts only from a model fitted on each split's training rows: every row
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
-| 0 | 0 | 2186 | 1070 |
-| 0 | 1 | 2169 | 1087 |
-| 0 | 2 | 2157 | 1099 |
-| 1 | 0 | 2161 | 1095 |
-| 1 | 1 | 2181 | 1075 |
-| 1 | 2 | 2170 | 1086 |
-| 2 | 0 | 2167 | 1089 |
-| 2 | 1 | 2172 | 1084 |
-| 2 | 2 | 2173 | 1083 |
+| 0 | 0 | 2174 | 1082 |
+| 0 | 1 | 2163 | 1093 |
+| 0 | 2 | 2175 | 1081 |
+| 1 | 0 | 2159 | 1097 |
+| 1 | 1 | 2182 | 1074 |
+| 1 | 2 | 2171 | 1085 |
+| 2 | 0 | 2162 | 1094 |
+| 2 | 1 | 2180 | 1076 |
+| 2 | 2 | 2170 | 1086 |
 | 3 | 0 | 2169 | 1087 |
-| 3 | 1 | 2171 | 1085 |
-| 3 | 2 | 2172 | 1084 |
-| 4 | 0 | 2156 | 1100 |
-| 4 | 1 | 2181 | 1075 |
-| 4 | 2 | 2175 | 1081 |
-| 5 | 0 | 2187 | 1069 |
-| 5 | 1 | 2162 | 1094 |
-| 5 | 2 | 2163 | 1093 |
-| 6 | 0 | 2171 | 1085 |
-| 6 | 1 | 2163 | 1093 |
-| 6 | 2 | 2178 | 1078 |
+| 3 | 1 | 2157 | 1099 |
+| 3 | 2 | 2186 | 1070 |
+| 4 | 0 | 2170 | 1086 |
+| 4 | 1 | 2173 | 1083 |
+| 4 | 2 | 2169 | 1087 |
+| 5 | 0 | 2179 | 1077 |
+| 5 | 1 | 2163 | 1093 |
+| 5 | 2 | 2170 | 1086 |
+| 6 | 0 | 2149 | 1107 |
+| 6 | 1 | 2183 | 1073 |
+| 6 | 2 | 2180 | 1076 |
 | 7 | 0 | 2185 | 1071 |
-| 7 | 1 | 2176 | 1080 |
-| 7 | 2 | 2151 | 1105 |
-| 8 | 0 | 2167 | 1089 |
-| 8 | 1 | 2176 | 1080 |
-| 8 | 2 | 2169 | 1087 |
-| 9 | 0 | 2180 | 1076 |
-| 9 | 1 | 2156 | 1100 |
-| 9 | 2 | 2176 | 1080 |
+| 7 | 1 | 2181 | 1075 |
+| 7 | 2 | 2146 | 1110 |
+| 8 | 0 | 2179 | 1077 |
+| 8 | 1 | 2173 | 1083 |
+| 8 | 2 | 2160 | 1096 |
+| 9 | 0 | 2177 | 1079 |
+| 9 | 1 | 2165 | 1091 |
+| 9 | 2 | 2170 | 1086 |
 
 </details>
 
@@ -356,80 +354,80 @@ No id links the two deposits. Each pair has the same sex and an age within a yea
 
 0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
-- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 177,696,200 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
-- **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 177,696,200 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
+- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 177,689,688 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
+- **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 177,689,688 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
 
 ## Data checks
 
 ### Feature summary
 
 <details>
-<summary>Show the table (54,575 rows)</summary>
+<summary>Show the table (54,573 rows)</summary>
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
-| sex | category | 311 | 9.55 | 2 | male, female |
 | donor | category | 0 | 0 | 3010 | abfdd63893b9, 9aa14d782737, 9b0000978b38, 38f43384e3cc, 63ac98a6e330, cfb01dd8c… |
 | diagnosis | category | 0 | 0 | 27 | acute lymphoblastic leukemia, acute myeloid leukemia, glioma, osteosarcoma, neu… |
-| age_at_diagnosis | float64 | 407 | 12.5 | 31 | 2.0, 1.0, 3.0, 0.0, 4.0, 5.0, 14.0, 6.0, 13.0, 15.0 |
-| 5S_rRNA | float64 | 0 | 0 | 436 | 0.0, 3.1683, 2.568, 2.8074, 1.8914, 4.7398, 2.5753, 3.3248, 3.7082, 2.6135 |
-| 5_8S_rRNA | float64 | 0 | 0 | 8 | 0.0, 2.2016, 2.144, 3.2615, 1.7093, 3.2296, 1.4114, 3.3688 |
-| 7SK | float64 | 0 | 0 | 260 | 0.0, 0.2388, 0.3785, 0.263, 0.189, 0.3334, 0.3103, 0.4854, 0.1375, 0.2141 |
-| A1BG | float64 | 0 | 0 | 2429 | 3.9855, 4.0268, 2.144, 3.1506, 2.6182, 4.0531, 2.5385, 2.5969, 4.135, 4.121 |
-| A1BG-AS1 | float64 | 0 | 0 | 1349 | 1.5945, 0.516, 1.3103, 0.84, 0.856, 1.3161, 1.9523, 1.7908, 1.926, 1.2265 |
+| 5S_rRNA | float64 | 0 | 0 | 436 | 0.0, 2.8074, 1.8914, 2.568, 3.1683, 2.4141, 4.3147, 0.7225, 3.8369, 3.7485 |
+| 5_8S_rRNA | float64 | 0 | 0 | 8 | 0.0, 3.2615, 3.3688, 1.7093, 2.144, 3.2296, 1.4114, 2.2016 |
+| 7SK | float64 | 0 | 0 | 260 | 0.0, 0.2388, 0.3785, 0.189, 0.263, 0.3103, 0.3334, 0.4854, 0.1375, 0.2141 |
+| A1BG | float64 | 0 | 0 | 2429 | 3.1506, 2.144, 3.9855, 4.0268, 2.5385, 2.5969, 2.2296, 3.06, 3.4686, 0.9107 |
+| A1BG-AS1 | float64 | 0 | 0 | 1349 | 0.516, 1.5945, 1.3103, 1.3161, 0.84, 0.856, 1.2265, 1.6135, 1.7824, 1.926 |
 | A1CF | float64 | 0 | 0 | 103 | 0.0, 0.0144, 0.0286, 0.0426, 0.0566, 0.0841, 0.0704, 0.0976, 0.111, 0.1243 |
-| A2M | float64 | 0 | 0 | 2192 | 0.0, 0.3219, 0.2141, 0.3103, 0.263, 0.2265, 0.0426, 0.2987, 0.189, 0.4647 |
+| A2M | float64 | 0 | 0 | 2192 | 0.0, 0.3219, 0.2265, 0.3103, 0.2141, 0.263, 0.2987, 0.0426, 0.189, 0.2869 |
 | A2M-AS1 | float64 | 0 | 0 | 533 | 0.0, 0.0704, 0.0566, 0.0286, 0.0144, 0.1243, 0.1375, 0.0841, 0.111, 0.0426 |
 | A2ML1 | float64 | 0 | 0 | 449 | 0.0, 0.0144, 0.0286, 0.0704, 0.0566, 0.0426, 0.0841, 0.0976, 0.1243, 0.111 |
-| A2ML1-AS1 | float64 | 0 | 0 | 62 | 0.0, 0.0976, 0.0704, 0.0841, 0.1375, 0.111, 0.2388, 0.1635, 0.1243, 0.1506 |
-| A2ML1-AS2 | float64 | 0 | 0 | 49 | 0.0, 0.0976, 0.275, 0.1375, 0.1243, 0.3561, 0.0841, 0.1506, 0.2265, 0.1635 |
+| A2ML1-AS1 | float64 | 0 | 0 | 62 | 0.0, 0.0976, 0.0704, 0.0841, 0.1375, 0.111, 0.2388, 0.1243, 0.1506, 0.1635 |
+| A2ML1-AS2 | float64 | 0 | 0 | 49 | 0.0, 0.0976, 0.275, 0.1506, 0.2265, 0.0841, 0.1243, 0.1375, 0.3561, 0.189 |
 | A2MP1 | float64 | 0 | 0 | 157 | 0.0, 0.0286, 0.0144, 0.0426, 0.0566, 0.0841, 0.0704, 0.0976, 0.1243, 0.111 |
 | A3GALT2 | float64 | 0 | 0 | 122 | 0.0, 0.0286, 0.0566, 0.0426, 0.0704, 0.0841, 0.0144, 0.0976, 0.111, 0.1243 |
 | A4GALT | float64 | 0 | 0 | 1249 | 0.0, 0.0704, 0.0426, 0.0144, 0.0286, 0.0976, 0.0566, 0.0841, 0.1243, 0.111 |
 | A4GNT | float64 | 0 | 0 | 98 | 0.0, 0.0144, 0.0286, 0.0426, 0.0566, 0.0704, 0.0841, 0.0976, 0.111, 0.1243 |
-| AA06 | float64 | 0 | 0 | 27 | 0.0, 0.0144, 0.0976, 0.0426, 0.0841, 0.0566, 0.111, 0.0704, 0.1243, 0.1375 |
-| AAAS | float64 | 0 | 0 | 2736 | 5.673, 2.6112, 4.327, 5.9411, 2.4087, 5.8462, 2.3978, 4.7903, 4.5987, 4.1619 |
-| AACS | float64 | 0 | 0 | 1747 | 2.1538, 1.3103, 3.126, 1.6182, 1.4542, 1.9891, 3.225, 1.3505, 1.848, 1.6508 |
+| AA06 | float64 | 0 | 0 | 27 | 0.0, 0.0144, 0.0976, 0.0426, 0.0841, 0.0566, 0.0704, 0.111, 0.1243, 0.263 |
+| AAAS | float64 | 0 | 0 | 2736 | 5.673, 2.3978, 2.6112, 5.8462, 2.4087, 5.9411, 4.5987, 4.327, 4.7903, 6.1167 |
+| AACS | float64 | 0 | 0 | 1747 | 1.3103, 2.1538, 3.225, 1.6182, 1.9891, 1.6508, 1.3505, 1.848, 1.4542, 3.126 |
 | AACSP1 | float64 | 0 | 0 | 423 | 0.0, 0.0144, 0.0286, 0.0426, 0.0566, 0.0704, 0.0976, 0.111, 0.0841, 0.1243 |
 | AADAC | float64 | 0 | 0 | 202 | 0.0, 0.0144, 0.0286, 0.0426, 0.0566, 0.0704, 0.0976, 0.0841, 0.111, 0.1243 |
 | AADACL2 | float64 | 0 | 0 | 43 | 0.0, 0.0144, 0.0286, 0.0426, 0.0566, 0.0704, 0.0976, 0.0841, 0.111, 0.1243 |
-| AADACL2-AS1 | float64 | 0 | 0 | 75 | 0.0, 0.0566, 0.0704, 0.0841, 0.1506, 0.189, 0.1763, 0.111, 0.1635, 0.0976 |
-| AADACL3 | float64 | 0 | 0 | 30 | 0.0, 0.0144, 0.0286, 0.0426, 0.0841, 0.0566, 0.111, 0.1243, 0.0976, 0.0704 |
+| AADACL2-AS1 | float64 | 0 | 0 | 75 | 0.0, 0.0566, 0.0704, 0.0841, 0.1506, 0.189, 0.1635, 0.111, 0.1763, 0.0426 |
+| AADACL3 | float64 | 0 | 0 | 30 | 0.0, 0.0144, 0.0286, 0.0426, 0.0841, 0.0566, 0.111, 0.0976, 0.1243, 0.1506 |
 | AADACL4 | float64 | 0 | 0 | 104 | 0.0, 0.0144, 0.0286, 0.0426, 0.0566, 0.0841, 0.0704, 0.0976, 0.1375, 0.1243 |
 | AADACP1 | float64 | 0 | 0 | 186 | 0.0, 0.0566, 0.0286, 0.0426, 0.0704, 0.0841, 0.0144, 0.0976, 0.1243, 0.1375 |
-| AADAT | float64 | 0 | 0 | 1414 | 0.0, 0.0286, 0.0426, 0.0144, 0.0566, 0.0841, 0.1506, 0.111, 0.0704, 0.0976 |
-| AAED1 | float64 | 0 | 0 | 1327 | 0.0704, 0.0841, 0.0976, 0.189, 0.1375, 0.2141, 0.1243, 0.1506, 0.3219, 0.2987 |
-| AAGAB | float64 | 0 | 0 | 2268 | 3.3896, 3.6724, 4.4744, 4.1938, 4.3255, 4.5644, 4.0286, 4.5625, 4.1579, 2.4489 |
-| AAK1 | float64 | 0 | 0 | 2332 | 3.3923, 3.4195, 3.6124, 2.9561, 3.6381, 3.3813, 2.101, 3.9882, 4.0738, 2.903 |
-| AAMDC | float64 | 0 | 0 | 2330 | 1.511, 3.0, 2.6439, 1.4114, 2.3248, 4.7197, 1.3334, 2.7549, 1.1375, 1.84 |
-| AAMP | float64 | 0 | 0 | 2904 | 3.7856, 4.3462, 6.8587, 6.0319, 3.7301, 6.5721, 3.2234, 6.3808, 3.9011, 6.6251 |
+| AADAT | float64 | 0 | 0 | 1414 | 0.0, 0.0286, 0.0426, 0.0144, 0.0566, 0.0841, 0.0704, 0.1506, 0.111, 0.0976 |
+| AAED1 | float64 | 0 | 0 | 1327 | 0.0704, 0.0841, 0.1375, 0.1243, 0.0976, 0.189, 0.2141, 0.1506, 0.3219, 0.4005 |
+| AAGAB | float64 | 0 | 0 | 2268 | 4.1938, 3.3896, 3.6724, 4.4744, 1.856, 3.4463, 4.3255, 4.1554, 4.4816, 3.9891 |
+| AAK1 | float64 | 0 | 0 | 2332 | 3.6124, 3.4195, 3.3923, 4.0738, 2.9561, 3.9882, 3.6381, 2.903, 2.101, 3.3813 |
+| AAMDC | float64 | 0 | 0 | 2330 | 1.511, 3.0, 2.6439, 1.3334, 4.7197, 1.4114, 2.7549, 2.3248, 3.319, 1.3219 |
+| AAMP | float64 | 0 | 0 | 2904 | 3.7856, 4.3462, 6.8587, 5.9348, 6.2161, 3.774, 6.6251, 6.0319, 6.8401, 4.0917 |
 | AANAT | float64 | 0 | 0 | 340 | 0.0, 0.0286, 0.0566, 0.0426, 0.0144, 0.0704, 0.111, 0.0841, 0.1635, 0.1506 |
-| AAR2 | float64 | 0 | 0 | 2256 | 4.2957, 4.4731, 3.6404, 3.6017, 2.4222, 4.7645, 3.847, 4.862, 3.98, 4.6264 |
+| AAR2 | float64 | 0 | 0 | 2256 | 4.2957, 3.6404, 2.4222, 3.6017, 4.4731, 4.7645, 3.9079, 2.5993, 4.6467, 3.847 |
 | AARD | float64 | 0 | 0 | 312 | 0.0, 0.0144, 0.0286, 0.0426, 0.0566, 0.0704, 0.0841, 0.0976, 0.111, 0.1243 |
-| AARS | float64 | 0 | 0 | 2732 | 1.5607, 2.0738, 1.7698, 2.0286, 2.4777, 1.5008, 2.2048, 1.5705, 1.7181, 5.3255 |
-| AARS2 | float64 | 0 | 0 | 1540 | 0.8156, 0.9855, 0.516, 0.7137, 1.1043, 0.7655, 0.6415, 0.8797, 0.6041, 0.4647 |
-| AARSD1 | float64 | 0 | 0 | 2672 | 5.8676, 5.3466, 5.2939, 5.2672, 5.4101, 4.8634, 5.5586, 4.8748, 4.1334, 3.1342 |
-| AARSP1 | float64 | 0 | 0 | 36 | 0.0, 0.2265, 0.3219, 0.251, 0.0566, 0.0704, 0.111, 0.189, 0.3448, 0.1635 |
-| AASDH | float64 | 0 | 0 | 1196 | 2.5286, 2.0566, 1.3334, 1.6736, 2.2265, 1.3448, 1.541, 2.5753, 2.511, 1.7613 |
-| AASDHPPT | float64 | 0 | 0 | 2409 | 2.3248, 1.9411, 3.6792, 2.189, 2.0, 1.86, 2.4195, 3.2585, 2.6276, 2.6803 |
-| AASS | float64 | 0 | 0 | 1490 | 0.0, 0.0144, 0.0286, 0.0426, 0.0566, 0.0704, 0.0841, 0.1506, 0.0976, 0.1243 |
-| AATBC | float64 | 0 | 0 | 473 | 0.1506, 0.1375, 0.2016, 0.111, 0.1635, 0.2141, 0.1763, 0.0841, 0.189, 0.2388 |
-| AATF | float64 | 0 | 0 | 2516 | 5.1379, 5.0892, 4.8694, 4.7793, 4.3813, 4.8909, 5.0148, 4.5435, 4.7991, 5.3395 |
+| AARS | float64 | 0 | 0 | 2732 | 1.5607, 2.0286, 2.0738, 1.7698, 1.5705, 1.546, 2.111, 2.7137, 2.1077, 1.5008 |
+| AARS2 | float64 | 0 | 0 | 1540 | 0.9855, 0.8156, 0.516, 0.6415, 0.7655, 0.7137, 1.1043, 0.8797, 0.903, 0.9486 |
+| AARSD1 | float64 | 0 | 0 | 2672 | 5.5586, 5.2939, 5.4101, 4.8634, 4.8748, 5.2672, 5.3466, 5.8676, 3.9653, 3.1342 |
+| AARSP1 | float64 | 0 | 0 | 36 | 0.0, 0.2265, 0.3219, 0.0704, 0.251, 0.0566, 0.3448, 0.111, 0.189, 0.1635 |
+| AASDH | float64 | 0 | 0 | 1196 | 2.5286, 1.6736, 1.3334, 2.0566, 2.0772, 1.7613, 1.541, 2.5753, 2.511, 1.3448 |
+| AASDHPPT | float64 | 0 | 0 | 2409 | 2.3248, 1.9411, 2.0, 1.86, 2.189, 3.2585, 3.6792, 2.4195, 2.6803, 1.3277 |
+| AASS | float64 | 0 | 0 | 1490 | 0.0, 0.0144, 0.0286, 0.0566, 0.0426, 0.0704, 0.0841, 0.1506, 0.0976, 0.111 |
+| AATBC | float64 | 0 | 0 | 473 | 0.1506, 0.1375, 0.2016, 0.111, 0.1763, 0.1635, 0.2141, 0.189, 0.0841, 0.2388 |
+| AATF | float64 | 0 | 0 | 2516 | 4.8694, 5.1379, 5.0892, 4.8909, 4.8022, 4.4067, 5.0148, 3.8186, 4.7306, 5.435 |
 | AATK | float64 | 0 | 0 | 1254 | 0.0, 0.0286, 0.0144, 0.0426, 0.0841, 0.0704, 0.0566, 0.0976, 0.111, 0.1635 |
 | AATK-AS1 | float64 | 0 | 0 | 108 | 0.0, 0.0144, 0.0286, 0.0426, 0.0566, 0.0704, 0.0976, 0.0841, 0.1506, 0.111 |
 | AB015752.3 | float64 | 0 | 0 | 82 | 0.0, 0.0704, 0.0566, 0.0841, 0.111, 0.0426, 0.1243, 0.1506, 0.0976, 0.0286 |
-| AB019438.66 | float64 | 0 | 0 | 149 | 0.0, 1.0215, 2.2898, 1.3505, 1.7866, 1.9964, 2.2418, 1.1827, 1.2928, 1.1309 |
-| AB019440.50 | float64 | 0 | 0 | 273 | 0.0, 0.2869, 0.1243, 0.0976, 0.1635, 0.0704, 0.1375, 0.3561, 0.2141, 0.111 |
-| AB019441.29 | float64 | 0 | 0 | 565 | 0.0, 0.6323, 0.5558, 0.6229, 0.2265, 0.7991, 1.0426, 0.2141, 0.4854, 0.4751 |
-| ABALON | float64 | 0 | 0 | 545 | 0.5361, 0.3334, 0.6508, 0.3103, 0.6041, 0.275, 0.4647, 0.1763, 0.3561, 0.189 |
-| ABAT | float64 | 0 | 0 | 1838 | 0.5558, 0.433, 0.5059, 0.6229, 0.3448, 0.8639, 0.7049, 0.757, 0.4542, 0.856 |
+| AB019438.66 | float64 | 0 | 0 | 149 | 0.0, 1.0215, 2.2898, 1.3505, 1.7866, 1.7485, 1.2265, 1.4114, 1.3103, 2.5874 |
+| AB019440.50 | float64 | 0 | 0 | 273 | 0.0, 0.2869, 0.1635, 0.1243, 0.0976, 0.0704, 0.1375, 0.3561, 0.111, 0.2141 |
+| AB019441.29 | float64 | 0 | 0 | 565 | 0.0, 0.6323, 0.6229, 0.5558, 0.7991, 0.2265, 1.0426, 0.4854, 0.2141, 0.7225 |
+| ABALON | float64 | 0 | 0 | 545 | 0.5361, 0.3334, 0.6508, 0.3103, 0.6041, 0.4647, 0.275, 0.189, 0.3561, 0.1763 |
+| ABAT | float64 | 0 | 0 | 1838 | 0.5558, 0.6229, 0.3448, 0.433, 0.5059, 0.7049, 0.757, 0.4542, 1.0144, 0.856 |
 | ABBA01017803.1 | float64 | 0 | 0 | 181 | 0.0286, 0.0426, 0.0704, 0.0841, 0.0, 0.0566, 0.0976, 0.0144, 0.111, 0.1243 |
 | ABC12-47964100C23.1 | float64 | 0 | 0 | 75 | 0.0, 0.0426, 0.0286, 0.0566, 0.0841, 0.0144, 0.0704, 0.0976, 0.1375, 0.111 |
 | ABC12-49244600F4.4 | float64 | 0 | 0 | 246 | 0.0, 0.0426, 0.0144, 0.0976, 0.0286, 0.0566, 0.0704, 0.1243, 0.1506, 0.0841 |
-| ABC14-1080714F14.1 | float64 | 0 | 0 | 71 | 0.0, 0.0144, 0.1763, 0.189, 0.1635, 0.1375, 0.2016, 0.1506, 0.251, 0.2265 |
-| ABC7-42391500H16.3 | float64 | 0 | 0 | 3 | 0.0, 2.5993, 1.3561 |
+| ABC14-1080714F14.1 | float64 | 0 | 0 | 71 | 0.0, 0.0144, 0.189, 0.1763, 0.1635, 0.1375, 0.2016, 0.251, 0.1506, 0.2265 |
+| ABC7-42391500H16.3 | float64 | 0 | 0 | 3 | 0.0, 1.3561, 2.5993 |
+| ABC7-42404400C24.1 | float64 | 0 | 0 | 388 | 0.0, 0.0144, 0.0426, 0.0286, 0.0566, 0.0976, 0.0841, 0.0704, 0.111, 0.1375 |
+| ABC7-42418200C9.1 | float64 | 0 | 0 | 29 | 0.0, 0.0144, 0.0286, 0.0426, 0.0566, 0.1243, 0.0704, 0.0976, 0.189, 0.111 |
 
-(54,515 more rows not shown)
+(54,513 more rows not shown)
 
 </details>
 
@@ -473,7 +471,7 @@ No id links the two deposits. Each pair has the same sex and an age within a yea
 ### Numeric features
 
 <details>
-<summary>Show the table (54,572 rows)</summary>
+<summary>Show the table (54,571 rows)</summary>
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
@@ -538,14 +536,11 @@ No id links the two deposits. Each pair has the same sex and an age within a yea
 | ABC7-481722F1.1 | 3256 | 0.0204295 | 0.0952636 | 0 | 1.68706 |
 | ABCA1 | 3256 | 2.75048 | 1.40057 | 0.0143553 | 7.86071 |
 
-(54,512 more rows not shown)
+(54,511 more rows not shown)
 
 </details>
 
 ### Categorical features
-
-<details>
-<summary>Show the table (13 rows)</summary>
 
 | column | rank | value | count | pct |
 |---|---|---|---|---|
@@ -559,11 +554,6 @@ No id links the two deposits. Each pair has the same sex and an age within a yea
 | donor | 3 | 9b0000978b38 | 6 | 0.18 |
 | donor | 4 | 38f43384e3cc | 6 | 0.18 |
 | donor | 5 | 63ac98a6e330 | 4 | 0.12 |
-| sex | 1 | male | 1642 | 50.43 |
-| sex | 2 | female | 1303 | 40.02 |
-| sex | 3 | &lt;NA> | 311 | 9.55 |
-
-</details>
 
 ## Build
 
