@@ -384,6 +384,10 @@ case 0, source +, shape +, risk - (fit approximate, size dominates, a protocol-o
      - `dataset check` on a trial build of D: 0 errors; the few-groups warning of issue 5 as under A, and one new
        warning: 72,507 rows (64.5%) are never tested, since 3 repeats test at most 3 releases of each project
        (`splits_rows_never_tested`, accepted with the split if D is chosen).
+     - Probes on the trial build of D: leak, 0.0% of the 46,048 test rows with an exact copy in training, the best single
+       feature 0.792 against 0.782 for all; task (5 of 9 splits), LightGBM 0.793, random forest 0.769, linear 0.645, as
+       under A (0.789, 0.772, 0.642), the smallest class in a test side 63 rows (A: 422); group, unchanged (it reads the
+       project folds, not the test sides).
    * **Consistency:** the tree reaches the project split when the use case meets projects the data does not hold, and windows on the release date when it meets later releases of the projects it holds, with your exception for a window under half[^s6-tree][^s6-floor]; for a known project its own history is then a legitimate input, and the label gap keeps unsettled labels out of training[^s6-use10][^s6-gap].
    * **Panel:** the split auditor, the advocate and the domain practitioner backed the project split, the practitioner noting that most teams that care have their own history; the definition rejected a split by date on the yearly windows only.
    * **Options:**
