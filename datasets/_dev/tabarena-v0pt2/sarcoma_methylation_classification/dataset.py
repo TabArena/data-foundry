@@ -36,15 +36,23 @@ uniquely, and 450k probes missing from the EPIC array."""
 
 CLASS_PREFIX = "methylation class "
 
-CLASS_FAMILIES = {
-    "chondrosarcoma (group A)": "chondrosarcoma (family)",
-    "chondrosarcoma (group B)": "chondrosarcoma (family)",
-    "chondrosarcoma (IDH group A)": "chondrosarcoma (IDH) (family)",
-    "chondrosarcoma (IDH group B)": "chondrosarcoma (IDH) (family)",
+DIAGNOSIS_SYNONYMS = {
+    "Embryonal rhabdomyosarcoma": "Rhabdomyosarcoma (embryonal)",
+    "Mesenchymal chondrosarcoma": "Chondrosarcoma (mesenchymal)",
+    "Epithelioid sarcoma, classic": "Epithelioid sarcoma",
+    "Atypical lipomatous tumour": "Well-differentiated liposarcoma",
+    "Gastroinstestinal stromal tumour": "Gastrointestinal stromal tumour",
 }
-"""The four subgroups of conventional chondrosarcoma that only the clustering separates (Supplementary Data 2:
-category 2, all 60 cases histologically conventional chondrosarcoma), shipped as the source's two methylation class
-families, whose scores the classifier adds up (SEL-4)."""
+"""Supplementary Data 1's diagnoses written two ways (1, 1, 5 and 2 cases joined to the other spelling; atypical
+lipomatous tumour is the WHO name of well-differentiated liposarcoma in the limbs), and one misspelling."""
+
+DROPPED_DIAGNOSES = r"not otherwise specified|with (?:BCOR|CIC) alteration"
+"""Diagnoses that are no label: "not otherwise specified" names no type (14 cases), and the 19 small blue round cell
+tumours diagnosed "with BCOR alteration" or "with CIC alteration" were histologically undifferentiated round cell or
+Ewing-like sarcomas (Supplementary Data 2), so their diagnosis may follow the methylation class."""
+
+MIN_CASES = 7
+"""The source's own floor for a class ("at least seven cases were required for defining a methylation class")."""
 
 SITE_TYPOS = {
     "Soft tisse": "Soft tissue",
@@ -71,12 +79,17 @@ def clean_site(site: pd.Series) -> pd.Series:
 
 
 def reference_labels(sd1: pd.DataFrame) -> pd.DataFrame:
-    """Supplementary Data 1 indexed by GEO's sample name (`REFERENCE_SAMPLE n`), with the class without its prefix."""
+    """Supplementary Data 1 indexed by GEO's sample name (`REFERENCE_SAMPLE n`), with the methylation class without
+    its prefix, the diagnosis with its synonyms joined, and whether the case is kept (`kept`)."""
     labels = sd1.set_index("ID")
     assert labels.index.is_unique
     assert labels["Methylation Class Name"].str.startswith(CLASS_PREFIX).all()
     # The source writes "Ewing's sarcoma" with an acute accent (U+00B4) for the apostrophe.
     labels["class"] = labels["Methylation Class Name"].str.removeprefix(CLASS_PREFIX).str.replace("\u00b4", "'")
+    labels["diagnosis"] = labels["Diagnosis"].str.strip().str.replace("\u00b4", "'").replace(DIAGNOSIS_SYNONYMS)
+    named = ~labels["diagnosis"].str.contains(DROPPED_DIAGNOSES)
+    counts = labels.loc[named, "diagnosis"].value_counts()
+    labels["kept"] = named & labels["diagnosis"].isin(counts[counts >= MIN_CASES].index)
     return labels
 
 
@@ -90,21 +103,22 @@ def sample_names(path: Path) -> list[str]:
 class SarcomaMethylationClassification(AbstractCuratedDataset):
     task_summary = TaskSummary(
         question=(
-            "Which methylation class, the tumour type a DNA-methylation classifier assigns, does a bone or soft-tissue "
-            "tumour belong to, judged from its methylation profile and where it grew?"
+            "Which tumour type, as pathology and molecular tests diagnosed it, is a bone or soft-tissue tumour, judged "
+            "from its DNA methylation profile and where it grew?"
         ),
         use_case=(
-            "A pathologist uploads a sarcoma's methylation array to a classifier at diagnosis and uses the class to "
+            "A pathologist uploads a sarcoma's methylation array to a classifier at diagnosis and uses its call to "
             "confirm, refine or revise the histological diagnosis; the source runs such a classifier, and in its "
-            "validation 29 of 59 cases where the two disagreed were revised in favour of the class."
+            "validation 29 of 59 cases where the two disagreed were revised in favour of the classifier."
         ),
         row=(
-            "One tumour of the source's reference set: 1,077 cases, one per patient, the dated ones profiled from 2013 "
-            "to 2019 on two array types and sent by 31 centres and studies, 28 of them non-tumour control tissue."
+            "One tumour of the source's reference set: 1,019 of its 1,077 cases, one per patient, the dated ones "
+            "profiled from 2013 to 2019 on two array types and sent by 29 centres and studies, 28 of them non-tumour "
+            "control tissue."
         ),
         predicted=(
-            "Its methylation class, one of 63: 60 tumour classes, most of them one WHO tumour type (chordoma the "
-            "largest with 59 cases, ten classes of 7), and 3 kinds of control tissue."
+            "Its diagnosis, one of 59: 56 tumour types (conventional chondrosarcoma the largest with 60 cases, nine "
+            "of 7) and 3 kinds of control tissue."
         ),
         known=(
             "The methylation levels of 405,842 CpG sites in the tumour's DNA, the tumour's site (and its tissue: "
@@ -113,19 +127,19 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
         ),
         split=(
             "Random patients, so the test data stands for new patients' tumours, mostly from centres the training "
-            "data has seen: without its centre in training a tumour scores about 0.8 log loss against 0.24. A split "
-            "by centre would leave about 74 test tumours per fold with no training tumour of their class."
+            "data has seen: with its centre held out a tumour scores about 0.63 log loss against 0.12. A split by "
+            "centre would leave about 43 test tumours per fold with no training tumour of their diagnosis."
         ),
         changes=(
-            "Four chondrosarcoma subgroups that only the clustering separates are merged into the source's two class "
-            "families; the histological diagnosis, the referring centre and the DNA material are not inputs."
+            "The target is the source's diagnosis instead of its methylation class, which is a cluster of these same "
+            "profiles; 58 cases whose diagnosis names no type, may follow the class, or has fewer than seven cases "
+            "are dropped; the methylation class, the referring centre and the DNA material are not inputs."
         ),
         fit="approximate",
         fit_reason=(
             "The inputs are what the classifier sees at diagnosis, but the reference cases are prototypical (a "
-            "quarter of the later validation cases reached no class, and 'no match' cannot be scored here), some "
-            "classes were designated by clustering these same profiles, and the array type follows the class (31 "
-            "of 63 classes on one type only)."
+            "quarter of the later validation cases reached no class, and 'no match' cannot be scored here), and the "
+            "array type follows the diagnosis (33 of 59 diagnoses on one type only)."
         ),
     )
 
@@ -163,8 +177,8 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
     time_basis = TimeBasis(
         "Timeless",
         """
-        the methylation class of a profiled tumour does not change once it is assigned; the reference cases are
-        banked tumours of 1,077 patients, sent by 31 centres and studies and profiled from 2013 to 2019 (an array date
+        the diagnosis of a profiled tumour does not change once it is made; the reference cases are
+        banked tumours of 1,019 patients, sent by 29 centres and studies and profiled from 2013 to 2019 (an array date
         the definition drops), so when a tumour was profiled plays no role. Not tested: tumours from a centre the
         reference set does not hold, or profiled on a later array.
         """,
@@ -187,26 +201,26 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
             epicV1B2_32260probes.vh20160325.txt; do wget -P filter $MNP/$f; done
     """
     curation_comments = """
-        We start with GEO's processed beta matrices of GSE140686 (450k and EPIC) and the paper's Supplementary Data 1 (Koelsche et al. 2021), which gives the methylation class of each of the 1,077 reference cases.
+        We start with GEO's processed beta matrices of GSE140686 (450k and EPIC) and the paper's Supplementary Data 1 (Koelsche et al. 2021), which gives the diagnosis and the methylation class of each of the 1,077 reference cases.
 
-        - Prediction point: a bone or soft-tissue tumour has been profiled on a methylation array at diagnosis, and the model assigns its methylation class from the profile, the site and the manifestation. The histological diagnosis is not an input.
-        - Rows: the 1,077 reference cases (485 on 450k, 592 on EPIC), one per patient ("All samples of the reference and validation set are from individual/different patients", Methods); GEO's sample names are Supplementary Data 1's `ID` for all 1,077. GEO's 428 validation cases are left out: their labels are institutional diagnoses and the classifier's own calls (Supplementary Data 3).
-        - Target: the methylation class. The classes come from "Unsupervised clustering, respecting the minimal number of seven cases per group" of examined, molecularly tested cases; Supplementary Data 2 places 48 tumour classes as one WHO entity, 8 as a subgroup, 3 as combining entities, 3 as not WHO entities. The four subgroups of conventional chondrosarcoma (60 cases, one histology) are told apart by the clustering alone, and the paper's cross-validation errors "predominantly occurred" among them and three classes with BCOR alterations; they ship as the source's two class families (18 and 42 cases), whose scores the classifier adds up (SEL-4). The other subgroup and non-WHO classes stay, each defined outside the clustering too (a BCOR or CIC fusion, a MYOD1 or DICER1 mutation, retained H3K27 trimethylation, a histological subtype). 63 classes; the ten of 7 cases (2 or 3 per test fold) are 6.5% of the test rows and carry 12% of a random forest's log loss (3 folds) and 20% of a logistic regression's (9 folds). The classes of 9 cases or fewer are 15.8% of the rows and carry 27% to 40% of the loss, above the 22% kept for sarcoma (TP-8).
-        - Controls: the three classes of non-tumour tissue (blood 10, skeletal muscle 8, reactive tissue 10) stay, as the classifier has them for samples with too little tumour; the blood controls are EDTA blood, not tissue. The clinical columns recognise them: all 28 lack `manifestation`, and a missing manifestation with one of three sites flags the 28 and 4 tumours; every reactive-tissue control is a missing manifestation with site `Soft tissue, trunk, paraspinal` (10 of 10). Format features built on this (missing values, exact 0 and 1 betas) moved a logistic regression's log loss from 0.1119 to 0.1116, inside the noise (LEAK-13).
+        - Prediction point: a bone or soft-tissue tumour has been profiled on a methylation array at diagnosis, and the model assigns its diagnosis from the profile, the site and the manifestation. The methylation class is not an input.
+        - Rows: 1,019 of the 1,077 reference cases (458 on 450k, 561 on EPIC), one per patient ("All samples of the reference and validation set are from individual/different patients", Methods); GEO's sample names are Supplementary Data 1's `ID` for all 1,077. Dropped: the 14 diagnosed "not otherwise specified", which name no type; the 19 diagnosed with a BCOR or CIC alteration, all 19 of the two BCOR and CIC methylation classes, although their histology was round cell or Ewing-like sarcoma and the class notes give the alteration as present "most commonly" and "frequently", so their diagnosis may follow the class; and the 25 of the 8 diagnoses with fewer than seven cases, the source's own floor for a class. GEO's 428 validation cases are left out: their labels are institutional diagnoses and the classifier's own calls (Supplementary Data 3), on too few cases per diagnosis.
+        - Target: the diagnosis (Supplementary Data 1's `Diagnosis`), not the methylation class. Every methylation class is a cluster of these same profiles: "methylation data were analysed by unsupervised hierarchical clustering and t-Distributed Stochastic Neighbour Embedding (t-SNE) thereby identifying groups of tumours sharing methylation patterns (methylation classes)", on "the 20,000 most variably methylated CpG sites across the dataset", and "Unsupervised clustering, respecting the minimal number of seven cases per group, led to the designation of 62 tumour methylation classes" (Methods, Results; SEL-4). The diagnosis is that of the "comprehensively pre-characterized cases", from histology and, "whenever possible", tumour-specific molecular tests. For 62 of the 65 classes it matches Supplementary Data 2's histological diagnoses with the same counts; the 8 dedifferentiated chordomas are kept, as their diagnosis follows INI-1 loss shown for every case. Synonyms are joined (`Embryonal rhabdomyosarcoma` and `Rhabdomyosarcoma (embryonal)`, the two spellings of mesenchymal chondrosarcoma, `Epithelioid sarcoma, classic`, atypical lipomatous tumour into well-differentiated liposarcoma, the misspelt gastrointestinal stromal tumour) and the acute accent of Ewing's is an apostrophe. Against the methylation class, the diagnosis joins the four conventional-chondrosarcoma subgroups (60), malignant peripheral nerve sheath tumour and the MPNST-like sarcomas (33), and undifferentiated pleomorphic sarcoma from two classes (14); it splits the classes that combine entities where 7 or more remain (angioleiomyoma 9, myopericytoma 7, pleomorphic dermal sarcoma 9, myxofibrosarcoma 7). 59 diagnoses (56 tumour types, 3 controls); the nine of 7 cases (2 or 3 per test fold) are 6.2% of the rows, and the 23 of 9 cases or fewer 18% (TP-8; their share of the loss is not re-measured on the diagnosis).
+        - Controls: the three classes of non-tumour tissue (blood 10, skeletal muscle 8, reactive tissue 10) stay, as the classifier has them for samples with too little tumour; the blood controls are EDTA blood, not tissue. The clinical columns recognise them: all 28 lack `manifestation`, and a missing manifestation with one of the controls' six sites flags the 28 and 1 tumour; every reactive-tissue control is a missing manifestation with site `Soft tissue, trunk, paraspinal` (10 of 10). Format features built on this (missing values, exact 0 and 1 betas) moved a logistic regression's log loss from 0.1119 to 0.1116 on the methylation class, inside the noise (LEAK-13).
         - Features: GEO's beta values, processed per sample (minfi `preprocessIllumina`); the paper's later correction for array and material over all samples (limma `removeBatchEffect`) is not in them, so no value depends on another case's (LEAK-30 does not apply). GEO holds the same 408,768 CpG probes for both arrays, none on X or Y, against the paper's 428,230; we drop the 2,926 on the paper's filter lists (1,681 near a common SNP, a germline genotype; 1,283 that do not map uniquely; 38 on both), which leaves 405,842. No probe is constant or a copy of another, no two tumours are identical, and the closest pairs (Pearson 0.98 to 0.99) are blood controls. Stored as float32 (7 significant digits; the arrays measure about 3).
-        - Missing and exact values: 18,544 betas in 7,255 probes are missing (at most 232 in a tumour), mostly on one array type, and stay missing; their pattern alone scores macro ROC AUC 0.81 against 0.996 for the betas. Exact betas of 0 and 1 (0.47%, where background correction sets a channel to zero) are more frequent on 450k and frozen samples, and their pattern alone scores 0.75 to 0.84 (the leak probes' number format). Every case went through the same processing, so both follow the array, the material and the value, not a recording by class (LEAK-13); kept.
-        - Clinical columns: `site`, `site_tissue` and `manifestation` ship as categories, known when the tumour is sent. `site` is Supplementary Data 1's site with its parts stripped of spaces and joined by ", " and four misspellings fixed (`Soft tisse`, `abomen`, `thracic wall`, `pevic girdle`), which leaves 186 places for the 197 spellings, 88 missing; `Blood` is the 10 blood controls. Four femurs are listed under upper limbs (`Bone, limbs, upper limbs, femur`) and stay as written. `site_tissue` is its first part (bone, soft tissue, skin, visceral, intracranial, lymph node, blood). `manifestation` is primary, recurrence or metastasis, missing for the 28 controls and 28 tumours. Dropped: `Diagnosis` (the histology that, with the clustering, set the class), `Supplier` (31 centres and studies; 18 classes take 90% or more from one), `Batch` (the array date), `DNA` (its `EDTA blood` is the blood control class, and it disagrees with GEO's material for 51 cases), the tumour cell content (estimated from the profile by a model), `IDAT` and `Colour`.
-        - Potential leak, kept on purpose: the betas give the array type away (ROC AUC 1.00, logistic regression, 3 folds), and 31 of the 63 classes are on one array type only (313 cases). The shortcut is small: EPIC tumours of the two-array classes put 0.044 of their probability on EPIC-only classes, 450k tumours 0.024 (9 folds). Revisit with the IDATs. The record carries `Class-dependent Recording` for it.
-        - Anomaly: Supplementary Data 2's group sizes differ by one case from Supplementary Data 1's counts for three classes (malignant peripheral nerve sheath tumour 27 against 26, solitary fibrous tumour 27 against 26, mesenchymal chondrosarcoma 9 against 8); the shipped classes are Supplementary Data 1's.
+        - Missing and exact values (counted on the 1,077 cases): 18,544 betas in 7,255 probes are missing (at most 232 in a tumour), mostly on one array type, and stay missing; their pattern alone scores macro ROC AUC 0.81 against 0.996 for the betas. Exact betas of 0 and 1 (0.47%, where background correction sets a channel to zero) are more frequent on 450k and frozen samples, and their pattern alone scores 0.75 to 0.84 (the leak probes' number format). Every case went through the same processing, so both follow the array, the material and the value, not a recording by class (LEAK-13); kept.
+        - Clinical columns: `site`, `site_tissue` and `manifestation` ship as categories, known when the tumour is sent. `site` is Supplementary Data 1's site with its parts stripped of spaces and joined by ", " and four misspellings fixed (`Soft tisse`, `abomen`, `thracic wall`, `pevic girdle`), which leaves 186 places for the 197 spellings of the 1,077 cases, 87 of the kept tumours missing; `Blood` is the 10 blood controls. Four femurs are listed under upper limbs (`Bone, limbs, upper limbs, femur`) and stay as written. `site_tissue` is its first part (bone, soft tissue, skin, visceral, intracranial, lymph node, blood). `manifestation` is primary, recurrence or metastasis, missing for the 28 controls and 23 tumours. Dropped: `Methylation Class Name` (the source's clusters of these profiles; the target is the diagnosis), `Supplier` (29 centres and studies in the kept rows; 20 diagnoses take 90% or more from one), `Batch` (the array date), `DNA` (its `EDTA blood` is the blood control class, and it disagrees with GEO's material for 51 cases), the tumour cell content (estimated from the profile by a model), `IDAT` and `Colour`.
+        - Potential leak, kept on purpose: the betas give the array type away (ROC AUC 1.00, logistic regression, 3 folds, on the 1,077 cases), and 33 of the 59 diagnoses are on one array type only (320 cases). The shortcut is small: EPIC tumours of the 26 two-array diagnoses put 0.042 of their probability on EPIC-only diagnoses, 450k tumours 0.012; 450k tumours put 0.016 on 450k-only diagnoses, EPIC tumours 0.005 (9 folds). Revisit with the IDATs. The record carries `Class-dependent Recording` for it.
+        - Anomaly: Supplementary Data 2's group sizes differ by one case from Supplementary Data 1's counts for three classes (malignant peripheral nerve sheath tumour 27 against 26, solitary fibrous tumour 27 against 26, mesenchymal chondrosarcoma 9 against 8); the counts here are Supplementary Data 1's.
         - Note: 40 arrays (35 + 5) are also in the Heidelberg CNS tumour series (cns_tumor_methylation_classification), with the same Sentrix IDs: 35 in GSE90496 (`REFERENCE_SAMPLE` 717, 721, 722, 725, 727, 729, 730, 731, 741, 744, 748, 755, 756, 759, 788, 798, 800 to 807, 811, 814, 820, 971, 973, 976, 977, 979 to 982) and 5 in GSE109379 (580, 600, 750, 939, 972): 10 schwannomas, 9 solitary fibrous tumours, 8 chordomas, 9 melanomas and 4 Ewing sarcomas, all from Heidelberg and Tübingen neuropathology. The tasks differ (PROV-7); dropping them here would cut melanoma from 12 cases to 3.
     """
 
     splits_comment = """
-        IID over patients, stratified on the class: one tumour per patient, and the classifier types new patients' tumours. The larger hidden group is the referring centre (`Supplier`, 31 centres and studies, dropped): removing all tumours of a test tumour's centre from training raises its log loss to 0.80 against 0.235 for removing as many random tumours of the same classes (about +0.57, from +0.09 to +1.5 by centre; the comparison scores only tumours whose class keeps a training tumour, so it is approximate). Grouping by centre gives 0.86 against 0.18 under IID, but leaves about 74 test tumours per fold whose class has no training tumour, as 18 classes take 90% or more of their cases from one centre; so the split stays IID and the scores hold for a new patient of a known centre more than for a new lab. The array slide sits inside the centre: 740 of the 1,077 tumours share an array slide (Sentrix chip) with a tumour of their class, which a new patient's tumour never does. Removing a test fold's slide mates from training costs 0.019 more log loss than removing as many random tumours of the same classes (logistic regression; 0.057 for 5 nearest neighbours; 6 folds each), so the scores are slightly optimistic. Grouping by slide would leave about 13 test tumours per fold whose class has no training tumour.
+        IID over patients, stratified on the diagnosis: one tumour per patient, and the classifier types new patients' tumours. The larger hidden group is the referring centre (`Supplier`, 29 centres and studies in the kept rows, dropped). It goes with the diagnosis (Cramér's V 0.63; the centre alone predicts the diagnosis at 31% accuracy against 6% from the shares), and it is visible in the profile: within one diagnosis, a logistic regression on 10,000 random probes tells one centre's tumours from the others' at a median ROC AUC of 0.92 (46 diagnosis-centre pairs, 21 diagnoses) against 0.47 with the centres permuted, and 0.82 within one diagnosis and array type (31 pairs) against 0.44. Holding out centres (5 sets of centres, every tested diagnosis keeping a training tumour from another centre; 863 tumours of the 42 diagnoses with two or more centres) gives a log loss of 0.63 and 84% accuracy, against 0.12 and 98% for random folds on the same tumours. Grouping by centre over all diagnoses would leave about 43 test tumours per fold (5 folds) whose diagnosis has no training tumour, as 17 diagnoses (156 tumours) come from one centre; the split stays random and the scores hold for a new patient of a known centre more than for a new lab. The array slide sits inside the centre: on the 1,077 cases and the methylation class, 740 tumours share an array slide (Sentrix chip) with a tumour of their class, and removing a test fold's slide mates from training cost 0.019 more log loss than removing as many random tumours of the same classes (logistic regression; 0.057 for 5 nearest neighbours; 6 folds each).
     """
 
     # Task
-    target = "methylation_class"
+    target = "diagnosis"
     problem_type = "multiclass_classification"
     metric = Metric.fallback(
         reason=(
@@ -272,8 +286,9 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
         betas = raw["betas"]
         labels = reference_labels(raw["sd1"])
         # 1. One row per reference case: GEO's sample name is Supplementary Data 1's `ID` (all 1,077 match, and so do
-        #    the IDAT names).
+        #    the IDAT names); the cases whose diagnosis is no label or has fewer than seven cases are dropped.
         assert set(betas.columns) == set(labels.index)
+        betas = betas[labels.index[labels["kept"]]]
         # 2. The probes: GEO's 408,768 minus the 2,926 on the paper's filter lists (SNP and non-unique probes; GEO
         #    holds none on X or Y and none missing from EPIC).
         probes = betas.index[~betas.index.isin(raw["filters"].index)]
@@ -284,8 +299,9 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
         clinical = labels.loc[features.index, ["Site", "Manifestation"]].rename(columns=str.lower)
         clinical["site"] = clean_site(clinical["site"])
         clinical.insert(1, "site_tissue", clinical["site"].str.split(", ").str[0])
-        # 5. The target: the methylation class, with the four conventional-chondrosarcoma subgroups as their families.
-        target = labels.loc[features.index, "class"].replace(CLASS_FAMILIES).rename(self.target)
+        # 5. The target: the diagnosis from pathology and molecular tests, not the methylation class, which the source
+        #    drew by clustering these profiles.
+        target = labels.loc[features.index, "diagnosis"].rename(self.target)
         return pd.concat([target, clinical, features], axis=1)
 
     def _feature_types(self, df: pd.DataFrame) -> FeatureTypes:
@@ -293,25 +309,50 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
 
     def _decisions(self, raw: dict[str, pd.DataFrame | pd.Series], df: pd.DataFrame) -> list[Decision]:
         labels = reference_labels(raw["sd1"])
-        sd2 = raw["sd2"]
-        category = pd.Series(
-            sd2.iloc[:, 4].to_numpy(), index=sd2.iloc[:, 0].str.removeprefix(CLASS_PREFIX).to_numpy(), name="category"
+        kept = labels[labels["kept"]]
+        named = ~labels["diagnosis"].str.contains(DROPPED_DIAGNOSES)
+        steps = pd.DataFrame(
+            {
+                "cases": [
+                    len(labels),
+                    int((~named).sum()),
+                    int((named & ~labels["kept"]).sum()),
+                    len(kept),
+                ],
+                "diagnoses": [
+                    labels["diagnosis"].nunique(),
+                    labels.loc[~named, "diagnosis"].nunique(),
+                    labels.loc[named & ~labels["kept"], "diagnosis"].nunique(),
+                    kept["diagnosis"].nunique(),
+                ],
+            },
+            index=pd.Index(
+                [
+                    "reference set (synonyms joined)",
+                    "dropped: not otherwise specified, or with BCOR or CIC alteration",
+                    f"dropped: fewer than {MIN_CASES} cases",
+                    "kept",
+                ],
+                name="step",
+            ),
         )
-        platform = raw["platform"].reindex(labels.index)
-        classes = (
-            pd.DataFrame(
-                {
-                    "source class": labels["class"],
-                    "shipped as": labels["class"].replace(CLASS_FAMILIES),
-                    "array": platform,
-                }
-            )
-            .groupby(["shipped as", "source class"])["array"]
-            .value_counts()
-            .unstack(fill_value=0)
+        crossing = (
+            kept.groupby("diagnosis")["class"]
+            .agg(lambda c: "; ".join(f"{k} ({v})" for k, v in c.value_counts().items()))
+            .rename("methylation classes (cases)")
+            .to_frame()
         )
-        classes["category (Supplementary Data 2)"] = category.reindex(classes.index.get_level_values(1)).to_numpy()
-        merged = classes.loc[sorted(set(CLASS_FAMILIES.values()))]
+        crossing = crossing[crossing.iloc[:, 0].str.contains("; ")]
+        platform = raw["platform"].reindex(kept.index)
+        by_array = pd.crosstab(kept["diagnosis"], platform).reindex(columns=["450k", "EPIC"], fill_value=0)
+        single = by_array[(by_array == 0).any(axis=1)]
+        arrays = pd.DataFrame(
+            {
+                "classes": [len(by_array), int((by_array["EPIC"] == 0).sum()), int((by_array["450k"] == 0).sum())],
+                "cases": [int(by_array.to_numpy().sum()), int(single["450k"].sum()), int(single["EPIC"].sum())],
+            },
+            index=pd.Index(["all", "on the 450k array only", "on the EPIC array only"], name="shipped classes"),
+        )
         n_probes = len(raw["betas"])
         dropped = raw["filters"][raw["filters"].index.isin(raw["betas"].index)].value_counts()
         probes = pd.DataFrame(
@@ -321,26 +362,29 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
                 name="step",
             ),
         )
-        by_array = classes.groupby(level=0)[["450k", "EPIC"]].sum()
-        single = by_array[(by_array == 0).any(axis=1)]
-        arrays = pd.DataFrame(
-            {
-                "classes": [len(by_array), int((by_array["EPIC"] == 0).sum()), int((by_array["450k"] == 0).sum())],
-                "cases": [int(by_array.to_numpy().sum()), int(single["450k"].sum()), int(single["EPIC"].sum())],
-            },
-            index=pd.Index(["all", "on the 450k array only", "on the EPIC array only"], name="shipped classes"),
-        )
         return [
             Decision(
-                title="Target: four chondrosarcoma subgroups shipped as the source's two class families",
+                title="Target: the diagnosis, not the methylation class",
                 why=(
-                    "The four subgroups of conventional chondrosarcoma come from the clustering alone (category 2 "
-                    "of Supplementary Data 2; all 60 cases are histologically conventional chondrosarcoma), and the "
-                    "paper's cross-validation errors 'predominantly occurred' between them and among three classes "
-                    "with BCOR alterations. The classifier adds their scores up into two methylation class families, "
-                    "the IDH-mutant subgroups and the others, which ship as the classes (SEL-4)."
+                    "The source's methylation classes are clusters of these same profiles ('methylation data were "
+                    "analysed by unsupervised hierarchical clustering and t-SNE thereby identifying groups of tumours "
+                    "sharing methylation patterns', on the 20,000 most variable CpG sites), so a model would learn the "
+                    "clustering of its own inputs. Supplementary Data 1's diagnosis comes from the pathology and "
+                    "tumour-specific molecular tests of the 'comprehensively pre-characterized cases'; for 62 of the 65 "
+                    "classes it is the histology Supplementary Data 2 gives per class, case for case. Dropped: the "
+                    "diagnoses that name no type, the BCOR and CIC round cell tumours whose diagnosis may follow the "
+                    "class, and diagnoses with fewer than seven cases, the source's own floor for a class."
                 ),
-                evidence=merged,
+                evidence=steps,
+            ),
+            Decision(
+                title="Diagnoses that span methylation classes",
+                why=(
+                    "The diagnosis joins tumours the clustering split (the four conventional-chondrosarcoma "
+                    "subgroups, the MPNST-like sarcomas) and keeps tumours whose profile clustered with another type "
+                    "under their own diagnosis."
+                ),
+                evidence=crossing,
             ),
             Decision(
                 title="Probes: GEO's matrices minus the paper's SNP and non-unique probe lists",
@@ -355,7 +399,7 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
             Decision(
                 title="Array type follows the class",
                 why=(
-                    "The array type is not a column, but the betas give it away, and half the classes were profiled "
+                    "The array type is not a column, but the betas give it away, and many classes were profiled "
                     "on one array type only. A model can lean on the array; the curation notes give the size of "
                     "that shortcut."
                 ),
