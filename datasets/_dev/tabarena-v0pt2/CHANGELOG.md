@@ -40,6 +40,18 @@
   `01a24b30-39b5-7d74-9c37-5f3ed9ad7211`; `dataset build` 0 errors, 0 warnings, 1 info
   (`splits_feature_rare_rate_shift`, a check newer than the last build).
 
+## 2026-12-03, `treehouse_pediatric_tumor_type`: partner hospitals held out (no container built)
+
+- Split (Andrej, review issue 1, D): one repeat of five splits instead of 10 x 3 grouped by patient. The research
+  studies (TARGET, St. Jude, TCGA, the Treehouse `THR*` studies; 2,956 datasets) always train; the test sides are the
+  11 clinical partner hospitals in five sets of at least 33 datasets (TH40 79, TH27 74, TH03 54, TH02 + TH34 57,
+  TH06 + TH38 + TH16 + TH04 + TH44 + TH46 36). No test patient has a dataset outside the held-out hospitals.
+- Time basis (Andrej, review issue 7, c): `UnseenGroup`, a new hospital's tumour; `split_leaf = "L-PLACE.units"`,
+  listed in the split tree's table of definitions that ship another split.
+- Accepted warnings: `splits_rows_never_tested` (the research datasets), `splits_dimensions_off_protocol` (fixed
+  sets, nothing to repeat), `splits_class_missing` (each set holds 9 to 19 of the 27 classes).
+- Task probe on the new splits: log loss 0.492 (linear on selected genes) to 0.808 (random forest), prior 3.029.
+
 ## 2026-12-03, `smartshark_release_defect_prediction`: one release tested per held-out project (no container built)
 
 - Split (Andrej, review issues 6 and 2, D): the project folds stay (3 x 3); each test side keeps one release of each

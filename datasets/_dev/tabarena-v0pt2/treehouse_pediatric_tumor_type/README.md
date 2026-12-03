@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: treehouse_pediatric_tumor_type
 container_format: 2
-checksum: v2:45e5b434dfa0640356d42627a1b906c95969d951ab7fc2ac94d783180ae79a79
+checksum: v2:87f1a9eb6b73b7ffc5cd7f424c99cf7737399aca0b73ea75d64a2f832ec583ff
 build: null
 build_stale: false
 data:
@@ -30,31 +30,55 @@ task:
     context: none
     n_groups: 3010
     test_groups_per_fold:
-      min: 1003
-      max: 1004
+      min: 35
+      max: 66
 splits:
-  n_repeats: 10
-  n_folds: 3
+  n_repeats: 1
+  n_folds: 5
   random_state: 4267
   time_horizon: null
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
-  reason: 'Grouped by donor, stratified on the diagnosis: 10 repeats of 3-fold cross-validation
-    over the 3,010 donors, so a patient''s datasets (up to 8) stay on one side and
-    the test data stands for new patients of the studies the compendium holds. A split
-    by study would stand for a new hospital, but 11 of the 27 classes come 90% or
-    more from one study and would leave training whenever their study is tested. Where
-    a class keeps 30 or more training datasets, holding out its study lowers accuracy
-    from 0.984 to 0.85 (0.945 without TARGET''s acute myeloid leukaemia; logistic
-    regression on 100 principal components), so the scores are optimistic for a hospital
-    whose sequencing the compendium does not hold.'
+  reason: 'Partner hospitals held out (curator decision of 2026-12-03): one repeat
+    of five splits. The research programmes (TARGET, St. Jude, TCGA and the 24 Treehouse
+    research studies `THR*`, 2,956 datasets) always train; the test side of each split
+    is a set of Treehouse''s clinical partner hospitals (`PARTNER_SETS`): TH40 (79
+    datasets), TH27 (74), TH03 (54), TH02 with TH34 (57) and TH06, TH38, TH16, TH04,
+    TH44 and TH46 (36). Every set holds at least 33 datasets (SPLIT-14); the eight
+    smaller hospitals hold 93, enough for two sets and not three, so five is the most.
+    A test patient has no dataset outside its hospital, so the donor groups stay whole;
+    the other partners train.
+
+
+    Why: the use is a tumour sent by a hospital the model has not seen. The research
+    programmes hold the classes that one study holds almost alone (11 of the 27 come
+    90% or more from one study), so holding out every study (a split by study) would
+    take those classes out of training; holding out only the partners keeps every
+    class in training in every split. A partner''s tumours are harder than the research
+    programmes'' (a linear model''s log loss 0.443 against 0.116 under a split by
+    patient), so the research datasets are never tested (accepted `splits_rows_never_tested`).
+
+
+    Measured (with age and sex, before they were dropped; logistic regression, C =
+    0.05, on the 500 most variable genes; LightGBM, 300 trees on 1,000; on the same
+    300 partner datasets): a split by patient (10 x 3) scores log loss 0.443 (linear)
+    and 0.619 (LightGBM); these five splits 0.442 and 0.884, so the linear model loses
+    nothing by the hospital held out and LightGBM 0.27, and the two families separate
+    more (0.44 against 0.18). Per set the linear model scores log loss 0.69, 0.33,
+    0.33, 0.30 and 0.52.
+
+
+    Not tested: cervical and breast carcinoma, melanoma and the dysembryoplastic neuroepithelial
+    tumour (no partner holds them; they train in every split). One repeat of five
+    fixed splits instead of SPLIT-33''s 10 x 3: the sets are fixed, so a repeat would
+    copy them (accepted `splits_dimensions_off_protocol`).'
   n_train:
-    min: 2146
-    max: 2186
+    min: 3177
+    max: 3220
   n_test:
-    min: 1070
-    max: 1110
+    min: 36
+    max: 79
 bundle_checks:
   ok: true
   errors: []
@@ -62,7 +86,18 @@ bundle_checks:
   infos:
   - dataset_duplicates_skipped
   - dataset_pure_feature_value_skipped
-  accepted: {}
+  accepted:
+    splits_rows_never_tested: 'The 2,956 datasets of the research programmes (TARGET,
+      St. Jude, TCGA and the THR studies) train in every split on purpose: the test
+      sides are the clinical partner hospitals, the case of a new hospital''s tumour,
+      and the research programmes hold the classes no partner sends (Andrej, 2026-12-03).'
+    splits_class_missing: 'Each test set is one hospital or a few, with that hospital''s
+      case mix: the five sets hold 19, 13, 15, 9 and 12 of the 27 classes, 23 in all;
+      every class trains in every split. Log loss, the declared metric, scores every
+      test dataset (Andrej, 2026-12-03).'
+    splits_dimensions_off_protocol: 'One repeat of five fixed hospital sets instead
+      of 10 x 3: the sets are fixed, so a repeat would copy them, and five is the
+      most sets of 33 datasets the partner hospitals fill (Andrej, 2026-12-03).'
 decisions:
 - Diagnoses held by 10 or more donors ship as classes
 - The donor joins a patient's datasets across studies and TARGET projects
@@ -76,7 +111,7 @@ decisions:
 
 Multiclass classification of `diagnosis`, scored with `log_loss` on grouped splits by `donor`. 3,256 rows and 54,571 features. Source: Other (2025).
 
-Not built yet. The current definition gives checksum `v2:45e5b434dfa0640356d42627a1b906c95969d951ab7fc2ac94d783180ae79a79`.
+Not built yet. The current definition gives checksum `v2:87f1a9eb6b73b7ffc5cd7f424c99cf7737399aca0b73ea75d64a2f832ec583ff`.
 
 ## In brief
 
@@ -90,11 +125,11 @@ Not built yet. The current definition gives checksum `v2:45e5b434dfa0640356d4262
 
 **Known at prediction time.** The expression of 54,571 genes as log2(TPM + 1).
 
-**What the test data stands for.** Whole patients are held out, so the test data stands for new patients; most diagnoses come mostly from one or two studies, so test patients share the study, and its processing, of training patients.
+**What the test data stands for.** Whole hospitals are held out: the research programmes (TARGET, St. Jude, TCGA and Treehouse's research studies) always train, and Treehouse's 11 clinical partner hospitals are tested in five sets, so the test data stands for a new hospital's tumours; 300 of the 3,256 datasets are scored.
 
 **Our changes to the source.** We take the paediatric and young-adult cut only, drop the 84 diagnoses with fewer than 10 patients (211 datasets), 2 patients given two diagnoses and 5 tumours' second deposit, join a patient's datasets across studies, drop the patient's age and sex, which are missing by study, and round every TPM to two decimals, removing marks of the source study.
 
-> **Use case fit: approximate (a stand-in with a known gap).** Tumours of settled diagnosis stand in for the uncertain case a tumour board brings, and the rare diagnoses a board meets are left out. Diagnosis and study are entangled: 11 of the 27 classes come 90% or more from one study, so a model can partly recognise the study. The diagnosis is made from scratch: the model gets no provisional diagnosis, which a board would have.
+> **Use case fit: approximate (a stand-in with a known gap).** Tumours of settled diagnosis stand in for the uncertain case a tumour board brings, and the rare diagnoses a board meets are left out. The five test sets hold 36 to 79 datasets and 23 of the 27 classes, so each split's score is noisy. The diagnosis is made from scratch, without the provisional diagnosis a board would have.
 
 ## Files in this folder
 
@@ -141,7 +176,7 @@ Only curators run `build`, when the dataset ships.
 | year | 2025 |
 | domain | medical & healthcare |
 | license | Not stated for the data: released on NCBI GEO (GSE294351) 'without access restrictions' (Beale et al. 2025); the descriptor is CC BY 4.0 |
-| data_tags | Non-IID, Grouped, Timeless |
+| data_tags | Non-IID, Grouped, UnseenGroup |
 | reference | beale2025treehouse |
 | rows x columns | 3,256 x 54,573 |
 | task.target | diagnosis |
@@ -207,66 +242,42 @@ We start with the Treehouse Tumor Compendium v25.01 PolyA on GEO (GSE294351): th
 - Rows: the datasets the source flags `pedaya` yes ("pediatric, adolescent and young adult (pedaya, age <= 30)", Fig. 1; the flagged ages run from 0 to 32), 3,477 of 13,359. One dataset is "data generated from one sample"; the source merged technical replicates or kept one of them, and kept samples of one tumour "that might have different biology". The adult datasets (9,621, most of them TCGA) are left out: a tumour-type task over them is the task of `tcga_pancancer_tumor_type` (PROV-6), and only the paediatric cut is a task of its own (PROV-7). The cut still holds 366 TCGA datasets of patients aged up to 30 (336 after the class floor) and 1,337 TARGET datasets; TARGET is also the source of `target_pediatric_relapse_transcriptome`, whose target is another one.
 - Group: the donor (patient). TARGET gives no donor id for 529 of its paediatric datasets and names one patient under each project that sequenced it (`TARGET-20-PARBTV` and `TARGET-21-PARBTV`), so the donor is built from the ids: TARGET's patient code (USI), TCGA's patient barcode, the Treehouse donor id (the dataset id without its sample suffix), the study's donor id, and St. Jude's patient id where a dataset carries one; datasets that share any of these are one donor, hashed. This joins the datasets of 15 TARGET patients without a donor id (one of them, PARBTV, sequenced by two TARGET projects) and of 2 St. Jude patients in two deposits each. Six tumours deposited twice by NCI sarcoma studies (THR49 and THR30) carry no shared id; each pair has the same sex, an age within a year and a correlation of 0.9958 to 0.9973 over the expressed genes, while no other pair of datasets of different donors in the cut passes 0.9913, so the six pairs are listed in `SAME_TUMOUR` and joined (LEAK-17; decision table). They are the same tumour by similarity, not by a shared id, so the THR49 copy of each is dropped (SPLIT-24; 5 datasets, the sixth pair's donor is dropped below for its two diagnoses), as for other copies found without an id. The 4 other pairs of datasets of different donors above 0.99 (the highest 0.9914, two TCGA cervical carcinomas of women aged 24) were checked by their ids only: their TCGA patient barcodes differ, so they stay two donors (LEAK-19). 3,010 donors remain; 212 have 2 to 8 datasets.
 - Two donors the source gives two diagnoses are dropped (5 datasets): St. Jude's SJLGG065, a dysembryoplastic neuroepithelial tumour in THR11 and a glioma in THR24, and one NCI tumour, Ewing sarcoma in THR30 and CIC-rearranged sarcoma in THR49 (the class of the later study, below the floor).
-- Target: the source's harmonised diagnosis (`disease`), kept for the 27 diagnoses held by 10 or more donors (3,256 datasets). The 84 others (211 datasets; 72 have fewer than 5 datasets) are dropped: below 10 donors a class has fewer than 3 donors in some test fold of the grouped split (TP-5, TP-8), the floor sarcoma used for its MPNST. Merging them into an "other" class has no convention behind it (TP-7). The smallest classes kept are breast invasive carcinoma (10 donors), synovial sarcoma (11), dysembryoplastic neuroepithelial tumour (12) and hepatoblastoma (12).
-- Note: the source's labels are kept as written, also where one is a subtype of another or a catch-all: acute megakaryoblastic leukaemia (88 donors, 99% from St. Jude, THR24) is a type of acute myeloid leukaemia in the WHO classification and a class of its own here; `glioma` holds low- and high-grade gliomas; `lymphoma` and `supratentorial embryonal tumor NOS` are not specified further. Under the grouped split the two myeloid classes separate (4 of 452 acute myeloid leukaemia datasets predicted as the megakaryoblastic type, 7 of 93 the other way; logistic regression on 100 principal components), but holding out TARGET, which has no megakaryoblastic leukaemia, leaves 35% of its AML recognised.
+- Target: the source's harmonised diagnosis (`disease`), kept for the 27 diagnoses held by 10 or more donors (3,256 datasets). The 84 others (211 datasets; 72 have fewer than 5 datasets) are dropped: the floor was set for a split by patient, where below 10 donors a class has fewer than 3 donors in some test fold (TP-5, TP-8), the floor sarcoma used for its MPNST, and is kept under the hospital split, where every class trains in every split. Merging them into an "other" class has no convention behind it (TP-7). The smallest classes kept are breast invasive carcinoma (10 donors), synovial sarcoma (11), dysembryoplastic neuroepithelial tumour (12) and hepatoblastoma (12).
+- Note: the source's labels are kept as written, also where one is a subtype of another or a catch-all: acute megakaryoblastic leukaemia (88 donors, 99% from St. Jude, THR24) is a type of acute myeloid leukaemia in the WHO classification and a class of its own here; `glioma` holds low- and high-grade gliomas; `lymphoma` and `supratentorial embryonal tumor NOS` are not specified further. Under a split by patient the two myeloid classes separate (4 of 452 acute myeloid leukaemia datasets predicted as the megakaryoblastic type, 7 of 93 the other way; logistic regression on 100 principal components), but holding out TARGET, which has no megakaryoblastic leukaemia, leaves 35% of its AML recognised.
 - Dropped: `icd_disease`, the ICD-O code of the diagnosis (an encoding of the target); the ids (`th_dataset_id`, `study_accession`, `study_dataset_id`, `study_donor_id`); the study (`study_id`, `source_name`), which is no property of the tumour and would let a model name the batch; `organism` and `pedaya`, constant on these rows; the patient's age at diagnosis (`age_at_dx`) and sex (below).
 - Features: the genes as published, log2(TPM + 1) computed per dataset (each dataset's TPM sums to 1e6 within 0.002%, so no scaling over datasets: LEAK-30 holds), minus the 3,657 genes with no expression in any kept dataset and the 353 whose values copy an earlier gene's: 54,571 genes, the only inputs. Width is no reason to drop genes (CLEAN-22).
 - Every TPM is put on RSEM's grid of two decimals (`on_tpm_grid`, LEAK-13): the datasets of every study are on it except TCGA's and TARGET's, where 0.2% of the positive values are (TPM 0.0101, 0.0201, 0.0301 where the rest have 0.01, 0.02, 0.03), so an exact low value names the source, and the source the diagnosis for several classes. Rounding moves a value by at most 0.0071 in log2 units and leaves the other studies' values as published. Every value is recomputed this way, also those already on the grid (they move by less than 1e-9): recomputing only the off-grid values had left TCGA's and TARGET's values with about 16 written decimals against 12 for the other studies, a new mark of the source (it lowered a linear model's log loss by 0.002 on top of the expression); now 98% of the positive values of both groups are written with 15 or more. The leak probe's number-format check, which counts at most 8 decimals, still scores macro ROC AUC 0.975 (0.978 before): it reads which genes are zero, which is expression, not the mark. It removes the mark, not the study's trace in the expression: on 1,500 low-expressed genes, LightGBM separates TARGET from the other studies within acute lymphoblastic leukaemia at ROC AUC 0.997 before and 0.998 after, within neuroblastoma 0.96 and 0.94.
 - Dropped: the age at diagnosis and the sex, whose missingness marks the study and through it two classes (curator decision of 2026-12-03, LEAK-15). They are missing by study, not by patient: St. Jude's THR24 gives no age for 282 of its 695 datasets and no sex for 200, THR15, THR31 and THR37 never give the age and THR08 never the sex (505 datasets miss one or both; `unknown` stood for 407 ages and 311 sexes). 89% of the acute megakaryoblastic leukaemia and 96% of the choroid plexus carcinoma datasets, two classes St. Jude holds almost alone, lack the age, against 15% to 17% for the next classes, so the missing flags alone score ROC AUC 0.88 and 0.92 for them. A tumour board always knows both, so the gain is one no model has in use: a linear model trained with the flags scores log loss 0.146 on the shipped split, but 0.162 once every age and sex is given at test, worse than 0.152 without age and sex (acute megakaryoblastic leukaemia 0.669 against 0.267). Their own signal, the values without the missingness, lowered the log loss by 1% (linear) to 3.5% (LightGBM), which does not outweigh it; dropping only the rows missing a value would remove 83 of 93 megakaryoblastic leukaemia and 25 of 26 choroid plexus carcinoma datasets. The age had also been written with the study's precision (TARGET with two decimals from the days at diagnosis, TCGA as whole years), a second mark of the study (LEAK-13) that the drop removes too.
-- Potential leak, kept on purpose: the diagnosis is entangled with the study. Of the 16 diagnoses with 30 or more donors, Wilms tumour (0.91), thyroid carcinoma (0.94), rhabdoid tumour (0.96), testicular germ cell tumour (0.98) and acute megakaryoblastic leukaemia (0.99) come 90% or more from one study, and so do six of the smaller classes, four of them from one study alone (11 of the 27 classes, 552 datasets; decision table). The expression carries the study: within a diagnosis, one study against the others separates at a median ROC AUC of 0.97 (29 pairs, 0.75 to 1.00; logistic regression on 100 principal components, out of fold by donor). Whether models use it: where a held-out study leaves 30 or more training datasets of its class, accuracy falls from 0.984 under the donor split to 0.85 with the study held out (2,345 datasets), 0.945 without TARGET's acute myeloid leukaemia; the classes held by one study cannot be scored that way. Kept: the study is no feature, a split by study removes those 11 classes from training (splits comment), and much of the signal carries across studies: with its largest study held out, glioma keeps an accuracy of 0.91 (0.98 under the donor split), medulloblastoma 1.00 (1.00), neuroblastoma 0.99 (1.00), osteosarcoma 0.99 (0.99), embryonal rhabdomyosarcoma 1.00 (1.00) and alveolar rhabdomyosarcoma 0.81 (0.85). Revisit when a cross-study variant over the classes several studies hold is wanted.
-- Time basis: Timeless: the diagnosis of a profiled tumour does not change once it is made; the datasets are banked tumours of the compendium's studies, so when a tumour was sequenced plays no role, and a patient's datasets (up to 8) stay on one side. It cannot test a hospital or study whose sequencing the compendium does not hold.
+- Potential leak, kept on purpose: the diagnosis is entangled with the study. Of the 16 diagnoses with 30 or more donors, Wilms tumour (0.91), thyroid carcinoma (0.94), rhabdoid tumour (0.96), testicular germ cell tumour (0.98) and acute megakaryoblastic leukaemia (0.99) come 90% or more from one study, and so do six of the smaller classes, four of them from one study alone (11 of the 27 classes, 552 datasets; decision table). The expression carries the study: within a diagnosis, one study against the others separates at a median ROC AUC of 0.97 (29 pairs, 0.75 to 1.00; logistic regression on 100 principal components, out of fold by donor). Whether models use it: where a held-out study leaves 30 or more training datasets of its class, accuracy falls from 0.984 under the donor split to 0.85 with the study held out (2,345 datasets), 0.945 without TARGET's acute myeloid leukaemia; the classes held by one study cannot be scored that way. Kept: the study is no feature, the split holds out the partner hospitals while the research studies that hold those 11 classes always train (splits comment), and much of the signal carries across studies: with its largest study held out, glioma keeps an accuracy of 0.91 (0.98 under the donor split), medulloblastoma 1.00 (1.00), neuroblastoma 0.99 (1.00), osteosarcoma 0.99 (0.99), embryonal rhabdomyosarcoma 1.00 (1.00) and alveolar rhabdomyosarcoma 0.81 (0.85). On the 300 partner datasets a linear model scores the same with its hospital held out as under a split by patient (log loss 0.442 against 0.443), so the partners' trace in the expression gives it nothing. Revisit when a cross-study variant over the classes several studies hold is wanted.
+- Time basis: UnseenGroup: the use case is a tumour sent by a hospital the model has not seen, as Treehouse's clinical partners send theirs, so the split holds out each partner hospital (in five sets) and trains on the research programmes and the other partners; when a tumour was sequenced plays no role, as its diagnosis does not change. It cannot test a hospital of a kind the data does not hold, nor the four classes no partner sends.
 
 ## Splits
 
-Repeated 3-fold cross-validation over the groups of `donor` (one label each), stratified on `diagnosis`: 10 repeat(s) x 3 folds, 30 splits, the repeats set by the 3,010 groups (SPLIT-33).
+Custom splits (`_make_splits`): 1 repeat(s) x 5 folds, 5 splits.
 
-Grouped by donor, stratified on the diagnosis: 10 repeats of 3-fold cross-validation over the 3,010 donors, so a patient's datasets (up to 8) stay on one side and the test data stands for new patients of the studies the compendium holds. A split by study would stand for a new hospital, but 11 of the 27 classes come 90% or more from one study and would leave training whenever their study is tested. Where a class keeps 30 or more training datasets, holding out its study lowers accuracy from 0.984 to 0.85 (0.945 without TARGET's acute myeloid leukaemia; logistic regression on 100 principal components), so the scores are optimistic for a hospital whose sequencing the compendium does not hold.
+Partner hospitals held out (curator decision of 2026-12-03): one repeat of five splits. The research programmes (TARGET, St. Jude, TCGA and the 24 Treehouse research studies `THR*`, 2,956 datasets) always train; the test side of each split is a set of Treehouse's clinical partner hospitals (`PARTNER_SETS`): TH40 (79 datasets), TH27 (74), TH03 (54), TH02 with TH34 (57) and TH06, TH38, TH16, TH04, TH44 and TH46 (36). Every set holds at least 33 datasets (SPLIT-14); the eight smaller hospitals hold 93, enough for two sets and not three, so five is the most. A test patient has no dataset outside its hospital, so the donor groups stay whole; the other partners train.
 
-10 repeat(s) x 3 fold(s) with seed 4267; train 2,146 to 2,186 rows, test 1,070 to 1,110 rows.
+Why: the use is a tumour sent by a hospital the model has not seen. The research programmes hold the classes that one study holds almost alone (11 of the 27 come 90% or more from one study), so holding out every study (a split by study) would take those classes out of training; holding out only the partners keeps every class in training in every split. A partner's tumours are harder than the research programmes' (a linear model's log loss 0.443 against 0.116 under a split by patient), so the research datasets are never tested (accepted `splits_rows_never_tested`).
+
+Measured (with age and sex, before they were dropped; logistic regression, C = 0.05, on the 500 most variable genes; LightGBM, 300 trees on 1,000; on the same 300 partner datasets): a split by patient (10 x 3) scores log loss 0.443 (linear) and 0.619 (LightGBM); these five splits 0.442 and 0.884, so the linear model loses nothing by the hospital held out and LightGBM 0.27, and the two families separate more (0.44 against 0.18). Per set the linear model scores log loss 0.69, 0.33, 0.33, 0.30 and 0.52.
+
+Not tested: cervical and breast carcinoma, melanoma and the dysembryoplastic neuroepithelial tumour (no partner holds them; they train in every split). One repeat of five fixed splits instead of SPLIT-33's 10 x 3: the sets are fixed, so a repeat would copy them (accepted `splits_dimensions_off_protocol`).
+
+1 repeat(s) x 5 fold(s) with seed 4267; train 3,177 to 3,220 rows, test 36 to 79 rows.
 
 A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
-<details>
-<summary>Show all 30 splits</summary>
-
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
-| 0 | 0 | 2174 | 1082 |
-| 0 | 1 | 2163 | 1093 |
-| 0 | 2 | 2175 | 1081 |
-| 1 | 0 | 2159 | 1097 |
-| 1 | 1 | 2182 | 1074 |
-| 1 | 2 | 2171 | 1085 |
-| 2 | 0 | 2162 | 1094 |
-| 2 | 1 | 2180 | 1076 |
-| 2 | 2 | 2170 | 1086 |
-| 3 | 0 | 2169 | 1087 |
-| 3 | 1 | 2157 | 1099 |
-| 3 | 2 | 2186 | 1070 |
-| 4 | 0 | 2170 | 1086 |
-| 4 | 1 | 2173 | 1083 |
-| 4 | 2 | 2169 | 1087 |
-| 5 | 0 | 2179 | 1077 |
-| 5 | 1 | 2163 | 1093 |
-| 5 | 2 | 2170 | 1086 |
-| 6 | 0 | 2149 | 1107 |
-| 6 | 1 | 2183 | 1073 |
-| 6 | 2 | 2180 | 1076 |
-| 7 | 0 | 2185 | 1071 |
-| 7 | 1 | 2181 | 1075 |
-| 7 | 2 | 2146 | 1110 |
-| 8 | 0 | 2179 | 1077 |
-| 8 | 1 | 2173 | 1083 |
-| 8 | 2 | 2160 | 1096 |
-| 9 | 0 | 2177 | 1079 |
-| 9 | 1 | 2165 | 1091 |
-| 9 | 2 | 2170 | 1086 |
-
-</details>
+| 0 | 0 | 3177 | 79 |
+| 0 | 1 | 3182 | 74 |
+| 0 | 2 | 3202 | 54 |
+| 0 | 3 | 3199 | 57 |
+| 0 | 4 | 3220 | 36 |
 
 ## Group structure
 
-One group is one donor (patient): the datasets linked by any of the patient's ids (TARGET's patient code, TCGA's patient barcode, the Treehouse donor id, the study's donor id, St. Jude's patient id) or listed in `SAME_TUMOUR`. A donor's datasets are samples of one tumour (several sites, diagnosis and relapse), all with one diagnosis, and the descriptor keeps "samples from the same tumor that might have different biology" (Beale et al. 2025). A diagnosis is made for a new patient's tumour, so whole donors are held out; each dataset is scored, as a sample is diagnosed alone.
+One group is one donor (patient): the datasets linked by any of the patient's ids (TARGET's patient code, TCGA's patient barcode, the Treehouse donor id, the study's donor id, St. Jude's patient id) or listed in `SAME_TUMOUR`. A donor's datasets are samples of one tumour (several sites, diagnosis and relapse), all with one diagnosis, and the descriptor keeps "samples from the same tumor that might have different biology" (Beale et al. 2025). The split holds out whole partner hospitals, and with them whole donors (no test donor has a dataset elsewhere); each dataset is scored, as a sample is diagnosed alone.
 
 | field | value |
 |---|---|
@@ -281,7 +292,7 @@ One group is one donor (patient): the datasets linked by any of the patient's id
 | groups | 3,010 |
 | rows per group (min / median / max) | 1 / 1.0 / 8 |
 | largest group | 0.2% of the rows |
-| test groups per fold | 1,003 to 1,004 |
+| test groups per fold | 35 to 66 |
 | groups of two or more rows with a single label | 100.0% |
 | nearest neighbour in the same group | 5.3% of the rows (chance: 0.0%) |
 | label variance explained by the group | 1.00 (shuffled groups: 0.92) |
@@ -292,7 +303,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ### 1. Diagnoses held by 10 or more donors ship as classes
 
-With fewer than 10 donors a class has fewer than 3 donors in some test fold of the grouped 3-fold split. The table gives each diagnosis's datasets, donors and studies in the paediatric cut, and how much of it the largest study holds: the study a model could recognise.
+With fewer than 10 donors a class has fewer than 3 donors in some test fold of a 3-fold split by patient, the floor `sarcoma` used; it is kept under the hospital split. The table gives each diagnosis's datasets, donors and studies in the paediatric cut, and how much of it the largest study holds: the study a model could recognise.
 
 | index | datasets | donors | studies | largest study | largest study's share |
 |---|---|---|---|---|---|
@@ -356,6 +367,12 @@ No id links the two deposits. Each pair has the same sex and an age within a yea
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 177,689,688 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 177,689,688 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
+
+Accepted on purpose:
+
+- `splits_rows_never_tested`: The 2,956 datasets of the research programmes (TARGET, St. Jude, TCGA and the THR studies) train in every split on purpose: the test sides are the clinical partner hospitals, the case of a new hospital's tumour, and the research programmes hold the classes no partner sends (Andrej, 2026-12-03).
+- `splits_class_missing`: Each test set is one hospital or a few, with that hospital's case mix: the five sets hold 19, 13, 15, 9 and 12 of the 27 classes, 23 in all; every class trains in every split. Log loss, the declared metric, scores every test dataset (Andrej, 2026-12-03).
+- `splits_dimensions_off_protocol`: One repeat of five fixed hospital sets instead of 10 x 3: the sets are fixed, so a repeat would copy them, and five is the most sets of 33 datasets the partner hospitals fill (Andrej, 2026-12-03).
 
 ## Data checks
 

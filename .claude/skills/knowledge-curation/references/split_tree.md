@@ -501,7 +501,7 @@ check)_
 ## Definitions that ship another split
 
 These v0.2 definitions ship a split other than their leaf's; a reviewer confirmed each departure, for the reason given.
-None does at present.
 
 | Definition | Leaf | Ships | Reviewer | Date | Reason |
 |---|---|---|---|---|---|
+| treehouse_pediatric_tumor_type | L-PLACE.units | Grouped · `UnseenGroup`: five fixed sets of the 11 clinical partner hospitals held out, the research studies always in training | Andrej | 2026-12-03 | The use is a new hospital's tumour, but the 37 studies fail the enough-groups check (classes one study holds alone would leave training); with the research studies always in training every class trains in every split, so holding out only the partner hospitals tests a new hospital. |
