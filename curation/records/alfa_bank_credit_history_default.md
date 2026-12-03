@@ -76,39 +76,43 @@ CC (2026-12-03, Andrej): no exception to the gap rule is signed off; the horizon
 
 CC (2026-12-03, Andrej): a benchmark's train sample of this application order is to come from a sampler for an order without a calendar (the newest N rows or random rows), which the framework does not have yet; no nominal time unit is set, so the definition does not build until then (review issue 5, change, C).
 
+CC (2026-12-03, Andrej): `time_index` (the application id) stays the time column that orders and splits the applications but is no model input; declared `time_of="label"`, with the reason that it dates the application, not the label (review issue 2, change, B).
+
+CC (2026-12-03, Andrej): the application id is no input because a running id lies beyond the training range in every test window and cannot generalise; the running-id warning is moot and not accepted (review issue 6, change, B).
+
+CC (2026-12-03, Andrej): no window under the floor of half is left to accept: under the horizon's windows the oldest trains on 50.9% (review issue 4, ok, C as implemented).
+
 ## Review
 
 **Outcome:** added as `alfa_bank_credit_history_default_1m`. Alfa-Bank's credit-bureau default task of Data Fest 2022
 (ODS.ai): will a loan applicant default, from the products in their credit-bureau report at application? One row per
-application, 418 inputs (417 counts of each code of each of the 59 product fields, as the organisers' boosting baseline
-counts them, plus the application id `time_index`), three temporal windows of 500,000 consecutive applications by id
-(the id order is stated by the organiser), each trained on a random 1M earlier applications without the window's
-repeat clients; ROC AUC, the competition's metric. The AI recommends shipping it, with the competition rules'
-"fictitious" read as legal wording for anonymised records.
-Verdict: ship after changes (the panel's changes are made: no gap, recorded as an exception rather than as the amended
-rule; the frame size of 2,503,777 explained; a note that the counts lose product order and recency; the organiser's
-id-order sentence quoted; the library change that would record the row budget is the across-datasets item
-**Record row_budget when a definition has its own _make_splits**).
-Validity: the source is the organiser's files, and the rules' "fictitious" is open (issue 1, a Must); the bank's
-history runs "up to the moment of the application", so no input is recorded after it; no column leaks; the id order is
-quoted from the organiser's field description; repeat clients are removed from training; no gap between training and
-test, recorded as an exception: a gap would leave the oldest window 42% of the rows, below the 50% floor.
-Value: untuned LightGBM 0.73-0.75 ROC AUC per window, 16.4k-19.0k defaults per test window; the task gamer found no
-exploit above noise.
+application, 417 inputs (416 counts of each code of each of the 59 product fields, as the organisers' boosting baseline
+counts them, and the number of products); the application id `time_index` orders and splits the rows and is no input
+(2026-12-03). Three temporal windows of 250,000 consecutive applications by id (the id order is stated by the
+organiser), each trained on the applications up to 720,000 before it (about 6 months) without the window's repeat
+clients; a benchmark samples 1M of each training side. ROC AUC, the competition's metric. The competition rules'
+"fictitious" is read as legal wording for anonymised records (2026-12-03).
+Verdict: ship after changes; the definition imports but does not build until the framework has a train sampler for an
+order without a calendar (issue 5).
+Validity: the source is the organiser's files, and the data hold the same clients' reports read again months apart
+(issue 1, resolved); the bank's history runs "up to the moment of the application", so no input is recorded after it;
+no column leaks; the id order is quoted from the organiser's field description; repeat clients are removed from
+training; a gap of about 6 months for the default to show, every window on at least 50.9% of the applications.
+Value: untuned LightGBM 0.725 ROC AUC on the new windows (linear 0.678), about 8,000 to 8,400 defaults per test window.
 Quality: the counts lose the order and recency of the products (0.73 here against 0.783 best private on the
-sequences): a note, not a defect.
+sequences): a note, not a defect. The organiser's interval codes were cut once over the whole release, the
+competition's test most likely included, so no split avoids them (issue 7, open).
 Weighed: + size, + organiser files with a field description; - the rules forbid passing the data on (in the licence
 field); - recency lost in the aggregation.
-For the curator: issue 1 (fictitious, Must), issue 2 (`time_index` as an input, weighing).
+For the curator: issue 7 (the interval codes, answered: no split can be defined on the cut points), issue 8 (the
+release-end default fall), issue 9 (the protocol line for later applications), and the `pre_loans6090__0` constant
+column proposed with the horizon (H).
 
-**Main points:** Read the rules' "fictitious credit histories" as legal wording for anonymised records (recommended,
-with the `Anonymized` marker) or exclude (issue 1); keep `time_index` as an input as well as the time column
-(implemented, as for california_house_prices_2020) or as the time column only (issue 2). Gap 0 is one case of the
-across-datasets item **SPLIT-10 exceptions that serve SPLIT-14 (fifth case)**; decide it there, not here.
-Port onto main (2026-12-01, for Lennart): the horizon (H) and issues 3 to 5 (the no-gap exception, the oldest
-window's 49.7% training share, what one step of the application id counts for the train sampler).
-Recheck (2026-12-01, for Andrej): issues 6, 7, 8, 9 (`time_index` as an input and the running-id warning, the
-organiser's intervals kept, the release-end default fall kept, the protocol line for later applications).
+**Main points:** Decided 2026-12-03: the horizon (250,000-application windows, a gap of 720,000), issue 1 (keep as
+anonymised records), issues 2 and 6 (`time_index` no input), issue 3 (settled by the horizon), issue 4 (no window under
+half), issue 5 (a sampler for an order without a calendar; the framework change is open, so no build). Open: issue 7
+(keep the organiser's interval codes with the note; recommended A, now with the finding that the cut points cannot be
+avoided by any split), issues 8 and 9, and the acceptance of the `dataset_constant_column` warning on `pre_loans6090__0`.
 
 **Record judgment:** valid source (Alfa-Bank's files on the competition's data tab, with a field description and a
 baseline); the record's fields agree with the definition (binary, temporal, finance, 2022). The `Anonymized` marker
@@ -282,6 +286,10 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
 
    * **Recommendation:** A, decided together with issue 6: the application id dates the application, which the bank holds when it scores, and the measured harm is within noise at the 1M a benchmark fits on. **Decision:** A or B?
 
+   **Andrej (2026-12-03, change):** Option B: Time column only.
+
+   **Resolved (2026-12-03, Andrej):** change, option B, time column only: `time_index` (the application id) stays the time column that orders and splits the rows and is no model input; the inputs are the 417 counts. `dataset.py`: `Temporal(..., time_of="label")`, the API's way to keep a time column out of the inputs, with a comment and the Time note saying the id dates the application (the prediction point), not the label; `accepted_check_warnings` takes `task_label_time_gap` with that reason (the gap of 720,000 applications is the default's own delay); the Duplicates note is restated on the counts alone (0.5% to 0.8% of each test window have an exact copy in the training side, 0.1% with both labels). `dataset check` (run with a nominal time unit, as the definition does not build until the sampler of issue 5 exists): 0 errors, 417 features, no `dataset_identifier_column`, `task_label_time_gap` accepted; the one warning left is `dataset_constant_column` on `pre_loans6090__0`, proposed with the horizon. Task probe: LightGBM 0.725 ROC AUC (0.723 with `time_index` as an input), linear 0.678, no flags. Issue 6 is resolved the same way (B). The record has the CC line.
+
 3. **Sign off the split without a gap, or send it to the forced step?**
 
    * **Problem:**
@@ -363,6 +371,10 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
 
    * **Recommendation:** C: resolve the issue as moot, since no window is under half; nothing is accepted. **Decision:** A, B or C?
 
+   **Andrej (2026-12-03, ok):**
+
+   **Resolved (2026-12-03, Andrej):** the ok mark: as implemented (C), as the answer stands: under the horizon's windows the oldest window trains on 1,527,649 applications, 50.9%, above the floor of half, so there is nothing to accept and no `splits_train_under_half` acceptance is written. Nothing changed.
+
 5. **What does one step of the application id count, now that a benchmark samples the train sides?**
 
    * **Problem:**
@@ -426,6 +438,10 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
 
    [^r6-timeof]: knowledge-data-foundry definitions.md, "What the time column dates": "What decides is which moment the column dates against the use case's prediction point ...; the score with or without the column does not."
 
+   **Andrej (2026-12-03, change):** Option B: No input. The column can't generalize, it doesn't make any sense to add it.
+
+   **Resolved (2026-12-03, Andrej):** change, option B, no input: a running application id lies beyond the training range in every test window, so it cannot generalise. Resolved with issue 2's B (same change in `dataset.py`: `Temporal(..., time_of="label")`, the Time note saying the id still dates the application). The running-id warning is moot: `time_index` is no input, so `dataset check` no longer raises `dataset_identifier_column` and no acceptance is written; instead `task_label_time_gap` is accepted, as the declaration it answers reads the id as a label time while the gap is the default's delay. The record has the CC line.
+
 7. **Keep the organiser's interval codes, cut over all rows, with the potential-leak note?**
 
    * **Raised (AI, 2026-12-01):** in a recheck against main's rules: every `Potential leak, kept on purpose:` note gets its own decision; the review panel listed this one as a note with no decision.
@@ -463,6 +479,24 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
    - For the evaluation: a benchmark ranks methods on the same codes, so the trace does not favour one method over another; the absolute scores could differ slightly from those of codes cut at each window's start, in a direction no measurement can show.
 
    * **Recommendation:** A: keep with the note, adding the share of the cut pool that lies after each window's cut (44% to 59%) and that the trace is in the cut points only. **Decision:** A or B?
+
+   **Andrej (2026-12-03, discuss):** Is it possible to define our split based on the cut points to avoid this?
+
+   **Answer (AI, 2026-12-03):** no: the cut points were fixed once over the whole release, the competition's 500,000 unlabelled test applications (ids 3,000,000-3,499,999, after every labelled one) most likely among them, and neither the cut values nor the order of the randomly numbered intervals is published, so every split of the 3,000,000 labelled applications tests rows whose interval boundaries were placed partly with rows from after its training side; no choice of windows avoids that.
+   - Where the cuts were fixed: an equal-frequency cut gives every interval the same share of the pool it was cut on. On the field closest to that, `pre_since_opened` (20 codes), the pool with the competition's test products is the most even of all pools tried (distance from an even split 0.036, against 0.042 for the labelled products alone and 0.047 to 0.124 for each block of 250,000 ids); on the fields with ties (amounts and delays with many equal values) no pool is clearly more even. No block of ids looks cut on its own, so the 12 files share one map; it is consistent with one cut over all 30,887,318 products, and no id range has codes fixed without later rows.
+   - The cut points cannot be recovered: an amount or a day count arrives only as an interval number assigned at random, and the release has no raw values, so the map cannot be rebuilt on a training side's rows. Choosing windows at "stable" boundaries does not help either: the map is the same for all rows, and what varies by id is only how the products fill the intervals.
+   - What can be measured is how far a training side's own fill of the intervals is from the pool's, which is what a cut on the training side alone would follow. Over the 19 interval fields (product shares per code, distance = half the summed absolute difference), against the real drift between the training side and its test window:
+
+     | Test ids | Training side before | Training side vs the whole pool: median over fields | largest (field) | Training side vs its test window: median | largest (field) |
+     |---|---|---|---|---|---|
+     | 2,750,000-2,999,999 | 2,030,000 | 0.8% | 4.4% (`pre_loans_credit_cost_rate`) | 1.7% | 10.0% (`pre_since_opened`) |
+     | 2,500,000-2,749,999 | 1,780,000 | 1.0% | 5.0% (`pre_since_opened`) | 2.0% | 9.5% (`pre_since_confirmed`) |
+     | 2,250,000-2,499,999 | 1,530,000 | 1.2% | 5.8% (`pre_since_opened`) | 2.2% | 9.4% (`pre_since_opened`) |
+
+   - So a cut on each training side would follow interval shares that differ from the pool's by about 1% per field (up to 6% on the day counts since opening), about half the change the test window itself brings; the newest window, with the largest training side, is the closest. How many products would change interval cannot be counted without the interval order. No label enters the map, and every method reads the same codes.
+   - The earlier answer (cut pool 44% to 59% after each training cut) stands; this answer adds that the competition's test is likely in the pool, so even a training side of all 3,000,000 labelled applications would not have been cut on its own.
+
+   * **Recommendation:** A: keep with the note, extended by these facts (the map was fixed once over the release, the competition test most likely included, so no split of the labelled ids can avoid it; a training side's interval shares differ from the pool's by about 1% per field, up to 6%, half the drift to its test window). No split can be defined on the cut points. **Decision:** A or B?
 
 8. **Keep the newest applications, whose default rate falls below any earlier period?**
 
