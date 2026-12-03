@@ -16,6 +16,7 @@ from data_foundry.definition import (
     Grouping,
     Metric,
     Source,
+    SplitPlan,
     TaskSummary,
     TimeBasis,
     decode,
@@ -67,8 +68,9 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
             "authors, refactorings and linked issues of the six months before; the release year."
         ),
         split=(
-            "Whole projects are held out, all their releases together, so the test data stands for a project whose "
-            "defect history the model has never seen, as in the source's own experiment."
+            "Whole projects are held out and each fold tests one release of each held-out project, the project's "
+            "other releases left out of that fold, so the test data stands for a project whose defect history the "
+            "model has never seen, as in the source's own experiment (one release tested at a time)."
         ),
         changes=(
             "We count only bugs fixed within a year of the release, keep the releases whose year closed by 2018 and "
@@ -124,7 +126,7 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
         - Not split by release date: a bug labels a file in every release from its inducing change to its fix, so 2014, 2015 and 2016 windows trained on all earlier releases give 19%, 8% and 22% of their test positives the same file labelled by the same bug in training (SPLIT-9); the one-year gap that removes it leaves 28%, 36% and 53% of the rows for training (SPLIT-14). The split is by project, the source's cross-project design.
         - Dropped: `file` (the path), the release name, `imports` (imported classes, dropped by the source's notebook too; it names the project's own packages), 478 columns constant on the kept rows and 456 exact copies of an earlier column (annotation, enum and interface aggregates that coincide when a file has at most one such member). 3,255 measures and the release year remain; the year is known at the release (USE-6), though the source does not use it.
         - Ages rounded: `MOSER_age` and `MOSER_weighted_age` (days since the file's first and weighted commit) are kept in whole months and the release date by its year (`release_year`). Release day minus age in days dates each file's birth to the day, which links 81% of rows to the same file in the project's next release, whose change and issue counts fall inside the label window: ROC AUC 0.787 to 0.839, up in 9 of 9 splits (review panel's task gamer, LEAK-10). The rounding does not stop the link: matching on the file's syntax-tree and size profile within the project, with the birth month and a later year, still finds a next-release row for 77% of rows and gains 0.046 (0.788 to 0.834, up in 9 of 9 splits; noise 0.002), since unchanged files keep their profile.
-        - Protocol (LEAK-9): a method predicts each row from the training rows and that row's own features. Linking a test row to the same file in a later release of its project (whose change, bug-fix and issue counts cover the months after the release, inside the label window) is no feature step: it gains 0.046 ROC AUC, and a method that does it is called out and not benchmarked.
+        - Protocol (LEAK-9): a method predicts each row from the training rows and that row's own features. Linking a test row to the same file in a later release of its project (whose change, bug-fix and issue counts cover the months after the release, inside the label window) is no feature step: it gained 0.046 ROC AUC when a fold tested all releases of its held-out projects, and a method that does it is called out and not benchmarked. The split now tests one release of each held-out project per fold, so no test row has its file's next release in the test side and the link gains nothing (-0.008 ± 0.004 ROC AUC over the 9 splits, against +0.019 ± 0.003 with all releases tested; curator's choice, 2026-12-03).
         - Anomaly: the `_gini` aggregates lie in [-2, 0], `mynbou`'s formula (aggregation.py) without the usual scale: -2 for one value, -1 for two values one of them 0 (`SM_method_numpar_gini`, 9.9% of rows). Kept as published.
         - Duplicate rows kept: 3,072 (2.7%) copy another row exactly, 3,077 when the release year is left aside (2,227 groups of small files, median 19 logical lines: distinct files of one release, or one file unchanged between releases of a year); all copies stay within a project, none crosses a split. 26 rows in 9 groups hold both labels, a real ambiguity (LEAK-18, LEAK-20).
         - Note: size carries most of the signal, as in the defect literature: file size alone (`SM_file_lloc`, logical lines) reaches ROC AUC 0.783 pooled, as untuned LightGBM, and 0.821 averaged within release against 0.811 (261 releases, 9 splits; review panel's claim audit).
@@ -152,7 +154,7 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
         prediction_unit="row",
         context="none",
         definition="""
-            One group is an Apache project with all its releases. The source's experiment is cross-project: "We then use all data from projects other than the release for training, the data from the release itself for testing" (Herbold et al. 2022, Sec. 5.9), the setting of a team without defect data of its own. Holding out whole projects also keeps every release of a file on one side: a bug labels a file in every release between its inducing change and its fix, so a file's earlier release in training would hand over the label of its later one. Each row is one prediction, made from that file's measures at its release.
+            One group is an Apache project with all its releases. The source's experiment is cross-project: "We then use all data from projects other than the release for training, the data from the release itself for testing" (Herbold et al. 2022, Sec. 5.9), the setting of a team without defect data of its own. Holding out whole projects also keeps every release of a file on one side: a bug labels a file in every release between its inducing change and its fix, so a file's earlier release in training would hand over the label of its later one. Each fold tests one release of each held-out project and leaves the project's other releases out of that fold, as the source tests one release at a time: a file's next release in the same test side would carry change and issue counts from inside the label window. Each row is one prediction, made from that file's measures at its release.
         """,
     )
     split_leaf = "L-PLACE.groups"
@@ -160,14 +162,22 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
         "UnseenGroup",
         """
         the source's experiment is cross-project: a team without defect data of its own predicts its release from
-        the releases of other projects (Herbold et al. 2022, Sec. 5.9), so whole projects are held out and the release
-        dates are not weighed. It cannot test a later release of a project the model knows, nor a later era of all
+        the releases of other projects (Herbold et al. 2022, Sec. 5.9), so whole projects are held out, one release of
+        each tested per fold, and the release dates are not weighed. It cannot test a later release of a project the model knows, nor a later era of all
         projects.
         """,
     )
     splits_comment = """
-        Grouped splits on the project: all releases of a project stay on one side, so a model ranks the files of a project whose defect history it has never seen, as in the source's cross-project experiment. The source tests one release at a time and trains on all releases of the other projects; our folds pool several held-out projects, and the paper's filter (releases with at least 100 files and five defective files) is not applied, since a small release is still a decision.
+        Grouped splits on the project, as the source's cross-project experiment (one release tested, all releases of the other projects in training): each fold trains on every release of its training projects and tests one release of each held-out project, chosen per repeat from a fixed shuffle of the project's releases; the held-out projects' other releases sit the fold out. Testing all releases of a held-out project together would put each file's next release beside it in the test side, whose change and issue counts fall in the label window. The paper's filter (releases with at least 100 files and five defective files) is not applied, since a small release is still a decision.
     """
+    accepted_check_warnings = {
+        "splits_rows_never_tested": (
+            "Each fold tests one release of each held-out project, as the source tests one release at a time, and "
+            "leaves the project's other releases out of that fold: testing them together would put a file's next "
+            "release in the test side. Three repeats test up to three releases of each project, so most rows only "
+            "train (curator's choice, 2026-12-03)."
+        ),
+    }
     prepared_raw_files = ("release_level_files.parquet",)
 
     def _prepare_raw_files(self, raw_dir: Path) -> None:
@@ -221,7 +231,9 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
         # linked issue (read from the `ISSUE_*` counts, not from the label; LEAK-25).
         start = recorded_from(df["release_date"], df["project"], df.filter(regex="^ISSUE_"))
         df = df[(window_end <= FOLLOW_UP_END) & (window_end >= start)]
-        # 4. Identifiers, the source's label columns and the imports list leave.
+        # 4. Identifiers, the source's label columns and the imports list leave; the release stays as a number for the
+        # split only (`_make_splits` drops it from the shipped frame).
+        df["release_id"] = pd.Categorical(df["release"]).codes.astype(int)
         df = df.drop(columns=["release", "file", "imports", "BUGFIX_count", "first_bug_fix"])
         # 4b. Ages in whole months and the release by its year, so no row dates a file's birth to the day (LEAK-10).
         for col in ("MOSER_age", "MOSER_weighted_age"):
@@ -229,7 +241,7 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
         df.insert(df.columns.get_loc("release_date"), "release_year", df["release_date"].dt.year)
         df = df.drop(columns="release_date")
         # 5. Constant and exact-duplicate measures on the kept rows (CLEAN-5), the first of each copy kept.
-        features = [c for c in df.columns if c not in (self.target, "project", "release_year")]
+        features = [c for c in df.columns if c not in (self.target, "project", "release_year", "release_id")]
         constant = [c for c in features if df[c].nunique(dropna=False) <= 1]
         kept = [c for c in features if c not in constant]
         values = {c: df[c].to_numpy(dtype=float).tobytes() for c in kept}
@@ -237,6 +249,21 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
         copies = [c for c in kept if seen.setdefault(values[c], c) != c]
         df = df.drop(columns=constant + copies)
         return decode(df, {self.target: {0: "No", 1: "Yes"}})
+
+    def _make_splits(self, df: pd.DataFrame) -> SplitPlan:
+        # The project folds of the grouped default; each test side keeps one release per held-out project, and the
+        # project's other releases sit the fold out (neither side), so no test row has its file's next release beside
+        # it. Each repeat takes the next release of a fixed shuffle of the project's releases.
+        splits, _ = self._cross_validation(df)
+        release = df["release_id"].to_numpy()
+        project = df["project"].astype(str).to_numpy()
+        rng = np.random.default_rng(self.SPLIT_RANDOM_STATE)
+        shuffled = {p: rng.permutation(np.unique(release[project == p])) for p in sorted(set(project))}
+        out = {}
+        for repeat, folds in splits.items():
+            tested = np.isin(release, [order[repeat % len(order)] for order in shuffled.values()])
+            out[repeat] = {fold: (train, [i for i in test if tested[i]]) for fold, (train, test) in folds.items()}
+        return SplitPlan(splits=out, df=df.drop(columns="release_id"))
 
     def _feature_types(self, df: pd.DataFrame) -> FeatureTypes:
         return FeatureTypes(categorical=["project"])
