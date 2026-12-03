@@ -73,15 +73,19 @@ CC (2026-12-02, Andrej): the split is forward on the arrays' scan order, four wi
 
 CC (2026-12-02, Andrej): the record carries `Class-dependent Recording` for the scan batches, whose recording follows the label; the scan-batch note is rewritten in the marker's form (review issue 5, change, B).
 
+CC (2026-12-03, Andrej): the split stays temporal, forward windows of whole scan days on the scan order; a random split of patients is not an option for this data, as the scan batch is identifiable from the expression and its benign share varies by period (review issue 4, ok, C).
+
+CC (2026-12-03, Andrej): seven forward windows of whole scan days; the windows of 2013-11-20, 2013-01-22 and 2013-01-17 train on 46.6%, 37.4% and 31.0% of the patients, accepted as the exception to the half-data training floor for more windows and a test of the later AEGIS-1 patients (review issue 6, change, C).
+
 ## Review
 
 **Outcome:** added. Bronchial-airway gene expression of 639 smokers with a suspicious lung lesion from the AEGIS-1
 and AEGIS-2 trials (Silvestri et al. 2015, GEO GSE66499): lung cancer or not, from 32,641 transcript clusters and
 sex, one array per patient, scored by ROC AUC as the source built its classifier; since 2026-12-02 the values are
-fRMA, built per array from the CEL files (issue 2), and the split is forward on the arrays' scan order, four windows of
-whole scan days (issue 3). The AI recommends shipping it: valid (no leak, copy or exploit found; the scan batches are a
+fRMA, built per array from the CEL files (issue 2), and the split is forward on the arrays' scan order, seven windows of
+whole scan days (issue 3; seven since 2026-12-03, issue 6). The AI recommends shipping it: valid (no leak, copy or exploit found; the scan batches are a
 class-dependent recording, issue 5, that the forward windows keep from the score), worth benchmarking (logistic
-regression 0.790 against a dummy at 0.500 on all four windows), clean (no missing values). Weighed: a strong source; 639 rows; only two cohorts, too few groups
+regression 0.719 against a dummy at 0.500 over the seven windows: 0.673 to 0.850 on the five AEGIS-2 windows, near chance on the two AEGIS-1 windows, 0.492 and 0.577, issue 6), clean (no missing values). Weighed: a strong source; 639 rows; only two cohorts, too few groups
 for a cohort split. Decided 2026-12-02: the use-case fit (issue 1, approximate with the population gap named) and the normalisation (issue 2, rebuilt with fRMA). Changed after
 the review: the 102 control clusters (lab spike-ins, which carry the scan batch, and background probes) are dropped.
 Together with the 554 clusters that copy another cluster (3 of the 557 copies were control clusters), 32,641 of the
@@ -89,7 +93,7 @@ Together with the 554 clusters that copy another cluster (3 of the 557 copies we
 cannot be tested as a group.
 
 **Main points:** How to state the use-case fit (implemented: approximate, with the population gap named), and whether to keep the source's per-cohort normalised values as an exception although the raw files exist
-(implemented until 2026-12-02: kept; now rebuilt with fRMA, issue 2 B). Port onto main (2026-12-01): issue 3 (a forward split on the arrays' scan order). Recheck (2026-12-01, for Andrej): issues 4 and 5 (scan periods as on the sibling, the recording marker). Round 3 (2026-12-02): issues 1, 2, 3 and 5 decided and applied; issue 6 (more windows through training shares under 50%) is new.
+(implemented until 2026-12-02: kept; now rebuilt with fRMA, issue 2 B). Port onto main (2026-12-01): issue 3 (a forward split on the arrays' scan order). Recheck (2026-12-01, for Andrej): issues 4 and 5 (scan periods as on the sibling, the recording marker). Round 3 (2026-12-02): issues 1, 2, 3 and 5 decided and applied; issue 6 (more windows through training shares under 50%) is new. Round 4 (2026-12-03): issue 4 resolved as the forward windows (the earlier random recommendation withdrawn), issue 6 C (seven windows) applied.
 
 **Record judgment:** valid. Two prospective multicentre trials (NEJM 2015) on GEO; the sibling
 `lung_cancer_epithelial_genexp` is another cohort and stays its own dataset. Priority 3: gap 0, use case 0, source +, shape 0, risk -.
@@ -270,6 +274,10 @@ cannot be tested as a group.
    - This issue and issue 3 decide one split: on B, issue 3 resolves with it; on A, issue 3 stands as written, and its windows (option b) are cut at scan-day boundaries.
    - B: in `_load_raw` read each kept array's scan date from its CEL header (download `GSE66499_RAW.tar`), cut the rank of the dates into periods of whole scan days (as the sibling's `scan_period`), keep it as the group and no feature; declare grouped 3-fold splits with repeats, `split_leaf = "L-FORCED.periods"`, the time basis `ForcedGroupedFromTemporal` with its reason; propose the acceptance of a few-groups warning with the decision, as on the sibling; rewrite `task_summary.split`, `splits_comment` and the split bullet; re-run `dataset check`, the leak and task probes, and the split tests.
 
+   **Andrej (2026-12-03, ok):** This clearly needs to be temporal
+
+   **Resolved (2026-12-03, Andrej):** the ok mark: as implemented (C), forward windows on the scan order (issue 3 b), cut at whole scan days. Nothing changes in `dataset.py` for this issue; issue 6 sets the number of windows (seven). The recommendation of A above (random patients) is withdrawn: it was too lenient. The scan batch is identifiable from the features (within one class a scan day is told from the others at ROC AUC 0.84 to 1.00, issue 5's answer) and the benign share varies with it (8% to 58% between scan periods, chi-square p 4e-7), so a random split lets a model read a batch's label share; that shown mechanism rules out a random split, and the null gap it rested on (+0.001, SE 0.009 for logistic regression) only shows that the models tried did not exploit it, not that the split is safe. Option B (whole scan periods held out) would also keep the batches apart, but tests transfer across processing batches rather than later patients; the forward windows do both.
+
    [^s29]: **SPLIT-29** (Must): "An IID split is wrong when many rows share an entity that new data would not have and the entity carries the label. Why: a random split then rewards recognising the entity."
 
 5. **Mark the record `Class-dependent Recording`?**
@@ -354,6 +362,34 @@ cannot be tested as a group.
    * **Recommendation:** B, as the one window under the floor that loses little training data; C if you want the AEGIS-1 patients tested as well. **Decision:** A, B or C?
 
    **Notes for the AI:** on B or C, set the cutoffs in `temporal` (B: add 2013-11-26 and 2013-11-20 in place of 2013-11-21; C: also 2013-01-22 and 2013-01-17), accept `splits_train_under_half` with the CC line's reason, name each window under 50% with its share and reason in `splits_comment`, rerun `dataset check` and the leak and task probes.
+
+   **Andrej (2026-12-03, change):** Option C: Seven windows.
+
+   **Resolved (2026-12-03, Andrej):** change, C (seven windows). `dataset.py` sets the cutoffs 2013-12-10, 2013-12-04, 2013-11-27, 2013-11-26, 2013-11-20, 2013-01-22 and 2013-01-17, accepts `splits_train_under_half` with the CC line's reason (three windows on 46.6%, 37.4% and 31.0%), updates the reason of `splits_dimensions_off_protocol` (7 of 60), and rewrites `splits_comment`, `task_summary.split` and the notes that spoke of four AEGIS-2 windows. The seven windows keep both of the rule's limits: the least training share is 31.0% (above the 30% limit) and the smallest window holds 38 patients (at least 33 scored units).
+   - The windows (fRMA values; L2 logistic regression on standardised inputs, untuned LightGBM over 3 seeds):
+
+     | Window (scan days) | Cohort | Patients (benign) | Trained on | Logistic regression | LightGBM |
+     |---|---|---|---|---|---|
+     | 2013-12-10 | AEGIS-2 | 70 (14) | 89.0% | 0.814 | 0.755 |
+     | 2013-12-04, 2013-12-06 | AEGIS-2 | 44 (11) | 82.2% | 0.843 | 0.727 |
+     | 2013-11-27 | AEGIS-2 | 109 (18) | 65.1% | 0.783 | 0.609 |
+     | 2013-11-26 | AEGIS-2 | 38 (10) | 59.2% | 0.850 | 0.729 |
+     | 2013-11-20, 2013-11-21 | AEGIS-2 | 80 (21) | 46.6% | 0.673 | 0.613 |
+     | 2013-01-22, 2013-01-23 | AEGIS-1 | 59 (14) | 37.4% | 0.492 | 0.419 |
+     | 2013-01-17 | AEGIS-1 | 41 (15) | 31.0% | 0.577 | 0.631 |
+     | mean of the seven | | | | 0.719 | 0.640 |
+     | mean of the four at the 50% floor (as decided 2026-12-02) | | | | 0.803 | 0.690 |
+
+   - The two AEGIS-1 windows score near chance for both models (0.42 to 0.63), trained on 198 and 239 AEGIS-1 patients scanned on earlier days; the five AEGIS-2 windows score 0.61 to 0.85. The windows are valid under the rule, but they lower the mean ROC AUC by 0.08 (logistic regression) and say less about the classifier's use than about training on a few hundred earlier AEGIS-1 patients of other scan batches; whether that is the cohort, the training size or the scan batch is not measured here.
+   - Check 0 errors, 2 accepted warnings (`splits_dimensions_off_protocol`, `splits_train_under_half`). The probes on the seven windows (a random sample of 10,000 clusters):
+
+     | Probe | Reading |
+     |---|---|
+     | task: selected linear / linear / LightGBM / random forest / dummy (ROC AUC) | 0.740 / 0.712 / 0.685 / 0.635 / 0.500; selected linear beats the dummy on 7 of 7 windows; no flag |
+     | leak: exact feature copies of a test row in training | 0.0% |
+     | leak: nearest-neighbour distance alone | 0.508 |
+     | leak: best single cluster alone | 0.694 (all features 0.701) |
+     | leak: target by quarterly period, newest two against the earlier band | z +0.6 (rate of benign), no sign of censoring |
 
    [^w1]: **SPLIT-14** (Must): at least 3 windows, every window trains on at least 50% of the data; a window under 50% is the curator's exception down to 30%, with the record's CC line before the definition accepts the warning.
 
