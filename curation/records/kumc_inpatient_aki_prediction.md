@@ -67,7 +67,7 @@ CC (2026-12-03, Andrej): one patient's repeat stays stay on both sides of the ra
 
 ## Review
 
-**Outcome:** added. The AI recommends shipping it: the review panel's changes are made, with the calls open listed under For the curator. Admission-day risk of acute kidney
+**Outcome:** added. The AI recommends shipping it: the review panel's changes are made, and the curator's calls are decided (2026-12-03). Admission-day risk of acute kidney
 injury during the stay for 76,957 adult stays at the University of Kansas Health System, 2007-2016, from the authors'
 CC0 deposit of He et al. (JAMIA Open 2019), the paper's counts reproduced exactly; 275 coded features, random stays,
 fallback `roc_auc`.
@@ -76,21 +76,23 @@ Validity: SEL-1, SEL-2 hold; USE-1 holds, USE-8 approximate (no medications and 
 cut on 2+ days, 2+ creatinine values and the 24-hour creatinine, all after admission; `Selection Bias`); LEAK-10
 triggered twice and fixed: `comorbidity_renal_failure` dropped (in part a code of this stay's AKI, LEAK-6) and the 26
 procedure-defined APR-DRG groups dropped (clause 2: late for an unknown subset, gain above noise); LEAK-10 clause 2 keep
-of the 35 medical groups and the 26 other comorbidities open (issue 1; the traced part shows none); SPLIT-8 holds
-(forced IID, no dates and no patient key); SPLIT-29 measured small (0.0015).
+of the 35 medical groups and the 26 other comorbidities, the curator's call (issue 1 A; the traced part shows none);
+SPLIT-8 holds (forced IID, no dates and no patient key; issue 4 a); repeat stays of one patient kept on both sides,
+LEAK-42 verdict not recoverable, their correlation natural for a hospital's model without patient ids (issue 5 A;
+grouping by the rebuilt link costs 0.005 ROC AUC).
 Value: the task probes flag nothing; ROC AUC 0.705 with untuned LightGBM on the shipped features (5 folds x 2 seeds); `roc_auc`
 fallback (MET-5).
 Quality: CLEAN-12 fixes made (sex decoded, age labelled with target-free reasons, the lab decoding led by the reference
-ranges, `comorbidity_diabetes_w_ccs_or_none` renamed with a note); BMI/blood-pressure order (issue 2) and race words
-(issue 3) open.
+ranges, `comorbidity_diabetes_w_ccs_or_none` renamed with a note); BMI, diastolic and systolic bands ordered with the earlier
+study's labels (issue 2 B) and race decoded into its words (issue 3 B), both mappings inferred from the data.
 Weighed: source + (the paper reproduced exactly, CC0), size +, fit approximate -, real EHR data of mixed coded types +.
-For the curator: issue 1 (keep the medical groups and the remaining comorbidities with a note), issue 2 (order BMI and
-blood pressure), issue 3 (decode race).
+For the curator: nothing open; issues 1-5 decided on 2026-12-03 (1 A, 2 B, 3 B, 4 a, 5 A).
 
-**Main points:** Three calls: keep the 35 medical diagnosis groups and the 26 remaining comorbidities from the
-discharge abstract with a note (issue 1, recommended); type the BMI and blood-pressure bands as ordered (issue 2,
-recommended; the definition keeps unordered codes now); decode race into words (issue 3, recommended; the definition
-keeps the codes now). Recheck (2026-12-01, for Andrej): issue 5 (repeat stays of one patient).
+**Main points:** All calls decided (2026-12-03, Andrej): the 35 medical diagnosis groups and the 26 remaining
+comorbidities from the discharge abstract stay with a note (issue 1 A); BMI, diastolic and systolic blood pressure are
+ordered bands with the earlier study's labels, pulse and temperature stay codes (issue 2 B); race is decoded into White,
+African American, Asian and Other (issue 3 B); the forced random split stays (issue 4 a); one patient's repeat stays stay
+on both sides, their correlation natural for a hospital's model that stores no patient ids (issue 5 A).
 
 **Record judgment:** valid. The authors' own Dryad deposit (CC0) for a peer-reviewed paper that names the actor, the
 moment and the decision (Perspective #2, risk at admission); the label counts equal the paper's. The screening's
