@@ -63,7 +63,7 @@ CC (2026-12-02, Andrej): the declared horizon is checked, kept as implemented: o
 
 CC (2026-12-02, Andrej): the protocol line that forbids a method to read rows outside its window's training and test rows is accepted (review issue 3, ok, a).
 
-CC (2026-12-03, Andrej): `genotype_cluster` is a clear leak and does not stay (review issue 2, b). The mechanism, from issue 2's answer of 2026-12-03: the clusters were fitted on each line's relatedness to all 5,839 lines, the lines first tested in later seasons included; breeders cross the lines that yielded well, so a family with many later relatives is one that yielded well, and its cluster can carry that selection on the target. It is the mechanism the protocol line of issue 3 forbids, read through a feature, so a small measured effect does not clear it.
+CC (2026-12-03, Andrej): `genotype_cluster` is a clear leak and does not stay (review issue 2, b). The source fitted the 20 clusters (K-means) on each line's relatedness to all 5,839 lines, including lines first tested after the test season. Breeders cross the lines that yielded well, so how many relatives a line has in later seasons, and how close they are, depends on yields recorded after the test season. A line's cluster can therefore reflect its family's later yields, which a breeder does not know when choosing the entries. The clusters cannot be refit on earlier lines only, so this part cannot be measured apart from the rest: dropped.
 
 CC (2026-12-03, Andrej): retired, `No (Retired)` with `No Good Target (yet)` (review issue 4, C, with this marker instead of `Trivial`). The breeder's decision is which entries of a test to advance; on the entries that are such decisions, no model picks better lines than each line's own earlier yields, the lines new to a season can be ranked only through the dropped cluster, and the daily weather, the dataset's distinctive content, is the same for every entry of a test. What a model could add, the score would not measure. A target may come back if the authors release the pedigree relationship matrix or the key from line ids to names, which would give new lines a pedigree of their own.
 
@@ -386,20 +386,21 @@ with the warning `splits_dimensions_off_protocol` (7 windows against the 9 targe
    **Andrej (2026-12-03, discuss):** `genotype_cluster` seems like a clear leak that you intend to keep, which is
    unacceptable.
 
-   **Answer (AI, 2026-12-03):** agreed, and for a stronger reason than the boundaries this issue weighed: the clusters
-   can carry the breeders' selection on yield, the mechanism issue 3 forbids. Drop it (b).
+   **Answer (AI, 2026-12-03):** agreed: besides the boundaries this issue weighed, the clusters can reflect yields
+   recorded after the test season, which issue 3's protocol line forbids a method to read. Drop it (b).
    - The input of the clustering: the authors' K-means ran on the rows of the 5,839 x 5,839 relatedness matrix, so the
      vector of a line tested in 2010 holds its relatedness to every line first tested in 2011-2015.
-   - Why that carries the target: breeders cross the lines that yielded well, so a line or family with many later
-     relatives is one that yielded well. A cluster formed around such relatives tells a model, for a line of an earlier
-     season, that its family was used again later. Issue 3 measured the same selection directly: lines entered again
-     in a later season sit 1.2 to 1.8 bu/acre above their location-year's mean, the others 0.7 to 1.3 below.
-   - So the leak is not only a transductive fit over test rows (LEAK-30, weak), but later seasons' selection on the
-     label reaching the features: a known mechanism, which a small measured effect does not clear. The earlier answer
-     measured the cluster's worth (r +0.06 to +0.08 for new lines); that is its effect on the score, not proof that
-     the mechanism is absent.
-   - Not tested directly: with 20 clusters and newer families also yielding more through genetic gain, a cluster's
-     share of later lines cannot be told apart from the yield trend; the decision rests on the mechanism.
+   - How later yields enter: breeders cross the lines that yielded well, so how many relatives a line has in later
+     seasons, and how close they are, depends on yields recorded after the test season. A line's cluster can therefore
+     reflect its family's later yields, which a breeder does not know when choosing the entries. Issue 3 measured the
+     same selection on the rows themselves: lines entered again in a later season sit 1.2 to 1.8 bu/acre above their
+     location-year's mean, the others 0.7 to 1.3 below.
+   - Not measurable apart from the rest: the clusters cannot be refit on earlier lines only, as the relatedness matrix
+     is not published. A comparison with and without the cluster measures the feature as a whole, its legitimate part
+     included (a new line's family, which the breeder knows from its parents): the r +0.06 to +0.08 for new lines of
+     the earlier answer, and the gains below, are the feature's value as a whole.
+   - No indirect test either: with 20 clusters, and newer families also yielding more through genetic gain, a
+     cluster's share of later lines cannot be told apart from the yield trend.
    - What the cluster does for the breeder's decision (the decision test of issue 4, the 7 shipped windows; gain of the
      top 20% of a test's entries over the test's mean, bu/acre, mean of 7 windows, paired against the line's shrunk
      earlier yields):
