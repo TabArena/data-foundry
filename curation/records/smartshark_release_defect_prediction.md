@@ -98,9 +98,9 @@ case 0, source +, shape +, risk - (fit approximate, size dominates, a protocol-o
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | First linked fix (implemented) | drops 62 releases whose year closed before the project's first linked fix | dates the start of linking directly; keeps 8 releases C drops, where issue counts start up to 9 years late | reads the label; an exception to the amended rule, the first of its kind |
+     | A | First linked fix (implemented until 2026-12-02) | drops 62 releases whose year closed before the project's first linked fix | dates the start of linking directly; keeps 8 releases C drops, where issue counts start up to 9 years late | reads the label; an exception to the amended rule, the first of its kind |
      | B | Keep every followed-up release | no left cut | no rule on the label | 5,815 `No` rows from years with no recording |
-     | C | First release with a linked issue | drops 63 releases (6,493 rows) by the `ISSUE_*` counts | label-free, follows the amendment | 17 releases differ from A; for 13 projects the issue counts start later than the fixes |
+     | C | First release with a linked issue (implemented) | drops 63 releases (6,493 rows) by the `ISSUE_*` counts | label-free, follows the amendment | 17 releases differ from A; for 13 projects the issue counts start later than the fixes |
 
    * **Recommendation:** C, which follows the amendment at the cost of 17 releases moved; A if you take the recording-start reason as an exception. **Decision:** A, B or C?
 
