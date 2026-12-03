@@ -421,6 +421,57 @@ with the warning `splits_dimensions_off_protocol` (7 windows against the 9 targe
    **Resolved (2026-12-03, Andrej):** b: `genotype_cluster` does not stay; with the retirement (issue 4) the folder is
    removed, so the drop lands in no definition. Should the dataset return, it returns without the cluster.
 
+   **Andrej (2026-12-03, note):** This is a leak, why are you so careless with this?
+
+   **Answer (AI, 2026-12-03):** it is a leak, and the answer of 2026-12-02 (and the recommendation of 2026-12-01
+   before it) was wrong to recommend keeping it: in the windows 2009-2014, 7% to 40% of the lines the clusters were
+   fitted on were first tested after the test season, and which lines reach later seasons depends on later yields.
+   - Where the earlier answers were too lenient: they said the clustering read parentage only and that the later lines
+     reach the feature only through where 20 boundaries fall. That is false: each line's input to the K-means is its
+     row of the relatedness matrix, which holds its relatedness to every later line, so the later lines reach every
+     line's own cluster, not only the boundaries. They called the trace weak without a measurement of it, took the
+     gain on new lines (r +0.06 to +0.08 within a test) as the feature's legitimate value although that gain cannot be
+     split from what the later lines carry, and leaned on the rule's "keep with a note" fallback. A shown mechanism
+     was enough to drop it.
+   - What the feature holds: `genotype_cluster` is one of 20 K-means clusters of the 5,839 lines' rows of the
+     pedigree relationship matrix, one fit over all lines of 2003-2015.
+   - How the label reaches it: breeders advance and cross the lines that yielded well, so whether a line has relatives
+     first tested after the test season, and how many, follows from yields recorded after it; those relatives shape
+     the line's matrix row and so its cluster. Issue 3 measured the selection on the rows: lines entered again in a
+     later season sit 1.2 to 1.8 bu/acre above their location-year's mean, the others 0.7 to 1.3 below.
+   - What is measurable: how much of the clustering's input lies after each test season (lines by first season in the
+     shipped rows; the matrix's 5,839th line has no yield row, so its season is unknown), and the cluster's ranking of
+     new lines per window, from the 2026-12-02 run (r within location-year x maturity group, new lines; every model
+     ranks them at 0 without the cluster):
+
+     | Test season | Lines first tested after it | Share of the 5,838 | Line history shrunk toward its cluster | Ridge, tuned, with the cluster | LightGBM, tuned settings, with the cluster |
+     |---|---|---|---|---|---|
+     | 2009 | 2,323 | 39.8% | 0.106 | 0.129 | 0.113 |
+     | 2010 | 1,949 | 33.4% | 0.048 | 0.010 | 0.004 |
+     | 2011 | 1,580 | 27.1% | 0.037 | 0.094 | 0.033 |
+     | 2012 | 1,170 | 20.0% | 0.066 | 0.085 | 0.137 |
+     | 2013 | 759 | 13.0% | 0.061 | 0.082 | 0.130 |
+     | 2014 | 402 | 6.9% | 0.035 | 0.043 | 0.053 |
+     | 2015 | 0 | 0% | 0.091 | 0.089 | 0.063 |
+
+   - The 2015 window is the only one whose clusters hold no line tested after its test season, and the cluster ranks
+     new lines there too (r 0.06 to 0.09), so part of the feature is the family a breeder knows from the parents. One
+     window does not bound the leak in the other six: the mechanism stands for 2009-2014 whatever the per-window
+     numbers show, and a model that does not exploit it does not show that none can.
+   - Options for a revived definition, should the dataset return (the retirement of issue 4 stands; none is acted on
+     now):
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | b | Drop `genotype_cluster` (decided above) | no pedigree feature | nothing of a later line or a later yield reaches a model | the lines new to a season cannot be ranked at all, the reason for the retirement |
+     | c | The authors' matrix, embedded per window | an embedding (or relatedness to the training lines) fitted on the lines of the training seasons, new lines projected on it, refit each window | a new line's own pedigree, with nothing of later lines | needs the matrix or the id-to-name key from the authors; a per-window column changes the definition |
+     | d | Keep the cluster, test only the 2015 season | one window, trained on 2003-2014 | the clusters then hold no line after the test season | one test season of about 80 environments; the one-window score cannot be checked across seasons, and the leak returns as soon as a later season is added |
+
+   * **Recommendation:** nothing to decide now: the retirement (issue 4) makes this issue moot and it was resolved with
+     it (b). For a revival, c, as the only option that gives new lines a pedigree without later lines; without the
+     authors' file, b, with the retirement's reason still standing; not d, which rests on the data ending in 2015.
+     **Decision:** none needed while the dataset is retired; b stands.
+
 3. **Accept the protocol line that forbids a method to read rows outside a window's training and test rows?**
 
    * **Raised (AI, 2026-12-01):** in the port onto main; the protocol line is the definition's only guard against
