@@ -71,7 +71,7 @@ fix date, and a protocol line against linking a file to its next release. One le
 linked to itself in the next release of its project, worth +0.046 ROC AUC; the data still allows it and only a
 protocol line forbids it (issue 2).
 
-**Main points:** The left cohort cut now reads the first release with a linked issue, not the first linked fix (issue 1, decided 2026-12-02); against the next-release link, a temporal split closes it in the data (issue 2 C with issue 6 C, recommended 2026-12-02), else the protocol line (issue 2); keep the `ISSUE_*` counts (issue 3); score pooled or within
+**Main points:** The left cohort cut now reads the first release with a linked issue, not the first linked fix (issue 1, decided 2026-12-02); against the next-release link, a split closes it in the data: one release per held-out project, the source's own design (issue 2 D with issue 6 D, recommended 2026-12-03), or the temporal split (issue 2 C with issue 6 C), else the protocol line (issue 2); keep the `ISSUE_*` counts (issue 3); score pooled or within
 release, alike with `github_pull_request_acceptance` (issue 4); accept two check warnings (issue 5).
 Port onto main (2026-12-01, for Lennart): a consistency check on issue 4 (the within-group metric rule is now
 written). Recheck (2026-12-01, for Andrej): issue 6 (whole projects or later releases); consistency checks on issues
@@ -140,8 +140,9 @@ case 0, source +, shape +, risk - (fit approximate, size dominates, a protocol-o
      | A | Protocol line (implemented) | the note and the protocol line in the curation comments; ages in months, release year | keeps every release; follows the evaluation-leak rule | the benchmark has to catch a method that links rows |
      | B | Thin the releases | keep per project only releases at least 18 months apart, so the next release's six-month counts fall after the label year | removes the link's information within the label year | keeps 112 of 280 releases and 35% of the rows (1,336 of 4,074 defective); the link still gains +0.013 ± 0.003 |
      | C | Temporal split (decided in issue 6, its C) | test windows on the release date, training only on rows whose label year closed; the protocol line stays | the link gain falls to noise (-0.009 ± 0.006 on three four-month windows of 2016): only 12% of test rows have their next release in the same window | changes the use case to a team with its own history, a split decision that belongs to issue 6; the protocol line is still needed, the rule asks it of every dataset |
+     | D | One release per held-out project (decided in issue 6, its D; added 2026-12-03) | the project folds of A, each test side keeping one release of each held-out project; the project's other releases sit the fold out; the protocol line stays | the link gain falls to noise (-0.008 ± 0.004, 2 of 9 splits up): no test row has its file's next release in the test side; keeps the source's cross-project experiment | test sides of 2,332 to 8,626 rows; 64.5% of the rows never tested (a check warning to accept); custom split code |
 
-   * **Recommendation:** C if issue 6 takes the temporal split, which closes the link in the data rather than by the protocol alone; A if the projects stay held out, since thinning (B) neither closes the link nor keeps the rows. Changed 2026-12-02 from A alone, after measuring the temporal split. **Decision:** A, B or C (C only with issue 6's C)?
+   * **Recommendation:** follow issue 6: D with its D, C with its C, both close the link in the data rather than by the protocol alone; A only if issue 6 keeps all releases of a held-out project in one test side, since thinning (B) neither closes the link nor keeps the rows. Changed 2026-12-02 from A alone (temporal split measured) and 2026-12-03 (D measured). **Decision:** A, B, C or D (C and D only with the same letter in issue 6)?
 
    **Notes for the AI:** on B, keep per project the releases whose next kept release is at least 18 months later (greedy from the oldest), re-run `dataset check`, the leak, group and task probes and `panel/work_finisher/relink.py` in the run folder.
 
@@ -331,6 +332,7 @@ case 0, source +, shape +, risk - (fit approximate, size dominates, a protocol-o
      - The definition holds out whole projects, the source's cross-project experiment, and argues against a split by release date that a one-year label gap leaves 28%, 36% and 53% of the rows for training.
      - That holds for yearly windows only: with half-year windows, about one release cycle (median 164 days between a project's releases), three windows from July 2015 train on 44%, 53% and 66% of the rows, every training label closed.
      - So the choice rests on the use case alone: a team without defect data of its own, or a team ranking its next release with its own project's history, which the domain practitioner called the more common practice.
+     - A as implemented departs from the source in one point, and that point carries issue 2's leak: the source tests one release at a time ("all data from projects other than the release for training, the data from the release itself for testing", Sec. 5.9), A tests all releases of a held-out project together, so 72% of test rows have their file's next release beside them. D keeps the source's design and closes the link (added 2026-12-03).
    * **Effect on the task:** A tests the step to a new project and never a later release of a known one; B tests later releases of the projects with their own earlier releases in training, and the next-release link of issue 2 would then also reach later windows.
    * **Experiments:** counts on the shipped rows (no model fitted); a training row counts only when its label year closed before the window starts:
 
@@ -359,6 +361,29 @@ case 0, source +, shape +, risk - (fit approximate, size dominates, a protocol-o
        +0.018 ± 0.006 within release (3 of 3 windows within release).
      - Under B the untuned model does not pass file size (-0.005 ± 0.005 pooled, -0.004 ± 0.005 within release), as
        under A (issue 4). Recommendation unchanged: the numbers support either use case and do not pick one.
+
+     Option D (2026-12-03): the shipped project folds (3 x 3, the same training sides as A), each test side keeping one
+     release of each held-out project (each repeat the next release of a fixed shuffle of the project's releases); the
+     project's other releases sit the fold out. The link rebuilt as in issue 2's answer (each row matched within its side to
+     the row of its project with the identical syntax-tree counts and file size and the nearest later age in months; that
+     row's `MOSER_*` and `ISSUE_*` counts added); untuned LightGBM (200 trees). Mean ± SE over the 9 splits; A's link figures from issue 2's answer, its
+     within-release and file-size scores re-read on the same splits.
+
+     | Split | Training share | Test rows (releases) per split | Base ROC AUC, pooled / within release | Noise | Link gain, pooled | Link gain, within release | Test rows with the file's next release in the test side | File size alone, pooled / within release |
+     |---|---|---|---|---|---|---|---|---|
+     | A, all releases of the held-out projects (shipped) | 67% | 15,503-60,508 (46-129) | 0.777 ± 0.007 / 0.800 ± 0.006 | +0.001 ± 0.001 | +0.019 ± 0.003 (9 of 9) | +0.026 ± 0.002 (9 of 9) | 72% | 0.786 ± 0.006 / 0.821 ± 0.006 |
+     | D, one release per held-out project | 67% | 2,332-8,626 (9-16) | 0.777 ± 0.020 / 0.809 ± 0.010 | -0.004 ± 0.002 | -0.008 ± 0.004 (2 of 9) | -0.003 ± 0.004 (3 of 9) | 0% | 0.787 ± 0.021 / 0.824 ± 0.009 |
+     | D's test rows, the link built over all releases of the held-out projects (as under A) | 67% | as D | as D | as D | +0.004 ± 0.005 (6 of 9) | +0.012 ± 0.006 (7 of 9) | 46% | as D |
+
+     - Under D the link has nothing to reach: the matcher still links 2.3% of test rows, all to another file of the same
+       release, and none of them right. On the same test rows the link built as under A gains again (within release
+       +0.012, 7 of 9), so the gain comes from the split, not from the rows D picks.
+     - D tests 46,048 rows over the 9 splits (A: 337,164); 7 to 16 releases per split have both classes, under the 33
+       scored units if issue 4 scores within release, as under C. Untuned LightGBM stays at or below file size, as
+       under A and C (issue 4).
+     - `dataset check` on a trial build of D: 0 errors; the few-groups warning of issue 5 as under A, and one new
+       warning: 72,507 rows (64.5%) are never tested, since 3 repeats test at most 3 releases of each project
+       (`splits_rows_never_tested`, accepted with the split if D is chosen).
    * **Consistency:** the tree reaches the project split when the use case meets projects the data does not hold, and windows on the release date when it meets later releases of the projects it holds, with your exception for a window under half[^s6-tree][^s6-floor]; for a known project its own history is then a legitimate input, and the label gap keeps unsettled labels out of training[^s6-use10][^s6-gap].
    * **Panel:** the split auditor, the advocate and the domain practitioner backed the project split, the practitioner noting that most teams that care have their own history; the definition rejected a split by date on the yearly windows only.
    * **Options:**
@@ -368,11 +393,15 @@ case 0, source +, shape +, risk - (fit approximate, size dominates, a protocol-o
      | A | Whole projects held out (implemented) | grouped by project, 3 x 3 folds | the source's own experiment; no exception needed; a file's releases stay in one fold | a later release of a known project stays untested; 10 to 14 test projects per fold |
      | B | Half-year windows on the release date | temporal, three windows from July 2015, training only on rows whose label year closed | tests a team with its own history; follows the time order | needs your exception for the 44% window; 14 to 16 projects per window; the source's cross-project experiment untested |
      | C | Four-month windows of 2016 on the release date (added 2026-12-02) | temporal, windows from 2016-01-01, 2016-05-01 and 2016-09-01, training only on rows whose label year closed | tests a team with its own history; every window trains on at least 50% (53%, 61%, 69%), no exception; issue 2's link falls to noise (-0.009 ± 0.006, 12% of test rows with the next release in the window) | all windows in one year; 3 windows against a target of 9; 12 to 16 releases per window, under 33 if issue 4 scores within release; the source's cross-project experiment untested |
+     | D | One release per held-out project (added 2026-12-03) | grouped by project, 3 x 3 folds as A; each test side keeps one release of each held-out project, the project's other releases sit the fold out | the source's own design (one release tested, the other projects in training); issue 2's link falls to noise (-0.008 ± 0.004, 0% of test rows with the next release in the test side); 9 splits, no exception | 2,332 to 8,626 test rows per split; 64.5% of the rows never tested (a warning to accept); 9 to 16 releases per split, under 33 if issue 4 scores within release; a custom `_make_splits`; a later release of a known project untested |
 
      Effort for B or C: a temporal declaration on the release date, the gap, the time basis and the record's split tags.
+     Effort for D: a `_make_splits` of about 15 lines (written and checked in a trial build), the release kept as a
+     number for the split only and dropped from the shipped frame.
 
    * **Added (AI, 2026-12-02):** option C, from issue 2's answer of today (Andrej asked there why not a temporal split, since the leak is temporal and the data is dated): the windows that meet the floor without your exception all lie in 2016, and they close issue 2's link in the data; the measurements are in issue 2's answer.
-   * **Recommendation:** C, changed 2026-12-02 from A: it is the temporal split that meets the rules without an exception, takes the more common practice of a team with its own history, and closes issue 2's next-release link in the data (+0.019 under A, noise under C); A if you want the source's cross-project experiment, with issue 2's protocol line carrying the leak. **Decision:** A, B or C?
+   * **Added (AI, 2026-12-03):** option D, after Andrej asked whether the source's cross-project experiment can be tested without the link: A pools all releases of a held-out project in one test side, the source tests one release; D does as the source and closes the link in the data.
+   * **Recommendation:** D, changed 2026-12-03 from C: with the link closed under D as under C, the leak no longer picks the split; D is the source's design and keeps 9 splits without an exception, where C rests on three windows of 2016. C if you want the team ranking its next release with its own history, the more common practice. A no longer: it leaves the link to the protocol line. **Decision:** A, B, C or D?
 
    **Notes for the AI:** on A, a CC line naming the use case (a team without its own defect data); issue 5's
    few-groups acceptance follows. On B, keep `release_date` as the split column (no input; `release_year` stays one),
@@ -385,6 +414,12 @@ case 0, source +, shape +, risk - (fit approximate, size dominates, a protocol-o
    On C, the same as B with test windows starting 2016-01-01, 2016-05-01 and 2016-09-01 of four months each, the leaf
    `L-ORDER` without the exception (no `splits_train_under_half`), and `splits_dimensions_off_protocol` accepted with
    the reason (3 windows against 9: the one-year gap and the 50% floor leave only 2016); issue 2 then takes its C.
+   On D, in `dataset.py`: `release_id` (the release as category codes) kept in `_clean` and left out of the
+   column-copy check; `_make_splits` on the grouped default's folds, one release per held-out project
+   in each test side, dropping `release_id` from the returned frame; the new `splits_comment`; `split_leaf` stays
+   `L-PLACE.groups`; update `task_summary.split`, the grouping definition and the time-basis text; accept
+   `splits_rows_never_tested` with the reason (one release per held-out project, as the source); issue 5's few-groups
+   acceptance stays; re-run `dataset check`, the leak, task and group probes; issue 2 then takes its D.
 
    [^s6-tree]: **SPLIT-36** (Should): the split is the leaf the decision tree reaches from the record's collection type, the use case first. Panel data: units of a place or group the data does not hold go to the place step (`L-PLACE.groups` with several groups); later occasions of the same units on a shared calendar go to the order and windows step, where a window under half needs a person's exception (`L-ORDER.exception`).
    [^s6-floor]: **SPLIT-14** (Must): at least 3 windows, each training on at least 50% of the rows; a window under 50% is the curator's exception for that dataset, down to 30%.
