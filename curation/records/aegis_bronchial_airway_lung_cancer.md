@@ -260,7 +260,7 @@ cannot be tested as a group.
      |---|---|---|---|---|
      | A | Random patients (implemented until 2026-12-02) | the split as now, with issue 3 deciding its time basis or a forward split | no gap measured here; every scan batch in every training pool | departs from the sibling's design on the same mechanism; the deciding comparison was not run at equal training size |
      | B | Whole scan periods held out | the scan date of each kept array read from the CEL headers, cut into periods of whole scan days, grouped 3-fold over the periods; time basis `ForcedGroupedFromTemporal` | the sibling's design; no scan batch on both sides | few periods (six of whole scan days) give noisy folds; tests transfer across processing batches more than new patients; replaces issue 3's forward windows |
-     | C | Forward windows on the scan order (implemented, issue 3 b) | four windows of whole scan days, each training on every earlier scan day (54.5% to 89.0%) | no test patient scanned before a training patient; the scan batch is cut at scan-day boundaries (issue 5) | every window tests AEGIS-2 patients; four windows |
+     | C | Forward windows on the scan order, issue 3 b (implemented) | four windows of whole scan days, each training on every earlier scan day (54.5% to 89.0%) | no test patient scanned before a training patient; the scan batch is cut at scan-day boundaries (issue 5) | every window tests AEGIS-2 patients; four windows |
 
      Effort: B reads the scan dates from the 2.8 GB CEL archive's headers, as issue 3's b and c do.
 
