@@ -118,6 +118,16 @@ CC (2026-12-03, Andrej): age, sex and the location's compartment from the source
 
    **Resolved (2026-12-03, Andrej):** change, e (re-target to the pathologists' WHO 2016 diagnosis). `dataset.py` reads the case list (`41586_2018_BFnature26000_MOESM3_ESM.xlsx`, joined on the Sentrix id) and ships `diagnosis` instead of the methylation class: 2,782 samples, 74 diagnoses of 8 to 391; the merges and the 19 samples left out are issue 9. The task summary, the curation notes, the decision tables, the metric reason and the download notes are rewritten. SEL-4 now says that a clinical classification or classifier adopting a clustering-drawn subtype does not lift the rule, with this dataset in its Cases. `sarcoma_methylation_classification` keeps its own issue 1 (its histology gives the class for 1,048 of 1,077 cases).
 
+   * **Probes on the WHO-diagnosis target (AI, 2026-12-03):** run on the re-targeted definition before the clinical fields were added; the diagnosis is harder than the methylation class but still near the `solved` line.
+
+     | Probe | Diagnosis (74 classes) | Methylation class (before) |
+     |---|---|---|
+     | Log loss, linear / selected linear / LightGBM / random forest / dummy | 0.452 / 0.395 / 0.644 / 0.921 / 3.708 | 0.134 / 0.133 / 0.326 / 0.884 / 4.189 |
+     | Macro ROC AUC, selected linear | 0.996 (`solved` flag) | 1.000 (`solved` flag) |
+     | Exact feature copies across train and test | 0.0% | |
+     | 1-NN label agreement (chance) | 0.778 (0.043) | 0.909 |
+     | Flags | `solved`, `few_minority` (29 diagnoses under 5 test rows in a fold) | `solved` |
+
    **Andrej (2026-12-03, ok):** (set on the page before the change to e was decided the same day.)
    **Resolved (2026-12-03, Andrej):** the page's ok mark predates the decision for e above, which stands; nothing more changes.
 
