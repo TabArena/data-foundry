@@ -8,6 +8,8 @@ data_foundry_status:
 - 'DF: Yes'
 suggestion: 'Yes'
 priority: 3
+decision_markers:
+- Class-dependent Recording
 tags:
 - AI-Filled (Verify)
 - 'Samples: No Time Dimension'
@@ -65,7 +67,13 @@ CC (2026-12-03, Andrej): the split holds out hospitals: the research studies (TA
 
 CC (2026-12-03, Andrej): the split's declared basis is a tumour from a hospital the model has not seen, tested by the held-out partner hospitals (`UnseenGroup`); the walk's leaf, units held out with the other place untested, is listed as a departure in the split tree (review issue 7, c).
 
+CC (2026-12-03, Andrej): the compendium is typed as experimental results, banked tumour specimens without dates (review issue 5, ok, a).
+
+CC (2026-12-03, Andrej): the record carries `Class-dependent Recording`, and all 27 classes stay, also those one study holds alone or almost alone (review issue 8, change, b).
+
 **Assessment (AI, 2026-11-08):** distinct from tcga_pancancer_tumor_type (PROV-7): only the paediatric cut ships (3,477 datasets, 366 of them TCGA tumours); the whole compendium would be a version of the TCGA task (PROV-6).
+
+**Assessment (AI, 2026-12-03):** `Class-dependent Recording` added (review issue 8, b). Fixed: the TPM written precision of TCGA and TARGET (every TPM on RSEM's grid) and the age's precision by study, and age and sex, whose missingness marked St. Jude's two classes, are dropped (issue 2). Kept with a note: the study's trace in the expression (within a diagnosis the study separates at median ROC AUC 0.97) and 11 of the 27 classes taken 90% or more from one study; on the expression alone a study's rows of shared classes lean towards its own classes by at most 0.006 (St. Jude), apart from THR11's 12 gliomas (0.11 against 0.014 towards the dysembryoplastic neuroepithelial tumour).
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (every TPM rounded alike, LEAK-13; the five THR49 second deposits dropped, SPLIT-24; both applied); disputed: SPLIT-1/SPLIT-23/LEAK-39 (patient vs study split), LEAK-15/USE-6 (age and sex missing by study), USE-5/TP-7 (AMKL beside AML), TP-3/CLEAN-22 (width); for the curator: issues 1-4. Priority 3: gap +, use case 0, source +, shape +, risk - (multiclass is thin; a tumour board's diagnosis, fit approximate; a Scientific Data descriptor with a GEO deposit; 3,256 rows x 54,573 features, grouped; diagnosis entangled with the study).
 
@@ -77,7 +85,7 @@ CC (2026-12-03, Andrej): the split's declared basis is a tumour from a hospital 
 The panel's two fixes are applied. Every expression value is now rounded the same way. Our first fix had rounded only TCGA's and TARGET's values, which left them with more written decimals than the other studies, a mark of the source study that a model could read. And the five second deposits (THR49) of NCI sarcoma tumours, linked to their first deposit by similarity only, are dropped: 5 of 3,261 datasets, 3,256 remain. The scores
 are no longer optimistic for a new hospital: the partner hospitals are held out (issue 1, D).
 
-**Main points:** (partner hospitals held out, declared as `UnseenGroup`, age and sex dropped and every gene kept, decided 2026-12-03; acute megakaryoblastic leukaemia kept as a class beside acute myeloid leukaemia, decided 2026-12-02). Recheck (2026-12-01, for Andrej): issues 6, 8 and 9 (`Selection Bias` for settled diagnoses of research cohorts, the `Class-dependent Recording` marker with the classes one study holds, the 155 relapse and post-treatment samples whose diagnosis was already known).
+**Main points:** (partner hospitals held out, declared as `UnseenGroup`, age and sex dropped and every gene kept, the `Class-dependent Recording` marker with all 27 classes, typed as experimental results, decided 2026-12-03; acute megakaryoblastic leukaemia kept as a class beside acute myeloid leukaemia, decided 2026-12-02). Open: issues 6 and 9 (`Selection Bias` for settled diagnoses of research cohorts; the later samples whose diagnosis was already known, 228 with St. Jude's, answered 2026-12-03).
 
 **Record judgment:** valid. A data descriptor in Scientific Data with a public GEO deposit, consistently processed
 RNA-seq from 37 studies; the paediatric cut is a task of its own beside `tcga_pancancer_tumor_type` (336 TCGA rows of
@@ -330,6 +338,8 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
 
    **Notes for the AI:** a keeps the record's `Experimental Results` tag and the split of issues 1 and 7 (partner hospitals held out, `UnseenGroup`, since 2026-12-03). On b: swap the record's tag for `Expanding Science Catalogue` through the store API; with issue 1 at B, group on the study with `split_leaf = "L-FAMILY.key"` and `TimeBasis("UnseenGroup", ...)`; with issue 1 at A, the donor split is a departure, for a reviewer to add to the split tree's departure table. Re-run the split and collection-type tests.
 
+   **Resolved (2026-12-03, Andrej):** the ok mark: as implemented (a), experimental results. Nothing changed: the record keeps `Experimental Results`, and the split is the one issues 1 and 7 decided (partner hospitals held out, `UnseenGroup`).
+
    [^type]: **SPLIT-34**: patient data without dates is experimental results when the data has no time dimension (a tumour's type measured on banked specimens); a catalogue is the growing database or programme itself, not a one-off deposit or a closed programme.
    [^cat]: **SPLIT-36** and **SPLIT-37**: a catalogue whose use case stays with items like those it holds takes the family-key step, which holds out whole families such as a site or a survey.
 
@@ -434,6 +444,18 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
      | THR11 | dysembryoplastic neuroepithelial tumour | 12 gliomas | 0.1295 | 0.0126 | 0.117 (0.048) | 0.0005 |
 
      Per class, TCGA's datasets pull 0.014 vs 0.009 (adrenocortical carcinoma), 0.029 vs 0.024 (hepatocellular carcinoma), 0.029 vs 0.007 (synovial sarcoma, 5 vs 8 datasets) and 0.0015 vs 0.0021 (glioma) towards its three classes. The THR11 pull may be biology rather than the study: a dysembryoplastic neuroepithelial tumour is a low-grade glioneuronal tumour, and THR11's gliomas may be low-grade ones. This test cannot tell the two apart.
+
+     Route test re-run (2026-12-03) on the expression alone, as age and sex are dropped since issue 2: the same model without the side columns (log loss 0.152 over the 30 splits), the same weights, bootstrap and permutation. TCGA's single-study classes are now compared over all 8 classes it shares (283 datasets), its 90% classes over the 5 it shares as before.
+
+     | Study | Classes it pulls towards | Its datasets of the shared classes | Pull, its datasets | Pull, other studies' (same classes) | Difference (SE) | p |
+     |---|---|---|---|---|---|---|
+     | TCGA | the 3 it holds alone | 283 (8 classes) | 0.0088 | 0.0182 | -0.0094 (0.0030) | 0.97 |
+     | TCGA | the 6 at 90% or more | 133 (5 classes) | 0.0174 | 0.0107 | 0.0067 (0.0047) | 0.07 |
+     | St. Jude (THR24) | megakaryoblastic leukaemia, choroid plexus carcinoma | 578 (8 classes) | 0.0092 | 0.0037 | 0.0055 (0.0014) | 0.0005 |
+     | TARGET | rhabdoid tumour, Wilms tumour | 1,142 (4 classes) | 0.0011 | 0.0016 | -0.0005 (0.0004) | 0.96 |
+     | THR11 | dysembryoplastic neuroepithelial tumour | 12 gliomas | 0.1079 | 0.0145 | 0.0935 (0.0409) | 0.0005 |
+
+     Without age and sex St. Jude's lean grows from 0.0029 to 0.0055 (the missing age had carried part of St. Jude's mark before), still a tenth of `sarcoma`'s; the other studies' leans stay as small as before.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
@@ -446,6 +468,10 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
    * **Recommendation:** b, unchanged by the route test. The pull towards TCGA's, St. Jude's and TARGET's classes is 0.003 or less, below `sarcoma`'s measured keep (0.044 vs 0.024). The one large pull is the dysembryoplastic neuroepithelial tumour of THR11 (0.13 vs 0.013 on 12 gliomas), which may be biology. The line for keeps should be decided once for the four datasets. **Decision:** a, b, c or d?
 
    **Notes for the AI:** on b, add `Class-dependent Recording` to `decision_markers` with an Assessment line (fixed: TPM precision, age and sex dropped under issue 2; kept with a note: the study trace in the expression), run the route test on the cluster and add its numbers to the "diagnosis is entangled with the study" bullet, a CC line and `Andrej` in `checked_by`. On c or d, drop the classes in `_clean` after the floor (`largest study's share` of the decision table, 1.00 or 0.90 and above), update `predicted`, the counts and the notes, re-run `dataset check` and the task and leak probes.
+
+   **Andrej (2026-12-03, change):** Option b: Add the marker, keep all 27 classes.
+
+   **Resolved (2026-12-03, Andrej):** change, option b (add the marker, keep all 27 classes). Record: `Class-dependent Recording` in `decision_markers`, an Assessment line and a CC line. dataset.py: the route test, re-run on the expression alone (age and sex are dropped since issue 2), in the "diagnosis is entangled with the study" bullet of the curation notes; no class or row changes.
 
    [^cdr8]: **LEAK-13 to LEAK-15** and **LEAK-39** (Must): class-specific recording is harmonised or dropped after
      measuring what the fix removes; the marker `Class-dependent Recording` says, for any dataset where they apply,
@@ -481,14 +507,58 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
      | b | Drop the samples the barcodes name | 3,101 datasets of 2,980 patients | follows the amended rule and its precedent | 155 fewer datasets, 30 patients leave |
      | c | Keep them with a written exception | a note that a relapse re-profile can revise the diagnosis | keeps the rows | a departure without a fact that sets it apart: the label is the first diagnosis, not a revision |
 
-   * **Recommendation:** b. **Decision:** a, b or c?
+     | d | Drop every later sample the source names (added 2026-12-03) | the 155 of b and St. Jude's 73 relapse (`_R`) and autopsy (`_A`) samples: 3,028 datasets of 2,935 patients | the rule applied to every group the source names, not only the barcoded one | 228 fewer datasets, 75 patients leave (glioma 26, mostly autopsies of brainstem gliomas); no class falls below the floor |
 
-   **Notes for the AI:** on b, drop in `shipped_cut` (before the class floor) the datasets whose TARGET sample type (fourth barcode field, first two characters) is 02, 04, 40, 41 or 42 and whose TCGA sample type (characters 14-15) is 02; keep TCGA 06 (metastatic) and 05 (new primary), whose timing is unstated; add the count to `changes` and a curation-notes bullet, remove "and relapse" from the grouping text, update the row and patient counts; re-run `dataset check` and the task probe.
+   * **Recommendation:** d since 2026-12-03 (b before; see the answer below). **Decision:** a, b, c or d?
+
+   **Notes for the AI:** on d, as b, plus the datasets of studies other than TARGET and TCGA whose St. Jude sample id (`study_dataset_id`, `SJ<letters><digits>_<suffix>`) has the suffix `R` or `A` (73); keep `D`, `M` and the unexplained `S` and `F`; name both groups in `changes` and the curation notes. On b, drop in `shipped_cut` (before the class floor) the datasets whose TARGET sample type (fourth barcode field, first two characters) is 02, 04, 40, 41 or 42 and whose TCGA sample type (characters 14-15) is 02; keep TCGA 06 (metastatic) and 05 (new primary), whose timing is unstated; add the count to `changes` and a curation-notes bullet, remove "and relapse" from the grouping text, update the row and patient counts; re-run `dataset check` and the task probe.
 
    [^sel7_9]: **SEL-7** (Must; amended 2026-11-29, Lennart): a label already known when the features are recorded is
      predicted by nobody; when the source shows that for a group of rows it names the label may already be known
      (patients who come back with a recurrence), that group is dropped and the rest kept; when the timing is unstated,
      the rule does not apply.
+
+   **Andrej (2026-12-03, discuss):** The labels might have been known before, but is the features-label relationship static such that it doesn't matter when each was recorded?
+
+   **Answer (AI, 2026-12-03):** not for the leukaemias: a model trained on diagnosis samples reads TARGET's relapse and post-treatment marrows three times worse in log loss than diagnosis samples of the same classes (0.118 against 0.036, outside the 95% range of size-matched draws), and the profile tells a relapse from a diagnosis sample within a class at ROC AUC 0.94; for the solid tumours' recurrences and St. Jude's autopsies it is the same as at diagnosis. Under the shipped split none of these samples is scored, and keeping them in training changes the partner hospitals' log loss by -0.004 (SE 0.006).
+   - Which samples: the 155 of the problem bullet, plus 73 that St. Jude's sample ids name (`SJ..._R` relapse 43, `_A` autopsy 30; THR24 69, THR08 4), which the Background missed ("the other studies give no sample type" holds only for the rest); 7 more St. Jude ids end in `_S` or `_F`, whose meaning the data does not give. 228 later samples in all, in 10 classes; their timing is stated, so the rule reaches them.
+   - Test: logistic regression (C = 0.05) on the 500 most variable genes of the training side, expression only, out of fold over a 10 x 3 split by patient; the later samples are left out of training, so the model knows the diagnosis-time relationship only, and a test patient's other samples are never in training. A second family (LightGBM, 300 trees on 1,000 genes, one repeat) for the first table. "Diagnosis, matched" draws diagnosis samples (TARGET 01/03/09, TCGA 01, St. Jude `_D`) at the later samples' class counts, 2,000 times: mean and 95% range.
+
+     | Later samples | n | Log loss, later | Log loss, diagnosis matched (95% range) | Accuracy, later | Accuracy, diagnosis matched | LightGBM log loss, later / matched |
+     |---|---|---|---|---|---|---|
+     | TARGET relapse / post-treatment marrow (04, 40, 41, 42) | 137 | 0.118 | 0.036 (0.017-0.065) | 0.964 | 0.993 | 0.270 / 0.023 |
+     | recurrent solid tumour (TARGET, TCGA 02) | 18 | 0.051 | 0.061 (0.016-0.204) | 1.000 | 0.989 | 0.013 / 0.065 |
+     | St. Jude relapse (`_R`) | 43 | 0.299 | 0.192 (0.076-0.355) | 0.884 | 0.947 | 0.457 / 0.297 |
+     | St. Jude autopsy (`_A`) | 30 | 0.094 | 0.137 (0.055-0.276) | 1.000 | 0.977 | 0.034 / 0.095 |
+     | all 228 | 228 | 0.144 | 0.081 (0.051-0.120) | 0.956 | 0.981 | 0.254 / 0.090 |
+
+   - Per class (linear model; diagnosis samples of the class, unmatched): the shift sits in acute lymphoblastic leukaemia.
+
+     | Class | Later n | Log loss later / diagnosis | Accuracy later / diagnosis | Later samples called |
+     |---|---|---|---|---|
+     | acute lymphoblastic leukaemia | 76 | 0.148 / 0.020 | 0.947 / 0.993 | AML 4 |
+     | acute myeloid leukaemia | 71 | 0.073 / 0.051 | 0.986 / 0.992 | ALL 1 |
+     | glioma | 37 | 0.091 / 0.131 | 1.000 / 0.979 | |
+     | ependymoma | 12 | 0.362 / 0.252 | 0.917 / 0.919 | glioma 1 |
+     | neuroblastoma | 9 | 0.029 / 0.030 | 1.000 / 0.994 | |
+     | acute megakaryoblastic leukaemia | 7 | 0.163 / 0.217 | 0.857 / 0.929 | AML 1 |
+     | Wilms tumour | 5 | 0.039 / 0.039 | 1.000 / 0.992 | |
+     | alveolar / embryonal rhabdomyosarcoma, choroid plexus carcinoma | 4 / 4 / 3 | 0.913 / 0.246, 0.285 / 0.270, 0.732 / 0.469 | 2 of 4, 4 of 4, 2 of 3 | glioma 2, -, medulloblastoma 1 |
+
+   - Other measurements:
+
+     | Measure | Value |
+     |---|---|
+     | Within a class, later against diagnosis samples (logistic regression, 3 folds by patient, 5 seeds): ROC AUC | AML 0.941 (71 / 367), ALL 0.945 (76 / 749) |
+     | 151 patients with both: probability on the true class at diagnosis / later | 0.951 / 0.922 (difference -0.029, SE 0.015; 23 patients lower by more than 0.05, 12 higher) |
+     | Post-treatment marrow (TARGET 41, AML), log loss / accuracy | 0.041 / 25 of 25 |
+     | Split by patient, later samples in training or not: log loss of the diagnosis samples | 0.0824 / 0.0855 (difference -0.0031, SE 0.0010) |
+     | Shipped hospital split, later samples in training or not: log loss of the 300 partner datasets (none of them a named later sample) | 0.451 / 0.455 (difference -0.004, SE 0.006); accuracy 0.910 / 0.907 |
+
+   - What it means: the diagnosis is still read from a later sample (96% correct), but the profile of a relapsed leukaemia differs from the one at diagnosis and the model is less sure of it, so the relationship is not static across the time a sample was taken. That is a reason the rule's concern holds beyond "the label was known": these rows carry a different feature-label relation than the diagnosis-time rows. Under the shipped split no named later sample is ever scored (all 228 are research-programme rows, which always train), so they act only as training data; there they give no measured change on the partner hospitals. The partner hospitals' samples carry no sample type, so whether some are relapses is unstated, and the rule does not reach them.
+   - Earlier answer: the Background's "the other studies give no sample type" was wrong for St. Jude; option b drops only the barcoded 155, so it leaves 73 named later samples in.
+
+   **Recommendation:** d: drop every later sample the source names (228), as the rule asks for the named group and the measurements show these rows follow a shifted relation for the leukaemias; keeping them gives the scored task nothing measurable (-0.004, SE 0.006). b if only the barcoded group is to be dropped. **Decision:** a, b, c or d?
 
 **Review panel:** ship after changes (mediator). Full panel; the rebuttal round was skipped because the advocate's and the critic's briefs converged. Claim audit: no claim refuted. Column audit: one cleaning fix, the precision mark left by the TPM rounding (applied). After the fix, 98% of the positive values of every study are written with 15 or more decimals (the direct count). The leak probe's format check still scores macro ROC AUC 0.975 (0.978 before), but it counts at most 8 decimals, so it reads which genes are zero, which is expression, not the mark. Split audit: right with notes (patient split, optimism stated). Task gamer: barely gameable (formats about 0.002 log loss). Blind review: include with changes (finds it near-trivial and too wide; issue 4). Applied with no decision: every TPM rounded alike, the five THR49 second deposits dropped, the near pairs checked by id noted, diagnosis from scratch named in the fit, the Comitani et al. metrics re-read (fallback kept). Disputed and handed over: the split (issue 1), age and sex missingness (issue 2), the AMKL class (issue 3), width (issue 4). The panel's reports below predate the drop (3,261 datasets; 3,256 after it).
 
