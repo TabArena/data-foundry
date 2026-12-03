@@ -73,6 +73,8 @@ CC (2026-12-02, Andrej): the raw count blocks of the sensor (sample, dark and wh
 
 CC (2026-12-02, Andrej): the declared horizon is checked: the split gets six windows: weeks 4 to 8 and week 3 from its second day, each three days long with the three-day gap, trained on 30.6% to 86.8% of the rows; week 4 (47.8%) and week 3 (30.6%) are the curator's exception to the half-data floor, granted because the source's own real-time evaluation trained on week 1 alone (horizon H, discuss, Reply (c)).
 
+CC (2026-12-03, Andrej): the declared horizon (one measurement week of 3 days, five windows starting 2017-07-25, 2017-07-11, 2017-06-27, 2017-06-13 and 2017-06-08, a three-day gap) is checked: each window holds one of the trial's sampling bursts whole, the gap is the laboratory's delay, and week 4 (47.8%) stays the curator's exception to the half-data floor; the window of week 3 from its second day (30.6%) is dropped so no window comes near the 30% floor (horizon H, change, Option B).
+
 **Assessment (AI, 2026-12-01):** applying the marks of 2026-12-01. Metric: the preprint (Diaz-Olivares et al. 2020, bioRxiv 10.1101/2020.06.02.129742) defines RMSEP as the test residuals "combined into a root-mean-square error of prediction"; Table 4 reports RMSEP and R2 only, the real-time fat RMSEP 0.0826% without the per-cow bias correction, which is a separate analysis; the data paper fits no model. Mean over the four windows against pooled over their milkings: ridge 0.0998 / 0.1055, PLS-15 0.1125 / 0.1162, PLS-30 on the first derivative 0.1017 / 0.1072. Issue 1 (still open): on the four windows, spectrum inputs only, ridge / PLS-15 / PLS-30 on the first derivative: rebuilt spectrum 0.0998 / 0.1125 / 0.1017; with the three count blocks beside it 0.1556 / 0.1178 / 0.1399; the blocks alone 0.2261 / 0.1178 / 0.1400; log10 of sample, dark and white 0.1922 / 0.1082 / 0.1327; log10 of sample - dark and white - dark 0.1173 / 0.1160 / 0.1003; no input with the blocks better by more than 1.2 standard errors of a bootstrap over test cows. Horizon (still open): with the 30% floor, week 4 (59 test milkings, train 47.8%) and week 3 from 2017-06-03 (50, 30.6%) can become windows; week 3 whole trains on 25.8%, week 2 on 18.2-24.6%; per-day or per-session windows inside a week share the week's training side (the days lie within the three-day gap), so at most six training sides exist at or above 30%.
 
 ## Review
@@ -117,31 +119,33 @@ rows). The priority moves from 3 to 4 (gap 0, use case +, source +, shape +, ris
 **Horizon:**
 
 * **Verdict:** keep one measurement week per window, refitted about every week or fortnight, with a three-day gap, in
-  six windows: weeks 4 to 8 and week 3 from its second day (medium confidence): the gap is the source's laboratory
-  delay, but no source gives a refit cadence. Written in the port onto main (AI, 2026-12-01), since the curator now
-  signs off the horizon of every temporal dataset[^h-s12]; the six windows are the curator's decision of 2026-12-02.
-* **Length:** one measurement week of the trial (its samples taken over 1 to 3 days), the unit the trial sampled in;
-  each window runs three days from its start and holds the week's samples from that day on. The test weeks are 5 to 14
-  days apart, so the calibration is refitted about every week or fortnight, where a farm gets references from milk
-  recording every 4 to 6 weeks.
+  five windows: weeks 4 to 8, each holding one sampling burst whole (medium confidence): the gap is the source's
+  laboratory delay, but no source gives a refit cadence. Written in the port onto main (AI, 2026-12-01), since the
+  curator now signs off the horizon of every temporal dataset[^h-s12]; the five windows are the curator's decision of
+  2026-12-03 (six from 2026-12-02 to 2026-12-03).
+* **Length:** one measurement week of the trial, the unit the trial sampled in: the trial took eight bursts of samples,
+  one per week, with no milking between them; weeks 2 to 8 each lasted 22 to 46 hours (two or three calendar days),
+  week 1 85 hours, with 1.3 to 12.9 days between bursts. Each window runs three days from a burst's start and holds
+  that burst whole. The test weeks start 5 to 14 days apart, so the calibration is refitted about every week or
+  fortnight, where a farm gets references from milk recording every 4 to 6 weeks.
 * **Gap:** three days, the laboratory's delay ("within no more than three days", data paper section 3.1); weeks 4 to 8
-  start 4 to 13 days after the last milking before them, so there the gap removes no row. Week 3 began one day after
-  week 2 ended, so its window starts on its second day: the gap keeps out the rest of week 2 and week 3's first day
-  (2017-06-02, 29 milkings, tested in no window).
+  start 4 to 13 days after the last milking before them, so the gap removes no row. Week 3 began 1.3 days after week 2
+  ended, so with the gap its whole burst would train on week 1 alone (25.8%); it is not tested.
 * **Time frame:** May to July 2017, the eight weeks of the trial. The source's own real-time evaluation trained once on
-  week 1 (26.4%) and tested weeks 2 to 8; here six windows walk back from week 8 (from 2017-07-25, 07-11, 06-27, 06-13,
-  06-08 and 06-03; 162, 168, 84, 166, 59 and 50 milkings), trained on 86.8, 73.0, 66.2, 52.6, 47.8 and 30.6% of the
-  rows, the windows of week 4 and week 3 under the curator's exception for a training share under half (down to 30%).
-  6 windows against the 30 splits an IID split of 1,224 milkings would get[^h-s15]: with the laboratory's delay kept,
-  the trial's eight sampling bursts give no more training sides at or above 30%.
+  week 1 (26.4%) and tested weeks 2 to 8; here five windows walk back from week 8 (from 2017-07-25, 07-11, 06-27, 06-13
+  and 06-08; 162, 168, 84, 166 and 59 milkings), trained on 86.8, 73.0, 66.2, 52.6 and 47.8% of the rows, the window
+  of week 4 under the curator's exception for a training share under half (down to 30%); weeks 1 to 3 (585 milkings)
+  only train. 5 windows against the 30 splits an IID split of 1,224 milkings would get[^h-s15]: with one burst per
+  window, the laboratory's delay kept and no window under 30%, the trial's eight sampling bursts give no more training
+  sides.
 * **Options:**
 
   | | Option | What it does | Test windows | Pro | Con |
   |---|---|---|---|---|---|
   | A | One week, three-day gap (implemented until 2026-12-02) | weeks 5 to 8, each tested on every earlier week | 4 x 84-168 milkings, trained on 644-1,062 | the calibration maintenance the source asks for; every window trains on more than half | 4 of the 30 splits targeted; the fortnightly refit is ours |
-  | B | As A, week 4 added | weeks 4 to 8, week 4 under your exception for a training share under half | 5 windows, week 4 trained on 47.8% (about 59 test milkings) | one more window | a window trained on under half the rows |
+  | B | As A, week 4 added (implemented) | weeks 4 to 8, week 4 under your exception for a training share under half | 5 windows, week 4 trained on 47.8% (about 59 test milkings) | one more window | a window trained on under half the rows |
   | C | The source's protocol | train on week 1 only, test weeks 2 to 8 | 1 split | the source's real-time evaluation | one split, trained on about a quarter of the rows; tests no calibration update |
-  | D | As B, week 3 from its second day added (implemented) | weeks 4 to 8 and week 3 from 2017-06-03, weeks 4 and 3 under your exception for a training share under half | 6 x 50-168 milkings, trained on 30.6-86.8% (week 4 47.8%, week 3 30.6%) | the most training sides the data hold at or above 30% with the laboratory's delay; closest to the source's few-to-many protocol | two windows trained on under half; week 3's first day (29 milkings) tested in no window |
+  | D | As B, week 3 from its second day added (implemented 2026-12-02 to 2026-12-03) | weeks 4 to 8 and week 3 from 2017-06-03, weeks 4 and 3 under your exception for a training share under half | 6 x 50-168 milkings, trained on 30.6-86.8% (week 4 47.8%, week 3 30.6%) | the most training sides the data hold at or above 30% with the laboratory's delay; closest to the source's few-to-many protocol | two windows trained on under half; week 3's first day (29 milkings) tested in no window |
 
 * **Recommendation:** A: the trial's weeks are the only time unit the source gives, and every window keeps half the
   rows. With A, accept the warning `splits_dimensions_off_protocol` of today's check (4 windows against the 30
@@ -231,6 +235,10 @@ rows). The priority moves from 3 to 4 (gap 0, use case +, source +, shape +, ris
 **Andrej (2026-12-02, discuss):** Reply (c): Add week 4 and week 3 from its second day. This seems like the most reasonable trade-off with fewer exceptions than e.
 
 **Resolved (2026-12-02, Andrej):** Reply (c), add week 4 and week 3 from its second day: six windows of one measurement week each, three days long with the three-day gap of the laboratory's delay, starting 2017-06-03, 2017-06-08, 2017-06-13, 2017-06-27, 2017-07-11 and 2017-07-25 (50, 59, 166, 84, 168 and 162 test milkings; trained on 30.6%, 47.8%, 52.6%, 66.2%, 73.0% and 86.8% of the rows). The two windows under half are the curator's exception to the half-data floor (down to 30%), granted by Andrej because the source's own real-time evaluation trained on week 1 alone (26.4%); week 3's first day (29 milkings) is tested in no window. In `dataset.py` the cutoffs, `task_summary.split`, the splits comment and the notes that named "the shipped windows" changed, and the definition accepts `splits_train_under_half` and `splits_dimensions_off_protocol` (6 of the 30 splits an IID split would get) with this decision; the record has the CC line. The cows seen in training: 98.7% of a window's test milkings on average (99.0% pooled). The dataset check passes and the task probe flags nothing on the six windows (linear beats the dummy on 6 of 6).
+
+**Andrej (2026-12-03, change):** Option B: As A, week 4 added. I now learned that the trial didn't sample continuously. It took eight bursts of samples, one per measurement week, each lasting 1 to 3 days, with 1 to 13 days between bursts and no milkings in between. A window holds one burst: it runs three days from its start, which covers a burst whole. Overall, I am now convinced that we shouldn't mess with the setup too much and keep 3 day gap and a week. To not go below 30% we choose B.
+
+**Resolved (2026-12-03, Andrej):** change, Option B, as A with week 4 added: five windows of one measurement week each, three days long with the three-day gap, starting 2017-06-08, 2017-06-13, 2017-06-27, 2017-07-11 and 2017-07-25 (59, 166, 84, 168 and 162 test milkings; trained on 47.8%, 52.6%, 66.2%, 73.0% and 86.8% of the rows); the window of week 3 from its second day (30.6%) is gone, and weeks 1 to 3 only train. The burst facts hold on the deposit: eight bursts with no milking between them and none of one week inside another's span; weeks 2 to 8 lasted 22 to 46 hours (two or three calendar days), week 1 85 hours (2017-05-24 19:43 to 05-28 08:51, five calendar days), so "1 to 3 days" holds for weeks 2 to 8 and every tested burst lies whole in its three-day window; 1.3 to 12.9 days between bursts. In `dataset.py` the cutoffs, `task_summary.split` and the splits comment changed, a curation note gives the bursts, and the accepted warnings now name week 4 alone under half (`splits_train_under_half`, 47.8%) and 5 of the 30 splits (`splits_dimensions_off_protocol`) with this date. The cows seen in training: 98.5% of a window's test milkings on average (98.9% pooled). The record has the CC line. The dataset check passes (0 errors, 0 warnings) and the task probe flags nothing on the five windows (linear beats the dummy on 5 of 5).
 
 **Issues for Lennart:**
 

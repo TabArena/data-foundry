@@ -99,9 +99,9 @@ class MilkNirComposition(AbstractCuratedDataset):
             "the previous milking."
         ),
         split=(
-            "Each test window is one later week of measurements (six windows: weeks 4 to 8 and week 3 from its second "
-            "day); the model trains on every milking more than three days earlier, as a calibration maintained with "
-            "the references received so far."
+            "Each test window is one later week of measurements, the trial's sampling burst of that week (five windows: "
+            "weeks 4 to 8); the model trains on every milking more than three days earlier, as a calibration "
+            "maintained with the references received so far."
         ),
         changes=(
             "We rebuild the spectrum from the sensor's raw counts with each milking's own references, as the deposit's "
@@ -153,6 +153,7 @@ class MilkNirComposition(AbstractCuratedDataset):
 
         - Prediction point: the end of the sensor's cycle after a milking on the robot. The sensor reads the milk sample 39 to 107 seconds after the end of milking and that milking's dark and white references after it (54 to 122 and 71 to 144 seconds; the data paper says before), so every reading of a milking exists 144 seconds after it ends; the laboratory reference of that sample is still days away ("within no more than three days", data paper section 3.1). Known then: the spectrum, the cow, the milk yield, the interval since the previous milking and the clock times (USE-3, USE-6).
         - Target: `Fat` (milk fat, % w/w; MCC Vlaanderen, CombiFoss FT+, ISO 9622), renamed `fat_percent`, unchanged. One target per task: protein and lactose, also published, are other framings of the same spectra (CLEAN-18) and not built. The screening read 402 fat values in the NIR benchmark of Reiter et al. 2026 (arXiv 2605.21544); the deposit has a fat value on all 1,224 rows, and no missing value in any column.
+        - Sampling: the sensor read only when the feeding trial took a laboratory sample, in eight bursts, one per measurement week (`SET`), with no milking in the deposit between bursts and none of one week inside another's span. Weeks 2 to 8 each lasted 22 to 46 hours over two or three calendar days (59 to 190 milkings), week 1 85 hours (2017-05-24 19:43 to 05-28 08:51, 316 milkings); 1.3 to 12.9 days lie between the end of one burst and the start of the next (weeks 5 to 8 about two weeks apart). A test window of three days from a burst's start holds that burst whole (splits comment).
         - The other laboratory values of the same sample (`Prot`, `Lact`, `SCC`, `Urea`) are dropped: they come from the same reference analysis as the target and are not known when the sensor reads (LEAK-10).
         - The spectrum, rebuilt from the deposit's raw counts: per pixel, (`Trans_Sample` - `Trans_Dark`) / (`Trans_White` - `Trans_Dark`) with the milking's own dark and white readings, the referencing against a Spectralon white and a black dark standard that the data paper describes for each sample ("with its corresponding white and dark reference") and the preprint names as the default ("a pair ... every time a milk sample spectrum was recorded"). The ratio is positive on every cell (0.0011 to 8.01; white - dark at least 185 counts), so nothing is clipped. The source reads these values as percent transmittance (Table 1's "%"; its absorbance of 4 to 5 at 1450 nm is log10(100/T)), so an absorbance taken from them is lower by a constant 2. State `raw`: referencing only, no smoothing, baseline, scatter correction or derivative. Declared as a spectrum (`special_features`, CLEAN-26).
         - The axis: the columns are `nir_<nm>` on the source's nominal axis 960 + 2.86 (p - 1) nm for pixel p, from the data paper (Table 1 note b: 256 pixels of a Carl Zeiss 1.7-256 plane grating spectrometer with a cooled InGaAs array, "distributed across a wavelength range of 960 nm to 1690 nm, at a resolution of 2.86 nm per pixel"), pixel 1 at the short-wavelength end. The source publishes no per-pixel calibration of the array, so the axis is nominal; it puts the window the source removed for its very low transmittance (1360 to 1500 nm, the preprint's Methods) at the pixels whose median transmittance is below 0.03, 1360 to 1492 nm, within about one pixel.
@@ -184,13 +185,13 @@ class MilkNirComposition(AbstractCuratedDataset):
         splits=TemporalSplits(
             window=3,
             unit="days",
-            cutoffs=("2017-06-03", "2017-06-08", "2017-06-13", "2017-06-27", "2017-07-11", "2017-07-25"),
+            cutoffs=("2017-06-08", "2017-06-13", "2017-06-27", "2017-07-11", "2017-07-25"),
             gap=3,
         ),
     )
     split_leaf = "L-ORDER.windows"
     splits_comment = """
-        Six test windows, each one measurement week of the trial: weeks 8 (from 2017-07-25), 7 (from 2017-07-11), 6 (from 2017-06-27), 5 (from 2017-06-13) and 4 (from 2017-06-08), and week 3 from its second day (2017-06-03), each window three days from its start, which holds the week's samples from that day on, taken over 1 to 3 days (162, 168, 84, 166, 59 and 50 milkings). Each trains on every milking more than three days before the window starts (1,062, 894, 810, 644, 585 and 374 milkings: 86.8%, 73.0%, 66.2%, 52.6%, 47.8% and 30.6% of the rows), the calibration maintenance the source asks for ("how to maintain them in time", data paper section 1; the research article: "By adding new samples to the calibration set ... the models can be made robust"). The test weeks are 5 to 14 days apart, so the calibration is refitted about every week or fortnight; on a farm the references come from milk recording every 4 to 6 weeks. A three-day gap stands for the laboratory's delay ("within no more than three days"); weeks 4 to 8 start 4 to 13 days after the last milking of the week before them, so there the gap removes no row. Week 3 began one day after week 2 ended, so its window starts on its second day: the gap then keeps out the rest of week 2 and week 3's first day (2017-06-02, 29 milkings, tested in no window), and the window trains on week 1 and week 2's first day. Two windows train on under half the rows, the curator's exception to the half-data floor down to 30% (SPLIT-14), granted by Andrej (2026-12-02): week 4 on 47.8% and week 3 on 30.6%, because the source's own real-time evaluation trained on week 1 alone (308 of 1,165 samples, 26.4%) and tested the seven later weeks, so a few-to-many calibration is the source's own setting; they add the two earliest calibration updates. The source's protocol itself (train on week 1, test weeks 2 to 8) is one split, under the 30% floor. An IID split of the 1,224 milkings would get 30 splits (SPLIT-15); the six windows are the most training sides the trial's eight sampling bursts give at or above 30% with the laboratory's delay kept: windows per day or per session inside a week share the week's training side (a week's days lie within the three-day gap of one another), and week 3 whole or week 2 would train on under 30% (25.8%, 18.2 to 24.6%). The cows recur across the windows, as on a farm: 98.7% of a window's test milkings on average (99.0% pooled) are of a cow seen in training, all of them in the windows of weeks 3, 4, 5 and 8; four cows that calved during the trial appear only in weeks 6 to 8 and are new to the model in their first test window.
+        Five test windows, each one measurement week of the trial: weeks 8 (from 2017-07-25), 7 (from 2017-07-11), 6 (from 2017-06-27), 5 (from 2017-06-13) and 4 (from 2017-06-08). The trial did not sample continuously: it took eight bursts of samples, one per measurement week, with no milking in the deposit between them; weeks 2 to 8 each lasted 22 to 46 hours (two or three calendar days), week 1 85 hours (2017-05-24 to 05-28), and 1.3 to 12.9 days lie between the end of one burst and the start of the next. A window runs three days from its start and holds one burst whole (162, 168, 84, 166 and 59 milkings). Each trains on every milking more than three days before the window starts (1,062, 894, 810, 644 and 585 milkings: 86.8%, 73.0%, 66.2%, 52.6% and 47.8% of the rows), the calibration maintenance the source asks for ("how to maintain them in time", data paper section 1; the research article: "By adding new samples to the calibration set ... the models can be made robust"). The test weeks start 5 to 14 days apart, so the calibration is refitted about every week or fortnight; on a farm the references come from milk recording every 4 to 6 weeks. A three-day gap stands for the laboratory's delay ("within no more than three days"); weeks 4 to 8 start 4 to 13 days after the last milking of the week before them, so the gap removes no row. Weeks 1 to 3 (585 milkings) only train. Week 4 trains on under half the rows (47.8%), the curator's exception to the half-data floor (SPLIT-14), granted by Andrej (2026-12-02, kept 2026-12-03): the source's own real-time evaluation trained on week 1 alone (308 of 1,165 samples, 26.4%) and tested the seven later weeks, so a few-to-many calibration is the source's own setting. Week 3 is not tested (the curator's decision of 2026-12-03): it began 1.3 days after week 2 ended, so with the three-day gap its whole burst trains on week 1 alone (25.8%, under the 30% floor), and a window from its second day (30.6%) would cut the burst and test it only in part. The source's protocol itself (train on week 1, test weeks 2 to 8) is one split, under the 30% floor. An IID split of the 1,224 milkings would get 30 splits (SPLIT-15); five windows of one burst each are what the trial's sampling bursts give with the laboratory's delay kept and no window under 30%: windows per day or per session inside a week share the week's training side (a week's days lie within the three-day gap of one another), and week 2 would train on 18.2 to 24.6%. The cows recur across the windows, as on a farm: 98.5% of a window's test milkings on average (98.9% pooled) are of a cow seen in training, all of them in the windows of weeks 4, 5 and 8; four cows that calved during the trial appear only in weeks 6 to 8 and are new to the model in their first test window.
     """
     special_features = (
         Spectrum(
@@ -212,16 +213,16 @@ class MilkNirComposition(AbstractCuratedDataset):
     )
     accepted_check_warnings = {
         "splits_train_under_half": (
-            "Granted by the curator (Andrej, 2026-12-02): week 4 (from 2017-06-08) trains on 47.8% and week 3 from its "
-            "second day (from 2017-06-03) on 30.6% of the milkings, beside weeks 5 to 8 on 52.6 to 86.8%; the source's "
-            "own real-time evaluation trained on week 1 alone (26.4%) and tested the later weeks, so a few-to-many "
-            "calibration is the source's setting, and the two windows add the earliest calibration updates."
+            "Granted by the curator (Andrej, 2026-12-02, kept 2026-12-03): week 4 (from 2017-06-08) trains on 47.8% of "
+            "the milkings, beside weeks 5 to 8 on 52.6 to 86.8%; the source's own real-time evaluation trained on week "
+            "1 alone (26.4%) and tested the later weeks, so a few-to-many calibration is the source's setting, and the "
+            "window adds the earliest whole-burst calibration update above the 30% floor."
         ),
         "splits_dimensions_off_protocol": (
-            "6 of the 30 splits an IID split would get (Andrej, 2026-12-02): the trial sampled in eight bursts, and "
-            "with the laboratory's three-day delay as the gap and the 30% floor they give at most six training sides; "
-            "windows per day or session inside a week share the week's training side, and earlier windows would train "
-            "on under 30%."
+            "5 of the 30 splits an IID split would get (Andrej, 2026-12-03): the trial sampled in eight bursts, one "
+            "per measurement week, with no milking between them; with one burst per window, the laboratory's "
+            "three-day delay as the gap and no window under 30%, they give five training sides; windows per day or "
+            "session inside a week share the week's training side, and earlier whole bursts would train on under 30%."
         ),
     }
 
