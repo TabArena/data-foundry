@@ -1,5 +1,13 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-03, `cesnet_quic22_service_classification_1m`: three diverse one-day windows (no container built)
+
+- Split (Andrej): three one-day test windows, each after a one-day gap, in place of the twelve days of 16 to 27
+  November 2022: Thursday 17 November (the public holiday), Tuesday 22 November (a working day) and Sunday 27
+  November (a weekend day, the newest); train 59.7% to 96.4% of the service flows (83.8M to 135.4M rows), test 500k
+  each. 26 November lies in no split, so the frame holds 135,926,482 rows.
+- Kept as implemented (Andrej): plain log loss; the whole-flow columns at the export point.
+
 ## 2026-12-02, `ember2024_malware_detection_1m`: label-delay gap, spread windows, partial ROC AUC (no container built)
 
 - Split (Andrej): three windows of four release weeks, from 11 Aug, 29 Sep and 17 Nov 2024, each after a 13-week
