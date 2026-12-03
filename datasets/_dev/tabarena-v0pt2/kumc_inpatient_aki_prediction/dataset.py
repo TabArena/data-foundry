@@ -28,7 +28,7 @@ DICTIONARY_FILE = "AKI_dataset_attributes_map.xlsx"
 # The 22 attributes that are no yes/no flag, by their dictionary id (labs by the test's name).
 BASE_NAMES = {
     "age": "age_band",
-    "race": "race_code",
+    "race": "race",
     "gender": "sex",
     "bmi": "bmi_band",
     "diastolic": "diastolic_bp_band",
@@ -59,6 +59,16 @@ RENAMES = {
     "comorbidity_diabetes_w_ccs": "comorbidity_diabetes_w_ccs_or_none",
 }
 VITAL_COLUMNS = ["bmi_band", "diastolic_bp_band", "systolic_bp_band", "pulse_band", "temperature_band"]
+# BMI and blood pressure in the bands of the authors' earlier study, in its order; the mapping of codes to bands is
+# inferred from the data without the target (curation notes). The study prints the top bands as "<30.0", "<100" and
+# ">160"; the bands below end at 29.9, 99 and 159, so these are the values at or above 30.0, 100 and 160.
+ORDERED_VITAL_LABELS = {
+    "bmi_band": {1: "<18.5", 2: "18.5-24.9", 3: "25.0-29.9", 4: ">=30.0"},
+    "diastolic_bp_band": {1: "<80", 2: "80-89", 3: "90-99", 4: ">=100"},
+    "systolic_bp_band": {1: "<120", 2: "120-139", 3: "140-159", 4: ">=160"},
+}
+# Pulse and temperature: the counts contradict the study's band order, so they stay unordered codes (curation notes).
+CODED_VITALS = ["pulse_band", "temperature_band"]
 # Labs: "present and normal", "present and abnormal" or "unknown" (paper, Methods); which code is which is read from
 # the data (curation notes, Decisions): 0 is the unknown state, 1 normal, 2 abnormal.
 LAB_LABELS = {1: "normal", 2: "abnormal"}
@@ -66,6 +76,8 @@ LAB_LABELS = {1: "normal", 2: "abnormal"}
 SEX_LABELS = {1: "female", 2: "male"}
 # Six age bands, youngest first; the edges are inferred from the authors' earlier study (curation notes).
 AGE_LABELS = {1: "18-25", 2: "26-35", 3: "36-45", 4: "46-55", 5: "56-64", 6: "65+"}
+# Race in the words of the authors' earlier study, in its order; the mapping is inferred from the shares (notes).
+RACE_LABELS = {1: "White", 2: "African American", 3: "Asian", 4: "Other"}
 # The flag blocks of the dictionary, by id prefix: the stay's base APR-DRG and comorbidities (UHC discharge abstract),
 # and the medical history (ICD-9 codes up to the admission day grouped by AHRQ CCS).
 FLAG_PREFIXES = {"DRG": "admission_drg_", "COM": "comorbidity_", "CCS": "history_ccs"}
@@ -193,13 +205,14 @@ class KumcInpatientAkiPrediction(AbstractCuratedDataset):
         ),
         split=(
             "Random stays, so the test data stands for new admissions of the same hospital and years. The file has no "
-            "dates and no patient key, so one patient's repeat stays can fall on both sides."
+            "dates and no patient key, so one patient's repeat stays can fall on both sides, as returning patients "
+            "do for a hospital's model, which stores no patient ids."
         ),
         changes=(
-            "We decode the lab codes into normal and abnormal and the sex codes into female and male, set the codes "
-            "for a test or vital sign not taken to missing, and drop 27 columns of the discharge abstract a team does "
-            "not have at admission: a comorbidity that in part records this stay's kidney injury, and the 26 "
-            "diagnosis groups defined by a procedure done in the stay."
+            "We put the lab, sex, race, BMI and blood-pressure codes into words (inferred from the data and the "
+            "authors' earlier study), set codes for a test or vital sign not taken to missing, and drop 27 "
+            "discharge-abstract columns a team lacks at admission: a comorbidity that in part records this stay's "
+            "kidney injury and the 26 diagnosis groups defined by a procedure done in the stay."
         ),
         fit="approximate",
         fit_reason=(
@@ -265,10 +278,10 @@ class KumcInpatientAkiPrediction(AbstractCuratedDataset):
         - The other files of the deposit are other prediction points, not used: Perspective #1 anchors the data one day before the onset of AKI, a point "not available in a real-life clinical application" (Methods, "Relations between perspectives"); Perspective #3 is this file with the label cut to AKI within one day of admission (1,611 stays, the later cases counted as no AKI); Perspective #4 is the next-day risk one day after admission (72,846 stays).
         - Renamed the `X<i>` columns from the dictionary: the 22 measured attributes by hand, the flags as `admission_drg_`, `comorbidity_` and `history_ccs<code>_` with the dictionary's name (`column_names`); three names fixed by hand: `comorbidity_coagulopathy` (the dictionary's "Coagulopthy"), `admission_drg_head_trauma_w_coma_over_1_hr` ("HEAD TRAUMA W COMA >1 HR") and `comorbidity_diabetes_w_ccs_or_none` (below).
         - Labs (`lab_*`, 14): the paper codes each as "present and normal", "present and abnormal" or "unknown"; the dictionary gives each test's reference range ("Albumin:3.5–5.5", "Glucose:80–160", "TroponinI:0–0.06") and the states 0, 1, 2, but not which state is which. Read from the data without the target (Decisions): code 0 is the unknown state, 97% of the stays for ammonia and 72% for troponin I, tests run on few patients, against 6% for platelets; code 1 is normal, the majority of the measured values in all 14 tests (78% of measured platelets, 80% of glucose with its wide 80-160 range); code 2 is abnormal, far more common in 16 of 18 diagnoses that imply an abnormal value than in the other stays (lipase in pancreatitis 30.9% against 1.4%, troponin I in a heart attack treated by PCI 95.0% against 12.7%, glucose in a diabetes admission 87.8% against 19.1%). As a check only, code 2 has the higher AKI rate in 12 of 14 tests. Code 0 is set to missing (CLEAN-10; the source kept "unknown" because "information may be contained in the choice to not perform the measurement", which a missing value keeps), 1 and 2 decoded to `normal` and `abnormal` (CLEAN-12).
-        - Vitals (`*_band`, 5): banded as in the earlier study (Cheng et al. 2017, Table 2: BMI <18.5, 18.5-24.9, 25-29.9, >=30; diastolic <80, 80-89, 90-99, >=100; systolic <120, 120-139, 140-159, >=160; pulse <50, 50-65, 66-80, 81-100, >100; temperature <95.0, 95.0-97.6, 97.7-99.5, 99.5-104.0, >104.0 °F; each with an unknown state). Code 0 is the unknown state (75 stays in blood pressure and pulse, 123 in temperature, 72 of them in all four; 5,111 in BMI) and is set to missing; the other codes ship as integers. Which code is which band is not documented. For BMI and blood pressure the data agrees with the table's order without the target: 92% of the stays with the obesity comorbidity are in BMI code 4 (37% of all), 20.7% of those with weight loss in code 1 (3.3% of all); the diastolic shares 71.8/19.5/7.1/1.4% fit the four bands; hypertension shifts systolic stays to codes 3-4 (28.9% against 21.3%). For pulse and temperature the counts contradict the table's order (pulse code 1 holds 16% of the stays, where the first band is under 50 beats per minute; temperature code 2 holds 80%, where the second band is 95.0-97.6 °F). All five stay unordered codes (CLEAN-14).
+        - Vitals (`*_band`, 5): banded as in the earlier study (Cheng et al. 2017, Table 2: BMI <18.5, 18.5-24.9, 25-29.9, >=30; diastolic <80, 80-89, 90-99, >=100; systolic <120, 120-139, 140-159, >=160; pulse <50, 50-65, 66-80, 81-100, >100; temperature <95.0, 95.0-97.6, 97.7-99.5, 99.5-104.0, >104.0 °F; each with an unknown state). Code 0 is the unknown state (75 stays in blood pressure and pulse, 123 in temperature, 72 of them in all four; 5,111 in BMI) and is set to missing. Which code is which band is not documented. For BMI and blood pressure the data agrees with the table's order without the target: 92% of the stays with the obesity comorbidity are in BMI code 4 (37% of all), 20.7% of those with weight loss in code 1 (3.3% of all); the diastolic shares 71.8/19.5/7.1/1.4% fit the four bands; hypertension shifts systolic stays to codes 3-4 (28.9% against 21.3%). So `bmi_band`, `diastolic_bp_band` and `systolic_bp_band` ship as ordered categories with the study's band labels, the mapping inferred as the age labels are (CLEAN-14, the curator's call of 2026-12-03); the study prints the top bands as "<30.0", "<100" and ">160", read as at or above 30.0, 100 and 160 since the bands below end at 29.9, 99 and 159. For pulse and temperature the counts contradict the table's order (pulse code 1 holds 16% of the stays, where the first band is under 50 beats per minute; temperature code 2 holds 80%, where the second band is 95.0-97.6 °F), so `pulse_band` and `temperature_band` stay unordered integer codes.
         - `age_band`: six bands, an ordered category labelled 18-25, 26-35, 36-45, 46-55, 56-64 and 65+, the edges inferred: the authors' earlier study at the same hospital (Cheng et al. 2017, Table 3) bands its 18- to 64-year-olds this way, and the shares of codes 1-5 among them (8.8/14.1/16.8/28.1/32.2%) match its 8.5/14.6/17.3/28.9/30.7% within 1.5 points; code 6 is then 65 and older (this cohort has no upper age). The order rests on facts without the target (CLEAN-14): the counts rise with the code (4,953 to 20,789), as an adult inpatient population does with age, and stays with a pregnancy or delivery in the history fall from 4.3% in codes 1 and 2 to 0.9% in code 3, 2 of 33,882 stays in codes 4 and 5, and none in code 6.
         - `sex`: decoded 1 `female`, 2 `male`, read from sex-specific diagnoses without exception: all 1,553 stays with prostate hyperplasia in the history are code 2, all 413 operations on the uterus and adnexa code 1 (CLEAN-12).
-        - `race_code`: four codes without words in the deposit. The earlier study lists White, African American, Asian and Other (Cheng et al. 2017, Table 3), and the code shares 76.1/13.5/0.8/9.5% follow that order within 3 points (73.4/15.2/0.9/10.5%); kept as codes, the mapping being inferred (CLEAN-12).
+        - `race`: four codes without words in the deposit. The earlier study lists White, African American, Asian and Other (Cheng et al. 2017, Table 3), and the code shares 76.1/13.5/0.8/9.5% follow that order within 3 points (73.4/15.2/0.9/10.5%); decoded into those words, the mapping inferred from the shares as the age labels are (Asian and Other told apart by size alone; CLEAN-12, the curator's call of 2026-12-03).
         - The 253 flags are 0/1 categories (CLEAN-14).
         - `comorbidity_diabetes_w_ccs_or_none` (the dictionary's "Diabetes w/CCs") is set in 14,107 stays, 11,759 (83%) of them with no other comorbidity, and in 99.5% of the stays with no other comorbidity. Those 11,759 look nothing like diabetes (2.4% have an earlier diabetes record, against 64% of the other 2,348; 5.1% AKI). The deposit seems to store "no comorbidity" in this flag; a diabetic stay with no other comorbidity cannot be told from a stay with none, so the column ships as it is, renamed.
         - Dropped as known only after the prediction point (LEAK-10): the comorbidities and the admission diagnosis come from the University HealthSystem Consortium (now Vizient) data of the stay, a discharge abstract with no present-on-admission flag in the deposit. The source "presumed" both "to be available at admission"; its authors' earlier paper calls these data "well adjudicated, but not immediately available" (Cheng et al. 2017, Limitations). Untuned LightGBM, 5-fold ROC AUC on the 302 features: 0.7234.
@@ -279,7 +292,7 @@ class KumcInpatientAkiPrediction(AbstractCuratedDataset):
         - Selection, from the source: adults with a stay of at least 2 days and at least two creatinine values, excluding stays with eGFR below 60 or creatinine above 1.3 mg/dL within 24 hours of admission; of 179,370 stays of 96,590 patients, 76,957 (42.9%) remain (Methods). The length of stay, the second creatinine and the 24-hour values come after the prediction point, so a team at admission meets a wider population, with the short and the unmonitored stays (`Selection Bias`, named in the fit).
         - Duplicates kept (LEAK-18): 316 stays fall in 150 groups identical in all 275 features (166 copies beyond the first, 0.2%), 16 groups with both labels. Most are sparse profiles (median 1 flag set of 253, against 8 over all stays), distinct stays coded the same on coarse bands.
         - The split is forced (ForcedIIDFromTemporal, SPLIT-8): a hospital would train on earlier years and score new admissions, but the file has no dates (2007-2016, across the switch from ICD-9 to ICD-10) and no patient key, and the order of the rows within each label block is unrelated to the features (ROC AUC 0.52 and 0.50 for the first against the second half), so it ships as random stays. Against a dated split the score is likely optimistic by an unknown amount (nine years of practice and coding change); a dated release, which the full set behind the authors' data use agreement may be, should be split by time. The raw file lists the 7,259 AKI stays first; the base class shuffles.
-        - Repeat stays of one patient fall on both sides (SPLIT-29): the paper's 179,370 stays of 96,590 patients imply that 44-61% of the kept stays share a patient with another kept stay, and 16.6% of the rows have a likely stay of the same patient in the data (same sex and race, age band within one, at least 4 history flags, 80% of the history and comorbidity flags alike; 23 times the rate across sexes). Removing each test stay's likely twins from training costs untuned LightGBM 0.0015 ROC AUC (0.019 on the 13% of test stays that have one), a deep random forest 0.008 and logistic regression 0.0003, against random removals; the order of the models does not change. Under the dated split the use case implies, a returning patient's earlier stays would be in training anyway (SPLIT-13), so about half of this is legitimate.
+        - Repeat stays of one patient fall on both sides (SPLIT-29): the paper's 179,370 stays of 96,590 patients imply that 44-61% of the kept stays share a patient with another kept stay, and 16.6% of the rows have a likely stay of the same patient in the data (same sex and race, age band within one, at least 4 history flags, 80% of the history and comorbidity flags alike; 23 times the rate across sexes). Removing each test stay's likely twins from training costs untuned LightGBM 0.0015 ROC AUC (0.019 on the 13% of test stays that have one), a deep random forest 0.008 and logistic regression 0.0003, against random removals; the order of the models does not change. Under the dated split the use case implies, a returning patient's earlier stays would be in training anyway (SPLIT-13), so about half of this is legitimate. A later stay's history can hold an earlier stay's kidney injury (the history flag for acute and unspecified renal failure, CCS 157, in linked pairs whose partner lacks it: 4.8% with an AKI partner against 1.1%, about 65 pairs, under 1% of the AKI stays; z 3.2 against labels shuffled within risk strata, LEAK-44), and grouping the stays by the link's connected components costs untuned LightGBM 0.005 ROC AUC (0.021 on the linked test stays), an upper bound that also holds out the legitimate earlier stays. Verdict (LEAK-42): not recoverable, kept on both sides, the curator's call of 2026-12-03: a link from coarse bands and flags would be a calibrated guess, not an exact key, and a hospital's predictive model holds no patient ids, so the correlation between a returning patient's stays is natural and part of what the task should learn.
     """
 
     # Task
@@ -316,8 +329,18 @@ class KumcInpatientAkiPrediction(AbstractCuratedDataset):
         labs = [c for c in df.columns if c.startswith("lab_")]
         df = set_missing(df, {key: [0] for key in labs + VITAL_COLUMNS})
         df[VITAL_COLUMNS] = df[VITAL_COLUMNS].astype("Int64")
-        # Labs: 1 present and normal, 2 present and abnormal; sex and age bands in words (read from the data; notes).
-        df = decode(df, {**dict.fromkeys(labs, LAB_LABELS), "sex": SEX_LABELS, "age_band": AGE_LABELS})
+        # Labs: 1 present and normal, 2 present and abnormal; sex, age bands, race, BMI and blood-pressure bands in
+        # words (read from the data and the authors' earlier study; notes).
+        df = decode(
+            df,
+            {
+                **dict.fromkeys(labs, LAB_LABELS),
+                "sex": SEX_LABELS,
+                "age_band": AGE_LABELS,
+                "race": RACE_LABELS,
+                **ORDERED_VITAL_LABELS,
+            },
+        )
         # Duplicate rows stay: mostly sparse profiles of distinct stays (curation notes, LEAK-18).
         return df
 
@@ -325,8 +348,11 @@ class KumcInpatientAkiPrediction(AbstractCuratedDataset):
         flags = [c for c in df.columns if c.startswith(tuple(FLAG_PREFIXES.values()))]
         labs = [c for c in df.columns if c.startswith("lab_")]
         return FeatureTypes(
-            ordinal={"age_band": list(AGE_LABELS.values())},
-            categorical=["race_code", "sex", *VITAL_COLUMNS, *labs, *flags],
+            ordinal={
+                "age_band": list(AGE_LABELS.values()),
+                **{col: list(labels.values()) for col, labels in ORDERED_VITAL_LABELS.items()},
+            },
+            categorical=["race", "sex", *CODED_VITALS, *labs, *flags],
         )
 
     def _decisions(self, raw: dict[str, pd.DataFrame], df: pd.DataFrame) -> list[Decision]:

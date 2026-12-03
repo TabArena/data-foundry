@@ -55,6 +55,16 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (made: `comorbidity_renal_failure`, in part a code of this stay's AKI, and the 26 APR-DRG groups defined by a procedure done in the stay dropped as known only after admission, with their measured cost; the leak note rewritten with the late-coding test; the repeat-patient numbers and the split advice in the notes; the fit names the post-admission cohort filters and the missing admission creatinine, and the record carries `Selection Bias`; the metric reason; sex decoded, the age bands labelled on target-free reasons, the lab decoding led by the reference ranges, three names fixed; ROC AUC 0.705 untuned LightGBM on the 275 shipped features); disputed: LEAK-10 clause 2 (which procedure groups: settled, all 26 with APR-DRG 443; four untested comorbidities: the mediator's test shows no late signature, their keep is part of issue 1; the 35 medical groups and 26 remaining comorbidities: issue 1), CLEAN-12/CLEAN-14 (BMI and blood-pressure order: issue 2; race words: issue 3); for the curator: issues 1-3. Priority 2: gap -, use case - (fit approximate: no medications or admission creatinine, cohort cut after admission), source +, shape +, risk - (issue 1 keeps discharge-coded flags on a case-by-case call).
 
+CC (2026-12-03, Andrej): the 35 medical diagnosis groups and the 26 remaining comorbidities of the discharge abstract stay as features with the note and the late-coding test as its reason (review issue 1, ok, A).
+
+CC (2026-12-03, Andrej): BMI, diastolic and systolic blood pressure ship as ordered categories with the band labels of the authors' earlier study, the mapping inferred from the data; pulse and temperature stay codes (review issue 2, change, B).
+
+CC (2026-12-03, Andrej): race ships as White, African American, Asian and Other, the mapping inferred from the code shares (review issue 3, change, B).
+
+CC (2026-12-03, Andrej): the random split of stays stays, declared forced from the lost time order (review issue 4, ok, a).
+
+CC (2026-12-03, Andrej): one patient's repeat stays stay on both sides of the random split, no group from a rebuilt link: a link from the features would be a calibrated guess, not an exact key, and a hospital's predictive model holds no patient ids, so the correlation between a returning patient's stays is natural and part of what the task should learn (review issue 5, ok, A).
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it: the review panel's changes are made, with the calls open listed under For the curator. Admission-day risk of acute kidney
@@ -134,6 +144,8 @@ moment and the decision (Perspective #2, risk at admission); the label counts eq
    - C: as B, and drop every remaining `admission_drg_` column; `task_summary.known` and `fit_reason` without the diagnosis groups, `changes` (68 columns), the notes' counts (234 features, 212 flags); the same checks.
    - D: drop every remaining `admission_drg_` column only; `changes` (62 columns), the notes' counts (240 features, 218 flags), `task_summary.known` and `fit_reason` without the diagnosis groups; the same checks.
 
+   **Resolved (2026-12-03, Andrej):** the ok mark: as implemented (A), keep both blocks with the note. Nothing changed in dataset.py; CC line added.
+
    [^l10]: **LEAK-10** (Must; amended 2026-11-08): a feature holds only what existed at the prediction point; out is "a part, a consequence or another encoding of the target". Its second clause, "a case-by-case judgment of the curator, never a default": a value read later goes where its late cells can be located, and "where they cannot be located row by row, the values go when they may carry a gain (distribution_transformers_at_cauca_department) and stay with a note only when the part that can be traced shows none (onlinenewspopularity's keyword and self-reference counts)".
    [^l6]: **LEAK-6** (Must): "a confirmed leak goes even when small" (santander `has_*`, +0.003 AUC). The renal-failure flag was worth +0.0024 ROC AUC, 5 of 5 folds.
    [^ev2]: **EV-2** (Must): a measurement on the data outranks the source's primary documents, which outrank third-party pages.
@@ -159,12 +171,16 @@ moment and the decision (Perspective #2, risk at admission); the label counts eq
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Unordered codes (implemented) | the five `*_band` columns stay unordered integer codes, the evidence in the notes | no inferred mapping ships as fact; the default for a code without words | loses an order that is very likely right; unlike the age bands of the same file |
-     | B | Ordered BMI, diastolic, systolic with the study's labels | `bmi_band`, `diastolic_bp_band`, `systolic_bp_band` become ordered categories with the study's band labels; pulse and temperature stay codes | the order a clinician uses; readable; one standard with the age bands | the mapping is inferred from a sibling study, not stated by the deposit |
+     | A | Unordered codes | the five `*_band` columns stay unordered integer codes, the evidence in the notes | no inferred mapping ships as fact; the default for a code without words | loses an order that is very likely right; unlike the age bands of the same file |
+     | B | Ordered BMI, diastolic, systolic with the study's labels (implemented) | `bmi_band`, `diastolic_bp_band`, `systolic_bp_band` become ordered categories with the study's band labels; pulse and temperature stay codes | the order a clinician uses; readable; one standard with the age bands | the mapping is inferred from a sibling study, not stated by the deposit |
 
    * **Recommendation:** B, the mappings marked as inferred in the notes, as the age labels are. **Decision:** A or B?
 
    **Notes for the AI:** on B, in `dataset.py`: `BMI_LABELS = {1: "<18.5", 2: "18.5-24.9", 3: "25-29.9", 4: ">=30"}`, `DIASTOLIC_LABELS = {1: "<80", 2: "80-89", 3: "90-99", 4: ">=100"}`, `SYSTOLIC_LABELS = {1: "<120", 2: "120-139", 3: "140-159", 4: ">=160"}` (check Table 2: the claim audit read '>160' through a summary), decoded after `set_missing` and typed `ordinal` in `_feature_types`; pulse and temperature stay in `categorical`; rewrite the vitals bullet (inferred, with the evidence above); re-run `dataset check` and the dtype probes.
+
+   **Andrej (2026-12-03, change):** Option B: Ordered BMI, diastolic, systolic with the study's labels.
+
+   **Resolved (2026-12-03, Andrej):** change, option B, ordered BMI, diastolic and systolic bands with the study's labels. dataset.py: `bmi_band` <18.5, 18.5-24.9, 25.0-29.9, >=30.0; `diastolic_bp_band` <80, 80-89, 90-99, >=100; `systolic_bp_band` <120, 120-139, 140-159, >=160, each an ordered category; pulse and temperature stay unordered codes; the vitals bullet says the mapping is inferred. Table 2 of the earlier study prints the top bands as "<30.0", "<100" and ">160"; the bands below end at 29.9, 99 and 159, so the labels read them as at or above 30.0, 100 and 160. Dataset check: 0 errors, 0 warnings; the dtype probe flags the open top bands (`open_end`, as for `age_band`) and pulse and temperature as numeric codes, both as decided.
 
    [^c12]: **CLEAN-12** (Should; amended 2026-11-01, Lennart): "A code whose codebook says in words what it means is decoded into those words"; "A code with no words (an id, a detector column, an anonymized code) stays as shipped."
    [^c14]: **CLEAN-14** (Should; amended 2026-10-30, Lennart): an ordinal scale (a grade, a stage, binned ranges) "is decided case by case, categorical by default"; the order comes "from the context and logic, not from target information" (Lennart, 2026-10-31).
@@ -185,12 +201,16 @@ moment and the decision (Perspective #2, risk at admission); the label counts eq
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Keep `race_code` (implemented) | integer codes 1-4, the evidence in the notes | no inferred mapping ships as fact; the default for a code without words | unlike the age labels of the same file |
-     | B | `race` with White, African American, Asian, Other | the codes decoded into the study's words | readable; treats race and age alike | the mapping is inferred from shares, Asian (0.8%) and Other (9.5%) told apart by size alone |
+     | A | Keep `race_code` | integer codes 1-4, the evidence in the notes | no inferred mapping ships as fact; the default for a code without words | unlike the age labels of the same file |
+     | B | `race` with White, African American, Asian, Other (implemented) | the codes decoded into the study's words | readable; treats race and age alike | the mapping is inferred from shares, Asian (0.8%) and Other (9.5%) told apart by size alone |
 
    * **Recommendation:** B, the mapping marked as inferred in the notes, as the age labels are. **Decision:** A or B?
 
    **Notes for the AI:** on B, in `dataset.py`: `RACE_LABELS = {1: "White", 2: "African American", 3: "Asian", 4: "Other"}`, `BASE_NAMES["race"] = "race"`, decoded with the others in `_clean`, `race` in `categorical`; rewrite the race bullet (inferred, with the shares); re-run `dataset check` and the dtype probes.
+
+   **Andrej (2026-12-03, change):** Option B: race with White, African American, Asian, Other.
+
+   **Resolved (2026-12-03, Andrej):** change, option B, `race` with White, African American, Asian, Other. dataset.py: `race_code` renamed `race` and decoded into the study's words, an unordered category; the race bullet says the mapping is inferred from the shares. Dataset check: 0 errors, 0 warnings; the dtype probe flags nothing on `race`.
 
    [^c12r]: **CLEAN-12** (Should; amended 2026-11-01, Lennart): "A code whose codebook says in words what it means is decoded into those words"; "A code with no words (an id, a detector column, an anonymized code) stays as shipped."
 
@@ -214,6 +234,8 @@ moment and the decision (Perspective #2, risk at admission); the label counts eq
    * **Recommendation:** a: the coding switch and nine years of practice stand against assuming the relation flat, and the forced tag already names what stays untested. **Decision:** a, b or c?
 
    **Notes for the AI:** a keeps `split_leaf = "L-FORCED.random"` and the forced time basis. On b: `time_basis = TimeBasis("AssumedStationaryRelation", <the curator's reason, eight words or more, naming why time cannot be measured and what a dated release would test>, set_by=<curator>, on=<date>)` and `split_leaf = "L-FORCED.assumed-random"`; update the split bullet of the curation notes and `task_summary.split`. On c: the record's suggestion `No` with the `Not Representative` marker (leaf `L-FORCED.too-risky`), and the folder retired as the other retirements were. Re-run the split and time-basis tests.
+
+   **Resolved (2026-12-03, Andrej):** the ok mark: as implemented (a), random stays, forced. Nothing changed in dataset.py; CC line added.
 
    [^tree]: **SPLIT-36**: the split is decided by walking the split decision tree from the record's collection type; a clinical study for later patients at the same clinic with no recorded date takes the order and windows step, and an order that is lost leads to the forced step, whose questions on a reason and on the risk only a person answers. **SPLIT-34**: collection types.
    [^forced]: **SPLIT-8** and **SPLIT-32**: a forward use case without usable time ships a forced split whose time basis names why and what stays untested; a person may instead give a reason from the domain or the use case (`AssumedStationaryRelation`) where nothing can be measured, or decline the risk and retire the task.
@@ -286,6 +308,10 @@ moment and the decision (Perspective #2, risk at admission); the label counts eq
    - A: rewrite the repeat-stays bullet of `curation_comments` as the verdict "not recoverable" (no copies to drop: each stay has its own label), keeping the measured numbers and the half-legitimate reading; re-run `dataset check`.
    - B: build the link in `_clean` (sex, race, age band within one, at least 4 history flags, Jaccard 0.8 on the history and comorbidity flags), its connected components as a group column not shipped as a feature; declare grouped splits, `split_leaf` and the time basis `ForcedGroupedFromTemporal` with its reason; rewrite `task_summary.split`, the split and repeat-stays bullets; re-run `dataset check`, the leak and hidden-group probes, and the split tests.
    - C: drop all but the first stay (in file order within each label block, so by a rule blind to the label) of each component; report the rows dropped by label and the AKI share before and after; rewrite `task_summary.row` and the counts; the same checks.
+
+   **Andrej (2026-12-03, ok):** Because the key would be calibrated and not at all exact it makes more sense to assume returning patients visits correlations are natural and part of what we want to learn, e.g., because patient IDs are not stored in a hospital for predictive ML.
+
+   **Resolved (2026-12-03, Andrej):** the ok mark: as implemented (A), random stays, the link not recoverable, against the recommendation B: a link rebuilt from the features would be a calibrated guess, not an exact key, and a hospital's predictive model holds no patient ids, so the correlation between a returning patient's stays is natural and part of what the task should learn. dataset.py: the repeat-stays bullet names this verdict (LEAK-42) with the carried-label test and the grouped gap of 2026-12-01; `task_summary.split` says returning patients fall on both sides, as for a hospital's model. Dataset check: 0 errors, 0 warnings.
 
    [^e42]: **LEAK-42** (Must): repeats of a unit the data does not record get one of four verdicts in the notes (natural, entity fix, temporal fix, not recoverable); "A key or an order rebuilt from the features is a discussion point for the curator, decided case by case by how certain the evidence is that it holds."
    [^e24]: **SPLIT-24** (Must): group on a true id or one constructed from the data, exactly or "by a calibrated link" whose match rule comes "from how the data were recorded ... never from the score", with a chance rate (**LEAK-43**); "Never on a similarity-threshold cluster".
