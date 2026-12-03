@@ -69,7 +69,7 @@ CC (2026-12-02, Andrej): acute megakaryoblastic leukaemia stays a class of its o
 The panel's two fixes are applied. Every expression value is now rounded the same way. Our first fix had rounded only TCGA's and TARGET's values, which left them with more written decimals than the other studies, a mark of the source study that a model could read. And the five second deposits (THR49) of NCI sarcoma tumours, linked to their first deposit by similarity only, are dropped: 5 of 3,261 datasets, 3,256 remain. The scores
 are optimistic for a new hospital, because diagnosis and study are entangled (issue 1).
 
-**Main points:** Confirm the patient split with its stated optimism (decide with `tcga_pancancer_tumor_type` and
+**Main points:** Choose between the patient split with its stated optimism and holding out the partner hospitals (issue 1 D, added 2026-12-03) (decide with `tcga_pancancer_tumor_type` and
 `cns_tumor_methylation_classification`), keep age and sex although their missingness follows the study, keep
 acute megakaryoblastic leukaemia as a class beside acute myeloid leukaemia, and keep every gene. Recheck (2026-12-01, for Andrej): issues 6, 7, 8 and 9 (`Selection Bias` for settled diagnoses of research cohorts, the split's declared basis when a new hospital sends the tumour, the `Class-dependent Recording` marker with the classes one study holds, the 155 relapse and post-treatment samples whose diagnosis was already known).
 
@@ -97,6 +97,7 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
      | A | Patient split, optimism stated (implemented) | 10 x 3-fold grouped by patient; the splits comment gives the 0.984 to 0.85 drop | every class trained and tested; matches the sarcoma call | scores optimistic for a new hospital |
      | B | Split by study | hold out whole studies | stands for a new hospital | 11 of 27 classes come 90% or more from one study and leave training when it is tested |
      | C | A as shipped plus a cross-study variant | a second dataset over the classes several studies hold | measures transfer across studies | a second dataset to curate; fewer classes |
+     | D | Partner hospitals held out | the research studies always train; the 11 Treehouse partner hospitals are tested in five held-out sets (TH40, TH27, TH03, TH02 + TH34, TH06 + TH38 + TH16 + TH04 + TH44 + TH46), each at least 33 datasets | tests a new hospital with a clinic's case mix; every class trains in every split | 300 of 3,256 datasets scored, 23 classes; 5 splits instead of 30; a split no definition has used yet |
 
    **Andrej (2026-12-02, discuss):** In general, this sounds too optimistic. Think about whether such a good performance even is realistic for this task
 
@@ -135,9 +136,34 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
      - 588 datasets cannot be scored with their study held out: cervical, breast, melanoma and the dysembryoplastic tumour (one study each) and almost all of the megakaryoblastic leukaemia, choroid plexus carcinoma, thyroid, testicular, pheochromocytoma, rhabdoid and Wilms datasets. A study split leaves them without training data, so B cannot test them either.
      - The drop depends on the model: the earlier figure (0.984 to 0.85, TARGET's acute myeloid leukaemia 0.35) came from 100 principal components and a stricter class rule; with 500 genes the drop is 0.023 in accuracy, and log loss nearly doubles.
 
-   * **Recommendation:** A, with the splits comment's numbers replaced by today's (accuracy 0.967 to 0.944 and log loss 0.135 to 0.259 with the study held out, 588 datasets not testable that way) and the published figures added to `fit_reason`: the level is realistic for these 27 diagnoses, and B tests only 82% of the rows and takes the 11 classes held 90% or more by one study out of training when that study is tested. C stays the way to score transfer across studies. **Decision:** A, B or C?
+   **Andrej (2026-12-03, chat):** hold out hospitals: a fixed set of studies always trains and the hospitals are tested, with as many test splits as the minimum test size allows; only the partner hospitals on the test side, TH02 paired with TH34.
 
-   **Notes for the AI:** on B or C, the splits need a study column kept as the group (`study_id`), never as a feature; re-run the task and group probes. Apply the same choice to `tcga_pancancer_tumor_type` issue 3 and `cns_tumor_methylation_classification` (its chip-split change) unless the curator sets them apart.
+   **Answer (AI, 2026-12-03):** option D added. On the 300 partner datasets, holding out the hospital costs the linear model nothing (log loss 0.442 against 0.443 under the patient split), while LightGBM loses 0.27; the model families separate more than under A. The shipped scores are high because 91% of the scored rows come from the research programmes, which are three times easier than a partner hospital's tumours (log loss 0.116 against 0.443 under A), not because the patient split lets a hospital's trace through.
+     - The hospitals: TARGET, St. Jude, TCGA and the 24 research studies (`THR*`) always train; the partner hospitals are the test side. A test set holds at least 33 scored datasets (SPLIT-14's minimum): TH40, TH27 and TH03 stand alone, and the other eight hospitals hold 93 datasets, enough for two sets and not three, so five sets is the most. TH02 holds only glioma and is paired with TH34. No test patient has a dataset outside the test hospital.
+
+       | Set | Hospitals held out | Datasets | Patients | Classes | Linear: accuracy, log loss | LightGBM: accuracy, log loss | Prior log loss |
+       |---|---|---|---|---|---|---|---|
+       | 1 | TH40 | 79 | 66 | 19 | 0.848, 0.690 | 0.823, 1.052 | 3.254 |
+       | 2 | TH27 | 74 | 59 | 13 | 0.932, 0.334 | 0.946, 0.483 | 2.939 |
+       | 3 | TH03 | 54 | 37 | 15 | 0.926, 0.328 | 0.870, 1.768 | 3.458 |
+       | 4 | TH02, TH34 | 57 | 53 | 9 | 0.982, 0.301 | 0.965, 0.264 | 2.636 |
+       | 5 | TH06, TH38, TH16, TH04, TH44, TH46 | 36 | 35 | 12 | 0.889, 0.516 | 0.833, 0.997 | 2.858 |
+
+     - The same 300 datasets under both splits (linear: logistic regression, C = 0.05, on the 500 most variable genes of the training side with age, sex and their flags, A over 10 x 3; LightGBM: 300 trees on the 1,000 most variable genes, A over 3 x 3; paired by dataset):
+
+       | Split | Linear: accuracy, log loss | LightGBM: accuracy, log loss | Linear minus LightGBM, log loss (SE) |
+       |---|---|---|---|
+       | A, patient | 0.917, 0.443 | 0.890, 0.619 | -0.175 (0.077) |
+       | D, partner hospitals held out | 0.913, 0.442 | 0.890, 0.884 | -0.442 (0.139) |
+       | D minus A, log loss (SE) | -0.001 (0.009) | +0.266 (0.110) | |
+
+     - Under A the research programmes' datasets score log loss 0.116 (accuracy 0.970, 2,956 datasets) and the partner hospitals' 0.443 (0.917): the clinic's tumours are the hard ones (Wilms tumour 0.50 accuracy, hepatoblastoma 0.75, the NOS embryonal class 0.00).
+     - Per set the linear model beats LightGBM in four of five, by more than 1.5 SE in sets 1 and 3; set 4 goes the other way within its SE (0.037, 0.031). With 36 to 79 datasets per set the per-split scores are noisy, so the ranking rests on the pooled 300.
+     - Not tested: cervical, melanoma, breast and the dysembryoplastic tumour (no partner holds them) and 10 classes with 3 or fewer partner datasets; they train in every split. LightGBM is untuned and ran with one seed.
+
+   * **Recommendation:** D: it tests the case the use asks for (a partner hospital's new tumour, with a clinic's case mix), costs the linear model nothing against A on the same tumours, and separates the model families more; A's level comes from the research cohorts' easier case mix (issue 6), which D leaves out of the score. It is a departure from SPLIT-33's 10 x 3 (five fixed sets give nothing to repeat), for the curator's CC line, and a split no definition has used, for a reviewer. If D is not taken, A with the splits comment's numbers replaced by today's (accuracy 0.967 to 0.944 and log loss 0.135 to 0.259 with the study held out, 588 datasets not testable that way); C stays the way to score transfer across studies. **Decision:** A, B, C or D?
+
+   **Notes for the AI:** on D, write `_make_splits` with the five sets above as the test sides (research studies always train; drop from training any dataset of a test patient), one repeat of five splits; accept `splits_rows_never_tested` for the 2,956 research datasets as `bacteria_id_raman` does for its reference isolates, with the reason in the splits comment; record the SPLIT-33 departure with a CC line; replace the splits comment's numbers with the tables above; take issue 7's option c; re-run `dataset check`, the task probe and the split tests. On B or C, the splits need a study column kept as the group (`study_id`), never as a feature; re-run the task and group probes. Apply the same choice to `tcga_pancancer_tumor_type` issue 3 and `cns_tumor_methylation_classification` (its chip-split change) unless the curator sets them apart.
 
    [^p1]: Precedent: `sarcoma_methylation_classification`, 2026-10-22, IID by patient kept against the site batch.
    [^s1]: **SPLIT-1** (Must): the split is the one that most closely mirrors the real-world application. **SPLIT-23** (Must): the source's use case decides what one prediction is and what is known about a new group. **LEAK-39** (Must): rows of one class recorded through a separate route, found by a recording fingerprint, are dropped when models recognise them and the route cannot be aligned.
@@ -327,8 +353,9 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
      |---|---|---|---|---|
      | a | A new patient of the compendium's studies (implemented) | `Timeless` on the item leaf; other hospitals named as untested in the prose | no change; same as `sarcoma` | the declared basis is not the use the fit and splits comment describe |
      | b | A tumour from a hospital the data does not hold | `UnseenGroup` on the place step's units leaf, the study named as the place left untested | the tag says the use asks for more than the split tests; in step with the recommendation for `tcga_pancancer_tumor_type` and `cns_tumor_methylation_classification` | a leaf with no precedent, for a reviewer to add |
+     | c | A tumour from a hospital the data does not hold, tested (with issue 1 D) | `UnseenGroup` with the partner hospital as the place held out and tested; the research studies always train | the declared basis is the use, and the split tests it | only if issue 1 takes D; a leaf with no precedent, for a reviewer to add |
 
-   * **Recommendation:** b, decided with the siblings: Treehouse's clinical use is a partner hospital sending a new child's tumour; issue 1's study split would be the place step's grouped leaf, which the enough-groups check rules out. **Decision:** a or b?
+   * **Recommendation:** b, decided with the siblings: Treehouse's clinical use is a partner hospital sending a new child's tumour; issue 1's study split would be the place step's grouped leaf, which the enough-groups check rules out. If issue 1 takes D (added 2026-12-03), c. **Decision:** a, b or c?
 
    **Notes for the AI:** on b, set `split_leaf = "L-PLACE.units"` and `TimeBasis("UnseenGroup", ...)` naming the study as the place (37 studies, 4 classes from one alone, 11 with one study of 3 or more donors) and the transfer left untested (the 0.984 to 0.85 drop of the splits comment); the reviewer adds the leaf's first example to the split tree; re-run `dataset check` and the split tests. If issue 5 takes the catalogue type, its notes apply instead.
 
