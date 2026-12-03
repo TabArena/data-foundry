@@ -59,7 +59,7 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 **Assessment (AI, 2026-12-01):** port onto main's collection facts: `Experimental Results`, as the entries of a designed multi-environment yield trial (lines tested in maturity-group tests at trial locations, every season; SPLIT-34). `Samples: Over Time` and `Time: Dated`: every record carries its season (2003-2015). `Target: Fixed Delay`: the yield exists at harvest, a season after the line, its test and the location are known. `Entities: Recur`: lines recur across seasons and locations, locations across seasons. `Features: Read Later`: the authors matched the weather from a gridded product after the seasons, and the pedigree clusters were fitted once over all lines. `collection_period` 2003-2015. Split leaf `L-ORDER.windows` (the trials of later seasons, the season recorded, seven yearly windows of a large table; temporal, so no time basis). For the curator: the horizon (H), a consistency check on issue 1, issues 2 and 3.
 
-CC (2026-12-02, Andrej): horizon kept: one-season windows with no gap, 2009-2015, and the 7-of-9-windows warning accepted (review issue H, ok, A).
+CC (2026-12-02, Andrej): the declared horizon is checked, kept as implemented: one-season windows with no gap, 2009-2015, and the 7-of-9-windows warning accepted (review issue H, ok, A).
 
 CC (2026-12-02, Andrej): the protocol line that forbids a method to read rows outside its window's training and test rows is accepted (review issue 3, ok, a).
 

@@ -65,7 +65,7 @@ CC (2026-12-02, Andrej): the score stays plain log loss on the release's class m
 
 CC (2026-12-02, Andrej): the whole-flow columns (the flow's counters, `flow_end_reason`, the packet histograms) stay as inputs at the export point (review issue 7, ok, as implemented A).
 
-CC (2026-12-02, Andrej): three one-day test windows after a one-day gap, on diverse days above the half-of-the-data floor: Sunday 27 November, Tuesday 22 November and the 17 November holiday, replacing the twelve days 16 to 27 November; for data of this size three splits are enough (review issue H, change, F).
+CC (2026-12-02, Andrej): the declared horizon is checked: three one-day test windows after a one-day gap, on diverse days above the half-of-the-data floor: Sunday 27 November, Tuesday 22 November and the 17 November holiday, replacing the twelve days 16 to 27 November; for data of this size three splits are enough (review issue H, change, F).
 
 ## Review
 

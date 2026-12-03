@@ -62,7 +62,7 @@ type_adapter_id: curation-record-v1
 
 CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of the large candidates, round 2 (wide tables outside biology and medicine, tables with 2M+ rows).
 
-CC (2026-12-02, Andrej): the horizon stays one calendar year per test window with no gap; the check's short-December warning is not accepted in the definition (review horizon H, ok, A as implemented).
+CC (2026-12-02, Andrej): the declared horizon is checked: it stays one calendar year per test window with no gap; the check's short-December warning is not accepted in the definition (review horizon H, ok, A as implemented).
 
 **Assessment (AI, 2026-11-08):** the build uses the 7th edition (Short 2026, 1992-2024), which supersedes the 6th the record links (PROV-6); the link and year follow at /add-dataset.
 

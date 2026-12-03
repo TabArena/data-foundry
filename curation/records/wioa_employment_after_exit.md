@@ -74,7 +74,7 @@ CC (2026-12-02, Andrej): `pirl913_indian_native_american_programs` stays and the
 
 CC (2026-12-02, Andrej): the three test windows of April to December 2024 stay; no January to March 2024 window (review issue 4, ok, A).
 
-CC (2026-12-02, Andrej): the horizon stays one quarter of exits per window behind a nine-month gap (review horizon, ok, A).
+CC (2026-12-02, Andrej): the declared horizon is checked: it stays one quarter of exits per window behind a nine-month gap (review horizon, ok, A).
 
 ## Review
 
