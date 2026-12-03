@@ -93,10 +93,29 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
      | a | Merge only classes with no outside definition, in both (implemented) | this definition stays as it is; the CNS sibling checks its subclasses against WHO 2021 and merges the undefined ones | one written test for both; consistent with the 2026-10-12 retirements | a class-by-class reading of WHO 2021 in the sibling |
      | b | Keep the source classes in both | 65 classes here, 91 in the sibling | the classifier's own output | labels drawn from the same profiles; departs from the retirements |
      | c | Merge all subclasses in both | fewer classes, none below a WHO entity | no class rests on clustering | loses subtypes defined by a fusion or mutation |
+     | d | Merge the four chondrosarcoma subgroups into one class, keep every other subclass (added 2026-12-03) | 62 classes: the 60 conventional chondrosarcomas become one class instead of the two families; the 10 other subgroup and non-WHO classes stay, each with its outside definition | no class boundary rests on the clustering alone, here; decided on this dataset's own classes, whatever the CNS sibling does | the IDH-mutant and IDH-wild-type families are lost as classes; tumours of the kept classes that lack their marker still got their class from the clustering |
 
-   * **Recommendation:** a, with the test written into both curation notes. **Decision:** a, b or c? Decide alike with `cns_tumor_methylation_classification` issue 1; the shared test is the across-datasets item **Clustering-defined classes**[^sel4].
+   **Option d (AI, 2026-12-03):** the test applied to this dataset alone: a class is a label when a pathologist can assign it without the methylation profile, from a marker or a histological variant; a WHO name is not needed. Supplementary Data 2, class by class:
 
-   **Notes for the AI:** the across-datasets item's full title is "Clustering-defined classes (SEL-4)". On a, nothing changes here beyond a sentence naming the test in the target note; on b, empty `CLASS_FAMILIES` and recount the classes in `task_summary` and the notes; on c, map every category-2 class of Supplementary Data 2 to its entity. Decide together with `cns_tumor_methylation_classification` issue 1; re-run `dataset check` after any change.
+     | Class (cases) | Category | Defined outside the clustering by | Under d |
+     |---|---|---|---|
+     | Chondrosarcoma A (9), B (9), IDH A (29), IDH B (13) | subgroup | nothing: all 60 are histologically conventional chondrosarcoma; A and B differ by copy-number pattern | one class |
+     | Chordoma, dedifferentiated (8) | subgroup | poorly differentiated histology, INI-1 lost in every case | kept |
+     | Plexiform neurofibroma (7) | subgroup | the plexiform histological variant | kept |
+     | Small blue round cell tumour, BCOR (8) | subgroup | a BCOR alteration ("most commonly" BCOR-CCNB3) | kept |
+     | Small blue round cell tumour, CIC (11) | subgroup | a CIC fusion ("frequently" CIC-DUX2/4) | kept |
+     | Rhabdomyosarcoma, MYOD1 (7) | not a WHO entity | a MYOD1 hotspot mutation | kept |
+     | Sarcoma, RMS-like (17) | not a WHO entity | a DICER1 mutation (over 90%) | kept |
+     | Sarcoma, MPNST-like (7) | not a WHO entity | MPNST morphology with H3K27 trimethylation retained | kept |
+     | Angioleiomyoma/myopericytoma (16), atypical fibroxanthoma/pleomorphic dermal sarcoma (14), undifferentiated sarcoma (26) | combining entities | coarser than the histology, not finer | kept |
+
+     - The two shipped families follow IDH status only roughly: the non-IDH family holds chondrosarcoma B, about 20% IDH-mutant, and IDH B is "mostly" mutant. Supplementary Data 1 has no IDH column, so no tumour's family can be checked against its marker; one class removes the last boundary drawn by the clustering alone.
+     - Left after d: the kept classes whose marker is "most commonly" or "frequently" present (BCOR, CIC, DICER1) took their few unmarked tumours by the clustering; Supplementary Data 1 gives no marker per tumour, so this is stated in the target note, not removed.
+     - Effect: not measured for 62 classes; 65 against 63 classes moved the log loss by 0.004 (0.185 against 0.181).
+
+   * **Recommendation:** d (changed 2026-12-03 from a): it applies the test to this dataset's own classes and needs no decision on the CNS sibling; a stays the choice if IDH status is accepted as the families' outside definition. **Decision:** a, b, c or d? On a, b or c, decide alike with `cns_tumor_methylation_classification` issue 1; the shared test is the across-datasets item **Clustering-defined classes**[^sel4].
+
+   **Notes for the AI:** the across-datasets item's full title is "Clustering-defined classes (SEL-4)". On a, nothing changes here beyond a sentence naming the test in the target note; on b, empty `CLASS_FAMILIES` and recount the classes in `task_summary` and the notes; on c, map every category-2 class of Supplementary Data 2 to its entity. On d, map all four chondrosarcoma subgroups to one class (`conventional chondrosarcoma`) in `CLASS_FAMILIES`, write the per-class test of the table into the target note with the unmarked-member caveat, recount the classes (62) in `task_summary`, the notes and the stratify text of issue 5, and re-run the task probe. Decide together with `cns_tumor_methylation_classification` issue 1; re-run `dataset check` after any change.
 
    [^sel4]: **SEL-4** (Must): a label from unsupervised learning (a molecular subtype defined by clustering) is no real
      predictive task. Cases: brca_breast_cancer, glioblastoma, ov_ovarian_cancer (Lennart, 2026-10-12).
