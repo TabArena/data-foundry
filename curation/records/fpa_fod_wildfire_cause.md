@@ -81,6 +81,10 @@ CC (2026-12-03, Andrej): the test windows stay 2024, 2023 and 2022, and the spli
 
 CC (2026-12-03, Andrej): the data stay unchanged; the curation note on counts over all rows stays the protocol line (review issue 7, ok, a as implemented).
 
+CC (2026-12-03, Andrej): the discovery hour ships with its gaps, which are reports filed without any times (review issue 8, ok, a as implemented).
+
+CC (2026-12-03, Andrej): the county code ships as published with its gaps, which fall in training only, so the temporal split leaves the test windows without them (review issue 9, ok, a as implemented).
+
 **Assessment (AI, 2026-11-08):** the build uses the 7th edition (Short 2026, 1992-2024), which supersedes the 6th the record links (PROV-6); the link and year follow at /add-dataset.
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (the eight documentation changes applied; issues 1-3 stay at option (a) unless the curator chooses otherwise); disputed: SPLIT-20 against SPLIT-14 (start of the training history), LEAK-13/USE-6 (the reporting fields, settled by a linear fit on 2022: 1.4151 with all fields, 1.4501 without the five), LEAK-25 citation (fixed); for the curator: issues 1-4. Priority 3: gap +, use case 0, source +, shape +, risk - (multiclass is thin; the use case is ours, not the source's; USFS archive with Short's ESSD papers; 1.14M fires, mixed types, temporal; the labelled population is about half of each test year and the training history spans the 2020-2021 reporting break).
@@ -316,6 +320,8 @@ horizon (H).
 
    * **Recommendation:** a: the fields are known when the report is filed[^u6], and the linear fit points the same way in all three windows (unchanged by the 2023 and 2024 runs; only dropping all five is neutral in 2023). **Decision:** a, b or c?
    **Resolved (2026-12-03, Andrej):** the ok mark: as implemented (a), keep all five reporting fields (system type, system, agency, NWCG unit, source unit) as inputs. Nothing changed.
+   **Andrej (2026-12-03, ok):** We don't drop columns just because there is a distribution shift that may hurt some models, except if we can verify it hurts all models or there is a leak.
+   **Resolved (2026-12-03, Andrej):** the ok mark again, with the note: a column with a shift stays unless the shift is shown to hurt every model or there is a leak. The five fields stay; nothing changed.
 
    **Notes for the AI:** on b or c, add the columns to a drop list in `_clean` and to `_feature_types`, update `known` and the curation note, re-run `dataset check` and the task probes. The mediator's script is `lin.py` in the run's scratch.
 
@@ -478,6 +484,9 @@ horizon (H).
         2022-2024 are means over 3 seeds; the seed-to-seed spread of the published variant is 0.001-0.011 (largest in 2023). Removing the gaps (c) leaves the score within the seed spread or slightly better, so the trees do not draw on the gaps; the flag alone does worse than the hour.
       - Reading: the hour cannot be recovered, and its gaps are a property of how the report was filed (no times at all, small fires, the reporting system), known when the report is. The earlier answer's untuned single-seed test pointed the same way; the tests above add the mechanism (undetermined fires, empty time block) and the tuned, seeded model.
 
+   **Andrej (2026-12-03, ok):**
+   **Resolved (2026-12-03, Andrej):** the ok mark: as implemented (a), `discovery_hour` ships with its gaps; they are reports filed without any times, not set by the cause, and an estimate barely beats a constant. Nothing changed.
+
    [^p8-l13]: **LEAK-13** (Must): class-specific recording conventions are harmonised, and a column filled in for one class only is dropped; first measure how much the fix removes.
 
 9. **Keep the county code, whose missingness in federal records differs by cause?**
@@ -557,6 +566,9 @@ horizon (H).
 
         Filling is better in 6 of 6 windows and in each of the 9 seeded runs on 2022-2024 (−0.000 to −0.026). The gain comes from training rows whose county the model could not use: in the test years every fire has its county, so the trees spend splits on a gap the test side never shows.
       - Reading: the earlier recommendation (a, "no score can rest on it") was right that the gap is no leak, but it missed that the gap is a training-only recording difference, and its "0-7% in the test years" was wrong (0%). The gap follows the agency, a feature already; within it the flag carries no cause. Filling it from the point is a minimal fix of a recording difference between the systems, which is why c is recommended; a stays defensible.
+
+   **Andrej (2026-12-03, ok):** With a temporal split this can't matter.
+   **Resolved (2026-12-03, Andrej):** the ok mark: as implemented (a), `fips_code` ships as published, with its gaps. The gaps fall in training only (no kept test fire lacks the county, 0 of 141,248), so under the temporal split the test windows hold no missingness to read; the fill of option c is not made. Nothing changed.
 
    [^p9-l10]: **LEAK-10** (Must): every feature has to have existed at the prediction time of its row.
 
