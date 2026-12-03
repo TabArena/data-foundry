@@ -64,6 +64,11 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 CC (2026-12-02, Andrej): the declared horizon is checked: it stays one calendar year per test window with no gap; the check's short-December warning is not accepted in the definition (review horizon H, ok, A as implemented).
 
+CC (2026-12-03, Andrej): the training history starts in 2005 (review issue 1, option d):
+- `_clean` keeps the fires discovered from 2005-01-01 on: 1,094,742 fires (784,802 of 1992-2004 left out); train sides 953,494 / 1,003,104 / 1,048,035 for 2022 / 2023 / 2024, test windows unchanged.
+- Reason: a benchmark's million-fire sample reaches back only to 2004-2005 anyway; all fires since 1992 train a worse LightGBM (+0.012) and linear model (+0.017) in 3 of 3 windows; the 1990s records leave hour and land owner unrecorded far more often.
+- Issue 5's option b is now what the definition does; issue 5 stays open for its own decision.
+
 **Assessment (AI, 2026-11-08):** the build uses the 7th edition (Short 2026, 1992-2024), which supersedes the 6th the record links (PROV-6); the link and year follow at /add-dataset.
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (the eight documentation changes applied; issues 1-3 stay at option (a) unless the curator chooses otherwise); disputed: SPLIT-20 against SPLIT-14 (start of the training history), LEAK-13/USE-6 (the reporting fields, settled by a linear fit on 2022: 1.4151 with all fields, 1.4501 without the five), LEAK-25 citation (fixed); for the curator: issues 1-4. Priority 3: gap +, use case 0, source +, shape +, risk - (multiclass is thin; the use case is ours, not the source's; USFS archive with Short's ESSD papers; 1.14M fires, mixed types, temporal; the labelled population is about half of each test year and the training history spans the 2020-2021 reporting break).
@@ -74,20 +79,20 @@ CC (2026-12-02, Andrej): the declared horizon is checked: it stays one calendar 
 
 **Outcome:** added as `fpa_fod_wildfire_cause_1m`. The general cause of a US wildfire (11 named causes of the NWCG
 standard) from what the first fire report holds: date and hour, point of origin, state, county, land owner and the
-reporting agency, unit and system. Built from the 7th edition of the FPA FOD (Short 2026, 1992-2024): 1,879,544 fires
-with a named cause; test windows 2022, 2023 and 2024, each trained on all earlier fires, of which a benchmark fits on a million; fallback
+reporting agency, unit and system. Built from the 7th edition of the FPA FOD (Short 2026, 1992-2024): the 1,094,742 fires
+of 2005-2024 with a named cause; test windows 2022, 2023 and 2024, each trained on all earlier fires since 2005, of which a benchmark fits on at most a million; fallback
 log loss. The AI recommends shipping it. The panel's changes are made, all to the text: the population sentence now gives the share left out (25-35% of labelled test fires coded "Other causes"; undetermined fires 15.0% in 2021 to 28.8% in 2023); per-column notes on missingness that differs by cause; the undetermined shares by year and quarter in the censoring note; the missing lightning and weather inputs in the fit reason; the recent-history scores in the split comment; and the record name (7th edition, 1992-2024).
 Verdict: ship after changes (made); issues 1-3 stay at option (a) unless you choose otherwise.
 Validity: SEL-1 holds. USE-1 holds, fit approximate: labels only from determined fires, no lightning or weather
 inputs in the source, a reporting break in 2020-2021. LEAK-10 triggered and fixed (containment, final size, the fire's
 name, the large-fire ids and the two other encodings of the cause dropped). LEAK-13 with the LEAK-25 amendment of
 2026-11-02 triggered and fixed: "Other causes" left out. LEAK-24 checked, no censoring signature. SPLIT-14 holds;
-SPLIT-20: the training history spans the reporting break (issue 1).
-Value: TP no flags; linear log loss 1.449 against 1.884 for the class shares (23.1% better), 3 of 3 windows.
+SPLIT-20: the training history starts in 2005 (issue 1, d) and spans the reporting break.
+Value: TP no flags; linear log loss 1.446 against 1.835 for the class shares (21.2% better; 1.884 and 23.2% before the 2005 start), 3 of 3 windows.
 Quality: missingness that differs by cause (hour, county, owner) documented per column, no data change.
 Weighed: size +, gap +, source +, use case 0, risk − (about half of each test year's fires have a named cause; the reporting break).
 
-**Main points:** Where the training history starts (issue 1, a weighing call the panel split on); confirm leaving out "Other causes"
+**Main points:** Where the training history starts (issue 1, decided 2026-12-03: from 2005); confirm leaving out "Other causes"
 (2), keeping the reporting fields (3) and the map-service download (4). Port onto main (2026-12-01, for Lennart): the
 horizon (H) and issues 5 and 6 (the benchmark's train sample of the newest million fires; the three newest years as
 test windows). Recheck (2026-12-01, for Andrej): issues 7, 8 and 9 (the protocol line on counts over all rows; the
@@ -107,7 +112,7 @@ horizon (H).
   December 2024 holds 48.6 a day against a median of 47.8 over the Decembers of 1992-2023 (19.2 to 127.3): the
   season's low, not fires missing at the release end.
 * **Time frame:** 1992-2024, the 7th edition; where the training history starts is issue 1, which years are tested is
-  issue 6. Each train side keeps every earlier fire (1,738,296 to 1,832,837), and a benchmark fits on a million.
+  issue 6. Each train side keeps every earlier fire since 2005 (953,494 to 1,048,035; issue 1), and a benchmark fits on at most a million.
 * **Options:**
 
   | | Option | What it does | Test windows | Pro | Con |
@@ -139,12 +144,13 @@ horizon (H).
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | a | From 1992, with the note (implemented) | train sides are a random million of all earlier fires; `splits_comment` gives the numbers above | the long history the source offers; meets the training floor | 92-97% of training from systems the test years no longer use |
+     | a | From 1992, with the note | train sides are a random million of all earlier fires; `splits_comment` gives the numbers above | the long history the source offers; meets the training floor | 92-97% of training from systems the test years no longer use |
      | b | Cut the release at 2020 | test on 2018-2020, before InFORM | one recording regime | not the system agencies report in today; drops the newest four years |
      | c | From 2020 only | train on the interagency years | the test years' system | the 2022 window trains on 38.5% of its rows, under the floor[^s14] |
-     | d | A later start (2005, 2010 or 2015) | train sides from that year on | closer to today's recording (owner and hour recorded more often); meets the floor (to be checked per start year) | gives up the oldest decades; the break in 2020-2021 stays inside any such history |
+     | d | A later start (2005, 2010 or 2015; 2005 implemented) | train sides from that year on | closer to today's recording (owner and hour recorded more often); meets the floor (to be checked per start year) | gives up the oldest decades; the break in 2020-2021 stays inside any such history |
 
-   * **Recommendation:** a (updated 2026-12-02, after the measurements below). Under the benchmark's million-fire budget, a already trains on the fires since 2004-2005, the same rows as d from 2005. The later starts d 2010 and d 2015 are on average within 0.003 of it for the two tree models, help the linear model by 0.007-0.011, and help TabPFN by 0.018-0.026 only on a sample drawn evenly from the whole history. c and b lose. The rule leaves the choice to the reason, not to a few windows' scores[^s20][^s21], and no option wins across model families. If the container should hold only what a benchmark fits on, d with a 2005 start changes nothing in 2023 and 2024 and only drops the 2004 fires from the 2022 window (random forest +0.014 there, the others within 0.001). **Decision:** a, b, c or d (and for d, which start year)?
+   * **Recommendation:** d with a 2005 start (updated 2026-12-03; on 2026-12-02 it was a). Under the benchmark's million-fire budget, a already trains on the fires since 2004-2005, so d 2005 trains on the same fires in 2023 and 2024 and drops only the 2004 fires from the 2022 window (random forest +0.014 there, the others within 0.001). What it removes is the full history from 1992: a method that takes every row of the container instead of the default sample pays 0.012 (LightGBM) and 0.017 (linear model), in 3 of 3 windows. The reason for the start is the data, not the scores[^s20][^s21]: the 1990s records leave the hour (30-60%) and the land owner unrecorded far more often than today's, and the benchmark never trains on them. The later starts 2010 and 2015 leave the tree models within 0.003 and help the linear model and TabPFN mainly through newer class shares; c and b lose. **Decision:** a, b, c or d (and for d, which start year)?
+   **Resolved (2026-12-03, Andrej):** d with a 2005 start, applied: `_clean` keeps the fires discovered from 2005-01-01 on; the 2020-2021 reporting break stays inside the history and stays noted.
 
    **Notes for the AI:** on d, filter `discovery_date` to the start year in `_clean` (after the cause filters), update `row`, `split`, `version_comment` and `splits_comment` (pool sizes per window, the share of each window's training floor), re-run `dataset check` and the task and leak probes; on b, change the test windows to 2018-2020 and drop 2021-2024.
 
@@ -326,15 +332,15 @@ horizon (H).
    * **Problem:**
      - Until the port the definition drew each train side as a random million of all earlier fires since 1992, so that it covered every year; issue 1's option a describes that sample.
      - A `_1m` version may no longer sample its own train sides: the container keeps every earlier fire, and a benchmark draws a million by the default rule, the newest year extended back until it holds a million fires[^p5-budget].
-     - Counted on the kept fires (recheck, 2026-12-01; the regenerated README states the rule, not the years): the newest million reach into 2005 for the 2024 window (2006-2023 whole, 27% of 2005), into 2005 for 2023 (2006-2022 whole, 95% of 2005) and into 2004 for 2022 (2005-2021 whole, 86% of 2004).
+     - Counted on the kept fires (recheck, 2026-12-01; the regenerated README states the rule, not the years): the newest million reach into 2005 for the 2024 window (2006-2023 whole, 27% of 2005), into 2005 for 2023 (2006-2022 whole, 95% of 2005) and into 2004 for 2022 (2005-2021 whole, 86% of 2004). With the 2005 start (issue 1, 2026-12-03) the 2022 train side (953,494 fires) is under a million and used whole, and the default leaves out only the 3,104 (2023) and 48,035 (2024) oldest fires of 2005.
    * **Port:** opened by the port onto main (AI, 2026-12-01); the split itself (the windows and the frame of named-cause fires) is unchanged.
-   * **Effect on the task:** a benchmark that uses the default trains on the fires since 2004-2005, much as issue 1's option d would with a start in 2005; recent history scored better in the split auditor's runs (since 2016: 1.302 / 1.378 / 1.339 against 1.363 / 1.461 / 1.353 on the full history, log loss, 2024 / 2023 / 2022). The container still holds every year, so a method may sample its own way.
+   * **Effect on the task:** a benchmark that uses the default trains on the fires since 2004-2005, much as issue 1's option d would with a start in 2005; recent history scored better in the split auditor's runs (since 2016: 1.302 / 1.378 / 1.339 against 1.363 / 1.461 / 1.353 on the full history, log loss, 2024 / 2023 / 2022). The container holds every year since 2005 (issue 1), so a method may sample its own way.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | a | The benchmark's default (implemented) | the container keeps all fires since 1992; the default fits on the newest million | the collection's one rule for every `_1m` version; the full history stays available | no longer the random sample of all years that issue 1's option a weighed |
-     | b | Cut the history in the definition | settle issue 1 on its option d (a start year) so that both the container and the sample start there | one stated history | gives up the oldest decades in the container too |
+     | a | The benchmark's default | the container keeps all fires since 1992; the default fits on the newest million | the collection's one rule for every `_1m` version; the full history stays available | no longer the random sample of all years that issue 1's option a weighed |
+     | b | Cut the history in the definition (implemented with issue 1's d 2005) | settle issue 1 on its option d (a start year) so that both the container and the sample start there | one stated history | gives up the oldest decades in the container too |
 
    * **Recommendation:** a; decide issue 1 on its own reason, knowing that the default sample already leans to recent years. **Decision:** a or b?
 
