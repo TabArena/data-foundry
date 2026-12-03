@@ -82,7 +82,7 @@ questions.
 
 **Main points:** Keep the four classes sequenced only at BCGSC under a written exception, or ship the other 28 types (decide
 with `sarcoma_methylation_classification` issue 2); confirm the colon and rectum merge, the patient split with its
-stated optimism (decide with `treehouse_pediatric_tumor_type` issue 1; on `cns_tumor_methylation_classification` the panel made the same call, with no curator issue), and dropping both quality flags of the source. Recheck (2026-12-01, for Andrej): issues 5, 6 (`Selection Bias` for confirmed primaries standing in for metastases of unknown primary, the split's declared basis). Andrej's marks of 2026-12-02: issues 2, 4, 5 and 6 decided; issues 1 and 3 answered with measurements (the BCGSC route is recognised across tissues; a site split costs about 20% in log loss), both now recommended B. Andrej's marks of 2026-12-03: issue 3 decided (B, whole sites held out); issue 1 answered under the site split (the route's error pattern stays), then decided in conversation (B, the four BCGSC-only types dropped, 28 classes ship).
+stated optimism (decide with `treehouse_pediatric_tumor_type` issue 1; on `cns_tumor_methylation_classification` the panel made the same call, with no curator issue), and dropping both quality flags of the source. Recheck (2026-12-01, for Andrej): issues 5, 6 (`Selection Bias` for confirmed primaries standing in for metastases of unknown primary, the split's declared basis). Andrej's marks of 2026-12-02: issues 2, 4, 5 and 6 decided; issues 1 and 3 answered with measurements (the BCGSC route is recognised across tissues; a site split costs about 20% in log loss), both now recommended B. Andrej's marks of 2026-12-03: issue 3 decided (B, whole sites held out); issue 1 answered under the site split (the route's error pattern stays), then decided in conversation (B, the four BCGSC-only types dropped, 28 classes ship). Open (2026-12-03, the check of the 28 types for class-dependent recording): issue 7 (the glioblastomas' own sequencing routes, recognised across classes and used by models; recommended c, drop the glioblastomas), issue 8 (the clear-cell kidney tumours of the 2011 50 bp runs, used against papillary; recommended c, drop them with the 13 papillary tumours of those runs), issue 9 (the single-end endometrial and colorectal tumours; recommended a, keep with a note) and issue 10 (plates and the lung squamous and breast 50 bp batches, visible but not used; recommended a, keep with a note).
 
 **Record judgment:** valid. TCGA's open GDC files with the PanCanAtlas flagship paper; the batch-corrected PanCanAtlas
 matrix is avoided. Fit approximate: primary tumours of known type stand in for the metastases of unknown primary the
@@ -183,7 +183,7 @@ decision is about. Priority 3: gap +, use case 0, source +, shape +, risk -.
 
    **Andrej (2026-12-03, change):** B, ship 28 types (decided in conversation).
 
-   **Resolved (2026-12-03, Andrej):** change, option B (ship 28 types). dataset.py: the oesophageal, stomach, ovarian and leukaemia projects (`BCGSC_ONLY`) leave after the one-file-per-patient step (1,128 tumours: 173, 388, 416 and 151); 28 classes and 8,596 rows ship, 58,345 genes (38 more genes are zero in every remaining tumour). With the leukaemia gone, every remaining group is a whole tissue source site: 634 sites, no per-patient exception. The task summary (question, row, split, changes, `fit_reason`), the time basis, the grouping text, the curation notes (a new bullet for the drop, the route bullet now on the glioblastomas only, the site and plate counts), the splits comment and the decision tables (the drop as a row of the first table, the centre table with a shipped column) are rewritten. The `Class-dependent Recording` marker stays for the glioblastomas, sequenced at the Broad Institute and in a 2024 total-RNA re-sequencing, a route no other shipped type took; whether that route and the single-type plates of the remaining classes are class-dependent recording is checked in a separate issue.
+   **Resolved (2026-12-03, Andrej):** change, option B (ship 28 types). dataset.py: the oesophageal, stomach, ovarian and leukaemia projects (`BCGSC_ONLY`) leave after the one-file-per-patient step (1,128 tumours: 173, 388, 416 and 151); 28 classes and 8,596 rows ship, 58,345 genes (38 more genes are zero in every remaining tumour). With the leukaemia gone, every remaining group is a whole tissue source site: 634 sites, no per-patient exception. The task summary (question, row, split, changes, `fit_reason`), the time basis, the grouping text, the curation notes (a new bullet for the drop, the route bullet now on the glioblastomas only, the site and plate counts), the splits comment and the decision tables (the drop as a row of the first table, the centre table with a shipped column) are rewritten. The `Class-dependent Recording` marker stays for the glioblastomas, sequenced at the Broad Institute and in a 2024 total-RNA re-sequencing, a route no other shipped type took; whether that route and the other recording marks of the remaining classes (run batches, read layout, plates) are class-dependent recording is checked in issues 7 to 10.
      - The folds (20 repeats x 3 folds over the 634 sites, stratified on the type; before: 10 x 3 over 845 groups):
 
        | Measure | Value |
@@ -366,6 +366,153 @@ decision is about. Priority 3: gap +, use case 0, source +, shape +, risk -.
    [^place6]: **SPLIT-35**: when the use case holds out a group the split cannot hold out, the split is random with
      `ForcedIIDFromGrouped` and a group basis that names the group and the overlap left; the enough-groups check counts
      places as one when a test fold cannot hold whole groups with every class present.
+
+7. **Drop the glioblastomas, since none of them went through the sequencing route of the lower-grade gliomas?**
+
+   * **Raised (AI, 2026-12-03):** in the check of the 28 shipped types for class-dependent recording that Andrej asked for after issue 1 B.
+   * **Problem:**
+     - A logistic-regression signature for "not the standard route", learned on the other 26 types with neither glioma in training, tells the Broad glioblastomas from the lower-grade gliomas at ROC AUC 0.9998 and the total-RNA glioblastomas at 0.996, while none of 10 random site halves posing as the route reaches that far.
+     - No glioblastoma went through UNC's poly-A route (Broad 76 bp paired-end 155, UNC's 2024 total-RNA re-sequencing 128, 1 other), while 512 of the 514 lower-grade gliomas did, at 48 bp paired-end.
+     - Models use the route: trained without the Broad glioblastomas, both models call 150 of the 155 lower-grade glioma, against 9 (linear) and 24 (LightGBM) when the same number of random glioblastomas leave training.
+   * **Effect on the task:** the glioblastoma against lower-grade glioma call, the hard neighbour pair of both classes, is scored partly on the route. The earlier test in issue 1 (no total-RNA tumour of another type called glioblastoma) only asked whether the route pulls other types towards glioblastoma; it did not ask whether the glioblastomas are recognised by their route, so it was too lenient.
+   * **Experiments:** cross-class test: the route signature learned in the other types, applied to one glioblastoma route against the lower-grade gliomas; placebo: random halves of the sites posing as the route, 10 draws. Model-use test, on the 28-type site folds: training without one route's glioblastomas (A) against removing the same number of random glioblastomas (B), the same test rows; linear model on PCA of the 5,000 most variable genes, LightGBM on 2,000 genes (baseline log loss 0.244 / 0.297).
+
+     | Test | Measure | Value |
+     |---|---|---|
+     | cross-class, Broad glioblastomas vs lower-grade gliomas | ROC AUC (placebo median, placebos as extreme) | 0.9998 (0.49, 0 of 10) |
+     | cross-class, total-RNA glioblastomas vs lower-grade gliomas | ROC AUC (placebo median, placebos as extreme) | 0.996 (0.58, 0 of 10) |
+     | model use, Broad glioblastomas (155) | recall A / B, linear and LightGBM | 0.006 / 0.93 and 0.000 / 0.81 |
+     | model use, Broad glioblastomas | called lower-grade glioma A / B, linear and LightGBM | 150 / 9 and 150 / 24 |
+     | model use, Broad glioblastomas | class log loss A / B, linear and LightGBM | 8.17 / 0.27 and 13.8 / 0.69 |
+     | model use, total-RNA glioblastomas (128) | recall A / B, linear and LightGBM | 0.70 / 0.98 and 0.32 / 0.98 |
+     | model use, total-RNA glioblastomas | called lower-grade glioma A / B, linear and LightGBM | 33 / 1 and 83 / 1 |
+
+   * **Consistency:** issue 1 B dropped four types whose every tumour came by a route no other type took, once models were shown to recognise it across classes; the glioblastomas meet the same two facts[^g7].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Keep with a note (implemented) | the route bullet of the curation notes and the `Class-dependent Recording` marker stay | keeps 284 rows and the glioblastoma class | the route is recognised across classes and the models use it for the glioma pair |
+     | b | Drop only the Broad glioblastomas | 155 rows out, 129 glioblastomas stay | keeps the class | does not fix it: the total-RNA glioblastomas are off the lower-grade gliomas' route too (ROC AUC 0.996; recall 0.70 / 0.32 without them in training) |
+     | c | Drop the glioblastomas | 27 types, 8,312 rows | no shipped type has a route of its own; the same call as issue 1 B | loses the class and the glioma grade call, which changes treatment |
+     | d | Merge the two gliomas into one glioma class | 27 classes, 8,596 rows | keeps every row; the route no longer separates two classes | the grade distinction is lost; the route still marks a part of the merged class against every other type |
+
+   * **Recommendation:** c, the call issue 1 B made for the same facts; d if a glioma class is wanted. **Decision:** a, b, c or d?
+
+   **Notes for the AI:** on b, drop the glioblastoma files from the Broad Institute (analysis centre code 01 of the aliquot barcode) in `selected_files`, and rewrite the route bullet and the centre table. On c, add `GBM` to the projects dropped in `selected_files` (a second tuple next to `BCGSC_ONLY`, with its reason), update `task_summary` (27 classes, 8,312 rows), the route bullet (now: no shipped type has a route of its own), the target bullet (one glioma type), the drop bullet, the first decision table and the centre table, the splits comment and the site count; recount the all-zero genes; re-run `dataset check` and the task probe; remove the `Class-dependent Recording` marker unless issue 8 or 10 keeps a recording note under it. On d, map `GBM` and `LGG` to one "Glioma" class in `CANCER_TYPES`, update the class count and the texts as for c, keep the route bullet, re-run `dataset check` and the task probe. On a, nothing in the code; the route bullet gains the cross-class and model-use numbers.
+
+   [^g7]: **LEAK-39** (Must): rows of one class recorded through a separate route are dropped when models recognise them and the route cannot be aligned. **LEAK-13** (Must): class-specific recording conventions are harmonised; first measure how much the fix removes.
+
+8. **Drop the clear-cell kidney tumours of the 2011 50 bp runs?**
+
+   * **Raised (AI, 2026-12-03):** in the same check (issue 7).
+   * **Problem:**
+     - A signature for the 50 bp runs learned outside the kidney separates the clear-cell kidney tumours from the papillary and chromophobe ones at ROC AUC 0.94 (10 random site halves: median 0.40, none as far), since 453 of the 515 clear-cell tumours came from those runs against 13 of the 279 papillary and none of the 65 chromophobe tumours.
+     - Models use it: trained without the 453 clear-cell tumours of those runs, the models call them papillary 73 (linear) and 88 (LightGBM) times, against 29 and 62 when the same number of random clear-cell tumours leave training.
+     - In the shipped folds the 13 papillary tumours of those runs are misclassified at 31% (linear, 4 called clear-cell), against 7% of the papillary tumours at 48 bp.
+   * **Effect on the task:** the clear-cell against papillary call is scored partly on the run batch; a papillary tumour sequenced like most clear-cell tumours is pulled towards clear-cell.
+   * **Experiments:** the designs of issue 7 (cross-class signature with 10 placebo draws; training without the 50 bp clear-cell tumours (A) against removing the same number of random clear-cell tumours (B), the same test rows; the 28-type site folds).
+
+     | Test | Measure | Value |
+     |---|---|---|
+     | within the clear-cell tumours, 50 bp against 48 bp, sites grouped | ROC AUC | 0.95 |
+     | cross-class, 50 bp signature learned in breast, lung, head-and-neck and liver tumours: clear-cell vs papillary and chromophobe | ROC AUC (placebo median, placebos as extreme) | 0.94 (0.40, 0 of 10) |
+     | cross-class, the same with a signature of the early portion era | ROC AUC (placebo median, placebos as extreme) | 0.89 (0.28, 0 of 10) |
+     | model use, 50 bp clear-cell tumours (453) | recall A / B, linear and LightGBM | 0.79 / 0.90 and 0.76 / 0.81 |
+     | model use | called papillary A / B, linear and LightGBM | 73 / 29 and 88 / 62 |
+     | model use | class log loss A / B, linear and LightGBM | 1.18 / 0.64 and 1.31 / 1.10 |
+     | shipped folds, papillary tumours at 50 bp (13) / at 48 bp (266) | error rate, linear and LightGBM | 31% / 7% and 8% / 4% |
+
+   * **Consistency:** the mechanism is shown (recognised across classes and used by models), so it is the case of issue 7 and issue 1 B, but on part of a class rather than a whole one; the remedy that removes it keeps the class[^k8].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Keep with a note (implemented) | a run-batch sentence in the curation notes | keeps 453 rows | a shown and used recording mark on a hard neighbour pair |
+     | b | Drop the 453 clear-cell tumours of the 50 bp runs | 62 clear-cell tumours stay | the clear-cell class no longer comes mostly from one run batch | 88% of the class leaves; the 13 papillary tumours of those runs stay, still pulled towards clear-cell |
+     | c | b plus the 13 papillary tumours of the 50 bp runs | 466 rows out; the three kidney types share one run era | removes the mechanism from the kidney pair in both directions | 88% of the clear-cell class leaves (62 stay, at 48 bp and 45 bp) |
+
+   * **Recommendation:** c: the mechanism is shown and used, and c is the option that removes it from both sides of the pair; its cost is the 453 clear-cell tumours. **Decision:** a, b or c?
+
+   **Notes for the AI:** the read length is not in the barcode: it comes from the GDC read-group metadata of each file, which `_load_raw` does not fetch yet. On b or c, fetch the read groups (or fix the dropped aliquots as a list in the definition, with their source), drop the clear-cell files with 50 bp reads (on c also the papillary ones) in `selected_files`, add a drop bullet and a row of the first decision table, update the row counts, the class counts and `task_summary`, re-run `dataset check` and the task probe, and re-run the within-kidney test of this issue on the result. On a, a sentence in the route bullet with this issue's numbers.
+
+   [^k8]: **LEAK-13** (Must): class-specific recording conventions are harmonised; first measure how much the fix removes. **LEAK-39** (Must): rows of one class recorded through a separate route are dropped when models recognise them and the route cannot be aligned.
+
+9. **Keep the endometrial and colorectal tumours sequenced single-end?**
+
+   * **Raised (AI, 2026-12-03):** in the same check (issue 7).
+   * **Problem:**
+     - 355 of the 528 endometrial and 248 of the 597 colorectal tumours were sequenced 76 bp single-end, and no tumour of another type was.
+     - The route is recognised across classes: within either class single-end and paired-end separate at ROC AUC 1.00, and a signature learned in the colorectal tumours separates the endometrial tumours from the carcinosarcomas at 0.92 and from the cervical tumours at 0.86 (0 of 10 placebos as far).
+     - Models use it only a little: without the single-end tumours of one class in training, that class's recall falls by 0.01 to 0.04, and the colorectal tumours then lost go to the endometrial class, the other single-end type.
+   * **Effect on the task:** the two single-end classes are not neighbours by tissue, so the route moves errors between them (and not among their real neighbours) when a model is short of a class's single-end rows; the size of that shift is the model-use row below.
+   * **Experiments:** the designs of issue 7.
+
+     | Test | Measure | Value |
+     |---|---|---|
+     | within endometrial / colorectal, single-end against paired-end, sites grouped | ROC AUC | 1.00 / 1.00 |
+     | cross-class, colorectal-learned signature: endometrial vs carcinosarcoma / vs cervical | ROC AUC (placebos as extreme) | 0.92 / 0.86 (0 of 10 each) |
+     | model use, single-end endometrial (355) | recall A / B, linear and LightGBM | 0.96 / 0.98 and 0.955 / 0.966 |
+     | model use, single-end colorectal (248) | recall A / B, linear and LightGBM | 0.952 / 0.996 and 0.980 / 0.992 |
+     | model use, single-end colorectal | called endometrial A / B, linear and LightGBM | 10 / 0 and 5 / 1 |
+
+   * **Consistency:** recognised across classes like issues 7 and 8, but the route is shared by two classes that are not each other's neighbours, and the model use is small[^e9].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Keep with a note (implemented) | a sentence in the curation notes: errors follow the route to the other single-end class | keeps 603 rows; the route touches no neighbour pair | a recognised recording mark stays in two classes |
+     | b | Drop the 603 single-end tumours | 173 endometrial and 349 colorectal tumours stay | no route shared by only two classes | 67% of the endometrial and 42% of the colorectal tumours leave for a mark models barely use |
+
+   * **Recommendation:** a: the route is recognised, but it sits in two classes that are no tissue neighbours, and removing it from training costs 0.01 to 0.04 of recall. **Decision:** a or b?
+
+   **Notes for the AI:** on a, add the sentence and this issue's numbers to the route bullet of the curation notes. On b, the read layout comes from the GDC read-group metadata (as issue 8); drop the single-end files in `selected_files`, add a drop bullet and a decision-table row, update the counts and `task_summary`, re-run `dataset check` and the task probe.
+
+   [^e9]: **LEAK-13** (Must): class-specific recording conventions are harmonised; first measure how much the fix removes.
+
+10. **Keep the plates and the other 50 bp batches (lung squamous, breast) with a note?**
+
+    * **Raised (AI, 2026-12-03):** in the same check (issue 7).
+    * **Problem:**
+      - Plates show in the profile and 120 of the 209 plates hold one type, but the type model's errors do not follow plates: 9.4% (linear) and 8.7% (LightGBM) of errors go to a class that trains on the test row's plate, against 8.6% and 7.5% with plates permuted (p 0.31 and 0.27).
+      - Removing the training rows that share a test row's plate (matched rows, classes kept) raises log loss only from 0.233 to 0.249 (linear) and from 0.170 to 0.187 (LightGBM).
+      - The 50 bp batches of the lung squamous and breast tumours are recognisable within the class (ROC AUC 0.98 and 0.99), but training without them moves their recall by at most 0.03, in either direction.
+    * **Effect on the task:** the plates and these two batches are recording marks the models can see, but no measurement shows the type call using them; the scores carry a small plate share (about 0.016 of log loss).
+    * **Experiments:** plate pairs within one type and site (logistic regression, 3-fold); cross-type transfer of a plate signature; for the classes held on one plate, a signature learned from the plate's other types ranks the class against its neighbours (20 placebo draws); the model-use design of issue 7.
+
+      | Test | Measure | Value |
+      |---|---|---|
+      | plate pairs within one type and site (153) | ROC AUC median (middle half); placebo median | 0.81 (0.69 to 0.91); 0.55 |
+      | plate signature carried to another type (80 pairs) | ROC AUC median | 0.70 |
+      | classes held on one plate: mesothelioma / uveal melanoma / carcinosarcoma / bile duct | ROC AUC (placebos as extreme, of 20) | 0.92 (0) / 0.85 (3) / 0.72 (3) / 0.63 (11, null) |
+      | classes held on one plate with no other type on it | testable | adrenocortical, chromophobe kidney, thymoma, pheochromocytoma: no |
+      | training rows of the test row's plate removed, 7,751 matched rows | log loss with / without them, linear; LightGBM | 0.233 / 0.249; 0.170 / 0.187 |
+      | errors into a class training on the row's plate | share, linear / LightGBM (permutation median, p) | 9.4% (8.6%, 0.31) / 8.7% (7.5%, 0.27) |
+      | lung squamous 50 bp (213) | within-class ROC AUC; recall A / B, linear and LightGBM | 0.98; 0.87 / 0.90 and 0.88 / 0.87 |
+      | breast 50 bp (797) | within-class ROC AUC; recall A / B, linear and LightGBM | 0.99; 0.986 / 0.990 and 0.994 / 0.996 |
+
+    * **Splits measured against plates:**
+
+      | Split | Result |
+      |---|---|
+      | plate and site together | infeasible: one connected component of 8,191 of the 8,596 rows |
+      | grouped by plate | 4 to 6 classes absent from a fold's training or test side; log loss 1.45 (linear) / 1.38 (LightGBM) |
+      | site folds with the test plates purged from training | 441 to 687 training rows; log loss 15.5 / 15.6 |
+
+    * **Consistency:** the rule on recording marks asks to measure what a fix removes first; here every fix that holds plates out empties classes, and the model-use measurements find no plate effect beyond 0.016 of log loss[^p10].
+    * **Options:**
+
+      | | Option | What it does | Pro | Con |
+      |---|---|---|---|---|
+      | a | Keep with a note (implemented) | the plate bullet of the curation notes and the splits comment name this issue's numbers | all classes and rows stay; the measured plate share is stated | the plates stay in the profile, and the classes held on one plate (mesothelioma 0.92) carry their plate's mark |
+      | b | Drop the classes held on one plate | the four the curation notes name (adrenocortical, bile duct, carcinosarcoma, uveal melanoma), up to 8 with the chromophobe kidney, thymoma, pheochromocytoma and mesothelioma tumours whose largest plate the test used | no class tied to one plate | 4 to 8 classes lost for a mark the type model is not shown to use |
+      | c | Group by plate | folds over plates | holds plates out | infeasible with the site split; alone it loses 4 to 6 classes a fold, log loss 1.45 / 1.38 |
+
+    * **Recommendation:** a: the plates are visible, but the models' errors do not follow them and the only splits that hold them out empty classes. **Decision:** a, b or c?
+
+    **Notes for the AI:** vial, analyte and the number of read groups per file were checked too and are tied to no class (no note needed). On a, add the numbers of this issue to the plate bullet of the curation notes and to the splits comment (no code change). On b, drop the projects held on one plate in `selected_files` (counted on the shipped rows), update the class count, `task_summary`, the decision tables and the splits comment, re-run `dataset check` and the task probe. On c, a plate group column instead of `site_group`, which the site split rules out; it would need issue 3 reopened.
+
+    [^p10]: **LEAK-13** (Must): class-specific recording conventions are harmonised; first measure how much the fix removes. **SPLIT-29** (Must): an IID split is wrong when many rows share an entity that new data would not have and the entity carries the label.
 
 **Review panel:** ship after changes (mediator). Full panel; the rebuttal round was skipped because the advocate's and the critic's briefs converged. Claim audit: no validity claim refuted; the plate batch measured (as strong as the site batch) and two counts corrected. Column audit: no column leak; the route lives in the non-polyadenylated gene types (noted). Split audit: right with notes (patient split, optimism stated). Task gamer: no exploit beats noise. Blind review: would benchmark; asks for fewer genes and a log, kept raw by the lossless rule. Applied with no decision: the plate sentence, GDC Data Release 46.0 and Hoadley et al. 2018 cited, the primary-only filter, 284 glioblastomas, the route note, the top-1/top-3 note, raw TPM kept; the colon and rectum merge (issue 2) implemented. Not finished: the hidden-group, task and full-width leak probes. Disputed and handed over: the four BCGSC classes (issue 1). The builder's draft, which the advocate, critic, split audit, column audit and precedent check answer, numbered the issues differently: its issue 2 (site split) is issue 3 here, and its issue 3 (colon and rectum) is issue 2 here. The mediator's 'about 1,400 rows' for the BCGSC classes is 1,123 (173 + 388 + 411 + 151, dataset.py).
 
