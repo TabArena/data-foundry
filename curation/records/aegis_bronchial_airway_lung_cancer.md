@@ -258,8 +258,9 @@ cannot be tested as a group.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Random patients (implemented) | the split as now, with issue 3 deciding its time basis or a forward split | no gap measured here; every scan batch in every training pool | departs from the sibling's design on the same mechanism; the deciding comparison was not run at equal training size |
+     | A | Random patients (implemented until 2026-12-02) | the split as now, with issue 3 deciding its time basis or a forward split | no gap measured here; every scan batch in every training pool | departs from the sibling's design on the same mechanism; the deciding comparison was not run at equal training size |
      | B | Whole scan periods held out | the scan date of each kept array read from the CEL headers, cut into periods of whole scan days, grouped 3-fold over the periods; time basis `ForcedGroupedFromTemporal` | the sibling's design; no scan batch on both sides | few periods (six of whole scan days) give noisy folds; tests transfer across processing batches more than new patients; replaces issue 3's forward windows |
+     | C | Forward windows on the scan order (implemented, issue 3 b) | four windows of whole scan days, each training on every earlier scan day (54.5% to 89.0%) | no test patient scanned before a training patient; the scan batch is cut at scan-day boundaries (issue 5) | every window tests AEGIS-2 patients; four windows |
 
      Effort: B reads the scan dates from the 2.8 GB CEL archive's headers, as issue 3's b and c do.
 
@@ -338,7 +339,7 @@ cannot be tested as a group.
 
    * **Raised (AI, 2026-12-02):** in applying issue 3 (forward windows, "as many windows as possible for the use case"); four windows is the most at the 50% training floor with whole scan days.
    * **Problem:**
-     - The four windows give 4 of the 60 splits SPLIT-33 sets for this size, and all four test AEGIS-2 patients scanned in three weeks (2013-11-21 to 2013-12-10).
+     - The four windows give 4 of the 60 splits targeted for this size, and all four test AEGIS-2 patients scanned in three weeks (2013-11-21 to 2013-12-10).
      - More windows of whole scan days exist only with training shares under 50%, which the rule allows down to 30% as the curator's exception with a CC line, never on the AI's word[^w1].
    * **Effect on the task:** more windows average out the noise of windows of 38 to 109 patients (10 to 21 benign); the AEGIS-1 windows would also test the other trial's later patients, which no window tests now; they train on 31% to 47% of the patients.
    * **Background:** whole scan days and their cumulative training share: 2013-01-17 (41 patients, 15 benign) trains on 31.0%, 2013-01-22 and 01-23 (59, 14) on 37.4%, 2013-11-20 and 11-21 (80, 21) on 46.6%, 2013-11-26 alone (38, 10) on 59.2%; 2013-01-16 would train on 23.0%, below the 30% limit.
