@@ -69,7 +69,7 @@ CC (2026-12-03, Andrej): every gene is kept; the saturation comes from lineage b
 
 **Outcome:** added. The paediatric and young-adult cut of the Treehouse Tumor Compendium v25.01 PolyA (Beale et al.
 2025, GEO GSE294351): the diagnosis of a childhood or young-adult tumour (27 classes) from its RNA-seq expression
-(54,571 genes), 3,256 datasets of 3,010 patients, grouped by patient. The AI recommends shipping it. Logistic regression reaches a macro ROC AUC of 0.999, but log loss still spreads the model families from 0.140 to 0.385, so it ranks models (issue 4). Every gene is kept.
+(54,571 genes), 3,256 datasets of 3,010 patients, grouped by patient. The AI recommends shipping it. Logistic regression reaches a macro ROC AUC of 0.999, but log loss still spreads the model families from 0.155 (linear) to 0.431 (random forest) on the genes alone (2026-12-03), so it ranks models (issue 4). Every gene is kept.
 The panel's two fixes are applied. Every expression value is now rounded the same way. Our first fix had rounded only TCGA's and TARGET's values, which left them with more written decimals than the other studies, a mark of the source study that a model could read. And the five second deposits (THR49) of NCI sarcoma tumours, linked to their first deposit by similarity only, are dropped: 5 of 3,261 datasets, 3,256 remain. The scores
 are optimistic for a new hospital, because diagnosis and study are entangled (issue 1).
 
