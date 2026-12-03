@@ -57,6 +57,10 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 CC (2026-12-02, Andrej): acute megakaryoblastic leukaemia stays a class of its own beside acute myeloid leukaemia, the source's 27 labels kept with the note on the hierarchy (review issue 3, ok, A).
 
+CC (2026-12-03, Andrej): the patient's age and sex are dropped, as their missingness follows the study and marks the two classes St. Jude holds almost alone; the expression is the only input (review issue 2, change, B).
+
+CC (2026-12-03, Andrej): every gene is kept; the saturation comes from lineage biology, and the study trace and the missing age and sex are handled by the split and by issue 2 (review issue 4, ok, A).
+
 **Assessment (AI, 2026-11-08):** distinct from tcga_pancancer_tumor_type (PROV-7): only the paediatric cut ships (3,477 datasets, 366 of them TCGA tumours); the whole compendium would be a version of the TCGA task (PROV-6).
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (every TPM rounded alike, LEAK-13; the five THR49 second deposits dropped, SPLIT-24; both applied); disputed: SPLIT-1/SPLIT-23/LEAK-39 (patient vs study split), LEAK-15/USE-6 (age and sex missing by study), USE-5/TP-7 (AMKL beside AML), TP-3/CLEAN-22 (width); for the curator: issues 1-4. Priority 3: gap +, use case 0, source +, shape +, risk - (multiclass is thin; a tumour board's diagnosis, fit approximate; a Scientific Data descriptor with a GEO deposit; 3,256 rows x 54,573 features, grouped; diagnosis entangled with the study).
@@ -65,13 +69,12 @@ CC (2026-12-02, Andrej): acute megakaryoblastic leukaemia stays a class of its o
 
 **Outcome:** added. The paediatric and young-adult cut of the Treehouse Tumor Compendium v25.01 PolyA (Beale et al.
 2025, GEO GSE294351): the diagnosis of a childhood or young-adult tumour (27 classes) from its RNA-seq expression
-(54,571 genes) with age and sex, 3,256 datasets of 3,010 patients, grouped by patient. The AI recommends shipping it. Logistic regression reaches a macro ROC AUC of 0.999, but log loss still spreads the model families from 0.140 to 0.385, so it ranks models (issue 4). Every gene is kept.
+(54,571 genes), 3,256 datasets of 3,010 patients, grouped by patient. The AI recommends shipping it. Logistic regression reaches a macro ROC AUC of 0.999, but log loss still spreads the model families from 0.140 to 0.385, so it ranks models (issue 4). Every gene is kept.
 The panel's two fixes are applied. Every expression value is now rounded the same way. Our first fix had rounded only TCGA's and TARGET's values, which left them with more written decimals than the other studies, a mark of the source study that a model could read. And the five second deposits (THR49) of NCI sarcoma tumours, linked to their first deposit by similarity only, are dropped: 5 of 3,261 datasets, 3,256 remain. The scores
 are optimistic for a new hospital, because diagnosis and study are entangled (issue 1).
 
 **Main points:** Choose between the patient split with its stated optimism and holding out the partner hospitals (issue 1 D, added 2026-12-03) (decide with `tcga_pancancer_tumor_type` and
-`cns_tumor_methylation_classification`), keep age and sex although their missingness follows the study, keep
-acute megakaryoblastic leukaemia as a class beside acute myeloid leukaemia, and keep every gene. Recheck (2026-12-01, for Andrej): issues 6, 7, 8 and 9 (`Selection Bias` for settled diagnoses of research cohorts, the split's declared basis when a new hospital sends the tumour, the `Class-dependent Recording` marker with the classes one study holds, the 155 relapse and post-treatment samples whose diagnosis was already known).
+`cns_tumor_methylation_classification`), (age and sex dropped and every gene kept, decided 2026-12-03; acute megakaryoblastic leukaemia kept as a class beside acute myeloid leukaemia, decided 2026-12-02). Recheck (2026-12-01, for Andrej): issues 6, 7, 8 and 9 (`Selection Bias` for settled diagnoses of research cohorts, the split's declared basis when a new hospital sends the tumour, the `Class-dependent Recording` marker with the classes one study holds, the 155 relapse and post-treatment samples whose diagnosis was already known).
 
 **Record judgment:** valid. A data descriptor in Scientific Data with a public GEO deposit, consistently processed
 RNA-seq from 37 studies; the paediatric cut is a task of its own beside `tcga_pancancer_tumor_type` (336 TCGA rows of
@@ -182,8 +185,8 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Keep age and sex, with the note (implemented) | both as inputs, missing as missing; the curation comments name the leak | real inputs a tumour board uses; gain from the missingness is 3% | a model can partly read the study from missingness |
-     | B | Drop age and sex | expression only | no missingness mark | loses their own signal (0.193 to 0.189) |
+     | A | Keep age and sex, with the note | both as inputs, missing as missing; the curation comments name the leak | real inputs a tumour board uses; gain from the missingness is 3% | a model can partly read the study from missingness |
+     | B | Drop age and sex (implemented) | expression only | no missingness mark | loses their own signal (0.193 to 0.189) |
      | C | Drop the 505 datasets with a missing age or sex | age and sex kept, every row has both | no missingness mark; age and sex stay | removes 83 of 93 megakaryoblastic leukaemia and 25 of 26 choroid plexus carcinoma datasets, so both classes fall below the floor |
 
    **Andrej (2026-12-02, discuss):** This missingness might not be realistic, but to me it seems like this is a huge leak, which is a lot worse than less realism
@@ -209,6 +212,19 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
    * **Recommendation:** B, drop age and sex: their own signal is 1% to 3.5% of the log loss, the missingness is a study marker that inflates two classes by 28% to 54%, and C would empty both classes. **Decision:** A, B or C?
 
    **Notes for the AI:** on B, drop `age_at_diagnosis` and `sex` in `_clean`, update `known`, the curation comments and the notes on age; re-run `dataset check` and the task probe.
+
+   **Andrej (2026-12-03, change):** Option B: Drop age and sex.
+
+   **Resolved (2026-12-03, Andrej):** change to B, drop age and sex. dataset.py: `_clean` no longer builds `age_at_diagnosis` and `sex`, so the expression's 54,571 genes are the only inputs (3,256 datasets, 27 classes as before); `known`, `changes`, the prediction point, the features bullet and the dropped columns are updated, and the age, sex and "age and sex are missing by study" notes are replaced by one dropped-columns note with the measurements of this issue. The age's rounding to whole years goes with it.
+     - Dataset check: 0 errors, 0 warnings. Probes on the rebuilt table (10,000 of the 54,571 genes drawn at random, 30 shipped splits for the task probe):
+
+       | Probe | Result |
+       |---|---|
+       | Leak: missing indicator alone | none left (no column has a missing value) |
+       | Leak: all features, macro ROC AUC | 0.986 |
+       | Task: log loss, dummy / linear / LightGBM / random forest | 2.582 / 0.155 / 0.259 / 0.431 |
+       | Task: spread linear to random forest | 0.106 (paired SE 0.002) |
+       | Task: flags | solved (macro ROC AUC 0.999), few minority (3 rows of the smallest class in a test fold) |
 
    [^a2]: Earlier call: the curator's decisions on the large datasets (Lennart, 2026-11-09) kept the rule question on late or missing values open for a cross-dataset review.
    [^a1]: **LEAK-15** (Must): a recording artefact that runs through several features that matter in practice and cannot be undone retires the dataset; a subset does not help when it also separates same-label rows. **USE-6** (Must): anything known at the prediction point is a legitimate input.
@@ -275,6 +291,8 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
 
    [^p2]: Precedent: `coad_colon_adenocarcinoma`, 2026-10-15 (Lennart), ships 36,355 features; a model's input cap is never an argument.
    [^w1]: **TP-3** (Must): if tuned methods spread, keep the dataset. **CLEAN-22** (Must): columns leave for what they are, never for how many there are.
+
+   **Resolved (2026-12-03, Andrej):** the ok mark: as implemented (A), keep every gene. Nothing changed for this issue: the 54,571 genes stay; the one leak the answer found, the missing age and sex, is removed under issue 2.
 
 5. **Type the compendium as experimental results rather than as a growing catalogue?**
 
@@ -406,7 +424,7 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
 
    * **Recommendation:** b, unchanged by the route test. The pull towards TCGA's, St. Jude's and TARGET's classes is 0.003 or less, below `sarcoma`'s measured keep (0.044 vs 0.024). The one large pull is the dysembryoplastic neuroepithelial tumour of THR11 (0.13 vs 0.013 on 12 gliomas), which may be biology. The line for keeps should be decided once for the four datasets. **Decision:** a, b, c or d?
 
-   **Notes for the AI:** on b, add `Class-dependent Recording` to `decision_markers` with an Assessment line (fixed: TPM precision, age decimals; kept with notes: the study trace in the expression, age and sex missing by study), run the route test on the cluster and add its numbers to the "diagnosis is entangled with the study" bullet, a CC line and `Andrej` in `checked_by`. On c or d, drop the classes in `_clean` after the floor (`largest study's share` of the decision table, 1.00 or 0.90 and above), update `predicted`, the counts and the notes, re-run `dataset check` and the task and leak probes.
+   **Notes for the AI:** on b, add `Class-dependent Recording` to `decision_markers` with an Assessment line (fixed: TPM precision, age and sex dropped under issue 2; kept with a note: the study trace in the expression), run the route test on the cluster and add its numbers to the "diagnosis is entangled with the study" bullet, a CC line and `Andrej` in `checked_by`. On c or d, drop the classes in `_clean` after the floor (`largest study's share` of the decision table, 1.00 or 0.90 and above), update `predicted`, the counts and the notes, re-run `dataset check` and the task and leak probes.
 
    [^cdr8]: **LEAK-13 to LEAK-15** and **LEAK-39** (Must): class-specific recording is harmonised or dropped after
      measuring what the fix removes; the marker `Class-dependent Recording` says, for any dataset where they apply,
