@@ -16,7 +16,6 @@ tags:
 - 'Time: Dated'
 - 'Target: Varying Delay'
 - 'Entities: Recur'
-- 'Features: Read Later'
 - Panel Data
 original_source: Other
 year: '2021'
@@ -64,27 +63,32 @@ CC (2026-12-03, Andrej): Review issue 6, D ("go with D, implement it"): the decl
 
 CC (2026-12-03, Andrej): Review issue 2, D, with issue 6's D: the next-release link is closed by the split; the protocol line and its note stay, as the rule asks of every dataset whose later rows carry the label.
 
+CC (2026-12-03, Andrej): the 25 `ISSUE_*` counts are dropped: they sort the linked issues by the priority and type Jira held at the 2018-2019 collection, not at the release, an attribute read after the outcome (review issue 3, change, B).
+
+CC (2026-12-03, Andrej): the declared metric is the mean ROC AUC within each test release (`mean_group_roc_auc`, new in the metric library, with `release` as its group scoring column), as the team ranks one release's files; the pooled ROC AUC is named as the original, and the protocol's repeats rise from 3 to 20 for the releases the metric scores (review issue 4, change, B).
+
+CC (2026-12-03, Andrej): the two check warnings stay unaccepted, as implemented; the few test projects are fine, since the AUC is computed within release over many files (review issue 5, ok, B).
+
 ## Review
 
 **Outcome:** added. File-level defect prediction for 279 releases of 38 Apache Java projects (Herbold et al.,
-EMSE 2022, the IND-JLMIV+R labels of the authors' Zenodo kit): 112,388 file-release rows x 3,256 static, warning and
+EMSE 2022, the IND-JLMIV+R labels of the authors' Zenodo kit): 112,388 file-release rows x 3,231 static, warning and
 six-month history measures; the target is a validated bug present at the release and fixed in the file within a year
 (3.6%); grouped by project, each fold testing one release of each held-out project, the source's cross-project
-design; fallback ROC AUC. The AI recommends shipping it.
+design; scored by the mean ROC AUC within release. The AI recommends shipping it.
 Already changed after the panel: file ages in whole months and the release by its year, labels from each file's own
 fix date, a protocol line against linking a file to its next release, and (2026-12-03, issues 2 and 6, D) a split
 that tests one release per held-out project, so a test file's next release is never in the test side and the link
 gains nothing.
 
-**Main points:** The left cohort cut now reads the first release with a linked issue, not the first linked fix (issue 1, decided 2026-12-02); the next-release link is closed by testing one release per held-out project, the source's own design (issues 2 and 6, D, decided 2026-12-03); keep the `ISSUE_*` counts (issue 3); score pooled or within
-release, alike with `github_pull_request_acceptance` (issue 4); accept two check warnings (issue 5).
+**Main points:** The left cohort cut now reads the first release with a linked issue, not the first linked fix (issue 1, decided 2026-12-02); the next-release link is closed by testing one release per held-out project, the source's own design (issues 2 and 6, D, decided 2026-12-03); the `ISSUE_*` counts dropped (issue 3), the mean ROC AUC within release declared (issue 4) and the two check warnings
+left unaccepted (issue 5), decided 2026-12-03.
 Port onto main (2026-12-01, for Lennart): a consistency check on issue 4 (the within-group metric rule is now
 written). Recheck (2026-12-01, for Andrej): issue 6 (whole projects or later releases); consistency checks on issues
 2 (protocol-line precedents), 4 (group-mean numbers) and 5 (today's group probe).
 
-**Record judgment:** valid, approximate fit (the one-year window and the pooled score are ours); the next-release link is closed by the split and the cohort cut is decided (issues 1, 2, 6). Value: file size alone equals untuned LightGBM pooled (0.783), so
-models separate by little. Quality: 2,773 redundant SM aggregates (pruning optional), `_improvment` is Jira's "wish"
-type, the Gini scale of `mynbou`. Weighed: source +, real use +, size dominance -, width -. Priority 3: gap 0, use
+**Record judgment:** valid, approximate fit (the one-year window is ours); the next-release link is closed by the split and the cohort cut is decided (issues 1, 2, 6). Value: file size alone beats untuned LightGBM within release (0.834 against
+0.810), so models separate by little. Quality: 2,773 redundant SM aggregates (pruning optional), the Gini scale of `mynbou`. Weighed: source +, real use +, size dominance -, width -. Priority 3: gap 0, use
 case 0, source +, shape +, risk - (fit approximate, size dominates).
 
 **Issues for Lennart:**
@@ -218,6 +222,17 @@ case 0, source +, shape +, risk - (fit approximate, size dominates).
 
    [^l1]: **LEAK-10** (Must): a feature holds only what existed at the prediction point; attributes looked up after the outcome are out unless the data shows they did not change.
 
+   **Andrej (2026-12-03, change):** Option B: Drop them. This is a leak, so we need to drop them.
+
+   **Resolved (2026-12-03, Andrej):** change to B, drop the `ISSUE_*` counts. dataset.py: step 4 of `_clean` drops
+   every `ISSUE_` column after the cohort cut (the cut of issue 1 still reads them, before the drop, and keeps the
+   same 279 releases and 112,388 rows); 3,230 measures and the release year remain. `known`, `changes`, the
+   prediction-point, dropped-columns and next-release bullets are updated, and the notes on the `ISSUE_*` counts and
+   on `_improvment` (one of them) are removed. The earlier answer kept them on a gain at noise (0.0016 ROC AUC); that
+   was too lenient: the counts hold an attribute read years after the release, and the kit cannot show it unchanged,
+   which LEAK-10 asks before such an attribute stays. The tag `Features: Read Later` named only these counts and is
+   removed.
+
 4. **Score ROC AUC pooled over all held-out files, or within each release?**
 
    * **Problem:**
@@ -293,6 +308,43 @@ case 0, source +, shape +, risk - (fit approximate, size dominates).
 
    [^c4-met18]: **MET-18** (Should): where the source names no metric, the group column and an actor who acts inside one group settle it; the share of variance between groups and the group-mean predictor's pooled score are reported as evidence of size, not as a gate.
 
+   **Andrej (2026-12-03, change):** Option B: Mean ROC AUC within release.
+
+   **Resolved (2026-12-03, Andrej):** change to B, mean ROC AUC within release. The metric library gains
+   `mean_group_roc_auc` (ROC AUC within each group, averaged; a group with one class left out; NaN when none has
+   both), tested against scikit-learn's `roc_auc_score` group by group on random inputs (to 1e-9), on cases computed
+   by hand and on 1M rows, and checked by the stability tests every metric runs. dataset.py: `release` stays in the
+   table as a category, the metric's `group` scoring column and the split's release key, never a feature; the metric
+   is declared from context with the pooled ROC AUC named as the original and the two MET-18 numbers in its reason;
+   the fit reason no longer names the pooled score, and the size note gives the numbers under the new metric. With
+   the release as the scored unit, the protocol counts some 186 training releases and so gives 20 repeats in place
+   of 3 (60 splits, each still testing one release of each held-out project); 9 of the 279 releases (3.5% of the
+   rows) are never tested, against 64.5% before, and the accepted `splits_rows_never_tested` text says so.
+   - The two MET-18 numbers and the baselines on the 60 shipped splits (mean ± SE over splits; within release is the
+     mean over a test fold's releases with both classes, 11.0 of 12.7 on average):
+
+     | Measure | Pooled ROC AUC | Mean ROC AUC within release |
+     |---|---|---|
+     | share of the target's variance between releases (projects) | 2.4% (0.9%) | |
+     | each test release's own defect rate | 0.726 ± 0.007 | 0.500 |
+     | file size alone (`SM_file_lloc`) | 0.807 ± 0.006 | 0.834 ± 0.003 |
+     | LightGBM, untuned (200 trees) | 0.790 ± 0.006 | 0.810 ± 0.004 |
+     | LightGBM minus file size (splits ahead) | -0.017 ± 0.003 (15 of 60) | -0.024 ± 0.003 (4 of 60) |
+
+   - Task probe under the declared metric (5 of the 60 splits) and leak probe (3 splits; copies on all 60):
+
+     | Probe | Result |
+     |---|---|
+     | Task: mean ROC AUC within release, dummy / linear / selected linear / random forest / LightGBM / one feature | 0.500 / 0.680 / 0.780 / 0.804 / 0.820 / 0.776 |
+     | Task: pooled ROC AUC, same order | 0.500 / 0.647 / 0.761 / 0.775 / 0.793 / 0.762 |
+     | Task: LightGBM beats the dummy | 100% of the splits; spread LightGBM - linear +0.293 (paired SE 0.022); flags none |
+     | Leak: all features / best single feature (`SM_method_nl_sum`) | 0.795 / 0.796 |
+     | Leak: number format alone / nearest-neighbour distance alone | 0.758 / 0.715 |
+     | Leak: test rows with an exact feature copy in training | 0.0% |
+
+   - Under the declared metric file size stays ahead of untuned LightGBM within release, as the earlier answer found
+     for the tuned model's tie; how far a model gets past size is what the task measures.
+
 5. **Accept the two check warnings, few test projects and the Gini value -1?**
 
    * **Problem:**
@@ -330,6 +382,13 @@ case 0, source +, shape +, risk - (fit approximate, size dominates).
    - The sentinel is unchanged: `SM_method_numpar_gini = -1` on 9.9% of the rows.
 
    [^c5-split]: **SPLIT-36** (Should): the split is the leaf of the decision tree; a warning that follows from the chosen split is accepted with that decision.
+
+   **Andrej (2026-12-03, ok):** The few groups are perfectly fine here since we still have many samples overall and actually compute the AUC on a within-project level.
+
+   **Resolved (2026-12-03, Andrej):** the ok mark: as implemented (B), the two warnings are not written into
+   `accepted_check_warnings`. Nothing changed for this issue. Today's check gives `groups_test_groups_few` (9 to 16
+   projects per test fold under issue 6's split); the sentinel warning on `SM_method_numpar_gini` does not fire in
+   today's check (the check flags a sentinel-looking value only where it is the column's most common one).
 
 6. **Hold out whole projects, or test each project's later releases on its earlier ones?**
 
