@@ -61,6 +61,10 @@ CC (2026-12-03, Andrej): the patient's age and sex are dropped, as their missing
 
 CC (2026-12-03, Andrej): every gene is kept; the saturation comes from lineage biology, and the study trace and the missing age and sex are handled by the split and by issue 2 (review issue 4, ok, A).
 
+CC (2026-12-03, Andrej): the split holds out hospitals: the research studies (TARGET, St. Jude, TCGA, `THR*`) always train and the 11 clinical partner hospitals are tested in five sets of at least 33 datasets, TH02 paired with TH34; one repeat of five splits instead of SPLIT-33's 10 x 3, and the 2,956 research datasets never tested, both accepted (review issue 1, D).
+
+CC (2026-12-03, Andrej): the split's declared basis is a tumour from a hospital the model has not seen, tested by the held-out partner hospitals (`UnseenGroup`); the walk's leaf, units held out with the other place untested, is listed as a departure in the split tree (review issue 7, c).
+
 **Assessment (AI, 2026-11-08):** distinct from tcga_pancancer_tumor_type (PROV-7): only the paediatric cut ships (3,477 datasets, 366 of them TCGA tumours); the whole compendium would be a version of the TCGA task (PROV-6).
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (every TPM rounded alike, LEAK-13; the five THR49 second deposits dropped, SPLIT-24; both applied); disputed: SPLIT-1/SPLIT-23/LEAK-39 (patient vs study split), LEAK-15/USE-6 (age and sex missing by study), USE-5/TP-7 (AMKL beside AML), TP-3/CLEAN-22 (width); for the curator: issues 1-4. Priority 3: gap +, use case 0, source +, shape +, risk - (multiclass is thin; a tumour board's diagnosis, fit approximate; a Scientific Data descriptor with a GEO deposit; 3,256 rows x 54,573 features, grouped; diagnosis entangled with the study).
@@ -69,12 +73,11 @@ CC (2026-12-03, Andrej): every gene is kept; the saturation comes from lineage b
 
 **Outcome:** added. The paediatric and young-adult cut of the Treehouse Tumor Compendium v25.01 PolyA (Beale et al.
 2025, GEO GSE294351): the diagnosis of a childhood or young-adult tumour (27 classes) from its RNA-seq expression
-(54,571 genes), 3,256 datasets of 3,010 patients, grouped by patient. The AI recommends shipping it. Logistic regression reaches a macro ROC AUC of 0.999, but log loss still spreads the model families from 0.155 (linear) to 0.431 (random forest) on the genes alone (2026-12-03), so it ranks models (issue 4). Every gene is kept.
+(54,571 genes), 3,256 datasets of 3,010 patients; Treehouse's 11 clinical partner hospitals are held out in five test sets (300 datasets), the research studies always train. The AI recommends shipping it. On the held-out hospitals the task probe (10,000 genes drawn at random) gives log loss 0.492 for the best family (a linear model on selected genes, macro ROC AUC 0.982), 0.640 for LightGBM and 0.808 for a random forest, against 3.029 for the prior, so it ranks models (issue 4). Every gene is kept.
 The panel's two fixes are applied. Every expression value is now rounded the same way. Our first fix had rounded only TCGA's and TARGET's values, which left them with more written decimals than the other studies, a mark of the source study that a model could read. And the five second deposits (THR49) of NCI sarcoma tumours, linked to their first deposit by similarity only, are dropped: 5 of 3,261 datasets, 3,256 remain. The scores
-are optimistic for a new hospital, because diagnosis and study are entangled (issue 1).
+are no longer optimistic for a new hospital: the partner hospitals are held out (issue 1, D).
 
-**Main points:** Choose between the patient split with its stated optimism and holding out the partner hospitals (issue 1 D, added 2026-12-03) (decide with `tcga_pancancer_tumor_type` and
-`cns_tumor_methylation_classification`), (age and sex dropped and every gene kept, decided 2026-12-03; acute megakaryoblastic leukaemia kept as a class beside acute myeloid leukaemia, decided 2026-12-02). Recheck (2026-12-01, for Andrej): issues 6, 7, 8 and 9 (`Selection Bias` for settled diagnoses of research cohorts, the split's declared basis when a new hospital sends the tumour, the `Class-dependent Recording` marker with the classes one study holds, the 155 relapse and post-treatment samples whose diagnosis was already known).
+**Main points:** (partner hospitals held out, declared as `UnseenGroup`, age and sex dropped and every gene kept, decided 2026-12-03; acute megakaryoblastic leukaemia kept as a class beside acute myeloid leukaemia, decided 2026-12-02). Recheck (2026-12-01, for Andrej): issues 6, 8 and 9 (`Selection Bias` for settled diagnoses of research cohorts, the `Class-dependent Recording` marker with the classes one study holds, the 155 relapse and post-treatment samples whose diagnosis was already known).
 
 **Record judgment:** valid. A data descriptor in Scientific Data with a public GEO deposit, consistently processed
 RNA-seq from 37 studies; the paediatric cut is a task of its own beside `tcga_pancancer_tumor_type` (336 TCGA rows of
@@ -97,10 +100,10 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Patient split, optimism stated (implemented) | 10 x 3-fold grouped by patient; the splits comment gives the 0.984 to 0.85 drop | every class trained and tested; matches the sarcoma call | scores optimistic for a new hospital |
+     | A | Patient split, optimism stated | 10 x 3-fold grouped by patient; the splits comment gives the 0.984 to 0.85 drop | every class trained and tested; matches the sarcoma call | scores optimistic for a new hospital |
      | B | Split by study | hold out whole studies | stands for a new hospital | 11 of 27 classes come 90% or more from one study and leave training when it is tested |
      | C | A as shipped plus a cross-study variant | a second dataset over the classes several studies hold | measures transfer across studies | a second dataset to curate; fewer classes |
-     | D | Partner hospitals held out | the research studies always train; the 11 Treehouse partner hospitals are tested in five held-out sets (TH40, TH27, TH03, TH02 + TH34, TH06 + TH38 + TH16 + TH04 + TH44 + TH46), each at least 33 datasets | tests a new hospital with a clinic's case mix; every class trains in every split | 300 of 3,256 datasets scored, 23 classes; 5 splits instead of 30; a split no definition has used yet |
+     | D | Partner hospitals held out (implemented) | the research studies always train; the 11 Treehouse partner hospitals are tested in five held-out sets (TH40, TH27, TH03, TH02 + TH34, TH06 + TH38 + TH16 + TH04 + TH44 + TH46), each at least 33 datasets | tests a new hospital with a clinic's case mix; every class trains in every split | 300 of 3,256 datasets scored, 23 classes; 5 splits instead of 30; a split no definition has used yet |
 
    **Andrej (2026-12-02, discuss):** In general, this sounds too optimistic. Think about whether such a good performance even is realistic for this task
 
@@ -167,6 +170,20 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
    * **Recommendation:** D: it tests the case the use asks for (a partner hospital's new tumour, with a clinic's case mix), costs the linear model nothing against A on the same tumours, and separates the model families more; A's level comes from the research cohorts' easier case mix (issue 6), which D leaves out of the score. It is a departure from SPLIT-33's 10 x 3 (five fixed sets give nothing to repeat), for the curator's CC line, and a split no definition has used, for a reviewer. If D is not taken, A with the splits comment's numbers replaced by today's (accuracy 0.967 to 0.944 and log loss 0.135 to 0.259 with the study held out, 588 datasets not testable that way); C stays the way to score transfer across studies. **Decision:** A, B, C or D?
 
    **Notes for the AI:** on D, write `_make_splits` with the five sets above as the test sides (research studies always train; drop from training any dataset of a test patient), one repeat of five splits; accept `splits_rows_never_tested` for the 2,956 research datasets as `bacteria_id_raman` does for its reference isolates, with the reason in the splits comment; record the SPLIT-33 departure with a CC line; replace the splits comment's numbers with the tables above; take issue 7's option c; re-run `dataset check`, the task probe and the split tests. On B or C, the splits need a study column kept as the group (`study_id`), never as a feature; re-run the task and group probes. Apply the same choice to `tcga_pancancer_tumor_type` issue 3 and `cns_tumor_methylation_classification` (its chip-split change) unless the curator sets them apart.
+
+   **Andrej (2026-12-03, chat):** take D and 7c, implement the split.
+
+   **Resolved (2026-12-03, Andrej):** D. dataset.py: `_make_splits` returns one repeat of five splits whose test sides are the partner sets of `PARTNER_SETS` (TH40 79 datasets, TH27 74, TH03 54, TH02 + TH34 57, TH06 + TH38 + TH16 + TH04 + TH44 + TH46 36); every other dataset trains. The donor's studies are read from the clinical table, and the split asserts that no test patient has a dataset outside the held-out hospitals and that every set holds 33 datasets or more. `splits_rows_never_tested` (the 2,956 research datasets) and `splits_dimensions_off_protocol` (5 splits, not 10 x 3) are accepted with the reason, and so is `splits_class_missing` (the sets hold 19, 13, 15, 9 and 12 of the 27 classes, a hospital's case mix); the splits comment, the task summary's split and fit, the grouping definition and the notes on the class floor and the study are rewritten. `dataset check`: 0 errors. Task probe on the five splits (10,000 of the genes, drawn at random):
+
+     | Family | Log loss | Macro ROC AUC |
+     |---|---|---|
+     | prior | 3.029 | 0.500 |
+     | linear on selected genes | 0.492 | 0.982 |
+     | linear | 0.507 | 0.984 |
+     | LightGBM | 0.640 | 0.974 |
+     | random forest | 0.808 | 0.975 |
+
+     The best family against the random forest: +0.105 skill (paired SE 0.017). `tcga_pancancer_tumor_type` and `cns_tumor_methylation_classification` are not changed here.
 
    [^p1]: Precedent: `sarcoma_methylation_classification`, 2026-10-22, IID by patient kept against the site batch.
    [^s1]: **SPLIT-1** (Must): the split is the one that most closely mirrors the real-world application. **SPLIT-23** (Must): the source's use case decides what one prediction is and what is known about a new group. **LEAK-39** (Must): rows of one class recorded through a separate route, found by a recording fingerprint, are dropped when models recognise them and the route cannot be aligned.
@@ -311,7 +328,7 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
 
    * **Recommendation:** a; issue 1 settles the split on its own. **Decision:** a or b?
 
-   **Notes for the AI:** a keeps the record's `Experimental Results` tag, `split_leaf = "L-EXP.item"` and the `Timeless` time basis. On b: swap the record's tag for `Expanding Science Catalogue` through the store API; with issue 1 at B, group on the study with `split_leaf = "L-FAMILY.key"` and `TimeBasis("UnseenGroup", ...)`; with issue 1 at A, the donor split is a departure, for a reviewer to add to the split tree's departure table. Re-run the split and collection-type tests.
+   **Notes for the AI:** a keeps the record's `Experimental Results` tag and the split of issues 1 and 7 (partner hospitals held out, `UnseenGroup`, since 2026-12-03). On b: swap the record's tag for `Expanding Science Catalogue` through the store API; with issue 1 at B, group on the study with `split_leaf = "L-FAMILY.key"` and `TimeBasis("UnseenGroup", ...)`; with issue 1 at A, the donor split is a departure, for a reviewer to add to the split tree's departure table. Re-run the split and collection-type tests.
 
    [^type]: **SPLIT-34**: patient data without dates is experimental results when the data has no time dimension (a tumour's type measured on banked specimens); a catalogue is the growing database or programme itself, not a one-off deposit or a closed programme.
    [^cat]: **SPLIT-36** and **SPLIT-37**: a catalogue whose use case stays with items like those it holds takes the family-key step, which holds out whole families such as a site or a survey.
@@ -369,13 +386,17 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | a | A new patient of the compendium's studies (implemented) | `Timeless` on the item leaf; other hospitals named as untested in the prose | no change; same as `sarcoma` | the declared basis is not the use the fit and splits comment describe |
+     | a | A new patient of the compendium's studies | `Timeless` on the item leaf; other hospitals named as untested in the prose | no change; same as `sarcoma` | the declared basis is not the use the fit and splits comment describe |
      | b | A tumour from a hospital the data does not hold | `UnseenGroup` on the place step's units leaf, the study named as the place left untested | the tag says the use asks for more than the split tests; in step with the recommendation for `tcga_pancancer_tumor_type` and `cns_tumor_methylation_classification` | a leaf with no precedent, for a reviewer to add |
-     | c | A tumour from a hospital the data does not hold, tested (with issue 1 D) | `UnseenGroup` with the partner hospital as the place held out and tested; the research studies always train | the declared basis is the use, and the split tests it | only if issue 1 takes D; a leaf with no precedent, for a reviewer to add |
+     | c | A tumour from a hospital the data does not hold, tested (with issue 1 D) (implemented) | `UnseenGroup` with the partner hospital as the place held out and tested; the research studies always train | the declared basis is the use, and the split tests it | only if issue 1 takes D; a leaf with no precedent, for a reviewer to add |
 
    * **Recommendation:** b, decided with the siblings: Treehouse's clinical use is a partner hospital sending a new child's tumour; issue 1's study split would be the place step's grouped leaf, which the enough-groups check rules out. If issue 1 takes D (added 2026-12-03), c. **Decision:** a, b or c?
 
    **Notes for the AI:** on b, set `split_leaf = "L-PLACE.units"` and `TimeBasis("UnseenGroup", ...)` naming the study as the place (37 studies, 4 classes from one alone, 11 with one study of 3 or more donors) and the transfer left untested (the 0.984 to 0.85 drop of the splits comment); the reviewer adds the leaf's first example to the split tree; re-run `dataset check` and the split tests. If issue 5 takes the catalogue type, its notes apply instead.
+
+   **Andrej (2026-12-03, chat):** take D and 7c, implement the split.
+
+   **Resolved (2026-12-03, Andrej):** c. dataset.py: `TimeBasis("UnseenGroup", ...)` names a new hospital's tumour as the use and the held-out partner hospitals as its test, and what stays untested (a hospital of a kind the data does not hold, the four classes no partner sends); `split_leaf = "L-PLACE.units"`, the leaf the walk reaches, with the definition listed in the split tree's table of definitions that ship another split (reviewer Andrej, 2026-12-03), as it holds out places rather than units.
 
    [^leaf7]: **SPLIT-36** (the split decision tree, walked from the collection type) and **SPLIT-34** (banked tumour
      specimens are experimental results): the tree's first question for them is what the model meets in use, a new
