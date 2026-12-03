@@ -262,8 +262,8 @@ decision is about. Priority 3: gap +, use case 0, source +, shape +, risk -.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | a | Approximate fit, no marker (implemented) | `fit_reason` names the stand-in; no marker | no change | misses a concern `sarcoma` and `lung_adenocarcinoma_metastasis` mark; the field's numbers are in no note |
-     | b | Add `Selection Bias` | the marker, an Assessment line with the field's figures and the filter's counts, a clause in `fit_reason` on confirmed, high-content primaries | follows both precedents; names the gap the field measures (97% on primaries, 73-87% clinically) | none found |
+     | a | Approximate fit, no marker (implemented until 2026-12-02) | `fit_reason` names the stand-in; no marker | no change | misses a concern `sarcoma` and `lung_adenocarcinoma_metastasis` mark; the field's numbers are in no note |
+     | b | Add `Selection Bias` (implemented) | the marker, an Assessment line with the field's figures and the filter's counts, a clause in `fit_reason` on confirmed, high-content primaries | follows both precedents; names the gap the field measures (97% on primaries, 73-87% clinically) | none found |
      | c | Retire like `lung_cancer` | `No (Retired)`, `No Good Target / Scientific Discovery` | no task scored on labels the organ already settles | tissue-of-origin tests are built this way and the curation keeps one (`lung_adenocarcinoma_metastasis`); loses the largest many-class expression task |
      | d | Add the metastases as rows | the 394 metastatic files join, one profile per patient | rows nearer the use case | 368 of the 394 are melanomas, so the specimen (lymph node, skin) would mark one class |
 
@@ -294,8 +294,8 @@ decision is about. Priority 3: gap +, use case 0, source +, shape +, risk -.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | a | A new patient's tumour (implemented) | `Timeless` on the random leaf; other hospitals and laboratories named as untested | same as `sarcoma`; matches issue 3's "a lab types the tumours of new patients" | the declared basis is not the use case the definition writes |
-     | b | A tumour from another hospital and laboratory | `Timeless` plus a group basis on the tissue source site and the sequencing centre, the forced place leaf | the tag tells a reader the use case asks for more than the split tests, as the splits comment already says | departs from `sarcoma` unless it moves too |
+     | a | A new patient's tumour (implemented until 2026-12-02) | `Timeless` on the random leaf; other hospitals and laboratories named as untested | same as `sarcoma`; matches issue 3's "a lab types the tumours of new patients" | the declared basis is not the use case the definition writes |
+     | b | A tumour from another hospital and laboratory (implemented) | `Timeless` plus a group basis on the tissue source site and the sequencing centre, the forced place leaf | the tag tells a reader the use case asks for more than the split tests, as the splits comment already says | departs from `sarcoma` unless it moves too |
 
    * **Recommendation:** b, decided with issue 3 and with `sarcoma_methylation_classification` issue 6: here the use case names a cancer of unknown primary, which by its nature comes from outside the 695 sites and the two sequencing centres. **Decision:** a or b?
 

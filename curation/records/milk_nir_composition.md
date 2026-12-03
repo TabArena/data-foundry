@@ -83,7 +83,7 @@ data paper; six weekly test windows with an expanding calibration, RMSE as the s
 the deposit's normalised spectrum was referenced with the mean dark and white readings of the whole trial week, later
 milkings and other test rows included; a test milking's spectrum therefore drew on readings up to 45 hours later (85 in
 week 1). We rebuilt it from the deposit's raw counts with each milking's own dark and white readings, the preprint's
-default. This change is made and needs no decision. It costs ridge 0.0983 to 0.0996 RMSE on the four windows. If you
+default. This change is made and needs no decision. It costs ridge 0.0983 to 0.0996 RMSE on the four windows of weeks 5 to 8. If you
 prefer the data paper's procedure (one pair held per half hour, 0.0982), switching to it is a one-line change. The
 columns now sit on the source's nominal 960-1690 nm axis instead of numbered pixels.
 Verdict: ship after changes (made).
@@ -93,7 +93,7 @@ rebuild from each row's own pair (PROV-14: same units, same 256 positions); EV-2
 referencing, the "%" and the axis), fixed; SPLIT-3, -9, -10, -11, -13, -14, -17 hold; SPLIT-19 yields to SPLIT-14 (a
 Must); USE-10 holds (a known herd).
 Value: the task probes flag nothing (on the rebuilt spectrum, ridge 0.0996 against the train mean's 0.798, better on
-4 of 4 windows); MET-5 holds (RMSEP). A window's level hinges on one or a few milkings (noted, kept).
+4 of 4 windows of weeks 5 to 8; linear beats the dummy on 6 of 6 of the windows decided on 2026-12-02); MET-5 holds (RMSEP). A window's level hinges on one or a few milkings (noted, kept).
 Quality: CLEAN-26 axis declared as the source's nominal nm; CLEAN-11 fresh cows kept (issue 3); CLEAN-22 reason for
 the sensor-timestamp drop corrected.
 Weighed: gap 0, use case +, source +, shape +, risk 0.
@@ -116,24 +116,32 @@ rows). The priority moves from 3 to 4 (gap 0, use case +, source +, shape +, ris
 
 **Horizon:**
 
-* **Verdict:** keep one measurement week per window, refitted every fortnight, with a three-day gap (medium
-  confidence): the gap is the source's laboratory delay, but no source gives a refit cadence. Written in the port onto
-  main (AI, 2026-12-01), since the curator now signs off the horizon of every temporal dataset[^h-s12].
+* **Verdict:** keep one measurement week per window, refitted about every week or fortnight, with a three-day gap, in
+  six windows: weeks 4 to 8 and week 3 from its second day (medium confidence): the gap is the source's laboratory
+  delay, but no source gives a refit cadence. Written in the port onto main (AI, 2026-12-01), since the curator now
+  signs off the horizon of every temporal dataset[^h-s12]; the six windows are the curator's decision of 2026-12-02.
 * **Length:** one measurement week of the trial (its samples taken over 1 to 3 days), the unit the trial sampled in;
-  the test weeks are two weeks apart, so the calibration is refitted every fortnight, where a farm gets references
-  from milk recording every 4 to 6 weeks.
-* **Gap:** three days, the laboratory's delay ("within no more than three days", data paper section 3.1); each test
-  week starts 4 to 13 days after the last milking before it, so the gap removes no row.
+  each window runs three days from its start and holds the week's samples from that day on. The test weeks are 5 to 14
+  days apart, so the calibration is refitted about every week or fortnight, where a farm gets references from milk
+  recording every 4 to 6 weeks.
+* **Gap:** three days, the laboratory's delay ("within no more than three days", data paper section 3.1); weeks 4 to 8
+  start 4 to 13 days after the last milking before them, so there the gap removes no row. Week 3 began one day after
+  week 2 ended, so its window starts on its second day: the gap keeps out the rest of week 2 and week 3's first day
+  (2017-06-02, 29 milkings, tested in no window).
 * **Time frame:** May to July 2017, the eight weeks of the trial. The source's own real-time evaluation trained once on
-  week 1 and tested weeks 2 to 8; here the windows walk back from week 8 while training keeps half the rows: 4 windows
-  against the 30 splits an IID split of 1,224 milkings would get[^h-s15]; week 4's window would train on 47.8%.
+  week 1 (26.4%) and tested weeks 2 to 8; here six windows walk back from week 8 (from 2017-07-25, 07-11, 06-27, 06-13,
+  06-08 and 06-03; 162, 168, 84, 166, 59 and 50 milkings), trained on 86.8, 73.0, 66.2, 52.6, 47.8 and 30.6% of the
+  rows, the windows of week 4 and week 3 under the curator's exception for a training share under half (down to 30%).
+  6 windows against the 30 splits an IID split of 1,224 milkings would get[^h-s15]: with the laboratory's delay kept,
+  the trial's eight sampling bursts give no more training sides at or above 30%.
 * **Options:**
 
   | | Option | What it does | Test windows | Pro | Con |
   |---|---|---|---|---|---|
-  | A | One week, three-day gap (implemented) | weeks 5 to 8, each tested on every earlier week | 4 x 84-168 milkings, trained on 644-1,062 | the calibration maintenance the source asks for; every window trains on more than half | 4 of the 30 splits targeted; the fortnightly refit is ours |
+  | A | One week, three-day gap (implemented until 2026-12-02) | weeks 5 to 8, each tested on every earlier week | 4 x 84-168 milkings, trained on 644-1,062 | the calibration maintenance the source asks for; every window trains on more than half | 4 of the 30 splits targeted; the fortnightly refit is ours |
   | B | As A, week 4 added | weeks 4 to 8, week 4 under your exception for a training share under half | 5 windows, week 4 trained on 47.8% (about 59 test milkings) | one more window | a window trained on under half the rows |
   | C | The source's protocol | train on week 1 only, test weeks 2 to 8 | 1 split | the source's real-time evaluation | one split, trained on about a quarter of the rows; tests no calibration update |
+  | D | As B, week 3 from its second day added (implemented) | weeks 4 to 8 and week 3 from 2017-06-03, weeks 4 and 3 under your exception for a training share under half | 6 x 50-168 milkings, trained on 30.6-86.8% (week 4 47.8%, week 3 30.6%) | the most training sides the data hold at or above 30% with the laboratory's delay; closest to the source's few-to-many protocol | two windows trained on under half; week 3's first day (29 milkings) tested in no window |
 
 * **Recommendation:** A: the trial's weeks are the only time unit the source gives, and every window keeps half the
   rows. With A, accept the warning `splits_dimensions_off_protocol` of today's check (4 windows against the 30
@@ -178,9 +186,9 @@ rows). The priority moves from 3 to 4 (gap 0, use case +, source +, shape +, ris
 
   | | Option | What it does | Test windows | Pro | Con |
   |---|---|---|---|---|---|
-  | a | Weeks 5 to 8 (implemented) | four windows, every training side above half | 4 x 84-168, trained on 52.6-86.8% | no exception needed | 4 of the 30 splits targeted |
+  | a | Weeks 5 to 8 (implemented until 2026-12-02) | four windows, every training side above half | 4 x 84-168, trained on 52.6-86.8% | no exception needed | 4 of the 30 splits targeted |
   | b | Add week 4 | five whole-week windows | adds 59 milkings trained on 47.8% | whole weeks only; one more training side | an exception for a share under half |
-  | c | Add week 4 and week 3 from its second day | six windows, the most the delay allows | adds 59 at 47.8% and 50 at 30.6% | the most training sides the data hold at or above 30%; the 30.6% window is closest to the source's few-to-many protocol | the floor itself; 50 test milkings; week 3's first day (29 milkings) tested nowhere |
+  | c | Add week 4 and week 3 from its second day (implemented) | six windows, the most the delay allows | adds 59 at 47.8% and 50 at 30.6% | the most training sides the data hold at or above 30%; the 30.6% window is closest to the source's few-to-many protocol | the floor itself; 50 test milkings; week 3's first day (29 milkings) tested nowhere |
   | d | Day windows in weeks 4 to 8 | 13 test days | the same 5 training sides as b | more windows on paper | still 5 splits: windows that share a training side count once |
 
 * **Recommendation:** c, the most windows the laboratory's delay and the 30% floor allow; b if you prefer whole trial weeks. With c, the definition accepts `splits_train_under_half` (2017-06-08 at 47.8%, 2017-06-03 at 30.6%) and `splits_dimensions_off_protocol` (6 windows against 30), each with this decision's date. **Decision:** a, b, c or d?
@@ -204,8 +212,8 @@ rows). The priority moves from 3 to 4 (gap 0, use case +, source +, shape +, ris
 
     | Option | Windows (distinct training sides) | Test milkings per window | Train shares | Under half (needs your exception) |
     |---|---|---|---|---|
-    | a: weeks 5 to 8 (implemented) | 4 (4) | 84-168 | 52.6, 66.2, 73.0, 86.8% | none |
-    | c: weeks 3 (from 2017-06-03) to 8 | 6 (6) | 50-168 | 30.6, 47.8, 52.6, 66.2, 73.0, 86.8% | 47.8% (week 4), 30.6% (week 3) |
+    | a: weeks 5 to 8 (implemented until 2026-12-02) | 4 (4) | 84-168 | 52.6, 66.2, 73.0, 86.8% | none |
+    | c: weeks 3 (from 2017-06-03) to 8 (implemented) | 6 (6) | 50-168 | 30.6, 47.8, 52.6, 66.2, 73.0, 86.8% | 47.8% (week 4), 30.6% (week 3) |
     | d': 2-day windows, refit at 01:00 | 8 (5) | 35-121 | 50.2, 52.6, 66.2, 73.0, 86.8% | none |
     | e: 3-day windows, refit at 23:00 | 9 (7) | 34-132 | 30.1, 47.8, 49.5, 52.6, 66.2, 73.0, 86.8% | 49.5% (2017-06-11), 47.8% (2017-06-08), 30.1% (2017-06-02) |
     | Free starts, 33 milkings each | 11 (11) | 33 | 30.1-86.8% | 4 |

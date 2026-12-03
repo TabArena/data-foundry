@@ -82,14 +82,14 @@ fRMA, built per array from the CEL files (issue 2), and the split is forward on 
 whole scan days (issue 3). The AI recommends shipping it: valid (no leak, copy or exploit found; the scan batches are a
 class-dependent recording, issue 5, that the forward windows keep from the score), worth benchmarking (logistic
 regression 0.790 against a dummy at 0.500 on all four windows), clean (no missing values). Weighed: a strong source; 639 rows; only two cohorts, too few groups
-for a cohort split. Left for you: the use-case fit (issue 1) and the normalisation exception (issue 2). Changed after
+for a cohort split. Decided 2026-12-02: the use-case fit (issue 1, approximate with the population gap named) and the normalisation (issue 2, rebuilt with fRMA). Changed after
 the review: the 102 control clusters (lab spike-ins, which carry the scan batch, and background probes) are dropped.
 Together with the 554 clusters that copy another cluster (3 of the 557 copies were control clusters), 32,641 of the
 33,297 clusters ship. The notes now name the 227 clusters with no annotated type and the 28 recruiting centres, which
 cannot be tested as a group.
 
 **Main points:** How to state the use-case fit (implemented: approximate, with the population gap named), and whether to keep the source's per-cohort normalised values as an exception although the raw files exist
-(implemented: kept). Port onto main (2026-12-01): issue 3 (a forward split on the arrays' scan order). Recheck (2026-12-01, for Andrej): issues 4 and 5 (scan periods as on the sibling, the recording marker). Round 3 (2026-12-02): issues 1, 2, 3 and 5 decided and applied; issue 6 (more windows through training shares under 50%) is new.
+(implemented until 2026-12-02: kept; now rebuilt with fRMA, issue 2 B). Port onto main (2026-12-01): issue 3 (a forward split on the arrays' scan order). Recheck (2026-12-01, for Andrej): issues 4 and 5 (scan periods as on the sibling, the recording marker). Round 3 (2026-12-02): issues 1, 2, 3 and 5 decided and applied; issue 6 (more windows through training shares under 50%) is new.
 
 **Record judgment:** valid. Two prospective multicentre trials (NEJM 2015) on GEO; the sibling
 `lung_cancer_epithelial_genexp` is another cohort and stays its own dataset. Priority 3: gap 0, use case 0, source +, shape 0, risk -.
@@ -138,8 +138,8 @@ cannot be tested as a group.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Keep, exception with a Cases line (implemented) | the source's values; the notes state the measured nil effect; a Cases line in the rule | the source's values; no own re-implementation; mildest remedy | first keep with raw files available |
-     | B | Rebuild with fRMA | per-sample normalisation against a frozen reference | no transductive step; a new patient's array is processed the same way | needs R's frozen vectors; our values replace the source's |
+     | A | Keep, exception with a Cases line (implemented until 2026-12-02) | the source's values; the notes state the measured nil effect; a Cases line in the rule | the source's values; no own re-implementation; mildest remedy | first keep with raw files available |
+     | B | Rebuild with fRMA (implemented) | per-sample normalisation against a frozen reference | no transductive step; a new patient's array is processed the same way | needs R's frozen vectors; our values replace the source's |
      | C | Our numpy RMA per cohort | ship our re-implementation | none found | the same leak as A, with our values instead of the source's |
 
    * **Recommendation:** A. **Decision:** A, B or C?
@@ -193,8 +193,8 @@ cannot be tested as a group.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | a | Random, declared forced (implemented) | random patients as before; time basis `ForcedIIDFromTemporal` | no change to the data or the scores | leaves out an order the release holds; declares untested a step the data could test |
-     | b | Forward windows on the scan order | each kept array's scan date read from the CEL headers as the order key, never an input; windows over the newest half, each trained on the patients scanned before it | the split the tree reaches; tests later patients as the use case meets them | about three windows of 105 patients give noisy scores; the scan date stands in for the enrolment date |
+     | a | Random, declared forced (implemented until 2026-12-02) | random patients as before; time basis `ForcedIIDFromTemporal` | no change to the data or the scores | leaves out an order the release holds; declares untested a step the data could test |
+     | b | Forward windows on the scan order (implemented) | each kept array's scan date read from the CEL headers as the order key, never an input; windows over the newest half, each trained on the patients scanned before it | the split the tree reaches; tests later patients as the use case meets them | about three windows of 105 patients give noisy scores; the scan date stands in for the enrolment date |
      | c | Random, signed off as stationary | the stationary-relation test over the three windows; on a flat reading you sign it off and the random split keeps the reading as its time basis | every patient in every fold's training pool; the one forward split measured shows no drop | needs your sign-off on a reading still to run |
 
      Effort: b and c read the scan dates from the 2.8 GB CEL archive's headers; c also runs the stationary-relation test.
@@ -293,8 +293,8 @@ cannot be tested as a group.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | No marker (implemented) | the record as now; the notes keep the spike-in drop and the scan-batch bullet | the artefact is fixed and the models do not use the batch | unlike the two sister array datasets; a reader of the record does not see the recording finding |
-     | B | Add the marker | `Class-dependent Recording` in the record's markers; the scan-batch bullet rewritten as the marker's note | follows the rule and the sister datasets; names the finding | none found |
+     | A | No marker (implemented until 2026-12-02) | the record as now; the notes keep the spike-in drop and the scan-batch bullet | the artefact is fixed and the models do not use the batch | unlike the two sister array datasets; a reader of the record does not see the recording finding |
+     | B | Add the marker (implemented) | `Class-dependent Recording` in the record's markers; the scan-batch bullet rewritten as the marker's note | follows the rule and the sister datasets; names the finding | none found |
 
    * **Recommendation:** B. **Decision:** A or B?
 

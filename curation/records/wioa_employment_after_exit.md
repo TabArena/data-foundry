@@ -86,10 +86,9 @@ Hispanic ethnicity and sex dropped; American Samoa and Palau dropped; the use ca
 dataset: 1,023,443 exits of 2022 to 2024 from WIOA Title I adult, dislocated-worker and Dislocated Worker Grant
 services, 162 features, three quarterly test windows (April to December 2024) behind a 9-month gap, fallback `roc_auc`.
 The task: at a participant's last planned service, will the person be employed in the second quarter after the exit
-quarter, so that a case manager or local board can decide whom to keep in services or offer follow-up. Two calls are
-left to you: issue 1 confirms that age and disability leave with the items that reveal them (implemented, recommended,
-to decide after rais_employment_separation_1m issue 1); issue 2 asks whether the occupation, industry and CIP codes stay
-codes or are decoded, alike with rais and sinan.
+quarter, so that a case manager or local board can decide whom to keep in services or offer follow-up. Two calls were
+decided on 2026-12-02: issue 1, age and disability leave with the items that reveal them (A, as implemented); issue 2,
+the occupation, industry and CIP codes are decoded to "words [code]" (B).
 Verdict: ship after changes (made).
 Validity: SEL-1 triggered: race, Hispanic ethnicity and sex dropped (29 CFR 38.6(b), UIPL 41-94; settled); age and
 disability dropped with pregnancy, limited English and the youth, VR&E and ESL items that reveal a ground (issue 1,
@@ -116,15 +115,15 @@ Weighed (priority 3): gap 0 (the mediator had +; social science is not thin amon
 case 0 (the mediator had +; the per-person follow-up decision is ours, fit approximate), source + (DOL's documented file
 with SPRA's record layout), shape + (1.0M exits, 162 features of mixed types, temporal), risk 0 (no leak left open; the
 issues are an ethics reading and the codes).
-For the curator: the bundle check's two warnings are proposed for acceptance (not written into
-`accepted_check_warnings`), and your ship verdict accepts them: `dataset_constant_column`,
+For the curator: the bundle check's two warnings were proposed for acceptance; since 2026-12-02 (issue 3)
+`accepted_check_warnings` holds the first, and the second is now an info: `dataset_constant_column`,
 "pirl913_indian_native_american_programs is 1 or blank: the layout has no code for not served, so the blank is the other
 level (217 of 1,023,443 exits)"; `splits_rows_unused`, "By design: the 77,215 exits of January to March 2024 lie in the
 9-month gap of every window (the newest window trains on exits to December 2023) and before the oldest test window."
 
-**Main points:** Issue 1: keep age, disability and the items that reveal them out (implemented, recommended; decide
-after rais_employment_separation_1m issue 1). Issue 2: codes, or "words [code]" (recommended), with the same letter as
-rais issue 5 and sinan issue 4. Your verdict also accepts the two proposed warnings. Port onto main (2026-12-01, for
+**Main points:** Issue 1: keep age, disability and the items that reveal them out (decided 2026-12-02: A, as
+implemented). Issue 2: codes, or "words [code]" (decided 2026-12-02: B, decoded). Issue 3 accepted the constant-column
+warning (2026-12-02). Port onto main (2026-12-01, for
 Lennart): the horizon (H).
 Recheck (2026-12-01, for Andrej): issues 3 and 4 (the constant-column warning, a January to March 2024 window).
 
@@ -290,8 +289,8 @@ nine-month gap. Nothing changed.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Codes, the coarsening named (implemented) | as now; the notes name the three classifications, the coarsening and the industry code 999999 | no lookup files | a departure from the rule; the third exception of one reason in this batch |
-     | B | Decode to "words [code]" | pinned O*NET-SOC, NAICS 2012 and CIP tables in the folder; each code gets the title of its own level; 999999 becomes "Wages exist, industry not known [999999]" | follows the rule and both precedents; the code stays in brackets | three lookup files and a decode by level to check |
+     | A | Codes, the coarsening named (implemented until 2026-12-02) | as now; the notes name the three classifications, the coarsening and the industry code 999999 | no lookup files | a departure from the rule; the third exception of one reason in this batch |
+     | B | Decode to "words [code]" (implemented) | pinned O*NET-SOC, NAICS 2012 and CIP tables in the folder; each code gets the title of its own level; 999999 becomes "Wages exist, industry not known [999999]" | follows the rule and both precedents; the code stays in brackets | three lookup files and a decode by level to check |
      | C | Amend the rule for large national classifications | codes stay here, in rais and in sinan; the rule names the case | one decision for the batch | the rule's own example of a code to decode is an occupation, so the amendment goes against its wording |
 
    * **Recommendation:** B, since the official tables give every level its words, which the rule asks for; take the
