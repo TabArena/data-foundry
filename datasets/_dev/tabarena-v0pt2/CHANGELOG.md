@@ -4,7 +4,8 @@
 
 - `genotype_cluster` dropped as a leak (Andrej, review issue 2, b): the authors' K-means ran on each line's
   relatedness to all 5,839 lines, the later-tested lines included, and breeders cross the lines that yielded well, so
-  the clusters can carry later seasons' selection on yield (LEAK-30 gains the case).
+  the clusters can reflect yields recorded after the test season; they cannot be refit on earlier lines only
+  (LEAK-30 gains the case).
 - Retired (Andrej, review issue 4): in a decision test on the 7 windows (the top 20% of each test's entries picked by
   each predictor), no model picked better lines than each line's own earlier yields (1.30 bu/acre over the test's
   mean, 17% of the ceiling; models -0.10 to -0.96), and every gain on the lines new to a season came through the
