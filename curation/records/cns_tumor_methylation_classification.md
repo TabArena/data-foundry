@@ -11,6 +11,7 @@ priority: 4
 decision_markers:
 - Needs extensive data wrangling
 - Class-dependent Recording
+- Selection Bias
 tags:
 - AI-Filled (Verify)
 - Many features
@@ -18,7 +19,7 @@ tags:
 - Experimental Results
 original_source: Other
 year: '2018'
-collection_period: Unknown
+collection_period: 2011-2015
 domain: medical & healthcare
 required_split:
 - Random (IID)
@@ -58,19 +59,30 @@ type_adapter_id: curation-record-v1
 
 CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of the large candidates (most rows, most features).
 
+CC (2026-12-03, Andrej): the target is the pathologists' WHO 2016 diagnosis from the source's case list, not the methylation class, which was partly drawn by clustering the same profiles (review issue 1, change, e).
+CC (2026-12-03, Andrej): the stratification by the 74 diagnoses is accepted, every diagnosis having 8 or more samples (review issue 3, change, a).
+CC (2026-12-03, Andrej): the reference set is marked `Selection Bias`: re-reviewed cases of 70% tumour content or more in diagnoses of 8 or more cases, while the source's prospective series left 127 of 1,104 cases without a class (review issue 4, change, b).
+CC (2026-12-03, Andrej): the split's basis is a tumour from a centre the data does not hold: random, forced from the tissue source, which cannot be held out with every diagnosis present (review issue 5, change, b).
+CC (2026-12-03, Andrej): the tissue material stays a feature, with the `Class-dependent Recording` marker (review issue 6, ok, a).
+CC (2026-12-03, Andrej): age, sex and the location's compartment from the source's case list ship as inputs, blanks as missing; whether to harmonise the blanks is issue 11 (review issue 8, change, b).
+
 **Assessment (AI, 2026-11-08):** distinct from sarcoma_methylation_classification although 40 arrays are in both (35 of GSE90496, 5 of GSE109379): a CNS tumour classifier (91 classes) against a sarcoma classifier (65 classes), two tasks of one source line (PROV-7). /add-dataset decides whether the shared arrays leave one.
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (five text fixes made: the 27/29 count, the 10-15% chip optimism in splits_comment, the `Class-dependent Recording` marker for the material, the 35/40 shared-array note, the fit note; plus a LEAK-9 protocol line on test-batch rebalancing); keep the 91 classes until a class-by-class check against WHO 2021; disputed: SEL-4 (clustering-drawn subclasses), MET-5 (optional scoring column); for the curator: issues 1-3 (3: accept the stratification warning). Priority 4: gap + (multiclass thin), use case + (classifier in routine neuropathology), source + (Nature paper, GEO), shape + (2,801 patients, 428,800 features), risk - (open SEL-4 Must on part of the classes). Up from the screening's 3: shape moves from 0 to +, because the width is what the curator chose the large-candidates batch for (CC 2026-11-08).
 
 **Assessment (AI, 2026-12-01):** port onto main's collection facts: `Experimental Results` with `Samples: No Time Dimension`, as patient data without dates whose target is a tumour's class measured on banked specimens (SPLIT-34, rule 5; the precedents `sarcoma` and `lung_adenocarcinoma_metastasis`). The series records no date per sample, one sample per patient, and the class exists with the profile, so no `Time:`, `Target:` or `Entities:` fact. `collection_period` Unknown: the source gives no profiling years; the submission date (2016-11-25) only bounds them. Split leaf L-EXP.random (a new patient's tumour, one row each) with the `Timeless` time basis; the shipped random split is unchanged.
 
+**Assessment (AI, 2026-12-03):** `Selection Bias` (review issue 4): every reference case was re-assessed histologically, cut from an area of 70% tumour content or more and belongs to a diagnosis of 8 or more cases; in the source's prospective series 127 of 1,104 profiled cases (11.5%) reached no class at a score of 0.9, 838 matched the pathologist and 139 disagreed, 129 of them revised in favour of the class (Capper et al. 2018, Results, "Clinical implementation"; Supplementary Table 2, https://static-content.springer.com/esm/art%3A10.1038%2Fnature26000/MediaObjects/41586_2018_BFnature26000_MOESM3_ESM.xlsx).
+
+**Assessment (AI, 2026-12-03):** `collection_period` 2011-2015 (review issue 5): Supplementary Table 2 gives each array's processing date, 2011-06-10 to 2015-12-18 for all 2,801 arrays (170 dates); the date dates the profiling, not the diagnosis, and the frame does not ship it.
+
 ## Review
 
 **Outcome:** added. The DKFZ reference set of the CNS tumour methylation classifier (Capper et al. 2018, GEO GSE90496): 2,801 samples, one per patient, 428,799 CpG beta values plus the tissue material, 91 methylation classes, random 3 x 10 folds stratified by class, log loss as the fallback metric. The panel recommends shipping after changes; six text changes are made (the count of subdividing classes (27), the 10-15% chip optimism in the split comment, the `Class-dependent Recording` marker, the note on the 35 arrays shared with sarcoma_methylation_classification, the note on clinical fit, and a protocol line forbidding test-batch rebalancing), and the one Must left is whether the classes drawn only by clustering stay (issue 1, decided together with `sarcoma_methylation_classification`). The 91 classes stay until then. No container is built yet: the build fails because frames this wide exceed a read limit of pyarrow, the library that reads the data files; that fix is a package change, outside this review. The model probes ran on 2,000 to 10,000 high-variance probes, never on all 428,799. The claim auditor did not re-run the material and chip probes. No probe was re-run after the text changes, which change no data.
 
-**Main points:** Check each subdividing class against WHO 2021 and merge only those with no outside definition (issue 1)? Add a scoring column for the 0.9 sign-out threshold or for class families (issue 2)? Accept the one check warning (issue 3)? Recheck (2026-12-01, for Andrej): issues 4, 5, 6, 7 and 8 (`Selection Bias` for the reference set, the split's basis now that the source names each centre, keeping the class-tied material, the protocol line on test-fold rebalancing, age, sex and location from the source's table).
+**Main points:** Open since the round of 2026-12-03: the split (issue 12: the centre is readable from the profile and models gain from it; held-out centre sets recommended), the class-tied blanks of the clinical columns (issue 11) and how to ship the diagnosis family (issue 2). Since 2026-12-03 the target is the pathologists' WHO 2016 diagnosis (issue 1, e): confirm the merges and the 19 samples left out (issue 9) and the `Outdated` note (issue 10). Before: check each subdividing class against WHO 2021 and merge only those with no outside definition (issue 1)? Add a scoring column for the 0.9 sign-out threshold or for class families (issue 2)? Accept the one check warning (issue 3)? Recheck (2026-12-01, for Andrej): issues 4, 5, 6, 7 and 8 (`Selection Bias` for the reference set, the split's basis now that the source names each centre, keeping the class-tied material, the protocol line on test-fold rebalancing, age, sex and location from the source's table).
 
-**Record judgment:** valid. A real diagnostic task in routine use, from a Nature paper and its GEO deposit; the open question is the origin of part of the labels, not the data. The record now carries `Class-dependent Recording` for the material, which is tied to the class (35 classes have one material only) but measured to give no shortcut (material alone: log loss 4.04 against 4.19 for the class shares).
+**Record judgment:** valid since the re-target of 2026-12-03 (issue 1, e): the methylation classes were partly drawn by clustering these profiles (SEL-4), the pathologists' WHO 2016 diagnosis is not; the use case (the integrated diagnosis from one array) is a secondary one, so the fit is approximate. The record now carries `Class-dependent Recording` for the material, which is tied to the class (35 classes have one material only) but measured to give no shortcut (material alone: log loss 4.04 against 4.19 for the class shares).
 
 **Issues for the curator:**
 
@@ -88,14 +100,26 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | a | Check class by class (implemented) | the 91 classes kept until the check; then each of the 27 subdividing classes is checked against WHO 2021; a class WHO names, or with another outside definition, stays; the rest merge into their WHO entity; the same way in `sarcoma_methylation_classification` | keeps the subtypes WHO defines by methylation; consistent with the 2026-10-12 retirements and the sibling | a class-by-class reading of WHO 2021; the class count changes |
+     | a | Check class by class (implemented until 2026-12-03) | the 91 classes kept until the check; then each of the 27 subdividing classes is checked against WHO 2021; a class WHO names, or with another outside definition, stays; the rest merge into their WHO entity; the same way in `sarcoma_methylation_classification` | keeps the subtypes WHO defines by methylation; consistent with the 2026-10-12 retirements and the sibling | a class-by-class reading of WHO 2021; the class count changes |
      | b | Keep all 91 here and undo the sibling's merge | the classes as published in both datasets | the classifier's own output | contradicts the 2026-10-12 retirements |
      | c | Merge every subclass into its entity | fewer classes, none below the WHO entity | no class rests on clustering | loses the subtypes WHO defines by methylation |
      | d | Retire | the dataset leaves | none found | most classes are WHO entities with outside definitions, so a smaller fix is enough |
+     | e | Re-target to the pathologists' WHO 2016 diagnosis (implemented) | the target becomes the case list's "Pathological Diagnosis (WHO 2016)" (Supplementary Table 2), the medulloblastoma groups 3 and 4 merged into WHO's non-WNT/non-SHH entity, diagnoses below 8 cases left out: 2,782 samples, 74 diagnoses | the label comes from outside the profiles; the molecular part of the integrated diagnosis is what the array replaces in a lab | not the source's task; the clinic uses the array to refine the histology, not to reproduce it; WHO 2016 vocabulary |
 
    * **Recommendation:** a, applied the same way in both methylation datasets. **Decision:** a, b, c or d? Decide alike with `sarcoma_methylation_classification` issue 1; the shared test is the across-datasets item **Clustering-defined classes**.
 
    **Notes for the AI:** on a, list the 27 classes whose relation in `GSE90496_methylationclassdescription.xlsx` is a subclass of a WHO entity, look each up in WHO CNS5 (Louis et al. 2021, the types and subtypes and their "essential and desirable criteria"), map the unnamed ones to their entity in `_clean` with a dict and the reason per class in a `Decision` table; recount the subdividing classes in the curation notes (the 27 / 29 sentence), the task summary's 91 / 82 and the smallest classes; re-run `dataset check`, the log-loss fallback check (2 test and 5 train rows per class) and the light probes; do the same in `sarcoma_methylation_classification`.
+
+   **Andrej (2026-12-03, change):** a is not an option: the clustering is against our rules, and if the rules do not say so clearly enough they are to be adapted. No version of the source task fits the rules, so re-target to the histological diagnosis (e).
+
+   **Answer (AI, 2026-12-03):** no version of the methylation-class task stays within SEL-4: only 29 of the 82 tumour classes equal a WHO entity, and keeping just the classes that match a diagnosis one to one leaves the diagnosis itself as the label, on 1,057 cases.
+     - The source's case list (Supplementary Table 2) gives each case's WHO 2016 diagnosis, after a central neuropathology review for 2,492 of 2,801 cases. It is not the clustering's: 30 of the 74 shipped diagnoses span two or more methylation classes, and cases diagnosed as ganglioglioma, pilocytic astrocytoma or pleomorphic xanthoastrocytoma sit in the methylation class of reactive tissue.
+     - Two of its diagnoses read as methylation results and are merged: the provisional medulloblastoma groups 3 and 4 (215 cases, no definition outside molecular profiling) into WHO's "non-WNT/non-SHH" entity, and the low-tumour-content glioblastoma (24, the inflamed-tissue class one to one) into glioblastoma, IDH-wildtype.
+
+   **Resolved (2026-12-03, Andrej):** change, e (re-target to the pathologists' WHO 2016 diagnosis). `dataset.py` reads the case list (`41586_2018_BFnature26000_MOESM3_ESM.xlsx`, joined on the Sentrix id) and ships `diagnosis` instead of the methylation class: 2,782 samples, 74 diagnoses of 8 to 391; the merges and the 19 samples left out are issue 9. The task summary, the curation notes, the decision tables, the metric reason and the download notes are rewritten. SEL-4 now says that a clinical classification or classifier adopting a clustering-drawn subtype does not lift the rule, with this dataset in its Cases. `sarcoma_methylation_classification` keeps its own issue 1 (its histology gives the class for 1,048 of 1,077 cases).
+
+   **Andrej (2026-12-03, ok):** (set on the page before the change to e was decided the same day.)
+   **Resolved (2026-12-03, Andrej):** the page's ok mark predates the decision for e above, which stands; nothing more changes.
 
    [^sel4]: **SEL-4** (Must): "A label from unsupervised learning is no real predictive task: a molecular subtype
      defined by clustering (PAM50, expression subtypes, NMF clusters)." Cases: brca_breast_cancer, glioblastoma,
@@ -119,6 +143,19 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
    **Notes for the AI:** on b, add the family from the class description (its methylation class family column) as a column listed in `task_metadata.scoring_columns`, never a feature.
 
+   **Andrej (2026-12-03, change):** Option b: Add a scoring column. We want a realistic task and that it is a new second score should never be seen as negative.
+   **Answer (AI, 2026-12-03):** the framework refuses b as specified: the dataset check fails a scoring column that the metric does not read (`task_scoring_column_unused`, an error, which cannot be accepted like a warning), and no benchmark metric reads a class family.
+     - Under the new target the family is the diagnosis's WHO 2016 chapter, not the methylation class family the notes named. `dataset.py` now holds the mapping (`FAMILY`, 17 families: the CNS chapters, the pituitary adenomas by the WHO classification of endocrine tumours, chordoma, esthesioneuroblastoma and retinoblastoma by organ, the 7 normal tissues as one) and asserts that it covers every shipped diagnosis; the column itself is not in the frame.
+     - The 0.9 sign-out threshold stays a note under any option: a threshold is no column.
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | b1 | Ship the family once the framework allows a scoring column for a secondary score | a framework change in its own PR (a scoring-column role no metric reads, kept out of the features); then `diagnosis_family` ships from `FAMILY` | the decision as made; other datasets can use the same role | waits for the framework change |
+     | b2 | A family-aware metric | the primary metric reads the family (e.g. log loss plus a family-level log loss) | the column ships now | a metric of our own instead of the source's fallback, a departure from the metric rules |
+     | b3 | Keep the mapping only | `FAMILY` in the definition, documented in the curation notes | nothing waits | no benchmark can score by family from the frame |
+
+   * **Recommendation (2026-12-03):** b1, with the framework change as its own PR. **Decision:** b1, b2 or b3?
+
 
 3. **Accept the check's warning about stratifying by the 91 classes?**
 
@@ -137,6 +174,9 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
    * **Recommendation:** a. **Decision:** accept the warning, yes or no?
 
    **Notes for the AI:** on yes, add to `accepted_check_warnings` in `dataset.py`: `{"task_stratify_high_cardinality": "Stratified by the target, 91 classes of 8 or more samples: every test fold holds 2 or more and every train side 5 or more samples of each class (30 splits checked), which the log loss needs."}`, then a light check (no full `dataset check` needed beyond the warning list).
+
+   **Andrej (2026-12-03, change):** Option a: Accept the warning.
+   **Resolved (2026-12-03, Andrej):** change, a (accept the warning). `accepted_check_warnings` holds `task_stratify_high_cardinality` for the 74 diagnoses of 8 or more samples (2 or more of each in every test fold), with the protocol line of issue 7 as the reason the fixed shares matter.
 
 4. **Mark the reference set `Selection Bias`, as it holds only re-reviewed cases of high tumour content that each belong to a class?**
 
@@ -169,6 +209,9 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
    **Notes for the AI:** on b, add `Selection Bias` to `decision_markers`, an Assessment line (Supplementary Table 2 of Capper et al. 2018, https://static-content.springer.com/esm/art%3A10.1038%2Fnature26000/MediaObjects/41586_2018_BFnature26000_MOESM3_ESM.xlsx: 1,057 of 2,801 cases in single-class diagnoses, 2,077 in the diagnosis's most frequent class; prospective 977 of 1,104 matched, 838 concordant, 139 discordant, 129 revised), replace "the domain practitioner's figure, not checked" in the fit note by "127 of 1,104, Results", a CC line and `Andrej` in `checked_by`. On c, `No (Retired)` with the marker and a CC line, `v2_path` cleared, the folder removed.
 
+   **Andrej (2026-12-03, change):** Option b: Add Selection Bias.
+   **Resolved (2026-12-03, Andrej):** change, b (add `Selection Bias`). The record carries the marker and an Assessment line with the counts; the fit note names it. Under the new target the histology-gives-the-class count above is moot (the diagnosis is the label); the selection of re-reviewed, high-purity cases of diagnoses with 8 or more cases is what the marker names.
+
    [^selbias4]: **Selection bias** (selection.md, Patterns; Andrej, 2026-10-20): rows not drawn from the population the
      use case predicts for, such as only typical or confirmed cases (`sarcoma`), are marked `Selection Bias`; the
      verdict is usually still `Yes`, and the gap is named in `fit_reason`.
@@ -198,6 +241,9 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
    **Notes for the AI:** on b, set `split_leaf = "L-PLACE.random"`, keep the `Timeless` time basis and add `group_basis = GroupBasis(...)` (imported from `data_foundry.definition`) naming the tissue source of Supplementary Table 2 (52 sources), why it cannot be held out (12 classes from one source, 25 with 80% or more from one) and the overlap left (every test case's centre is in training); re-run `dataset check` and the split tests. Under either option: the time basis's "with no date per sample" and the splits comment's "The centres of the samples are not in the data" become "the source's Supplementary Table 2 gives the centre and the array date (2011 to 2015), which the frame does not ship"; `collection_period` from the array dates (profiled 2011 to 2015) instead of `Unknown`, with its Assessment line.
 
+   **Andrej (2026-12-03, change):** Option b: A tumour from a centre the data does not hold.
+   **Resolved (2026-12-03, Andrej):** change, b. `split_leaf = "L-PLACE.random"`, the `Timeless` time basis kept, and a `group_basis` on the tissue source (set by Andrej, 2026-12-03): 52 sources, 10 diagnoses (128 samples) from one source only, 25 with 80% or more from one, every test sample's source in training but for the 3 single-sample sources. The time basis and the splits comment now say the case list gives the centre and the array date (2011-06-10 to 2015-12-18), which the frame does not ship; `collection_period` is 2011-2015 with its Assessment line. The rows and folds do not change.
+
    [^place5]: **SPLIT-35** (Should): when the use case holds out a group the split cannot hold out, the split is random
      with `ForcedIIDFromGrouped` and a group basis that names the group and the overlap left. **SPLIT-36** (Should):
      the split decision tree, walked from the collection type; for banked specimens its first question is whether the
@@ -221,6 +267,9 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
    * **Recommendation:** a; the measured null and the betas' own signal leave the drop without effect. **Decision:** a or b?
 
    **Notes for the AI:** on b, drop `material` in `_clean` and `_feature_types`, rewrite the Material bullet and `known`; re-run `dataset check` and the leak probe. On a, add a `Potential leak, kept on purpose:` lead to the Material bullet with its numbers.
+
+   **Andrej (2026-12-03, ok):**
+   **Resolved (2026-12-03, Andrej):** the ok mark: as implemented (a), `material` kept with the `Class-dependent Recording` marker; the Material bullet now leads with "Potential leak, kept on purpose:" and its numbers (37 of the 74 diagnoses FFPE only, 634 samples).
 
    [^cdr6]: **LEAK-13 to LEAK-15** (Must): class-specific recording is harmonised or dropped after measuring what the
      fix removes; an artefact confined to features a practical model would not rely on is fixed or kept with a note;
@@ -281,9 +330,124 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
    **Notes for the AI:** a model run is needed before b (on the cluster): logistic regression as the task gamer's (5,000 probes plus material, 30 splits) with and without age, sex and location, and with only their missing flags. On b, download Supplementary Table 2 (https://static-content.springer.com/esm/art%3A10.1038%2Fnature26000/MediaObjects/41586_2018_BFnature26000_MOESM3_ESM.xlsx) in `download_description`, join on the Sentrix id, keep `Age (years at operation)` as a number, `Sex` and the first part of `Tumour Location` (supratentorial, posterior fossa, spinal, ...) as categories with "not available" as missing; drop the diagnosis, centre, review mode, stage, purity, TCGA class, date and array id; rewrite `known`, the Prediction point and fit note; re-run `dataset check` and the leak probe. On a, change the two sentences only.
 
+   **Andrej (2026-12-03, change):** Option b: Add age, sex and the location's compartment. Make sure be very careful with class-tied blanks
+   **Resolved (2026-12-03, Andrej):** change, b. `dataset.py` ships `age` (number), `sex` and `location` (the compartment, the first part of "Tumour Location") from Supplementary Table 2, "not available" as a blank (age 298, sex 56, location 429 of 2,782). The blanks were measured again on the new target: they carry diagnosis information that the betas do not fully cover (−0.0022 log loss, SE 0.0002, from the blanks alone), so the question whether to harmonise them is issue 11, not settled here.
+
    [^leak13_8]: **LEAK-13** (Must): class-specific recording conventions are harmonised, and a column filled in for
      one class only is dropped, after measuring how much the fix removes; **USE-3** (Must): a field blank because the
      outcome is known is a leak.
+
+9. **Merge the two clustering-defined medulloblastoma groups and the low-tumour-content glioblastoma, and leave out the diagnoses below 8 cases?**
+
+   * **Raised (AI, 2026-12-03):** with the re-target of issue 1 (e).
+   * **Problem:**
+     - Medulloblastoma groups 3 (77) and 4 (138) are WHO 2016's provisional variants, defined by molecular profiling with no single marker: kept apart, they would bring back classes of clustering[^sel4_9].
+     - "Low tumour cell content glioblastoma, IDH wildtype with high inflammatory cell infiltration" (24) is the diagnosis glioblastoma plus a description of the sample, and it matches the methylation class of inflamed tissue one to one.
+     - 10 diagnoses have fewer than 8 cases (19 samples: anaplastic meningioma 5, anaplastic astrocytoma IDH-wildtype 3, paediatric diffuse astrocytoma of unresolved status 3, anaplastic ganglioglioma 2, six with one case each).
+   * **Background:** the source required "a minimum of eight cases per group" for its classes; at 8 a stratified test fold holds 2 cases of the diagnosis and its training side 5, which the log loss needs. Tanycytic ependymoma (1) and one fetal normal pituitary are written as their entity, as WHO lists them under it. "CNS embryonal tumour, NOS" (71) stays a diagnosis: WHO 2016's own category when the markers do not resolve an embryonal tumour.
+   * **Effect on the task:** 74 diagnoses on 2,782 samples instead of 88 written diagnoses on 2,801.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Merge and leave out as described (implemented) | groups 3 and 4 as "medulloblastoma, non-WNT/non-SHH"; the low-content glioblastoma as glioblastoma, IDH-wildtype; diagnoses below 8 cases left out | no clustering class; the source's own minimum | 19 samples and 10 rare diagnoses leave |
+     | b | Keep the 19 by merging into broader diagnoses | the rare grades and variants join a sibling diagnosis (anaplastic and rhabdoid meningioma with atypical meningioma, the IDH-wildtype astrocytomas with glioblastoma, IDH-wildtype, ...) | every sample stays | merges WHO keeps apart, chosen by us |
+     | c | Keep the low-content glioblastoma as its own class | the 24 samples keep their written diagnosis | the case list as written | a class that equals a methylation class one to one, the sample's purity rather than its diagnosis |
+
+   * **Recommendation:** a. **Decision:** a, b or c?
+
+   [^sel4_9]: **SEL-4** (Must): a label from unsupervised learning is no real predictive task; a clinical
+     classification or classifier that adopts such a subtype does not lift the rule.
+
+10. **Mark the task `Outdated`, as its diagnoses follow WHO 2016, which WHO 2021 replaced?**
+
+   * **Raised (AI, 2026-12-03):** with the re-target of issue 1 (e).
+   * **Problem:**
+     - The target is the WHO 2016 integrated diagnosis; WHO 2021 (CNS5) renamed several entities and defines some types by their methylation profile, so a lab today reports other names for part of these tumours.
+     - The case list cannot be mapped to WHO 2021 without a new review of each case.
+   * **Effect on the task:** none on the data; a note on what the labels stand for.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | No marker (implemented) | the fit note names WHO 2016 and its replacement | the labels are a real, reviewed diagnosis | a reader may take the labels for today's classification |
+     | b | Add `Outdated` as a note | the marker, naming WHO 2021 as what replaced the vocabulary | says plainly what a newer task would use | none found |
+
+   * **Recommendation:** b, as `Outdated` is a note on a kept dataset when today's task would use other labels[^sel18_10]. **Decision:** a or b?
+
+   [^sel18_10]: **SEL-18** (Should): `Outdated` alone does not leave a dataset; on a kept one it is a note, and the
+     record names what replaced it.
+
+11. **Harmonise the blanks of age, sex and location, which follow the referring centre and through it the diagnosis?**
+
+   * **Raised (AI, 2026-12-03):** with issue 8 (b), on Andrej's instruction to be very careful with class-tied blanks; measured on the WHO 2016 target.
+   * **Problem:**
+     - The blanks are the recording of a source, not of a patient: the age is blank for every commercial sample (BioChain, 19: 12 of the 13 normal cortex, 7 of the 8 normal cerebellum), the location for every sample of the NOA trial cohort (38, anaplastic gliomas) and for 101 of Burdenko's 378; through the sources, the share of blanks differs by diagnosis (age blank for 50% of pilomyxoid astrocytomas, 37% of diffuse midline gliomas, 25% of glioblastomas IDH-wildtype; 0% for most others)[^leak13_11].
+     - With the betas, the three missing flags alone lower the log loss by 0.0022 (SE 0.0002; 28 of 30 splits lower), 80% of what the three columns with their values give (0.0028); the gain sits in small diagnoses whose blanks cluster in one source (pilomyxoid astrocytoma 0.087, gliosarcoma 0.066 lower log loss from the flags).
+     - Without the betas, the flags lower the log loss from 3.58 to 3.48, and 2.8 of that per-sample gain falls on the two commercial normal tissues (normal cortex 5.01 to 3.35).
+   * **Experiments (2026-12-03):** the task gamer's logistic regression (C=0.05, standardised on the training rows) on the 5,000 probes of highest variance over each split's training rows plus `material`, 30 random splits of the 2,782 samples stratified by diagnosis (10 x 3 folds), log loss; differences paired over the splits:
+
+     | Variant | Log loss | Accuracy | Difference to betas and material: mean, SE, range |
+     |---|---|---|---|
+     | Betas and material | 0.3465 | 0.889 | |
+     | Plus age, sex and location (as shipped) | 0.3437 | 0.889 | −0.0028, SE 0.0002, −0.0064 to −0.0014 |
+     | Plus only the three missing flags | 0.3443 | 0.889 | −0.0022, SE 0.0002, −0.0043 to +0.0004 |
+     | Material only, no betas | 3.580 | 0.141 | |
+     | Material and the three flags, no betas | 3.477 | 0.163 | |
+     | Material, age, sex and location, no betas | 2.830 | 0.276 | |
+
+   * **Consistency:** the centre itself is a leak of this dataset (issue 12); the blanks are one of its channels, readable from the table rather than the profile. `sarcoma_methylation_classification` has the same question open for its `manifestation` (blank for every control).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Keep the blanks (implemented) | the three columns as the case list gives them | the inputs as a lab receives them | a source's recording habit, tied to diagnoses, reaches the model (−0.0022 measured) |
+     | b | Blank the column for a whole source where it is mostly blank | a source that leaves a field blank for most of its samples ships it blank for all (BioChain age; NOA and Burdenko location, ...), so a blank says "this source" and no more within it | removes the within-source pattern | the source pattern stays, as the centre itself does under a random split |
+     | c | Drop the column whose blanks carry the most | measure each column's flag alone, drop the one that carries the gain (likely the location) | removes that channel | loses an input the actor holds |
+     | d | Decide with the split (issue 12) | under held-out centres a source's habit no longer helps on a test source it never saw; re-measure the flags under that split and decide then | measures the blanks where the use case puts them | waits for issue 12 |
+
+   * **Recommendation:** d; the blanks follow the source, so the split that holds sources out (issue 12) is where their effect has to be measured, and under the shipped random split they are one more channel of the centre leak. **Decision:** a, b, c or d?
+
+   **Notes for the AI:** on b, per column list the sources with 80% or more blanks and blank that column for all their samples in `_clean`, with a decision table; on c, run the gamer's model with each flag alone first. Re-run `dataset check` and the leak probe either way.
+
+   [^leak13_11]: **LEAK-13** (Must): class-specific recording conventions are harmonised, and a column filled in for
+     one class only is dropped, after measuring how much the fix removes.
+
+12. **Hold out sets of referring centres instead of the random split, as the centre can be read from the profile and models gain from it?**
+
+   * **Raised (AI, 2026-12-03):** after the same finding in `sarcoma_methylation_classification` (its issue 2); measured here on the WHO 2016 target. It corrects the premise of issue 5 (b): that the centres cannot be held out with every diagnosis present.
+   * **Problem:**
+     - The centre is identifiable within a diagnosis from the profile: one centre against the diagnosis's other centres scores a median ROC AUC of 0.90 (0.48 with the labels permuted; 0.84 within FFPE and 0.79 within frozen samples alone).
+     - The diagnosis follows the centre, which alone predicts it at 30% accuracy against 14% from the shares (log loss 2.76 against 3.71), and 10 diagnoses (128 samples) come from one centre only.
+     - Models use it: with a centre's training samples removed, its test samples score a log loss of 0.75 against 0.37 when as many samples per diagnosis leave from other centres (higher in 41 of 43 centre-fold pairs).
+   * **Background:** held-out centre sets that lose no diagnosis exist: the centres split into 3 (or 5) sets so that every test diagnosis has training samples, with only the 10 single-centre diagnoses never tested (they stay in training).
+     The nearest same-diagnosis training sample comes from the sample's own centre for 61% (37% expected). The chip (array slide) carries the diagnosis within a centre too (chip-mates share it in 59% of pairs, 10% on other chips of the same centre); held-out chips raise the log loss from 0.36 to 0.48 on the same rows.
+   * **Experiments (2026-12-03):** multinomial logistic regression (C=0.05, standardised) on 10,000 random probes plus material; same test rows compared across schemes:
+
+     | Split | Scored samples | Log loss | Accuracy | Same rows under random folds: log loss, accuracy |
+     |---|---|---|---|---|
+     | Held-out centre sets, 3 | 2,654 | 0.807 | 0.770 | 0.373, 0.883 |
+     | Held-out centre sets, 5 | 2,654 | 0.794 | 0.780 | 0.360, 0.887 |
+     | Grouped by centre, single-centre diagnoses in training | 2,654 | 0.919 | 0.743 | 0.379, 0.883 |
+     | Grouped by chip | 2,773 | 0.477 | 0.857 | 0.363, 0.887 |
+
+     | Held-out centre sets, 3 | Test samples | Unseen diagnoses | Training samples |
+     |---|---|---|---|
+     | per set | 885, 884, 885 | 0 | 1,798 to 1,869 |
+
+   * **Effect on the task:** the score falls from about 0.37 to about 0.80 log loss: the shipped random split rewards reading the centre, which a new centre's sample does not offer.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Random, forced from the centre grouping (implemented) | as now (issue 5, b) | every diagnosis tested | the centre leak stays in the score (0.37 against 0.80) |
+     | b | Held-out centre sets, 3 or 5 | `grouping` on a fixed centre-set column from Supplementary Table 2, the 10 single-centre diagnoses (128 samples) always in training | tests the use case (a new centre); no diagnosis lost from training | one assignment, so one split of k folds; uneven centre mixes; the single-centre diagnoses are never scored |
+     | c | Grouped by centre, diagnoses with 3 or more centres | 2,413 samples, 50 diagnoses | plain group folds | drops 24 diagnoses |
+     | d | Grouped by chip | `grouping` on the chip | removes the chip channel, all diagnoses kept | the centre stays shared (most chips hold one centre) |
+
+   * **Recommendation:** b with 3 sets (885 test samples each); the mechanism is shown (the centre is in the profile and models gain 0.4 log loss from it), so a random split is no option, and the sets keep every diagnosis in training. **Decision:** a, b, c or d?
+
+   **Notes for the AI:** on b, add the case list's tissue source as a group key in `_clean` (not a feature), a fixed assignment of centres to sets (a dict, with how it was searched), `grouping` on it with `split_leaf` and `group_basis` rewritten, `splits_train_under_half` if a set trains under half; drop the stratification warning acceptance if it no longer applies; re-run `dataset check` and the split, task and leak probes. Decide with `sarcoma_methylation_classification` issue 2.
 
 **Review panel:** ship after changes (mediator). The five text changes are made; the one Must left is the classes drawn by clustering (issue 1), with advocate, critic and precedent checker agreeing on a class-by-class check. Claims: none refuted. Blind review: exclude as prepared, unless cut to the top 5-10k probes or moved to a high-dimensional track; dropped, because width is no reason to drop features and the curator picked this dataset for its width (2026-11-08). Task gamer: only test-batch rebalancing, about 8% log loss, now a protocol line. The rebuttal round was skipped: the advocate's and the critic's opening briefs converged.
 
