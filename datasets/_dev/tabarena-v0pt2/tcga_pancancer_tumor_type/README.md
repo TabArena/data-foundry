@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: tcga_pancancer_tumor_type
 container_format: 2
-checksum: v2:1c0750adabd8370e86e2a1c559c1bd46bc3bc6a5cda3dbdd84394248fc3ce0e8
+checksum: v2:6b9688d095fa4232542d3983e3ef3c426847802a89a101fadaab0eb82c21da80
 build: null
 build_stale: false
 data:
   n_rows: 9724
   n_features: 58383
   dtypes:
-    category: 1
+    category: 2
     float64: 58383
   n_test_dataset_rows: null
 task:
@@ -18,42 +18,52 @@ task:
   metric: log_loss
   metric_origin: fallback
   scoring_columns: null
-  split_regime: iid
+  split_regime: grouped_non_iid
   stratify_on: cancer_type
   time_on: null
-  group_on: null
-  group_labels: null
+  group_on: site_group
+  group_labels: per_group
   group_time_on: null
-  grouping: null
+  grouping:
+    prediction_unit: row
+    aggregation: null
+    context: none
+    n_groups: 845
+    test_groups_per_fold:
+      min: 281
+      max: 282
 splits:
-  n_repeats: 3
+  n_repeats: 10
   n_folds: 3
   random_state: 4267
   time_horizon: null
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
-  reason: 'IID over patients, stratified on the cancer type, one row per patient,
-    on the forced random leaf L-PLACE.random (curator''s decision, 2026-12-02, Andrej):
-    the use case types tumours from hospitals and laboratories the data does not hold,
-    which the sites and sequencing centres cannot stand for (group basis). Each of
-    the 695 tissue source sites sent tumours of one type only, and the site shows
-    in the profile (two sites of one type told apart at ROC AUC 0.54 to 0.96, median
-    0.73, over 20 types). Holding out whole sites (the leukaemia''s single site split
-    by patient) raises a linear model''s log loss (PCA on 2,000 genes, 3 folds) from
-    0.144 to 0.195 and from 0.137 to 0.233 (two seeds). The sequencing plates are
-    a second such batch: 145 of the 247 plates hold one type (49% of the rows), and
-    two plates of one type from one site are told apart at a median ROC AUC of 0.77.
-    The scores are optimistic for a lab whose samples come from hospitals not in the
-    training data. A split by site is not shipped: one site holds the whole leukaemia
-    class and 71 of the 78 adrenocortical carcinomas, so a fold would train on none
-    or 7 of them.'
+  reason: 'Grouped by tissue source site (`site_group`), the leaf L-PLACE.groups of
+    the split tree (curator''s decision, 2026-12-03, Andrej): the use case types a
+    cancer of unknown primary from any hospital, and the data holds 695 sites ([PLACE.several]).
+    Each site sent tumours of one type only, and the site shows in the profile (two
+    sites of one type told apart at ROC AUC 0.54 to 0.96, median 0.73, over 20 types),
+    so random patients would test sites the model trained on. The leukaemia''s 151
+    patients came from one site, so each is a group of their own: they are the one
+    class whose test tumours share their site with training. The folds are drawn over
+    the 845 groups (one label each), stratified on the type: 281 or 282 test groups
+    and 2,792 to 3,636 test tumours a fold, no other test site in training, and every
+    class in every training side; the adrenocortical carcinomas, 71 of 78 at one site,
+    train on 3 to 7 tumours in the fold that holds that site out, and the bile-duct
+    cancers on as few as 7. On the first repeat, holding out sites instead of random
+    patients raises a linear model''s log loss (PCA of the 5,000 most variable genes)
+    from 0.194 to 0.241 and LightGBM''s (2,000 genes) from 0.150 to 0.290. Not held
+    out: the sequencing centre, since four types were sequenced only at BCGSC (curation
+    notes), so the scores stay optimistic for another laboratory; and the plates,
+    which span sites (89 to 100% of the test tumours share a plate with training).'
   n_train:
-    min: 6482
-    max: 6483
+    min: 6088
+    max: 6932
   n_test:
-    min: 3241
-    max: 3242
+    min: 2792
+    max: 3636
 bundle_checks:
   ok: true
   errors: []
@@ -66,6 +76,7 @@ decisions:
 - 'Rows: primary tumours, the source''s quality flags out, one profile per patient'
 - The flagged primary-tumour files by cancer type
 - Five cancer types were sequenced away from UNC
+- The split holds out whole hospital sites; the leukaemia's one site is split by patient
 - Genes constant over the shipped rows are dropped
 ---
 
@@ -73,9 +84,9 @@ decisions:
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Multiclass classification of `cancer_type`, scored with `log_loss` on IID splits. 9,724 rows and 58,383 features. Source: GOV Website (2018).
+Multiclass classification of `cancer_type`, scored with `log_loss` on grouped splits by `site_group`. 9,724 rows and 58,383 features. Source: GOV Website (2018).
 
-Not built yet. The current definition gives checksum `v2:1c0750adabd8370e86e2a1c559c1bd46bc3bc6a5cda3dbdd84394248fc3ce0e8`.
+Not built yet. The current definition gives checksum `v2:6b9688d095fa4232542d3983e3ef3c426847802a89a101fadaab0eb82c21da80`.
 
 ## In brief
 
@@ -89,11 +100,11 @@ Not built yet. The current definition gives checksum `v2:1c0750adabd8370e86e2a1c
 
 **Known at prediction time.** The expression of 58,383 genes in the tumour sample (TPM from RNA sequencing), nothing clinical.
 
-**What the test data stands for.** Random patients, although the use case meets tumours from hospitals and laboratories the data does not hold: each hospital sent one cancer type and four types were sequenced at a centre of their own, so whole sites or centres cannot be held out and the scores are optimistic for a lab whose samples come from elsewhere.
+**What the test data stands for.** Whole hospital sites are held out (the leukaemia, all from one site, by patient), so the test tumours come from hospitals the model has not seen. The sequencing centre cannot be held out: four types were sequenced at a centre of their own, so the scores stay optimistic for another laboratory.
 
 **Our changes to the source.** We read the GDC's per-sample files instead of the published pan-cancer matrix, which was batch-corrected over all samples, drop the samples the source's quality review flagged and keep one profile per patient.
 
-> **Use case fit: approximate (a stand-in with a known gap).** Untreated, pathology-confirmed primaries of high tumour content stand in for metastases of unknown origin: classifiers trained on TCGA primaries reach about 97% top-1 accuracy on them and 73-87% in clinical series. The classes are TCGA projects, some split by histology; each site sent one type and five types were sequenced away from UNC, batch marks a new lab's sample lacks.
+> **Use case fit: approximate (a stand-in with a known gap).** Untreated, pathology-confirmed primaries of high tumour content stand in for metastases of unknown origin: classifiers trained on TCGA primaries reach about 97% top-1 accuracy on them and 73-87% in clinical series. The classes are TCGA projects, some split by histology; sites are held out, but five types were sequenced away from UNC, a batch mark a new lab's sample lacks.
 
 ## Files in this folder
 
@@ -145,14 +156,16 @@ Only curators run `build`, when the dataset ships.
 | year | 2018 |
 | domain | medical & healthcare |
 | license | NCI Genomic Data Commons open-access tier (no login): under the NIH Genomic Data Sharing policy, users do not try to identify participants and acknowledge the GDC and the dataset in publications |
-| data_tags | IID, Timeless, ForcedIIDFromGrouped |
+| data_tags | Non-IID, Grouped, UnseenGroup |
 | reference | hoadley2018cell |
-| rows x columns | 9,724 x 58,384 |
+| rows x columns | 9,724 x 58,385 |
 | task.target | cancer_type |
 | task.problem_type | multiclass_classification |
 | task.metric | log_loss |
-| task.split_regime | iid |
+| task.split_regime | grouped_non_iid |
 | task.stratify_on | cancer_type |
+| task.group_on | site_group |
+| task.group_labels | per_group |
 
 **Metric**
 
@@ -192,15 +205,15 @@ Only curators run `build`, when the dataset ships.
 
 ## Sample rows
 
-The first 5 of 9,724 rows of the final frame (random rows: the frame is shuffled); 12 of 58,384 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 9,724 rows of the final frame (random rows: the frame is shuffled); 12 of 58,385 columns, the target first. Cells are cut at 40 characters.
 
 | cancer_type | TSPAN6_ENSG00000000003 | TNMD_ENSG00000000005 | DPM1_ENSG00000000419 | SCYL3_ENSG00000000457 | C1orf112_ENSG00000000460 | FGR_ENSG00000000938 | CFH_ENSG00000000971 | FUCA2_ENSG00000001036 | GCLC_ENSG00000001084 | NFYA_ENSG00000001167 | STPG1_ENSG00000001460 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Uveal Melanoma | 22.1963 | 0 | 24.4993 | 2.8509 | 0.998 | 0.6626 | 4.5207 | 83.6354 | 6.2537 | 16.1927 | 9.0938 |
-| Thyroid Carcinoma | 71.9284 | 0 | 93.3146 | 9.6317 | 3.1872 | 23.6072 | 36.0618 | 59.2457 | 12.9293 | 39.4678 | 7.2353 |
-| Mesothelioma | 14.3659 | 0.0453 | 43.6784 | 1.5455 | 0.6836 | 4.7873 | 39.1192 | 46.5147 | 3.54 | 7.8297 | 3.8125 |
-| Bladder Urothelial Carcinoma | 101.225 | 0 | 105.094 | 13.8695 | 3.8699 | 19.7847 | 105.772 | 57.1015 | 28.2579 | 41.3298 | 5.2839 |
-| Head and Neck Squamous Cell Carcinoma | 16.899 | 0 | 107.837 | 5.2139 | 7.8365 | 1.2022 | 3.7907 | 34.7701 | 9.4922 | 13.7269 | 10.8408 |
+| Ovarian Serous Cystadenocarcinoma | 58.9111 | 0.4309 | 202.423 | 3.1417 | 1.7291 | 1.4611 | 1.8699 | 26.8196 | 4.9219 | 13.4408 | 3.8743 |
+| Thyroid Carcinoma | 61.6397 | 0.0897 | 74.8993 | 7.9781 | 1.7376 | 2.4146 | 52.6278 | 57.1879 | 26.4762 | 31.1811 | 5.6222 |
+| Breast Invasive Carcinoma | 36.5391 | 3.0459 | 115.714 | 19.3335 | 6.7942 | 10.9889 | 24.8509 | 32.0388 | 10.4565 | 21.4699 | 5.9044 |
+| Thyroid Carcinoma | 28.1002 | 0.516 | 68.8553 | 3.9901 | 1.4184 | 9.9885 | 44.8248 | 48.7555 | 7.9644 | 17.3872 | 4.2112 |
+| Cervical Squamous Cell Carcinoma and En… | 81.7193 | 0.1485 | 107.302 | 5.2692 | 4.3682 | 3.4882 | 25.6032 | 103.19 | 12.3158 | 23.9786 | 4.0553 |
 
 ## Curation notes
 
@@ -214,33 +227,86 @@ We start with the GDC's open-access STAR-Counts gene expression files of the 33 
 - Features: the TPM of every GENCODE v36 gene in the file (`tpm_unstranded`, which sums to one million in every file: a per-sample scale, LEAK-30 does not apply), named `<gene name>_<Ensembl id>`, as published, not logged or filtered (a log or a cut of near-zero genes is the model's choice, and the raw TPM loses nothing); STAR's four alignment counters are no genes. We drop the 2,277 genes that are zero in every shipped tumour (the 44 Y-chromosome copies of the pseudo-autosomal genes among them); no gene copies another, so 58,383 genes ship, 44% of the cells zero. Width is no reason to cut further (CLEAN-22).
 - Target: the TCGA project as the GDC names it, with colon (COAD) and rectum (READ) adenocarcinomas merged into one colorectal class (`CANCER_TYPES`): 32 classes, from 1,084 breast carcinomas down to 34 cholangiocarcinomas (48 lymphomas, 57 carcinosarcomas, 65 chromophobe kidney tumours). Colon and rectum are one class because the two are told apart mostly by the hospital site, not the tumour (pair ROC AUC 0.78 with random patients, 0.58 with sites held out; 6% of the rows carried 23 to 30% of a linear model's log loss), TCGA studied them as one colorectal cancer and the source groups them as COAD/READ, and a cancer of unknown primary with a colorectal profile is treated as colorectal. The project is the cancer type the contributing hospital's pathology diagnosed at enrolment, so it mixes organ and histology: three kidney types, two lung types, two gliomas, oesophageal adenocarcinomas with squamous carcinomas.
 - Potential leak, kept on purpose: the sequencing route differs by class (decision table). UNC sequenced 28 types with poly-A libraries; BCGSC sequenced the oesophageal (173), stomach (388) and ovarian (411 of 416) tumours and the leukaemia (151); the 284 glioblastomas come from the Broad Institute (155), one other centre (1) and a 2024 total-RNA re-sequencing at UNC (128, Ribo-Zero libraries on a NovaSeq, GDC read-group metadata). The source removed these centre and platform effects with EB++ over all samples (STAR Methods), which we do not use (LEAK-30), and no per-sample correction exists. The route shows: within the glioblastomas a linear model tells the two routes apart at ROC AUC 0.999, and trained on total-RNA glioblastomas only it called 6% of the Broad glioblastomas glioblastoma rather than lower-grade glioma (98% the other way round, 99% with both routes in training). As shipped both glioblastoma routes are in training, and none of the 7 total-RNA tumours of other types (5 ovarian, 2 lung) was called glioblastoma (probability at most 0.024). The route lives in the gene types a poly-A library captures badly: the small non-polyadenylated RNAs alone (snRNA, snoRNA, miRNA, rRNA and the like) tell the two glioblastoma routes apart at ROC AUC 0.994, the replication histones alone at 0.998. For the four BCGSC types no such test exists, since no other type went through BCGSC: how much of their separation from their neighbours (stomach from colorectal, oesophageal from head-and-neck and lung squamous, ovarian from endometrial) is route stays unmeasured. Revisit if the GDC releases the same tumours from one centre.
-- Tissue source site and plate: kept IID with the cost in the splits comment; the sites hold one type each, so a site's handling is a weak second label within the training data. The sequencing plates do the same: 145 of the 247 plates hold one type (4,795 rows, 49%), the adrenocortical, bile-duct, carcinosarcoma and uveal melanoma tumours each sit on one plate, and two plates of one type from one site are told apart at a median ROC AUC of 0.77 (the leukaemia's 0.996).
+- Tissue source site and plate: each of the 695 sites sent tumours of one type, and the site shows in the profile (two sites of one type told apart at a median ROC AUC of 0.73), so the split holds out whole sites (`site_group`, splits comment) and the leukaemia's one site is split by patient. The sequencing plates are a second such batch, which the site split does not hold out: 145 of the 247 plates hold one type (4,795 rows, 49%), the adrenocortical, bile-duct, carcinosarcoma and uveal melanoma tumours each sit on one plate, two plates of one type from one site are told apart at a median ROC AUC of 0.77 (the leukaemia's 0.996), and plates span sites, so 89 to 100% of a test fold's tumours share their plate with a training tumour.
 - Metric: the multiclass fallback `log_loss`. Macro ROC AUC saturates (0.998 to 0.999 for a linear model), log loss still spreads model families; for a pathologist, top-1 and top-3 accuracy are the readings the tissue-of-origin field reports, and both follow from the predicted probabilities.
 - Note: `treehouse_pediatric_tumor_type` re-quantifies 9,806 TCGA datasets of the same tumours (TOIL/RSEM); only its paediatric cut ships, which shares 366 TCGA tumours with this task under other labels (record assessment of 2026-11-08), so the two are distinct tasks. The TCGA records with other targets on the same tumours (`tcga_lung_histology`, `tcga_kidney_cancers`, `tcga_coad_molecular_subtype`, `sarcoma`) are distinct tasks too.
-- Time basis: Timeless: the cancer type of a profiled primary tumour does not change once its pathology is read; the profiles were measured on banked specimens, so when a tumour was resected plays no role, and one profile per patient ships. It cannot test tumours from hospitals not in the data or profiles sequenced in another laboratory.
-- Group basis: ForcedIIDFromGrouped (Andrej, 2026-12-02): the use case is a cancer of unknown primary from any hospital, sequenced in a clinical laboratory, so it holds out the tissue source site (the hospital that sent the tumour, aliquot barcode characters 6-7) and the sequencing centre. Neither can be held out with every class present: each of the 695 sites sent one cancer type, one site sent the whole leukaemia class and 71 of the 78 adrenocortical carcinomas, and the oesophageal, stomach, ovarian and leukaemia classes were sequenced only at BCGSC, the other types (glioblastoma aside) only at UNC; the site and centre are no features. Overlap left: a test tumour's sequencing centre is always in training, and so is its site for all but 2.5% of the test tumours (246 of 9,724 over three random folds; 159 of the 695 sites sent one patient). Holding out whole sites instead raises a linear model's log loss from 0.20 to 0.24 (splits comment).
+- Time basis: UnseenGroup (Andrej, 2026-12-03; `ForcedIIDFromGrouped` before): the use case is a cancer of unknown primary from any hospital, so whole tissue source sites (the hospital that sent the tumour) are held out: 695 sites, each of one cancer type. The leukaemia came from one site and is split by patient, so its test tumours share their site with training. The cancer type does not change once the pathology is read and the profiles were measured on banked specimens, so time plays no role. Not tested: another sequencing laboratory, since every test tumour's centre is in training and four types were sequenced only at BCGSC.
 
 ## Splits
 
-Repeated 3-fold cross-validation over the rows, stratified on `cancer_type`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 9,724 rows (SPLIT-33).
+Repeated 3-fold cross-validation over the groups of `site_group` (one label each), stratified on `cancer_type`: 10 repeat(s) x 3 folds, 30 splits, the repeats set by the 845 groups (SPLIT-33).
 
-IID over patients, stratified on the cancer type, one row per patient, on the forced random leaf L-PLACE.random (curator's decision, 2026-12-02, Andrej): the use case types tumours from hospitals and laboratories the data does not hold, which the sites and sequencing centres cannot stand for (group basis). Each of the 695 tissue source sites sent tumours of one type only, and the site shows in the profile (two sites of one type told apart at ROC AUC 0.54 to 0.96, median 0.73, over 20 types). Holding out whole sites (the leukaemia's single site split by patient) raises a linear model's log loss (PCA on 2,000 genes, 3 folds) from 0.144 to 0.195 and from 0.137 to 0.233 (two seeds). The sequencing plates are a second such batch: 145 of the 247 plates hold one type (49% of the rows), and two plates of one type from one site are told apart at a median ROC AUC of 0.77. The scores are optimistic for a lab whose samples come from hospitals not in the training data. A split by site is not shipped: one site holds the whole leukaemia class and 71 of the 78 adrenocortical carcinomas, so a fold would train on none or 7 of them.
+Grouped by tissue source site (`site_group`), the leaf L-PLACE.groups of the split tree (curator's decision, 2026-12-03, Andrej): the use case types a cancer of unknown primary from any hospital, and the data holds 695 sites ([PLACE.several]). Each site sent tumours of one type only, and the site shows in the profile (two sites of one type told apart at ROC AUC 0.54 to 0.96, median 0.73, over 20 types), so random patients would test sites the model trained on. The leukaemia's 151 patients came from one site, so each is a group of their own: they are the one class whose test tumours share their site with training. The folds are drawn over the 845 groups (one label each), stratified on the type: 281 or 282 test groups and 2,792 to 3,636 test tumours a fold, no other test site in training, and every class in every training side; the adrenocortical carcinomas, 71 of 78 at one site, train on 3 to 7 tumours in the fold that holds that site out, and the bile-duct cancers on as few as 7. On the first repeat, holding out sites instead of random patients raises a linear model's log loss (PCA of the 5,000 most variable genes) from 0.194 to 0.241 and LightGBM's (2,000 genes) from 0.150 to 0.290. Not held out: the sequencing centre, since four types were sequenced only at BCGSC (curation notes), so the scores stay optimistic for another laboratory; and the plates, which span sites (89 to 100% of the test tumours share a plate with training).
 
-3 repeat(s) x 3 fold(s) with seed 4267; train 6,482 to 6,483 rows, test 3,241 to 3,242 rows.
+10 repeat(s) x 3 fold(s) with seed 4267; train 6,088 to 6,932 rows, test 2,792 to 3,636 rows.
 
 A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
+<details>
+<summary>Show all 30 splits</summary>
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
-| 0 | 0 | 6482 | 3242 |
-| 0 | 1 | 6483 | 3241 |
-| 0 | 2 | 6483 | 3241 |
-| 1 | 0 | 6482 | 3242 |
-| 1 | 1 | 6483 | 3241 |
-| 1 | 2 | 6483 | 3241 |
-| 2 | 0 | 6482 | 3242 |
-| 2 | 1 | 6483 | 3241 |
-| 2 | 2 | 6483 | 3241 |
+| 0 | 0 | 6533 | 3191 |
+| 0 | 1 | 6416 | 3308 |
+| 0 | 2 | 6499 | 3225 |
+| 1 | 0 | 6625 | 3099 |
+| 1 | 1 | 6499 | 3225 |
+| 1 | 2 | 6324 | 3400 |
+| 2 | 0 | 6401 | 3323 |
+| 2 | 1 | 6372 | 3352 |
+| 2 | 2 | 6675 | 3049 |
+| 3 | 0 | 6223 | 3501 |
+| 3 | 1 | 6766 | 2958 |
+| 3 | 2 | 6459 | 3265 |
+| 4 | 0 | 6932 | 2792 |
+| 4 | 1 | 6368 | 3356 |
+| 4 | 2 | 6148 | 3576 |
+| 5 | 0 | 6434 | 3290 |
+| 5 | 1 | 6373 | 3351 |
+| 5 | 2 | 6641 | 3083 |
+| 6 | 0 | 6674 | 3050 |
+| 6 | 1 | 6447 | 3277 |
+| 6 | 2 | 6327 | 3397 |
+| 7 | 0 | 6234 | 3490 |
+| 7 | 1 | 6853 | 2871 |
+| 7 | 2 | 6361 | 3363 |
+| 8 | 0 | 6724 | 3000 |
+| 8 | 1 | 6214 | 3510 |
+| 8 | 2 | 6510 | 3214 |
+| 9 | 0 | 6691 | 3033 |
+| 9 | 1 | 6669 | 3055 |
+| 9 | 2 | 6088 | 3636 |
+
+</details>
+
+## Group structure
+
+One group is a tissue source site, the hospital that sent the tumour (TCGA barcode characters 6-7; 694
+sites of 1 to 162 patients, each of one cancer type), except for the leukaemia: its 151 patients all came
+from a 695th site, so each is a group of its own and the class is split by patient (845 groups). The use
+case types a cancer of unknown primary from any hospital, so whole sites are held out; each tumour is one
+prediction.
+
+| field | value |
+|---|---|
+| group column | `site_group` |
+| labels | per_group |
+| order inside a group | none |
+| prediction unit | row |
+| known about a group when predicting | none |
+
+| statistic | value |
+|---|---|
+| groups | 845 |
+| rows per group (min / median / max) | 1 / 3.0 / 162 |
+| largest group | 1.7% of the rows |
+| test groups per fold | 281 to 282 |
+| groups of two or more rows with a single label | 100.0% |
+| nearest neighbour in the same group | 16.5% of the rows (chance: 0.5%) |
+| label variance explained by the group | 1.00 (shuffled groups: 0.09) |
+
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Decisions
 
@@ -303,94 +369,133 @@ UNC sequenced 28 of the 33 types. BCGSC sequenced the oesophageal, stomach and o
 | Ovarian Serous Cystadenocarcinoma | 411 | 0 | 0 | 5 | 0 |
 | Stomach Adenocarcinoma | 388 | 0 | 0 | 0 | 0 |
 
-### 4. Genes constant over the shipped rows are dropped
+### 4. The split holds out whole hospital sites; the leukaemia's one site is split by patient
+
+Each tissue source site sent one cancer type, and the site shows in the profile, so random patients would test sites the model trained on. Every class but the leukaemia spans at least 4 sites; the leukaemia's 151 patients came from one site and are grouped by patient. The fewest sites: chromophobe kidney 4, adrenocortical 5 (71 of 78 at one site), uveal melanoma 6.
+
+| cancer type | rows | sites | largest_site |
+|---|---|---|---|
+| Acute Myeloid Leukemia | 151 | 1 | 151 |
+| Kidney Chromophobe | 65 | 4 | 24 |
+| Adrenocortical Carcinoma | 78 | 5 | 71 |
+| Uveal Melanoma | 80 | 6 | 33 |
+| Lymphoid Neoplasm Diffuse Large B-cell Lymphoma | 48 | 8 | 11 |
+| Cholangiocarcinoma | 34 | 9 | 17 |
+| Uterine Carcinosarcoma | 57 | 11 | 14 |
+| Mesothelioma | 83 | 13 | 15 |
+| Glioblastoma Multiforme | 284 | 14 | 109 |
+| Testicular Germ Cell Tumors | 149 | 15 | 79 |
+| Skin Cutaneous Melanoma | 103 | 16 | 45 |
+| Pheochromocytoma and Paraganglioma | 178 | 18 | 46 |
+| Thymoma | 120 | 19 | 24 |
+| Esophageal Carcinoma | 173 | 19 | 44 |
+| Ovarian Serous Cystadenocarcinoma | 416 | 20 | 89 |
+| Kidney Renal Clear Cell Carcinoma | 515 | 20 | 130 |
+| Stomach Adenocarcinoma | 388 | 21 | 121 |
+| Thyroid Carcinoma | 500 | 22 | 90 |
+| Pancreatic Adenocarcinoma | 151 | 25 | 36 |
+| Brain Lower Grade Glioma | 514 | 26 | 103 |
+| Head and Neck Squamous Cell Carcinoma | 514 | 28 | 135 |
+| Uterine Corpus Endometrial Carcinoma | 528 | 30 | 77 |
+| Cervical Squamous Cell Carcinoma and Endocervical Adenocarcinoma | 300 | 31 | 64 |
+| Prostate Adenocarcinoma | 405 | 31 | 85 |
+| Sarcoma | 223 | 33 | 109 |
+| Kidney Renal Papillary Cell Carcinoma | 279 | 33 | 33 |
+| Lung Adenocarcinoma | 462 | 33 | 83 |
+| Bladder Urothelial Carcinoma | 396 | 35 | 50 |
+| Lung Squamous Cell Carcinoma | 487 | 35 | 50 |
+| Liver Hepatocellular Carcinoma | 362 | 37 | 145 |
+| Colorectal Adenocarcinoma | 597 | 37 | 162 |
+| Breast Invasive Carcinoma | 1084 | 40 | 149 |
+
+### 5. Genes constant over the shipped rows are dropped
 
 A gene with zero TPM in every shipped tumour carries nothing; no gene copies another exactly.
 
 | step | columns |
 |---|---|
 | genes in a GENCODE v36 file | 60660 |
-| constant over the shipped rows or a copy, dropped | 2277 |
-| features kept | 58383 |
+| constant over the shipped rows or a copy, dropped | 2276 |
+| features kept | 58384 |
 
 ## Bundle checks
 
 0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
-- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 567,726,016 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
-- **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 567,726,016 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
+- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 567,735,740 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
+- **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 567,735,740 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
 
 ## Data checks
 
 ### Feature summary
 
 <details>
-<summary>Show the table (58,384 rows)</summary>
+<summary>Show the table (58,385 rows)</summary>
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
 | cancer_type | category | 0 | 0 | 32 | Breast Invasive Carcinoma, Colorectal Adenocarcinoma, Uterine Corpus Endometria… |
-| TSPAN6_ENSG00000000003 | float64 | 0 | 0 | 9681 | 0.0, 0.0264, 45.6298, 53.0255, 13.3915, 45.9302, 4.255, 36.5381, 35.297, 57.4986 |
-| TNMD_ENSG00000000005 | float64 | 0 | 0 | 4817 | 0.0, 0.0406, 0.0336, 0.0421, 0.0434, 0.0489, 0.0413, 0.0342, 0.0405, 0.039 |
-| DPM1_ENSG00000000419 | float64 | 0 | 0 | 9682 | 92.2222, 93.0225, 86.0747, 87.3807, 120.0475, 91.0053, 96.0336, 65.1995, 84.573… |
-| SCYL3_ENSG00000000457 | float64 | 0 | 0 | 9335 | 3.767, 5.5924, 8.6113, 3.7424, 6.7818, 7.7835, 7.4871, 7.9564, 4.8063, 3.2696 |
-| C1orf112_ENSG00000000460 | float64 | 0 | 0 | 9259 | 4.5328, 1.8677, 0.8543, 2.5497, 1.8972, 2.1325, 1.8638, 6.2058, 1.7392, 1.953 |
-| FGR_ENSG00000000938 | float64 | 0 | 0 | 9512 | 6.4739, 6.4701, 3.8489, 3.8985, 4.0015, 7.8866, 5.6869, 6.5596, 6.4595, 8.662 |
-| CFH_ENSG00000000971 | float64 | 0 | 0 | 9629 | 9.9532, 18.6315, 8.7694, 1.9334, 12.8298, 12.2279, 22.4572, 7.1523, 18.9518, 8.… |
-| FUCA2_ENSG00000001036 | float64 | 0 | 0 | 9668 | 38.4787, 57.8408, 12.0027, 32.0844, 38.9761, 18.1408, 59.6242, 44.0448, 50.1806… |
-| GCLC_ENSG00000001084 | float64 | 0 | 0 | 9593 | 15.3732, 8.7193, 12.4547, 3.6644, 15.7175, 17.9618, 6.7702, 15.6736, 19.3785, 1… |
-| NFYA_ENSG00000001167 | float64 | 0 | 0 | 9642 | 36.1489, 26.434, 21.7041, 24.1396, 14.4749, 26.1305, 24.0539, 47.3532, 22.2446,… |
-| STPG1_ENSG00000001460 | float64 | 0 | 0 | 9163 | 3.8892, 4.5875, 5.3779, 3.5557, 4.5605, 0.3705, 4.7331, 2.2678, 2.8727, 3.6324 |
-| NIPAL3_ENSG00000001461 | float64 | 0 | 0 | 9596 | 9.5985, 6.5182, 13.5861, 6.1276, 7.7286, 4.6245, 8.7979, 16.6779, 15.1367, 11.6… |
-| LAS1L_ENSG00000001497 | float64 | 0 | 0 | 9486 | 12.3866, 14.756, 8.6149, 7.9381, 14.0708, 7.2767, 15.2551, 9.5115, 6.6579, 15.6… |
-| ENPP4_ENSG00000001561 | float64 | 0 | 0 | 9605 | 17.7759, 10.1912, 0.194, 1.1069, 3.4092, 3.2568, 54.6206, 8.1864, 2.9295, 45.98… |
-| SEMA3F_ENSG00000001617 | float64 | 0 | 0 | 9685 | 20.0311, 1.8841, 1.7876, 66.9301, 28.2531, 45.3062, 26.7923, 30.5415, 32.1725, … |
-| CFTR_ENSG00000001626 | float64 | 0 | 0 | 6707 | 0.0, 0.0069, 0.0064, 0.0137, 0.007, 0.0055, 0.0063, 0.0154, 0.0073, 0.0051 |
-| ANKIB1_ENSG00000001629 | float64 | 0 | 0 | 9637 | 22.2167, 9.5127, 5.1794, 27.3424, 9.4328, 25.5327, 6.6287, 25.933, 23.4565, 20.… |
-| CYP51A1_ENSG00000001630 | float64 | 0 | 0 | 8815 | 0.0, 2.4339, 0.7064, 1.513, 0.2285, 1.2002, 0.8485, 1.5764, 0.0165, 1.5201 |
-| KRIT1_ENSG00000001631 | float64 | 0 | 0 | 8871 | 2.4782, 3.3619, 2.2117, 1.9675, 3.114, 3.0365, 3.7096, 3.0674, 2.9544, 2.87 |
-| RAD52_ENSG00000002016 | float64 | 0 | 0 | 9370 | 7.6248, 7.3251, 5.9961, 3.6481, 7.1653, 5.4136, 6.9599, 3.6402, 5.7152, 5.8712 |
-| MYH16_ENSG00000002079 | float64 | 0 | 0 | 3977 | 0.0, 0.0396, 0.0447, 0.0403, 0.0796, 0.0746, 0.0217, 0.012, 0.042, 0.054 |
-| BAD_ENSG00000002330 | float64 | 0 | 0 | 9608 | 12.198, 37.1821, 14.0938, 30.8037, 19.8621, 25.0429, 17.6585, 18.0921, 21.7335,… |
-| LAP3_ENSG00000002549 | float64 | 0 | 0 | 9691 | 82.0055, 63.1277, 78.9952, 21.4454, 34.7203, 106.2517, 80.8884, 102.5134, 94.72… |
-| CD99_ENSG00000002586 | float64 | 0 | 0 | 9710 | 93.1644, 33.6514, 48.1958, 88.2327, 147.1786, 122.6729, 179.1019, 104.3939, 46.… |
-| HS3ST1_ENSG00000002587 | float64 | 0 | 0 | 9330 | 0.0, 0.2286, 1.2346, 4.4902, 0.9772, 4.3183, 1.7415, 0.4401, 2.7107, 1.6185 |
-| AOC1_ENSG00000002726 | float64 | 0 | 0 | 8640 | 0.0, 0.0336, 0.0764, 0.0367, 0.2578, 0.0789, 0.0581, 0.0585, 0.0148, 0.0185 |
-| WNT16_ENSG00000002745 | float64 | 0 | 0 | 4842 | 0.0, 0.0213, 0.0167, 0.019, 0.0208, 0.0392, 0.0559, 0.0412, 0.0453, 0.0338 |
-| HECW1_ENSG00000002746 | float64 | 0 | 0 | 5447 | 0.0, 0.0049, 0.0086, 0.0167, 0.1119, 0.0044, 0.0224, 0.0299, 0.0148, 0.0145 |
-| MAD1L1_ENSG00000002822 | float64 | 0 | 0 | 4827 | 0.0, 0.1005, 0.0644, 0.1801, 0.137, 0.0929, 0.0961, 0.0469, 0.0834, 0.1126 |
-| LASP1_ENSG00000002834 | float64 | 0 | 0 | 9693 | 24.2243, 83.3976, 107.3216, 111.484, 65.8939, 52.385, 64.0699, 120.0933, 142.24… |
-| SNX11_ENSG00000002919 | float64 | 0 | 0 | 9569 | 22.4636, 27.3557, 22.6716, 29.2232, 24.6738, 15.1785, 17.222, 19.7894, 17.5772,… |
-| TMEM176A_ENSG00000002933 | float64 | 0 | 0 | 9682 | 5.1809, 38.618, 9.0688, 4.2789, 3.77, 69.8703, 7.4537, 9.3449, 3.4972, 7.5506 |
-| M6PR_ENSG00000003056 | float64 | 0 | 0 | 9687 | 68.6041, 32.3216, 65.1144, 56.0534, 42.6437, 37.4295, 63.0148, 45.399, 67.7853,… |
-| KLHL13_ENSG00000003096 | float64 | 0 | 0 | 9163 | 0.0, 0.2844, 0.2935, 0.244, 0.1827, 0.158, 0.3624, 0.4606, 0.2442, 0.2463 |
-| CYP26B1_ENSG00000003137 | float64 | 0 | 0 | 9073 | 0.0, 1.3161, 0.0182, 1.7942, 0.9794, 1.2116, 0.7893, 1.1198, 0.5968, 0.8629 |
-| ICA1_ENSG00000003147 | float64 | 0 | 0 | 9594 | 23.3557, 3.0672, 30.5936, 4.9025, 26.6948, 12.9017, 6.8831, 0.9874, 15.7052, 17… |
-| DBNDD1_ENSG00000003249 | float64 | 0 | 0 | 9641 | 12.0421, 13.46, 26.0978, 12.2837, 4.9212, 6.2545, 22.8391, 5.7526, 11.6734, 11.… |
-| ALS2_ENSG00000003393 | float64 | 0 | 0 | 9428 | 6.7677, 7.4072, 8.0396, 8.8739, 7.5793, 8.6804, 4.4335, 6.5875, 5.0872, 8.8068 |
-| CASP10_ENSG00000003400 | float64 | 0 | 0 | 9477 | 2.9504, 2.0299, 4.1268, 3.8071, 1.4952, 17.0449, 1.4175, 1.8183, 4.7763, 20.6824 |
-| CFLAR_ENSG00000003402 | float64 | 0 | 0 | 9530 | 12.6494, 9.2709, 7.6329, 6.3254, 15.3527, 6.4546, 15.7309, 14.762, 12.9175, 10.… |
-| TFPI_ENSG00000003436 | float64 | 0 | 0 | 9416 | 0.7985, 1.4057, 0.5347, 1.0633, 1.7317, 0.6016, 2.0687, 2.3251, 2.8674, 1.337 |
-| NDUFAF7_ENSG00000003509 | float64 | 0 | 0 | 9362 | 12.5394, 9.295, 7.502, 7.1972, 10.2148, 13.4558, 8.4171, 11.0221, 9.8002, 10.59… |
-| RBM5_ENSG00000003756 | float64 | 0 | 0 | 9590 | 15.2953, 18.1181, 13.8538, 17.9213, 14.1902, 17.1896, 19.7563, 12.1146, 16.4401… |
-| MTMR7_ENSG00000003987 | float64 | 0 | 0 | 7499 | 0.0, 0.3979, 0.4079, 0.2608, 0.2909, 0.3954, 0.5539, 0.3003, 0.1129, 0.3063 |
-| SLC7A2_ENSG00000003989 | float64 | 0 | 0 | 9494 | 0.0, 0.4436, 0.3577, 0.2182, 1.6866, 2.7215, 0.3823, 0.4168, 0.3416, 0.2476 |
-| ARF5_ENSG00000004059 | float64 | 0 | 0 | 9708 | 156.4837, 187.2233, 135.9858, 91.7967, 105.9563, 178.5987, 102.3338, 182.2768, … |
-| SARM1_ENSG00000004139 | float64 | 0 | 0 | 8774 | 1.7517, 0.7547, 0.4652, 3.0077, 0.9974, 0.9679, 0.8467, 1.0618, 1.2089, 0.7185 |
-| POLDIP2_ENSG00000004142 | float64 | 0 | 0 | 9694 | 158.0822, 133.1069, 111.34, 94.9306, 199.1549, 148.823, 201.1788, 142.9117, 78.… |
-| PLXND1_ENSG00000004399 | float64 | 0 | 0 | 9668 | 15.3178, 12.9037, 33.5312, 14.7639, 65.0219, 35.6087, 8.6607, 23.4062, 13.2905,… |
-| AK2_ENSG00000004455 | float64 | 0 | 0 | 9634 | 35.6698, 37.6101, 39.59, 28.0438, 41.5544, 38.7708, 48.8854, 41.8635, 60.6851, … |
-| CD38_ENSG00000004468 | float64 | 0 | 0 | 9161 | 0.3236, 0.0495, 0.1752, 1.5305, 0.8116, 0.3151, 0.5219, 0.1361, 0.3395, 0.2269 |
-| FKBP4_ENSG00000004478 | float64 | 0 | 0 | 9704 | 70.8328, 159.3699, 40.0823, 59.0561, 34.43, 34.6766, 71.772, 151.448, 67.2819, … |
-| KDM1A_ENSG00000004487 | float64 | 0 | 0 | 9677 | 42.3325, 41.9469, 80.1923, 68.3493, 76.6583, 60.2483, 36.2378, 39.7969, 73.6991… |
-| RBM6_ENSG00000004534 | float64 | 0 | 0 | 9642 | 28.6864, 38.7941, 23.1639, 19.6866, 14.3752, 38.0729, 20.1487, 22.0535, 39.128,… |
-| CAMKK1_ENSG00000004660 | float64 | 0 | 0 | 9413 | 2.4317, 4.5242, 2.5026, 2.7127, 5.7965, 4.7457, 0.9889, 1.4195, 3.6025, 1.9216 |
-| RECQL_ENSG00000004700 | float64 | 0 | 0 | 9608 | 13.9983, 13.7992, 9.1791, 9.3289, 9.6567, 11.3515, 17.6212, 15.673, 12.5416, 12… |
-| VPS50_ENSG00000004766 | float64 | 0 | 0 | 9378 | 6.6535, 5.1284, 5.1555, 6.7848, 4.6854, 5.3419, 4.6478, 7.5967, 8.333, 10.1718 |
-| HSPB6_ENSG00000004776 | float64 | 0 | 0 | 9183 | 0.0, 0.8924, 0.8504, 0.1915, 0.2267, 1.9365, 0.7163, 1.3781, 0.2971, 1.8803 |
-| ARHGAP33_ENSG00000004777 | float64 | 0 | 0 | 9483 | 2.6742, 6.5679, 5.7548, 1.1626, 5.1124, 2.9748, 7.5751, 5.7074, 5.6184, 1.37 |
+| site_group | category | 0 | 0 | 845 | site AA, site BH, site DD, site CV, site BP, site BR, site 06, site DX, site B0… |
+| TSPAN6_ENSG00000000003 | float64 | 0 | 0 | 9681 | 0.0, 0.0264, 44.0363, 3.1695, 14.9011, 24.3983, 23.7905, 35.7096, 45.6298, 53.0… |
+| TNMD_ENSG00000000005 | float64 | 0 | 0 | 4817 | 0.0, 0.0406, 0.0434, 0.0336, 0.0421, 0.0342, 0.0391, 0.0447, 0.0364, 0.0413 |
+| DPM1_ENSG00000000419 | float64 | 0 | 0 | 9682 | 101.1616, 91.0053, 47.7809, 54.8762, 73.7865, 82.5593, 59.9958, 64.7066, 96.033… |
+| SCYL3_ENSG00000000457 | float64 | 0 | 0 | 9335 | 3.767, 5.5924, 7.7835, 6.4487, 6.7818, 4.8063, 8.6113, 3.7424, 7.9564, 3.2696 |
+| C1orf112_ENSG00000000460 | float64 | 0 | 0 | 9259 | 1.953, 6.2058, 1.7392, 2.6236, 2.7522, 5.9808, 2.1636, 4.0413, 1.8638, 1.9876 |
+| FGR_ENSG00000000938 | float64 | 0 | 0 | 9512 | 4.0015, 3.8985, 6.4701, 6.4739, 3.8489, 8.9579, 8.6643, 0.9415, 2.8656, 2.8744 |
+| CFH_ENSG00000000971 | float64 | 0 | 0 | 9629 | 3.9093, 9.5905, 4.1734, 6.1731, 0.2565, 8.1143, 11.5801, 12.8298, 8.7705, 10.00… |
+| FUCA2_ENSG00000001036 | float64 | 0 | 0 | 9668 | 60.7041, 52.039, 73.6876, 63.9709, 51.3145, 54.441, 96.1465, 75.7828, 27.717, 5… |
+| GCLC_ENSG00000001084 | float64 | 0 | 0 | 9593 | 8.7193, 15.3732, 12.4547, 3.6644, 8.6525, 48.9905, 8.3255, 12.4426, 12.7493, 11… |
+| NFYA_ENSG00000001167 | float64 | 0 | 0 | 9642 | 36.1489, 22.7168, 24.459, 21.3909, 25.3589, 22.2446, 29.6089, 31.4925, 32.6996,… |
+| STPG1_ENSG00000001460 | float64 | 0 | 0 | 9163 | 3.8892, 4.7305, 4.9251, 3.6129, 4.3409, 3.6579, 3.9967, 6.9798, 4.4091, 2.6436 |
+| NIPAL3_ENSG00000001461 | float64 | 0 | 0 | 9596 | 5.1417, 11.8805, 10.0459, 12.0998, 22.1223, 1.8796, 11.911, 12.8765, 9.5985, 12… |
+| LAS1L_ENSG00000001497 | float64 | 0 | 0 | 9486 | 14.756, 8.6149, 12.3866, 10.683, 13.169, 14.5052, 12.2881, 8.6826, 12.6324, 9.5… |
+| ENPP4_ENSG00000001561 | float64 | 0 | 0 | 9605 | 17.7759, 12.6276, 16.0359, 7.4804, 4.2978, 12.8959, 3.4092, 24.1093, 15.3733, 8… |
+| SEMA3F_ENSG00000001617 | float64 | 0 | 0 | 9685 | 0.7461, 28.2531, 45.3062, 38.0061, 1.7735, 1.7876, 26.7923, 40.1176, 20.0311, 7… |
+| CFTR_ENSG00000001626 | float64 | 0 | 0 | 6707 | 0.0, 0.0069, 0.0064, 0.0137, 0.0055, 0.007, 0.0051, 0.0073, 0.0154, 0.0063 |
+| ANKIB1_ENSG00000001629 | float64 | 0 | 0 | 9637 | 22.2167, 16.685, 29.975, 49.0804, 31.9416, 32.6273, 22.3737, 6.6287, 24.9098, 4… |
+| CYP51A1_ENSG00000001630 | float64 | 0 | 0 | 8815 | 0.0, 1.513, 0.7064, 0.8485, 2.4339, 1.2002, 1.5764, 0.2285, 1.5201, 0.0165 |
+| KRIT1_ENSG00000001631 | float64 | 0 | 0 | 8871 | 2.4782, 3.3619, 3.4076, 3.8547, 2.1417, 2.7642, 3.6816, 3.8613, 3.8935, 2.6051 |
+| RAD52_ENSG00000002016 | float64 | 0 | 0 | 9370 | 7.6248, 7.1653, 5.4136, 5.8712, 5.9961, 7.3251, 3.6481, 7.8491, 3.6402, 5.7152 |
+| MYH16_ENSG00000002079 | float64 | 0 | 0 | 3977 | 0.0, 0.0746, 0.0403, 0.0447, 0.0396, 0.0796, 0.042, 0.012, 0.054, 0.0217 |
+| BAD_ENSG00000002330 | float64 | 0 | 0 | 9608 | 12.198, 16.3572, 13.5944, 25.0346, 16.3173, 13.8915, 18.6225, 17.6585, 14.1577,… |
+| LAP3_ENSG00000002549 | float64 | 0 | 0 | 9691 | 122.9316, 78.9952, 39.9314, 91.8169, 56.8395, 102.5134, 80.8884, 44.7512, 70.81… |
+| CD99_ENSG00000002586 | float64 | 0 | 0 | 9710 | 147.1786, 119.254, 79.3322, 138.4623, 93.1644, 48.1958, 92.3113, 85.5985, 46.20… |
+| HS3ST1_ENSG00000002587 | float64 | 0 | 0 | 9330 | 0.0, 0.9772, 4.3183, 1.7415, 0.2286, 2.7107, 1.2346, 0.4401, 1.6185, 4.4902 |
+| AOC1_ENSG00000002726 | float64 | 0 | 0 | 8640 | 0.0, 0.0336, 0.0764, 0.2578, 0.0367, 0.0789, 0.018, 0.0903, 0.0186, 0.0159 |
+| WNT16_ENSG00000002745 | float64 | 0 | 0 | 4842 | 0.0, 0.0213, 0.0167, 0.0453, 0.0208, 0.0559, 0.0412, 0.0392, 0.019, 0.0338 |
+| HECW1_ENSG00000002746 | float64 | 0 | 0 | 5447 | 0.0, 0.0049, 0.0086, 0.0167, 0.0148, 0.0044, 0.1119, 0.0145, 0.0224, 0.0299 |
+| MAD1L1_ENSG00000002822 | float64 | 0 | 0 | 4827 | 0.0, 0.1005, 0.1801, 0.0644, 0.137, 0.1126, 0.0961, 0.1096, 0.0469, 0.0834 |
+| LASP1_ENSG00000002834 | float64 | 0 | 0 | 9693 | 130.6133, 120.276, 162.501, 80.3881, 98.0522, 90.9392, 120.0933, 52.385, 149.38… |
+| SNX11_ENSG00000002919 | float64 | 0 | 0 | 9569 | 22.4636, 27.3557, 22.6716, 24.2915, 10.0999, 17.222, 22.4765, 32.7849, 23.1488,… |
+| TMEM176A_ENSG00000002933 | float64 | 0 | 0 | 9682 | 3.4972, 16.9642, 51.2884, 39.0635, 12.2936, 47.6031, 15.8249, 15.1135, 2.2732, … |
+| M6PR_ENSG00000003056 | float64 | 0 | 0 | 9687 | 55.5179, 9.5013, 42.6437, 43.6498, 19.8335, 34.6427, 63.0148, 63.5559, 14.5913,… |
+| KLHL13_ENSG00000003096 | float64 | 0 | 0 | 9163 | 0.0, 0.2935, 0.2844, 0.244, 0.7788, 0.5733, 0.1603, 0.4127, 3.0926, 0.5083 |
+| CYP26B1_ENSG00000003137 | float64 | 0 | 0 | 9073 | 0.0, 1.7942, 0.9794, 1.3161, 0.0182, 1.8201, 0.6246, 3.635, 1.0916, 0.6923 |
+| ICA1_ENSG00000003147 | float64 | 0 | 0 | 9594 | 23.3557, 6.686, 0.7456, 4.8164, 8.8529, 4.9864, 13.7284, 10.6448, 0.519, 10.0847 |
+| DBNDD1_ENSG00000003249 | float64 | 0 | 0 | 9641 | 16.2704, 11.6734, 0.6244, 3.6556, 5.9263, 28.4411, 12.0421, 10.454, 17.1342, 5.… |
+| ALS2_ENSG00000003393 | float64 | 0 | 0 | 9428 | 7.5793, 6.7677, 7.4072, 8.8739, 8.0396, 8.6804, 11.0661, 7.4926, 11.7172, 9.362 |
+| CASP10_ENSG00000003400 | float64 | 0 | 0 | 9477 | 2.9504, 1.4952, 3.8071, 2.0299, 4.1268, 2.976, 8.7446, 2.7255, 9.3752, 6.4939 |
+| CFLAR_ENSG00000003402 | float64 | 0 | 0 | 9530 | 9.2709, 7.6329, 12.6494, 14.762, 21.275, 9.0802, 14.4477, 8.5885, 7.607, 9.4093 |
+| TFPI_ENSG00000003436 | float64 | 0 | 0 | 9416 | 1.4057, 0.7985, 1.0633, 2.0687, 2.3251, 1.7317, 0.6016, 0.5347, 2.0144, 1.0843 |
+| NDUFAF7_ENSG00000003509 | float64 | 0 | 0 | 9362 | 8.4171, 12.5394, 13.4558, 10.5981, 11.0221, 10.4013, 7.1972, 9.8002, 7.502, 10.… |
+| RBM5_ENSG00000003756 | float64 | 0 | 0 | 9590 | 15.2953, 19.4927, 12.4097, 9.8181, 20.4832, 15.1925, 10.2973, 12.1453, 9.4139, … |
+| MTMR7_ENSG00000003987 | float64 | 0 | 0 | 7499 | 0.0, 0.3979, 0.4079, 0.2608, 0.264, 0.2038, 0.4965, 0.5539, 0.4828, 0.6695 |
+| SLC7A2_ENSG00000003989 | float64 | 0 | 0 | 9494 | 0.0, 2.7215, 0.4168, 0.4436, 1.6866, 0.3577, 0.2182, 0.3823, 5.1345, 2.6474 |
+| ARF5_ENSG00000004059 | float64 | 0 | 0 | 9708 | 101.0092, 156.4837, 187.2233, 209.6977, 125.4633, 135.9858, 91.7967, 157.1268, … |
+| SARM1_ENSG00000004139 | float64 | 0 | 0 | 8774 | 1.7517, 0.4652, 0.7547, 0.9974, 0.9679, 3.0077, 2.5183, 1.0235, 0.6577, 0.6266 |
+| POLDIP2_ENSG00000004142 | float64 | 0 | 0 | 9694 | 169.9432, 112.2444, 154.5262, 164.6759, 132.1094, 201.1788, 111.34, 170.519, 15… |
+| PLXND1_ENSG00000004399 | float64 | 0 | 0 | 9668 | 33.2304, 6.5374, 29.9809, 42.4404, 14.2935, 52.2899, 42.5564, 14.837, 18.0971, … |
+| AK2_ENSG00000004455 | float64 | 0 | 0 | 9634 | 60.6851, 45.7917, 45.893, 56.0133, 43.6921, 32.1502, 53.2737, 19.7644, 27.2699,… |
+| CD38_ENSG00000004468 | float64 | 0 | 0 | 9161 | 0.1752, 0.3236, 0.0495, 0.6583, 0.7153, 0.0, 0.6328, 0.2178, 0.6441, 0.3395 |
+| FKBP4_ENSG00000004478 | float64 | 0 | 0 | 9704 | 34.43, 57.8385, 59.0561, 142.8975, 80.4286, 67.2819, 151.448, 71.772, 124.764, … |
+| KDM1A_ENSG00000004487 | float64 | 0 | 0 | 9677 | 51.9613, 55.9199, 64.4916, 36.2378, 76.6583, 36.0144, 47.4056, 42.3325, 31.4273… |
+| RBM6_ENSG00000004534 | float64 | 0 | 0 | 9642 | 25.0189, 17.3676, 25.0356, 30.9764, 17.0356, 32.4484, 35.5995, 31.039, 11.4218,… |
+| CAMKK1_ENSG00000004660 | float64 | 0 | 0 | 9413 | 2.4317, 4.7457, 2.7127, 1.4195, 5.7965, 2.5026, 4.5242, 0.9889, 7.6001, 7.965 |
+| RECQL_ENSG00000004700 | float64 | 0 | 0 | 9608 | 13.7992, 13.9983, 9.1791, 11.191, 22.2656, 16.6596, 7.0884, 6.4604, 15.2077, 1.… |
+| VPS50_ENSG00000004766 | float64 | 0 | 0 | 9378 | 6.6535, 5.1555, 7.5967, 6.7848, 8.333, 5.3419, 8.0434, 4.6478, 5.1284, 4.6854 |
+| HSPB6_ENSG00000004776 | float64 | 0 | 0 | 9183 | 0.0, 0.8924, 1.0151, 0.311, 1.9365, 0.1915, 1.3162, 0.7621, 0.7094, 0.5696 |
 
-(58,324 more rows not shown)
+(58,325 more rows not shown)
 
 </details>
 
@@ -517,6 +622,11 @@ A gene with zero TPM in every shipped tumour carries nothing; no gene copies ano
 | cancer_type | 3 | Uterine Corpus Endometrial Carcinoma | 528 | 5.43 |
 | cancer_type | 4 | Kidney Renal Clear Cell Carcinoma | 515 | 5.3 |
 | cancer_type | 5 | Head and Neck Squamous Cell Carcinoma | 514 | 5.29 |
+| site_group | 1 | site AA | 162 | 1.67 |
+| site_group | 2 | site BH | 149 | 1.53 |
+| site_group | 3 | site DD | 145 | 1.49 |
+| site_group | 4 | site CV | 135 | 1.39 |
+| site_group | 5 | site BP | 130 | 1.34 |
 
 ## Build
 

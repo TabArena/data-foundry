@@ -15,7 +15,7 @@ import pyarrow.parquet as pq
 from data_foundry.definition import (
     AbstractCuratedDataset,
     Decision,
-    GroupBasis,
+    Grouping,
     Metric,
     Source,
     TaskSummary,
@@ -74,6 +74,9 @@ SEQUENCING_CENTRES = {
     "53": "other",
 }
 """The analysis centre of an RNA aliquot (TCGA barcode characters 27-28; GDC centre codes), for the route table."""
+
+GROUP = "site_group"
+"""The split's group column: the tissue source site (`site 02`), or the patient for the leukaemia (all from one site)."""
 
 STAR_FILES = "star_counts"
 """The folder of the GDC STAR-Counts files, one sub-folder per file id (the layout `gdc-client` writes)."""
@@ -193,10 +196,9 @@ class TcgaPancancerTumorType(AbstractCuratedDataset):
         ),
         known="The expression of 58,383 genes in the tumour sample (TPM from RNA sequencing), nothing clinical.",
         split=(
-            "Random patients, although the use case meets tumours from hospitals and laboratories the data does not "
-            "hold: each hospital sent one cancer type and four types were sequenced at a centre of their own, so whole "
-            "sites or centres cannot be held out and the scores are optimistic for a lab whose samples come from "
-            "elsewhere."
+            "Whole hospital sites are held out (the leukaemia, all from one site, by patient), so the test tumours "
+            "come from hospitals the model has not seen. The sequencing centre cannot be held out: four types were "
+            "sequenced at a centre of their own, so the scores stay optimistic for another laboratory."
         ),
         changes=(
             "We read the GDC's per-sample files instead of the published pan-cancer matrix, which was batch-corrected "
@@ -206,8 +208,8 @@ class TcgaPancancerTumorType(AbstractCuratedDataset):
         fit_reason=(
             "Untreated, pathology-confirmed primaries of high tumour content stand in for metastases of unknown "
             "origin: classifiers trained on TCGA primaries reach about 97% top-1 accuracy on them and 73-87% in "
-            "clinical series. The classes are TCGA projects, some split by histology; each site sent one type and "
-            "five types were sequenced away from UNC, batch marks a new lab's sample lacks."
+            "clinical series. The classes are TCGA projects, some split by histology; sites are held out, but five "
+            "types were sequenced away from UNC, a batch mark a new lab's sample lacks."
         ),
     )
 
@@ -238,29 +240,20 @@ class TcgaPancancerTumorType(AbstractCuratedDataset):
             """,
         ),
     )
-    split_leaf = "L-PLACE.random"
+    split_leaf = "L-PLACE.groups"
     time_basis = TimeBasis(
-        "Timeless",
+        "UnseenGroup",
         """
-        the cancer type of a profiled primary tumour does not change once its pathology is read; the profiles were
-        measured on banked specimens, so when a tumour was resected plays no role, and one profile per patient ships.
-        It cannot test tumours from hospitals not in the data or profiles sequenced in another laboratory.
-        """,
-    )
-    group_basis = GroupBasis(
-        """
-        the use case is a cancer of unknown primary from any hospital, sequenced in a clinical laboratory, so it holds
-        out the tissue source site (the hospital that sent the tumour, aliquot barcode characters 6-7) and the
-        sequencing centre. Neither can be held out with every class present: each of the 695 sites sent one cancer
-        type, one site sent the whole leukaemia class and 71 of the 78 adrenocortical carcinomas, and the oesophageal,
-        stomach, ovarian and leukaemia classes were sequenced only at BCGSC, the other types (glioblastoma aside) only
-        at UNC; the site and centre are no features. Overlap left: a test tumour's sequencing centre is always in
-        training, and so is its site for all but 2.5% of the test tumours (246 of 9,724 over three random folds; 159
-        of the 695 sites sent one patient). Holding out whole sites instead raises a linear model's log loss from
-        0.20 to 0.24 (splits comment).
+        the use case is a cancer of unknown primary from any hospital, so whole tissue source sites (the hospital that
+        sent the tumour) are held out: 695 sites, each of one cancer type. The leukaemia came from one site and is
+        split by patient, so its test tumours share their site with training. The cancer type does not change once
+        the pathology is read and the profiles were measured on banked specimens, so time plays no role. Not tested:
+        another sequencing laboratory, since every test tumour's centre is in training and four types were sequenced
+        only at BCGSC.
         """,
         set_by="Andrej",
-        on="2026-12-02",
+        on="2026-12-03",
+        note="`ForcedIIDFromGrouped` before",
     )
     download_description = """
         The open-access STAR-Counts files of the GDC (Data Release 46.0, 2026-08-10; listed on 2026-11-08) and the
@@ -288,12 +281,12 @@ class TcgaPancancerTumorType(AbstractCuratedDataset):
         - Features: the TPM of every GENCODE v36 gene in the file (`tpm_unstranded`, which sums to one million in every file: a per-sample scale, LEAK-30 does not apply), named `<gene name>_<Ensembl id>`, as published, not logged or filtered (a log or a cut of near-zero genes is the model's choice, and the raw TPM loses nothing); STAR's four alignment counters are no genes. We drop the 2,277 genes that are zero in every shipped tumour (the 44 Y-chromosome copies of the pseudo-autosomal genes among them); no gene copies another, so 58,383 genes ship, 44% of the cells zero. Width is no reason to cut further (CLEAN-22).
         - Target: the TCGA project as the GDC names it, with colon (COAD) and rectum (READ) adenocarcinomas merged into one colorectal class (`CANCER_TYPES`): 32 classes, from 1,084 breast carcinomas down to 34 cholangiocarcinomas (48 lymphomas, 57 carcinosarcomas, 65 chromophobe kidney tumours). Colon and rectum are one class because the two are told apart mostly by the hospital site, not the tumour (pair ROC AUC 0.78 with random patients, 0.58 with sites held out; 6% of the rows carried 23 to 30% of a linear model's log loss), TCGA studied them as one colorectal cancer and the source groups them as COAD/READ, and a cancer of unknown primary with a colorectal profile is treated as colorectal. The project is the cancer type the contributing hospital's pathology diagnosed at enrolment, so it mixes organ and histology: three kidney types, two lung types, two gliomas, oesophageal adenocarcinomas with squamous carcinomas.
         - Potential leak, kept on purpose: the sequencing route differs by class (decision table). UNC sequenced 28 types with poly-A libraries; BCGSC sequenced the oesophageal (173), stomach (388) and ovarian (411 of 416) tumours and the leukaemia (151); the 284 glioblastomas come from the Broad Institute (155), one other centre (1) and a 2024 total-RNA re-sequencing at UNC (128, Ribo-Zero libraries on a NovaSeq, GDC read-group metadata). The source removed these centre and platform effects with EB++ over all samples (STAR Methods), which we do not use (LEAK-30), and no per-sample correction exists. The route shows: within the glioblastomas a linear model tells the two routes apart at ROC AUC 0.999, and trained on total-RNA glioblastomas only it called 6% of the Broad glioblastomas glioblastoma rather than lower-grade glioma (98% the other way round, 99% with both routes in training). As shipped both glioblastoma routes are in training, and none of the 7 total-RNA tumours of other types (5 ovarian, 2 lung) was called glioblastoma (probability at most 0.024). The route lives in the gene types a poly-A library captures badly: the small non-polyadenylated RNAs alone (snRNA, snoRNA, miRNA, rRNA and the like) tell the two glioblastoma routes apart at ROC AUC 0.994, the replication histones alone at 0.998. For the four BCGSC types no such test exists, since no other type went through BCGSC: how much of their separation from their neighbours (stomach from colorectal, oesophageal from head-and-neck and lung squamous, ovarian from endometrial) is route stays unmeasured. Revisit if the GDC releases the same tumours from one centre.
-        - Tissue source site and plate: kept IID with the cost in the splits comment; the sites hold one type each, so a site's handling is a weak second label within the training data. The sequencing plates do the same: 145 of the 247 plates hold one type (4,795 rows, 49%), the adrenocortical, bile-duct, carcinosarcoma and uveal melanoma tumours each sit on one plate, and two plates of one type from one site are told apart at a median ROC AUC of 0.77 (the leukaemia's 0.996).
+        - Tissue source site and plate: each of the 695 sites sent tumours of one type, and the site shows in the profile (two sites of one type told apart at a median ROC AUC of 0.73), so the split holds out whole sites (`site_group`, splits comment) and the leukaemia's one site is split by patient. The sequencing plates are a second such batch, which the site split does not hold out: 145 of the 247 plates hold one type (4,795 rows, 49%), the adrenocortical, bile-duct, carcinosarcoma and uveal melanoma tumours each sit on one plate, two plates of one type from one site are told apart at a median ROC AUC of 0.77 (the leukaemia's 0.996), and plates span sites, so 89 to 100% of a test fold's tumours share their plate with a training tumour.
         - Metric: the multiclass fallback `log_loss`. Macro ROC AUC saturates (0.998 to 0.999 for a linear model), log loss still spreads model families; for a pathologist, top-1 and top-3 accuracy are the readings the tissue-of-origin field reports, and both follow from the predicted probabilities.
         - Note: `treehouse_pediatric_tumor_type` re-quantifies 9,806 TCGA datasets of the same tumours (TOIL/RSEM); only its paediatric cut ships, which shares 366 TCGA tumours with this task under other labels (record assessment of 2026-11-08), so the two are distinct tasks. The TCGA records with other targets on the same tumours (`tcga_lung_histology`, `tcga_kidney_cancers`, `tcga_coad_molecular_subtype`, `sarcoma`) are distinct tasks too.
     """
     splits_comment = """
-        IID over patients, stratified on the cancer type, one row per patient, on the forced random leaf L-PLACE.random (curator's decision, 2026-12-02, Andrej): the use case types tumours from hospitals and laboratories the data does not hold, which the sites and sequencing centres cannot stand for (group basis). Each of the 695 tissue source sites sent tumours of one type only, and the site shows in the profile (two sites of one type told apart at ROC AUC 0.54 to 0.96, median 0.73, over 20 types). Holding out whole sites (the leukaemia's single site split by patient) raises a linear model's log loss (PCA on 2,000 genes, 3 folds) from 0.144 to 0.195 and from 0.137 to 0.233 (two seeds). The sequencing plates are a second such batch: 145 of the 247 plates hold one type (49% of the rows), and two plates of one type from one site are told apart at a median ROC AUC of 0.77. The scores are optimistic for a lab whose samples come from hospitals not in the training data. A split by site is not shipped: one site holds the whole leukaemia class and 71 of the 78 adrenocortical carcinomas, so a fold would train on none or 7 of them.
+        Grouped by tissue source site (`site_group`), the leaf L-PLACE.groups of the split tree (curator's decision, 2026-12-03, Andrej): the use case types a cancer of unknown primary from any hospital, and the data holds 695 sites ([PLACE.several]). Each site sent tumours of one type only, and the site shows in the profile (two sites of one type told apart at ROC AUC 0.54 to 0.96, median 0.73, over 20 types), so random patients would test sites the model trained on. The leukaemia's 151 patients came from one site, so each is a group of their own: they are the one class whose test tumours share their site with training. The folds are drawn over the 845 groups (one label each), stratified on the type: 281 or 282 test groups and 2,792 to 3,636 test tumours a fold, no other test site in training, and every class in every training side; the adrenocortical carcinomas, 71 of 78 at one site, train on 3 to 7 tumours in the fold that holds that site out, and the bile-duct cancers on as few as 7. On the first repeat, holding out sites instead of random patients raises a linear model's log loss (PCA of the 5,000 most variable genes) from 0.194 to 0.241 and LightGBM's (2,000 genes) from 0.150 to 0.290. Not held out: the sequencing centre, since four types were sequenced only at BCGSC (curation notes), so the scores stay optimistic for another laboratory; and the plates, which span sites (89 to 100% of the test tumours share a plate with training).
     """
 
     # Task
@@ -305,6 +298,19 @@ class TcgaPancancerTumorType(AbstractCuratedDataset):
             "platforms) and train no classifier of the cancer type, so the source scores no type prediction; the "
             "GDC and PanCanAtlas pages define no task. log_loss is the multiclass fallback."
         ),
+    )
+    grouping = Grouping(
+        on=GROUP,
+        labels="per_group",
+        prediction_unit="row",
+        context="none",
+        definition="""
+            One group is a tissue source site, the hospital that sent the tumour (TCGA barcode characters 6-7; 694
+            sites of 1 to 162 patients, each of one cancer type), except for the leukaemia: its 151 patients all came
+            from a 695th site, so each is a group of its own and the class is split by patient (845 groups). The use
+            case types a cancer of unknown primary from any hospital, so whole sites are held out; each tumour is one
+            prediction.
+        """,
     )
 
     prepared_raw_files = ("tpm_primary.parquet", "genes.parquet")
@@ -363,6 +369,8 @@ class TcgaPancancerTumorType(AbstractCuratedDataset):
         constant = features.columns[features.nunique() <= 1]
         features = features.drop(columns=constant)
         df = df.drop(columns=[*constant, *exact_copy_columns(features)])
+        # 5. The group (never a feature): the tissue source site, the leukaemia's one site by patient.
+        df[GROUP] = pd.Categorical(np.where(files["project"] == "LAML", files["patient"], "site " + files["site"]))
         return df
 
     def _decisions(self, raw: dict, df: pd.DataFrame) -> list[Decision]:
@@ -405,6 +413,13 @@ class TcgaPancancerTumorType(AbstractCuratedDataset):
             shipped["centre"].map(SEQUENCING_CENTRES).fillna("other").rename("sequencing centre"),
         )
         centre = centre[centre.drop(columns="UNC", errors="ignore").sum(axis=1) > 0]
+        sites = (
+            shipped.assign(cancer_type=shipped["project"].map(CANCER_TYPES))
+            .groupby("cancer_type")["site"]
+            .agg(rows="size", sites="nunique", largest_site=lambda s: s.value_counts().iloc[0])
+            .rename_axis("cancer type")
+            .sort_values(["sites", "rows"], kind="stable")
+        )
         n_genes = len(raw["genes"])
         n_kept = df.shape[1] - 1
         columns = pd.DataFrame(
@@ -441,6 +456,16 @@ class TcgaPancancerTumorType(AbstractCuratedDataset):
                     "glioblastomas. A model can learn such a route instead of the tumour (curation notes)."
                 ),
                 evidence=centre,
+            ),
+            Decision(
+                title="The split holds out whole hospital sites; the leukaemia's one site is split by patient",
+                why=(
+                    "Each tissue source site sent one cancer type, and the site shows in the profile, so random "
+                    "patients would test sites the model trained on. Every class but the leukaemia spans at least 4 "
+                    "sites; the leukaemia's 151 patients came from one site and are grouped by patient. The fewest "
+                    "sites: chromophobe kidney 4, adrenocortical 5 (71 of 78 at one site), uveal melanoma 6."
+                ),
+                evidence=sites,
             ),
             Decision(
                 title="Genes constant over the shipped rows are dropped",
