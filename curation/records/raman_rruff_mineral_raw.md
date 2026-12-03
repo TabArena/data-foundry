@@ -60,25 +60,25 @@ CC (2026-11-25, Andrej): `TBD -> 2nd Tier` becomes `TBD -> Yes`, to be built fro
 
 ## Review
 
-**Outcome:** added. Rebuilt from rruff.info as the record asked: the archives carry the RRUFF specimen id in every
-file name, so the specimen key a grouped split needs is recovered and the condition on the `TBD -> Yes` line is met.
-At the curator's threshold of eight specimens per species the task holds 5,980 raw spectra of 1,828 specimens over
-124 species, against RamanBench's 1,162 spectra, 79 species and no specimen id. The task is strong — an untuned
-linear model reaches macro AUC 0.967 and log_loss 1.535 against a dummy's 4.678, beating it on every split, with a
-clear spread between model families (linear - random_forest +0.248) and no single band carrying it (single-feature
-macro AUC 0.612, worse than the dummy on log_loss). The grouped split costs what it should rather than hiding a
-leak: ROC AUC 0.973 on IID folds against 0.945 on grouped ones. 0 errors from the bundle checks, and the one warning
-is the high-cardinality stratification that 124 classes bring.
+**Outcome:** added, with one question of size left. Rebuilt from rruff.info as the record asked: the archives
+carry the RRUFF accession number in every file name, so the specimen key a grouped split needs is recovered and the
+condition on the `TBD -> Yes` line is met. As it stands the task is 2,236 raw spectra of 359 specimens over 32
+species, the specimen being the physical sample RRUFF accessioned rather than one of the names it was measured
+under, and the spectrum is all a model reads. The task is strong — an untuned linear model reaches macro AUC 0.950
+and log_loss 1.436 against a dummy's 3.418, beating it on every split, with a clear spread between model families
+(linear - random forest +0.134) and no single band carrying it (macro AUC 0.613). The grouped split costs what it
+should rather than hiding a leak: ROC AUC 0.977 on IID folds against 0.946 on grouped ones, and the signal across
+specimens is significant (permutation p = 0.010). 0 errors and 0 warnings from the bundle checks. The question left
+is the threshold: counted on physical specimens, eight leaves fewer classes than the published cut this rebuild was
+meant to beat (issue 9).
 
-**Main points:** Five issues are settled by the curator's marks of 2026-12-03 (1, 2, 3, 4 and 6), and the data is
-rebuilt at the threshold of eight specimens they chose. Issue 5, whether the laser wavelength should be a feature,
-stays open and now has the test they asked for: the laser is not a leaking selection — no species is measured at a
-single wavelength, the laser carries 0.115 of the target's 6.732 bits, and adding it to the spectrum lowers accuracy
-(0.704 against 0.726). Two issues are new, both mine to raise: issue 7, the group key is the published measurement
-id rather than the specimen's accession number, so the same crystal can sit on both sides of a split; issue 8, the
-time basis, where my earlier text misstated the floor a temporal split has to clear. The probes still raise
-`few_minority` (the smallest class in a test fold is 3 rows) and, on row order, `sorted_by_target` and
-`class_block_drift`, which the build's sort by species produces and no split uses. No review panel has run yet.
+**Main points:** Issues 1 to 8 are settled by the curator's marks of 2026-12-03, and the dataset is rebuilt twice
+on them: once at the threshold of eight specimens, and again with the laser column dropped (issue 5) and the group
+key cut back to the accession number (issue 7), which is the build the numbers above describe. Those two together
+make the task much smaller, and issue 9 is the one thing left: counted on physical specimens the threshold of eight
+leaves 32 species, under RamanBench's 79, so the rung wants choosing with the ladder in front of it. The probes
+still raise `few_minority` (the smallest class in a test fold is 3 rows) and, on row order, `sorted_by_target` and
+`class_block_drift`, which the build's sort by specimen produces and no split uses. No review panel has run yet. No review panel has run yet.
 
 **Issues for Andrej and Lennart:**
 
@@ -263,6 +263,15 @@ time basis, where my earlier text misstated the floor a temporal split has to cl
    Keeping it (A) now rests on evidence rather than on the argument that the operator knows it; dropping it (B) is
    equally defensible, since it pays nothing. **Decision:** A or B?
 
+   **Andrej (2026-12-03, change):** Option B: Drop it. Spectrum only is more useful as a task, assuming that laser
+   information would not always be present in production.
+
+   **Resolved (2026-12-03, Andrej):** B. The laser column is dropped and the task is the spectrum alone, 451
+   columns. The ground is usefulness rather than leakage: the test above showed the laser is not a selection that
+   stands in for the species, but a user identifying an unknown spectrum may not have the acquisition settings
+   recorded beside it, and the column paid nothing when it was there (0.115 bits, accuracy 0.704 with it against
+   0.726 without).
+
 6. **log_loss as the metric, where RamanBench scores macro-F1?**
 
    * **Problem:** RRUFF publishes a library, not a task, and names no metric, so the fallback applies.
@@ -318,6 +327,17 @@ time basis, where my earlier text misstated the floor a temporal split has to cl
      would not mean what the task summary says it means. It is a task change: the row set moves with it, so it
      wants its own round rather than a quiet fix. **Decision:** A or B?
 
+   **Andrej (2026-12-03, change):** Option B: Cut the id at the first `-` or `_` and group on that.
+
+   **Resolved (2026-12-03, Andrej):** B. The measurement name is cut at the first `-` or `_`, so the group is the
+   accession number — the physical specimen the `Grouping` text always described. Rebuilt and re-probed on the new
+   key: `dataset check` 0 errors, 0 warnings; an untuned linear model reaches macro AUC 0.950 and log_loss 1.436
+   against a dummy's 3.418, beating it on every split; linear - random forest +0.134; no single band carries it
+   (macro AUC 0.613); the split gap is 0.977 IID against 0.946 grouped; and the signal across specimens is
+   significant (permutation p = 0.010, null mean 0.482). What it costs is size, because the threshold of eight now
+   counts crystals rather than measurement names: 2,236 spectra of 359 specimens over 32 species, against 5,980 of
+   1,828 over 124. That is issue 9.
+
    [^7-ent]: entity leakage (Must): a split holds out the entity, not one of its measurements.
 
 8. **The accession year was ruled out as a split basis on a floor I read wrongly.**
@@ -349,3 +369,54 @@ time basis, where my earlier text misstated the floor a temporal split has to cl
    * **Recommendation:** A. The relation does not drift and the test side would be a tenth of the rows; but the
      reason in the definition is mine to get right, not the curator's, so this is here to be seen rather than
      decided. **Decision:** A or B?
+
+   **Resolved (2026-12-03, Andrej):** A, as implemented: the basis stays `Timeless`, with the reason rewritten so it
+   rests on the relation not drifting and on the lopsided arrival order rather than on a floor I had read wrongly.
+
+9. **Grouping on the specimen leaves 32 species, fewer than the cut this rebuild was meant to beat.**
+
+   * **Problem:**
+     - The threshold of eight was set when a specimen meant a measurement name; on the corrected key it counts
+       physical crystals, and the task falls from 124 species and 5,980 spectra to 32 and 2,236.
+     - The ground for eight was that it "keeps the task clearly larger than the published cut", and 32 classes is
+       well under RamanBench's 79, so that ground no longer holds at this rung.
+     - The case for rebuilding from rruff.info at all was that it yields far more than the third-party bundle, so
+       the rung decides whether that case still stands[^9-thin].
+   * **Evidence:** after the label and duplicate filters and before any threshold, the kept files hold 13,710
+     spectra under 5,498 measurement names, which resolve to 4,087 specimens.
+
+     | at least N specimens | species | specimens | rows | rows per species, min / median |
+     |---|---|---|---|---|
+     | >= 3 | 317 | 1,402 | 7,182 | 4 / 8 |
+     | >= 4 | 143 | 880 | 5,098 | - |
+     | >= 5 | 75 | 608 | 3,794 | 9 / 40 |
+     | >= 6 | 59 | 528 | 3,451 | - |
+     | >= 8 (implemented) | 32 | 359 | 2,236 | 18 / 64 |
+     | >= 10 | 21 | 267 | 1,609 | - |
+
+     At the rung in place the probes still flag `few_minority`: the smallest class in a test fold holds 3 rows
+     (`Topaz`), and three more hold 4.
+   * **Effect on the task:** every rung is a different dataset, so the choice sets the row set, the class count and
+     what the score means; it does not change the split key or the features.
+   * **Consistency:** RamanBench kept species with at least 10 *spectra* and reached 79 classes. Counting specimens
+     is the stricter rule, so the same class count needs a lower number here.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep >= 8 (implemented) | 32 species, 2,236 rows | the steadiest per-class estimates; median 64 rows a species | fewer classes than the bundle we set out to beat |
+     | B | >= 5 | 75 species, 3,794 rows | close to RamanBench's 79 with the specimen ids it lacks; median 40 rows a species | the thinnest classes fall to about 3 rows in a test fold |
+     | C | >= 4 | 143 species, 5,098 rows | nearly twice the published class count | thinner still, and untested |
+     | D | >= 3 | 317 species, 7,182 rows | the widest task, closest to a real library | a class can hold 4 rows in all |
+
+   * **Recommendation:** B. It restores the reason the rebuild was asked for — more species than the published cut,
+     and every one of them with the specimen ids a grouped split needs — at a per-class floor no thinner than the
+     one already accepted at A. Whichever rung you pick I rebuild and re-probe it, since every number above the
+     ladder is measured on A.
+
+   [^9-thin]: **TP-5** and **TP-8** (Should): a class needs enough scored rows in a test fold for its score to mean
+     anything.
+
+   **Notes for the AI:** the rung is `MIN_SPECIMENS` in the definition; changing it moves the counts in the task
+   summary, the metric reason, the curation comments and the time basis, and the task and group probes have to run
+   again.

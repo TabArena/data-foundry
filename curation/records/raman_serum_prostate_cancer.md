@@ -61,7 +61,7 @@ CC (2026-11-25, Andrej): `TBD -> 2nd Tier` becomes `TBD -> Yes`. Selection and c
 
 ## Review
 
-**Outcome:** added as `raman_serum_prostate_cancer` and built, but not shipped: the folder is removed and the
+**Outcome:** added as `raman_serum_prostate_cancer` and built; verdict dont (2026-12-03, Andrej): the folder is removed and the
 record stays `TBD -> 2nd Tier` while the full cohort is requested (issue 1, a mix of C and D). The probe the record asked for has run
 and it confirms the `Selection Bias` marker: **six numbers describing the recording — the spectrum's mean, spread,
 extremes and baseline slope, with no spectral shape at all — reach 0.947 participant accuracy on prostate cancer
@@ -71,10 +71,14 @@ route. Within the one site, PCa against BPH, the ordering flips and the spectrum
 clean: no feature copies across train and test, no dominant single band, significant signal across participants
 (permutation p = 0.010), a split gap of 0.201 that shows the grouping is needed, and 0 errors from the bundle checks.
 
-**Main points:** Issue 1 is decided: the dataset does not ship, it carries `Too Small` and `Selection Bias`, and
-the record is parked at `2nd Tier` rather than retired, because the authors state the full 424-participant cohort is
-available on request and that cohort would settle both the size and the confound. Issues 2 to 6 stay open: they are
-the questions a later round has to answer if the larger cohort arrives. No review panel has run yet.
+**Main points:** All six issues are settled by the curator's marks of 2026-12-03, and the verdict is `dont`. The
+dataset does not ship; it carries `Too Small` and `Selection Bias`, and the record is parked at `2nd Tier` rather
+than retired, because the authors state the full 424-participant cohort is available on request and that cohort
+would settle both the size and the confound. Issue 2 is settled the same way the size question had to be settled:
+20 to 21 scored participants per test fold is looser than the `bacteria_id_raman` precedent that was retired at 25.
+Issues 3 to 6 stand as implemented, so a later round that receives the larger cohort inherits a definition that is
+already decided: the class mapping, the one differently prepared participant dropped, the detector edge channel
+dropped, and the paper's wavenumber axis. No review panel has run yet.
 
 **Issues for Andrej and Lennart:**
 
@@ -154,6 +158,12 @@ the questions a later round has to answer if the larger cohort arrives. No revie
 
    * **Recommendation:** B, which points to issue 1 option C or D. **Decision:** A or B?
 
+   **Andrej (2026-12-03, change):** Option B: Too small.
+
+   **Resolved (2026-12-03, Andrej):** B. 20 to 21 scored participants per test fold is too few, and shipping it would
+   be looser than `bacteria_id_raman` (retired at 25 per fold) and `raman_mlrod`. This is the second reason behind
+   issue 1's C and D: the folder is removed and the full 424-participant cohort is what would clear the floor.
+
 3. **Which prefix is which class is inferred, not stated.**
 
    * **Problem:**
@@ -173,6 +183,10 @@ the questions a later round has to answer if the larger cohort arrives. No revie
 
    * **Recommendation:** A if the dataset stays as it is, B if it ships. **Decision:** A or B?
 
+   **Resolved (2026-12-03, Andrej):** A, as implemented: `[1]`, `[2]`, `[3]` read as PCa, BPH and control, with the
+   file counts and the control code pattern as the evidence, and the inference stated in the notes. A confirmation from
+   the authors rides with the request for the full cohort rather than being asked on its own.
+
 4. **One participant ships only baseline-corrected, and I dropped it.**
 
    * **Problem:**
@@ -190,6 +204,9 @@ the questions a later round has to answer if the larger cohort arrives. No revie
 
    * **Recommendation:** A. **Decision:** A or B?
 
+   **Resolved (2026-12-03, Andrej):** A, as implemented: `1Ag124` is dropped, so all 61 participants ship in the one
+   preparation state, before baseline correction.
+
 5. **The first of the 725 columns is dropped as not part of the spectrum.**
 
    * **Problem:**
@@ -205,6 +222,9 @@ the questions a later round has to answer if the larger cohort arrives. No revie
      | B | Keep all 725 on an index axis | as RamanBench does | nothing dropped | a detector edge sits among the bands, and the physical scale is lost |
 
    * **Recommendation:** A. **Decision:** A or B?
+
+   **Resolved (2026-12-03, Andrej):** A, as implemented: column 0 is a detector edge channel, not a band, and the
+   724 that remain are read as the paper's 600 to 1,800 cm-1.
 
 6. **The wavenumber axis comes from the paper, not from the files.**
 
@@ -222,3 +242,6 @@ the questions a later round has to answer if the larger cohort arrives. No revie
      | B | A bare index | 0 to 723 | assumes nothing | loses the scale and the recommended encodings |
 
    * **Recommendation:** A. **Decision:** A or B?
+
+   **Resolved (2026-12-03, Andrej):** A, as implemented: the paper's axis, 724 evenly spaced points from 600 to
+   1,800 cm-1.

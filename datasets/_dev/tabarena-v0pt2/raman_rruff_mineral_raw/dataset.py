@@ -35,14 +35,14 @@ class RamanRruffMineralRaw(AbstractCuratedDataset):
             "Downs, Yang and Stone 2015)."
         ),
         row=(
-            "One Raman spectrum as RRUFF published it, before the project's own processing: 5,980 spectra of 1,828 "
-            "specimens, 124 species, measured at four laser wavelengths and, for part of the collection, at several "
-            "crystal orientations."
+            "One Raman spectrum as RRUFF published it, before the project's own processing: 2,236 spectra of 359 "
+            "specimens, 32 species, measured at up to four laser wavelengths and, for part of the collection, at "
+            "several crystal orientations."
         ),
-        predicted="The mineral species, one of 124.",
+        predicted="The mineral species, one of 32.",
         known=(
-            "The spectrum, as intensities on a 2 cm-1 grid from 200 to 1,100 cm-1, and the laser wavelength the "
-            "operator used."
+            "The spectrum alone, as intensities on a 2 cm-1 grid from 200 to 1,100 cm-1. Nothing records the "
+            "instrument, the laser or the operator."
         ),
         split=(
             "Whole specimens are held out, so the test data stands for a specimen the library has never measured. "
@@ -51,7 +51,8 @@ class RamanRruffMineralRaw(AbstractCuratedDataset):
         changes=(
             "We keep the raw Raman spectra and leave out RRUFF's processed copies and its broad scans. We resample "
             "each spectrum onto one grid, because every file carries its own axis, and keep the species that have "
-            "at least eight specimens."
+            "at least eight specimens, counting a specimen as the physical sample RRUFF accessioned rather than as "
+            "one of the names it was measured under."
         ),
         fit="direct",
         fit_reason=(
@@ -92,10 +93,10 @@ class RamanRruffMineralRaw(AbstractCuratedDataset):
         "Timeless",
         """
         the species is a fixed property of the specimen, settled by X-ray diffraction and chemistry before the
-        spectrum is measured, and the row is that measurement. The RRUFF id carries the year the specimen entered the
-        collection, so an arrival order does exist, but it is lopsided: 1,581 of the 1,828 specimens entered in
-        2004-2006, so a cut at 2007 leaves 553 of the 5,980 rows (9%) and 66 of the 124 species to score, and later
-        cuts fall to 4% of the rows. Nothing about a mineral's spectrum changes with the year its specimen was
+        spectrum is measured, and the row is that measurement. The accession number carries the year the specimen
+        entered the collection, so an arrival order does exist, but it is lopsided: 224 of the 359 specimens entered
+        in 2004-2006 and they hold 1,924 of the 2,236 rows, so a cut at 2007 leaves 312 rows (14%) to score and a
+        cut at 2010 leaves 178 (8%). Nothing about a mineral's spectrum changes with the year its specimen was
         accessioned, so the specimen stays the split key. Not tested: a species the library does not hold, and an instrument or
         operator shared across specimens, which no column records.
         """,
@@ -122,21 +123,29 @@ class RamanRruffMineralRaw(AbstractCuratedDataset):
           own rejects, holds processed files only and so never reaches the raw filter.
         - We drop the specimens whose files name two species (`R050194`, `R230009`) and the files whose species is
           `unknown`, because the label cannot be read for them.
-        - We keep the species with at least eight specimens, which leaves 124 of 2,487 species and 5,980 spectra. A
-          species needs several specimens for a split that holds whole specimens out.
+        - A specimen is the physical sample RRUFF accessioned, not the name a measurement carries. The project
+          names a measurement by the accession number with an index attached, so `R050173`, `R050173-3`, `R050173-4`
+          and `R050173-5` are one crystal measured unoriented and then at three orientations, and `R050016_a` to
+          `R050016_d` are one specimen remeasured. We cut the name at the first `-` or `_` and treat what is left as
+          the specimen. Before any threshold the 5,498 measurement names in the kept files resolve to 4,087
+          specimens, and the 510 specimens measured under more than one name hold 49.4% of the spectra.
+        - We keep the species with at least eight specimens, which leaves 32 of 2,487 species, 359 specimens and
+          2,236 spectra. A species needs several specimens for a split that holds whole specimens out.
         - The header holds `IDEAL CHEMISTRY`, `LOCALITY`, `SOURCE`, `OWNER`, `STATUS` and the cell parameters. None
           is a feature. `IDEAL CHEMISTRY` is the species written out (7.310 of the label's 7.379 bits), `LOCALITY`
           reaches 6.787 bits and the point count of the original file 3.974 bits: they identify the specimen, not
-          its mineralogy. Only the laser wavelength is kept, a number in nm, which the operator knows and which
-          carries 0.160 bits.
+          its mineralogy.
+        - The laser wavelength is not a feature either. Every species is measured at more than one wavelength, so
+          the laser is not a stand-in for the label: it carries 0.115 of the label's 6.732 bits, and adding it to
+          the spectrum lowered accuracy across specimens (0.704 against 0.726) rather than raising it. The spectrum
+          alone is also the harder case a user faces when the acquisition settings are not recorded with the
+          measurement.
         - RRUFF's terms of use bar redistribution: "Selling, distributing, publishing, circulating, or commercially
           exploiting the data in this database without the express written permission of the owners of the data is
           expressly prohibited" (http://minerals.gps.caltech.edu/RRUFF/, read 2026-12-02; rruff.info now redirects to
           rruff.net, which answers every request with HTTP 403). The project asks that users cite Lafuente et al.
           2015, which we do. The same archives are redistributed publicly as Parquet by RamanBench, whose mirror of
           this collection had 51,853 downloads on 2026-12-02.
-        - The laser wavelength is the one in the file name, or the header's `##RAMAN WAVELENGTH` where the name
-          leaves it blank; it is missing where neither states it.
         - The intensities stay as the instrument recorded them, counts with their fluorescence baseline, which is
           what `raw` means here; RRUFF's own baseline-corrected copies are the files we left out.
     """
@@ -145,21 +154,25 @@ class RamanRruffMineralRaw(AbstractCuratedDataset):
     problem_type = "multiclass_classification"
     metric = Metric.fallback(
         reason=(
-            "RRUFF publishes a library, not a task, and states no metric. The 124 classes are uneven, and a library "
+            "RRUFF publishes a library, not a task, and states no metric. The 32 classes are uneven, and a library "
             "search is read as a ranked list of candidates, so a probability score fits (MET-1, MET-5)."
         ),
     )
     grouping = Grouping(
-        on="rruff_id",
+        on="specimen",
         labels="per_group",
         prediction_unit="row",
         context="none",
         definition="""
-            One group is a RRUFF specimen, the physical sample the project accessioned under one id. Its rows are the
-            spectra measured from it: at up to four laser wavelengths and, for the oriented part of the collection, at
-            several crystal orientations, so they are measurements of one piece of mineral and near copies of each
-            other. The use case is identifying one unknown specimen from one spectrum, so each spectrum is one
-            prediction made from that spectrum alone, and a whole specimen is held out at a time.
+            One group is a RRUFF specimen, the physical sample the project accessioned under one number. RRUFF names
+            a measurement by that number with an index attached, so `R050173`, `R050173-3`, `R050173-4` and
+            `R050173-5` are one crystal measured unoriented and then at three orientations, and `R050016_a` to
+            `R050016_d` are one specimen remeasured; we cut the name at the first `-` or `_` and group on what is
+            left. The group's rows are every spectrum measured from that specimen: at up to four laser wavelengths
+            and, for the oriented part of the collection, at several crystal orientations, so they are measurements
+            of one piece of mineral and near copies of each other. The use case is identifying one unknown specimen
+            from one spectrum, so each spectrum is one prediction made from that spectrum alone, and a whole
+            specimen is held out at a time.
         """,
     )
 
@@ -226,19 +239,18 @@ class RamanRruffMineralRaw(AbstractCuratedDataset):
         )
 
     def _clean(self, df: pd.DataFrame) -> pd.DataFrame:
-        df = df[(df["species"] != "unknown") & ~df["rruff_id"].isin(AMBIGUOUS)]
-        df = df[df["rruff_id"].astype(str).str.match(r"^[A-Z]\d")]
-        labels = df.groupby("rruff_id", sort=False)["species"].nunique()
-        df = df[df["rruff_id"].isin(labels[labels == 1].index)]
-        specimens = df.drop_duplicates("rruff_id").groupby("species", sort=False).size()
+        df = df[df["rruff_id"].astype(str).str.match(r"^[A-Z]\d")].copy()
+        df["specimen"] = df["rruff_id"].astype(str).str.split(r"[-_]", n=1, regex=True).str[0]
+        df = df[(df["species"] != "unknown") & ~df["specimen"].isin(AMBIGUOUS)]
+        labels = df.groupby("specimen", sort=False)["species"].nunique()
+        df = df[df["specimen"].isin(labels[labels == 1].index)]
+        specimens = df.drop_duplicates("specimen").groupby("species", sort=False).size()
         df = df[df["species"].isin(specimens[specimens >= MIN_SPECIMENS].index)]
         bands = [c for c in df.columns if c.startswith(PREFIX)]
-        df = df.drop_duplicates(subset=["rruff_id", *bands])
-        laser = df["laser"].astype(str).str.replace("-", ".", regex=False)
-        df["laser"] = pd.to_numeric(laser, errors="coerce")
-        df = df.drop(columns=["n_points", "laser_header"])
-        df = df.sample(frac=1, random_state=42).sort_values("rruff_id", kind="stable").reset_index(drop=True)
+        df = df.drop_duplicates(subset=["specimen", *bands])
+        df = df.drop(columns=["n_points", "laser_header", "laser", "rruff_id"])
+        df = df.sample(frac=1, random_state=42).sort_values("specimen", kind="stable").reset_index(drop=True)
         return df
 
     def _feature_types(self, df: pd.DataFrame) -> FeatureTypes:
-        return FeatureTypes(categorical=["rruff_id"])
+        return FeatureTypes(categorical=["specimen"])
