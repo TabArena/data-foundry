@@ -6,8 +6,9 @@ checked_by:
 - Andrej
 data_foundry_status:
 - 'DF: Yes'
-suggestion: 'Yes'
-priority: 3
+suggestion: No (Retired)
+decision_markers:
+- No Good Target (yet)
 tags:
 - AI-Filled (Verify)
 - 'Samples: Over Time'
@@ -28,7 +29,6 @@ source_links:
 - https://doi.org/10.4231/r7hd7spk
 - https://eval.ai/web/challenges/challenge-page/1251/overview
 - https://github.com/itsMustafamr/Yield
-v2_path: datasets/_dev/tabarena-v0pt2/uniform_soybean_tests_yield/dataset.py
 type_adapter_id: curation-record-v1
 ---
 
@@ -63,10 +63,18 @@ CC (2026-12-02, Andrej): the declared horizon is checked, kept as implemented: o
 
 CC (2026-12-02, Andrej): the protocol line that forbids a method to read rows outside its window's training and test rows is accepted (review issue 3, ok, a).
 
+CC (2026-12-03, Andrej): `genotype_cluster` is a clear leak and does not stay (review issue 2, b). The mechanism, from issue 2's answer of 2026-12-03: the clusters were fitted on each line's relatedness to all 5,839 lines, the lines first tested in later seasons included; breeders cross the lines that yielded well, so a family with many later relatives is one that yielded well, and its cluster can carry that selection on the target. It is the mechanism the protocol line of issue 3 forbids, read through a feature, so a small measured effect does not clear it.
+
+CC (2026-12-03, Andrej): retired, `No (Retired)` with `No Good Target (yet)` (review issue 4, C, with this marker instead of `Trivial`). The breeder's decision is which entries of a test to advance; on the entries that are such decisions, no model picks better lines than each line's own earlier yields, the lines new to a season can be ranked only through the dropped cluster, and the daily weather, the dataset's distinctive content, is the same for every entry of a test. What a model could add, the score would not measure. A target may come back if the authors release the pedigree relationship matrix or the key from line ids to names, which would give new lines a pedigree of their own.
+
+**Assessment (AI, 2026-12-03):** decision test on the 7 shipped windows 2009-2015 (review issue 4, Answer). Within each test (location-year x maturity group, 5 or more entries, about 146 per season) the top 20% of the entries by each predictor are picked; the gain is their mean yield minus the test's mean (a random pick's expectation), against the ceiling of picking by the test's own yields (7.67 bu/acre; mean yield 50.7, within-test SD 6.9). Entries of lines seen in 4 or more seasons (263 lines, 21.9% of the records; likely check cultivars, which the release does not flag) are left out of the candidates. On the candidates the line's shrunk earlier yields gain 1.30 bu/acre (17% of the ceiling); every tuned or untuned ridge and LightGBM, with or without the weather, gains less (-0.10 to -0.96, beating it on at most 4 of 7 windows). On the lines new to a season (2,892 to 3,884 entries per season) every model without `genotype_cluster` gains 0 by construction and the best with it 0.81 (10% of the ceiling). Models tuned for RMSE pick worse than the same models tuned for the within-test correlation (LightGBM on the ids 0.50 against 1.08). Folder removed, `v2_path` and the priority cleared.
+
 ## Review
 
-**Outcome:** added. The AI recommends shipping it: the review panel's changes are made, and one call is left for the
-curator, the metric. Seed yield in bu/acre of 92,814 entries of the USDA Uniform Soybean Tests 2003-2015 (a line at
+**Outcome:** added, then retired as `No Good Target (yet)` (issue 4, C, Andrej, 2026-12-03, with this marker instead
+of `Trivial`): on the entries that are a breeder's decisions no model picks better lines than each line's own earlier
+yields, and the lines new to a season could be ranked only through `genotype_cluster`, dropped as a leak (issue 2, b,
+the same day). The text below is the dataset as it was added and reviewed. Seed yield in bu/acre of 92,814 entries of the USDA Uniform Soybean Tests 2003-2015 (a line at
 one trial location in one season) from the maturity group of the test, the anonymized line id, its pedigree cluster,
 the location and the location's daily weather from April to October, as released by the MLCAS2021 challenge of Shook
 et al. (2021); whole seasons held out (7 yearly windows 2009-2015, each trained on every earlier season) in place of
@@ -97,7 +105,9 @@ real), window noise - (74-88 location-years per test season); priority factors g
 For the curator: issue 1 (the metric, switch recommended), decided together with genomic_prediction_soy_yield; a switch
 adds a metric rule.
 
-**Main points:** One call: keep the challenge's RMSE or score how well a model ranks lines within each location-year
+**Main points:** Nothing is left open: retired (issue 4, 2026-12-03) after a decision test (issue 4's answer of
+2026-12-03), the pedigree cluster dropped as a leak (issue 2, b), the metric not decided as the dataset is retired
+(issue 1). Before that: one call, keep the challenge's RMSE or score how well a model ranks lines within each location-year
 and maturity group (issue 1; the switch is recommended and adds a metric rule; decided together with genomic_prediction_soy_yield, where the
 pooled score is recommended under the same rule).
 Port onto main (2026-12-01, for Lennart): the horizon (H), a consistency check on issue 1 (the within-group metric
@@ -108,8 +118,9 @@ now proposes accepting today's windows-count warning.
 
 **Record judgment:** valid. The data of Shook et al. (2021, PLOS ONE), the USDA Uniform Soybean Tests' reports of
 2003-2015 converted by the authors, as the MLCAS2021 challenge released them; the publisher's download links are dead,
-and the copy used matches the authors' own GitHub files. The priority stays 3 (gap 0, use case 0, source +, shape +,
-risk 0): the use case is written from the paper's aim, not named by the source, and the fit is approximate.
+and the copy used matches the authors' own GitHub files. Retired 2026-12-03, so no priority (it was 3: gap 0, use
+case 0, source +, shape +, risk 0; the use case is written from the paper's aim, not named by the source, and the fit
+is approximate).
 
 **Horizon:**
 
@@ -290,6 +301,12 @@ with the warning `splits_dimensions_off_protocol` (7 windows against the 9 targe
      predictor built from training rows to beat the tuned models, which fails here (12.82 against 12.47) and would
      reopen genomic_prediction_soy_yield's metric too. **Decision:** A, B or C, and which reading of condition 3?
 
+   **Resolved (2026-12-03, Andrej):** no metric chosen: the dataset is retired (issue 4), so nothing ships under either
+   score and no metric rule changes. The decision test of issue 4 adds one fact to this issue: models tuned for RMSE
+   pick worse lines within a test than the same models tuned for the within-test correlation (LightGBM on the ids 0.50
+   against 1.08 bu/acre, ridge 0.90 against 1.09). genomic_prediction_soy_yield's within-family score stands on its own
+   measurement.
+
 2. **Keep the pedigree cluster, fitted once over all 5,839 lines, the later seasons' lines included?**
 
    * **Raised (AI, 2026-12-01):** in the port onto main; the notes keep it as a potential leak on purpose, and each
@@ -306,8 +323,8 @@ with the warning `splits_dimensions_off_protocol` (7 windows against the 9 targe
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | a | Keep it with the note (implemented) | `genotype_cluster` stays a feature; the note names the fit over all lines | a breeder knows a new line's parents; no yield was read | the boundaries were drawn with later lines |
-     | b | Drop `genotype_cluster` | the cluster leaves the features | nothing of a later line reaches a model | new lines lose their only pedigree information |
+     | a | Keep it with the note | `genotype_cluster` stays a feature; the note names the fit over all lines | a breeder knows a new line's parents; no yield was read | the boundaries were drawn with later lines |
+     | b | Drop `genotype_cluster` (implemented) | the cluster leaves the features | nothing of a later line reaches a model | new lines lose their only pedigree information |
      | c | Ask the authors for the matrix | if supplied, ship an embedding fitted per window on the training lines (or the matrix for methods to use), in place of or beside the clusters | finer pedigree for the new lines, the half of each season that only the cluster now ranks; no fit over later lines | not public; depends on the authors; a per-window column changes the definition |
 
    * **Recommendation:** a: parentage is known before a line is tested, and the weak trace of later lines lies only in
@@ -365,6 +382,43 @@ with the warning `splits_dimensions_off_protocol` (7 windows against the 9 targe
    * **Recommendation:** a: the cluster is the only pedigree a new line has and is worth r +0.06 to +0.08 within a test
      for them on 7 of 7 windows, while its trace of the later lines lies only in where 20 boundaries fall; c is worth a
      request to the authors but cannot be acted on with what is published. **Decision:** a, b or c?
+
+   **Andrej (2026-12-03, discuss):** `genotype_cluster` seems like a clear leak that you intend to keep, which is
+   unacceptable.
+
+   **Answer (AI, 2026-12-03):** agreed, and for a stronger reason than the boundaries this issue weighed: the clusters
+   can carry the breeders' selection on yield, the mechanism issue 3 forbids. Drop it (b).
+   - The input of the clustering: the authors' K-means ran on the rows of the 5,839 x 5,839 relatedness matrix, so the
+     vector of a line tested in 2010 holds its relatedness to every line first tested in 2011-2015.
+   - Why that carries the target: breeders cross the lines that yielded well, so a line or family with many later
+     relatives is one that yielded well. A cluster formed around such relatives tells a model, for a line of an earlier
+     season, that its family was used again later. Issue 3 measured the same selection directly: lines entered again
+     in a later season sit 1.2 to 1.8 bu/acre above their location-year's mean, the others 0.7 to 1.3 below.
+   - So the leak is not only a transductive fit over test rows (LEAK-30, weak), but later seasons' selection on the
+     label reaching the features: a known mechanism, which a small measured effect does not clear. The earlier answer
+     measured the cluster's worth (r +0.06 to +0.08 for new lines); that is its effect on the score, not proof that
+     the mechanism is absent.
+   - Not tested directly: with 20 clusters and newer families also yielding more through genetic gain, a cluster's
+     share of later lines cannot be told apart from the yield trend; the decision rests on the mechanism.
+   - What the cluster does for the breeder's decision (the decision test of issue 4, the 7 shipped windows; gain of the
+     top 20% of a test's entries over the test's mean, bu/acre, mean of 7 windows, paired against the line's shrunk
+     earlier yields):
+
+     | Predictor | New lines: gain | New lines: windows ahead of the line history | Candidates with an earlier record: gain |
+     |---|---|---|---|
+     | line history, shrunk (nothing for a new line) | 0.0 | | 1.55 |
+     | line history shrunk toward its cluster | 0.28 | 5 of 7 | 1.53 |
+     | ridge on the ids, tuned, without the cluster | 0.0 | 1 of 7 (ties) | 1.41 |
+     | ridge on the ids, tuned, with the cluster | 0.73 | 7 of 7 | 1.02 |
+     | LightGBM on the ids, tuned settings, without the cluster | 0.0 | 0 of 7 | 0.60 |
+     | LightGBM on the ids, tuned settings, with the cluster | 0.21 | 5 of 7 | 0.46 |
+
+     Without the cluster no model can rank the lines new to a season (gain 0 by construction); with it they reach 3 to
+     10% of the ceiling of 7.8. That makes the dropped cluster the only source of what a model adds on new lines, which
+     issue 4 weighs.
+
+   **Resolved (2026-12-03, Andrej):** b: `genotype_cluster` does not stay; with the retirement (issue 4) the folder is
+   removed, so the drop lands in no definition. Should the dataset return, it returns without the cluster.
 
 3. **Accept the protocol line that forbids a method to read rows outside a window's training and test rows?**
 
@@ -466,9 +520,9 @@ with the warning `splits_dimensions_off_protocol` (7 windows against the 9 targe
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Ship as now (implemented) | the notes keep that RMSE mostly scores each location-year's level | a real signal over the mean; hard data for tabular models | ships without the test the rules now ask for; a column rule leads every model tried |
+     | A | Ship as now | the notes keep that RMSE mostly scores each location-year's level | a real signal over the mean; hard data for tabular models | ships without the test the rules now ask for; a column rule leads every model tried |
      | B | Ship only after the tuned check | tuned LightGBM and a ridge on the ids, per window, paired against the location mean + trend (RMSE) and the line's earlier mean (within-group r); ship if they win on most windows, otherwise back to you under the single-rule test | answers the probe's flag with the evidence the rules name; one run serves issue 1 too | one more measurement before shipping |
-     | C | Retire as `Trivial` | the record set to `No` | no task whose models trail a lookup | on untuned evidence only; the rules want tuned methods before a match retires |
+     | C | Retire as `Trivial` (implemented, with `No Good Target (yet)`) | the record set to `No` | no task whose models trail a lookup | on untuned evidence only; the rules want tuned methods before a match retires |
 
    * **Recommendation:** A (changed from B, whose tuned check is now run): under RMSE the tuned ridges win on 6 and 7
      of 7 windows, a small gain; under the within-group score (issue 1, B) the line's shrunk earlier mean matches the
@@ -481,6 +535,90 @@ with the warning `splits_dimensions_off_protocol` (7 windows against the 9 targe
    location mean + trend (RMSE) and the line's shrunk training mean (`mean_group_pearsonr` within location-year x
    maturity group); report per window, paired, with shuffled-label runs; write the table into this issue. On C, set
    the record to `No` with `Trivial`, a CC line, and the cases row of the single-rule test.
+
+   **Andrej (2026-12-03, discuss):** There is very low signal, so I am not sure whether the data is even suitable for a
+   predictive task.
+
+   **Answer (AI, 2026-12-03):** the signal is low but real (every tuned model beats its shuffled-label run on 7 of 7
+   windows), so not `No Signal`; the question is what that signal is. Most of it is a lookup: knowing each test
+   environment's level removes about 45% of the RMSE, and everything the data says about the line adds 0.0 to 0.3
+   bu/acre more. The 1,498 weather columns, the dataset's distinctive content, add nothing measured and are not known
+   when the breeder chooses the entries; under the within-test score of issue 1, B they are the same for every entry of
+   a test. Ranking lines is asked better by genomic_prediction_soy_yield, from SNP markers. With issue 2, b, the lines
+   new to a season, about half of each test season, have no information that sets them apart from the other entries of
+   their test. Options: A, retire as `No Good Target (yet)`; B, keep without the cluster under the within-test score,
+   as a deliberately hard task; C, keep as shipped without the cluster, where RMSE ranks models by how well they learn
+   location means. Recommended A.
+
+   **Andrej (2026-12-03, discuss):** If we would ship as a deliberately hard, low-signal task, is the low signal
+   actually consequential for the use case decisions?
+
+   **Answer (AI, 2026-12-03):** a low accuracy alone would not be: breeding programs use predictions at accuracies of
+   0.2 to 0.3, since the gain from selection grows with the accuracy. Here it is the place of the signal that decides:
+   the level of a test is no decision (the trial network is fixed, and the level is the same for every entry), the
+   lines tested before are partly check cultivars (no decision either), and the breeder already ranks them by their
+   earlier yields, while the new lines, the real decisions, have nothing once the cluster goes. A decision test, run
+   on the 7 shipped windows:
+   - Design: within each test (location-year x maturity group, 5 or more entries), the top 20% of the candidate entries
+     by each predictor are picked (rounded up; ties broken at random, averaged over 20 draws); the gain is the picked
+     entries' mean yield minus the mean of all candidates in the test, which is what a random pick gets. The ceiling
+     picks by the test's own yields. Mean yield 50.7 bu/acre, SD within a test 6.9.
+   - Candidate sets: all entries; candidates, the entries of lines seen in fewer than 4 seasons of the release (263
+     lines are seen in 4 or more and carry 21.9% of the records; most are likely the check cultivars, which the release
+     does not flag); candidates with an earlier record; lines new to the season.
+   - Predictors, all fitted on the window's training seasons only: the line's shrunk earlier yields (its mean deviation
+     from its location-year's mean, shrunk by n/(n+5): the breeder's own yardstick and the baseline), the same shrunk
+     toward its cluster's training effect, the cluster's effect alone; every model of the tuned run of 2026-12-01
+     (ridge and LightGBM on the ids, year and maturity group, and on all features with the weather, settings chosen on
+     the last three training seasons by RMSE or by the within-test correlation, and the untuned LightGBMs); and the
+     tuned ridge and LightGBM refit with and without `genotype_cluster` (LightGBM a mean of 3 seeds).
+   - Paired against the baseline per window: mean (SE over the 7 windows), windows ahead of 7. Candidates (146 tests
+     per season, 4,565 to 5,434 entries):
+
+     | Predictor | Gain (bu/acre) | Share of the ceiling (7.67) | Minus the baseline | Ahead |
+     |---|---|---|---|---|
+     | ceiling: the test's own yields | 7.67 | 100% | | |
+     | baseline: the line's shrunk earlier yields | 1.30 | 17% | | |
+     | the same, shrunk toward its cluster | 1.26 | 16% | -0.04 (0.07) | 2 |
+     | ridge, all features, chosen by the within-test r | 1.20 | 16% | -0.10 (0.10) | 1 |
+     | LightGBM, ids + year + maturity group, untuned | 1.18 | 16% | -0.12 (0.17) | 4 |
+     | ridge, ids + year + maturity group, tuned, without the cluster | 1.14 | 15% | -0.16 (0.09) | 2 |
+     | ridge, ids + year + maturity group, chosen by the within-test r | 1.09 | 14% | -0.21 (0.15) | 2 |
+     | LightGBM, ids + year + maturity group, chosen by the within-test r | 1.08 | 14% | -0.22 (0.14) | 2 |
+     | LightGBM, all features, untuned | 1.05 | 14% | -0.25 (0.19) | 4 |
+     | LightGBM, all features, chosen by the within-test r | 1.03 | 13% | -0.27 (0.17) | 1 |
+     | LightGBM, all features, chosen by RMSE | 0.92 | 12% | -0.38 (0.10) | 0 |
+     | ridge, ids + year + maturity group, chosen by RMSE (with the cluster) | 0.90 | 12% | -0.40 (0.17) | 1 |
+     | ridge, all features, chosen by RMSE | 0.82 | 11% | -0.48 (0.21) | 1 |
+     | LightGBM, ids + year + maturity group, chosen by RMSE | 0.50 | 6% | -0.80 (0.19) | 1 |
+     | the cluster's effect alone | 0.35 | 5% | -0.95 (0.19) | 0 |
+
+     The tuned run's models read `genotype_cluster` among the ids (the refit with it reproduces the ridge's 0.90); only
+     the two rows "without the cluster" leave it out. Per window, the baseline gains 1.20, 1.51, 0.64, 1.29, 0.93, 1.82, 1.73 (2009 to 2015); the best model on the
+     mean, the ridge on all features chosen by the within-test r, 1.60, 1.44, 0.62, 1.17, 0.64, 1.46, 1.46.
+
+   - The other sets, gain of the baseline, of the best model on the set, and of the ceiling (bu/acre, mean of 7):
+
+     | Set (tests per season) | Baseline | Best model, minus the baseline (SE), ahead | Ceiling |
+     |---|---|---|---|
+     | all entries (148) | 1.83 | LightGBM untuned, ids: -0.02 (0.10), 4 of 7 | 7.87 |
+     | candidates with an earlier record (131) | 1.55 | ridge, all features, chosen by the within-test r: +0.12 (0.12), 5 of 7 | 6.68 |
+     | lines new to the season (108) | 0.0 | ridge, all features, chosen by RMSE: +0.84 (0.23), 7 of 7, through the cluster (issue 2) | 7.82 |
+
+   - Reading: on the candidates no model, tuned or untuned, with or without the weather, picks better lines than the
+     line's earlier yields; on the lines with an earlier record the best is within noise of it. All that the models
+     add is on the new lines, and all of it comes through `genotype_cluster` (gain 0 without it), dropped in issue 2.
+     So a method's score here would move on the location means and the check cultivars, not on the entries a breeder
+     chooses among. The baseline's 1.30 bu/acre (2.6% of the mean yield) is a useful gain for a breeder, but a lookup
+     gets it.
+   - Limits: the check cultivars are inferred from the number of seasons; a location-year x maturity group pools 2 to 4
+     tests; the top 20% is one selection intensity.
+   - Recommendation: retire, with `No Good Target (yet)` rather than `Trivial` (the baseline is a per-line mean fitted
+     on the training labels, not a single column or a rule; and no target here measures what a method adds to the
+     decision). The target can come back if the authors release the pedigree relationship matrix or the line names.
+
+   **Resolved (2026-12-03, Andrej):** C, with `No Good Target (yet)` in place of `Trivial`: `No (Retired)`, the folder
+   removed, `v2_path` and the priority cleared; the CC lines and the assessment of 2026-12-03 in the comments.
 
    [^t4]: **TP-4** (Must; amended 2026-11-12, Lennart and Andrej): a raw feature chosen on each training side, or a
      rule not fitted on the data, against the best methods paired per split: it beats them, `Trivial`; it matches
