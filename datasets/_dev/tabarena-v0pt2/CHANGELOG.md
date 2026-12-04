@@ -1,5 +1,23 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-04, `sarcoma_methylation_classification`: referring centres held out (no container built)
+
+- Split (Andrej, review issue 2, d): one repeat of five splits instead of 10 x 3 random. The test sides are the 29
+  referring centres and studies (`Supplier`, now the group column `centre`, no feature) in five fixed sets, searched
+  so that every tested diagnosis keeps a training tumour from another centre: 164, 175, 175, 178 and 171 tested
+  tumours. The 156 tumours of the 17 diagnoses one centre sent alone train in four splits and sit out the fifth.
+- Time basis (Andrej, review issue 6, c): `UnseenGroup`, a tumour from a centre the classifier was not built from;
+  `split_leaf = "L-PLACE.random"`, listed in the split tree's table of definitions that ship another split. The use
+  case names such a centre.
+- Accepted warnings: `splits_rows_never_tested`, `splits_class_missing`, `splits_dimensions_off_protocol`.
+- Task probe on the new splits: log loss 0.310 (linear on selected probes) to 1.58 (random forest), dummy 4.29.
+
+## 2026-12-03, `sarcoma_methylation_classification`: the diagnosis as the target (no container built)
+
+- Target (Andrej, review issue 1, e): Supplementary Data 1's `Diagnosis` instead of the methylation class, which the
+  source drew by clustering these profiles. Dropped: 14 "not otherwise specified", 19 BCOR or CIC diagnoses that may
+  follow the class, 25 tumours of diagnoses under 7 cases; 59 diagnoses, 1,019 of 1,077 tumours.
+
 ## 2026-12-04, `treehouse_pediatric_tumor_type`: `Selection Bias` marker, use case names the sending hospital (no container built)
 
 - Marker (Andrej, review issue 6, b): the class floor drops 116 of the 416 partner-hospital datasets (28%) against 95
