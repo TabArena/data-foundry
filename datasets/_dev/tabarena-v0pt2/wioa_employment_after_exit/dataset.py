@@ -103,10 +103,10 @@ LAST_EXIT = 20250101
 NO_WAGE_RECORDS = ("AS", "PW")
 # The person's history (USE-10): the encrypted ids of these states mostly do not link across the files (Texas 22.1%
 # from PY 2024 Q4 to PY 2025 Q3, Utah 63.7% from PY 2023 Q4 to PY 2024 Q4; Rhode Island 81.7%, the Northern Mariana
-# Islands 74.8%, every other state 92.8% or more), and an exit of 2022 has no exit four quarters back in the files, so
-# no earlier exit found there is "Unknown".
+# Islands 74.8%, every other state 92.8% or more), and an exit before April 2023 has no exit five quarters back in the
+# files, so no earlier exit found there is "Unknown".
 UNLINKED_IDS = ("TX", "UT")
-FIRST_LOOK_BACK = pd.Timestamp("2023-01-01")
+FIRST_LOOK_BACK = pd.Timestamp("2023-04-01")
 
 # Service, skill-gain, placement and separation dates that can fall after the exit (a first self-service after the
 # exit, a supportive service or mentoring in follow-up, a skill gain reported later, a planned military separation):
@@ -651,16 +651,17 @@ def _population(raw: pd.DataFrame) -> pd.Series:
 
 
 def _previous_known_outcome(raw: pd.DataFrame, windows: TemporalSplits) -> pd.DataFrame:
-    """The outcome of each person's latest exit at least four quarters before the row's exit quarter (USE-10).
+    """The outcome of each person's latest exit at least five quarters before the row's exit quarter (USE-10).
 
     The person is the state and the encrypted id (PIRL 100), looked up in every exit of the prepared files. The
-    outcome quarter of an exit four quarters back ended two quarters before the row's quarter, so the state's own wage
-    records hold it at the row's exit; a nearer exit's outcome is not known yet. Raises when a row reads a nearer exit
+    outcome of an exit in quarter E is complete at the end of E+4, after DOL's two-quarter reporting lag (the label's
+    twelve-month delay, as the split's gap), so an exit five quarters back has its outcome complete before the row's
+    quarter starts; a nearer exit's outcome is not complete yet. Raises when a row reads a nearer exit
     or a test row reads an exit in its gap or later.
     """
     exit_date = _to_dates(raw["PIRL901"])
     quarter = _quarter(exit_date)
-    look_back = quarter - 3  # an earlier exit counts when it falls before the first day of this quarter
+    look_back = quarter - 4  # an earlier exit counts when it falls before the first day of this quarter
     look_back_end = pd.to_datetime(pd.DataFrame({"year": look_back // 4, "month": look_back % 4 * 3 + 1, "day": 1}))
     person = raw["CALC4000"].astype(str) + "|" + raw["PIRL100"].astype(str)
     rows = pd.DataFrame({"person": person, "look_back_end": look_back_end, "row": np.arange(len(raw))})
@@ -677,8 +678,8 @@ def _previous_known_outcome(raw: pd.DataFrame, windows: TemporalSplits) -> pd.Da
     previous = pd.Series(found["previous"].to_numpy(), index=raw.index)
     known = previous_exit.notna()
     since = (quarter - _quarter(previous_exit)).where(known)
-    if (since[known] < 4).any():
-        raise AssertionError("The previous known outcome reads an exit less than four quarters back.")
+    if (since[known] < 5).any():
+        raise AssertionError("The previous known outcome reads an exit less than five quarters back.")
     step, gap = {windows.unit: windows.window}, {windows.unit: windows.gap}
     for cutoff in windows.cutoffs:
         start = pd.Timestamp(cutoff)
@@ -727,8 +728,9 @@ class WioaEmploymentAfterExit(AbstractCuratedDataset):
             "the person's exit a year or more before, if any."
         ),
         split=(
-            "Each test window is one quarter of exits (April to December 2024); training is the exits up to nine "
-            "months before it, whose outcome the state's own wage records hold when the window starts."
+            "Each test window is one quarter of exits (April to December 2024); training is the exits up to twelve "
+            "months before it, whose outcome is complete, after DOL's two-quarter reporting lag, when the window "
+            "starts."
         ),
         changes=(
             "We combine three quarterly files, keep the Title I exits in DOL's employment-rate cohort, drop every "
@@ -770,7 +772,7 @@ class WioaEmploymentAfterExit(AbstractCuratedDataset):
         ),
     )
     data_tags = ("Spatial",)
-    split_leaf = "L-ORDER.windows"
+    split_leaf = "L-ORDER.exception"
     download_description = """
         The WIOA Individual Performance Records public use files of the US Department of Labor, Employment and Training Administration (no login): PY 2025 Q3 from the national results page, PY 2024 Q4 and PY 2023 Q4 from its Performance Data Archive page (https://www.dol.gov/node/167922). The PY 2023 Q4 link ends in .csv and serves the unzipped CSV (5.4 GB).
 
@@ -798,7 +800,7 @@ class WioaEmploymentAfterExit(AbstractCuratedDataset):
         - Dropped as identifiers or copies: the encrypted person id (PIRL 100, used for the person's history below), the program year of exit (CALC 4040, from the exit date), the single-response race (CALC 4020), the category of disability (PIRL 203, spelled out by CALC 4021-4029), the reportable-individual flag and PIRL 923 (constant on this cohort), the skill-gain items CALC 4007-4012 (empty), PIRL 920 and 937 (only a placeholder) and the second and third HVRP grantees (PIRL 311 and 313, set for 1 exit each; the reasons, 312 and 314, stay). The calculated items that recode one kept item exactly go (CLEAN-5): CALC 4001 (PIRL 903 set), 4005 (PIRL 918 code 1) and 4041 (PIRL 914 code 1 or 2); CALC 4002 (from PIRL 904 or 909) and 4004 (from the DWG grant) differ from their items in 21,983 and 922 exits and stay as DOL's stream assignment.
         - Dropped (SEL-1): race (PIRL 211-215), Hispanic ethnicity (210) and sex (201). The actor is a recipient under WIOA section 188, and 29 CFR 38.6(b) bars it from giving "any aid, benefit, service, or training that is different" on the basis of race, color, religion, sex, national origin, age, disability or political affiliation; DOL's own per-person profiling model for reemployment services may not use age, race, ethnic group, sex, color, national origin or disability (UIPL 41-94). DOL's statistical adjustment model (TEGL 26-15 Attachment II) uses some of them, but on state-quarter aggregates to set state targets, not to allocate a service to a person. Dropping them costs nothing measurable (ROC AUC -0.001 to +0.005).
         - Dropped too, as the curator decided on 2026-12-02 (issue 1 of the review, option A; SEL-1): age (CALC 4039) and disability (PIRL 202, 204-209, 939, 940, CALC 4021-4029), with the items that state or reveal them: pregnant or parenting youth (701; sex includes pregnancy, 29 CFR 38.7), English learner (803) and ESL services (1207; national origin includes limited English, 38.9), the youth funding, status, programme and service items (CALC 4003, PIRL 702, 704, 905, 906, 911, 919, 1402-1416), and the disability proxies (303 disabled veteran, 602 SSI or SSDI, 917 vocational rehabilitation, the VA VR&E referrals 1006, 1115 and 3007). Four codes of kept items that reveal a ground are merged into a neighbour: PIRL 922 code 2 (disability programmes) into 1, 1114 code 3 (wounded, ill or injured) into 4 ("Other"), and 1205 codes 1 and 5 (WIOA Youth work experience) into 2 and 7. WIOA names older individuals and individuals with disabilities as barrier groups (29 USC 3102(24)), but follow-up eligibility names neither, and a state gives the barrier groups priority by policy, not through a score. Cost on Title I: ROC AUC -0.009 to -0.011, mostly age. Kept: ex-offender status (801, 2413, 2414; a WIOA barrier group, no 29 CFR 38 ground), single parent (806), displaced homemaker (807) and cultural barriers (805), barrier groups that are no ground.
-        - Added (USE-10): `previous_known_outcome` (Yes, No, No earlier exit, Unknown) and `quarters_since_previous_exit`, the outcome of the person's latest exit (state and encrypted id, any programme of the cohort) at least four quarters before the row's exit quarter, whose outcome quarter the state's own wage records hold by then; the code raises if a test row reads an exit in its gap or later. The agency knows its returning participants: in the test windows 8.9% to 11.3% of the exits have such an exit, employed at 0.76 to 0.79 after an employed one and 0.52 to 0.55 after one without (0.69 to 0.71 for the others). The ids link across the files at 92.8% or more for every state but Texas (22.1%), Utah (63.7%), the Northern Mariana Islands (74.8%) and Rhode Island (81.7%), so the exits of Texas and Utah with no earlier exit found are "Unknown" (3,105 to 4,411 per test window), as is every exit of 2022, whose look-back lies before the files. On Title I the feature added ROC AUC +0.002 to +0.007 on the returning persons (9 of 9 runs, untuned LightGBM) and nothing measurable over all exits.
+        - Added (USE-10): `previous_known_outcome` (Yes, No, No earlier exit, Unknown) and `quarters_since_previous_exit`, the outcome of the person's latest exit (state and encrypted id, any programme of the cohort) at least five quarters before the row's exit quarter, whose outcome is complete by then after DOL's two-quarter reporting lag (the twelve-month gap of the split); the code raises if a test row reads an exit in its gap or later. The agency knows its returning participants: in the test windows 7.2% to 9.8% of the exits have such an exit, employed at 0.75 to 0.78 after an employed one and 0.52 to 0.57 after one without (0.69 to 0.71 for the others). The ids link across the files at 92.8% or more for every state but Texas (22.1%), Utah (63.7%), the Northern Mariana Islands (74.8%) and Rhode Island (81.7%), so the exits of Texas and Utah with no earlier exit found are "Unknown" (3,190 to 4,457 per test window), as is every exit before April 2023, whose look-back lies before the files. On Title I the feature (with the four-quarter look-back of 2026-12-02) added ROC AUC +0.002 to +0.007 on the returning persons (9 of 9 runs, untuned LightGBM) and nothing measurable over all exits.
         - Coded items are decoded into the layout's words (CLEAN-12); the 0/1 flags stay 0/1 categories (CLEAN-14). Codes the layout does not list for an item are set to missing (CLEAN-11; PIRL 301 code 9 in 8,543 exits, 316 code 2 in 26, 402 code 2 in 509, 907 code 7 in 28, 1114 code 5 in 26); they belong to items the PIRL 2025 schema changed, whose new values SPRA may not have mapped. PIRL 931 (registered apprenticeship) ships its codes as they are: the files hold 4 for most rows and 1-3 otherwise, not the layout's 1/0/9.
         - Codes that only mean unknown become missing where the item has no other blank, so nothing is lost (CLEAN-10): "status not known" in PIRL 300 (1,720 exits), "did not disclose" or "did not self-identify" in 801, 805 and 806 (331,371, 410,362 and 140,801), and "grantee is unable to track enrollment" in 910, 918 and 932 (406,407, 25,168 and 251,500). In 908, 909, 914 and 916 a blank means the item does not apply, so "Unknown" stays a level of its own.
         - Decoded into "title [code]" from the official tables in this folder (CLEAN-12; the curator's decision of 2026-12-02, issue 2 of the review): the occupation (PIRL 403, 1306, 1311, 1316) by the BLS 2018 SOC structure, the industry (404-406) by the Census Bureau's NAICS 2022 table, and the training programme's field of study (1305) by NCES's CIP 2020 table, with CIP 2010 titles for codes 2020 moved or deleted. The layout names O*NET 10.0 and NAICS 2012, but the codes in the files are the newer editions': SOC 2018 covers 99.9% of the coded exits (O*NET 10.0 76%), NAICS 2022 all of them (NAICS 2012 about 90%). Disclosure control coarsens a code to a parent level beside its children, so each code gets the title of the most detailed level it matches (e.g. "Computer Occupations [15-1200]", "Manufacturing [31-33]"). Codes no table holds keep "[code]": the SOC minor groups 15-1000, 31-1000 and 51-5000 in the numbering of an older edition (730 exits of PIRL 403), and 375 CIP numbers that neither CIP edition lists (3,861 of 226,925 coded exits of PIRL 1305: short or mistyped codes, a few NAICS codes and the fill 999990). The industry code 999999 is the layout's "wages exist, industry not known" (24,659 exits in PIRL 404, employment rate 0.60) and becomes "Wages exist, industry not known [999999]".
@@ -813,6 +815,11 @@ class WioaEmploymentAfterExit(AbstractCuratedDataset):
     """
 
     accepted_check_warnings = {
+        "splits_train_under_half": (
+            "April to June 2024 trains on 43.6% of the rows under the twelve-month gap, the outcome's delay after "
+            "DOL's two-quarter reporting lag; no later or fewer quarterly layout keeps three windows above half, so "
+            "the curator accepts it as the exception for the floor (2026-12-04, review issue 5, D)."
+        ),
         "dataset_constant_column": (
             "pirl913_indian_native_american_programs is 1 or blank: the layout has no code for not served, so the "
             "blank is the other level (217 of 1,023,443 exits); kept as a programme flag the case manager knows "
@@ -837,10 +844,10 @@ class WioaEmploymentAfterExit(AbstractCuratedDataset):
     # Splits
     temporal = Temporal(
         on="pirl901_date_program_exit",
-        splits=TemporalSplits(window=3, unit="months", cutoffs=("2024-04-01", "2024-07-01", "2024-10-01"), gap=9),
+        splits=TemporalSplits(window=3, unit="months", cutoffs=("2024-04-01", "2024-07-01", "2024-10-01"), gap=12),
     )
     splits_comment = """
-        A test window is one quarter of exits, and each trains on the exits up to nine months before it. With the gap, a quarter before April 2024 would train on less than half the rows (the oldest window here trains on 53.0%), and January to March 2025 is out of the frame, so the windows are the three newest quarters, each a different season (SPLIT-15). The outcome of an exit is employment in the second quarter after its exit quarter, read from the state's unemployment insurance wage records. For the newest training quarter (Q-4) that is quarter Q-2, which ended three months before the window starts, and employers report a quarter's wages within about a month of its end (the general UI reporting rule; an inference, not read in a source here), so a state refitting its model when a window starts holds these labels. A 6-month gap would admit labels of quarter Q-1, which ends as the window starts. DOL's own files fill an outcome only four quarters after the exit quarter, to take in interstate and supplemental wage matches, which turn about 0.5% to 1% of labels to employed later; a 12-month gap that waited for them would leave the oldest window below half the rows in training, and the newest training quarter is worth about +0.002 ROC AUC at equal training size (gap 9 against 12). The gap also keeps a returning person's later-measured label out of training. The exits of January to March 2024 (77,215) fall in the gap of every window and are in no split; January to March 2025 is out of the frame (see the notes).
+        A test window is one quarter of exits, and each trains on the exits up to twelve months before it: the outcome's delay (SPLIT-10; curator's choice, 2026-12-04). The outcome of an exit is employment in the second quarter after its exit quarter E, read from wage records, and DOL builds a two-quarter lag into its reporting "to allow time for reporting participant exit and conducting direct wage record match", after which a missing match is "converted to $0 permanently" (TEGL 10-16, Change 3); so the outcome is complete at the end of E+4, and DOL's periods table first reports it in the quarterly report for E+4. A refit at a window's start therefore holds the complete outcomes of the exits up to four quarters before it. No later or fewer quarterly windows keep SPLIT-14's floor with three windows: the frame ends with December 2024 (January to March 2025 is out, see the notes), two windows break the three-window minimum, and with January to March 2025 back the oldest of three later quarters would still train on 49.4%. So the three newest quarters stay, each a different season (SPLIT-15), and the oldest, April to June 2024, trains on 43.6% of the rows, under half, as the curator's exception for the floor (2026-12-04); the others train on 52.9% and 61.2%. The person's history feature reads exits at least five quarters back, whose outcome is complete by the row's exit quarter. The exits of October 2023 to March 2024 (153,776, 15.0%) fall in the gap of every window and are in no split.
     """
 
     prepared_raw_files = (PREPARED_FILE,)
@@ -1100,8 +1107,8 @@ class WioaEmploymentAfterExit(AbstractCuratedDataset):
             Decision(
                 title="The person's previous known outcome",
                 why=(
-                    "The outcome of the person's latest exit at least four quarters back (USE-10); Unknown where the "
-                    "ids do not link (Texas, Utah) or the look-back lies before the files (2022)."
+                    "The outcome of the person's latest exit at least five quarters back (USE-10); Unknown where the "
+                    "ids do not link (Texas, Utah) or the look-back lies before the files (exits before April 2023)."
                 ),
                 evidence=history,
             ),
