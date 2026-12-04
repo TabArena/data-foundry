@@ -105,7 +105,7 @@ def load() -> pd.DataFrame:
 
 def features() -> list[str]:
     """The model inputs: every column but the target, the group column(s) and a time that dates the label."""
-    drop = {TARGET, *TASK["group_columns"]}
+    drop = {TARGET, *TASK.get("other_targets", ()), *TASK["group_columns"]}
     if TASK.get("time_of") == "label":
         drop.add(TASK["time_column"])
     grouping = TASK.get("grouping") or {}
@@ -135,6 +135,16 @@ def score(y_true, y_pred, test_idx) -> float:
         task = SimpleNamespace(target_column_name=TARGET, objective_metric=TASK["metric"], grouping=grouping)
         _SCORER.append(metrics.scorer(SimpleNamespace(dataset=frame, task_metadata=task)))
     return _SCORER[0](y_true, y_pred, test_idx)
+
+
+def score_multi(y_true, y_pred) -> float:
+    """The target set's metric (multi-target tasks): ``y_true`` the test rows of every target (``TASK["multi_target"]
+    ["targets"]``, in that order), ``y_pred`` points ``(n, d)`` or joint draws ``(n, m, d)`` as its prediction says.
+    """
+    from data_foundry.multi_target import score_multi_target
+
+    mt = TASK["multi_target"]
+    return score_multi_target(mt["metric"], y_true, y_pred, targets=mt["targets"], types=mt["types"])
 
 
 if __name__ == "__main__":
@@ -218,6 +228,14 @@ def task_markdown(
         "# Task",
         "",
         f"- Target column: `{data.target}`",
+        *(
+            [
+                f"- Other targets, predicted together with `{data.target}`, never features: "
+                + ", ".join(f"`{c}`" for c in data.other_targets)
+            ]
+            if data.other_targets
+            else []
+        ),
         f"- Problem type: {data.problem_type.replace('_', ' ')}",
         f"- Size: {rows:,} rows x {size}",
         f"- Regime: {regime_line(data)}",
@@ -281,11 +299,24 @@ def participant_task(ds, data: inputs.ProbeInput, scoring: list[str]) -> dict:
         "time_of": data.time_of or ("prediction" if data.time_on else None),
         "prediction_time": data.prediction_time,
         "group_columns": data.group_cols,
+        "other_targets": list(data.other_targets),
+        "multi_target": _multi_target_json(data.multi_target),
         "grouping": grouping,
         "scoring_columns": scoring,
         "sample_weight": data.weight_column,
         "special_features": list(data.special_features),
         "metric": {key: spec.get(key) for key in PARTICIPANT_METRIC_KEYS},
+    }
+
+
+def _multi_target_json(multi_target) -> dict | None:
+    """The target set as the kit's ``task.json`` holds it, or None for a single-target task."""
+    if multi_target is None:
+        return None
+    return {
+        "targets": [t.column for t in multi_target.targets],
+        "types": [t.problem_type for t in multi_target.targets],
+        "metric": dataclasses.asdict(multi_target.objective_metric),
     }
 
 
@@ -316,6 +347,14 @@ def participant_markdown(data: inputs.ProbeInput, links: list[str], task: dict, 
             f"- Groups: one prediction per {g['prediction_unit']}"
             + (f" (aggregated by `{g['aggregation']}`)" if g["aggregation"] else "")
             + f"; what a model may use about the group: `{g['context']}`. The group column is not a feature."
+        )
+    if task.get("multi_target"):
+        mt = task["multi_target"]
+        shape = "joint draws `(n, m, d)`" if mt["metric"]["prediction"] == "samples" else "points `(n, d)`"
+        extra.append(
+            f"- Target set: {', '.join(f'`{c}`' for c in mt['targets'])}, predicted together and scored by "
+            f"`{mt['metric']['name']}` on {shape} (`score_multi` in `score.py`); "
+            f"{'higher' if mt['metric']['greater_is_better'] else 'lower'} is better."
         )
     if task.get("special_features"):
         names = ", ".join(task["special_features"])

@@ -46,6 +46,7 @@ from data_foundry.definition.windows import Window, candidate_windows, window_st
 from data_foundry.definition.workbench import workbench
 from data_foundry.encodings import Encoding
 from data_foundry.metrics import Metric
+from data_foundry.multi_target import MultiTargetMetric, Target, TargetSet
 from data_foundry.schema import (
     GroupBasis,
     Grouping,
@@ -84,6 +85,7 @@ __all__ = [
     "GroupedSplits",
     "Grouping",
     "Metric",
+    "MultiTargetMetric",
     "NonFeature",
     "RawFile",
     "RowBudget",
@@ -97,6 +99,8 @@ __all__ = [
     "SpectrumDetails",
     "SplitPlan",
     "Splits",
+    "Target",
+    "TargetSet",
     "TaskSummary",
     "Temporal",
     "TemporalSplits",

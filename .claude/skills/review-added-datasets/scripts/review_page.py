@@ -762,6 +762,16 @@ class _Repo:
     root: Path
     wc: str
     github: str
+    github_repo: str = GITHUB_REPO
+
+
+def _github_repo(repo: Path) -> str:
+    """The GitHub page of the checkout's ``origin`` remote (``https://github.com/<owner>/<name>``), so a working copy
+    in another repository links to its own files; :data:`GITHUB_REPO` when ``origin`` is missing or not on GitHub.
+    """
+    url = _git(repo, "remote", "get-url", "origin", check=False).stdout.strip()
+    match = re.fullmatch(r"(?:git@github\.com:|https://github\.com/)([^/\s]+/[^/\s]+?)(?:\.git)?/?", url)
+    return f"https://github.com/{match.group(1)}" if match else GITHUB_REPO
 
 
 def _repo_of(root: Path) -> _Repo:
@@ -775,7 +785,8 @@ def _repo_of(root: Path) -> _Repo:
     ref = _git(repo, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
     if ref == "HEAD":
         ref = _git(repo, "rev-parse", "--short", "HEAD").stdout.strip()
-    return _Repo(repo, root, root.relative_to(repo).as_posix(), f"{GITHUB_REPO}/blob/{ref}/")
+    github_repo = _github_repo(repo)
+    return _Repo(repo, root, root.relative_to(repo).as_posix(), f"{github_repo}/blob/{ref}/", github_repo)
 
 
 def _live_definition(where: _Repo, name: str, folder: str) -> dict[str, Any]:
@@ -989,7 +1000,7 @@ def build_data(
         "subtitle": subtitle,
         "source": RECORDS_DIR,
         "github": where.github,
-        "githubRepo": GITHUB_REPO,
+        "githubRepo": where.github_repo,
         "workingCopy": where.wc,
         "dashboard": DASHBOARD,
         "tldr": tldr.name if tldr else None,

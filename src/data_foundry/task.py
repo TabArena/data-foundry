@@ -41,8 +41,9 @@ from data_foundry.curation_container import (
     validation_weight,
 )
 from data_foundry.metrics import FALLBACK_METRICS, METRICS, metric_optimum, scorer
+from data_foundry.multi_target import multi_target_optimum, score_multi_target
 from data_foundry.sampling import SPLIT_RANDOM_STATE, STEPS_PER_YEAR, train_positions
-from data_foundry.schema import Grouping, MetricSpec, RowBudget, SpecialFeature, as_column_list
+from data_foundry.schema import Grouping, MetricSpec, MultiTarget, RowBudget, SpecialFeature, as_column_list
 
 if TYPE_CHECKING:
     from data_foundry.curation_container import CuratedContainer
@@ -169,6 +170,9 @@ class BenchmarkTask:
         row_budget: The most rows a fit and a test side may hold (a ``_1m`` version), or ``None``. :meth:`folds`
             draws the training rows within it.
         time_unit: The calendar of a numeric time column (numerai's eras count ``weeks``), or ``None``.
+        multi_target: The target set of a multi-target task (:class:`~data_foundry.schema.MultiTarget`), ``target``
+            first, or ``None``. :meth:`Y` returns all targets, :meth:`score_multi_target` scores them by the set's
+            metric; :attr:`target`, :meth:`y` and :meth:`score` stay the single-target task of the first one.
     """
 
     container: CuratedContainer = field(repr=False)
@@ -192,6 +196,7 @@ class BenchmarkTask:
     unit_column: str | None
     row_budget: RowBudget | None
     time_unit: str | None
+    multi_target: MultiTarget | None = None
 
     @classmethod
     def from_container(cls, container: CuratedContainer) -> BenchmarkTask:
@@ -234,6 +239,7 @@ class BenchmarkTask:
             unit_column=unit.unit if unit is not None else None,
             row_budget=getattr(experiment, "row_budget", None),
             time_unit=getattr(task, "time_unit", None),
+            multi_target=getattr(task, "multi_target", None),
         )
 
     # --- rows ---------------------------------------------------------------------------------------------------
@@ -412,6 +418,35 @@ class BenchmarkTask:
         values = self.container.dataset[column]
         return (values if rows is None else values.iloc[np.asarray(rows)]).to_numpy(dtype=float)
 
+    @property
+    def targets(self) -> tuple[str, ...]:
+        """Every target column: the target set of a multi-target task, else ``(target,)``."""
+        if self.multi_target is None:
+            return (self.target,)
+        return tuple(t.column for t in self.multi_target.targets)
+
+    @property
+    def target_types(self) -> tuple[str, ...]:
+        """The problem type of each of :attr:`targets`."""
+        if self.multi_target is None:
+            return (self.problem_type,)
+        return tuple(t.problem_type for t in self.multi_target.targets)
+
+    @property
+    def target_classes(self) -> dict[str, tuple[Any, ...]]:
+        """The sorted classes of each categorical target of :attr:`targets` (the scorer's labels)."""
+        frame = self.container.dataset
+        return {
+            t: _classes(frame[t], kind)
+            for t, kind in zip(self.targets, self.target_types, strict=True)
+            if kind != "regression"
+        }
+
+    def Y(self, rows: Any = None) -> pd.DataFrame:
+        """All targets of ``rows`` (:attr:`targets`), on the scale they ship, with the container's index."""
+        frame = self.container.dataset[list(self.targets)]
+        return frame if rows is None else frame.iloc[np.asarray(rows)]
+
     # --- scoring ------------------------------------------------------------------------------------------------
 
     @functools.cached_property
@@ -449,6 +484,35 @@ class BenchmarkTask:
             )
         return float(self.optimum - score) if self.greater_is_better else float(score - self.optimum)
 
+    def score_multi_target(self, y_true: Any, y_pred: Any) -> float:
+        """The target set's metric of ``y_pred`` (:func:`data_foundry.multi_target.score_multi_target`).
+
+        Args:
+            y_true: All targets of the scored rows (:meth:`Y`).
+            y_pred: Points ``(n_rows, n_targets)`` or joint draws ``(n_rows, n_samples, n_targets)`` / ``{target:
+                (n_rows, n_samples)}``, as ``multi_target.objective_metric.prediction`` says.
+        """
+        if self.multi_target is None:
+            raise ValueError(f"{self.name} is a single-target task: score it with score().")
+        return score_multi_target(
+            self.multi_target.objective_metric,
+            y_true,
+            y_pred,
+            targets=self.targets,
+            types=self.target_types,
+            labels=self.target_classes,
+        )
+
+    def multi_target_error(self, score: float) -> float:
+        """The target set's score as an error, 0 at the metric's optimum (as :meth:`error`)."""
+        if self.multi_target is None:
+            raise ValueError(f"{self.name} is a single-target task.")
+        spec = self.multi_target.objective_metric
+        optimum = multi_target_optimum(spec)
+        if optimum is None:
+            raise ValueError(f"multi-target metric {spec.name!r} has no fixed optimum: rank its scores directly.")
+        return float(optimum - score) if spec.greater_is_better else float(score - optimum)
+
     # --- export -------------------------------------------------------------------------------------------------
 
     def to_dict(self) -> dict[str, Any]:
@@ -481,7 +545,7 @@ class BenchmarkTask:
             "unit_column": self.unit_column,
             "row_budget": None if budget is None else _dump(budget),
             "time_unit": self.time_unit,
-        }
+        } | ({} if self.multi_target is None else {"multi_target": _dump(self.multi_target)})
 
 
 def _classes(target: pd.Series, problem_type: str) -> tuple[Any, ...] | None:

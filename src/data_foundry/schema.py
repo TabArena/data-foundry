@@ -329,7 +329,8 @@ class Grouping:
 
 
 MetricKind = Literal["standard", "custom"]
-MetricPrediction = Literal["proba", "label", "value"]
+MetricPrediction = Literal["proba", "label", "value", "samples"]
+"""``samples``: joint draws of a multi-target task (:attr:`PredictiveMLTaskMetadataV2.multi_target`)."""
 MetricOrigin = Literal["source", "stand_in", "context", "fallback"]
 TargetTransform = Literal["identity", "log", "log1p", "log10"]
 
@@ -405,6 +406,50 @@ class MetricSpec:
         if self.target_transform != "identity":
             lines[-1] += f" (the target ships on the {self.target_transform} scale; scored after the inverse)"
         return lines
+
+
+@pydantic.dataclasses.dataclass(config=pydantic.ConfigDict(extra="forbid"))
+class TargetColumn:
+    """One target of a target set (:class:`MultiTarget`): its column and problem type, and what it measures."""
+
+    column: str
+    problem_type: ProblemType
+    definition: MultilineStr | None = None
+
+
+@pydantic.dataclasses.dataclass(config=pydantic.ConfigDict(extra="forbid"))
+class MultiTarget:
+    """A set of targets predicted from the same inputs, stored as :attr:`PredictiveMLTaskMetadataV2.multi_target`.
+
+    The container then holds two tasks on the same rows: the single-target task of ``target_column_name``, scored by
+    ``objective_metric``, and the task of all ``targets``, scored by this ``objective_metric``, a metric of
+    :mod:`data_foundry.multi_target` (``value``: a point per target; ``samples``: joint draws). No target is ever a
+    model feature, so the single-target task does not see the others either.
+    """
+
+    targets: list[TargetColumn]
+    """Every target, the task's ``target_column_name`` first."""
+    objective_metric: MetricSpec
+    """The metric of the target set (:data:`data_foundry.multi_target.MULTI_TARGET_METRICS`)."""
+    definition: MultilineStr | None = None
+    """Why the targets are predicted together: the decision that needs them all, and whether their joint
+    distribution matters (a trade-off, shares of one whole) or a point per target suffices."""
+
+    def __post_init__(self):
+        columns = [t.column for t in self.targets]
+        if len(columns) < 2:
+            raise ValueError("multi_target lists at least two targets.")
+        if len(set(columns)) != len(columns):
+            raise ValueError(f"multi_target lists a target twice: {columns}.")
+        if self.objective_metric.prediction not in ("value", "samples"):
+            raise ValueError(
+                f"multi_target.objective_metric takes 'value' or 'samples', not {self.objective_metric.prediction!r}."
+            )
+
+    @property
+    def columns(self) -> list[str]:
+        """The target columns, in order."""
+        return [t.column for t in self.targets]
 
 
 @pydantic.dataclasses.dataclass(config=pydantic.ConfigDict(extra="forbid"))
@@ -797,6 +842,9 @@ class PredictiveMLTaskMetadataV2:
     """A score that counts each unit once (:class:`UnitWeight`, MET-17): the metric's row weight column and the column
     of the unit whose rows it splits 1 among. For scoring and validation only, never a training weight. ``None``: no
     unit weight (a row weight the metric reads is then an amount or a function of the features)."""
+    multi_target: MultiTarget | None = None
+    """The target set of a multi-target task (:class:`MultiTarget`), ``target_column_name`` first; ``None`` for a
+    single-target task. Every target is excluded from the features."""
 
     type_adapter_id: str = "predictive-ml-task-mold-v2"
     """Identifies container format 2."""
@@ -807,6 +855,7 @@ class PredictiveMLTaskMetadataV2:
         "prediction_time",
         "sample_weight",
         "unit_weight",
+        "multi_target",
     )
     """Fields added after containers shipped: dropped from the checksum and the saved JSON while ``None``, so a
     container saved before they existed keeps verifying."""
@@ -833,6 +882,7 @@ class PredictiveMLTaskMetadataV2:
         self._check_sample_weight()
         self._check_unit_weight()
         self._check_special_features(scoring)
+        self._check_multi_target(scoring)
         aggregation = self.grouping.aggregation if self.grouping is not None else None
         if aggregation == "any" and self.problem_type != "binary_classification":
             raise ValueError(
@@ -924,6 +974,34 @@ class PredictiveMLTaskMetadataV2:
                 "group or a scoring column.",
             )
 
+    def _check_multi_target(self, scoring: list[str]) -> None:
+        """The target set starts with the task's target, of its problem type, and holds no column of another role."""
+        if self.multi_target is None:
+            return
+        first = self.multi_target.targets[0]
+        if first.column != self.target_column_name or first.problem_type != self.problem_type:
+            raise ValueError(
+                f"multi_target.targets[0] must be the task's target ({self.target_column_name!r}, "
+                f"{self.problem_type!r}), got ({first.column!r}, {first.problem_type!r}).",
+            )
+        others = {
+            self.time_on,
+            self.group_time_on,
+            self.prediction_time,
+            self.stratify_on if self.stratify_on != self.target_column_name else None,
+            *as_column_list(self.group_on),
+            *scoring,
+            *(c for f in self.special_features for c in f.columns),
+        } - {None}
+        clash = sorted(others & set(self.multi_target.columns))
+        if clash:
+            raise ValueError(f"multi_target lists {clash}, a time, group, stratification, scoring or special column.")
+
+    @property
+    def target_columns(self) -> list[str]:
+        """Every target column: the target set of a multi-target task, else ``[target_column_name]``."""
+        return self.multi_target.columns if self.multi_target is not None else [self.target_column_name]
+
     @property
     def group_on(self) -> str | list[str] | None:
         """The group column(s): ``grouping.on``."""
@@ -967,6 +1045,11 @@ class PredictiveMLTaskMetadataV2:
             lines.append("  time_of:               label (orders and splits the rows; never a model input)")
         if self.prediction_time is not None:
             lines.append(f"  prediction_time:       {self.prediction_time} (the prediction point; a model input)")
+        if self.multi_target is not None:
+            spec = self.multi_target.objective_metric
+            targets = ", ".join(f"{t.column} ({t.problem_type})" for t in self.multi_target.targets)
+            lines.append(f"  multi_target:          {targets}; never features")
+            lines.append(f"  multi_target metric:   {spec.name} ({spec.prediction}, origin: {spec.origin})")
         for scoring in self.scoring_columns:
             use = "never a feature"
             if scoring.role == "weight":

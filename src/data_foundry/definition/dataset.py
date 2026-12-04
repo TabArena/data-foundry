@@ -83,6 +83,7 @@ from data_foundry.definition.splits import (
 )
 from data_foundry.definition.windows import Window, candidate_windows, window_stats
 from data_foundry.metrics import Metric
+from data_foundry.multi_target import TargetSet
 from data_foundry.schema import (
     GROUP_BASIS_TAGS,
     RETIRED_DATA_TAGS,
@@ -92,12 +93,14 @@ from data_foundry.schema import (
     GroupBasis,
     Grouping,
     MetricSpec,
+    MultiTarget,
     PredictiveMLSplitsMetadata,
     PredictiveMLTaskMetadataV2,
     RawFile,
     RowBudget,
     ScoringColumn as TaskScoringColumn,
     Source,
+    TargetColumn,
     TimeBasis,
     TrainSampling,
     UnitWeight,
@@ -441,6 +444,10 @@ class AbstractCuratedDataset(ABC):
     when it defines one (``Metric.source("rmse", original="RMSE", reference=...)``), the closest computable one to an
     original that cannot be computed (``Metric.stand_in(...)``), else ``Metric.fallback(reason=...)`` (roc_auc /
     log_loss / rmse by problem type, and where we looked)."""
+    multi_target: ClassVar[TargetSet | None] = None
+    """Optional: the target set of a multi-target task (:class:`~data_foundry.multi_target.TargetSet`), ``target``
+    first, with its metric and why the targets are predicted together. The container then also serves the
+    single-target task of ``target``; no target is ever a feature."""
     scoring_columns: ClassVar[tuple[ScoringColumn, ...]] = ()
     """The columns the metric needs (:class:`ScoringColumn`), kept in the frame, never model features: e.g. Numerai's
     ``era`` as the ``group`` of a per-era correlation, ``ScoringColumn(column="era", role="group",
@@ -799,6 +806,7 @@ class AbstractCuratedDataset(ABC):
         """The columns a task uses other than as features: target, split keys, scoring and weight columns."""
         task = self.task_metadata
         roles = {task.target_column_name, *as_column_list(task.group_on), *as_column_list(task.group_time_on)}
+        roles |= set(task.target_columns)
         roles |= {task.time_on} - {None}
         roles |= {c.column for c in task.scoring_columns}
         roles |= {task.sample_weight} - {None}
@@ -812,6 +820,7 @@ class AbstractCuratedDataset(ABC):
         """Fail with the attribute's name when a declared column is missing, or a split key has missing values."""
         task = self.task_metadata
         declared = {"target": [task.target_column_name], "stratify_on": as_column_list(task.stratify_on)}
+        declared["multi_target"] = task.target_columns
         if self.temporal is not None:
             declared["temporal.on"] = [self.temporal.on]
             declared["temporal split columns"] = self.temporal.split_columns
@@ -895,9 +904,13 @@ class AbstractCuratedDataset(ABC):
                 "(`special_features`), which types it; leave it out of `_feature_types`."
             )
             raise DatasetDefinitionError(msg)
-        if self.problem_type != "regression" and self.target not in listed and self.target in df.columns:
+        class_targets = [self.target] if self.problem_type != "regression" else []
+        if self.multi_target is not None:
+            class_targets += [t.column for t in self.multi_target.targets[1:] if t.problem_type != "regression"]
+        class_targets = [c for c in class_targets if c not in listed and c in df.columns]
+        if class_targets:
             types = FeatureTypes(
-                categorical=(*types.categorical, self.target),
+                categorical=(*types.categorical, *class_targets),
                 string=types.string,
                 datetime=types.datetime,
                 ordinal=types.ordinal,
@@ -1915,8 +1928,31 @@ def _build_metadata(cls: type[AbstractCuratedDataset]) -> tuple[DatasetMetadataV
         scoring_columns=[c.to_task() for c in cls.scoring_columns],
         sample_weight=training_weight(cls),
         unit_weight=unit_weight(cls),
+        multi_target=_multi_target_metadata(cls),
     )
     return dataset, task
+
+
+def _multi_target_metadata(cls: type[AbstractCuratedDataset]) -> MultiTarget | None:
+    """The container's :class:`~data_foundry.schema.MultiTarget` of the definition's ``multi_target``, or None."""
+    declared = cls.multi_target
+    if declared is None:
+        return None
+    spec = declared.metric.spec()
+    for key in ("original", "reference", "definition", "reason"):
+        spec[key] = clean_text(spec[key]) if spec[key] else spec[key]
+    return MultiTarget(
+        targets=[
+            TargetColumn(
+                column=t.column,
+                problem_type=t.problem_type,
+                definition=clean_text(t.definition) if t.definition else None,
+            )
+            for t in declared.targets
+        ],
+        objective_metric=MetricSpec(**spec),
+        definition=clean_text(declared.definition),
+    )
 
 
 def metric_spec(metric: Metric, problem_type: str) -> MetricSpec:
@@ -2067,6 +2103,16 @@ def _validate_definition(cls: type[AbstractCuratedDataset]) -> None:  # noqa: C9
     if metric is not None and not isinstance(metric, Metric):
         fail("`metric` must be a `Metric` (`Metric.source(...)`, `Metric.stand_in(...)` or `Metric.fallback(...)`).")
     _validate_scoring_columns(cls, fail)
+    declared_set = getattr(cls, "multi_target", None)
+    if declared_set is not None:
+        if not isinstance(declared_set, TargetSet):
+            fail("`multi_target` must be a `TargetSet(targets=(Target(...), ...), metric=..., definition=...)`.")
+        first = declared_set.targets[0]
+        if hasattr(cls, "target") and (first.column, first.problem_type) != (cls.target, cls.problem_type):
+            fail(
+                f"`multi_target.targets[0]` must be the task's target ({cls.target!r}, {cls.problem_type!r}), got "
+                f"({first.column!r}, {first.problem_type!r})."
+            )
     from data_foundry.special import SpecialFeatureSpec  # noqa: PLC0415 - the kinds import this module
 
     specs = cls.special_features

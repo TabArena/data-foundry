@@ -164,6 +164,10 @@ class ProbeInput:
         metric: The declared metric (the ``objective_metric`` spec), or None (a format-1 container).
         scoring: The values of every scoring column, row by row of ``df`` (index 0 to n - 1), or None.
         target_note: How many rows without a target were dropped, or empty when none.
+        other_targets: The other columns of the task's target set (multi-target tasks), predicted with the target and
+            never features; empty for a single-target task.
+        multi_target: The task's target set (``schema.MultiTarget``: the targets with their types and the set's
+            metric), or None for a single-target task.
         feature_sample: The column sample ``sample_features`` drew, or None when every feature column is here.
     """
 
@@ -189,6 +193,8 @@ class ProbeInput:
     scoring: pd.DataFrame | None = None
     feature_sample: FeatureSample | None = None
     target_note: str = ""
+    other_targets: tuple[str, ...] = ()
+    multi_target: Any = None
 
     @property
     def features(self) -> list[str]:
@@ -429,6 +435,8 @@ def from_definition(
         raw=table,
         raw_rows=rows,
         raw_note=note,
+        other_targets=_other_targets(task),
+        multi_target=getattr(task, "multi_target", None),
         **_weight_and_metric(plan.df, task),
     )
     return without_missing_target(data)
@@ -486,9 +494,16 @@ def from_container(container: CuratedContainer, origin: str, *, encode_special: 
         scoring_cols=scoring,
         special_features=special,
         feature_cols=tuple(c for c in df.columns if c not in non_feature_columns(task)),
+        other_targets=_other_targets(task),
+        multi_target=getattr(task, "multi_target", None),
         **_weight_and_metric(container.dataset, task),
     )
     return without_missing_target(data)
+
+
+def _other_targets(task) -> tuple[str, ...]:
+    """The target set's columns after the task's target (multi-target tasks); empty otherwise."""
+    return tuple(getattr(task, "target_columns", [task.target_column_name])[1:])
 
 
 def built_container(name: str, root: Path | str) -> tuple[CuratedContainer, str]:
@@ -530,6 +545,8 @@ def from_built(container: CuratedContainer, origin: str, *, encode_special: bool
             time_on=task.time_on,
             origin=origin,
             feature_cols=tuple(c for c in container.dataset.columns if c not in non_feature_columns(task)),
+            other_targets=_other_targets(task),
+            multi_target=getattr(task, "multi_target", None),
         )
     )
 

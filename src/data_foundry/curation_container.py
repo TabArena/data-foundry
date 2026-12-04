@@ -74,7 +74,8 @@ NoIndentMetadata = [
 
 
 def non_feature_columns(task: Any) -> set[str]:
-    """The columns of a task that are never model inputs: the target, the group column(s) and, in format 2, the
+    """The columns of a task that are never model inputs: the target (every target of a target set,
+    :class:`~data_foundry.schema.MultiTarget`), the group column(s) and, in format 2, the
     scoring columns (:class:`~data_foundry.schema.ScoringColumn`: metric inputs, the training weight among them), the
     unit of a unit weight (:class:`~data_foundry.schema.UnitWeight`) and a time that dates the label, the task's
     ``time_on`` or the order inside a group (``time_of="label"``: the actor does not hold it at the prediction point).
@@ -82,6 +83,9 @@ def non_feature_columns(task: Any) -> set[str]:
     The one place that decides what a model may read: :func:`feature_columns` and the probes call it.
     """
     excluded = {task.target_column_name, *as_column_list(task.group_on)}
+    multi_target = getattr(task, "multi_target", None)
+    if multi_target is not None:  # every target of a target set, also when the single-target task is read
+        excluded.update(t.column for t in multi_target.targets)
     excluded.update(c.column for c in getattr(task, "scoring_columns", None) or ())
     excluded.update(as_column_list(getattr(task, "sample_weight", None)))
     unit = getattr(task, "unit_weight", None)
