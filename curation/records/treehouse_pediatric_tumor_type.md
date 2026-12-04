@@ -346,33 +346,43 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
 6. **Mark the record `Selection Bias`, as its rows are settled diagnoses of research cohorts with the rare diagnoses left out?**
 
    * **Raised (AI, 2026-12-01):** in a recheck against main's rules (the selection-bias pattern, the field check of a score and the use-case rule amended on 2026-11-11); decided alike with `sarcoma_methylation_classification` issue 7, `tcga_pancancer_tumor_type` issue 5 and `cns_tumor_methylation_classification` issue 4, opened today; nobody raised it before.
+   * **Updated (AI, 2026-12-04):** rewritten for the split of issue 1 (D, partner hospitals held out), with the class floor counted by hospital type and the label's source checked against the descriptor's full text; the earlier text quoted the split by patient.
    * **Problem:**
-     - 2,368 of the 3,256 datasets come from three research programmes (TARGET 1,337, St Jude 695, TCGA 336) whose tumours carry a settled, harmonised diagnosis, and the 84 rare diagnoses a tumour board meets (211 datasets) are dropped by the class floor, while the use case is a tumour whose diagnosis is uncertain.
-     - `fit_reason` names both gaps, but the record carries no `Selection Bias`, which the selection-bias pattern gives for "only typical or confirmed cases" and which all three siblings are asked to carry today[^sb6].
-   * **Background:** the label is the source's harmonised clinical diagnosis (histology, immunophenotype, cytogenetics), found by a work-up apart from the RNA-seq, so it is ground truth under the amended use-case rule and not a cross-check of the profile[^use6]. Treehouse's own clinical partner hospitals (11 studies, 300 datasets) are the rows nearest the use case, but their diagnoses are settled too.
-   * **Effect on the task:** none on the data; the scores hold for settled diagnoses of the 27 commoner types.
-   * **Experiments:** today's task probe (10,000 of the 54,573 features drawn at random, 30 splits):
+     - The class floor removes the clinic's tumours, not the research cohorts': it drops 116 of the 416 partner-hospital datasets (28%, 58 diagnoses) against 95 of the 3,061 research datasets (3%). Among the partners' dropped datasets are the open diagnoses a tumour board meets: `sarcoma` (6), `undifferentiated sarcoma NOS` (5), `acute leukemia` (5), and rare entities such as desmoplastic small round cell tumour, malignant peripheral nerve sheath tumour and inflammatory myofibroblastic tumour (3 to 4 each).
+     - So the five test sets score the partners' tumours of the 27 common classes only (300 datasets): the model always answers one of 27, so a tumour of any other diagnosis gets a wrong class with no way to say "none of these".
+     - Training comes from research programmes: 2,368 of the 3,256 datasets are TARGET (1,337), St. Jude (695) and TCGA (336), whose protocols enrol tumours with a confirmed diagnosis.
+     - Every row has a settled diagnosis, also at the partners; the uncertain moment the use case describes is not in the data.
+     - The record carries no `Selection Bias`, which the selection-bias pattern gives for "only typical or confirmed cases"[^sb6]; `tcga_pancancer_tumor_type` (2026-12-02) and `cns_tumor_methylation_classification` (2026-12-03) took it.
+   * **Background:**
+     - The label's source: the descriptor says only that "the diseases are harmonized" by named Treehouse authors, and that harmonised values "are determined by Treehouse researchers when they are not provided" (Beale et al. 2025, Metadata processing). It does not say where each sample's diagnosis comes from, nor describe any diagnosis assigned or changed from the expression; its expression map is used to check metadata such as library preparation. One clinical case is told: Treehouse's comparative analysis placed a teratoma with gliomas, and histology then confirmed glial features (Technical Validation); whether the compendium's label changed is not said.
+     - The work-up that usually sets these diagnoses reads many of the same genes on the same tumour: flow cytometry of surface markers for the leukaemias, staining for lineage markers in solid tumours, a fusion test (often RNA-seq) for alveolar rhabdomyosarcoma, Ewing and synovial sarcoma. 42 textbook lineage markers alone reach accuracy 0.929 against 0.965 with every gene (issue 4). The task therefore scores agreement with that work-up; a classifier in clinical use does the same[^use6].
+     - An earlier version of this issue called the label a work-up "apart from the RNA-seq"; the descriptor does not support that, and the overlap above stands against it.
+   * **Effect on the task:** the selected rows make the score easier by a measured factor; the split of issue 1 removes part of it.
 
-     | Measure | Value | Source |
-     |---|---|---|
-     | Log loss, selected linear / linear / LightGBM / random forest / class shares | 0.159 / 0.161 / 0.257 / 0.438 / 2.582 | task probe |
-     | Macro ROC AUC, linear | 0.999 (`solved` flag) | task probe |
-     | Datasets from TARGET, St. Jude and TCGA | 2,368 of 3,256 (73%) | clinical table |
-     | Rare diagnoses dropped by the floor | 84 diagnoses, 211 datasets | decision table |
+     | Rows scored | Split | Datasets | Log loss, linear | Source |
+     |---|---|---|---|---|
+     | Research cohorts | by patient (10 x 3) | 2,956 | 0.116 | issue 1 answer, with age and sex |
+     | Partner hospitals | by patient (10 x 3) | 300 | 0.443 | same run |
+     | Partner hospitals | D (5 sets) | 300 | 0.442 | same run |
+     | All rows | by patient, 30 splits | 3,256 | 0.161 (linear), 0.159 (selected linear) | task probe, 2026-12-03 |
+     | Partner hospitals | D, shipped | 300 | 0.507 (linear), 0.492 (selected linear) | task probe, 2026-12-03, genes only |
 
-   * **Unknown:** the field's figure for the same question (Comitani et al. 2023 report accuracy among several metrics on their own series) was not read for this recheck, so the field check stops at our own probe.
-   * **Consistency:** `sarcoma` and `lung_adenocarcinoma_metastasis` carry the marker with an approximate fit; `lung_cancer` was retired because the slide settles its label, which does not hold for a diagnosis from a full work-up[^tp11_6].
+     - Same tumours, either split: 0.443 and 0.442, so the gap between 0.16 and 0.49 is the case mix of the rows scored, not the split.
+     - What D leaves: settled labels only, the 27 common classes only (28% of the partners' tumours dropped), and four classes no partner sends (cervical, breast, melanoma, dysembryoplastic neuroepithelial tumour), which train but are never tested.
+   * **Unknown:** the field's figure for a clinic's series (Comitani et al. 2023 report 65.6% concordance with the pathologist on 163 prospective tumours of one hospital, any diagnosis; issue 1 answer) is on all diagnoses, so it is not comparable with a score on the 27 common ones.
+   * **Consistency:** `sarcoma` and `lung_adenocarcinoma_metastasis` carry the marker with an approximate fit; `lung_cancer` was retired because the slide settles its label[^tp11_6].
    * **Options:**
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | a | Approximate fit, no marker (implemented) | `fit_reason` names settled diagnoses and the dropped rare ones; no marker | no change | misses a concern the three siblings are asked to mark |
-     | b | Add `Selection Bias` | the marker, an Assessment line with the counts above, the field's figure added to the fit once read | same as the siblings; names the gap in the record | none found |
-     | c | Retire like `lung_cancer` | `No (Retired)`, `No Good Target / Scientific Discovery` | no task scored on settled cases only | the label comes from a separate work-up and expression diagnosis is in clinical use; departs from `sarcoma` |
+     | a | Approximate fit, no marker (implemented) | `fit_reason` names settled diagnoses and the dropped rare ones | no change | the 28% of the partners' tumours the floor drops goes unmarked; departs from the two siblings |
+     | b | Add `Selection Bias` | the marker; an Assessment line with the counts above; `fit_reason` names the closed set of 27 classes and the label's source as the descriptor gives it | same as `tcga_pancancer_tumor_type` and `cns_tumor_methylation_classification`; names the gap | the task stays closed-world |
+     | c | Retire like `lung_cancer` | `No (Retired)`, `No Good Target / Scientific Discovery` | no task scored on settled, common cases only | expression diagnosis is in clinical use and scores agreement with the work-up as such a classifier would; departs from the siblings |
+     | d | b, plus an "other diagnosis" class | b, and the diagnoses below the floor kept as one class (211 datasets, 116 of them the partners') | the test asks the open question a clinic has | a class of 84 unrelated diagnoses has no convention (TP-7) and no biology of its own; every sibling ships closed classes |
 
-   * **Recommendation:** b; a concern flag that leaves the verdict. **Decision:** a, b or c (decide alike with the three siblings)?
+   * **Recommendation:** b; a concern flag that leaves the verdict, decided as the two siblings were; the corrected label source goes into `fit_reason` and the curation notes either way. **Decision:** a, b, c or d?
 
-   **Notes for the AI:** on b, add `Selection Bias` to `decision_markers`, an Assessment line (2,368 of 3,256 from TARGET, St. Jude and TCGA; 84 diagnoses and 211 datasets below the floor; the task probe's log losses), the field's figure from Comitani et al. 2023 (PMC10033451) in `fit_reason` once read, a CC line and `Andrej` in `checked_by`. On c, `No (Retired)` with the marker and a CC line, `v2_path` cleared, the folder removed.
+   **Notes for the AI:** on b, add `Selection Bias` to `decision_markers`, an Assessment line (the floor drops 116 of 416 partner datasets and 95 of 3,061 research ones; 2,368 of 3,256 from TARGET, St. Jude and TCGA; the log losses above), a clause in `fit_reason` (27 common classes, settled labels) and the label-source sentence in the curation notes, a CC line. On c, `No (Retired)` with the marker and a CC line, `v2_path` cleared, the folder removed. On d, b plus an `other diagnosis` class in `_clean` from the diagnoses below the floor; re-run `dataset check` and the task probe.
 
    [^sb6]: **Selection bias** (selection.md, Patterns; Andrej, 2026-10-20): rows not drawn from the population the use
      case predicts for, such as only typical or confirmed cases (`sarcoma`), are marked `Selection Bias`; the verdict is
