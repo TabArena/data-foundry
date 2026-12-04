@@ -1,4 +1,4 @@
-"""Curated dataset definition for `sorel_20m_malicious_pe` (data-foundry v2). Evidence: README.md."""
+"""Curated dataset definition for `sorel_malicious_pe` (data-foundry v2). Evidence: README.md."""
 
 from __future__ import annotations
 
@@ -280,7 +280,7 @@ def decode_hashed_name(block: np.ndarray, names: tuple[str, ...]) -> list[str]:
     return [" / ".join(levels[p]) for p in patterns]
 
 
-class Sorel20mMaliciousPe(AbstractCuratedDataset):
+class SorelMaliciousPe(AbstractCuratedDataset):
     task_summary = TaskSummary(
         question=(
             "Is a Windows program file malicious, judged from its contents alone when a security vendor's telemetry "
@@ -326,7 +326,7 @@ class Sorel20mMaliciousPe(AbstractCuratedDataset):
     )
 
     # Dataset
-    unique_name = "sorel_20m_malicious_pe"
+    unique_name = "sorel_malicious_pe"
     domain = "technology & internet"
     sources = (
         Source(
@@ -355,7 +355,7 @@ class Sorel20mMaliciousPe(AbstractCuratedDataset):
     download_description = """
         We download the release's index `meta.db` (3.8 GB) and the EMBER feature LMDB `ember_features/data.mdb` (76.9 GB) from Sophos's public S3 bucket; no credentials are needed. The LMDB is downloaded whole: its pages lie in the order the entries were written, so the vectors of a sample are spread over the whole file. Not needed: the 515 GB `pe_metadata` LMDB, the 8 TB of malware binaries and the 172 GB `lightGBM-features` arrays (the same values without the SHA-256 or the time). `_prepare_raw_files` then reads the sampled vectors (4 to 40 minutes).
 
-        D=local-data-warehouse/sorel_20m_malicious_pe && mkdir -p $D/ember_features && cd $D
+        D=local-data-warehouse/sorel_malicious_pe && mkdir -p $D/ember_features && cd $D
         aws s3 cp --no-sign-request s3://sorel-20m/09-DEC-2020/processed-data/meta.db .
         aws s3 cp --no-sign-request s3://sorel-20m/09-DEC-2020/processed-data/ember_features/data.mdb ember_features/
         # or over https: https://sorel-20m.s3.amazonaws.com/09-DEC-2020/processed-data/meta.db (and .../ember_features/data.mdb)

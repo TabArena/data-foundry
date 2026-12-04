@@ -1,5 +1,5 @@
 ---
-unique_name: sorel_20m_malicious_pe
+unique_name: sorel_malicious_pe
 name: 'SOREL-20M: Sophos-ReversingLabs 20 million Windows PE malware dataset'
 checked_by:
 - Lennart
@@ -27,7 +27,7 @@ original_data_state: Database (or multiple to-be-joined tables)
 source_links:
 - https://github.com/sophos/SOREL-20M
 - https://arxiv.org/abs/2012.07634
-v2_path: datasets/_dev/tabarena-v0pt2/sorel_20m_malicious_pe/dataset.py
+v2_path: datasets/_dev/tabarena-v0pt2/sorel_malicious_pe/dataset.py
 type_adapter_id: curation-record-v1
 ---
 
@@ -50,11 +50,13 @@ Found by the data-scouting run of 2026-11-08 for the large-datasets review (wide
 
 CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of the large candidates, round 2, together with ember2024_malware_detection: the same task (static detection of Windows PE files) from another source, and neither is better data (SOREL-20M: 19.4M files of 2017-2019, vendor labels, EMBER v2 features; EMBER2024: 2.9M files of 2023-2024, open VirusTotal labels, EMBER v3 features), so both enter (principles.md, Tensions: same task, another source).
 
+CC (2026-12-04, Andrej): the dataset is renamed `sorel_malicious_pe` (was `sorel_20m_malicious_pe`): the source's name counts the release's 20 million files, while the task holds a fixed sixteenth of them, 1,251,351 files; the source stays cited as SOREL-20M.
+
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (made: the sample's text corrected, prefix 0 is 48.9% malicious against 50.5% for the release with about 40k extra benign training files from SHA-ordered batches of Jul-Aug 2017 and Jun-Jul 2018, test windows unaffected, EV-1; the feed rhythm of first_seen named in fit_reason, USE-8; the stated 0 and late values of header_coff_timestamp noted as kept, CLEAN-10; proposed: accept dataset_missing_value_sentinel, CLEAN-10; rebuttal round skipped, the briefs agreed on every fact); disputed: EV-1/USE-8 (the sample prefix), MET-5/MET-10/MET-11 (ROC AUC against partial AUC at max_fpr=1e-3, with SPLIT-10's gap), USE-6/USE-8 (first_seen to the minute); for the curator: issues 1-5. Priority 2: gap 0, use case 0, source +, shape +, risk - (use case: fit approximate, the 2-4 detection grey zone absent and the class mix set by collection; shape: 1.25M rows, 2,322 features; risk: unpublished labels, a SHA-ordered benign batch in the oldest train side, ROC AUC near ceiling).
 
 ## Review
 
-**Outcome:** added as `sorel_20m_malicious_pe` (`sorel_20m_malicious_pe_1m` until 2026-12-03, when the 90-day gap brought every train side under the 1M row budget). Sophos and ReversingLabs' SOREL-20M Windows executable files (a fixed sixteenth of the release: 1,251,351 files whose SHA-256 begins with 0, first seen from January 2017 to April 2019) with the release's EMBER version 2 vector and the first sighting, tested on three 30-day windows that tile the release's own test set, each training on every file first seen 90 days or more before it (since 2026-12-03; before, on every earlier file); the AI recommends shipping it after the panel's changes, which are made: the sample's description corrected (prefix 0 is 48.9% malicious against 50.5% for the release, about 40,000 extra benign training files from benign batches of July-August 2017 and June-July 2018; the test windows unaffected), the feed rhythm of the first sighting named in `fit_reason`, and the stated 0 and late values of `header_coff_timestamp` noted as kept.
+**Outcome:** added as `sorel_malicious_pe` (`sorel_20m_malicious_pe_1m` until 2026-12-03, when the 90-day gap brought every train side under the 1M row budget; renamed on 2026-12-04, since the task holds a sixteenth of the release, not its 20 million files). Sophos and ReversingLabs' SOREL-20M Windows executable files (a fixed sixteenth of the release: 1,251,351 files whose SHA-256 begins with 0, first seen from January 2017 to April 2019) with the release's EMBER version 2 vector and the first sighting, tested on three 30-day windows that tile the release's own test set, each training on every file first seen 90 days or more before it (since 2026-12-03; before, on every earlier file); the AI recommends shipping it after the panel's changes, which are made: the sample's description corrected (prefix 0 is 48.9% malicious against 50.5% for the release, about 40,000 extra benign training files from benign batches of July-August 2017 and June-July 2018; the test windows unaffected), the feed rhythm of the first sighting named in `fit_reason`, and the stated 0 and late values of `header_coff_timestamp` noted as kept.
 
 ```text
 Verdict: ship after changes (made).
@@ -133,7 +135,7 @@ Record field: original_source `Company` against `Other` in the definition (Sopho
 **Decision:** the length of the gap: keep D (90 days), or B (30 days, the four-week minimum, which leaves some labels unknown)?
 
 **Notes for the AI:** on B, set `gap=30` in `TemporalSplits`; the newest train side is then 1,084,828 files, over the 1M
-budget, so the folder and `unique_name` go back to `sorel_20m_malicious_pe_1m`; rewrite `task_summary.split` and the
+budget, so the folder and `unique_name` become `sorel_malicious_pe_1m`; rewrite `task_summary.split` and the
 splits comment, re-run `dataset check`.
 
 [^h-split12]: **SPLIT-12** (Should): the curator signs off on the horizon and the test windows of every new temporal
