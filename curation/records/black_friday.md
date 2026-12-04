@@ -9,6 +9,7 @@ decision_markers:
 collections:
 - TabSTAR
 - TabArena Reject
+- ScoringBench (univariate)
 source_links:
 - https://www.openml.org/search?type=data&id=41540
 - https://www.kaggle.com/datasets/sdolezel/black-friday

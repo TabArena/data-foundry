@@ -1,5 +1,161 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-01, danish_ed_triage_30day_mortality: the 2010 cohort as training rows (no container built)
+
+- The 2010 cohort (5,634 rows) trains in every split and is never tested; the 2013 cohort stays the test data
+  with the same random 3 x 3 folds (custom `_make_splits`); `triage_system` (HAPT or DEPT) is a new column. 11,471
+  rows, 16 features. README regenerated; `dataset check` 0 errors, `splits_rows_never_tested` accepted.
+
+## 2026-12-01, pips2_clinician_survival_predictions: the FPN prediction leaves the features (no container built)
+
+- `fpn_survival_30d`, the Feliu Prognostic Nomogram's predicted 30-day survival, joins the dropped columns as a
+  fitted model's prediction, under the same reason as PiPS-A and PiPS-B: 37 features. README regenerated;
+  `dataset check` 0 errors, 0 warnings.
+
+## 2026-12-01, second-round marks (Lennart) on PR #169's five datasets (no container built)
+
+- international_stroke_trial_outcome: `country` stays a feature (Andrej's decision confirmed), its note extended
+  (worth 0.02 log loss, 84% on the dependency boundary); `use_case` corrected (the randomisation program computes the
+  subtype); the trial's selection named; the false quote in `grouping.definition` replaced by the paper's line; stale
+  numbers corrected; the Anomaly bullet removed. Rows, split and metric unchanged; `dataset check` 0 errors, 0 warnings.
+- nhamcs_ed_death_after_triage: a sixth test window, 2017, on 39.5% of the rows by a second SPLIT-14 exception
+  (windows 2017-2022); the 22 chronic-condition boxes and their count leave the inputs (LEAK-10: no source places
+  them at the triage desk), 27 inputs; "Cardiopulmonary resuscitation" added to the arrest reasons, truncated reason
+  labels carry their code, temperatures of 107 F or more set missing; source year 2017. Rows unchanged (112,603, 408
+  deaths); logistic regression 21-33% below the triage level's rates in log loss on six windows; `dataset check`
+  0 errors, 3 warnings as before.
+- ed_uti_urine_culture_prediction: `Selection Bias` and `Data Quality Issue` removed from the record; `ams` ships as a
+  present-only flag, its "0" stops being recorded inside the test period; registration codes "Unknown" and "Patient
+  Refused" set to missing; the agreed text corrections. `dataset check` 0 errors, 0 warnings; task probe ROC AUC 0.889.
+- pips2_clinician_survival_predictions: the landmark moves from day 3 to day 4; the join places patients 828, 909 and
+  449 by two new rules (identical release rows, a single-field near match), and the ambiguous pair 406 / 512 is kept
+  with the two joined inputs missing (USE-7): 1,722 rows, bands 296 / 601 / 825. Published scores have one reason:
+  bedside points scores (PaP, FPN, PPI) in, fitted models' predictions (PiPS-A, PiPS-B) out (CLEAN-6). Log loss
+  declared the fallback (same score); what UCL holds and was not requested stated in `splits_comment` and `fit_reason`;
+  logistic regression 0.757 against 0.831 for the clinician-only fit, 30 of 30 splits. `dataset check` 0 errors,
+  0 warnings.
+- danish_ed_triage_30day_mortality (rows downloaded by hand from Dryad, hashes as recorded): ships the 2013 TRIAGE
+  cohort only, after the 2010-to-2013 stationary-relation test read not flat in log loss for LightGBM, logistic
+  regression and TabPFN v3.5 (gaps 19, 35 and 25 floors; about two thirds the base rate) and 2010's latest-admission
+  selection measured at an estimated 12-45% of the death-rate gap. Patients with at least two of the eight blood
+  tests, one prediction point once the panel is back: 5,837 rows, 233 deaths, random 3 x 3 folds; `cohort_year` and
+  the 2010-only steps gone, sodium rounding kept, impossible cells set missing (CLEAN-11), the record's `Selection
+  Bias` marker removed. Logistic regression 21-29% below the triage levels' rates on 9 of 9 splits; `dataset check`
+  0 errors, 0 warnings; leak, task and hidden-groups probes clean.
+
+## 2026-12-01, review marks: ed_uti_urine_culture_prediction issue 1 (no container built)
+
+- The 26% cut stays; the rows bullet names the early extraction defect and its measured size (record marker
+  `Data Quality Issue`). README regenerated; `dataset check` 0 errors, 0 warnings.
+
+## 2026-12-01, review marks: ed_uti_urine_culture_prediction (no container built)
+
+- `UTI_diag`, the provider's diagnosis, is no longer an input: the prediction point is the urinalysis result, the
+  paper's task. 177 features. README regenerated; `dataset check` 0 errors, 0 warnings.
+
+## 2026-11-30, review marks, round 5: international_stroke_trial_outcome (no container built)
+
+- The six-month outcome has three ordered classes, dead, dependent and independent (not recovered and recovered
+  merged), with `country` kept; the notes' model numbers recomputed. README regenerated; `dataset check` 0 errors,
+  0 warnings.
+
+## 2026-11-30, review marks, round 4: danish_ed_triage_30day_mortality (no container built)
+
+- The 1,565 presentations with an incomplete blood panel are added, their missing tests missing: 12,430 rows, 574
+  deaths. `cohort_year` stays a feature, its note now naming the triage system and the limitation. README
+  regenerated; `dataset check` 0 errors, 0 warnings.
+
+## 2026-11-30, review marks, round 3: nhamcs_ed_death_after_triage and pips2_clinician_survival_predictions (no container built)
+
+- `nhamcs_ed_death_after_triage`: five yearly test windows, 2018-2022; the 2018 window trains on 49.996% of the
+  visits by the curator's exception (accepted `splits_train_under_half`).
+- `pips2_clinician_survival_predictions`: a 72-hour landmark (patients alive on day 3; 76 earlier deaths leave) and
+  the target `survival_band` (days 3-13, weeks 14-55, months or more), multiclass, log loss: 1,748 rows. README
+  regenerated; `dataset check` 0 errors, 0 warnings.
+
+## 2026-11-30, review marks: nhamcs_ed_death_after_triage (no container built)
+
+- The 3,128 visits transferred to another or a psychiatric hospital (`TRANOTH`, `TRANPSYC`) leave the task as outcome
+  unknown: 112,603 visits, 408 deaths. Counts, target note, TP-4 figures and the 2018 train share rewritten;
+  `dataset check` 0 errors, the same 3 warnings.
+
+## 2026-11-30, review marks: danish_ed_triage_30day_mortality and pips2_clinician_survival_predictions (no container built)
+
+- `danish_ed_triage_30day_mortality`: metric log loss from context instead of the ROC AUC fallback (the triage
+  decision acts on absolute risk bands); README regenerated.
+- `pips2_clinician_survival_predictions`: metric log loss from context instead of the ROC AUC fallback; the forced
+  random split's limitation written into `splits_comment` and the summary; two inputs, `on_anticancer_treatment` and
+  `agreed_survival_estimate`, joined by content from the PiPS2 validation release (doi:10.5522/04/13117589, a new
+  `part` source and raw file), 5 patients who cannot be placed dropped: 1,824 rows, 38 features. `dataset check`
+  0 errors, 0 warnings for both.
+
+## 2026-11-30, danish_ed_triage_30day_mortality: download recipe without a local path
+
+- `download_description` (and the README) name the browser's download folder as `<download folder>` instead of one
+  machine's path. Definition otherwise unchanged; no container built.
+
+## 2026-11-30, ed_uti_urine_culture_prediction added (no container built)
+
+- New folder `ed_uti_urine_culture_prediction`: the minimal data set of Taylor et al. 2018 (PLOS ONE supplement on
+  figshare, CC BY 4.0), 57,861 adult ED visits with a urine culture at four EDs of one US health system (2013-2016),
+  predicting a positive culture (27.5%) from the provider's UTI diagnosis (the input the task corrects), the
+  urinalysis, symptoms and exam, vitals and labs as the authors' five-level codes, past diagnoses and outpatient
+  medication classes; nine windows of 3,200 visits on a visit order rebuilt from the file (L-ORDER.windows, the
+  ICD-9 to ICD-10 switch as a dated check), ROC AUC from the source. Dropped: the treatment, disposition and
+  outpatient anti-infective columns, the identifiers (`PATID` keys no patient), the identical vital copies, 1,624
+  exact duplicates and the first 26% of each block, whose culture labels are incomplete. Record set to
+  `Time: Inferred` and `Non-IID (Temporal)`. Reviewed by the full panel; six issues and the horizon for the curator
+  (the row cut, the diagnosis as input, the rebuilt order, the medication classes, the metric, `Selection Bias`), in
+  the record's `## Review`.
+
+## 2026-11-30, nhamcs_ed_death_after_triage added (no container built)
+
+- New folder `nhamcs_ed_death_after_triage`: NCHS's National Hospital Ambulatory Medical Care Survey, emergency
+  department public-use files 2014-2022 (US federal data, NCHS use restrictions), 115,731 visits with a triage level
+  (1-5) predicting death in the ED or in this hospital (408 deaths, 0.35%) from the triage nurse's level (the input the
+  model corrects) and the other triage-time items: first vital signs, pain score, five reasons for visit, demographics,
+  arrival, payer and the 22 chronic-condition boxes; every post-triage item left out. Visits dead on arrival, admitted
+  visits with an unknown discharge status and visits without a triage level dropped; transfers to another hospital
+  count as alive under the stated target. Zero vital signs outside arrest and vitals typed into the wrong field set
+  missing; missing vitals kept with `Class-dependent Recording` on the record. Four yearly test windows 2019-2022
+  (L-ORDER.windows), log loss declared from context. Reviewed by the full panel; three issues for the curator (the
+  transfers, the chronic block, a 2018 window by exception) and the horizon, in the record's `## Review`.
+
+## 2026-11-30, pips2_clinician_survival_predictions added (no container built)
+
+- New folder `pips2_clinician_survival_predictions`: the Prognosis in Palliative care Study II file of Stone et al.
+  2021 (UCL Research Data Repository, CC0), 1,829 adults with incurable cancer newly referred to 27 palliative care
+  services in England and Wales (2016-2018), predicting death within 30 days of entry (39.3%) from the clinician's
+  own survival estimate (the input the model corrects), the findings at referral and three published prognostic
+  scores (PaP, FPN, PPI); random patients on the forced leaf L-PLACE.random (sites and dates not in the file), ROC
+  AUC as the fallback metric. Three patients without an estimate and one censored on day 4 dropped; three
+  impossible LDH values, their FPN survival and a white count of 0 set missing; the blood gap and bloods drawn up to
+  72 hours after entry kept with a note and `Class-dependent Recording` on the record. Reviewed by the full panel;
+  four issues for the curator (the bloods, log loss over ROC AUC, the 30-day horizon, the forced split and a request
+  to the data owner), in the record's `## Review`.
+- `split_tree.md`: pips2_clinician_survival_predictions added as the third example of L-PLACE.random.
+
+## 2026-11-30, danish_ed_triage_30day_mortality added (no container built)
+
+- New folder `danish_ed_triage_30day_mortality`: Kristensen et al. 2017 (Dryad, CC0), 10,865 presentations to the
+  emergency department of Nordsjaelland University Hospital in two cohorts (2009-10 and 2013) with 30-day death from
+  the civil registry (4.6%), from the triage level, age, sex, four vital signs, the eight-test routine blood panel and
+  the cohort's year; the paper's analysis set (2010 rebuilds exactly, 2013 has 5,494 of the paper's 5,738 rows); stay,
+  intensive care and readmission are non-features; 2010 potassium and creatinine and all sodium rounded to the
+  laboratory's resolution (`Class-dependent Recording`); random 3 x 3 folds tagged forced from temporal
+  (L-FORCED.random), ROC AUC as the fallback. Record set to `Time: Dated` and `Dated Event Log`. Reviewed by the full panel; three issues for the
+  curator (`cohort_year` a feature or not, log loss from context, the forced split's questions for a person), in the
+  record's `## Review`.
+
+## 2026-11-30, international_stroke_trial_outcome added (no container built)
+
+- New folder `international_stroke_trial_outcome`: the International Stroke Trial (IST-1) corrected file, 19,285
+  patients randomised 1991-1996 at 464 hospitals in 36 countries, with the six-month outcome in four ordered classes
+  (dead, dependent, not recovered, recovered) from the 27 fields of the randomisation form; split by whole hospitals
+  (3 x 3, `UnseenGroup`), log loss as the fallback metric. The 14-day and six-month forms and the trial's predicted
+  probabilities are left out; the infarct on CT is missing without a CT; `Outdated` on the record (care before
+  thrombolysis and thrombectomy). Reviewed by the full panel; one issue for the curator (four classes or
+  dead-or-dependent), in the record's `## Review`.
 ## 2026-12-01, raman_adenine_interlaboratory grouped by the solution, not the laboratory (no container built)
 
 - The warm start of review issue 6 declared the laboratory as the group, so every fold had a group on both sides
@@ -253,6 +409,7 @@
   the definition's design, the review panel's report and every measured number, so neither starts from scratch if
   it is taken up again.
 
+||||||| 512f8b6c
 ## 2026-11-30, later rows that tell a test row's label: the LEAK-9 sweep (issue #164; no container built)
 
 - A new probe, `data-foundry probe later-rows`, reads each temporal dataset's shipped frame with no model: does a

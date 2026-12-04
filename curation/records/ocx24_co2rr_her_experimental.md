@@ -12,6 +12,7 @@ tags:
 - 'Time: Dated'
 - 'Entities: Recur'
 - Tiny Data
+- Multi-target
 original_source: Github
 year: '2024'
 domain: chemistry & material science
@@ -43,3 +44,5 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 9: "" ().
 - OCx24: Open Catalyst Experiments 2024 (CO2RR and HER experimental data): note group: 'CO2RR yields, OCx24'; faradaic efficiencies / product yields of CO2 electroreduction and HER on 572 synthesized samples (441 gas diffusion electrodes), with XRF/XRD characterisation and computed descriptors; access: open (CC BY 4.0); the paper's use: listed in the curator's note (no paper use); remarks: The note's link (src/fairchem/applications/ocx/data) now returns 404; the data moved under packages/fairchem-applications/. Small experimental n; computational screening table (1.5 GB) is simulated.
+
+**Multi-target (AI, 2026-12-02):** the CO2RR table also carries a multi-target task: cell voltage and the faradaic efficiencies `fe_h2`, `fe_co`, `fe_ch4`, `fe_c2h4`, `fe_liquid` per electrode and current density. The efficiencies are shares of one current and compete (H2 against CO), and selectivity trades off against voltage, so a joint predictive distribution matters for choosing a catalyst. Found again by a web search for multi-target tasks; no separate record.

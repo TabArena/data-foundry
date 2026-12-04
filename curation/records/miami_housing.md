@@ -16,6 +16,8 @@ tags:
 - 'Time: Dated'
 - 'Entities: Recur'
 - Dated Event Log
+collections:
+- ScoringBench (univariate)
 original_source: OpenML
 year: '2021'
 collection_period: '2016'

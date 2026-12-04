@@ -56,6 +56,8 @@ CC (2026-11-30, Andrej): issue 1: the three deaths without a date stay out (as i
 
 **Assessment (AI, 2026-11-30):** for issue 5 (Andrej asked for a target of no death, head-injury death and bleeding death), the outcome form's main cause of the 3,076 deaths within 28 days: head injury 1,224 (39.8%), bleeding 1,063 (34.6%), multi organ failure 442 (14.4%), other 266 (8.6%), pulmonary embolism 39, myocardial infarction 29, stroke 13; every death has a cause, 'other' holds sepsis, ARDS, mixed causes and 14 'Missing data'. LightGBM, 3 folds x 3 repeats: the binary task 0.840 ROC AUC; four classes (alive, head injury, bleeding, other death) log loss 0.451 against 0.593 for the constant, all-cause death read off it 0.839, head injury against the rest 0.920, bleeding 0.808, other 0.722; three classes with the 789 other deaths dropped score all-cause death 0.863 on the rows left, a selection on the outcome. Issue 5 stays open with the options.
 
+CC (2026-12-01, Lennart): Transfers: labelled No here because the trial's protocol fixes the endpoint (death in hospital within 28 days), so a patient transferred alive is No by the source's own label; nhamcs_ed_death_after_triage drops its transfers instead, as NHAMCS has no source label after a transfer and the outcome is unknown (USE-5). The precedent line agreed in nhamcs_ed_death_after_triage's second review round (issue 9, row 9).
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it after the panel's changes, which are made. The data are the CRASH-2

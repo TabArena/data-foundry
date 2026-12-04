@@ -9,6 +9,7 @@ decision_markers:
 - Time-series (Classification)
 collections:
 - TabArena Reject
+- ScoringBench (univariate)
 source_links:
 - https://catalog.data.gov/dataset/phm-2008-challenge-d1f2b
 - https://www.openml.org/d/42821

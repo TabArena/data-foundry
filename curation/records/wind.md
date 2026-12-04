@@ -13,6 +13,7 @@ tags:
 collections:
 - TabArena Reject
 - TabSTAR
+- ScoringBench (univariate)
 year: '1978'
 source_links:
 - https://www.openml.org/d/847

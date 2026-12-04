@@ -13,6 +13,7 @@ tags:
 collections:
 - TabArena Reject
 - TabSTAR
+- ScoringBench (univariate)
 domain: medical & healthcare
 required_split:
 - Grouped (NON-IID)

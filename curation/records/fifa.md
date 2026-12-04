@@ -7,6 +7,7 @@ decision_markers:
 - Duplicate
 collections:
 - MulTaBench
+- ScoringBench (univariate)
 original_source: Kaggle
 year: '2022'
 required_split:

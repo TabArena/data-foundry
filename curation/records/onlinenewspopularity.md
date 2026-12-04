@@ -22,6 +22,7 @@ collections:
 - TabSTAR
 - AutoML_MM
 - MulTaBench
+- ScoringBench (univariate)
 original_source: UCI
 year: '2015'
 collection_period: Jan 2013 - Dec 2014

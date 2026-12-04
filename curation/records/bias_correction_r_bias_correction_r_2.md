@@ -15,6 +15,7 @@ tags:
 - Panel Data
 collections:
 - TabArena Reject
+- ScoringBench (univariate)
 original_source: UCI
 year: '2020'
 collection_period: 2013-2017

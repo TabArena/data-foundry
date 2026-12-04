@@ -10,6 +10,8 @@ tags:
 - Experimental Results
 - 'Samples: No Time Dimension'
 - 'Entities: Recur'
+collections:
+- ScoringBench (multivariate)
 original_source: Other
 year: '2021'
 domain: technology & internet

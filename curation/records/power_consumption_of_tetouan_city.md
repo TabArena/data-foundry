@@ -9,6 +9,7 @@ decision_markers:
 - Time-series (Classification)
 collections:
 - New (BeyondArena)
+- ScoringBench (multivariate)
 source_links:
 - https://doi.org/10.24432/C5B034
 source_row: 310

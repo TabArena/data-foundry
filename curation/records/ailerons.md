@@ -4,6 +4,8 @@ name: ailerons
 suggestion: 'No'
 decision_markers:
 - Robotics (RL)
+collections:
+- ScoringBench (univariate)
 year: '? (2014)'
 required_split:
 - Temporal (NON-IID)

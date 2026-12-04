@@ -10,6 +10,7 @@ tags:
 - Non-IID (Temporal)
 collections:
 - TabArena Reject
+- ScoringBench (univariate)
 year: '2012'
 source_links:
 - https://www.openml.org/search?type=data&sort=runs&id=4352

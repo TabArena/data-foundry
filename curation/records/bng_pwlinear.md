@@ -4,6 +4,8 @@ name: BNG(pwLinear)
 suggestion: 'No'
 decision_markers:
 - AHDS (Artifical/Handmade/Deterministic/Simulated)
+collections:
+- ScoringBench (univariate)
 year: '?'
 required_split:
 - '?'

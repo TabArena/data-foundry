@@ -359,7 +359,7 @@ hospital, region, site, laboratory or network column; the enough-groups check)_
     yet.
   - no → **Random · `ForcedIIDFromGrouped` (one place, the transfer untested)** [L-PLACE.random]. Random; the transfer
     to another place stays untested, as the group basis says. Examples: deafness_gene_carrier_hearing_loss,
-    pheochromocytoma_paraganglioma_metastasis.
+    pheochromocytoma_paraganglioma_metastasis, pips2_clinician_survival_predictions.
 
 ## Fill-in step
 

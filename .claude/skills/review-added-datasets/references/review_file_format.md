@@ -77,7 +77,8 @@ that dataset's own record, never only a line in another dataset's issue or answe
 
 1. The bullets of [writing.md](../../knowledge-curation/references/writing.md) ("Questions and issues for the
    curator"), each opened by its bold lead: `**Problem:**` (at most three sub-bullets of one sentence each), the
-   optional `**Background:**`, `**Effect on the task:**`,
+   optional `**Trade-off:**` (when the options weigh realism against leak risk), `**Background:**`,
+   `**Effect on the task:**`,
    `**Experiments:**`, `**Consistency:**`, `**Panel:**`, `**Unknown:**` (and any other bold lead that helps), then
    `**Options:**` with its table and `**Recommendation:**`, which ends with `**Decision:**` and the question. No
    paragraph of prose outside a bullet.

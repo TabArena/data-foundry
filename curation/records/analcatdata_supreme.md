@@ -11,6 +11,7 @@ tags:
 collections:
 - TabArena Reject
 - TabSTAR
+- ScoringBench (univariate)
 original_source: Other
 year: '2003'
 domain: social science

@@ -12,6 +12,7 @@ tags:
 - New IID
 collections:
 - TabSTAR
+- ScoringBench (univariate)
 source_links:
 - https://www.openml.org/search?type=data&id=42730
 source_row: 501

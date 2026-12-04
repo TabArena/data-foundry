@@ -12,6 +12,7 @@ tags:
 - AI-Filled (Verify)
 collections:
 - TabArena Reject
+- ScoringBench (univariate)
 year: '2021'
 domain: Other
 required_split:
