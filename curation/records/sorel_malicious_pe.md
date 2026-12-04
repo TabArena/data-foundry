@@ -52,6 +52,8 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 CC (2026-12-04, Andrej): the dataset is renamed `sorel_malicious_pe` (was `sorel_20m_malicious_pe`): the source's name counts the release's 20 million files, while the task holds a fixed sixteenth of them, 1,251,351 files; the source stays cited as SOREL-20M.
 
+CC (2026-12-04, Andrej): the test windows are signed off with the 90-day gap (review H, length of the gap, D); the definition is unchanged.
+
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (made: the sample's text corrected, prefix 0 is 48.9% malicious against 50.5% for the release with about 40k extra benign training files from SHA-ordered batches of Jul-Aug 2017 and Jun-Jul 2018, test windows unaffected, EV-1; the feed rhythm of first_seen named in fit_reason, USE-8; the stated 0 and late values of header_coff_timestamp noted as kept, CLEAN-10; proposed: accept dataset_missing_value_sentinel, CLEAN-10; rebuttal round skipped, the briefs agreed on every fact); disputed: EV-1/USE-8 (the sample prefix), MET-5/MET-10/MET-11 (ROC AUC against partial AUC at max_fpr=1e-3, with SPLIT-10's gap), USE-6/USE-8 (first_seen to the minute); for the curator: issues 1-5. Priority 2: gap 0, use case 0, source +, shape +, risk - (use case: fit approximate, the 2-4 detection grey zone absent and the class mix set by collection; shape: 1.25M rows, 2,322 features; risk: unpublished labels, a SHA-ordered benign batch in the oldest train side, ROC AUC near ceiling).
 
 ## Review
@@ -70,14 +72,14 @@ Record field: original_source `Company` against `Other` in the definition (Sopho
 
 **Priority 2:** from screening; the largest public table for static malware detection, but 97% of the vector is hashed bins or histograms, the labels come from undisclosed internal sources, and the task sits near its ceiling (ROC AUC 0.997). Factors: gap 0, use case 0, source +, shape +, risk -.
 
-**Main points:** Five calls: keep the SHA-256 prefix 0 sample with its corrected text or switch to an in-band prefix; ROC AUC or a partial ROC AUC up to a 0.1% false positive rate; the first sighting to the minute or to the day; the hashed blocks as plain columns; and whether to accept the missing-value-sentinel warning with the builder's text. Since the port onto main (2026-12-01): sign off the test windows (H). Decided 2026-12-03 in principle: H, a gap is required where some training labels would not yet be known (90 days implemented, its length for the curator). Recheck (2026-12-01, for Andrej): issue 6 (near copies across the windows); a consistency check on issue 2 (the metric under today's weighing rule) and an answer on issue 5 (the -1 values checked on the data).
+**Main points:** Five calls: keep the SHA-256 prefix 0 sample with its corrected text or switch to an in-band prefix; ROC AUC or a partial ROC AUC up to a 0.1% false positive rate; the first sighting to the minute or to the day; the hashed blocks as plain columns; and whether to accept the missing-value-sentinel warning with the builder's text. Since the port onto main (2026-12-01): sign off the test windows (H). Decided: H, a gap is required where some training labels would not yet be known (2026-12-03), and it stays 90 days (D, 2026-12-04). Recheck (2026-12-01, for Andrej): issue 6 (near copies across the windows); a consistency check on issue 2 (the metric under today's weighing rule) and an answer on issue 5 (the -1 values checked on the data).
 
 **Horizon:**
 
-* **Verdict:** three 30-day windows of the release's test set after a 90-day gap (since 2026-12-03, Andrej's principle
-  that a gap is required where some training labels would not yet be known; the 90 days inferred, the source gives no
-  delay); opened by the AI on 2026-12-01 in the port onto main, because the curator signs off the windows of every new
-  temporal dataset and the source gives no refit cadence[^h-split12].
+* **Verdict:** three 30-day windows of the release's test set after a 90-day gap, signed off by Andrej on 2026-12-04
+  (the gap since 2026-12-03, his principle that a gap is required where some training labels would not yet be known;
+  the 90 days inferred, the source gives no delay); opened by the AI on 2026-12-01 in the port onto main, because the
+  curator signs off the windows of every new temporal dataset and the source gives no refit cadence[^h-split12].
 * **Length:** 30 days stands for a monthly refit of the detector; the release has one test set of 88 days after a
   validation set of 43 days (its config.py) and names no refit cadence, so the length is ours. The three windows
   together are the release's test set.
@@ -132,11 +134,7 @@ Record field: original_source `Company` against `Other` in the definition (Sopho
    - With every train side under 1M files, the definition's row-budget check asks for the dataset whole: the folder and name are now `sorel_20m_malicious_pe` (was `sorel_20m_malicious_pe_1m`), no train side is sub-sampled, and `dataset check` passes (below).
 
 **Resolved (2026-12-03, Andrej):** discuss, his principle: a task where some training labels would not yet be known at a window's start does not ship without a gap, and where the source gives no delay the gap is inferred from the realistic one (option D). The gap: 90 days, from the timing of antivirus detections and the sibling's 90-day label pull for the same five-engine rule (the Answer). `dataset.py`: `TemporalSplits(window=30, unit="days", cutoffs=(...), gap=90)`, the task summary's split and changes text, the splits comment, the sample note and the ember2024 note; the folder and `unique_name` lose `_1m` (every side is under the row budget); README rebuilt.
-**Decision:** the length of the gap: keep D (90 days), or B (30 days, the four-week minimum, which leaves some labels unknown)?
-
-**Notes for the AI:** on B, set `gap=30` in `TemporalSplits`; the newest train side is then 1,084,828 files, over the 1M
-budget, so the folder and `unique_name` become `sorel_malicious_pe_1m`; rewrite `task_summary.split` and the
-splits comment, re-run `dataset check`.
+**Resolved (2026-12-04, Andrej):** D, the gap stays 90 days; the windows are signed off. No change to `dataset.py`.
 
 [^h-split12]: **SPLIT-12** (Should): the curator signs off on the horizon and the test windows of every new temporal
   dataset.
