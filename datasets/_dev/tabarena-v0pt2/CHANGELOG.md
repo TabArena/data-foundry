@@ -1,5 +1,29 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-04, `raman_rruff_mineral_raw` added; `raman_serum_prostate_cancer` built and withdrawn (no container built)
+
+- Added `raman_rruff_mineral_raw`: the mineral species of an unknown specimen from one raw Raman spectrum of the
+  RRUFF reference library, rebuilt from rruff.info rather than from the third-party bundle the benchmark RamanBench
+  uses, which carries no specimen id at all. 3,794 spectra of 608 specimens over 75 species against that bundle's
+  1,162 and 79; 451 intensities from 200 to 1,100 cm-1 in steps of 2 and nothing else; `log_loss`;
+  `TimeBasis("Timeless")`; `split_leaf = "L-EXP.item"`.
+- Grouped on `specimen`: RRUFF names a measurement by the accession number with an index attached, so `R050173-4`
+  and `R050016_a` are measurements of one crystal; the name is cut at the first `-` or `_` and the group is the
+  crystal, 3 repeats of 3 folds. Grouping on the measurement name instead put rotations of one crystal on both
+  sides of a split.
+- Settled in the review (Andrej, 2026-12-03 and 2026-12-04): the laser wavelength is not a feature, since a user
+  identifying an unknown spectrum may not have the acquisition settings beside it; the species kept are those with
+  at least five specimens; the thin classes that rung brings are accepted (the classes holding fewer than five rows
+  in a test fold are 3.9% of its rows and carry 7.7% of its log loss, between `micro_mass` and `mic`); the metric
+  and the split checked; verdict ship.
+- Accepted warning: `task_stratify_high_cardinality` — the stratification column is the target itself, and the
+  check fires above 50 distinct values.
+- `raman_serum_prostate_cancer` was added, built, checked and withdrawn in the same round (verdict dont): the folder
+  is removed and its `v2_path` cleared, and the record stays `TBD -> 2nd Tier` with `Selection Bias`, `Too Small`
+  and `Available on Request` while the paper's full 424-participant cohort is requested. Two of its three class
+  pairings are separable from six numbers describing the recording alone, with no spectral shape, because the
+  controls were recruited at a check-up centre and the patients in urology.
+
 ## 2026-11-30, later rows that tell a test row's label: the LEAK-9 sweep (issue #164; no container built)
 
 - A new probe, `data-foundry probe later-rows`, reads each temporal dataset's shipped frame with no model: does a
