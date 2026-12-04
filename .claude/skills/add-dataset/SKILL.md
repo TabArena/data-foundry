@@ -67,9 +67,10 @@ Stop at that point and hand it back, whether you noticed it at Step 1 or after a
 * **Report it as blocked** in the hand-over, and name it in the `/review-added-datasets --names` line with the rest
   of the round (below). A batch over a collection also names, in the hand-over, the records of that collection the
   curator accepted and this round did not add, with one reason each: the queue is invisible otherwise, which is how
-  two accepted Raman datasets waited ten days for a question (the review page's Summary names them too). A dataset that stops here and is not on the round's page is a dataset the curator never
-  sees: `freddie_mac_single_family_lgd` (2026-11-30) drafted 32 `TODO(verify)` markers behind a Clarity
-  sign-in, and the round reported it as added.
+  two accepted Raman datasets waited ten days for a question (the review page's Summary names them too). A dataset
+  that stops here and is not on the round's page is a dataset the curator never sees:
+  `freddie_mac_single_family_lgd` (2026-11-30) drafted 32 `TODO(verify)` markers behind a Clarity sign-in, and the
+  round reported it as added.
 
 ## Step 0: Gather inputs and claim
 
