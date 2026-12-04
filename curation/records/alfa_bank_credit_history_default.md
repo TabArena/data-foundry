@@ -523,14 +523,21 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
      | A | Keep (implemented) | as now, with the note | the model-based reading follows the applicants; the newest data is the deployment period | immaturity cannot be ruled out |
-     | B | Cut from id 2,850,000 | the newest two periods (pooled z -3.2) go; the windows move back 150,000 | no flagged period left | the oldest window trains on about 47% (estimated, not run), deeper under the floor; no fact shows the labels immature |
-     | C | A gap | issue 3's B | partly guards immature labels | issue 3's cons |
+     | B | Cut from id 2,850,000 | the newest two periods (pooled z -3.2) go; the windows move back 150,000 | no flagged period left | the oldest window trains on about 48% of the remaining applications (estimated from the 2026-12-03 windows, not run), under the floor of half, so a floor exception; no fact shows the labels immature |
 
-   * **Recommendation:** A: the measurement points to the applicants and nothing can show immaturity; B costs the floor without a fact. **Decision:** A, B or C?
+   * **Recommendation:** A: the measurement points to the applicants and nothing can show immaturity; B costs the floor without a fact. **Decision:** A or B?
+
+   **Andrej (2026-12-04):** You mention a gap as a solution, don't we already have one in the split?
+
+   **Answer (AI, 2026-12-04):** Yes: since the horizon's decision (review H, C, 2026-12-03) every training side ends
+   720,000 applications (about 6 months) before its window, so the former option C (a gap) is in place and is removed
+   from the table. It does not touch this issue: the low default rate sits in the newest test window (ids 2,850,000
+   on), and a gap only keeps unsettled labels out of training; test labels that are not yet set stay in the score
+   whatever the gap. Only keeping them (A) or cutting them (B) decides it.
 
    **Notes for the AI:** on A, a CC line; rename the note `Potential leak, kept on purpose:` and add the probe's numbers. On
    B, drop ids from 2,850,000 in `_clean`, re-run `dataset check`, the leak probe and the split numbers in the notes,
-   and raise the oldest window's share under issue 4. On C, follow issue 3's B.
+   and raise the oldest window's share under the floor as a new issue.
 
    [^r8-l24]: **LEAK-24** (Must): a target right-censored in the newest periods is cut where follow-up is complete or re-sourced with settled labels; compare two downloads first.
 
