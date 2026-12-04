@@ -69,6 +69,8 @@ CC (2026-12-03, Andrej): the declared metric is the mean ROC AUC within each tes
 
 CC (2026-12-03, Andrej): the two check warnings stay unaccepted, as implemented; the few test projects are fine, since the AUC is computed within release over many files (review issue 5, ok, B).
 
+CC (2026-12-04, Andrej): 10 repeats of the 3 project folds (30 splits), not SPLIT-33's 20, as the curator's exception: each repeat's score is a mean over 38 releases, one per project, so more repeats only draw other releases of the same projects; 10 test 222 of the 279 releases and every release of each project with up to 10, and the ranking of methods is stable from 30 splits on; 57 releases (22.6% of the rows) are never tested (review issue 7, change, B).
+
 ## Review
 
 **Outcome:** added. File-level defect prediction for 279 releases of 38 Apache Java projects (Herbold et al.,
@@ -82,8 +84,8 @@ that tests one release per held-out project, so a test file's next release is ne
 gains nothing.
 
 **Main points:** The left cohort cut now reads the first release with a linked issue, not the first linked fix (issue 1, decided 2026-12-02); the next-release link is closed by testing one release per held-out project, the source's own design (issues 2 and 6, D, decided 2026-12-03); the `ISSUE_*` counts dropped (issue 3), the mean ROC AUC within release declared (issue 4) and the two check warnings
-left unaccepted (issue 5), decided 2026-12-03. Open: whether 30 splits (10 repeats) suffice in place of 60
-(issue 7, raised 2026-12-03: the same model order for pairs more than 0.018 apart at half the cost).
+left unaccepted (issue 5), decided 2026-12-03; 30 splits (10 repeats) in place of SPLIT-33's 60, the curator's
+exception (issue 7, B, decided 2026-12-04).
 Port onto main (2026-12-01, for Lennart): a consistency check on issue 4 (the within-group metric rule is now
 written). Recheck (2026-12-01, for Andrej): issue 6 (whole projects or later releases); consistency checks on issues
 2 (protocol-line precedents), 4 (group-mean numbers) and 5 (today's group probe).
@@ -567,6 +569,23 @@ case 0, source +, shape +, risk - (fit approximate, size dominates).
    * **Recommendation:** B: 30 splits keep every ordering the 60 resolve and cost half; the second ten repeats mainly
      narrow the SE from 0.005 to 0.003. A if you prefer to stay on the protocol's tier and test nearly every release.
      **Decision:** A, B, C or D?
+
+   **Andrej (2026-12-04):** How many releases can we even test at most? Go with 30 splits and state the reasons as an
+   exception.
+
+   **Answer (AI, 2026-12-04):** At most the 279 releases of the cohort; each repeat tests 38, one per project, so all
+   279 take 25 repeats, the largest project's release count (median 5). Ten repeats test 222 and every release of each
+   project with up to 10; 20 add 48 releases of the few larger projects and re-test the small projects' releases up to
+   20 times. Of the 270 releases 20 repeats test, 245 hold both classes and can be scored.
+
+   **Resolved (2026-12-04, Andrej):** change, B (10 repeats, 30 splits), as the curator's exception to SPLIT-33's
+   20-repeat tier. `dataset.py`: `N_REPEATS = 10`; `_make_splits` keeps the first 10 repeats of the grouped default;
+   the splits comment states the exception and its reasons (each repeat weighs every project equally, so more repeats
+   only draw other releases of the same projects; 10 cover every release of the projects with up to 10; the ranking is
+   stable from 30 splits); `splits_dimensions_off_protocol` accepted with that reason; the accepted
+   `splits_rows_never_tested` text now says 57 releases (22.6% of the rows) are never tested; the size note gives the
+   30-split numbers (file size 0.833 ± 0.005 within release against 0.810 ± 0.005 for untuned LightGBM, ahead on 2 of
+   30 splits; 0.804 against 0.790 pooled).
 
    **Notes for the AI:** on B, C or D, in `_make_splits` keep only the first 10, 5 or 3 repeats of the grouped default
    (the first repeats are the ones measured here); update `splits_comment`, the never-tested numbers in

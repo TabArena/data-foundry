@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: smartshark_release_defect_prediction
 container_format: 2
-checksum: v2:8d70414ca46f60e570e7212d1291e4dcf14da44d2924303d97367a1dc009f760
+checksum: v2:a042e8e534e9e156069f5d86fb26d39e382d9345573f8587927fff402653408c
 build: null
 build_stale: false
 data:
@@ -36,7 +36,7 @@ task:
       min: 9
       max: 16
 splits:
-  n_repeats: 20
+  n_repeats: 10
   n_folds: 3
   random_state: 4267
   time_horizon: null
@@ -47,14 +47,24 @@ splits:
     (one release tested, all releases of the other projects in training): each fold
     trains on every release of its training projects and tests one release of each
     held-out project, chosen per repeat from a fixed shuffle of the project''s releases
-    (20 repeats, the protocol''s count for the releases the metric scores; a project
-    with fewer releases cycles through them); the held-out projects'' other releases
-    sit the fold out. Testing all releases of a held-out project together would put
-    each file''s next release beside it in the test side, whose change counts fall
-    in the label window. The paper''s filter (releases with at least 100 files and
-    five defective files) is not applied, since a small release is still a decision.'
+    (10 repeats, 30 splits; a project with fewer releases cycles through them); the
+    held-out projects'' other releases sit the fold out. Testing all releases of a
+    held-out project together would put each file''s next release beside it in the
+    test side, whose change counts fall in the label window. The paper''s filter (releases
+    with at least 100 files and five defective files) is not applied, since a small
+    release is still a decision.
+
+    Fewer splits than SPLIT-33 gives (curator''s exception, 2026-12-04): the protocol''s
+    20 repeats (60 splits) count the 279 releases the metric scores, but each repeat''s
+    score is a mean over 38 releases, one per project, so every repeat weighs each
+    project equally and more repeats only draw other releases of the same projects.
+    Ten repeats test 222 of the 279 releases and every release of each project with
+    up to 10 releases (the median project has 5); 20 add 48 releases, nearly all from
+    the few projects with more than 10, and re-test the small projects'' releases
+    up to 20 times; testing all 279 takes 25 repeats, the largest project''s release
+    count. The ranking of methods is stable from 30 splits on.'
   n_train:
-    min: 45252
+    min: 51880
     max: 96885
   n_test:
     min: 2332
@@ -71,10 +81,17 @@ bundle_checks:
     splits_rows_never_tested: 'Each fold tests one release of each held-out project,
       as the source tests one release at a time, and leaves the project''s other releases
       out of that fold: testing them together would put a file''s next release in
-      the test side (curator''s choice, 2026-12-03). The 20 repeats, the protocol''s
-      count for the releases the metric scores, test up to 20 releases of each project,
-      a project with fewer cycling through its releases; 9 of the 279 releases (3.5%
-      of the rows) are never tested.'
+      the test side (curator''s choice, 2026-12-03). The 10 repeats test up to 10
+      releases of each project, a project with fewer cycling through its releases;
+      57 of the 279 releases (22.6% of the rows) are never tested, all in projects
+      with more than 10 releases.'
+    splits_dimensions_off_protocol: '30 splits (10 repeats) against SPLIT-33''s 60
+      for the 279 releases (curator''s exception, 2026-12-04): each repeat''s score
+      is a mean over 38 releases, one per project, so more repeats only draw other
+      releases of the same projects. Ten test 222 releases and every release of each
+      project with up to 10; 20 add 48 releases of the few larger projects and re-test
+      the small ones'' up to 20 times. The ranking of methods is stable from 30 splits
+      on.'
 decisions:
 - A one-year label window, and the releases followed up for it
 ---
@@ -85,7 +102,7 @@ decisions:
 
 Binary classification of `defect_within_1y`, scored with `mean_group_roc_auc` on grouped splits by `project`. 112,388 rows and 3,231 features. Source: Other (2021).
 
-Not built yet. The current definition gives checksum `v2:8d70414ca46f60e570e7212d1291e4dcf14da44d2924303d97367a1dc009f760`.
+Not built yet. The current definition gives checksum `v2:a042e8e534e9e156069f5d86fb26d39e382d9345573f8587927fff402653408c`.
 
 ## In brief
 
@@ -167,7 +184,7 @@ Only curators run `build`, when the dataset ships.
 | name | `mean_group_roc_auc` (custom; takes proba; higher is better) |
 | origin | context: obvious from the task: the source defines no metric |
 | definition | mean over groups of the ROC AUC within the group; groups whose rows hold one class are left out |
-| reason | The quality-assurance team ranks the files of one release and never chooses between releases, and the release is a column of the table, so the score is ROC AUC within each test release, averaged (MET-18; releases with one class left out). The source ranks by no single metric (Sec. 5.2, 5.9: recall, precision, F1 and the lower and upper bounds of a cost ratio between quality assurance and defects, with the effort in logical lines of code, side by side; F1, precision and recall need a threshold it does not fix), but it scores each test release on its own. The original is ROC AUC pooled over a fold's test files, the fallback declared until 2026-12-03 (Andrej). Releases hold 2.4% of the target's variance (projects 0.9%), yet each test release's own defect rate alone scores 0.726 pooled on the 60 shipped splits, against 0.790 for untuned LightGBM (200 trees, nothing chosen on the training side) and 0.807 for file size alone (`SM_file_lloc`); within release they score 0.5, 0.810 and 0.834. LightGBM tuned on the training projects (six settings, chosen on a hold-out of them) scored 0.796 pooled and 0.827 within release on the 9 splits of 2026-12-01, when every release of a held-out project was tested |
+| reason | The quality-assurance team ranks the files of one release and never chooses between releases, and the release is a column of the table, so the score is ROC AUC within each test release, averaged (MET-18; releases with one class left out). The source ranks by no single metric (Sec. 5.2, 5.9: recall, precision, F1 and the lower and upper bounds of a cost ratio between quality assurance and defects, with the effort in logical lines of code, side by side; F1, precision and recall need a threshold it does not fix), but it scores each test release on its own. The original is ROC AUC pooled over a fold's test files, the fallback declared until 2026-12-03 (Andrej). Releases hold 2.4% of the target's variance (projects 0.9%), yet each test release's own defect rate alone scores 0.726 pooled on the 60 splits of 2026-12-03, against 0.790 for untuned LightGBM (200 trees, nothing chosen on the training side) and 0.807 for file size alone (`SM_file_lloc`); within release they score 0.5, 0.810 and 0.834. LightGBM tuned on the training projects (six settings, chosen on a hold-out of them) scored 0.796 pooled and 0.827 within release on the 9 splits of 2026-12-01, when every release of a held-out project was tested |
 | inputs | group: `release` |
 
 **Scoring columns**
@@ -230,23 +247,24 @@ We start with the 398 files `<project>-<version>_aggregated.csv` of release-leve
 - Protocol (LEAK-9): a method predicts each row from the training rows and that row's own features. Linking a test row to the same file in a later release of its project (whose change and bug-fix counts cover the months after the release, inside the label window) is no feature step: it gained 0.046 ROC AUC when a fold tested all releases of its held-out projects, and a method that does it is called out and not benchmarked. The split now tests one release of each held-out project per fold, so no test row has its file's next release in the test side and the link gains nothing (-0.008 ± 0.004 ROC AUC over the 9 splits, against +0.019 ± 0.003 with all releases tested; curator's choice, 2026-12-03).
 - Anomaly: the `_gini` aggregates lie in [-2, 0], `mynbou`'s formula (aggregation.py) without the usual scale: -2 for one value, -1 for two values one of them 0 (`SM_method_numpar_gini`, 9.9% of rows). Kept as published.
 - Duplicate rows kept: 3,072 (2.7%) copy another row exactly, 3,077 when the release year is left aside (2,227 groups of small files, median 19 logical lines: distinct files of one release, or one file unchanged between releases of a year); all copies stay within a project, none crosses a split. 26 rows in 9 groups hold both labels, a real ambiguity (LEAK-18, LEAK-20).
-- Note: size carries most of the signal, as in the defect literature: on the 60 shipped splits file size alone (`SM_file_lloc`, logical lines) scores the declared mean ROC AUC within release 0.834 ± 0.003 against 0.810 ± 0.004 for untuned LightGBM (ahead of size on 4 of 60 splits), and 0.807 against 0.790 pooled. LightGBM tuned on the training projects matched size within release (0.827 against 0.824, 7 of 9 splits ahead) on the 9 splits of 2026-12-01.
+- Note: size carries most of the signal, as in the defect literature: on the 30 shipped splits file size alone (`SM_file_lloc`, logical lines) scores the declared mean ROC AUC within release 0.833 ± 0.005 against 0.810 ± 0.005 for untuned LightGBM (ahead of size on 2 of 30 splits), and 0.804 against 0.790 pooled. LightGBM tuned on the training projects matched size within release (0.827 against 0.824, 7 of 9 splits ahead) on the 9 splits of 2026-12-01.
 - Note: 278 release dates for 279 releases, against 398 releases in the kit: the cohort drops 119 releases (56 at the right end, 63 at the left), and `santuario-java-1.0.0` and `santuario-java-1.2` share one release commit date (2010-09-11).
 - Note: better data for `jm1` (NASA MDP, 21 static measures of one C program, 2004), which keeps its verdict; `eclipse_bug_data_zimmermann` is kept for later. SmartSHARK's later database releases cover more projects, but release-level files exist only for these 398 releases.
 - Time basis: UnseenGroup: the source's experiment is cross-project: a team without defect data of its own predicts its release from the releases of other projects (Herbold et al. 2022, Sec. 5.9), so whole projects are held out, one release of each tested per fold, and the release dates are not weighed. It cannot test a later release of a project the model knows, nor a later era of all projects.
 
 ## Splits
 
-Custom splits (`_make_splits`): 20 repeat(s) x 3 folds, 60 splits.
+Custom splits (`_make_splits`): 10 repeat(s) x 3 folds, 30 splits.
 
-Grouped splits on the project, as the source's cross-project experiment (one release tested, all releases of the other projects in training): each fold trains on every release of its training projects and tests one release of each held-out project, chosen per repeat from a fixed shuffle of the project's releases (20 repeats, the protocol's count for the releases the metric scores; a project with fewer releases cycles through them); the held-out projects' other releases sit the fold out. Testing all releases of a held-out project together would put each file's next release beside it in the test side, whose change counts fall in the label window. The paper's filter (releases with at least 100 files and five defective files) is not applied, since a small release is still a decision.
+Grouped splits on the project, as the source's cross-project experiment (one release tested, all releases of the other projects in training): each fold trains on every release of its training projects and tests one release of each held-out project, chosen per repeat from a fixed shuffle of the project's releases (10 repeats, 30 splits; a project with fewer releases cycles through them); the held-out projects' other releases sit the fold out. Testing all releases of a held-out project together would put each file's next release beside it in the test side, whose change counts fall in the label window. The paper's filter (releases with at least 100 files and five defective files) is not applied, since a small release is still a decision.
+Fewer splits than SPLIT-33 gives (curator's exception, 2026-12-04): the protocol's 20 repeats (60 splits) count the 279 releases the metric scores, but each repeat's score is a mean over 38 releases, one per project, so every repeat weighs each project equally and more repeats only draw other releases of the same projects. Ten repeats test 222 of the 279 releases and every release of each project with up to 10 releases (the median project has 5); 20 add 48 releases, nearly all from the few projects with more than 10, and re-test the small projects' releases up to 20 times; testing all 279 takes 25 repeats, the largest project's release count. The ranking of methods is stable from 30 splits on.
 
-20 repeat(s) x 3 fold(s) with seed 4267; train 45,252 to 96,885 rows, test 2,332 to 8,626 rows.
+10 repeat(s) x 3 fold(s) with seed 4267; train 51,880 to 96,885 rows, test 2,332 to 8,626 rows.
 
 A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 <details>
-<summary>Show all 60 splits</summary>
+<summary>Show all 30 splits</summary>
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
@@ -280,36 +298,6 @@ A score counts only from a model fitted on each split's training rows: every row
 | 9 | 0 | 90726 | 2498 |
 | 9 | 1 | 54814 | 6921 |
 | 9 | 2 | 79236 | 5179 |
-| 10 | 0 | 85782 | 3132 |
-| 10 | 1 | 56641 | 6476 |
-| 10 | 2 | 82353 | 5546 |
-| 11 | 0 | 96640 | 2785 |
-| 11 | 1 | 46023 | 7980 |
-| 11 | 2 | 82113 | 5076 |
-| 12 | 0 | 92545 | 3419 |
-| 12 | 1 | 59277 | 6773 |
-| 12 | 2 | 72954 | 4378 |
-| 13 | 0 | 73427 | 5279 |
-| 13 | 1 | 74788 | 6386 |
-| 13 | 2 | 76561 | 3868 |
-| 14 | 0 | 96651 | 3669 |
-| 14 | 1 | 45252 | 7466 |
-| 14 | 2 | 82873 | 4979 |
-| 15 | 0 | 92161 | 3779 |
-| 15 | 1 | 72710 | 5786 |
-| 15 | 2 | 59905 | 4894 |
-| 16 | 0 | 79890 | 3211 |
-| 16 | 1 | 64032 | 7148 |
-| 16 | 2 | 80854 | 6080 |
-| 17 | 0 | 93630 | 3204 |
-| 17 | 1 | 68172 | 6261 |
-| 17 | 2 | 62974 | 5355 |
-| 18 | 0 | 94291 | 2685 |
-| 18 | 1 | 66707 | 6848 |
-| 18 | 2 | 63778 | 5342 |
-| 19 | 0 | 94110 | 2396 |
-| 19 | 1 | 67154 | 6537 |
-| 19 | 2 | 63512 | 6299 |
 
 </details>
 
@@ -374,7 +362,8 @@ The source counts a bug however long after the release it was fixed, so the rele
 
 Accepted on purpose:
 
-- `splits_rows_never_tested`: Each fold tests one release of each held-out project, as the source tests one release at a time, and leaves the project's other releases out of that fold: testing them together would put a file's next release in the test side (curator's choice, 2026-12-03). The 20 repeats, the protocol's count for the releases the metric scores, test up to 20 releases of each project, a project with fewer cycling through its releases; 9 of the 279 releases (3.5% of the rows) are never tested.
+- `splits_rows_never_tested`: Each fold tests one release of each held-out project, as the source tests one release at a time, and leaves the project's other releases out of that fold: testing them together would put a file's next release in the test side (curator's choice, 2026-12-03). The 10 repeats test up to 10 releases of each project, a project with fewer cycling through its releases; 57 of the 279 releases (22.6% of the rows) are never tested, all in projects with more than 10 releases.
+- `splits_dimensions_off_protocol`: 30 splits (10 repeats) against SPLIT-33's 60 for the 279 releases (curator's exception, 2026-12-04): each repeat's score is a mean over 38 releases, one per project, so more repeats only draw other releases of the same projects. Ten test 222 releases and every release of each project with up to 10; 20 add 48 releases of the few larger projects and re-test the small ones' up to 20 times. The ranking of methods is stable from 30 splits on.
 
 ## Data checks
 
