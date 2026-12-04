@@ -118,6 +118,13 @@ R=local-data-warehouse/_runs/<date>_review
     [--title "New Datasets Review"] [--subtitle <text>] [--date <YYYY-MM-DD>] [--tldr <yaml>]
 ```
 
+**Every record the round touched goes on the page.** `--names` holds them all: the datasets added, the ones a
+round decided not to add, and the ones it could not reach, whose review says `blocked on data` and which the page
+puts in its own **Blocked: no data** group with the verdicts "Fetch the data", "Leave out" and "Discuss". A record
+left out of `--names` is a decision nobody is asked for: `freddie_mac_single_family_lgd` was drafted behind a
+sign-in on 2026-11-30 and was not on its round's page, so the curator learnt of it only from the PR's text. The
+Summary view's "About this page" names the blocked records, and `check` prints the records without a folder.
+
 **Only what is a choice of this round goes on the page.** The declared metric is on the page, with a mark, only for the
 records `--metric-marks` names: the datasets `/add-dataset` added or rebuilt in this round (their metric is new), a
 record whose issue proposes another metric, or when the curator asks for it. A record on the page for another question
@@ -170,7 +177,8 @@ edit or commit it. Keep it under `local-data-warehouse/`.
 ## Step 2: Hand the page to the curator
 
 Either way the curator sets a verdict per record (ship / ship after changes / don't ship / discuss; for a record that
-was not added: add it / leave out; for a record that triage already decided: the update is correct / discuss), a mark
+was not added: add it / leave out; for one blocked on data: fetch the data / leave out / discuss; for a record that
+triage already decided: the update is correct / discuss), a mark
 per numbered issue (as implemented = the options row marked `(implemented)`; change = another row, named by its letter
 in the note, or a change the note describes; discuss) with optional notes, a mark on the declared split, the declared
 metric and the horizon where the round asks about them (as declared / change / discuss, with a note), and a mark per
@@ -201,7 +209,7 @@ document in the same shape. The fields:
 
 | Document | Field | Values |
 |---|---|---|
-| `reviews/<name>` | `verdict` | `ship`, `changes`, `dont`, `discuss` (a decided record: `correct`, `discuss`) |
+| `reviews/<name>` | `verdict` | `ship`, `changes`, `dont`, `discuss` (a decided record: `correct`, `discuss`; one blocked on data: `ship` = fetch the data, `dont` = leave out) |
 | | `note` | the curator's note for Claude |
 | | `items.<n>.d`, `items.<n>.note` | `ok`, `change`, `discuss` for issue `n` of the record, and a note |
 | | `items.<n>.re` | the id of the AI turn the mark or note replies to (set by the page; see below) |
@@ -285,6 +293,12 @@ Apply that mark only once the curator has answered; apply the others now. Never 
   (set or by default) with nothing open, that is every issue resolved, no field row, the metric and split marked where
   the round asks about them, and nothing parked. A ship verdict with an open issue stays in its priority group until
   the issue is resolved.
+* **Blocked on data (the verdict "Fetch the data", stored as `ship`):** nothing in the definition is measured, so
+  the record does not join the accepted set. Resolve issue 1 with who fetches the file and by when, leave the other
+  issues open (they wait for the data), and say in the record what is still unmeasured. Once the file is in the
+  warehouse the dataset goes back through `/add-dataset` as a re-check, which runs the checks, the probes and the
+  panel and rewrites the outcome without `blocked on data`. "Leave out" retires the record as `dont` does, with
+  `Not Available (from Paper))` or `Available on Request` as the marker the case fits.
 * **ship:** the definition stays; apply the item marks; the dataset joins the accepted set and is built later. The
   claim stays until the work goes to `main`: the PR that takes it there sets `DF: Yes`, and `claims release <name>`
   ([claims.md](../knowledge-data-foundry/references/claims.md)) clears the board when it merges.

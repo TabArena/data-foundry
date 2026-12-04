@@ -884,7 +884,15 @@ def _dataset(where: _Repo, review: rv.Review, tldr: dict[str, Any], marks: Marks
     retired = bool(folder) and not (where.root / folder).is_dir()
     files: dict[str, Any] = dict.fromkeys(("code", "summary", "metric", "split", "temporal", "meta", "readme"))
     if folder:
-        files.update(_retired_definition(where, name, folder) if retired else _live_definition(where, name, folder))
+        try:
+            files.update(_retired_definition(where, name, folder) if retired else _live_definition(where, name, folder))
+        except BuildError:
+            if BLOCKED not in review.cell:
+                raise
+            # A draft the round could not check: the folder may exist only on the branch that drafted it, and the
+            # review holds no measured number anyway. The record stays on the page, without files, instead of
+            # failing the build — a build that fails is a record the curator never sees.
+            folder, retired = None, False
     if files["split"] is not None:
         _time_facts(files["split"], record_path)
     if files["summary"] is None and name in tldr:
@@ -928,6 +936,10 @@ def _dataset(where: _Repo, review: rv.Review, tldr: dict[str, Any], marks: Marks
     }
 
 
+BLOCKED = "blocked on data"
+"""The phrase in an outcome that marks a review written without the data: the page's "Blocked: no data" group."""
+
+
 def _plural(n: int, word: str) -> str:
     return f"{n} {word}{'' if n == 1 else 's'}"
 
@@ -944,6 +956,12 @@ def header_markdown(reviews: list[rv.Review], marks: Marks, settled: list[str], 
         f"{_plural(n_folders, 'added dataset')} and {_plural(len(reviews) - n_folders, 'record')} without a folder, "
         f"{_plural(n_issues, 'issue')} and {_plural(n_fields, 'record field')}. Edit those records, not this page."
     ]
+    blocked = [r.name for r in reviews if BLOCKED in r.cell]
+    if blocked:
+        out.append(
+            f"**Blocked on data, nothing measured:** {', '.join(f'`{n}`' for n in blocked)}. "
+            "Each says what it needs and who can fetch it."
+        )
     for label, names in (("Metric", marks.metric), ("Horizon", marks.horizon), ("Split", marks.split)):
         if names is None:
             out.append(f"**{label} marks:** all.")
@@ -997,7 +1015,13 @@ def build_data(
 
 
 def _category(outcome: str) -> str:
-    """added, noship or notadded (a record that triage already decided becomes `decided` later)."""
+    """blocked, added, noship or notadded (a record that triage already decided becomes `decided` later).
+
+    `blocked on data` in the outcome wins over the rest: a review written without the data in hand has measured
+    nothing, so it belongs in neither the ship group nor the not-added one, whether or not a draft folder exists.
+    """
+    if BLOCKED in outcome:
+        return "blocked"
     if outcome.startswith("not added"):
         return "notadded"
     if "recommended" in outcome:

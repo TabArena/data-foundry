@@ -362,6 +362,39 @@ def test_the_example_reviews_build_the_page(rp, tmp_path):
     assert json.loads(embedded) == data
 
 
+def test_a_blocked_record_is_its_own_category(rp, tmp_path):
+    """A review whose outcome says `blocked on data` was written without the data: it is neither to ship nor not
+    added, whether or not a draft folder exists, and the Summary names it.
+    """
+    if not (ROOT / "airfoil_self_noise" / "dataset.py").is_file() or not _in_git():
+        pytest.skip("needs the working copy's airfoil_self_noise and a git checkout")
+    lead = "not added; duplicate."
+    blocked = "not added; blocked on data: the file needs a sign-in."
+    _, records, _ = _broken_copy(tmp_path, "records/churn_telco_south_asia_duplicate.md", lead, blocked)
+    out = tmp_path / "page"
+    args = ["build", "--root", str(ROOT), "--records", str(records), "--out", str(out), "--date", "2026-12-04"]
+    assert rp.main(args) == 0
+    data = json.loads((out / "data.json").read_text())
+    by_name = {d["name"]: d for d in data["datasets"]}
+    assert by_name["churn_telco_south_asia_duplicate"]["cat"] == "blocked"
+    assert "churn_telco_south_asia_duplicate" in data["headerHtml"]
+    assert "Blocked on data, nothing measured" in data["headerHtml"]
+
+    # With a draft folder the lead keeps its `added`, and the phrase still decides the category. The folder of such
+    # a draft may live only on the branch that wrote it: the record stays on the page without files, instead of
+    # failing the build, which is how one disappears from a round.
+    drafted = "added as a draft only: blocked on data: the file needs a sign-in."
+    assert rp._category(drafted) == "blocked"
+    _, records2, _ = _broken_copy(tmp_path / "drafted", "records/churn_telco_south_asia_duplicate.md", lead, drafted)
+    out2 = tmp_path / "page2"
+    assert rp.main(["build", "--root", str(ROOT), "--records", str(records2), "--out", str(out2)]) == 0
+    drafted_data = json.loads((out2 / "data.json").read_text())
+    blocked_rec = {d["name"]: d for d in drafted_data["datasets"]}["churn_telco_south_asia_duplicate"]
+    assert (blocked_rec["cat"], blocked_rec["folder"], blocked_rec["code"]) == ("blocked", None, None)
+    assert rp._category("not added; duplicate.") == "notadded"
+    assert rp._category("added. The table as published.") == "added"
+
+
 def test_panel_becomes_page_data(rp, tmp_path):
     """The panel's summary, recommendation and sections reach the page; a label-like line inside it stays in it."""
     old, new = "Ship. The advocate", "**Split:** agreed.\n\nShip. The advocate"
@@ -545,6 +578,10 @@ def test_template_has_the_panel_tab_and_keeps_the_store():
     assert "const hasMetricMark = (d) => !!d.metricMark && " in page
     assert 'data-note="split"' in page
     assert "if (out.split && !out.split.d" in page
+    # A record blocked on data has its own filter chip and verdicts, and never joins the "To ship" group.
+    assert '["blocked", "Blocked: no data", n((d) => d.cat === "blocked")],' in page
+    assert 'blocked: [["ship", "Fetch the data"], ["dont", "Leave out"], ["discuss", "Discuss"]],' in page
+    assert 'if (d.cat === "blocked") return false;' in page
 
 
 def test_split_from_the_readme_and_the_definition(rp):
