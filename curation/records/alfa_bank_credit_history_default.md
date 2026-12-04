@@ -82,6 +82,10 @@ CC (2026-12-03, Andrej): the application id is no input because a running id lie
 
 CC (2026-12-03, Andrej): no window under the floor of half is left to accept: under the horizon's windows the oldest trains on 50.9% (review issue 4, ok, C as implemented).
 
+**Assessment (AI, 2026-12-04):** protocol line for a client's later application added (review issue 9, B): the later application lists the earlier loan with its payment record (+0.08 to +0.10 ROC AUC on linked test applications) and its default flag ranks the earlier default at 0.96 to 0.97; no shipped column keys a client, so the honest score is unaffected (LEAK-9).
+
+CC (2026-12-04, Andrej): the notes and the splits comment state the protocol for a client's later application, which may list a test application's loan with its record and carry its outcome: each test row is predicted from the training side and its own features only (review issue 9, change, B).
+
 ## Review
 
 **Outcome:** added as `alfa_bank_credit_history_default_1m`. Alfa-Bank's credit-bureau default task of Data Fest 2022
@@ -110,9 +114,9 @@ column proposed with the horizon (H).
 
 **Main points:** Decided 2026-12-03: the horizon (250,000-application windows, a gap of 720,000), issue 1 (keep as
 anonymised records), issues 2 and 6 (`time_index` no input), issue 3 (settled by the horizon), issue 4 (no window under
-half), issue 5 (a sampler for an order without a calendar; the framework change is open, so no build). Open: issue 7
-(keep the organiser's interval codes with the note; recommended A, now with the finding that the cut points cannot be
-avoided by any split), issues 8 and 9, and the acceptance of the `dataset_constant_column` warning on `pre_loans6090__0`.
+half), issue 5 (a sampler for an order without a calendar; the framework change is open, so no build). Decided
+2026-12-04: issue 7 (the organisers' interval codes kept with the note, A), issue 9 (the protocol line for a client's
+later application, B). Open: issue 8 (keep the newest applications; the gap is already in the split), and the acceptance of the `dataset_constant_column` warning on `pre_loans6090__0`.
 
 **Record judgment:** valid source (Alfa-Bank's files on the competition's data tab, with a field description and a
 baseline); the record's fields agree with the definition (binary, temporal, finance, 2022). The `Anonymized` marker
@@ -498,6 +502,10 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
 
    * **Recommendation:** A: keep with the note, extended by these facts (the map was fixed once over the release, the competition test most likely included, so no split of the labelled ids can avoid it; a training side's interval shares differ from the pool's by about 1% per field, up to 6%, half the drift to its test window). No split can be defined on the cut points. **Decision:** A or B?
 
+   **Andrej (2026-12-04, ok).**
+
+   **Resolved (2026-12-04, Andrej):** the ok mark: as implemented (A), the encoding note kept as it stands; no split can avoid the organisers' cut points, as the answer of 2026-12-03 shows. Nothing changed.
+
 8. **Keep the newest applications, whose default rate falls below any earlier period?**
 
    * **Raised (AI, 2026-12-01):** in a recheck against main's rules: the leak probe of 2026-12-01 flags the release end, and the definition keeps it with a note the review panel closed with no decision.
@@ -571,6 +579,10 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
    **Notes for the AI:** on B, add the line to `curation_comments` and `splits_comment` in the wording of the swept
    cases, with an Assessment line; on C, run the measurement on the cluster with the raw product rows and `client_keys`,
    then B if the later history separates the outcome.
+
+   **Andrej (2026-12-04, change):** Option B: The protocol line.
+
+   **Resolved (2026-12-04, Andrej):** change, B. `dataset.py`: a `Protocol (LEAK-9, an evaluation channel)` note in `curation_comments` (a later application of the same client lists the earlier loan with its payment record and carries its outcome in its own default; measured on the windows of 500,000 of 2026-12-01: +0.08 to +0.10 ROC AUC from the later application's new products, 0.96 to 0.97 from its default flag; no shipped column keys a client, so the score is honest; the protocol reads only the fold's training side and each test row's own features) and a `Protocol:` sentence in `splits_comment`. The record has the CC line and an Assessment line.
 
    [^r9-l9]: **LEAK-9** (Should; amended 2026-11-29): the protocol reads only the fold's train side and each test row's own features; a definition where a later row carries the label says so in its notes.
 
