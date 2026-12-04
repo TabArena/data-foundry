@@ -125,6 +125,14 @@ left out of `--names` is a decision nobody is asked for: `freddie_mac_single_fam
 sign-in on 2026-11-30 and was not on its round's page, so the curator learnt of it only from the PR's text. The
 Summary view's "About this page" names the blocked records, and `check` prints the records without a folder.
 
+**The Summary also names what nobody has started.** For every collection the page's records belong to, it lists the
+records the curator accepted (`Yes` or `TBD -> Yes`) that have no definition and no `## Review`: they can appear on
+no page at all, so without that line only a question from the curator finds them. `raman_rruff_mineral_raw` and
+`raman_serum_prostate_cancer` were accepted on 2026-11-25 and sat there until he asked why their collection had
+three datasets (2026-12-04). A definition the page cannot find (a draft on another branch, a record landed ahead of
+its folder) is a warning on stderr and the record is shown without files: the build no longer stops, since a page
+that fails is a round the curator never sees.
+
 **Only what is a choice of this round goes on the page.** The declared metric is on the page, with a mark, only for the
 records `--metric-marks` names: the datasets `/add-dataset` added or rebuilt in this round (their metric is new), a
 record whose issue proposes another metric, or when the curator asks for it. A record on the page for another question

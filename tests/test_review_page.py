@@ -380,9 +380,9 @@ def test_a_blocked_record_is_its_own_category(rp, tmp_path):
     assert "churn_telco_south_asia_duplicate" in data["headerHtml"]
     assert "Blocked on data, nothing measured" in data["headerHtml"]
 
-    # With a draft folder the lead keeps its `added`, and the phrase still decides the category. The folder of such
-    # a draft may live only on the branch that wrote it: the record stays on the page without files, instead of
-    # failing the build, which is how one disappears from a round.
+    # With a draft folder the lead keeps its `added`, and the phrase still decides the category. A folder in neither
+    # the working copy nor git history (a draft on another branch, a record landed ahead of its folder) leaves the
+    # record on the page without files, instead of failing the build and taking every other record down with it.
     drafted = "added as a draft only: blocked on data: the file needs a sign-in."
     assert rp._category(drafted) == "blocked"
     _, records2, _ = _broken_copy(tmp_path / "drafted", "records/churn_telco_south_asia_duplicate.md", lead, drafted)
@@ -393,6 +393,30 @@ def test_a_blocked_record_is_its_own_category(rp, tmp_path):
     assert (blocked_rec["cat"], blocked_rec["folder"], blocked_rec["code"]) == ("blocked", None, None)
     assert rp._category("not added; duplicate.") == "notadded"
     assert rp._category("added. The table as published.") == "added"
+
+
+def test_the_page_names_accepted_records_nobody_started(rp, tmp_path):
+    """The Summary names the records of the round's collections that the curator accepted and nobody started: no
+    definition and no `## Review`, so no page of their own can ever show them (the two Raman datasets of 2026-11-25).
+    """
+    if not (ROOT / "airfoil_self_noise" / "dataset.py").is_file() or not _in_git():
+        pytest.skip("needs the working copy's airfoil_self_noise and a git checkout")
+    _, records = _copy_files(tmp_path)
+    airfoil = records / "airfoil_self_noise.md"
+    airfoil.write_text(airfoil.read_text().replace("suggestion:", "collections:\n- FixtureBench\nsuggestion:", 1))
+    (records / "waiting_dataset.md").write_text(
+        "---\nunique_name: waiting_dataset\nname: Waiting\ncollections:\n- FixtureBench\n"
+        "suggestion: TBD -> Yes\ntype_adapter_id: curation-record-v1\n---\n\n## Comments\n\nAccepted, "
+        "never started.\n"
+    )
+    out = tmp_path / "page"
+    args = ["build", "--root", str(ROOT), "--records", str(records), "--out", str(out), "--names", "airfoil_self_noise"]
+    assert rp.main([*args, "--keep-settled"]) == 0
+    header = json.loads((out / "data.json").read_text())["headerHtml"]
+    assert "Accepted in FixtureBench, not added yet" in header
+    assert "waiting_dataset" in header
+    # A record of the same collection that was added, or that has a review, is accounted for and is not named.
+    assert "airfoil_self_noise</code>" not in header.split("not added yet")[1]
 
 
 def test_panel_becomes_page_data(rp, tmp_path):
