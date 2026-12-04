@@ -13,6 +13,7 @@ tags:
 - AI-Filled (Verify)
 collections:
 - TabArena Reject
+- ScoringBench (univariate)
 year: '2022'
 domain: business & marketing
 required_split:

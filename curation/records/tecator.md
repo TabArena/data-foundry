@@ -11,6 +11,7 @@ tags:
 collections:
 - TabArena Reject
 - TabSTAR
+- ScoringBench (univariate)
 source_links:
 - https://www.openml.org/d/505
 - https://lib.stat.cmu.edu/datasets/tecator

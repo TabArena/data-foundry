@@ -4,6 +4,8 @@ name: stock_fardamento02
 suggestion: 'No'
 decision_markers:
 - Missing source information
+collections:
+- ScoringBench (univariate)
 year: '2020'
 required_split:
 - '?'

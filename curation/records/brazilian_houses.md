@@ -12,6 +12,7 @@ tags:
 collections:
 - TabArena Reject
 - TabSTAR
+- ScoringBench (univariate)
 year: '2020'
 source_links:
 - https://www.openml.org/d/42688

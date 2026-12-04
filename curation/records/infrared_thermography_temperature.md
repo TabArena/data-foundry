@@ -16,6 +16,7 @@ tags:
 - Dated Event Log
 collections:
 - New (BeyondArena)
+- ScoringBench (univariate)
 original_source: Website
 year: '2023'
 collection_period: Nov 2016 - May 2018

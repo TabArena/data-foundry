@@ -15,6 +15,8 @@ tags:
 - 'Samples: No Time Dimension'
 - 'Entities: Recur'
 - Experimental Results
+collections:
+- ScoringBench (univariate)
 original_source: UCI
 year: '2007'
 collection_period: Unknown

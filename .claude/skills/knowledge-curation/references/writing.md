@@ -80,6 +80,7 @@ by a bold lead, never a paragraph of prose:
 | Bullet | | What goes in |
 |---|---|---|
 | `**Problem:**` | required | What is decided and why it is a question: at most three sub-bullets, each one sentence; a sentence may be long (Andrej, 2026-11-03). |
+| `**Trade-off:**` | when the options weigh realism against leak risk | One sentence naming the two sides and what each costs as measured: the information the decision maker holds (rows or columns kept) against the risk that some of it postdates the prediction point or carries the outcome, e.g. "keeping the 45 classes keeps the history a provider sees; dropping them removes a column of unknown timing at no measured cost" (Andrej, 2026-12-01). |
 | `**Background:**` | when the problem needs more | The rest of the context: how the data or definition works, terms defined. |
 | `**Effect on the task:**` | when it differs from the problem | Which prediction gets better or worse than in practice. |
 | `**Experiments:**` | when something was measured | The numbers that decide, in a table (below), with how many splits or seeds. |

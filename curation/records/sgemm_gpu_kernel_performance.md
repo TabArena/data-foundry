@@ -4,6 +4,8 @@ name: SGEMM_GPU_kernel_performance
 suggestion: 'No'
 decision_markers:
 - AHDS (Artifical/Handmade/Deterministic/Simulated)
+collections:
+- ScoringBench (univariate)
 original_source: UCI
 year: '2017'
 required_split:

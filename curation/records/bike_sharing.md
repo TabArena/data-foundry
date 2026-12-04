@@ -10,6 +10,7 @@ decision_markers:
 collections:
 - TabArena Reject
 - TabSTAR
+- ScoringBench (univariate)
 source_links:
 - https://doi.org/10.24432/C5W894
 - https://www.openml.org/search?type=data&id=42712&sort=runs&status=active

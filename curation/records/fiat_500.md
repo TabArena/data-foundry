@@ -14,6 +14,8 @@ tags:
 - 'Entities: Recur'
 - Database Snapshot
 - Non-IID (Grouped)
+collections:
+- ScoringBench (univariate)
 original_source: Kaggle
 year: '2020'
 collection_period: Unknown
