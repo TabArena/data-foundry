@@ -67,15 +67,19 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 CC (2026-12-03, Andrej): the target is the diagnosis from the source's case list (pathology and tumour-specific molecular tests), not the methylation class, which the source drew by clustering these same profiles; diagnoses that name no type, that name a BCOR or CIC alteration, or that have fewer than seven cases are dropped: 59 diagnoses, 1,019 tumours (review issue 1, change, e).
 
+CC (2026-12-04, Andrej): the split holds out referring centres: the 29 centres and studies in five fixed sets, searched so that every tested diagnosis keeps a training tumour from another centre; the 156 tumours of the 17 diagnoses one centre sent alone are never tested; one repeat of five splits instead of SPLIT-33's 10 x 3, accepted (review issue 2, change, d).
+
+CC (2026-12-04, Andrej): the split's declared basis is a tumour from a centre the classifier was not built from (`UnseenGroup`), and the use case says so; the walk's leaf, a random split forced from the centre, is listed as a departure in the split tree (review issue 6, change, c).
+
 ## Review
 
-**Outcome:** added. The DKFZ reference set of the sarcoma methylation classifier (Koelsche et al. 2021, GEO GSE140686): 1,019 of its 1,077 tumours, one per patient, 405,842 CpG beta values plus the site, its tissue and the manifestation; the target is the diagnosis (59: 56 tumour types and 3 control tissues), not the methylation class (issue 1, e); random 3 x 10 folds stratified by the diagnosis, log loss as the fallback metric. The panel's changes are made (`site` cleaned and `site_tissue` added, the Ewing's apostrophe, the `Class-dependent Recording` marker, the referring centre named in the task summary and the split notes, the notes on controls, dates, abstention, small classes and shared arrays). No container is built yet: very wide frames hit pyarrow's read limit, a build blocker, fixed in the package before the build. Kept as in the CNS sibling, with no issue: the 40 arrays shared with `cns_tumor_methylation_classification`, the three control classes, and `site` as an input. `dataset check` on the diagnosis: 0 errors and one warning, `task_stratify_high_cardinality` (59 values, nine of 7 cases); issue 5 asks whether to accept it. Two more checks, duplicates and pure feature values, were skipped for width (`dataset_duplicates_skipped`, `dataset_pure_feature_value_skipped`) and run by hand on the 1,077 cases with nothing found. `Bone, limbs, upper limbs, femur` (4 rows) is kept as in the source and noted.
+**Outcome:** added. The DKFZ reference set of the sarcoma methylation classifier (Koelsche et al. 2021, GEO GSE140686): 1,019 of its 1,077 tumours, one per patient, 405,842 CpG beta values plus the site, its tissue and the manifestation; the target is the diagnosis (59: 56 tumour types and 3 control tissues), not the methylation class (issue 1, e); referring centres held out in five fixed sets, one repeat of five splits (issue 2, d), log loss as the fallback metric. The panel's changes are made (`site` cleaned and `site_tissue` added, the Ewing's apostrophe, the `Class-dependent Recording` marker, the referring centre named in the task summary and the split notes, the notes on controls, dates, abstention, small classes and shared arrays). No container is built yet: very wide frames hit pyarrow's read limit, a build blocker, fixed in the package before the build. Kept as in the CNS sibling, with no issue: the 40 arrays shared with `cns_tumor_methylation_classification`, the three control classes, and `site` as an input. `dataset check` on the centre split: 0 errors and two warnings, `task_stratify_high_cardinality` (59 values, nine of 7 cases) and `groups_test_groups_few` (4 to 7 centres per test fold); issue 5 asks whether to accept them. Two more checks, duplicates and pure feature values, were skipped for width (`dataset_duplicates_skipped`, `dataset_pure_feature_value_skipped`) and run by hand on the 1,077 cases with nothing found. `Bone, limbs, upper limbs, femur` (4 rows) is kept as in the source and noted.
 
-**Main points:** Resolved (2026-12-03): issue 1, the target is the diagnosis (e). Open: the referring centre (issue 2: it goes with the diagnosis and shows in the profile, so a random split rewards it; held-out centre sets recommended), the array type's small shortcut (issue 3), the value near the ceiling (issue 4), the stratify warning (issue 5), the split's declared basis (issue 6, with issue 2), `Selection Bias` and whether the diagnosis is only a cross-check of the slide (issue 7), and `manifestation`'s blanks for the controls (issue 8). Each open issue states what changed under the diagnosis.
+**Main points:** Resolved: issue 1, the target is the diagnosis (e, 2026-12-03); issue 2, referring centres held out in five fixed sets (d, 2026-12-04); issue 6, the declared basis is a tumour from a centre the classifier was not built from (c, with issue 2). Open: the array type's small shortcut, not yet re-measured on the centre split (issue 3), the value, high but no longer at the ceiling (issue 4), the two check warnings (issue 5), `Selection Bias` and whether the diagnosis is only a cross-check of the slide (issue 7), and `manifestation`'s blanks for the controls (issue 8).
 
-**Record judgment:** valid. A diagnostic classifier in routine use, from a Nature Communications paper and its GEO deposit; one tumour per patient, and since 2026-12-03 a label that is not drawn from the features. Open on validity: the referring centre under a random split (issue 2) and the label's standing as a cross-check (issue 7). The record carries `Class-dependent Recording` for the array type, which follows the diagnosis (33 of 59 on one array) but gives a small measured shortcut.
+**Record judgment:** valid. A diagnostic classifier in routine use, from a Nature Communications paper and its GEO deposit; one tumour per patient, a label not drawn from the features (since 2026-12-03), and since 2026-12-04 a split that holds out the referring centre, which shows in the profile within a diagnosis. Open on validity: the label's standing as a cross-check (issue 7). The record carries `Class-dependent Recording` for the array type, which follows the diagnosis (33 of 59 on one array) but gave a small shortcut under random folds.
 
-**Value and quality:** log loss spreads across model families on the diagnosis (task probe, 10,000 probes, 30 splits: selected linear 0.108, linear 0.127, LightGBM 0.334, random forest 0.976, dummy 3.834), but the score is near the ceiling under the random split (issue 4); with centres held out the linear model scores 0.63. `site` is cleaned to the expert state. Weighed: source +, gap + (very wide multiclass omics), risk − (centre and array tied to the diagnosis, near the ceiling under the random split, reference cases resolved by work-up).
+**Value and quality:** on the centre split (task probe, 10,000 probes, 5 splits, log loss) the model families spread widely: selected linear 0.310, linear 0.654, LightGBM 1.039, random forest 1.582, dummy 4.291 (under random folds: 0.108, 0.127, 0.334, 0.976, 3.834). The best family still reaches 93% of the possible skill (issue 4). `site` is cleaned to the expert state. Weighed: source +, gap + (very wide multiclass omics), risk − (array tied to the diagnosis, 156 tumours never tested, reference cases resolved by work-up).
 
 **Issues for the curator:**
 
@@ -153,10 +157,10 @@ CC (2026-12-03, Andrej): the target is the diagnosis from the source's case list
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | a | IID with the centre named (implemented) | random patients stratified by class; `task_summary` and `splits_comment` give the centre numbers | every class in every fold; the optimism is stated with its size | scores hold for known centres; rewards recognising the centre, which models do (answer of 2026-12-03) |
+     | a | IID with the centre named (implemented until 2026-12-04) | random patients stratified by class; `task_summary` and `splits_comment` give the centre numbers | every class in every fold; the optimism is stated with its size | scores hold for known centres; rewards recognising the centre, which models do (answer of 2026-12-03) |
      | b | Grouped by centre, on classes with two or more centres | `Supplier` as the group, single-centre classes dropped | tests a new lab | loses 17 of the 59 diagnoses and 156 tumours (863 and 42 left); folds uneven (at 5 folds 44 to 385 test tumours, 4.9 per fold whose diagnosis has no training tumour) |
      | c | IID with the earlier note | the chip-only note | none found | understates the optimism |
-     | d | Held-out centre sets (added 2026-12-03) | all 1,019 tumours and 59 diagnoses stay; the 29 suppliers are assigned to 5 test sets (164 to 178 test tumours each) so that every tested diagnosis keeps a training tumour from another centre; the 17 single-centre diagnoses (156 tumours) are never tested and leave training while their centre is held out | every test tumour comes from a centre absent from training; every diagnosis stays in the data; no test tumour lacks its diagnosis in training (0 of 863) | 156 tumours of 17 diagnoses are never scored; one assignment gives one split of 5 folds (more repeats need other assignments without losses); the sets are searched, not a source key |
+     | d | Held-out centre sets (added 2026-12-03) (implemented) | all 1,019 tumours and 59 diagnoses stay; the 29 suppliers are assigned to 5 test sets (164 to 178 test tumours each) so that every tested diagnosis keeps a training tumour from another centre; the 17 single-centre diagnoses (156 tumours) are never tested and leave training while their centre is held out | every test tumour comes from a centre absent from training; every diagnosis stays in the data; no test tumour lacks its diagnosis in training (0 of 863) | 156 tumours of 17 diagnoses are never scored; one assignment gives one split of 5 folds (more repeats need other assignments without losses); the sets are searched, not a source key |
      | e | Grouped by centre on classes with three or more centres (added 2026-12-03) | `Supplier` as the group, `StratifiedGroupKFold` with 5 folds, the 32 diagnoses with one or two centres dropped | a standard grouped split | drops 32 diagnoses and 336 tumours (683 tumours, 27 diagnoses left); test folds of 22 to 316 tumours, 2.3 per fold whose diagnosis has no training tumour (it was 0 on the methylation classes) |
 
 **Andrej (2026-12-03, discuss):** I don't quite get how problematic this is. This clearly means there is selection bias, right? You recommend keeping IID, but if there is a leak that can be exploited by models, this is not an option.
@@ -206,6 +210,10 @@ CC (2026-12-03, Andrej): the target is the diagnosis from the source's case list
 
    **Notes for the AI:** on b, read `Supplier` from Supplementary Data 1 as the group column (not a feature), keep classes with two or more suppliers, rewrite the class counts, and re-run `dataset check` and the group probe. On d, keep `Supplier` as a split column that is no feature, write the 5 centre sets of the "Under the diagnosis" block into the definition as a fixed supplier-to-fold map (all rows of a held-out centre on the test side, except the rows of the 17 single-centre diagnoses, which leave that fold altogether), set issue 6 to its option b with a group basis on the centre, rewrite `task_summary.split` and `splits_comment` with the block's numbers, and re-run `dataset check`, the split tests and the probes. On e, drop the 32 diagnoses with one or two suppliers, recount the classes in `task_summary` and the notes, and group the folds on `Supplier`. Under any of them, re-check issue 4 (near the ceiling): the linear score is about 0.6 log loss, not 0.1.
 
+   **Andrej (2026-12-04, chat):** do d for issue 2. Then, if necessary rewrite the use case and the issues.
+
+   **Resolved (2026-12-04, Andrej):** d. dataset.py: `Supplier` ships as `centre`, the group column (`Grouping`, never a feature); `_make_splits` returns one repeat of five splits whose test sides are the centre sets of `CENTRE_SETS` (164, 175, 175, 178 and 171 tested tumours, 19 to 30 of the 59 diagnoses each), and asserts that the sets partition the 29 centres and that every tested diagnosis has a training tumour. A held-out centre's tumours of the 17 single-centre diagnoses (156 in all) sit that split out and train in the other four. Accepted: `splits_rows_never_tested`, `splits_class_missing`, `splits_dimensions_off_protocol`. The use case, `task_summary.split`, `fit_reason`, the time basis (issue 6) and `splits_comment` now name a centre the classifier was not built from. `dataset check`: 0 errors, two warnings left for issue 5.
+
    [^split]: **SPLIT-29** (Must), **SPLIT-30** and **SPLIT-31**: rows of one hidden group inform each other; a
      hidden-group hit is decided by the context and the use case, never by the gap alone, and a kept IID split states
      its optimism.
@@ -228,6 +236,8 @@ CC (2026-12-03, Andrej): the target is the diagnosis from the source's case list
 
    * **Recommendation:** a, and state the line: a class-tied recording is kept when a route test on the mixed classes measures a small shortcut. **Decision:** a, b or c (decide alike with `tcga_pancancer_tumor_type` issue 1)? Whether this is the line for such keeps is the across-datasets item **Route/array classes kept**.
 
+   **Under issue 2's d (AI, 2026-12-04):** still open. The route was measured under random folds; under the centre split the array type also follows the held-out centre (Nijmegen, Basel, Rotterdam and Singapore are all EPIC, Heidelberg Neuropathology 15%), so a test set's array mix differs from training's, and the route test has not been re-run on the centre sets.
+
    **Notes for the AI:** decide together with `tcga_pancancer_tumor_type` issue 1; on b, filter to `platform == "EPIC"` in `_clean` and recount the diagnoses; on c, add `raw["platform"]` as a categorical column. Re-run `dataset check` and the leak probes on the reduced view.
 
    [^leak]: **LEAK-39** and **LEAK-15** (Must when strong; amended 2026-10-27, Andrej, on gallstone_disease): a
@@ -236,8 +246,18 @@ CC (2026-12-03, Andrej): the target is the diagnosis from the source's case list
 4. **Judge the value after the build, as the score is near the ceiling?**
 
    * **Problem:**
-     - Under the random split a linear model reaches about 0.98 accuracy and a log loss of 0.11 to 0.13 on the diagnosis (0.046 to 0.11 on the methylation class), and the reference set holds no "no match" cases, the hard part of the clinic's use.
-   * **Effect on the task:** methods may tie on accuracy; log loss still spreads (task probe on the diagnosis, 2026-12-03: selected linear 0.108, linear 0.127, LightGBM 0.334, random forest 0.976, dummy 3.834). With centres held out (issue 2, d) the linear model scores 0.63 and 84% accuracy, so the ceiling depends on issue 2.
+     - On the shipped centre split (issue 2, d) the best family, a linear model on selected probes, reaches log loss 0.310, 93% of the possible skill (macro ROC AUC 0.999), and the task probe still flags the task as solved; the reference set holds no "no match" cases, the hard part of the clinic's use.
+   * **Effect on the task:** the families spread more than under random folds, so the task ranks methods:
+
+     | Family | Centre split (2026-12-04, 5 splits) | Random folds (2026-12-03, 30 splits) |
+     |---|---|---|
+     | selected linear | 0.310 | 0.108 |
+     | linear | 0.654 | 0.127 |
+     | LightGBM | 1.039 | 0.334 |
+     | random forest | 1.582 | 0.976 |
+     | dummy | 4.291 | 3.834 |
+
+     The best family against the random forest: +0.292 skill (paired SE 0.023), against +0.226 under random folds. The near-ceiling score of the random folds came partly from the centre; the rest is the reference cases' typicality (issue 7).
    * **Panel:** the blind reviewer would exclude it or cut the width; the advocate answers that log loss spreads by 10 to 20 times across model families and that width alone is no reason; the critic keeps it with the abstention note (now in `fit_reason`) and a re-check after the build[^tp].
    * **Options:**
 
@@ -247,18 +267,19 @@ CC (2026-12-03, Andrej): the target is the diagnosis from the source's case list
      | b | Ship as is | no re-check | no extra run | a tie among strong methods would go unseen |
      | c | Leave out | the dataset leaves | none found | the spread already found argues against it |
 
-   * **Recommendation:** a. **Decision:** a, b or c?
+   * **Recommendation:** a; the spread on the centre split is wide, so b is close behind. **Decision:** a, b or c?
 
    **Notes for the AI:** after the build, compare the tuned methods' log loss with their standard errors; if they tie, raise it again.
 
    [^tp]: **TP-1** and **TP-3**: a task-probe flag is checked against the benchmark's tuned methods before anyone acts
      on it; a task is kept when the model families spread on its metric.
 
-5. **Accept the stratify warning with this text?**
+5. **Accept the two check warnings with these texts?**
 
    * **Problem:**
      - `dataset check` warns that the stratification column, the target, has 59 distinct values, nine of them with 7 cases (on the diagnosis, 2026-12-03; it was 63 and ten on the methylation class).
-   * **Effect on the task:** none on the data; stratifying on the class keeps every class, also the smallest, in every training side (2 or 3 cases of each smallest class per test fold).
+     - Since issue 2's d (2026-12-04) it also warns that a test fold holds 4 centres (4 to 7 per fold, 29 in all), so a fold's score rests on few independent centres. This follows from holding out centres in five sets.
+   * **Effect on the task:** none on the data. The centre sets fix the folds, so the stratification column no longer shapes them (it would only order a sample of a test side over the row budget, which none is). The few centres per fold make each fold's score noisy, which the five folds average.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
@@ -266,9 +287,9 @@ CC (2026-12-03, Andrej): the target is the diagnosis from the source's case list
      | A | Accept with the builder's text | written into `dataset.py` on yes | the check reads clean and states why | none found |
      | B | Leave it unaccepted (implemented) | the warning stays in every check | none found | a known, explained warning keeps showing |
 
-   * **Recommendation:** A. **Decision:** accept the warning with this text, yes or no?
+   * **Recommendation:** A. **Decision:** accept the two warnings with these texts, yes or no?
 
-   **Notes for the AI:** on yes, add to `accepted_check_warnings` in `dataset.py`: `task_stratify_high_cardinality`: "59 diagnoses of 7 to 60 tumours; stratifying on the target keeps every diagnosis in every training side". Re-run `dataset check`.
+   **Notes for the AI:** on yes, add to `accepted_check_warnings` in `dataset.py`: `task_stratify_high_cardinality`: "59 diagnoses of 7 to 60 tumours; the centre sets fix the folds, so the stratification does not shape them", and `groups_test_groups_few`: "Each test side is a set of 4 to 7 of the 29 referring centres, as five sets are what keeps every tested diagnosis in training; the five folds average the per-centre noise". Re-run `dataset check`.
 
 6. **Declare the split's basis as a new patient's tumour, or as a tumour from a centre the data does not hold?**
 
@@ -282,12 +303,15 @@ CC (2026-12-03, Andrej): the target is the diagnosis from the source's case list
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | a | A new patient's tumour (implemented) | `Timeless`: the class is fixed once assigned; other centres named as untested | matches the use case's wording and issue 2's recommendation; same as the siblings | the centre effect stays in the notes, not in the declared basis |
+     | a | A new patient's tumour (implemented until 2026-12-04) | `Timeless`: the class is fixed once assigned; other centres named as untested | matches the use case's wording and issue 2's recommendation; same as the siblings | the centre effect stays in the notes, not in the declared basis |
      | b | A tumour from another centre | `Timeless` plus a group basis on the referring centre (a random split forced from a group) | names the centre effect in the declared basis | departs from the siblings; fits only if the use case is a new lab |
+     | c | A tumour from a centre the classifier was not built from, tested (with issue 2 d; added 2026-12-04) (implemented) | `UnseenGroup` with the referring centre held out in the five sets; `split_leaf = "L-PLACE.random"`, the leaf the walk reaches, listed as a departure | the declared basis is the use, and the split tests it; as `treehouse_pediatric_tumor_type` | a departure from the leaf, for a reviewer |
 
    * **Recommendation:** a, decided with issue 2: b only if issue 2 names a new lab as the use case. **Decision:** a or b?
 
    **Notes for the AI:** on b, set `split_leaf = "L-PLACE.random"`, keep the `Timeless` time basis and add `group_basis = GroupBasis(...)` (imported from `data_foundry.definition`) naming the referring centre (`Supplier`, 29 centres and studies), why it cannot be held out (about 43 test tumours per fold whose diagnosis has no training tumour) and the overlap left; re-run the split tests.
+
+   **Resolved (2026-12-04, Andrej):** c, following issue 2's d. dataset.py: `TimeBasis("UnseenGroup", ...)` names a tumour from a centre the classifier was not built from as the use, the held-out centre sets as its test, and what stays untested (the 17 single-centre diagnoses on a new centre, a later array); `split_leaf = "L-PLACE.random"`: the 29 centres fail the enough-groups check (17 diagnoses come from one centre) and each patient has one tumour, so the walk ends at a random split forced from the centre; the shipped split is listed in the split tree's table of definitions that ship another split. The use case names a centre whose tumours the classifier was not built from, as the source's upload service receives them.
 
    [^leaf]: **SPLIT-34** (rule 5: patient data without dates is experimental results when a tumour's type is measured on banked specimens) and **SPLIT-36** (the split decision tree, walked from the collection type).
    [^place]: **SPLIT-35**: when the use case holds out a group the split cannot key or hold out, the split is random with `ForcedIIDFromGrouped` and a group basis that names the group and the overlap left.
