@@ -73,6 +73,8 @@ CC (2026-12-04, Andrej): 10 repeats of the 3 project folds (30 splits), not SPLI
 
 CC (2026-12-04, Andrej): the declared split (grouped on `project`, 10 repeats of 3 folds, each test side one release of each held-out project, the curator's exception to SPLIT-33's 20 repeats of review issue 7) is checked and signed off as declared.
 
+CC (2026-12-04, Andrej): the declared metric (mean ROC AUC within each test release, `mean_group_roc_auc` with `release` as its group, from context) is checked and signed off as declared.
+
 ## Review
 
 **Outcome:** added. File-level defect prediction for 279 releases of 38 Apache Java projects (Herbold et al.,
