@@ -49,10 +49,14 @@ ONE_PRODUCT_CODES = ("pre_loans_total_overdue__0", "pre_loans_total_overdue__1",
 `pre_loans_max_overdue_sum` occurs on that same product only. The three counts are dropped. Five more codes of other
 fields occur on a single product each, in other applications; they stay."""
 
+LABELLED_END = 2_850_000
+"""The first application id left out: the newest 150,000 labelled applications default at 2.79% (the newest 75,000 at
+2.61%, the next 2.97%), below every earlier period of 75,000 (2.99% to 4.15%), as labels not yet set at the release end would; whether
+it is immaturity or a change of applicants cannot be told, so they go (LEAK-24; curator, 2026-12-04, review issue 8)."""
 WINDOW = 250_000
 """Applications per test window, about 2 months (0.7 to 0.85 months per 100,000 applications, from the payment records
-of products open in two linked reports); half the competition's test of 500,000, so that the gap leaves every window
-half of the data (review horizon, 2026-12-03)."""
+of products open in two linked reports); half the competition's test of 500,000 (review horizon, 2026-12-03). With the
+newest 150,000 cut, the oldest window trains on 48.3% of the rows, the curator's exception for the floor (issue 8)."""
 GAP = 720_000
 """Applications between a window's training side and its start, about 6 months: by then almost every default of a
 loan has shown (the earlier default rate of returning clients falls from 3.06% at 1-2 months to 0.54% at 6-8 and 0.10%
@@ -148,10 +152,10 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
             "credit products with their limits, balances and late payments, to decide whether to issue it."
         ),
         row=(
-            "One loan application with a label, that is a loan the bank issued (3,000,000 in the competition's "
-            "training set), with the client's bureau history up to the application."
+            "One loan application with a label, that is a loan the bank issued (the oldest 2,850,000 of the "
+            "competition's 3,000,000 training applications), with the client's bureau history up to the application."
         ),
-        predicted="Whether the client defaulted on the loan (3.5% did); the source states no horizon.",
+        predicted="Whether the client defaulted on the loan (3.6% did); the source states no horizon.",
         known=(
             "The number of past credit products and, for each coded field of a product, how many products carry each "
             "code (417 counts); the amounts and day counts arrive cut into intervals numbered at random."
@@ -163,8 +167,9 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
         ),
         changes=(
             "We count the codes of each application's products as the organisers' baseline did, split the labelled "
-            "applications by their order, as the test labels are not public, leave a gap for the default to show, and "
-            "remove linked earlier applications."
+            "applications by their order, as the test labels are not public, drop the newest 150,000, whose default "
+            "rate falls below any earlier period, leave a gap for the default to show, and remove linked earlier "
+            "applications."
         ),
         fit="approximate",
         fit_reason=(
@@ -201,7 +206,7 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
         ),
     )
     data_tags = ("Anonymized",)
-    split_leaf = "L-ORDER.windows"
+    split_leaf = "L-ORDER.exception"
     download_description = """
         The organiser's files on the competition's data tab (https://ods.ai/competitions/dl-fintech-bki/data), downloadable without a login (checked 2026-11-09). We download the labelled training files; the test labels were never released.
 
@@ -229,11 +234,11 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
           - Not testable: Benford's law and rounding, as every amount arrives as an interval number. The sibling card-transactions competition of Data Fest 2022 links no rules of its own, so its wording cannot settle the word. A real table reworked by noise on single codes cannot be fully excluded, but it would not keep one client's reports consistent across applications and months.
         - Time: the data has no dates, but the organiser's description of the fields states the order (description.xlsx, sheet 1, row `id`, re-read 2026-11-09): "Идентификатор заявки. Заявки пронумерованы так, что более поздним заявкам соответствует более поздняя дата." (Application id. The applications are numbered so that a later application has a later date.) Also the 12 files hold consecutive blocks of 250,000 ids. We keep `id` as the time column `time_index` (SPLIT-7, SPLIT-22). It orders and splits the rows and is no model input (curator, 2026-12-03): a running application number lies beyond the training range in every test window, so a model can read it only as "newer than any training row", which cannot generalise. `Temporal(..., time_of="label")` is the API's way to keep a time column out of the inputs; the id dates the application, the prediction point, not the moment the label became known.
         - Dropped: `pre_loans_total_overdue` (current overdue debt) has code 1 on one product of the 26,162,717 and code 0 on all others, so its count of code 0 equals `n_products` on every other application; code 0 of `pre_loans_max_overdue_sum` sits on that same product. The three counts go (`ONE_PRODUCT_CODES`). Code 0 is not "no overdue debt": by `is_zero_over2limit`, 7% of products have some, so the organisers' intervals put all values but one into one interval and the field carries nothing as published. Five other codes occur on one product each and stay.
-        - Repeat clients: there is no client id, but a client's later bureau report lists the same products again, with the newer ones after them. We link two applications when the earlier history, read on the fields that do not change between reports (`STATIC_FIELDS`), is the start of the later one or equals it, over at least 6 products (`client_keys`): 60,048 links join 103,519 applications (3.5%) into 48,841 clients. Over linked pairs the later application defaults in 89.0% of cases when the earlier one did and in 2.0% when it did not, while the earlier one had defaulted in only 47.3% of the later defaults: the earlier flag was most likely set after the later application, so it carries the later application's own outcome (SPLIT-9, as for alfa_battle_2_0_task_2). Each training side leaves out the applications linked to an application of the test window (`exclude_test_entities_on`), 2,351 to 4,211 per window (first decision); in the newest window the 22 test applications whose linked earlier application (at least 720,000 applications before, the gap) defaulted default at 36.4%, the other linked ones at 2.7% and the unlinked ones at 3.2% (on the earlier windows of 500,000 with no gap: 131 at 71.0%, as the closest pairs then sat on both sides). On those earlier windows untuned LightGBM on 1M training rows gained -0.0007 to +0.0019 ROC AUC from the linked rows on the whole window and +0.0024 to +0.0102 on the linked test applications (one draw per window; two draws from one pool differ by 0.0016). Histories under 6 products are not linked, so the filter is partial; at 6 products and more, links at long distance agree less (later default after an earlier one: 53% for pairs over 1,000,000 ids apart, against 91% within 300,000), so some links are chance matches, which only cost training rows.
+        - Repeat clients: there is no client id, but a client's later bureau report lists the same products again, with the newer ones after them. We link two applications when the earlier history, read on the fields that do not change between reports (`STATIC_FIELDS`), is the start of the later one or equals it, over at least 6 products (`client_keys`): 60,048 links join 103,519 applications (3.5%) into 48,841 clients. Over linked pairs the later application defaults in 89.0% of cases when the earlier one did and in 2.0% when it did not, while the earlier one had defaulted in only 47.3% of the later defaults: the earlier flag was most likely set after the later application, so it carries the later application's own outcome (SPLIT-9, as for alfa_battle_2_0_task_2). Each training side leaves out the applications linked to an application of the test window (`exclude_test_entities_on`), 2,184 to 3,577 per window (first decision); in the newest window the 19 test applications whose linked earlier application (at least 720,000 applications before, the gap) defaulted default at 31.6%, the other linked ones at 2.4% and the unlinked ones at 3.5% (on the earlier windows of 500,000 with no gap: 131 at 71.0%, as the closest pairs then sat on both sides). On those earlier windows untuned LightGBM on 1M training rows gained -0.0007 to +0.0019 ROC AUC from the linked rows on the whole window and +0.0024 to +0.0102 on the linked test applications (one draw per window; two draws from one pool differ by 0.0016). Histories under 6 products are not linked, so the filter is partial; at 6 products and more, links at long distance agree less (later default after an earlier one: 53% for pairs over 1,000,000 ids apart, against 91% within 300,000), so some links are chance matches, which only cost training rows.
         - Protocol (LEAK-9, an evaluation channel): a client's later application lists the earlier loan again with its payment record, and its own default follows the earlier one, so a later application of the same client in the shipped frame (in a later test window, or later in the same window) can tell a test application's outcome. Measured on the linked applications (`client_keys`, 6 products or more) of the windows of 500,000 of 2026-12-01 (ids 1,500,000-2,499,999), where 1.4% to 2.2% of the test applications had a later one: the later application's new products add +0.08 to +0.10 ROC AUC to the test application's own counts (untuned LightGBM, grouped by client), and the later application's default flag alone ranks the earlier default at 0.96 to 0.97. No shipped column keys a client (the later-rows probe finds no unit), so a model fit on a split's two sides and given each test row alone cannot read it, and the score is honest. The protocol reads only the fold's training side and each test row's own features; no feature or model step may read other test rows or rows outside the split's two sides.
-        - Note: the newest 120,000 applications default at 2.5% to 2.9% per block of 20,000, against 3.0% to 4.5% in the 300,000 before (leak probe 13 on 40 periods: the newest two pooled at z -3.6; second decision). A model trained on the applications before 2,500,000 predicts most of the fall: its mean prediction drops from 3.6% to 2.9-3.1% there, and the observed minus predicted rate (-0.2 to -0.5 points) stays within that of the blocks from 2,620,000 to 2,740,000 (-0.3 to -0.5). So it reads as a change in who applied more than as defaults not yet flagged (LEAK-24); the organiser released one extraction, so no later labels can settle it.
-        - Duplicates: the inputs are the counts alone (`time_index` is no input), so 53,699 applications share their counts with another (17,048 profiles, 53,079 of them one-product histories), 12,743 of them in profiles with both labels: natural repeats of coarse codes (LEAK-18), kept; across the split 0.5% to 0.8% of each test window's applications have an exact copy in its training side (0.1% with copies of both labels; leak probe, 2026-12-03). Of the 300 applications with an identical history of 5 or more products (150 pairs), every pair shares its label: the same client's report twice; at 6 products and more they are linked.
-        - Row budget: every train side holds 1,527,649 to 2,025,789 applications after the gap and the repeat-client filter, over TabArena v0.2's budget of 1M training rows, so the dataset ships as this `_1m` version. Each test window holds 250,000 applications, under the test budget, so none is sampled; the train sides keep every eligible application, and a benchmark sub-samples them (until 2026-12-01 the definition drew a random 1M of all earlier applications itself, in one random order for all windows; the framework no longer lets a `_1m` version build its own split). The sampler needs what one step of the time column counts, and an application id has no calendar: the curator chose a sampler for an order without a calendar (the newest N rows or random rows, declared on the row order; 2026-12-03), which the framework does not have yet, so the definition imports but does not build until it does. No nominal unit is set, as none is true.
+        - Cut at the release end: the newest 150,000 applications (ids 2,850,000-2,999,999) are dropped. They default at 2.79% (the newest 75,000 at 2.61%, the next 2.97%), below every earlier period of 75,000 (2.99% to 4.15%; leak probe of 2026-12-01 on 40 periods: z -3.2, the newest 600,000 pooled at z -4.3), the mark of labels not yet set (LEAK-24); the source states no horizon and no dates, and released one extraction. A model trained on the applications before 2,500,000 predicts most of the fall (its mean prediction drops from 3.6% to 2.9-3.1%, the observed minus predicted rate -0.2 to -0.5 points, within that of the blocks from 2,620,000 to 2,740,000), so it may be a change of applicants instead; as neither can be shown, the curator took the safe side, which the size of the data affords (2026-12-04, review issue 8, B; second decision). After the cut the newest blocks of 100,000 default at 3.3% to 3.9%, and the leak probe flags no period (2026-12-04: the newest of 40 periods at z -1.2, the newest 8 pooled at z -2.8).
+        - Duplicates: the inputs are the counts alone (`time_index` is no input), so 53,699 applications share their counts with another (17,048 profiles, 53,079 of them one-product histories), 12,743 of them in profiles with both labels: natural repeats of coarse codes (LEAK-18), kept; across the split 0.7% to 0.8% of each test window's applications have an exact copy in its training side (0.1% with copies of both labels; leak probe, 2026-12-04). Of the 300 applications with an identical history of 5 or more products (150 pairs), every pair shares its label: the same client's report twice; at 6 products and more they are linked.
+        - Row budget: every train side holds 1,377,816 to 1,876,423 applications after the gap and the repeat-client filter, over TabArena v0.2's budget of 1M training rows, so the dataset ships as this `_1m` version. Each test window holds 250,000 applications, under the test budget, so none is sampled; the train sides keep every eligible application, and a benchmark sub-samples them (until 2026-12-01 the definition drew a random 1M of all earlier applications itself, in one random order for all windows; the framework no longer lets a `_1m` version build its own split). The sampler needs what one step of the time column counts, and an application id has no calendar: the curator chose a sampler for an order without a calendar (the newest N rows or random rows, declared on the row order; 2026-12-03), which the framework does not have yet, so the definition imports but does not build until it does. No nominal unit is set, as none is true.
     """
 
     # Task
@@ -251,9 +256,9 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
 
     # Splits
     splits_comment = """
-        A scoring model is refit on the applications so far and used on the next ones (SPLIT-11). The competition trained on 3,000,000 applications and tested on the next 500,000 (ids 3,000,000-3,499,999 in test_target.csv), whose labels are not public, so we cut the labelled applications by their stated order (SPLIT-12, SPLIT-19). The window is a count of applications because the data has no dates; the competition speaks of "M months" of training and "the following K months" of test. From the payment records of products open in two linked reports of one client, 100,000 applications span about 0.7 to 0.85 months, so the 3,000,000 applications cover about two years.
-        Windows of 250,000 applications (about 2 months), the newest three (ids 2,250,000-2,999,999), each trained on the applications up to 720,000 before its start (about 6 months; the curator's choice of the horizon, 2026-12-03). The gap follows the label's delay (SPLIT-10): a default shows months after the loan is issued, and among clients who came back the earlier loan's default rate falls from 3.06% at 1-2 months to 0.54% at 6-8 and 0.10% at 9-12 months, as a client whose default shows gets no new loan; so 6 months is about when almost every default of the training loans is known. The gap leaves ids 2,030,000-2,249,999 in no training side and no test window. A gap costs untuned LightGBM 0.002 to 0.007 ROC AUC at equal training size, measured on windows of 500,000: what the immature newest labels add, together with the cost of older data.
-        Each training side leaves out the applications linked to an application of the test window (curation_comments, "Repeat clients"; 4,211, 2,831 and 2,351, newest window first): their default flags were most likely not known when the test applications were made (SPLIT-9). No row is filtered by its target. The training sides hold 67.5%, 59.2% and 50.9% of the 3,000,000 applications, every window above SPLIT-14's floor of half.
+        A scoring model is refit on the applications so far and used on the next ones (SPLIT-11). The competition trained on 3,000,000 applications and tested on the next 500,000 (ids 3,000,000-3,499,999 in test_target.csv), whose labels are not public, so we cut the labelled applications by their stated order (SPLIT-12, SPLIT-19). The window is a count of applications because the data has no dates; the competition speaks of "M months" of training and "the following K months" of test. From the payment records of products open in two linked reports of one client, 100,000 applications span about 0.7 to 0.85 months, so the 3,000,000 applications cover about two years; the newest 150,000 are dropped (curation_comments, "Cut at the release end").
+        Windows of 250,000 applications (about 2 months), the newest three of the 2,850,000 kept (ids 2,100,000-2,849,999), each trained on the applications up to 720,000 before its start (about 6 months; the curator's choice of the horizon, 2026-12-03). The gap follows the label's delay (SPLIT-10): a default shows months after the loan is issued, and among clients who came back the earlier loan's default rate falls from 3.06% at 1-2 months to 0.54% at 6-8 and 0.10% at 9-12 months, as a client whose default shows gets no new loan; so 6 months is about when almost every default of the training loans is known. The gap leaves ids 1,880,000-2,099,999 in no training side and no test window. A gap costs untuned LightGBM 0.002 to 0.007 ROC AUC at equal training size, measured on windows of 500,000: what the immature newest labels add, together with the cost of older data.
+        Each training side leaves out the applications linked to an application of the test window (curation_comments, "Repeat clients"; 3,577, 2,527 and 2,184, newest window first): their default flags were most likely not known when the test applications were made (SPLIT-9). No row is filtered by its target. The training sides hold 65.8%, 57.1% and 48.3% of the 2,850,000 applications. The oldest window under SPLIT-14's floor of half is the curator's exception (2026-12-04, review issue 8, B): the cut of the newest 150,000 moved the windows back. Fewer than three windows are not allowed (SPLIT-14), and no later layout exists, as the windows already end at the newest kept application; smaller windows of 200,000 would keep the floor (67.6%, 60.6% and 53.6%) but change the window size decided with the horizon.
         Protocol: each test application is predicted from the training side and its own features only; a later application of the same client, in a later window or later in the same one, may list the test application's loan with its payment record and carry its outcome in its own default (curation_comments, "Protocol"; LEAK-9).
     """
     # Each training side without the applications linked to the window's (curation notes, "Repeat clients"). The
@@ -266,6 +271,12 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
         on="time_index", splits=SPLIT_WINDOWS, exclude_test_entities_on="client_key", time_of="label"
     )
     accepted_check_warnings = {
+        "splits_train_under_half": (
+            "The oldest window (ids 2,100,000-2,349,999) trains on 1,377,816 of the 2,850,000 applications, 48.3%, "
+            "after the cut of the newest 150,000 (review issue 8, B) moved the windows back; windows of 250,000 and "
+            "the gap of 720,000 stay as decided with the horizon, so the curator accepts it as the exception for the "
+            "floor (2026-12-04)."
+        ),
         "task_label_time_gap": (
             "`time_index` is the application id and dates the application, the prediction point, not the moment "
             "the default became known; it is declared `time_of=\"label\"` only so that it orders and splits the rows "
@@ -298,6 +309,8 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
     def _clean(self, raw: pd.DataFrame) -> pd.DataFrame:
         df = raw.copy()
         assert len(df) == 3_000_000, len(df)
+        # 0. The newest 150,000 applications go: their default rate falls below any earlier period (LABELLED_END).
+        df = df[df["id"] < LABELLED_END].reset_index(drop=True)
         # 1. The target as words, "Yes" the default (CLEAN-25).
         df = decode(df.rename(columns={"flag": self.target}), {self.target: {0: "No", 1: "Yes"}})
         # 2. The application id is the time order (description.xlsx); it stays as the time column, no model input.
@@ -312,7 +325,8 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
         return df
 
     def _decisions(self, raw: pd.DataFrame, df: pd.DataFrame) -> list[Decision]:
-        frame = raw[["id", "flag", "client_key"]].sort_values("id", kind="stable").reset_index(drop=True)
+        everything = raw[["id", "flag", "client_key"]].sort_values("id", kind="stable").reset_index(drop=True)
+        frame = everything[everything["id"] < LABELLED_END].reset_index(drop=True)
         rows = []
         for repeat, folds in SPLIT_WINDOWS.splits(frame, "id").items():
             train, test = frame.iloc[folds[0][0]], frame.iloc[folds[0][1]]
@@ -333,9 +347,9 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
                     "default rate of the other test applications": round(float(others["flag"].mean()), 4),
                 }
             )
-        blocks = frame.groupby(frame["id"] // 100_000 * 100_000)["flag"].agg(["size", "mean"])
+        blocks = everything.groupby(everything["id"] // 75_000 * 75_000)["flag"].agg(["size", "mean"])
         blocks = blocks.rename(columns={"size": "applications", "mean": "default rate"}).round(4)
-        blocks.index.name = "first id of the block"
+        blocks.index.name = "first id of the period"
         return [
             Decision(
                 title="Training sides without the earlier applications of the test window's clients",
@@ -347,11 +361,12 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
                 evidence=pd.DataFrame(rows).set_index("split"),
             ),
             Decision(
-                title="The default rate by block of 100,000 applications",
+                title="The newest 150,000 applications dropped (ids from 2,850,000)",
                 why=(
-                    "The newest block defaults at 2.6% against 3.1% to 4.2% before, as immature labels at the release "
-                    "end would (LEAK-24). A model trained on the earlier applications predicts most of the fall (its "
-                    "mean prediction drops from 3.6% to 3.0%), so the rows are kept (curation_comments)."
+                    "The newest two periods of 75,000 default at 2.61% and 2.97%, below every earlier period (2.99% "
+                    "to 4.15%), as labels not yet set at the release end would (LEAK-24). A model trained on the earlier "
+                    "applications predicts most of the fall, so it may be a change of applicants; as neither can be "
+                    "shown, the curator dropped them (LABELLED_END; review issue 8, B)."
                 ),
                 evidence=blocks,
             ),
