@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: fpa_fod_wildfire_cause_1m
 container_format: 2
-checksum: v2:2e06c2651e86fad5f783660a510b358161fcfbee9a3eb4e037182b106f3bf3d6
+checksum: v2:25e728a69c825eb9068372564149b98d04fa0585ad0bbdec6294cc93ef77d18f
 build: null
 build_stale: false
 data:
@@ -32,31 +32,45 @@ splits:
   random_state: 4267
   time_horizon: 1
   time_horizon_unit: years
-  time_gap: null
-  time_gap_unit: null
+  time_gap: 3
+  time_gap_unit: months
   reason: 'A calendar year is the test window, and each trains on the fires discovered
     before it, from 2005 on, as for a model refit once a year after the season. A
-    year covers every season, so no window is one atypical fire season. No gap: the
-    cause is recorded in the fire report, closed after containment, and 10 to 15 training
-    fires per window (0.001%) were contained only after the window began; when each
-    cause was determined is not recorded. The reporting systems changed in 2020-2021
-    (curation notes): the test years are 99.9% interagency records (InFORM), the training
-    sides 6% (2022) to 14% (2024). The windows are the three newest years because
-    only these years are reported in the interagency system a deployed model meets;
-    older years (2019, 2014) would test reporting systems and cause conventions no
-    agency uses now. Recent history scores better: untuned LightGBM (300k sampled
-    training fires) gives log loss 1.363 / 1.461 / 1.353 (2024 / 2023 / 2022) on the
-    full history and 1.302 / 1.378 / 1.339 on the fires since 2016, and a regularized
-    LightGBM gains 0.055 on average from the last 10 years only; the date is a feature
-    and the recent years are on the train side, so a participant may weight them.
-    The history starts in 2005, where the benchmark''s million-fire sample reaches
-    back to anyway: all fires since 1992 train a worse LightGBM (+0.012 log loss)
-    and linear model (+0.017) in 3 of 3 windows, later starts (2010, 2015) change
-    the tree models by at most 0.003, and a history from 2020 only would leave the
-    2022 window 88,503 training fires of its 229,751 (38.5%), under the training floor.'
+    year covers every season, so no window is one atypical fire season. A gap of 3
+    months (SPLIT-10; curator''s choice, 2026-12-04): each window trains on the fires
+    discovered by 30 September of the year before, as a refit on 1 January learns
+    only causes already reported. The cause is certified in the final fire report,
+    approved after the fire is out (the National Park Service certifies it within
+    ten days of the fire being declared out, RM-18); a fire whose investigation is
+    open is filed as undetermined ("Under investigation", PMS 910) and so is left
+    out until its cause is set. The release gives no approval date; NIFC''s InFORM
+    layer does for the certified (mostly federal) reports: for the kept fires of 2020-2023
+    linked by their identifier, the approval came a median 67 to 78 days after discovery,
+    55-59% within 3 months, 79-82% within 6 and 95-97.5% within 12. A filter on the
+    approval date itself is not possible, since 72-77% of the fires of a year (state
+    and local reports) have no approval step and so no date. The 3 months cover the
+    median report and remove 5,906 to 8,055 fires a window; the training sides hold
+    86.6%, 90.9% and 95.0% of the kept fires, above SPLIT-14''s floor. The release''s
+    causes are those of its extraction (the 2020 fires 15 to 27 months after discovery),
+    so the training fires keep causes set later than 3 months. The reporting systems
+    changed in 2020-2021 (curation notes): the test years are 99.9% interagency records
+    (InFORM), the training sides 6% (2022) to 14% (2024). The windows are the three
+    newest years because only these years are reported in the interagency system a
+    deployed model meets; older years (2019, 2014) would test reporting systems and
+    cause conventions no agency uses now. Recent history scores better: untuned LightGBM
+    (300k sampled training fires) gives log loss 1.363 / 1.461 / 1.353 (2024 / 2023
+    / 2022) on the full history and 1.302 / 1.378 / 1.339 on the fires since 2016,
+    and a regularized LightGBM gains 0.055 on average from the last 10 years only;
+    the date is a feature and the recent years are on the train side, so a participant
+    may weight them. The history starts in 2005, where the benchmark''s million-fire
+    sample reaches back to anyway: all fires since 1992 train a worse LightGBM (+0.012
+    log loss) and linear model (+0.017) in 3 of 3 windows, later starts (2010, 2015)
+    change the tree models by at most 0.003, and a history from 2020 only would leave
+    the 2022 window 88,503 training fires of its 229,751 (38.5%), under the training
+    floor.'
   n_train:
-    min: 953494
-    max: 1048035
+    min: 947588
+    max: 1039980
   n_test:
     min: 44931
     max: 49610
@@ -87,7 +101,7 @@ decisions:
 
 Multiclass classification of `nwcg_general_cause`, scored with `log_loss` on temporal splits by `discovery_date`. 1,094,742 rows and 12 features. Source: GOV Website (2026).
 
-Not built yet. The current definition gives checksum `v2:2e06c2651e86fad5f783660a510b358161fcfbee9a3eb4e037182b106f3bf3d6`.
+Not built yet. The current definition gives checksum `v2:25e728a69c825eb9068372564149b98d04fa0585ad0bbdec6294cc93ef77d18f`.
 
 ## In brief
 
@@ -101,7 +115,7 @@ Not built yet. The current definition gives checksum `v2:2e06c2651e86fad5f783660
 
 **Known at prediction time.** The day and, for most fires, the hour of discovery; the point of origin, state and county; the owner of the land there; and the agency, unit and reporting system that filed the report.
 
-**What the test data stands for.** Each of the calendar years 2022, 2023 and 2024 is a test window (44,931 to 49,610 fires); training is all earlier fires from 2005 on (953,494 to 1,048,035), as for a model refit once a year, of which a benchmark fits on at most a million.
+**What the test data stands for.** Each of the calendar years 2022, 2023 and 2024 is a test window (44,931 to 49,610 fires); training is the fires from 2005 to 30 September of the year before (947,588 to 1,039,980), as for a model refit once a year that learns only causes already reported, of which a benchmark fits on at most a million.
 
 **Our changes to the source.** We leave out the undetermined fires (15.0% of 2021's fires, 28.8% of 2023's) and those coded 'Other causes', a recording habit of a few states since 2021 and 25-35% of the labelled test fires, so the score covers about half of each year's fires; we drop what is known only later (containment, final size, the fire's name, large-fire report ids).
 
@@ -224,30 +238,30 @@ We start with the 7th edition of the Fire Program Analysis fire-occurrence datab
 - We drop the record ids (FOD_ID, FPA_ID, OBJECTID, GLOBALID, the local report and incident numbers) and the copies of kept columns: the fire year and day of year (the date), the two unit names (their codes), and the county name and number (the five-digit FIPS code).
 - The discovery time, local "HHMM", becomes `discovery_hour`, the hour with the minutes as a fraction. It is missing for 31% of the records (21.5% of the kept fires), by reporting system and state (federal systems 0.3%, nonfederal 43%, interagency 22%: IRWIN 68%, InFORM 10%, where Texas reports 63% without a time and most states none), and falls with the system change (30-60% in the 1990s, 4-16% since 2020). In the test years it differs by cause, from 2.8% (Natural) to 21.5% (Smoking) and 0% for firearms (human against natural ROC AUC 0.545, 0.592 within state). Its missingness is no shortcut to the cause: with the hour replaced by a missing-value flag, untuned LightGBM scores no better than without the column (log loss 1.456 against 1.438 in 2024, 1.478 against 1.428 in 2022, 1.512 against 1.502 in 2023).
 - The land owner "MISSING/NOT SPECIFIED" is set missing (CLEAN-10): 1,077,672 records (294,260 of the kept fires), 60% of the nonfederal records and 1.4% of the federal ones, 37-64% of each year's fires before 2021 and about 0% after (at most 0.1% for any cause in the test years); two "Private" become "PRIVATE".
-- The point is the fire's point of origin (NAD 83), "at least as precise as a Public Land Survey System section"; its precision follows the reporting system (Florida's records hold 2 decimals), not the cause within a system (the number format alone: macro ROC AUC 0.509). The county is the five-digit FIPS code from the report (missing for 60% of federal records). In federal records its missingness differs by cause, from 13% (firearms) to 90% (misuse by a minor), 79% for arson and debris burning against 48-52% for natural, power-line and recreation fires, most likely by agency and region; in the test years it is missing for 0-7% of the fires and for no cause more than another. Kept as published, no missing-value flag.
+- The point is the fire's point of origin (NAD 83), "at least as precise as a Public Land Survey System section"; its precision follows the reporting system (Florida's records hold 2 decimals), not the cause within a system (the number format alone: macro ROC AUC 0.509). The county is the five-digit FIPS code from the report (missing for 60% of federal records). In federal records its missingness differs by cause, from 13% (firearms) to 90% (misuse by a minor), 79% for arson and debris burning against 48-52% for natural, power-line and recreation fires, most likely by agency and region; in the test years no kept fire lacks it (0 of 141,248), so the gap exists only in training (review issue 9). Kept as published, no missing-value flag.
 - The reporting fields stay (system type, system, NWCG agency and unit, source unit): the report is filed by them, so they are known at discovery (USE-6). They carry each system's recording conventions (the older systems of Georgia, Mississippi and South Carolina never code power lines, fireworks or firearms), and the test years are one system (InFORM): untuned LightGBM scores better without them in all three test years (log loss 1.403 against 1.432 in 2024, 1.490 against 1.615 in 2023, 1.378 against 1.433 in 2022; one seed, 300k training fires), but a logistic regression scores worse without them (2022: 1.4151 with all fields, 1.4491 without the two system fields, 1.4501 without all five; 200k training fires), so the untuned model's gain is its instability, not a proxy (open to the curator).
 - Note: `source_reporting_unit` is the source system's own unit code; 20 codes (111,013 records) stand for different units in different systems (numeric fire-department codes of Missouri and Colorado), which the state and the NWCG unit tell apart. Kept as published.
 - Note: the Idaho National Guard's training range (unit USIDIDNG) reports 710 fires since 2020, all "Firearms and explosives use", 561 of the 1,355 of that class in the test years: a property of the place, known at discovery, kept.
 - Note: the class shares drift (power lines and equipment rise since 2019, arson falls). The fires without a determined cause or with "Other causes" are 49.1%, 48.4% and 46.7% of the 2022, 2023 and 2024 records, no rise at the end that would mark causes still being investigated (LEAK-24). The undetermined share alone rises, 15.0% (2021), 22.2%, 28.8%, 28.7% (2024), as states such as Kansas stop coding "Other causes"; within 2024 it shows no fall-off at the end (by quarter 23.5%, 30.8%, 31.4%, 28.3%, Q4 below Q3), so no censoring signature. A second edition to compare against was not obtained.
 - Note: 3,826 kept fires (0.35%) share every input with another fire, mostly separate fires at one survey-section point on one day (a lightning storm, fires along a railroad), with different names; 108 such groups hold two causes. Kept (LEAK-18): copies share their date, so they never fall on both sides of a split.
 - Note: counts computed over all rows, test rows included, help a little: fires at the same point (+0.016 to +0.021 log loss) and fires of the same unit on the same day (+0.002 to +0.013), near the noise of 0.006-0.011 (task gamer, LightGBM). A participant uses past-only counts, and same-day counts only of the fires reported so far.
-- Row budget: the train sides hold 953,494 (2022), 1,003,104 (2023) and 1,048,035 (2024) fires; the two newest are above TabArena v0.2's budget of 1M training rows, so the dataset ships only as this `_1m` version (Lennart, 2026-10-21). Each test window keeps all of its 44,931 to 49,610 fires (under 500k), and the train sides keep every earlier fire since 2005; a benchmark sub-samples them, by default the newest million (all of 2022's, all but the 3,104 and 48,035 oldest of 2023's and 2024's). Until 2026-12-01 the definition drew a random 1M of all earlier fires since 1992 itself; the framework now leaves the train sample to the benchmark.
+- Row budget: with the 3-month gap the train sides hold 947,588 (2022), 995,061 (2023) and 1,039,980 (2024) fires; the newest is above TabArena v0.2's budget of 1M training rows, so the dataset ships only as this `_1m` version (Lennart, 2026-10-21). Each test window keeps all of its 44,931 to 49,610 fires (under 500k), and the train sides keep every fire since 2005 up to the gap; a benchmark sub-samples them, by default the newest million (all of 2022's and 2023's, all but the 39,980 oldest of 2024's). Until 2026-12-01 the definition drew a random 1M of all earlier fires since 1992 itself; the framework now leaves the train sample to the benchmark.
 
 ## Splits
 
-Expanding-window temporal splits: 3 test window(s) of 1 year, walking back from the newest data, newest first; train is all earlier data. The test windows by `discovery_date`, as listed: 2024-01-01 to 2024-12-31 (46,707 test, 1,048,035 train rows); 2023-01-01 to 2023-12-31 (44,931 test, 1,003,104 train rows); 2022-01-01 to 2022-12-30 (49,610 test, 953,494 train rows). Each test window keeps at most 500k of its rows, drawn at random; each train side holds every earlier row, and a benchmark sub-samples it to 1M rows (by default rows drawn at random from the newest year before each window, extended back in time until it holds that many rows, `subsample_train`).
+Expanding-window temporal splits: 3 test window(s) of 1 year, walking back from the newest data, newest first; train is all earlier data up to a gap of 3 months. The test windows by `discovery_date`, as listed: 2024-01-01 to 2024-12-31 (46,707 test, 1,039,980 train rows); 2023-01-01 to 2023-12-31 (44,931 test, 995,061 train rows); 2022-01-01 to 2022-12-30 (49,610 test, 947,588 train rows). Each test window keeps at most 500k of its rows, drawn at random; each train side holds every earlier row, and a benchmark sub-samples it to 1M rows (by default rows drawn at random from the newest year before each window, extended back in time until it holds that many rows, `subsample_train`).
 
-A calendar year is the test window, and each trains on the fires discovered before it, from 2005 on, as for a model refit once a year after the season. A year covers every season, so no window is one atypical fire season. No gap: the cause is recorded in the fire report, closed after containment, and 10 to 15 training fires per window (0.001%) were contained only after the window began; when each cause was determined is not recorded. The reporting systems changed in 2020-2021 (curation notes): the test years are 99.9% interagency records (InFORM), the training sides 6% (2022) to 14% (2024). The windows are the three newest years because only these years are reported in the interagency system a deployed model meets; older years (2019, 2014) would test reporting systems and cause conventions no agency uses now. Recent history scores better: untuned LightGBM (300k sampled training fires) gives log loss 1.363 / 1.461 / 1.353 (2024 / 2023 / 2022) on the full history and 1.302 / 1.378 / 1.339 on the fires since 2016, and a regularized LightGBM gains 0.055 on average from the last 10 years only; the date is a feature and the recent years are on the train side, so a participant may weight them. The history starts in 2005, where the benchmark's million-fire sample reaches back to anyway: all fires since 1992 train a worse LightGBM (+0.012 log loss) and linear model (+0.017) in 3 of 3 windows, later starts (2010, 2015) change the tree models by at most 0.003, and a history from 2020 only would leave the 2022 window 88,503 training fires of its 229,751 (38.5%), under the training floor.
+A calendar year is the test window, and each trains on the fires discovered before it, from 2005 on, as for a model refit once a year after the season. A year covers every season, so no window is one atypical fire season. A gap of 3 months (SPLIT-10; curator's choice, 2026-12-04): each window trains on the fires discovered by 30 September of the year before, as a refit on 1 January learns only causes already reported. The cause is certified in the final fire report, approved after the fire is out (the National Park Service certifies it within ten days of the fire being declared out, RM-18); a fire whose investigation is open is filed as undetermined ("Under investigation", PMS 910) and so is left out until its cause is set. The release gives no approval date; NIFC's InFORM layer does for the certified (mostly federal) reports: for the kept fires of 2020-2023 linked by their identifier, the approval came a median 67 to 78 days after discovery, 55-59% within 3 months, 79-82% within 6 and 95-97.5% within 12. A filter on the approval date itself is not possible, since 72-77% of the fires of a year (state and local reports) have no approval step and so no date. The 3 months cover the median report and remove 5,906 to 8,055 fires a window; the training sides hold 86.6%, 90.9% and 95.0% of the kept fires, above SPLIT-14's floor. The release's causes are those of its extraction (the 2020 fires 15 to 27 months after discovery), so the training fires keep causes set later than 3 months. The reporting systems changed in 2020-2021 (curation notes): the test years are 99.9% interagency records (InFORM), the training sides 6% (2022) to 14% (2024). The windows are the three newest years because only these years are reported in the interagency system a deployed model meets; older years (2019, 2014) would test reporting systems and cause conventions no agency uses now. Recent history scores better: untuned LightGBM (300k sampled training fires) gives log loss 1.363 / 1.461 / 1.353 (2024 / 2023 / 2022) on the full history and 1.302 / 1.378 / 1.339 on the fires since 2016, and a regularized LightGBM gains 0.055 on average from the last 10 years only; the date is a feature and the recent years are on the train side, so a participant may weight them. The history starts in 2005, where the benchmark's million-fire sample reaches back to anyway: all fires since 1992 train a worse LightGBM (+0.012 log loss) and linear model (+0.017) in 3 of 3 windows, later starts (2010, 2015) change the tree models by at most 0.003, and a history from 2020 only would leave the 2022 window 88,503 training fires of its 229,751 (38.5%), under the training floor.
 
-3 repeat(s) x 1 fold(s) with seed 4267; train 953,494 to 1,048,035 rows, test 44,931 to 49,610 rows. Prediction horizon: 1 years. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows.
+3 repeat(s) x 1 fold(s) with seed 4267; train 947,588 to 1,039,980 rows, test 44,931 to 49,610 rows. Prediction horizon: 1 years. Gap between train and test: 3 months. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows.
 
 A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
-| 0 | 0 | 1048035 | 46707 | 2005-01-01 00:00:00 | 2023-12-31 00:00:00 | 2024-01-01 00:00:00 | 2024-12-31 00:00:00 |
-| 1 | 0 | 1003104 | 44931 | 2005-01-01 00:00:00 | 2022-12-30 00:00:00 | 2023-01-01 00:00:00 | 2023-12-31 00:00:00 |
-| 2 | 0 | 953494 | 49610 | 2005-01-01 00:00:00 | 2021-12-31 00:00:00 | 2022-01-01 00:00:00 | 2022-12-30 00:00:00 |
+| 0 | 0 | 1039980 | 46707 | 2005-01-01 00:00:00 | 2023-09-30 00:00:00 | 2024-01-01 00:00:00 | 2024-12-31 00:00:00 |
+| 1 | 0 | 995061 | 44931 | 2005-01-01 00:00:00 | 2022-09-30 00:00:00 | 2023-01-01 00:00:00 | 2023-12-31 00:00:00 |
+| 2 | 0 | 947588 | 49610 | 2005-01-01 00:00:00 | 2021-09-30 00:00:00 | 2022-01-01 00:00:00 | 2022-12-30 00:00:00 |
 
 
 ### The test windows
@@ -256,9 +270,9 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
-| 0 | Jan 2024 - Dec 2024 | 46707 | 0.957 | Arson/incendiarism 9.1%, Debris and open burning 38.3%, Equipment and vehicle u… | Arson/incendiarism 15.6%, Debris and open burning 35.7%, Equipment and vehicle … | 8.461 | source_system (8.46), source_system_type (8.05), owner_descr (2.19) | 0.0384 |
-| 1 | Jan 2023 - Dec 2023 | 44931 | 0.916 | Arson/incendiarism 10.1%, Debris and open burning 41.8%, Equipment and vehicle … | Arson/incendiarism 15.8%, Debris and open burning 35.4%, Equipment and vehicle … | 9.426 | source_system_type (9.43), source_system (9.28), owner_descr (2.61) | 0.017 |
-| 2 | Jan 2022 - Dec 2022 | 49610 | 0.871 | Arson/incendiarism 10.8%, Debris and open burning 44.1%, Equipment and vehicle … | Arson/incendiarism 16.6%, Debris and open burning 34.1%, Equipment and vehicle … | 10.431 | source_system (10.43), source_system_type (9.57), owner_descr (2.64) | 0.0057 |
+| 0 | Jan 2024 - Dec 2024 | 46707 | 0.95 | Arson/incendiarism 9.1%, Debris and open burning 38.3%, Equipment and vehicle u… | Arson/incendiarism 15.6%, Debris and open burning 34.8%, Equipment and vehicle … | 8.598 | source_system (8.60), source_system_type (8.16), owner_descr (2.20) | 0.0384 |
+| 1 | Jan 2023 - Dec 2023 | 44931 | 0.909 | Arson/incendiarism 10.1%, Debris and open burning 41.8%, Equipment and vehicle … | Arson/incendiarism 16.1%, Debris and open burning 34.7%, Equipment and vehicle … | 9.545 | source_system_type (9.54), source_system (9.40), owner_descr (2.68) | 0.017 |
+| 2 | Jan 2022 - Dec 2022 | 49610 | 0.866 | Arson/incendiarism 10.3%, Debris and open burning 44.2%, Equipment and vehicle … | Arson/incendiarism 16.1%, Debris and open burning 34.8%, Equipment and vehicle … | 10.654 | source_system (10.65), source_system_type (9.72), owner_descr (2.59) | 0.0067 |
 
 ## Decisions
 
