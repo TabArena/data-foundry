@@ -88,6 +88,10 @@ CC (2026-12-04, Andrej): the notes and the splits comment state the protocol for
 
 CC (2026-12-04, Andrej): the newest 150,000 applications (ids from 2,850,000) are dropped, as their default rate falls below any earlier period and immature labels cannot be ruled out; 2,850,000 remain. The windows move back 150,000 (test ids 2,100,000-2,849,999), and the oldest trains on 48.3%, accepted as the curator's exception for the floor (review issue 8, change, B).
 
+CC (2026-12-04, Andrej): the declared split (temporal on the application order `time_index`, three windows of 250,000 applications, test ids 2,100,000-2,849,999, a gap of 720,000 applications, training sides without the applications linked to the window's clients, the oldest at 48.3% as the floor exception of review issue 8) is checked and signed off as declared.
+
+CC (2026-12-04, Andrej): the declared metric (ROC AUC, the competition's metric) is checked and signed off as declared.
+
 ## Review
 
 **Outcome:** added as `alfa_bank_credit_history_default_1m`. Alfa-Bank's credit-bureau default task of Data Fest 2022

@@ -82,6 +82,8 @@ CC (2026-12-03, Andrej): the declared metric (ROC AUC, the fallback for binary c
 
 CC (2026-12-04, Andrej): the gap is twelve months, the outcome's delay (DOL's two-quarter reporting lag after the outcome quarter, TEGL 10-16 Change 3); the quarterly windows of April to December 2024 stay, and April to June 2024 trains on 43.6% of the rows (the others 52.9% and 61.2%), under half, as the curator's exception for the floor, since no later or fewer quarterly layout keeps three windows above half; the person's history feature reads exits at least five quarters back (review issue 5, change, D).
 
+CC (2026-12-04, Andrej): the declared split (temporal on the exit quarter, windows of 3 months, 3 windows at fixed cutoffs 2024-04-01, 2024-07-01 and 2024-10-01, a 12-month gap, the oldest at 43.6% as the floor exception of review issue 5) is checked and signed off as declared.
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it: the review panel's changes are made. Changed since the panel's draft

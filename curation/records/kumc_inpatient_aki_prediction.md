@@ -65,6 +65,10 @@ CC (2026-12-03, Andrej): the random split of stays stays, declared forced from t
 
 CC (2026-12-03, Andrej): one patient's repeat stays stay on both sides of the random split, no group from a rebuilt link: a link from the features would be a calibrated guess, not an exact key, and a hospital's predictive model holds no patient ids, so the correlation between a returning patient's stays is natural and part of what the task should learn (review issue 5, ok, A).
 
+CC (2026-12-04, Andrej): the declared split (IID, 3 repeats of 3 stratified folds on `aki_during_stay`) is checked and signed off as declared.
+
+CC (2026-12-04, Andrej): the declared metric (ROC AUC, the fallback for binary classification) is checked and signed off as declared.
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it: the review panel's changes are made, and the curator's calls are decided (2026-12-03). Admission-day risk of acute kidney

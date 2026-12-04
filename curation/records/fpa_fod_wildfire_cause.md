@@ -97,6 +97,8 @@ CC (2026-12-03, Andrej): the declared metric (plain log loss over the 11 named c
 
 **Assessment (AI, 2026-12-01):** port of the definition onto main's API and record rules; Lennart's curation is unchanged. Definition: one publication `Source` in place of the old source fields; `version_of`, `version_comment` and `row_budget` removed (the `_1m` name carries the collection's budget), so the container keeps every earlier fire and a benchmark sub-samples each train side (until now the definition drew a random 1M of all years); `split_leaf = "L-ORDER.windows"`. Record: `required_split` and the `Non-IID (Temporal)` tag set to the definition's values; collection type `Dated Event Log` (one fire report per row with its discovery date), `Samples: Over Time`, `Time: Dated`, `Target: Varying Delay` (the cause the report records once the fire is investigated and the report closed), `collection_period: 1992-2024` (the 7th edition). For the curator: the horizon (H) and issues 5 and 6 of the review. The README is not regenerated (no build).
 
+CC (2026-12-04, Andrej): the declared split (temporal on `discovery_date`, three one-year windows 2022, 2023 and 2024, training on the fires since 2005 discovered by 30 September of the year before, a 3-month gap of review issue 10) is checked and signed off as declared.
+
 ## Review
 
 **Outcome:** added as `fpa_fod_wildfire_cause_1m`. The general cause of a US wildfire (11 named causes of the NWCG

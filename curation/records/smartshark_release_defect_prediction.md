@@ -71,6 +71,8 @@ CC (2026-12-03, Andrej): the two check warnings stay unaccepted, as implemented;
 
 CC (2026-12-04, Andrej): 10 repeats of the 3 project folds (30 splits), not SPLIT-33's 20, as the curator's exception: each repeat's score is a mean over 38 releases, one per project, so more repeats only draw other releases of the same projects; 10 test 222 of the 279 releases and every release of each project with up to 10, and the ranking of methods is stable from 30 splits on; 57 releases (22.6% of the rows) are never tested (review issue 7, change, B).
 
+CC (2026-12-04, Andrej): the declared split (grouped on `project`, 10 repeats of 3 folds, each test side one release of each held-out project, the curator's exception to SPLIT-33's 20 repeats of review issue 7) is checked and signed off as declared.
+
 ## Review
 
 **Outcome:** added. File-level defect prediction for 279 releases of 38 Apache Java projects (Herbold et al.,
