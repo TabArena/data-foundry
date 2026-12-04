@@ -63,6 +63,23 @@ if TYPE_CHECKING:
 _SCHEMA_PROBLEM_TYPES = {short: long for long, short in PROBLEM_TYPES.items()}
 
 
+@dataclass(frozen=True)
+class NoSplits:
+    """The split metadata of a source without outer splits: the gap of its time column and nothing else.
+
+    It has the attributes of :class:`~data_foundry.schema.PredictiveMLSplitsMetadata` that the task info reads. The
+    schema of a container refuses split metadata without a split, so a frame of train rows states this instead.
+    """
+
+    time_gap: float | None = None
+    time_gap_unit: str | None = None
+    splits: dict[int, dict[int, tuple[list[int], list[int]]]] = field(default_factory=dict)
+    time_horizon: float | None = None
+    time_horizon_unit: str | None = None
+    row_budget: RowBudget | None = None
+    train_sampling: TrainSampling | None = None
+
+
 @dataclass(frozen=True, eq=False)
 class TaskSource:
     """What a task is built from: a frame with its format-2 task and split metadata.
@@ -75,7 +92,7 @@ class TaskSource:
         uuid: The build id.
         dataset: The frame, with a ``RangeIndex``.
         task_metadata: The task metadata, container format 2.
-        experiment_metadata: The outer splits and their metadata.
+        experiment_metadata: The outer splits and their metadata; :class:`NoSplits` for a frame of train rows.
         about: The descriptive metadata (``about.json``); in no fingerprint.
         entity: The key column of the entities the outer splits keep out of train; a role column, never a feature.
         checksum: The checksum of the container the source was read from, if any.
@@ -85,7 +102,7 @@ class TaskSource:
     uuid: str
     dataset: pd.DataFrame = field(repr=False)
     task_metadata: PredictiveMLTaskMetadataV2
-    experiment_metadata: PredictiveMLSplitsMetadata = field(repr=False)
+    experiment_metadata: PredictiveMLSplitsMetadata | NoSplits = field(repr=False)
     about: dict[str, Any] = field(default_factory=dict, repr=False)
     entity: str | None = None
     checksum: str | None = None
@@ -194,8 +211,14 @@ def _time_of(column: str | None, of: str | None) -> str | None:
     return None if column is None else ("label" if of == "label" else "features")
 
 
-def task_info(source: TaskSource) -> TaskInfo:
-    """The part of a task a method may see, derived from the source's metadata and frame."""
+def task_info(source: TaskSource, *, outer: OuterSplit | None = None) -> TaskInfo:
+    """The part of a task a method may see, derived from the source's metadata and frame.
+
+    Args:
+        source: What the task is built from.
+        outer: How the rows are tested, for a source without outer splits (:func:`source_without_splits`); read from
+            the splits when ``None``.
+    """
     task, meta, frame = source.task_metadata, source.experiment_metadata, source.dataset
     if source.entity is not None and source.entity not in frame.columns:
         raise ValueError(f"{source.name}: the entity column {source.entity!r} is not in the frame.")
@@ -231,8 +254,19 @@ def task_info(source: TaskSource) -> TaskInfo:
     )
     excluded = non_feature_columns(task) | {source.entity}
     features = [str(c) for c in frame.columns if c not in excluded]
-    sizes = [(len(train), len(test)) for folds in meta.splits.values() for train, test in folds.values()]
     problem_type = PROBLEM_TYPES[task.problem_type]
+    if outer is None:
+        sides = [split for folds in meta.splits.values() for split in folds.values()]
+        shares = [len(test) / (len(train) + len(test)) for train, test in sides]
+        outer = OuterSplit(
+            kind=SPLIT_KINDS[task.split_regime],
+            n_repeats=len(meta.splits),
+            n_folds=max((len(folds) for folds in meta.splits.values()), default=0),
+            test_fraction=round(float(np.median(shares)), 6) if shares else 0.0,
+            stratified=task.stratify_on is not None,
+            horizon=None if meta.time_horizon is None else float(meta.time_horizon),
+            horizon_unit=meta.time_horizon_unit,
+        )
     return TaskInfo(
         problem_type=problem_type,
         classes=None if problem_type == "regression" else classes_of(frame[task.target_column_name]),
@@ -240,19 +274,20 @@ def task_info(source: TaskSource) -> TaskInfo:
         metric=dataclasses.replace(task.objective_metric, **dict.fromkeys(METRIC_PROSE)),  # prose is in about.json
         column_roles=roles,
         special=special,
-        outer=OuterSplit(
-            kind=SPLIT_KINDS[task.split_regime],
-            n_repeats=len(meta.splits),
-            n_folds=max(len(folds) for folds in meta.splits.values()),
-            test_fraction=round(float(np.median([test / (train + test) for train, test in sizes])), 6),
-            stratified=task.stratify_on is not None,
-            horizon=None if meta.time_horizon is None else float(meta.time_horizon),
-            horizon_unit=meta.time_horizon_unit,
-        ),
+        outer=outer,
         row_budget=meta.row_budget,
         train_sampling=meta.train_sampling,
         grouping_context="none" if grouping is None else grouping.context,
         feature_kinds=feature_kinds(frame, features, special),
+    )
+
+
+def scoring_of(source: TaskSource) -> Scoring:
+    """How predictions become a score: per row, or per group after an aggregation."""
+    grouping = source.task_metadata.grouping
+    per_group = grouping is not None and grouping.prediction_unit == "group"
+    return Scoring(
+        prediction_unit="group" if per_group else "row", aggregation=grouping.aggregation if per_group else None
     )
 
 
@@ -265,13 +300,10 @@ def build_spec(source: TaskSource, *, revision: int = 1, seed: int | None = None
         seed: The dataset's root seed. A dataset keeps the seed of its first build; ``None`` is for a dataset
             without one and gives :func:`root_seed` of its name.
     """
-    frame, grouping = source.dataset, source.task_metadata.grouping
+    frame = source.dataset
     rows = row_table(source)
     info = task_info(source)
-    per_group = grouping is not None and grouping.prediction_unit == "group"
-    scoring = Scoring(
-        prediction_unit="group" if per_group else "row", aggregation=grouping.aggregation if per_group else None
-    )
+    scoring = scoring_of(source)
     seed = root_seed(source.name) if seed is None else int(seed)
     fingerprints = Fingerprints(
         data=data_fingerprint(info, frame),
@@ -348,6 +380,110 @@ def _splits(splits: Any) -> dict[int, dict[int, tuple[list[int], list[int]]]]:
     return {0: {fold: (side(train), side(test)) for fold, (train, test) in enumerate(splits)}}
 
 
+def _frame_metadata(
+    df: pd.DataFrame,
+    *,
+    name: str,
+    target: str,
+    metric: str | MetricSpec,
+    problem_type: str | None,
+    stratified: bool | None,
+    column_roles: dict[str, Any],
+) -> tuple[ColumnRoles, PredictiveMLTaskMetadataV2]:
+    """The column roles and the format-2 task metadata of a frame; ``stratified=None`` stratifies on a class target.
+
+    Raises:
+        TypeError: A keyword that is no column role.
+        ValueError: An unknown metric, a column that is not in the frame, or metadata the schema refuses.
+    """
+    known = {f.name for f in dataclasses.fields(ColumnRoles)}
+    unknown = sorted(set(column_roles) - known)
+    if unknown:
+        raise TypeError(f"{unknown} are no column roles; the roles are {sorted(known)}.")
+    roles = ColumnRoles(**{**column_roles, "group": tuple(as_column_list(_listed(column_roles.get("group"))))})
+    missing = sorted({c for c in (target, *roles.columns()) if c not in df.columns})
+    if missing:
+        raise ValueError(f"{name}: the frame has no column(s) {missing}.")
+    schema_type = _problem_type(df[target], problem_type)
+    if stratified is None:
+        stratified = schema_type != "regression"
+    weight = roles.validation_weight
+    spec = _metric_spec(metric, schema_type, {} if weight is None else {"weight": weight})
+    plain_roles = {*roles.group, roles.time, roles.group_time}
+    scoring = [
+        ScoringColumn(column=column, role=role, used_by=spec.name, description=f"The metric's {role} input.")
+        for role, column in spec.inputs.items()
+        if column not in plain_roles
+    ]
+    if roles.sample_weight is not None and roles.sample_weight not in spec.inputs.values():
+        scoring.append(
+            ScoringColumn(
+                column=roles.sample_weight, role="weight", used_by=TRAINING_ONLY, description="The training weight."
+            )
+        )
+    if roles.unit is not None and weight is None:
+        raise ValueError(f"{name}: unit={roles.unit!r} needs validation_weight, 1 over the rows of each unit.")
+    grouping = None
+    if roles.group:
+        grouping = Grouping(
+            on=list(roles.group) if len(roles.group) > 1 else roles.group[0],
+            labels=roles.group_labels or "per_sample",
+            time_on=roles.group_time,
+            time_of="label" if roles.group_time_of == "label" else None,
+        )
+    task = PredictiveMLTaskMetadataV2(
+        target_column_name=target,
+        problem_type=schema_type,
+        objective_metric=spec,
+        stratify_on=target if stratified else None,
+        time_on=roles.time,
+        time_unit=roles.time_unit,
+        time_of="label" if roles.time_of == "label" else None,
+        grouping=grouping,
+        scoring_columns=scoring,
+        sample_weight=roles.sample_weight,
+        unit_weight=None if roles.unit is None else UnitWeight(column=weight, unit=roles.unit),
+    )
+    return roles, task
+
+
+def source_without_splits(
+    df: pd.DataFrame,
+    *,
+    name: str,
+    target: str,
+    metric: str | MetricSpec,
+    problem_type: str | None = None,
+    stratified: bool | None = None,
+    **column_roles: Any,
+) -> TaskSource:
+    """The source of a frame that has train rows only: the metadata of :func:`source_from_frame` without outer splits.
+
+    Nothing writes such a source: :class:`~data_foundry.task.TrainFrame` reads the task info from it. ``stratified``
+    says whether rows are to be split by class; ``None`` means on a classification target.
+    """
+    roles, task = _frame_metadata(
+        df,
+        name=name,
+        target=target,
+        metric=metric,
+        problem_type=problem_type,
+        stratified=stratified,
+        column_roles=column_roles,
+    )
+    experiment = NoSplits(time_gap=roles.gap, time_gap_unit=roles.gap_unit)
+    about = {"name": name, "built_by": "TrainFrame.of", "data_foundry_version": data_foundry_version()}
+    return TaskSource(
+        name=name,
+        uuid=str(uuid7()),
+        dataset=df.reset_index(drop=True),
+        task_metadata=task,
+        experiment_metadata=experiment,
+        about=about,
+        entity=roles.entity,
+    )
+
+
 def source_from_frame(  # noqa: PLR0913 - one keyword per part of a task
     df: pd.DataFrame,
     *,
@@ -386,51 +522,14 @@ def source_from_frame(  # noqa: PLR0913 - one keyword per part of a task
         TypeError: A keyword that is no column role.
         ValueError: An unknown metric, a column that is not in the frame, or metadata the schema refuses.
     """
-    known = {f.name for f in dataclasses.fields(ColumnRoles)}
-    unknown = sorted(set(column_roles) - known)
-    if unknown:
-        raise TypeError(f"{unknown} are no column roles; the roles are {sorted(known)}.")
-    roles = ColumnRoles(**{**column_roles, "group": tuple(as_column_list(_listed(column_roles.get("group"))))})
-    missing = sorted({c for c in (target, *roles.columns()) if c not in df.columns})
-    if missing:
-        raise ValueError(f"{name}: the frame has no column(s) {missing}.")
-    schema_type = _problem_type(df[target], problem_type)
-    weight = roles.validation_weight
-    spec = _metric_spec(metric, schema_type, {} if weight is None else {"weight": weight})
-    plain_roles = {*roles.group, roles.time, roles.group_time}
-    scoring = [
-        ScoringColumn(column=column, role=role, used_by=spec.name, description=f"The metric's {role} input.")
-        for role, column in spec.inputs.items()
-        if column not in plain_roles
-    ]
-    if roles.sample_weight is not None and roles.sample_weight not in spec.inputs.values():
-        scoring.append(
-            ScoringColumn(
-                column=roles.sample_weight, role="weight", used_by=TRAINING_ONLY, description="The training weight."
-            )
-        )
-    if roles.unit is not None and weight is None:
-        raise ValueError(f"{name}: unit={roles.unit!r} needs validation_weight, 1 over the rows of each unit.")
-    grouping = None
-    if roles.group:
-        grouping = Grouping(
-            on=list(roles.group) if len(roles.group) > 1 else roles.group[0],
-            labels=roles.group_labels or "per_sample",
-            time_on=roles.group_time,
-            time_of="label" if roles.group_time_of == "label" else None,
-        )
-    task = PredictiveMLTaskMetadataV2(
-        target_column_name=target,
-        problem_type=schema_type,
-        objective_metric=spec,
-        stratify_on=target if stratified else None,
-        time_on=roles.time,
-        time_unit=roles.time_unit,
-        time_of="label" if roles.time_of == "label" else None,
-        grouping=grouping,
-        scoring_columns=scoring,
-        sample_weight=roles.sample_weight,
-        unit_weight=None if roles.unit is None else UnitWeight(column=weight, unit=roles.unit),
+    roles, task = _frame_metadata(
+        df,
+        name=name,
+        target=target,
+        metric=metric,
+        problem_type=problem_type,
+        stratified=stratified,
+        column_roles=column_roles,
     )
     if row_budget is not None and train_sampling is None:
         default = "newest_year" if roles.time is not None else "random"

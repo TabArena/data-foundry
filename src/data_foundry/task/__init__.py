@@ -40,6 +40,7 @@ from data_foundry.task._data import (
     error_of,
     labels_hash,
 )
+from data_foundry.task._frame import TrainFrame
 from data_foundry.task._layout import (
     ABOUT_FILE,
     CONTAINER_FILE,
@@ -118,6 +119,7 @@ __all__ = [
     "TaskStorage",
     "TestData",
     "TrainData",
+    "TrainFrame",
     "TrainIndex",
     "budget_column",
     "build_spec",

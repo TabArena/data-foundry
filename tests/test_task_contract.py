@@ -30,6 +30,7 @@ from data_foundry.task import (
     TaskRef,
     TaskSource,
     TaskSpec,
+    TrainFrame,
     build_spec,
     labels_hash,
     open_split,
@@ -651,3 +652,74 @@ def test_a_gap_on_both_sides_of_a_block_keeps_the_same_distance():
     after = times > shift_time(times, end, gap, "steps")
     assert set(times[before]) == {0, 1, 2}  # 3 and 4 are the gap before the block
     assert set(times[after]) == {10, 11}  # 8 and 9 are the gap after it
+
+
+def test_a_train_frame_gives_the_train_and_test_data_of_a_split():
+    df = make_iid_frame(60).assign(customer=np.repeat(np.arange(20), 3), w=np.linspace(1.0, 2.0, 60))
+    rows = np.arange(60)
+    splits = [(rows[rows % 3 != f], rows[rows % 3 == f]) for f in range(3)]
+    roles = {"group": "customer", "sample_weight": "w"}
+    task = Task.from_frame(df, target="target", metric="roc_auc", splits=splits, name="churn", **roles)
+    split = task.split(0, 1)
+    train, test = split.train(), split.test()
+    frame = TrainFrame.of(
+        df.iloc[split.positions("train")], target="target", metric="roc_auc", outer=task.info.outer, **roles
+    )
+    assert frame.info == task.info
+    mine = frame.train()
+    assert mine.X.index.equals(pd.RangeIndex(len(train)))  # a frame of its own: positions start at zero
+    pd.testing.assert_frame_equal(mine.X, train.X.reset_index(drop=True))
+    for name in ("y", "groups", "sample_weight"):
+        pd.testing.assert_series_equal(getattr(mine, name), getattr(train, name).reset_index(drop=True))
+    assert mine.validation_weight is None
+    assert mine.time is None
+    values = np.linspace(0.1, 0.9, len(train))
+    proba = np.column_stack([1 - values, values])
+    theirs = train.scorer(Predictions(proba, kind="proba", index=train.X.index))
+    assert mine.scorer(Predictions(proba, kind="proba", index=mine.X.index)) == theirs
+    new = frame.test(df.iloc[split.positions("test")].drop(columns=["target", "w"]))
+    pd.testing.assert_frame_equal(new.X, test.X.reset_index(drop=True))
+    pd.testing.assert_series_equal(new.groups, test.groups.reset_index(drop=True))
+    assert list(new.roles.columns) == ["customer"]
+    with pytest.raises(ValueError, match=r"no column\(s\) \['customer', 'feat_cat'\]"):
+        frame.test(df[["feat_num"]])
+
+
+def test_a_train_frame_has_no_outer_split_and_takes_classes_and_roles():
+    df = make_iid_frame(40).assign(week=np.repeat(np.arange(10), 4))
+    frame = TrainFrame.of(df, target="target", metric="log_loss", time="week", gap=1, gap_unit="steps")
+    outer = frame.info.outer
+    assert (outer.kind, outer.n_repeats, outer.n_folds, outer.test_fraction, outer.stratified) == (
+        "temporal",
+        0,
+        0,
+        0.0,
+        True,
+    )
+    assert (frame.info.column_roles.gap, frame.info.column_roles.gap_unit) == (1.0, "steps")
+    assert frame.info.classes == ("no", "yes")
+    assert len(frame) == 40
+    index = frame.train_index()
+    assert list(index.default_rows) == list(range(40))
+    assert index.time.name == "week"
+    assert pickle.loads(pickle.dumps(index)).features(["feat_num"]).equals(df[["feat_num"]])  # noqa: S301 - ours
+    assert list(frame.train(np.array([7, 2, 5])).X.index) == [2, 5, 7]
+    with pytest.raises(ValueError, match="unique positions"):
+        frame.train(np.array([1, 1]))
+    wider = TrainFrame.of(
+        df, target="target", metric="log_loss", problem_type="multiclass", classes=["maybe", "no", "yes"]
+    )
+    assert wider.info.classes == ("maybe", "no", "yes")
+    assert wider.info.outer.kind == "iid"
+    numbers = TrainFrame.of(df.assign(target=np.arange(40.0)), target="target", metric="rmse")
+    assert (numbers.info.problem_type, numbers.info.classes, numbers.info.outer.stratified) == (
+        "regression",
+        None,
+        False,
+    )
+    with pytest.raises(ValueError, match="not among the classes"):
+        TrainFrame.of(df, target="target", metric="log_loss", classes=["no"])
+    with pytest.raises(ValueError, match="a binary task has two classes"):
+        TrainFrame.of(df, target="target", metric="log_loss", classes=["maybe", "no", "yes"])
+    with pytest.raises(TypeError, match="no column roles"):
+        TrainFrame.of(df, target="target", metric="log_loss", weights="week")

@@ -21,7 +21,7 @@ from data_foundry.task._spec import Scoring, TaskInfo, group_key, scorer_columns
 from data_foundry.utils.checksum import encode_dataset_v2
 
 if TYPE_CHECKING:
-    from data_foundry.schema import MetricSpec
+    from data_foundry.schema import MetricSpec, RowBudget
 
 
 @dataclass(frozen=True, eq=False)
@@ -374,3 +374,102 @@ def role_values(roles: pd.DataFrame, info: TaskInfo, scoring: Scoring) -> dict[s
         "units": units,
         "entities": roles[cols.entity] if cols.entity in held else None,
     }
+
+
+# --- train and test data from a reader of columns ------------------------------------------------------------------
+
+ReadColumns = Callable[[list[str]], pd.DataFrame]
+"""Reads columns of a fixed set of rows, in the rows' order, indexed by row position."""
+
+
+def _unique(columns: list[str | None]) -> list[str]:
+    return list(dict.fromkeys(c for c in columns if c is not None))
+
+
+def read_train_index(info: TaskInfo, scoring: Scoring, read: ReadColumns, default_rows: np.ndarray) -> TrainIndex:
+    """The labels and role columns of a train side, for a row sampler; no feature is read.
+
+    Args:
+        info: The task's info.
+        scoring: How predictions become a score.
+        read: Reads columns of the train side.
+        default_rows: The positions into the train side that a sampler takes by default.
+    """
+    roles = info.column_roles
+    frame = read(_unique([info.target, *roles.group, roles.time, roles.group_time, roles.unit, roles.sample_weight]))
+    values = role_values(frame, info, scoring)
+    sampling = info.train_sampling
+    unit = sampling.unit if sampling is not None else ("groups" if roles.group else "rows")
+    whole = {"groups": values["groups"], "time_values": None if roles.time is None else frame[roles.time]}
+    weight = roles.sample_weight
+    return TrainIndex(
+        y=frame[info.target],
+        groups=values["groups"],
+        time=values["time"],
+        units=values["units"],
+        sampling_unit=whole.get(unit),
+        sample_weight=None if weight is None else frame[weight].astype(float),
+        default_rows=default_rows,
+        info=info,
+        read_features=read,
+    )
+
+
+def checked_rows(rows: np.ndarray, n_train: int, budget: RowBudget | None) -> np.ndarray:
+    """The rows a sampler returned as sorted positions into a train side of ``n_train`` rows.
+
+    Raises:
+        ValueError: ``rows`` names a row twice or outside the train side, or holds more rows than the budget.
+    """
+    rows = np.asarray(rows)
+    if rows.ndim != 1 or not np.issubdtype(rows.dtype, np.integer):
+        raise ValueError("the rows of a train set are a 1-d array of integer positions into the train side.")
+    picked = np.unique(rows)
+    if len(picked) != len(rows) or (len(picked) and (picked[0] < 0 or picked[-1] >= n_train)):
+        raise ValueError(f"the rows of a train set are unique positions into the {n_train:,} rows of the train side.")
+    if budget is not None and len(picked) > budget.train:
+        raise ValueError(f"{len(picked):,} rows are over the task's train budget of {budget.train:,} rows.")
+    return picked
+
+
+def read_train(info: TaskInfo, scoring: Scoring, read: ReadColumns) -> TrainData:
+    """The rows a method may learn from: features, labels, weights, role keys and the scorer of these rows."""
+    roles = info.column_roles
+    role_columns = roles.columns()
+    kept = read(_unique([info.target, *role_columns, *scorer_columns(info, scoring)]))
+    role_frame = kept[role_columns]
+    weights = {
+        name: None if column is None else kept[column].astype(float)
+        for name, column in (("sample", roles.sample_weight), ("validation", roles.validation_weight))
+    }
+    return TrainData(
+        X=read(info.features),
+        y=kept[info.target],
+        sample_weight=weights["sample"],
+        validation_weight=weights["validation"],
+        **role_values(role_frame, info, scoring),
+        info=info,
+        scorer=scorer_for(info, scoring, kept),
+        roles=role_frame,
+    )
+
+
+def read_test(info: TaskInfo, scoring: Scoring, read: ReadColumns) -> TestData:
+    """The rows a method predicts: features and the role keys known at prediction time; no label, weight or scoring
+    column is read.
+    """
+    roles = info.column_roles
+    visible = _unique(
+        [
+            *roles.group,
+            roles.time if roles.time_of == "features" else None,
+            roles.group_time if roles.group_time_of == "features" else None,
+            roles.unit,
+        ]
+    )
+    X = read(info.features)
+    role_frame = read(visible) if visible else X[[]]
+    values = role_values(role_frame, info, scoring)
+    return TestData(
+        X=X, groups=values["groups"], time=values["time"], units=values["units"], info=info, roles=role_frame
+    )

@@ -14,25 +14,28 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
-import numpy as np
-
 from data_foundry.row_table import split_column
 from data_foundry.task._build import TaskSource, build_spec, source_from_frame
 from data_foundry.task._data import (
     Predictions,
+    ReadColumns,
     RowScorer,
     Scores,
     TestData,
     TrainData,
     TrainIndex,
+    checked_rows,
     labels_hash,
-    role_values,
+    read_test,
+    read_train,
+    read_train_index,
     scorer_for,
 )
 from data_foundry.task._layout import PINNED_FILES, TaskStorage, write_task_folder
 from data_foundry.task._spec import TaskInfo, TaskRef, TaskSpec, budget_column, scorer_columns, split_positions
 
 if TYPE_CHECKING:
+    import numpy as np
     import pandas as pd
 
     from data_foundry.curation_container import CuratedContainer
@@ -212,6 +215,17 @@ def _write(source: TaskSource, path: str | Path | None, *, revision: int = 1, se
     return folder
 
 
+@dataclass(frozen=True, eq=False)
+class _StoredRows:
+    """Reads columns of fixed rows of a task's frame; an object, so that what holds it can be pickled."""
+
+    storage: TaskStorage
+    positions: np.ndarray = field(repr=False)
+
+    def __call__(self, columns: list[str]) -> pd.DataFrame:
+        return self.storage.frame(columns, self.positions)
+
+
 class Split:
     """One outer split of a task: who gets which rows.
 
@@ -252,30 +266,11 @@ class Split:
 
     def train_index(self) -> TrainIndex:
         """The labels and role columns of the train side, for a row sampler; no feature is read."""
-        info, storage = self.task.info, self.task.storage
-        roles = info.column_roles
         train, _test, default = self._rows()
-        columns = _unique([info.target, *roles.group, roles.time, roles.group_time, roles.unit, roles.sample_weight])
-        frame = storage.frame(columns, train)
-        values = role_values(frame, info, self.task.spec.scoring)
-        sampling = info.train_sampling
-        unit = sampling.unit if sampling is not None else ("groups" if roles.group else "rows")
-        whole = {"groups": values["groups"], "time_values": None if roles.time is None else frame[roles.time]}
-        weight = roles.sample_weight
-        return TrainIndex(
-            y=frame[info.target],
-            groups=values["groups"],
-            time=values["time"],
-            units=values["units"],
-            sampling_unit=whole.get(unit),
-            sample_weight=None if weight is None else frame[weight].astype(float),
-            default_rows=default,
-            info=info,
-            read_features=self._train_features,
-        )
+        return read_train_index(self.task.info, self.task.spec.scoring, self._reader(train), default)
 
-    def _train_features(self, columns: list[str]) -> pd.DataFrame:
-        return self.task.storage.frame(columns, self._rows()[0])
+    def _reader(self, positions: np.ndarray) -> ReadColumns:
+        return _StoredRows(self.task.storage, positions)
 
     def train(self, rows: np.ndarray | None = None) -> TrainData:
         """The rows a method may learn from.
@@ -290,62 +285,13 @@ class Split:
         Raises:
             ValueError: ``rows`` names a row twice or outside the train side, or holds more rows than the budget.
         """
-        info, storage, scoring = self.task.info, self.task.storage, self.task.spec.scoring
         train, _test, default = self._rows()
-        positions = train[default if rows is None else self._checked(rows, len(train))]
-        roles = info.column_roles
-        role_columns = roles.columns()
-        kept = storage.frame(_unique([info.target, *role_columns, *scorer_columns(info, scoring)]), positions)
-        role_frame = kept[role_columns]
-        weights = {
-            name: None if column is None else kept[column].astype(float)
-            for name, column in (("sample", roles.sample_weight), ("validation", roles.validation_weight))
-        }
-        return TrainData(
-            X=storage.frame(info.features, positions),
-            y=kept[info.target],
-            sample_weight=weights["sample"],
-            validation_weight=weights["validation"],
-            **role_values(role_frame, info, scoring),
-            info=info,
-            scorer=scorer_for(info, scoring, kept),
-            roles=role_frame,
-        )
-
-    def _checked(self, rows: np.ndarray, n_train: int) -> np.ndarray:
-        """``rows`` as sorted positions into the train side."""
-        rows = np.asarray(rows)
-        if rows.ndim != 1 or not np.issubdtype(rows.dtype, np.integer):
-            raise ValueError("the rows of a train set are a 1-d array of integer positions into the train side.")
-        picked = np.unique(rows)
-        if len(picked) != len(rows) or (len(picked) and (picked[0] < 0 or picked[-1] >= n_train)):
-            raise ValueError(
-                f"the rows of a train set are unique positions into the {n_train:,} rows of the train side."
-            )
-        budget = self.task.info.row_budget
-        if budget is not None and len(picked) > budget.train:
-            raise ValueError(f"{len(picked):,} rows are over the task's train budget of {budget.train:,} rows.")
-        return picked
+        picked = default if rows is None else checked_rows(rows, len(train), self.task.info.row_budget)
+        return read_train(self.task.info, self.task.spec.scoring, self._reader(train[picked]))
 
     def test(self) -> TestData:
         """The features and role keys of the test rows; no label, weight or scoring column is read."""
-        info, storage = self.task.info, self.task.storage
-        roles = info.column_roles
-        test = self._rows()[1]
-        visible = _unique(
-            [
-                *roles.group,
-                roles.time if roles.time_of == "features" else None,
-                roles.group_time if roles.group_time_of == "features" else None,
-                roles.unit,
-            ]
-        )
-        X = storage.frame(info.features, test)
-        role_frame = storage.frame(visible, test) if visible else X[[]]
-        values = role_values(role_frame, info, self.task.spec.scoring)
-        return TestData(
-            X=X, groups=values["groups"], time=values["time"], units=values["units"], info=info, roles=role_frame
-        )
+        return read_test(self.task.info, self.task.spec.scoring, self._reader(self._rows()[1]))
 
     def test_scorer(self) -> RowScorer:
         """The task metric bound to the test rows. It holds the test labels: :meth:`score` is its caller."""
