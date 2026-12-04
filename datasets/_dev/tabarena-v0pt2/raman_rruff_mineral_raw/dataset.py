@@ -94,7 +94,7 @@ class RamanRruffMineralRaw(AbstractCuratedDataset):
             "threshold of 50 distinct values is passed by a task this wide (Andrej, 2026-12-04)."
         ),
     }
-    split_leaf = "L-EXP.item"
+    split_leaf = "L-FAMILY.item"
     time_basis = TimeBasis(
         "Timeless",
         """

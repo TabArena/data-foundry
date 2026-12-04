@@ -512,8 +512,8 @@ check)_
   papers); exact copies are dropped, not grouped (LEAK-19) (hint: `Entities: Recur`))_
   - yes → **Grouped · `Timeless` (the item)** [L-FAMILY.item]. Whole items held out with their re-measurements,
     where the data holds at least three of them (the enough-groups check); with fewer, the random leaf below, since
-    a catalogue carries no `ForcedIIDFromGrouped`. The family the use case would hold out goes in the notes. No v0.2
-    definition reaches it yet.
+    a catalogue carries no `ForcedIIDFromGrouped`. The family the use case would hold out goes in the notes.
+    Examples: raman_rruff_mineral_raw.
 
   - no → **Random · `Timeless` (no family key)** [L-FAMILY.random]. Random; the family the use case would hold out goes
     in the notes with the overlap the split leaves. No v0.2 definition reaches it yet.

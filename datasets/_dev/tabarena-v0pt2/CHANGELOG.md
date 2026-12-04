@@ -6,7 +6,9 @@
   RRUFF reference library, rebuilt from rruff.info rather than from the third-party bundle the benchmark RamanBench
   uses, which carries no specimen id at all. 3,794 spectra of 608 specimens over 75 species against that bundle's
   1,162 and 79; 451 intensities from 200 to 1,100 cm-1 in steps of 2 and nothing else; `log_loss`;
-  `TimeBasis("Timeless")`; `split_leaf = "L-EXP.item"`.
+  `TimeBasis("Timeless")`; `split_leaf = "L-FAMILY.item"`, the catalogue walk's item leaf, which this is the first
+  v0.2 definition to reach (the split tree's leaf no longer says it is unreached and names the dataset as its
+  example).
 - Grouped on `specimen`: RRUFF names a measurement by the accession number with an index attached, so `R050173-4`
   and `R050016_a` are measurements of one crystal; the name is cut at the first `-` or `_` and the group is the
   crystal, 3 repeats of 3 folds. Grouping on the measurement name instead put rotations of one crystal on both
