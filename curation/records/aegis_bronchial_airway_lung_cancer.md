@@ -83,6 +83,8 @@ CC (2026-12-03, Andrej): the declared split (temporal on `scan_date`, five forwa
 
 CC (2026-12-03, Andrej): the declared metric (ROC AUC of the predicted probability of a lung cancer diagnosis, the source's criterion) is checked and signed off as declared.
 
+CC (2026-12-04, Andrej): the five windows on the scan order ship with no gap: the order is the processing order of two completed trials, not the time a patient is seen, and the labels are those of cohorts whose follow-up had closed (review issue 8, A as implemented).
+
 ## Review
 
 **Outcome:** added. Bronchial-airway gene expression of 639 smokers with a suspicious lung lesion from the AEGIS-1
@@ -100,7 +102,7 @@ Together with the 554 clusters that copy another cluster (3 of the 557 copies we
 cannot be tested as a group.
 
 **Main points:** How to state the use-case fit (implemented: approximate, with the population gap named), and whether to keep the source's per-cohort normalised values as an exception although the raw files exist
-(implemented until 2026-12-02: kept; now rebuilt with fRMA, issue 2 B). Port onto main (2026-12-01): issue 3 (a forward split on the arrays' scan order). Recheck (2026-12-01, for Andrej): issues 4 and 5 (scan periods as on the sibling, the recording marker). Round 3 (2026-12-02): issues 1, 2, 3 and 5 decided and applied; issue 6 (more windows through training shares under 50%) is new. Round 4 (2026-12-03): issue 4 resolved as the forward windows (the earlier random recommendation withdrawn), issue 6 C (seven windows) applied. Issue 7 (the two AEGIS-1 windows score near chance) raised and decided: b, five windows. Round 5 (2026-12-04): issue 8 (the diagnosis's delay of up to 12 months as a gap under the amended rule) is new; on the scan order no gap of 20 days or more leaves more than one training side, so the AI recommends SPLIT-8's forced step (scan periods held out).
+(implemented until 2026-12-02: kept; now rebuilt with fRMA, issue 2 B). Port onto main (2026-12-01): issue 3 (a forward split on the arrays' scan order). Recheck (2026-12-01, for Andrej): issues 4 and 5 (scan periods as on the sibling, the recording marker). Round 3 (2026-12-02): issues 1, 2, 3 and 5 decided and applied; issue 6 (more windows through training shares under 50%) is new. Round 4 (2026-12-03): issue 4 resolved as the forward windows (the earlier random recommendation withdrawn), issue 6 C (seven windows) applied. Issue 7 (the two AEGIS-1 windows score near chance) raised and decided: b, five windows. Round 5 (2026-12-04): issue 8 (the diagnosis's delay as a gap) resolved as implemented: no gap, since the scan order is the processing order of two completed trials, not the time a patient is seen.
 
 **Record judgment:** valid. Two prospective multicentre trials (NEJM 2015) on GEO; the sibling
 `lung_cancer_epithelial_genexp` is another cohort and stays its own dataset. Priority 3: gap 0, use case 0, source +, shape 0, risk -.
@@ -509,6 +511,9 @@ cannot be tested as a group.
      Effort: B, C and D change only `temporal` (a gap or one cutoff). E rewrites the split as issue 4 B's notes describe, and reruns the check and the probes.
 
    * **Recommendation:** E. The rule fixes the gap at the diagnosis's delay of up to 12 months. At that gap no window trains on 30% (B), no later window exists, and the fewest windows (C) are one. The floor exception (D) cannot turn one training side into the three windows SPLIT-14 asks for, and it stops at 30% anyway. So no temporal split of this release meets both rules, and SPLIT-8 ships the task forced from temporal, in the regime that keeps the rows and the scan batches apart. A keeps the windows only as a departure from a Must, which the rules do not offer as an exception. **Decision:** A, B, C, D or E?
+
+   **Andrej (2026-12-04, discuss):** for this dataset we can assume no gap, since this is not the classic temporal dataset.
+   **Resolved (2026-12-04, Andrej):** A, five windows with no gap, as implemented. The scan order is the processing order of two completed trials, not the time a patient is seen, so no window's start is a moment a model would be refit and the diagnosis's delay, which runs from the bronchoscopy, cannot be set on it; the labels are those of cohorts whose follow-up had closed. SPLIT-10 now says this for a split on a processing order. `dataset.py`: the splits comment gives this reason in place of "no label delay can be measured".
 
    **Notes for the AI:**
    - A: nothing changes in `dataset.py`; the splits comment already says "No gap"; add the curator's reason to it and a CC line.

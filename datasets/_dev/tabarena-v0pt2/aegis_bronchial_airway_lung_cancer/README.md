@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: aegis_bronchial_airway_lung_cancer
 container_format: 2
-checksum: v2:c7e03df8b43924d3fe533e10633ff1793a07af4de49ed62fa02c2b9b889250a2
+checksum: v2:dc9f74824a7e2ddb59042db1e9d28afdfb14e7be9f1ed2f56bc4f8581593d8a8
 build: null
 build_stale: false
 data:
@@ -99,13 +99,19 @@ splits:
 
     half would cut scan days in eight places.
 
-    Horizon: one scan day, the length of the newest window. No gap: no row carries
-    a bronchoscopy or diagnosis
+    Horizon: one scan day, the length of the newest window. No gap: the order is the
+    processing order of two
 
-    date, so no label delay can be measured, and the order is one of processing, in
-    which the training arrays''
+    completed trials (all AEGIS-2 arrays were scanned within 20 days), not the time
+    a patient was seen, so no
 
-    diagnoses are taken as known.'
+    window''s start is a moment a model would be refit. The diagnosis''s delay of
+    up to 12 months runs from the
+
+    bronchoscopy and cannot be set on this order; the labels are those of cohorts
+    whose follow-up had closed, as a
+
+    model built on such a cohort would have them (SPLIT-10; review issue 8).'
   n_train:
     min: 298
     max: 569
@@ -136,7 +142,7 @@ decisions: []
 
 Binary classification of `lung_cancer`, scored with `roc_auc` on temporal splits by `scan_date`. 639 rows and 32,642 features. Source: GOV Website (2015).
 
-Not built yet. The current definition gives checksum `v2:c7e03df8b43924d3fe533e10633ff1793a07af4de49ed62fa02c2b9b889250a2`.
+Not built yet. The current definition gives checksum `v2:dc9f74824a7e2ddb59042db1e9d28afdfb14e7be9f1ed2f56bc4f8581593d8a8`.
 
 ## In brief
 
@@ -330,9 +336,11 @@ the earlier AEGIS-1 patients do not carry to them (the curation notes). Target: 
 20-repeat tier for two thirds of 639 patients); 5 are reached. What stops more: whole scan days of at least
 33 patients, AEGIS-2's five, and the two AEGIS-1 windows dropped; nine windows of 35 patients in the newest
 half would cut scan days in eight places.
-Horizon: one scan day, the length of the newest window. No gap: no row carries a bronchoscopy or diagnosis
-date, so no label delay can be measured, and the order is one of processing, in which the training arrays'
-diagnoses are taken as known.
+Horizon: one scan day, the length of the newest window. No gap: the order is the processing order of two
+completed trials (all AEGIS-2 arrays were scanned within 20 days), not the time a patient was seen, so no
+window's start is a moment a model would be refit. The diagnosis's delay of up to 12 months runs from the
+bronchoscopy and cannot be set on this order; the labels are those of cohorts whose follow-up had closed, as a
+model built on such a cohort would have them (SPLIT-10; review issue 8).
 
 5 repeat(s) x 1 fold(s) with seed 4267; train 298 to 569 rows, test 38 to 109 rows. Prediction horizon: 1 days. The time column `scan_date` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
 
