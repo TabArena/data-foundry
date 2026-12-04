@@ -77,10 +77,11 @@ the names it was measured under, and the spectrum is all a model reads. It is st
 reaches macro AUC 0.933 and log_loss 1.893 against a dummy's 4.186, beating it on every split, with a wide spread
 between model families (linear - random forest +0.327) and no single band carrying it (macro AUC 0.584). The
 grouped split costs what it should rather than hiding a leak: ROC AUC 0.960 on IID folds against 0.909 on grouped
-ones, a gap of 0.052. 0 errors from the bundle checks; the one warning is the stratification that 75 classes bring,
-which is inherent to a target
-this wide and accepted with its reason. What the width costs is per-class thinness: the smallest class scores 1 row
-in a test fold and 41 of the 75 score fewer than 5. That was issue 10, raised because the estimate I gave for it
+ones, a gap of 0.052, and what survives the split is the species rather than the specimen — with the labels
+shuffled across specimens the per-group score falls from 0.915 to a null mean of 0.480 (100 runs, p = 0.010).
+0 errors from the bundle checks; the one warning is the stratification that 75 classes bring, which is inherent
+to a target this wide and accepted with its reason. What the width costs is per-class thinness: the smallest
+class scores 1 row in a test fold and 41 of the 75 score fewer than 5. That was issue 10, raised because the estimate I gave for it
 when the rung was chosen was wrong, and the curator kept the rung with those classes accepted.
 
 **Main points:** All ten issues are settled by the curator's marks of 2026-12-03 and 2026-12-04, the declared
