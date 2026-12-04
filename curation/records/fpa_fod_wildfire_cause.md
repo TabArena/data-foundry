@@ -87,6 +87,8 @@ CC (2026-12-03, Andrej): the county code ships as published with its gaps, which
 
 CC (2026-12-03, Andrej): the declared split (temporal on `discovery_date`, three one-year windows 2022, 2023 and 2024, training on the fires since 2005, no gap) is checked and signed off as declared.
 
+CC (2026-12-04, Andrej): the split trains with a 3-month gap, the fires discovered by 30 September of the year before each test year, as a refit at the window's start learns only causes already reported (the final report is approved a median 67 to 78 days after discovery); 86.6%, 90.9% and 95.0% of the kept fires train the 2022, 2023 and 2024 windows (review issue 10, change, b).
+
 CC (2026-12-03, Andrej): the declared metric (plain log loss over the 11 named causes, the fallback for multiclass classification) is checked and signed off as declared.
 
 **Assessment (AI, 2026-11-08):** the build uses the 7th edition (Short 2026, 1992-2024), which supersedes the 6th the record links (PROV-6); the link and year follow at /add-dataset.
@@ -117,17 +119,19 @@ Weighed: size +, gap +, source +, use case 0, risk − (about half of each test 
 horizon (H) and issues 5 and 6 (the benchmark's train sample of the newest million fires; the three newest years as
 test windows). Recheck (2026-12-01, for Andrej): issues 7, 8 and 9 (the protocol line on counts over all rows; the
 discovery hour's and the county's missingness that differs by cause); the check's short-December warning goes with the
-horizon (H). Open (2026-12-04): issue 10, how a refit sees only known causes (no gap as signed off; training only on fires
-whose final report was approved before the window is not feasible, since state and local reports carry no approval
-date; recommended: a 3-month gap).
+horizon (H). Decided (2026-12-04): issue 10, b, a 3-month gap, so a refit at each window's start trains only on fires discovered
+by 30 September of the year before (training on fires approved before the window is not feasible, since state and
+local reports carry no approval date).
 
 **Horizon:**
 
-* **Verdict:** keep one calendar year per window with no gap (medium-high confidence): a year holds every fire season
+* **Verdict:** keep one calendar year per window (medium-high confidence; the gap, none when this was written, is 3 months since issue 10, b): a year holds every fire season
   once, and the use case is a model refit once a year after the season; no source gives a refit cadence. Written in the
   port onto main (AI, 2026-12-01), since the curator now signs off the horizon of every temporal dataset[^h-s12].
 * **Length:** one calendar year of discovery dates; no source on how often a cause model would be refit.
-* **Gap:** none: the cause is recorded in the fire report, closed after containment, and 10 to 15 training fires per
+* **Gap:** 3 months (issue 10, b, 2026-12-04): the cause is certified in the final fire report, approved a median
+  67 to 78 days after discovery for the certified reports (55-59% within 3 months). Before (2026-12-01): none, as the
+  cause is recorded in the fire report, closed after containment, and 10 to 15 training fires per
   window were contained only after the window began; when each cause was determined is not recorded, and the
   undetermined share shows no fall-off at the end of 2024. `dataset check` warns that the newest 30 days hold 49 fires
   a day against a median of 159 over the 30-day spans before (31%); counted on the kept fires (recheck, 2026-12-01),
@@ -139,7 +143,7 @@ date; recommended: a 3-month gap).
 
   | | Option | What it does | Test windows | Pro | Con |
   |---|---|---|---|---|---|
-  | A | One calendar year, no gap (implemented) | 2024, 2023 and 2022 | 3 windows of 46,707, 44,931 and 49,610 fires, all tested | every season once; one refit a year | no source on a refit cadence |
+  | A | One calendar year, no gap (implemented; a 3-month gap since issue 10) | 2024, 2023 and 2022 | 3 windows of 46,707, 44,931 and 49,610 fires, all tested | every season once; one refit a year | no source on a refit cadence |
   | B | One quarter, no gap | the three newest quarters of 2024 | 3 windows of 9,826 (Q4), 14,107 (Q3) and 11,565 (Q2) fires, all tested (counted in the recheck, 2026-12-01) | a model refit each quarter | each window is one season; the fire season's quarter dominates the score |
 
 * **Recommendation:** A: a year is the unit fire seasons and prevention plans run on. With it, accept the check's
@@ -672,6 +676,10 @@ date; recommended: a 3-month gap).
      | e | train only on fires approved before the window | fires discovered more than 12 months before the window count as closed; a fire of the last 12 months trains only when InFORM records its final report as approved before the window (the release's `fpa_id` without its prefix is InFORM's `UniqueFireIdentifier`) | exactly what a deployed refit sees for the fires with a certified report; no guessed gap | not feasible as asked: only 23-28% of the last year's fires carry an approval date, since state and local reports have no approval step (0.3-0.7%) and the 2021 NASF state reports no key; it would keep 19-22% of the last year's fires, natural fires 35-44% of them against 14-16% of all; interagency share of the 2022 training 2.7%. The workable variant, the approval date where it exists and a 3-month gap for the rest, trains on 945,280 / 993,861 / 1,038,558 fires, within 2,400 of b per window, but needs a second, live source that is not versioned |
 
    * **Recommendation:** b, the 3-month gap: e, the curator's first choice, fails because a missing approval date marks a report without an approval step (state and local fires), not a report still open, so e would drop most of the last year's state fires and tilt its training fires toward natural causes; its workable variant (approval date where there is one, 3 months for the rest) gives train sides within 2,400 fires of b's while adding a live, unversioned source. b covers the median approval, keeps the floor and the interagency share of the 2022 training near the no-gap level (5.3%). d is no longer recommended: it drops the whole year before each window, most of the interagency records the test years are written in. **Decision:** a, b, c, d or e?
+
+   **Andrej (2026-12-04, change):** Option b: 3 months.
+
+   **Resolved (2026-12-04, Andrej):** change, b (a 3-month gap). `dataset.py`: `TemporalSplits(window=1, unit="years", n_windows=3, gap=3, gap_unit="months")`, so each window trains on the fires discovered by 30 September of the year before; the gap sentence of `splits_comment` now gives the delay (the final report's approval, the NPS ten-day rule, "Under investigation" filed as undetermined, the InFORM approval delays, why a filter on the approval date is not possible, the release's extraction dates); `task_summary.split` and the row-budget note give the new train sides (947,588, 995,061 and 1,039,980 fires; 86.6%, 90.9% and 95.0%, every window above the floor, so no exception), and the newest million is now all of 2022's and 2023's train sides and all but the 39,980 oldest of 2024's. `split_leaf` stays `L-ORDER.windows`. The record's Horizon gap line and a CC line follow.
 
    **Notes for the AI:** on b, c or d, set the gap in `temporal`: b `TemporalSplits(window=1, unit="years", n_windows=3, gap=3, gap_unit="months")`, c `gap=6, gap_unit="months"`, d `gap=1` (in years); `label_known_by` stays the default (`window_start`: the gap is the label's delay, not a data snapshot). Rewrite the gap sentence of `splits_comment` (the cause is certified in the final fire report; the approval delays of the table, the NPS ten-day rule after the fire is out, "Under investigation" filed as undetermined, the release's extraction dates), the train-side counts in `task_summary.split` and the curation note's row budget (from the table above; with b the 2024 train side is 1,039,980, still over the 1M budget, so the `_1m` name stays), and the record's Horizon gap line; then run `check.sh` and `dataset windows` and confirm the train shares of the table. On e (its workable variant): add the InFORM public layer (`https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InFORM_FireOccurrence_Public/FeatureServer/0`, wildfires with `CalendarYear` 2019-2025, fields `UniqueFireIdentifier` and `FinalFireReportApprovedDate`) to the download and to `_prepare_raw_files`; in `_clean` join it on `fpa_id` without its "IRW-"/"INF-" prefix (upper case) to `UniqueFireIdentifier`, keeping the earliest approval per identifier, into a column `report_approved_date`; declare `Temporal(..., label_known_on=report_known)` with a function of the frame that returns `report_approved_date` where present and otherwise `discovery_date` plus 3 months (a column alone would not do: `Temporal.window_splits` keeps a train row only when its time is before the window's start and treats a missing time as never known, which would drop every fire before 2020). The split drops the column from the frame, so it is no model input; the README's train-filter sentence is generated from it. Name the snapshot date of the layer in `download_description`, since its approval dates keep changing. On a, nothing changes in the definition; the record keeps the reason the rule does not accept (final labels in the release).
 
