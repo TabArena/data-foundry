@@ -556,28 +556,23 @@ is not, and the notes give both numbers. Check that the filter removes the short
 hotel_booking_demand, filtering on the status date does not, filtering on the arrival date does. Cases:
 hotel_booking_demand, alfa_battle_2_0_task_2, lt_vehicle_loan_default_prediction.
 
-**SPLIT-10 (Should; applies SPLIT-9; amended 2026-11-04 and 2026-11-05, Lennart, on
-lt_vehicle_loan_default_prediction).** When a label is known only some time after its row (a delivery time, a permit's
-processing time, an outcome after a follow-up), a model refit at a window's start knows only the rows whose label had
-arrived. Simulate that: train on the rows whose outcome is known by the window's start, with a gap of about the label's
-delay between train and test. The gap is part of the task and is stated with it. A planning gap the use case has (a
-forecast made a day ahead) is a gap too. A gap that is a data snapshot (the data a refit sees end a gap before the
-window, for extraction, training and roll-out) bounds the labels as well: a training row needs its outcome known by the
-end of training, not only by the window's start (`Temporal(label_known_by="train_end")`; meituan_food_delivery_time's
-21:00 snapshot before each test day; Lennart, 2026-11-30, #170). Why: without the gap the newest training rows are the
-fast ones, and a model that sees the time as a number is biased. Cases: brazilian_ecommerce, sf_permit_time.
-Amended 2026-11-04 and reworded 2026-11-05 (Lennart, on lt_vehicle_loan_default_prediction: "we argue from measurement
-and context that we dont see this pattern in the data as a problem, the gap is already accounted for by collection or
-other means"): the measurements decide, also where the source or the context documents late labels. A gap is set where a
-measurement shows a shortcut through recent labels (SPLIT-9) or a selection by the outcome at the release end, and where
-late labels are documented and the collection does not cover them. No gap is needed where the collection covers what the
-gap guards against and the measurements show neither: the time column's smallest step is longer than the delay (sales
-dated by month), the newest period is as complete as a later read of it, or a fixed outcome horizon (one due date for
-every row, every label final at release) removes the selection by the outcome, since the unmatured rows are then not the
-fast ones. A fixed horizon does not remove the delay itself: the newest training labels were still unknown at a window's
-start, so the notes give what they add at equal training size. Where the gap a case needs breaks SPLIT-14's floor, the
-departure is an exception (principles.md, Tensions). Cases: ames_housing, perth_house_prices, melbourne_housing_market,
-lt_vehicle_loan_default_prediction.
+**SPLIT-10 (Must; applies SPLIT-9).** Train as deployed. A model refit at a window's start learns only from rows whose
+target is known by then. The gap is the target's delay: rows whose target becomes known only after the window's start
+stay out of training. This holds when the release ships final labels and whatever a measurement shows: the labels a
+release holds were not there at the cutoff, and a model that does not exploit the late labels shows only what the
+models tried. Where the source gives no delay, infer it from how the target is made (detections that accrue, a
+follow-up, an investigation, a reporting lag) and cite the evidence in the splits comment (published timing for the
+same kind of label, a sibling dataset's protocol, the reporting rules). No gap only where the delay is shorter than the
+time column's step (sales dated by month). Training only on the rows whose outcome is known by the window's start (a
+delivery, a recorded sale) meets the rule without a further gap. A planning gap the use case has (a forecast made a
+day ahead) is a gap too. A gap that is a data snapshot (the data a refit sees end a gap before the window, for
+extraction, training and roll-out) bounds the labels as well: a training row needs its outcome known by the end of
+training, not only by the window's start (`Temporal(label_known_by="train_end")`; meituan_food_delivery_time's 21:00
+snapshot before each test day). Where the gap breaks SPLIT-14's floor, the gap stays: first try later or fewer windows
+that keep the floor; where none does, the curator's exception for the floor applies (principles.md, Tensions). Every
+dataset's review raises its gap, and where the gap breaks the floor, that choice too. Why: without the gap the newest
+training rows are the fast or already-detected ones, and a model that sees the time as a number is biased. Cases:
+brazilian_ecommerce, sf_permit_time, sorel_malicious_pe, ames_housing, perth_house_prices.
 
 **SPLIT-11 (Should).** Train on everything before the window (an expanding train side). The first split is the newest
 window, with the most training data and the most representative; the others walk back in time.
@@ -795,6 +790,7 @@ Precedents: how a rule was applied. They never change a rule; an exception is li
 | SPLIT-9 | lt_vehicle_loan_default_prediction | not a shortcut, gap 0 kept: the last 30 days' default rates of the supplier, branch, employee and postcode codes add +0.0026 ROC AUC at equal pool size (0.0005-0.0051, 9 of 9 windows; up to +0.0057 in other encodings), the size of alfa_battle_2_0_task_2's removed effect; set apart by the mechanism: each code is shared by many borrowers and no borrower identifier recurs; on a borrower key rebuilt from birth date, postcode, state and employment type, 10.43% of test rows match a training row (12.56% of rows in multi-row groups, 1.59% with the postcode shuffled) and a prior default separates them weakly (30.6% default against 26.8%, base 21.7%; worth +0.0009 ROC AUC as a feature, inside noise; a two-field key separates them below chance), against alfa_battle_2_0_task_2's 95.1% after an earlier default against 2.3%, and the effect does not grow at the release end (0.0025 in the newest window against 0.0028); the notes give its size (2026-11-05, Lennart) | applied |
 | SPLIT-10 | brazilian_ecommerce | a gap of one month; R^2 0.353 with the gap, -0.054 without (2026-10-15, Lennart) | applied |
 | SPLIT-10 | sf_permit_time | a gap of 6 months, since a 1-month gap still censored the slow permits | applied |
+| SPLIT-10 | sorel_malicious_pe | a 90-day gap inferred from antivirus detection timing, as the release dates no label (93% of malware detected within a month; a sibling release pulls the same five-engine label 90 days or more after first submission); before, no gap, argued from final labels and a null gain at equal training size; the longest gap that keeps every window above SPLIT-14's floor | applied |
 | SPLIT-10 | alfa_battle_2_0_task_2 | no label dates, a default flagged up to a year after issue: a 12-month gap leaves 13-27% of the rows for training, a 6-month gap 35-53%; SPLIT-9 met by dropping the products of the test window's clients. Serves SPLIT-14 (2026-10-21, Lennart); gap 0 (2026-10-26, Lennart) | exception |
 | SPLIT-10 | lending_club | outcomes known up to 36 months after issue, no outcome dates: a 36-month gap leaves 5-9% of the rows for training, a 12-month gap 33-46%. Serves SPLIT-14 (2026-10-21, Lennart) | exception |
 | SPLIT-10 | ames_housing | no gap: the extract's last month is short (June 2010, 78% of a usual June) but its normal sales show no price selection (mean residual -0.001), and sales are dated by month, so the smallest gap (a month) is longer than the delay. Serves P4: the windows train on every recorded sale before them, as a model refit each month would (2026-10-26, Lennart) (an application since the amendment of 2026-11-04) | applied |
