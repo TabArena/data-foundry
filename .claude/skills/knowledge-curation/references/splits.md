@@ -563,7 +563,12 @@ release holds were not there at the cutoff, and a model that does not exploit th
 models tried. Where the source gives no delay, infer it from how the target is made (detections that accrue, a
 follow-up, an investigation, a reporting lag) and cite the evidence in the splits comment (published timing for the
 same kind of label, a sibling dataset's protocol, the reporting rules). No gap only where the delay is shorter than the
-time column's step (sales dated by month). Training only on the rows whose outcome is known by the window's start (a
+time column's step (sales dated by month). The gap runs on the time the target's delay runs from, the
+prediction point (a bronchoscopy, an exit, a discovery). Where the split's order is not that time but the order in which
+a completed study was processed (a laboratory's batch or scan order), the order tests a shift between batches, not
+time: no window's start is a moment a model would be refit, the gap cannot be set in it, and the labels, complete when
+the study's follow-up closed, are the ones a model built on such a cohort would have. Such a split needs no gap; the
+splits comment names the order and when the cohort's follow-up closed. Training only on the rows whose outcome is known by the window's start (a
 delivery, a recorded sale) meets the rule without a further gap. A planning gap the use case has (a forecast made a
 day ahead) is a gap too. A gap that is a data snapshot (the data a refit sees end a gap before the window, for
 extraction, training and roll-out) bounds the labels as well: a training row needs its outcome known by the end of
@@ -572,7 +577,8 @@ snapshot before each test day). Where the gap breaks SPLIT-14's floor, the gap s
 that keep the floor; where none does, the curator's exception for the floor applies (principles.md, Tensions). Every
 dataset's review raises its gap, and where the gap breaks the floor, that choice too. Why: without the gap the newest
 training rows are the fast or already-detected ones, and a model that sees the time as a number is biased. Cases:
-brazilian_ecommerce, sf_permit_time, sorel_malicious_pe, ames_housing, perth_house_prices.
+brazilian_ecommerce, sf_permit_time, sorel_malicious_pe, ames_housing, perth_house_prices,
+aegis_bronchial_airway_lung_cancer.
 
 **SPLIT-11 (Should).** Train on everything before the window (an expanding train side). The first split is the newest
 window, with the most training data and the most representative; the others walk back in time.
@@ -791,6 +797,7 @@ Precedents: how a rule was applied. They never change a rule; an exception is li
 | SPLIT-10 | brazilian_ecommerce | a gap of one month; R^2 0.353 with the gap, -0.054 without (2026-10-15, Lennart) | applied |
 | SPLIT-10 | sf_permit_time | a gap of 6 months, since a 1-month gap still censored the slow permits | applied |
 | SPLIT-10 | sorel_malicious_pe | a 90-day gap inferred from antivirus detection timing, as the release dates no label (93% of malware detected within a month; a sibling release pulls the same five-engine label 90 days or more after first submission); before, no gap, argued from final labels and a null gain at equal training size; the longest gap that keeps every window above SPLIT-14's floor | applied |
+| SPLIT-10 | aegis_bronchial_airway_lung_cancer | no gap: the windows follow the arrays' scan order, the processing order of two completed trials (all AEGIS-2 arrays scanned within 20 days), not the time a patient was seen; the diagnosis's delay of up to 12 months runs from the bronchoscopy and cannot be set on that order, and the labels are those of cohorts whose follow-up had closed | applied |
 | SPLIT-10 | alfa_battle_2_0_task_2 | no label dates, a default flagged up to a year after issue: a 12-month gap leaves 13-27% of the rows for training, a 6-month gap 35-53%; SPLIT-9 met by dropping the products of the test window's clients. Serves SPLIT-14 (2026-10-21, Lennart); gap 0 (2026-10-26, Lennart) | exception |
 | SPLIT-10 | lending_club | outcomes known up to 36 months after issue, no outcome dates: a 36-month gap leaves 5-9% of the rows for training, a 12-month gap 33-46%. Serves SPLIT-14 (2026-10-21, Lennart) | exception |
 | SPLIT-10 | ames_housing | no gap: the extract's last month is short (June 2010, 78% of a usual June) but its normal sales show no price selection (mean residual -0.001), and sales are dated by month, so the smallest gap (a month) is longer than the delay. Serves P4: the windows train on every recorded sale before them, as a model refit each month would (2026-10-26, Lennart) (an application since the amendment of 2026-11-04) | applied |
