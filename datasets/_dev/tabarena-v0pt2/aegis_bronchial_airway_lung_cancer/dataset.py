@@ -198,9 +198,11 @@ class AegisBronchialAirwayLungCancer(AbstractCuratedDataset):
         20-repeat tier for two thirds of 639 patients); 5 are reached. What stops more: whole scan days of at least
         33 patients, AEGIS-2's five, and the two AEGIS-1 windows dropped; nine windows of 35 patients in the newest
         half would cut scan days in eight places.
-        Horizon: one scan day, the length of the newest window. No gap: no row carries a bronchoscopy or diagnosis
-        date, so no label delay can be measured, and the order is one of processing, in which the training arrays'
-        diagnoses are taken as known.
+        Horizon: one scan day, the length of the newest window. No gap: the order is the processing order of two
+        completed trials (all AEGIS-2 arrays were scanned within 20 days), not the time a patient was seen, so no
+        window's start is a moment a model would be refit. The diagnosis's delay of up to 12 months runs from the
+        bronchoscopy and cannot be set on this order; the labels are those of cohorts whose follow-up had closed, as a
+        model built on such a cohort would have them (SPLIT-10; review issue 8).
     """
 
     split_leaf = "L-ORDER.windows"
