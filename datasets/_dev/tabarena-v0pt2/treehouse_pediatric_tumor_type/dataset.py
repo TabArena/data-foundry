@@ -137,9 +137,33 @@ def paediatric_cut(clinical: pd.DataFrame) -> pd.DataFrame:
     return cut
 
 
+# Sample types of a later sample, taken after the diagnosis the row is labelled with (SEL-7): TARGET's recurrent
+# (02, 04, 40), post-treatment (41) and other later marrow (42) codes, TCGA's recurrent tumour (02), and St. Jude's
+# relapse (`R`) and autopsy (`A`) suffixes. TCGA's metastatic (06) and new primary (05) samples, St. Jude's `D` and
+# `M`, and the unexplained `S` and `F` stay, as their timing is unstated.
+TARGET_LATER = {"02", "04", "40", "41", "42"}
+TCGA_LATER = {"02"}
+ST_JUDE_LATER = {"R", "A"}
+
+
+def later_sample(cut: pd.DataFrame) -> pd.Series:
+    """Whether each dataset is a sample the source names as taken after the diagnosis (relapse, post-treatment,
+    autopsy): TARGET's sample type (the barcode's fourth field, first two characters), TCGA's (characters 14-15), and
+    for the other studies the suffix of St. Jude's sample id (`SJBALL021807_R1`).
+    """
+    dataset = cut["th_dataset_id"]
+    target = dataset.str.startswith("TARGET-") & dataset.str.split("-").str[3].str[:2].isin(TARGET_LATER)
+    tcga = dataset.str.startswith("TCGA-") & dataset.str[13:15].isin(TCGA_LATER)
+    suffix = cut["study_dataset_id"].str.extract(r"^SJ[A-Z]+\d+_([A-Z])", expand=False)
+    st_jude = ~dataset.str.startswith(("TARGET-", "TCGA-")) & suffix.isin(ST_JUDE_LATER)
+    return target | tcga | st_jude
+
+
 def shipped_cut(cut: pd.DataFrame) -> pd.DataFrame:
-    """The cut without the donors of two diagnoses and without the THR49 copies of `SAME_TUMOUR` (SPLIT-24)."""
-    return cut[~cut["two_diagnoses"] & ~cut["th_dataset_id"].isin(SAME_TUMOUR)]
+    """The cut without the donors of two diagnoses, the THR49 copies of `SAME_TUMOUR` (SPLIT-24) and the later
+    samples (`later_sample`, SEL-7).
+    """
+    return cut[~cut["two_diagnoses"] & ~cut["th_dataset_id"].isin(SAME_TUMOUR) & ~later_sample(cut)]
 
 
 def donor_studies(raw_dir: Path) -> pd.Series:
@@ -175,22 +199,23 @@ class TreehousePediatricTumorType(AbstractCuratedDataset):
             "(Beale et al. 2025)."
         ),
         row=(
-            "One RNA-seq dataset of one tumour sample of a patient aged 0 to 32 (3,256 datasets of 3,010 patients from "
+            "One RNA-seq dataset of one tumour sample of a patient aged 0 to 32 (3,028 datasets of 2,935 patients from "
             "37 studies: TARGET, TCGA, St. Jude and Treehouse's clinical partners, processed by one pipeline)."
         ),
         predicted=(
             "The tumour's harmonised diagnosis, one of the 27 held by 10 or more donors: acute lymphoblastic leukaemia "
-            "(27%), acute myeloid leukaemia (14%), glioma (11%), osteosarcoma, neuroblastoma, Wilms tumour and 21 more."
+            "(27%), acute myeloid leukaemia (13%), glioma (10%), osteosarcoma, neuroblastoma, Wilms tumour and 21 more."
         ),
         known="The expression of 54,571 genes as log2(TPM + 1).",
         split=(
             "Whole hospitals are held out: the research programmes (TARGET, St. Jude, TCGA and Treehouse's research "
             "studies) always train, and Treehouse's 11 clinical partner hospitals are tested in five sets, so the test "
-            "data stands for a new hospital's tumours; 300 of the 3,256 datasets are scored."
+            "data stands for a new hospital's tumours; 300 of the 3,028 datasets are scored."
         ),
         changes=(
             "We take the paediatric and young-adult cut only, drop the 84 diagnoses with fewer than 10 patients (211 "
-            "datasets), 2 patients given two diagnoses and 5 tumours' second deposit, join a patient's datasets across "
+            "datasets), 2 patients given two diagnoses, 5 tumours' second deposit and 228 samples taken after the "
+            "diagnosis (relapse, post-treatment, autopsy), join a patient's datasets across "
             "studies, drop the "
             "patient's age and sex, which are missing by study, and round every TPM to two decimals, removing marks "
             "of the source study."
@@ -258,7 +283,8 @@ class TreehousePediatricTumorType(AbstractCuratedDataset):
         - Rows: the datasets the source flags `pedaya` yes ("pediatric, adolescent and young adult (pedaya, age <= 30)", Fig. 1; the flagged ages run from 0 to 32), 3,477 of 13,359. One dataset is "data generated from one sample"; the source merged technical replicates or kept one of them, and kept samples of one tumour "that might have different biology". The adult datasets (9,621, most of them TCGA) are left out: a tumour-type task over them is the task of `tcga_pancancer_tumor_type` (PROV-6), and only the paediatric cut is a task of its own (PROV-7). The cut still holds 366 TCGA datasets of patients aged up to 30 (336 after the class floor) and 1,337 TARGET datasets; TARGET is also the source of `target_pediatric_relapse_transcriptome`, whose target is another one.
         - Group: the donor (patient). TARGET gives no donor id for 529 of its paediatric datasets and names one patient under each project that sequenced it (`TARGET-20-PARBTV` and `TARGET-21-PARBTV`), so the donor is built from the ids: TARGET's patient code (USI), TCGA's patient barcode, the Treehouse donor id (the dataset id without its sample suffix), the study's donor id, and St. Jude's patient id where a dataset carries one; datasets that share any of these are one donor, hashed. This joins the datasets of 15 TARGET patients without a donor id (one of them, PARBTV, sequenced by two TARGET projects) and of 2 St. Jude patients in two deposits each. Six tumours deposited twice by NCI sarcoma studies (THR49 and THR30) carry no shared id; each pair has the same sex, an age within a year and a correlation of 0.9958 to 0.9973 over the expressed genes, while no other pair of datasets of different donors in the cut passes 0.9913, so the six pairs are listed in `SAME_TUMOUR` and joined (LEAK-17; decision table). They are the same tumour by similarity, not by a shared id, so the THR49 copy of each is dropped (SPLIT-24; 5 datasets, the sixth pair's donor is dropped below for its two diagnoses), as for other copies found without an id. The 4 other pairs of datasets of different donors above 0.99 (the highest 0.9914, two TCGA cervical carcinomas of women aged 24) were checked by their ids only: their TCGA patient barcodes differ, so they stay two donors (LEAK-19). 3,010 donors remain; 212 have 2 to 8 datasets.
         - Two donors the source gives two diagnoses are dropped (5 datasets): St. Jude's SJLGG065, a dysembryoplastic neuroepithelial tumour in THR11 and a glioma in THR24, and one NCI tumour, Ewing sarcoma in THR30 and CIC-rearranged sarcoma in THR49 (the class of the later study, below the floor).
-        - Target: the source's harmonised diagnosis (`disease`). The descriptor says only that "the diseases are harmonized" by Treehouse researchers, who set the harmonised value where a source gives none; it does not say where each sample's diagnosis comes from, and describes no diagnosis set or changed from the expression. The work-up that usually sets these diagnoses reads many of the same genes on the same tumour (surface markers by flow cytometry for the leukaemias, lineage markers by staining, fusions often by RNA-seq), so the task scores agreement with that work-up, as a classifier in clinical use does. The label is kept for the 27 diagnoses held by 10 or more donors (3,256 datasets). The 84 others (211 datasets; 72 have fewer than 5 datasets) are dropped, 116 of them from the partner hospitals (28% of their 416) and 95 from the research studies (3% of theirs), a selection marked `Selection Bias` in the record: the floor was set for a split by patient, where below 10 donors a class has fewer than 3 donors in some test fold (TP-5, TP-8), the floor sarcoma used for its MPNST, and is kept under the hospital split, where every class trains in every split. Merging them into an "other" class has no convention behind it (TP-7). The smallest classes kept are breast invasive carcinoma (10 donors), synovial sarcoma (11), dysembryoplastic neuroepithelial tumour (12) and hepatoblastoma (12).
+        - Later samples dropped (SEL-7; review issue 9, d): 228 datasets the source names as taken after the diagnosis the row is labelled with, whose label was known before the expression was recorded: TARGET's recurrent and post-treatment samples (sample types 02, 04, 40, 41, 42; 150), TCGA's recurrent tumours (02; 5) and St. Jude's relapse (`_R`, 43) and autopsy (`_A`, 30) samples by the suffix of `study_dataset_id` (THR24, THR08); one more falls in a class below the floor. TCGA's metastatic (06) and new-primary (05) samples and St. Jude's `_S` and `_F`, whose timing is unstated, stay, as do the partner hospitals' datasets, which carry no sample type. A model trained on diagnosis samples reads TARGET's later leukaemia marrows with a log loss of 0.118 against 0.036 for matched diagnosis samples, so these rows follow a shifted relation; none of them was scored under the hospital split, and keeping them in training changed the partner hospitals' log loss by -0.004 (SE 0.006). 3,028 datasets of 2,935 patients remain; no class falls below the floor.
+        - Target: the source's harmonised diagnosis (`disease`). The descriptor says only that "the diseases are harmonized" by Treehouse researchers, who set the harmonised value where a source gives none; it does not say where each sample's diagnosis comes from, and describes no diagnosis set or changed from the expression. The work-up that usually sets these diagnoses reads many of the same genes on the same tumour (surface markers by flow cytometry for the leukaemias, lineage markers by staining, fusions often by RNA-seq), so the task scores agreement with that work-up, as a classifier in clinical use does. The label is kept for the 27 diagnoses held by 10 or more donors (3,028 datasets). The 84 others (211 datasets; 72 have fewer than 5 datasets) are dropped, 116 of them from the partner hospitals (28% of their 416) and 95 from the research studies (3% of theirs), a selection marked `Selection Bias` in the record: the floor was set for a split by patient, where below 10 donors a class has fewer than 3 donors in some test fold (TP-5, TP-8), the floor sarcoma used for its MPNST, and is kept under the hospital split, where every class trains in every split. Merging them into an "other" class has no convention behind it (TP-7). The smallest classes kept are breast invasive carcinoma (10 donors), synovial sarcoma (11), dysembryoplastic neuroepithelial tumour (12) and hepatoblastoma (12).
         - Note: the source's labels are kept as written, also where one is a subtype of another or a catch-all: acute megakaryoblastic leukaemia (88 donors, 99% from St. Jude, THR24) is a type of acute myeloid leukaemia in the WHO classification and a class of its own here; `glioma` holds low- and high-grade gliomas; `lymphoma` and `supratentorial embryonal tumor NOS` are not specified further. Under a split by patient the two myeloid classes separate (4 of 452 acute myeloid leukaemia datasets predicted as the megakaryoblastic type, 7 of 93 the other way; logistic regression on 100 principal components), but holding out TARGET, which has no megakaryoblastic leukaemia, leaves 35% of its AML recognised.
         - Dropped: `icd_disease`, the ICD-O code of the diagnosis (an encoding of the target); the ids (`th_dataset_id`, `study_accession`, `study_dataset_id`, `study_donor_id`); the study (`study_id`, `source_name`), which is no property of the tumour and would let a model name the batch; `organism` and `pedaya`, constant on these rows; the patient's age at diagnosis (`age_at_dx`) and sex (below).
         - Features: the genes as published, log2(TPM + 1) computed per dataset (each dataset's TPM sums to 1e6 within 0.002%, so no scaling over datasets: LEAK-30 holds), minus the 3,657 genes with no expression in any kept dataset and the 353 whose values copy an earlier gene's: 54,571 genes, the only inputs. Width is no reason to drop genes (CLEAN-22).
@@ -267,7 +293,7 @@ class TreehousePediatricTumorType(AbstractCuratedDataset):
         - Potential leak, kept on purpose: the diagnosis is entangled with the study. Of the 16 diagnoses with 30 or more donors, Wilms tumour (0.91), thyroid carcinoma (0.94), rhabdoid tumour (0.96), testicular germ cell tumour (0.98) and acute megakaryoblastic leukaemia (0.99) come 90% or more from one study, and so do six of the smaller classes, four of them from one study alone (11 of the 27 classes, 552 datasets; decision table). The expression carries the study: within a diagnosis, one study against the others separates at a median ROC AUC of 0.97 (29 pairs, 0.75 to 1.00; logistic regression on 100 principal components, out of fold by donor). Whether models use it: where a held-out study leaves 30 or more training datasets of its class, accuracy falls from 0.984 under the donor split to 0.85 with the study held out (2,345 datasets), 0.945 without TARGET's acute myeloid leukaemia; the classes held by one study cannot be scored that way. Kept: the study is no feature, the split holds out the partner hospitals while the research studies that hold those 11 classes always train (splits comment), and much of the signal carries across studies: with its largest study held out, glioma keeps an accuracy of 0.91 (0.98 under the donor split), medulloblastoma 1.00 (1.00), neuroblastoma 0.99 (1.00), osteosarcoma 0.99 (0.99), embryonal rhabdomyosarcoma 1.00 (1.00) and alveolar rhabdomyosarcoma 0.81 (0.85). Whether a study's rows lean towards the classes it holds (the `Class-dependent Recording` marker, curator decision of 2026-12-03): with the expression alone (logistic regression on the 500 most variable genes, out of fold over a 10 x 3 split by patient), a study's datasets of the classes it shares with other studies put about as much probability on the classes it holds alone or at 90% or more as the other studies' datasets of the same classes do: St. Jude 0.009 against 0.004, TCGA 0.017 against 0.011 for its six 90% classes and 0.009 against 0.018 for its three single-study classes, TARGET 0.001 against 0.002. The one large lean is THR11's 12 gliomas towards the dysembryoplastic neuroepithelial tumour, the class THR11 alone holds (0.11 against 0.014), which may be biology, as that tumour is a low-grade glioneuronal one. On the 300 partner datasets a linear model scores the same with its hospital held out as under a split by patient (log loss 0.442 against 0.443), so the partners' trace in the expression gives it nothing. Revisit when a cross-study variant over the classes several studies hold is wanted.
     """
     splits_comment = """
-        Partner hospitals held out (curator decision of 2026-12-03): one repeat of five splits. The research programmes (TARGET, St. Jude, TCGA and the 24 Treehouse research studies `THR*`, 2,956 datasets) always train; the test side of each split is a set of Treehouse's clinical partner hospitals (`PARTNER_SETS`): TH40 (79 datasets), TH27 (74), TH03 (54), TH02 with TH34 (57) and TH06, TH38, TH16, TH04, TH44 and TH46 (36). Every set holds at least 33 datasets (SPLIT-14); the eight smaller hospitals hold 93, enough for two sets and not three, so five is the most. A test patient has no dataset outside its hospital, so the donor groups stay whole; the other partners train.
+        Partner hospitals held out (curator decision of 2026-12-03): one repeat of five splits. The research programmes (TARGET, St. Jude, TCGA and the 24 Treehouse research studies `THR*`, 2,728 datasets) always train; the test side of each split is a set of Treehouse's clinical partner hospitals (`PARTNER_SETS`): TH40 (79 datasets), TH27 (74), TH03 (54), TH02 with TH34 (57) and TH06, TH38, TH16, TH04, TH44 and TH46 (36). Every set holds at least 33 datasets (SPLIT-14); the eight smaller hospitals hold 93, enough for two sets and not three, so five is the most. A test patient has no dataset outside its hospital, so the donor groups stay whole; the other partners train.
 
         Why: the use is a tumour sent by a hospital the model has not seen. The research programmes hold the classes that one study holds almost alone (11 of the 27 come 90% or more from one study), so holding out every study (a split by study) would take those classes out of training; holding out only the partners keeps every class in training in every split. A partner's tumours are harder than the research programmes' (a linear model's log loss 0.443 against 0.116 under a split by patient), so the research datasets are never tested (accepted `splits_rows_never_tested`).
 
@@ -295,13 +321,13 @@ class TreehousePediatricTumorType(AbstractCuratedDataset):
         prediction_unit="row",
         context="none",
         definition="""
-            One group is one donor (patient): the datasets linked by any of the patient's ids (TARGET's patient code, TCGA's patient barcode, the Treehouse donor id, the study's donor id, St. Jude's patient id) or listed in `SAME_TUMOUR`. A donor's datasets are samples of one tumour (several sites, diagnosis and relapse), all with one diagnosis, and the descriptor keeps "samples from the same tumor that might have different biology" (Beale et al. 2025). The split holds out whole partner hospitals, and with them whole donors (no test donor has a dataset elsewhere); each dataset is scored, as a sample is diagnosed alone.
+            One group is one donor (patient): the datasets linked by any of the patient's ids (TARGET's patient code, TCGA's patient barcode, the Treehouse donor id, the study's donor id, St. Jude's patient id) or listed in `SAME_TUMOUR`. A donor's datasets are samples of one tumour (several sites), all with one diagnosis, and the descriptor keeps "samples from the same tumor that might have different biology" (Beale et al. 2025). The split holds out whole partner hospitals, and with them whole donors (no test donor has a dataset elsewhere); each dataset is scored, as a sample is diagnosed alone.
         """,
     )
 
     accepted_check_warnings = {
         "splits_rows_never_tested": (
-            "The 2,956 datasets of the research programmes (TARGET, St. Jude, TCGA and the THR studies) train in every "
+            "The 2,728 datasets of the research programmes (TARGET, St. Jude, TCGA and the THR studies) train in every "
             "split on purpose: the test sides are the clinical partner hospitals, the case of a new hospital's tumour, "
             "and the research programmes hold the classes no partner sends (Andrej, 2026-12-03)."
         ),
@@ -345,8 +371,8 @@ class TreehousePediatricTumorType(AbstractCuratedDataset):
     def _clean(self, raw: dict[str, pd.DataFrame]) -> pd.DataFrame:
         # 1. The paediatric, adolescent and young-adult datasets and their donor (patient ids linked across studies).
         cut = paediatric_cut(raw["clinical"])
-        # 2. Drop the donors the source gives two diagnoses (one tumour labelled differently by two studies) and the
-        #    THR49 copies of the tumours deposited twice.
+        # 2. Drop the donors the source gives two diagnoses (one tumour labelled differently by two studies), the
+        #    THR49 copies of the tumours deposited twice and the samples taken after the diagnosis.
         cut = shipped_cut(cut)
         # 3. The diagnoses held by MIN_DONORS donors or more; the rarer ones are dropped.
         donors = cut.groupby("disease")["donor"].nunique()
