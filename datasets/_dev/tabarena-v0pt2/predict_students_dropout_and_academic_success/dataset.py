@@ -145,7 +145,9 @@ class PredictStudentsDropoutAndAcademicSuccess(AbstractCuratedDataset):
     split_leaf = "L-ORDER.windows"
     # Splits: one window per cohort, scored when the cohort ends its first year; training holds only the students whose
     # outcome is known by then, so the gap differs by course length (see `splits_comment`).
-    temporal = Temporal(on="enrolment_year", horizon=1, horizon_unit="years", gap=1, gap_unit="years")
+    temporal = Temporal(
+        on="enrolment_year", horizon=1, horizon_unit="years", gap=1, gap_unit="years", time_unit="years"
+    )
     splits_comment = """
         A window's model is fitted when its cohort ends its first year. The label is the status at the end of the
         course's normal length (three years, four for Nursing; Realinho et al. 2022, Sec. 3.1), so training holds only

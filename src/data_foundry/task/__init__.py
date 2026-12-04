@@ -38,6 +38,7 @@ from data_foundry.task._data import (
     TrainData,
     TrainIndex,
     error_of,
+    labels_hash,
 )
 from data_foundry.task._layout import (
     ABOUT_FILE,
@@ -124,6 +125,7 @@ __all__ = [
     "error_of",
     "fingerprint",
     "group_key",
+    "labels_hash",
     "open_split",
     "root_seed",
     "shift_time",

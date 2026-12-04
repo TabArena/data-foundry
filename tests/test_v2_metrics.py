@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import dataclasses
 import json
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -91,6 +92,20 @@ def test_binary_log_loss_and_accuracy_take_both_problem_types() -> None:
     assert score(spec, Y_BIN, P_BIN) == pytest.approx(skm.log_loss(Y01, P_BIN))
     assert score(spec, Y_BIN, p2) == pytest.approx(skm.log_loss(Y01, P_BIN))
     assert score(Metric.source("accuracy"), Y_BIN, L_BIN) == pytest.approx(skm.accuracy_score(Y_BIN, L_BIN))
+
+
+def test_log_loss_of_float32_probabilities_is_quiet_and_warns_only_for_rows_that_are_off() -> None:
+    spec = Metric.source("log_loss")
+    stored = P_MULTI.astype(np.float32)  # rows sum to one within float32, not within float64
+    assert not np.allclose(stored.astype(float).sum(axis=1), 1.0, rtol=1.5e-8, atol=0.0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        loss = score(spec, Y_MULTI, stored, labels=CLASSES)
+    assert loss == pytest.approx(EXPECTED["log_loss"][2], rel=1e-6)
+    with pytest.warns(UserWarning, match="do not sum to one"):
+        score(spec, Y_MULTI, (stored * 0.9).astype(np.float32), labels=CLASSES)
+    with pytest.warns(UserWarning, match="do not sum to one"):
+        score(spec, Y_MULTI, stored.astype(float), labels=CLASSES)  # float64 rows are held to float64
 
 
 def test_labels_set_the_column_order_and_the_positive_class() -> None:
@@ -362,8 +377,8 @@ def test_the_module_imports_nothing_else_from_data_foundry() -> None:
         alias.name.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names
     }
     imported |= {node.module.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
-    assert imported <= {"__future__", "collections", "dataclasses", "difflib", "math", "typing", "numpy", "pandas",
-                        "sklearn", "scipy"}  # fmt: skip
+    assert imported <= {"__future__", "collections", "dataclasses", "difflib", "math", "typing", "warnings", "numpy",
+                        "pandas", "sklearn", "scipy"}  # fmt: skip
 
 
 def test_metric_spec_fields_are_the_spec_dict() -> None:

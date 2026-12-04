@@ -18,6 +18,7 @@ import pandas as pd
 
 from data_foundry.metrics import metric_optimum, scorer
 from data_foundry.task._spec import Scoring, TaskInfo, group_key, scorer_columns
+from data_foundry.utils.checksum import encode_dataset_v2
 
 if TYPE_CHECKING:
     from data_foundry.schema import MetricSpec
@@ -61,6 +62,8 @@ class Scores:
         val_error: The error on the validated train rows; the caller fills it in.
         n_test_units: The scored units of the test side: groups for a task scored per group, units under a unit
             weight, rows otherwise.
+        test_labels_hash: :func:`labels_hash` of the test labels, so a record can state which labels it was scored
+            on without a caller reading them.
     """
 
     metric: str
@@ -69,6 +72,12 @@ class Scores:
     test_error_raw: float
     val_error: float | None
     n_test_units: int
+    test_labels_hash: str | None = None
+
+
+def labels_hash(y: pd.Series) -> str:
+    """A hash of labels in ascending row position: 16 hex characters of the version-2 digest of the one column."""
+    return encode_dataset_v2(y.sort_index().reset_index(drop=True).to_frame("y")).hex()[:16]
 
 
 def error_of(metric: MetricSpec, score: float) -> float:

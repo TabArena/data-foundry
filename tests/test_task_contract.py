@@ -9,6 +9,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import pickle
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -30,6 +31,7 @@ from data_foundry.task import (
     TaskSource,
     TaskSpec,
     build_spec,
+    labels_hash,
     open_split,
     shift_time,
 )
@@ -463,6 +465,8 @@ def test_split_score_is_the_error_of_the_container_metric_on_the_test_rows(toy):
         assert scores.test_error_raw == scores.test_error
         assert (scores.metric, scores.score_fp) == (task.info.metric.name, task.spec.fingerprints.score)
         assert scores.val_error is None
+        assert scores.test_labels_hash == labels_hash(view.y(rows))
+        assert scores.test_labels_hash != labels_hash(view.y(split.positions("train")))
     units = {"toy_units": 10, "toy_grouped": 5}
     assert scores.n_test_units == units.get(toy, len(rows))
 
@@ -629,6 +633,9 @@ def test_shift_time_moves_along_the_column_in_steps_and_calendar_units():
     assert shift_time(days, pd.Timestamp("2020-01-31"), 1, "months") == pd.Timestamp("2020-02-29")
     assert shift_time(days, pd.Timestamp("2020-02-29"), -1, "years") == pd.Timestamp("2019-02-28")
     assert shift_time(days, pd.Timestamp("2020-01-31"), 2, "weeks") == pd.Timestamp("2020-02-14")
+    with warnings.catch_warnings():  # half a month is a span of days, built without numpy's generic time unit
+        warnings.simplefilter("error")
+        assert shift_time(days, pd.Timestamp("2020-01-01"), 1.5, "months") == pd.Timestamp("2020-02-15 15:45")
     assert shift_time(days, days[5], -1, "steps") == days[4]
     numeric = pd.Series(np.arange(20))
     assert shift_time(numeric, 10, -1, "weeks", time_unit="days") == pytest.approx(10 - 365 / 52)

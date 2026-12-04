@@ -25,6 +25,7 @@ from data_foundry.task._data import (
     TestData,
     TrainData,
     TrainIndex,
+    labels_hash,
     role_values,
     scorer_for,
 )
@@ -371,6 +372,7 @@ class Split:
             test_error_raw=error if raw is None else scorer(raw),
             val_error=None,
             n_test_units=scorer.n_units,
+            test_labels_hash=labels_hash(scorer.rows[self.task.info.target]),
         )
 
 

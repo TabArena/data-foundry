@@ -82,6 +82,7 @@ from __future__ import annotations
 import dataclasses
 import difflib
 import math
+import warnings
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
@@ -240,9 +241,24 @@ def _log_loss(y_true, y_pred, *, labels=None, weight=None, **_):
     """
     labels = _labels(y_true, labels)
     proba = _class_proba(y_pred, len(labels))
-    return _sklearn_metrics().log_loss(
-        _codes(y_true, labels), proba, labels=list(range(len(labels))), sample_weight=_row_weight(weight)
-    )
+    with warnings.catch_warnings():
+        if _sums_to_one_as_given(y_pred, proba):
+            warnings.filterwarnings("ignore", message="The y_prob values do not sum to one", category=UserWarning)
+        return _sklearn_metrics().log_loss(
+            _codes(y_true, labels), proba, labels=list(range(len(labels))), sample_weight=_row_weight(weight)
+        )
+
+
+def _sums_to_one_as_given(y_pred: Any, proba: np.ndarray) -> bool:
+    """Whether probabilities stored in a narrower float than float64 sum to one within the precision of that float.
+
+    The loss is computed in float64 whatever the predictions are stored in, and scikit-learn holds the row sums
+    against the float64 tolerance. float32 rows miss it by about 1e-7, which is no fault of the prediction.
+    """
+    dtype = getattr(y_pred, "dtype", None)
+    if dtype is None or not np.issubdtype(dtype, np.floating) or np.finfo(dtype).eps <= np.finfo(float).eps:
+        return False
+    return bool(np.allclose(proba.sum(axis=1), 1.0, rtol=math.sqrt(np.finfo(dtype).eps), atol=0.0))
 
 
 def _roc_auc_multiclass(multi_class: str) -> Callable:

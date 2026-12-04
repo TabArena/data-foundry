@@ -69,7 +69,7 @@ def _shift_date(stamp: pd.Timestamp, by: float, unit: str) -> pd.Timestamp:
         months = by * {"months": 1, "quarters": 3, "years": 12}[unit]
         if float(months).is_integer():
             return stamp + pd.DateOffset(months=int(months))
-        return stamp + pd.Timedelta(days=months * 365.25 / 12)
+        return stamp + pd.Timedelta(months * 365.25 / 12, unit="D")
     if unit not in _SPANS:
         raise ValueError(f"{unit!r} is no calendar unit to move a date by: one of {sorted(STEPS_PER_YEAR)}.")
     return stamp + pd.Timedelta(by, unit=_SPANS[unit])
