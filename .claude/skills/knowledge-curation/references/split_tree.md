@@ -43,10 +43,12 @@ An agent walks the tree and answers every question but these five, which only a 
 gives the facts for and against, may recommend an answer, and goes on with the answer named below until a person has
 given theirs:
 
-1. **The windows exception** `[ORDER.exception]`, `[CAT.exception]`: training down to 30%, wider windows than the use
-   case's, or no gap (SPLIT-14, SPLIT-10). The agent answers no.
+1. **The windows exception** `[ORDER.exception]`, `[CAT.exception]`: training down to 30% or wider windows than the use
+   case's (SPLIT-14). A gap the label's delay needs is never excepted (SPLIT-10); where it breaks the floor, later or
+   fewer windows come first. The agent answers no.
 2. **A test window length, refit cadence or gap the source does not give** (the windows check): the agent proposes one
-   and marks it for sign-off (SPLIT-12).
+   and marks it for sign-off (SPLIT-12); a gap it infers from the realistic delay of the target, citing the evidence
+   (SPLIT-10).
 3. **Signing off a flat reading** of the stationary-relation test as `StationaryRelation` `[FORCED.reason]`, also
    over a small table's only three windows `[ORDER.small]`, `[CAT.small]`. The agent answers no, so the windows stay.
 4. **A reason for `AssumedStationaryRelation`** where nothing can be measured `[FORCED.reason]`. The agent answers no.
@@ -132,7 +134,9 @@ flowchart LR
     task look like forecasting is first checked for tabular scope (SEL-11, TP-10);
   - an outcome window still open at the next scoring date (a 20-day return, a policy year's claims when the next tariff
     is set): training only on cases whose outcome window has closed;
-  - no gap where the delay is within the time column's resolution (a date: one day) or a written exception holds;
+  - no gap only where the delay is within the time column's resolution (a date: one day); final labels in the release
+    and a null measured gain are no reason to drop it, and where the gap breaks the floor, later or fewer windows come
+    first, then the curator's exception for the floor;
   - where a cut on the arrival date would train on cases that close inside the window, and the order in which the
     targets arrived can be rebuilt from the data (SPLIT-22), cut on that order instead: it is the strictest form of
     training only on closed cases, so it needs no gap, and it arrives with the target, so it is no model input
@@ -186,8 +190,8 @@ materials not yet reported, or no scope stated → yes)_
           qsar_tid_11.
         - yes → **Family-key step**
       - no →
-        **Does a person allow an exception that gives three windows: training down to 30%, wider windows than the use
-        case's, or no gap?** [CAT.exception] _(person decides; SPLIT-14, SPLIT-10; an agent offers it with the numbers
+        **Does a person allow an exception that gives three windows: training down to 30% or wider windows than the
+        use case's?** [CAT.exception] _(person decides; SPLIT-14, SPLIT-10; an agent offers it with the numbers
         and answers no)_
         - yes → **Temporal · entry date, with a person's exception** [L-CAT.entry-date-exception]. As above; the
           exception goes in the `splits_comment` and a CC line. No v0.2 definition reaches it yet.
@@ -402,8 +406,8 @@ point (a cohort scored at one baseline exam, hint: `Samples: One Moment`) → no
       infrared_thermography_temperature.
     - yes → **Forced step**
   - no →
-    **Does a person allow an exception that gives three windows: training down to 30%, wider windows than the use
-    case's, or no gap?** [ORDER.exception] _(person decides; SPLIT-14, SPLIT-10; an agent offers it with the numbers
+    **Does a person allow an exception that gives three windows: training down to 30% or wider windows than the use
+    case's?** [ORDER.exception] _(person decides; SPLIT-14, SPLIT-10; an agent offers it with the numbers
     and answers no)_
     - yes → **Temporal · windows on the time key, with a person's exception** [L-ORDER.exception]. As above; the
       exception goes in the `splits_comment` and a CC line. Examples:
