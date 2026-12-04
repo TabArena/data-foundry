@@ -332,6 +332,15 @@ def test_minimal_adapter_fits_and_scores_every_fold_of_both_toys(format_version,
     assert container.dataset_metadata.unique_name in capsys.readouterr().out
 
 
+def test_task_and_release_example_runs_every_split_from_the_mirror(tmp_path, capsys):
+    """The release example builds, mirrors and runs both toys: one finite test error per outer split."""
+    errors = _example("task_and_release").main(str(tmp_path))
+    assert len(errors) == 6
+    assert all(np.isfinite(e) and e >= 0 for e in errors)
+    assert (tmp_path / "run" / "release" / "releases" / "Toys" / "2026.12.1.json").is_file()
+    assert "toy_grouped_rates r0/f2: mean_poisson_deviance error" in capsys.readouterr().out
+
+
 def test_load_curated_container_example_runs_on_both_toys(capsys):
     """The inspection example prints every part of a container, for the format-1 and the format-2 toy."""
     example = _example("load_curated_container")
