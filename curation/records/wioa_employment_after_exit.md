@@ -130,6 +130,9 @@ implemented). Issue 2: codes, or "words [code]" (decided 2026-12-02: B, decoded)
 warning (2026-12-02). Port onto main (2026-12-01, for
 Lennart): the horizon (H).
 Recheck (2026-12-01, for Andrej): issues 3 and 4 (the constant-column warning, a January to March 2024 window).
+Issue 5 (2026-12-04): under the amended label-delay rule the gap is the outcome's twelve-month delay (DOL's two-quarter
+lag after the outcome quarter), which puts the April to June 2024 window at 43.6% of the rows; AI recommends D, a
+twelve-month gap with your floor exception for that window, or B, windows of two months that keep the floor.
 
 **Record judgment:** valid. The US Department of Labor's own administrative records, with SPRA's record layout, its
 cleaning appendices and DOL's disclaimer; the screening's risks were each met (the post-exit items dropped, the
@@ -400,6 +403,102 @@ nine-month gap. Nothing changed.
      over the windows just before the newest; the number aims at SPLIT-33's count (3 for this size). **SPLIT-14**
      (amended 2026-11-11, Lennart): a window under 50% is the curator's exception, down to 30%; exceptions kept windows
      that added years, seasons, events or test rows the newest windows lack.
+
+5. **Raise the gap from nine to twelve months, the outcome's delay, and keep the floor by shorter windows or by your exception for the April to June 2024 window?**
+
+   * **Raised (AI, 2026-12-04):** the label-delay rule now trains as deployed: a refit at a window's start learns only
+     from rows whose target is known by then, the gap is the target's delay, and final labels in the release or a
+     null measured gain are no reason to skip it[^g10]. The nine-month gap was signed off (horizon, 2026-12-02; split,
+     2026-12-03) under the earlier wording.
+   * **Problem:**
+     - DOL builds a two-quarter lag into the reporting of the second-quarter employment rate "to allow time for
+       reporting participant exit and conducting direct wage record match"; after those two quarters a missing match
+       is "converted to $0 permanently"[^tegl]. So the outcome of exit quarter E (employment in E+2) is complete at the
+       end of E+4: twelve months after the exit quarter ends. DOL's periods table reports it first in the quarterly
+       report for E+4 (the report for July to September 2017 holds the exits of July to September 2016)[^periods],
+       due on the 15th of the second month after E+4, 13.5 months after the exit quarter[^deadlines].
+     - Under the nine-month gap the newest training quarter is W-4 (W the test quarter), whose outcome quarter W-2
+       is still inside DOL's two-quarter lag when the window starts: those labels are complete only at the end of W.
+       They are 95,931, 84,901 and 76,561 training exits (17.7%, 13.5% and 10.9% of the three training sides). At the
+       cutoff the state holds its own in-state wage match for them (the splits comment's inference), not the
+       interstate and supplemental matches, which turn about 0.5% to 1% of labels to employed later.
+     - A twelve-month gap on the signed-off quarterly windows trains the April to June 2024 window on 43.6% of the
+       rows, under SPLIT-14's 50% floor and above its 30% bound[^g14]. No later or fewer quarterly layout keeps both
+       the floor and three windows: the frame ends with December 2024 (January to March 2025 left for Texas's
+       incomplete wages and DOL's first-report labels), two windows break the three-window minimum, and even with
+       January to March 2025 back the oldest of three later quarters trains on 49.4%. Windows of two months, July to
+       December 2024, keep the floor (53.0% at the lowest), but change the signed-off horizon of one quarter.
+     - The person's history feature reads exits at least four quarters back; with the twelve-month delay such an
+       exit's outcome is complete only at the end of the row's own exit quarter, and under a twelve-month gap the
+       definition's own check raises (a test row would read an exit in its gap). Every twelve-month option moves the
+       look-back to five quarters.
+   * **Background:** WIOA counts an exit's quarter as E; DOL's quarterly reports (ETA-9173) are built from the PIRL
+     files the states submit; the public use files of this dataset leave an outcome blank until four quarters after
+     the exit quarter, which is the same lag. Revisions after that point (13,986 of 1,642,717 matched exits changed
+     between two files, all programmes) are corrections in later files, not a scheduled delay; no gap covers them.
+   * **Effect on the task:** each window loses its newest training quarter (one quarter fewer exits); the measured
+     cost of that quarter was about 0.002 ROC AUC at equal training size, which the rule does not count as a reason
+     either way. Under B the test covers July to December 2024 only (the April to June season is out).
+   * **Measurements** (Title I frame of 1,023,443 exits; a training share is the training exits over the frame;
+     "with Jan-Mar 2025" uses the 1,098,150 exits with those months back):
+
+     | layout | gap | windows (cutoffs) | train shares | test exits |
+     |---|---|---|---|---|
+     | quarterly, as shipped | 9 months | 2024-04-01, 07-01, 10-01 | 53.0%, 61.2%, 68.7% | 88,374; 79,202; 75,283 |
+     | quarterly | 12 months | 2024-04-01, 07-01, 10-01 | 43.6%, 53.0%, 61.2% | the same |
+     | quarterly (report submitted) | 15 months | 2024-04-01, 07-01, 10-01 | 35.4%, 43.6%, 53.0% | the same |
+     | two months | 12 months | 2024-07-01, 09-01, 11-01 | 53.0%, 58.6%, 63.9% | 53,261; 52,259; 48,965 |
+     | one month | 12 months | 2024-10-01, 11-01, 12-01 | 61.2%, 63.9%, 66.2% | 26,318; 21,844; 27,121 |
+     | quarterly, two windows | 12 months | 2024-07-01, 10-01 | 53.0%, 61.2% | 79,202; 75,283 |
+     | quarterly, with Jan-Mar 2025 | 12 months | 2024-07-01, 10-01, 2025-01-01 | 49.4%, 57.1%, 64.0% | 79,202; 75,283; 74,707 |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Nine-month gap (implemented) | as now: quarterly windows from 2024-04-01, 07-01 and 10-01, each trained on exits up to nine months before | every window above half; signed off on the earlier wording | the newest training quarter's labels are inside DOL's two-quarter lag at the cutoff (11% to 18% of each training side); against the rule as amended |
+     | B | Twelve-month gap, three windows of two months | cutoffs 2024-07-01, 09-01 and 11-01, window 2 months; look-back five quarters | the full delay; floor kept (53.0%, 58.6%, 63.9%) with three windows | changes the signed-off quarter horizon to a span DOL does not report in; April to June 2024 untested |
+     | C | Twelve-month gap, two quarterly windows | cutoffs 2024-07-01 and 10-01; look-back five quarters | the full delay; floor kept (53.0%, 61.2%); the quarter horizon kept | two windows, against SPLIT-14's minimum of three |
+     | D | Twelve-month gap, the quarterly windows as now, your exception for the oldest | cutoffs as now, gap 12; April to June 2024 trains on 43.6% under the exception, with a CC line and the accepted warning `splits_train_under_half`; look-back five quarters | the full delay; the signed-off quarter horizon and three seasons kept | one window under half the rows |
+
+   * **Recommendation:** D, in the rule's order: the gap is the full delay (twelve months); no later or fewer quarterly
+     layout keeps the floor with three windows (C has two, later quarters need January to March 2025 back and still
+     train on 49.4%), so the floor's exception applies to April to June 2024 (43.6%, above 30%). B if you prefer to
+     reopen the quarter horizon for windows of two months that keep the floor. **Decision:** A, B, C or D?
+
+   **Notes for the AI:**
+   - A: no change; record the curator's reason for a gap under the delay in `splits_comment` and a CC line.
+   - B: `TemporalSplits(window=2, unit="months", cutoffs=("2024-07-01", "2024-09-01", "2024-11-01"), gap=12)`; in
+     `_previous_known_outcome` read exits at least five quarters back (`look_back = quarter - 4`, the raise at five,
+     `FIRST_LOOK_BACK` to 2023-04-01 so 2022 and 2023Q1 exits without an earlier exit are "Unknown"); rewrite
+     `splits_comment` (the delay with TEGL 10-16 Change 3 and DOL's periods table, the horizon change), the USE-10
+     bullet's counts, `split` text, `splits_rows_unused` count, the record's horizon and split lines; re-run `dataset
+     check` and the task, leak and later-rows probes.
+   - C: as B with `window=3, cutoffs=("2024-07-01", "2024-10-01")`; the check warns on two windows
+     (`splits_dimensions_off_protocol`), a departure from a Must that only the curator can accept, with a CC line.
+   - D: as B with `window=3, cutoffs=("2024-04-01", "2024-07-01", "2024-10-01"), gap=12`; after the curator's CC line,
+     accept `splits_train_under_half` with the reason (April to June 2024, 43.6%, the twelve-month delay, no later or
+     fewer quarterly layout keeps three windows above half); the splits comment names the window and its share.
+
+   [^g10]: **SPLIT-10** (Must, as amended): train as deployed; the gap is the target's delay, also when the release
+     ships final labels and whatever a measurement shows; where the source gives no delay, infer it and cite the
+     evidence; where the gap breaks SPLIT-14's floor, later or fewer windows first, then the curator's exception.
+   [^g14]: **SPLIT-14** (Must): at least 3 windows, each trained on at least 50% of the data; a window under 50% is the
+     curator's exception, down to 30%.
+   [^tegl]: TEGL 10-16, Change 3 (DOL ETA, 2024-06-11), Performance Accountability Guidance for WIOA Core Programs,
+     section on the Employment Rate 2nd Quarter After Exit: "There is a two-quarter lag built into the reporting times
+     for the wage- and employment-based indicators to allow time for reporting participant exit and conducting direct
+     wage record match. After two quarters, if a direct wage record match or supplemental wage information is still
+     not available, wages will be converted to $0 permanently."
+     https://www.dol.gov/sites/dolgov/files/ETA/advisories/TEGL/2023/TEGL%2010-16%20Change%203/TEGL%2010-16%2C%20Change%203.pdf
+   [^periods]: DOL ETA, WIOA Periods for Reporting Outcomes (revised 2016-07-11), quarterly report table: the report
+     for July to September 2017 (due 2017-11-14) gives the second-quarter employment rate of the exits of 7/01/16 to
+     9/30/16, the report for April to June 2020 (due 2020-08-14) that of 7/01/18 to 6/30/19: the newest exit quarter
+     reported is four quarters before the report quarter.
+     https://www.dol.gov/sites/dolgov/files/ETA/Performance/pdfs/Periods%20for%20Reporting%20Annual%20and%20Quarterly%20FINAL_V2_070116.pdf
+   [^deadlines]: DOL ETA, WIOA Title I and III Reporting Timelines Desk Aid (July 2025): quarterly reports (ETA-9173)
+     are due "on the 15th day of the second month of the subsequent quarter" (November 15, February 15, May 15,
+     August 15). https://www.dol.gov/sites/dolgov/files/ETA/Performance/pdfs/WIOA%20Title%20I%20and%20III%20Performance%20Reporting%20Timelines%20Desk%20Aid_508.pdf
 
 **Review panel:** ship after changes (mediator), as the Title I version without a row budget. Tier full: claim auditor,
 column auditor, split auditor, domain practitioner, blind reviewer, task gamer, precedent checker, advocate and critic
