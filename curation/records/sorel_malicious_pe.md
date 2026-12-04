@@ -54,6 +54,14 @@ CC (2026-12-04, Andrej): the dataset is renamed `sorel_malicious_pe` (was `sorel
 
 CC (2026-12-04, Andrej): the declared horizon (30-day windows, a 90-day gap, windows starting 2019-01-12, 2019-02-11 and 2019-03-13, the release's own test set) is checked: a refit at a window's start trains only on files whose label had time to settle, as antivirus detections arrive over weeks to months and EMBER2024 waits 90 days for the same five-engine rule; the definition is unchanged (review H, length of the gap, D).
 
+CC (2026-12-04, Andrej): the declared metric is the partial ROC AUC up to a 0.1% false positive rate (`partial_roc_auc`, `max_fpr` 0.001, from context), the end of the range the paper names as the dataset's purpose ("1 in 1000 or below"); the ROC AUC fallback ranks the non-linear families on the third decimal (review issue 2, change, b).
+
+CC (2026-12-04, Andrej): `dataset_missing_value_sentinel` accepted: the -1 values are signed counts of EMBER's hashing trick, not a missing code (review issue 5, change, A).
+
+CC (2026-12-04, Andrej): near copies across the windows are natural look-alikes and kept, with their share in the notes: a fifth of each window's test files has a training file within distance 0.5, and leaving them out costs untuned LightGBM under 0.001 ROC AUC and changes no family's place (review issue 6, change, C).
+
+CC (2026-12-04, Andrej): the SHA-256 prefix 0 sample, the first sighting to the minute and the plain hashed blocks stay as implemented (review issues 1, 3 and 4, ok).
+
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (made: the sample's text corrected, prefix 0 is 48.9% malicious against 50.5% for the release with about 40k extra benign training files from SHA-ordered batches of Jul-Aug 2017 and Jun-Jul 2018, test windows unaffected, EV-1; the feed rhythm of first_seen named in fit_reason, USE-8; the stated 0 and late values of header_coff_timestamp noted as kept, CLEAN-10; proposed: accept dataset_missing_value_sentinel, CLEAN-10; rebuttal round skipped, the briefs agreed on every fact); disputed: EV-1/USE-8 (the sample prefix), MET-5/MET-10/MET-11 (ROC AUC against partial AUC at max_fpr=1e-3, with SPLIT-10's gap), USE-6/USE-8 (first_seen to the minute); for the curator: issues 1-5. Priority 2: gap 0, use case 0, source +, shape +, risk - (use case: fit approximate, the 2-4 detection grey zone absent and the class mix set by collection; shape: 1.25M rows, 2,322 features; risk: unpublished labels, a SHA-ordered benign batch in the oldest train side, ROC AUC near ceiling).
 
 ## Review
@@ -72,7 +80,7 @@ Record field: original_source `Company` against `Other` in the definition (Sopho
 
 **Priority 2:** from screening; the largest public table for static malware detection, but 97% of the vector is hashed bins or histograms, the labels come from undisclosed internal sources, and the task sits near its ceiling (ROC AUC 0.997). Factors: gap 0, use case 0, source +, shape +, risk -.
 
-**Main points:** Five calls: keep the SHA-256 prefix 0 sample with its corrected text or switch to an in-band prefix; ROC AUC or a partial ROC AUC up to a 0.1% false positive rate; the first sighting to the minute or to the day; the hashed blocks as plain columns; and whether to accept the missing-value-sentinel warning with the builder's text. Since the port onto main (2026-12-01): sign off the test windows (H). Decided: H, a gap is required where some training labels would not yet be known (2026-12-03), and it stays 90 days (D, 2026-12-04). Recheck (2026-12-01, for Andrej): issue 6 (near copies across the windows); a consistency check on issue 2 (the metric under today's weighing rule) and an answer on issue 5 (the -1 values checked on the data).
+**Main points:** Five calls: keep the SHA-256 prefix 0 sample with its corrected text or switch to an in-band prefix; ROC AUC or a partial ROC AUC up to a 0.1% false positive rate; the first sighting to the minute or to the day; the hashed blocks as plain columns; and whether to accept the missing-value-sentinel warning with the builder's text. Since the port onto main (2026-12-01): sign off the test windows (H). Decided: H, a gap is required where some training labels would not yet be known (2026-12-03), and it stays 90 days (D, 2026-12-04). Recheck (2026-12-01, for Andrej): issue 6 (near copies across the windows); a consistency check on issue 2 (the metric under today's weighing rule) and an answer on issue 5 (the -1 values checked on the data). Decided 2026-12-04: the partial ROC AUC up to 0.1% (issue 2, b), the sentinel warning accepted (5, A), the near copies stated as natural with their share (6, C); the sample, the first sighting and the hashed blocks as implemented (1, 3, 4). Nothing open.
 
 **Horizon:**
 
@@ -171,6 +179,10 @@ Record field: original_source `Company` against `Other` in the definition (Sopho
    [^ev1]: **EV-1** (Must): facts before rules: settle a disputed fact with the decisive experiment before arguing about
      rules or asking the curator.
 
+   **Andrej (2026-12-04, ok):** It's a few percent of the training rows, the test windows are clean, so we just keep it.
+
+   **Resolved (2026-12-04, Andrej):** the ok mark: as implemented (A), the SHA-256 prefix 0 sample with its corrected text. No change to `dataset.py`.
+
 2. **Keep the ROC AUC, or score only false positive rates up to 0.1%?**
 
    * **Problem:**
@@ -267,6 +279,10 @@ Record field: original_source `Company` against `Other` in the definition (Sopho
    [^c2-met11]: **MET-11** (Must): every metric has one origin; `context` where the source defines no unique metric but the task makes one obvious. Cases row MET-11, MET-12, MET-13: phreshphish_phishing_pages (`average_precision_at_base_rate`, in place of the fallback `roc_auc`).
    [^c2-met7]: **MET-7** (Should): a source that gives a range of costs or thresholds fixes no single one, so its task is scored by a threshold-free metric.
 
+   **Andrej (2026-12-04, discuss):** Move to B, the partial ROC AUC up to a 0.1% false positive rate.
+
+   **Resolved (2026-12-04, Andrej):** change, b (B): the partial ROC AUC up to a 0.1% false positive rate. `dataset.py`: `Metric.from_context("partial_roc_auc", params={"max_fpr": 0.001})`, the library's metric (McClish's standardised `roc_auc_score(max_fpr=...)`, already added with its reference check for ember2024_malware_detection), its reason citing the paper's "1 in 1000 or below", the three families' spread and the resampling; the note on ember2024_malware_detection names the new metric. No amendment of the paper-metric rule (the consistency check: a metric from context, not a third exception). The gap stays the 90 days of H. The record has the CC line.
+
 3. **Keep the first sighting to the minute, or floor it to the day?**
 
    * **Problem:**
@@ -290,6 +306,10 @@ Record field: original_source `Company` against `Other` in the definition (Sopho
    [^use6]: **USE-6** (Must): anything known at the prediction point is a legitimate input.
    [^use8]: **USE-8** (Must): write how closely the data mirrors the use case, its fit; an approximate fit names its gap.
 
+   **Andrej (2026-12-04, ok):** We can assume that malware campaigns and benign software releases arrive at different hours and on different days. That signal is legitimate.
+
+   **Resolved (2026-12-04, Andrej):** the ok mark: as implemented (A), `first_seen` to the minute stays a feature. No change to `dataset.py`.
+
 4. **Keep the hashed blocks and histograms as plain numeric columns?**
 
    * **Problem:**
@@ -311,6 +331,10 @@ Record field: original_source `Company` against `Other` in the definition (Sopho
 
    [^clean26]: **CLEAN-26** (Should, by analogy): a spectrum ships as the source publishes it, one numeric column per
      position on its axis, and is declared as a special feature; hashed bins have no physical axis.
+
+   **Andrej (2026-12-04, ok).**
+
+   **Resolved (2026-12-04, Andrej):** the ok mark: as implemented (A), the hashed blocks and histograms stay plain numeric columns. No change to `dataset.py`.
 
 5. **Accept the missing-value-sentinel warning with this text?**
 
@@ -348,6 +372,10 @@ Record field: original_source `Company` against `Other` in the definition (Sopho
      | `imports_library_hash_030` | `user32.dll` | 56.1% | 42.7% | 1.2% | 0.0% (max 2) | 44.8% / 67.6% |
 
      Counted on all 1,251,351 files of the prepared vectors, no model.
+
+   **Andrej (2026-12-04, change):** Option A: Accept with the builder's text.
+
+   **Resolved (2026-12-04, Andrej):** change, A (yes): `dataset.py` gains `accepted_check_warnings` with `dataset_missing_value_sentinel`, the builder's text extended by the three other columns' names with sign -1 (the Answer of 2026-12-01). The record has the CC line.
 
 6. **State the near copies across the windows as natural look-alikes, with their share?**
 
@@ -407,6 +435,10 @@ Record field: original_source `Company` against `Other` in the definition (Sopho
 
    [^i6-leak42]: **LEAK-42** (Must): repeats of a unit the data does not record get one of four verdicts (natural, entity fix, temporal fix, not recoverable), stated in the notes with the evidence of the three link tests; for natural look-alikes the split stays and the notes give the share of test rows with a look-alike in training.
    [^i6-split25]: **SPLIT-25** (Must): when the real groups matter and cannot be recovered, never group on a guess; retire the dataset when what stays still rewards recognising an unrecorded group. Cases row: naticusdroid_android_permissions_dataset (malware families, retired). SPLIT-13 (Should): an entity that recurs across the cutoff of a temporal task is part of the task when the model predicts for known entities.
+
+   **Andrej (2026-12-04, change):** Option C: Natural verdict with a measured share.
+
+   **Resolved (2026-12-04, Andrej):** change, C: a note after the exact-copies note in `curation_comments` states the near copies as natural look-alikes (LEAK-42, SPLIT-13) with the measured share (20.0%, 20.8% and 21.3% of the test files within distance 0.5 of a training file, by class 18.3-18.6% benign and 23.8-26.3% malicious, label agreement 99.8%) and untuned LightGBM's ROC AUC and partial ROC AUC with and without them (Experiments of 2026-12-01), the looser distance's 40%, and the comparison with ember2024_malware_detection and naticusdroid_android_permissions_dataset. The record has the CC line.
 
 **Review panel:** ship after changes (mediator). Tier full: claim auditor, column auditor, split auditor, domain practitioner, blind reviewer, task gamer, precedent checker, advocate, critic, mediator; the rebuttal round was skipped under the budget rule, as the advocate's and the critic's briefs agreed on every fact and differed only on the curator's calls. Claim audit: one claim refuted (the sample independent of label and time: prefix 0 is 48.9% malicious against 50.5%; text fixed, the prefix is issue 1); every other tested claim holds. Blind review: would benchmark; main concerns the near-ceiling ROC AUC and the drift of the malicious share. Task gamer: no exploit; every trick within +-0.0002 ROC AUC of a noise column. Debate: agreed on the features, dropping the detection count and the 11 behaviour tags, the split without a gap under ROC AUC and the plain hashed blocks; disputed: the sample prefix (issue 1), the metric (issue 2), the first sighting to the minute (issue 3). Uncontested: the hashed blocks (issue 4) and the sentinel warning (issue 5).
 

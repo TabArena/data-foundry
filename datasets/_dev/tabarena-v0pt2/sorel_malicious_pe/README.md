@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: sorel_malicious_pe
 container_format: 2
-checksum: v2:da053e0db172303cb2c633e32647a7f351df09e7992b763f221ff6f32dc61250
+checksum: v2:c046718d95e68d1bc9892052490bd67ed6dedfc84115f8069b524b9147d85a56
 build: null
 build_stale: false
 data:
@@ -16,8 +16,8 @@ data:
 task:
   target: is_malicious
   problem_type: binary_classification
-  metric: roc_auc
-  metric_origin: fallback
+  metric: partial_roc_auc
+  metric_origin: context
   scoring_columns: null
   split_regime: temporal_non_iid
   stratify_on: is_malicious
@@ -76,14 +76,18 @@ splits:
 bundle_checks:
   ok: true
   errors: []
-  warnings:
-  - dataset_missing_value_sentinel
+  warnings: []
   infos:
   - dataset_duplicates_skipped
   - dataset_pure_feature_value_skipped
   - splits_rows_unused
   - splits_feature_rare_rate_shift
-  accepted: {}
+  accepted:
+    dataset_missing_value_sentinel: 'the -1 values are signed counts of EMBER''s hashing
+      trick (FeatureHasher alternate_sign: user32.dll hashes to imports_library_hash_030
+      with sign -1), not a missing code; the same holds for LOCAL_SYMS_STRIPPED in
+      header_characteristics_hash_4, the "." opening most section names in section_entry_name_hash_03
+      and MEM_EXECUTE in section_entry_props_hash_13 (Andrej, 2026-12-04)'
 decisions:
 - The label is a threshold on the vendor detections, which leave
 - The hashed machine, subsystem and PE type decoded into names
@@ -93,9 +97,9 @@ decisions:
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Binary classification of `is_malicious`, scored with `roc_auc` on temporal splits by `first_seen`. 1,251,351 rows and 2,322 features. Source: Other (2020).
+Binary classification of `is_malicious`, scored with `partial_roc_auc` on temporal splits by `first_seen`. 1,251,351 rows and 2,322 features. Source: Other (2020).
 
-Not built yet. The current definition gives checksum `v2:da053e0db172303cb2c633e32647a7f351df09e7992b763f221ff6f32dc61250`.
+Not built yet. The current definition gives checksum `v2:c046718d95e68d1bc9892052490bd67ed6dedfc84115f8069b524b9147d85a56`.
 
 ## In brief
 
@@ -164,7 +168,7 @@ Only curators run `build`, when the dataset ships.
 | rows x columns | 1,251,351 x 2,323 |
 | task.target | is_malicious |
 | task.problem_type | binary_classification |
-| task.metric | roc_auc |
+| task.metric | partial_roc_auc |
 | task.split_regime | temporal_non_iid |
 | task.stratify_on | is_malicious |
 | task.time_on | first_seen |
@@ -173,10 +177,11 @@ Only curators run `build`, when the dataset ships.
 
 | field | value |
 |---|---|
-| name | `roc_auc` (standard; takes proba; higher is better) |
-| origin | fallback: the default for the problem type: the source defines no metric the task would use in practice |
-| definition | area under the ROC curve |
-| reason | The paper (arXiv 2012.07634) shows ROC curves of its baselines (Figs. 4 to 6; the release's plot.py labels each with its mean ROC AUC) and asks for performance 'at lower false positive rates (1 in 1000 or below)' (Sec. 1), a range and not one operating point; plot.py also reads the true positive rate at false positive rates of 1e-5 to 1e-1, and the LightGBM baseline stops early on the log loss (lightgbm_config.json). Several criteria side by side, none named as the one that decides (MET-5), and no fixed false positive rate for a threshold metric (MET-7). The README and the AWS registry entry define no metric. |
+| name | `partial_roc_auc` (standard; takes proba; higher is better) |
+| origin | context: obvious from the task: the source defines no metric |
+| definition | area under the ROC curve up to the false positive rate max_fpr, standardised by McClish (1989): 0.5 * (1 + (A - A_min) / (A_max - A_min)), A the partial area, A_min = max_fpr^2 / 2 (the diagonal) and A_max = max_fpr (a perfect ranking) |
+| reason | A detector is judged where it operates, at very low false positive rates: the paper names the dataset's purpose as performance 'at lower false positive rates (1 in 1000 or below)', which its size 'now allows us to evaluate with confidence' (arXiv 2012.07634, Sec. 1), so the score is the ROC AUC up to a 0.1% false positive rate, the end of that range (MET-7: a range of thresholds is scored threshold-free), in McClish's standardised form (a random ranking 0.5, a perfect one 1; `roc_auc_score(max_fpr=1e-3)`). The paper shows ROC curves of its baselines (Figs. 4 to 6; the release's plot.py labels each with its mean ROC AUC and reads the true positive rate at false positive rates of 1e-5 to 1e-1), several criteria side by side, none named as the one that decides (MET-5), so the metric is declared from context. Under the full ROC AUC four non-linear families score 0.997 to 0.999 and are ranked on the third decimal; up to 0.1% they spread from 0.942 to 0.979 (linear 0.571; mean of the 3 windows, 2026-12-01), and the low-rate region is scored by no other metric of the collection at this bound (MET-10). About 54 to 65 false positives bound the region in each window; resampling the benign test files keeps the five families' order except for one pair 0.003 to 0.004 apart (curator's choice, 2026-12-04). |
+| params | {'max_fpr': 0.001} |
 
 <details>
 <summary>Feature types: 9 categorical, 0 string, 1 datetime</summary>
@@ -229,9 +234,10 @@ We start with `meta.db` (per file: the SHA-256, the label `is_malware`, the firs
 - We drop 33 hashed bins that are 0 in every sampled file (CLEAN-5): no name of these files hashes into them (one of the header characteristics, three of the DLL characteristics, six of the entry section's name and 23 of its properties).
 - Note: `first_seen` stays a feature, as in ember2024_malware_detection: the time of arrival is known when the file arrives. Its hour and weekday alone separate the classes at ROC AUC 0.60 to 0.63 (malicious and benign files reach the telemetry at different hours); with the vector they add -0.00001 to 0.0008 ROC AUC and 0.1 to 0.4 points of the true positive rate at a 1% false positive rate (200,000 files, untuned LightGBM, 3 windows).
 - Exact copies of the vector are kept: 155 files (0.012%) share 58 vectors, none with both labels, and 0, 2 and 1 test files of the three windows have a copy among the earlier files. They are distinct files the vector cannot tell apart (LEAK-19, as hiva_agnostic and ember2024_malware_detection), too few to matter.
+- Near copies across the windows are natural look-alikes and kept (LEAK-42, SPLIT-13): malware comes in families of near-identical variants the release does not label, and a detector refit on earlier files meets new variants of families it was trained on, which the temporal split tests. A near copy is a test file whose nearest file in the window's training side lies within distance 0.5 (standardised vector, the 8 categoricals one-hot, the first sighting left out; below 0.5 the nearest file's label agrees in 99.8% of cases in every window, beyond that less, against a typical nearest distance of 5.2 to 5.5). 20.0%, 20.8% and 21.3% of the test files of the three windows (newest first) have one (18.3-18.6% of the benign, 23.8-26.3% of the malicious files), with the same label in 99.8% of cases. Untuned LightGBM scores 0.9968, 0.9971 and 0.9974 ROC AUC on all test files and 0.9961, 0.9966 and 0.9968 without them; the partial ROC AUC up to 0.1% moves from 0.933, 0.942 and 0.950 to 0.934, 0.938 and 0.943. The other families lose 0.0003 to 0.0015 ROC AUC and 0.005 to 0.018 partial ROC AUC, and the order of five families is the same with and without them in every window under both metrics. At a looser distance of 3 (agreement 99.2-99.4%) the share is 40%. The share counts look-alikes in the training sample only; the near-copy distance is ours, as the release has no family label or similarity hash. Cf. ember2024_malware_detection (near copies kept with their share) and naticusdroid_android_permissions_dataset (retired: siblings on both sides of a random split).
 - Anomaly: the share of malicious files follows the release's collection, not what a detector meets: 74-93% of the files a month from March 2017 to May 2018 (23-29% in January and February 2017), 55% in June and July 2018 and 26-40% from September 2018 on, when the weekly count rose from about 80,000 to 400,000 files. The paper does not say how the files were selected.
 - Anomaly: how the labels were set is not published ("a combination of non-public, internal information as well as a number of static rules and analyses", README FAQ). On the data they agree with a threshold on the detection count, and the files of two to four detections are missing, so the test holds clear cases only, as in EMBER and EMBER2024 (USE-5: kept, fit approximate).
-- Note: `ember2024_malware_detection` is the same task (static detection of Windows PE files) from another source, and no duplicate (PROV-4, PROV-7): VirusTotal files of 2023-2024 labelled by public engine counts, balanced per week, with the EMBER version 3 vector (2,568 values); here Sophos and ReversingLabs telemetry files of 2017-2019, labelled by Sophos, with the version 2 vector (2,381 values). The task's conventions are shared: the target `is_malicious` (No/Yes), the first sighting as the prediction point and the time column, and three monthly test windows after a gap of about the label delay (13 weeks there, the authors' 90-day label pull; 90 days here). They differ where the curator chose for EMBER2024 (2026-12-02): its windows are spread over August to December 2024 and it is scored by the partial ROC AUC up to a 0.5% false positive rate; here the windows are the release's test set and the metric the ROC AUC. Both enter (principles.md, Tensions: same task, another source; Lennart, 2026-11-08).
+- Note: `ember2024_malware_detection` is the same task (static detection of Windows PE files) from another source, and no duplicate (PROV-4, PROV-7): VirusTotal files of 2023-2024 labelled by public engine counts, balanced per week, with the EMBER version 3 vector (2,568 values); here Sophos and ReversingLabs telemetry files of 2017-2019, labelled by Sophos, with the version 2 vector (2,381 values). The task's conventions are shared: the target `is_malicious` (No/Yes), the first sighting as the prediction point and the time column, and three monthly test windows after a gap of about the label delay (13 weeks there, the authors' 90-day label pull; 90 days here). They differ where the curator chose for EMBER2024 (2026-12-02): its windows are spread over August to December 2024 and it is scored by the partial ROC AUC up to a 0.5% false positive rate; here the windows are the release's test set and the metric the partial ROC AUC up to a 0.1% false positive rate, the end of the range the SOREL-20M paper names. Both enter (principles.md, Tensions: same task, another source; Lennart, 2026-11-08).
 
 ## Splits
 
@@ -310,13 +316,16 @@ EMBER v2 hashes each of the three one-name header fields into 10 bins with one e
 
 ## Bundle checks
 
-0 error(s), 1 warning(s), 4 info (29 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 4 info (29 checks run, plus the dataset's own checks).
 
-- **warning** `dataset_missing_value_sentinel`: 4 numeric column(s) are dominated by a sentinel-looking value: header_characteristics_hash_4=-1 (53.5%), section_entry_name_hash_03=-1 (80.2%), section_entry_props_hash_13=-1 (93.9%), imports_library_hash_030=-1 (56.1%). (hint: If it encodes 'missing', replace it with `np.nan` (curation guidelines); if it is a real value, ignore this finding.)
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 2,906,888,373 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 2,906,888,373 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
 - **info** `splits_rows_unused`: 103,399 row(s) (8.3%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
 - **info** `splits_feature_rare_rate_shift`: 621 feature(s) mostly one value whose other values become much rarer or more common in a test window: `header_dll_characteristics_hash_0` (r0f0 1.53% of the train rows other than 0.0, 3.93% of the test rows); `header_dll_characteristics_hash_4` (r0f0 0.15% of the train rows other than 0.0, 0.23% of the test rows); `header_dll_characteristics_hash_5` (r0f0 0.80% of the train rows other than 0.0, 0.11% of the test rows); `section_size_hash_01` (r0f0 0.13% of the train rows other than 0.0, 0.06% of the test rows); `section_size_hash_02` (r0f0 5.25% of the train rows other than 0.0, 8.42% of the test rows); and 616 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
+
+Accepted on purpose:
+
+- `dataset_missing_value_sentinel`: the -1 values are signed counts of EMBER's hashing trick (FeatureHasher alternate_sign: user32.dll hashes to imports_library_hash_030 with sign -1), not a missing code; the same holds for LOCAL_SYMS_STRIPPED in header_characteristics_hash_4, the "." opening most section names in section_entry_name_hash_03 and MEM_EXECUTE in section_entry_props_hash_13 (Andrej, 2026-12-04)
 
 ## Data checks
 

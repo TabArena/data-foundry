@@ -374,23 +374,33 @@ class SorelMaliciousPe(AbstractCuratedDataset):
         - We drop 33 hashed bins that are 0 in every sampled file (CLEAN-5): no name of these files hashes into them (one of the header characteristics, three of the DLL characteristics, six of the entry section's name and 23 of its properties).
         - Note: `first_seen` stays a feature, as in ember2024_malware_detection: the time of arrival is known when the file arrives. Its hour and weekday alone separate the classes at ROC AUC 0.60 to 0.63 (malicious and benign files reach the telemetry at different hours); with the vector they add -0.00001 to 0.0008 ROC AUC and 0.1 to 0.4 points of the true positive rate at a 1% false positive rate (200,000 files, untuned LightGBM, 3 windows).
         - Exact copies of the vector are kept: 155 files (0.012%) share 58 vectors, none with both labels, and 0, 2 and 1 test files of the three windows have a copy among the earlier files. They are distinct files the vector cannot tell apart (LEAK-19, as hiva_agnostic and ember2024_malware_detection), too few to matter.
+        - Near copies across the windows are natural look-alikes and kept (LEAK-42, SPLIT-13): malware comes in families of near-identical variants the release does not label, and a detector refit on earlier files meets new variants of families it was trained on, which the temporal split tests. A near copy is a test file whose nearest file in the window's training side lies within distance 0.5 (standardised vector, the 8 categoricals one-hot, the first sighting left out; below 0.5 the nearest file's label agrees in 99.8% of cases in every window, beyond that less, against a typical nearest distance of 5.2 to 5.5). 20.0%, 20.8% and 21.3% of the test files of the three windows (newest first) have one (18.3-18.6% of the benign, 23.8-26.3% of the malicious files), with the same label in 99.8% of cases. Untuned LightGBM scores 0.9968, 0.9971 and 0.9974 ROC AUC on all test files and 0.9961, 0.9966 and 0.9968 without them; the partial ROC AUC up to 0.1% moves from 0.933, 0.942 and 0.950 to 0.934, 0.938 and 0.943. The other families lose 0.0003 to 0.0015 ROC AUC and 0.005 to 0.018 partial ROC AUC, and the order of five families is the same with and without them in every window under both metrics. At a looser distance of 3 (agreement 99.2-99.4%) the share is 40%. The share counts look-alikes in the training sample only; the near-copy distance is ours, as the release has no family label or similarity hash. Cf. ember2024_malware_detection (near copies kept with their share) and naticusdroid_android_permissions_dataset (retired: siblings on both sides of a random split).
         - Anomaly: the share of malicious files follows the release's collection, not what a detector meets: 74-93% of the files a month from March 2017 to May 2018 (23-29% in January and February 2017), 55% in June and July 2018 and 26-40% from September 2018 on, when the weekly count rose from about 80,000 to 400,000 files. The paper does not say how the files were selected.
         - Anomaly: how the labels were set is not published ("a combination of non-public, internal information as well as a number of static rules and analyses", README FAQ). On the data they agree with a threshold on the detection count, and the files of two to four detections are missing, so the test holds clear cases only, as in EMBER and EMBER2024 (USE-5: kept, fit approximate).
-        - Note: `ember2024_malware_detection` is the same task (static detection of Windows PE files) from another source, and no duplicate (PROV-4, PROV-7): VirusTotal files of 2023-2024 labelled by public engine counts, balanced per week, with the EMBER version 3 vector (2,568 values); here Sophos and ReversingLabs telemetry files of 2017-2019, labelled by Sophos, with the version 2 vector (2,381 values). The task's conventions are shared: the target `is_malicious` (No/Yes), the first sighting as the prediction point and the time column, and three monthly test windows after a gap of about the label delay (13 weeks there, the authors' 90-day label pull; 90 days here). They differ where the curator chose for EMBER2024 (2026-12-02): its windows are spread over August to December 2024 and it is scored by the partial ROC AUC up to a 0.5% false positive rate; here the windows are the release's test set and the metric the ROC AUC. Both enter (principles.md, Tensions: same task, another source; Lennart, 2026-11-08).
+        - Note: `ember2024_malware_detection` is the same task (static detection of Windows PE files) from another source, and no duplicate (PROV-4, PROV-7): VirusTotal files of 2023-2024 labelled by public engine counts, balanced per week, with the EMBER version 3 vector (2,568 values); here Sophos and ReversingLabs telemetry files of 2017-2019, labelled by Sophos, with the version 2 vector (2,381 values). The task's conventions are shared: the target `is_malicious` (No/Yes), the first sighting as the prediction point and the time column, and three monthly test windows after a gap of about the label delay (13 weeks there, the authors' 90-day label pull; 90 days here). They differ where the curator chose for EMBER2024 (2026-12-02): its windows are spread over August to December 2024 and it is scored by the partial ROC AUC up to a 0.5% false positive rate; here the windows are the release's test set and the metric the partial ROC AUC up to a 0.1% false positive rate, the end of the range the SOREL-20M paper names. Both enter (principles.md, Tensions: same task, another source; Lennart, 2026-11-08).
     """
 
     # Task
     target = "is_malicious"
     problem_type = "binary_classification"
-    metric = Metric.fallback(
+    metric = Metric.from_context(
+        "partial_roc_auc",
+        params={"max_fpr": 0.001},
         reason=(
-            "The paper (arXiv 2012.07634) shows ROC curves of its baselines (Figs. 4 to 6; the release's plot.py labels "
-            "each with its mean ROC AUC) and asks for performance 'at lower false positive rates (1 in 1000 or below)' "
-            "(Sec. 1), a range and not one operating point; plot.py also reads the true positive rate at false positive "
-            "rates of 1e-5 to 1e-1, and the LightGBM baseline stops early on the log loss (lightgbm_config.json). "
-            "Several criteria side by side, none named as the one that decides (MET-5), and no fixed false positive "
-            "rate for a threshold metric (MET-7). The README and the AWS registry entry define no metric."
-        )
+            "A detector is judged where it operates, at very low false positive rates: the paper names the dataset's "
+            "purpose as performance 'at lower false positive rates (1 in 1000 or below)', which its size 'now allows "
+            "us to evaluate with confidence' (arXiv 2012.07634, Sec. 1), so the score is the ROC AUC up to a 0.1% "
+            "false positive rate, the end of that range (MET-7: a range of thresholds is scored threshold-free), in "
+            "McClish's standardised form (a random ranking 0.5, a perfect one 1; `roc_auc_score(max_fpr=1e-3)`). The "
+            "paper shows ROC curves of its baselines (Figs. 4 to 6; the release's plot.py labels each with its mean "
+            "ROC AUC and reads the true positive rate at false positive rates of 1e-5 to 1e-1), several criteria side "
+            "by side, none named as the one that decides (MET-5), so the metric is declared from context. Under the "
+            "full ROC AUC four non-linear families score 0.997 to 0.999 and are ranked on the third decimal; up to "
+            "0.1% they spread from 0.942 to 0.979 (linear 0.571; mean of the 3 windows, 2026-12-01), and the "
+            "low-rate region is scored by no other metric of the collection at this bound (MET-10). About 54 to 65 "
+            "false positives bound the region in each window; resampling the benign test files keeps the five "
+            "families' order except for one pair 0.003 to 0.004 apart (curator's choice, 2026-12-04)."
+        ),
     )
 
     temporal = Temporal(
@@ -405,6 +415,14 @@ class SorelMaliciousPe(AbstractCuratedDataset):
     splits_comment = """
         We test on three 30-day windows that together are the release's test set (files first seen from 12 January 2019, 07:54 UTC, the split time of the release's config.py, to 11 April 2019), newest first: from 13 March, 11 February and 12 January, each training on every file first seen 90 days or more before the window starts (to 13 December, 13 November and 14 October 2018). The length: the release has one test set of 88 days after a validation set of 43 days and names no refit cadence; 30-day windows are a monthly refit of the detector, and three windows are the fewest the protocol takes. The gap: a file's label rests on antivirus detections that come in over weeks to months after its first sighting, so a detector refit at a window's start does not yet hold the labels of the newest files. The release gives no label date and no delay (meta.db holds only the first-seen time; the paper and README say only that the labels combine internal information with static rules, and the detection count is "at the time of collection"), so the delay is inferred: a vendor study cited by Miller et al. (2016) found 66% of malware detected within a day, 72% within a week and 93% within a month, so 7% of it is still undetected after 30 days; many studies wait four weeks for VirusTotal labels to settle (Zhu et al., 2020, who find flips beyond that); here a malicious label needs five or more vendors, which takes longer than the first detection; and EMBER2024, the same task with the same five-engine rule, labels a file from detections pulled 90 days or more after its first submission (ember2024_malware_detection uses a 13-week gap for it). With 90 days every window still trains on more than half of the files: the train sides hold 677,516, 776,948 and 882,220 files (54.1%, 62.1% and 70.5% of 1,251,351); a 120-day gap would leave the oldest 45.0%. Without the gap the newest training files have labels a refit could not hold (at equal training size, training up to the window's start instead of 30 days before it added 0.00006 to 0.0007 ROC AUC); every label is final in the release (December 2020), which does not make them known at a window's start. The files of the 90 days before each window (279,665 to 308,103) are in no train side of that window; the oldest window's are the autumn months of the fivefold rise in volume, so its train side is 63.2% malicious against 54.2% without the gap (the newest 55.7%). Each test window keeps all of its 77,057 to 99,209 sampled files and each train side all of its files: no side exceeds the row budget (1M train, 500k test), so the dataset ships whole.
     """
+    accepted_check_warnings = {
+        "dataset_missing_value_sentinel": (
+            "the -1 values are signed counts of EMBER's hashing trick (FeatureHasher alternate_sign: user32.dll hashes "
+            "to imports_library_hash_030 with sign -1), not a missing code; the same holds for LOCAL_SYMS_STRIPPED in "
+            "header_characteristics_hash_4, the \".\" opening most section names in section_entry_name_hash_03 and "
+            "MEM_EXECUTE in section_entry_props_hash_13 (Andrej, 2026-12-04)"
+        ),
+    }
     prepared_raw_files = (VECTOR_FILE, COUNTS_FILE)
 
     def _prepare_raw_files(self, raw_dir: Path) -> None:
