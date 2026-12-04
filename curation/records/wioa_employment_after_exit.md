@@ -80,6 +80,8 @@ CC (2026-12-03, Andrej): the declared split (temporal on the exit quarter, windo
 
 CC (2026-12-03, Andrej): the declared metric (ROC AUC, the fallback for binary classification) is checked and signed off as declared.
 
+CC (2026-12-04, Andrej): the gap is twelve months, the outcome's delay (DOL's two-quarter reporting lag after the outcome quarter, TEGL 10-16 Change 3); the quarterly windows of April to December 2024 stay, and April to June 2024 trains on 43.6% of the rows (the others 52.9% and 61.2%), under half, as the curator's exception for the floor, since no later or fewer quarterly layout keeps three windows above half; the person's history feature reads exits at least five quarters back (review issue 5, change, D).
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it: the review panel's changes are made. Changed since the panel's draft
@@ -130,9 +132,9 @@ implemented). Issue 2: codes, or "words [code]" (decided 2026-12-02: B, decoded)
 warning (2026-12-02). Port onto main (2026-12-01, for
 Lennart): the horizon (H).
 Recheck (2026-12-01, for Andrej): issues 3 and 4 (the constant-column warning, a January to March 2024 window).
-Issue 5 (2026-12-04): under the amended label-delay rule the gap is the outcome's twelve-month delay (DOL's two-quarter
-lag after the outcome quarter), which puts the April to June 2024 window at 43.6% of the rows; AI recommends D, a
-twelve-month gap with your floor exception for that window, or B, windows of two months that keep the floor.
+Issue 5 (decided 2026-12-04, D): the gap is the outcome's twelve-month delay (DOL's two-quarter lag after the outcome
+quarter); the quarterly windows stay, and April to June 2024 trains on 43.6% of the rows as the curator's exception for
+the floor.
 
 **Record judgment:** valid. The US Department of Labor's own administrative records, with SPRA's record layout, its
 cleaning appendices and DOL's disclaimer; the screening's risks were each met (the post-exit items dropped, the
@@ -144,13 +146,13 @@ year, 1,023,443 over three years.
 
 **Horizon:**
 
-* **Verdict:** keep one calendar quarter of exits per window behind a nine-month gap (medium confidence): DOL reports
+* **Verdict:** keep one calendar quarter of exits per window behind a nine-month gap (medium confidence; the gap is twelve months since issue 5, D): DOL reports
   and adjusts the employment rate by quarter, and the gap lets the newest training exits' outcome quarter end three
   months before the window, as the state's own wage records need. Written in the port onto main (AI, 2026-12-01), since
   the curator now signs off the horizon of every temporal dataset[^h-s12].
 * **Length:** one quarter of exit dates, the unit of DOL's quarterly files and reports; no source says how often a
   state or local board would refit a per-person model.
-* **Gap:** nine months: the outcome of the newest training quarter is employment in the quarter that ended three months
+* **Gap:** twelve months since issue 5 (D, 2026-12-04), the outcome's delay after DOL's two-quarter lag. Before: nine months: the outcome of the newest training quarter is employment in the quarter that ended three months
   before the window, and employers report a quarter's wages within about a month (an inference, not read in a source);
   a six-month gap would admit outcome quarters that end as the window starts, and twelve months (DOL's own wait for
   interstate matches) would leave the oldest window under half the rows.
@@ -160,7 +162,7 @@ year, 1,023,443 over three years.
 
   | | Option | What it does | Test windows | Pro | Con |
   |---|---|---|---|---|---|
-  | A | One quarter, nine-month gap (implemented) | October to December, July to September and April to June 2024 | 3 windows of 75,283, 79,202 and 88,374 exits, all tested | DOL's reporting unit; labels the state holds at each window's start | the one-month wage-reporting lag is inferred, not sourced |
+  | A | One quarter, nine-month gap (implemented until issue 5 set twelve months) | October to December, July to September and April to June 2024 | 3 windows of 75,283, 79,202 and 88,374 exits, all tested | DOL's reporting unit; labels the state holds at each window's start | the one-month wage-reporting lag is inferred, not sourced |
   | B | One quarter, twelve-month gap | the same quarters, trained on exits up to a year before | 3 windows of the same exits | waits for the interstate and supplemental matches DOL waits for | the oldest window trains under half the rows; the newest training quarter is lost (about +0.002 ROC AUC at equal size) |
 
 * **Recommendation:** A: the state's own wage records hold the labels by each window's start, and twelve months breaks
@@ -479,6 +481,11 @@ nine-month gap. Nothing changed.
    - D: as B with `window=3, cutoffs=("2024-04-01", "2024-07-01", "2024-10-01"), gap=12`; after the curator's CC line,
      accept `splits_train_under_half` with the reason (April to June 2024, 43.6%, the twelve-month delay, no later or
      fewer quarterly layout keeps three windows above half); the splits comment names the window and its share.
+
+   **Andrej (2026-12-04, change):** Option D: Twelve-month gap, the quarterly windows as now, your exception for the
+   oldest.
+
+   **Resolved (2026-12-04, Andrej):** change, D. `dataset.py`: `TemporalSplits(window=3, unit="months", cutoffs=("2024-04-01", "2024-07-01", "2024-10-01"), gap=12)`; the three windows train on 445,976, 541,907 and 626,808 exits (43.6%, 52.9% and 61.2% of 1,023,443) and test 88,374, 79,202 and 75,283; `splits_train_under_half` accepted for April to June 2024 with the curator's reason; the history feature reads exits at least five quarters back (`look_back = quarter - 4`, the check at five, `FIRST_LOOK_BACK` 2023-04-01), so in the test windows 7.2% to 9.8% of exits have a known earlier outcome (employed at 0.75 to 0.78 after an employed one, 0.52 to 0.57 after one without) and 3,190 to 4,457 are "Unknown"; the exits of October 2023 to March 2024 (153,776, 15.0%) are in no split. `splits_comment` (the delay with TEGL 10-16 Change 3 and DOL's periods table, the exception), `task_summary.split` and the USE-10 note follow; `split_leaf` moves from `L-ORDER.windows` to `L-ORDER.exception` (windows with the curator's floor exception). `dataset check`: 0 errors, 0 warnings. The record has the CC line.
 
    [^g10]: **SPLIT-10** (Must, as amended): train as deployed; the gap is the target's delay, also when the release
      ships final labels and whatever a measurement shows; where the source gives no delay, infer it and cite the

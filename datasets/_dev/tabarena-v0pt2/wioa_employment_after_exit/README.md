@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: wioa_employment_after_exit
 container_format: 2
-checksum: v2:b75582ec2d1b76e5d22da3ce5cd8a25f1a9d5b5c17ea665883cb6b56e4ab758c
+checksum: v2:9f0a57e8f918ea4a23564dd45c0df5abc7e2a72ff5315e31c5cd65dff43f326b
 build: null
 build_stale: false
 data:
@@ -33,30 +33,30 @@ splits:
   random_state: 4267
   time_horizon: 3
   time_horizon_unit: months
-  time_gap: 9
+  time_gap: 12
   time_gap_unit: months
-  reason: A test window is one quarter of exits, and each trains on the exits up to
-    nine months before it. With the gap, a quarter before April 2024 would train on
-    less than half the rows (the oldest window here trains on 53.0%), and January
-    to March 2025 is out of the frame, so the windows are the three newest quarters,
-    each a different season (SPLIT-15). The outcome of an exit is employment in the
-    second quarter after its exit quarter, read from the state's unemployment insurance
-    wage records. For the newest training quarter (Q-4) that is quarter Q-2, which
-    ended three months before the window starts, and employers report a quarter's
-    wages within about a month of its end (the general UI reporting rule; an inference,
-    not read in a source here), so a state refitting its model when a window starts
-    holds these labels. A 6-month gap would admit labels of quarter Q-1, which ends
-    as the window starts. DOL's own files fill an outcome only four quarters after
-    the exit quarter, to take in interstate and supplemental wage matches, which turn
-    about 0.5% to 1% of labels to employed later; a 12-month gap that waited for them
-    would leave the oldest window below half the rows in training, and the newest
-    training quarter is worth about +0.002 ROC AUC at equal training size (gap 9 against
-    12). The gap also keeps a returning person's later-measured label out of training.
-    The exits of January to March 2024 (77,215) fall in the gap of every window and
-    are in no split; January to March 2025 is out of the frame (see the notes).
+  reason: 'A test window is one quarter of exits, and each trains on the exits up
+    to twelve months before it: the outcome''s delay (SPLIT-10; curator''s choice,
+    2026-12-04). The outcome of an exit is employment in the second quarter after
+    its exit quarter E, read from wage records, and DOL builds a two-quarter lag into
+    its reporting "to allow time for reporting participant exit and conducting direct
+    wage record match", after which a missing match is "converted to $0 permanently"
+    (TEGL 10-16, Change 3); so the outcome is complete at the end of E+4, and DOL''s
+    periods table first reports it in the quarterly report for E+4. A refit at a window''s
+    start therefore holds the complete outcomes of the exits up to four quarters before
+    it. No later or fewer quarterly windows keep SPLIT-14''s floor with three windows:
+    the frame ends with December 2024 (January to March 2025 is out, see the notes),
+    two windows break the three-window minimum, and with January to March 2025 back
+    the oldest of three later quarters would still train on 49.4%. So the three newest
+    quarters stay, each a different season (SPLIT-15), and the oldest, April to June
+    2024, trains on 43.6% of the rows, under half, as the curator''s exception for
+    the floor (2026-12-04); the others train on 52.9% and 61.2%. The person''s history
+    feature reads exits at least five quarters back, whose outcome is complete by
+    the row''s exit quarter. The exits of October 2023 to March 2024 (153,776, 15.0%)
+    fall in the gap of every window and are in no split.'
   n_train:
-    min: 541907
-    max: 703369
+    min: 445976
+    max: 626808
   n_test:
     min: 75283
     max: 88374
@@ -70,6 +70,11 @@ bundle_checks:
   - splits_rows_unused
   - splits_feature_rare_rate_shift
   accepted:
+    splits_train_under_half: April to June 2024 trains on 43.6% of the rows under
+      the twelve-month gap, the outcome's delay after DOL's two-quarter reporting
+      lag; no later or fewer quarterly layout keeps three windows above half, so the
+      curator accepts it as the exception for the floor (2026-12-04, review issue
+      5, D).
     dataset_constant_column: 'pirl913_indian_native_american_programs is 1 or blank:
       the layout has no code for not served, so the blank is the other level (217
       of 1,023,443 exits); kept as a programme flag the case manager knows (the curator,
@@ -91,7 +96,7 @@ decisions:
 
 Binary classification of `employed_2nd_quarter_after_exit`, scored with `roc_auc` on temporal splits by `pirl901_date_program_exit`. 1,023,443 rows and 162 features. Source: GOV Website (2026).
 
-Not built yet. The current definition gives checksum `v2:b75582ec2d1b76e5d22da3ce5cd8a25f1a9d5b5c17ea665883cb6b56e4ab758c`.
+Not built yet. The current definition gives checksum `v2:9f0a57e8f918ea4a23564dd45c0df5abc7e2a72ff5315e31c5cd65dff43f326b`.
 
 ## In brief
 
@@ -105,7 +110,7 @@ Not built yet. The current definition gives checksum `v2:b75582ec2d1b76e5d22da3c
 
 **Known at prediction time.** What was recorded at entry (barriers, education, prior employment and altered prior wages), the programmes and funding streams, the services and training up to the last service, and the outcome of the person's exit a year or more before, if any.
 
-**What the test data stands for.** Each test window is one quarter of exits (April to December 2024); training is the exits up to nine months before it, whose outcome the state's own wage records hold when the window starts.
+**What the test data stands for.** Each test window is one quarter of exits (April to December 2024); training is the exits up to twelve months before it, whose outcome is complete, after DOL's two-quarter reporting lag, when the window starts.
 
 **Our changes to the source.** We combine three quarterly files, keep the Title I exits in DOL's employment-rate cohort, drop every item recorded after the exit and the items on race, ethnicity, sex, age and disability with those that reveal them, blank service dates after the exit, write occupation, industry and field-of-study codes with their official titles, and add the person's previous known outcome.
 
@@ -233,7 +238,7 @@ We start with three WIOA Individual Performance Records public use files of DOL 
 - Dropped as identifiers or copies: the encrypted person id (PIRL 100, used for the person's history below), the program year of exit (CALC 4040, from the exit date), the single-response race (CALC 4020), the category of disability (PIRL 203, spelled out by CALC 4021-4029), the reportable-individual flag and PIRL 923 (constant on this cohort), the skill-gain items CALC 4007-4012 (empty), PIRL 920 and 937 (only a placeholder) and the second and third HVRP grantees (PIRL 311 and 313, set for 1 exit each; the reasons, 312 and 314, stay). The calculated items that recode one kept item exactly go (CLEAN-5): CALC 4001 (PIRL 903 set), 4005 (PIRL 918 code 1) and 4041 (PIRL 914 code 1 or 2); CALC 4002 (from PIRL 904 or 909) and 4004 (from the DWG grant) differ from their items in 21,983 and 922 exits and stay as DOL's stream assignment.
 - Dropped (SEL-1): race (PIRL 211-215), Hispanic ethnicity (210) and sex (201). The actor is a recipient under WIOA section 188, and 29 CFR 38.6(b) bars it from giving "any aid, benefit, service, or training that is different" on the basis of race, color, religion, sex, national origin, age, disability or political affiliation; DOL's own per-person profiling model for reemployment services may not use age, race, ethnic group, sex, color, national origin or disability (UIPL 41-94). DOL's statistical adjustment model (TEGL 26-15 Attachment II) uses some of them, but on state-quarter aggregates to set state targets, not to allocate a service to a person. Dropping them costs nothing measurable (ROC AUC -0.001 to +0.005).
 - Dropped too, as the curator decided on 2026-12-02 (issue 1 of the review, option A; SEL-1): age (CALC 4039) and disability (PIRL 202, 204-209, 939, 940, CALC 4021-4029), with the items that state or reveal them: pregnant or parenting youth (701; sex includes pregnancy, 29 CFR 38.7), English learner (803) and ESL services (1207; national origin includes limited English, 38.9), the youth funding, status, programme and service items (CALC 4003, PIRL 702, 704, 905, 906, 911, 919, 1402-1416), and the disability proxies (303 disabled veteran, 602 SSI or SSDI, 917 vocational rehabilitation, the VA VR&E referrals 1006, 1115 and 3007). Four codes of kept items that reveal a ground are merged into a neighbour: PIRL 922 code 2 (disability programmes) into 1, 1114 code 3 (wounded, ill or injured) into 4 ("Other"), and 1205 codes 1 and 5 (WIOA Youth work experience) into 2 and 7. WIOA names older individuals and individuals with disabilities as barrier groups (29 USC 3102(24)), but follow-up eligibility names neither, and a state gives the barrier groups priority by policy, not through a score. Cost on Title I: ROC AUC -0.009 to -0.011, mostly age. Kept: ex-offender status (801, 2413, 2414; a WIOA barrier group, no 29 CFR 38 ground), single parent (806), displaced homemaker (807) and cultural barriers (805), barrier groups that are no ground.
-- Added (USE-10): `previous_known_outcome` (Yes, No, No earlier exit, Unknown) and `quarters_since_previous_exit`, the outcome of the person's latest exit (state and encrypted id, any programme of the cohort) at least four quarters before the row's exit quarter, whose outcome quarter the state's own wage records hold by then; the code raises if a test row reads an exit in its gap or later. The agency knows its returning participants: in the test windows 8.9% to 11.3% of the exits have such an exit, employed at 0.76 to 0.79 after an employed one and 0.52 to 0.55 after one without (0.69 to 0.71 for the others). The ids link across the files at 92.8% or more for every state but Texas (22.1%), Utah (63.7%), the Northern Mariana Islands (74.8%) and Rhode Island (81.7%), so the exits of Texas and Utah with no earlier exit found are "Unknown" (3,105 to 4,411 per test window), as is every exit of 2022, whose look-back lies before the files. On Title I the feature added ROC AUC +0.002 to +0.007 on the returning persons (9 of 9 runs, untuned LightGBM) and nothing measurable over all exits.
+- Added (USE-10): `previous_known_outcome` (Yes, No, No earlier exit, Unknown) and `quarters_since_previous_exit`, the outcome of the person's latest exit (state and encrypted id, any programme of the cohort) at least five quarters before the row's exit quarter, whose outcome is complete by then after DOL's two-quarter reporting lag (the twelve-month gap of the split); the code raises if a test row reads an exit in its gap or later. The agency knows its returning participants: in the test windows 7.2% to 9.8% of the exits have such an exit, employed at 0.75 to 0.78 after an employed one and 0.52 to 0.57 after one without (0.69 to 0.71 for the others). The ids link across the files at 92.8% or more for every state but Texas (22.1%), Utah (63.7%), the Northern Mariana Islands (74.8%) and Rhode Island (81.7%), so the exits of Texas and Utah with no earlier exit found are "Unknown" (3,190 to 4,457 per test window), as is every exit before April 2023, whose look-back lies before the files. On Title I the feature (with the four-quarter look-back of 2026-12-02) added ROC AUC +0.002 to +0.007 on the returning persons (9 of 9 runs, untuned LightGBM) and nothing measurable over all exits.
 - Coded items are decoded into the layout's words (CLEAN-12); the 0/1 flags stay 0/1 categories (CLEAN-14). Codes the layout does not list for an item are set to missing (CLEAN-11; PIRL 301 code 9 in 8,543 exits, 316 code 2 in 26, 402 code 2 in 509, 907 code 7 in 28, 1114 code 5 in 26); they belong to items the PIRL 2025 schema changed, whose new values SPRA may not have mapped. PIRL 931 (registered apprenticeship) ships its codes as they are: the files hold 4 for most rows and 1-3 otherwise, not the layout's 1/0/9.
 - Codes that only mean unknown become missing where the item has no other blank, so nothing is lost (CLEAN-10): "status not known" in PIRL 300 (1,720 exits), "did not disclose" or "did not self-identify" in 801, 805 and 806 (331,371, 410,362 and 140,801), and "grantee is unable to track enrollment" in 910, 918 and 932 (406,407, 25,168 and 251,500). In 908, 909, 914 and 916 a blank means the item does not apply, so "Unknown" stays a level of its own.
 - Decoded into "title [code]" from the official tables in this folder (CLEAN-12; the curator's decision of 2026-12-02, issue 2 of the review): the occupation (PIRL 403, 1306, 1311, 1316) by the BLS 2018 SOC structure, the industry (404-406) by the Census Bureau's NAICS 2022 table, and the training programme's field of study (1305) by NCES's CIP 2020 table, with CIP 2010 titles for codes 2020 moved or deleted. The layout names O*NET 10.0 and NAICS 2012, but the codes in the files are the newer editions': SOC 2018 covers 99.9% of the coded exits (O*NET 10.0 76%), NAICS 2022 all of them (NAICS 2012 about 90%). Disclosure control coarsens a code to a parent level beside its children, so each code gets the title of the most detailed level it matches (e.g. "Computer Occupations [15-1200]", "Manufacturing [31-33]"). Codes no table holds keep "[code]": the SOC minor groups 15-1000, 31-1000 and 51-5000 in the numbering of an older edition (730 exits of PIRL 403), and 375 CIP numbers that neither CIP edition lists (3,861 of 226,925 coded exits of PIRL 1305: short or mistyped codes, a few NAICS codes and the fill 999990). The industry code 999999 is the layout's "wages exist, industry not known" (24,659 exits in PIRL 404, employment rate 0.60) and becomes "Wages exist, industry not known [999999]".
@@ -248,19 +253,19 @@ We start with three WIOA Individual Performance Records public use files of DOL 
 
 ## Splits
 
-Expanding-window temporal splits: 3 test window(s) of 3 months, starting at 2024-10-01, 2024-07-01, 2024-04-01, newest first; train is all earlier data up to a gap of 9 months. The test windows by `pirl901_date_program_exit`, as listed: 2024-10-01 to 2024-12-31 (75,283 test, 703,369 train rows); 2024-07-01 to 2024-09-30 (79,202 test, 626,808 train rows); 2024-04-01 to 2024-06-30 (88,374 test, 541,907 train rows).
+Expanding-window temporal splits: 3 test window(s) of 3 months, starting at 2024-10-01, 2024-07-01, 2024-04-01, newest first; train is all earlier data up to a gap of 12 months. The test windows by `pirl901_date_program_exit`, as listed: 2024-10-01 to 2024-12-31 (75,283 test, 626,808 train rows); 2024-07-01 to 2024-09-30 (79,202 test, 541,907 train rows); 2024-04-01 to 2024-06-30 (88,374 test, 445,976 train rows).
 
-A test window is one quarter of exits, and each trains on the exits up to nine months before it. With the gap, a quarter before April 2024 would train on less than half the rows (the oldest window here trains on 53.0%), and January to March 2025 is out of the frame, so the windows are the three newest quarters, each a different season (SPLIT-15). The outcome of an exit is employment in the second quarter after its exit quarter, read from the state's unemployment insurance wage records. For the newest training quarter (Q-4) that is quarter Q-2, which ended three months before the window starts, and employers report a quarter's wages within about a month of its end (the general UI reporting rule; an inference, not read in a source here), so a state refitting its model when a window starts holds these labels. A 6-month gap would admit labels of quarter Q-1, which ends as the window starts. DOL's own files fill an outcome only four quarters after the exit quarter, to take in interstate and supplemental wage matches, which turn about 0.5% to 1% of labels to employed later; a 12-month gap that waited for them would leave the oldest window below half the rows in training, and the newest training quarter is worth about +0.002 ROC AUC at equal training size (gap 9 against 12). The gap also keeps a returning person's later-measured label out of training. The exits of January to March 2024 (77,215) fall in the gap of every window and are in no split; January to March 2025 is out of the frame (see the notes).
+A test window is one quarter of exits, and each trains on the exits up to twelve months before it: the outcome's delay (SPLIT-10; curator's choice, 2026-12-04). The outcome of an exit is employment in the second quarter after its exit quarter E, read from wage records, and DOL builds a two-quarter lag into its reporting "to allow time for reporting participant exit and conducting direct wage record match", after which a missing match is "converted to $0 permanently" (TEGL 10-16, Change 3); so the outcome is complete at the end of E+4, and DOL's periods table first reports it in the quarterly report for E+4. A refit at a window's start therefore holds the complete outcomes of the exits up to four quarters before it. No later or fewer quarterly windows keep SPLIT-14's floor with three windows: the frame ends with December 2024 (January to March 2025 is out, see the notes), two windows break the three-window minimum, and with January to March 2025 back the oldest of three later quarters would still train on 49.4%. So the three newest quarters stay, each a different season (SPLIT-15), and the oldest, April to June 2024, trains on 43.6% of the rows, under half, as the curator's exception for the floor (2026-12-04); the others train on 52.9% and 61.2%. The person's history feature reads exits at least five quarters back, whose outcome is complete by the row's exit quarter. The exits of October 2023 to March 2024 (153,776, 15.0%) fall in the gap of every window and are in no split.
 
-3 repeat(s) x 1 fold(s) with seed 4267; train 541,907 to 703,369 rows, test 75,283 to 88,374 rows. Prediction horizon: 3 months. Gap between train and test: 9 months.
+3 repeat(s) x 1 fold(s) with seed 4267; train 445,976 to 626,808 rows, test 75,283 to 88,374 rows. Prediction horizon: 3 months. Gap between train and test: 12 months.
 
 A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
-| 0 | 0 | 703369 | 75283 | 2022-01-01 00:00:00 | 2023-12-31 00:00:00 | 2024-10-01 00:00:00 | 2024-12-31 00:00:00 |
-| 1 | 0 | 626808 | 79202 | 2022-01-01 00:00:00 | 2023-09-30 00:00:00 | 2024-07-01 00:00:00 | 2024-09-30 00:00:00 |
-| 2 | 0 | 541907 | 88374 | 2022-01-01 00:00:00 | 2023-06-30 00:00:00 | 2024-04-01 00:00:00 | 2024-06-30 00:00:00 |
+| 0 | 0 | 626808 | 75283 | 2022-01-01 00:00:00 | 2023-09-30 00:00:00 | 2024-10-01 00:00:00 | 2024-12-31 00:00:00 |
+| 1 | 0 | 541907 | 79202 | 2022-01-01 00:00:00 | 2023-06-30 00:00:00 | 2024-07-01 00:00:00 | 2024-09-30 00:00:00 |
+| 2 | 0 | 445976 | 88374 | 2022-01-01 00:00:00 | 2023-03-31 00:00:00 | 2024-04-01 00:00:00 | 2024-06-30 00:00:00 |
 
 
 ### The test windows
@@ -269,9 +274,9 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | Oct 2024 - Dec 2024 | 75283 | 0.687 | Yes 69.0% (about 51,957) | Yes 72.6% (about 510,787) | 1.65 | previous_known_outcome (1.65), pirl108a_local_board_1st (0.87), pirl108b_local_… | 1: pirl407_highest_school_grade_at_entry | 0.0129 |
-| 1 | Jul 2024 - Sep 2024 | 79202 | 0.612 | Yes 69.4% (about 54,982) | Yes 73.3% (about 459,356) | 1.811 | previous_known_outcome (1.81), pirl108a_local_board_1st (0.99), pirl108b_local_… | 1: pirl407_highest_school_grade_at_entry | 0.0157 |
-| 2 | Apr 2024 - Jun 2024 | 88374 | 0.529 | Yes 71.6% (about 63,280) | Yes 73.3% (about 397,462) | 2.41 | previous_known_outcome (2.41), pirl108a_local_board_1st (1.14), pirl108b_local_… | 1: pirl407_highest_school_grade_at_entry | 0.0124 |
+| 0 | Oct 2024 - Dec 2024 | 75283 | 0.612 | Yes 68.6% (about 51,629) | Yes 72.7% (about 455,407) | 2.879 | previous_known_outcome (2.88), pirl108a_local_board_1st (1.02), pirl108b_local_… | 1: pirl407_highest_school_grade_at_entry | 0.0162 |
+| 1 | Jul 2024 - Sep 2024 | 79202 | 0.529 | Yes 69.9% (about 55,362) | Yes 73.6% (about 398,735) | 3.562 | previous_known_outcome (3.56), pirl108a_local_board_1st (1.22), pirl108b_local_… | 2: pirl407_highest_school_grade_at_entry, quarters_since_previous_exit | 0.0191 |
+| 2 | Apr 2024 - Jun 2024 | 88374 | 0.436 | Yes 71.4% (about 63,059) | Yes 73.2% (about 326,588) | 11.522 | previous_known_outcome (11.52), pirl108a_local_board_1st (1.59), pirl108b_local… | 1: pirl407_highest_school_grade_at_entry | 0.9493 |
 
 ## Decisions
 
@@ -373,14 +378,14 @@ CLEAN-12: SOC 2018, NAICS 2022 and CIP 2020 (2010 for codes moved or deleted) gi
 
 ### 7. The person's previous known outcome
 
-The outcome of the person's latest exit at least four quarters back (USE-10); Unknown where the ids do not link (Texas, Utah) or the look-back lies before the files (2022).
+The outcome of the person's latest exit at least five quarters back (USE-10); Unknown where the ids do not link (Texas, Utah) or the look-back lies before the files (exits before April 2023).
 
 | previous known outcome | exits | employment_rate |
 |---|---|---|
-| No | 12141 | 0.532 |
-| No earlier exit | 583460 | 0.707 |
-| Unknown | 392772 | 0.737 |
-| Yes | 35070 | 0.788 |
+| No | 8534 | 0.536 |
+| No earlier exit | 515333 | 0.704 |
+| Unknown | 473549 | 0.737 |
+| Yes | 26027 | 0.773 |
 
 ### 8. Exits without a usable SSN, kept
 
@@ -401,11 +406,12 @@ A rule without the label locates only a mix among Title I exits (LEAK-25 as amen
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 166,821,209 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 166,821,209 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
-- **info** `splits_rows_unused`: 77,215 row(s) (7.5%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
-- **info** `splits_feature_rare_rate_shift`: 13 feature(s) mostly one value whose other values become much rarer or more common in a test window: `pirl307_tap_workshop_prior_3_years` (r0f0 5.08% of the train rows other than 0, 7.73% of the test rows); `pirl309_hvrp_participant` (r0f0 1.87% of the train rows other than 0, 0.58% of the test rows); `pirl604_other_public_assistance` (r0f0 3.21% of the train rows other than 0, 5.83% of the test rows); `pirl921_snap_employment_training` (r0f0 0.72% of the train rows other than 0, 1.10% of the test rows); `pirl1205_type_of_work_experience` (r0f0 3.13% of the train rows other than Did not participate, 4.91% of the test rows); and 8 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
+- **info** `splits_rows_unused`: 153,776 row(s) (15.0%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
+- **info** `splits_feature_rare_rate_shift`: 12 feature(s) mostly one value whose other values become much rarer or more common in a test window: `pirl309_hvrp_participant` (r0f0 1.69% of the train rows other than 0, 0.58% of the test rows); `pirl604_other_public_assistance` (r0f0 3.12% of the train rows other than 0, 5.83% of the test rows); `pirl921_snap_employment_training` (r0f0 0.55% of the train rows other than 0, 1.10% of the test rows); `pirl907_incumbent_worker_training` (r1f0 0.22% of the train rows other than No, 0.08% of the test rows); `pirl3005_tsm_warm_handover` (r1f0 0.16% of the train rows other than Not a TSM, 0.26% of the test rows); and 7 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
+- `splits_train_under_half`: April to June 2024 trains on 43.6% of the rows under the twelve-month gap, the outcome's delay after DOL's two-quarter reporting lag; no later or fewer quarterly layout keeps three windows above half, so the curator accepts it as the exception for the floor (2026-12-04, review issue 5, D).
 - `dataset_constant_column`: pirl913_indian_native_american_programs is 1 or blank: the layout has no code for not served, so the blank is the other level (217 of 1,023,443 exits); kept as a programme flag the case manager knows (the curator, 2026-12-02).
 
 ## Data checks
@@ -417,31 +423,31 @@ Accepted on purpose:
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
-| pirl312_hvrp_reason_grantee_2 | category | 1.02343e+06 | 100 | 4 | Grantee no longer a DOL grantee, Left the grantee's service area, Lost touch wi… |
-| pirl314_hvrp_reason_grantee_3 | category | 1.02343e+06 | 100 | 4 | Grantee no longer a DOL grantee, Left the grantee's service area, Lost touch wi… |
+| pirl312_hvrp_reason_grantee_2 | category | 1.02343e+06 | 100 | 4 | Left the grantee's service area, Grantee no longer a DOL grantee, Lost touch wi… |
+| pirl314_hvrp_reason_grantee_3 | category | 1.02343e+06 | 100 | 4 | Left the grantee's service area, Grantee no longer a DOL grantee, Lost touch wi… |
 | pirl936_reentry_employment_adult_grant | category | 1.0234e+06 | 100 | 3 | 23A75DJ000011, 99999999999999, PE362122160A34 |
 | pirl913_indian_native_american_programs | category | 1.02323e+06 | 99.98 | 1 | 1 |
-| pirl938_h1b_grant | category | 1.02326e+06 | 99.98 | 8 | HG359072160A26, 23A60HG000045, H1-B RURAL, AA999999999A99, HG301401760A26, 9999… |
-| pirl912_nfjp_grant | category | 1.02317e+06 | 99.97 | 15 | AC367162160A6, AC363892160A6, AC309471760A6, AC294641660A12, 24A60AC000102, AC3… |
-| pirl310_hvrp_grantee_1 | category | 1.02279e+06 | 99.94 | 124 | 35267, 35321, 35253, 0, 36542, 38368, 35312, 33349, 32091, 57 |
-| pirl106_special_project_id_2 | category | 1.02238e+06 | 99.9 | 39 | DW39203, DW39200, DW34975, DW37004, DW34817, DW39204, DW00010, DW37014, EM32929… |
-| pirl107_special_project_id_3 | category | 1.02243e+06 | 99.9 | 44 | 0007043, 0003730, 0005133, DW34817, 5599999, DW39203, 0006297, 0003006, 0001893… |
+| pirl938_h1b_grant | category | 1.02326e+06 | 99.98 | 8 | HG359072160A26, 23A60HG000045, AA999999999A99, 99999999999999, HG301401760A26, … |
+| pirl912_nfjp_grant | category | 1.02317e+06 | 99.97 | 15 | AC367162160A6, AC363892160A6, AC309471760A6, AC294641660A12, AC363922160A48, 24… |
+| pirl310_hvrp_grantee_1 | category | 1.02279e+06 | 99.94 | 124 | 35267, 35321, 35253, 0, 36542, 38368, 38367, 35312, 35245, 57 |
+| pirl106_special_project_id_2 | category | 1.02238e+06 | 99.9 | 39 | DW39203, DW34975, DW37004, DW39200, EM32929, DW34817, DW39204, DW00010, DW35506… |
+| pirl107_special_project_id_3 | category | 1.02243e+06 | 99.9 | 44 | 0007043, 0003730, 5599999, 0005133, DW34817, 0003006, 0010794, 0003954, 0001447… |
 | pirl1316_training_occupation_code_3 | category | 1.02008e+06 | 99.67 | 336 | Registered Nurses \[29-1141\], Heavy and Tractor-Trailer Truck Drivers \[53-3032\],… |
 | pirl1317_training_completed_3 | category | 1.02e+06 | 99.66 | 2 | 1, 0 |
 | pirl1812_school_status_at_exit | category | 1.01084e+06 | 98.77 | 6 | Not attending, secondary graduate or equivalent, Not attending, no diploma (dro… |
 | pirl2413_incarcerated_at_entry | category | 1.01084e+06 | 98.77 | 2 | 0, 1 |
-| pirl105_special_project_id_1 | category | 1.0083e+06 | 98.52 | 130 | DW34654, DW34646, DW34903, DW34828, DW39204, EM32929, DW39200, DW39361, RHG3333… |
-| pirl1311_training_occupation_code_2 | category | 1.00453e+06 | 98.15 | 529 | Heavy and Tractor-Trailer Truck Drivers \[53-3032\], Registered Nurses \[29-1141\],… |
-| pirl934_rapid_response_event | category | 1.00407e+06 | 98.11 | 3687 | KY202200051A, NY202150580A, NY202000610A, NY202301840A, IL201800126A, NY2021005… |
+| pirl105_special_project_id_1 | category | 1.0083e+06 | 98.52 | 130 | DW34654, DW34828, DW34646, DW34903, DW39204, EM32929, DW39200, DW39361, DW34647… |
+| pirl1311_training_occupation_code_2 | category | 1.00453e+06 | 98.15 | 529 | Heavy and Tractor-Trailer Truck Drivers \[53-3032\], Licensed Practical and Licen… |
+| pirl934_rapid_response_event | category | 1.00407e+06 | 98.11 | 3687 | KY202200051A, NY202150580A, IL201800126A, NY202000610A, NY202301840A, NY2021005… |
 | pirl1312_training_completed_2 | category | 1.00373e+06 | 98.07 | 2 | 1, 0 |
 | pirl307_tap_workshop_prior_3_years | category | 985143 | 96.26 | 2 | 0, 1 |
 | pirl315_other_significant_barrier | category | 984897 | 96.23 | 2 | 0, 1 |
 | pirl302_campaign_veteran | category | 983892 | 96.14 | 2 | 0, 1 |
-| pirl2003_dwg_grant | category | 979893 | 95.74 | 190 | DW34652, DW37958, DW37894, DW34657, DW39203, DW34654, DW34646, DW34903, DW39209… |
+| pirl2003_dwg_grant | category | 979893 | 95.74 | 190 | DW34652, DW37958, DW37894, DW39203, DW34657, DW34828, DW34654, DW34646, DW39209… |
 | pirl2004_disaster_recovery_dwg | category | 979751 | 95.73 | 4 | Employment and training services only, Disaster relief employment and training … |
 | pirl309_hvrp_participant | category | 972775 | 95.05 | 2 | 0, 1 |
 | pirl1114_referred_to_jvsg | category | 972559 | 95.03 | 4 | Not referred, Significant barrier to employment, Other, TSM in need of individu… |
-| pirl108c_local_board_3rd | category | 876921 | 85.68 | 115 | 36903, 36015, 42903, 41903, 48903, 36235, 36120, 21035, 36075, 36175 |
+| pirl108c_local_board_3rd | category | 876921 | 85.68 | 115 | 36903, 36015, 42903, 41903, 48903, 36120, 36235, 21035, 36075, 36175 |
 | pirl1328_training_virtual_online | category | 807144 | 78.87 | 3 | In-person only, Mix of in-person and virtual, Virtual or online |
 | pirl1305_training_provider_cip_code | category | 796518 | 77.83 | 1347 | Truck and Bus Driver/Commercial Vehicle Operator and Instructor \[49.0205\], Nurs… |
 | calc4030_study_toward_industry_certificate | category | 788994 | 77.09 | 2 | 1, 0 |
@@ -472,7 +478,7 @@ Accepted on purpose:
 | pirl3006_tsm_housing_plan | category | 308808 | 30.17 | 3 | Not a TSM, No adequate housing plan, Yes, adequate housing plan |
 | pirl413_msfw_designation | category | 308343 | 30.13 | 3 | No, Seasonal farmworker, Migrant |
 | pirl922_other_programs | category | 308170 | 30.11 | 2 | No, Yes, other WIOA or non-WIOA programs |
-| pirl108b_local_board_2nd | category | 297152 | 29.03 | 354 | 36903, 36015, 48903, 53903, 1903, 28903, 12903, 36175, 18903, 36120 |
+| pirl108b_local_board_2nd | category | 297152 | 29.03 | 354 | 36903, 36015, 48903, 53903, 1903, 28903, 12903, 36175, 18903, 29903 |
 | pirl932_national_dwg | category | 251500 | 24.57 | 3 | No, Yes, NDWG participant, Reportable individual |
 | pirl908_rapid_response | category | 234671 | 22.93 | 3 | No, Yes, Unknown |
 | pirl806_single_parent | category | 140801 | 13.76 | 2 | 0, 1 |
@@ -493,82 +499,82 @@ Accepted on purpose:
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
-| pirl407_highest_school_grade_at_entry | 102147 | 11.7544 | 1.1543 | 0 | 12 |
-| pirl412_tenure_months_at_separation | 299 | 38.6388 | 54.7058 | 0 | 360 |
-| pirl1700_wages_3rd_quarter_before_entry | 93854 | 8880.33 | 14990 | 0 | 958859 |
-| pirl1701_wages_2nd_quarter_before_entry | 94002 | 9084.68 | 15489.7 | 0 | 921939 |
-| pirl1702_wages_1st_quarter_before_entry | 93728 | 8471.34 | 16540 | 0 | 906331 |
-| quarters_since_previous_exit | 4692 | 5.74616 | 1.78548 | 4 | 11 |
+| pirl407_highest_school_grade_at_entry | 102159 | 11.7596 | 1.1372 | 0 | 12 |
+| pirl412_tenure_months_at_separation | 300 | 39.6967 | 59.6476 | 0 | 360 |
+| pirl1700_wages_3rd_quarter_before_entry | 93805 | 8937.04 | 16168.1 | 0 | 999915 |
+| pirl1701_wages_2nd_quarter_before_entry | 93983 | 9060.57 | 15244.1 | 0 | 921939 |
+| pirl1702_wages_1st_quarter_before_entry | 93751 | 8459.43 | 16245.5 | 0 | 906331 |
+| quarters_since_previous_exit | 3492 | 6.61025 | 1.5971 | 5 | 11 |
 
 ### Categorical features
 
 <details>
-<summary>Show the table (660 rows)</summary>
+<summary>Show the table (662 rows)</summary>
 
 | column | rank | value | count | pct |
 |---|---|---|---|---|
-| calc4002_dislocated_worker_funding_stream | 1 | 0 | 54743 | 53.49 |
-| calc4002_dislocated_worker_funding_stream | 2 | 1 | 47601 | 46.51 |
-| calc4004_dislocated_worker_grant | 1 | 0 | 97876 | 95.63 |
-| calc4004_dislocated_worker_grant | 2 | 1 | 4468 | 4.37 |
-| calc4030_study_toward_industry_certificate | 1 | &lt;NA> | 79087 | 77.28 |
-| calc4030_study_toward_industry_certificate | 2 | 1 | 14468 | 14.14 |
-| calc4030_study_toward_industry_certificate | 3 | 0 | 8789 | 8.59 |
-| calc4031_study_toward_apprenticeship_certificate | 1 | &lt;NA> | 79087 | 77.28 |
-| calc4031_study_toward_apprenticeship_certificate | 2 | 0 | 22564 | 22.05 |
-| calc4031_study_toward_apprenticeship_certificate | 3 | 1 | 693 | 0.68 |
-| calc4032_study_toward_license | 1 | &lt;NA> | 79087 | 77.28 |
-| calc4032_study_toward_license | 2 | 0 | 16806 | 16.42 |
-| calc4032_study_toward_license | 3 | 1 | 6451 | 6.3 |
-| calc4033_study_toward_associate_degree | 1 | &lt;NA> | 79087 | 77.28 |
-| calc4033_study_toward_associate_degree | 2 | 0 | 21329 | 20.84 |
-| calc4033_study_toward_associate_degree | 3 | 1 | 1928 | 1.88 |
-| calc4034_study_toward_baccalaureate_degree | 1 | &lt;NA> | 79087 | 77.28 |
-| calc4034_study_toward_baccalaureate_degree | 2 | 0 | 22855 | 22.33 |
-| calc4034_study_toward_baccalaureate_degree | 3 | 1 | 402 | 0.39 |
-| calc4035_study_toward_community_college_certificate | 1 | &lt;NA> | 79087 | 77.28 |
-| calc4035_study_toward_community_college_certificate | 2 | 0 | 21514 | 21.02 |
-| calc4035_study_toward_community_college_certificate | 3 | 1 | 1743 | 1.7 |
-| calc4036_study_toward_secondary_diploma | 1 | &lt;NA> | 79087 | 77.28 |
-| calc4036_study_toward_secondary_diploma | 2 | 0 | 23055 | 22.53 |
-| calc4036_study_toward_secondary_diploma | 3 | 1 | 202 | 0.2 |
-| calc4037_study_toward_employment | 1 | &lt;NA> | 79087 | 77.28 |
-| calc4037_study_toward_employment | 2 | 0 | 15981 | 15.61 |
-| calc4037_study_toward_employment | 3 | 1 | 7276 | 7.11 |
-| calc4038_study_toward_skill_gain | 1 | &lt;NA> | 79087 | 77.28 |
-| calc4038_study_toward_skill_gain | 2 | 0 | 13885 | 13.57 |
-| calc4038_study_toward_skill_gain | 3 | 1 | 9372 | 9.16 |
-| employed_2nd_quarter_after_exit | 1 | Yes | 73536 | 71.85 |
-| employed_2nd_quarter_after_exit | 2 | No | 28808 | 28.15 |
-| pirl1000_date_first_self_service | 1 | &lt;NA> | 14240 | 13.91 |
-| pirl1000_date_first_self_service | 2 | 2023-01-17 00:00:00 | 176 | 0.17 |
-| pirl1000_date_first_self_service | 3 | 2022-07-26 00:00:00 | 169 | 0.17 |
-| pirl1000_date_first_self_service | 4 | 2022-08-08 00:00:00 | 164 | 0.16 |
-| pirl1000_date_first_self_service | 5 | 2022-04-25 00:00:00 | 163 | 0.16 |
-| pirl1001_date_first_staff_assisted_service | 1 | &lt;NA> | 376 | 0.37 |
-| pirl1001_date_first_staff_assisted_service | 2 | 2022-01-24 00:00:00 | 288 | 0.28 |
-| pirl1001_date_first_staff_assisted_service | 3 | 2022-06-21 00:00:00 | 265 | 0.26 |
-| pirl1001_date_first_staff_assisted_service | 4 | 2022-01-10 00:00:00 | 260 | 0.25 |
-| pirl1001_date_first_staff_assisted_service | 5 | 2022-11-14 00:00:00 | 254 | 0.25 |
-| pirl1003_date_last_staff_assisted_basic_service | 1 | &lt;NA> | 376 | 0.37 |
-| pirl1003_date_last_staff_assisted_basic_service | 2 | 2023-06-30 00:00:00 | 302 | 0.3 |
-| pirl1003_date_last_staff_assisted_basic_service | 3 | 2022-06-30 00:00:00 | 287 | 0.28 |
-| pirl1003_date_last_staff_assisted_basic_service | 4 | 2022-12-15 00:00:00 | 207 | 0.2 |
-| pirl1003_date_last_staff_assisted_basic_service | 5 | 2022-08-01 00:00:00 | 202 | 0.2 |
-| pirl1004_date_last_career_service | 1 | 2022-08-31 00:00:00 | 929 | 0.91 |
-| pirl1004_date_last_career_service | 2 | 2023-06-30 00:00:00 | 451 | 0.44 |
-| pirl1004_date_last_career_service | 3 | 2022-06-30 00:00:00 | 436 | 0.43 |
-| pirl1004_date_last_career_service | 4 | &lt;NA> | 348 | 0.34 |
-| pirl1004_date_last_career_service | 5 | 2024-12-31 00:00:00 | 317 | 0.31 |
-| pirl1005_date_last_dvop_staff_assisted_service | 1 | &lt;NA> | 101220 | 98.9 |
-| pirl1005_date_last_dvop_staff_assisted_service | 2 | 2023-07-17 00:00:00 | 8 | 0.01 |
-| pirl1005_date_last_dvop_staff_assisted_service | 3 | 2023-03-29 00:00:00 | 8 | 0.01 |
-| pirl1005_date_last_dvop_staff_assisted_service | 4 | 2024-04-17 00:00:00 | 7 | 0.01 |
-| pirl1005_date_last_dvop_staff_assisted_service | 5 | 2022-12-22 00:00:00 | 6 | 0.01 |
-| pirl105_special_project_id_1 | 1 | &lt;NA> | 100808 | 98.5 |
-| pirl105_special_project_id_1 | 2 | DW34654 | 143 | 0.14 |
+| calc4002_dislocated_worker_funding_stream | 1 | 0 | 54748 | 53.49 |
+| calc4002_dislocated_worker_funding_stream | 2 | 1 | 47596 | 46.51 |
+| calc4004_dislocated_worker_grant | 1 | 0 | 97880 | 95.64 |
+| calc4004_dislocated_worker_grant | 2 | 1 | 4464 | 4.36 |
+| calc4030_study_toward_industry_certificate | 1 | &lt;NA> | 79094 | 77.28 |
+| calc4030_study_toward_industry_certificate | 2 | 1 | 14358 | 14.03 |
+| calc4030_study_toward_industry_certificate | 3 | 0 | 8892 | 8.69 |
+| calc4031_study_toward_apprenticeship_certificate | 1 | &lt;NA> | 79094 | 77.28 |
+| calc4031_study_toward_apprenticeship_certificate | 2 | 0 | 22583 | 22.07 |
+| calc4031_study_toward_apprenticeship_certificate | 3 | 1 | 667 | 0.65 |
+| calc4032_study_toward_license | 1 | &lt;NA> | 79094 | 77.28 |
+| calc4032_study_toward_license | 2 | 0 | 16864 | 16.48 |
+| calc4032_study_toward_license | 3 | 1 | 6386 | 6.24 |
+| calc4033_study_toward_associate_degree | 1 | &lt;NA> | 79094 | 77.28 |
+| calc4033_study_toward_associate_degree | 2 | 0 | 21263 | 20.78 |
+| calc4033_study_toward_associate_degree | 3 | 1 | 1987 | 1.94 |
+| calc4034_study_toward_baccalaureate_degree | 1 | &lt;NA> | 79094 | 77.28 |
+| calc4034_study_toward_baccalaureate_degree | 2 | 0 | 22852 | 22.33 |
+| calc4034_study_toward_baccalaureate_degree | 3 | 1 | 398 | 0.39 |
+| calc4035_study_toward_community_college_certificate | 1 | &lt;NA> | 79094 | 77.28 |
+| calc4035_study_toward_community_college_certificate | 2 | 0 | 21534 | 21.04 |
+| calc4035_study_toward_community_college_certificate | 3 | 1 | 1716 | 1.68 |
+| calc4036_study_toward_secondary_diploma | 1 | &lt;NA> | 79094 | 77.28 |
+| calc4036_study_toward_secondary_diploma | 2 | 0 | 23038 | 22.51 |
+| calc4036_study_toward_secondary_diploma | 3 | 1 | 212 | 0.21 |
+| calc4037_study_toward_employment | 1 | &lt;NA> | 79094 | 77.28 |
+| calc4037_study_toward_employment | 2 | 0 | 15927 | 15.56 |
+| calc4037_study_toward_employment | 3 | 1 | 7323 | 7.16 |
+| calc4038_study_toward_skill_gain | 1 | &lt;NA> | 79094 | 77.28 |
+| calc4038_study_toward_skill_gain | 2 | 0 | 13735 | 13.42 |
+| calc4038_study_toward_skill_gain | 3 | 1 | 9515 | 9.3 |
+| employed_2nd_quarter_after_exit | 1 | Yes | 73442 | 71.76 |
+| employed_2nd_quarter_after_exit | 2 | No | 28902 | 28.24 |
+| pirl1000_date_first_self_service | 1 | &lt;NA> | 14268 | 13.94 |
+| pirl1000_date_first_self_service | 2 | 2022-07-26 00:00:00 | 167 | 0.16 |
+| pirl1000_date_first_self_service | 3 | 2022-08-08 00:00:00 | 165 | 0.16 |
+| pirl1000_date_first_self_service | 4 | 2023-01-17 00:00:00 | 164 | 0.16 |
+| pirl1000_date_first_self_service | 5 | 2023-01-03 00:00:00 | 160 | 0.16 |
+| pirl1001_date_first_staff_assisted_service | 1 | &lt;NA> | 379 | 0.37 |
+| pirl1001_date_first_staff_assisted_service | 2 | 2022-01-24 00:00:00 | 285 | 0.28 |
+| pirl1001_date_first_staff_assisted_service | 3 | 2022-06-21 00:00:00 | 266 | 0.26 |
+| pirl1001_date_first_staff_assisted_service | 4 | 2022-02-07 00:00:00 | 262 | 0.26 |
+| pirl1001_date_first_staff_assisted_service | 5 | 2022-01-10 00:00:00 | 262 | 0.26 |
+| pirl1003_date_last_staff_assisted_basic_service | 1 | &lt;NA> | 379 | 0.37 |
+| pirl1003_date_last_staff_assisted_basic_service | 2 | 2023-06-30 00:00:00 | 309 | 0.3 |
+| pirl1003_date_last_staff_assisted_basic_service | 3 | 2022-06-30 00:00:00 | 289 | 0.28 |
+| pirl1003_date_last_staff_assisted_basic_service | 4 | 2022-12-15 00:00:00 | 213 | 0.21 |
+| pirl1003_date_last_staff_assisted_basic_service | 5 | 2022-08-01 00:00:00 | 201 | 0.2 |
+| pirl1004_date_last_career_service | 1 | 2022-08-31 00:00:00 | 933 | 0.91 |
+| pirl1004_date_last_career_service | 2 | 2023-06-30 00:00:00 | 446 | 0.44 |
+| pirl1004_date_last_career_service | 3 | 2022-06-30 00:00:00 | 438 | 0.43 |
+| pirl1004_date_last_career_service | 4 | &lt;NA> | 351 | 0.34 |
+| pirl1004_date_last_career_service | 5 | 2024-12-31 00:00:00 | 319 | 0.31 |
+| pirl1005_date_last_dvop_staff_assisted_service | 1 | &lt;NA> | 101195 | 98.88 |
+| pirl1005_date_last_dvop_staff_assisted_service | 2 | 2023-06-15 00:00:00 | 7 | 0.01 |
+| pirl1005_date_last_dvop_staff_assisted_service | 3 | 2024-10-01 00:00:00 | 6 | 0.01 |
+| pirl1005_date_last_dvop_staff_assisted_service | 4 | 2024-10-29 00:00:00 | 6 | 0.01 |
+| pirl1005_date_last_dvop_staff_assisted_service | 5 | 2022-10-12 00:00:00 | 6 | 0.01 |
+| pirl105_special_project_id_1 | 1 | &lt;NA> | 100837 | 98.53 |
+| pirl105_special_project_id_1 | 2 | DW34654 | 138 | 0.13 |
 
-(600 more rows not shown)
+(602 more rows not shown)
 
 </details>
 
