@@ -21,7 +21,7 @@ from data_foundry.definition import (
 
 PREFIX = "raman_cm-1_"
 GRID = np.arange(200.0, 1100.0 + 1e-9, 2.0)
-MIN_SPECIMENS = 8
+MIN_SPECIMENS = 5
 #: Specimen ids whose files name two different species, so the label cannot be read from the file name.
 AMBIGUOUS = frozenset({"R050194", "R230009"})
 
@@ -35,11 +35,11 @@ class RamanRruffMineralRaw(AbstractCuratedDataset):
             "Downs, Yang and Stone 2015)."
         ),
         row=(
-            "One Raman spectrum as RRUFF published it, before the project's own processing: 2,236 spectra of 359 "
-            "specimens, 32 species, measured at up to four laser wavelengths and, for part of the collection, at "
+            "One Raman spectrum as RRUFF published it, before the project's own processing: 3,794 spectra of 608 "
+            "specimens, 75 species, measured at up to four laser wavelengths and, for part of the collection, at "
             "several crystal orientations."
         ),
-        predicted="The mineral species, one of 32.",
+        predicted="The mineral species, one of 75.",
         known=(
             "The spectrum alone, as intensities on a 2 cm-1 grid from 200 to 1,100 cm-1. Nothing records the "
             "instrument, the laser or the operator."
@@ -51,7 +51,7 @@ class RamanRruffMineralRaw(AbstractCuratedDataset):
         changes=(
             "We keep the raw Raman spectra and leave out RRUFF's processed copies and its broad scans. We resample "
             "each spectrum onto one grid, because every file carries its own axis, and keep the species that have "
-            "at least eight specimens, counting a specimen as the physical sample RRUFF accessioned rather than as "
+            "at least five specimens, counting a specimen as the physical sample RRUFF accessioned rather than as "
             "one of the names it was measured under."
         ),
         fit="direct",
@@ -94,9 +94,9 @@ class RamanRruffMineralRaw(AbstractCuratedDataset):
         """
         the species is a fixed property of the specimen, settled by X-ray diffraction and chemistry before the
         spectrum is measured, and the row is that measurement. The accession number carries the year the specimen
-        entered the collection, so an arrival order does exist, but it is lopsided: 224 of the 359 specimens entered
-        in 2004-2006 and they hold 1,924 of the 2,236 rows, so a cut at 2007 leaves 312 rows (14%) to score and a
-        cut at 2010 leaves 178 (8%). Nothing about a mineral's spectrum changes with the year its specimen was
+        entered the collection, so an arrival order does exist, but it is lopsided: 375 of the 608 specimens entered
+        in 2004-2006 and they hold 3,244 of the 3,794 rows, so a cut at 2007 leaves 550 rows (14%) to score and a
+        cut at 2010 leaves 288 (8%). Nothing about a mineral's spectrum changes with the year its specimen was
         accessioned, so the specimen stays the split key. Not tested: a species the library does not hold, and an instrument or
         operator shared across specimens, which no column records.
         """,
@@ -129,8 +129,10 @@ class RamanRruffMineralRaw(AbstractCuratedDataset):
           `R050016_d` are one specimen remeasured. We cut the name at the first `-` or `_` and treat what is left as
           the specimen. Before any threshold the 5,498 measurement names in the kept files resolve to 4,087
           specimens, and the 510 specimens measured under more than one name hold 49.4% of the spectra.
-        - We keep the species with at least eight specimens, which leaves 32 of 2,487 species, 359 specimens and
-          2,236 spectra. A species needs several specimens for a split that holds whole specimens out.
+        - We keep the species with at least five specimens, which leaves 75 of 2,487 species, 608 specimens and
+          3,794 spectra. A species needs several specimens for a split that holds whole specimens out. The threshold
+          is a floor on specimens, not on spectra, so a species kept at five specimens can still be scored on very
+          few rows in a test fold: the thinnest hold one, and 41 of the 75 hold fewer than five.
         - The header holds `IDEAL CHEMISTRY`, `LOCALITY`, `SOURCE`, `OWNER`, `STATUS` and the cell parameters. None
           is a feature. `IDEAL CHEMISTRY` is the species written out (7.310 of the label's 7.379 bits), `LOCALITY`
           reaches 6.787 bits and the point count of the original file 3.974 bits: they identify the specimen, not
@@ -154,7 +156,7 @@ class RamanRruffMineralRaw(AbstractCuratedDataset):
     problem_type = "multiclass_classification"
     metric = Metric.fallback(
         reason=(
-            "RRUFF publishes a library, not a task, and states no metric. The 32 classes are uneven, and a library "
+            "RRUFF publishes a library, not a task, and states no metric. The 75 classes are uneven, and a library "
             "search is read as a ranked list of candidates, so a probability score fits (MET-1, MET-5)."
         ),
     )

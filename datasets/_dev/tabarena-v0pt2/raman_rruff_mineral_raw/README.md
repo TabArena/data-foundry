@@ -2,11 +2,11 @@
 report_format: data-foundry-report-v2
 unique_name: raman_rruff_mineral_raw
 container_format: 2
-checksum: v2:2d8588bb4e5c9f3132793db60a2b6edf5d7601e802010b2c32069ee8d472efb2
+checksum: v2:88804535e3d157829f837167a7157f52a3beee703ec0ac26c09a174abe346b4b
 build: null
 build_stale: false
 data:
-  n_rows: 2236
+  n_rows: 3794
   n_features: 451
   dtypes:
     category: 2
@@ -28,10 +28,10 @@ task:
     prediction_unit: row
     aggregation: null
     context: none
-    n_groups: 359
+    n_groups: 608
     test_groups_per_fold:
-      min: 119
-      max: 120
+      min: 202
+      max: 203
   special_features:
     rruff_raman: spectrum, a group of 451 columns (raman, raw, cm-1 200 to 1100);
       numbers a model can read; recommended encoding spectrum-as-is-r1
@@ -45,15 +45,16 @@ splits:
   time_gap_unit: null
   reason: null
   n_train:
-    min: 1390
-    max: 1607
+    min: 2369
+    max: 2696
   n_test:
-    min: 629
-    max: 846
+    min: 1098
+    max: 1425
 bundle_checks:
   ok: true
   errors: []
-  warnings: []
+  warnings:
+  - task_stratify_high_cardinality
   infos: []
   accepted: {}
 decisions: []
@@ -63,9 +64,9 @@ decisions: []
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Multiclass classification of `species`, scored with `log_loss` on grouped splits by `specimen`. 2,236 rows and 451 features. Source: Other (2015).
+Multiclass classification of `species`, scored with `log_loss` on grouped splits by `specimen`. 3,794 rows and 451 features. Source: Other (2015).
 
-Not built yet. The current definition gives checksum `v2:2d8588bb4e5c9f3132793db60a2b6edf5d7601e802010b2c32069ee8d472efb2`.
+Not built yet. The current definition gives checksum `v2:88804535e3d157829f837167a7157f52a3beee703ec0ac26c09a174abe346b4b`.
 
 ## In brief
 
@@ -73,15 +74,15 @@ Not built yet. The current definition gives checksum `v2:2d8588bb4e5c9f3132793db
 
 **Use case.** A mineralogist or gemmologist has an unidentified specimen, measures its Raman spectrum, and searches the RRUFF reference library for the species. RRUFF is the library that search runs against (Lafuente, Downs, Yang and Stone 2015).
 
-**One row.** One Raman spectrum as RRUFF published it, before the project's own processing: 2,236 spectra of 359 specimens, 32 species, measured at up to four laser wavelengths and, for part of the collection, at several crystal orientations.
+**One row.** One Raman spectrum as RRUFF published it, before the project's own processing: 3,794 spectra of 608 specimens, 75 species, measured at up to four laser wavelengths and, for part of the collection, at several crystal orientations.
 
-**Predicted.** The mineral species, one of 32.
+**Predicted.** The mineral species, one of 75.
 
 **Known at prediction time.** The spectrum alone, as intensities on a 2 cm-1 grid from 200 to 1,100 cm-1. Nothing records the instrument, the laser or the operator.
 
 **What the test data stands for.** Whole specimens are held out, so the test data stands for a specimen the library has never measured. Other specimens of the same species are in training, which is what a library search relies on.
 
-**Our changes to the source.** We keep the raw Raman spectra and leave out RRUFF's processed copies and its broad scans. We resample each spectrum onto one grid, because every file carries its own axis, and keep the species that have at least eight specimens, counting a specimen as the physical sample RRUFF accessioned rather than as one of the names it was measured under.
+**Our changes to the source.** We keep the raw Raman spectra and leave out RRUFF's processed copies and its broad scans. We resample each spectrum onto one grid, because every file carries its own axis, and keep the species that have at least five specimens, counting a specimen as the physical sample RRUFF accessioned rather than as one of the names it was measured under.
 
 > **Use case fit: direct (the rows, features and split mirror the use case).** The spectrum is all the mineralogist has, a held-out specimen is their unknown, and the library they search is exactly this one. Species with few specimens are a small and uneven share of a test fold.
 
@@ -125,7 +126,7 @@ Only curators run `build`, when the dataset ships.
 | license | No licence stated. RRUFF's terms of use bar redistribution without the data owners' written permission; the archives are redistributed publicly by other benchmarks. |
 | data_tags | Non-IID, Grouped, Timeless |
 | reference | lafuente2015power |
-| rows x columns | 2,236 x 453 |
+| rows x columns | 3,794 x 453 |
 | task.target | species |
 | task.problem_type | multiclass_classification |
 | task.metric | log_loss |
@@ -141,7 +142,7 @@ Only curators run `build`, when the dataset ships.
 | name | `log_loss` (standard; takes proba; lower is better) |
 | origin | fallback: the default for the problem type: the source defines no metric the task would use in practice |
 | definition | mean of -log p(true class) |
-| reason | RRUFF publishes a library, not a task, and states no metric. The 32 classes are uneven, and a library search is read as a ranked list of candidates, so a probability score fits (MET-1, MET-5). |
+| reason | RRUFF publishes a library, not a task, and states no metric. The 75 classes are uneven, and a library search is read as a ranked list of candidates, so a probability score fits (MET-1, MET-5). |
 
 <details>
 <summary>Feature types: 2 categorical, 0 string, 0 datetime, spectrum `rruff_raman`</summary>
@@ -172,15 +173,15 @@ Only curators run `build`, when the dataset ships.
 
 ## Sample rows
 
-The first 5 of 2,236 rows of the final frame (random rows: the frame is shuffled); 12 of 453 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 3,794 rows of the final frame (random rows: the frame is shuffled); 12 of 453 columns, the target first. Cells are cut at 40 characters.
 
 | species | raman_cm-1_200 | raman_cm-1_202 | raman_cm-1_204 | raman_cm-1_206 | raman_cm-1_208 | raman_cm-1_210 | raman_cm-1_212 | raman_cm-1_214 | raman_cm-1_216 | raman_cm-1_218 | raman_cm-1_220 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Diopside | 10481.5 | 10486.6 | 10288 | 10282 | 10169.7 | 10278.4 | 10465.1 | 10663.7 | 10783.7 | 10966.7 | 11132.6 |
-| Enstatite | 6728.4 | 6395.63 | 5866.67 | 5396.9 | 5002.64 | 4773.63 | 4743.39 | 4801.84 | 4897.98 | 5028.13 | 5471.91 |
-| Diopside | 4969.23 | 4901.84 | 4775.69 | 4680.52 | 4590.51 | 4498.79 | 4462.91 | 4452.59 | 4446.94 | 4463.94 | 4513.88 |
-| Diopside | 6505.14 | 6580.73 | 6562.67 | 6546.18 | 6540.25 | 6516.41 | 6534.28 | 6620.49 | 6625.61 | 6643.66 | 6652.09 |
-| Pyrope | 1810.63 | 1988.89 | 2209.07 | 2471.16 | 2663.35 | 2853.8 | 2930.46 | 2864.27 | 2739.93 | 2555.91 | 2352.06 |
+| Elbaite | 208.377 | 208.508 | 212.672 | 213.921 | 217.235 | 221.233 | 226.139 | 233.131 | 238.882 | 248.41 | 254.801 |
+| Epidote | 10595.3 | 11202.9 | 11581.4 | 11842.7 | 11465.5 | 11092.7 | 10956.3 | 11010 | 11440.6 | 12117.6 | 13160.9 |
+| Corundum | 7277.34 | 7281.4 | 7291.14 | 7260.33 | 7236.74 | 7359.18 | 7314.8 | 7310.38 | 7338.06 | 7396.71 | 7407.23 |
+| Diopside | 19809.5 | 19868.2 | 19696.5 | 19697.5 | 19763.8 | 19915.7 | 20005.7 | 19960.7 | 20126.2 | 20117.9 | 20261.3 |
+| Pyrope | 3712.6 | 3770.32 | 3709.59 | 3737.63 | 3794.84 | 3786.61 | 3831.97 | 3881.25 | 3836.11 | 3880.23 | 3855.11 |
 
 ## Curation notes
 
@@ -206,8 +207,10 @@ We start with the nine Raman archives of https://rruff.info/zipped_data_files/ra
   `R050016_d` are one specimen remeasured. We cut the name at the first `-` or `_` and treat what is left as
   the specimen. Before any threshold the 5,498 measurement names in the kept files resolve to 4,087
   specimens, and the 510 specimens measured under more than one name hold 49.4% of the spectra.
-- We keep the species with at least eight specimens, which leaves 32 of 2,487 species, 359 specimens and
-  2,236 spectra. A species needs several specimens for a split that holds whole specimens out.
+- We keep the species with at least five specimens, which leaves 75 of 2,487 species, 608 specimens and
+  3,794 spectra. A species needs several specimens for a split that holds whole specimens out. The threshold
+  is a floor on specimens, not on spectra, so a species kept at five specimens can still be scored on very
+  few rows in a test fold: the thinnest hold one, and 41 of the 75 hold fewer than five.
 - The header holds `IDEAL CHEMISTRY`, `LOCALITY`, `SOURCE`, `OWNER`, `STATUS` and the cell parameters. None
   is a feature. `IDEAL CHEMISTRY` is the species written out (7.310 of the label's 7.379 bits), `LOCALITY`
   reaches 6.787 bits and the point count of the original file 3.974 bits: they identify the specimen, not
@@ -225,13 +228,13 @@ We start with the nine Raman archives of https://rruff.info/zipped_data_files/ra
   this collection had 51,853 downloads on 2026-12-02.
 - The intensities stay as the instrument recorded them, counts with their fluorescence baseline, which is
   what `raw` means here; RRUFF's own baseline-corrected copies are the files we left out.
-- Time basis: Timeless: the species is a fixed property of the specimen, settled by X-ray diffraction and chemistry before the spectrum is measured, and the row is that measurement. The accession number carries the year the specimen entered the collection, so an arrival order does exist, but it is lopsided: 224 of the 359 specimens entered in 2004-2006 and they hold 1,924 of the 2,236 rows, so a cut at 2007 leaves 312 rows (14%) to score and a cut at 2010 leaves 178 (8%). Nothing about a mineral's spectrum changes with the year its specimen was accessioned, so the specimen stays the split key. Not tested: a species the library does not hold, and an instrument or operator shared across specimens, which no column records.
+- Time basis: Timeless: the species is a fixed property of the specimen, settled by X-ray diffraction and chemistry before the spectrum is measured, and the row is that measurement. The accession number carries the year the specimen entered the collection, so an arrival order does exist, but it is lopsided: 375 of the 608 specimens entered in 2004-2006 and they hold 3,244 of the 3,794 rows, so a cut at 2007 leaves 550 rows (14%) to score and a cut at 2010 leaves 288 (8%). Nothing about a mineral's spectrum changes with the year its specimen was accessioned, so the specimen stays the split key. Not tested: a species the library does not hold, and an instrument or operator shared across specimens, which no column records.
 
 ## Splits
 
-Repeated 3-fold cross-validation over the groups of `specimen` (one label each), stratified on `species`: 20 repeat(s) x 3 folds, 60 splits, the repeats set by the 359 groups (SPLIT-33).
+Repeated 3-fold cross-validation over the groups of `specimen` (one label each), stratified on `species`: 20 repeat(s) x 3 folds, 60 splits, the repeats set by the 608 groups (SPLIT-33).
 
-20 repeat(s) x 3 fold(s) with seed 4267; train 1,390 to 1,607 rows, test 629 to 846 rows.
+20 repeat(s) x 3 fold(s) with seed 4267; train 2,369 to 2,696 rows, test 1,098 to 1,425 rows.
 
 A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
@@ -240,66 +243,66 @@ A score counts only from a model fitted on each split's training rows: every row
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
-| 0 | 0 | 1446 | 790 |
-| 0 | 1 | 1560 | 676 |
-| 0 | 2 | 1466 | 770 |
-| 1 | 0 | 1489 | 747 |
-| 1 | 1 | 1454 | 782 |
-| 1 | 2 | 1529 | 707 |
-| 2 | 0 | 1451 | 785 |
-| 2 | 1 | 1511 | 725 |
-| 2 | 2 | 1510 | 726 |
-| 3 | 0 | 1409 | 827 |
-| 3 | 1 | 1456 | 780 |
-| 3 | 2 | 1607 | 629 |
-| 4 | 0 | 1391 | 845 |
-| 4 | 1 | 1509 | 727 |
-| 4 | 2 | 1572 | 664 |
-| 5 | 0 | 1447 | 789 |
-| 5 | 1 | 1502 | 734 |
-| 5 | 2 | 1523 | 713 |
-| 6 | 0 | 1450 | 786 |
-| 6 | 1 | 1484 | 752 |
-| 6 | 2 | 1538 | 698 |
-| 7 | 0 | 1504 | 732 |
-| 7 | 1 | 1425 | 811 |
-| 7 | 2 | 1543 | 693 |
-| 8 | 0 | 1482 | 754 |
-| 8 | 1 | 1600 | 636 |
-| 8 | 2 | 1390 | 846 |
-| 9 | 0 | 1466 | 770 |
-| 9 | 1 | 1466 | 770 |
-| 9 | 2 | 1540 | 696 |
-| 10 | 0 | 1483 | 753 |
-| 10 | 1 | 1432 | 804 |
-| 10 | 2 | 1557 | 679 |
-| 11 | 0 | 1493 | 743 |
-| 11 | 1 | 1462 | 774 |
-| 11 | 2 | 1517 | 719 |
-| 12 | 0 | 1517 | 719 |
-| 12 | 1 | 1500 | 736 |
-| 12 | 2 | 1455 | 781 |
-| 13 | 0 | 1548 | 688 |
-| 13 | 1 | 1434 | 802 |
-| 13 | 2 | 1490 | 746 |
-| 14 | 0 | 1424 | 812 |
-| 14 | 1 | 1490 | 746 |
-| 14 | 2 | 1558 | 678 |
-| 15 | 0 | 1486 | 750 |
-| 15 | 1 | 1439 | 797 |
-| 15 | 2 | 1547 | 689 |
-| 16 | 0 | 1462 | 774 |
-| 16 | 1 | 1534 | 702 |
-| 16 | 2 | 1476 | 760 |
-| 17 | 0 | 1520 | 716 |
-| 17 | 1 | 1483 | 753 |
-| 17 | 2 | 1469 | 767 |
-| 18 | 0 | 1519 | 717 |
-| 18 | 1 | 1483 | 753 |
-| 18 | 2 | 1470 | 766 |
-| 19 | 0 | 1395 | 841 |
-| 19 | 1 | 1568 | 668 |
-| 19 | 2 | 1509 | 727 |
+| 0 | 0 | 2696 | 1098 |
+| 0 | 1 | 2467 | 1327 |
+| 0 | 2 | 2425 | 1369 |
+| 1 | 0 | 2448 | 1346 |
+| 1 | 1 | 2510 | 1284 |
+| 1 | 2 | 2630 | 1164 |
+| 2 | 0 | 2546 | 1248 |
+| 2 | 1 | 2596 | 1198 |
+| 2 | 2 | 2446 | 1348 |
+| 3 | 0 | 2480 | 1314 |
+| 3 | 1 | 2613 | 1181 |
+| 3 | 2 | 2495 | 1299 |
+| 4 | 0 | 2496 | 1298 |
+| 4 | 1 | 2554 | 1240 |
+| 4 | 2 | 2538 | 1256 |
+| 5 | 0 | 2529 | 1265 |
+| 5 | 1 | 2445 | 1349 |
+| 5 | 2 | 2614 | 1180 |
+| 6 | 0 | 2566 | 1228 |
+| 6 | 1 | 2624 | 1170 |
+| 6 | 2 | 2398 | 1396 |
+| 7 | 0 | 2529 | 1265 |
+| 7 | 1 | 2570 | 1224 |
+| 7 | 2 | 2489 | 1305 |
+| 8 | 0 | 2422 | 1372 |
+| 8 | 1 | 2573 | 1221 |
+| 8 | 2 | 2593 | 1201 |
+| 9 | 0 | 2563 | 1231 |
+| 9 | 1 | 2369 | 1425 |
+| 9 | 2 | 2656 | 1138 |
+| 10 | 0 | 2448 | 1346 |
+| 10 | 1 | 2495 | 1299 |
+| 10 | 2 | 2645 | 1149 |
+| 11 | 0 | 2621 | 1173 |
+| 11 | 1 | 2471 | 1323 |
+| 11 | 2 | 2496 | 1298 |
+| 12 | 0 | 2448 | 1346 |
+| 12 | 1 | 2666 | 1128 |
+| 12 | 2 | 2474 | 1320 |
+| 13 | 0 | 2590 | 1204 |
+| 13 | 1 | 2500 | 1294 |
+| 13 | 2 | 2498 | 1296 |
+| 14 | 0 | 2567 | 1227 |
+| 14 | 1 | 2513 | 1281 |
+| 14 | 2 | 2508 | 1286 |
+| 15 | 0 | 2466 | 1328 |
+| 15 | 1 | 2588 | 1206 |
+| 15 | 2 | 2534 | 1260 |
+| 16 | 0 | 2536 | 1258 |
+| 16 | 1 | 2565 | 1229 |
+| 16 | 2 | 2487 | 1307 |
+| 17 | 0 | 2494 | 1300 |
+| 17 | 1 | 2528 | 1266 |
+| 17 | 2 | 2566 | 1228 |
+| 18 | 0 | 2595 | 1199 |
+| 18 | 1 | 2575 | 1219 |
+| 18 | 2 | 2418 | 1376 |
+| 19 | 0 | 2440 | 1354 |
+| 19 | 1 | 2541 | 1253 |
+| 19 | 2 | 2607 | 1187 |
 
 </details>
 
@@ -325,20 +328,21 @@ specimen is held out at a time.
 
 | statistic | value |
 |---|---|
-| groups | 359 |
+| groups | 608 |
 | rows per group (min / median / max) | 1 / 2.0 / 27 |
-| largest group | 1.2% of the rows |
-| test groups per fold | 119 to 120 |
+| largest group | 0.7% of the rows |
+| test groups per fold | 202 to 203 |
 | groups of two or more rows with a single label | 100.0% |
-| nearest neighbour in the same group | 50.0% of the rows (chance: 0.5%) |
+| nearest neighbour in the same group | 50.0% of the rows (chance: 0.3%) |
 | label variance explained by the group | 1.00 (shuffled groups: 0.16) |
 
 The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
+0 error(s), 1 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
+- **warning** `task_stratify_high_cardinality`: `stratify_on='species'` has 75 distinct values. (hint: High-cardinality stratification produces near-deterministic splits; usually you want the target column.)
 
 ## Data checks
 
@@ -349,66 +353,66 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
-| species | category | 0 | 0 | 32 | Diopside, Fluorapatite, Epidote, Beryl, Albite, Enstatite, Grossular, Forsterit… |
-| specimen | category | 0 | 0 | 359 | R050253, R050104, R040068, R040059, R040129, R050402, R050039, R050191, R050167… |
-| raman_cm-1_200 | float64 | 0 | 0 | 2235 | 9377.8331, 5388.3742, 15412.7683, 925.3447, 327.2773, 479.8758, 188.0191, 1789.… |
-| raman_cm-1_202 | float64 | 0 | 0 | 2235 | 9363.5958, 5553.4313, 15442.2716, 898.2236, 352.0995, 580.2655, 189.2127, 1822.… |
-| raman_cm-1_204 | float64 | 0 | 0 | 2235 | 9563.7335, 5719.8523, 15518.7515, 873.308, 366.073, 833.928, 190.4763, 1872.033… |
-| raman_cm-1_206 | float64 | 0 | 0 | 2235 | 10050.3553, 5865.4939, 15580.5862, 838.7864, 359.7571, 1138.8061, 191.6618, 191… |
-| raman_cm-1_208 | float64 | 0 | 0 | 2235 | 10321.5612, 5970.4641, 15505.4789, 808.2456, 344.6479, 1534.8299, 192.9201, 195… |
-| raman_cm-1_210 | float64 | 0 | 0 | 2235 | 10528.9021, 6054.4223, 15569.8036, 766.0304, 319.4988, 2221.6555, 194.4404, 200… |
-| raman_cm-1_212 | float64 | 0 | 0 | 2235 | 10529.8075, 6130.256, 15499.1127, 739.2808, 283.3332, 2854.0638, 196.2043, 2103… |
-| raman_cm-1_214 | float64 | 0 | 0 | 2235 | 10115.1559, 6176.8139, 15478.8815, 707.9867, 247.2093, 3453.258, 197.7672, 2194… |
-| raman_cm-1_216 | float64 | 0 | 0 | 2234 | 9728.5414, 9481.422, 6319.807, 15631.2431, 677.5478, 210.3272, 3450.6105, 199.2… |
-| raman_cm-1_218 | float64 | 0 | 0 | 2235 | 9016.92, 6437.6296, 15706.3319, 651.1549, 177.417, 2630.0909, 200.421, 2385.994… |
-| raman_cm-1_220 | float64 | 0 | 0 | 2235 | 8841.2108, 6636.148, 15795.8864, 632.2985, 152.6936, 1728.8919, 200.8199, 2543.… |
-| raman_cm-1_222 | float64 | 0 | 0 | 2235 | 8770.0343, 6805.163, 15766.142, 619.0807, 132.9232, 1086.1007, 200.3424, 2700.2… |
-| raman_cm-1_224 | float64 | 0 | 0 | 2234 | 8680.3399, 2723.6798, 15881.984, 612.6311, 114.598, 798.0074, 200.1035, 2696.71… |
-| raman_cm-1_226 | float64 | 0 | 0 | 2235 | 8652.0728, 7160.2089, 15853.5295, 606.0895, 101.0373, 625.1598, 200.4754, 2577.… |
-| raman_cm-1_228 | float64 | 0 | 0 | 2235 | 8621.852, 7342.3121, 15976.2345, 598.2254, 89.755, 522.5582, 201.2498, 2552.738… |
-| raman_cm-1_230 | float64 | 0 | 0 | 2235 | 8702.7343, 7532.995, 16000.6647, 594.4706, 79.1017, 441.7842, 201.5312, 2661.19… |
-| raman_cm-1_232 | float64 | 0 | 0 | 2235 | 8632.538, 7784.6712, 16129.0612, 592.2571, 70.8848, 395.5168, 201.1144, 2753.52… |
-| raman_cm-1_234 | float64 | 0 | 0 | 2235 | 8666.9428, 7914.5403, 16195.3027, 600.5068, 63.5902, 332.0886, 201.0305, 2621.4… |
-| raman_cm-1_236 | float64 | 0 | 0 | 2235 | 8720.9951, 7705.8794, 16127.2735, 603.2672, 58.0866, 307.4627, 202.0903, 2329.4… |
-| raman_cm-1_238 | float64 | 0 | 0 | 2235 | 8819.383, 7462.1699, 16230.3567, 608.005, 53.9718, 288.9532, 203.9925, 2112.379… |
-| raman_cm-1_240 | float64 | 0 | 0 | 2235 | 8770.045, 7439.0097, 16256.0671, 612.8147, 48.9592, 289.6273, 204.9539, 2002.69… |
-| raman_cm-1_242 | float64 | 0 | 0 | 2235 | 8938.4029, 7655.9556, 16374.7117, 626.2301, 48.27, 280.6724, 204.5114, 1947.625… |
-| raman_cm-1_244 | float64 | 0 | 0 | 2235 | 9090.3236, 8031.652, 16401.4015, 635.3557, 46.1146, 281.5078, 203.7681, 1943.70… |
-| raman_cm-1_246 | float64 | 0 | 0 | 2235 | 9327.0773, 8469.1792, 16459.6611, 644.3008, 44.7258, 274.4634, 204.6242, 1972.9… |
-| raman_cm-1_248 | float64 | 0 | 0 | 2235 | 9696.741, 8857.968, 16678.3336, 656.532, 42.5855, 262.5341, 206.5044, 2021.9827… |
-| raman_cm-1_250 | float64 | 0 | 0 | 2235 | 10297.4361, 9089.8497, 16574.9298, 664.8929, 41.9782, 270.5697, 207.3146, 2036.… |
-| raman_cm-1_252 | float64 | 0 | 0 | 2235 | 10699.0418, 9073.5895, 16667.5946, 677.8471, 42.5624, 294.0279, 204.2117, 1968.… |
-| raman_cm-1_254 | float64 | 0 | 0 | 2235 | 10876.0287, 8866.4833, 16639.9737, 686.8589, 43.2713, 273.3865, 200.6771, 1881.… |
-| raman_cm-1_256 | float64 | 0 | 0 | 2235 | 10475.9803, 8511.2983, 16691.3655, 698.7838, 46.1988, 262.4984, 200.988, 1826.1… |
-| raman_cm-1_258 | float64 | 0 | 0 | 2235 | 9759.0927, 8018.4818, 16745.4104, 713.951, 50.9718, 282.5395, 205.2056, 1797.84… |
-| raman_cm-1_260 | float64 | 0 | 0 | 2235 | 9537.8366, 7426.961, 16902.613, 728.2493, 63.5536, 269.842, 209.5213, 1783.213,… |
-| raman_cm-1_262 | float64 | 0 | 0 | 2235 | 9494.1182, 6769.6241, 16872.6935, 734.4194, 84.9401, 286.5852, 212.0102, 1785.5… |
-| raman_cm-1_264 | float64 | 0 | 0 | 2235 | 9768.3169, 6167.5172, 16878.9115, 751.911, 90.2671, 299.2, 213.2354, 1769.9181,… |
-| raman_cm-1_266 | float64 | 0 | 0 | 2235 | 10022.5993, 5630.7306, 16980.5534, 759.9447, 62.1878, 300.0101, 213.763, 1735.7… |
-| raman_cm-1_268 | float64 | 0 | 0 | 2235 | 10607.6845, 5201.3481, 17001.4729, 765.8954, 36.8476, 289.5601, 212.3856, 1709.… |
-| raman_cm-1_270 | float64 | 0 | 0 | 2234 | 2052.2577, 10987.9507, 4838.009, 17330.7758, 774.724, 26.8958, 278.056, 211.956… |
-| raman_cm-1_272 | float64 | 0 | 0 | 2235 | 10988.5357, 4549.5293, 17283.3858, 785.1196, 21.5313, 293.8063, 214.5595, 1695.… |
-| raman_cm-1_274 | float64 | 0 | 0 | 2235 | 10637.6859, 4369.1816, 17160.6381, 785.4992, 19.5527, 270.9926, 218.9836, 1691.… |
-| raman_cm-1_276 | float64 | 0 | 0 | 2235 | 10490.9737, 4256.7113, 17340.4125, 795.5321, 17.4348, 295.9324, 221.1706, 1682.… |
-| raman_cm-1_278 | float64 | 0 | 0 | 2235 | 10365.8586, 4196.2489, 17414.6198, 789.1227, 15.6629, 283.5894, 219.3017, 1679.… |
-| raman_cm-1_280 | float64 | 0 | 0 | 2235 | 10131.67, 4197.3098, 17596.4472, 789.0262, 15.8764, 273.604, 216.9275, 1686.683… |
-| raman_cm-1_282 | float64 | 0 | 0 | 2235 | 10302.1704, 4277.6521, 17803.2678, 788.0081, 14.5044, 263.7021, 216.0506, 1688.… |
-| raman_cm-1_284 | float64 | 0 | 0 | 2235 | 10577.0824, 4405.8849, 17962.59, 782.0162, 13.9196, 267.0, 216.627, 1684.264, 1… |
-| raman_cm-1_286 | float64 | 0 | 0 | 2235 | 11400.2379, 4609.2972, 18216.2685, 773.367, 12.8786, 303.6139, 217.5738, 1683.7… |
-| raman_cm-1_288 | float64 | 0 | 0 | 2235 | 12420.7792, 4844.9476, 18513.4013, 757.825, 11.9925, 273.8976, 218.8429, 1685.5… |
-| raman_cm-1_290 | float64 | 0 | 0 | 2235 | 13897.7496, 4994.0366, 18922.8393, 738.3298, 11.8431, 278.3245, 220.1724, 1689.… |
-| raman_cm-1_292 | float64 | 0 | 0 | 2235 | 14766.4629, 5053.7417, 18532.489, 713.8515, 11.3563, 289.0628, 220.984, 1699.84… |
-| raman_cm-1_294 | float64 | 0 | 0 | 2235 | 14332.3108, 5005.2936, 18312.1072, 692.4456, 10.7888, 280.9405, 221.2948, 1695.… |
-| raman_cm-1_296 | float64 | 0 | 0 | 2235 | 13147.6397, 5016.3543, 18206.3436, 670.4713, 10.6714, 272.6587, 221.8506, 1696.… |
-| raman_cm-1_298 | float64 | 0 | 0 | 2235 | 11826.4542, 5224.5478, 18067.612, 648.5167, 10.4244, 268.0504, 222.9609, 1702.5… |
-| raman_cm-1_300 | float64 | 0 | 0 | 2235 | 10751.4521, 5588.7167, 18258.5746, 632.4325, 10.2921, 269.2843, 224.4395, 1711.… |
-| raman_cm-1_302 | float64 | 0 | 0 | 2235 | 10331.4208, 6030.8373, 18209.9059, 613.3933, 9.8597, 274.1636, 226.2781, 1717.8… |
-| raman_cm-1_304 | float64 | 0 | 0 | 2235 | 10061.288, 6442.7687, 18398.2101, 605.0065, 10.268, 267.6328, 228.475, 1716.932… |
-| raman_cm-1_306 | float64 | 0 | 0 | 2235 | 9952.481, 6789.5451, 18474.3184, 595.7625, 9.4326, 293.3069, 230.1019, 1713.220… |
-| raman_cm-1_308 | float64 | 0 | 0 | 2234 | 9871.6705, 11211.25, 18752.0662, 584.224, 9.2657, 275.8387, 229.5636, 1704.4908… |
-| raman_cm-1_310 | float64 | 0 | 0 | 2235 | 9832.6676, 7241.8002, 18923.0015, 572.9653, 9.5702, 280.0563, 228.4096, 1706.23… |
-| raman_cm-1_312 | float64 | 0 | 0 | 2235 | 9817.3276, 7547.7215, 19270.0795, 567.1881, 9.3955, 291.2649, 229.0219, 1709.65… |
-| raman_cm-1_314 | float64 | 0 | 0 | 2235 | 9790.8975, 7966.0048, 20000.4072, 561.5295, 9.1471, 293.8866, 232.2024, 1706.66… |
+| species | category | 0 | 0 | 75 | Diopside, Axinite-(Fe), Fluorapatite, Epidote, Beryl, Albite, Microcline, Ensta… |
+| specimen | category | 0 | 0 | 608 | R040129, R040068, R050402, R050193, R050253, R050104, R050026, R050150, R040041… |
+| raman_cm-1_200 | float64 | 0 | 0 | 3792 | 9377.8331, 9646.0543, 638.2446, 118.7376, 87.8773, 5761.3263, 3520.3874, 4754.5… |
+| raman_cm-1_202 | float64 | 0 | 0 | 3792 | 9363.5958, 9514.3086, 645.9163, 119.9472, 82.6474, 6094.386, 3600.5131, 5075.49… |
+| raman_cm-1_204 | float64 | 0 | 0 | 3792 | 9563.7335, 9488.8038, 650.0193, 119.2072, 79.6404, 6515.898, 3666.1994, 5354.40… |
+| raman_cm-1_206 | float64 | 0 | 0 | 3792 | 10050.3553, 9546.6407, 657.2708, 118.9923, 77.6041, 6966.4636, 3733.2565, 5827.… |
+| raman_cm-1_208 | float64 | 0 | 0 | 3792 | 10321.5612, 9450.3721, 653.7906, 119.0429, 75.3773, 7004.4286, 3794.2289, 6171.… |
+| raman_cm-1_210 | float64 | 0 | 0 | 3792 | 10528.9021, 9342.8509, 643.1812, 120.0389, 75.9048, 6890.7608, 3825.3563, 6423.… |
+| raman_cm-1_212 | float64 | 0 | 0 | 3792 | 10529.8075, 9132.5636, 632.1328, 122.7677, 72.2554, 6479.2473, 3829.9414, 6686.… |
+| raman_cm-1_214 | float64 | 0 | 0 | 3792 | 10115.1559, 9097.0422, 626.0724, 123.8271, 73.3765, 6000.5799, 3917.3638, 6581.… |
+| raman_cm-1_216 | float64 | 0 | 0 | 3791 | 9481.422, 9141.6645, 9728.5414, 8897.4644, 126.552, 74.5752, 5642.8679, 3835.49… |
+| raman_cm-1_218 | float64 | 0 | 0 | 3792 | 9016.92, 9143.5197, 632.1756, 130.7147, 73.9529, 5315.3423, 3798.8034, 5754.305… |
+| raman_cm-1_220 | float64 | 0 | 0 | 3792 | 8841.2108, 9198.284, 641.573, 137.1112, 73.2276, 5226.2635, 3697.7324, 5336.540… |
+| raman_cm-1_222 | float64 | 0 | 0 | 3792 | 8770.0343, 9374.5783, 648.7602, 145.2235, 75.3753, 5065.7818, 3624.3543, 5077.1… |
+| raman_cm-1_224 | float64 | 0 | 0 | 3791 | 8680.3399, 9531.9949, 2723.6798, 5326.7974, 647.2563, 157.0699, 74.27, 4822.350… |
+| raman_cm-1_226 | float64 | 0 | 0 | 3792 | 8652.0728, 9828.3712, 646.8241, 168.6385, 75.8163, 4558.954, 3565.9595, 4674.39… |
+| raman_cm-1_228 | float64 | 0 | 0 | 3792 | 8621.852, 10256.2113, 645.9012, 181.2424, 74.0285, 4240.1483, 3486.8798, 4520.6… |
+| raman_cm-1_230 | float64 | 0 | 0 | 3792 | 8702.7343, 10802.0168, 633.8298, 199.4941, 75.2398, 4076.0394, 3448.5955, 4369.… |
+| raman_cm-1_232 | float64 | 0 | 0 | 3792 | 8632.538, 11735.7959, 628.4481, 222.0456, 76.4803, 3963.136, 3438.9964, 4203.50… |
+| raman_cm-1_234 | float64 | 0 | 0 | 3792 | 8666.9428, 12794.5398, 627.0627, 253.6697, 79.8511, 3905.7259, 3440.3291, 4140.… |
+| raman_cm-1_236 | float64 | 0 | 0 | 3792 | 8720.9951, 13840.5077, 629.6368, 300.0622, 77.4828, 3904.1031, 3405.3752, 4073.… |
+| raman_cm-1_238 | float64 | 0 | 0 | 3792 | 8819.383, 14462.1072, 629.1753, 365.6675, 80.7599, 4057.5921, 3388.1964, 4001.4… |
+| raman_cm-1_240 | float64 | 0 | 0 | 3792 | 8770.045, 14157.2662, 634.3502, 441.5954, 84.0449, 4203.4799, 3379.2255, 4020.2… |
+| raman_cm-1_242 | float64 | 0 | 0 | 3792 | 8938.4029, 13330.2307, 638.119, 477.5392, 86.3051, 4229.3193, 3334.359, 4053.99… |
+| raman_cm-1_244 | float64 | 0 | 0 | 3792 | 9090.3236, 12603.3723, 644.1468, 413.2998, 88.6657, 4169.2648, 3351.1932, 3973.… |
+| raman_cm-1_246 | float64 | 0 | 0 | 3792 | 9327.0773, 12109.0446, 654.7319, 307.0889, 91.7419, 3944.1303, 3232.5256, 3920.… |
+| raman_cm-1_248 | float64 | 0 | 0 | 3792 | 9696.741, 11958.0759, 672.2589, 240.9429, 93.5175, 3782.5776, 3278.6359, 3926.8… |
+| raman_cm-1_250 | float64 | 0 | 0 | 3792 | 10297.4361, 12134.193, 693.3801, 212.4183, 100.1964, 3643.3565, 3304.474, 3941.… |
+| raman_cm-1_252 | float64 | 0 | 0 | 3792 | 10699.0418, 13049.3243, 713.5703, 207.9792, 105.2044, 3580.4615, 3259.0848, 393… |
+| raman_cm-1_254 | float64 | 0 | 0 | 3792 | 10876.0287, 14748.5768, 734.1674, 219.7443, 111.1509, 3539.2601, 3208.8111, 394… |
+| raman_cm-1_256 | float64 | 0 | 0 | 3791 | 10475.9803, 16967.1849, 2655.1252, 4677.3115, 231.8436, 116.4558, 3594.5385, 32… |
+| raman_cm-1_258 | float64 | 0 | 0 | 3792 | 9759.0927, 19142.556, 724.0524, 245.2221, 126.5847, 3598.8095, 3298.9117, 3865.… |
+| raman_cm-1_260 | float64 | 0 | 0 | 3790 | 9537.8366, 19066.8047, 727.0, 16840.0, 264.4426, 143.7063, 3603.3783, 3278.1291… |
+| raman_cm-1_262 | float64 | 0 | 0 | 3792 | 9494.1182, 16046.098, 715.3948, 295.4032, 165.5857, 3684.0, 3210.2854, 3886.517… |
+| raman_cm-1_264 | float64 | 0 | 0 | 3792 | 9768.3169, 13314.9349, 701.7045, 341.9613, 194.5981, 3782.0147, 3237.744, 3895.… |
+| raman_cm-1_266 | float64 | 0 | 0 | 3792 | 10022.5993, 11489.0044, 689.6825, 418.029, 244.6974, 3793.8966, 3225.8345, 3925… |
+| raman_cm-1_268 | float64 | 0 | 0 | 3792 | 10607.6845, 10543.2299, 685.1701, 560.1213, 315.891, 3879.7344, 3199.4998, 3950… |
+| raman_cm-1_270 | float64 | 0 | 0 | 3791 | 10987.9507, 2052.2577, 10097.7465, 799.6973, 409.9637, 4030.3522, 3168.1933, 38… |
+| raman_cm-1_272 | float64 | 0 | 0 | 3792 | 10988.5357, 9863.7723, 689.7172, 1050.9067, 508.157, 4140.3003, 3214.4561, 3961… |
+| raman_cm-1_274 | float64 | 0 | 0 | 3792 | 10637.6859, 9744.8571, 697.7196, 847.8094, 622.1666, 4215.6809, 3150.8657, 3895… |
+| raman_cm-1_276 | float64 | 0 | 0 | 3792 | 10490.9737, 10068.6293, 704.2912, 517.7034, 769.5713, 4231.8517, 3187.5478, 394… |
+| raman_cm-1_278 | float64 | 0 | 0 | 3792 | 10365.8586, 10370.7626, 704.1737, 408.455, 994.154, 4198.327, 3200.4306, 3918.1… |
+| raman_cm-1_280 | float64 | 0 | 0 | 3792 | 10131.67, 11164.4443, 694.8931, 397.8185, 1330.0871, 4143.0991, 3173.1529, 3938… |
+| raman_cm-1_282 | float64 | 0 | 0 | 3792 | 10302.1704, 12253.7249, 677.9545, 426.6376, 1847.6795, 3929.6774, 3189.7368, 39… |
+| raman_cm-1_284 | float64 | 0 | 0 | 3792 | 10577.0824, 13856.8569, 660.8999, 485.3008, 2639.9773, 3794.8398, 3172.8219, 39… |
+| raman_cm-1_286 | float64 | 0 | 0 | 3792 | 11400.2379, 16467.7858, 649.959, 576.7061, 3678.2705, 3818.7794, 3144.4314, 392… |
+| raman_cm-1_288 | float64 | 0 | 0 | 3792 | 12420.7792, 19471.6596, 639.0126, 673.8142, 4526.997, 3801.7965, 3186.0791, 394… |
+| raman_cm-1_290 | float64 | 0 | 0 | 3792 | 13897.7496, 23089.9105, 628.6091, 719.1955, 4446.1332, 3867.8471, 3232.3283, 39… |
+| raman_cm-1_292 | float64 | 0 | 0 | 3792 | 14766.4629, 25798.4317, 621.7827, 652.8569, 3370.3823, 3889.2, 3185.2659, 3923.… |
+| raman_cm-1_294 | float64 | 0 | 0 | 3792 | 14332.3108, 26447.1982, 617.8601, 530.6949, 2174.054, 3933.6026, 3239.7233, 392… |
+| raman_cm-1_296 | float64 | 0 | 0 | 3792 | 13147.6397, 25670.9743, 618.5538, 430.478, 1365.0133, 3952.5147, 3186.8175, 390… |
+| raman_cm-1_298 | float64 | 0 | 0 | 3792 | 11826.4542, 22309.0933, 616.204, 372.0975, 892.8526, 3938.2857, 3226.3638, 3926… |
+| raman_cm-1_300 | float64 | 0 | 0 | 3792 | 10751.4521, 19239.8435, 616.0177, 339.2475, 622.5055, 4059.8035, 3218.6303, 390… |
+| raman_cm-1_302 | float64 | 0 | 0 | 3792 | 10331.4208, 16548.2735, 614.4589, 320.3865, 466.8013, 4227.8808, 3203.1242, 401… |
+| raman_cm-1_304 | float64 | 0 | 0 | 3792 | 10061.288, 14424.2145, 611.2999, 307.9192, 369.46, 4495.176, 3267.1025, 3958.30… |
+| raman_cm-1_306 | float64 | 0 | 0 | 3792 | 9952.481, 12793.2566, 607.412, 300.9508, 306.3888, 4865.6242, 3328.7982, 4072.9… |
+| raman_cm-1_308 | float64 | 0 | 0 | 3791 | 9871.6705, 11658.2914, 11211.25, 265.5552, 4859.1753, 3370.495, 4101.8387, 3423… |
+| raman_cm-1_310 | float64 | 0 | 0 | 3792 | 9832.6676, 10865.6593, 604.4594, 291.625, 231.6001, 4541.4237, 3461.3716, 4063.… |
+| raman_cm-1_312 | float64 | 0 | 0 | 3792 | 9817.3276, 10292.702, 602.0015, 288.4386, 203.0764, 4095.5814, 3502.9466, 4100.… |
+| raman_cm-1_314 | float64 | 0 | 0 | 3792 | 9790.8975, 10202.5412, 602.0003, 287.1301, 185.6384, 3764.3066, 3611.7953, 4152… |
 
 (393 more rows not shown)
 
@@ -417,42 +421,72 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 ### Target distribution
 
 <details>
-<summary>Show the table (32 rows)</summary>
+<summary>Show the table (75 rows)</summary>
 
 | species | count | pct |
 |---|---|---|
-| Diopside | 180 | 8.05 |
-| Fluorapatite | 127 | 5.68 |
-| Epidote | 125 | 5.59 |
-| Beryl | 121 | 5.41 |
-| Albite | 115 | 5.14 |
-| Enstatite | 107 | 4.79 |
-| Grossular | 104 | 4.65 |
-| Forsterite | 98 | 4.38 |
-| Titanite | 83 | 3.71 |
-| Elbaite | 82 | 3.67 |
-| Calcite | 81 | 3.62 |
-| Marialite | 78 | 3.49 |
-| Tremolite | 69 | 3.09 |
-| Anorthite | 68 | 3.04 |
-| Dolomite | 68 | 3.04 |
-| Andradite | 64 | 2.86 |
-| Pyrope | 64 | 2.86 |
-| Topaz | 54 | 2.42 |
-| Almandine | 54 | 2.42 |
-| Natrolite | 52 | 2.33 |
-| Zircon | 50 | 2.24 |
-| Corundum | 47 | 2.1 |
-| Diamond | 47 | 2.1 |
-| Quartz | 46 | 2.06 |
-| Sodalite | 44 | 1.97 |
-| Sphalerite | 40 | 1.79 |
-| Muscovite | 37 | 1.65 |
-| Spinel | 36 | 1.61 |
-| Vesuvianite | 35 | 1.57 |
-| Opal | 22 | 0.98 |
-| Wendwilsonite | 20 | 0.89 |
-| Fluorcalciomicrolite | 18 | 0.81 |
+| Diopside | 180 | 4.74 |
+| Axinite-(Fe) | 157 | 4.14 |
+| Fluorapatite | 127 | 3.35 |
+| Epidote | 125 | 3.29 |
+| Beryl | 121 | 3.19 |
+| Albite | 115 | 3.03 |
+| Microcline | 112 | 2.95 |
+| Enstatite | 107 | 2.82 |
+| Grossular | 104 | 2.74 |
+| Actinolite | 103 | 2.71 |
+| Forsterite | 98 | 2.58 |
+| Cerussite | 89 | 2.35 |
+| Andalusite | 86 | 2.27 |
+| Titanite | 83 | 2.19 |
+| Elbaite | 82 | 2.16 |
+| Calcite | 81 | 2.13 |
+| Marialite | 78 | 2.06 |
+| Tremolite | 69 | 1.82 |
+| Anorthite | 68 | 1.79 |
+| Dravite | 68 | 1.79 |
+| Dolomite | 68 | 1.79 |
+| Andradite | 64 | 1.69 |
+| Pyrope | 64 | 1.69 |
+| Rhodonite | 61 | 1.61 |
+| Topaz | 54 | 1.42 |
+| Almandine | 54 | 1.42 |
+| Natrolite | 52 | 1.37 |
+| Heulandite-Ca | 51 | 1.34 |
+| Zircon | 50 | 1.32 |
+| Cordierite | 49 | 1.29 |
+| Aegirine | 48 | 1.27 |
+| Fayalite | 48 | 1.27 |
+| Corundum | 47 | 1.24 |
+| Diamond | 47 | 1.24 |
+| Quartz | 46 | 1.21 |
+| Rutile | 44 | 1.16 |
+| Sodalite | 44 | 1.16 |
+| Sphalerite | 40 | 1.05 |
+| Muscovite | 37 | 0.98 |
+| Rhodochrosite | 37 | 0.98 |
+| Mimetite | 36 | 0.95 |
+| Spinel | 36 | 0.95 |
+| Vesuvianite | 35 | 0.92 |
+| Fluorite | 34 | 0.9 |
+| Spessartine | 34 | 0.9 |
+| Orthoclase | 30 | 0.79 |
+| Metatorbernite | 30 | 0.79 |
+| Vivianite | 30 | 0.79 |
+| Triplite | 30 | 0.79 |
+| Grunerite | 27 | 0.71 |
+| Scheelite | 27 | 0.71 |
+| Clinohumite | 27 | 0.71 |
+| Chrysoberyl | 26 | 0.69 |
+| Monazite-(Ce) | 24 | 0.63 |
+| Magnetite | 23 | 0.61 |
+| Opal | 22 | 0.58 |
+| Vanadinite | 20 | 0.53 |
+| Wendwilsonite | 20 | 0.53 |
+| Bobdownsite | 20 | 0.53 |
+| Pyrite | 19 | 0.5 |
+
+(15 more rows not shown)
 
 </details>
 
@@ -463,66 +497,66 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
-| raman_cm-1_200 | 2236 | 14822.4 | 92193.2 | -29.8658 | 2.88895e+06 |
-| raman_cm-1_202 | 2236 | 14930.4 | 92174 | -32.7921 | 2.88821e+06 |
-| raman_cm-1_204 | 2236 | 15015.4 | 92256 | -22.1231 | 2.89112e+06 |
-| raman_cm-1_206 | 2236 | 15070.4 | 92210.3 | -29.9822 | 2.88967e+06 |
-| raman_cm-1_208 | 2236 | 15149 | 92303.2 | -29.1334 | 2.89331e+06 |
-| raman_cm-1_210 | 2236 | 15181.2 | 92304.5 | -34.8238 | 2.89343e+06 |
-| raman_cm-1_212 | 2236 | 15172.1 | 92328.4 | -26.2484 | 2.8948e+06 |
-| raman_cm-1_214 | 2236 | 15163.2 | 92360.6 | -52.7207 | 2.89441e+06 |
-| raman_cm-1_216 | 2236 | 15190.7 | 92398.9 | -39.8493 | 2.897e+06 |
-| raman_cm-1_218 | 2236 | 15280 | 92426.5 | -27.862 | 2.89697e+06 |
-| raman_cm-1_220 | 2236 | 15414.7 | 92478.3 | -35.5229 | 2.89903e+06 |
-| raman_cm-1_222 | 2236 | 15530.6 | 92524.5 | -19.3165 | 2.90121e+06 |
-| raman_cm-1_224 | 2236 | 15590.2 | 92564.4 | -44.2677 | 2.90183e+06 |
-| raman_cm-1_226 | 2236 | 15579.6 | 92598.1 | -42.2312 | 2.90231e+06 |
-| raman_cm-1_228 | 2236 | 15546.3 | 92600.2 | -27.7207 | 2.90293e+06 |
-| raman_cm-1_230 | 2236 | 15553 | 92561.2 | -29.0714 | 2.90229e+06 |
-| raman_cm-1_232 | 2236 | 15606.3 | 92593 | -21.7605 | 2.90513e+06 |
-| raman_cm-1_234 | 2236 | 15688.9 | 92527.2 | -33.8892 | 2.90474e+06 |
-| raman_cm-1_236 | 2236 | 15796.2 | 92609.9 | -22.5992 | 2.90845e+06 |
-| raman_cm-1_238 | 2236 | 15914.1 | 92622 | -36.0122 | 2.90933e+06 |
-| raman_cm-1_240 | 2236 | 15940.4 | 92678.9 | -36.4076 | 2.9102e+06 |
-| raman_cm-1_242 | 2236 | 15703.7 | 92625.5 | -21.0476 | 2.90774e+06 |
-| raman_cm-1_244 | 2236 | 15457.4 | 92668.8 | -17.3879 | 2.91027e+06 |
-| raman_cm-1_246 | 2236 | 15340.4 | 92637.2 | -23.3599 | 2.90736e+06 |
-| raman_cm-1_248 | 2236 | 15322.1 | 92708.3 | -20.679 | 2.91011e+06 |
-| raman_cm-1_250 | 2236 | 15348.7 | 92700.8 | -30.527 | 2.90758e+06 |
-| raman_cm-1_252 | 2236 | 15391 | 92710.7 | -25.6736 | 2.90652e+06 |
-| raman_cm-1_254 | 2236 | 15432.8 | 92728.9 | -33.35 | 2.90622e+06 |
-| raman_cm-1_256 | 2236 | 15477.5 | 92752 | -25.6188 | 2.9051e+06 |
-| raman_cm-1_258 | 2236 | 15545.3 | 92835.7 | -20.9749 | 2.90703e+06 |
-| raman_cm-1_260 | 2236 | 15639 | 92924.2 | -21.9104 | 2.90882e+06 |
-| raman_cm-1_262 | 2236 | 15713.1 | 92974.1 | -23.1318 | 2.90959e+06 |
-| raman_cm-1_264 | 2236 | 15867.6 | 92997.8 | -18.5245 | 2.90902e+06 |
-| raman_cm-1_266 | 2236 | 16094.5 | 93004.6 | -33.8995 | 2.90817e+06 |
-| raman_cm-1_268 | 2236 | 16151.8 | 92917 | -31.0277 | 2.90555e+06 |
-| raman_cm-1_270 | 2236 | 15820 | 92837.5 | -38.7746 | 2.90845e+06 |
-| raman_cm-1_272 | 2236 | 15481 | 92674.4 | -28.6081 | 2.90548e+06 |
-| raman_cm-1_274 | 2236 | 15320.1 | 92521 | -18.5425 | 2.90283e+06 |
-| raman_cm-1_276 | 2236 | 15255.1 | 92477.6 | -14.8136 | 2.90311e+06 |
-| raman_cm-1_278 | 2236 | 15225 | 92468.2 | -17.4129 | 2.90395e+06 |
-| raman_cm-1_280 | 2236 | 15272.8 | 92420.1 | -13.2195 | 2.90214e+06 |
-| raman_cm-1_282 | 2236 | 15444.6 | 92396.5 | -38.969 | 2.89814e+06 |
-| raman_cm-1_284 | 2236 | 15713.7 | 92553.5 | -24.2144 | 2.90099e+06 |
-| raman_cm-1_286 | 2236 | 15987.7 | 92542.4 | -35.6063 | 2.89858e+06 |
-| raman_cm-1_288 | 2236 | 15999.6 | 92489.3 | -27.4841 | 2.89678e+06 |
-| raman_cm-1_290 | 2236 | 15930.1 | 92454.6 | -21.4638 | 2.89637e+06 |
-| raman_cm-1_292 | 2236 | 15833.2 | 92440.7 | -28.5558 | 2.89599e+06 |
-| raman_cm-1_294 | 2236 | 15663.5 | 92319.1 | -32.6458 | 2.8908e+06 |
-| raman_cm-1_296 | 2236 | 15491 | 92327.5 | -21.5798 | 2.89255e+06 |
-| raman_cm-1_298 | 2236 | 15323.5 | 92289.3 | -38.7054 | 2.89136e+06 |
-| raman_cm-1_300 | 2236 | 15198.7 | 92257.3 | -20.9103 | 2.89047e+06 |
-| raman_cm-1_302 | 2236 | 15114.7 | 92208 | -12.0178 | 2.88984e+06 |
-| raman_cm-1_304 | 2236 | 15070 | 92229.3 | -32.176 | 2.89058e+06 |
-| raman_cm-1_306 | 2236 | 15065.9 | 92221.5 | -22.6776 | 2.88901e+06 |
-| raman_cm-1_308 | 2236 | 15086.5 | 92228.3 | -19.4695 | 2.88998e+06 |
-| raman_cm-1_310 | 2236 | 15142.8 | 92250.8 | -26.1543 | 2.88974e+06 |
-| raman_cm-1_312 | 2236 | 15266.4 | 92248.8 | -15.8073 | 2.88716e+06 |
-| raman_cm-1_314 | 2236 | 15436.3 | 92257.1 | -9.95121 | 2.88659e+06 |
-| raman_cm-1_316 | 2236 | 15619.1 | 92265.1 | -41.0569 | 2.88456e+06 |
-| raman_cm-1_318 | 2236 | 15793.5 | 92241.6 | -10.4736 | 2.88156e+06 |
+| raman_cm-1_200 | 3794 | 13111.8 | 77767.6 | -29.8658 | 2.88895e+06 |
+| raman_cm-1_202 | 3794 | 13230.1 | 78045.4 | -32.7921 | 2.88821e+06 |
+| raman_cm-1_204 | 3794 | 13347.1 | 78438.1 | -22.1231 | 2.89112e+06 |
+| raman_cm-1_206 | 3794 | 13447 | 78703.1 | -29.9822 | 2.88967e+06 |
+| raman_cm-1_208 | 3794 | 13583.7 | 79064.3 | -29.1334 | 2.89331e+06 |
+| raman_cm-1_210 | 3794 | 13693.6 | 79301.5 | -34.8238 | 2.89343e+06 |
+| raman_cm-1_212 | 3794 | 13750.8 | 79495.1 | -26.2484 | 2.8948e+06 |
+| raman_cm-1_214 | 3794 | 13776.8 | 79670.4 | -52.7207 | 2.89441e+06 |
+| raman_cm-1_216 | 3794 | 13802.8 | 79848.2 | -39.8493 | 2.897e+06 |
+| raman_cm-1_218 | 3794 | 13856.9 | 80037.7 | -27.862 | 2.89697e+06 |
+| raman_cm-1_220 | 3794 | 13929.1 | 80273 | -35.5229 | 2.89903e+06 |
+| raman_cm-1_222 | 3794 | 13972.3 | 80540.3 | -19.3165 | 2.90121e+06 |
+| raman_cm-1_224 | 3794 | 13964.9 | 80816.7 | -44.2677 | 2.90183e+06 |
+| raman_cm-1_226 | 3794 | 13903.4 | 81082.8 | -42.2312 | 2.90231e+06 |
+| raman_cm-1_228 | 3794 | 13831.3 | 81305.6 | -27.7207 | 2.90293e+06 |
+| raman_cm-1_230 | 3794 | 13795.7 | 81436 | -29.0714 | 2.90229e+06 |
+| raman_cm-1_232 | 3794 | 13808.4 | 81557.3 | -21.7605 | 2.90513e+06 |
+| raman_cm-1_234 | 3794 | 13852 | 81519.2 | -33.8892 | 2.90474e+06 |
+| raman_cm-1_236 | 3794 | 13928.8 | 81535.3 | -22.5992 | 2.90845e+06 |
+| raman_cm-1_238 | 3794 | 14020.2 | 81391.5 | -36.0122 | 2.90933e+06 |
+| raman_cm-1_240 | 3794 | 14053.3 | 81292.8 | -36.4076 | 2.9102e+06 |
+| raman_cm-1_242 | 3794 | 13923 | 81061.2 | -21.0476 | 2.90774e+06 |
+| raman_cm-1_244 | 3794 | 13770 | 80878.2 | -17.3879 | 2.91027e+06 |
+| raman_cm-1_246 | 3794 | 13682.7 | 80583.3 | -23.3599 | 2.90736e+06 |
+| raman_cm-1_248 | 3794 | 13658 | 80308.8 | -20.679 | 2.91011e+06 |
+| raman_cm-1_250 | 3794 | 13666.1 | 79905.7 | -30.527 | 2.90758e+06 |
+| raman_cm-1_252 | 3794 | 13698.3 | 79455.7 | -25.6736 | 2.90652e+06 |
+| raman_cm-1_254 | 3794 | 13750.2 | 78979.9 | -33.35 | 2.90622e+06 |
+| raman_cm-1_256 | 3794 | 13809.5 | 78494.6 | -25.6188 | 2.9051e+06 |
+| raman_cm-1_258 | 3794 | 13874.6 | 78066.8 | -20.9749 | 2.90703e+06 |
+| raman_cm-1_260 | 3794 | 13924.7 | 77654 | -21.9104 | 2.90882e+06 |
+| raman_cm-1_262 | 3794 | 13912.8 | 77252.6 | -23.1318 | 2.90959e+06 |
+| raman_cm-1_264 | 3794 | 13966.3 | 76882 | -18.5245 | 2.90902e+06 |
+| raman_cm-1_266 | 3794 | 14087.8 | 76555.9 | -33.8995 | 2.90817e+06 |
+| raman_cm-1_268 | 3794 | 14122.5 | 76186.3 | -31.0277 | 2.90555e+06 |
+| raman_cm-1_270 | 3794 | 13932 | 75882.6 | -38.7746 | 2.90845e+06 |
+| raman_cm-1_272 | 3794 | 13743.3 | 75560.1 | -28.6081 | 2.90548e+06 |
+| raman_cm-1_274 | 3794 | 13659 | 75293.4 | -18.5425 | 2.90283e+06 |
+| raman_cm-1_276 | 3794 | 13634.2 | 75131 | -14.8136 | 2.90311e+06 |
+| raman_cm-1_278 | 3794 | 13629.8 | 75012.9 | -17.4129 | 2.90395e+06 |
+| raman_cm-1_280 | 3794 | 13694.5 | 74887.7 | -13.2195 | 2.90214e+06 |
+| raman_cm-1_282 | 3794 | 13864.8 | 74791.6 | -38.969 | 2.89814e+06 |
+| raman_cm-1_284 | 3794 | 14110.9 | 74844.9 | -24.2144 | 2.90099e+06 |
+| raman_cm-1_286 | 3794 | 14363.5 | 74797.9 | -35.6063 | 2.89858e+06 |
+| raman_cm-1_288 | 3794 | 14444.5 | 74727.6 | -27.4841 | 2.89678e+06 |
+| raman_cm-1_290 | 3794 | 14451.3 | 74679.2 | -21.4638 | 2.89637e+06 |
+| raman_cm-1_292 | 3794 | 14376.8 | 74642.4 | -28.5558 | 2.89599e+06 |
+| raman_cm-1_294 | 3794 | 14181.6 | 74494.4 | -32.6458 | 2.8908e+06 |
+| raman_cm-1_296 | 3794 | 13931.1 | 74432.4 | -21.5798 | 2.89255e+06 |
+| raman_cm-1_298 | 3794 | 13683.9 | 74326.7 | -38.7054 | 2.89136e+06 |
+| raman_cm-1_300 | 3794 | 13502.8 | 74244.7 | -20.9103 | 2.89047e+06 |
+| raman_cm-1_302 | 3794 | 13396.4 | 74153.9 | -12.0178 | 2.88984e+06 |
+| raman_cm-1_304 | 3794 | 13344.7 | 74109.9 | -32.176 | 2.89058e+06 |
+| raman_cm-1_306 | 3794 | 13328 | 74045.4 | -22.6776 | 2.88901e+06 |
+| raman_cm-1_308 | 3794 | 13317.8 | 73998.7 | -19.4695 | 2.88998e+06 |
+| raman_cm-1_310 | 3794 | 13326.3 | 73963.3 | -26.1543 | 2.88974e+06 |
+| raman_cm-1_312 | 3794 | 13396 | 73930.6 | -15.8073 | 2.88716e+06 |
+| raman_cm-1_314 | 3794 | 13533.8 | 73908.5 | -9.95121 | 2.88659e+06 |
+| raman_cm-1_316 | 3794 | 13730.9 | 73905.4 | -41.0569 | 2.88456e+06 |
+| raman_cm-1_318 | 3794 | 13957.9 | 73902.3 | -10.4736 | 2.88156e+06 |
 
 (391 more rows not shown)
 
@@ -532,16 +566,16 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | column | rank | value | count | pct |
 |---|---|---|---|---|
-| species | 1 | Diopside | 180 | 8.05 |
-| species | 2 | Fluorapatite | 127 | 5.68 |
-| species | 3 | Epidote | 125 | 5.59 |
-| species | 4 | Beryl | 121 | 5.41 |
-| species | 5 | Albite | 115 | 5.14 |
-| specimen | 1 | R050253 | 27 | 1.21 |
-| specimen | 2 | R050104 | 27 | 1.21 |
-| specimen | 3 | R040068 | 27 | 1.21 |
-| specimen | 4 | R040059 | 27 | 1.21 |
-| specimen | 5 | R040129 | 27 | 1.21 |
+| species | 1 | Diopside | 180 | 4.74 |
+| species | 2 | Axinite-(Fe) | 157 | 4.14 |
+| species | 3 | Fluorapatite | 127 | 3.35 |
+| species | 4 | Epidote | 125 | 3.29 |
+| species | 5 | Beryl | 121 | 3.19 |
+| specimen | 1 | R040129 | 27 | 0.71 |
+| specimen | 2 | R040068 | 27 | 0.71 |
+| specimen | 3 | R050402 | 27 | 0.71 |
+| specimen | 4 | R050193 | 27 | 0.71 |
+| specimen | 5 | R050253 | 27 | 0.71 |
 
 ## Build
 

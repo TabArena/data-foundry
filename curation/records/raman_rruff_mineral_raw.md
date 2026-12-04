@@ -60,25 +60,27 @@ CC (2026-11-25, Andrej): `TBD -> 2nd Tier` becomes `TBD -> Yes`, to be built fro
 
 ## Review
 
-**Outcome:** added, with one question of size left. Rebuilt from rruff.info as the record asked: the archives
-carry the RRUFF accession number in every file name, so the specimen key a grouped split needs is recovered and the
-condition on the `TBD -> Yes` line is met. As it stands the task is 2,236 raw spectra of 359 specimens over 32
-species, the specimen being the physical sample RRUFF accessioned rather than one of the names it was measured
-under, and the spectrum is all a model reads. The task is strong — an untuned linear model reaches macro AUC 0.950
-and log_loss 1.436 against a dummy's 3.418, beating it on every split, with a clear spread between model families
-(linear - random forest +0.134) and no single band carrying it (macro AUC 0.613). The grouped split costs what it
-should rather than hiding a leak: ROC AUC 0.977 on IID folds against 0.946 on grouped ones, and the signal across
-specimens is significant (permutation p = 0.010). 0 errors and 0 warnings from the bundle checks. The question left
-is the threshold: counted on physical specimens, eight leaves fewer classes than the published cut this rebuild was
-meant to beat (issue 9).
+**Outcome:** added. Rebuilt from rruff.info as the record asked: the archives carry the RRUFF accession number in
+every file name, so the specimen key a grouped split needs is recovered and the condition on the `TBD -> Yes` line
+is met. The task is 3,794 raw spectra of 608 specimens over 75 species — against RamanBench's 1,162 spectra and 79
+species with no specimen id at all — the specimen being the physical sample RRUFF accessioned rather than one of
+the names it was measured under, and the spectrum is all a model reads. It is strong: an untuned linear model
+reaches macro AUC 0.933 and log_loss 1.893 against a dummy's 4.186, beating it on every split, with a wide spread
+between model families (linear - random forest +0.327) and no single band carrying it (macro AUC 0.584). The
+grouped split costs what it should rather than hiding a leak: ROC AUC 0.960 on IID folds against 0.909 on grouped
+ones, a gap of 0.052. 0 errors from the bundle checks; the one warning is the stratification that 75 classes bring,
+which is inherent to a target this wide. What the width costs is per-class thinness: the smallest class scores 1 row in a test fold and 41 of the
+75 score fewer than 5, which is issue 10 — the one thing open, and open because the estimate I gave for it when
+the rung was chosen was wrong.
 
-**Main points:** Issues 1 to 8 are settled by the curator's marks of 2026-12-03, and the dataset is rebuilt twice
-on them: once at the threshold of eight specimens, and again with the laser column dropped (issue 5) and the group
-key cut back to the accession number (issue 7), which is the build the numbers above describe. Those two together
-make the task much smaller, and issue 9 is the one thing left: counted on physical specimens the threshold of eight
-leaves 32 species, under RamanBench's 79, so the rung wants choosing with the ladder in front of it. The probes
-still raise `few_minority` (the smallest class in a test fold is 3 rows) and, on row order, `sorted_by_target` and
-`class_block_drift`, which the build's sort by specimen produces and no split uses. No review panel has run yet. No review panel has run yet.
+**Main points:** Issues 1 to 9 are settled by the curator's marks of 2026-12-03 and 2026-12-04, and the dataset
+is rebuilt three times on them: at the threshold of eight specimens, then with the laser column dropped (issue 5)
+and the group key cut back to the accession number (issue 7), then at five specimens (issue 9), which is the build
+the numbers above describe. Issue 10 is the one open item and it corrects me: the ladder that the rung was chosen
+on said the thinnest classes would score about 3 rows, and the measured number at this rung is 1 row with 41 of 75
+classes under 5. The rung stands unless that changes the curator's mind; the alternatives and what each costs are
+in the issue. The probes also raise, on row order, `sorted_by_target` and `class_block_drift`, which the build's
+sort by specimen produces and no split uses. No review panel has run yet. No review panel has run yet.
 
 **Issues for Andrej and Lennart:**
 
@@ -414,9 +416,68 @@ still raise `few_minority` (the smallest class in a test fold is 3 rows) and, on
      one already accepted at A. Whichever rung you pick I rebuild and re-probe it, since every number above the
      ladder is measured on A.
 
+   **Andrej (2026-12-04, change):** Option B: >= 5.
+
+   **Resolved (2026-12-04, Andrej):** B. `MIN_SPECIMENS` is 5 and the task is 3,794 spectra of 608 specimens over
+   75 species, against RamanBench's 1,162 spectra and 79 species, now with the specimen ids a grouped split needs.
+   `dataset check` is clean but for the stratification warning that 75 classes bring, which is inherent to a target
+   of this width (the column stratified on is the target itself) and is proposed for acceptance rather than fixed.
+
+   One correction to the table above: the per-class floor at this rung is thinner than I wrote. The option said
+   "the thinnest classes fall to about 3 rows in a test fold", which I read off the minimum rows per species; the
+   grouped folds do not divide a species' rows evenly, and the probe on the rebuilt task measures the thinnest
+   class at **1 row**, with 41 of the 75 classes under 5. At `>= 8` the same probe measured 3 rows and 4 such
+   classes. The flag `few_minority` therefore stands at this rung rather than being taken out of the thinnest
+   range, and it is a property of the rung, not of the data. It is proposed for acceptance on the ground that a
+   reference library really is this uneven and the declared metric weighs rows rather than classes, so a class with
+   one scored row contributes one row's loss. Issue 10 puts the choice back with the measured numbers.
+
    [^9-thin]: **TP-5** and **TP-8** (Should): a class needs enough scored rows in a test fold for its score to mean
      anything.
 
    **Notes for the AI:** the rung is `MIN_SPECIMENS` in the definition; changing it moves the counts in the task
    summary, the metric reason, the curation comments and the time basis, and the task and group probes have to run
    again.
+
+10. **At five specimens a class can be scored on one row. Accept that, or move the rung?**
+
+   * **Problem:**
+     - The ladder in issue 9 estimated "about 3 rows in a test fold" for the thinnest classes at `>= 5`; the probe
+       on the rebuilt task measures 1 row, and 41 of the 75 classes score fewer than 5.
+     - The estimate was mine and it was wrong: it divided a species' rows by the number of folds, but the folds
+       hold out whole specimens, so a species with five specimens can put one specimen with one spectrum in a fold.
+     - The rung was chosen partly on that estimate, so the choice is worth making again against what is measured.
+   * **Evidence:** both rows below are from the task probe on the built data, 30 of 60 splits.
+
+     | rung | species | rows | smallest class in a test fold | classes under 5 rows |
+     |---|---|---|---|---|
+     | >= 5 (implemented) | 75 | 3,794 | 1 | 41 of 75 |
+     | >= 8 | 32 | 2,236 | 3 | 4 of 32 |
+
+     The task itself holds up at the thinner rung: an untuned linear model reaches macro AUC 0.933 and log_loss
+     1.893 against a dummy's 4.186, beating it on every split, and the spread between families is wider than before
+     (linear - random forest +0.327).
+   * **Effect on the task:** the declared metric is `log_loss` over rows, so a class scored on one row contributes
+     one row's loss and cannot swing the aggregate; what it cannot support is a per-class reading of the score, and
+     a reader comparing against RamanBench's macro-F1 would be doing exactly that[^10-thin].
+   * **Consistency:** `few_minority` is accepted elsewhere where the thin classes are a property of the source
+     rather than of our cut, and a reference library is uneven by nature; it is not accepted where our own filter
+     created the thinness.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep >= 5, accept the flag (implemented) | 75 species, 3,794 rows | the class count the rebuild was asked for; the aggregate metric is unaffected | 41 classes cannot carry a per-class score |
+     | B | >= 6 | 59 species, 3,451 rows | nearly the same rows for a quarter fewer classes | not measured; between the two rows above |
+     | C | Back to >= 8 | 32 species, 2,236 rows | every class scored on at least 3 rows | fewer classes than the published cut |
+
+   * **Recommendation:** A. The unevenness is the library's, not ours — the alternative is to keep cutting species
+     until the benchmark no longer resembles the search a mineralogist actually runs — and the declared metric is
+     row-weighted, so the thin classes are reported rather than amplified. If the per-class reading matters more
+     than the class count, C is the honest version of that preference; B I would have to measure first.
+
+   [^10-thin]: **TP-5** and **TP-8** (Should): a class needs enough scored rows in a test fold for its score to
+     mean anything.
+
+   **Notes for the AI:** on B, set `MIN_SPECIMENS` to 6, rebuild, re-run the task and group probes and move the
+   counts in the task summary, the metric reason, the curation comments and the time basis.
