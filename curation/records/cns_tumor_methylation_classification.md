@@ -12,6 +12,7 @@ decision_markers:
 - Needs extensive data wrangling
 - Class-dependent Recording
 - Selection Bias
+- Outdated
 tags:
 - AI-Filled (Verify)
 - Many features
@@ -65,6 +66,8 @@ CC (2026-12-03, Andrej): the reference set is marked `Selection Bias`: re-review
 CC (2026-12-03, Andrej): the split's basis is a tumour from a centre the data does not hold: random, forced from the tissue source, which cannot be held out with every diagnosis present (review issue 5, change, b).
 CC (2026-12-03, Andrej): the tissue material stays a feature, with the `Class-dependent Recording` marker (review issue 6, ok, a).
 CC (2026-12-03, Andrej): age, sex and the location's compartment from the source's case list ship as inputs, blanks as missing; whether to harmonise the blanks is issue 11 (review issue 8, change, b).
+
+CC (2026-12-04, Andrej): `Outdated` added as a note: the diagnoses follow WHO 2016, which WHO 2021 (CNS5) replaced, renaming several entities and defining some types by their methylation profile; the task stays (review issue 10, change, b).
 
 **Assessment (AI, 2026-11-08):** distinct from sarcoma_methylation_classification although 40 arrays are in both (35 of GSE90496, 5 of GSE109379): a CNS tumour classifier (91 classes) against a sarcoma classifier (65 classes), two tasks of one source line (PROV-7). /add-dataset decides whether the shared arrays leave one.
 
@@ -165,6 +168,12 @@ CC (2026-12-03, Andrej): age, sex and the location's compartment from the source
      | b3 | Keep the mapping only | `FAMILY` in the definition, documented in the curation notes | nothing waits | no benchmark can score by family from the frame |
 
    * **Recommendation (2026-12-03):** b1, with the framework change as its own PR. **Decision:** b1, b2 or b3?
+
+   **Andrej (2026-12-03, change):** the page mark, without a note, after the answer above.
+
+   **Answer (AI, 2026-12-04):** a change mark without a note does not say which of b1, b2 and b3 it takes, so the issue
+   stays open. b1 (recommended) needs a framework change in its own PR first; nothing in this dataset changes until
+   then.
 
 
 3. **Accept the check's warning about stratifying by the 91 classes?**
@@ -384,6 +393,12 @@ CC (2026-12-03, Andrej): age, sex and the location's compartment from the source
      | b | Add `Outdated` as a note | the marker, naming WHO 2021 as what replaced the vocabulary | says plainly what a newer task would use | none found |
 
    * **Recommendation:** b, as `Outdated` is a note on a kept dataset when today's task would use other labels[^sel18_10]. **Decision:** a or b?
+
+   **Andrej (2026-12-04, change):** Option b: Add Outdated as a note.
+
+   **Resolved (2026-12-04, Andrej):** change, b. The record carries the `Outdated` marker; `dataset.py`'s curation notes
+   gain an Outdated note naming WHO 2021 (CNS5) as what replaced the WHO 2016 vocabulary; the fit reason already names
+   it. Nothing in the data changes. The record has the CC line.
 
    [^sel18_10]: **SEL-18** (Should): `Outdated` alone does not leave a dataset; on a kept one it is a note, and the
      record names what replaced it.
