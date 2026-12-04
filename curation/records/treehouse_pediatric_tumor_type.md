@@ -10,6 +10,7 @@ suggestion: 'Yes'
 priority: 3
 decision_markers:
 - Class-dependent Recording
+- Selection Bias
 tags:
 - AI-Filled (Verify)
 - 'Samples: No Time Dimension'
@@ -67,6 +68,10 @@ CC (2026-12-03, Andrej): the split holds out hospitals: the research studies (TA
 
 CC (2026-12-03, Andrej): the split's declared basis is a tumour from a hospital the model has not seen, tested by the held-out partner hospitals (`UnseenGroup`); the walk's leaf, units held out with the other place untested, is listed as a departure in the split tree (review issue 7, c).
 
+CC (2026-12-04, Andrej): `Selection Bias` is added: the model answers one of 27 common classes, the class floor drops 28% of the partner hospitals' tumours, and every label is settled; the label's source is stated as the descriptor gives it (review issue 6, b).
+
+CC (2026-12-04, Andrej): the use case names the tumour as sent by a hospital the model has not seen, as the split tests it (chat).
+
 CC (2026-12-03, Andrej): the compendium is typed as experimental results, banked tumour specimens without dates (review issue 5, ok, a).
 
 CC (2026-12-03, Andrej): the record carries `Class-dependent Recording`, and all 27 classes stay, also those one study holds alone or almost alone (review issue 8, change, b).
@@ -74,6 +79,8 @@ CC (2026-12-03, Andrej): the record carries `Class-dependent Recording`, and all
 **Assessment (AI, 2026-11-08):** distinct from tcga_pancancer_tumor_type (PROV-7): only the paediatric cut ships (3,477 datasets, 366 of them TCGA tumours); the whole compendium would be a version of the TCGA task (PROV-6).
 
 **Assessment (AI, 2026-12-03):** `Class-dependent Recording` added (review issue 8, b). Fixed: the TPM written precision of TCGA and TARGET (every TPM on RSEM's grid) and the age's precision by study, and age and sex, whose missingness marked St. Jude's two classes, are dropped (issue 2). Kept with a note: the study's trace in the expression (within a diagnosis the study separates at median ROC AUC 0.97) and 11 of the 27 classes taken 90% or more from one study; on the expression alone a study's rows of shared classes lean towards its own classes by at most 0.006 (St. Jude), apart from THR11's 12 gliomas (0.11 against 0.014 towards the dysembryoplastic neuroepithelial tumour).
+
+**Assessment (AI, 2026-12-04):** `Selection Bias` added (review issue 6, b). The class floor drops 116 of the 416 partner-hospital datasets (28%, 58 diagnoses, open ones such as `sarcoma` and `acute leukemia` among them) against 95 of the 3,061 research datasets (3%); 2,368 of the 3,256 shipped datasets come from TARGET, St. Jude and TCGA; every label is settled. A linear model's log loss is 0.116 on the research tumours and 0.443 on the partners' under a split by patient; the shipped split scores the partners only (task probe 0.492 to 0.808).
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (every TPM rounded alike, LEAK-13; the five THR49 second deposits dropped, SPLIT-24; both applied); disputed: SPLIT-1/SPLIT-23/LEAK-39 (patient vs study split), LEAK-15/USE-6 (age and sex missing by study), USE-5/TP-7 (AMKL beside AML), TP-3/CLEAN-22 (width); for the curator: issues 1-4. Priority 3: gap +, use case 0, source +, shape +, risk - (multiclass is thin; a tumour board's diagnosis, fit approximate; a Scientific Data descriptor with a GEO deposit; 3,256 rows x 54,573 features, grouped; diagnosis entangled with the study).
 
@@ -85,7 +92,7 @@ CC (2026-12-03, Andrej): the record carries `Class-dependent Recording`, and all
 The panel's two fixes are applied. Every expression value is now rounded the same way. Our first fix had rounded only TCGA's and TARGET's values, which left them with more written decimals than the other studies, a mark of the source study that a model could read. And the five second deposits (THR49) of NCI sarcoma tumours, linked to their first deposit by similarity only, are dropped: 5 of 3,261 datasets, 3,256 remain. The scores
 are no longer optimistic for a new hospital: the partner hospitals are held out (issue 1, D).
 
-**Main points:** (partner hospitals held out, declared as `UnseenGroup`, age and sex dropped and every gene kept, the `Class-dependent Recording` marker with all 27 classes, typed as experimental results, decided 2026-12-03; acute megakaryoblastic leukaemia kept as a class beside acute myeloid leukaemia, decided 2026-12-02). Open: issues 6 and 9 (`Selection Bias` for settled diagnoses of research cohorts; the later samples whose diagnosis was already known, 228 with St. Jude's, answered 2026-12-03).
+**Main points:** (partner hospitals held out, declared as `UnseenGroup`, age and sex dropped and every gene kept, the `Class-dependent Recording` marker with all 27 classes, typed as experimental results, decided 2026-12-03; `Selection Bias` and the use case's sending hospital, decided 2026-12-04; acute megakaryoblastic leukaemia kept as a class beside acute myeloid leukaemia, decided 2026-12-02). Open: issue 9 (the later samples whose diagnosis was already known, 228 with St. Jude's, answered 2026-12-03).
 
 **Record judgment:** valid. A data descriptor in Scientific Data with a public GEO deposit, consistently processed
 RNA-seq from 37 studies; the paediatric cut is a task of its own beside `tcga_pancancer_tumor_type` (336 TCGA rows of
@@ -375,14 +382,18 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | a | Approximate fit, no marker (implemented) | `fit_reason` names settled diagnoses and the dropped rare ones | no change | the 28% of the partners' tumours the floor drops goes unmarked; departs from the two siblings |
-     | b | Add `Selection Bias` | the marker; an Assessment line with the counts above; `fit_reason` names the closed set of 27 classes and the label's source as the descriptor gives it | same as `tcga_pancancer_tumor_type` and `cns_tumor_methylation_classification`; names the gap | the task stays closed-world |
+     | a | Approximate fit, no marker | `fit_reason` names settled diagnoses and the dropped rare ones | no change | the 28% of the partners' tumours the floor drops goes unmarked; departs from the two siblings |
+     | b | Add `Selection Bias` (implemented) | the marker; an Assessment line with the counts above; `fit_reason` names the closed set of 27 classes and the label's source as the descriptor gives it | same as `tcga_pancancer_tumor_type` and `cns_tumor_methylation_classification`; names the gap | the task stays closed-world |
      | c | Retire like `lung_cancer` | `No (Retired)`, `No Good Target / Scientific Discovery` | no task scored on settled, common cases only | expression diagnosis is in clinical use and scores agreement with the work-up as such a classifier would; departs from the siblings |
      | d | b, plus an "other diagnosis" class | b, and the diagnoses below the floor kept as one class (211 datasets, 116 of them the partners') | the test asks the open question a clinic has | a class of 84 unrelated diagnoses has no convention (TP-7) and no biology of its own; every sibling ships closed classes |
 
    * **Recommendation:** b; a concern flag that leaves the verdict, decided as the two siblings were; the corrected label source goes into `fit_reason` and the curation notes either way. **Decision:** a, b, c or d?
 
    **Notes for the AI:** on b, add `Selection Bias` to `decision_markers`, an Assessment line (the floor drops 116 of 416 partner datasets and 95 of 3,061 research ones; 2,368 of 3,256 from TARGET, St. Jude and TCGA; the log losses above), a clause in `fit_reason` (27 common classes, settled labels) and the label-source sentence in the curation notes, a CC line. On c, `No (Retired)` with the marker and a CC line, `v2_path` cleared, the folder removed. On d, b plus an `other diagnosis` class in `_clean` from the diagnoses below the floor; re-run `dataset check` and the task probe.
+
+   **Andrej (2026-12-04, chat):** b.
+
+   **Resolved (2026-12-04, Andrej):** b. Record: `Selection Bias` in `decision_markers`, an Assessment line with the counts and log losses, a CC line. dataset.py: `fit_reason` names the 27 common classes and the 28% of the partners' tumours the floor drops; the target bullet of the curation notes gives the label's source as the descriptor states it and the floor's drop by hospital type; the use case names the sending hospital (chat, same day). No rows, classes or splits change.
 
    [^sb6]: **Selection bias** (selection.md, Patterns; Andrej, 2026-10-20): rows not drawn from the population the use
      case predicts for, such as only typical or confirmed cases (`sarcoma`), are marked `Selection Bias`; the verdict is

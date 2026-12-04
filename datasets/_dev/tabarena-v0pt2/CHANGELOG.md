@@ -40,6 +40,14 @@
   `01a24b30-39b5-7d74-9c37-5f3ed9ad7211`; `dataset build` 0 errors, 0 warnings, 1 info
   (`splits_feature_rare_rate_shift`, a check newer than the last build).
 
+## 2026-12-04, `treehouse_pediatric_tumor_type`: `Selection Bias` marker, use case names the sending hospital (no container built)
+
+- Marker (Andrej, review issue 6, b): the class floor drops 116 of the 416 partner-hospital datasets (28%) against 95
+  of the 3,061 research datasets (3%), and every label is settled. `fit_reason` names the 27 common classes; the
+  curation notes give the label's source as the descriptor states it.
+- Use case: the tumour is sent by a hospital the model has not seen, as the split tests it.
+- No rows, classes or splits change.
+
 ## 2026-12-03, `treehouse_pediatric_tumor_type`: partner hospitals held out (no container built)
 
 - Split (Andrej, review issue 1, D): one repeat of five splits instead of 10 x 3 grouped by patient. The research
