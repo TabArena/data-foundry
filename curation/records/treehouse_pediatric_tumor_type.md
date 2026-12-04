@@ -76,6 +76,8 @@ CC (2026-12-03, Andrej): the compendium is typed as experimental results, banked
 
 CC (2026-12-03, Andrej): the record carries `Class-dependent Recording`, and all 27 classes stay, also those one study holds alone or almost alone (review issue 8, change, b).
 
+CC (2026-12-04, Andrej): the 228 samples the source names as taken after the diagnosis (TARGET recurrent and post-treatment 02/04/40/41/42, TCGA recurrent 02, St. Jude relapse `_R` and autopsy `_A`) are dropped, as their label was known before the expression was recorded (SEL-7); 3,028 datasets of 2,935 patients remain (review issue 9, change, d).
+
 **Assessment (AI, 2026-11-08):** distinct from tcga_pancancer_tumor_type (PROV-7): only the paediatric cut ships (3,477 datasets, 366 of them TCGA tumours); the whole compendium would be a version of the TCGA task (PROV-6).
 
 **Assessment (AI, 2026-12-03):** `Class-dependent Recording` added (review issue 8, b). Fixed: the TPM written precision of TCGA and TARGET (every TPM on RSEM's grid) and the age's precision by study, and age and sex, whose missingness marked St. Jude's two classes, are dropped (issue 2). Kept with a note: the study's trace in the expression (within a diagnosis the study separates at median ROC AUC 0.97) and 11 of the 27 classes taken 90% or more from one study; on the expression alone a study's rows of shared classes lean towards its own classes by at most 0.006 (St. Jude), apart from THR11's 12 gliomas (0.11 against 0.014 towards the dysembryoplastic neuroepithelial tumour).
@@ -580,6 +582,17 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
    - Earlier answer: the Background's "the other studies give no sample type" was wrong for St. Jude; option b drops only the barcoded 155, so it leaves 73 named later samples in.
 
    **Recommendation:** d: drop every later sample the source names (228), as the rule asks for the named group and the measurements show these rows follow a shifted relation for the leukaemias; keeping them gives the scored task nothing measurable (-0.004, SE 0.006). b if only the barcoded group is to be dropped. **Decision:** a, b, c or d?
+
+   **Andrej (2026-12-04):** Agree.
+
+   **Resolved (2026-12-04, Andrej):** change, d (his agreement with the answer's recommendation): every later sample
+   the source names is dropped. `dataset.py`: `later_sample` marks TARGET's sample types 02, 04, 40, 41 and 42, TCGA's 02
+   and, outside TARGET and TCGA, St. Jude sample ids ending `_R` or `_A`; `shipped_cut` drops them before the class
+   floor (229, one of them in a class below the floor, so 228 leave the shipped frame). 3,028 datasets of 2,935 patients
+   remain in 27 classes (none below the floor); the research programmes train with 2,728, the 300 scored partner
+   datasets are unchanged. The row text, the changes, the class shares (ALL 27%, AML 13%, glioma 10%), the grouping
+   text (no "relapse"), the splits comment, the accepted never-tested warning and a curation-notes bullet follow. The
+   record has the CC line.
 
 **Review panel:** ship after changes (mediator). Full panel; the rebuttal round was skipped because the advocate's and the critic's briefs converged. Claim audit: no claim refuted. Column audit: one cleaning fix, the precision mark left by the TPM rounding (applied). After the fix, 98% of the positive values of every study are written with 15 or more decimals (the direct count). The leak probe's format check still scores macro ROC AUC 0.975 (0.978 before), but it counts at most 8 decimals, so it reads which genes are zero, which is expression, not the mark. Split audit: right with notes (patient split, optimism stated). Task gamer: barely gameable (formats about 0.002 log loss). Blind review: include with changes (finds it near-trivial and too wide; issue 4). Applied with no decision: every TPM rounded alike, the five THR49 second deposits dropped, the near pairs checked by id noted, diagnosis from scratch named in the fit, the Comitani et al. metrics re-read (fallback kept). Disputed and handed over: the split (issue 1), age and sex missingness (issue 2), the AMKL class (issue 3), width (issue 4). The panel's reports below predate the drop (3,261 datasets; 3,256 after it).
 
