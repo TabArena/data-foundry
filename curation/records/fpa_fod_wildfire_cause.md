@@ -117,8 +117,9 @@ Weighed: size +, gap +, source +, use case 0, risk − (about half of each test 
 horizon (H) and issues 5 and 6 (the benchmark's train sample of the newest million fires; the three newest years as
 test windows). Recheck (2026-12-01, for Andrej): issues 7, 8 and 9 (the protocol line on counts over all rows; the
 discovery hour's and the county's missingness that differs by cause); the check's short-December warning goes with the
-horizon (H). Open (2026-12-04): issue 10, the gap of the cause's delay under the amended rule on late labels (no gap as
-signed off; recommended: 12 months, which keeps every window above the training floor).
+horizon (H). Open (2026-12-04): issue 10, how a refit sees only known causes (no gap as signed off; training only on fires
+whose final report was approved before the window is not feasible, since state and local reports carry no approval
+date; recommended: a 3-month gap).
 
 **Horizon:**
 
@@ -577,68 +578,104 @@ signed off; recommended: 12 months, which keeps every window above the training 
 
    [^p9-l10]: **LEAK-10** (Must): every feature has to have existed at the prediction time of its row.
 
-10. **Leave a gap of the cause's delay before each test window, and how long: 3, 6 or 12 months?**
+10. **How does a refit at each window's start see only causes already known: train on the fires whose final report was approved before the window (e), or a fixed gap (3, 6 or 12 months)?**
 
-   * **Raised (AI, 2026-12-04):** the rule on late labels, amended since the split was signed off (2026-12-03, "no gap"), asks every dataset's review to raise its gap: a model refit at a window's start learns only from fires whose cause is known by then[^p10-s10].
+   * **Raised (AI, 2026-12-04):** the rule on late labels, amended since the split was signed off (2026-12-03, "no gap"), asks every dataset's review to raise its gap: a model refit at a window's start learns only from fires whose cause is known by then, and training only on the rows whose outcome is known by the window's start meets the rule without a further gap[^p10-s10]. Rewritten the same day after the curator asked to check option e first.
    * **Problem:**
-     - The cause is certified in the final fire report, and those reports are approved weeks to a year after discovery: of the 32,306 fires of 2020-2021 whose approval date the interagency system (IRWIN, as published by NIFC's WFIGS incident layer, read 2026-12-04) records, 43% were approved more than 3 months after discovery, 20% more than 6 months and 1.2% more than 12 (median 71 days). The definition trains each window on every fire up to the day before it, so its newest training fires carry causes a refit on 1 January would not yet have.
-     - Neither the FPA FOD nor its papers give a delay for the cause: the 7th edition's metadata takes the records of 2020-2024 "from IRWIN on 4/12/2022 and from InFORM thereafter", and Short (2014) and Pourmohamad et al. (2024) define no prediction task. When each fire's cause was determined is not in the release, so the delay is inferred from how the cause is made (evidence below).
-     - Every candidate gap keeps SPLIT-14's 50% floor (the smallest train share is 83.1%: 2022 with 12 months), so no later or fewer windows and no exception for the floor are needed[^p10-s14].
+     - The use case's decision (an investigator choosing where to look when a fire is discovered) learns from closed reports, and the cause is certified in the final fire report, approved weeks to years after discovery: of the 35,325 kept fires of 2021-2023 whose report InFORM records as approved, the approval came a median 75 days after discovery, 55.8% within 3 months, 80.7% within 6 and 96.2% within 12. The earlier figures (median 71 days, 57% within 3 months, 80% within 6, 98.8% within 12) came from the IRWIN copy of the approval date, which stops in early 2022 and so cut off the late approvals: the delays it gave were too short, not lower bounds.
+     - Option e is not feasible as asked: the approval date exists only where the final report goes through a certification step, so a missing date means "no approval step", not "not yet approved". Of the fires of the 12 months before each window, 23-28% carry an approval date (96.5-100% of the reports InFORM marks "Certified", at most 0.2% of those marked "Complete" or "Incomplete"); federal units carry it (USFS 97-100%, BLM 89-99%, NPS 92-99%, BIA 85-89%), state and local fires almost never (the 66-74% of the window's fires with no protecting agency in InFORM or not in it: 0.3-0.7%). Training only on approved fires would drop most state fires of the last year as never known, and the causes follow the agency: natural fires would be 35-44% of the last year's training fires instead of 14-16%, debris burning 17-25% instead of 40-44%, arson 2-5% instead of 10-11%.
+     - The retrospective use (attributing a cause to fires never solved) has no delay, since the closed history is all there, but the forward split tests the decision at discovery, so the gap applies.
+     - The delay depends little on the cause: median days from discovery to approval run from 53 (misuse of fire by a minor) to 99 (debris burning), 72 for natural fires, 77 for arson; the 90th percentile from 197 days (natural) to 393 (fireworks).
+     - Every candidate keeps SPLIT-14's 50% floor (the smallest train share is 83.1%: 2022 with 12 months), so no later or fewer windows and no exception for the floor are needed[^p10-s14].
    * **Background:** how the cause reaches the record.
      - The NWCG fire cause standard (PMS 910) files a fire whose investigation is open under the general cause "Undetermined", specific cause "Under investigation"; the definition leaves the undetermined fires out, so a fire still under investigation at a refit is not in its training data, and enters later with its cause.
-     - Federal reporting rules set the report after the fire is out: the National Park Service certifies each wildland fire report in InFORM "no later than ten (10) days after the incident has been declared out" (RM-18, chapter 11, 2023); fires are declared out a median of 3 to 4 days and at the 90th percentile 19 to 31 days after discovery (WFIGS, discovery years 2020-2025). The approvals the system records come later than that rule (median 55 days after the fire-out date, 2021).
+     - Federal reporting rules set the report after the fire is out: the National Park Service certifies each wildland fire report in InFORM "no later than ten (10) days after the incident has been declared out" (RM-18, chapter 11, 2023); fires are declared out a median of 3 to 4 days and at the 90th percentile 19 to 31 days after discovery (WFIGS, discovery years 2020-2025). The approvals InFORM records come later than that rule.
      - Investigations of large or contested fires run months: 7 months (Washington DNR's Babb Road fire), over 10 months (Creek Fire, closed as undetermined), 18 months (Marshall Fire, Eaton Fire), by press reports of the agencies' releases.
      - Containment gives a lower bound only: the report is closed after containment, which is the day of discovery for most fires (median 0 days; 99th percentile 27 days, natural fires 74 days, kept fires 2005-2024); 10 to 15 training fires per window were contained after the window began.
      - The release itself does not wait for late causes after its extraction: the 7th edition's 2,302,365 fires of 1992-2020 match the 6th edition's (2022 release) one to one, with 0 causes changed, so each year's causes are those of its extraction (the 2020 fires: IRWIN on 2022-04-12, 15 to 27 months after discovery).
-   * **Measurements:**
+     - The FPA FOD has no IRWIN id, but its record id of every interagency record is the incident's unique fire identifier with a prefix (`fpa_id` "IRW-2020-CACDD-010806", "INF-2021-CATNF-000732"), the key of the IRWIN and InFORM records (`UniqueFireIdentifier`). State and federal system records (the NASF state reports, 4,090 kept fires of 2021 and 12-24 a year after) carry no such key.
+   * **Measurements:** the kept fires linked by that key to NIFC's public InFORM fire occurrence layer (wildfires of 2019-2025, 616,403 records) and to IRWIN as WFIGS publishes it (393,651 records), both read 2026-12-04.
 
-     | Delay from discovery to the approved final fire report (WFIGS; reports with an approval date) | Fires | Within 1 month | Within 3 months | Within 6 months | Within 12 months | Median | 90th pct. | 99th pct. |
-     |---|---|---|---|---|---|---|---|---|
-     | discovered 2020 | 15,220 | 31.9% | 59.0% | 81.1% | 97.8% | 68 d | 237 d | 515 d |
-     | discovered 2021 | 17,086 | 29.6% | 55.0% | 78.7% | 99.7% | 75 d | 240 d | 320 d |
-     | discovered 2024 | 1,743 | 37.7% | 67.0% | 85.9% | 98.4% | 47 d | 199 d | 376 d |
-
-     The 2020-2021 approvals the layer holds end in early 2022, so their delays are lower bounds. The layer records an approval date for 46% of the 2020-2021 fires and under 10% of later years. By cause (2021-2024 approvals): arson median 54 days (37.5% over 3 months), lightning 62, debris burning 77-98, undetermined 115. By the record's last change, IRWIN records of 2021-2023 fires keep changing for a median 4 days, 41 days at the 75th percentile and 150 days at the 90th; the placeholder "Not investigated" marks 10.6% of fires under 3 months old and 0.5% of those 1-2 years old (snapshot 2026-12-04).
-
-     | Window | Gap | Train fires | Train share | Fires the gap leaves out | Training fires contained after the window began | Interagency (InFORM, IRWIN) share of training | Newest training day |
+     | Fires of the 12 months before the window | Fires | Interagency (InFORM) | Linked by the key | With an approval date | of the linked | Approved before the window | Approved after it |
      |---|---|---|---|---|---|---|---|
-     | 2024 | none (implemented) | 1,048,035 | 95.7% | 0 | 15 | 14.2% | 2023-12-31 |
-     | 2024 | 3 months | 1,039,980 | 95.0% | 8,055 | 1 | 13.6% | 2023-09-30 |
-     | 2024 | 6 months | 1,027,408 | 93.8% | 20,627 | 0 | 12.5% | 2023-06-30 |
-     | 2024 | 12 months | 1,003,104 | 91.6% | 44,931 | 0 | 10.4% | 2022-12-30 |
-     | 2023 | none (implemented) | 1,003,104 | 91.6% | 0 | 11 | 10.4% | 2022-12-30 |
-     | 2023 | 3 months | 995,061 | 90.9% | 8,043 | 3 | 9.7% | 2022-09-30 |
-     | 2023 | 6 months | 981,618 | 89.7% | 21,486 | 1 | 8.4% | 2022-06-30 |
-     | 2023 | 12 months | 953,494 | 87.1% | 49,610 | 0 | 5.7% | 2021-12-31 |
-     | 2022 | none (implemented) | 953,494 | 87.1% | 0 | 10 | 5.7% | 2021-12-31 |
-     | 2022 | 3 months | 947,588 | 86.6% | 5,906 | 4 | 5.3% | 2021-09-30 |
-     | 2022 | 6 months | 936,572 | 85.6% | 16,922 | 0 | 4.2% | 2021-06-30 |
-     | 2022 | 12 months | 909,856 | 83.1% | 43,638 | 0 | 1.7% | 2020-12-31 |
+     | 2021 (window 2022) | 43,638 | 90.6% | 90.6% | 28.2% | 31.1% | 21.5% | 6.7% |
+     | 2022 (window 2023) | 49,610 | 100.0% | 99.9% | 23.3% | 23.4% | 18.9% | 4.5% |
+     | 2023 (window 2024) | 44,931 | 100.0% | 84.3% | 25.4% | 30.2% | 20.5% | 5.0% |
 
-     Train share counts the 1,094,742 kept fires; the test windows (46,707, 44,931 and 49,610 fires) do not change.
+     The 2023 fires the key misses (15.7%) are interagency records the public layer does not serve under the same identifier; the 2021 ones are the NASF state reports.
 
-     | Release end (all records of a year, causes at extraction) | 2021 | 2022 | 2023 | 2024 |
-     |---|---|---|---|---|
-     | undetermined share, July-December | 18.7% | 25.1% | 33.3% | 30.1% |
-     | arson share of the named causes, Q4 | 13.8% | 15.7% | 14.5% | 11.9% |
-     | equipment share of the named causes, Q4 | 14.5% | 14.5% | 13.6% | 20.1% |
+     | Fires of the 12 months before the window, by cause | Approval date, 2021 | 2022 | 2023 |
+     |---|---|---|---|
+     | Firearms and explosives use | 93.1% | 95.3% | 97.0% |
+     | Natural | 72.9% | 64.0% | 61.5% |
+     | Fireworks | 52.1% | 49.3% | 34.6% |
+     | Recreation and ceremony | 35.9% | 27.6% | 33.2% |
+     | Power generation/transmission/distribution | 32.2% | 23.3% | 17.8% |
+     | Equipment and vehicle use | 27.6% | 23.9% | 21.9% |
+     | Railroad operations and maintenance | 29.3% | 22.7% | 24.1% |
+     | Misuse of fire by a minor | 10.5% | 20.7% | 20.9% |
+     | Smoking | 11.1% | 12.7% | 16.3% |
+     | Debris and open burning | 13.6% | 10.7% | 15.0% |
+     | Arson/incendiarism | 6.6% | 13.8% | 13.6% |
 
-     The newest months show no rise of the undetermined share (2024 below 2023); the release is dated 15 June 2026 (FPA_FOD_20260615), and when its InFORM records were extracted is not stated. The final labels the release holds are no reason to skip the gap (the rule): at a refit on 1 January the late-closing fires of the autumn are not there yet.
-   * **Effect on the task:** with no gap, the train side holds the fires of the last months before the window with the causes the release recorded later; a refit on 1 January would have had many of them without an approved report, or undetermined and so left out. A gap removes 1-5% of each train side and, at 12 months, the year before each window (for 2022 most of the first InFORM year: interagency training share 5.7% → 1.7%).
+     | Delay from discovery to the approved final report (InFORM, linked kept fires) | Fires | Within 1 month | Within 3 months | Within 6 months | Within 12 months | Median | 90th pct. | 99th pct. |
+     |---|---|---|---|---|---|---|---|---|
+     | discovered 2020 | 11,425 | 32.9% | 59.1% | 80.6% | 97.5% | 67 d | 239 d | 565 d |
+     | discovered 2021 | 12,315 | 30.5% | 55.4% | 78.5% | 97.4% | 73 d | 247 d | 931 d |
+     | discovered 2022 | 11,582 | 27.4% | 56.4% | 81.7% | 94.9% | 75 d | 249 d | 1,559 d |
+     | discovered 2023 | 11,428 | 25.2% | 55.5% | 82.1% | 96.2% | 78 d | 239 d | 1,187 d |
+
+     Approval dates by quarter of approval: the IRWIN copy holds 4,641 in the first quarter of 2022, none in the next two, 154 in the fourth and almost none until 2024 (a few hundred a quarter since); InFORM holds 15,000 to 20,000 a year throughout 2022-2025. The stop in early 2022 is missing data (IRWIN no longer receives the approval since the reports moved to InFORM), not a real end of approvals.
+
+     | Window | Training rule | Train fires | Train share | Fires removed | Interagency share of training | Newest training day |
+     |---|---|---|---|---|---|---|
+     | 2022 | a: no gap (implemented) | 953,494 | 87.1% | 0 | 5.7% | 2021-12-31 |
+     | 2022 | b: 3 months | 947,588 | 86.6% | 5,906 | 5.3% | 2021-09-30 |
+     | 2022 | c: 6 months | 936,572 | 85.6% | 16,922 | 4.2% | 2021-06-30 |
+     | 2022 | d: 12 months | 909,856 | 83.1% | 43,638 | 1.7% | 2020-12-31 |
+     | 2022 | e: approved before the window | 919,228 | 84.0% | 34,266 | 2.7% | 2021-12-26 |
+     | 2022 | e, a 3-month gap where no approval date | 945,280 | 86.3% | 8,214 | 5.0% | 2021-12-26 |
+     | 2023 | a: no gap (implemented) | 1,003,104 | 91.6% | 0 | 10.4% | 2022-12-30 |
+     | 2023 | b: 3 months | 995,061 | 90.9% | 8,043 | 9.7% | 2022-09-30 |
+     | 2023 | c: 6 months | 981,618 | 89.7% | 21,486 | 8.4% | 2022-06-30 |
+     | 2023 | d: 12 months | 953,494 | 87.1% | 49,610 | 5.7% | 2021-12-31 |
+     | 2023 | e: approved before the window | 962,866 | 88.0% | 40,238 | 6.7% | 2022-12-28 |
+     | 2023 | e, a 3-month gap where no approval date | 993,861 | 90.8% | 9,243 | 9.6% | 2022-12-28 |
+     | 2024 | a: no gap (implemented) | 1,048,035 | 95.7% | 0 | 14.2% | 2023-12-31 |
+     | 2024 | b: 3 months | 1,039,980 | 95.0% | 8,055 | 13.6% | 2023-09-30 |
+     | 2024 | c: 6 months | 1,027,408 | 93.8% | 20,627 | 12.5% | 2023-06-30 |
+     | 2024 | d: 12 months | 1,003,104 | 91.6% | 44,931 | 10.4% | 2022-12-30 |
+     | 2024 | e: approved before the window | 1,012,306 | 92.5% | 35,729 | 11.2% | 2023-12-27 |
+     | 2024 | e, a 3-month gap where no approval date | 1,038,558 | 94.9% | 9,477 | 13.5% | 2023-12-27 |
+
+     Rule e treats fires discovered more than 12 months before the window as closed and keeps a fire of the last 12 months only when its report was approved before the window. Train share counts the 1,094,742 kept fires; the test windows (49,610, 44,931 and 46,707 fires for 2022, 2023, 2024) do not change.
+
+     | Cause shares among the fires of the 12 months before the window | 2021: all | kept by e | removed by e | removed by b | 2022: all | kept by e | removed by e | removed by b | 2023: all | kept by e | removed by e | removed by b |
+     |---|---|---|---|---|---|---|---|---|---|---|---|---|
+     | Debris and open burning | 39.8% | 17.1% | 46.0% | 49.2% | 44.3% | 20.3% | 49.9% | 50.7% | 41.1% | 25.4% | 45.2% | 54.1% |
+     | Natural | 16.0% | 43.7% | 8.4% | 2.5% | 14.3% | 39.6% | 8.4% | 2.9% | 15.4% | 35.1% | 10.3% | 2.8% |
+     | Equipment and vehicle use | 13.1% | 12.7% | 13.2% | 14.5% | 13.2% | 13.5% | 13.2% | 14.5% | 14.6% | 12.8% | 15.1% | 13.6% |
+     | Arson/incendiarism | 10.5% | 2.1% | 12.8% | 13.8% | 10.6% | 5.4% | 11.8% | 15.7% | 10.0% | 5.1% | 11.3% | 14.5% |
+     | Recreation and ceremony | 9.5% | 13.0% | 8.5% | 8.7% | 6.0% | 7.4% | 5.7% | 7.3% | 5.7% | 7.8% | 5.2% | 6.6% |
+     | Firearms and explosives use | 0.9% | 2.9% | 0.3% | 0.6% | 0.6% | 2.4% | 0.1% | 0.3% | 0.9% | 3.5% | 0.2% | 0.4% |
+
+     What e removes leans by agency and so by cause (natural and firearms fires, mostly on federal land, stay; debris burning and arson, mostly state-protected, go). What b removes leans by season (October-December: debris burning and arson, few lightning fires), not by delay. Within the fires that do carry an approval date, b keeps 2,724 / 1,826 / 1,871 fires (2022 / 2023 / 2024) approved only after the window began (0.2-0.3% of each train side) and leaves out 416 / 626 / 449 approved before it.
+   * **Effect on the task:** with no gap, the train side holds the fires of the last months before the window with the causes the release recorded later; a refit on 1 January would have had many of them without a closed report, or undetermined and so left out. A 3-month gap removes 0.6-0.8% of each train side; 12 months removes the whole year before each window.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
      | a | No gap (implemented) | train on every fire before 1 January of the test year | the newest fires and the first InFORM years in training | trains on causes a refit at the window's start would not have; breaks the rule on late labels |
-     | b | 3 months | train on fires discovered by 30 September of the year before | covers the median report (55-67% of the approved reports within 3 months); keeps the summer season of the year before | 33-45% of the approved reports come later |
-     | c | 6 months | train on fires discovered by 30 June of the year before | covers 79-86% of the approved reports; keeps the spring season of the year before | the summer lightning season and autumn arson of the year before out; 14-21% of reports still come later |
-     | d | 12 months | train on fires discovered by 31 December two years before (2022: through 2020) | covers 98-99.7% of the approved reports and investigations up to a year; the same delay the release's own extraction took for 2020 (15-27 months) | the whole year before each window out; the 2022 window's training holds 1.7% InFORM records (5.7% with no gap) |
+     | b | 3 months | train on fires discovered by 30 September of the year before | covers the median approval (55-59% within 3 months); keeps the summer season of the year before; removes 5,906-8,055 fires a window; interagency share of the 2022 training 5.3% (5.7% with no gap) | 41-45% of approved reports come later (2,724 / 1,826 / 1,871 approved fires a window stay in training before their approval); drops the autumn debris-burning and arson season of the year before |
+     | c | 6 months | train on fires discovered by 30 June of the year before | covers 79-82% of the approved reports | the summer lightning season and autumn arson of the year before out; 18-21% of reports still come later |
+     | d | 12 months | train on fires discovered by 31 December two years before (2022: through 2020) | covers 95-97.5% of the approved reports | the whole year before each window out, which holds most interagency records: the 2022 window's training holds 1.7% interagency records (5.7% with no gap) |
+     | e | train only on fires approved before the window | fires discovered more than 12 months before the window count as closed; a fire of the last 12 months trains only when InFORM records its final report as approved before the window (the release's `fpa_id` without its prefix is InFORM's `UniqueFireIdentifier`) | exactly what a deployed refit sees for the fires with a certified report; no guessed gap | not feasible as asked: only 23-28% of the last year's fires carry an approval date, since state and local reports have no approval step (0.3-0.7%) and the 2021 NASF state reports no key; it would keep 19-22% of the last year's fires, natural fires 35-44% of them against 14-16% of all; interagency share of the 2022 training 2.7%. The workable variant, the approval date where it exists and a 3-month gap for the rest, trains on 945,280 / 993,861 / 1,038,558 fires, within 2,400 of b per window, but needs a second, live source that is not versioned |
 
-   * **Recommendation:** d, the 12-month gap: the delay the evidence supports is the time until the final report is approved, which reaches 6 months for about a fifth of the reports and 12 months for nearly all of them; every train side keeps the floor (83.1% at the lowest), so no later or fewer windows and no exception are needed. If the curator reads the delay as the bulk of the reports rather than nearly all, c (6 months). **Decision:** a, b, c or d?
+   * **Recommendation:** b, the 3-month gap: e, the curator's first choice, fails because a missing approval date marks a report without an approval step (state and local fires), not a report still open, so e would drop most of the last year's state fires and tilt its training fires toward natural causes; its workable variant (approval date where there is one, 3 months for the rest) gives train sides within 2,400 fires of b's while adding a live, unversioned source. b covers the median approval, keeps the floor and the interagency share of the 2022 training near the no-gap level (5.3%). d is no longer recommended: it drops the whole year before each window, most of the interagency records the test years are written in. **Decision:** a, b, c, d or e?
 
-   **Notes for the AI:** on b, c or d, set the gap in `temporal`: b `TemporalSplits(window=1, unit="years", n_windows=3, gap=3, gap_unit="months")`, c `gap=6, gap_unit="months"`, d `gap=1` (in years); `label_known_by` stays the default (`window_start`: the gap is the label's delay, not a data snapshot). Rewrite the gap sentence of `splits_comment` (the cause is certified in the final fire report; the delay and its evidence: the approval delays of the table, the NPS ten-day rule after the fire is out, "Under investigation" filed as undetermined, the release's extraction dates), the train-side counts in `task_summary.split` and the curation note's row budget (from the table above; with d the 2024 train side is 1,003,104, still over the 1M budget, so the `_1m` name stays), and the record's Horizon gap line; then run `check.sh` and `dataset windows` and confirm the train shares of the table. On a, nothing changes in the definition; the record keeps the reason the rule does not accept (final labels in the release).
+   **Notes for the AI:** on b, c or d, set the gap in `temporal`: b `TemporalSplits(window=1, unit="years", n_windows=3, gap=3, gap_unit="months")`, c `gap=6, gap_unit="months"`, d `gap=1` (in years); `label_known_by` stays the default (`window_start`: the gap is the label's delay, not a data snapshot). Rewrite the gap sentence of `splits_comment` (the cause is certified in the final fire report; the approval delays of the table, the NPS ten-day rule after the fire is out, "Under investigation" filed as undetermined, the release's extraction dates), the train-side counts in `task_summary.split` and the curation note's row budget (from the table above; with b the 2024 train side is 1,039,980, still over the 1M budget, so the `_1m` name stays), and the record's Horizon gap line; then run `check.sh` and `dataset windows` and confirm the train shares of the table. On e (its workable variant): add the InFORM public layer (`https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InFORM_FireOccurrence_Public/FeatureServer/0`, wildfires with `CalendarYear` 2019-2025, fields `UniqueFireIdentifier` and `FinalFireReportApprovedDate`) to the download and to `_prepare_raw_files`; in `_clean` join it on `fpa_id` without its "IRW-"/"INF-" prefix (upper case) to `UniqueFireIdentifier`, keeping the earliest approval per identifier, into a column `report_approved_date`; declare `Temporal(..., label_known_on=report_known)` with a function of the frame that returns `report_approved_date` where present and otherwise `discovery_date` plus 3 months (a column alone would not do: `Temporal.window_splits` keeps a train row only when its time is before the window's start and treats a missing time as never known, which would drop every fire before 2020). The split drops the column from the frame, so it is no model input; the README's train-filter sentence is generated from it. Name the snapshot date of the layer in `download_description`, since its approval dates keep changing. On a, nothing changes in the definition; the record keeps the reason the rule does not accept (final labels in the release).
 
-   [^p10-s10]: **SPLIT-10** (Must; amended): train as deployed; the gap is the target's delay, inferred from how the target is made where the source gives none, whatever final labels the release holds or a measurement shows; where it breaks the training floor, later or fewer windows first, then the curator's exception.
+   [^p10-s10]: **SPLIT-10** (Must; amended): train as deployed; the gap is the target's delay, inferred from how the target is made where the source gives none, whatever final labels the release holds or a measurement shows; training only on the rows whose outcome is known by the window's start meets the rule without a further gap; where it breaks the training floor, later or fewer windows first, then the curator's exception.
    [^p10-s14]: **SPLIT-14** (Must): every window trains on at least 50% of the data; under 50%, down to 30%, only as the curator's exception.
 
 **Review panel:** ship after changes (mediator). Ten agents; the rebuttal round was skipped under the budget rule, since
