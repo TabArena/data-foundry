@@ -86,13 +86,15 @@ CC (2026-12-03, Andrej): no window under the floor of half is left to accept: un
 
 CC (2026-12-04, Andrej): the notes and the splits comment state the protocol for a client's later application, which may list a test application's loan with its record and carry its outcome: each test row is predicted from the training side and its own features only (review issue 9, change, B).
 
+CC (2026-12-04, Andrej): the newest 150,000 applications (ids from 2,850,000) are dropped, as their default rate falls below any earlier period and immature labels cannot be ruled out; 2,850,000 remain. The windows move back 150,000 (test ids 2,100,000-2,849,999), and the oldest trains on 48.3%, accepted as the curator's exception for the floor (review issue 8, change, B).
+
 ## Review
 
 **Outcome:** added as `alfa_bank_credit_history_default_1m`. Alfa-Bank's credit-bureau default task of Data Fest 2022
 (ODS.ai): will a loan applicant default, from the products in their credit-bureau report at application? One row per
 application, 417 inputs (416 counts of each code of each of the 59 product fields, as the organisers' boosting baseline
 counts them, and the number of products); the application id `time_index` orders and splits the rows and is no input
-(2026-12-03). Three temporal windows of 250,000 consecutive applications by id (the id order is stated by the
+(2026-12-03). Three temporal windows of 250,000 consecutive applications by id, of the oldest 2,850,000 (the id order is stated by the
 organiser), each trained on the applications up to 720,000 before it (about 6 months) without the window's repeat
 clients; a benchmark samples 1M of each training side. ROC AUC, the competition's metric. The competition rules'
 "fictitious" is read as legal wording for anonymised records (2026-12-03).
@@ -101,22 +103,22 @@ order without a calendar (issue 5).
 Validity: the source is the organiser's files, and the data hold the same clients' reports read again months apart
 (issue 1, resolved); the bank's history runs "up to the moment of the application", so no input is recorded after it;
 no column leaks; the id order is quoted from the organiser's field description; repeat clients are removed from
-training; a gap of about 6 months for the default to show, every window on at least 50.9% of the applications.
-Value: untuned LightGBM 0.725 ROC AUC on the new windows (linear 0.678), about 8,000 to 8,400 defaults per test window.
+training; a gap of about 6 months for the default to show; the newest 150,000 applications, whose default rate falls
+below any earlier period, are cut (issue 8), so the oldest window trains on 48.3%, the curator's exception for the floor.
+Value: untuned LightGBM 0.725 ROC AUC on the windows of 2026-12-03 (linear 0.678); about 8,650 to 8,750 defaults per test window.
 Quality: the counts lose the order and recency of the products (0.73 here against 0.783 best private on the
 sequences): a note, not a defect. The organiser's interval codes were cut once over the whole release, the
-competition's test most likely included, so no split avoids them (issue 7, open).
+competition's test most likely included, so no split avoids them (issue 7, kept with the note).
 Weighed: + size, + organiser files with a field description; - the rules forbid passing the data on (in the licence
 field); - recency lost in the aggregation.
-For the curator: issue 7 (the interval codes, answered: no split can be defined on the cut points), issue 8 (the
-release-end default fall), issue 9 (the protocol line for later applications), and the `pre_loans6090__0` constant
-column proposed with the horizon (H).
+For the curator: the `pre_loans3060__4` constant column (one application, in the gap; proposed with the horizon on
+`pre_loans6090__0`, moved by issue 8's cut).
 
 **Main points:** Decided 2026-12-03: the horizon (250,000-application windows, a gap of 720,000), issue 1 (keep as
 anonymised records), issues 2 and 6 (`time_index` no input), issue 3 (settled by the horizon), issue 4 (no window under
 half), issue 5 (a sampler for an order without a calendar; the framework change is open, so no build). Decided
 2026-12-04: issue 7 (the organisers' interval codes kept with the note, A), issue 9 (the protocol line for a client's
-later application, B). Open: issue 8 (keep the newest applications; the gap is already in the split), and the acceptance of the `dataset_constant_column` warning on `pre_loans6090__0`.
+later application, B), issue 8 (the newest 150,000 applications cut, B; the oldest window then trains on 48.3%, accepted as the floor exception). Open: the acceptance of the `dataset_constant_column` warning, now on `pre_loans3060__4` (one application, in the gap).
 
 **Record judgment:** valid source (Alfa-Bank's files on the competition's data tab, with a field description and a
 baseline); the record's fields agree with the definition (binary, temporal, finance, 2022). The `Anonymized` marker
@@ -542,6 +544,39 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
    from the table. It does not touch this issue: the low default rate sits in the newest test window (ids 2,850,000
    on), and a gap only keeps unsettled labels out of training; test labels that are not yet set stay in the score
    whatever the gap. Only keeping them (A) or cutting them (B) decides it.
+
+   **Andrej (2026-12-04, change):** Option B: Cut from id 2,850,000. We cannot fully tell whether the label shift is due
+   to immaturity, but the dataset is large enough that we can just choose the safe option without losing too much.
+
+   **Resolved (2026-12-04, Andrej):** change, B: the newest 150,000 applications (ids 2,850,000-2,999,999) are dropped;
+   2,850,000 remain (3.59% default). `dataset.py`: `LABELLED_END` and step 0 of `_clean`; the windows of 250,000 and
+   the gap of 720,000 stay as decided with the horizon, so the three windows move back 150,000:
+
+   | Window (test ids) | Test defaults | Train before id | Linked applications removed | Train applications | Train share of 2,850,000 |
+   |---|---|---|---|---|---|
+   | 2,600,000-2,849,999 | 8,652 (3.46%) | 1,880,000 | 3,577 | 1,876,423 | 65.8% |
+   | 2,350,000-2,599,999 | 8,651 (3.46%) | 1,630,000 | 2,527 | 1,627,473 | 57.1% |
+   | 2,100,000-2,349,999 | 8,753 (3.50%) | 1,380,000 | 2,184 | 1,377,816 | 48.3% |
+
+   - The oldest window falls under SPLIT-14's floor of half, the con named with B: `splits_train_under_half` is accepted
+     as the curator's exception and `split_leaf` moves to `L-ORDER.exception`. SPLIT-10 asks for later or fewer
+     windows first: none is later (the windows end at the newest kept application) and fewer than three are not
+     allowed; windows of 200,000 would keep the floor (train shares 67.6%, 60.6% and 53.6%) but change the window
+     size decided with the horizon. If you prefer them, say so and the windows change.
+   - Leak probe after the cut: no period flagged (the newest of 40 periods at z -1.2, the newest 8 pooled at z -2.8,
+     against -3.2 and -4.3 before); 0.7% to 0.8% of each test window has an exact feature copy in its training side;
+     1-NN label agreement at chance (0.934 against 0.931).
+   - Linked test applications whose earlier application defaulted: 19, 21 and 9 per window, defaulting at 31.6%,
+     33.3% and 11.1%, against 2.3% to 2.5% for the other linked ones and 3.5% for the unlinked.
+   - The notes' "Note" on the release-end fall becomes "Cut at the release end", with the probe's numbers; the task
+     summary's row, target rate and changes, the splits comment, the repeat-client, duplicate and row-budget notes and
+     the second decision follow.
+   - A consequence: the gap now holds ids 1,880,000-2,099,999, which leave the container with application 2,004,475,
+     the only one with code 4 of `pre_loans3060`, so `dataset check` warns `dataset_constant_column` on
+     `pre_loans3060__4` (application 2,146,269, whose `pre_loans6090__0` was constant before, is back in the oldest test
+     window). Not accepted: the same proposal as before, now on this column, waits for your ok.
+   - `dataset check` (with a nominal time unit, as the definition does not build until issue 5's sampler): 0 errors,
+     that one warning; record tests pass.
 
    **Notes for the AI:** on A, a CC line; rename the note `Potential leak, kept on purpose:` and add the probe's numbers. On
    B, drop ids from 2,850,000 in `_clean`, re-run `dataset check`, the leak probe and the split numbers in the notes,
