@@ -64,6 +64,8 @@ CC (2026-12-04, Andrej): the declared split (grouped on `specimen`, the RRUFF ac
 
 **Assessment (AI, 2026-12-04):** marks applied. `dataset.py` keeps `MIN_SPECIMENS = 5`; `task_stratify_high_cardinality` is accepted with its reason (the stratification column is the target itself, and the warning fires above 50 classes), so the check is 0 errors, 0 warnings (1 accepted). The thin classes are the source's own labels and the fold sizes are uneven because the split holds out whole specimens, which is the reading micro_mass and mic were kept on (TP-8 cases); the share of the log loss those classes carry is being measured, and goes in the record when it lands.
 
+**Assessment (AI, 2026-12-04):** the share TP-8 asks for, measured: on 3 repeats of 3 grouped folds (test folds of about 1,265 rows), a logistic regression's loss on the classes that hold fewer than five rows in the fold is **7.7% of the fold's log loss** against **3.9% of its rows** (per fold 3.7% to 12.0% of the loss, 2.4% to 5.1% of the rows; 17 such classes a fold on average). That is about twice their share of the rows, between `micro_mass` (18% of the test rows, 25% of the loss) and `mic` (0.7% and 4.8%), both kept on this reading. The task probe's "41 of 75" counts a class whose smallest count over its 30 probed folds falls under five, which is a stricter count than the per-fold one here; neither number is in doubt.
+
 ## Review
 
 **Outcome:** added; the curator's verdict is ship (2026-12-04, Andrej), nothing open. Rebuilt from rruff.info as
@@ -497,3 +499,9 @@ sort by specimen produces and no split uses. No review panel has run yet. No rev
    the reading `micro_mass` and `mic` were kept on; the declared `log_loss` weighs rows, so a class scored on one
    row contributes one row's loss. What it cannot support is a per-class reading of the score, which the record and
    the definition both say.
+
+   **Answer (AI, 2026-12-04):** TP-8 asks for the share of the score the short classes carry, which I had argued
+   from the metric rather than measured. Measured now, on 3 repeats of 3 grouped folds: the classes holding fewer
+   than five rows in a fold are 3.9% of its rows and carry 7.7% of its log loss (per fold 2.4-5.1% and 3.7-12.0%).
+   About twice their share of the rows, between `micro_mass` (18% of the rows, 25% of the loss) and `mic` (0.7% and
+   4.8%) — the decision stands on the rule's own test, not only on how the metric weighs rows.

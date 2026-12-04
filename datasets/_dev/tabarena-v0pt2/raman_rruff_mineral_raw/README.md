@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: raman_rruff_mineral_raw
 container_format: 2
-checksum: v2:395908277f4b7416b783fee43cc691fab3d92ebc8a5c6882820871c3aca797f9
+checksum: v2:7ae0a9ad0e306d699338a3d3b2a6d0475ed6b3a5e5094f308a70d2fcf13f285b
 build: null
 build_stale: false
 data:
@@ -68,7 +68,7 @@ decisions: []
 
 Multiclass classification of `species`, scored with `log_loss` on grouped splits by `specimen`. 3,794 rows and 451 features. Source: Other (2015).
 
-Not built yet. The current definition gives checksum `v2:395908277f4b7416b783fee43cc691fab3d92ebc8a5c6882820871c3aca797f9`.
+Not built yet. The current definition gives checksum `v2:7ae0a9ad0e306d699338a3d3b2a6d0475ed6b3a5e5094f308a70d2fcf13f285b`.
 
 ## In brief
 
@@ -214,8 +214,9 @@ We start with the nine Raman archives of https://rruff.info/zipped_data_files/ra
   is a floor on specimens, not on spectra, so a species kept at five specimens can still be scored on very
   few rows in a test fold: the thinnest hold one, and 41 of the 75 hold fewer than five. Those classes are
   accepted with the threshold (Andrej, 2026-12-04): they are the source's own labels, and the declared log
-  loss weighs rows, so each contributes its rows' loss. The score of one such class is not readable on its
-  own.
+  loss weighs rows, so each contributes its rows' loss. Measured on grouped folds, the classes holding fewer
+  than five rows in a fold are 3.9% of its rows and carry 7.7% of its log loss. The score of one such class
+  is not readable on its own.
 - The header holds `IDEAL CHEMISTRY`, `LOCALITY`, `SOURCE`, `OWNER`, `STATUS` and the cell parameters. None
   is a feature. `IDEAL CHEMISTRY` is the species written out (7.310 of the label's 7.379 bits), `LOCALITY`
   reaches 6.787 bits and the point count of the original file 3.974 bits: they identify the specimen, not
