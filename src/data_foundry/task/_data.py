@@ -1,0 +1,367 @@
+"""What a split hands out: the rows a method learns from, the rows it predicts, predictions and their score.
+
+Every row identifier here is a row position in the task's frame (``data.parquet``): the index of ``X``, ``y`` and
+the role Series, the index of :class:`Predictions`, and the rows a :class:`Scorer` is bound to. Positions *into* a row
+set (a sampler's choice among the train side, the folds of an inner split) are plain ``iloc`` positions.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
+
+import numpy as np
+import pandas as pd
+
+from data_foundry.metrics import metric_optimum, scorer
+from data_foundry.task._spec import Scoring, TaskInfo, group_key, scorer_columns
+
+if TYPE_CHECKING:
+    from data_foundry.schema import MetricSpec
+
+
+@dataclass(frozen=True, eq=False)
+class Predictions:
+    """The predictions of a set of rows.
+
+    Attributes:
+        values: ``(n, n_classes)`` probabilities with the columns in the order of ``TaskInfo.classes``, or ``(n,)``
+            labels or values on the scale the target ships on.
+        kind: ``proba``, ``label`` or ``value``.
+        index: The row positions the predictions belong to, one per row of :attr:`values`.
+    """
+
+    values: np.ndarray
+    kind: Literal["proba", "label", "value"]
+    index: pd.Index
+
+    def __post_init__(self) -> None:
+        """Arrays of one length, and a known kind."""
+        object.__setattr__(self, "values", np.asarray(self.values))
+        object.__setattr__(self, "index", pd.Index(self.index))
+        if self.kind not in ("proba", "label", "value"):
+            raise ValueError(f"kind is proba, label or value, not {self.kind!r}.")
+        if len(self.values) != len(self.index):
+            raise ValueError(f"{len(self.values)} predictions for {len(self.index)} rows.")
+
+
+@dataclass(frozen=True)
+class Scores:
+    """The scores of one outer split.
+
+    Attributes:
+        metric: The metric's name.
+        score_fp: The ``score_fp`` of the task the scores were computed on.
+        test_error: The error on the test rows, lower is better, of the final predictions (after calibration and a
+            decision rule).
+        test_error_raw: The error of the model's raw output on the test rows.
+        val_error: The error on the validated train rows; the caller fills it in.
+        n_test_units: The scored units of the test side: groups for a task scored per group, units under a unit
+            weight, rows otherwise.
+    """
+
+    metric: str
+    score_fp: str
+    test_error: float
+    test_error_raw: float
+    val_error: float | None
+    n_test_units: int
+
+
+def error_of(metric: MetricSpec, score: float) -> float:
+    """A score of ``metric`` as an error, lower is better: the distance to the metric's optimum, 0 at the optimum.
+
+    A metric without a fixed optimum (``net_revenue_at_cost``, ``ordered_lorenz_gini``: their best value changes with
+    the scored rows) gives its score, negated when higher is better.
+    """
+    optimum = metric_optimum(metric)
+    if optimum is None:
+        return float(-score if metric.greater_is_better else score)
+    return float(optimum - score if metric.greater_is_better else score - optimum)
+
+
+@runtime_checkable
+class Scorer(Protocol):
+    """The task metric bound to a set of rows: their labels, weights, units and order."""
+
+    def __call__(self, pred: Predictions) -> float:
+        """The error of ``pred`` on the bound rows; lower is better."""
+        ...
+
+    def on(self, rows: np.ndarray) -> Scorer:
+        """The same metric bound to ``rows``, a subset of its rows (row positions in the frame)."""
+        ...
+
+
+@dataclass(frozen=True, eq=False)
+class RowScorer:
+    """The :class:`Scorer` of Data Foundry: the registry metric of a task on rows it holds a copy of.
+
+    It holds the target and the scoring columns of its rows and nothing else, so it pickles into a worker process
+    with a size that follows its rows.
+
+    Attributes:
+        info: The task's info: the target, the classes, the metric, the role columns.
+        scoring: How row predictions become scored units.
+        rows: The target and the columns the scorer reads, for the bound rows; the index is their row positions.
+    """
+
+    info: TaskInfo
+    scoring: Scoring
+    rows: pd.DataFrame = field(repr=False)
+
+    @property
+    def index(self) -> pd.Index:
+        """The row positions the scorer is bound to."""
+        return self.rows.index
+
+    @property
+    def n_units(self) -> int:
+        """The units the score counts: groups for a task scored per group, units under a unit weight, else rows."""
+        roles = self.info.column_roles
+        if self.scoring.prediction_unit == "group":
+            return int(group_key(self.rows, roles.group).nunique(dropna=False))
+        if roles.unit is not None:
+            return int(self.rows[roles.unit].nunique(dropna=False))
+        return len(self.rows)
+
+    def score(self, pred: Predictions) -> float:
+        """The metric of ``pred`` on the bound rows, on the metric's own scale (:func:`data_foundry.metrics.score`).
+
+        Raises:
+            ValueError: ``pred`` is of another kind than the metric takes, its probabilities do not have one column
+                per class, or its index does not name exactly the bound rows.
+        """
+        info = self.info
+        if pred.kind != info.metric.prediction:
+            raise ValueError(
+                f"metric {info.metric.name!r} takes {info.metric.prediction!r} predictions, not {pred.kind!r}."
+            )
+        shape = np.shape(pred.values)
+        if pred.kind == "proba" and (len(shape) != 2 or shape[1] != len(info.classes)):
+            raise ValueError(
+                f"probabilities have one column per class, in the order {info.classes}; got the shape {shape}."
+            )
+        rows = self._aligned(pred.index)
+        roles = info.column_roles
+        grouping = None
+        if roles.group:
+            grouping = SimpleNamespace(
+                on=list(roles.group),
+                prediction_unit=self.scoring.prediction_unit,
+                aggregation=self.scoring.aggregation,
+                time_on=roles.group_time,
+            )
+        container = SimpleNamespace(
+            dataset=rows.reset_index(drop=True),
+            task_metadata=SimpleNamespace(
+                target_column_name=info.target, objective_metric=info.metric, grouping=grouping
+            ),
+        )
+        labels = None if info.classes is None else list(info.classes)
+        return scorer(container)(rows[info.target].to_numpy(), pred.values, np.arange(len(rows)), labels=labels)
+
+    def __call__(self, pred: Predictions) -> float:
+        """The error of ``pred`` on the bound rows, lower is better (:func:`error_of` of :meth:`score`)."""
+        return error_of(self.info.metric, self.score(pred))
+
+    def on(self, rows: np.ndarray) -> RowScorer:
+        """The same metric bound to ``rows``, a subset of the bound rows.
+
+        Raises:
+            ValueError: A row is not among the bound rows, or is named twice.
+        """
+        return dataclasses.replace(self, rows=self._aligned(pd.Index(rows), subset=True))
+
+    def _aligned(self, index: pd.Index, *, subset: bool = False) -> pd.DataFrame:
+        """The bound rows in the order of ``index``, which names all of them, or some with ``subset``."""
+        if index.equals(self.rows.index):
+            return self.rows
+        known = index.isin(self.rows.index)
+        if not index.is_unique or not known.all() or (not subset and len(index) != len(self.rows)):
+            raise ValueError(
+                f"the scorer is bound to {len(self.rows):,} rows; the {len(index):,} rows given do not name "
+                f"{'some' if subset else 'exactly these'} rows once each ({int((~known).sum()):,} unknown)."
+            )
+        return self.rows.loc[index]
+
+
+def scorer_for(info: TaskInfo, scoring: Scoring, frame: pd.DataFrame) -> RowScorer:
+    """The scorer of the rows of ``frame``, which holds at least the target and the scorer's columns."""
+    return RowScorer(info=info, scoring=scoring, rows=frame[[info.target, *scorer_columns(info, scoring)]])
+
+
+@dataclass(frozen=True, eq=False)
+class TrainIndex:
+    """What a row sampler sees of a train side, without its features loaded.
+
+    The Series are indexed by row position in the frame, in ascending order; a sampler returns positions into them.
+
+    Attributes:
+        y: The labels.
+        groups: Each row's group; one key for several group columns. ``None`` without groups.
+        time: The time column of a temporal task, or the order inside a group of a grouped task. ``None`` without.
+        units: Each row's scored unit, when the task scores units.
+        sampling_unit: Per row, the unit a sampler keeps whole (``info.train_sampling.unit``): the group or the time
+            value. ``None`` when single rows may be drawn.
+        sample_weight: The training weight.
+        default_rows: The positions into the train side that Data Foundry drew for the row budget, ascending; every
+            position when the task has no budget. ``Split.train`` takes positions of this kind.
+        info: The task's info.
+    """
+
+    y: pd.Series
+    groups: pd.Series | None
+    time: pd.Series | None
+    units: pd.Series | None
+    sampling_unit: pd.Series | None
+    sample_weight: pd.Series | None
+    default_rows: np.ndarray
+    info: TaskInfo
+    read_features: Callable[[list[str]], pd.DataFrame] = field(repr=False)
+
+    def __len__(self) -> int:
+        """The rows of the train side."""
+        return len(self.y)
+
+    def features(self, columns: list[str]) -> pd.DataFrame:
+        """Feature columns of the train side, read on request (a sampler that stratifies on a feature).
+
+        Raises:
+            ValueError: A column is no feature of the task.
+        """
+        unknown = sorted(set(columns) - set(self.info.features))
+        if unknown:
+            raise ValueError(f"{unknown} are no features of the task.")
+        return self.read_features(list(columns))
+
+
+def _picked(series: pd.Series | None, rows: np.ndarray) -> pd.Series | None:
+    return None if series is None else series.iloc[rows]
+
+
+@dataclass(frozen=True, eq=False)
+class TrainData:
+    """The rows a method may learn from. Everything is indexed by row position in the frame.
+
+    Attributes:
+        X: The feature columns and nothing else. The columns of special features are in it as stored.
+        y: The labels, named as the target.
+        sample_weight: The training weight, or ``None`` when the task trains unweighted.
+        validation_weight: The weight of each row in a validation score (the metric's row weight), or ``None`` when
+            every row weighs the same.
+        groups: Each row's group; one key for several group columns.
+        time: The time column of a temporal task, or the order inside a group of a grouped task, with its dtype.
+        units: Each row's scored unit, when the task scores units.
+        entities: Each row's entity key, when the outer splits keep test entities out of train.
+        info: The task's info.
+        scorer: The task metric bound to these rows; it reads train labels and scoring columns only.
+        roles: The role columns as stored, by name (:meth:`frame` adds them).
+    """
+
+    X: pd.DataFrame
+    y: pd.Series
+    sample_weight: pd.Series | None
+    validation_weight: pd.Series | None
+    groups: pd.Series | None
+    time: pd.Series | None
+    units: pd.Series | None
+    entities: pd.Series | None
+    info: TaskInfo
+    scorer: Scorer
+    roles: pd.DataFrame = field(repr=False)
+
+    def __len__(self) -> int:
+        """The rows."""
+        return len(self.X)
+
+    def frame(self, *, label: bool = False, role_columns: bool = False) -> pd.DataFrame:
+        """The features in one frame, for a method that takes a table.
+
+        Args:
+            label: Add the label column.
+            role_columns: Add the role columns (groups, time, unit, entity, weights) that are no features.
+        """
+        parts: list[pd.DataFrame | pd.Series] = [self.X]
+        if label:
+            parts.append(self.y)
+        if role_columns:
+            parts.append(self.roles[[c for c in self.roles.columns if c not in self.X.columns]])
+        return pd.concat(parts, axis=1)
+
+    def take(self, rows: np.ndarray) -> TrainData:
+        """These rows of the data, as positions into it, with the scorer bound to them."""
+        rows = np.asarray(rows, dtype=np.int64)
+        return dataclasses.replace(
+            self,
+            X=self.X.iloc[rows],
+            y=self.y.iloc[rows],
+            sample_weight=_picked(self.sample_weight, rows),
+            validation_weight=_picked(self.validation_weight, rows),
+            groups=_picked(self.groups, rows),
+            time=_picked(self.time, rows),
+            units=_picked(self.units, rows),
+            entities=_picked(self.entities, rows),
+            scorer=self.scorer.on(self.y.index[rows].to_numpy()),
+            roles=self.roles.iloc[rows],
+        )
+
+    def without(self, rows: np.ndarray | None) -> TrainData:
+        """The same data without ``rows`` (positions into it); ``None`` or no rows changes nothing."""
+        if rows is None or len(rows) == 0:
+            return self
+        return self.take(np.setdiff1d(np.arange(len(self)), np.asarray(rows, dtype=np.int64)))
+
+
+@dataclass(frozen=True, eq=False)
+class TestData:
+    """The rows a method predicts: features and role keys, no labels, no weights and no scoring column.
+
+    Attributes:
+        X: The feature columns.
+        groups: Each row's group.
+        time: The time column, when it dates the features. A time that dates the label is not known when a row is
+            predicted, so it is ``None`` here.
+        units: Each row's scored unit, when the task scores units.
+        info: The task's info.
+        roles: The role columns a prediction may read, as stored.
+    """
+
+    __test__ = False
+
+    X: pd.DataFrame
+    groups: pd.Series | None
+    time: pd.Series | None
+    units: pd.Series | None
+    info: TaskInfo
+    roles: pd.DataFrame = field(repr=False)
+
+    def __len__(self) -> int:
+        """The rows."""
+        return len(self.X)
+
+    def frame(self, *, role_columns: bool = False) -> pd.DataFrame:
+        """The features in one frame; ``role_columns`` adds the group, time and unit columns that are no features."""
+        if not role_columns:
+            return self.X
+        return pd.concat([self.X, self.roles[[c for c in self.roles.columns if c not in self.X.columns]]], axis=1)
+
+
+def role_values(roles: pd.DataFrame, info: TaskInfo, scoring: Scoring) -> dict[str, pd.Series | None]:
+    """The role Series of the rows of ``roles`` (a frame of role columns): ``groups``, ``time``, ``units`` and
+    ``entities``. A role whose column ``roles`` does not hold is ``None``.
+    """
+    cols = info.column_roles
+    held = set(roles.columns)
+    groups = group_key(roles, cols.group) if cols.group and set(cols.group) <= held else None
+    time = next((roles[c] for c in (cols.time, cols.group_time) if c is not None and c in held), None)
+    units = roles[cols.unit] if cols.unit in held else (groups if scoring.prediction_unit == "group" else None)
+    return {
+        "groups": groups,
+        "time": time,
+        "units": units,
+        "entities": roles[cols.entity] if cols.entity in held else None,
+    }

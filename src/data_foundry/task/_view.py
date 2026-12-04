@@ -41,8 +41,9 @@ from data_foundry.curation_container import (
     validation_weight,
 )
 from data_foundry.metrics import FALLBACK_METRICS, METRICS, metric_optimum, scorer
-from data_foundry.sampling import SPLIT_RANDOM_STATE, STEPS_PER_YEAR, train_positions
+from data_foundry.sampling import SPLIT_RANDOM_STATE, train_positions
 from data_foundry.schema import Grouping, MetricSpec, RowBudget, SpecialFeature, as_column_list
+from data_foundry.task._time import shift_time
 
 if TYPE_CHECKING:
     from data_foundry.curation_container import CuratedContainer
@@ -369,32 +370,15 @@ class BenchmarkTask:
             return np.zeros(len(times), dtype=bool), known
         start = ordered[min(len(ordered) - 1, max(1, int(np.floor(len(ordered) * (1 - fraction)))))]
         val = known & (times >= start).to_numpy()
-        fit = known & (times < self._gap_end(times, ordered, start)).to_numpy()
+        fit = known & (times < self._gap_end(times, start)).to_numpy()
         return fit, val
 
-    def _gap_end(self, times: pd.Series, ordered: np.ndarray, start: Any) -> Any:
+    def _gap_end(self, times: pd.Series, start: Any) -> Any:
         """The first time the fit side may not hold: the start of the hold-out moved back by the gap."""
         roles = self.split_roles
         if roles.gap is None:
             return start
-        if roles.gap_unit == "steps":  # distinct time values
-            distinct = pd.unique(ordered)
-            position = int(np.searchsorted(distinct, start)) - int(roles.gap)
-            return distinct[max(position, 0)]
-        if pd.api.types.is_datetime64_any_dtype(times):
-            stamp = pd.Timestamp(start)
-            if roles.gap_unit in ("months", "years"):
-                months = roles.gap * (12 if roles.gap_unit == "years" else 1)
-                if float(months).is_integer():
-                    return stamp - pd.DateOffset(months=int(months))
-                return stamp - pd.Timedelta(days=months * 365.25 / 12)
-            return stamp - pd.Timedelta(roles.gap, unit=roles.gap_unit)
-        if self.time_unit is None or roles.gap_unit not in STEPS_PER_YEAR:
-            raise ValueError(
-                f"a gap of {roles.gap} {roles.gap_unit} on the numeric time column {roles.time!r} needs its "
-                "calendar (task_metadata.time_unit)."
-            )
-        return start - roles.gap * STEPS_PER_YEAR[self.time_unit] / STEPS_PER_YEAR[roles.gap_unit]
+        return shift_time(times, start, -roles.gap, roles.gap_unit, time_unit=self.time_unit)
 
     def _select(self, columns: list[str], rows: Any) -> pd.DataFrame:
         """``columns`` of ``rows``: the columns first, then the rows, so only the result is copied. The result is a

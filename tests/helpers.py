@@ -17,10 +17,15 @@ from data_foundry.checks.bundle import run_bundle_checks
 from data_foundry.curation_container import CuratedContainer
 from data_foundry.definition import AbstractCuratedDataset, load_definition
 from data_foundry.schema import (
+    Grouping,
     MetricSpec,
     PredictiveMLSplitsMetadata,
     PredictiveMLTaskMetadataV2,
+    RowBudget,
     ScoringColumn,
+    SpecialFeature,
+    SpectrumDetails,
+    TrainSampling,
     UnitWeight,
 )
 from data_foundry.v1 import DatasetMetadata, PredictiveMLTaskMetadata
@@ -188,6 +193,171 @@ def unit_container(df=None, *, splits="plots", **task) -> CuratedContainer:
         splits=plot_splits(df) if splits == "plots" else None,
         **task,
     )
+
+
+# --- Toy tasks: one container per edge case of the task layer ---------------------------------------------------------
+def _toy_metadata(name: str) -> DatasetMetadata:
+    return make_dataset_metadata(unique_name=name)
+
+
+def iid_task_container(name: str = "toy_iid") -> CuratedContainer:
+    """60 IID rows, a binary target, ROC AUC, three folds."""
+    container = make_v2_container(dataset_metadata=_toy_metadata(name), stratify_on="target")
+    container.uuid = f"uuid-{name}"
+    return container
+
+
+def unit_task_container(name: str = "toy_units") -> CuratedContainer:
+    """Quadrats in plots: an RMSE that counts each plot once (a unit weight)."""
+    container = unit_container(dataset_metadata=_toy_metadata(name))
+    container.uuid = f"uuid-{name}"
+    return container
+
+
+def grouped_task_container(name: str = "toy_grouped") -> CuratedContainer:
+    """Molecules of four conformations each, positive if any conformation is: one prediction per group."""
+    n = 60
+    df = make_iid_frame(n).assign(molecule=np.repeat(np.arange(15), 4))
+    positive = np.isin(df["molecule"], [0, 1, 3, 5, 8, 9, 12, 13])  # both classes in every fold
+    df["target"] = pd.Categorical(np.where(positive, "yes", "no"))
+    grouping = Grouping(
+        on="molecule", labels="per_group", prediction_unit="group", aggregation="any", context="all_rows"
+    )
+    fold = df["molecule"].to_numpy() % 3
+    rows = np.arange(n)
+    splits = {0: {f: (rows[fold != f].tolist(), rows[fold == f].tolist()) for f in range(3)}}
+    container = make_v2_container(
+        df, spec=source_spec("roc_auc"), grouping=grouping, splits=splits, dataset_metadata=_toy_metadata(name)
+    )
+    container.uuid = f"uuid-{name}"
+    return container
+
+
+def label_time_task_container(name: str = "toy_label_time") -> CuratedContainer:
+    """Policies dated by the day their claim count became known: two forward windows after a gap of two days, and
+    an exposure that is the training weight and the metric's weight.
+    """
+    n = 80
+    rng = np.random.default_rng(5)
+    rows = np.arange(n)
+    df = pd.DataFrame(
+        {
+            "known_on": pd.date_range("2020-01-01", periods=20, freq="D").repeat(4),
+            "age": rng.integers(18, 80, size=n).astype(float),
+            "exposure": rng.uniform(0.5, 1.5, size=n),
+            "target": rng.poisson(1.0, size=n).astype(float),
+        }
+    )
+    weight = ScoringColumn(
+        column="exposure", role="weight", used_by="mean_poisson_deviance", description="policy years"
+    )
+    splits = {0: {0: (rows[:48].tolist(), rows[56:68].tolist())}, 1: {0: (rows[:60].tolist(), rows[68:].tolist())}}
+    container = make_v2_container(
+        df,
+        spec=source_spec("mean_poisson_deviance", params={"min_prediction": 0.001}, inputs={"weight": "exposure"}),
+        scoring_columns=[weight],
+        problem_type="regression",
+        time_on="known_on",
+        time_of="label",
+        sample_weight="exposure",
+        splits=splits,
+        dataset_metadata=_toy_metadata(name),
+    )
+    container.experiment_metadata = PredictiveMLSplitsMetadata(
+        splits_comment="toy",
+        splits=splits,
+        time_horizon=3,
+        time_horizon_unit="days",
+        time_gap=2,
+        time_gap_unit="days",
+    )
+    container.uuid = f"uuid-{name}"
+    return container
+
+
+def budget_task_container(name: str = "toy_budget") -> CuratedContainer:
+    """120 IID rows with a train budget of 40: the one train side of 90 rows is sub-sampled before a fit."""
+    df = make_iid_frame(120)
+    rows = np.arange(120)
+    splits = {0: {0: (rows[:90].tolist(), rows[90:].tolist())}}
+    container = make_v2_container(df, splits=splits, dataset_metadata=_toy_metadata(name))
+    container.experiment_metadata = PredictiveMLSplitsMetadata(
+        splits_comment="toy",
+        splits=splits,
+        row_budget=RowBudget(train=40, test=60),
+        train_sampling=TrainSampling(default="random", unit="rows"),
+    )
+    container.uuid = f"uuid-{name}"
+    return container
+
+
+def special_task_container(name: str = "toy_special") -> CuratedContainer:
+    """Twelve molecules with a SMILES, a 5-point mass spectrum, a note, a date and a dose; three classes."""
+    n = 12
+    rng = np.random.default_rng(0)
+    peaks = [f"m{i}" for i in range(5)]
+    smiles = SpecialFeature(
+        name="smiles",
+        kind="smiles",
+        layout="column",
+        columns=["smiles"],
+        description="a molecule",
+        encoding_required=True,
+    )
+    spectrum = SpecialFeature(
+        name="ms",
+        kind="spectrum",
+        layout="group",
+        columns=peaks,
+        description="a spectrum",
+        encoding_required=False,
+        details=SpectrumDetails(
+            axis=[float(i) for i in range(1, 6)], axis_unit="m/z", technique="mass_spectrometry", state="raw"
+        ),
+    )
+    frame = pd.DataFrame({"smiles": pd.array(["CCO", "c1ccccc1", "CC(=O)O", "CCN", "O", "CCCC"] * 2, dtype="string")})
+    frame = frame.assign(
+        **{c: rng.random(n) for c in peaks},
+        note=pd.array([f"batch {i}" for i in range(n)], dtype="string"),
+        measured=pd.date_range("2021-03-01", periods=n, freq="h"),
+        dose=rng.random(n),
+        target=pd.Categorical(["low", "mid", "high"] * 4, categories=["low", "mid", "high"], ordered=True),
+    )
+    rows = np.arange(n)
+    container = make_v2_container(
+        frame,
+        spec=source_spec("log_loss"),
+        problem_type="multiclass_classification",
+        special_features=[smiles, spectrum],
+        splits={0: {0: (rows[:8].tolist(), rows[8:].tolist()), 1: (rows[4:].tolist(), rows[:4].tolist())}},
+        dataset_metadata=_toy_metadata(name),
+    )
+    container.uuid = f"uuid-{name}"
+    return container
+
+
+TASK_TOYS = {
+    "toy_iid": iid_task_container,
+    "toy_units": unit_task_container,
+    "toy_grouped": grouped_task_container,
+    "toy_label_time": label_time_task_container,
+    "toy_budget": budget_task_container,
+    "toy_special": special_task_container,
+}
+"""The toy tasks by name: an IID one, unit weights, a prediction per group, a label time with a training weight and a
+gap, a row budget, and special features with three classes."""
+
+
+def toy_prediction(container: CuratedContainer, n: int, seed: int = 0) -> tuple[np.ndarray, str]:
+    """A random prediction of ``n`` rows of the kind the container's metric takes, and that kind."""
+    rng = np.random.default_rng(seed)
+    task = container.task_metadata
+    kind = task.objective_metric.prediction
+    if kind == "value":
+        return rng.uniform(0.2, 2.0, size=n), kind
+    classes = sorted(container.dataset[task.target_column_name].cat.categories)
+    proba = rng.dirichlet(np.ones(len(classes)), size=n)
+    return (proba, kind) if kind == "proba" else (np.asarray(classes)[proba.argmax(axis=1)], kind)
 
 
 def grouped_toy(task: PredictiveMLTaskMetadata | PredictiveMLTaskMetadataV2 | None = None) -> CuratedContainer:

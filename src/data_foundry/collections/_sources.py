@@ -14,7 +14,6 @@ the package.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import shutil
@@ -25,6 +24,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from data_foundry.row_table import ROWS_FILE, SPLITS_TABLE_TYPE
+from data_foundry.utils.checksum import sha256_file
 
 if TYPE_CHECKING:
     from data_foundry.collections._core import CollectionEntry
@@ -375,15 +375,6 @@ class HubLayoutSource(DataSource):
         return rebuild_hub_layout_folder(snapshot / folder, target, expected_uuid=entry.uuid, replace=force_download)
 
 
-def _sha256(path: Path) -> str:
-    """The hex sha256 of the file at ``path``, read in 1 MiB chunks."""
-    digest = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 _CONTAINER_METADATA_KEYS = ("uuid", "checksum", "version_comment", "test_dataset_checksum", "format_version")
 """The ``container_metadata.json`` keys :meth:`CuratedContainer.load` reads, copied from ``container.json``."""
 
@@ -408,7 +399,7 @@ def rebuild_hub_layout_folder(src: Path, dst: Path, *, expected_uuid: str, repla
         msg = f"{src}: holds the container {container['uuid']}, not the pinned {expected_uuid}."
         raise ValueError(msg)
     for name, expected in container.get("sha256", {}).items():
-        if _sha256(src / name) != expected:
+        if sha256_file(src / name) != expected:
             msg = f"{src / name}: its sha256 is not the one container.json records."
             raise ValueError(msg)
     dst.parent.mkdir(parents=True, exist_ok=True)
