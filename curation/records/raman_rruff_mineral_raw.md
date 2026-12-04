@@ -6,10 +6,8 @@ checked_by:
 - Andrej
 data_foundry_status:
 - 'DF: Yes'
-suggestion: TBD -> Yes
+suggestion: 'Yes'
 priority: 2
-decision_markers:
-- TBD
 tags:
 - AI-Filled (Verify)
 - Non-IID (Grouped)
@@ -58,9 +56,18 @@ CC (2026-11-25, Andrej): `TBD -> 2nd Tier` becomes `TBD -> Yes`, to be built fro
 - Why: Identify the mineral species from its reference Raman spectrum
 - Notes: Raw Raman spectral bins (1,142 wavenumber points, 303-853 cm-1) as features; SEL-15 judges such signals case by case. Reference library; 79 of ~1,685 classes kept after dropping classes with < 10 spectra. Preprocessed variant excluded by the benchmark. HF mirror: ...
 
+CC (2026-12-04, Andrej): verdict ship, nothing open; the suggestion becomes `Yes`. Review issue 10, A (ok, as implemented): the species threshold stays at five specimens, and the thin classes that come with it are accepted — the smallest class is scored on 1 row in a test fold and 41 of the 75 on fewer than 5.
+
+CC (2026-12-04, Andrej): the declared metric (log loss over the 75 species, the problem type's fallback: RRUFF publishes a library, not a task, and states no metric) is checked, as implemented.
+
+CC (2026-12-04, Andrej): the declared split (grouped on `specimen`, the RRUFF accession number, 3 repeats of 3 folds) is checked, as implemented.
+
+**Assessment (AI, 2026-12-04):** marks applied. `dataset.py` keeps `MIN_SPECIMENS = 5`; `task_stratify_high_cardinality` is accepted with its reason (the stratification column is the target itself, and the warning fires above 50 classes), so the check is 0 errors, 0 warnings (1 accepted). The thin classes are the source's own labels and the fold sizes are uneven because the split holds out whole specimens, which is the reading micro_mass and mic were kept on (TP-8 cases); the share of the log loss those classes carry is being measured, and goes in the record when it lands.
+
 ## Review
 
-**Outcome:** added. Rebuilt from rruff.info as the record asked: the archives carry the RRUFF accession number in
+**Outcome:** added; the curator's verdict is ship (2026-12-04, Andrej), nothing open. Rebuilt from rruff.info as
+the record asked: the archives carry the RRUFF accession number in
 every file name, so the specimen key a grouped split needs is recovered and the condition on the `TBD -> Yes` line
 is met. The task is 3,794 raw spectra of 608 specimens over 75 species — against RamanBench's 1,162 spectra and 79
 species with no specimen id at all — the specimen being the physical sample RRUFF accessioned rather than one of
@@ -69,17 +76,18 @@ reaches macro AUC 0.933 and log_loss 1.893 against a dummy's 4.186, beating it o
 between model families (linear - random forest +0.327) and no single band carrying it (macro AUC 0.584). The
 grouped split costs what it should rather than hiding a leak: ROC AUC 0.960 on IID folds against 0.909 on grouped
 ones, a gap of 0.052. 0 errors from the bundle checks; the one warning is the stratification that 75 classes bring,
-which is inherent to a target this wide. What the width costs is per-class thinness: the smallest class scores 1 row in a test fold and 41 of the
-75 score fewer than 5, which is issue 10 — the one thing open, and open because the estimate I gave for it when
-the rung was chosen was wrong.
+which is inherent to a target
+this wide and accepted with its reason. What the width costs is per-class thinness: the smallest class scores 1 row
+in a test fold and 41 of the 75 score fewer than 5. That was issue 10, raised because the estimate I gave for it
+when the rung was chosen was wrong, and the curator kept the rung with those classes accepted.
 
-**Main points:** Issues 1 to 9 are settled by the curator's marks of 2026-12-03 and 2026-12-04, and the dataset
-is rebuilt three times on them: at the threshold of eight specimens, then with the laser column dropped (issue 5)
-and the group key cut back to the accession number (issue 7), then at five specimens (issue 9), which is the build
-the numbers above describe. Issue 10 is the one open item and it corrects me: the ladder that the rung was chosen
-on said the thinnest classes would score about 3 rows, and the measured number at this rung is 1 row with 41 of 75
-classes under 5. The rung stands unless that changes the curator's mind; the alternatives and what each costs are
-in the issue. The probes also raise, on row order, `sorted_by_target` and `class_block_drift`, which the build's
+**Main points:** All ten issues are settled by the curator's marks of 2026-12-03 and 2026-12-04, the declared
+metric and the declared split are checked, and the verdict is ship. The dataset was rebuilt three times on those
+marks: at the threshold of eight specimens, then with the laser column dropped (issue 5) and the group key cut back
+to the accession number (issue 7), then at five specimens (issue 9), which is the build the numbers above describe.
+Issue 10 corrected me: the ladder the rung was chosen on said the thinnest classes would score about 3 rows, and
+the measured number at this rung is 1 row with 41 of 75 classes under 5; the curator kept the rung and accepted
+those classes. The probes also raise, on row order, `sorted_by_target` and `class_block_drift`, which the build's
 sort by specimen produces and no split uses. No review panel has run yet. No review panel has run yet.
 
 **Issues for Andrej and Lennart:**
@@ -476,8 +484,16 @@ sort by specimen produces and no split uses. No review panel has run yet. No rev
      row-weighted, so the thin classes are reported rather than amplified. If the per-class reading matters more
      than the class count, C is the honest version of that preference; B I would have to measure first.
 
-   [^10-thin]: **TP-5** and **TP-8** (Should): a class needs enough scored rows in a test fold for its score to
-     mean anything.
+   [^10-thin]: **TP-5** and **TP-8** (Must): a class needs enough scored rows in a test fold for its score to
+     mean anything. TP-8 asks for the share of the score the short classes carry, and keeps a rare class of the
+     source's own labels whose rows carry about their share of the loss.
 
    **Notes for the AI:** on B, set `MIN_SPECIMENS` to 6, rebuild, re-run the task and group probes and move the
    counts in the task summary, the metric reason, the curation comments and the time basis.
+
+   **Resolved (2026-12-04, Andrej):** A, as implemented. The threshold stays at five specimens — 75 species, 608
+   specimens, 3,794 spectra — and the `few_minority` flag is accepted with it. The classes are the source's own
+   labels, not a cut of ours, and the fold sizes are uneven because the split holds out whole specimens, which is
+   the reading `micro_mass` and `mic` were kept on; the declared `log_loss` weighs rows, so a class scored on one
+   row contributes one row's loss. What it cannot support is a per-class reading of the score, which the record and
+   the definition both say.

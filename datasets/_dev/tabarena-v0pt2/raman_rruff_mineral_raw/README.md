@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: raman_rruff_mineral_raw
 container_format: 2
-checksum: v2:88804535e3d157829f837167a7157f52a3beee703ec0ac26c09a174abe346b4b
+checksum: v2:395908277f4b7416b783fee43cc691fab3d92ebc8a5c6882820871c3aca797f9
 build: null
 build_stale: false
 data:
@@ -53,10 +53,12 @@ splits:
 bundle_checks:
   ok: true
   errors: []
-  warnings:
-  - task_stratify_high_cardinality
+  warnings: []
   infos: []
-  accepted: {}
+  accepted:
+    task_stratify_high_cardinality: The stratification column is the target itself,
+      and the target has 75 species, so the check's threshold of 50 distinct values
+      is passed by a task this wide (Andrej, 2026-12-04).
 decisions: []
 ---
 
@@ -66,7 +68,7 @@ decisions: []
 
 Multiclass classification of `species`, scored with `log_loss` on grouped splits by `specimen`. 3,794 rows and 451 features. Source: Other (2015).
 
-Not built yet. The current definition gives checksum `v2:88804535e3d157829f837167a7157f52a3beee703ec0ac26c09a174abe346b4b`.
+Not built yet. The current definition gives checksum `v2:395908277f4b7416b783fee43cc691fab3d92ebc8a5c6882820871c3aca797f9`.
 
 ## In brief
 
@@ -210,7 +212,10 @@ We start with the nine Raman archives of https://rruff.info/zipped_data_files/ra
 - We keep the species with at least five specimens, which leaves 75 of 2,487 species, 608 specimens and
   3,794 spectra. A species needs several specimens for a split that holds whole specimens out. The threshold
   is a floor on specimens, not on spectra, so a species kept at five specimens can still be scored on very
-  few rows in a test fold: the thinnest hold one, and 41 of the 75 hold fewer than five.
+  few rows in a test fold: the thinnest hold one, and 41 of the 75 hold fewer than five. Those classes are
+  accepted with the threshold (Andrej, 2026-12-04): they are the source's own labels, and the declared log
+  loss weighs rows, so each contributes its rows' loss. The score of one such class is not readable on its
+  own.
 - The header holds `IDEAL CHEMISTRY`, `LOCALITY`, `SOURCE`, `OWNER`, `STATUS` and the cell parameters. None
   is a feature. `IDEAL CHEMISTRY` is the species written out (7.310 of the label's 7.379 bits), `LOCALITY`
   reaches 6.787 bits and the point count of the original file 3.974 bits: they identify the specimen, not
@@ -340,9 +345,12 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 1 warning(s), 0 info (29 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
-- **warning** `task_stratify_high_cardinality`: `stratify_on='species'` has 75 distinct values. (hint: High-cardinality stratification produces near-deterministic splits; usually you want the target column.)
+
+Accepted on purpose:
+
+- `task_stratify_high_cardinality`: The stratification column is the target itself, and the target has 75 species, so the check's threshold of 50 distinct values is passed by a task this wide (Andrej, 2026-12-04).
 
 ## Data checks
 

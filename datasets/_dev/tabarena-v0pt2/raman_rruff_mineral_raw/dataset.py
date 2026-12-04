@@ -88,6 +88,12 @@ class RamanRruffMineralRaw(AbstractCuratedDataset):
         ),
     )
     data_tags = ()
+    accepted_check_warnings = {
+        "task_stratify_high_cardinality": (
+            "The stratification column is the target itself, and the target has 75 species, so the check's "
+            "threshold of 50 distinct values is passed by a task this wide (Andrej, 2026-12-04)."
+        ),
+    }
     split_leaf = "L-EXP.item"
     time_basis = TimeBasis(
         "Timeless",
@@ -132,7 +138,10 @@ class RamanRruffMineralRaw(AbstractCuratedDataset):
         - We keep the species with at least five specimens, which leaves 75 of 2,487 species, 608 specimens and
           3,794 spectra. A species needs several specimens for a split that holds whole specimens out. The threshold
           is a floor on specimens, not on spectra, so a species kept at five specimens can still be scored on very
-          few rows in a test fold: the thinnest hold one, and 41 of the 75 hold fewer than five.
+          few rows in a test fold: the thinnest hold one, and 41 of the 75 hold fewer than five. Those classes are
+          accepted with the threshold (Andrej, 2026-12-04): they are the source's own labels, and the declared log
+          loss weighs rows, so each contributes its rows' loss. The score of one such class is not readable on its
+          own.
         - The header holds `IDEAL CHEMISTRY`, `LOCALITY`, `SOURCE`, `OWNER`, `STATUS` and the cell parameters. None
           is a feature. `IDEAL CHEMISTRY` is the species written out (7.310 of the label's 7.379 bits), `LOCALITY`
           reaches 6.787 bits and the point count of the original file 3.974 bits: they identify the specimen, not
