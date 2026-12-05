@@ -58,7 +58,10 @@ from data_foundry.task._spec import (
 from data_foundry.task._view import _format_1_spec, data_foundry_version
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from data_foundry.curation_container import CuratedContainer
+    from data_foundry.schema import SpecialFeature as DeclaredSpecialFeature
 
 _SCHEMA_PROBLEM_TYPES = {short: long for long, short in PROBLEM_TYPES.items()}
 
@@ -389,13 +392,15 @@ def _frame_metadata(
     problem_type: str | None,
     stratified: bool | None,
     column_roles: dict[str, Any],
+    group_context: str = "none",
+    special_features: Sequence[DeclaredSpecialFeature] = (),
 ) -> tuple[ColumnRoles, PredictiveMLTaskMetadataV2]:
     """The column roles and the format-2 task metadata of a frame; ``stratified=None`` stratifies on a class target.
 
     Raises:
         TypeError: A keyword that is no column role.
         ValueError: Column names that are no unique strings, an unknown metric, a column that is not in the frame,
-            a target with missing values, or metadata the schema refuses.
+            a target with missing values, a group context without a group column, or metadata the schema refuses.
     """
     columns = list(df.columns)
     if any(not isinstance(c, str) for c in columns) or len(set(columns)) != len(columns):
@@ -406,7 +411,8 @@ def _frame_metadata(
     if unknown:
         raise TypeError(f"{unknown} are no column roles; the roles are {sorted(known)}.")
     roles = ColumnRoles(**{**column_roles, "group": tuple(as_column_list(_listed(column_roles.get("group"))))})
-    missing = sorted({c for c in (target, *roles.columns()) if c not in df.columns})
+    special_columns = [c for feature in special_features for c in feature.columns]
+    missing = sorted({c for c in (target, *roles.columns(), *special_columns) if c not in df.columns})
     if missing:
         raise ValueError(f"{name}: the frame has no column(s) {missing}.")
     unlabelled = int(df[target].isna().sum())
@@ -438,7 +444,10 @@ def _frame_metadata(
             labels=roles.group_labels or "per_sample",
             time_on=roles.group_time,
             time_of="label" if roles.group_time_of == "label" else None,
+            context=group_context,
         )
+    elif group_context != "none":
+        raise ValueError(f"{name}: group_context={group_context!r} needs a group column (group=...).")
     task = PredictiveMLTaskMetadataV2(
         target_column_name=target,
         problem_type=schema_type,
@@ -449,6 +458,7 @@ def _frame_metadata(
         time_of="label" if roles.time_of == "label" else None,
         grouping=grouping,
         scoring_columns=scoring,
+        special_features=list(special_features),
         sample_weight=roles.sample_weight,
         unit_weight=None if roles.unit is None else UnitWeight(column=weight, unit=roles.unit),
     )
@@ -463,6 +473,8 @@ def source_without_splits(
     metric: str | MetricSpec,
     problem_type: str | None = None,
     stratified: bool | None = None,
+    group_context: str = "none",
+    special_features: Sequence[DeclaredSpecialFeature] = (),
     **column_roles: Any,
 ) -> TaskSource:
     """The source of a frame that has train rows only: the metadata of :func:`source_from_frame` without outer splits.
@@ -478,6 +490,8 @@ def source_without_splits(
         problem_type=problem_type,
         stratified=stratified,
         column_roles=column_roles,
+        group_context=group_context,
+        special_features=special_features,
     )
     experiment = NoSplits(time_gap=roles.gap, time_gap_unit=roles.gap_unit)
     about = {"name": name, "built_by": "TrainFrame.of", "data_foundry_version": data_foundry_version()}
@@ -505,6 +519,8 @@ def source_from_frame(  # noqa: PLR0913 - one keyword per part of a task
     stratified: bool = False,
     horizon: float | None = None,
     horizon_unit: str | None = None,
+    group_context: str = "none",
+    special_features: Sequence[DeclaredSpecialFeature] = (),
     **column_roles: Any,
 ) -> TaskSource:
     """The source of a task from a frame: the format-2 metadata a built container would carry.
@@ -522,6 +538,10 @@ def source_from_frame(  # noqa: PLR0913 - one keyword per part of a task
         stratified: Whether the splits are stratified on the target.
         horizon: Temporal tasks: the length of a test window.
         horizon_unit: The unit of ``horizon``.
+        group_context: What a model may use about a row's group when it predicts the row: ``none``, ``all_rows``
+            or ``past_rows`` (:attr:`~data_foundry.schema.Grouping.context`). ``past_rows`` needs ``group_time``.
+        special_features: The columns that need handling beyond their dtype, as a container declares them
+            (:class:`~data_foundry.schema.SpecialFeature`): a SMILES column, the columns of a spectrum.
         **column_roles: The fields of :class:`~data_foundry.task.ColumnRoles`. ``validation_weight`` is the metric's
             row weight; a ``sample_weight`` that names another column is a weight for training alone; ``unit`` needs
             the ``validation_weight`` that makes each unit count once.
@@ -538,6 +558,8 @@ def source_from_frame(  # noqa: PLR0913 - one keyword per part of a task
         problem_type=problem_type,
         stratified=stratified,
         column_roles=column_roles,
+        group_context=group_context,
+        special_features=special_features,
     )
     if row_budget is not None and train_sampling is None:
         default = "newest_year" if roles.time is not None else "random"

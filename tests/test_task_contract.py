@@ -21,7 +21,7 @@ from data_foundry.curation_container import feature_columns
 from data_foundry.examples import load_toy_container
 from data_foundry.metrics import metric_optimum
 from data_foundry.sampling import train_positions
-from data_foundry.schema import RowBudget
+from data_foundry.schema import RowBudget, SpecialFeature, SpectrumDetails
 from data_foundry.task import (
     ColumnRoles,
     Predictions,
@@ -792,6 +792,81 @@ def test_a_train_frame_gives_the_train_and_test_data_of_a_split():
     assert list(new.roles.columns) == ["customer"]
     with pytest.raises(ValueError, match=r"no column\(s\) \['customer', 'feat_cat'\]"):
         frame.test(df[["feat_num"]])
+
+
+def test_a_frame_declares_special_features_and_the_group_context():
+    rng = np.random.default_rng(2)
+    n, peaks = 24, [f"m{i}" for i in range(4)]
+    df = pd.DataFrame(
+        {
+            "molecule": np.repeat(np.arange(8), 3),
+            "step": np.tile(np.arange(3), 8),
+            "smiles": pd.array(["CCO", "CCN", "CCC"] * 8, dtype="string"),
+            **{c: rng.random(n) for c in peaks},
+            "x": rng.normal(size=n),
+            "target": rng.normal(size=n),
+        }
+    )
+    smiles = SpecialFeature(
+        name="smiles",
+        kind="smiles",
+        layout="column",
+        columns=["smiles"],
+        description="a molecule",
+        encoding_required=True,
+    )
+    spectrum = SpecialFeature(
+        name="ms",
+        kind="spectrum",
+        layout="group",
+        columns=peaks,
+        description="a spectrum",
+        encoding_required=False,
+        details=SpectrumDetails(axis=[1.0, 2.0, 3.0, 4.0], axis_unit="m/z", technique="mass_spectrometry", state="raw"),
+    )
+    roles = {"group": "molecule", "group_time": "step", "group_context": "past_rows"}
+    rows = np.arange(n)
+    task = Task.from_frame(
+        df,
+        target="target",
+        metric="rmse",
+        splits=[(rows[:18], rows[18:])],
+        name="special_frame",
+        special_features=[smiles, spectrum],
+        **roles,
+    )
+    info = task.info
+    assert info.grouping_context == "past_rows"
+    assert info.columns("smiles") == ["smiles"]
+    assert info.columns("spectrum") == peaks
+    assert (info.special[1].technique, info.special[1].state, info.special[1].axis) == (
+        "mass_spectrometry",
+        "raw",
+        (1.0, 2.0, 3.0, 4.0),
+    )
+    train = task.split(0, 0).train()
+    assert {"smiles", *peaks, "x"} <= set(train.X.columns)
+    assert "molecule" not in train.X.columns
+    assert train.groups is not None
+
+    frame = TrainFrame.of(df, target="target", metric="rmse", special_features=[smiles, spectrum], **roles)
+    assert frame.info.grouping_context == "past_rows"
+    assert frame.info.special == info.special
+    assert frame.info.feature_kinds == info.feature_kinds
+    plain_frame = TrainFrame.of(df, target="target", metric="rmse", group="molecule")
+    assert plain_frame.info.grouping_context == "none"
+    assert plain_frame.info.special == ()
+    assert plain_frame.info.columns("text") == ["smiles"]  # without the declaration a SMILES is read as text
+
+    with pytest.raises(ValueError, match="needs a group column"):
+        TrainFrame.of(df, target="target", metric="rmse", group_context="all_rows")
+    with pytest.raises(ValueError, match="past_rows"):
+        TrainFrame.of(df, target="target", metric="rmse", group="molecule", group_context="past_rows")
+    with pytest.raises(ValueError, match="no column"):
+        TrainFrame.of(df.drop(columns="smiles"), target="target", metric="rmse", special_features=[smiles])
+    grouped = dataclasses.replace(smiles, name="molecule", columns=["molecule"])
+    with pytest.raises(ValueError, match="special feature is a feature"):
+        TrainFrame.of(df, target="target", metric="rmse", group="molecule", special_features=[grouped])
 
 
 def test_a_train_frame_has_no_outer_split_and_takes_classes_and_roles():

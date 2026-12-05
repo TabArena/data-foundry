@@ -152,7 +152,7 @@ class Task:
             seed: The task's root seed; from the name when ``None``.
             **options: The column roles (the fields of :class:`~data_foundry.task.ColumnRoles`, such as
                 ``group="customer_id"`` or ``time="date"``), and ``problem_type``, ``row_budget``, ``train_sampling``,
-                ``stratified``, ``horizon`` and ``horizon_unit``
+                ``stratified``, ``horizon``, ``horizon_unit``, ``group_context`` and ``special_features``
                 (:func:`~data_foundry.task._build.source_from_frame`).
         """
         source = source_from_frame(df, name=name, target=target, metric=metric, splits=splits, **options)

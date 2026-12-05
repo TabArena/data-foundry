@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
     import pandas as pd
 
-    from data_foundry.schema import MetricSpec
+    from data_foundry.schema import MetricSpec, SpecialFeature
     from data_foundry.task._data import TestData, TrainData, TrainIndex
 
 
@@ -61,6 +61,8 @@ class TrainFrame:
         classes: Sequence[Any] | None = None,
         outer: OuterSplit | None = None,
         name: str = "frame",
+        group_context: str = "none",
+        special_features: Sequence[SpecialFeature] = (),
         **column_roles: Any,
     ) -> TrainFrame:
         """The train rows ``df`` with their roles.
@@ -76,6 +78,10 @@ class TrainFrame:
                 there is no outer split: zero repeats and folds, of the kind the roles give, stratified on a
                 classification target.
             name: A name for error messages.
+            group_context: What a model may use about a row's group when it predicts the row: ``none``,
+                ``all_rows`` or ``past_rows``, which needs ``group_time``.
+            special_features: The columns that need handling beyond their dtype, as a container declares them
+                (:class:`~data_foundry.schema.SpecialFeature`).
             **column_roles: The fields of :class:`~data_foundry.task.ColumnRoles`, such as ``group="customer_id"``,
                 ``time="date"`` or ``sample_weight="exposure"``.
 
@@ -90,6 +96,8 @@ class TrainFrame:
             target=target,
             metric=metric,
             problem_type=problem_type,
+            group_context=group_context,
+            special_features=special_features,
             **column_roles,
         )
         info = task_info(source, outer=outer)

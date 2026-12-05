@@ -230,7 +230,9 @@ Probabilities are an array with one column per class in the order of `info.class
 scikit-learn's `classes_` for a model that saw every class). The columns are read by position, so `Predictions`
 refuses a DataFrame of probabilities; `proba[list(info.classes)].to_numpy()` orders one by name. `Task.from_frame`
 takes a frame whose columns are named by unique strings and whose rows all have a label, and a task name that is one
-path segment.
+path segment. What a container states about its columns beyond the dtypes, a frame states with two options:
+`special_features` (the `SpecialFeature` entries of a SMILES column or of the columns of a spectrum) and
+`group_context` (what a model may use about a row's group when it predicts the row).
 
 `task.info` (`TaskInfo`) is what a method may see: `problem_type` (`binary`, `multiclass`, `regression`), `classes`,
 the `metric`, the `column_roles`, the `special` features, the `outer` split (`iid`, `grouped`, `temporal`, with its
