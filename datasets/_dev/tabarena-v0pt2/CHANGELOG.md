@@ -1,5 +1,31 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-04, `raman_rruff_mineral_raw` added; `raman_serum_prostate_cancer` built and withdrawn (no container built)
+
+- Added `raman_rruff_mineral_raw`: the mineral species of an unknown specimen from one raw Raman spectrum of the
+  RRUFF reference library, rebuilt from rruff.info rather than from the third-party bundle the benchmark RamanBench
+  uses, which carries no specimen id at all. 3,794 spectra of 608 specimens over 75 species against that bundle's
+  1,162 and 79; 451 intensities from 200 to 1,100 cm-1 in steps of 2 and nothing else; `log_loss`;
+  `TimeBasis("Timeless")`; `split_leaf = "L-FAMILY.item"`, the catalogue walk's item leaf, which this is the first
+  v0.2 definition to reach (the split tree's leaf no longer says it is unreached and names the dataset as its
+  example).
+- Grouped on `specimen`: RRUFF names a measurement by the accession number with an index attached, so `R050173-4`
+  and `R050016_a` are measurements of one crystal; the name is cut at the first `-` or `_` and the group is the
+  crystal, 3 repeats of 3 folds. Grouping on the measurement name instead put rotations of one crystal on both
+  sides of a split.
+- Settled in the review (Andrej, 2026-12-03 and 2026-12-04): the laser wavelength is not a feature, since a user
+  identifying an unknown spectrum may not have the acquisition settings beside it; the species kept are those with
+  at least five specimens; the thin classes that rung brings are accepted (the classes holding fewer than five rows
+  in a test fold are 3.9% of its rows and carry 7.7% of its log loss, between `micro_mass` and `mic`); the metric
+  and the split checked; verdict ship.
+- Accepted warning: `task_stratify_high_cardinality` — the stratification column is the target itself, and the
+  check fires above 50 distinct values.
+- `raman_serum_prostate_cancer` was added, built, checked and withdrawn in the same round (verdict dont): the folder
+  is removed and its `v2_path` cleared, and the record stays `TBD -> 2nd Tier` with `Selection Bias`, `Too Small`
+  and `Available on Request` while the paper's full 424-participant cohort is requested. Two of its three class
+  pairings are separable from six numbers describing the recording alone, with no spectral shape, because the
+  controls were recruited at a check-up centre and the patients in urology.
+
 ## 2026-12-01, danish_ed_triage_30day_mortality: the 2010 cohort as training rows (no container built)
 
 - The 2010 cohort (5,634 rows) trains in every split and is never tested; the 2013 cohort stays the test data
@@ -156,6 +182,261 @@
   probabilities are left out; the infarct on CT is missing without a CT; `Outdated` on the record (care before
   thrombolysis and thrombectomy). Reviewed by the full panel; one issue for the curator (four classes or
   dead-or-dependent), in the record's `## Review`.
+## 2026-12-01, raman_adenine_interlaboratory grouped by the solution, not the laboratory (no container built)
+
+- The warm start of review issue 6 declared the laboratory as the group, so every fold had a group on both sides
+  and the grouped check reported an error. The key was the problem, not the split: the laboratory is too coarse a
+  unit for what is actually held out. The group is now the prepared solution at a laboratory,
+  `["labcode", "sample"]`, 225 of them over 15 benches and the kit's 15 solutions, each holding that solution's 6
+  to 21 measurements across substrates, lasers, batches and replicates.
+- Nothing crosses a fold under that key: a bench's C5 standard is one group, wholly in training, and its X2
+  unknown is another, wholly in test. Measured on the shipped folds, 0 of 30 have a group on both sides and every
+  fold tests 25 groups.
+- The folds did not move: they are still ten repeats of three folds over the 15 laboratories, five held out per
+  fold, drawn explicitly now that the grouping key is finer than the fold key. Every measured number in the record
+  still stands, and 1,175 unknowns are scored as before.
+- Two findings go with the change: `splits_group_leakage` no longer fires, and neither does
+  `groups_test_groups_few`, since 25 test groups clears its floor of 20. `splits_rows_never_tested` stays
+  accepted, because the blanks and standards are never scored, which is the design.
+- The finer key also states a guarantee the laboratory key gave only by accident: a repeat of the very same
+  prepared liquid, measured on another substrate or in another batch, cannot sit on both sides.
+- `dataset check` gives 0 errors and 0 warnings.
+
+## 2026-12-01, raman_mlrod not shipped, on its resolution (no container built)
+
+- The curator's decision on review issue 9, option B: the record is `No` with `Too Small` and the folder does not
+  reach the working copy. The ground is the number of units, not the modality; tabular models are competitive on
+  these spectra.
+- Why a dataset of 125,244 rows is `Too Small`. The data holds two rock slabs, and the rock is the unit the use case
+  generalises over: the task is the mineral at a point of a rock never measured before. The rule that decides what to
+  count points at the row, because a rock carries fifteen mineral labels rather than one, so the row count reads as
+  large and the small-data check never fires. The thin number is the units, and two is below every floor the rules
+  state: twenty test groups for a grouped fold, three as the absolute minimum where a count may fall short at all.
+- What two units cost, measured: four untuned families on 100 principal components give, per rock, a logistic
+  regression 0.929 and 1.101, a random forest 1.159 and 1.333, LightGBM 2.034 and 1.312, a 5-nearest-neighbour 11.476
+  and 10.295. The rocks agree on the best and the worst family and disagree on the middle pair, the gabbro putting
+  the random forest 0.875 ahead of LightGBM where the granite has them 0.021 apart the other way (Kendall 0.667).
+- Two older measurements say the same from other directions: a per-row standard error understates a fold's noise 4 to
+  13 times (0.019 over the gabbro's 18,646 spectra against 0.242 over its 12 mineral blocks), and the gabbro's augite
+  score falls from 0.822 accuracy to 0.002 when one training specimen is withheld.
+- A random split is not the way out, so the fallback for too few units does not apply: it scores 1.000 against 0.905
+  by rock, because the spectra are points on a raster of the same slab. No third rock exists in the release either:
+  41 files, 34 reference and mixture maps and 7 test files over two slabs at two dust levels, and the dust levels are
+  the same physical slab.
+
+## 2026-12-01, raman_fuel_benchtop becomes raman_fuel_handheld (no container built)
+
+- The curator's decision on review issue 4, option D: the task is the handheld instrument alone, "since it is the
+  more realistic use case". The benchtop block, its source and its `Spectrum` leave, so 179 gasolines are described
+  by 1,900 handheld bands. The folder, the record and the warehouse directory are renamed to `raman_fuel_handheld`
+  and the record's name becomes "Gasoline Properties (Handheld)"; the handheld release becomes the publication
+  source and carries the two papers' citations, which both Hugging Face cards require.
+- The benchtop release of the same 179 samples is a separate dataset from here on, which is how the benchmark these
+  releases come from keeps the pair. It is not added in this change.
+- What the choice costs: the handheld is the weaker instrument wherever the spectra are preprocessed (PLS on a
+  standard normal variate 1.027 against the benchtop's 0.660; an honest stack 0.906 against 0.529) and the stronger
+  one untuned on raw bands (a random forest 0.934 against 1.045). It is also a spectrum the source has already
+  baselined, clipped and averaged, so it stays declared `processed`.
+- The curator's decision on review issue 3, option B: `sort=False` on the grouping in `_clean`, so the sample ids
+  are numbered by first appearance. Sorted, the key's first column was the target and the id was the octane
+  number's rank; the Spearman correlation falls from 0.9995 to 0.0393 and 86 of the 178 steps now run the wrong
+  way.
+- Both changes moved every fold, since the build orders rows by a hash over every column.
+- Re-measured on the handheld task, untuned, 60 shipped splits: a random forest reaches RMSE 0.911 against the mean
+  predictor's 2.478 on 100% of the splits, LightGBM 1.015, a linear model 1.464, the best single band 1.437, and the
+  probe raises no flag. The families separate by 0.449 (paired SE 0.039) where the merged task had them 0.008 apart
+  with a `no_spread` flag.
+- A claim the review panel refuted is restored, having been refuted on the other instrument: the first review's
+  "most of the octane signal sits around 1,050 to 1,070 cm-1" and "a single band reaches r2 0.645" hold on the
+  handheld axis, where the single-feature probe reaches 0.650 and picks 868 to 883 and 1,052 to 1,070 cm-1 on every
+  probed split.
+- `dataset check` gives 0 errors and 0 warnings, with one informational `groups_not_clustered`.
+
+## 2026-12-01, raman_mlrod reinstated (no container built)
+
+- The curator's decision on review issue 8, option C. The folder returns to the working copy and the record to the
+  `Yes` and priority 3 it carried before the retirement of 2026-11-27, with the `Wrong Domain / Source Modality`
+  marker cleared. The reason that marker named is gone: the benchmark this release comes from reports tabular models
+  at macro-F1 0.990 (TabICL v2) and 0.988 (TabPFN v2.5) on it, about a point behind the source network, which is the
+  question the modality rule asks. The run the earlier issue called for is no longer owed.
+- What remains is a resolution limit, and it is written into `splits_comment` rather than carried as a marker: the
+  task is scored on two test rocks, the gabbro's score rests on 12 mineral blocks, and a standard error over its rows
+  understates a fold's noise 4 to 13 times (0.019 by rows against 0.242 by the blocks). A difference between methods
+  here rests on two rocks, not on 34,857 independent spectra.
+- Review issue 6's warning texts went in with the folder, five of them, covering the five-by-two dimensions, one rock
+  per test fold, the classes a rock does not hold, the library rows that are never scored and the three damaged
+  reference spectra.
+- `dataset check` gives 0 errors and 0 warnings, with two informational skips on the duplicate and pure-value checks,
+  which the frame's 119M cells exceed.
+
+## 2026-12-01, raman_adenine_interlaboratory re-targeted and given a warm start (no container built)
+
+- Three curator decisions of the same day. The target is now the concentration as a fraction of its substrate's
+  calibration range, the scale the study reports (issue 5 B); the range is read from the data as the top standard of
+  that substrate's series and checked against the study's four, and the target runs 0 to 1.011. With the series bound
+  gone, the substrate and the laser are inputs again: a predictor handed the substrate scores R2 -0.011 against the
+  normalised target where it scored 0.355 against the raw concentration.
+- A held-out laboratory arrives as the study's participants did (issue 6 B): its 234 blanks and its calibration
+  standards are in the training side with their labels, and the score is its blind unknowns alone. A test fold holds
+  320 to 450 scored rows and a training side 3,062 to 3,192; 1,175 of the 3,512 rows are ever scored. This splits a
+  laboratory across the two sides on purpose, so `splits_group_leakage` (an error) and `splits_rows_never_tested` are
+  accepted with the reason.
+- `batch` is dropped (issue 7 B): on the colloidal rows, where `replica` is empty, it is the replicate letter under
+  another name, and that letter was already dropped for naming the repeat. The inputs are the 534 bands, the
+  substrate and the laser.
+- Re-measured on the new task, untuned, 30 shipped splits: LightGBM R2 0.489 (SD 0.121), a random forest 0.453, a
+  linear model 0.292, the best single band 0.025, every family above the dummy on 100% of the splits, no flag, and
+  the families spread +0.195 (paired SE 0.016) against +0.128 on the old task. Holding a laboratory out costs 0.163
+  of R2 against a random split.
+- The headline is below the 0.601 the panel measured because the old target paid for knowing which substrate series a
+  row sat in and the new one does not. On this target the registered ladder no longer helps: a ridge reaches -0.379
+  on raw bands, 0.369 with a standard normal variate and 0.349 with a Savitzky-Golay first derivative on top, none of
+  them reaching the untuned tree model.
+- `dataset check` gives 0 errors and 0 warnings, with four findings accepted.
+
+## 2026-12-01, raman_ecoli_fermentation grouped by cultivation (no container built)
+
+- The curator's decision on review issue 4: the group is the cultivation, not the released file. `_clean` rebuilds
+  the 24 from the published order of each file, cutting a new run at the first sample whose glucose rises back to a
+  fresh-medium level, and raises unless they come out nine, seven and eight per file, which is the division the paper
+  states. The cut-off is not delicate: the lowest level a run starts at is 2.732 g/L and the largest rise inside a
+  run reaches 0.477, so any threshold in that gap gives the same blocks.
+- The task now ships 20 repeats of three folds over the 24, eight held out per fold and 60 distinct training sides,
+  where the three released files gave three for all 60 folds. Test folds hold 116 to 134 rows.
+- Measured on the new grouping: holding a cultivation out costs 0.023 of R2 against a random split of the same rows
+  (LightGBM 0.735, SD 0.030, against 0.758, SD 0.063); across held-out cultivations ridge reaches 0.778, LightGBM
+  0.741, a random forest 0.707 and a 5-nearest-neighbour 0.628 against a baseline of 0; a selected linear model
+  reaches MAE 0.336 on 100% of the splits with no probe flag, and no test row has an exact copy in its training side.
+- Two of the four accepted warnings cleared (`task_group_count_low`, `groups_largest_share_high`). The
+  few-test-groups one is re-accepted on these numbers, since 24 is every cultivation the study ran and no fold shape
+  over them clears a floor of 20.
+- The released file leaves the inputs with the old key: it is bench provenance, no new cultivation arrives with one,
+  and the cultivation id names its file.
+- Correction: the claim that the spectrum steps 0.0053 at a block boundary against 0.0004 within one does not
+  reproduce. On four scalings of the shipped bands the ratio is 0.72x, 0.85x, 0.65x and 2.09x, so the boundary is not
+  a seam a spectrum shows, which is consistent with the cultivation being invisible to a clustering of the spectra.
+  The recovery rests on the reference values and the paper's counts, and the notes say so.
+- `dataset check` gives 0 errors, 0 warnings and 0 info.
+
+## 2026-12-01, raman_fuel_benchtop after the review panel (no container built)
+
+- The panel's finding, reached by three agents independently: the grouping key is the target's rank. `sample` is
+  built by grouping on the twelve property columns and the grouping numbers its keys in sorted order, and the first
+  of those columns is the target, so the id is the octane number's rank (Spearman 0.9995, non-decreasing with no
+  exception over 179 rows). The container's feature list drops the group column, so the documented recipe never
+  sees it, but the column ships and a method that reads it reaches RMSE 0.178 against an honest 0.529, better on 60
+  of 60 splits. Renumbering changes every fold assignment, so it is a re-split and a question for the curator
+  (record issue 3); the note is corrected meanwhile.
+- The handheld spectrum is declared `processed` rather than `raw`, which the values establish without the cards:
+  16.3% of its cells read exactly 100.0, every row's 10th percentile is exactly 100.0, 169 of 179 rows have their
+  minimum there and only 45 cells fall below, and every value times three lands on a 0.01 grid. The state decides
+  which published preprocessing the benchmark runs, so an already-baselined spectrum must not enter the raw pool.
+  The benchtop block is genuinely raw, and so is the sibling adenine release, checked the same way.
+- A `splits_comment` replaces the false reason for leaving the releases' folders. The source does prescribe a
+  design, a group-aware 80/20 split over three seeds, and the folders are one such draw; the ground that survives
+  is that the leaf decides and that the folders' test side is measurably easier (a random forest 0.421 and a ridge
+  0.623 against 0.845 and 1.011 over twenty random draws), because all 15 samples without the additive panel sit
+  in train and validation and hold both octane extremes. The same comment carries the near-duplicate share and its
+  cost, with the verdict that the link between look-alike gasolines of one grade is natural.
+- The repeat pair's identification is restated on what actually identifies it, the agreement on all twelve
+  properties including a motor octane number measured on only 22 samples; the spectra do not settle it on their own
+  (1.26 times closer than the next pair on the benchtop axis, and 32 pairs closer on the handheld one).
+- The dropped band's reason is that it is constant, not that it may be a fill, which would prescribe the opposite
+  for an inner position. The metric reason now says that the benchmark the release was found through scores
+  regression with the root mean squared error, which agrees but is not the source.
+- `dataset check` gives 0 errors, 0 warnings and 1 info (`groups_not_clustered`).
+
+## 2026-12-01, raman_ecoli_fermentation after the review panel (no container built)
+
+- The panel's finding: the 24 cultivations are recoverable from the published row order, which the definition
+  denied. The release is in acquisition order, the two spectra of a sample are adjacent in all 187 samples, and the
+  24 cultivations appear as 24 consecutive blocks of 9, 7 and 8 per file, each opening at a fresh-medium glucose
+  maximum. Checked off the target as well: the spectrum steps 0.0053 at a block boundary against 0.0004 within one,
+  and each block's first sample sits on the fresh-medium centroid. The test file's eight blocks are the paper's
+  eight test cultivations. The definition's claims that no cultivation id ships and that the file is the finest cut
+  the release allows are removed; whether to group on the 24 is a question for the curator (record issue 4), so the
+  shipped grouping is unchanged.
+- A `splits_comment` says what the split really scores: three groups and one held out per fold give three distinct
+  training sides, so the 20 repeats of three folds score three splits, against the 60 the size asks for. It names
+  what stops a higher count.
+- The four accepted check warnings are rewritten on facts that hold. The group sizes are 9/7/8, not eight each; the
+  largest group is nine cultivations; the hold-out's limit is named (for 21 of the 24 cultivations the nearest run
+  in another file tracks it to a median 0.044 g/L); and the glucose floor now rests on the analyser kit's lower
+  test limit of 0.020 g/L, since the earlier "a gap, not a tail" argument fails on its own numbers.
+- What the task is worth is re-measured with the representations the spectrum rule registers: ridge RMSE 0.597 on
+  raw counts, 0.388 with a standard normal variate and a Savitzky-Golay first derivative, 0.288 restricted to the
+  fingerprint region. On the second a ridge reaches MAE 0.276, which is the paper's own 0.27 from a network trained
+  on 2,261 extra spectra. The record carried 0.3202, a raw-column number, against a dummy of 1.1903, which is the
+  mean predictor; for MAE the dummy is the median, 1.0433, so the gain is 69%.
+- Named in the notes, none of them a change to the data: a lookup into the public release that matches a held-out
+  run to its nearest training run reaches MAE 0.0959 against an honest 0.1442, and no grouping we can ship removes
+  it; averaging a sample's two predictions gains 6.3% and about 58% of the best model's squared error is the
+  difference between the two spectra of one sample; the scored unit is the source's own, one prediction per
+  spectrum; and two detector artefacts ship as ordinary bands, which the spectrum rule allows because both vary
+  with the sample.
+- Corrections: the provenance bullet rests on the normalisation (the repository copy is normalised, the release is
+  raw counts) rather than on a coarser axis, which it does not have; six rows without a glucose value are three
+  samples; the tiny-table citation is TP-5; the rename dict is keyed by the names that parse as a wavenumber
+  instead of by exclusion; the time basis says the row order ships and runs inside each cultivation, and the record
+  carries `Time: Within Entity` instead of `Time: Lost`.
+- `dataset check` gives 0 errors, 0 warnings and 1 info (`groups_not_clustered`).
+
+## 2026-11-30, raman_adenine_interlaboratory after the review panel (no container built)
+
+- The panel ran after the curator's first review. It did not overturn a decision; it overturned the evidence under
+  one. Every number the first review reported came from models fitted to raw intensities, which run 34 times apart
+  between benches. Re-measured with the representations the spectrum rule registers for this technique, on the same
+  30 shipped splits: per fold raw bands R2 0.272, a standard normal variate 0.451, a Savitzky-Golay first derivative
+  with that variate 0.530; out of fold the last reaches 0.601 in all and 0.603 with each laboratory-and-method block
+  centred, where a predictor handed the true block reaches 0.355. No laboratory of the 15 is negative, against four
+  on raw bands. The record's old headline, a random forest at RMSE 2.196, sits below that oracle.
+- A protocol line is added (LEAK-9): a held-out laboratory's rows are its whole designed concentration series, so a
+  method that reads the other test rows can rank a spectrum inside its block instead of reading it. Measured against
+  an honest model at RMSE 1.849: recovering the blocks from the shipped frame alone reaches 1.658 on 29 of 30
+  splits, block-wise scaling over train and test together 1.704, replicate averaging 1.724.
+- The duplicate key is named positively instead of by exclusion. With a lineage column present the old key counted
+  it as a band, so the deduplication dropped 0 rows instead of 4 and three raw-state probes could not run. They run
+  again: `_clean` removes 4 of 3,516 rows, no raw row shares its inputs with another, and among the dropped columns
+  the solution scores 0.5005 alone, the substrate 0.354 and the replicate letter 0.2251 (it is empty for every
+  colloidal row, so it marks the substrate family).
+- The metric is declared as the source's own RMSEP rather than a fallback: the paper names it as its single
+  acceptability criterion. What ships is pooled and un-normalised, where the paper normalises by each method's
+  calibration range, and that scale is now an open question for the curator.
+- The two check warnings are accepted with their reasons; `dataset check` gives 0 errors and 0 warnings.
+- Corrections: `batch` is the colloid lot and the replicate on the 855 colloidal rows; the unit is micromoles per
+  litre; the gap figures are the shipped ones (179 of 3,512, all in two laboratories); the solution was prepared by
+  each laboratory from a shipped kit, so the drop rests on the lookup measurement; the second Zenodo file is named;
+  the 225 rows whose calibration curves the study rejected are named and kept; the time basis says the split cannot
+  test an unseen colloid lot; the drops cite the rule that reaches them.
+
+## 2026-11-27, three RamanBench definitions added; two more built and not added (no container built)
+
+- Added: `raman_fuel_benchtop` (179 commercial gasolines, the research octane number from a benchtop and a handheld
+  Raman spectrum of the same sample, the eleven other laboratory properties dropped because none is known when the
+  spectrum is taken), `raman_ecoli_fermentation` (373 at-line spectra of 24 fed-batch cultivations, glucose from
+  the supernatant, the source's three random groups of eight cultivations as the split) and
+  `raman_adenine_interlaboratory` (3,512 spectra from 15 laboratories of the European interlaboratory SERS study,
+  the adenine concentration with whole laboratories held out).
+- Each is read from the copy that is the measurement rather than from the benchmark's cut: the authors' release for
+  the fermentation, whose repository file is the paper's training matrix padded with another dataset's spectra, and
+  the study's own deposit for the interlaboratory study, whose per-substrate files carry only the concentration.
+- The adenine definition drops the substrate and the laser from its inputs: the study gave each substrate its own
+  concentration series, so the pair bounded the answer before a band was read (the bench columns alone scored R2
+  0.341 on the shipped splits where the 534 bands alone scored 0.272). Without them a random forest reaches RMSE
+  2.196 against the mean predictor's 2.794 on 30 of 30 splits, and R2 0.281 across held-out laboratories.
+- Checks: 0 errors for all three. The warnings each keeps are accepted in the definition with their reasons: for
+  the fermentation the three groups, the largest group's share and the censored glucose floor; for the
+  interlaboratory study the five laboratories a test fold holds and the bands two laboratories could not reach.
+- Built on this branch and not added, so no folder of theirs reaches the working copy: `bacteria_id_raman`
+  (`Too Small`: the task is scored on patients, 50 of them, 25 per test fold, where one patient carries 13% to 34%
+  of a fold's loss) and `raman_mlrod` (`Wrong Domain / Source Modality`: the source's own spectrum CNN reaches 1.00
+  accuracy on the clean rock slabs where untuned tabular models reach 0.93, although that 1.00 is partly
+  self-confirming, since the slab labels were revised wherever a person and that CNN disagreed). Both records keep
+  the definition's design, the review panel's report and every measured number, so neither starts from scratch if
+  it is taken up again.
+
+||||||| 512f8b6c
+||||||| 512f8b6c
 ## 2026-11-30, later rows that tell a test row's label: the LEAK-9 sweep (issue #164; no container built)
 
 - A new probe, `data-foundry probe later-rows`, reads each temporal dataset's shipped frame with no model: does a
@@ -1555,6 +1836,7 @@ screening, attacked by a full review panel, its review in the record. Open quest
   meets them, the open decisions apart, and every dataset list recomputed from the 174 definitions (the metric table
   of 2026-10-21 was out of date: 26 metric names in use, 19 tasks on `rmsle`).
 
+||||||| /tmp/claude-1319607457/-home-andrej-priorlabs-ai-workdir-ta-clones-ta-data-curation/58d69b56-308f-4c25-98c2-36599c212c03/scratchpad/mf/base
 ## 2026-11-25 (evening), fugaku_hpc_job_failure_1m: every source row prepared (no container built)
 
 - The preparation writes every source row and `_make_splits` caps the test windows at 500,000 rows, so the training

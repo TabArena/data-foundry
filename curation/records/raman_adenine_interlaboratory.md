@@ -4,6 +4,8 @@ name: Adenine Interlaboratory SERS Study
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
+data_foundry_status:
+- 'DF: Yes'
 suggestion: 'Yes'
 priority: 3
 decision_markers:
@@ -28,6 +30,7 @@ source_links:
 - https://doi.org/10.1021/acs.analchem.9b05658
 - https://doi.org/10.5281/zenodo.3572359
 - https://arxiv.org/abs/2605.02003
+v2_path: datasets/_dev/tabarena-v0pt2/raman_adenine_interlaboratory/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -105,7 +108,13 @@ Both findings are new to this task and neither contradicts the panel, which meas
 falls from the panel's 0.601 to 0.489 for the same reason the task got better: on the old target a model was paid
 for knowing which substrate's series a row sat in, worth R2 0.355 on its own, and on the normalised target that is
 worth 0.000, so what is left to explain is the concentration inside a range. The bands the single-feature probe
-picks are the adenine ring breathing region, 730 to 739 cm-1, on 27 of 30 splits.
+picks are the adenine ring breathing region, 730 to 739 cm-1, on 27 of 30 splits; no test row has an exact copy in
+its training side on any split, and a nearest-neighbour lookup reaches R2 0.011 overall.
+Per laboratory, against that laboratory's own mean rather than the global one, a ridge on raw bands reaches a median
+of 0.161, 10 of the 15 benches above zero, the best 0.493 and the worst -3.135. Read the group probe's own
+"learnability across groups" line (ridge -1.571, LightGBM -1.491) as an artifact and not as a number: it fills an
+out-of-fold prediction vector with zeros and then scores every row, and under the warm start 2,337 of the 3,512 rows
+are never in a test side, so they enter that score as a prediction of 0 against true values up to 1.011.
 Quality: the spectrum ships as published and is declared, state `raw`; 179 of 3,512 rows have bands their laboratory
 did not reach, all in two laboratories (issue 2, settled). The weakness is the three colloidal methods, 853 rows,
 which score below their own mean even inside the block, where the three solid-substrate methods reach 0.438 to 0.535.
@@ -318,11 +327,15 @@ concentration. Priority rises from 2 to 3: the shape factor turns plus (3,512 sp
    1,175 blind unknowns alone. A test fold now holds 320 to 450 scored rows and a training side 3,062 to 3,192;
    2,337 rows are never scored, which is exactly the standards and the blanks.
 
-   The price, which the definition carries rather than hides: a laboratory is deliberately split across the two
-   sides, so the grouped check reports `splits_group_leakage` as an error and `splits_rows_never_tested` as a
-   warning. Both are accepted in `dataset.py` with the reason, which is that a bench starting cold is not the
-   situation this study put anyone in, and that nothing a model sees about a scored row was measured on that row:
-   the standards are separate solutions at concentrations the bench prepared.
+   What is held out, and so what the group is. The unit a fold withholds is a prepared solution, not a
+   laboratory: a bench's standards train while its unknowns are scored, so the laboratory is the wrong grain. The
+   group is `["labcode", "sample"]`, one solution at one laboratory, 225 of them over the 15 benches and the kit's
+   15 solutions, each holding that solution's 6 to 21 measurements across substrates, lasers, batches and
+   replicates. It also keeps a repeat of the very same prepared liquid, measured on another substrate or in
+   another batch, off both sides.
+
+   Measured on the shipped folds: 0 of 30 have a group on both sides, and every fold tests 25 groups.
+   `splits_rows_never_tested` is accepted, because the standards are never scored, which is the design.
 
    **Notes for the AI:** on B, `_make_splits` adds the held-out laboratory's C-rows to the training side and scores only its X-rows; the row counts, `task_summary` and the grouping definition follow. On C, change `context` and say in the protocol line what is allowed.
 

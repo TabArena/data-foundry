@@ -1,11 +1,14 @@
 ---
-unique_name: raman_fuel_benchtop
-name: Gasoline Properties (Benchtop)
+unique_name: raman_fuel_handheld
+name: Gasoline Properties (Handheld)
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
+data_foundry_status:
+- 'DF: Yes'
 suggestion: 'Yes'
 priority: 2
+decision_markers: []
 tags:
 - AI-Filled (Verify)
 - Tiny Data
@@ -28,6 +31,7 @@ source_links:
 - https://huggingface.co/datasets/HTW-KI-Werkstatt/FuelRamanSpectraHandheld
 - https://doi.org/10.1016/j.fuel.2018.09.006
 - https://doi.org/10.1021/acs.energyfuels.9b02944
+v2_path: datasets/_dev/tabarena-v0pt2/raman_fuel_handheld/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -35,6 +39,16 @@ type_adapter_id: curation-record-v1
 
 ## Comments
 
+CC (2026-12-01, Andrej): Review issues 3 and 4 applied, so nothing is open. Issue 4 `change` D: the task is the
+handheld instrument alone, "since it is the more realistic use case". The benchtop block, its source and its
+`Spectrum` leave; the record, the folder and the warehouse directory are renamed to `raman_fuel_handheld` and the
+handheld release becomes the publication source, carrying the two papers both cards require. The benchtop release is
+a separate dataset now, which is how the source's own benchmark keeps the pair, and it is not added here. Issue 3
+`change` B: `sort=False` on the grouping, so the ids are numbered by first appearance; the Spearman correlation with
+the octane number falls from 0.9995 to 0.0393 and 86 of 178 steps run the wrong way. Both changes moved every fold,
+since the build orders rows by a hash over every column. What D costs is in the notes: the handheld is the weaker
+instrument wherever the spectra are preprocessed and the stronger one untuned on raw bands. `dataset check` gives 0
+errors and 0 warnings; the probes are re-running on the new task and their numbers go into the review when they land.
 CC (2026-12-01, Andrej): the full review panel ran, after the fact, on the three definitions that ship. On this one it found a grouping key that is the target's rank, which goes back to you as issue 3, and the two-instrument merge, which goes back as issue 4. Made without a decision: the handheld spectrum declared `processed` rather than `raw`, established from the values (16.3% of its cells read exactly 100.0 and every row's 10th percentile is exactly 100.0, a flat baseline with a clip), which decides which published preprocessing the benchmark runs on it; the benchtop block and the sibling adenine release checked the same way and both genuinely raw; a `splits_comment` with the real reason for leaving the releases' folders (the source does prescribe a design, and its test side is the easier one, which is measured) and with the near-duplicate share and its cost; both citations corrected against Crossref, since the cards require citing those papers; and the review's band claim and family gap corrected in place (no band reaches r2 0.645, the best is 522.55 cm-1 at 0.612; the families sit 0.008 apart, not 0.028). Your decision on issue 1 is unaffected: it did not rest on the size of the gap. One line of your CC of 2026-11-27 does not hold on re-reading the source benchmark: it has 169 dataset-and-target keys, not 171, the word "trivial" does not appear in it, and it excludes 13 datasets for size or access rather than for triviality, scoring a regression target below its threshold as a draw. The conclusion survives, since neither gasoline key is excluded and this task's best score there is R2 0.926.
 CC (2026-11-27, Andrej): verdict `ship`, with the split now marked `ok` after the uniqueness check and the metric `ok`. The record is `Yes` and nothing is open.
 CC (2026-11-27, Andrej): the metric mark is `ok`: the regression fallback stands, since the source names two criteria and neither as the one that decides. The split mark asks "Are all splits unique?" - yes. The plan is 20 repeats of 3 folds over the 178 sample groups, 60 folds in all; all 60 test sets are distinct and so are all 60 training sides, each repeat partitions the 179 rows, and the folds hold 59 to 61 rows. Two folds of different repeats overlap on at most 30 of about 61 test rows, so the repeats re-use rows and their scores are correlated: 60 folds are not 60 independent measurements, which is why the review reads the spread rather than the count.
@@ -63,33 +77,36 @@ CC (2026-11-27, Andrej): Review issue 2, `change` B: the ethanol content, measur
 ## Review
 
 **Outcome:** added. Voigt et al. (2019) and Legner et al. (2019) commercial gasolines: the research octane number from
-a Raman spectrum, so a laboratory can rate a sample without a CFR engine. 179 samples, each with a benchtop and a
-handheld spectrum (961 and 1,900 bands), the eleven other laboratory properties dropped because none is known when the
-spectrum is taken. The probes find real signal and no exact copy across a split. Two things are for you, both raised by the review panel: the grouping key is the target's rank, and the
-task puts two instruments on one row where the use case has one.
+a handheld Raman spectrum, which is the source's own near-pump question. 179 samples, 1,900 bands of the one
+instrument, the eleven other laboratory properties dropped because none is known when the spectrum is taken. The
+probes find real signal, no flag and no exact copy across a split. Nothing is open: the four issues are settled, the
+last two on 2026-12-01.
 Validity: USE-1 and USE-5 hold, fit direct: the source's own question on the source's own samples. LEAK-10 holds, the
 spectrum is the only input. SPLIT-24 triggered and fixed: rows 42 and 96 agree on all twelve laboratory properties, the motor octane number
 among them, so they are one fuel measured twice and share a group. LEAK-42 weighed and the split kept: look-alike gasolines on both sides of a fold are distinct samples of
 one commercial grade, which is the application; the share and its cost are in `splits_comment`.
-Value: real signal, a random forest beats the mean predictor on 30 of 30 splits (RMSE 0.925 against the dummy's
-2.471). The
-untuned families sit closer than the first review said: 0.008 RMSE between the random forest and LightGBM, re-measured
-on the same 30 splits, against the 0.028 it reported for a model it never names.
-Quality: the spectra ship as published and are declared. The benchtop block is `raw`; the handheld block is
-`processed`, which the panel established from the values (16.3% of its cells read exactly 100.0, a flat baseline with
-a clip), and the state governs which published preprocessing the benchmark runs on it. One constant handheld band
-dropped, for being constant (CLEAN-26).
-Splits: 20 repeats of three folds over the 178 groups. The repeats re-use rows, so the 60 folds are not 60
-independent measurements; the departure from the releases' folders rests on the leaf and on the folders' test side
-being the easier one, not on the source stating no design, which it does state.
-Weighed: source + (two papers, the owners' release), use case + (octane from a spectrum against the engine test),
-gap 0, shape - (179 samples, TP-5), risk - (look-alike grades, and 2,861 columns over about 18 independent
-directions).
-For the curator: issue 1 (settled, its numbers corrected), issue 2 (settled), issue 3 (the grouping key), issue 4
-(one instrument or two).
+Value: real signal, re-measured on the handheld task. Untuned, on the 60 shipped splits: a random forest reaches
+RMSE 0.911 against the mean predictor's 2.478, on 100% of the splits, LightGBM 1.015, a linear model 1.464 and the
+best single band 1.437, with no probe flag. The families separate by 0.449 (paired SE 0.039), where the merged task
+had them 0.008 apart and raised the `no_spread` flag issue 1 was written about; that question does not arise here.
+The first review's claim that the octane signal sits around 1,050 to 1,070 cm-1 and that a single band reaches r2
+0.645 is restored: the panel refuted it on the benchtop axis, and on this instrument the single-feature probe reaches
+0.650 with its picks at 868 to 883 and 1,052 to 1,070 cm-1 on all 30 probed splits.
+Quality: the spectrum ships as published and is declared `processed`, which the panel established from the values
+(16.3% of its cells read exactly 100.0, every row's 10th percentile exactly 100.0, a flat baseline with a clip), and
+the state governs which published preprocessing the benchmark runs on it. One constant band dropped, for being
+constant (CLEAN-26).
+Splits: 20 repeats of three folds over the 178 groups, 60 distinct training sides. The repeats re-use rows, so the
+60 folds are not 60 independent measurements; the departure from the release's folders rests on the leaf and on the
+folders' test side being the easier one, not on the source stating no design, which it does state. The sample ids are
+numbered by first appearance, so the key carries nothing about the target (issue 3).
+Weighed: source + (two papers, the owners' release), use case + (near-pump octane against the engine test, on the
+instrument the question names), gap 0, shape - (179 samples, TP-5), risk - (look-alike grades, and a spectrum the
+source has already processed).
+For the curator: nothing. Issues 1 to 4 are settled.
 
-**Main points:** Renumber the sample id, which is the octane number's rank and re-splits the dataset (issue 3), and
-decide whether a row carries one spectrometer or two (issue 4).
+**Main points:** Nothing is open. The task is now the handheld instrument alone, on a grouping key that carries
+nothing about the target.
 
 **Record judgment:** valid. The record's screening said 179 samples, two instruments on the same samples, and RON for
 all of them against MON for 22; the data confirms each. The screening's SPLIT-24 risk ("raman-data finds repeated
@@ -222,6 +239,11 @@ target tuples that may be repeat measurements") is confirmed and fixed.
    So the only thing the column would teach a model is an artifact of how we built it, and renumbering costs
    nothing but the folds, which nobody has scored. That is an argument for B; the decision stays yours.
 
+   **Resolved (2026-12-01, Andrej):** `change`, B: the ids are numbered by first appearance. `sort=False` on
+   the groupby in `_clean` does it, and the shortcut is gone: the Spearman correlation between the id and the
+   octane number falls from 0.9995 to 0.0393, and 86 of the 178 steps now run the wrong way, which is what an id
+   that means nothing looks like. The folds all moved with it, as predicted.
+
    **Notes for the AI:** on B, pass `sort=False` to the groupby in `_clean`, rewrite the sample bullet in the notes, re-run `dataset check`, the leak probes and the group probes, and say in the review that the folds changed.
 
    [^f24]: **SPLIT-24** (Must): a unit measured twice is one group. Rows 42 and 96 agree on all twelve properties, the motor octane number among them, which is measured on only 22 of the 179 samples; that is what identifies them. Their benchtop spectra are the closest of all 15,931 pairs (0.125 against a median of 6.55), but only 1.26 times closer than the next pair, and on the handheld axis 32 pairs are closer, so the spectra do not settle it on their own.
@@ -282,6 +304,20 @@ target tuples that may be repeat measurements") is confirmed and fixed.
    * **Option D (added 2026-12-01):** handheld only. 1,900 columns, the instrument the cited use case names, and
      the record's original framing restored; against it, the weaker of the two instruments on every preprocessed
      measurement, and a spectrum the source has already processed. **Decision:** A, B, C or D?
+
+   **Resolved (2026-12-01, Andrej):** `change`, D: the handheld, "since it is the more realistic use case". The
+   benchtop block, its source and its `Spectrum` leave, so the task is 1,900 bands of one instrument over 179
+   gasolines; the record, the folder and the warehouse directory are renamed from `raman_fuel_benchtop` to
+   `raman_fuel_handheld` and the name becomes "Gasoline Properties (Handheld)". The handheld release becomes the
+   publication source and carries the two papers' citations, which both cards require. The benchtop release of
+   the same 179 samples is now a separate dataset rather than a second block of columns, which is how the
+   benchmark these releases come from keeps them; it is not added here.
+
+   What the decision costs, recorded so nobody re-derives it: the handheld is the weaker instrument wherever the
+   spectra are preprocessed (PLS on a standard normal variate 1.027 against the benchtop's 0.660, an honest
+   stack 0.906 against 0.529), and it is the stronger one untuned on raw bands (a random forest 0.934 against
+   1.045). It is also a spectrum the source has already baselined, clipped and averaged, which is why it is
+   declared `processed`. The folds moved again with the columns, for the same reason as issue 3.
 
    **Notes for the AI:** on B, drop the handheld source, the handheld block and its `Spectrum`, rewrite the notes, the task summary and `splits_comment`, and re-run the checks and probes; the repeat pair's identification does not change, since it rests on the properties. On D, the same with the benchtop dropped instead, and the record and folder renamed off `benchtop`. On C, split the record and the folder, keeping the sample ids aligned so the two can be joined. On B, C and D the folds change too: the splitter orders rows by a hash over every column, so dropping a block re-splits the task as issue 3 B would.
 
@@ -398,3 +434,4 @@ RMSE 0.529): isotonic in the sample id, clipped into the bracket of the two trai
 regrouping them moves the honest score to 0.536 and LightGBM from 0.932 to 0.951.
 
 </details>
+
