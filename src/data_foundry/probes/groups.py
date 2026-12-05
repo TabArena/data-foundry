@@ -21,7 +21,9 @@ Scores are ROC AUC or R^2; a multiclass ROC AUC is the mean of the one-vs-rest R
 the scored rows (a grouped fold can lack a class). Group, target and string columns are not features, nor the columns
 ``feature_cols`` leaves out; the inputs are those of the task probes (``encode.numeric``: categoricals as codes,
 datetimes and durations as seconds). A frame over ``max_rows`` keeps a random set of whole groups. The
-numbers are indicative (untuned models) and meant for the curation decision.
+numbers are indicative (untuned models) and meant for the curation decision. A version with a row budget (``_1m``) is
+probed on the rows the benchmark scores: the benchmark's draw of each train side (whole groups) and the stored test
+sides (``inputs.within_row_budget``); ``max_rows`` then keeps whole groups of those.
 
 With a training weight (``sample_weight``, such as the years insured of a claims-per-year target), every model is
 fitted with it as each row's weight (kNN takes none and is fitted without it) and every score weights the rows by it,
@@ -337,6 +339,9 @@ def probe(name: str, root: Path, args: argparse.Namespace) -> dict:
     if data.feature_sample is not None:
         print(data.feature_sample.line())
         sample = {"feature_sample": data.feature_sample.as_dict()}
+    if data.row_sample is not None:
+        print(data.row_sample.line())
+        sample |= inputs.row_sample_fields(data)
     result = run(
         data.df,
         data.target,
