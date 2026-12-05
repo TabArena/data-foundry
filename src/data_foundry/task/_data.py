@@ -30,7 +30,8 @@ class Predictions:
 
     Attributes:
         values: ``(n, n_classes)`` probabilities with the columns in the order of ``TaskInfo.classes``, or ``(n,)``
-            labels or values on the scale the target ships on.
+            labels or values on the scale the target ships on. An array: the columns are read by position, so
+            probabilities in a DataFrame are refused (``frame[list(info.classes)].to_numpy()`` orders them).
         kind: ``proba``, ``label`` or ``value``.
         index: The row positions the predictions belong to, one per row of :attr:`values`.
     """
@@ -40,7 +41,12 @@ class Predictions:
     index: pd.Index
 
     def __post_init__(self) -> None:
-        """Arrays of one length, and a known kind."""
+        """Arrays of one length, a known kind, and no probabilities with column names."""
+        if isinstance(self.values, pd.DataFrame) and self.kind == "proba":
+            raise TypeError(
+                "probabilities are an array with one column per class, in the order of TaskInfo.classes; the column "
+                "names of a DataFrame are not read. Pass frame[list(info.classes)].to_numpy()."
+            )
         object.__setattr__(self, "values", np.asarray(self.values))
         object.__setattr__(self, "index", pd.Index(self.index))
         if self.kind not in ("proba", "label", "value"):

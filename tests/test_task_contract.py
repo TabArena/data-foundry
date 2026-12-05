@@ -615,6 +615,56 @@ def test_from_frame_gives_the_same_task_as_a_container_and_opens_by_its_referenc
         TaskRef(name="churn")
 
 
+def test_from_frame_refuses_what_it_cannot_store_or_score(tmp_path):
+    df = make_iid_frame(60)
+    rows = np.arange(60)
+    splits = [(rows[:40], rows[40:])]
+    with pytest.raises(ValueError, match=r"named by unique strings; rename \['0'\]"):
+        Task.from_frame(df.rename(columns={"feat_num": 0}), target="target", metric="roc_auc", splits=splits)
+    twice = pd.concat([df, df[["feat_num"]]], axis=1)
+    with pytest.raises(ValueError, match=r"named by unique strings; rename \[\"'feat_num'\"\]"):
+        Task.from_frame(twice, target="target", metric="roc_auc", splits=splits)
+    unlabelled = df.assign(target=df["target"].where(rows != 7))
+    with pytest.raises(ValueError, match="1 row\\(s\\) have no value of the target 'target'"):
+        Task.from_frame(unlabelled, target="target", metric="roc_auc", splits=splits)
+    for name in ("../escape", "a/b", "a\\b", "..", ""):
+        with pytest.raises(ValueError, match="named by one path segment"):
+            Task.from_frame(df, target="target", metric="roc_auc", splits=splits, name=name)
+    assert not (tmp_path / "cache" / "escape").exists()
+    assert not (tmp_path / "cache" / "tasks").exists()  # a refused task writes nothing
+    spaced = Task.from_frame(df, target="target", metric="roc_auc", splits=splits, name="My task v1.2")
+    assert spaced.name == "My task v1.2"
+
+
+def test_probabilities_in_a_dataframe_are_refused_and_an_array_is_read_by_position():
+    """A DataFrame in the order of the target's categories would be scored as if it were in the sorted order."""
+    df = make_iid_frame(60)
+    grade = pd.Categorical(np.tile(["low", "mid", "high"], 20), categories=["low", "mid", "high"], ordered=True)
+    rows = np.arange(60)
+    task = Task.from_frame(
+        df.assign(target=grade), target="target", metric="log_loss", splits=[(rows[:40], rows[40:])], name="grades"
+    )
+    assert task.info.classes == ("high", "low", "mid")
+    split = task.split(0, 0)
+    test = split.positions("test")
+    truth = pd.get_dummies(pd.Series(grade[test], index=test).astype(str)).astype(float) * 0.8 + 0.1 / 1.5
+    by_category = truth[["low", "mid", "high"]]
+    with pytest.raises(TypeError, match=r"Pass frame\[list\(info.classes\)\].to_numpy\(\)"):
+        Predictions(by_category, "proba", test)
+    ordered = split.score(Predictions(by_category[list(task.info.classes)].to_numpy(), "proba", test)).test_error
+    misread = split.score(Predictions(by_category.to_numpy(), "proba", test)).test_error
+    assert ordered < 0.3 < misread
+    Predictions(pd.Series(np.zeros(len(test)), index=test), "value", test)  # a Series of values has no column order
+
+
+def test_a_fingerprint_names_a_value_that_is_no_json_data():
+    from data_foundry.task._spec import fingerprint
+
+    assert fingerprint({"n": np.int64(3)}) == fingerprint({"n": 3})
+    with pytest.raises(TypeError, match="a Timestamp is no JSON data"):
+        fingerprint({"when": pd.Timestamp("2026-01-01")})
+
+
 def test_from_frame_takes_the_column_roles_by_name():
     rng = np.random.default_rng(1)
     df = pd.DataFrame(

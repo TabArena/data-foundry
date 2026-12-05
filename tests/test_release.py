@@ -223,6 +223,36 @@ def test_a_file_that_is_not_the_pinned_one_is_refused(store, tmp_path, monkeypat
         release.task("toy_units")
 
 
+def test_a_manifest_names_files_by_a_hash_and_a_plain_path_and_datasets_by_one_segment(store, tmp_path):
+    """A blob is ``blobs/<sha256>`` and a dataset's metadata ``about/<name>.json``: neither can leave the store."""
+    manifest = store.manifest(RELEASE)
+    entry = manifest.entry("toy_iid")
+    data = entry.file("data.parquet")
+    for sha256 in ("../../secret.bin", data.sha256.upper(), data.sha256[:-1], ""):
+        with pytest.raises(ValueError, match="64 lowercase hex characters"):
+            dataclasses.replace(data, sha256=sha256)
+    for path in ("/etc/passwd", "data/../../x", "data//x", "data/./x", "data\\x", ""):
+        with pytest.raises(ValueError, match="relative path of plain segments"):
+            dataclasses.replace(data, path=path)
+    for size in (-1, 1.5, True, "12"):
+        with pytest.raises(ValueError, match="a number of bytes"):
+            dataclasses.replace(data, size=size)
+    for name in ("../../x", "a/b", ".."):
+        with pytest.raises(ValueError, match="named by one path segment"):
+            dataclasses.replace(entry, name=name)
+
+    # a manifest file from elsewhere is refused when it is read, before a file of it is looked up
+    secret = tmp_path / "secret.bin"
+    secret.write_bytes(b"x" * data.size)
+    forged = json.loads(manifest.to_bytes())
+    forged["release"] = "Toy-v1@forged"
+    forged["datasets"][0]["files"][0]["sha256"] = "../../secret.bin"
+    path = store.root / "releases" / "Toy-v1" / "forged.json"
+    path.write_text(json.dumps(forged, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="64 lowercase hex characters"):
+        get_release("Toy-v1@forged", store=store)
+
+
 def test_a_spec_that_is_not_the_pinned_build_is_refused(store, tmp_path):
     other = build_release("Other-v1@1", [iid_task_container()], tmp_path / "other", seeds={"toy_iid": 5})
     manifest = store.manifest(RELEASE)

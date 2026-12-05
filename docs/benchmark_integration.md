@@ -226,6 +226,12 @@ side, and `train.take(rows)` and `train.without(rows)` into the train data. An e
 best value; a metric without a fixed one (`net_revenue_at_cost`, `ordered_lorenz_gini`) gives its score, negated when
 higher is better.
 
+Probabilities are an array with one column per class in the order of `info.classes` (the sorted classes, as
+scikit-learn's `classes_` for a model that saw every class). The columns are read by position, so `Predictions`
+refuses a DataFrame of probabilities; `proba[list(info.classes)].to_numpy()` orders one by name. `Task.from_frame`
+takes a frame whose columns are named by unique strings and whose rows all have a label, and a task name that is one
+path segment.
+
 `task.info` (`TaskInfo`) is what a method may see: `problem_type` (`binary`, `multiclass`, `regression`), `classes`,
 the `metric`, the `column_roles`, the `special` features, the `outer` split (`iid`, `grouped`, `temporal`, with its
 repeats, folds, test share and horizon), the row budget and the feature columns by kind (`info.columns("text")`). It

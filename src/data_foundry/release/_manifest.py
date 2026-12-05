@@ -14,12 +14,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from data_foundry.task._spec import checked_name
 from data_foundry.utils.checksum import sha256_file
 
 MANIFEST_VERSION = 1
 """The version of the manifest's layout; raised when a key changes meaning."""
 
 _RELEASE = re.compile(r"(?P<line>[A-Za-z0-9][A-Za-z0-9._-]*)@(?P<version>[A-Za-z0-9][A-Za-z0-9._-]*)")
+_SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
 def split_release(release: str) -> tuple[str, str]:
@@ -48,6 +50,20 @@ class FileRef:
     path: str
     sha256: str
     size: int
+
+    def __post_init__(self) -> None:
+        """A relative path of plain segments, a sha256 in hex and a size.
+
+        A store names a blob by the sha256 and a file by the path, so a manifest from elsewhere cannot point a
+        reader at another file of the machine.
+        """
+        segments = self.path.split("/") if isinstance(self.path, str) else [""]
+        if any(s in ("", ".", "..") or "\\" in s for s in segments):
+            raise ValueError(f"a pinned file has a relative path of plain segments, not {self.path!r}.")
+        if not isinstance(self.sha256, str) or _SHA256.fullmatch(self.sha256) is None:
+            raise ValueError(f"{self.path}: a sha256 is 64 lowercase hex characters, not {self.sha256!r}.")
+        if not isinstance(self.size, int) or isinstance(self.size, bool) or self.size < 0:
+            raise ValueError(f"{self.path}: a size is a number of bytes, not {self.size!r}.")
 
     @classmethod
     def of(cls, path: str, file: Path) -> FileRef:
@@ -81,6 +97,10 @@ class ManifestEntry:
     task_fp: str
     files: tuple[FileRef, ...]
     store: str | None = None
+
+    def __post_init__(self) -> None:
+        """A name that is one path segment (:func:`~data_foundry.task._spec.checked_name`)."""
+        checked_name(self.name)
 
     def file(self, name: str) -> FileRef:
         """The pinned file called ``name`` (``task.json``).
@@ -140,7 +160,8 @@ class Manifest:
         """The manifest of a manifest file.
 
         Raises:
-            ValueError: The file has another layout version, or is not in the byte form of :meth:`to_bytes`.
+            ValueError: The file has another layout version, is not in the byte form of :meth:`to_bytes`, or names
+                a dataset, a path or a sha256 that is none.
         """
         parsed: dict[str, Any] = json.loads(data)
         if parsed.get("manifest_version") != MANIFEST_VERSION:

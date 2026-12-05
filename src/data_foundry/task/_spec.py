@@ -70,6 +70,26 @@ def plain(value: Any) -> Any:
     return value.item() if isinstance(value, np.generic) else value
 
 
+def _json_default(value: Any) -> Any:
+    """:func:`plain` for ``json.dumps``: a value that is no JSON data after it raises with its type."""
+    converted = plain(value)
+    if converted is value:
+        raise TypeError(f"a {type(value).__name__} is no JSON data: {value!r}.")
+    return converted
+
+
+def checked_name(name: Any) -> str:
+    """``name`` as the name of a dataset or task: one path segment, as it names a folder and a file.
+
+    Raises:
+        ValueError: The name is empty, ``.`` or ``..``, or holds a path separator or a control character.
+    """
+    bad = not isinstance(name, str) or name in ("", ".", "..") or any(c in "/\\" or ord(c) < 32 for c in name)
+    if bad:
+        raise ValueError(f"a task is named by one path segment (no '/' or '\\', not '.' or '..'), not {name!r}.")
+    return name
+
+
 def classes_of(target: pd.Series) -> tuple[Any, ...]:
     """The sorted classes of a classification target: its categories, or its values when it is not categorical."""
     if isinstance(target.dtype, pd.CategoricalDtype):
@@ -105,7 +125,7 @@ def column_kind(dtype: Any) -> str:
 
 def fingerprint(*parts: Any) -> str:
     """One fingerprint of ``parts``: 32 hex characters of BLAKE2b over their canonical JSON."""
-    encoded = json.dumps(parts, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=plain)
+    encoded = json.dumps(parts, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=_json_default)
     return hashlib.blake2b(encoded.encode("utf-8"), digest_size=16).hexdigest()
 
 
@@ -431,6 +451,10 @@ class TaskSpec:
     fingerprints: Fingerprints
     split_facts: tuple[SplitFacts, ...]
 
+    def __post_init__(self) -> None:
+        """A name that is one path segment (:func:`checked_name`): it names the task's folder."""
+        checked_name(self.name)
+
     @property
     def fit_key(self) -> str:
         """The identity of everything a prediction depends on (:attr:`Fingerprints.fit_key`)."""
@@ -548,7 +572,7 @@ class TaskSpec:
 
 def _dump(obj: Any) -> dict[str, Any]:
     """A dataclass as JSON data: tuples as lists, numpy scalars as Python values."""
-    return json.loads(json.dumps(dataclasses.asdict(obj), default=plain))
+    return json.loads(json.dumps(dataclasses.asdict(obj), default=_json_default))
 
 
 # --- derived from the data -----------------------------------------------------------------------------------------

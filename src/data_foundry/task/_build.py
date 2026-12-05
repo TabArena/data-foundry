@@ -394,8 +394,13 @@ def _frame_metadata(
 
     Raises:
         TypeError: A keyword that is no column role.
-        ValueError: An unknown metric, a column that is not in the frame, or metadata the schema refuses.
+        ValueError: Column names that are no unique strings, an unknown metric, a column that is not in the frame,
+            a target with missing values, or metadata the schema refuses.
     """
+    columns = list(df.columns)
+    if any(not isinstance(c, str) for c in columns) or len(set(columns)) != len(columns):
+        odd = sorted({repr(c) for c in columns if not isinstance(c, str) or columns.count(c) > 1})
+        raise ValueError(f"{name}: the columns of a task are named by unique strings; rename {odd[:5]}.")
     known = {f.name for f in dataclasses.fields(ColumnRoles)}
     unknown = sorted(set(column_roles) - known)
     if unknown:
@@ -404,6 +409,9 @@ def _frame_metadata(
     missing = sorted({c for c in (target, *roles.columns()) if c not in df.columns})
     if missing:
         raise ValueError(f"{name}: the frame has no column(s) {missing}.")
+    unlabelled = int(df[target].isna().sum())
+    if unlabelled:
+        raise ValueError(f"{name}: {unlabelled:,} row(s) have no value of the target {target!r}; drop them first.")
     schema_type = _problem_type(df[target], problem_type)
     if stratified is None:
         stratified = schema_type != "regression"
