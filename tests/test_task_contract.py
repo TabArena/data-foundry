@@ -26,6 +26,7 @@ from data_foundry.task import (
     ColumnRoles,
     Predictions,
     Scorer,
+    SplitReference,
     Task,
     TaskRef,
     TaskSource,
@@ -36,6 +37,7 @@ from data_foundry.task import (
     open_split,
     shift_time,
 )
+from data_foundry.task._reference import reference_columns
 from tests.helpers import (
     TASK_TOYS,
     budget_task_container,
@@ -523,6 +525,63 @@ def test_a_metric_without_an_optimum_gives_its_negated_score_as_the_error():
     mailed_all = float(df["target"].iloc[30:].mean() - 0.68)
     assert split.test_scorer().score(pred) == pytest.approx(mailed_all)
     assert split.score(pred).test_error == pytest.approx(-mailed_all)
+
+
+# --- the reference of a split: labels and role columns as a file ------------------------------------------------------
+
+
+@pytest.mark.parametrize("toy", sorted(TASK_TOYS))
+def test_a_reference_scores_like_its_split_and_holds_no_other_column(toy, tmp_path):
+    container = TASK_TOYS[toy]()
+    task = Task.from_container(container)
+    info = task.info
+    named = set(reference_columns(task.spec))
+    for repeat, fold in _splits(container):
+        split = task.split(repeat, fold)
+        reference = split.reference()
+        assert set(reference.rows.columns) <= named
+        assert not (set(info.features) - named) & set(reference.rows.columns)
+        reference.write(tmp_path / "reference.parquet")
+        read = SplitReference.read(tmp_path / "reference.parquet")
+        pd.testing.assert_frame_equal(read.rows, reference.rows)
+        assert read.spec == task.spec
+        assert (read.repeat, read.fold) == (repeat, fold)
+        rows = split.positions("test")
+        values, kind = toy_prediction(container, len(rows))
+        pred = Predictions(values, kind, rows)
+        for held in (reference, read):
+            assert held.score(pred) == split.score(pred)
+            assert np.array_equal(held.positions("test"), rows)
+            assert np.array_equal(held.positions("train"), split.positions("train"))
+            assert labels_hash(held.labels("test")) == split.score(pred).test_labels_hash
+
+
+def test_a_reference_gives_the_rows_of_a_stored_fit_with_their_weights_and_scorer():
+    container = unit_task_container()
+    split = Task.from_container(container).split(0, 0)
+    train, reference = split.train(), split.reference()
+    held = reference.train_rows(train.y.index.to_numpy()[::-1])
+    assert held.X.shape == (len(train), 0)
+    pd.testing.assert_series_equal(held.y, train.y)
+    pd.testing.assert_series_equal(held.units, train.units)
+    pd.testing.assert_series_equal(held.validation_weight, train.validation_weight)
+    values, kind = toy_prediction(container, len(train))
+    pred = Predictions(values, kind, train.y.index.to_numpy())
+    assert held.scorer(pred) == train.scorer(pred)
+    assert len(reference.train_rows()) == len(split.positions("train"))
+    with pytest.raises(ValueError, match="train side"):
+        reference.train_rows(split.positions("test")[:2])
+
+
+def test_a_reference_refuses_rows_out_of_order_and_a_file_of_another_kind(tmp_path):
+    reference = Task.from_container(iid_task_container()).split(0, 0).reference()
+    with pytest.raises(ValueError, match="ascending position"):
+        dataclasses.replace(reference, rows=reference.rows.iloc[::-1])
+    with pytest.raises(ValueError, match="one side flag per row"):
+        dataclasses.replace(reference, test=reference.test[:-1])
+    pd.DataFrame({"a": [1]}).to_parquet(tmp_path / "other.parquet")
+    with pytest.raises(ValueError, match="no split reference"):
+        SplitReference.read(tmp_path / "other.parquet")
 
 
 # --- a task from a frame, a container of format 1, a reference --------------------------------------------------------

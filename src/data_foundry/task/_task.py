@@ -3,7 +3,8 @@
 :class:`Task` opens from ``task.json`` and ``container.json`` alone. Rows are read when a :class:`Split` asks for
 them, and only the columns each caller may see: a sampler gets labels and role columns
 (:meth:`Split.train_index`), a method the rows it learns from (:meth:`Split.train`) and the features of the test rows
-(:meth:`Split.test`), and :meth:`Split.score` is the only reader of test labels.
+(:meth:`Split.test`), and :meth:`Split.score` is the only reader of test labels in a run. :meth:`Split.reference`
+gives the labels and role columns of both sides to whoever stores results; no run calls it.
 """
 
 from __future__ import annotations
@@ -13,6 +14,8 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
+
+import numpy as np
 
 from data_foundry.row_table import split_column
 from data_foundry.task._build import TaskSource, build_spec, source_from_frame
@@ -25,17 +28,16 @@ from data_foundry.task._data import (
     TrainData,
     TrainIndex,
     checked_rows,
-    labels_hash,
     read_test,
     read_train,
     read_train_index,
     scorer_for,
 )
 from data_foundry.task._layout import PINNED_FILES, TaskStorage, write_task_folder
+from data_foundry.task._reference import SplitReference, reference_columns, scores_of
 from data_foundry.task._spec import TaskInfo, TaskRef, TaskSpec, budget_column, scorer_columns, split_positions
 
 if TYPE_CHECKING:
-    import numpy as np
     import pandas as pd
 
     from data_foundry.curation_container import CuratedContainer
@@ -309,16 +311,19 @@ class Split:
         Raises:
             ValueError: A prediction does not name exactly the test rows, or is of another kind than the metric takes.
         """
-        scorer = self.test_scorer()
-        error = scorer(final)
-        return Scores(
-            metric=self.task.info.metric.name,
-            score_fp=self.task.spec.fingerprints.score,
-            test_error=error,
-            test_error_raw=error if raw is None else scorer(raw),
-            val_error=None,
-            n_test_units=scorer.n_units,
-            test_labels_hash=labels_hash(scorer.rows[self.task.info.target]),
+        return scores_of(self.task.info, self.task.spec.fingerprints.score, self.test_scorer(), final, raw)
+
+    def reference(self) -> SplitReference:
+        """The target, the role columns and the scorer's columns of both sides, without a feature.
+
+        It holds the test labels, so it is for whoever stores and scores results: a file of it next to stored
+        predictions scores them again without the container. No run calls it.
+        """
+        train, test, _default = self._rows()
+        positions = np.sort(np.concatenate([train, test]))
+        rows = self.task.storage.frame(reference_columns(self.task.spec), positions)
+        return SplitReference(
+            spec=self.task.spec, repeat=self.repeat, fold=self.fold, rows=rows, test=np.isin(positions, test)
         )
 
 

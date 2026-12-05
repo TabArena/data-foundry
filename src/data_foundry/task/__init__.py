@@ -19,7 +19,8 @@ all three go through one code path::
 
 A work item names a task by a :class:`TaskRef`, and a worker turns it back into the task and one split with
 :func:`open_split`. :func:`shift_time` is the arithmetic of a gap on a time column, for an inner split that repeats
-the gap of the outer splits.
+the gap of the outer splits. A :class:`SplitReference` (``split.reference()``) is the labels and role columns of one
+split as a file: stored predictions are scored against it without the container.
 
 :class:`BenchmarkTask` (``container.task()``) is the view of a loaded container that predates :class:`Task`; it reads
 both container formats and stays until its callers have moved. Like the other consumer modules, this package loads
@@ -51,6 +52,7 @@ from data_foundry.task._layout import (
     TaskStorage,
     write_task_folder,
 )
+from data_foundry.task._reference import REFERENCE_VERSION, SplitReference
 from data_foundry.task._spec import (
     SCORER_VERSION,
     TASK_SPEC_VERSION,
@@ -90,6 +92,7 @@ __all__ = [
     "DATA_FILE",
     "FORMAT_1_METRICS",
     "PINNED_FILES",
+    "REFERENCE_VERSION",
     "ROW_GROUP_ROWS",
     "SCORER_VERSION",
     "TASK_FILE",
@@ -110,6 +113,7 @@ __all__ = [
     "SpecialMode",
     "Split",
     "SplitFacts",
+    "SplitReference",
     "SplitRoles",
     "Task",
     "TaskInfo",
