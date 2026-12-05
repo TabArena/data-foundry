@@ -884,7 +884,15 @@ def _dataset(where: _Repo, review: rv.Review, tldr: dict[str, Any], marks: Marks
     retired = bool(folder) and not (where.root / folder).is_dir()
     files: dict[str, Any] = dict.fromkeys(("code", "summary", "metric", "split", "temporal", "meta", "readme"))
     if folder:
-        files.update(_retired_definition(where, name, folder) if retired else _live_definition(where, name, folder))
+        try:
+            files.update(_retired_definition(where, name, folder) if retired else _live_definition(where, name, folder))
+        except BuildError as error:
+            # The definition is in neither the working copy nor git history: a draft that lives only on the branch
+            # that wrote it, a record landed ahead of its folder, or a folder named wrong. The record stays on the
+            # page without files, because failing the build takes every other record down with it, and a record
+            # that is not on the page is a decision the curator is never asked for.
+            print(f"warning: {error}", file=sys.stderr)
+            folder, retired = None, False
     if files["split"] is not None:
         _time_facts(files["split"], record_path)
     if files["summary"] is None and name in tldr:
@@ -928,11 +936,62 @@ def _dataset(where: _Repo, review: rv.Review, tldr: dict[str, Any], marks: Marks
     }
 
 
+ACCEPTED = ("Yes", "TBD -> Yes")
+"""The suggestions that mean the curator wants the dataset."""
+QUEUE_SHOWN = 12
+"""How many waiting records the Summary names before it counts the rest."""
+REVIEW_HEADING = re.compile(r"^## Review[ \t]*$", re.MULTILINE)
+"""A record's review heading: a record without one cannot appear on any review page."""
+
+
+def accepted_not_added(records: Path, collections: set[str]) -> dict[str, list[str]]:
+    """Per collection of the round, the records the curator accepted that nobody has started.
+
+    No definition and no `## Review`, so no page can show them and nothing reports them: `raman_rruff_mineral_raw`
+    and `raman_serum_prostate_cancer` were accepted on 2026-11-25 and sat here until the curator asked why the
+    round's collection had only three datasets (2026-12-04).
+    """
+    waiting: dict[str, list[str]] = {c: [] for c in collections}
+    if not collections:
+        return {}
+    for path in sorted(records.glob("*.md")):
+        if path.name.startswith("_"):
+            continue
+        text = path.read_text(encoding="utf-8")
+        meta, _ = _frontmatter(text)
+        if str(meta.get("suggestion") or "").strip() not in ACCEPTED or meta.get("v2_path"):
+            continue
+        if REVIEW_HEADING.search(text):
+            continue
+        for collection in {str(c) for c in meta.get("collections") or []} & collections:
+            waiting[collection].append(path.stem)
+    return {c: names for c, names in sorted(waiting.items()) if names}
+
+
+def _collections_of(reviews: list[rv.Review]) -> set[str]:
+    """The collections the page's records belong to."""
+    out: set[str] = set()
+    for review in reviews:
+        if review.source.is_file():
+            out |= {str(c) for c in _frontmatter(review.source.read_text())[0].get("collections") or []}
+    return out
+
+
+BLOCKED = "blocked on data"
+"""The phrase in an outcome that marks a review written without the data: the page's "Blocked: no data" group."""
+
+
 def _plural(n: int, word: str) -> str:
     return f"{n} {word}{'' if n == 1 else 's'}"
 
 
-def header_markdown(reviews: list[rv.Review], marks: Marks, settled: list[str], date: str) -> str:
+def header_markdown(
+    reviews: list[rv.Review],
+    marks: Marks,
+    settled: list[str],
+    date: str,
+    waiting: dict[str, list[str]] | None = None,
+) -> str:
     """What the Summary view shows under "About this page": the counts, the marks the round asks, the settled
     records left out.
     """
@@ -944,6 +1003,12 @@ def header_markdown(reviews: list[rv.Review], marks: Marks, settled: list[str], 
         f"{_plural(n_folders, 'added dataset')} and {_plural(len(reviews) - n_folders, 'record')} without a folder, "
         f"{_plural(n_issues, 'issue')} and {_plural(n_fields, 'record field')}. Edit those records, not this page."
     ]
+    blocked = [r.name for r in reviews if BLOCKED in r.cell]
+    if blocked:
+        out.append(
+            f"**Blocked on data, nothing measured:** {', '.join(f'`{n}`' for n in blocked)}. "
+            "Each says what it needs and who can fetch it."
+        )
     for label, names in (("Metric", marks.metric), ("Horizon", marks.horizon), ("Split", marks.split)):
         if names is None:
             out.append(f"**{label} marks:** all.")
@@ -951,6 +1016,13 @@ def header_markdown(reviews: list[rv.Review], marks: Marks, settled: list[str], 
             out.append(f"**{label} marks:** {', '.join(f'`{n}`' for n in sorted(names))}.")
     if settled:
         out.append(f"**Settled, left out (they ship by default):** {', '.join(f'`{n}`' for n in settled)}.")
+    for collection, names in (waiting or {}).items():
+        shown = ", ".join(f"`{n}`" for n in names[:QUEUE_SHOWN])
+        rest = f" and {len(names) - QUEUE_SHOWN} more" if len(names) > QUEUE_SHOWN else ""
+        out.append(
+            f"**Accepted in {collection}, not added yet:** {shown}{rest}. No definition and no review, so nothing "
+            "on this page decides them."
+        )
     return "\n\n".join(out)
 
 
@@ -964,6 +1036,7 @@ def build_data(
     title: str = "New Datasets Review",
     subtitle: str | None = None,
     tldr: Path | None = None,
+    records_dir: Path | None = None,
 ) -> dict[str, Any]:
     """The data the page renders: the reviews plus each record's files as they are now.
 
@@ -971,6 +1044,8 @@ def build_data(
         BuildError: A record, a definition or a retired definition named by a review is missing.
     """
     where = _repo_of(root)
+    records = Path(records_dir or RECORDS_DIR)
+    collections = _collections_of(reviews)
     marks = marks or Marks()
     tldr_entries = (yaml.safe_load(tldr.read_text()) or {}) if tldr else {}
     datasets = sorted((_dataset(where, r, tldr_entries, marks) for r in reviews), key=review_order)
@@ -983,7 +1058,9 @@ def build_data(
     return {
         "generated": day.isoformat(),
         "snapshot": _date_text(today),
-        "headerHtml": render(header_markdown(reviews, marks, settled or [], day.isoformat())),
+        "headerHtml": render(
+            header_markdown(reviews, marks, settled or [], day.isoformat(), accepted_not_added(records, collections))
+        ),
         "datasets": datasets,
         "title": title,
         "subtitle": subtitle,
@@ -997,7 +1074,13 @@ def build_data(
 
 
 def _category(outcome: str) -> str:
-    """added, noship or notadded (a record that triage already decided becomes `decided` later)."""
+    """blocked, added, noship or notadded (a record that triage already decided becomes `decided` later).
+
+    `blocked on data` in the outcome wins over the rest: a review written without the data in hand has measured
+    nothing, so it belongs in neither the ship group nor the not-added one, whether or not a draft folder exists.
+    """
+    if BLOCKED in outcome:
+        return "blocked"
     if outcome.startswith("not added"):
         return "notadded"
     if "recommended" in outcome:
@@ -1262,6 +1345,7 @@ def main(argv: list[str] | None = None) -> int:
             title=args.title,
             subtitle=args.subtitle,
             tldr=args.tldr,
+            records_dir=args.records,
         )
         page = assemble(data, TEMPLATE.read_text())
     except BuildError as error:
