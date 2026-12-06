@@ -255,7 +255,7 @@ release's identity in every store:
 from data_foundry.release import get_release
 from data_foundry.task import TaskRef, open_split
 
-release = get_release("TabArena-v0.2-dev-tiny@2026.12.0-rc3")  # a dev release is built from the dev registry once
+release = get_release("TabArena-v0.2-dev-tiny@2026.12.0-rc4")  # a dev release is built from the dev registry once
 specs = release.tasks()                                        # every task.json, no data file
 release.mirror("/shared/run_17/release", datasets=["fremtpl2"])  # before the workers start
 

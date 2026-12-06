@@ -25,10 +25,10 @@ from data_foundry.schema import DATA_FOUNDRY_WAREHOUSE_ENV
 TABARENA_V0PT2_DEV_REPO = "TabArena/TabArena-v0.2-dev"
 """The private Hub dataset repo of the dev registry, in the v0.2 layout (``data/<name>/``)."""
 
-TABARENA_V0PT2_DEV_TAG = "2026.12.0-rc3"
+TABARENA_V0PT2_DEV_TAG = "2026.12.0-rc4"
 """The release tag of the hub repo at :data:`TABARENA_V0PT2_DEV_REVISION`, for people; the code reads the commit."""
 
-TABARENA_V0PT2_DEV_REVISION = "d7aeb221100cc0ccded11129b1ba66cb9ce994d0"
+TABARENA_V0PT2_DEV_REVISION = "d70d26a08ea104d63e69b7b4e67bc5563f9b10d5"
 """The commit the hub entries are read from (the one :data:`TABARENA_V0PT2_DEV_TAG` names); update it together with
 the tag and the entries."""
 
@@ -41,7 +41,7 @@ TABARENA_V0PT2_DEV_TINY_PATHS = (
     "boreal_postfire_lichen_biomass/01a21800-9030-7cab-880c-13e8641965f8",
     "sat11_hand_algo_runtime/01a21800-ef6b-7fa6-a5ed-0093507e2570",
     "wine_world_cost/01a21800-aaeb-7f45-87b0-57df5a67d53d",
-    "predict_students_dropout_and_academic_success/01a21800-e3f0-7484-898c-c88d1ceb3716",
+    "predict_students_dropout_and_academic_success/01a24b30-39b5-7d74-9c37-5f3ed9ad7211",
     "5g_energy_consumption/01a21800-6858-78b2-ae83-ea8ab1d9ba0b",
     "pkdd_15_taxi_trip_time_prediction_ii_1m/01a217fc-2c03-74d9-baff-ea7cc624d41c",
 )

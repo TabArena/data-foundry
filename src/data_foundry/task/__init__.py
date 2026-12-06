@@ -6,7 +6,7 @@ all three go through one code path::
 
     from data_foundry.task import Predictions, Task
 
-    task = Task.load("fremtpl2", release="TabArena-v0.2-dev-tiny@2026.12.0-rc3")
+    task = Task.load("fremtpl2", release="TabArena-v0.2-dev-tiny@2026.12.0-rc4")
     task = Task.from_frame(df, target="churned", metric="roc_auc", splits=splits, group="customer_id")
 
     split = task.split(repeat=0, fold=0)
