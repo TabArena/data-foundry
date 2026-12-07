@@ -234,6 +234,28 @@ parser tells the two kinds of review apart by the record: one whose `v2_path` na
 ``added as `<folder>` ``) its review had, and the page shows its definition from the last commit that still had it.
 The other blocks and the issues follow the rules above.
 
+## A review written without the data
+
+A source that needs a sign-in, an account, a form or a signed agreement cannot be downloaded by the round that drafted
+the definition, so no check, probe or panel has run and no number in the review is measured. The outcome carries the
+phrase `blocked on data`, which puts the record in the page's **Blocked: no data** group whether or not a draft folder
+exists, and the curator's verdict there reads "Fetch the data", "Leave out" or "Discuss":
+
+```markdown
+**Outcome:** added as a draft only: definition drafted, not checked: blocked on data. The sample files need a sign-in
+to the provider's portal and were not on the machine, so no dataset check, probe or review panel has run; the
+definition carries 32 `TODO(verify)` markers, and nothing in it is measured yet.
+
+**Main points:** Fetch the sample files (issue 1), then settle what the definition had to guess: the population
+(issue 2), the target's scale (issue 3) and the default month (issue 4).
+```
+
+Issue 1 is the fetch: `**Background:**` names the page, the account or form, the files, where they go in the warehouse
+and the release, and the options table weighs it against another release that downloads, a sibling source, parking the
+record as `TBD -> 2nd Tier` and retiring it as `Not Available (from Paper))`. The phrase wins over the lead: a record
+with a draft folder keeps the `added as ...` lead the parser asks for, and a record without one starts with
+`not added`. A review that measured nothing never says the dataset is ready, and the horizon block waits for the data.
+
 The `**Open issues (AI, <date>):**` block that a record without a folder kept in its `## Comments` until 2026-11-11 is
 retired. Move one by hand: its lead becomes the `**Outcome:**` (the first sentence, starting `not added`) and the
 `**Main points:**` (the rest, or the question the issues put), its issues go under `**Issues for <curator>:**`, and
@@ -251,8 +273,9 @@ the block leaves `## Comments`.
   whose declared metric the page shows and marks (`--metric-marks`; without it the page shows no metric), the same
   for the horizon and test windows of a temporal task (`--horizon-marks`) and for the declared split
   (`--split-marks`), and the settled records left out.
-* The outcome's first sentence sets the category: starting with `not added`, Not added (no folder); containing
-  `recommended`, Rec. not to ship; otherwise To ship. The folder is the record's `v2_path` folder, or for a retired
+* The outcome's first sentence sets the category: containing `blocked on data`, Blocked: no data (nothing was
+  measured; above); starting with `not added`, Not added (no folder); containing `recommended`, Rec. not to ship;
+  otherwise To ship. The folder is the record's `v2_path` folder, or for a retired
   dataset the one the outcome names. A folder gone from the working copy is shown from the last commit that still
   had its `dataset.py`, marked retired; its review is in the record, so a retired dataset stays on the page while
   something on it is open. A record whose `suggestion` starts with `No` is shown as "Decided: verify" whatever the
