@@ -94,6 +94,12 @@ def test_a_task_states_the_distinct_values_of_its_categorical_features(store, mo
     assert row["max_cardinality"] is None
     assert row["n_high_cardinality"] is None
 
+    # a release built before the field: its catalog counts the categories in the data when asked to
+    monkeypatch.setattr(type(release), "tasks", lambda self: [earlier])
+    assert datasets_table(release).max_cardinality.isna().all()
+    counted = datasets_table(release, count_categories=True).iloc[0]
+    assert (counted["name"], counted.max_cardinality, counted.n_high_cardinality) == ("toy_iid", 3, 0)
+
     monkeypatch.setattr(_catalog, "HIGH_CARDINALITY", 2)
     assert _catalog._dataset_row(task.spec, 0, {})["n_high_cardinality"] == 1
     wrong = dataclasses.replace(task.spec, category_counts=(("feat_cat", 4),))
