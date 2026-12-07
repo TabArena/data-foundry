@@ -191,6 +191,7 @@ def test_a_run_mirrors_its_datasets_and_a_worker_opens_a_split_from_the_mirror(s
     assert Task.open(ref).fit_key == task.fit_key
     partial = get_release(RELEASE)
     assert partial.manifest.names == sorted(TASK_TOYS)  # the manifest is whole: the mirror is the same release
+    assert [spec.name for spec in partial.tasks()] == sorted(TASK_TOYS)  # and so are the task specs
     with pytest.raises(FileNotFoundError, match="a mirror holds the datasets that were copied to it"):
         partial.task("toy_grouped")
     with pytest.raises(KeyError, match="has no dataset"):
