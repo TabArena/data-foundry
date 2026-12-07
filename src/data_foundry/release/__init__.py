@@ -7,12 +7,12 @@ local copy::
 
     import data_foundry
 
-    release = data_foundry.get_release("TabArena-v0.2-dev-tiny-hub@2026.12.0-rc4")
+    release = data_foundry.get_release("TabArena-v0.2-dev-tiny-hub@2026.12.0-rc5")
     specs = release.tasks()                       # every task.json; no data file is read
     task = release.task("credit_g")               # this dataset's files; its rows load when a split asks for them
     release.mirror("/shared/tabarena-mirror")     # the manifest and the files, to a folder store
 
-    mirror = data_foundry.get_release("TabArena-v0.2-dev-tiny-hub@2026.12.0-rc4", store="/shared/tabarena-mirror")
+    mirror = data_foundry.get_release("TabArena-v0.2-dev-tiny-hub@2026.12.0-rc5", store="/shared/tabarena-mirror")
 
 A worker reads the mirror of its run: ``DATA_FOUNDRY_RELEASE_STORE`` names the store a call without ``store`` reads,
 and :func:`data_foundry.task.open_split` opens a task from a folder store without copying a file.

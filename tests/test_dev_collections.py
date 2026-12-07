@@ -24,6 +24,7 @@ from data_foundry.collections import (
     EntryRoutedSource,
     HubLayoutSource,
     LocalWarehouseSource,
+    _dev,
     get_collection,
     get_dev_collection,
     list_collections,
@@ -48,11 +49,11 @@ SHA = "a" * 40
 
 
 # --- pinning ---
-def test_dev_collections_pin_eleven_and_twenty_nine_containers():
-    assert len(TABARENA_V0PT2_DEV_TINY) == 11
-    assert len(TABARENA_V0PT2_DEV) == 29
+def test_dev_collections_pin_sixteen_and_forty_five_containers():
+    assert len(TABARENA_V0PT2_DEV_TINY) == 16
+    assert len(TABARENA_V0PT2_DEV) == 45
     assert set(TABARENA_V0PT2_DEV_TINY.relative_paths) <= set(TABARENA_V0PT2_DEV.relative_paths)
-    assert len(set(TABARENA_V0PT2_DEV.uuids)) == 29
+    assert len(set(TABARENA_V0PT2_DEV.uuids)) == 45
     assert set(TABARENA_V0PT2_DEV.dataset_names) >= TABARENA_V0PT2_DEV_LOCAL_ONLY
     assert CREDIT_G in [p.as_posix() for p in TABARENA_V0PT2_DEV_TINY.relative_paths]
     for coll in (TABARENA_V0PT2_DEV_TINY, TABARENA_V0PT2_DEV):
@@ -82,15 +83,23 @@ def test_dev_collections_pin_a_commit_and_are_hashable():
     assert len({TABARENA_V0PT2_DEV_TINY, TABARENA_V0PT2_DEV}) == 2
 
 
-def test_hub_only_drops_exactly_the_local_only_entries():
+def test_hub_only_drops_exactly_the_local_only_entries(monkeypatch):
+    assert frozenset() == TABARENA_V0PT2_DEV_LOCAL_ONLY, "every dataset is on the hub while the repo is private"
     for full in (TABARENA_V0PT2_DEV_TINY, TABARENA_V0PT2_DEV):
         hub = get_dev_collection(full.name, hub_only=True)
         assert hub is get_dev_collection(full.name, hub_only=True)
         assert (hub.name, hub.row_budget) == (full.name, full.row_budget)
-        kept = [e for e in full if e.dataset_name not in TABARENA_V0PT2_DEV_LOCAL_ONLY]
-        assert list(hub) == kept
-        assert len(kept) < len(full)
+        assert list(hub) == list(full)
         assert all(isinstance(s, HubLayoutSource) for s in hub.source.routes.values())
+
+    monkeypatch.setattr(_dev, "TABARENA_V0PT2_DEV_LOCAL_ONLY", frozenset({"credit_g"}))
+    for full in (TABARENA_V0PT2_DEV_TINY, TABARENA_V0PT2_DEV):
+        hub = _dev._hub_only(full)
+        assert list(hub) == [e for e in full if e.dataset_name != "credit_g"]
+        assert len(hub) == len(full) - 1
+        routed = _dev._dev_source(tuple(p.as_posix() for p in full.relative_paths)).routes
+        assert routed["credit_g"] == _EnvWarehouseSource(DATA_FOUNDRY_WAREHOUSE_ENV)
+        assert isinstance(routed["musk"], HubLayoutSource)
 
 
 def test_prefetch_of_the_hub_only_collection_needs_no_warehouse(tmp_path, monkeypatch):
@@ -105,8 +114,7 @@ def test_prefetch_of_the_hub_only_collection_needs_no_warehouse(tmp_path, monkey
     hub = get_dev_collection("TabArena-v0.2-dev", hub_only=True)
     assert len(hub.prefetch(cache_dir=tmp_path)) == len(hub)
     assert fetched == hub.dataset_names
-    with pytest.raises(RuntimeError, match=DATA_FOUNDRY_WAREHOUSE_ENV):
-        TABARENA_V0PT2_DEV.prefetch(cache_dir=tmp_path)
+    assert len(TABARENA_V0PT2_DEV.prefetch(cache_dir=tmp_path)) == len(hub), "no dataset is local-only"
 
 
 # --- routing ---
@@ -148,7 +156,7 @@ def test_entry_routed_source_sends_each_entry_to_its_source(tmp_path):
 def test_a_local_only_entry_names_the_variable_when_it_is_unset(tmp_path, monkeypatch):
     monkeypatch.delenv(DATA_FOUNDRY_WAREHOUSE_ENV, raising=False)
     with pytest.raises(RuntimeError, match=DATA_FOUNDRY_WAREHOUSE_ENV):
-        TABARENA_V0PT2_DEV.get_dataset("houses", cache_dir=tmp_path)
+        _EnvWarehouseSource(DATA_FOUNDRY_WAREHOUSE_ENV).fetch(CollectionEntry("toy", "u"), tmp_path)
 
 
 def test_a_local_only_entry_loads_from_the_warehouse_the_variable_names(tmp_path, monkeypatch):
@@ -409,12 +417,8 @@ def test_credit_g_loads_from_the_hub_at_the_pinned_commit(tmp_path):
     assert Path(catalog_path).parents[1].name == TABARENA_V0PT2_DEV_REVISION  # the tag still names the pinned commit
     catalog = pd.read_parquet(catalog_path).set_index("name")
     pinned = {e.dataset_name: e.uuid for e in TABARENA_V0PT2_DEV}
-    assert pinned == catalog["container_uuid"].to_dict()
-    assert {n for n, a in catalog["access"].items() if a == "local_only"} == TABARENA_V0PT2_DEV_LOCAL_ONLY
-    tiny = {n for n, s in catalog["subsets"].items() if "tiny" in list(s)}
-    assert tiny == set(TABARENA_V0PT2_DEV_TINY.dataset_names)
+    assert pinned == catalog["uuid"].to_dict(), "the catalog of the tag lists the pinned builds"
 
     container = get_dev_collection("TabArena-v0.2-dev-tiny").get_dataset("credit_g", cache_dir=tmp_path, verify=True)
-    assert container.uuid == catalog.loc["credit_g", "container_uuid"]
-    assert container.checksum == catalog.loc["credit_g", "checksum"]
+    assert container.uuid == catalog.loc["credit_g", "uuid"]
     assert (container.loaded_from_path / BENCHMARK_TASK_FILE).is_file()

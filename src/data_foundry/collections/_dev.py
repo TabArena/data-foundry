@@ -1,12 +1,13 @@
 """Development collections of TabArena v0.2: small sets of format-2 containers that cover its edge cases.
 
-``TabArena-v0.2-dev-tiny`` (11 datasets) is for CI; ``TabArena-v0.2-dev`` (29) holds every dataset of the dev
+``TabArena-v0.2-dev-tiny`` (16 datasets) is for CI; ``TabArena-v0.2-dev`` (45) holds every dataset of the dev
 registry. Each covers split regimes, metrics, weights, special features and row budgets (the catalog of the hub repo,
-``catalog/coverage.parquet``, says which dataset has which). The datasets whose licence allows it are read from the
-private hub repo :data:`TABARENA_V0PT2_DEV_REPO` at the commit :data:`TABARENA_V0PT2_DEV_REVISION`; the others are
-never uploaded and load from the local warehouse ``$DATA_FOUNDRY_WAREHOUSE`` names (no default: an unset variable is an
-error, so a dev run never reads a working copy's warehouse by accident). ``get_dev_collection(name, hub_only=True)``
-leaves the local-only datasets out, for a run without that warehouse.
+``catalog/datasets.parquet``, says which dataset has which). Every dataset is read from the private hub repo
+:data:`TABARENA_V0PT2_DEV_REPO` at the commit :data:`TABARENA_V0PT2_DEV_REVISION`. A dataset named in
+:data:`TABARENA_V0PT2_DEV_LOCAL_ONLY` would load from the local warehouse ``$DATA_FOUNDRY_WAREHOUSE`` names instead
+(no default: an unset variable is an error, so a dev run never reads a working copy's warehouse by accident), and
+``get_dev_collection(name, hub_only=True)`` leaves such datasets out, for a run without that warehouse. The set is
+empty while the repo is private; a public repo cannot host the datasets whose licence restricts redistribution.
 
 They are not official collections: :func:`get_dev_collection` returns them, :func:`get_collection` does not.
 """
@@ -25,10 +26,10 @@ from data_foundry.schema import DATA_FOUNDRY_WAREHOUSE_ENV
 TABARENA_V0PT2_DEV_REPO = "TabArena/TabArena-v0.2-dev"
 """The private Hub dataset repo of the dev registry, in the v0.2 layout (``data/<name>/``)."""
 
-TABARENA_V0PT2_DEV_TAG = "2026.12.0-rc4"
+TABARENA_V0PT2_DEV_TAG = "2026.12.0-rc5"
 """The release tag of the hub repo at :data:`TABARENA_V0PT2_DEV_REVISION`, for people; the code reads the commit."""
 
-TABARENA_V0PT2_DEV_REVISION = "d70d26a08ea104d63e69b7b4e67bc5563f9b10d5"
+TABARENA_V0PT2_DEV_REVISION = "39f1de002198f84bbfa4cea674036e4b7b42e50b"
 """The commit the hub entries are read from (the one :data:`TABARENA_V0PT2_DEV_TAG` names); update it together with
 the tag and the entries."""
 
@@ -44,6 +45,11 @@ TABARENA_V0PT2_DEV_TINY_PATHS = (
     "predict_students_dropout_and_academic_success/01a24b30-39b5-7d74-9c37-5f3ed9ad7211",
     "5g_energy_consumption/01a21800-6858-78b2-ae83-ea8ab1d9ba0b",
     "pkdd_15_taxi_trip_time_prediction_ii_1m/01a217fc-2c03-74d9-baff-ea7cc624d41c",
+    "heart_disease/01a21800-f8e2-707f-80e4-68d67fbe16ca",
+    "coffee_rating_prediction/01a21800-bfc1-7d8e-8e8d-68f0b61349d9",
+    "house_sales/01a217fa-3e0b-71e4-8f48-4a3c328c8f55",
+    "garments_worker_productivity/01a21800-cb66-789b-8669-127e16d7544b",
+    "mercedes_benz_greener_manufacturing/01a21800-41be-73a4-9ad1-3eab14ef72b3",
 )
 """The CI subset, as ``<name>/<uuid>``."""
 
@@ -68,22 +74,26 @@ TABARENA_V0PT2_DEV_PATHS = (
     "wisconsin_local_government_property_insurance_fund/01a21800-ed00-7f7b-bf24-f45fe45a06f1",
     "huesken_sirna_efficacy/01a21800-7fb7-71ec-9b3c-90404560e2cf",
     "pricing_game_2016_french_fleet/01a21800-9b46-78fa-9d68-310df124bbe6",
+    "tunisian_fraud_detection_challenge/01a21800-a3cc-75dc-9a59-e533cd889f79",
+    "perth_house_prices/01a21800-9370-745e-8bc0-e63dd1b3b55b",
+    "college_scorecard/01a218c5-f4b9-7f8d-96b9-0976d690ac28",
+    "brazilian_ecommerce/01a218c5-cbe6-79b2-9ceb-919987cd2b8f",
+    "noaa_afsc_bottom_trawl_survey_cpue/01a21835-3add-7186-961b-e9686c1d730e",
+    "rossmann_store_sales/01a217ff-7973-708e-8684-b139a5343503",
+    "mortgage/01a217ff-af52-78b5-aed6-5bd778747d58",
+    "noaa_storm_events_damage/01a217fe-b6f1-79fb-86bc-bc159766aac2",
+    "expresso_churn_prediction_1m/01a217fd-69b8-7849-a5a5-06db78b4ab3c",
+    "fraud_detection_in_electricity_and_gas_consumption_1m/01a217fc-80cd-7034-8db0-51bcf73e5920",
+    "lending_club/01a217fd-07e9-7fc8-b8de-4db9313eff79",
 )
 """Every dataset of the dev registry, as ``<name>/<uuid>``."""
 
-TABARENA_V0PT2_DEV_LOCAL_ONLY = frozenset(
-    {
-        "houses",
-        "sepsis_prediction_1m",
-        "pva_revenue_prediction_kddcup98",
-        "wisconsin_local_government_property_insurance_fund",
-        "huesken_sirna_efficacy",
-        "pricing_game_2016_french_fleet",
-        "wine_world_cost",
-        "5g_energy_consumption",
-    },
-)
-"""The datasets that are not on the hub (no licence, a non-commercial one, or one the uploader could not grant)."""
+TABARENA_V0PT2_DEV_LOCAL_ONLY: frozenset[str] = frozenset()
+"""The datasets that are not on the hub. None while the repo is private. Before the repo goes public, the datasets
+without a licence, with a non-commercial one or with one the uploader could not grant go back here (``houses``,
+``sepsis_prediction_1m``, ``pva_revenue_prediction_kddcup98``, ``wisconsin_local_government_property_insurance_fund``,
+``huesken_sirna_efficacy``, ``pricing_game_2016_french_fleet``, ``wine_world_cost`` and ``5g_energy_consumption``
+were held back until 2026.12.0-rc5, and the licences of the datasets added with that tag were not reviewed)."""
 
 
 @dataclass(frozen=True)
@@ -118,7 +128,7 @@ def _dev_source(relative_paths: tuple[str, ...]) -> EntryRoutedSource:
 
 TABARENA_V0PT2_DEV_TINY = DatasetCollection.from_relative_paths(
     name="TabArena-v0.2-dev-tiny",
-    description="TabArena v0.2 dev registry, CI subset (11 datasets covering the v0.2 edge cases).",
+    description="TabArena v0.2 dev registry, CI subset (16 datasets covering the v0.2 edge cases).",
     relative_paths=TABARENA_V0PT2_DEV_TINY_PATHS,
     source=_dev_source(TABARENA_V0PT2_DEV_TINY_PATHS),
     row_budget=TABARENA_V0PT2_ROW_BUDGET,
@@ -126,7 +136,7 @@ TABARENA_V0PT2_DEV_TINY = DatasetCollection.from_relative_paths(
 
 TABARENA_V0PT2_DEV = DatasetCollection.from_relative_paths(
     name="TabArena-v0.2-dev",
-    description="TabArena v0.2 dev registry, representative set (29 datasets covering the v0.2 edge cases).",
+    description="TabArena v0.2 dev registry, representative set (45 datasets covering the v0.2 edge cases).",
     relative_paths=TABARENA_V0PT2_DEV_PATHS,
     source=_dev_source(TABARENA_V0PT2_DEV_PATHS),
     row_budget=TABARENA_V0PT2_ROW_BUDGET,

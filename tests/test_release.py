@@ -356,9 +356,9 @@ def test_a_dev_release_is_built_once_from_its_dev_collection(tmp_path, monkeypat
 
     monkeypatch.setattr(collections, "get_dev_collection", get_dev_collection)
     name = dev_release_name(hub_only=True)
-    assert name == "TabArena-v0.2-dev-tiny-hub@2026.12.0-rc4"
+    assert name == "TabArena-v0.2-dev-tiny-hub@2026.12.0-rc5"
     assert DEV_RELEASES[name] == ("TabArena-v0.2-dev-tiny", True)
-    assert dev_release_name("TabArena-v0.2-dev") == "TabArena-v0.2-dev@2026.12.0-rc4"
+    assert dev_release_name("TabArena-v0.2-dev") == "TabArena-v0.2-dev@2026.12.0-rc5"
     release = get_release(name)
     assert release.store == DevStore(tmp_path / "cache" / "dev_releases")
     assert release.manifest.names == ["toy_grouped", "toy_iid"]
