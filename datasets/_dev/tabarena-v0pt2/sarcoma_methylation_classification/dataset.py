@@ -181,7 +181,8 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
         ),
         fit="approximate",
         fit_reason=(
-            "The inputs are what the classifier sees at diagnosis, but the reference cases are prototypical (a "
+            "The inputs are what the classifier sees at diagnosis, but the reference cases are resolved, prototypical "
+            "diagnoses chosen to define the classes (a "
             "quarter of the later validation cases reached no class, and 'no match' cannot be scored here), the 17 "
             "diagnoses one centre sent alone are not tested on a new centre, and the array type follows the "
             "diagnosis (33 of 59 diagnoses on one type only)."

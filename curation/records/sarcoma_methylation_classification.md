@@ -11,6 +11,7 @@ priority: 4
 decision_markers:
 - Needs extensive data wrangling
 - Class-dependent Recording
+- Selection Bias
 tags:
 - AI-Filled (Verify)
 - Many features
@@ -65,17 +66,21 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 **Assessment (AI, 2026-12-01):** port onto main's collection facts: `Experimental Results` with `Samples: No Time Dimension`, as patient data whose target is a tumour's class measured on banked specimens (SPLIT-34, rule 5; the precedents `sarcoma` and `lung_adenocarcinoma_metastasis`). One tumour per patient and the class exists with the profile, so no `Time:`, `Target:` or `Entities:` fact. `collection_period` Jul 2013 - Jan 2019: Supplementary Data 1's `Batch` (the array date) runs from 2013-07-04 to 2019-01-10, with 64 of 1,077 cases undated. Split leaf L-EXP.random with the `Timeless` time basis; the shipped random split is unchanged. Whether the use case is a tumour from another centre instead (a forced random split with a group basis) is issue 6 of the review, tied to issue 2.
 
+**Assessment (AI, 2026-12-07):** `Selection Bias` added (review issue 7, b). The 1,019 shipped tumours are reference cases with a resolved diagnosis, chosen to define the classes; in the source's validation series of 428 cases the classifier reached no class for 106 (25%), and the histology agreed with the class for 263 of the 322 it classified (81.7%), against 1,048 of 1,077 reference cases (97.3%).
+
 CC (2026-12-03, Andrej): the target is the diagnosis from the source's case list (pathology and tumour-specific molecular tests), not the methylation class, which the source drew by clustering these same profiles; diagnoses that name no type, that name a BCOR or CIC alteration, or that have fewer than seven cases are dropped: 59 diagnoses, 1,019 tumours (review issue 1, change, e).
 
 CC (2026-12-04, Andrej): the split holds out referring centres: the 29 centres and studies in five fixed sets, searched so that every tested diagnosis keeps a training tumour from another centre; the 156 tumours of the 17 diagnoses one centre sent alone are never tested; one repeat of five splits instead of SPLIT-33's 10 x 3, accepted (review issue 2, change, d).
 
 CC (2026-12-04, Andrej): the split's declared basis is a tumour from a centre the classifier was not built from (`UnseenGroup`), and the use case says so; the walk's leaf, a random split forced from the centre, is listed as a departure in the split tree (review issue 6, change, c).
 
+CC (2026-12-07, Andrej): `Selection Bias` is added: the reference cases are resolved diagnoses chosen to define the classes, while the use case's hard cases (no class reached, histology revised) are in the validation series only (review issue 7, b).
+
 ## Review
 
 **Outcome:** added. The DKFZ reference set of the sarcoma methylation classifier (Koelsche et al. 2021, GEO GSE140686): 1,019 of its 1,077 tumours, one per patient, 405,842 CpG beta values plus the site, its tissue and the manifestation; the target is the diagnosis (59: 56 tumour types and 3 control tissues), not the methylation class (issue 1, e); referring centres held out in five fixed sets, one repeat of five splits (issue 2, d), log loss as the fallback metric. The panel's changes are made (`site` cleaned and `site_tissue` added, the Ewing's apostrophe, the `Class-dependent Recording` marker, the referring centre named in the task summary and the split notes, the notes on controls, dates, abstention, small classes and shared arrays). No container is built yet: very wide frames hit pyarrow's read limit, a build blocker, fixed in the package before the build. Kept as in the CNS sibling, with no issue: the 40 arrays shared with `cns_tumor_methylation_classification`, the three control classes, and `site` as an input. `dataset check` on the centre split: 0 errors and two warnings, `task_stratify_high_cardinality` (59 values, nine of 7 cases) and `groups_test_groups_few` (4 to 7 centres per test fold); issue 5 asks whether to accept them. Two more checks, duplicates and pure feature values, were skipped for width (`dataset_duplicates_skipped`, `dataset_pure_feature_value_skipped`) and run by hand on the 1,077 cases with nothing found. `Bone, limbs, upper limbs, femur` (4 rows) is kept as in the source and noted.
 
-**Main points:** Resolved: issue 1, the target is the diagnosis (e, 2026-12-03); issue 2, referring centres held out in five fixed sets (d, 2026-12-04); issue 6, the declared basis is a tumour from a centre the classifier was not built from (c, with issue 2). Open: the array type's small shortcut, not yet re-measured on the centre split (issue 3), the value, high but no longer at the ceiling (issue 4), the two check warnings (issue 5), `Selection Bias` and whether the diagnosis is only a cross-check of the slide (issue 7), and `manifestation`'s blanks for the controls (issue 8).
+**Main points:** Resolved: issue 1, the target is the diagnosis (e, 2026-12-03); issue 2, referring centres held out in five fixed sets (d, 2026-12-04); issue 6, the declared basis is a tumour from a centre the classifier was not built from (c, with issue 2); issue 7, `Selection Bias` (b, 2026-12-07). Open: the array type's small shortcut, not yet re-measured on the centre split (issue 3), the value, high but no longer at the ceiling (issue 4), the two check warnings (issue 5) and `manifestation`'s blanks for the controls (issue 8).
 
 **Record judgment:** valid. A diagnostic classifier in routine use, from a Nature Communications paper and its GEO deposit; one tumour per patient, a label not drawn from the features (since 2026-12-03), and since 2026-12-04 a split that holds out the referring centre, which shows in the profile within a diagnosis. Open on validity: the label's standing as a cross-check (issue 7). The record carries `Class-dependent Recording` for the array type, which follows the diagnosis (33 of 59 on one array) but gave a small shortcut under random folds.
 
@@ -338,8 +343,8 @@ CC (2026-12-04, Andrej): the split's declared basis is a tumour from a centre th
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | a | Approximate fit, no marker (implemented) | `fit_reason` names the prototypical cases; the record has no marker for it | no change | the record misses a concern its sibling `sarcoma` marks |
-     | b | Add `Selection Bias` | the marker on the record, the count in an Assessment line and in `fit_reason` | follows `sarcoma` and `lung_adenocarcinoma_metastasis`; names the evidence | none found |
+     | a | Approximate fit, no marker | `fit_reason` names the prototypical cases; the record has no marker for it | no change | the record misses a concern its sibling `sarcoma` marks |
+     | b | Add `Selection Bias` (implemented) | the marker on the record, the count in an Assessment line and in `fit_reason` | follows `sarcoma` and `lung_adenocarcinoma_metastasis`; names the evidence | none found |
      | c | Retire like `lung_cancer` | `No (Retired)`, `No Good Target / Scientific Discovery` | no task scored only on cases the histology already settles | the label is a separate work-up's and the tool is in routine use, unlike `lung_cancer`; departs from `sarcoma`, kept with the same gap |
 
    **Under the diagnosis (AI, 2026-12-03):** issue 1's change leaves this issue open and changes its weight.
@@ -351,6 +356,10 @@ CC (2026-12-04, Andrej): the split's declared basis is a tumour from a centre th
    * **Recommendation:** b; the selection is a concern flag that leaves the verdict, and option c would treat a diagnostic tool in routine use, whose label rests on molecular tests where possible, like a cross-check of the slide; b matches the CNS sibling's decision on the same target. **Decision:** a, b or c?
 
    **Notes for the AI:** on b, add `Selection Bias` to `decision_markers`, an Assessment line with the validation series' counts (263 of 322 and 106 of 428), a clause in `fit_reason` ("the reference cases are resolved diagnoses chosen to define the classes"), and `Andrej` in `checked_by`. On c, the record goes to `No (Retired)` with the marker and a CC line, `v2_path` is cleared and the folder removed.
+
+   **Andrej (2026-12-07, chat):** b, add Selection Bias.
+
+   **Resolved (2026-12-07, Andrej):** change, b (add `Selection Bias`). Record: `Selection Bias` in `decision_markers`, an Assessment line with the validation series' counts (106 of 428 without a class, 263 of 322 with the histology agreeing), a CC line. dataset.py: `fit_reason` says the reference cases are resolved, prototypical diagnoses chosen to define the classes. No rows, classes or splits change.
 
    [^selbias7]: **Selection bias** (selection.md, Patterns; Andrej, 2026-10-20): rows not drawn from the population the
      use case predicts for, such as only typical or confirmed cases (`sarcoma`), are marked `Selection Bias`; the
