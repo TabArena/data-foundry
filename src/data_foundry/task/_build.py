@@ -286,11 +286,18 @@ def task_info(source: TaskSource, *, outer: OuterSplit | None = None) -> TaskInf
 
 
 def scoring_of(source: TaskSource) -> Scoring:
-    """How predictions become a score: per row, or per group after an aggregation."""
-    grouping = source.task_metadata.grouping
+    """How predictions become a score: per row, or per group after an aggregation, and what the score is held
+    against to become an error (:attr:`Scoring.error_reference`).
+    """
+    task = source.task_metadata
+    grouping = task.grouping
     per_group = grouping is not None and grouping.prediction_unit == "group"
+    known = METRICS.get(getattr(task.objective_metric, "name", None))  # a fallback spec names no metric yet
+    truth = known is not None and known.optimum is None and known.best_is_truth
     return Scoring(
-        prediction_unit="group" if per_group else "row", aggregation=grouping.aggregation if per_group else None
+        prediction_unit="group" if per_group else "row",
+        aggregation=grouping.aggregation if per_group else None,
+        error_reference="truth" if truth else "optimum",
     )
 
 

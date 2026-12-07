@@ -473,6 +473,9 @@ class MetricDef:
             params where the bound depends on them (``cost_matrix``: the smallest cost of its matrix). ``None`` for a
             metric whose best value changes with the scored rows (``net_revenue_at_cost``, ``ordered_lorenz_gini``),
             which has no error ``optimum - score`` (:meth:`optimum_for`).
+        best_is_truth: Whether the true target, handed in as the prediction, reaches the best score any prediction
+            can reach on every set of rows. Stated for a metric without a fixed :attr:`optimum`: the score of the
+            truth is then the reference value of the scored rows, and the error of a prediction its distance to it.
     """
 
     name: str
@@ -495,6 +498,7 @@ class MetricDef:
     rank_only: bool = False
     one_class_undefined: bool = False
     optimum: float | Callable[[Mapping[str, Any]], float] | None = field(default=None, compare=False)
+    best_is_truth: bool = field(default=False, compare=False)
 
     def optimum_for(self, params: Mapping[str, Any] | None) -> float | None:
         """The best score under ``params`` (:attr:`optimum`), or ``None`` when the metric has no fixed one."""
@@ -1631,6 +1635,7 @@ _CUSTOM_METRICS = (
         params={"cost": "the cost of acting on one row (the KDD Cup 1998: $0.68 per mailed piece)"},
         check_params=_check_net_revenue_at_cost,
         optimum=None,
+        best_is_truth=True,  # acting on exactly the rows worth more than the cost
     ),
     _custom(
         "gini_top_capture",
@@ -1698,6 +1703,7 @@ _CUSTOM_METRICS = (
         },
         check_params=_check_ordered_lorenz_gini,
         optimum=None,
+        best_is_truth=True,  # no order of the rows bends the Lorenz curve further than the order of the losses
     ),
     _custom(
         "rescaled_mean_tweedie_deviance",
@@ -2103,6 +2109,16 @@ def metric_optimum(spec: Any) -> float | None:
     if fields["name"] not in METRICS:
         raise ValueError(_unknown_name_message(fields["name"]))
     return METRICS[fields["name"]].optimum_for(fields.get("params"))
+
+
+def best_is_truth(spec: Any) -> bool:
+    """Whether the best score of ``spec`` on a set of rows is the score of their true target
+    (:attr:`MetricDef.best_is_truth`): the reference value of a metric without a fixed optimum.
+    """
+    fields = _as_dict(spec)
+    if fields["name"] not in METRICS:
+        raise ValueError(_unknown_name_message(fields["name"]))
+    return METRICS[fields["name"]].best_is_truth
 
 
 def row_weight_column(spec: Any) -> str | None:

@@ -10,6 +10,7 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import cached_property
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
@@ -86,13 +87,16 @@ def labels_hash(y: pd.Series) -> str:
     return encode_dataset_v2(y.sort_index().reset_index(drop=True).to_frame("y")).hex()[:16]
 
 
-def error_of(metric: MetricSpec, score: float) -> float:
+def error_of(metric: MetricSpec, score: float, reference: float | None = None) -> float:
     """A score of ``metric`` as an error, lower is better: the distance to the metric's optimum, 0 at the optimum.
 
     A metric without a fixed optimum (``net_revenue_at_cost``, ``ordered_lorenz_gini``: their best value changes with
-    the scored rows) gives its score, negated when higher is better.
+    the scored rows) is held against ``reference``, the best score on the scored rows (:meth:`RowScorer.reference`).
+    Without one it gives its score, negated when higher is better.
     """
     optimum = metric_optimum(metric)
+    if optimum is None:
+        optimum = reference
     if optimum is None:
         return float(-score if metric.greater_is_better else score)
     return float(optimum - score if metric.greater_is_better else score - optimum)
@@ -179,9 +183,23 @@ class RowScorer:
         labels = None if info.classes is None else list(info.classes)
         return scorer(container)(rows[info.target].to_numpy(), pred.values, np.arange(len(rows)), labels=labels)
 
+    @cached_property
+    def _truth_score(self) -> float:
+        """The score of the true target of the bound rows, handed in as their prediction; computed once."""
+        truth = Predictions(self.rows[self.info.target].to_numpy(), self.info.metric.prediction, self.rows.index)
+        return self.score(truth)
+
+    def reference(self) -> float | None:
+        """The best score on the bound rows for a task whose error is held against the truth
+        (:attr:`Scoring.error_reference`); ``None`` for every other task.
+        """
+        return self._truth_score if self.scoring.error_reference == "truth" else None
+
     def __call__(self, pred: Predictions) -> float:
-        """The error of ``pred`` on the bound rows, lower is better (:func:`error_of` of :meth:`score`)."""
-        return error_of(self.info.metric, self.score(pred))
+        """The error of ``pred`` on the bound rows, lower is better (:func:`error_of` of :meth:`score`, held
+        against :meth:`reference` where the task has one).
+        """
+        return error_of(self.info.metric, self.score(pred), self.reference())
 
     def on(self, rows: np.ndarray) -> RowScorer:
         """The same metric bound to ``rows``, a subset of the bound rows.

@@ -342,11 +342,25 @@ class Scoring:
         aggregation: How a group's row predictions become one (``mean``, ``any``, ``last``, ``select_min``,
             ``select_max``); set exactly when :attr:`prediction_unit` is ``group``.
         scorer_version: The :data:`SCORER_VERSION` the task was built with.
+        error_reference: What a score is held against to become an error. ``optimum`` is the fixed optimum of the
+            metric, and the negated score for a metric without one. ``truth`` is the score of the true target on
+            the scored rows, for a metric without a fixed optimum whose best score the truth reaches
+            (``net_revenue_at_cost``, ``ordered_lorenz_gini``). ``task.json`` and the score fingerprint state it
+            only when it is ``truth``, so a task built before the field existed keeps its fingerprint and its
+            errors.
     """
 
     prediction_unit: Literal["row", "group"] = "row"
     aggregation: str | None = None
     scorer_version: int = SCORER_VERSION
+    error_reference: Literal["optimum", "truth"] = "optimum"
+
+    def to_dict(self) -> dict[str, Any]:
+        """The scoring as JSON data, without an :attr:`error_reference` that is the default."""
+        data = _dump(self)
+        if self.error_reference == "optimum":
+            del data["error_reference"]
+        return data
 
 
 @dataclass(frozen=True)
@@ -498,7 +512,7 @@ class TaskSpec:
             "task_fp": self.task_fp,
             "fingerprints": _dump(self.fingerprints),
             "info": self.info.to_dict(),
-            "scoring": _dump(self.scoring),
+            "scoring": self.scoring.to_dict(),
             "splits": [_dump(facts) for facts in self.split_facts],
         }
 
@@ -705,6 +719,6 @@ def score_fingerprint(info: TaskInfo, scoring: Scoring, frame: pd.DataFrame) -> 
             "target_transform": metric.target_transform,
             "greater_is_better": metric.greater_is_better,
         },
-        "scoring": _dump(scoring),
+        "scoring": scoring.to_dict(),
     }
     return fingerprint(read, _frame_digest(frame, scorer_columns(info, scoring)))

@@ -19,7 +19,7 @@ import pytest
 import data_foundry.task._layout as layout
 from data_foundry.curation_container import feature_columns
 from data_foundry.examples import load_toy_container
-from data_foundry.metrics import metric_optimum
+from data_foundry.metrics import METRICS, best_is_truth, metric_optimum
 from data_foundry.sampling import train_positions
 from data_foundry.schema import RowBudget, SpecialFeature, SpectrumDetails
 from data_foundry.task import (
@@ -513,18 +513,60 @@ def test_the_train_scorer_scores_any_subset_of_its_rows_and_travels_into_a_worke
     assert set(train.scorer.rows.columns) == {"target", "plot_weight", "plot"}  # labels and scoring columns only
 
 
-def test_a_metric_without_an_optimum_gives_its_negated_score_as_the_error():
+def test_a_metric_without_an_optimum_is_held_against_the_score_of_the_truth():
     rng = np.random.default_rng(0)
-    df = make_iid_frame(40).assign(target=rng.gamma(2.0, 8.0, 40))
+    df = make_iid_frame(40).assign(target=rng.gamma(2.0, 8.0, 40) * (rng.random(40) < 0.5))
     rows = np.arange(40)
     spec = source_spec("net_revenue_at_cost", params={"cost": 0.68})
     assert metric_optimum(spec) is None
+    assert best_is_truth(spec)
     task = Task.from_frame(df, target="target", metric=spec, splits=[(rows[:30], rows[30:])], name="gifts")
+    assert task.spec.scoring.error_reference == "truth"
+    assert task.spec.to_dict()["scoring"]["error_reference"] == "truth"
     split = task.split(0, 0)
+    scorer = split.test_scorer()
+    held_out = df["target"].iloc[30:]
     pred = Predictions(np.full(10, 5.0), "value", split.positions("test"))
-    mailed_all = float(df["target"].iloc[30:].mean() - 0.68)
-    assert split.test_scorer().score(pred) == pytest.approx(mailed_all)
-    assert split.score(pred).test_error == pytest.approx(-mailed_all)
+    mailed_all = float(held_out.mean() - 0.68)
+    mailed_the_givers = float((held_out - 0.68).clip(lower=0).mean())
+    assert scorer.score(pred) == pytest.approx(mailed_all)
+    assert scorer.reference() == pytest.approx(mailed_the_givers)
+    assert split.score(pred).test_error == pytest.approx(mailed_the_givers - mailed_all)
+    assert split.score(pred).test_error > 0, "some of the ten gave nothing, so mailing all of them is not the best"
+    truth = Predictions(held_out.to_numpy(), "value", split.positions("test"))
+    assert split.score(truth).test_error == 0.0
+    half = split.positions("test")[:5]
+    assert scorer.on(half).reference() == pytest.approx(float((held_out.iloc[:5] - 0.68).clip(lower=0).mean()))
+
+
+def test_the_truth_reaches_the_best_score_of_the_two_metrics_without_an_optimum():
+    """No prediction scores above the true target, on totals and per unit, with ties and with rows of no loss."""
+    rng = np.random.default_rng(1)
+    for _ in range(20):
+        n = int(rng.integers(5, 40))
+        loss = np.round(rng.gamma(1.0, 50.0, n), -1) * (rng.random(n) < 0.6)
+        if loss.sum() == 0:
+            loss[0] = 10.0
+        base = rng.uniform(0.5, 3.0, n)
+        guesses = [rng.permutation(loss), rng.random(n), loss + rng.normal(0, 20, n), np.ones(n), -loss]
+        for params in ({}, {"per_unit": True}):
+            lorenz = METRICS["ordered_lorenz_gini"].fn
+            best = lorenz(loss, loss, weight=base, params=params)
+            assert all(lorenz(loss, guess, weight=base, params=params) <= best + 1e-12 for guess in guesses)
+        revenue = METRICS["net_revenue_at_cost"].fn
+        best = revenue(loss, loss, params={"cost": 15.0})
+        assert all(revenue(loss, guess, params={"cost": 15.0}) <= best + 1e-12 for guess in guesses)
+
+
+def test_a_task_of_a_metric_with_an_optimum_states_no_error_reference():
+    df = make_iid_frame(40)
+    rows = np.arange(40)
+    task = Task.from_frame(df, target="target", metric="roc_auc", splits=[(rows[:30], rows[30:])], name="plain")
+    scoring = task.spec.scoring
+    assert scoring.error_reference == "optimum"
+    assert "error_reference" not in task.spec.to_dict()["scoring"]
+    assert TaskSpec.from_dict(task.spec.to_dict()) == task.spec, "task.json reads back without the field"
+    assert task.split(0, 0).test_scorer().reference() is None
 
 
 # --- the reference of a split: labels and role columns as a file ------------------------------------------------------
