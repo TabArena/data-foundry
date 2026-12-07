@@ -197,6 +197,20 @@ def test_a_run_mirrors_its_datasets_and_a_worker_opens_a_split_from_the_mirror(s
     with pytest.raises(KeyError, match="has no dataset"):
         open_split(TaskRef(name="nope", release=RELEASE), 0, 0)
 
+    # a worker mirrors from the mirror of its run: what the mirror holds is passed on
+    again = tmp_path / "worker"
+    partial.mirror(again, datasets=["toy_iid"])
+    of_worker = get_release(RELEASE, store=again)
+    assert [spec.name for spec in of_worker.tasks()] == sorted(TASK_TOYS)
+    assert of_worker.task("toy_iid").spec == from_env.spec
+    with pytest.raises(KeyError, match="has no dataset"):
+        partial.mirror(tmp_path / "nothing", datasets=["nope"])
+    assert not (tmp_path / "nothing").exists(), "nothing is copied for a dataset the release does not have"
+    # a mirror without the spec of a dataset it was not made for, as an earlier Data Foundry wrote it
+    (mirror / "blobs" / partial.manifest.entry("toy_grouped").file("task.json").sha256).unlink()
+    partial.mirror(tmp_path / "from_earlier", datasets=["toy_iid"])
+    assert get_release(RELEASE, store=tmp_path / "from_earlier").task("toy_iid").spec == from_env.spec
+
 
 def test_a_file_that_is_not_the_pinned_one_is_refused(store, tmp_path, monkeypatch):
     release = get_release(RELEASE, store=store)

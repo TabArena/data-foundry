@@ -33,7 +33,7 @@ CATALOG_FILES = ("datasets.parquet", "splits.parquet", "history.parquet", "relea
 HISTORY_COLUMNS = ("name", "uuid", "revision", "fit_key", "task_fp", "data_fp", "splits_fp", "fit_fp", "score_fp")
 """What a history row states of a build, before ``first_release``."""
 HIGH_CARDINALITY = 50
-"""A categorical feature with more distinct values than this is a high-cardinality one, as BeyondArena draws it."""
+"""A categorical feature with more distinct values than this is a high-cardinality one: BeyondArena's line."""
 CHANGES = ("same", "cosmetic", "rescore", "refit", "added", "retired")
 """How a dataset stands against the release before: ``same`` (every pinned file has the same bytes), ``cosmetic``
 (a file changed and no result does), ``rescore`` (stored predictions stay valid and get another score), ``refit``

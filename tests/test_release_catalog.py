@@ -39,9 +39,12 @@ def store(tmp_path) -> FolderStore:
     return FolderStore(tmp_path / "store")
 
 
-def test_the_datasets_table_states_each_task_as_a_run_sees_it(store):
+def test_the_datasets_table_states_each_task_as_a_run_sees_it(store, tmp_path):
     release = get_release(RELEASE, store=store.root)
     table = datasets_table(release).set_index("name")
+    release.mirror(tmp_path / "mirror", datasets=["toy_iid"])
+    of_mirror = datasets_table(get_release(RELEASE, store=tmp_path / "mirror"))
+    pd.testing.assert_frame_equal(of_mirror, datasets_table(release))  # a mirror of one dataset describes all
 
     assert sorted(table.index) == sorted(TASK_TOYS)
     specs = {spec.name: spec for spec in release.tasks()}
@@ -68,6 +71,7 @@ def test_the_datasets_table_states_each_task_as_a_run_sees_it(store):
     assert table.loc["toy_iid", "feature_kinds"] == "categorical: 1, numeric: 1"
     iid = table.loc["toy_iid"]
     assert (iid.max_cardinality, iid.n_high_cardinality) == (3, 0), "one categorical feature with three values"
+    assert {str(table[name].dtype) for name in ("max_cardinality", "n_high_cardinality")} == {"Int64"}
 
 
 def test_a_task_states_the_distinct_values_of_its_categorical_features(store, monkeypatch):

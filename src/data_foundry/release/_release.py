@@ -111,9 +111,10 @@ class Release:
 
         Args:
             store: The store to copy to; a path is a folder store.
-            datasets: Copy the files of these datasets only (a run copies the datasets it uses). The manifest
-                and the task spec of every dataset are copied either way, so the mirror is the same release and
-                :meth:`tasks` describes all of it.
+            datasets: Copy the files of these datasets only (a run copies the datasets it uses). The manifest,
+                and the task spec and the descriptive metadata of every dataset, are copied either way, so the
+                mirror is the same release and :meth:`tasks` and the catalog describe all of it. A source that
+                is itself a mirror without the spec of a dataset passes on what it holds.
 
         Raises:
             TypeError: ``store`` cannot be written to.
@@ -127,12 +128,13 @@ class Release:
             entry = self.manifest.entry(name)
             if entry.store is not None:
                 continue
-            copied = entry.files if whole is None or name in whole else [entry.file(TASK_FILE)]
+            copied = entry.files
+            if whole is not None and name not in whole:
+                source, spec = self._store_of(entry), entry.file(TASK_FILE)
+                copied = [spec] if not hasattr(source, "has") or source.has(spec) else []
             for file in copied:
                 if not target.has(file):
                     target.add(file, self._local(entry, file))
-            if whole is not None and name not in whole:
-                continue
             about = self.store.about_path(name) if hasattr(self.store, "about_path") else None
             if about is not None and hasattr(target, "add_about"):
                 target.add_about(name, about)
