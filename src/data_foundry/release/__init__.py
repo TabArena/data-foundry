@@ -16,16 +16,30 @@ local copy::
 
 A worker reads the mirror of its run: ``DATA_FOUNDRY_RELEASE_STORE`` names the store a call without ``store`` reads,
 and :func:`data_foundry.task.open_split` opens a task from a folder store without copying a file.
+
+:func:`write_catalog` writes the tables a reader browses (datasets, splits, the history of builds and the diff
+against the release before) from the task specs. No manifest pins them and no run reads them.
 """
 
 from __future__ import annotations
 
+from data_foundry.release._catalog import (
+    CATALOG_FILES,
+    CATALOG_FOLDER,
+    datasets_table,
+    history_table,
+    release_diff,
+    splits_table,
+    write_catalog,
+)
 from data_foundry.release._dev import DEV_RELEASES, DevStore, build_dev_release, dev_release_name
 from data_foundry.release._manifest import MANIFEST_VERSION, FileRef, Manifest, ManifestEntry, split_release
 from data_foundry.release._release import Release, build_release, get_release
 from data_foundry.release._store import RELEASE_STORE_ENV, FolderStore, HubStore, ReleaseStore, as_store
 
 __all__ = [
+    "CATALOG_FILES",
+    "CATALOG_FOLDER",
     "DEV_RELEASES",
     "MANIFEST_VERSION",
     "RELEASE_STORE_ENV",
@@ -40,7 +54,12 @@ __all__ = [
     "as_store",
     "build_dev_release",
     "build_release",
+    "datasets_table",
     "dev_release_name",
     "get_release",
+    "history_table",
+    "release_diff",
     "split_release",
+    "splits_table",
+    "write_catalog",
 ]
