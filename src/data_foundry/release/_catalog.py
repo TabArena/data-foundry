@@ -32,6 +32,8 @@ CATALOG_FILES = ("datasets.parquet", "splits.parquet", "history.parquet", "relea
 """The tables of a catalog."""
 HISTORY_COLUMNS = ("name", "uuid", "revision", "fit_key", "task_fp", "data_fp", "splits_fp", "fit_fp", "score_fp")
 """What a history row states of a build, before ``first_release``."""
+HIGH_CARDINALITY = 50
+"""A categorical feature with more distinct values than this is a high-cardinality one, as BeyondArena draws it."""
 CHANGES = ("same", "cosmetic", "rescore", "refit", "added", "retired")
 """How a dataset stands against the release before: ``same`` (every pinned file has the same bytes), ``cosmetic``
 (a file changed and no result does), ``rescore`` (stored predictions stay valid and get another score), ``refit``
@@ -49,6 +51,7 @@ def _dataset_row(spec: TaskSpec, size: int, about: dict[str, Any]) -> dict[str, 
     info, roles, facts = spec.info, spec.info.column_roles, spec.split_facts
     kinds = Counter(kind for _, kind in info.feature_kinds)
     class_counts = [min(f.class_counts) for f in facts if f.class_counts]
+    categories = None if spec.category_counts is None else [count for _, count in spec.category_counts]
     described = about.get("dataset") or {}
     return {
         "name": spec.name,
@@ -68,6 +71,8 @@ def _dataset_row(spec: TaskSpec, size: int, about: dict[str, Any]) -> dict[str, 
         "n_rows": spec.n_rows,
         "n_features": len(info.feature_kinds),
         "feature_kinds": ", ".join(f"{kind}: {count}" for kind, count in sorted(kinds.items())),
+        "max_cardinality": None if categories is None else max(categories, default=0),
+        "n_high_cardinality": None if categories is None else sum(n > HIGH_CARDINALITY for n in categories),
         "n_train_min": min(f.n_train for f in facts),
         "n_train_max": max(f.n_train for f in facts),
         "n_test_min": min(f.n_test for f in facts),
@@ -96,12 +101,16 @@ def datasets_table(release: Release) -> pd.DataFrame:
 
     The columns come from the task spec, so a filter over them is a filter over what a run sees: the problem
     type, the metric, how the task is tested, its roles and its sizes after the row budget. ``domain`` and
-    ``data_tags`` are from ``about.json`` and are missing where the store holds none.
+    ``data_tags`` are from ``about.json`` and are missing where the store holds none. ``max_cardinality`` is the
+    most distinct values a categorical feature has (0 without one) and ``n_high_cardinality`` the categorical
+    features with more than :data:`HIGH_CARDINALITY`; both are missing for a task whose spec states no category
+    counts, which is one built before the spec had them.
     """
     sizes = {entry.name: sum(file.size for file in entry.files) for entry in release.manifest.datasets}
     rows = [_dataset_row(spec, sizes[spec.name], _about(release, spec.name)) for spec in release.tasks()]
     table = pd.DataFrame(rows)
     counts = ["n_classes", "min_class_count", "row_budget_train", "row_budget_test"]
+    counts += ["max_cardinality", "n_high_cardinality"]
     return table.astype(dict.fromkeys(counts, "Int64")) if len(table) else table
 
 

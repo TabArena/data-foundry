@@ -453,6 +453,10 @@ class TaskSpec:
         scoring: What only the scorer reads.
         fingerprints: The four fingerprints; :attr:`fit_key` and :attr:`task_fp` follow from them.
         split_facts: The size of every outer split; :attr:`splits` gives them as a frame.
+        category_counts: Every categorical feature with the number of distinct values it has in the frame, in
+            frame order (:func:`category_counts`). ``None`` in a spec that was written before the field
+            existed; ``task.json`` states it only when it is set. It is a fact for a catalog and a filter, and
+            in no fingerprint.
     """
 
     name: str
@@ -464,6 +468,7 @@ class TaskSpec:
     scoring: Scoring
     fingerprints: Fingerprints
     split_facts: tuple[SplitFacts, ...]
+    category_counts: tuple[tuple[str, int], ...] | None = None
 
     def __post_init__(self) -> None:
         """A name that is one path segment (:func:`checked_name`): it names the task's folder."""
@@ -514,6 +519,7 @@ class TaskSpec:
             "info": self.info.to_dict(),
             "scoring": self.scoring.to_dict(),
             "splits": [_dump(facts) for facts in self.split_facts],
+            **({} if self.category_counts is None else {"category_counts": [list(c) for c in self.category_counts]}),
         }
 
     @classmethod
@@ -530,10 +536,12 @@ class TaskSpec:
             raise ValueError(f"task spec version {version!r}; this Data Foundry reads version {TASK_SPEC_VERSION}.")
         fit_key, task_fp = data.pop("fit_key"), data.pop("task_fp")
         facts = [_from_dict(SplitFacts, s, tuples=("class_counts", "class_groups")) for s in data.pop("splits")]
+        counts = data.pop("category_counts", None)
         spec = _from_dict(
             cls,
             {
                 **data,
+                "category_counts": None if counts is None else tuple((name, int(n)) for name, n in counts),
                 "info": TaskInfo.from_dict(data["info"]),
                 "scoring": _from_dict(Scoring, data["scoring"]),
                 "fingerprints": _from_dict(Fingerprints, data["fingerprints"]),
@@ -543,6 +551,17 @@ class TaskSpec:
         if (spec.fit_key, spec.task_fp) != (fit_key, task_fp):
             raise ValueError(f"task spec of {spec.name}: fit_key or task_fp does not follow from its fingerprints.")
         return spec
+
+    def _column_differences(self, frame: pd.DataFrame) -> list[str]:
+        """What the classes, the feature kinds and the category counts of ``frame`` differ in from the spec."""
+        info, problems = self.info, []
+        if info.classes is not None and classes_of(frame[info.target]) != info.classes:
+            problems.append(f"the classes are {classes_of(frame[info.target])}, the spec states {info.classes}")
+        if feature_kinds(frame, info.features, info.special) != info.feature_kinds:
+            problems.append("the feature kinds differ")
+        if self.category_counts is not None and category_counts(frame, info) != self.category_counts:
+            problems.append("the category counts differ")
+        return problems
 
     def check(self, frame: pd.DataFrame, rows: pd.DataFrame | None = None) -> None:
         """Hold the stored facts against the data.
@@ -563,10 +582,7 @@ class TaskSpec:
         problems = []
         if len(frame) != self.n_rows:
             problems.append(f"{len(frame):,} rows, the spec states {self.n_rows:,}")
-        if info.classes is not None and classes_of(frame[info.target]) != info.classes:
-            problems.append(f"the classes are {classes_of(frame[info.target])}, the spec states {info.classes}")
-        if feature_kinds(frame, info.features, info.special) != info.feature_kinds:
-            problems.append("the feature kinds differ")
+        problems += self._column_differences(frame)
         found = {
             "data": data_fingerprint(info, frame),
             "fit": fit_fingerprint(info, self.seed, frame),
@@ -598,6 +614,11 @@ def feature_kinds(
     """Each of ``features`` with its kind: the kind of its special feature, else :func:`column_kind` of its dtype."""
     by_special = {column: f.kind for f in special for column in f.columns}
     return tuple((c, by_special.get(c) or column_kind(frame[c].dtype)) for c in features)
+
+
+def category_counts(frame: pd.DataFrame, info: TaskInfo) -> tuple[tuple[str, int], ...]:
+    """Every categorical feature with the number of distinct values it has in ``frame``; a missing value is none."""
+    return tuple((c, int(frame[c].nunique(dropna=True))) for c in info.columns("categorical"))
 
 
 def scorer_columns(info: TaskInfo, scoring: Scoring) -> list[str]:

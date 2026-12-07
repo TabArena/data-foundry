@@ -47,6 +47,7 @@ from data_foundry.task._spec import (
     TaskInfo,
     TaskSpec,
     budget_column,
+    category_counts,
     classes_of,
     data_fingerprint,
     feature_kinds,
@@ -331,6 +332,7 @@ def build_spec(source: TaskSource, *, revision: int = 1, seed: int | None = None
         scoring=scoring,
         fingerprints=fingerprints,
         split_facts=split_facts(info, frame, rows),
+        category_counts=category_counts(frame, info),
     )
     return spec, rows
 

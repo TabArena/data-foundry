@@ -66,6 +66,37 @@ def test_the_datasets_table_states_each_task_as_a_run_sees_it(store):
     assert pd.isna(time.min_class_count)
     assert pd.isna(time.row_budget_train)
     assert table.loc["toy_iid", "feature_kinds"] == "categorical: 1, numeric: 1"
+    iid = table.loc["toy_iid"]
+    assert (iid.max_cardinality, iid.n_high_cardinality) == (3, 0), "one categorical feature with three values"
+
+
+def test_a_task_states_the_distinct_values_of_its_categorical_features(store, monkeypatch):
+    from data_foundry.release import _catalog
+    from data_foundry.task import TaskSpec
+
+    release = get_release(RELEASE, store=store.root)
+    task = release.task("toy_iid")
+    assert task.spec.category_counts == (("feat_cat", 3),)
+    saved = task.spec.to_dict()
+    assert saved["category_counts"] == [["feat_cat", 3]]
+    assert TaskSpec.from_dict(saved) == task.spec
+
+    before = {key: value for key, value in saved.items() if key != "category_counts"}
+    earlier = TaskSpec.from_dict(before)  # a spec written before the field existed
+    assert earlier.category_counts is None
+    assert "category_counts" not in earlier.to_dict()
+    assert (earlier.fit_key, earlier.task_fp) == (task.spec.fit_key, task.spec.task_fp), "it is in no fingerprint"
+    row = _catalog._dataset_row(earlier, 0, {})
+    assert row["max_cardinality"] is None
+    assert row["n_high_cardinality"] is None
+
+    monkeypatch.setattr(_catalog, "HIGH_CARDINALITY", 2)
+    assert _catalog._dataset_row(task.spec, 0, {})["n_high_cardinality"] == 1
+    wrong = dataclasses.replace(task.spec, category_counts=(("feat_cat", 4),))
+    frame = pd.read_parquet(task.storage.data)
+    with pytest.raises(ValueError, match="the category counts differ"):
+        wrong.check(frame)
+    earlier.check(frame)
 
 
 def test_the_splits_table_has_the_sizes_and_class_counts_of_every_outer_split(store):
