@@ -214,6 +214,30 @@ def _positive_label(y_true: np.ndarray, y_pred: np.ndarray, labels: Any) -> Any:
 # --- the standard metrics -----------------------------------------------------------------------------------------
 
 
+def _binary_auc(truth: np.ndarray, score: np.ndarray, weight: np.ndarray | None = None) -> float:
+    """The area under the ROC curve of 0/1 ``truth`` under ``score``, in one sort.
+
+    It is the weight of the pairs of a positive and a negative row that the score orders right, a tied pair counted
+    half, over the weight of all such pairs; a pair weighs the product of its rows' weights. That is the trapezoid
+    rule over the distinct scores, so the value is the one of ``sklearn.metrics.roc_auc_score`` with
+    ``sample_weight``. NaN when the positive or the negative rows carry no weight.
+    """
+    order = np.argsort(score)
+    score, positive = score[order], truth[order] == 1
+    last = np.flatnonzero(np.concatenate([score[1:] != score[:-1], [True]]))  # the last row of every tied run
+    if weight is None:
+        pos = np.cumsum(positive)[last].astype(float)
+        neg = (last + 1) - pos
+    else:
+        weight = weight[order]
+        pos = np.cumsum(np.where(positive, weight, 0.0))[last]
+        neg = np.cumsum(np.where(positive, 0.0, weight))[last]
+    if pos[-1] <= 0 or neg[-1] <= 0:
+        return float("nan")
+    in_run, negative_in_run = np.diff(pos, prepend=0.0), np.diff(neg, prepend=0.0)
+    return float(np.sum(in_run * (neg - 0.5 * negative_in_run)) / (pos[-1] * neg[-1]))
+
+
 def _roc_auc(y_true, y_pred, *, labels=None, weight=None, **_):
     """ROC AUC, the rows weighted by the optional ``weight`` input (scikit-learn's ``sample_weight``: a pair of a
     positive and a negative row counts with the product of their weights); NaN when the scored rows hold one class.
@@ -224,7 +248,7 @@ def _roc_auc(y_true, y_pred, *, labels=None, weight=None, **_):
     truth = _binary_truth(y_true, labels)
     if truth.min() == truth.max():
         return float("nan")
-    return float(_sklearn_metrics().roc_auc_score(truth, _positive_proba(y_pred), sample_weight=_row_weight(weight)))
+    return _binary_auc(truth, _positive_proba(y_pred), _row_weight(weight))
 
 
 def _average_precision(y_true, y_pred, *, labels=None, **_):
@@ -462,9 +486,12 @@ class MetricDef:
         weighted_definition: The one-line formula of a spec that maps the optional ``weight``, when
             :attr:`definition` is the unweighted one (``rmse``); ``None`` when :attr:`definition` covers both (the
             deviances). It keeps the spec of an unweighted metric, and so a built container's checksum, unchanged.
-        rank_only: Whether it reads the predictions only through their order (a Gini sorted by the prediction). The
-            inverse of a ``target_transform`` is increasing, so such a metric scores the transformed predictions as
-            they are, which keeps a large log-scale prediction from overflowing on the way back.
+        rank_only: Whether it reads the predictions only through their order: a Gini sorted by the prediction, and
+            ROC AUC and average precision, which read the order of the positive class's probability. An increasing
+            function of the predictions leaves such a metric as it is. The inverse of a ``target_transform`` is one,
+            so the transformed predictions are scored as they are, which keeps a large log-scale prediction from
+            overflowing on the way back. A rescaling of the probabilities of a binary task is another, so a caller
+            may skip a calibration that such a metric cannot see (:func:`rank_only`).
         one_class_undefined: Whether a test fold of one class leaves it undefined (SPLIT-16): it ranks the predictions
             against both classes (ROC AUC, average precision, a Gini), or normalises by what alarms could gain (the
             early-detection utility). Under such a metric a single-class test fold is an error, not a warning.
@@ -556,10 +583,11 @@ METRICS: dict[str, MetricDef] = {
             "proba",
             _HIGHER,
             _roc_auc,
-            "sklearn.metrics.roc_auc_score",
+            "data_foundry.metrics._binary_auc (the value of sklearn.metrics.roc_auc_score, in one sort)",
             "area under the ROC curve",
             optional_inputs=("weight",),
             row_weight=True,
+            rank_only=True,
             weighted_definition="area under the ROC curve, each positive-negative pair counted with w_i * w_j, w the "
             "weight input (finite, >= 0)",
             one_class_undefined=True,
@@ -573,6 +601,7 @@ METRICS: dict[str, MetricDef] = {
             _average_precision,
             "sklearn.metrics.average_precision_score",
             "area under the precision-recall curve (step-wise)",
+            rank_only=True,
             one_class_undefined=True,
             optimum=1.0,
         ),
@@ -2119,6 +2148,16 @@ def best_is_truth(spec: Any) -> bool:
     if fields["name"] not in METRICS:
         raise ValueError(_unknown_name_message(fields["name"]))
     return METRICS[fields["name"]].best_is_truth
+
+
+def rank_only(spec: Any) -> bool:
+    """Whether ``spec`` reads the predictions only through their order (:attr:`MetricDef.rank_only`), so an
+    increasing function of them leaves the score as it is.
+    """
+    fields = _as_dict(spec)
+    if fields["name"] not in METRICS:
+        raise ValueError(_unknown_name_message(fields["name"]))
+    return METRICS[fields["name"]].rank_only
 
 
 def row_weight_column(spec: Any) -> str | None:

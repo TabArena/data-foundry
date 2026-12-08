@@ -673,6 +673,47 @@ def test_weighted_roc_auc_counts_each_pair_by_the_product_of_its_weights() -> No
     assert halves == pytest.approx(one, rel=1e-12)
 
 
+@pytest.mark.parametrize("weights", ["none", "random"])
+@pytest.mark.parametrize("decimals", [None, 1])
+def test_roc_auc_in_one_sort_has_the_value_of_scikit_learn(weights: str, decimals: int | None) -> None:
+    """With tied scores, with weights and with rows of weight 0, for scores of either float width."""
+    rng = np.random.default_rng(3)
+    for n in (2, 7, 300, 5_000):
+        truth = rng.integers(0, 2, n)
+        truth[:2] = 0, 1
+        scores = rng.random(n).astype(np.float32)
+        scores = scores if decimals is None else np.round(scores, decimals)
+        weight = np.where(rng.random(n) < 0.2, 0.0, rng.random(n)) if weights == "random" else None
+        if weight is not None:
+            weight[:2] = 1.0
+        expected = skm.roc_auc_score(truth, scores, sample_weight=weight)
+        assert m._binary_auc(truth, scores, weight) == pytest.approx(expected, rel=1e-12)
+        assert m._binary_auc(truth, scores.astype(float), weight) == pytest.approx(expected, rel=1e-12)
+
+
+def test_roc_auc_is_undefined_when_one_class_carries_no_weight() -> None:
+    truth, scores = np.array([0, 1, 1, 0]), np.array([0.1, 0.8, 0.4, 0.3])
+    assert np.isnan(m._binary_auc(truth, scores, np.array([1.0, 0.0, 0.0, 1.0])))
+    assert m._binary_auc(truth, scores, np.array([1.0, 0.0, 1.0, 1.0])) == 1.0
+
+
+def test_the_metrics_that_only_rank_say_so() -> None:
+    """An increasing function of the predictions leaves them as they are, which a caller may rely on."""
+    ranking = {name for name, definition in METRICS.items() if definition.rank_only}
+    assert {"roc_auc", "average_precision", "normalized_gini", "normalized_weighted_gini"} <= ranking
+    assert not ranking & {"log_loss", "brier_score", "rmse", "roc_auc_ovr_macro", "roc_auc_ovo_macro"}
+    assert m.rank_only(Metric.source("roc_auc"))
+    assert not m.rank_only({"name": "log_loss"})
+    squashed = P_BIN**3
+    for name in ("roc_auc", "average_precision"):
+        spec = Metric.source(name)
+        assert score(spec, Y_BIN, squashed, labels=["no", "yes"]) == pytest.approx(
+            score(spec, Y_BIN, P_BIN, labels=["no", "yes"]), rel=1e-12
+        )
+    with pytest.raises(ValueError, match="Did you mean"):
+        m.rank_only({"name": "roc_aux"})
+
+
 def test_unweighted_roc_auc_and_log_loss_specs_stay_as_built() -> None:
     """The weighted formula appears only when the spec maps a weight, so built containers keep their checksum."""
     for name, problem, formula in (
