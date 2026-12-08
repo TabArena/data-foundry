@@ -7,7 +7,7 @@ registry. Each covers split regimes, metrics, weights, special features and row 
 :data:`TABARENA_V0PT2_DEV_LOCAL_ONLY` would load from the local warehouse ``$DATA_FOUNDRY_WAREHOUSE`` names instead
 (no default: an unset variable is an error, so a dev run never reads a working copy's warehouse by accident), and
 ``get_dev_collection(name, hub_only=True)`` leaves such datasets out, for a run without that warehouse. The set is
-empty while the repo is private; a public repo cannot host the datasets whose licence restricts redistribution.
+empty: the repo is a private backup of the dev registry and holds every dataset.
 
 They are not official collections: :func:`get_dev_collection` returns them, :func:`get_collection` does not.
 """
@@ -89,11 +89,7 @@ TABARENA_V0PT2_DEV_PATHS = (
 """Every dataset of the dev registry, as ``<name>/<uuid>``."""
 
 TABARENA_V0PT2_DEV_LOCAL_ONLY: frozenset[str] = frozenset()
-"""The datasets that are not on the hub. None while the repo is private. Before the repo goes public, the datasets
-without a licence, with a non-commercial one or with one the uploader could not grant go back here (``houses``,
-``sepsis_prediction_1m``, ``pva_revenue_prediction_kddcup98``, ``wisconsin_local_government_property_insurance_fund``,
-``huesken_sirna_efficacy``, ``pricing_game_2016_french_fleet``, ``wine_world_cost`` and ``5g_energy_consumption``
-were held back until 2026.12.0-rc5, and the licences of the datasets added with that tag were not reviewed)."""
+"""The datasets that are not on the hub. None: the repo is a private backup and holds every dataset."""
 
 
 @dataclass(frozen=True)
