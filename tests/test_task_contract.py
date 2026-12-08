@@ -26,6 +26,7 @@ from data_foundry.task import (
     ColumnRoles,
     Predictions,
     Scorer,
+    Scoring,
     SplitReference,
     Task,
     TaskRef,
@@ -485,6 +486,16 @@ def test_a_raw_and_a_final_prediction_are_scored_on_the_same_rows_in_any_order()
     order = np.random.default_rng(0).permutation(len(rows))
     shuffled = split.score(Predictions(final[order], "proba", rows[order]))
     assert shuffled.test_error == pytest.approx(scores.test_error)
+    scorer = split.train().scorer  # bound to its rows: it converts their target once and scores every call alike
+    train_rows = scorer.index.to_numpy()
+    oof, _ = toy_prediction(container, len(train_rows), seed=3)
+    first = scorer(Predictions(oof, "proba", train_rows))
+    assert scorer(Predictions(oof, "proba", train_rows)) == first
+    assert scorer(Predictions(oof[::-1], "proba", train_rows[::-1])) == pytest.approx(first)
+    half, view = train_rows[::2], container.task()
+    expected = view.error(view.score(view.y(half), oof[::2], half))
+    assert scorer.on(half)(Predictions(oof[::2], "proba", half)) == pytest.approx(expected)
+    assert scorer(Predictions(oof, "proba", train_rows)) == first  # the scorer of the subset is another object
     with pytest.raises(ValueError, match="do not name exactly these rows"):
         split.score(Predictions(final[:-1], "proba", rows[:-1]))
     with pytest.raises(ValueError, match="takes 'proba' predictions"):
@@ -493,6 +504,20 @@ def test_a_raw_and_a_final_prediction_are_scored_on_the_same_rows_in_any_order()
         split.score(Predictions(final[:, 1], "proba", rows))
     with pytest.raises(ValueError, match="predictions for"):
         Predictions(final, "proba", rows[:-1])
+
+
+def test_a_scorer_says_when_it_reads_the_order_of_the_predictions_alone():
+    container = iid_task_container()
+    scorer = Task.from_container(container).split(0, 0).train().scorer
+    assert scorer.rank_only  # ROC AUC, every row scored
+    rows = scorer.index.to_numpy()
+    values, _ = toy_prediction(container, len(rows))
+    sharper = values**3 / (values**3).sum(axis=1, keepdims=True)  # increasing in the probability of the positive class
+    assert scorer(Predictions(sharper, "proba", rows)) == pytest.approx(scorer(Predictions(values, "proba", rows)))
+    per_group = dataclasses.replace(scorer, scoring=Scoring(prediction_unit="group", aggregation="mean"))
+    assert not per_group.rank_only  # the mean over a group's rows does not keep the order of the groups
+    for other in (special_task_container, unit_task_container):
+        assert not Task.from_container(other()).split(0, 0).train().scorer.rank_only
 
 
 def test_the_train_scorer_scores_any_subset_of_its_rows_and_travels_into_a_worker():

@@ -17,7 +17,12 @@ from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 import numpy as np
 import pandas as pd
 
-from data_foundry.metrics import metric_optimum, scorer
+from data_foundry.metrics import (
+    metric_optimum,
+    rank_only as metric_rank_only,
+    score as metric_score,
+    scorer,
+)
 from data_foundry.task._spec import Scoring, TaskInfo, group_key, scorer_columns
 from data_foundry.utils.checksum import encode_dataset_v2
 
@@ -114,6 +119,13 @@ class Scorer(Protocol):
         """The same metric bound to ``rows``, a subset of its rows (row positions in the frame)."""
         ...
 
+    @property
+    def rank_only(self) -> bool:
+        """Whether the error reads the predictions only through their order over the bound rows, so an increasing
+        function of them leaves it as it is.
+        """
+        ...
+
 
 @dataclass(frozen=True, eq=False)
 class RowScorer:
@@ -147,6 +159,17 @@ class RowScorer:
             return int(self.rows[roles.unit].nunique(dropna=False))
         return len(self.rows)
 
+    @property
+    def rank_only(self) -> bool:
+        """Whether the error reads the predictions only through their order: a rank-only metric
+        (:func:`data_foundry.metrics.rank_only`) on a task that scores every row.
+
+        An increasing function of the values, or of the positive-class probability of a binary task, then leaves
+        the error as it is, so a caller need not fit one. The mean over the rows of a group does not keep the
+        order of the groups, so a task scored per group is never rank-only.
+        """
+        return metric_rank_only(self.info.metric) and self.scoring.prediction_unit == "row"
+
     def score(self, pred: Predictions) -> float:
         """The metric of ``pred`` on the bound rows, on the metric's own scale (:func:`data_foundry.metrics.score`).
 
@@ -165,7 +188,11 @@ class RowScorer:
                 f"probabilities have one column per class, in the order {info.classes}; got the shape {shape}."
             )
         rows = self._aligned(pred.index)
+        truth = self._target if rows is self.rows else rows[info.target].to_numpy()
+        labels = None if info.classes is None else list(info.classes)
         roles = info.column_roles
+        if not info.metric.inputs and not (roles.group and self.scoring.prediction_unit == "group"):
+            return metric_score(info.metric, truth, pred.values, labels=labels)  # the metric reads no column
         grouping = None
         if roles.group:
             grouping = SimpleNamespace(
@@ -180,8 +207,12 @@ class RowScorer:
                 target_column_name=info.target, objective_metric=info.metric, grouping=grouping
             ),
         )
-        labels = None if info.classes is None else list(info.classes)
-        return scorer(container)(rows[info.target].to_numpy(), pred.values, np.arange(len(rows)), labels=labels)
+        return scorer(container)(truth, pred.values, np.arange(len(rows)), labels=labels)
+
+    @cached_property
+    def _target(self) -> np.ndarray:
+        """The target of the bound rows as an array, converted once: a scorer is called many times on its rows."""
+        return self.rows[self.info.target].to_numpy()
 
     @cached_property
     def _truth_score(self) -> float:
