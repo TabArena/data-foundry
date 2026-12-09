@@ -13,9 +13,10 @@ from data_foundry.definition import (
     AbstractCuratedDataset,
     Decision,
     FeatureTypes,
-    GroupBasis,
+    Grouping,
     Metric,
     Source,
+    SplitPlan,
     TaskSummary,
     TimeBasis,
 )
@@ -158,6 +159,82 @@ N_PROBES_KEPT = 428_799
 """CpG probes the paper kept: "In total, 428,799 probes targeting CpG sites were kept" (Methods). GEO's beta file
 holds exactly these: none is on the authors' four exclusion lists (mnp_training, `filter/`; checked 2026-11-08)."""
 
+CENTRE = "Tissue source"
+"""The case list's column of the centre, trial or registry that sent each case (52 in the kept rows): the split's group,
+never a feature."""
+
+CENTRE_SETS = {
+    0: (
+        "Amsterdam Academic Medical Center",
+        "German Glioma Network",
+        "HIT2000 trial / HIT2000 registry",
+        "International Cancer Genome Consortium",
+        "Johns Hopkins, Baltimore",
+        "Ludwig-Maximilians University Hospital, Munich",
+        "MD Anderson Cancer Center, Houston",
+        "Teleton Kids Institute, Perth",
+        "University Hospital of Bern",
+        "University Hospital of Cork",
+        "University Hospital of Erlangen",
+        "University Hospital of Essen",
+        "University Hospital of Hannover",
+        "University Hospital of Homburg/Saar",
+        "University Hospital of Lyon",
+        "University Hospital of Melbourne",
+        "University Hospital of Vienna",
+    ),
+    1: (
+        "Beaumont Hospital, Dublin",
+        "Charite Universitaetsmedizin Berlin",
+        "Istituto Giannina Gaslini, Genoa",
+        "La Sapienza Hospital, Rome",
+        "Neuroonkologische Arbeitsgemeinschaft (NOA) trial cohort",
+        "Queen's Hospital, Romford",
+        "University Hospital of Basel",
+        "University Hospital of Bergen",
+        "University Hospital of Duesseldorf",
+        "University Hospital of Freiburg",
+        "University Hospital of Giessen",
+        "University Hospital of Heidelberg",
+        "University Hospital of Leipzig",
+        "University Hospital of Magdeburg",
+        "University Hospital of Odense",
+        "University Hospital of Tuebingen",
+        "University Hospital of Wuerzburg",
+        "University of California, San Francisco",
+    ),
+    2: (
+        "BioChain Institute, Inc. (commercial)",
+        "Burdenko Neurosurgery Institute, Moscow",
+        "Centre Hospitalier Sainte Anne, Paris",
+        "Hospital for Sick Children, Toronto",
+        "INFORM (INdividualized Therapy FOr Relapsed Malignancies in Childhood) Registry",
+        "McGill Children's Hospital, Montreal",
+        "New York University Langone",
+        "St. Jude Childrens Research Hospital, Memphis",
+        "The Institute of Cancer Research, London",
+        "University College London Hospitals",
+        "University Hospital of Bonn",
+        "University Hospital of Cambridge",
+        "University Hospital of Frankfurt am Main",
+        "University Hospital of Goettingen",
+        "University Hospital of Muenster",
+        "University Hospital of Zurich",
+        "University of Virginia",
+    ),
+}
+"""The test sides of the split: the 52 tissue sources of the kept cases in three fixed sets (review issue 12, b).
+
+Searched once (2026-12-03) over assignments of the sources to three sets: 100,000 random assignments, the best 30 then
+improved by moving one source at a time, ranked first by the tested samples whose diagnosis would have no training
+sample from a source outside the set (0 for the chosen sets), then by the spread of the tested samples per set (885,
+884 and 885), with no set under half the mean. The samples of the 10 diagnoses one source sent alone (128) are never
+tested: while their source is held out they sit the split out, and they train in the other two splits.
+"""
+MIN_TEST_SAMPLES = 33
+"""The fewest tested samples a set may hold (SPLIT-14's 33 scored units)."""
+
+
 SHARED_WITH_SARCOMA_METHYLATION = (
     "GSM2403937",
     "GSM2403951",
@@ -217,6 +294,14 @@ def clinical(cases: pd.DataFrame, sentrix: pd.Series) -> pd.DataFrame:
     out["age"] = pd.to_numeric(out["age"], errors="raise")
     out["location"] = out["location"].str.split(r"[;,]").str[0].str.strip().str.lower()
     return out
+
+
+def tissue_source(cases: pd.DataFrame, sentrix: pd.Series) -> pd.Series:
+    """The centre, trial or registry that sent each sample (by its Sentrix id), spaces normalised."""
+    by_id = cases.set_index(cases["Sentrix ID (.idat)"].str.strip())[CENTRE]
+    found = sentrix.map(by_id)
+    assert found.notna().all(), "a sample without a tissue source"
+    return found.str.replace(r"\s+", " ", regex=True).str.strip()
 
 
 def series_annotation(path: Path) -> pd.DataFrame:
@@ -280,8 +365,10 @@ class CnsTumorMethylationClassification(AbstractCuratedDataset):
             "(supratentorial, posterior fossa, spinal, ...), each blank for some samples."
         ),
         split=(
-            "Random samples, stratified by class, so the test data stands for new patients' samples from the same "
-            "centres and years; the smallest classes have 2 or 3 samples in a test fold."
+            "Whole tissue sources (the centres, trials and registries that sent the cases) are held out, in three "
+            "fixed sets of sources, so the test data stands for samples from a centre the model has not seen; every "
+            "tested diagnosis keeps training samples from other sources, and the 128 samples of the 10 diagnoses one "
+            "source sent alone train but are never tested."
         ),
         changes=(
             "The source predicts its methylation classes, which were partly drawn by clustering these profiles; we "
@@ -327,36 +414,47 @@ class CnsTumorMethylationClassification(AbstractCuratedDataset):
             """,
         ),
     )
-    split_leaf = "L-PLACE.random"
+    split_leaf = "L-PLACE.sets"
     time_basis = TimeBasis(
-        "Timeless",
-        """
-        the diagnosis of a profiled tumour or control sample does not change once it is made; the reference cohort
-        holds banked samples of 2,801 patients. The source's Supplementary Table 2 gives each array's processing
-        date (2011-06-10 to 2015-12-18), which the frame does not ship: it dates the profiling, not the diagnosis,
-        so when a sample was profiled plays no role. Not tested: samples profiled on a later array.
-        """,
-    )
-    group_basis = GroupBasis(
+        "UnseenGroup",
         """
         the classifier is an online tool that other centres send their profiles to (the source reports five external
         centres with reclassification rates of 6% to 25%), so the use case is a tumour from a centre the reference
-        cohort does not hold. The source's Supplementary Table 2 gives each case's tissue source (52 centres, trials
-        and registries; the frame does not ship it). Plain folds grouped by it lose diagnoses: 10 diagnoses (128
-        samples, among them four of the seven normal tissues) come from one source only, 25 take 80% or more from
-        one, and Heidelberg alone sent 776 of the kept samples. Overlap left: every test sample's source is in
-        training, but for the 3 sources that sent one sample. Held-out sets of centres that keep every diagnosis in
-        training exist, and the centre is readable from the profile (review issue 12, open).
+        cohort does not hold, and the split holds out whole tissue sources (the case list's centres, trials and
+        registries) in three fixed sets and trains on the others. The diagnosis of a profiled sample does not change
+        once it is made, so when it was profiled (the case list's array dates, 2011-06-10 to 2015-12-18, which the
+        frame does not ship) plays no role. Not tested: the 10 diagnoses that one source sent alone, on a new centre,
+        and a sample profiled on a later array.
         """,
-        set_by="Andrej",
-        on="2026-12-03",
     )
     accepted_check_warnings = {
+        "splits_rows_never_tested": (
+            "The 128 samples of the 10 diagnoses one tissue source sent alone train in two splits and sit out the "
+            "third: with their source held out their diagnosis would have no training sample (Andrej, 2026-12-07, "
+            "review issue 12)."
+        ),
+        "splits_class_missing": (
+            "Each test set is a group of sources with their case mix, so not every diagnosis is tested in every set; "
+            "every tested diagnosis has training samples from sources outside the set (Andrej, 2026-12-07, review "
+            "issue 12)."
+        ),
+        "splits_dimensions_off_protocol": (
+            "One repeat of three fixed source sets instead of 10 x 3: the sets are fixed, so a repeat would copy them "
+            "(Andrej, 2026-12-07, review issue 12)."
+        ),
+        "groups_test_groups_few": (
+            "A test set holds 17 or 18 of the 52 tissue sources: three sets are what keep every tested diagnosis in "
+            "training (10 diagnoses come from one source), and each set still tests 884 or 885 samples (Andrej, "
+            "2026-12-07, review issue 12)."
+        ),
+        "groups_largest_share_high": (
+            "Heidelberg, the source's own centre, sent 776 of the 2,782 samples (28%); it is one real centre, held out "
+            "whole in the second set, where 685 of its samples are tested (Andrej, 2026-12-07, review issue 12)."
+        ),
         "task_stratify_high_cardinality": (
-            "Stratified by the 74 diagnoses on purpose (Andrej, 2026-12-03, review issue 3): every diagnosis has 8 or "
-            "more samples, so each test fold holds 2 or more of each and the log loss is defined in every fold; the "
-            "fixed class shares this gives the test folds are why the protocol forbids rebalancing a test fold's "
-            "probabilities (splits comment)."
+            "The diagnosis (74 values) is the stratification column the metadata names; the shipped splits are the "
+            "three fixed source sets of `_make_splits`, which do not stratify, so the warning does not describe them "
+            "(Andrej, 2026-12-07, review issue 12)."
         ),
     }
     download_description = """
@@ -382,23 +480,40 @@ class CnsTumorMethylationClassification(AbstractCuratedDataset):
         - Features: the 428,799 beta values (the methylated share at each CpG site, 0 to 1) as GEO ships them, processed per sample (minfi `preprocessIllumina`: background correction and scaling of each array's two colour channels to control probes, against the array itself or one fixed reference) and not corrected across samples. GEO's file holds exactly the paper's 428,799 probes: none is on the authors' four exclusion lists (3,965 cross-hybridising, 32,260 missing from the EPIC array, 7,998 near a SNP, 11,551 on the X or Y chromosome; mnp_training, `filter/`), and it has no SNP-genotyping or non-CpG probe. No value is missing, and no probe is constant or a copy of another. The detection p-value GEO ships next to each beta value is left out: a quality measure of the probe's signal, which the classifier does not read.
         - Material: Potential leak, kept on purpose: `material` (FFPE or frozen) is a feature, tied to the diagnosis (37 of the 74 diagnoses are FFPE only, 634 samples). The lab knows it when it profiles a sample, and the authors' classifier reads it too: it removes the material's effect from the values with a linear batch correction fitted on the training samples (mnp_training, `R/batchadjust.R`). Measured on the methylation classes before the re-target (2026-12-03), it added little: alone it lowers the log loss from the class shares' 4.19 to 4.04, and a random forest on the 10,000 probes of highest variance scores 0.728 without it and 0.731 with it (6 shipped splits). The betas carry it anyway (ROC AUC 0.976 from the betas, logistic regression, 3 folds), yet models do not read it as a class cue: in the 56 classes of both materials, samples of their class's rarer material score a log loss of 0.64 against 0.65 for the others (random forest without the column, 3 splits). Frozen samples score better than FFPE ones (0.54 against 0.82), and routine cases are mostly FFPE.
         - Clinical fields: `age` (years at operation), `sex` and `location` (the compartment, the first part of the case list's "Tumour Location": supratentorial 1,296, posterior fossa 828, spinal 131, mesenchyme 55, meningeal unspecified 31, peripheral nerve 12) come from Supplementary Table 2, joined on the Sentrix id; "not available" is a blank (age 298, sex 56, location 429 of the 2,782 rows). The neuropathologist holds all three when a sample comes in. Their blanks follow the source more than the diagnosis, but through the source some diagnoses: the age is blank for the 19 commercial normal-tissue samples (BioChain: 12 of the 13 normal cortex, 7 of the 8 normal cerebellum) and for 25% to 38% of glioblastoma IDH-wildtype, pineoblastoma and diffuse midline glioma (mostly from Burdenko, Moscow); the location is blank for every one of the 38 samples of the NOA trial cohort (anaplastic gliomas) and for 43% of the anaplastic oligodendrogliomas. Measured with and without the columns and with their blanks alone in the review (issue 8 and the blank issue that follows it).
+        - Centre: `centre` is the case list's `Tissue source` (spaces normalised), the centre, trial or registry that sent the case: 52 in the kept rows, Heidelberg 776 of them, 10 diagnoses (128 samples, four of the seven normal tissues among them) from one source only, 25 with 80% or more from one. It is the group column of the split (review issue 12) and never a feature: a new centre's sample carries no source the model has seen. The source shows in the profile within a diagnosis (splits comment).
         - Outdated (record marker `Outdated`, SEL-18; review issue 10): the diagnoses follow WHO 2016; WHO 2021 (CNS5) replaced it, renamed several entities and defines some types by their methylation profile, so a lab today reports other names for part of these tumours. The case list cannot be mapped to WHO 2021 without a new review of each case, so the labels stay as recorded and the era is a note.
         - Diagnosis families: `FAMILY` maps each shipped diagnosis to its WHO 2016 chapter (17 families: the pituitary adenomas by the WHO classification of endocrine tumours, the three tumours outside both by organ, the 7 normal tissues as one), for a family-level secondary score (review issue 2); it does not ship yet, as the frame holds a scoring column only when the metric reads it.
         - Target: `diagnosis`, the case list's "Pathological Diagnosis (WHO 2016)", the integrated diagnosis of the histology and the molecular markers WHO 2016 names (IDH mutation, 1p/19q codeletion, H3 K27M, RELA fusion, WNT or SHH activation, C19MC). 2,492 of the 2,801 cases had a central neuropathology review (Heidelberg 2,022, Bonn 223, Duesseldorf 145, Muenster 102), 290 a local one and 19 none (commercial samples). Spaces are normalised (the file pads some names), and five diagnoses are written as another (`MERGED`): the provisional medulloblastoma groups 3 (77) and 4 (138) as WHO's entity "medulloblastoma, non-WNT/non-SHH", as the groups have no definition outside molecular profiling; "low tumour cell content glioblastoma, IDH wildtype with high inflammatory cell infiltration" (24) as glioblastoma, IDH-wildtype, its diagnosis, since the rest describes the sample; tanycytic ependymoma (1) as ependymoma, a variant WHO lists under it; and one fetal normal pituitary as normal pituitary anterior lobe. The 10 diagnoses that then have fewer than 8 cases (19 samples: anaplastic meningioma 5, anaplastic astrocytoma IDH-wildtype 3, paediatric diffuse astrocytoma 3, anaplastic ganglioglioma 2, six with one) are left out (`MIN_CASES`, the source's own minimum per class). 74 diagnoses remain, 7 of them normal tissues (72 samples); glioblastoma, IDH-wildtype is the largest (391).
         - Label origin: the source's own target, the methylation class, is not used. The classes were drawn by unsupervised clustering of these same profiles ("All histopathological entities and variants were analysed by unsupervised clustering ... This iterative process led to the designation of 82 CNS tumour classes", Capper et al. 2018), and only 29 of the 82 tumour classes equal one WHO entity; a model would partly recover the clustering that made the labels (SEL-4). The diagnosis comes from the pathologists' review, not from the clustering: 30 of the 74 diagnoses span two or more methylation classes (glioblastoma, IDH-wildtype 15), and cases diagnosed as ganglioglioma, pilocytic astrocytoma or pleomorphic xanthoastrocytoma sit in the methylation class of reactive tissue, so the diagnosis was not rewritten to the class. The molecularly defined diagnoses (H3 K27M 78, RELA fusion 70, WNT 39, C19MC 43) match one methylation class each; the case list does not say whether their marker was tested apart from the array, but either way the label is a fact about the tumour, not a cluster.
         - Small classes: 19 diagnoses have 10 or fewer samples (166 rows), the smallest 8, so a test fold holds 2 or 3 of them.
         - Note: on the methylation classes, before the re-target, a logistic regression on the 2,000 probes of highest variance reached a macro ROC AUC of 1.000 and a log loss of 0.11 (LightGBM 0.48, random forest 0.80, class shares 4.19); the diagnosis is harder by construction, as 30 diagnoses span several methylation classes and histology separates some tumours the profile does not (the README's probe gives the scores on the diagnosis).
-        - Note (measured on the methylation classes, before the re-target): the arrays were hybridised in batches of 1 to 12 samples per chip (691 chips, the first part of the Sentrix id in the file names), and a class's samples often share one: 59% of the samples have a same-class chip-mate (34% of chip-mates share the class, 2% by chance), while a new patient's sample comes on a new chip. The batch shows weakly: same-class pairs correlate 0.697 on one chip and 0.656 across chips, and in the shipped splits a test sample with a same-class chip-mate in training scores a log loss of 0.97 against 1.00 without one (mean over 81 classes, lower in 58% of them; random forest on the 10,000 probes of highest variance, 3 splits). Holding out whole chips raises the log loss from 0.73 to 0.83 on the classes still in training (6 splits each), mostly because a class's samples leave training together, and leaves 9 to 29 test samples of an absent class in 4 of 6 splits. The split stays random, as in the authors' cross-validation; the chip is not shipped.
+        - Note (measured on the methylation classes, before the re-target): the arrays were hybridised in batches of 1 to 12 samples per chip (691 chips, the first part of the Sentrix id in the file names), and a class's samples often share one: 59% of the samples have a same-class chip-mate (34% of chip-mates share the class, 2% by chance), while a new patient's sample comes on a new chip. The batch shows weakly: same-class pairs correlate 0.697 on one chip and 0.656 across chips, and in the shipped splits a test sample with a same-class chip-mate in training scores a log loss of 0.97 against 1.00 without one (mean over 81 classes, lower in 58% of them; random forest on the 10,000 probes of highest variance, 3 splits). Holding out whole chips raises the log loss from 0.73 to 0.83 on the classes still in training (6 splits each), mostly because a class's samples leave training together, and leaves 9 to 29 test samples of an absent class in 4 of 6 splits. The shipped split holds out whole tissue sources, which hold out the chip-mates of most chips with them; the chip is not shipped.
         - Note: 35 arrays of this set are also in GSE140686, the reference of the sarcoma classifier (`sarcoma_methylation_classification`), matched by chip and position: schwannoma 10, melanoma 8, solitary fibrous tumour 7, chordoma 7, Ewing sarcoma 3. They stay here; the two tasks are distinct (CNS diagnoses against the sarcoma classes). They are 35 of the 40 arrays `sarcoma_methylation_classification` shares with the Capper series: the other 5 come from the validation set GSE109379, which this dataset leaves out. Both datasets keep their shared arrays; no array repeats within either one. The shared samples are GSM2403937, GSM2403951, GSM2403953, GSM2403955, GSM2403956, GSM2403957, GSM2403958, GSM2403960, GSM2403961, GSM2403962, GSM2404018, GSM2404240, GSM2404242, GSM2404250, GSM2404254, GSM2404430, GSM2404433, GSM2404434, GSM2404472, GSM2404538, GSM2404566, GSM2404610, GSM2404651, GSM2404732, GSM2404852, GSM2405070, GSM2405126, GSM2405127, GSM2405128, GSM2405183, GSM2405218, GSM2405304, GSM2405314, GSM2405370 and GSM2405632 (`SHARED_WITH_SARCOMA_METHYLATION`).
         - Note on fit: the reference cohort holds selected samples of 70% tumour content or more, re-reviewed, in diagnoses of 8 or more cases (marked `Selection Bias`); and the slide, which the pathologist has, is not in the data. In the source's prospective series the classifier gave no class to 127 of 1,104 cases and disagreed with the pathologist for 139 (Results, "Clinical implementation"). Scores here therefore overstate the performance on routine cases. The diagnoses follow WHO 2016; WHO 2021 (CNS5) has since renamed several entities and defines some by their methylation profile.
         - Note: the IDATs (`GSE90496_RAW.tar`, 23 GB) are not downloaded; the beta file is their per-sample processing, so no step over all samples has to be undone.
     """
     splits_comment = """
-        Default splits: random samples, stratified by diagnosis, as the authors' three-fold cross-validation stratified by methylation class (mnp_training, `R/makefolds.R`). One sample per patient, and the classifier types the tumours of new patients. The source's Supplementary Table 2 gives each case's centre (52 tissue sources) and array date (2011 to 2015), which the frame does not ship; the use case is a tumour from any centre, but plain folds grouped by centre lose diagnoses (10 diagnoses come from one source only), so the split is random, forced from the centre grouping (group basis); held-out centre sets that keep every diagnosis in training are review issue 12, as the centre is readable from the profile and a model's log loss rises from 0.37 to 0.80 on held-out centres, and the scores hold for new patients of the same centres and years. Samples hybridised on one array chip can fall on both sides. On a new chip or centre the scores are optimistic by about 10 to 15%: holding out whole chips raised the log loss from 0.73 (random folds) to 0.83 on the methylation classes (random forest, 6 splits each; curation notes). Protocol: a model scores each test sample on its own; rebalancing a test fold's predicted probabilities to the training class shares uses the test block as a whole (log loss 0.117 to 0.108 on the methylation classes, measured by the task gamer), which a deployed classifier that types one sample at a time does not have, and a method that does this is called out (LEAK-9).
+        Tissue sources held out (curator decision of 2026-12-07, review issue 12, b): one repeat of three splits. The test side of each split is a set of tissue sources (the case list's centres, trials and registries, 52 in the kept rows, `CENTRE_SETS`), with 885, 884 and 885 tested samples (55, 64 and 54 of the 74 diagnoses); every other source trains (1,869, 1,798 and 1,897 samples). The sets were searched so that every diagnosis tested in a set keeps training samples from a source outside it; Heidelberg (776 samples, 685 of them tested) is in the second set. The 128 samples of the 10 diagnoses one source sent alone are never tested: while their source is held out they sit the split out, and they train in the other two (accepted `splits_rows_never_tested`).
+
+        Why: the source goes with the diagnosis (the source alone predicts it at 30% accuracy against 14% from the shares) and shows in the profile: within one diagnosis, a logistic regression on 10,000 random probes tells one source's samples from the others' at a median ROC AUC of 0.90 against 0.48 with the labels permuted (0.84 within FFPE and 0.79 within frozen samples alone). Models use it: on the same 2,654 samples, the logistic regression scores log loss 0.81 and 77% accuracy with their source set held out, against 0.37 and 88% under random folds; with a source's training samples removed, its test samples score 0.75 against 0.37 when as many samples per diagnosis leave from other sources. A plain split grouped by source would lose diagnoses from training (10 come from one source only) and give folds of very different size, as Heidelberg is one group.
+
+        Not tested: the 10 single-source diagnoses on a new centre. One repeat of three fixed splits instead of SPLIT-33's 10 x 3: the sets are fixed, so a repeat would copy them (accepted `splits_dimensions_off_protocol`). The array chip sits inside the source for most chips, so the split holds out chip-mates too. Protocol: a model scores each test sample on its own; rebalancing a test fold's predicted probabilities to the training class shares uses the test block as a whole (log loss 0.117 to 0.108 on the methylation classes under random folds, measured by the task gamer), which a deployed classifier that types one sample at a time does not have, and a method that does this is called out (LEAK-9).
     """
 
     # Task
     target = "diagnosis"
+    grouping = Grouping(
+        on="centre",
+        labels="per_sample",
+        prediction_unit="row",
+        context="none",
+        definition="""
+            One group is one tissue source (Supplementary Table 2's `Tissue source`, 52 in the kept rows): the centre,
+            trial or registry that sent the case. The classifier is an online tool used by centres whose samples it
+            was not built from, and the source shows in the profile within a diagnosis, so whole sources are held out
+            (in three fixed sets, `CENTRE_SETS`); each sample is scored, as a sample is diagnosed alone.
+        """,
+    )
     problem_type = "multiclass_classification"
     metric = Metric.fallback(
         reason=(
@@ -463,6 +578,8 @@ class CnsTumorMethylationClassification(AbstractCuratedDataset):
         # 5a. The age, sex and location compartment the neuropathologist holds (review issue 8), blanks as missing.
         for name, values in clinical(raw["cases"], annotation["sentrix"]).items():
             df[name] = values.to_numpy()
+        # 5b. The tissue source, the group the split holds out (review issue 12); never a feature.
+        df["centre"] = tissue_source(raw["cases"], annotation["sentrix"]).to_numpy()
         # 5. Diagnoses below the source's minimum of 8 cases leave (19 samples in 10 diagnoses).
         counts = df[self.target].map(df[self.target].value_counts())
         df = df.loc[counts >= MIN_CASES].reset_index(drop=True)
@@ -472,8 +589,29 @@ class CnsTumorMethylationClassification(AbstractCuratedDataset):
         # 6. No missing beta value, no constant probe and no repeated profile to handle (curation notes).
         return df
 
+    def _make_splits(self, df: pd.DataFrame) -> SplitPlan:
+        centre = df["centre"].astype(str).to_numpy()
+        diagnosis = df[self.target].astype(str).to_numpy()
+        listed = [c for centres in CENTRE_SETS.values() for c in centres]
+        assert len(listed) == len(set(listed)), "a source is in two sets"
+        assert set(listed) == set(centre), "the sets do not cover the sources"
+        centres_per_dx = pd.Series(centre).groupby(diagnosis).nunique()
+        single = np.isin(diagnosis, centres_per_dx.index[centres_per_dx == 1])
+        assert (centres_per_dx == 1).sum() == 10, "the single-source diagnoses changed"
+        assert single.sum() == 128, single.sum()
+        folds = {}
+        for k, centres in CENTRE_SETS.items():
+            held = np.isin(centre, centres)
+            # A held-out source's samples of a single-source diagnosis sit this split out: no training sample.
+            train, test = np.flatnonzero(~held), np.flatnonzero(held & ~single)
+            assert not set(centre[train]) & set(centre[test]), f"set {k}: a source on both sides"
+            assert set(diagnosis[test]) <= set(diagnosis[train]), f"set {k}: a tested diagnosis has no training sample"
+            assert len(test) >= MIN_TEST_SAMPLES, f"set {k}: {len(test)} tested samples"
+            folds[k] = (train.tolist(), test.tolist())
+        return SplitPlan(splits={0: folds})
+
     def _feature_types(self, df: pd.DataFrame) -> FeatureTypes:
-        return FeatureTypes(categorical=["material", "sex", "location"])
+        return FeatureTypes(categorical=["material", "sex", "location", "centre"])
 
     def _decisions(self, raw: dict, df: pd.DataFrame) -> list[Decision]:
         annotation, cases = raw["annotation"], raw["cases"]
