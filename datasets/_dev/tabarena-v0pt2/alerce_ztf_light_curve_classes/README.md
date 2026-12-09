@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: alerce_ztf_light_curve_classes
 container_format: 2
-checksum: v2:9f1d52a5c202eff6770b3e1b62703cc82d20d42918fc5aa6b32b3a8ee388d467
+checksum: v2:e7f7e09e0faa9498c04e8de14cce8dcdbad37446b3af335377f329c17e6b2026
 build: null
 build_stale: false
 raw_files:
@@ -30,7 +30,7 @@ task:
   grouping:
     prediction_unit: row
     aggregation: null
-    context: none
+    context: all_rows
     n_groups: 117590
     test_groups_per_fold:
       min: 39195
@@ -47,17 +47,19 @@ splits:
     \ under a random split of ids\n9.5% of the objects would have their star's other\
     \ id in training, with the same class in 99.95% of the pairs.\nThe source's random\
     \ split of ids scores the same (log loss 0.2094 against 0.2090 grouped).\n\n-\
-    \ Potential leak, kept on purpose (same-star averaging): averaging the predicted\
-    \ probabilities of test rows\n  within 3.5 arcseconds of each other, which `gal_l`\
-    \ and `gal_b` rebuild exactly (one star's ids agree to\n  about 1e-5 degrees),\
-    \ lowers the log loss by 0.0048 to 0.0066 on all 9 splits (noise about 0.002).\
-    \ The\n  broker classifies each ZTF id from its own light curve, so one prediction\
-    \ is one id and the group context\n  stays `none`; the coordinates are the route,\
-    \ and they stay as in the source.\n- Young stellar objects cluster in star-forming\
-    \ regions: 540 of the 541 with a labelled neighbour under 1\n  arcminute share\
-    \ its class. They help a test object under fill-in as they help an unlabelled\
-    \ one in the\n  same region; a split by sky tile raises the YSO log loss from\
-    \ 0.52 to 0.91."
+    \ Same-star pooling is declared context: a method may read a star's other test\
+    \ ids (`sky_object`, or\n  `gal_l` and `gal_b`, which agree to about 1e-5 degrees\
+    \ within a star). Averaging the predicted\n  probabilities of a star's test ids\
+    \ lowers the log loss by 0.0062 (0.0054 to 0.0072 over the 9 splits;\n  0.278\
+    \ to 0.212 on the ids of stars with two or more ids; LightGBM, 3 folds x 3 repeats);\
+    \ star-level\n  features carry none of it (0.0003). Both light curves exist at\
+    \ the cut, and the unlabelled stream has\n  same-star pairs as often as the labelled\
+    \ set (9.0% of its ids against 9.5%); a stream id whose star is\n  in the labelled\
+    \ set is 0.28% of the stream, so the grouped split keeps seen stars out of test,\
+    \ as\n  deployment does.\n- Young stellar objects cluster in star-forming regions:\
+    \ 540 of the 541 with a labelled neighbour under 1\n  arcminute share its class.\
+    \ They help a test object under fill-in as they help an unlabelled one in the\n\
+    \  same region; a split by sky tile raises the YSO log loss from 0.52 to 0.91."
   n_train:
     min: 82273
     max: 82370
@@ -84,7 +86,7 @@ decisions: []
 
 Multiclass classification of `classALeRCE`, scored with `log_loss` on grouped splits by `sky_object`. 123,496 rows and 152 features. Source: Other (2020).
 
-Not built yet. The current definition gives checksum `v2:9f1d52a5c202eff6770b3e1b62703cc82d20d42918fc5aa6b32b3a8ee388d467`.
+Not built yet. The current definition gives checksum `v2:e7f7e09e0faa9498c04e8de14cce8dcdbad37446b3af335377f329c17e6b2026`.
 
 ## In brief
 
@@ -96,7 +98,7 @@ Not built yet. The current definition gives checksum `v2:9f1d52a5c202eff6770b3e1
 
 **Predicted.** The catalogue class: four supernova types, quasar, AGN, blazar, young stellar object, cataclysmic variable or nova, long-period variable, eclipsing binary, delta Scuti, RR Lyrae, Cepheid or other periodic.
 
-**Known at prediction time.** The paper's 152 features: variability, period and supernova-model fits of the g and r light curves, non-detection statistics, ZTF and AllWISE colours, galactic coordinates, a star-galaxy score and the alerts' real-bogus score.
+**Known at prediction time.** The paper's 152 features: variability, period and supernova-model fits of the g and r light curves, non-detection statistics, ZTF and AllWISE colours, galactic coordinates, a star-galaxy score and the alerts' real-bogus score; a star's other ZTF ids, whose light curves exist at the same cut.
 
 **What the test data stands for.** Sources the catalogues did not label, among those the survey observed in the same period; the ZTF ids of one star (overlapping fields) stay on one side.
 
@@ -300,11 +302,14 @@ Almost every group is a single id, so the split is a random draw of sources; und
 9.5% of the objects would have their star's other id in training, with the same class in 99.95% of the pairs.
 The source's random split of ids scores the same (log loss 0.2094 against 0.2090 grouped).
 
-- Potential leak, kept on purpose (same-star averaging): averaging the predicted probabilities of test rows
-  within 3.5 arcseconds of each other, which `gal_l` and `gal_b` rebuild exactly (one star's ids agree to
-  about 1e-5 degrees), lowers the log loss by 0.0048 to 0.0066 on all 9 splits (noise about 0.002). The
-  broker classifies each ZTF id from its own light curve, so one prediction is one id and the group context
-  stays `none`; the coordinates are the route, and they stay as in the source.
+- Same-star pooling is declared context: a method may read a star's other test ids (`sky_object`, or
+  `gal_l` and `gal_b`, which agree to about 1e-5 degrees within a star). Averaging the predicted
+  probabilities of a star's test ids lowers the log loss by 0.0062 (0.0054 to 0.0072 over the 9 splits;
+  0.278 to 0.212 on the ids of stars with two or more ids; LightGBM, 3 folds x 3 repeats); star-level
+  features carry none of it (0.0003). Both light curves exist at the cut, and the unlabelled stream has
+  same-star pairs as often as the labelled set (9.0% of its ids against 9.5%); a stream id whose star is
+  in the labelled set is 0.28% of the stream, so the grouped split keeps seen stars out of test, as
+  deployment does.
 - Young stellar objects cluster in star-forming regions: 540 of the 541 with a labelled neighbour under 1
   arcminute share its class. They help a test object under fill-in as they help an unlabelled one in the
   same region; a split by sky tile raises the YSO log loss from 0.52 to 0.91.
@@ -327,7 +332,7 @@ A score counts only from a model fitted on each split's training rows: every row
 
 ## Group structure
 
-One group is one star or galaxy on the sky: the ZTF object ids within 1.5 arcseconds of each other (connected components of such pairs), which ZTF issues separately in each overlapping field or read-out channel: 117,590 groups, 111,810 of one id and 5,780 of two to four ids (11,686 rows), 3 of them with two classes. The broker classifies each id from its own light curve, and the use case meets sources the catalogues did not label, so a test source's other light curve is never in training. Sanchez-Saez et al. (2021, Sec. 4) split the ids at random (80/20, stratified), so our split is stricter.
+One group is one star or galaxy on the sky: the ZTF object ids within 1.5 arcseconds of each other (connected components of such pairs), which ZTF issues separately in each overlapping field or read-out channel: 117,590 groups, 111,810 of one id and 5,780 of two to four ids (11,686 rows), 3 of them with two classes. The use case meets sources the catalogues did not label, so a test source's other light curve is never in training. A star's ids are declared context (`all_rows`): every feature is read at the 9 June 2020 cut, by which every id has at least six detections, so the broker holds a star's other light curves when it classifies one id, and the unlabelled stream holds same-star pairs as often as the labelled set (9.0% of its ids against 9.5%). One prediction is still one id; a method may pool the predictions of a star's ids. The source's broker scores each id alone, so the task allows more than it did. Sanchez-Saez et al. (2021, Sec. 4) split the ids at random (80/20, stratified), so our split is stricter.
 
 | field | value |
 |---|---|
@@ -335,7 +340,7 @@ One group is one star or galaxy on the sky: the ZTF object ids within 1.5 arcsec
 | labels | per_sample |
 | order inside a group | none |
 | prediction unit | row |
-| known about a group when predicting | none |
+| known about a group when predicting | all_rows |
 
 | statistic | value |
 |---|---|

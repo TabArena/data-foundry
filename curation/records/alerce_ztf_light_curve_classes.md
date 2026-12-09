@@ -72,6 +72,10 @@ CC (2026-12-01, Andrej): kept in scope, a stated departure from htru2 (review is
 
 **Assessment (AI, 2026-12-01):** issue 5 (open), ways the task definition could carry same-star pooling, measured on the 9 shipped splits (LightGBM, hessian floor 1). As shipped: 0.2116, pooling a star's test ids 0.2053 (gain 0.0062; on the 11,686 multi-id rows 0.278 to 0.212). Star-level features built at the 9 June 2020 cut (the number of the star's ids, 13,626 rows with a sibling once the 2,050 unlabelled stream twins are counted; the 152 features of the sibling with most detections) change the honest score by 0.0003 to 0.0005 (within noise) and leave the pooling gain at 0.0062. One row per star (measured before) scores 0.2085 with no gain left.
 
+CC (2026-12-09, Andrej): issue 5, B ("Reply (B): Declare the star as group context"): a star's ZTF ids are declared group context (`context="all_rows"` on the `sky_object` grouping), so pooling a star's test ids is allowed; the `Potential leak, kept on purpose:` line that forbade it is replaced by a note with the 0.0062 pooling gain and the stream's same-star pairs (9.0%).
+
+**Assessment (AI, 2026-12-09):** issue 5, B applied: `dataset.py` sets `context="all_rows"` (prediction unit stays the row, labels per id), the grouping definition and `known` say a star's other ids are held at the 9 June 2020 cut, and `splits_comment` gives the pooling gain (0.0062, 0.0054-0.0072 over the 9 splits; 0.278 to 0.212 on the 11,686 multi-id rows; star-level features 0.0003) and the stream figures (9.0% of the 744,875 stream ids in a same-star pair against 9.5% labelled; 0.28% next to a labelled id). `dataset check`: 0 errors, 0 warnings, 1 info (`groups_not_clustered`); 123,496 rows, 152 features, 3 x 3 grouped folds, unchanged.
+
 ## Review
 
 **Outcome:** added. The labelled set of the ALeRCE light-curve classifier (Sanchez-Saez et al. 2021, Zenodo 4279623,
@@ -84,8 +88,8 @@ forward branch in `time_basis`, `sgscore1 == 0.5` set to missing, four text fixe
 warning accepted with the split: 3 of 5,780 multi-id groups carry two classes from separate cross-matches). Decided
 2026-11-30: the `Selection Bias` marker is added (2), `log_loss` stays (3), `gal_l` and `gal_b` stay (4). Decided
 2026-12-01: kept in scope (1, A), on the measured fact that LightGBM on the features beats a GRU and a 1D-CNN on the
-raw light curves, now in the scope note. Open: same-star pooling over the test rows (5), now read from the use case
-as context the broker holds rather than a leak.
+raw light curves, now in the scope note. Decided 2026-12-09: a star's ids are declared group context (`all_rows`), so
+pooling a star's test ids is allowed (5, B).
 
 Validity:
 * SEL-1 and SEL-2 hold: the source's own task and release; SEL-12 holds on the deployed feature classifier, a stated
@@ -117,11 +121,9 @@ released, so it is a lead for the data scout, not an issue.
 Weighed: source +, size +, gap + (no physics and astronomy task accepted), deployed tabular use +, selection -
 (issue 2).
 
-**Main points:** Declare a star's ids as allowed context (5, B)? The stream holds same-star pairs as often as the
-labelled set (9.0% against 9.5%) and both light curves exist at the cut, so pooling them (0.0063) uses what the broker
-holds; the grouped split already keeps seen stars out of test, as deployment does (0.28% of the stream).
-Star-level features carry none of the gain (0.0003), so allowing pooling is the one way to put it into the task. Settled: kept in scope (1, A), `Selection Bias` added (2), `log_loss` (3),
-`gal_l` and `gal_b` kept (4).
+**Main points:** Settled: kept in scope (1, A), `Selection Bias` added (2), `log_loss` (3), `gal_l` and `gal_b` kept
+(4), a star's ids declared as group context, so pooling them is allowed (5, B: the stream holds same-star pairs as
+often as the labelled set, 9.0% against 9.5%, and both light curves exist at the cut). Nothing is open.
 
 **Issues for Andrej:**
 
@@ -591,8 +593,8 @@ Star-level features carry none of the gain (0.0003), so allowing pooling is the 
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Note (implemented) | context `none`; the protocol forbids pooling | the source's per-id practice | forbids what the broker can do at the cut; a 0.0062 gain left as a channel |
-     | B | Declare the star as group context | pooling a star's test ids allowed; the note gives the 0.0062 gain and the stream's pairs | the gain enters the task as information the actor holds; every id kept; within both rules | allows more than the source's broker did |
+     | A | Note (implemented until 2026-12-09) | context `none`; the protocol forbids pooling | the source's per-id practice | forbids what the broker can do at the cut; a 0.0062 gain left as a channel |
+     | B | Declare the star as group context (implemented) | pooling a star's test ids allowed; the note gives the 0.0062 gain and the stream's pairs | the gain enters the task as information the actor holds; every id kept; within both rules | allows more than the source's broker did |
      | C | One test row per star | as before | closes the channel | removes a pairing the stream has |
      | D | One row per star | as before | closes the channel | 5,906 ids go; departs from the grouping rule |
      | E | Coarsen or drop the coordinates | as before | rounding keeps the honest score | does not separate the pairs, or costs 0.011 |
@@ -612,6 +614,15 @@ Star-level features carry none of the gain (0.0003), so allowing pooling is the 
 
    [^a5-33]: **LEAK-33** (Must): a group id column is split metadata, never a feature, and a column that is a
      deterministic function of the group key (it does not vary within a group) is treated as the key.
+
+   **Andrej (2026-12-09, change):** Reply (B): Declare the star as group context
+
+   **Resolved (2026-12-09, Andrej):** B: a star's ids are declared group context (`context="all_rows"` on
+   `sky_object`; one prediction is still one id), so pooling a star's test ids is allowed. `dataset.py`: the grouping
+   definition and `known` say the star's other light curves exist at the 9 June 2020 cut; the `Potential leak, kept
+   on purpose:` line in `splits_comment` is replaced by a note with the pooling gain (0.0062; 0.278 to 0.212 on the
+   multi-id rows) and the stream's same-star pairs (9.0% against 9.5% labelled). `dataset check`: 0 errors, 0
+   warnings; 123,496 rows, 152 features, 3 x 3 grouped folds. CC line in the record.
 
 **Review panel:** ship after changes (mediator). Tier full: seven evidence agents, the advocate and the critic with
 one rebuttal each, the mediator. Claim audit: the data claims hold (counts, classes, files, licence, checksum, groups,

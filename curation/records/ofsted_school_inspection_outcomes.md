@@ -79,6 +79,10 @@ CC (2026-12-01, Andrej): issue 5, `Outdated` is added as a marker on the kept da
 
 **Assessment (AI, 2026-12-01):** with the exempt-school rows left out (a rule on the planned kind, not the label; the visits stay in the history feature): 39,800 rows, 26 features, 6,790 Yes (17.1%); `dataset check` 0 errors, 0 warnings; the nine term windows unchanged (1,376 to 2,702 test rows, all after 2020), training on 21,794 to 36,613 rows (54.8% to 92.0%); task probe (5 of the 9 splits) linear ROC AUC 0.745, LightGBM 0.719, best single feature 0.649, smallest class 187; LightGBM (300 trees) on all nine windows 0.690 against 0.698 before, same protocol; leak probe: no exact copies, best single feature `latest_visit_outcome` 0.678. Of 2,129 "(Concerns) - S5 Next" visits, 1,587 have a later graded inspection in the files (median 489 days on), 35.1% of them requires improvement or inadequate.
 
+CC (2026-12-09, Andrej): issue 6, A as implemented: ship with Ofsted's files only; the Department for Education's performance tables and census, joined by release date, stay a richer version for later.
+
+**Assessment (AI, 2026-12-09):** issue 6, A as implemented: nothing changes in `dataset.py`; every feature stays dated before the visit, and the performance tables and the January census would be available before a window only when joined to the newest release published before it (key stage 2 and 4 tables missing for 2019/20 and 2020/21). Issue 7 stays open.
+
 ## Review
 
 **Outcome:** added. Ofsted's records of state-funded school inspections in England, September 2015 to July 2024:
@@ -95,9 +99,9 @@ splits), best single feature 0.64-0.68, dummy 0.5; smallest class in a test wind
 corrected (pupil numbers, IDACI version, the metric's wording, counts). Weighed: the grade was retired in September
 2024 (-), an official source with a documented use case (+), no performance data (-).
 
-**Main points:** Issues 1-5 and the horizon are settled. Open: sign off the fallback ROC AUC (BIT gives two cut-offs,
-top 10% and 20%, so no single one is fixed); the Department for Education's data, available
-when joined by release date (issue 6, A now); the "(Concerns) - S5 Next" visits, whose own label has arrived (issue
+**Main points:** Issues 1-6 and the horizon are settled; the Department for Education's data stay out for now
+(6, A). Open: sign off the fallback ROC AUC (BIT gives two cut-offs, top 10% and 20%, so no single one is fixed); the
+"(Concerns) - S5 Next" visits, whose own label has arrived (issue
 7, A); remove `Selection Bias`, whose rows issue 2 dropped (issue 8, A).
 
 **Horizon:**
@@ -438,6 +442,11 @@ carries the horizon's CC line.
      | B | Join the performance tables and the census by school, as of their release dates | a few dozen columns, each the newest release before the window | closer to the deployed model | release dates to recover per file; two years without results; measures change by year |
 
    * **Recommendation:** A now; B, with joins by release date, as a richer version later. **Decision:** A or B?
+
+   **Andrej (2026-12-09, ok):** As implemented (A).
+
+   **Resolved (2026-12-09, Andrej):** A: ships with Ofsted's files only; the Department's performance tables and
+   census, joined by release date, stay a richer version for later. `dataset.py` is unchanged; CC line in the record.
 
 7. **Keep the short ungraded inspections that did not convert, as "No"?**
 

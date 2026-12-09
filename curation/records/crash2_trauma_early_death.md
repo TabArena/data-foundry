@@ -67,6 +67,10 @@ CC (2026-12-01, Andrej): issue 5: four classes replace the binary target (option
 
 **Assessment (AI, 2026-12-01):** answer to the curator's question on issue 3 (should the split tree settle the time basis?): the walk from the dated event log reaches the place step and, with issue 2's C, `L-PLACE.random` (random, `ForcedIIDFromGrouped`), which settles the split but names no time basis; the type's other answer for later patients leads to windows, not a tag beside a random split, and `UnseenGroup` is refused on a random split. So the tree leaves a gap and a rule is needed; recommended: the leaf names `ForcedIIDFromTemporal` where the samples arise over time (as on the leaf's two other definitions, whose time is lost), `Timeless` where time cannot affect the target. Issue 3 stays open with the options.
 
+CC (2026-12-09, Andrej): issue 3, A: the time basis stays `ForcedIIDFromTemporal`, now given by the split tree: the leaf `L-PLACE.random` names `ForcedIIDFromTemporal` as its time basis where the samples arise over time, dated or not, with the later time untested and, where the rows are dated, the stationary-relation reading in it (`Timeless` where time cannot affect the target; the fill-in step's no-key leaf keeps `RetrospectiveFillIn`).
+
+**Assessment (AI, 2026-12-09):** issue 3, A: `dataset.py` unchanged; the rule is added to the `L-PLACE.random` leaf of the split tree, which this definition (rows dated by randomisation, May 2005 to January 2010) reaches; its time basis already carries the stationary-relation reading (forward against contemporaneous gaps +0.001, -0.009 and -0.016 ROC AUC, SE about 0.004, on the binary target), and the leaf's two other definitions carry the same tag with their time lost.
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it after the panel's changes, which are made. The data are the CRASH-2
@@ -117,9 +121,8 @@ the notes were corrected (the GCS zeros, the late-death range).
 Weighed: size +, source + (the trial's own CC BY release), gap + (no trauma task in the benchmark), site key withheld -.
 
 **Main points:** Decided: the three undated deaths stay out (1); the dataset stays under `L-PLACE.random` (2); four
-classes replace the binary target (5), scored by log loss (4). Open: the time basis (3): the walk reaches
-`L-PLACE.random`, whose leaf names no time basis; a rule that gives it `ForcedIIDFromTemporal`, as implemented, is
-recommended.
+classes replace the binary target (5), scored by log loss (4); the time basis stays `ForcedIIDFromTemporal`, which
+the `L-PLACE.random` leaf now names for samples that arise over time (3). Nothing is open.
 
 **Issues for Andrej:**
 
@@ -305,6 +308,14 @@ recommended.
    [^a3-2]: split_tree.md, "How to walk it": a `ForcedIIDFromGrouped` leaf sits beside a time basis (SPLIT-35).
    [^a3-3]: **SPLIT-32** (Should): a use case that aims at groups the data does not hold is `UnseenGroup`; the
      time-basis check accepts `UnseenGroup` only on a grouped split.
+
+   **Andrej (2026-12-09, ok):** Reply (A): Rule: a random place leaf takes ForcedIIDFromTemporal (implemented tag)
+
+   **Resolved (2026-12-09, Andrej):** A: the time basis stays `ForcedIIDFromTemporal`; the split tree's leaf
+   `L-PLACE.random` now names it as its time basis where the samples arise over time, dated or not, with the later
+   time untested and, where the rows are dated, the stationary-relation reading in it (`Timeless` where time cannot
+   affect the target; the fill-in step's no-key leaf keeps `RetrospectiveFillIn`). `dataset.py` is unchanged; CC
+   line in the record.
 
 4. **Keep the fallback ROC AUC, or score by log loss?**
 
