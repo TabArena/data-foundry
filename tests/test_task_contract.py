@@ -440,6 +440,47 @@ def test_the_train_index_shows_a_sampler_labels_and_units_without_features():
     assert weighted.sampling_unit is None
 
 
+def test_a_study_predicts_and_scores_a_sample_of_the_test_side():
+    """Positions into the test side, drawn without a label or a feature, give the rows to predict and their score."""
+    for make in (grouped_task_container, iid_task_container):
+        container = make()
+        split = Task.from_container(container).split(0, 0)
+        index, side, reference = split.test_index(), split.positions("test"), split.reference()
+        assert list(index.rows) == list(side)
+        assert len(index) == len(side)
+        assert not hasattr(index, "y")
+        assert not hasattr(index, "features")
+        if make is grouped_task_container:
+            assert index.sampling_unit.equals(index.groups)
+            assert list(index.groups.index) == list(side)
+        else:
+            assert index.groups is index.units is index.sampling_unit is None
+        assert reference.test_index().rows.equals(index.rows)
+        rows = np.arange(len(side) - 1, -1, -2)  # every second row, given from the last one
+        at = np.sort(rows)
+        test = split.test(rows)
+        assert list(test.X.index) == list(side[at])  # ascending row position
+        pd.testing.assert_frame_equal(test.X, split.test().X.loc[side[at]])
+        values, kind = toy_prediction(container, len(side))
+        part = Predictions(values[at], kind, side[at])
+        scores = split.score(part, rows=rows)
+        assert scores == reference.score(part, rows=rows)
+        assert scores.test_labels_hash == labels_hash(reference.labels("test").loc[side[at]])
+        assert scores.test_labels_hash != split.score(Predictions(values, kind, side)).test_labels_hash
+        assert split.test_scorer(rows).index.equals(pd.Index(side[at]))
+        with pytest.raises(ValueError):  # a prediction for every test row is not one for the sample
+            split.score(Predictions(values, kind, side), rows=rows)
+        with pytest.raises(ValueError):
+            split.score(part)
+        for refused in (np.array([0, 0]), np.array([len(side)]), np.array([-1])):
+            with pytest.raises(ValueError, match="unique positions into the .* rows of the test side"):
+                split.test(refused)
+            with pytest.raises(ValueError, match="of the test side"):
+                reference.test_scorer(refused)
+        with pytest.raises(ValueError, match="1-d array of integer positions into the test side"):
+            split.test(np.array([0.5]))
+
+
 def test_without_and_take_keep_every_part_and_the_scorer_on_the_same_rows():
     train = Task.from_container(label_time_task_container()).split(0, 0).train()
     assert train.without(None) is train

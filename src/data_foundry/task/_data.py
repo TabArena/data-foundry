@@ -308,6 +308,36 @@ def _picked(series: pd.Series | None, rows: np.ndarray) -> pd.Series | None:
 
 
 @dataclass(frozen=True, eq=False)
+class TestIndex:
+    """What a sampler of a test side sees: the role keys known at prediction time, no label and no feature.
+
+    A benchmark predicts and scores every test row. A study that needs fewer, such as a check of a run path on a
+    small sample, draws positions into this index and hands them to ``Split.test`` and ``Split.score``.
+
+    Attributes:
+        rows: The row positions of the test side in the frame, ascending; a sampler returns positions into them.
+        groups: Each row's group; one key for several group columns. ``None`` without groups.
+        units: Each row's scored unit, when the task scores units.
+        sampling_unit: Per row, the key a sampler keeps whole: the group, else the scored unit. A prediction
+            that reads the other rows of its group then reads the same rows as on the whole side. ``None`` when
+            single rows may be drawn.
+        info: The task's info.
+    """
+
+    __test__ = False
+
+    rows: pd.Index
+    groups: pd.Series | None
+    units: pd.Series | None
+    sampling_unit: pd.Series | None
+    info: TaskInfo
+
+    def __len__(self) -> int:
+        """The rows of the test side."""
+        return len(self.rows)
+
+
+@dataclass(frozen=True, eq=False)
 class TrainData:
     """The rows a method may learn from. Everything is indexed by row position in the frame.
 
@@ -470,19 +500,39 @@ def read_train_index(info: TaskInfo, scoring: Scoring, read: ReadColumns, defaul
     )
 
 
-def checked_rows(rows: np.ndarray, n_train: int, budget: RowBudget | None) -> np.ndarray:
-    """The rows a sampler returned as sorted positions into a train side of ``n_train`` rows.
+def read_test_index(info: TaskInfo, scoring: Scoring, read: ReadColumns, positions: np.ndarray) -> TestIndex:
+    """The role keys of a test side that are known at prediction time, for a sampler; no label or feature is read.
+
+    Args:
+        info: The task's info.
+        scoring: How predictions become a score.
+        read: Reads columns of the test side.
+        positions: The row positions of the test side in the frame, ascending.
+    """
+    roles = info.column_roles
+    visible = _unique([*roles.group, roles.unit])
+    values = role_values(read(visible), info, scoring) if visible else {"groups": None, "units": None}
+    whole = values["groups"] if values["groups"] is not None else values["units"]
+    return TestIndex(
+        rows=pd.Index(positions), groups=values["groups"], units=values["units"], sampling_unit=whole, info=info
+    )
+
+
+def checked_rows(
+    rows: np.ndarray, n_side: int, budget: RowBudget | None, *, side: Literal["train", "test"] = "train"
+) -> np.ndarray:
+    """The rows a sampler returned as sorted positions into a side of ``n_side`` rows.
 
     Raises:
-        ValueError: ``rows`` names a row twice or outside the train side, or holds more rows than the budget.
+        ValueError: ``rows`` names a row twice or outside the side, or holds more train rows than the budget.
     """
     rows = np.asarray(rows)
     if rows.ndim != 1 or not np.issubdtype(rows.dtype, np.integer):
-        raise ValueError("the rows of a train set are a 1-d array of integer positions into the train side.")
+        raise ValueError(f"the rows of a {side} set are a 1-d array of integer positions into the {side} side.")
     picked = np.unique(rows)
-    if len(picked) != len(rows) or (len(picked) and (picked[0] < 0 or picked[-1] >= n_train)):
-        raise ValueError(f"the rows of a train set are unique positions into the {n_train:,} rows of the train side.")
-    if budget is not None and len(picked) > budget.train:
+    if len(picked) != len(rows) or (len(picked) and (picked[0] < 0 or picked[-1] >= n_side)):
+        raise ValueError(f"the rows of a {side} set are unique positions into the {n_side:,} rows of the {side} side.")
+    if side == "train" and budget is not None and len(picked) > budget.train:
         raise ValueError(f"{len(picked):,} rows are over the task's train budget of {budget.train:,} rows.")
     return picked
 

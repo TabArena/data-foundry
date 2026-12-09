@@ -25,10 +25,12 @@ from data_foundry.task._data import (
     RowScorer,
     Scores,
     TestData,
+    TestIndex,
     TrainData,
     TrainIndex,
     checked_rows,
     read_test,
+    read_test_index,
     read_train,
     read_train_index,
     scorer_for,
@@ -291,27 +293,56 @@ class Split:
         picked = default if rows is None else checked_rows(rows, len(train), self.task.info.row_budget)
         return read_train(self.task.info, self.task.spec.scoring, self._reader(train[picked]))
 
-    def test(self) -> TestData:
-        """The features and role keys of the test rows; no label, weight or scoring column is read."""
-        return read_test(self.task.info, self.task.spec.scoring, self._reader(self._rows()[1]))
+    def test_index(self) -> TestIndex:
+        """The role keys of the test side that are known at prediction time, for a sampler of test rows.
 
-    def test_scorer(self) -> RowScorer:
-        """The task metric bound to the test rows. It holds the test labels: :meth:`score` is its caller."""
+        No label and no feature is read. A benchmark predicts every test row and needs no sampler; a study on a
+        small sample hands the positions it draws to :meth:`test` and :meth:`score`.
+        """
+        test = self._rows()[1]
+        return read_test_index(self.task.info, self.task.spec.scoring, self._reader(test), test)
+
+    def _test_rows(self, rows: np.ndarray | None) -> np.ndarray:
+        test = self._rows()[1]
+        return test if rows is None else test[checked_rows(rows, len(test), None, side="test")]
+
+    def test(self, rows: np.ndarray | None = None) -> TestData:
+        """The features and role keys of the test rows; no label, weight or scoring column is read.
+
+        Args:
+            rows: Positions into the test side, each once: the rows a study predicts in place of the whole side.
+                ``None`` takes every test row, as a benchmark does.
+
+        Returns:
+            The data of these rows, in ascending row position whatever the order of ``rows``.
+
+        Raises:
+            ValueError: ``rows`` names a row twice or outside the test side.
+        """
+        return read_test(self.task.info, self.task.spec.scoring, self._reader(self._test_rows(rows)))
+
+    def test_scorer(self, rows: np.ndarray | None = None) -> RowScorer:
+        """The task metric bound to the test rows, or to the rows of :meth:`test` that ``rows`` names.
+
+        It holds the test labels: :meth:`score` is its caller.
+        """
         info, scoring = self.task.info, self.task.spec.scoring
         columns = _unique([info.target, *scorer_columns(info, scoring)])
-        return scorer_for(info, scoring, self.task.storage.frame(columns, self._rows()[1]))
+        return scorer_for(info, scoring, self.task.storage.frame(columns, self._test_rows(rows)))
 
-    def score(self, final: Predictions, *, raw: Predictions | None = None) -> Scores:
+    def score(self, final: Predictions, *, raw: Predictions | None = None, rows: np.ndarray | None = None) -> Scores:
         """The scores of test predictions; the only reader of test labels.
 
         Args:
             final: The predictions that count, one per test row: after calibration and a decision rule.
             raw: The model's raw output on the same rows; ``final`` when ``None``.
+            rows: The positions into the test side that were predicted, as :meth:`test` took them; ``None``
+                when every test row was.
 
         Raises:
-            ValueError: A prediction does not name exactly the test rows, or is of another kind than the metric takes.
+            ValueError: A prediction does not name exactly these rows, or is of another kind than the metric takes.
         """
-        return scores_of(self.task.info, self.task.spec.fingerprints.score, self.test_scorer(), final, raw)
+        return scores_of(self.task.info, self.task.spec.fingerprints.score, self.test_scorer(rows), final, raw)
 
     def reference(self) -> SplitReference:
         """The target, the role columns and the scorer's columns of both sides, without a feature.

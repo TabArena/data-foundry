@@ -20,7 +20,18 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from data_foundry.curation_container import restore_categories, restore_dtypes, saved_dtypes
-from data_foundry.task._data import Predictions, RowScorer, Scores, TrainData, labels_hash, read_train, scorer_for
+from data_foundry.task._data import (
+    Predictions,
+    RowScorer,
+    Scores,
+    TestIndex,
+    TrainData,
+    checked_rows,
+    labels_hash,
+    read_test_index,
+    read_train,
+    scorer_for,
+)
 from data_foundry.task._spec import TaskSpec, plain, scorer_columns
 from data_foundry.utils.checksum import categorical_details
 
@@ -107,13 +118,20 @@ class SplitReference:
         data = read_train(self.spec.info, self.spec.scoring, lambda columns: held[[c for c in columns if c in held]])
         return dataclasses.replace(data, X=held[[]])
 
-    def test_scorer(self) -> RowScorer:
-        """The task metric bound to the test rows."""
-        return scorer_for(self.spec.info, self.spec.scoring, self.rows.loc[self.positions("test")])
+    def test_index(self) -> TestIndex:
+        """The role keys of the test side for a sampler of test rows, as ``Split.test_index`` gives them."""
+        held = self.rows.loc[self.positions("test")]
+        return read_test_index(self.spec.info, self.spec.scoring, lambda columns: held[columns], held.index.to_numpy())
 
-    def score(self, final: Predictions, *, raw: Predictions | None = None) -> Scores:
+    def test_scorer(self, rows: np.ndarray | None = None) -> RowScorer:
+        """The task metric bound to the test rows, or to the positions into the test side that ``rows`` names."""
+        test = self.positions("test")
+        picked = test if rows is None else test[checked_rows(rows, len(test), None, side="test")]
+        return scorer_for(self.spec.info, self.spec.scoring, self.rows.loc[picked])
+
+    def score(self, final: Predictions, *, raw: Predictions | None = None, rows: np.ndarray | None = None) -> Scores:
         """The scores of test predictions, as :meth:`Split.score <data_foundry.task.Split.score>` gives them."""
-        return scores_of(self.spec.info, self.spec.fingerprints.score, self.test_scorer(), final, raw)
+        return scores_of(self.spec.info, self.spec.fingerprints.score, self.test_scorer(rows), final, raw)
 
     def __repr__(self) -> str:
         return f"SplitReference({self.spec.name!r}, repeat={self.repeat}, fold={self.fold})"

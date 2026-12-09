@@ -217,12 +217,13 @@ scores = split.score(Predictions(model.predict_proba(test.X), kind="proba", inde
 | `split.train(rows)` | the rows a sampler chose, at most `row_budget.train` | `TrainData`: `X` (features and nothing else), `y`, `sample_weight`, `validation_weight`, `groups` (one key for several group columns), `time`, `units`, `entities` and `scorer`, the task metric bound to these rows |
 | `split.test()` | the features and role keys of the test rows | `TestData`: `X`, `groups`, `units`, and `time` when it dates the features (a time that dates the label is not known when a row is predicted) |
 | `split.score(final, raw=None)` | the test labels and scoring columns; nothing else reads them | `Scores`: `test_error` and `test_error_raw`, lower is better, with the `score_fp` they were computed under |
+| `split.test_index()` | the group and unit keys of the test side, no label and no feature | `TestIndex`: `rows`, `groups`, `units` and `sampling_unit`, for a study that predicts a sample of the test side: `split.test(rows)` and `split.score(final, rows=rows)` take the positions it draws. A benchmark predicts every test row |
 | `split.reference()` | the target, the role columns and the scoring columns of both sides, without a feature; no run calls it | `SplitReference`: `score(final, raw=None)` like the split, `train_rows(positions)` (the labels, weights and scorer of stored fit rows), and `write(path)` / `SplitReference.read(path)` for one Parquet file next to stored results |
 
 Every row identifier is a row position in the task's frame: the index of `X`, `y` and the role Series, the index of
 `Predictions`, and the rows a scorer is bound to (`train.scorer.on(rows)` binds it to a validation part). Positions
 into a row set are plain positions: `TrainIndex.default_rows` and the argument of `split.train` count into the train
-side, and `train.take(rows)` and `train.without(rows)` into the train data. An error is the distance to the metric's
+side, the `rows` of `split.test` and `split.score` into the test side, and `train.take(rows)` and `train.without(rows)` into the train data. An error is the distance to the metric's
 best value; a metric without a fixed one (`net_revenue_at_cost`, `ordered_lorenz_gini`) gives its score, negated when
 higher is better.
 
