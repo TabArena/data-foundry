@@ -476,7 +476,7 @@ def test_encode_replaces_the_smiles_by_its_recommended_encoding():
 
 
 def test_the_folds_draw_the_train_sample_once(monkeypatch):
-    import data_foundry.task as task_module
+    import data_foundry.task._view as task_module
 
     df = make_iid_frame(120)
     rows = np.arange(120)
