@@ -67,55 +67,64 @@ CC (2026-12-09, Andrej): issue 6, B ("Option B: Run one first."): a 1D convoluti
 
 **Assessment (AI, 2026-12-09):** metric changed to log loss; `dataset check` 0 errors, 2 warnings (`C_flares_12h = 0`, 5 windows against 9), 1 info; 309,907 rows, 128 features, 5 windows. Task probe on log loss: dummy 0.112, linear 0.059, `TOTUSJH_last` 0.060, random forest 0.062, untuned LightGBM 0.092. Tuned logistic regression against the fitted helicity: -0.0045 log loss on average (SD 0.0030 over the windows), ahead on 4 of 5; untuned LightGBM and CatBoost behind it on all 5. Sequence model against the 120 statistics: a mean difference under 0.0001. Refit check for H (LightGBM refit monthly, September 2013 to February 2016): without the date the pooled log loss is 0.0565 to 0.0568 for refits every 1, 3, 6 or 12 months and a 12-month-old model scores as a fresh one; with the date 0.0622 monthly to 0.0678 yearly. Notes on the helicity, the series and the date in `curation_comments` updated with these numbers.
 
+CC (2026-12-09, Andrej): the declared horizon (3 months, gap 24 h, ten windows starting 2015-12-01, 2015-09-01, 2015-06-01, 2015-03-01, 2014-12-01, 2014-09-01, 2014-06-01, 2014-03-01, 2013-12-01 and 2013-09-01) is checked, B ("Reply (B): 3 months, gap 24 h"): a monthly refit check finds no ageing of the relation without the date (pooled log loss 0.0565 to 0.0568 for refits every 1 to 12 months), so the cadence follows what the windows can score; ten quarterly windows reach the nine-window target, train on 50.3% to 95.8% of the rows, and the gap is the label's day; the newest window rests on 2 flaring regions and 6 flares.
+
+CC (2026-12-09, Andrej): issue 1, ok: the definitive SHARP series kept with the measured note, as implemented (A).
+
+**Assessment (AI, 2026-12-09):** windows changed to ten quarters (September 2013 to February 2016, gap 24 h); `dataset check` 0 errors, 1 warning (`C_flares_12h = 0`, as before; the window-count warning cleared at 10 of 9), 1 info; 309,907 rows, 128 features, 10 windows of 10,990 to 20,102 test rows (131 to 653 M or X rows, 1.0% to 4.2%). Task probe on log loss (10 windows): dummy 0.113, linear 0.060, random forest 0.060, `TOTUSJH_last` 0.063, untuned LightGBM 0.093. Tuned runs (3 seeds): a tuned logistic regression beats `TOTUSJH_last` fitted alone on 8 of 10 windows by 7% to 18% and is within 0.0012 on 2014-09 and 2014-12 (mean -0.0050, SD 0.0035); a tuned LightGBM on 7 of 10 (mean -0.0009, SD 0.0089); untuned LightGBM behind on 9, CatBoost on all 10. Figures measured on the five six-month windows (the near-real-time comparison, the sequence model, the protocol probe) are dated as such in the definition.
+
 ## Review
 
 **Outcome:** added. SWAN-SF (Angryk et al. 2020, CC0): will an active region produce an M- or X-class flare in the
 next 24 hours, from 12 hours of its SHARP magnetic-field parameters summarised by the source authors' own statistics;
-309,907 hourly instances (May 2010 to February 2016, 1.96% M or X), five six-month test windows (September 2013 to
-February 2016) with a 24-hour gap, scored by log loss (ROC AUC until 2026-12-09). The review panel recommends shipping after changes, and its
+309,907 hourly instances (May 2010 to February 2016, 1.96% M or X), ten three-month test windows (September 2013 to
+February 2016; five six-month windows until 2026-12-09) with a 24-hour gap, scored by log loss (ROC AUC until
+2026-12-09). The review panel recommends shipping after changes, and its
 text changes are made. Validity: the label is "M or X in the region in the 24 hours after the window" on all 216,180
 rows where it can be checked; the flare and X-ray history columns are past-only. Two leaks were found: a
 region's later test rows give its outcome away (0.963 to 0.998 ROC AUC), now covered by a protocol line; and the
-SHARP values are the definitive series, made after the region crossed the disk, kept with a measured note pending
-issue 1. The second is measured on one window: +0.002 ROC AUC for the model, +0.025 for the single best parameter (issue 1). Value: the total current
-helicity alone scores ROC AUC 0.917 to 0.983; by log loss, tuned methods lead it on four of five windows by 6% to 13%
-(issue 2, the ship call in issue 7), and a sequence model on the 60 steps does no better than the source's statistics
-(issue 6). Decided 2026-12-09: log loss (3), `xr_max_12h` kept (5). A refit check finds no decay with model age
-without the date (H). Weighed: a peer-reviewed CC0 source and a large table (+) against few flares per window (-).
+SHARP values are the definitive series, made after the region crossed the disk, kept with a measured note (issue 1):
++0.002 ROC AUC for the model, +0.025 for the single best parameter, on one six-month window. Value: the total current
+helicity alone scores ROC AUC 0.915 to 0.989; by log loss, a tuned logistic regression leads it on eight of ten
+quarterly windows by 7% to 18% (H; issue 2 on the five six-month windows; the ship call in issue 7), and a sequence
+model on the 60 steps does no better than the source's statistics (issue 6). Decided 2026-12-09: log loss (3),
+`xr_max_12h` kept (5), the definitive series kept (1), ten quarterly windows after a refit check that finds no decay
+with model age without the date (H). Weighed: a peer-reviewed CC0 source and a large table (+) against few flares per window (-).
 
-**Main points:** Keep the definitive SHARP series with the measured note (1); ship over the helicity now that tuned
-methods lead it on four of five windows (7); the refit cadence: three-month windows recommended after the refit check
-(H).
+**Main points:** Ship over the helicity now that tuned methods lead it on most windows (7).
 
 **Record judgment:** valid. Real instrument data (SDO/HMI vector magnetograms) with GOES flare labels, a use case the
 source names (operational flare forecasting), a split that matches it. The fit is approximate: the inputs are the
 definitive series a forecaster does not have at the time. The panel's text fixes are made in the definition's notes. The date stays a feature: the framework leaves a time column out of
-the inputs only when it dates the label, and `obs_end` is the prediction point, so the note gives its cost (up to
-0.012 ROC AUC, a lower Brier skill score on all five windows).
+the inputs only when it dates the label, and `obs_end` is the prediction point, so the note gives its cost (on the
+ten windows, a tuned LightGBM's log loss is higher with the date on five, by up to 0.025).
 
 **Horizon:**
 
-* **Verdict:** sign off six-month windows, a 24-hour gap and the history cut at 2016-03-01 (medium confidence: the
-  refit cadence is ours).
+* **Verdict:** three-month windows, a 24-hour gap and the history cut at 2016-03-01, signed off 2026-12-09 after a
+  refit check (medium confidence: the newest windows rest on few regions).
 * **Problem:**
   - The source fixes the forecast horizon (24 hours) and latency 0, but not how often a model is refit.
   - Six months is the shortest length at which every window holds at least 9 flaring regions and 25 M or X flares.
   - On seismic_bumps the cadence was settled only after a refit was measured against the window's model[^seismic].
-* **Length:** 6 months, our assumption. Each M or X flare labels about 15 consecutive hourly rows, so a window's score
-  rests on its flares (25, 39, 61, 40 and 83, newest first), not its rows.
-* **Gap:** 24 hours, equal to the label window. With it, no training row has a label still open at a window's start
-  and no M or X flare is shared between training and test; it drops 62 to 139 rows per window.
-* **Time frame:** test windows September 2013 to February 2016, newest first; training from May 2010. The data ends
-  in February 2016 because the release thins out after it (holes of months, 3 flaring regions in 30 months). A sixth
-  window (March to August 2013) would train on 40% of the rows, below the 50% floor[^split50]. The windows cover the solar
-  cycle's peak (4.2% M or X in the oldest window) and its decline (1.8% in the newest).
+* **Length:** 3 months, a quarterly refit: a model refit monthly scores the same as one refit every 3, 6 or 12 months
+  without the date, so the length follows what the windows can score. Each M or X flare labels about 15 consecutive
+  hourly rows, so a window's score rests on its flares (6, 19, 21, 18, 27, 35, 18, 22, 43 and 40, newest first) and
+  its 2 to 14 flaring regions, not its rows.
+* **Gap:** 24 hours, the label's delay: the label window closes a day after the prediction point. With it, no
+  training row has a label still open at a window's start and no M or X flare is shared between training and test.
+* **Time frame:** ten quarterly test windows, 2015-12 back to 2013-09 (10,990 to 20,102 test rows each), training
+  from May 2010 on 95.8% down to 50.3% of the rows. The data ends in February 2016 because the release thins out after
+  it (holes of months, 3 flaring regions in 30 months). A window before September 2013 would train on under half of
+  the rows, below the 50% floor[^split50]. The windows cover the solar cycle's peak (4.2% M or X in the oldest window)
+  and its decline (1.0% in the newest).
 * **Options:**
 
   | | Option | What it does | Test windows | Pro | Con |
   |---|---|---|---|---|---|
-  | A | 6 months, gap 24 h, history to February 2016 (implemented) | five windows, training 92%, 82%, 71%, 60% and 50.3% of the rows | 5 windows of 23,788 / 31,250 / 36,327 / 32,402 / 30,242 rows; 25 / 39 / 61 / 40 / 83 flares; 9 / 12 / 17 / 23 / 24 flaring regions | covers the peak and the decline; every window scorable | 5 of the 9 windows the rules aim for; the cadence is ours |
+  | A | 6 months, gap 24 h, history to February 2016 (implemented until 2026-12-09) | five windows, training 92%, 82%, 71%, 60% and 50.3% of the rows | 5 windows of 23,788 / 31,250 / 36,327 / 32,402 / 30,242 rows; 25 / 39 / 61 / 40 / 83 flares; 9 / 12 / 17 / 23 / 24 flaring regions | covers the peak and the decline; every window scorable | 5 of the 9 windows the rules aim for; the cadence is ours |
   | B | A, after a measured refit check | a monthly refit against the window's model on 2 to 3 windows, then A or a shorter window | as A | the same footing as seismic_bumps | compute; the shorter windows it might favour fail on events (C) |
-  | C | 3 months | ten windows | 10 windows; newest 12,798 rows, 6 flares, 2 regions; 6 of 10 under 25 flares | close to the 9-window target | the newest window rests on 2 regions and 6 flares |
+  | C | 3 months (implemented) | ten windows | 10 windows; newest 12,798 rows, 6 flares, 2 regions; 6 of 10 under 25 flares | close to the 9-window target | the newest window rests on 2 regions and 6 flares |
   | D | 12 months | two windows (a third at 40% training by exception) | 55,038 rows / 64 flares; 68,729 / 101 | many flares per window | below 3 windows without an exception; a yearly refit |
   | E | Source partitions P3 to P5 | the source's five region-balanced partitions as periods | 3 periods; P3 trains on 48.9% | the source's periods | the partitions overlap by 10 to 11 days and are not refit periods; P5 runs mostly past the history cut |
 
@@ -155,8 +164,8 @@ C: `TemporalSplits(window=3, ...)` with the ten newest quarterly cutoffs; D: `wi
   | Refit cadence | Log loss (ROC AUC), without the date | Log loss (ROC AUC), with the date |
   |---|---|---|
   | 1 month | 0.0566 (0.971) | 0.0622 (0.966) |
-  | 3 months | 0.0567 (0.971) | 0.0650 (0.964) |
-  | 6 months (implemented) | 0.0565 (0.971) | 0.0657 (0.963) |
+  | 3 months (implemented) | 0.0567 (0.971) | 0.0650 (0.964) |
+  | 6 months (implemented until 2026-12-09) | 0.0565 (0.971) | 0.0657 (0.963) |
   | 12 months | 0.0568 (0.971) | 0.0678 (0.967) |
 
   Decay: a model k months old against the fresh model on the same month, mean over the 18 to 29 refit points with
@@ -184,8 +193,8 @@ C: `TemporalSplits(window=3, ...)` with the ten newest quarterly cutoffs; D: `wi
   | Window length | Windows | Rows per window | M or X flares per window | Flaring regions per window | Newest window |
   |---|---|---|---|---|---|
   | 1 month | 30 | 2,835 to 7,791 | 0 to 27; 12 of 30 under 5 | 0 to 8 | 3,791 rows, 4 flares, 1 region |
-  | 3 months | 10 | 10,990 to 20,102 | 6 to 43; 6 of 10 under 25 | 2 to 14 | 12,798 rows, 6 flares, 2 regions |
-  | 6 months (implemented) | 5 | 23,788 to 36,327 | 25 to 83 | 9 to 24 | 23,788 rows, 25 flares, 9 regions |
+  | 3 months (implemented) | 10 | 10,990 to 20,102 | 6 to 43; 6 of 10 under 25 | 2 to 14 | 12,798 rows, 6 flares, 2 regions |
+  | 6 months (implemented until 2026-12-09) | 5 | 23,788 to 36,327 | 25 to 83 | 9 to 24 | 23,788 rows, 25 flares, 9 regions |
   | 12 months | 3 (the newest a half-year: the data ends in February 2016) | 23,788 to 67,577 | 25 to 123 | 9 to 46 | as 6 months |
 
   - Three-month windows, newest first (start, training share, M or X rows, flares, flaring regions): 2015-12, 95.8%,
@@ -198,8 +207,8 @@ C: `TemporalSplits(window=3, ...)` with the ten newest quarterly cutoffs; D: `wi
 
   | | Option | What it does | Pro | Con |
   |---|---|---|---|---|
-  | A | 6 months, gap 24 h (implemented) | five half-year windows, September 2013 to February 2016 | 25 to 83 flares and 9 to 24 flaring regions per window; a half-yearly refit | 5 of the 9 windows the rules aim for; the refit check does not favour six months over three |
-  | B | 3 months, gap 24 h | ten quarterly windows, cutoffs 2015-12-01 back to 2013-09-01, training 50.3% to 95.8% | reaches the 9-window target; a quarterly refit, which the refit check shows costs nothing against six months; follows the cycle's decline in finer steps | the newest window rests on 2 regions and 6 flares, and 6 of 10 windows hold under 25 flares, so a window's score turns on a few regions |
+  | A | 6 months, gap 24 h (implemented until 2026-12-09) | five half-year windows, September 2013 to February 2016 | 25 to 83 flares and 9 to 24 flaring regions per window; a half-yearly refit | 5 of the 9 windows the rules aim for; the refit check does not favour six months over three |
+  | B | 3 months, gap 24 h (implemented) | ten quarterly windows, cutoffs 2015-12-01 back to 2013-09-01, training 50.3% to 95.8% | reaches the 9-window target; a quarterly refit, which the refit check shows costs nothing against six months; follows the cycle's decline in finer steps | the newest window rests on 2 regions and 6 flares, and 6 of 10 windows hold under 25 flares, so a window's score turns on a few regions |
   | C | 1 month, gap 24 h | thirty monthly windows | the cadence that best serves the date input | a month without M or X rows; 12 of 30 months under 5 flares, 6 with one flaring region |
   | D | 12 months, gap 24 h | two years and the final half-year | 100 to 123 flares in the full years | 3 of 9 windows; a yearly refit; the newest window is not a year |
 
@@ -219,6 +228,48 @@ Evidence: the run folder (`refit.py`, the logs of 2026-12-09).
   label's delay.
 [^h2]: **SPLIT-15**: the count aims at the splits an IID split of the scored units would get (here 9); **SPLIT-14**
   (Must): every window trains on at least 50% of the rows and holds at least 33 scored units.
+
+**Andrej (2026-12-09, change):** Reply (B): 3 months, gap 24 h
+
+**Resolved (2026-12-09, Andrej):** B applied: ten three-month windows, cutoffs 2015-12-01 back to 2013-09-01, with the
+24-hour gap.
+
+* `dataset.py`: `TemporalSplits(window=3, unit="months", gap=24, gap_unit="hours")` with the ten quarterly cutoffs;
+  `splits_comment` (the refit check, the quarterly flares and flaring regions, the training shares),
+  `task_summary.split`, `fit_reason` and the metric reason's event rates (1.0% to 4.2%) rewritten; the helicity and
+  date notes measured again on the ten windows; the near-real-time comparison (issue 1), the sequence model (issue 6)
+  and the later-rows probe are dated as measured on the six-month windows used before 2026-12-09.
+* `dataset check`: 0 errors, 1 warning (`C_flares_12h = 0`, as before), 1 info; 309,907 rows, 128 features, 10
+  windows. The window-count warning cleared (10 windows against the 9 an IID split would get), so no warning needs
+  accepting. Task probe on log loss, mean of the ten windows: dummy 0.113, linear 0.060, random forest 0.060,
+  `TOTUSJH_last` 0.063, untuned LightGBM 0.093; every family beats the dummy on every window.
+* Baselines on the ten windows, set up as issue 2's (tuning on the training side's last six months, 3 seeds; all
+  features as shipped, the date included); log loss, ROC AUC in brackets:
+
+| Window | Training share | Test rows | M or X rate | Dummy | `TOTUSJH_last`, fitted alone | Logistic, tuned | LightGBM, tuned | LightGBM, default | CatBoost, default |
+|---|---|---|---|---|---|---|---|---|---|
+| 2015-12 | 95.8% | 12,798 | 1.0% | 0.0601 | 0.0267 (0.989) | 0.0241 (0.991) | 0.0257 (0.988) | 0.0283 (0.985) | 0.0376 (0.981) |
+| 2015-09 | 92.3% | 10,990 | 2.6% | 0.1230 | 0.0614 (0.970) | 0.0552 (0.974) | 0.0548 (0.974) | 0.0587 (0.973) | 0.0926 (0.969) |
+| 2015-06 | 87.6% | 14,413 | 2.2% | 0.1058 | 0.0485 (0.984) | 0.0452 (0.985) | 0.0449 (0.986) | 0.0665 (0.976) | 0.0855 (0.975) |
+| 2015-03 | 82.2% | 16,837 | 1.1% | 0.0642 | 0.0403 (0.960) | 0.0329 (0.972) | 0.0328 (0.974) | 0.0475 (0.966) | 0.0561 (0.966) |
+| 2014-12 | 75.7% | 20,102 | 2.3% | 0.1099 | 0.0519 (0.981) | 0.0531 (0.978) | 0.0680 (0.972) | 0.1118 (0.961) | 0.1190 (0.960) |
+| 2014-09 | 70.5% | 16,225 | 2.8% | 0.1289 | 0.0454 (0.987) | 0.0449 (0.985) | 0.0503 (0.983) | 0.0691 (0.969) | 0.0789 (0.973) |
+| 2014-06 | 65.6% | 15,140 | 1.7% | 0.0878 | 0.0644 (0.915) | 0.0559 (0.947) | 0.0587 (0.938) | 0.0761 (0.921) | 0.1067 (0.918) |
+| 2014-03 | 60.0% | 17,262 | 1.5% | 0.0804 | 0.0597 (0.918) | 0.0529 (0.942) | 0.0551 (0.947) | 0.0770 (0.931) | 0.0763 (0.938) |
+| 2013-12 | 54.9% | 15,913 | 4.1% | 0.1823 | 0.0959 (0.948) | 0.0886 (0.960) | 0.0840 (0.965) | 0.1354 (0.957) | 0.1494 (0.956) |
+| 2013-09 | 50.3% | 14,329 | 4.2% | 0.1902 | 0.0921 (0.967) | 0.0835 (0.976) | 0.1033 (0.984) | 0.1712 (0.976) | 0.1936 (0.977) |
+
+* `TOTUSJH_last` is the best single column on every training side (raw ROC AUC 0.915 to 0.989). Against it, the tuned
+  logistic regression is ahead on eight windows by 7% to 18% and within 0.0012 on 2014-09 (-0.0005) and 2014-12
+  (+0.0012); mean -0.0050, SD 0.0035 over the windows. The tuned LightGBM is ahead on seven and behind on 2014-12,
+  2013-09 and 2014-09 (by 31%, 12% and 11%; mean -0.0009, SD 0.0089); without the date it is ahead on eight (mean
+  -0.0048). Untuned LightGBM is behind on nine windows (by up to 115%), CatBoost on all ten (by 28% to 129%). Skill
+  against the dummy: the helicity 0.26 to 0.65, the tuned logistic regression 0.34 to 0.65.
+* With the date, the tuned LightGBM's log loss is higher on five windows (by 0.0018 to 0.025, 2013-09) and lower on
+  five (by at most 0.004). Untuned LightGBM without the date scores 0.617 on 2014-03 against 0.077 with it (its
+  other nine windows 0.028 to 0.124).
+* Issues 2, 6 and 7 keep their numbers, measured on the five six-month windows used before 2026-12-09; the table
+  above is the same comparison on the ten windows.
 
 **Issues for Andrej:**
 
@@ -278,6 +329,12 @@ Evidence: the run folder (`refit.py`, the logs of 2026-12-09).
      part that can be traced shows none" of a gain; each clause is "a case-by-case judgment of the curator, never a
      default".
 
+   **Andrej (2026-12-09, ok):** As implemented (A).
+
+   **Resolved (2026-12-09, Andrej):** A kept: the definitive SHARP series stays, under the "Potential leak, kept on
+   purpose" bullet with the near-real-time measurement, now dated as made on the six-month window from September 2014
+   (the windows used before 2026-12-09); `dataset.py` otherwise unchanged for it.
+
 2. **Ship over the helicity baseline after tuned runs?**
 
    * **Problem:**
@@ -320,7 +377,8 @@ Evidence: the run folder (`refit.py`, the logs of 2026-12-09).
 
    **Andrej (2026-12-09, change):** Option B: Tuned runs first.
 
-   **Resolved (2026-12-09, Andrej):** B applied: tuned runs on the five shipped windows, scored by log loss (issue 3).
+   **Resolved (2026-12-09, Andrej):** B applied: tuned runs on the five six-month windows used before 2026-12-09,
+   scored by log loss (issue 3); the same runs on the ten quarterly windows are in H's Resolved turn.
    * The single feature was chosen on each training side by ROC AUC: `TOTUSJH_last` on all five. Log loss needs a
      probability, so it is fitted by a logistic regression on its signed log; its raw ROC AUC is unchanged.
    * Tuning: 24 random LightGBM configurations and five logistic C values, chosen by log loss on the training side's
@@ -470,8 +528,8 @@ Evidence: the run folder (`refit.py`, the logs of 2026-12-09).
 
    **Andrej (2026-12-09, change):** Option B: Run one first.
 
-   **Resolved (2026-12-09, Andrej):** B done: a time-series model on the 60 steps, the five shipped windows, log loss
-   (issue 3).
+   **Resolved (2026-12-09, Andrej):** B done: a time-series model on the 60 steps, on the five six-month windows used
+   before 2026-12-09 (not run again on the ten quarterly windows), log loss (issue 3).
    * Both sides read only the 24 SHARP parameters (no flare history, no date), so the comparison is the series
      against its summary. Time series: a 1D convolutional network (three convolution layers of 64 channels, mean and
      max pooling plus the last step), inputs on a signed log scale, standardised on the training side, with a

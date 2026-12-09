@@ -114,7 +114,7 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
             "(`n_missing_steps`); and the date."
         ),
         split=(
-            "Later half-years: five test windows of six months, September 2013 to February 2016, each trained on every "
+            "Later quarters: ten test windows of three months, September 2013 to February 2016, each trained on every "
             "instance whose 24-hour outcome window closed before the test window starts."
         ),
         changes=(
@@ -124,7 +124,7 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
         ),
         fit="approximate",
         fit_reason=(
-            "The label is the flare the forecast is about and later half-years are scored on the past, but the "
+            "The label is the flare the forecast is about and later quarters are scored on the past, but the "
             "parameters come from the definitive SHARP series, reprocessed after the region has crossed the disk "
             "(final identity and calibration); a forecaster has only the near-real-time series."
         ),
@@ -189,19 +189,19 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
           release's -99999 for no reading is missing), and the region's angle from the disk centre at the window's
           end (`HC_ANGLE_last`). The paper counts them among its 51 flare-predictive parameters; all are known at the
           prediction point.
-        - Potential leak, kept on purpose: the parameters are read from the definitive SHARP series
-          (hmi.sharp_cea_720s; the paper: "we have used the definitive series ... The NRT series is useful for space
-          weather forecasting in an operational context"), which is "processed after observing a HARP for its entire
-          rotation". SHARP keywords use only the pixels inside the region's HARP and above the noise mask (Bobra et
-          al. 2014), so the size of the box adds nothing; the later reads are the region's identity after its whole
-          passage (regions that merge later can already be one HARP early on) and the final calibration. A forecaster
-          reads the near-real-time series `hmi.sharp_cea_720s_nrt`, archived at JSOC from 2012-09-14: it covers every
-          test window, not the training rows before it, and has no keywords for the six Lorentz-force parameters
-          (TOTFX/Y/Z, EPSX/Y/Z). Measured on the 2014-09 window, a regularised LightGBM trained on the definitive rows
-          (3 seeds), on the 90% of test rows with at least 48 of 60 near-real-time steps: ROC AUC 0.969 on definitive
-          and 0.967 on near-real-time inputs (0.973 on the definitive series rebuilt the same way, the rebuild's own
-          error); `TOTUSJH_last` alone 0.982 and 0.957. Near-real-time values run about 20% higher (median ratio 1.20,
-          10th to 90th percentile 1.07 to 1.51), unevenly across regions.
+        - Potential leak, kept on purpose: the parameters are read from the definitive SHARP series (hmi.sharp_cea_720s;
+          the paper: "we have used the definitive series ... The NRT series is useful for space weather forecasting in
+          an operational context"), which is "processed after observing a HARP for its entire rotation". SHARP keywords
+          use only the pixels inside the region's HARP and above the noise mask (Bobra et al. 2014), so the size of the
+          box adds nothing; the later reads are the region's identity after its whole passage (regions that merge later
+          can already be one HARP early on) and the final calibration. A forecaster reads the near-real-time series
+          `hmi.sharp_cea_720s_nrt`, archived at JSOC from 2012-09-14: it covers every test window, not the training rows
+          before it, and has no keywords for the six Lorentz-force parameters (TOTFX/Y/Z, EPSX/Y/Z). Measured on the
+          six-month window from September 2014 (the windows used before 2026-12-09), a regularised LightGBM trained on
+          the definitive rows (3 seeds), on the 90% of test rows with at least 48 of 60 near-real-time steps: ROC AUC
+          0.969 on definitive and 0.967 on near-real-time inputs (0.973 on the definitive series rebuilt the same way,
+          the rebuild's own error); `TOTUSJH_last` alone 0.982 and 0.957. Near-real-time values run about 20% higher
+          (median ratio 1.20, 10th to 90th percentile 1.07 to 1.51), unevenly across regions.
         - Left out: the location and coordinate columns (LAT/LON bounds, CRVAL, CRLN/CRLT), the quality flags
           (QUALITY, XR_QUAL, IS_TMFI, SPEI), the location-matched flare twins (`*_LOC`) and the flare-label strings.
           `harp` (the region's number) and `partition` are identifiers; the date stays as `obs_end`.
@@ -217,37 +217,40 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
           score a test window of the use case's cadence (the decision table).
         - Protocol (LEAK-9): a region's later test rows carry its outcome in their flare counts and in `xr_max_12h`
           (the full-disk flux, the same for every row at one time), and a model that reads them lifts ROC AUC from
-          0.963 to 0.998. Each test row is predicted from the training rows and its own features only; no feature or
-          model step may read other test rows, and a method that does is called out and not benchmarked.
+          0.963 to 0.998 (the six-month windows used before 2026-12-09). Each test row is predicted from the training
+          rows and its own features only; no feature or model step may read other test rows, and a method that does is
+          called out and not benchmarked.
         - Note: one parameter nearly sets the ranking. The total unsigned current helicity at the window's end
-          (`TOTUSJH_last`), chosen on every training side as the best single column, scores ROC AUC 0.917 to 0.983
-          used as it is; fitted by a logistic regression on its log, it scores log loss 0.043 to 0.094 (dummy 0.083 to
-          0.188). Tuned on the training side's last six months (24 configurations, 3 seeds; measured 2026-12-09), a
-          logistic regression on all features lowers the log loss on four of five windows by 6% to 13% and ties on
-          2014-09 (+0.0004; mean -0.0045, SD 0.003 over the windows); a tuned LightGBM is ahead on three and behind
-          on 2014-09 and 2013-09 (by 10% and 13%). Untuned LightGBM and CatBoost are behind the helicity on every
-          window by log loss (by 3% to 103%): their probabilities do not follow the event rate's shift across the
-          cycle. On near-real-time inputs (2014-09 window, the leak note) the ROC AUC order flips: LightGBM 0.967, the
-          raw helicity 0.957. Most of the score ranks regions against each other (large, complex regions flare); among
-          the instances of the regions that flare in a window, LightGBM ranks the hours better than the helicity on
-          three of five windows and worse on two.
-        - Note: the series' summaries keep what a sequence model reads. On the 24 SHARP parameters alone (no flare
-          history, no date), a 1D convolutional network on the 60 steps (3 seeds, epochs chosen on the training side's
-          last six months) scores log loss 0.039, 0.040, 0.051, 0.056 and 0.101 (newest first) against 0.039, 0.041,
-          0.057, 0.060 and 0.089 for a regularised LightGBM on the 120 statistics: ahead on four windows, by 0.0001 to
-          0.0064, behind on 2013-09 by 0.011, a mean difference under 0.0001 (measured 2026-12-09). LightGBM on the 24
-          last values alone scores within 0.002 log loss and 0.005 ROC AUC of the 120 statistics on every window, and
-          the flare and X-ray history adds -0.001 to 0.004 ROC AUC (3 seeds per window).
+          (`TOTUSJH_last`), chosen on every training side as the best single column, scores ROC AUC 0.915 to 0.989
+          used as it is on the ten windows; fitted by a logistic regression on its log, it scores log loss 0.027 to
+          0.096 (dummy 0.060 to 0.190). Tuned on the training side's last six months (24 configurations, 3 seeds;
+          measured 2026-12-09 on the ten windows), a logistic regression on all features lowers the log loss on eight
+          windows by 7% to 18% and is within 0.0012 on 2014-09 and 2014-12 (mean -0.0050, SD 0.0035 over the
+          windows); a tuned LightGBM is ahead on seven and behind on 2014-12, 2013-09 and 2014-09 (by 31%, 12% and
+          11%). Untuned LightGBM is behind the helicity on nine windows (by up to 115%) and CatBoost on all ten (by
+          28% to 129%): their probabilities do not follow the event rate's shift across the cycle. On near-real-time
+          inputs (the leak note) the ROC AUC order flips: LightGBM 0.967, the raw helicity 0.957. Most of the score
+          ranks regions against each other (large, complex regions flare); among the instances of the regions that
+          flare in a window, LightGBM ranked the hours better than the helicity on three of the five six-month windows
+          used before 2026-12-09 and worse on two.
+        - Note: the series' summaries keep what a sequence model reads. On the five six-month windows used before
+          2026-12-09 and the 24 SHARP parameters alone (no flare history, no date), a 1D convolutional network on the 60
+          steps (3 seeds, epochs chosen on the training side's last six months) scores log loss 0.039, 0.040, 0.051,
+          0.056 and 0.101 (newest first) against 0.039, 0.041, 0.057, 0.060 and 0.089 for a regularised LightGBM on the
+          120 statistics: ahead on four windows, by 0.0001 to 0.0064, behind on 2013-09 by 0.011, a mean difference
+          under 0.0001. LightGBM on the 24 last values alone scores within 0.002 log loss and 0.005 ROC AUC of the 120
+          statistics on every window, and the flare and X-ray history adds -0.001 to 0.004 ROC AUC (3 seeds per window).
         - Note: `C_flares_12h = 0` holds 92% of the rows at 0.5% M or X against 2.0% overall: a region without a recent
           C flare rarely produces a major one, an expected effect of a feature known at the prediction point. The
           number format of the values alone scores ROC AUC 0.949 because it follows their size (the totals of large
           regions), not a recording difference between the classes.
         - Note: the date `obs_end` is a model input, as the framework makes a time column of the prediction point.
           A forecaster would not give a flare model the calendar date: the solar cycle is not monotone and every test
-          window lies past the training dates. With the date, LightGBM loses up to 0.012 ROC AUC (2014-03 window,
-          about 0 on the others) and has a lower Brier skill score on all five windows, by up to 0.21 (2013-09); a
-          tuned LightGBM has a higher log loss with the date on all five windows, by 0.0005 to 0.023 (2013-09), and
-          a LightGBM refit monthly has a 10% higher log loss over the five windows with the date than without it.
+          window lies past the training dates. On the ten windows a tuned LightGBM has a higher log loss with the
+          date on five, by 0.0018 to 0.025 (2013-09), and a lower one on the other five by at most 0.004 (mean 0.0578
+          against 0.0539); a LightGBM refit monthly from September 2013 to February 2016 has a 10% higher log loss
+          with the date than without it. On the six-month windows used before 2026-12-09, LightGBM lost up to 0.012
+          ROC AUC with the date and had a lower Brier skill score on all five, by up to 0.21 (2013-09).
         - Files not read: `SWAN.tar.gz` holds the per-region series the instances were cut from (the same data);
           `addenda.tar.gz` the flare catalogues and GOES flux used to label them (no new rows).
     """
@@ -262,8 +265,8 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
             "reports TSS and HSS2 of hard labels without a fixed threshold, and the field reports several, so the "
             "threshold metrics are rejected (MET-6). Operational flare forecasts are issued and verified as "
             "probabilities (Brier skill score and reliability; Barnes et al. 2016, Leka et al. 2019), and the M or X "
-            "rate moves from 1.6% to 4.2% across the test windows with the solar cycle, so calibration is what the "
-            "forecast's users act on. ROC AUC, the binary fallback, sits at 0.92 to 0.98 for every method, a single "
+            "rate moves from 1.0% to 4.2% across the test windows with the solar cycle, so calibration is what the "
+            "forecast's users act on. ROC AUC, the binary fallback, sits at 0.92 to 0.99 for every method, a single "
             "raw parameter included, and leaves calibration unscored; log loss of M or X against the rest scores the "
             "probabilities."
         ),
@@ -272,11 +275,22 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
     temporal = Temporal(
         on="obs_end",
         splits=TemporalSplits(
-            window=6,
+            window=3,
             unit="months",
             gap=24,
             gap_unit="hours",
-            cutoffs=("2015-09-01", "2015-03-01", "2014-09-01", "2014-03-01", "2013-09-01"),
+            cutoffs=(
+                "2015-12-01",
+                "2015-09-01",
+                "2015-06-01",
+                "2015-03-01",
+                "2014-12-01",
+                "2014-09-01",
+                "2014-06-01",
+                "2014-03-01",
+                "2013-12-01",
+                "2013-09-01",
+            ),
         ),
     )
     split_leaf = "L-ORDER.windows"
@@ -284,21 +298,24 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
         Leaf L-ORDER.windows: a panel of active regions on one calendar, and the forecast centre predicts the next
         hours of the regions on the disk now, both regions it has watched and new ones. The gap of 24 hours: an
         instance's label is the largest flare in the 24 hours after its observation window, so the last day before a
-        window still has open labels at its start. The source fixes no refit cadence; six months is our proposal for
-        the curator's sign-off: the windows hold 9, 12, 17, 23 and 24 flaring regions with 25, 39, 61, 40 and 83 M or X flares (newest first; each flare
-        labels about 15 consecutive hourly rows), where shorter windows would leave a score to a
-        handful of regions, and they follow the decline of the solar cycle from its 2014 maximum. Windows are
-        calendar cuts, not the source's five partitions, which assign whole regions to one partition but overlap in
-        time at their edges and would leave the newest test period
-        (partition 5, March 2015 to August 2018) mostly, by calendar span, to the thin release after February 2016
-        (28% of its rows, 3 of its 23 flaring regions). A region that
-        crosses a cut has its earlier instances in training, as the forecaster has seen them; its later instances are
-        tested. The windows train on 92%, 82%, 71%, 60% and 50.3% of the rows. Five of the nine windows an IID split
-        of 309,907 rows would get: a sixth window of six months (March to August 2013) would train on 40% of the
-        rows, and shorter windows would hold under ten flaring regions in the newest ones. Protocol (LEAK-9): each
-        test row is predicted from the training rows and its own features only; a method that reads other test rows
-        (a region's later rows hold its outcome in their flare counts and in `xr_max_12h`) is called out and not
-        benchmarked.
+        window still has open labels at its start. The source fixes no refit cadence; three months is the curator's
+        choice (2026-12-09) after a refit check: a LightGBM refit at every month start from September 2013 to
+        February 2016, without the date, scores the same pooled log loss for refits every 1, 3, 6 or 12 months (0.0565
+        to 0.0568) and a model 12 months old scores as a fresh one, so the cadence is set by what the windows can
+        score. The ten quarterly windows hold 2, 7, 6, 6, 9, 9, 9, 14, 13 and 11 flaring regions with 6, 19, 21, 18,
+        27, 35, 18, 22, 43 and 40 M or X flares (newest first; each flare labels about 15 consecutive hourly rows):
+        the newest window rests on 2 regions and 6 flares and six of the ten hold under 25 flares, so a window's score
+        turns on a few regions; the windows follow the decline of the solar cycle from its 2014 maximum (4.2% M or X
+        rows in the oldest window, 1.0% in the newest). Windows are calendar cuts, not the source's five partitions,
+        which assign whole regions to one partition but overlap in time at their edges and would leave the newest
+        test period (partition 5, March 2015 to August 2018) mostly, by calendar span, to the thin release after
+        February 2016 (28% of its rows, 3 of its 23 flaring regions). A region that crosses a cut has its earlier
+        instances in training, as the forecaster has seen them; its later instances are tested. The windows train on
+        95.8%, 92.3%, 87.6%, 82.2%, 75.7%, 70.5%, 65.6%, 60.0%, 54.9% and 50.3% of the rows: ten windows against the
+        nine an IID split of 309,907 rows would get, and a window before September 2013 would train on under half of
+        the rows. Protocol (LEAK-9): each test row is predicted from the training rows and its own features only; a
+        method that reads other test rows (a region's later rows hold its outcome in their flare counts and in
+        `xr_max_12h`) is called out and not benchmarked.
     """
 
     prepared_raw_files = (PREPARED_FILE,)
