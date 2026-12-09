@@ -219,7 +219,7 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
             """,
         ),
     )
-    split_leaf = "L-PLACE.random"
+    split_leaf = "L-PLACE.sets"
     time_basis = TimeBasis(
         "UnseenGroup",
         """

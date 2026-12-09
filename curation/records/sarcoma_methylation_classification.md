@@ -74,6 +74,8 @@ CC (2026-12-04, Andrej): the split holds out referring centres: the 29 centres a
 
 CC (2026-12-04, Andrej): the split's declared basis is a tumour from a centre the classifier was not built from (`UnseenGroup`), and the use case says so; the walk's leaf, a random split forced from the centre, is listed as a departure in the split tree (review issue 6, change, c).
 
+CC (2026-12-09, Andrej): the split's leaf is the split tree's place-set leaf (`L-PLACE.sets`: fixed sets of places held out, a fixed reference always trains), added for this design and shared by the three methylation and expression tumour-type datasets with held-out place sets; it replaces the departure listed before.
+
 CC (2026-12-07, Andrej): `Selection Bias` is added: the reference cases are resolved diagnoses chosen to define the classes, while the use case's hard cases (no class reached, histology revised) are in the validation series only (review issue 7, b).
 
 CC (2026-12-07, Andrej): `manifestation` (primary, recurrence or metastasis) is dropped: the source leaves it blank for every control, which a sample sent for typing would not carry; the inputs are the betas, `site` and `site_tissue` (review issue 8, change, b).
@@ -247,6 +249,8 @@ CC (2026-12-07, Andrej): `manifestation` (primary, recurrence or metastasis) is 
 
    **Notes for the AI:** decide together with `tcga_pancancer_tumor_type` issue 1; on b, filter to `platform == "EPIC"` in `_clean` and recount the diagnoses; on c, add `raw["platform"]` as a categorical column. Re-run `dataset check` and the leak probes on the reduced view.
 
+   **Note (AI, 2026-12-09):** under the route rule set on 2026-12-09 (a batch route that follows the classes is kept with the marker when no shortcut is measured, removed when models use it, and a small shortcut is the curator's call per dataset), the array type is a small shortcut: EPIC tumours of the two-array diagnoses put 0.042 of their probability on EPIC-only diagnoses against 0.012 for 450k tumours. It is a call for this dataset, not one the rule makes. **Recommendation:** a (keep with the marker): the shortcut moves probability, not the call, and the alternative (EPIC only) loses 45% of the tumours and the 450k-only diagnoses. **Decision:** a, b or c?
+
    [^leak]: **LEAK-39** and **LEAK-15** (Must when strong; amended 2026-10-27, Andrej, on gallstone_disease): a
      recording artefact tied to the class is fixed or kept by its measured size; a kept one carries the marker.
 
@@ -319,6 +323,8 @@ CC (2026-12-07, Andrej): `manifestation` (primary, recurrence or metastasis) is 
    **Notes for the AI:** on b, set `split_leaf = "L-PLACE.random"`, keep the `Timeless` time basis and add `group_basis = GroupBasis(...)` (imported from `data_foundry.definition`) naming the referring centre (`Supplier`, 29 centres and studies), why it cannot be held out (about 43 test tumours per fold whose diagnosis has no training tumour) and the overlap left; re-run the split tests.
 
    **Resolved (2026-12-04, Andrej):** c, following issue 2's d. dataset.py: `TimeBasis("UnseenGroup", ...)` names a tumour from a centre the classifier was not built from as the use, the held-out centre sets as its test, and what stays untested (the 17 single-centre diagnoses on a new centre, a later array); `split_leaf = "L-PLACE.random"`: the 29 centres fail the enough-groups check (17 diagnoses come from one centre) and each patient has one tumour, so the walk ends at a random split forced from the centre; the shipped split is listed in the split tree's table of definitions that ship another split. The use case names a centre whose tumours the classifier was not built from, as the source's upload service receives them.
+
+   **Updated (AI, 2026-12-09):** `split_leaf = "L-PLACE.sets"`, the leaf the split tree now has for held-out place sets with a fixed reference (Andrej, 2026-12-09); the departure row is removed, nothing else changes.
 
    [^leaf]: **SPLIT-34** (rule 5: patient data without dates is experimental results when a tumour's type is measured on banked specimens) and **SPLIT-36** (the split decision tree, walked from the collection type).
    [^place]: **SPLIT-35**: when the use case holds out a group the split cannot key or hold out, the split is random with `ForcedIIDFromGrouped` and a group basis that names the group and the overlap left.

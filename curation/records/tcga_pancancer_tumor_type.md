@@ -526,6 +526,8 @@ decision is about. Priority 3: gap +, use case 0, source +, shape +, risk -.
 
    **Notes for the AI:** on a, add the sentence and this issue's numbers to the route bullet of the curation notes. On b, the read layout comes from the GDC read-group metadata (as issue 8); drop the single-end files in `selected_files`, add a drop bullet and a decision-table row, update the counts and `task_summary`, re-run `dataset check` and the task probe.
 
+   **Note (AI, 2026-12-09):** under the route rule set on 2026-12-09 (kept with the marker when no shortcut is measured, removed when models use it, a small shortcut the curator's call per dataset), the single-end route is a small shortcut: the route is recognised across classes, and without one class's single-end rows in training its recall falls by 0.01 to 0.04, the lost colorectal tumours going to the endometrial class. It is a call for this dataset. **Recommendation:** a (keep with the note): the two classes are no tissue neighbours, and dropping the route takes 67% of the endometrial and 42% of the colorectal tumours. **Decision:** a or b?
+
    [^e9]: **LEAK-13** (Must): class-specific recording conventions are harmonised; first measure how much the fix removes.
 
 10. **Keep the plates and the other 50 bp batches (lung squamous, breast) with a note?**
@@ -571,6 +573,8 @@ decision is about. Priority 3: gap +, use case 0, source +, shape +, risk -.
     **Notes for the AI:** vial, analyte and the number of read groups per file were checked too and are tied to no class (no note needed). On a, add the numbers of this issue to the plate bullet of the curation notes and to the splits comment (no code change). On b, drop the projects held on one plate in `selected_files` (counted on the shipped rows), update the class count, `task_summary`, the decision tables and the splits comment, re-run `dataset check` and the task probe. On c, a plate group column instead of `site_group`, which the site split rules out; it would need issue 3 reopened.
 
     **Note (AI, 2026-12-07):** after issues 7 c and 8 c, 7,846 rows ship (the counts above are on 8,596): 111 of the 198 plates hold one type (3,336 rows, 43%), and 92 to 100% of a test fold's tumours share a plate with training.
+
+    **Note (AI, 2026-12-09):** under the route rule set on 2026-12-09 (kept with the marker when no shortcut is measured, removed when models use it, a small shortcut the curator's call per dataset), the two parts fall differently. The 50 bp batches of the lung squamous and breast tumours show no shortcut (training without them moves their recall by at most 0.03, in either direction), so the rule keeps them with the marker. The plates are a small shortcut: the type call's errors do not follow plates (p 0.31 and 0.27 against permuted plates), but removing the training rows that share a test row's plate raises log loss by about 0.016; that part is a call for this dataset. **Recommendation:** a (keep with the note). **Decision:** a, b or c?
 
     [^p10]: **LEAK-13** (Must): class-specific recording conventions are harmonised; first measure how much the fix removes. **SPLIT-29** (Must): an IID split is wrong when many rows share an entity that new data would not have and the entity carries the label.
 
