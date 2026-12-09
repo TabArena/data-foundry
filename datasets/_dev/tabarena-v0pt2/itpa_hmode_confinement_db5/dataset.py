@@ -14,15 +14,15 @@ from data_foundry.definition import (
     Metric,
     Source,
     SplitPlan,
-    Splits,
     TaskSummary,
     TimeBasis,
 )
 
-# The device folds: 3 repeats x 3 folds, JET and ASDEX Upgrade never in one test fold.
-N_REPEATS = 3
-N_FOLDS = 3
-LARGE_DEVICES = ("JET", "AUG")
+# The splits (curator's decision, 2026-12-09): JET and ASDEX Upgrade train in every split and are never tested; each
+# other machine is held out once with all its discharges, the four smallest (39 rows together) pooled into one test
+# group so that every test holds 33 rows or more. 1 repeat x 8 splits.
+ALWAYS_TRAINED_DEVICES = ("JET", "AUG")
+POOLED_SMALL_DEVICES = ("COMPASS", "TCV", "TDEV", "TFTR")
 
 # Spherical tokamaks: left out, as in the source's analyses ("Spherical tokamaks are excluded owing to their distinct
 # transport physics", Hall et al. 2026).
@@ -124,9 +124,10 @@ class ItpaHmodeConfinementDb5(AbstractCuratedDataset):
             "database (IPB98(y,2), ITPA20) are outside information: they were fitted on the held-out devices too."
         ),
         split=(
-            "Whole tokamaks are held out with all their discharges, so the test data stands for a machine the model "
-            "has never seen. JET (44% of the rows) and ASDEX Upgrade (35%) are never tested together, so every "
-            "split trains on at least one of the two large machines, as a design projection does."
+            "JET (44% of the rows) and ASDEX Upgrade (35%) train in every split and are never tested, as every "
+            "design projection is fitted with both; each of the other 11 tokamaks is held out once with all its "
+            "discharges, the four smallest (39 rows together) as one test group, so a test stands for a machine the "
+            "model has never seen."
         ),
         changes=(
             "We keep only the engineering and operating parameters as features, drop every quantity measured in the "
@@ -136,7 +137,8 @@ class ItpaHmodeConfinementDb5(AbstractCuratedDataset):
         fit="approximate",
         fit_reason=(
             "A held-out tokamak is the field's question, but a planned machine (ITER) lies outside the range of all "
-            "13 devices, and 13 uneven groups give few, noisy test folds."
+            "13 devices: only JT-60U's test is larger than every training machine, and the two large machines are "
+            "never tested."
         ),
     )
 
@@ -188,20 +190,20 @@ class ItpaHmodeConfinementDb5(AbstractCuratedDataset):
         - Dropped as outcomes of the discharge a design does not know: temperatures (`TEV`, `TE0`, `TE0TSC`, `TIV`, `TI0`, `TICX0`), profile and edge densities (`NEV`, `NE0`, `NE0TSC`, `NESEP`, `NESOL`, `DNELDT`, `NELFORM`), radiated power `PRAD`, effective charge (`ZEFF`, `ZEFFNEO`), loop voltage `VSURF` and what is computed from it (`TAUCR`), alpha power `PALPHA`, D-alpha emission (`DALFMP`, `DALFDV`), ELM type and statistics (`ELMTYPE`, `ELMFREQ`, `ELMMAX`, `ELMDUR`, `ELMINT`), the internal transport barrier flags (`ITB`, `ITBTYPE`), `PHASE` and `HYBRID` (the ELM regime and the improved-H label as observed, like `ELMTYPE`; `PHASE` still selects the rows), rotation (`VTOR0` and the empty rotation columns), the transition times (`OLTIME`, `LHTIME`) and the derived inversion radius `RHOINV`. `Q95` goes with them: it comes from the equilibrium fit, which also gives the dropped beta; on ASDEX the codebook multiplies it by (1 + 0.5 `BEILI2`^2), and within a device log(`Q95` / the cylindrical q from `IP`, `BT`, `AMIN`, `RGEO`, `KAPPA`) correlates 0.49 with `BEILI2`. Neither IPB98(y,2) nor ITPA20 uses it, and the design's current, field and shape stay. Cost of the drop (LightGBM on the shipped features, 9 splits of the random device folds used before 2026-12-09, mean of 3 seeds, seed sd about 0.015): 0.546 and 0.549 without `Q95` in two runs, 0.539 with it.
         - Dropped as identifiers, provenance or selection flags: `TOK_ID` (the device is the group column), `DIVNAME` (a device's own name for its divertor era), `LCUPDATE`, `DATE`, `SHOT`, `TIME`, `TIME_ID`, `T1`, `T2`, `TPI` (ASDEX only), `ISEQ` (a device's scan label), the beam source codes `BSOURCE`, `BSOURCE2`, the TRANSP torques `TORQBM`, `TORQIN` and `SPIN` (mostly missing), and every standard-set flag (`STANDARD`, `SELDB*`, `IAEA92`, `DB2P5`, `DB2P8`, `DB3IS`, `DB3V5`, `IAE2000N`, `IAE2000X`, `HMWS2003`, `IAE2004S`, `IAE2004I`, `DB3DONLY`, `HMWS2005`, `OJK2006`, `STDDB4V5`, `AAREA`, `STD3`); the empty columns (`FBS`, `RHOQ2`, `WROT`, the main-species rotation, `PMAIN`, `PDIV`, `GP_MAIN`, `GP_DIV`) go with them.
         - Kept as the design's parameters: current, field and the drift direction; line-averaged density and fuelling; fuel and beam gases; size and shape; the heating powers, beam energy, co-injected fraction and torque; configuration, wall, divertor and limiter materials, wall conditioning (`EVAP`), pellets and gas puffing, the heating schemes.
-        - Added: `P_loss_planned`, the planned loss power `POHM + PNBI + PICRH + PECRH - PFLOSS` (a missing part counts as 0; none is missing or non-positive in the shipped rows), the scaling laws' power without the dW/dt measured in the discharge. Gain of the realised `PLTH` (RMSE of ln tau, 9 shipped splits): least squares on the eight scaling logs 0.275 with `PLTH`, 0.296 with the planned power, 0.361 with no power; LightGBM on the other shipped features with each 0.607, 0.608 and 0.610 (mean of 3 seeds, seed sd 0.013 to 0.018). The gain is the old ASDEX's dW/dt (|dW/dt| / `PLTH` median 13% there, under 1% on JET and ASDEX Upgrade).
+        - Added: `P_loss_planned`, the planned loss power `POHM + PNBI + PICRH + PECRH - PFLOSS` (a missing part counts as 0; none is missing or non-positive in the shipped rows), the scaling laws' power without the dW/dt measured in the discharge. Gain of the realised `PLTH` (RMSE of ln tau, the 8 shipped splits): least squares on the eight scaling logs 0.339 with `PLTH`, 0.385 with the planned power, 0.379 with no power; LightGBM on the other shipped features with each 0.432, 0.425 and 0.403 (mean of 3 seeds, seed sd 0.013 to 0.017). The least-squares gain is largest on the old ASDEX (0.490 with `PLTH` against 0.596 held out), where it is the dW/dt (|dW/dt| / `PLTH` median 13% there, under 1% on JET and ASDEX Upgrade).
         - `PHASE` with the scaling logs (and `PLTH`) lowered the least-squares RMSE from 0.309 to 0.274 (LightGBM 0.549 with it, 0.550 without; all measured on the random device folds used before 2026-12-09); it is dropped as an outcome, the regime the rows are restricted to is the design's.
         - `IP` and `BT` ship as magnitudes: their signs are each device's orientation convention (the codebook: "CMOD: Normally negative IP values", "AUG: Normally negative BT values"), not physics; `IGRADB` keeps the drift direction relative to the X-point.
         - `FUELRATE` holds blanks for missing values in the release; they are read as missing. `NEL` is stored as integers in m^-3.
         - Sentinels for missing values are read as missing: `INDENT` = -9,999,999 and `XPLIM` = -9.999e-09 (the same 825 JET rows), `ENBI` = -9.999e-09 (35 ASDEX Upgrade rows), `FUELRATE` = -9.999e-09 (3 ASDEX Upgrade rows).
-        - Note: the held-out devices ask for extrapolation in size, which tree models do not do. On the 9 shipped splits (RMSE of ln tau, lower is better, untuned): the training mean 1.09, LightGBM on all features 0.61, ordinary least squares on the logs of the eight IPB98(y,2) inputs (current, field, density, planned loss power, major radius, elongation, inverse aspect ratio, mass) 0.30. With JET in the test fold (3 of 9 splits, ASDEX Upgrade in training) LightGBM scores 1.03 to 1.12, the least-squares fit 0.24 to 0.31; with ASDEX Upgrade in test LightGBM scores 0.28 to 0.43. Random rows instead of devices: LightGBM 0.12.
-        - Note: the published IPB98(y,2) and ITPA20 formulas score 0.25 and 0.24 with the planned loss power on the 9 shipped splits, but they are no reference rule for this task: IPB98(y,2) was fitted on 1,325 of the shipped rows (11 of the 13 devices), ITPA20 on DB5.2.3 itself. The same least-squares fit on all rows, test devices included, scores 0.237 against 0.296 fitted per split, so the formulas win by having seen the test devices.
+        - Note: a held-out device can ask for extrapolation in size, which tree models do not do. On the 8 shipped splits (RMSE of ln tau, lower is better, untuned): the training mean 1.10, LightGBM on all features 0.42, ordinary least squares on the logs of the eight IPB98(y,2) inputs (current, field, density, planned loss power, major radius, elongation, inverse aspect ratio, mass) 0.38; per test group LightGBM 0.25 (JT-60U, the one machine larger than JET) to 0.94 (the four smallest pooled), least squares 0.12 (C-Mod) to 0.76 (the four smallest pooled), least squares ahead on 4 of 8. On the 3 x 3 device folds used until 2026-12-09, with JET in the test fold (ASDEX Upgrade in training) LightGBM scored 1.03 to 1.12, the least-squares fit 0.24 to 0.31. Random rows instead of devices: LightGBM 0.12.
+        - Note: the published IPB98(y,2) and ITPA20 formulas score 0.27 and 0.28 with the planned loss power on the 8 shipped splits, but they are no reference rule for this task: IPB98(y,2) was fitted on 1,325 of the shipped rows (11 of the 13 devices), ITPA20 on DB5.2.3 itself. The same least-squares fit on all rows, test devices included, scores 0.286 against 0.385 fitted per split, so the formulas win by having seen the test devices.
     """
     split_leaf = "L-PLACE.groups"
     time_basis = TimeBasis(
         "UnseenGroup",
         """
-        the use case is a tokamak the data does not contain, so the split holds out whole devices (13) with all
-        their discharges; each row is a steady time slice whose engineering parameters were set before the shot.
+        the use case is a tokamak the data does not contain, so the split holds out whole devices with all their
+        discharges (11 of the 13 tested; JET and ASDEX Upgrade always train, as in every projection); each row is a steady time slice whose engineering parameters were set before the shot.
         Not tested: a later period on the same machines, and extrapolation in size beyond JET to ITER.
         """,
     )
@@ -227,45 +229,48 @@ class ItpaHmodeConfinementDb5(AbstractCuratedDataset):
 
     # Splits
     splits_comment = """
-        Every test fold holds tokamaks the model has not seen. The 13 devices are very uneven (JET 2,652 rows, ASDEX Upgrade 2,133, then 431 and fewer down to TFTR's 2), so the three folds differ widely in size. JET and ASDEX Upgrade are never in one test fold (the curator's choice, 2026-12-09): random device folds put both in the test fold of 2 of 9 splits, which then trained on 19% and 20% of the rows with no large machine, harsher than any design projection. Rule, per repeat (seed 4267 + repeat): JET and ASDEX Upgrade go to two different folds drawn at random, and the other 11 devices, largest first, are dealt in rounds of three, one to each fold in a random order per round. Each repeat holds JET out once; the 9 training sides are all different. The three splits with JET in test train on 46.9% to 47.5% of the rows, the three with ASDEX Upgrade on 55.6% to 56.2%, the three with neither on 96.6% to 96.9%; a test fold holds 3 to 5 devices and 185 to 3,193 rows. The database release (DB2, DB3/4, DB5) was weighed as a temporal key and not taken: the use case is a new machine, not a later campaign on the same ones.
+        Every test holds tokamaks the model has not seen (the curator's design, 2026-12-09). JET (2,652 rows) and ASDEX Upgrade (2,133) train in every split and are never tested: every projection of a planned machine (ITER, SPARC) is fitted with both in its data. Each of the other machines is held out alone, largest first: ASDEX 431 rows, D3D 388, JT-60U 100, PDX 97, JFT-2M 70, PBX-M 59, C-Mod 45; COMPASS (16), TCV (11), TdeV (10) and TFTR (2) are pooled into one test group of 39 rows, so every test holds 33 rows or more. 1 repeat x 8 splits, each training on 92.8% to 99.4% of the rows; the 8 training sides all differ. 4,785 rows (79.6%) are never scored. The 3 x 3 device folds used until 2026-12-09 (JET and ASDEX Upgrade in different folds) tested 185 to 3,193 rows and trained on 46.9% with JET held out. Not tested: a machine as large as JET or ASDEX Upgrade held out, and extrapolation in size beyond the training machines except JT-60U (major radius 3.26 m against JET's 2.91 m). The database release (DB2, DB3/4, DB5) was weighed as a temporal key and not taken: the use case is a new machine, not a later campaign on the same ones.
     """
     accepted_check_warnings = {
         "groups_test_groups_few": (
-            "Accepted (Andrej, 2026-12-09): the 13 tokamaks are every conventional device of the standard set, and "
-            "holding a whole machine out is the use case (a planned device has no rows). A test fold holds 3 to 5 "
-            "devices and 185 to 3,193 rows. The signal across devices is real (group probe, R^2 per row across "
-            "groups: linear 0.46, LightGBM 0.28, random forest 0.20; least squares on the eight scaling logs scores "
-            "an RMSE of 0.30 against 1.09 for the training mean)."
+            "Accepted (Andrej, 2026-12-09): each test holds one tokamak, or the four smallest pooled (39 rows); "
+            "holding a whole machine out is the use case (a planned device has no rows), and 11 of the 13 are "
+            "tested, 39 to 431 rows each. The signal across devices is real (group probe on these splits, R^2 per "
+            "row across groups: random forest 0.67, LightGBM 0.66, linear 0.40; least squares on the eight scaling "
+            "logs scores an RMSE of 0.38 against 1.10 for the training mean)."
         ),
         "groups_largest_share_high": (
             "Accepted (Andrej, 2026-12-09): JET is one real machine, the largest of the database, not a catch-all "
-            "value. It is never tested together with ASDEX Upgrade (35%), so its three test folds train on 47% of "
-            "the rows, ASDEX Upgrade among them."
+            "value. It trains in every split and is never tested, as in every design projection."
+        ),
+        "splits_rows_never_tested": (
+            "Accepted (Andrej, 2026-12-09): the 4,785 rows of JET and ASDEX Upgrade (79.6%) train in every split "
+            "and are never tested, because every projection of a planned machine is fitted with both. Held out, "
+            "JET was scored near the training mean by LightGBM: on the 3 x 3 folds used until 2026-12-09, 1.03 "
+            "to 1.12 RMSE of ln tau on JET's folds against 1.18 to 1.28 for the training mean."
+        ),
+        "splits_dimensions_off_protocol": (
+            "Accepted (Andrej, 2026-12-09): 1 x 8 instead of 3 x 3: one split per held-out tokamak (the four "
+            "smallest pooled), so a repeat would copy them; the 8 training sides differ, each 92.8% to 99.4% of "
+            "the rows. LightGBM's seed sd per split is 0.003 to 0.024 RMSE of ln tau, its spread across the test "
+            "groups 0.25 to 0.94."
         ),
     }
 
     def _make_splits(self, df: pd.DataFrame) -> SplitPlan:
-        # Per repeat (seed SPLIT_RANDOM_STATE + repeat): JET and ASDEX Upgrade go to two different folds drawn at
-        # random; the other 11 devices, largest first, are dealt in rounds of three, one to each fold in a random
-        # order per round, so each fold gets about a third of their rows and 3 or 4 of them.
-        devices = df["device"].astype(str).to_numpy()
-        sizes = pd.Series(devices).value_counts().sort_index(kind="stable").sort_values(ascending=False, kind="stable")
-        others = [device for device in sizes.index if device not in LARGE_DEVICES]
-        splits: Splits = {}
-        for repeat in range(N_REPEATS):
-            rng = np.random.default_rng(self.SPLIT_RANDOM_STATE + repeat)
-            fold_of = dict(zip(LARGE_DEVICES, rng.permutation(N_FOLDS)[:2].tolist(), strict=True))
-            for start in range(0, len(others), N_FOLDS):
-                chunk = others[start : start + N_FOLDS]
-                fold_of.update(zip(chunk, rng.permutation(N_FOLDS)[: len(chunk)].tolist(), strict=True))
-            folds = np.array([fold_of[device] for device in devices])
-            splits[repeat] = {
-                fold: (np.flatnonzero(folds != fold).tolist(), np.flatnonzero(folds == fold).tolist())
-                for fold in range(N_FOLDS)
-            }
-        train_sides = {tuple(train) for repeat in splits.values() for train, _test in repeat.values()}
-        assert len(train_sides) == N_REPEATS * N_FOLDS, "every split must train on its own set of devices"
-        return SplitPlan(splits=splits)
+        # One test group per split, largest first: each machine other than JET and ASDEX Upgrade alone, the four
+        # smallest machines together; the rest of the rows (JET and ASDEX Upgrade always among them) train.
+        devices = df["device"].astype(str)
+        sizes = devices.value_counts().sort_index(kind="stable").sort_values(ascending=False, kind="stable")
+        assert set(ALWAYS_TRAINED_DEVICES) | set(POOLED_SMALL_DEVICES) <= set(sizes.index)
+        singles = [d for d in sizes.index if d not in (*ALWAYS_TRAINED_DEVICES, *POOLED_SMALL_DEVICES)]
+        test_groups = [(device,) for device in singles] + [POOLED_SMALL_DEVICES]
+        folds = {}
+        for fold, group in enumerate(test_groups):
+            in_test = devices.isin(group).to_numpy()
+            folds[fold] = (np.flatnonzero(~in_test).tolist(), np.flatnonzero(in_test).tolist())
+        assert not devices.iloc[[i for _tr, te in folds.values() for i in te]].isin(ALWAYS_TRAINED_DEVICES).any()
+        return SplitPlan(splits={0: folds})
 
     def _load_raw(self, raw_dir: Path) -> pd.DataFrame:
         return pd.read_excel(raw_dir / "HDB5V2.3.xlsx", sheet_name="DB5V2.3")

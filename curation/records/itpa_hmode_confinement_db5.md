@@ -78,57 +78,63 @@ CC (2026-12-09, Andrej): issue 6, whole tokamaks held out, the time basis unchan
 
 **Assessment (AI, 2026-12-09):** answer to the curator's discuss mark on the declared split (test sizes too different; which split is most realistic for the use case), opened as issue 8; the split stays as implemented (issue 2 B) until it is decided, and the CC line of issue 2 that calls it checked is reopened by this mark. Measured (RMSE of ln tau, mean over splits; LightGBM 400 trees, mean of seeds 0-2; least squares on the eight IPB98(y,2) logs; training mean): implemented 3 x 3 folds 185 to 3,193 test rows, training 46.9% to 96.9%, 9 training sides, 0.296 / 0.606 / 1.092; one machine out, all 13: 2 to 2,652 rows, 55.9% to 99.97%, 13 sides, 0.387 / 0.427 / 1.171; one machine out, the 9 machines with 33 rows or more tested: 45 to 2,652 rows, 55.9% to 99.3%, 9 sides, 0.304 / 0.433 / 0.998; folds of equal size are not reachable with whole machines: the most even is JET, ASDEX Upgrade, the other 11 (2,652, 2,133, 1,229 rows; the next partitions move only TFTR's 2 rows), 0.292 / 0.704; each machine on the machines smaller than it by major radius (training 30% or more, TFTR's 2 rows not tested): 5 splits, 39.6% to 98.3%, 0.362 / 0.509; the implemented folds with each test device weighted equally: 0.453 / 0.543. Recommended: one machine out with the 9 machines of 33 rows or more tested.
 
+CC (2026-12-09, Andrej): the declared split (JET and ASDEX Upgrade always in training; leave one group out over the other 11 machines, the four smallest pooled; 8 splits) is checked, G (review issue 8): "Could the right split be to use always keep JET & ASDEX in train, while doing leave group out validation on the rest while grouping few row machines into one? Add this as an option and also go ahead with directly implementing it and writing a comment on the issue why we choose it". Every projection of a planned machine is fitted with JET and ASDEX Upgrade in its data, so they always train and the score comes from machines never seen (39 to 431 test rows, training 92.8% to 99.4%); it replaces the 3 x 3 folds of issue 2 B. The four warnings (`groups_test_groups_few`, `groups_largest_share_high`, `splits_rows_never_tested`, `splits_dimensions_off_protocol`) are accepted with this split.
+
+**Assessment (AI, 2026-12-09):** issue 8 G applied: `_make_splits` holds out, largest first, ASDEX (431 rows), D3D (388), JT60U (100), PDX (97), JFT2M (70), PBXM (59), CMOD (45) and COMPASS, TCV, TDEV and TFTR pooled (39), with JET and AUG in every training side; 1 x 8 splits, 8 distinct training sides, training 92.8% to 99.4%, 4,785 rows (79.6%) never tested. `dataset check`: 0 errors, 0 warnings (4 accepted), 6,014 rows, 56 features, 8 splits. RMSE of ln tau, mean over the 8 splits (before: the 3 x 3 folds of issue 2 B): training mean 1.103 (1.092), least squares on the eight IPB98(y,2) logs 0.385 (0.296), LightGBM 400 trees mean of seeds 0-2 0.425 (0.608, seed sd per split 0.003 to 0.024), published IPB98(y,2) / ITPA20 0.268 / 0.284 (0.247 / 0.240), least squares fitted on all rows 0.286 (0.237); least squares ahead on 4 of 8. Per test group least squares 0.120 (CMOD) to 0.756 (the four smallest), LightGBM 0.247 (JT60U) to 0.943 (the four smallest). With the four smallest always in training instead (7 splits, for comparison): 0.973 / 0.332 / 0.351. `PLTH` against the planned power on the 8 splits: least squares 0.339 / 0.385 (none 0.379), LightGBM 0.432 / 0.425 (none 0.403). Task probe on the 8 splits: LightGBM 0.427, random forest 0.432, linear 0.580, dummy 1.103, flags `no_spread` and `unstable`; group probe R^2 per row across groups: random forest 0.67, LightGBM 0.66, linear 0.40.
+
 ## Review
 
 **Outcome:** added. The PPPL release (CC BY 4.0, 2021) of the ITPA global H-mode confinement database DB5.2.3: 6,014
 steady time slices of ELMy H-mode discharges from 13 conventional tokamaks (the DB5 standard set without the spherical
 tokamaks), the natural log of the thermal energy confinement time as the target (the released `TAUTH`), 56 engineering
-and operating parameters as features, whole tokamaks held out (3 folds x 3 repeats, JET and ASDEX Upgrade never in one
-test fold), scored by RMSE on ln tau, the scale the scaling laws are fitted and quoted on. Issues 1-7 are decided
-(2026-12-01 and 2026-12-09): it ships with the released targets, the planned loss power, the selection as built, the
-`source` metric label, the time basis as it was and `Q95` dropped. The curator reopened the fold assignment on
-2026-12-09 (issue 8, open: which split is most realistic for a machine not yet built).
+and operating parameters as features, scored by RMSE on ln tau, the scale the scaling laws are fitted and quoted on.
+JET and ASDEX Upgrade train in every split and are never tested; each of the other 11 tokamaks is held out once, the
+four smallest pooled (1 x 8 splits, 39 to 431 test rows, training 92.8% to 99.4%). Issues 1-8 are decided (2026-12-01
+and 2026-12-09): it ships with the released targets, the planned loss power, the selection as built, the `source`
+metric label, the time basis as it was, `Q95` dropped and the split of issue 8 G, which replaced issue 2 B's 3 x 3
+folds.
 
 ```text
 Verdict: ship after changes (made).
 Validity: SEL-2 holds; USE-1 holds (fit approximate, as stated); USE-5: the released targets ship, ASDEX Upgrade's
   525 departing rows noted (issue 1, decided);
-  LEAK-41 triggered by `PLTH`, fixed (replaced by the planned loss power; its dW/dt part gains OLS 0.021);
+  LEAK-41 triggered by `PLTH`, fixed (replaced by the planned loss power; its dW/dt part gains OLS 0.046 on the 8 splits);
   LEAK-10 triggered by `PHASE` and `HYBRID`, fixed (dropped, as `ELMTYPE`); LEAK-10 weak for `Q95`, dropped (issue 7);
-  SPLIT-36 / SPLIT-4 hold (whole devices held out, issue 6); JET and ASDEX Upgrade in different test folds (issue 2).
-Value: TP-4 does not apply: IPB98(y,2) and ITPA20 were fitted on these devices (oracle OLS 0.237 vs 0.296 per split);
-  LightGBM beats the mean on 9 of 9 splits (skill +0.72); LightGBM R^2 0.98 on random-row folds against -0.22 on
-  device folds (mean over the 9 folds of each).
+  SPLIT-36 / SPLIT-4 hold (whole devices held out, issue 6); JET and ASDEX Upgrade always in training, the other 11
+  devices held out once, the four smallest pooled (issue 8 G); 4,785 rows never tested, accepted.
+Value: TP-4 does not apply: IPB98(y,2) and ITPA20 were fitted on these devices (oracle OLS 0.286 vs 0.385 per split);
+  LightGBM beats the training mean on 7 of 8 splits (not D3D: 0.465 against 0.428; the task probe's LightGBM on 8 of
+  8, skill +0.76); LightGBM R^2 0.98 on random-row folds against -1.98 on the 8 device splits (group probe).
 Quality: CLEAN-14 sentinels fixed; MET-2 wording fixed; EV-6 JET-fold sentence fixed.
-Weighed: real field task +, 13 uneven devices -, every split trains on 47% or more +.
-For the curator: issue 8 (the split: implemented 3 x 3 folds, one machine out, balanced or size-ordered folds).
+Weighed: real field task +, every split trains on 92.8% or more +, 80% of rows never scored -, 8 splits -.
+For the curator: nothing open.
 ```
 
-The shipped definition (RMSE of ln tau on the 9 shipped splits, untuned, lower is better; one run on 2026-12-09 on the
-folds of issue 2 B, LightGBM 400 trees the mean of seeds 0 to 2 with row and column subsampling, seed sd 0.013; the
-formulas and the least-squares fit are deterministic; the random-row line is 3 random-row folds; in brackets the
-random device folds used before 2026-12-09):
+The shipped definition (RMSE of ln tau on the 8 shipped splits, untuned, lower is better; one run on 2026-12-09 on the
+splits of issue 8 G, LightGBM 400 trees the mean of seeds 0 to 2 with row and column subsampling, seed sd 0.003 to
+0.024 per split; the formulas and the least-squares fit are deterministic; the random-row line is 3 random-row folds;
+in brackets the 3 x 3 folds of issue 2 B used until 2026-12-09):
 
 | Model | RMSE |
 |---|---|
-| training mean | 1.092 (1.078) |
-| least squares on the 8 IPB98(y,2) logs (current, field, density, planned loss power, major radius, elongation, inverse aspect ratio, mass) | 0.296 (0.350) |
-| LightGBM, all features | 0.608 (0.546) |
-| published IPB98(y,2) / ITPA20 formulas with the planned loss power (outside information, see the notes) | 0.247 / 0.240 (0.299 / 0.304) |
+| training mean | 1.103 (1.092) |
+| least squares on the 8 IPB98(y,2) logs (current, field, density, planned loss power, major radius, elongation, inverse aspect ratio, mass) | 0.385 (0.296) |
+| LightGBM, all features | 0.425 (0.608) |
+| published IPB98(y,2) / ITPA20 formulas with the planned loss power (outside information, see the notes) | 0.268 / 0.284 (0.247 / 0.240) |
 | LightGBM, random rows instead of devices (3 random-row folds) | 0.116 (0.116) |
 
-`dataset check` (2026-12-09, 56 features): 0 errors, 0 warnings, the 2 group warnings (`groups_test_groups_few`,
-`groups_largest_share_high`) accepted with issue 2. Probes after the changes of 2026-11-27: no exact feature copy across
-the split (0 of 18,042 test rows, summed over the 9 splits), best single feature `IP` (R^2 0.26 across devices), 1-NN
-R^2 -0.13 on the closest tenth (these three on the folds before 2026-12-09). Task probe on the 9 splits (2026-12-09):
-LightGBM 0.549, linear 0.555, random forest 0.578, dummy 1.092, flags `no_spread` and `unstable`. Group probe: R^2 per
-row across groups linear 0.46, LightGBM 0.28, random forest 0.20.
+`dataset check` (2026-12-09, 56 features): 0 errors, 0 warnings, 4 warnings accepted with issue 8 G
+(`groups_test_groups_few`, `groups_largest_share_high`, `splits_rows_never_tested`, `splits_dimensions_off_protocol`).
+Probes after the changes of 2026-11-27: no exact feature copy across the split (0 of 18,042 test rows, summed over the
+9 splits), best single feature `IP` (R^2 0.26 across devices), 1-NN R^2 -0.13 on the closest tenth (these three on the
+random device folds used before 2026-12-09). Task probe on the 8 splits (2026-12-09): LightGBM 0.427, random forest
+0.432, linear 0.580, dummy 1.103, flags `no_spread` and `unstable`. Group probe on the 8 splits: R^2 per row across
+groups random forest 0.67, LightGBM 0.66, linear 0.40.
 
-**Main points:** Issue 8 is open: the curator does not accept test folds of 185 to 3,193 rows and asks which split
-is most realistic for the use case. Issues 1-7 are decided. The released ASDEX Upgrade targets ship (1, A), JET and ASDEX Upgrade sit in
-different test folds (2, B, applied 2026-12-09), the planned loss power stays (3, A), the selection is kept with its
-anomaly noted (4, A), the metric keeps its `source` label (5, A), whole tokamaks stay held out with the time basis
-unchanged (6, A0), and `Q95` is dropped (7, B).
+**Main points:** Nothing is open. The released ASDEX Upgrade targets ship (1, A), the planned loss power stays (3, A),
+the selection is kept with its anomaly noted (4, A), the metric keeps its `source` label (5, A), whole tokamaks stay
+held out with the time basis unchanged (6, A0), `Q95` is dropped (7, B), and JET and ASDEX Upgrade train in every split
+while the other 11 tokamaks are held out once, the four smallest pooled (8, G; it replaced the 3 x 3 folds of 2, B).
 
 **Record judgment:** valid. The record fields agree with the definition. The collection-facts line of 2026-11-27 said
 "19 tokamaks"; that counts the release, and 13 ship: a correction line is added below it.
@@ -259,7 +265,7 @@ unchanged (6, A0), and `Q95` is dropped (7, B).
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
      | A | Random group folds (implemented until 2026-12-09) | 3 x 3 random device folds; `splits_comment` names the two splits on 19-20%; both warnings accepted | no custom code; the framework's assignment | two of nine scores come from training on a fifth of the rows, with no precedent |
-     | B | JET and ASDEX Upgrade apart (implemented) | a `_make_splits` override that never puts both in one test fold; each repeat holds JET out once; both warnings accepted | every split trains on about 44% or more; each split resembles a projection with a large machine in the fit | custom split code; the assignment is constrained, not random |
+     | B | JET and ASDEX Upgrade apart (implemented until 2026-12-09) | a `_make_splits` override that never puts both in one test fold; each repeat holds JET out once; both warnings accepted | every split trains on about 44% or more; each split resembles a projection with a large machine in the fit | custom split code; the assignment is constrained, not random |
      | C | Leave one device out | 13 folds, 1 repeat | each device tested once | folds of 2 to 16 rows dominate a per-split mean; JET alone sets a per-row one |
 
    * **Recommendation:** B: it removes the one departure from precedent at the cost of a small override, and the
@@ -307,6 +313,7 @@ unchanged (6, A0), and `Q95` is dropped (7, B).
 
    Least squares stays ahead of LightGBM. With JET in test and ASDEX Upgrade in training, LightGBM scores 1.03 to
    1.12, near the training mean of those splits (1.18 to 1.28); the old random folds had one such split (0/2, 1.135).
+   Issue 8 G replaced this split on 2026-12-09: JET and ASDEX Upgrade now train in every split and are never tested.
 
 3. **Replace `PLTH` by the planned loss power, or simply drop it?**
 
@@ -662,12 +669,13 @@ unchanged (6, A0), and `Q95` is dropped (7, B).
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | 3 x 3 folds, JET and ASDEX Upgrade apart (implemented) | issue 2 B as shipped | 9 training sides; JET always with ASDEX Upgrade in training | test folds of 185 to 3,193 rows; a fold mixes 3 to 5 machines, so a per-row RMSE counts JET's or ASDEX Upgrade's rows and hardly the small machines'; three splits train on 47% |
+     | A | 3 x 3 folds, JET and ASDEX Upgrade apart (implemented until 2026-12-09) | issue 2 B as shipped | 9 training sides; JET always with ASDEX Upgrade in training | test folds of 185 to 3,193 rows; a fold mixes 3 to 5 machines, so a per-row RMSE counts JET's or ASDEX Upgrade's rows and hardly the small machines'; three splits train on 47% |
      | B | One machine out, all 13 | 13 splits, one machine each, 1 repeat | each split is one projection with every other machine in training, as a design team has; each machine counts once in the mean; training 55.9% or more | four splits score 2 to 16 rows, and those small machines move the mean most (TCV 0.84); one group per test fold and 1 x 13 splits: the two check warnings to accept |
      | C | One machine out, the 9 machines with 33 rows or more tested | as B; TFTR, TdeV, TCV and COMPASS (39 rows) stay in every training side and are never scored | as B, and every test holds 45 rows or more (the least test window of the temporal rule, applied by its reason); 9 splits, the protocol's count for this size | test sizes still 45 to 2,652 rows, the size of each machine; 39 rows never scored; custom `_make_splits`; same warnings as B |
      | D | Most even folds | JET, ASDEX Upgrade, the other 11 | the most even sizes reachable (1,227 to 2,654) | one partition in substance (the repeats move TFTR's 2 rows), so 3 splits, not 9; the 11 small machines are scored together, trained on the two large ones |
      | E | Size order | each machine on the machines smaller than it; 5 splits | the projection's direction: train smaller, test larger | the middle of the order is a tie (1.64 to 1.68 m); only JET and JT-60U are real size steps; three splits under 50% (curator's exception); 5 splits; an order over groups the tree does not name |
      | F | A with machines weighted equally | the implemented folds; each test machine weighs 1 in its fold's RMSE | each machine counts alike within a fold | the folds stay 185 to 3,193 rows; a 2-row machine weighs as much as JET; the unit-weight rule's condition (repeats of one decision) does not hold |
+     | G | JET and ASDEX Upgrade always in training, one machine out over the rest (implemented) | 8 splits, 1 repeat: ASDEX, D3D, JT-60U, PDX, JFT-2M, PBX-M and C-Mod each alone, COMPASS, TCV, TdeV and TFTR pooled (39 rows); JET and ASDEX Upgrade train in every split | each split projects an unseen machine with both large machines in the fit, as every real projection is; tests of 39 to 431 rows; training 92.8% to 99.4%; 8 distinct training sides | 4,785 rows (79.6%) never scored; no machine of JET's or ASDEX Upgrade's size tested, only JT-60U beyond JET's major radius; 8 splits instead of 9; custom `_make_splits`; four check warnings to accept |
 
    * **Recommendation:** C. Each split is the use case's act: project one machine from all the others, which is what a
      design team holds. Each machine counts once in the mean, so the uneven sizes no longer mix inside a score; every
@@ -682,7 +690,9 @@ unchanged (6, A0), and `Q95` is dropped (7, B).
    model figure, then re-run `dataset check` and the task and group probes. On D, three folds per repeat with JET and
    ASDEX Upgrade each alone. On E, order by median `RGEO`, test from PBXM up without TFTR, and state the curator's
    exception for the three splits under 50%. On F, add a `device_weight` scoring column (1 over the test machine's rows)
-   as the metric's weight.
+   as the metric's weight. On G, replace the override by one split per machine other than JET and ASDEX Upgrade, the
+   four under 33 rows pooled (1 x 8), and accept `splits_rows_never_tested` and `splits_dimensions_off_protocol` with
+   their reasons.
 
    [^i8-split14]: **SPLIT-14** (Must): "Every window trains on at least 50% of the data. A window under 50% is the
      curator's exception for that dataset, down to 30% and never below"; "Every test window holds at least 33 scored
@@ -707,6 +717,52 @@ unchanged (6, A0), and `Q95` is dropped (7, B).
      projection's direction but tests only JET and JT-60U beyond the training sizes. Recommendation C.
    * The CC line of 2026-12-09 that calls the declared split (issue 2 B) checked stays in the comments; this mark
      reopens it until issue 8 is decided.
+
+   **Andrej (2026-12-09, change):** Could the right split be to use always keep JET & ASDEX in train, while doing leave group out validation on the rest while grouping few row machines into one? Add this as an option and also go ahead with directly implementing it and writing a comment on the issue why we choose it
+
+   **Resolved (2026-12-09, Andrej):** G: JET and ASDEX Upgrade train in every split and are never tested; each of the
+   other machines is held out once with all its discharges, the four smallest pooled into one test group. Why G:
+   - Every real projection of a planned machine (ITER, SPARC; the IPB98(y,2) and ITPA20 fits) is made with JET and
+     ASDEX Upgrade in its data, so they always train, and the score comes only from machines the model has never seen.
+   - Each split trains on 92.8% to 99.4% of the rows: the 50% training floor, applied to this split by its reason
+     (issue 2), holds without an exception.
+   - The tests hold 39 to 431 rows, against 2 to 3,193 in options A to F (TFTR alone to the largest 3 x 3 fold).
+     Pooling COMPASS, TCV, TdeV and TFTR (16, 11, 10 and 2 rows) makes a test of 39 rows, above the 33 scored units
+     the same rule asks of a test window; alone, three of them would score 2 to 11 rows.
+   - What it does not test: extrapolation in size beyond the training machines, except JT-60U (major radius 3.26 m
+     against JET's 2.91 m); a held-out machine of JET's or ASDEX Upgrade's size; the 4,785 rows of JET and ASDEX
+     Upgrade (79.6%) are never scored; 8 splits in one repeat, not the protocol's 3 x 3 (a repeat would copy them).
+   - Precedent: danish_ed_triage_30day_mortality keeps its 2010 cohort in every training side and never tests it, with
+     `splits_rows_never_tested` accepted, through a custom `_make_splits` as here.
+
+   Changed: `dataset.py` replaces the issue 2 B override by G (deterministic, largest test group first, 1 repeat x 8
+   splits, 8 distinct training sides); `splits_comment`, `task_summary.split`, `fit_reason`, the time basis and every
+   model figure of the notes are rewritten on the 8 splits (the `Q95` and `PHASE` figures stay dated to the random
+   device folds, the JET-fold figures to the 3 x 3 folds used until 2026-12-09); four warnings are accepted with their
+   measured reasons (`groups_test_groups_few`, `groups_largest_share_high`, `splits_rows_never_tested`,
+   `splits_dimensions_off_protocol`). `dataset check`: 0 errors, 0 warnings (4 accepted), 6,014 rows, 56 features, 8
+   splits. RMSE of ln tau per split (LightGBM 400 trees, mean of seeds 0-2, seed sd 0.003 to 0.024; least squares on
+   the eight IPB98(y,2) logs; the published formulas are outside information, fitted on these machines):
+
+   | Test group | Test rows | Training share | Training mean | Least squares | LightGBM | IPB98(y,2) / ITPA20 |
+   |---|---|---|---|---|---|---|
+   | ASDEX | 431 | 92.8% | 1.102 | 0.596 | 0.387 | 0.524 / 0.589 |
+   | D3D | 388 | 93.5% | 0.428 | 0.252 | 0.465 | 0.257 / 0.241 |
+   | JT60U | 100 | 98.3% | 0.424 | 0.345 | 0.247 | 0.265 / 0.250 |
+   | PDX | 97 | 98.4% | 1.219 | 0.381 | 0.291 | 0.335 / 0.385 |
+   | JFT2M | 70 | 98.8% | 1.718 | 0.301 | 0.262 | 0.121 / 0.114 |
+   | PBXM | 59 | 99.0% | 1.090 | 0.326 | 0.334 | 0.179 / 0.161 |
+   | CMOD | 45 | 99.3% | 0.828 | 0.120 | 0.472 | 0.150 / 0.155 |
+   | COMPASS, TCV, TDEV, TFTR | 39 | 99.4% | 2.016 | 0.756 | 0.943 | 0.314 / 0.373 |
+   | mean, G (8 splits) | | | 1.103 | 0.385 | 0.425 | 0.268 / 0.284 |
+   | mean, the four smallest always in training (7 splits, comparison only) | | | 0.973 | 0.332 | 0.351 | 0.262 / 0.271 |
+   | mean, 3 x 3 folds of issue 2 B (before) | | | 1.092 | 0.296 | 0.608 | 0.247 / 0.240 |
+
+   Least squares is ahead of LightGBM on 4 of the 8 splits. The pooled small machines are the hardest test (0.756 and
+   0.943) and raise both means by 0.05 to 0.07; the old ASDEX's least-squares score (0.596) is its dW/dt (0.490 with
+   the realised `PLTH`). Task probe on the 8 splits: LightGBM 0.427, random forest 0.432, linear 0.580, dummy 1.103,
+   flags `no_spread` and `unstable`; group probe R^2 per row across groups: random forest 0.67, LightGBM 0.66, linear
+   0.40.
 
 **Review panel:** ship after changes (mediator). Claim audit: 30 claims, 24 hold, 3 partly refuted (fixed: the
 JET-fold sentence, `PL` = `PLTH` + `PFLOSS` on 91% of rows, the metric's "in-sample"), 3 untested. Blind review: include
