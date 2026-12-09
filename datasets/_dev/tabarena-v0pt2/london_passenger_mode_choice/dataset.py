@@ -41,6 +41,13 @@ CODE_LABELS = {
 }
 ORDINAL_LEVELS = {"car_ownership": ["no cars", "fewer cars than adults", "one or more cars per adult"]}
 
+PARTY_KEY = ["household_id", "travel_date", "start_time", "distance"]
+"""The trips of one shared trip (a party): one household, date, start time and straight-line distance. The file has
+no origin or destination; adding four routed durations to the key changes 39 of 11,436 parties."""
+
+PARTY_CHILD_AGE = 16
+"""Members younger than this count as children in `party_under_16`."""
+
 
 class LondonPassengerModeChoice(AbstractCuratedDataset):
     task_summary = TaskSummary(
@@ -60,7 +67,8 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
         predicted="The mode the traveller used for the trip, as reported in the travel diary (four classes).",
         known=(
             "The trip's date, start time and purpose, the traveller's age, sex, licence, fare type and household car "
-            "ownership, and the straight-line distance with each mode's journey-planner duration, interchanges, "
+            "ownership, the party travelling together (how many, the youngest age, children under 16, licence "
+            "holders), and the straight-line distance with each mode's journey-planner duration, interchanges, "
             "fares, fuel and congestion-charge cost."
         ),
         split=(
@@ -68,13 +76,16 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
             "every earlier survey day; a household's trips share one day, so it never sits on both sides."
         ),
         changes=(
-            "We dropped the trip, household, person and trip-number ids and replaced the survey year and the date "
-            "parts by one travel date."
+            "We dropped the trip, household, person and trip-number ids, replaced the survey year and the date "
+            "parts by one travel date, and added four columns on the party each trip belongs to (household members "
+            "on the same date, start time and distance)."
         ),
         fit="direct",
         fit_reason=(
             "The source built the data for this simulation and tests on a later survey year itself. The times and "
-            "costs come from a journey planner queried years after the trips, as a planner's model would read them."
+            "costs come from a journey planner queried years after the trips, as a planner's model would read them. "
+            "The party is rebuilt from the household, date, start time and distance, and taken as known when the "
+            "mode is chosen."
         ),
     )
 
@@ -126,8 +137,20 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
           time and purpose and the traveller's profile are given, and each mode's level of service is read from a
           journey planner. The mode is what the diary reports for that trip.
         - Dropped identifiers: `trip_id` (the row number), `household_id` (issued in survey-date order, Spearman
-          0.99999 with the date, so a copy of the time), `person_n` and `trip_n` (the person within the household and
-          the trip within the person; the codebook calls both ids).
+          0.99999 with the date, so a copy of the time; read first for the party below), `person_n` and `trip_n` (the
+          person within the household and the trip within the person; the codebook calls both ids).
+        - Party (the curator's call, 2026-12-09, review issue 4 E: "Trip id built, party columns on every trip"):
+          the trips of one household on the same date, start time and straight-line distance are one shared trip
+          (the file has no origin or destination; adding four routed durations to the key changes 39 parties). The
+          key is built in `_clean` and dropped (a group id is no feature); four columns describe the party on every
+          trip, each computed within that party only: `party_travellers` (1 to 7), `party_youngest_age`,
+          `party_under_16` and `party_licence_holders` (a lone traveller's own values). 11,436 parties of 2 to 7 trips
+          (8,906 of 2, 1,768 of 3, 762 of 4 to 7) hold 26,348 trips (32.5%); none holds one person twice, and none
+          crosses any of the nine windows. Taken as known when the mode is chosen: the traveller knows the company,
+          and activity-based models fix joint tours before mode choice; the source predicts one trip at a time and
+          does not say, and company and mode can be one decision (a parent driving a child is `drive` for both).
+          LightGBM (300 trees, learning rate 0.05, month for the date) on the nine windows: log loss 0.609 (0.554 to
+          0.677) with the columns, 0.642 without, better on 9 of 9 windows by 0.020 to 0.041.
         - Time: `travel_year`, `travel_month` and `travel_date` (day of month) are combined into one date,
           `travel_date`, the split's time column and a feature (the planner knows the day it simulates). `survey_year`
           (April to March) and `day_of_week` follow from it and are dropped. `start_time` stays: hours from midnight
@@ -136,17 +159,22 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
           drive; drive includes car passenger, taxi, van and motorbike, Hillel et al. 2018, 2.1.1), `purpose`,
           `fueltype`, `faretype`, and `car_ownership` as an ordered scale. `female` and `driving_license` are 0/1 flags
           (categorical); `bus_scale` stays a number (the share of the full bus fare paid: 0, 0.5, 1).
-        - Potential leak, kept on purpose (LEAK-10, read after the outcome): the level-of-service columns (`dur_*`,
+        - Potential leak, kept on purpose (LEAK-10, read after the outcome; kept under its clause for values a service
+          computes later from inputs fixed at the prediction point, the curator's call of 2026-12-09, review issue 3
+          D): the level-of-service columns (`dur_*`,
           `pt_interchanges`, `cost_*`, `driving_traffic_percent`) are not observed: Google's directions API was
           queried for each trip's weekday and start time "two weeks after the request" (Hillel et al. 2018, 2.1.4),
           so they describe the network and timetables of the query date (the paper suggests about 2016-17), not of
           the trip's day, and the fares and costs come from a cost model run after June 2014: the congestion charge
           is 10.5 GBP, the Auto Pay rate from June 2014, on every charged trip, the 2012-13 trips included, and the
           full single bus fare is 1.50 on all 26,575 such trips. So one later tariff and network stand for all three
-          years; the data does not show that they did not change. Kept because the values are a model output that
-          does not depend on the chosen mode and are what a planner's model reads (as for sberbank's district read
-          and house_sales). Effect: no window tests a response to a price or network change. Revisit if dated
-          level-of-service data is found.
+          years; the data does not show that they did not change. The clause's three tests: (1) every input of the
+          query is known before the trip: origin, destination, weekday and start time (Hillel et al. 2018, 2.1.4),
+          none recorded after it; (2) the service holds no record of the trip, the traveller or the household, so no
+          row's own mode can reach the value; (3) the only path from outcomes to the later network and tariff is
+          aggregate (routes and fares changed in response to demand over all travellers). Query date: about 2016-17;
+          what changed since the trips: the congestion charge (June 2014), the fares and the network. Effect: no
+          window tests a response to a price or network change. Revisit if dated level-of-service data is found.
         - Note: the source says the congestion charge is ignored on weekends, bank holidays and outside its hours
           (Hillel et al. 2018, 2.1.3.2), yet 1,028 of the 8,272 charges break that rule (981 Saturday trips, 34
           weekday trips starting at 22:00 or later, 13 trips between 25 December and 1 January), 1.3% of the rows,
@@ -159,13 +187,13 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
           duplicate rows once the ids are dropped). Each set is two or three people of one household with the same
           age, sex, licence and fares making the same trip on the same day (a shared trip), always by the same mode.
           Kept: they are distinct trips, and a household's trips are on one side of every split.
-        - Potential leak, kept on purpose (LEAK-9, an evaluation leak): test rows reveal co-travellers. 32.5% of the
-          trips share date, start time and distance with another trip (household members travelling together; 99.7%
-          of such groups share one mode), and the date with the traveller's profile rebuilds persons and households.
-          A method that groups the unlabelled test rows this way lowers log loss from 0.638 to 0.607 (0.024 to 0.035
-          per split, noise ±0.0025; tuned LightGBM, measured on the six quarterly windows used before 2026-11-30); no
-          label crosses the split. Each test trip is
-          predicted from the training rows and its own features only; no feature or model step may use other test
+        - Potential leak, kept on purpose (LEAK-9, an evaluation leak), mostly closed by the party columns: 32.5% of
+          the trips share date, start time and distance with another trip (household members travelling together;
+          99.7% of such groups share one mode). Before the party columns, a method that read the party's size and ages
+          from the unlabelled test rows lowered log loss by 0.028 (0.023 to 0.037 per window; LightGBM on the nine
+          windows). With them, the same reading gains 0.001 (-0.006 to 0.007), and averaging the predictions within a
+          party gains 0.0008 (0.0005 to 0.0012, better on 9 of 9 windows); no label crosses the split. Each test trip
+          is predicted from the training rows and its own features only; no feature or model step may use other test
           rows, and a method that reads them is called out and not benchmarked (as for
           spanish_motor_insurance_coverage_level_2022_2024 and loan_default_prediction_imperial_college).
         - Note: 10 trips of travellers aged 16 carry a driving licence (a provisional licence is legal at 16); kept.
@@ -211,9 +239,10 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
         loss whether it predicts 0 or 4 quarters ahead (LightGBM 0.6776 to 0.6801, test quarters April 2014 to March
         2015). No gap: the diary records the mode on the travel day. Each household is surveyed on one day (Hillel et
         al. 2018, 2.1.1; true of all 17,616 households in the file), so a household's and a person's trips are always on
-        one side. Protocol (LEAK-9): each test trip is predicted from the training rows and its own features only; no
-        feature or model step may use other test rows (they reveal co-travellers and households), and a method that
-        reads them is called out and not benchmarked.
+        one side, and so is each party (the shared trips the four party columns describe). Protocol (LEAK-9): each
+        test trip is predicted from the training rows and its own features only; no feature or model step may use
+        other test rows (they reveal the party's trips and households; with the party columns, averaging predictions
+        within a party gains 0.0008 log loss), and a method that reads them is called out and not benchmarked.
     """
 
     def _load_raw(self, raw_dir: Path) -> pd.DataFrame:
@@ -226,6 +255,14 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
             {"year": df["travel_year"], "month": df["travel_month"], "day": df["travel_date"]}
         )
         df = drop_columns(df, ["travel_year", "travel_month", "survey_year", "day_of_week"])
+        # The party: trips of one household on the same date, start time and distance are one shared trip (the file
+        # has no origin or destination). Four columns describe it on every trip, each from that trip's party only; the
+        # key itself is no feature and goes with the household id.
+        party_id = df.groupby(PARTY_KEY, sort=False).ngroup()
+        df["party_travellers"] = party_id.map(party_id.value_counts())
+        df["party_youngest_age"] = df["age"].groupby(party_id).transform("min")
+        df["party_under_16"] = (df["age"] < PARTY_CHILD_AGE).groupby(party_id).transform("sum")
+        df["party_licence_holders"] = df["driving_license"].groupby(party_id).transform("sum")
         # Identifiers: the row number, the household (issued in date order), the person and trip numbers.
         df = drop_columns(df, ["trip_id", "household_id", "person_n", "trip_n"])
         # Codes to the codebook's words (CS_LPMC.pdf, Table 1).

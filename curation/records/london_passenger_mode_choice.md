@@ -65,22 +65,26 @@ CC (2026-11-30, Andrej): the data file's licence is accepted as read: ship with 
 
 **Assessment (AI, 2026-12-01):** issues 3 and 4 (open), second round of questions. Issue 3: the keep of the journey-planner columns rests on a ground the late-read rule does not name, and that rule is a Must, so it has no exceptions; an amendment drafted for the curator gives the ground three tests (every query input known at the prediction point, a service that holds no record of the unit, only an aggregate path from outcomes to the service) and excludes look-ups about the unit itself. Issue 4: a trip id (household, date, start time, distance; the file has no origin or destination) gives 11,436 parties of 2 to 7 trips holding 26,348 trips (32.5%), none with one person twice, and no party or household crosses any of the nine windows. Kept per trip with four party columns built from it (travellers, youngest age, members under 16, licence holders), LightGBM scores 0.609 against 0.642 (better on all nine windows, by 0.028 to 0.041), and reading the other test rows then gains 0.000 (-0.003 to 0.004); smoothing predictions within a party gains 0.0008 (0.0005 to 0.0010), down from 0.0075. Party size alone: 0.618. Scored once per party (weight 1/party size) the scores are 0.653 and 0.628.
 
+CC (2026-12-09, Andrej): issue 3: the journey-planner columns stay under the amended late-read rule (option D, "Reply (D): Keep under the amended rule"): its new clause keeps a value a service computed later from inputs fixed at the prediction point when every query input is known before the trip, the service holds no record of the unit, and outcomes reach the service only in aggregate; the definition's note states the three tests for this dataset.
+
+CC (2026-12-09, Andrej): issue 4: a trip id is built and party columns go on every trip (option E, "Reply (E): Trip id built, party columns on every trip"): the party key (household, date, start time, distance) is built in `_clean` and dropped, and four columns describe the party on all 81,086 trips (travellers, youngest age, members under 16, licence holders), taken as known when the mode is chosen; the protocol line stays.
+
+**Assessment (AI, 2026-12-09):** issues 3 D and 4 E applied. `dataset check` 0 errors, 0 warnings (`time_newest_period_short` accepted as before): 81,086 rows, 27 features (23 plus the four party columns), 9 two-month windows. 11,436 parties of 2 to 7 trips hold 26,348 trips (32.5%); no party crosses a window. LightGBM (300 trees, learning rate 0.05) on the nine windows: log loss 0.609 (0.554 to 0.677) with the party columns against 0.642 without (better on 9 of 9 windows, by 0.020 to 0.041); logistic regression 0.650, class priors 1.140. Reading the party from the unlabelled test rows gains 0.028 (0.023 to 0.037) without the columns and 0.001 (-0.006 to 0.007) with them; averaging predictions within a party gains 0.0008 (0.0005 to 0.0012), left to the protocol line. The late-read note now cites the amended clause's three tests.
+
 ## Review
 
-**Outcome:** added; ship (issues 3 and 4 open). 81,086 London trips of 2012-2015 with the mode each traveller took and the times and costs of
-all four modes, tested on nine two-month windows (Oct-Nov 2013 to Feb-Mar 2015, decided 2026-11-30) and scored by log
-loss, the source's own metric. Validity: a direct fit to the planner's simulation the source built it for; no label
-crosses the split and every household sits on one date; the late-read journey-planner values and the co-travellers in
-the test rows are kept under potential-leak notes, the latter with a protocol line. Value: a clear signal (a linear model
-0.685 against 1.143 for always guessing the class shares). Quality: about 1,000 wrong congestion charges noted, four
-wrong sentences fixed. The data file's licence ships with its note (issue 2, A).
+**Outcome:** added; ship. 81,086 London trips of 2012-2015 with the mode each traveller took, the times and costs of
+all four modes and the party each trip belongs to, tested on nine two-month windows (Oct-Nov 2013 to Feb-Mar 2015,
+decided 2026-11-30) and scored by log loss, the source's own metric. Validity: a direct fit to the planner's simulation
+the source built it for; no label crosses the split and every household sits on one date; the late-read
+journey-planner values stay under the late-read rule's new clause for values a service computes from inputs fixed
+before the trip (issue 3, D); the party is built from household, date, start time and distance and described on
+every trip (issue 4, E), which leaves 0.0008 log loss to the protocol line. Value: LightGBM 0.609 against 1.140 for
+the class shares (logistic regression 0.650). Quality: about 1,000 wrong congestion charges noted, four wrong
+sentences fixed. The data file's licence ships with its note (issue 2, A).
 
-**Main points:** Keep the journey-planner columns, read around 2016-17 for trips of 2012-15, under an amended late-read
-rule whose three tests bound the ground (3, new option D)? Dropping them costs 0.071 log loss on every window and
-removes the inputs the planner changes. Close the co-traveller channel with a built trip id and four party columns on
-every trip (4, new option E: all 81,086 trips kept, honest 0.609 against 0.642, reading the test rows then gains
-0.000), if the party is known before the mode is chosen, or keep it under the protocol line? Settled: nine two-month
-windows (H, B) and the licence note (2, A).
+**Main points:** Nothing open. Settled: nine two-month windows (H, B), the licence note (2, A), the journey-planner
+columns under the amended late-read rule (3, D), and the party columns on every trip (4, E).
 
 **Record judgment:** valid. A peer-reviewed dataset built for the planner's mode-choice simulation, with the source's
 own later-year test and metric; no leak crosses the split, and every household sits on one date.
@@ -302,10 +306,10 @@ half); untuned LightGBM 0.643 (SD 0.039) over the nine windows. The record carri
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Keep with the note (implemented) | ship as built; the CC line names the keep as a departure | no delay | the ground is not in the rule, and a Must takes no exceptions |
+     | A | Keep with the note (implemented until 2026-12-09) | ship as built; the CC line names the keep as a departure | no delay | the ground is not in the rule, and a Must takes no exceptions |
      | B | Keep after a no-gain test on the traceable part | as above | uses the existing clause | weak by construction (tariff only) |
      | C | Drop the level-of-service columns | as above | the strict reading | ends the planner's use case (0.642 to 0.713) |
-     | D | Keep under the amended rule | the clause above goes into the late-read rule as an amendment with this case; the definition's note cites its three tests | the keep stands on the rule; the three tests exclude a value that carries the outcome | a guideline change of its own |
+     | D | Keep under the amended rule (implemented) | the clause above goes into the late-read rule as an amendment with this case; the definition's note cites its three tests | the keep stands on the rule; the three tests exclude a value that carries the outcome | a guideline change of its own |
 
    * Recommendation: D: the same data as A, with the ground in the rule and bounded by tests. **Decision:** A, B,
      C or D?
@@ -314,6 +318,16 @@ half); untuned LightGBM 0.643 (SD 0.039) over the nine windows. The record carri
 
    [^l10-am]: **LEAK-10** (Must) is the late-read rule; principles.md, "Exceptions and amendments": a Must has no
      exceptions, only a higher-ranked Must overrides it, and anything else is an amendment.
+
+   **Andrej (2026-12-09, change):** Reply (D): Keep under the amended rule
+
+   **Resolved (2026-12-09, Andrej):** D: the journey-planner columns stay. The drafted clause is the late-read rule's
+   fourth clause, with this dataset as its Cases row: a value a service computed later from inputs fixed at the
+   prediction point stays with a note when every query input is known before the trip, the service holds no record
+   of the unit, and outcomes reach the service only in aggregate. The definition's late-read note now names the
+   clause and states the three tests for this dataset (origin, destination, weekday and start time known before the
+   trip; Google's directions service holds no record of a diary trip; only the network's aggregate response), the
+   query date and what changed since. No row or feature changes; `dataset check` 0 errors, 0 warnings.
 
 4. **Keep the co-traveller channel in the test rows open under a protocol line?**
 
@@ -465,11 +479,11 @@ half); untuned LightGBM 0.643 (SD 0.039) over the nine windows. The record carri
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Protocol line (implemented) | rows and features as now | the source's per-trip row; nothing assumed about the party | the channel stays in the data (0.027), closed only by the protocol |
+     | A | Protocol line (implemented until 2026-12-09) | rows and features as now | the source's per-trip row; nothing assumed about the party | the channel stays in the data (0.027), closed only by the protocol |
      | B | One trip per party | as above | closes most of the channel | drops 14,912 trips |
      | C | Coarsen the start time | as above | keeps every trip | costs signal; parties still match |
      | D | Merge each party into one row | as above | closes the channel (0.000) | 18.4% fewer rows; members' profiles lost; scores not comparable |
-     | E | Trip id built, party columns on every trip | the trip id built in `_clean` from the household, date, start time and distance, then dropped; four columns added to every trip (travellers, youngest age, members under 16, licence holders); protocol line kept | every trip and profile kept; reading the test rows gains 0.000; honest 0.609 | assumes the party is known before the mode; the key is rebuilt, not recorded; 23 to 27 features |
+     | E | Trip id built, party columns on every trip (implemented) | the trip id built in `_clean` from the household, date, start time and distance, then dropped; four columns added to every trip (travellers, youngest age, members under 16, licence holders); protocol line kept | every trip and profile kept; reading the test rows gains 0.000; honest 0.609 | assumes the party is known before the mode; the key is rebuilt, not recorded; 23 to 27 features |
 
    * Recommendation: E, if you hold the party as known when the mode is chosen (as the activity-based models and the
      traveller do): it gives D's information on all 81,086 trips and leaves only a 0.0008 channel to the protocol
@@ -484,6 +498,17 @@ half); untuned LightGBM 0.643 (SD 0.039) over the nine windows. The record carri
 
    [^l42-4]: **LEAK-42** (Must): a key rebuilt from the features is a discussion point for the curator, decided by
      how certain the evidence is that it holds.
+
+   **Andrej (2026-12-09, change):** Reply (E): Trip id built, party columns on every trip
+
+   **Resolved (2026-12-09, Andrej):** E: `_clean` builds the party key from the household, date, start time and
+   distance before the household id is dropped, and adds `party_travellers`, `party_youngest_age`, `party_under_16`
+   and `party_licence_holders` to every trip, each from that trip's party only; the key is no feature. The party is
+   taken as known when the mode is chosen; the protocol line stays. `dataset check`: 0 errors, 0 warnings, 81,086
+   rows, 27 features, 9 windows; 11,436 parties hold 26,348 trips (32.5%), none crosses a window. LightGBM on the
+   nine windows: 0.609 (0.554 to 0.677) against 0.642 without the columns, better on 9 of 9 by 0.020 to 0.041;
+   logistic regression 0.650, class priors 1.140. Reading the party from the test rows gains 0.001 (-0.006 to
+   0.007), against 0.028 without the columns; averaging predictions within a party gains 0.0008 (0.0005 to 0.0012).
 
 **Review panel:** ship after changes (mediator). Claim audit: 42 claims, 35 hold, none refuted on substance, 3 wording
 slips (fixed), 4 untested (the data file's licence among them, issue 2). Blind review: would include with small changes;

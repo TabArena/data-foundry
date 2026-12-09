@@ -79,28 +79,32 @@ CC (2026-12-01, Andrej): issue 3: the three extraction columns stay with the kep
 
 **Assessment (AI, 2026-12-01):** issue 3 a applied. The kept-on-purpose bullet now gives the gain's split: 0.049 log loss in all, 0.027 on named pump types and 0.234 on `other` points; 73.3% of stolen pumps are `other`, and the stolen points carry 15% of the gain (about 0.008-0.012). No feature changes; `dataset check` rerun after the text change.
 
+CC (2026-12-09, Andrej): the declared split (grouped on `campaign`, the four mapping campaigns of the visit date: 2011 Feb-May, 2011 Jun-Dec, 2012, 2013; 3 folds x 3 repeats) is checked, with the time basis `ForcedGroupedFromTemporal`, the leaf L-FORCED.periods (review issue 4, option c: "Reply (c): Whole campaigns, ForcedGroupedFromTemporal (the leaf)"): the use case reads forward, forward campaign windows would train on 31% to 59% of the points, and the stationary-relation test reads not flat (2012: +0.050 log loss from the earlier campaigns against as many points of the other campaigns, SD 0.006), so whole campaigns are held out; whole districts with `RetrospectiveFillIn` before. The warnings of four uneven groups (`groups_test_groups_few`, `groups_largest_share_high`: 2013 holds 41.0%) are accepted with that reason.
+
+**Assessment (AI, 2026-12-09):** issue 4 c applied. `dataset check` 0 errors, 1 warning (no licence on DrivenData's copy, as before; the two group warnings accepted): 68,117 rows, 29 features plus the name (`lga` is an input now that it is no group; `campaign` is the group key, no input), 9 splits over 5 distinct training sides (2011 Feb-May is tested alone in every repeat), test folds of 7,385 to 39,847 points training on 41.5% to 89.2%. Regularised LightGBM log loss 0.846 (0.766 to 0.949) against 0.889 for the class priors, better on 8 of 9 folds; the fold holding out 2011 Jun-Dec and 2013 (41.5% training) scores 0.949 against 0.922; accuracy 0.641 against 0.540. Task probe: random forest 0.782 against 0.883 for the dummy, better on 5 of 5 splits, linear 0.882, no flags; group probe: ROC AUC 0.863 on random folds against 0.705 across campaigns.
+
 ## Review
 
 **Outcome:** added. DrivenData's "Pump it Up" competition (2015) on the Tanzanian national water-point mapping of
-2011-2013: is a rural water point functional, functional but in need of repair, or non functional; 68,117 points x 28
+2011-2013: is a rural water point functional, functional but in need of repair, or non functional; 68,117 points x 29
 features plus the point's name as text (the competition's 59,339 labelled points and 8,778 of its unlabelled test
-points, labelled from the Ministry's July 2015 register), whole districts held out (125 `lga`, 3 folds x 3 repeats),
+points, labelled from the Ministry's July 2015 register), whole mapping campaigns held out (four, by the visit date, 3 folds x 3 repeats, `ForcedGroupedFromTemporal`),
 `log_loss` in place of the competition's classification rate. Built from DrivenData's own GitHub copy, byte-identical to the
 competition's original files, on your call of 2026-11-29. The review panel recommends shipping after changes, and
 they are made: validity: what the mapping visit read is out (the water's quantity and quality, the outlet type, the
-visit date), the extraction columns stay with a measured note, and the district split is ours with the framing
-stated; value: untuned LightGBM reaches log loss 0.760 against 0.885 for the dummy; quality: placeholders and
+visit date), the extraction columns stay with a measured note, and whole campaigns are held out, the split tree's leaf for a relation measured not flat; value: random forest
+reaches log loss 0.782 against 0.883 for the dummy (regularised LightGBM 0.846 against 0.889 for the class priors,
+better on 8 of 9 folds); quality: placeholders and
 blank zeros set to missing. Decided: this release ships and the July 2015 register is its `Duplicate` (issue 1,
 2026-11-30); the register's labels add the matched test points (issue 7), the names stay as published (2), the
 metric is log loss (5), the licence stays a note (6) and the extraction columns stay with a measured note (3) (all
-2026-12-01). Open: the split and its time basis (4).
+2026-12-01); whole campaigns with `ForcedGroupedFromTemporal` (4, 2026-12-09). Nothing open.
 Weighed: a large real register with a named maintenance use (+) against an approximate fit (features and status from
 one visit) and 13% of labels read from another release (-).
 
-**Main points:** District folds or whole mapping campaigns, the leaf the split tree reaches now that the relation
-reads not flat (4). Settled: this release ships, the register is its `Duplicate` (1), the names stay as published
-(2), the extraction columns stay with the note (3), log loss (5), the licence note (6), and 8,778 of the
-competition's test points added (7).
+**Main points:** Nothing open. Settled: this release ships, the register is its `Duplicate` (1), the names stay as
+published (2), the extraction columns stay with the note (3), whole mapping campaigns with `ForcedGroupedFromTemporal`
+(4, c), log loss (5), the licence note (6), and 8,778 of the competition's test points added (7).
 
 **Record judgment:** valid. A government register with a three-class status and a maintenance use the competition
 names; real data, tied to the source by md5. The fit is approximate: every feature was recorded at the visit that
@@ -540,13 +544,28 @@ visit's own readings are dropped.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | a | Whole districts, `RetrospectiveFillIn` (implemented) | the split and time basis as they are | no neighbour lookup; 125 groups, steady folds | claims a backward need; not flat, so no stationary time basis fits either |
+     | a | Whole districts, `RetrospectiveFillIn` (implemented until 2026-12-09) | the split and time basis as they are | no neighbour lookup; 125 groups, steady folds | claims a backward need; not flat, so no stationary time basis fits either |
      | b | Whole districts, time basis `ForcedGroupedFromTemporal` | the same folds with the forced tag and this reading | honest tag; steady folds | districts are no period: departs from the leaf |
-     | c | Whole campaigns, `ForcedGroupedFromTemporal` (the leaf) | grouped on the four campaigns, 3 folds over the six groupings | the tree's leaf for a relation measured not flat | four uneven groups (7,385 to 27,907 points); trains on later campaigns too |
+     | c | Whole campaigns, `ForcedGroupedFromTemporal` (the leaf) (implemented) | grouped on the four campaigns, 3 folds over the six groupings | the tree's leaf for a relation measured not flat | four uneven groups (7,385 to 27,907 points); trains on later campaigns too |
      | d | Campaign windows, with your exception | 2011 Jun-Dec, 2012 and 2013 on the earlier campaigns | forward, as the use case | training down to 31%; forward models lose to the priors on 2011 Jun-Dec |
 
    * **Recommendation:** c: the measurement rules out a stationary relation, and whole periods are the tree's remedy
      for that. **Decision:** a, b, c or d?
+
+   **Andrej (2026-12-09, change):** Reply (c): Whole campaigns, ForcedGroupedFromTemporal (the leaf)
+
+   **Resolved (2026-12-09, Andrej):** c: grouped on `campaign`, the four mapping campaigns of the visit date (2011
+   Feb-May with the 37 points of 2002-2004, 2011 Jun-Dec, 2012, 2013), built in `_clean` as the group key only; 3
+   folds x 3 repeats; time basis `ForcedGroupedFromTemporal` with the not-flat reading, `split_leaf`
+   L-FORCED.periods. `lga` is an input now that it is no group (29 features plus the name). `dataset check`: 0
+   errors, 1 warning (no licence on DrivenData's copy, as before); `groups_test_groups_few` and
+   `groups_largest_share_high` (2013 holds 41.0%) accepted with the reason that the four campaigns are the periods
+   the date gives. 9 folds over 5 distinct training sides (2011 Feb-May tested alone in every repeat), 7,385 to
+   39,847 test points, training on 41.5% to 89.2%. Regularised LightGBM log loss 0.846 (0.766 to 0.949) against
+   0.889 for the class priors, better on 8 of 9 folds; on the fold that holds out 2011 Jun-Dec and 2013 (41.5%
+   training) it scores 0.949 against the priors' 0.922. Task probe: random forest 0.782 against 0.883 for the dummy
+   (5 of 5 splits), linear 0.882, no flags. `fit_reason`, `splits_comment`, `task_summary` and the record's CC line
+   ("the declared split (...) is checked") updated; figures of the district folds are dated as before 2026-12-09.
 
 5. **Score with the competition's accuracy or with log loss?**
 

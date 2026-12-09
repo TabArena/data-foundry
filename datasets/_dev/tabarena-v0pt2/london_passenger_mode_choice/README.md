@@ -2,19 +2,19 @@
 report_format: data-foundry-report-v2
 unique_name: london_passenger_mode_choice
 container_format: 2
-checksum: v2:7c1314cbc91dd61fe2dc36e949cb5b993073dd3aee77a149668c0e9c49ebc780
+checksum: v2:84239f555adfccb9da87e72ad5324bd34a3feceb657a1b9733b46481f730fe53
 build: null
 build_stale: false
 raw_files:
   lpmc.dat: 033b9eda6742ffa40716bcc4c32bf05cf3a9787058fb8335b65468ac48455338
 data:
   n_rows: 81086
-  n_features: 23
+  n_features: 27
   dtypes:
     category: 7
     datetime64[ns]: 1
     float64: 13
-    int64: 3
+    int64: 7
   n_test_dataset_rows: null
 task:
   target: travel_mode
@@ -79,13 +79,17 @@ splits:
     al. 2018, 2.1.1; true of all 17,616 households in the file), so a household''s
     and a person''s trips are always on
 
-    one side. Protocol (LEAK-9): each test trip is predicted from the training rows
-    and its own features only; no
+    one side, and so is each party (the shared trips the four party columns describe).
+    Protocol (LEAK-9): each
 
-    feature or model step may use other test rows (they reveal co-travellers and households),
-    and a method that
+    test trip is predicted from the training rows and its own features only; no feature
+    or model step may use
 
-    reads them is called out and not benchmarked.'
+    other test rows (they reveal the party''s trips and households; with the party
+    columns, averaging predictions
+
+    within a party gains 0.0008 log loss), and a method that reads them is called
+    out and not benchmarked.'
   n_train:
     min: 42520
     max: 78463
@@ -110,9 +114,9 @@ decisions: []
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Multiclass classification of `travel_mode`, scored with `log_loss` on temporal splits by `travel_date`. 81,086 rows and 23 features. Source: Other (2018).
+Multiclass classification of `travel_mode`, scored with `log_loss` on temporal splits by `travel_date`. 81,086 rows and 27 features. Source: Other (2018).
 
-Not built yet. The current definition gives checksum `v2:7c1314cbc91dd61fe2dc36e949cb5b993073dd3aee77a149668c0e9c49ebc780`.
+Not built yet. The current definition gives checksum `v2:84239f555adfccb9da87e72ad5324bd34a3feceb657a1b9733b46481f730fe53`.
 
 ## In brief
 
@@ -124,13 +128,13 @@ Not built yet. The current definition gives checksum `v2:7c1314cbc91dd61fe2dc36e
 
 **Predicted.** The mode the traveller used for the trip, as reported in the travel diary (four classes).
 
-**Known at prediction time.** The trip's date, start time and purpose, the traveller's age, sex, licence, fare type and household car ownership, and the straight-line distance with each mode's journey-planner duration, interchanges, fares, fuel and congestion-charge cost.
+**Known at prediction time.** The trip's date, start time and purpose, the traveller's age, sex, licence, fare type and household car ownership, the party travelling together (how many, the youngest age, children under 16, licence holders), and the straight-line distance with each mode's journey-planner duration, interchanges, fares, fuel and congestion-charge cost.
 
 **What the test data stands for.** Later trips: nine two-month windows from October 2013 to March 2015, each tested on a model trained on every earlier survey day; a household's trips share one day, so it never sits on both sides.
 
-**Our changes to the source.** We dropped the trip, household, person and trip-number ids and replaced the survey year and the date parts by one travel date.
+**Our changes to the source.** We dropped the trip, household, person and trip-number ids, replaced the survey year and the date parts by one travel date, and added four columns on the party each trip belongs to (household members on the same date, start time and distance).
 
-> **Use case fit: direct (the rows, features and split mirror the use case).** The source built the data for this simulation and tests on a later survey year itself. The times and costs come from a journey planner queried years after the trips, as a planner's model would read them.
+> **Use case fit: direct (the rows, features and split mirror the use case).** The source built the data for this simulation and tests on a later survey year itself. The times and costs come from a journey planner queried years after the trips, as a planner's model would read them. The party is rebuilt from the household, date, start time and distance, and taken as known when the mode is chosen.
 
 ## Files in this folder
 
@@ -178,7 +182,7 @@ Only curators run `build`, when the dataset ships.
 | data_tags | Non-IID, Temporal |
 | reference | hillel2018recreating |
 | copy: EPFL Transport and Mobility Laboratory, choice data (lpmc.dat) | Other: https://transp-or.epfl.ch/data/lpmc.dat; license: research use (the page: 'choice data sets that can be used for research'; cite Hillel et al. 2018) |
-| rows x columns | 81,086 x 24 |
+| rows x columns | 81,086 x 28 |
 | task.target | travel_mode |
 | task.problem_type | multiclass_classification |
 | task.metric | log_loss |
@@ -226,15 +230,15 @@ Only curators run `build`, when the dataset ships.
 
 ## Sample rows
 
-The first 5 of 81,086 rows of the final frame (the oldest rows: the frame is sorted by `travel_date`); 12 of 24 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 81,086 rows of the final frame (the oldest rows: the frame is sorted by `travel_date`); 12 of 28 columns, the target first. Cells are cut at 40 characters.
 
 | travel_mode | purpose | fueltype | faretype | bus_scale | travel_date | start_time | age | female | driving_license | car_ownership | distance |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| drive | non-home-based other | petrol car | free | 0 | 2012-04-01 00:00:00 | 11.4167 | 64 | 0 | 1 | fewer cars than adults | 7703 |
-| public transport | home-based other | petrol car | full fare | 1 | 2012-04-01 00:00:00 | 14.5 | 54 | 1 | 0 | fewer cars than adults | 2395 |
-| drive | home-based other | petrol car | child | 0 | 2012-04-01 00:00:00 | 13 | 11 | 1 | 0 | one or more cars per adult | 1828 |
-| drive | home-based other | petrol car | free | 0 | 2012-04-01 00:00:00 | 18 | 65 | 1 | 1 | one or more cars per adult | 792 |
-| walk | home-based other | petrol car | full fare | 1 | 2012-04-01 00:00:00 | 11 | 42 | 0 | 1 | one or more cars per adult | 1304 |
+| public transport | home-based other | petrol car | full fare | 1 | 2012-04-01 00:00:00 | 12.5 | 54 | 1 | 0 | fewer cars than adults | 2419 |
+| drive | home-based other | petrol car | free | 0 | 2012-04-01 00:00:00 | 10.75 | 64 | 0 | 1 | fewer cars than adults | 1443 |
+| drive | home-based other | average car | free | 0 | 2012-04-01 00:00:00 | 21.75 | 74 | 0 | 1 | no cars | 2702 |
+| drive | home-based other | petrol car | full fare | 1 | 2012-04-01 00:00:00 | 19 | 38 | 1 | 1 | fewer cars than adults | 424 |
+| drive | home-based other | petrol car | full fare | 1 | 2012-04-01 00:00:00 | 12 | 19 | 0 | 0 | fewer cars than adults | 12835 |
 
 ## Curation notes
 
@@ -246,8 +250,20 @@ al. (2018); the codebook is the case study CS_LPMC.pdf. It is the only data file
   time and purpose and the traveller's profile are given, and each mode's level of service is read from a
   journey planner. The mode is what the diary reports for that trip.
 - Dropped identifiers: `trip_id` (the row number), `household_id` (issued in survey-date order, Spearman
-  0.99999 with the date, so a copy of the time), `person_n` and `trip_n` (the person within the household and
-  the trip within the person; the codebook calls both ids).
+  0.99999 with the date, so a copy of the time; read first for the party below), `person_n` and `trip_n` (the
+  person within the household and the trip within the person; the codebook calls both ids).
+- Party (the curator's call, 2026-12-09, review issue 4 E: "Trip id built, party columns on every trip"):
+  the trips of one household on the same date, start time and straight-line distance are one shared trip
+  (the file has no origin or destination; adding four routed durations to the key changes 39 parties). The
+  key is built in `_clean` and dropped (a group id is no feature); four columns describe the party on every
+  trip, each computed within that party only: `party_travellers` (1 to 7), `party_youngest_age`,
+  `party_under_16` and `party_licence_holders` (a lone traveller's own values). 11,436 parties of 2 to 7 trips
+  (8,906 of 2, 1,768 of 3, 762 of 4 to 7) hold 26,348 trips (32.5%); none holds one person twice, and none
+  crosses any of the nine windows. Taken as known when the mode is chosen: the traveller knows the company,
+  and activity-based models fix joint tours before mode choice; the source predicts one trip at a time and
+  does not say, and company and mode can be one decision (a parent driving a child is `drive` for both).
+  LightGBM (300 trees, learning rate 0.05, month for the date) on the nine windows: log loss 0.609 (0.554 to
+  0.677) with the columns, 0.642 without, better on 9 of 9 windows by 0.020 to 0.041.
 - Time: `travel_year`, `travel_month` and `travel_date` (day of month) are combined into one date,
   `travel_date`, the split's time column and a feature (the planner knows the day it simulates). `survey_year`
   (April to March) and `day_of_week` follow from it and are dropped. `start_time` stays: hours from midnight
@@ -256,17 +272,22 @@ al. (2018); the codebook is the case study CS_LPMC.pdf. It is the only data file
   drive; drive includes car passenger, taxi, van and motorbike, Hillel et al. 2018, 2.1.1), `purpose`,
   `fueltype`, `faretype`, and `car_ownership` as an ordered scale. `female` and `driving_license` are 0/1 flags
   (categorical); `bus_scale` stays a number (the share of the full bus fare paid: 0, 0.5, 1).
-- Potential leak, kept on purpose (LEAK-10, read after the outcome): the level-of-service columns (`dur_*`,
+- Potential leak, kept on purpose (LEAK-10, read after the outcome; kept under its clause for values a service
+  computes later from inputs fixed at the prediction point, the curator's call of 2026-12-09, review issue 3
+  D): the level-of-service columns (`dur_*`,
   `pt_interchanges`, `cost_*`, `driving_traffic_percent`) are not observed: Google's directions API was
   queried for each trip's weekday and start time "two weeks after the request" (Hillel et al. 2018, 2.1.4),
   so they describe the network and timetables of the query date (the paper suggests about 2016-17), not of
   the trip's day, and the fares and costs come from a cost model run after June 2014: the congestion charge
   is 10.5 GBP, the Auto Pay rate from June 2014, on every charged trip, the 2012-13 trips included, and the
   full single bus fare is 1.50 on all 26,575 such trips. So one later tariff and network stand for all three
-  years; the data does not show that they did not change. Kept because the values are a model output that
-  does not depend on the chosen mode and are what a planner's model reads (as for sberbank's district read
-  and house_sales). Effect: no window tests a response to a price or network change. Revisit if dated
-  level-of-service data is found.
+  years; the data does not show that they did not change. The clause's three tests: (1) every input of the
+  query is known before the trip: origin, destination, weekday and start time (Hillel et al. 2018, 2.1.4),
+  none recorded after it; (2) the service holds no record of the trip, the traveller or the household, so no
+  row's own mode can reach the value; (3) the only path from outcomes to the later network and tariff is
+  aggregate (routes and fares changed in response to demand over all travellers). Query date: about 2016-17;
+  what changed since the trips: the congestion charge (June 2014), the fares and the network. Effect: no
+  window tests a response to a price or network change. Revisit if dated level-of-service data is found.
 - Note: the source says the congestion charge is ignored on weekends, bank holidays and outside its hours
   (Hillel et al. 2018, 2.1.3.2), yet 1,028 of the 8,272 charges break that rule (981 Saturday trips, 34
   weekday trips starting at 22:00 or later, 13 trips between 25 December and 1 January), 1.3% of the rows,
@@ -279,13 +300,13 @@ al. (2018); the codebook is the case study CS_LPMC.pdf. It is the only data file
   duplicate rows once the ids are dropped). Each set is two or three people of one household with the same
   age, sex, licence and fares making the same trip on the same day (a shared trip), always by the same mode.
   Kept: they are distinct trips, and a household's trips are on one side of every split.
-- Potential leak, kept on purpose (LEAK-9, an evaluation leak): test rows reveal co-travellers. 32.5% of the
-  trips share date, start time and distance with another trip (household members travelling together; 99.7%
-  of such groups share one mode), and the date with the traveller's profile rebuilds persons and households.
-  A method that groups the unlabelled test rows this way lowers log loss from 0.638 to 0.607 (0.024 to 0.035
-  per split, noise ±0.0025; tuned LightGBM, measured on the six quarterly windows used before 2026-11-30); no
-  label crosses the split. Each test trip is
-  predicted from the training rows and its own features only; no feature or model step may use other test
+- Potential leak, kept on purpose (LEAK-9, an evaluation leak), mostly closed by the party columns: 32.5% of
+  the trips share date, start time and distance with another trip (household members travelling together;
+  99.7% of such groups share one mode). Before the party columns, a method that read the party's size and ages
+  from the unlabelled test rows lowered log loss by 0.028 (0.023 to 0.037 per window; LightGBM on the nine
+  windows). With them, the same reading gains 0.001 (-0.006 to 0.007), and averaging the predictions within a
+  party gains 0.0008 (0.0005 to 0.0012, better on 9 of 9 windows); no label crosses the split. Each test trip
+  is predicted from the training rows and its own features only; no feature or model step may use other test
   rows, and a method that reads them is called out and not benchmarked (as for
   spanish_motor_insurance_coverage_level_2022_2024 and loan_default_prediction_imperial_college).
 - Note: 10 trips of travellers aged 16 carry a driving licence (a provisional licence is legal at 16); kept.
@@ -314,11 +335,14 @@ low. The window length sets the count, not the difficulty: a model trained on 12
 loss whether it predicts 0 or 4 quarters ahead (LightGBM 0.6776 to 0.6801, test quarters April 2014 to March
 2015). No gap: the diary records the mode on the travel day. Each household is surveyed on one day (Hillel et
 al. 2018, 2.1.1; true of all 17,616 households in the file), so a household's and a person's trips are always on
-one side. Protocol (LEAK-9): each test trip is predicted from the training rows and its own features only; no
-feature or model step may use other test rows (they reveal co-travellers and households), and a method that
-reads them is called out and not benchmarked.
+one side, and so is each party (the shared trips the four party columns describe). Protocol (LEAK-9): each
+test trip is predicted from the training rows and its own features only; no feature or model step may use
+other test rows (they reveal the party's trips and households; with the party columns, averaging predictions
+within a party gains 0.0008 log loss), and a method that reads them is called out and not benchmarked.
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 42,520 to 78,463 rows, test 2,623 to 5,330 rows. Prediction horizon: 2 months.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
@@ -339,15 +363,15 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | Feb 2015 - Mar 2015 | 2623 | 0.968 | cycle 2.9%, drive 43.5%, public transport 35.3%, walk 18.2% | cycle 2.8%, drive 43.7%, public transport 35.9%, walk 17.7% | 0.04 | age (0.04), faretype (0.04), driving_traffic_percent (0.03) |  | 0 |
-| 1 | Dec 2014 - Jan 2015 | 4397 | 0.913 | cycle 2.6%, drive 43.0%, public transport 36.5%, walk 17.9% | cycle 3.0%, drive 44.4%, public transport 35.6%, walk 17.0% | 0.015 | car_ownership (0.01), dur_walking (0.01), distance (0.01) |  | 0 |
-| 2 | Oct 2014 - Nov 2014 | 5097 | 0.851 | cycle 3.5%, drive 42.3%, public transport 38.9%, walk 15.4% | cycle 3.1%, drive 44.4%, public transport 34.9%, walk 17.6% | 0.022 | purpose (0.02), cost_driving_fuel (0.01), dur_walking (0.01) | 1: cost_driving_ccharge | 0 |
-| 3 | Aug 2014 - Sep 2014 | 4306 | 0.797 | cycle 4.1%, drive 42.2%, public transport 35.9%, walk 17.8% | cycle 2.8%, drive 44.6%, public transport 34.7%, walk 17.9% | 0.023 | purpose (0.02), age (0.02), distance (0.01) | 1: cost_driving_ccharge | 0 |
-| 4 | Jun 2014 - Jul 2014 | 5330 | 0.732 | cycle 3.5%, drive 41.2%, public transport 35.4%, walk 19.8% | cycle 2.9%, drive 44.8%, public transport 35.2%, walk 17.1% | 0.011 | dur_driving (0.01), fueltype (0.01), dur_walking (0.01) |  | 0 |
-| 5 | Apr 2014 - May 2014 | 4567 | 0.675 | cycle 2.9%, drive 45.4%, public transport 33.9%, walk 17.8% | cycle 2.9%, drive 44.4%, public transport 35.1%, walk 17.6% | 0.008 | age (0.01), driving_traffic_percent (0.01), dur_driving (0.01) |  | 0 |
-| 6 | Feb 2014 - Mar 2014 | 2822 | 0.641 | cycle 3.2%, drive 43.2%, public transport 35.5%, walk 18.0% | cycle 2.7%, drive 44.8%, public transport 34.8%, walk 17.7% | 0.041 | driving_traffic_percent (0.04), age (0.03), dur_driving (0.03) |  | 0 |
-| 7 | Dec 2013 - Jan 2014 | 4303 | 0.588 | cycle 1.7%, drive 47.3%, public transport 35.1%, walk 15.8% | cycle 2.9%, drive 44.3%, public transport 35.3%, walk 17.4% | 0.012 | dur_driving (0.01), purpose (0.01), fueltype (0.01) |  | 0 |
-| 8 | Oct 2013 - Nov 2013 | 5121 | 0.524 | cycle 2.2%, drive 45.0%, public transport 34.9%, walk 17.8% | cycle 3.0%, drive 44.6%, public transport 34.9%, walk 17.5% | 0.018 | fueltype (0.02), dur_pt_access (0.01), distance (0.01) | 1: cost_driving_ccharge | 0 |
+| 0 | Feb 2015 - Mar 2015 | 2623 | 0.968 | cycle 2.9%, drive 43.5%, public transport 35.3%, walk 18.2% | cycle 3.0%, drive 44.2%, public transport 35.4%, walk 17.3% | 0.046 | age (0.05), party_youngest_age (0.04), faretype (0.03) |  | 0 |
+| 1 | Dec 2014 - Jan 2015 | 4397 | 0.913 | cycle 2.6%, drive 43.0%, public transport 36.5%, walk 17.9% | cycle 2.9%, drive 44.4%, public transport 35.1%, walk 17.6% | 0.015 | car_ownership (0.01), party_travellers (0.01), age (0.01) |  | 0 |
+| 2 | Oct 2014 - Nov 2014 | 5097 | 0.851 | cycle 3.5%, drive 42.3%, public transport 38.9%, walk 15.4% | cycle 3.2%, drive 44.4%, public transport 34.8%, walk 17.6% | 0.02 | purpose (0.02), cost_driving_fuel (0.01), distance (0.01) |  | 0 |
+| 3 | Aug 2014 - Sep 2014 | 4306 | 0.797 | cycle 4.1%, drive 42.2%, public transport 35.9%, walk 17.8% | cycle 2.9%, drive 44.6%, public transport 34.8%, walk 17.7% | 0.031 | party_youngest_age (0.03), purpose (0.02), age (0.02) | 1: cost_driving_ccharge | 0 |
+| 4 | Jun 2014 - Jul 2014 | 5330 | 0.732 | cycle 3.5%, drive 41.2%, public transport 35.4%, walk 19.8% | cycle 2.8%, drive 44.7%, public transport 34.9%, walk 17.5% | 0.012 | fueltype (0.01), dur_driving (0.01), cost_driving_fuel (0.01) |  | 0 |
+| 5 | Apr 2014 - May 2014 | 4567 | 0.675 | cycle 2.9%, drive 45.4%, public transport 33.9%, walk 17.8% | cycle 2.8%, drive 44.3%, public transport 35.6%, walk 17.3% | 0.008 | party_youngest_age (0.01), dur_driving (0.01), age (0.01) |  | 0 |
+| 6 | Feb 2014 - Mar 2014 | 2822 | 0.641 | cycle 3.2%, drive 43.2%, public transport 35.5%, walk 18.0% | cycle 2.8%, drive 45.0%, public transport 34.7%, walk 17.5% | 0.043 | driving_traffic_percent (0.04), age (0.03), party_youngest_age (0.03) |  | 0 |
+| 7 | Dec 2013 - Jan 2014 | 4303 | 0.588 | cycle 1.7%, drive 47.3%, public transport 35.1%, walk 15.8% | cycle 3.0%, drive 44.7%, public transport 34.5%, walk 17.7% | 0.014 | dur_driving (0.01), purpose (0.01), age (0.01) | 1: cost_driving_ccharge | 0 |
+| 8 | Oct 2013 - Nov 2013 | 5121 | 0.524 | cycle 2.2%, drive 45.0%, public transport 34.9%, walk 17.8% | cycle 2.9%, drive 44.2%, public transport 35.0%, walk 17.8% | 0.019 | fueltype (0.02), purpose (0.01), dur_pt_access (0.01) | 1: cost_driving_ccharge | 0 |
 
 ## Bundle checks
 
@@ -364,7 +388,7 @@ Accepted on purpose:
 ### Feature summary
 
 <details>
-<summary>Show the table (24 rows)</summary>
+<summary>Show the table (28 rows)</summary>
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
@@ -378,20 +402,24 @@ Accepted on purpose:
 | travel_date | datetime64\[ns\] | 0 | 0 | 1082 | 2013-11-22 00:00:00, 2012-07-03 00:00:00, 2013-01-29 00:00:00, 2014-02-08 00:00… |
 | bus_scale | float64 | 0 | 0 | 3 | 1.0, 0.0, 0.5 |
 | start_time | float64 | 0 | 0 | 965 | 15.0, 17.0, 14.0, 18.0, 16.0, 12.0, 8.0, 11.0, 13.0, 10.0 |
-| dur_walking | float64 | 0 | 0 | 13997 | 0.2369, 0.3053, 0.3011, 0.2847, 0.2225, 0.3233, 0.3031, 0.2178, 0.3308, 0.2111 |
-| dur_cycling | float64 | 0 | 0 | 5924 | 0.0956, 0.0753, 0.0744, 0.0894, 0.0931, 0.0889, 0.0892, 0.0903, 0.1086, 0.1019 |
-| dur_pt_access | float64 | 0 | 0 | 1932 | 0.0, 0.0903, 0.1075, 0.0803, 0.1156, 0.1278, 0.1222, 0.1372, 0.0756, 0.0869 |
+| dur_walking | float64 | 0 | 0 | 13997 | 0.2369, 0.3053, 0.3011, 0.2847, 0.3233, 0.2225, 0.3308, 0.2178, 0.3031, 0.2111 |
+| dur_cycling | float64 | 0 | 0 | 5924 | 0.0956, 0.0894, 0.0753, 0.0744, 0.0931, 0.0892, 0.0889, 0.1086, 0.0903, 0.1019 |
+| dur_pt_access | float64 | 0 | 0 | 1932 | 0.0, 0.0903, 0.1075, 0.0803, 0.1156, 0.1278, 0.1372, 0.0756, 0.1222, 0.0869 |
 | dur_pt_rail | float64 | 0 | 0 | 82 | 0.0, 0.0333, 0.1, 0.05, 0.0833, 0.0667, 0.1167, 0.15, 0.1833, 0.1667 |
 | dur_pt_bus | float64 | 0 | 0 | 3321 | 0.0, 0.0667, 0.05, 0.0833, 0.0333, 0.1, 0.1167, 0.1333, 0.1667, 0.15 |
 | dur_pt_int | float64 | 0 | 0 | 1076 | 0.0, 0.1, 0.1167, 0.0833, 0.1333, 0.15, 0.1667, 0.2, 0.0667, 0.1833 |
-| dur_driving | float64 | 0 | 0 | 4560 | 0.0928, 0.1275, 0.0922, 0.0847, 0.0703, 0.1208, 0.1047, 0.0764, 0.1178, 0.0733 |
+| dur_driving | float64 | 0 | 0 | 4560 | 0.0928, 0.1275, 0.0922, 0.0847, 0.1208, 0.0703, 0.1047, 0.0764, 0.0728, 0.1178 |
 | cost_transit | float64 | 0 | 0 | 184 | 1.5, 0.0, 3.0, 2.4, 0.75, 3.9, 2.9, 2.8, 4.3, 4.5 |
 | cost_driving_fuel | float64 | 0 | 0 | 617 | 0.24, 0.21, 0.23, 0.22, 0.2, 0.25, 0.18, 0.19, 0.26, 0.28 |
 | cost_driving_ccharge | float64 | 0 | 0 | 2 | 0.0, 10.5 |
 | driving_traffic_percent | float64 | 0 | 0 | 50923 | 0.0, 0.3333, 0.25, 0.1667, 0.5, 0.2, 0.1429, 0.125, 0.4, 0.1111 |
-| age | int64 | 0 | 0 | 91 | 35, 32, 30, 40, 42, 36, 34, 28, 33, 37 |
-| distance | int64 | 0 | 0 | 13533 | 1309, 941, 808, 1195, 990, 588, 1047, 1344, 792, 809 |
+| age | int64 | 0 | 0 | 91 | 35, 32, 30, 40, 42, 36, 34, 28, 33, 39 |
+| distance | int64 | 0 | 0 | 13533 | 1309, 808, 941, 1195, 990, 588, 1047, 1344, 792, 783 |
 | pt_interchanges | int64 | 0 | 0 | 5 | 0, 1, 2, 3, 4 |
+| party_travellers | int64 | 0 | 0 | 7 | 1, 2, 3, 4, 5, 6, 7 |
+| party_youngest_age | int64 | 0 | 0 | 90 | 5, 6, 7, 35, 30, 32, 28, 27, 8, 25 |
+| party_under_16 | int64 | 0 | 0 | 6 | 0, 1, 2, 3, 4, 5 |
+| party_licence_holders | int64 | 0 | 0 | 6 | 1, 0, 2, 3, 4, 5 |
 
 </details>
 
@@ -407,7 +435,7 @@ Accepted on purpose:
 ### Numeric features
 
 <details>
-<summary>Show the table (16 rows)</summary>
+<summary>Show the table (20 rows)</summary>
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
@@ -427,6 +455,10 @@ Accepted on purpose:
 | cost_driving_fuel | 81086 | 0.832049 | 0.822737 | 0 | 10.09 |
 | cost_driving_ccharge | 81086 | 1.07116 | 3.17804 | 0 | 10.5 |
 | driving_traffic_percent | 81086 | 0.335693 | 0.200923 | 0 | 1.25 |
+| party_travellers | 81086 | 1.48213 | 0.834506 | 1 | 7 |
+| party_youngest_age | 81086 | 36.2914 | 20.6473 | 5 | 94 |
+| party_under_16 | 81086 | 0.293898 | 0.663471 | 0 | 5 |
+| party_licence_holders | 81086 | 0.837728 | 0.627118 | 0 | 5 |
 
 </details>
 

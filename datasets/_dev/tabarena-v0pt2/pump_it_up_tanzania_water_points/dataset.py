@@ -56,6 +56,10 @@ SAME_VISIT_OUTLET = ("waterpoint_type", "waterpoint_type_group")
 """The outlet type, whose `other` level records hardware found removed or broken at the visit (matched to the
 Ministry's register: 34.2% stolen and 30.0% broken pumps where pump and outlet are both `other`)."""
 
+CAMPAIGNS = (("2011-06-01", "2011 Feb-May"), ("2012-01-01", "2011 Jun-Dec"), ("2013-01-01", "2012"), (None, "2013"))
+"""The mapping's four campaigns, by the visit date: each label covers the visits before its bound and on or after the
+previous one. The 37 points dated 2002-2004 (typed dates) fall in the first campaign."""
+
 COPIED_COLUMNS = ("payment_type",)
 """`payment_type` is `payment` with its levels renamed one to one (never pay = never pay, pay per bucket = per
 bucket, ...)."""
@@ -97,13 +101,13 @@ def _label_from_register(test: pd.DataFrame, register: pd.DataFrame) -> pd.DataF
 class PumpItUpTanzaniaWaterPoints(AbstractCuratedDataset):
     task_summary = TaskSummary(
         question=(
-            "Is a rural water point in Tanzania working, working but in need of repair, or not working, for a point in "
-            "a district whose status has not been checked?"
+            "Is a rural water point in Tanzania working, working but in need of repair, or not working, for a point "
+            "whose status was not checked in the mapping campaigns the model learnt from?"
         ),
         use_case=(
             "A district or Ministry of Water engineer plans a repair round from the water-point register before field "
-            "teams have checked a district's points, and sends crews first to the points likely broken or in need of "
-            "repair (the competition's maintenance use)."
+            "teams have checked the points, and sends crews first to the points likely broken or in need of repair "
+            '(the competition\'s maintenance use: "which waterpoints will fail").'
         ),
         row=(
             "One water point as recorded by the national water-point mapping (GeoData Consultants for the Ministry of "
@@ -121,12 +125,13 @@ class PumpItUpTanzaniaWaterPoints(AbstractCuratedDataset):
             "visit itself read: the quantity and quality of water, the outlet type, or the date of the visit."
         ),
         split=(
-            "Whole local government areas (districts, 125) are held out, so the test points stand for a district "
-            "whose status was not checked, mapped in the same campaign as its neighbours."
+            "Whole mapping campaigns (four, by the visit date: 2011 Feb-May, 2011 Jun-Dec, 2012, 2013) are held out, "
+            "three folds over them, so the test points come from a campaign the model has not seen; a fold also "
+            "trains on later campaigns."
         ),
         changes=(
             "We drop what the visit read (water quantity and quality, the outlet type, the visit date), hold out "
-            "whole districts instead of random points, set recorded zeros and placeholders to missing, drop exact "
+            "whole mapping campaigns instead of random points, set recorded zeros and placeholders to missing, drop exact "
             "copies and copied columns, and add 8,778 of the competition's unlabelled test points labelled from the "
             "Ministry's July 2015 register."
         ),
@@ -134,8 +139,8 @@ class PumpItUpTanzaniaWaterPoints(AbstractCuratedDataset):
         fit_reason=(
             "Features and status come from one visit, so the mapping's description of a point stands in for a "
             "register read before it; the pump type's 'other' level may in part record a pump found removed. A "
-            "district not yet checked is our framing; the competition scored random points. On 13% of rows the "
-            "status is the register's, which agrees with the competition's on 99.86% of matched labelled points."
+            "campaign not yet seen stands in for a later status, which one mapping cannot test. On 13% of rows the "
+            "status is the register's (99.86% agreement on matched labelled points)."
         ),
     )
 
@@ -192,14 +197,23 @@ class PumpItUpTanzaniaWaterPoints(AbstractCuratedDataset):
         ),
     )
     data_tags = ("Spatial",)
-    split_leaf = "L-FILL.whole"
+    split_leaf = "L-FORCED.periods"
     time_basis = TimeBasis(
-        "RetrospectiveFillIn",
+        "ForcedGroupedFromTemporal",
         """
-        one national water-point mapping, carried out region by region from 2011 to 2013 (mostly one or two
-        campaigns per region; Shinyanga and Mwanza span three years); the use case fills in the status of points in districts whose status was not checked in
-        that period. A later status of the same points, and a region mapped in a later campaign, stay untested.
+        one national water-point mapping, carried out region by region in four campaigns from 2011 to 2013 (2011
+        Feb-May, 2011 Jun-Dec, 2012, 2013; 96% of a district's points fall in one campaign); the use case reads forward
+        ("which waterpoints will fail"), and one mapping has no later status of the same points. Forward campaign
+        windows would train on 31% to 59% of the points, under the half the windows need. The stationary-relation test
+        reads not flat: 2012's points score 0.050 log loss worse from the earlier campaigns than from as many points of
+        the other campaigns (SD 0.006 over 5 seeds, floor 0.001; regularised LightGBM), and 2013's whole districts
+        score 0.049 (SD 0.011) worse from the earlier campaigns than from the campaign's own other districts; 2011
+        Jun-Dec reads inconclusive. So whole campaigns are held out, and a fold also trains on later campaigns. Not
+        tested: a later status of the same points, and a campaign after 2013.
         """,
+        set_by="Andrej",
+        on="2026-12-09",
+        note="review issue 4 c; `RetrospectiveFillIn` on whole districts before",
     )
     download_description = f"""
         DrivenData's competition files need a logged-in account and its rules forbid redistribution. We download the
@@ -230,22 +244,22 @@ class PumpItUpTanzaniaWaterPoints(AbstractCuratedDataset):
     curation_comments = """
         We start with training_values.csv and training_labels.csv of the competition (the labelled training set), from DrivenData's own GitHub repository drivendataorg/pump-it-up, joined on id, and add the points of its unlabelled test_values.csv that the Ministry's July 2015 register labels (below).
 
-        - Prediction point: a planner reads the register for a district whose points have not been checked, before a repair round. The register's description of a point (location, altitude, funder, installer, construction year, pump and source type, management, payment, population, scheme, permit) stands for what is known then; in this data it was recorded at the same mapping visit as the status (USE-3), so the fit is approximate. A district not yet checked is our framing; the competition scored a random sample of the same mapping.
+        - Prediction point: a planner reads the register for points whose status has not been checked, before a repair round. The register's description of a point (location, altitude, funder, installer, construction year, pump and source type, management, payment, population, scheme, permit) stands for what is known then; in this data it was recorded at the same mapping visit as the status (USE-3), so the fit is approximate. A campaign held out stands in for a later status; the competition scored a random sample of the same mapping.
         - Provenance: DrivenData's rules give the data for competition use only ("solely for the purpose and duration of the Competition") and forbid participants to "transmit, duplicate, publish, redistribute or otherwise provide or make available the Data"; no licence is stated. The curator (Andrej, 2026-11-29) chose to build from a public re-upload; whether the benchmark may ship it is his open question. The copy read is DrivenData's own repository (commit 70c2e78a); both files are byte-identical (md5) to the Wayback Machine's 2020-12-31 captures of DrivenData's original public S3 files, two independent copies (download_description). The shape of the labelled set matches the competition's: 59,400 rows, id plus 39 features, labels 54.3% functional, 7.3% functional needs repair, 38.4% non functional.
-        - Added test points (the curator's call, 2026-12-01: "If log loss improves this is clearly the same data for the same task from the same source. The competition likely also took it from the source we are now using."): the competition's test_values.csv (14,850 points of the same mapping, all 39 features, no label; the competition scored them privately) is matched to the Ministry of Water's register of July 2015 (86,945 records, read from the portal's datastore dump at the pinned waterdash commit). A test point with coordinates (14,393) matches when its name, upper-cased and stripped, and its 0.01-degree cell occur once among the test points and once in the register; 8,778 points match one to one and take the register's `STATUS_GROUP`, lower-cased: 54.3% functional, 7.0% functional needs repair, 38.7% non functional (the labelled set: 54.3%, 7.3%, 38.4%). On the labelled set the same match agrees with the competition's label on 99.86% of points (34,716). In the raw frame they follow the labelled rows; they get the same cleaning, and none is an exact copy of another row; 6 are dated 2004, the rest 2011-2013; they fall in 120 of the 125 districts. The register is retired as a dataset of its own (a duplicate release of this mapping, with about ten columns); here it supplies only these labels, under the portal's terms (use and redistribution with attribution). In the register, 176 of the 8,778 are recorded as under construction and 105 share name and cell with a labelled point (another competition id); both kept as matched. Measured on the shipped district folds (untuned LightGBM, 400 trees, 3 folds x 3 repeats, `wpt_name` left out, scored on the competition's labelled rows): log loss 0.960 with the labelled rows alone, 0.943 with the added points (better on 9 of 9 folds; both above the class priors' 0.891, as an untuned 400-tree model overfits); accuracy 0.652 with and without (higher on 6 of 9 folds).
+        - Added test points (the curator's call, 2026-12-01: "If log loss improves this is clearly the same data for the same task from the same source. The competition likely also took it from the source we are now using."): the competition's test_values.csv (14,850 points of the same mapping, all 39 features, no label; the competition scored them privately) is matched to the Ministry of Water's register of July 2015 (86,945 records, read from the portal's datastore dump at the pinned waterdash commit). A test point with coordinates (14,393) matches when its name, upper-cased and stripped, and its 0.01-degree cell occur once among the test points and once in the register; 8,778 points match one to one and take the register's `STATUS_GROUP`, lower-cased: 54.3% functional, 7.0% functional needs repair, 38.7% non functional (the labelled set: 54.3%, 7.3%, 38.4%). On the labelled set the same match agrees with the competition's label on 99.86% of points (34,716). In the raw frame they follow the labelled rows; they get the same cleaning, and none is an exact copy of another row; 6 are dated 2004, the rest 2011-2013; they fall in 120 of the 125 districts. The register is retired as a dataset of its own (a duplicate release of this mapping, with about ten columns); here it supplies only these labels, under the portal's terms (use and redistribution with attribution). In the register, 176 of the 8,778 are recorded as under construction and 105 share name and cell with a labelled point (another competition id); both kept as matched. Measured on the district folds used before 2026-12-09 (untuned LightGBM, 400 trees, 3 folds x 3 repeats, `wpt_name` left out, scored on the competition's labelled rows): log loss 0.960 with the labelled rows alone, 0.943 with the added points (better on 9 of 9 folds; both above the class priors' 0.891, as an untuned 400-tree model overfits); accuracy 0.652 with and without (higher on 6 of 9 folds).
         - Files left out: SubmissionFormat.csv (no data), and the 6,072 test points without a one-to-one match (457 without coordinates).
         - Dropped `quantity` and its exact copy `quantity_group` (LEAK-1, USE-3): the quantity of water read at the visit that records the status. `dry` (7,166 points, 10.5%) is 97.0% non functional: a point that gives no water is not operational, which is what the label says ("non functional - the waterpoint is not operational"). A planner choosing which points to visit does not know it.
         - Dropped `water_quality` and its grouping `quality_group` (LEAK-10): also read at the visit. Their `unknown` level (2,115 points, most likely no water to sample) is 84.3% non functional, against 19-49% for every level that was read; on the same register, the Ministry's July 2015 release, unknown quality is 68-96% not functional within every source type.
         - Dropped `waterpoint_type` and its grouping `waterpoint_type_group` (LEAK-10, LEAK-38): their `other` level (7,325 points) is 81.9% non functional and records hardware found removed or broken at the visit. Matched to the Ministry's July 2015 register by name and position (38,301 labelled points with the same status), its `HARDWARE_PROBLEM` field reads: where pump and outlet are both `other` (3,111 points), 34.2% stolen pumps, 30.0% broken, 17.0% no problem and 88.0% non functional, against 0.9%, 8.9%, 64.6% and 33.5% where neither is; 3,043 of the 3,111 are `OTHER` in the register's own outlet field, which that release drops for the same reason.
-        - Potential leak, kept on purpose: `extraction_type`, `extraction_type_group` and `extraction_type_class` share one `other` level (7,405 points, 80.8% non functional; 5,451 of them also `other` outlets). On the matched labelled points, extraction `other` with a named outlet (1,120 points) has 5.4% stolen pumps, 23.4% broken and 42.1% no problem (0.9%, 8.9% and 64.6% where neither is `other`): a graded difference, not a record of removed hardware. After the drops above, no group of at least 300 points of a depth-6 tree is above 85.6% non functional. The three columns carry 0.049 log loss (regularised LightGBM, 9 district splits, 2026-12-01: 0.845 against 0.895 without them; accuracy 0.658 against 0.611): 0.027 on the points with a named pump type, 0.234 on the `other` points, each about half of the total. Matched to the register (same status), 73.3% of the 1,776 points with a pump or engine stolen are `other`, against 4.2% of the 25,753 with no hardware problem; the stolen points are 2.6% of the test points and carry 15% of the gain (about 0.008, or 0.012 scaled to the unmatched points), while the points with no hardware problem still gain 0.047 (8 of 9 splits; `other` there 38.8% non functional against 9.9% for named pumps). Kept on the curator's call (Andrej, 2026-12-01, review issue 3 a): mostly the pump type a planner holds, with a bounded share that records the visit's finding. Revisit if a codebook says `other` is written at the visit.
+        - Potential leak, kept on purpose: `extraction_type`, `extraction_type_group` and `extraction_type_class` share one `other` level (7,405 points, 80.8% non functional; 5,451 of them also `other` outlets). On the matched labelled points, extraction `other` with a named outlet (1,120 points) has 5.4% stolen pumps, 23.4% broken and 42.1% no problem (0.9%, 8.9% and 64.6% where neither is `other`): a graded difference, not a record of removed hardware. After the drops above, no group of at least 300 points of a depth-6 tree is above 85.6% non functional. The three columns carry 0.049 log loss (regularised LightGBM, the 9 district splits used before 2026-12-09, measured 2026-12-01: 0.845 against 0.895 without them; accuracy 0.658 against 0.611): 0.027 on the points with a named pump type, 0.234 on the `other` points, each about half of the total. Matched to the register (same status), 73.3% of the 1,776 points with a pump or engine stolen are `other`, against 4.2% of the 25,753 with no hardware problem; the stolen points are 2.6% of the test points and carry 15% of the gain (about 0.008, or 0.012 scaled to the unmatched points), while the points with no hardware problem still gain 0.047 (8 of 9 splits; `other` there 38.8% non functional against 9.9% for named pumps). Kept on the curator's call (Andrej, 2026-12-01, review issue 3 a): mostly the pump type a planner holds, with a bounded share that records the visit's finding. Revisit if a codebook says `other` is written at the visit.
         - `date_recorded` is the date of the mapping visit that records the status, which a planner does not hold for a visit not yet made: it stays in the frame as a non-feature (time-column actor test) and is no model input; as a feature it added 0.002 accuracy (labelled set).
         - Dropped `id` (a random competition key: correlation with the recording date 0.004), `recorded_by` (one value, GeoData Consultants Ltd) and `payment_type` (`payment` with its seven levels renamed one to one).
         - Missing values: `longitude` 0 with `latitude` -2e-08 (1,812 points in Mwanza and Shinyanga) is the blank GPS reading, set to missing. `gps_height`, `construction_year` and `population` are 0 for every point of Dodoma, Kagera, Mbeya and Tabora and for 88% and 97% of Mwanza's and Shinyanga's: the mapping did not record them there, so 0 is set to missing in all three (23,549, 23,805 and 24,488 points). A few true zeros may go with them: altitudes near sea level on the coast (under 1% of Dar es Salaam's and Pwani's points read 0) and points with no users (22% of Iringa's points read 0 people). `amount_tsh` (total static head, "amount water available to waterpoint") is 0 for 70% of points, 100% in the same four regions and 98.6% and 99.7% in Mwanza and Shinyanga, so its 0 is set to missing too; where it is recorded, some zeros may mean no water found (outside the four regions, 0 is 46.7% non functional, against 22.2% above 0). `population` of exactly 1 (8,070 points, 53.5% non functional against 34.6% above 1) is no count of people around a public point and is set to missing, as the Ministry's July 2015 release does. `funder` and `installer` read `0` on the same 917 points, and `-`, `Unknown` or `Not known` in other spellings on a few more: set to missing.
         - Kept as published: the coarser groupings `extraction_type_group`, `extraction_type_class`, `management_group`, `source_type` and `source_class` (each a function of a finer column that merges levels, no exact copy), `region_code` and `district_code` (codes that do not map one to one to region names: Shinyanga carries codes 11, 14 and 17), `num_private` (not documented, 98.7% zeros), and the free-text spellings of `funder` (2,033 values) and `installer` (2,294, e.g. `DWE`, `Government`, `Commu`).
         - Anomaly: 37 points are dated 2002 or 2004 although the mapping ran from 2011 to 2013, and 11 points were built after their recording year; most likely typed dates, kept as published.
-        - Duplicates: we drop the 61 rows that repeat another row in every kept column and the label, the visit date aside (LEAK-19): 72 rows of the labelled set were exact copies on all 39 raw features, and more became copies once the visit's readings were dropped. Three pairs that differ only in the label stay (`dataset_conflicting_duplicate_rows`), one of them already in the raw features, two created by the drops. 59,339 labelled points remain, and with the 8,778 added test points (none a copy) 68,117. The district is one of the columns, so copies would fall on one side of the grouped split anyway.
+        - Duplicates: we drop the 61 rows that repeat another row in every kept column and the label, the visit date aside (LEAK-19): 72 rows of the labelled set were exact copies on all 39 raw features, and more became copies once the visit's readings were dropped. Three pairs that differ only in the label stay (`dataset_conflicting_duplicate_rows`, 2 rows over the model's inputs), one of them already in the raw features, two created by the drops. 59,339 labelled points remain, and with the 8,778 added test points (none a copy) 68,117. A dropped copy could have been dated in another campaign than the row it repeats, so the drop also keeps a point from sitting on both sides of the split.
         - Dtypes: categorical for the administrative units, organisations, scheme names, pump, source, management and payment types and the two yes/no flags (`public_meeting`, `permit`, with missing); `wpt_name` (43,174 names such as Shuleni "at the school", Zahanati "dispensary") as text.
-        - Metric: log loss over the three classes, in place of the competition's classification rate (accuracy), on the curator's call (Andrej, 2026-12-01, review issue 5 B; MET-4 for a practice competition, MET-8). The use case sends crews first to the points most likely broken, a ranking by probability, while accuracy ignores "functional needs repair": on the 9 shipped district splits a regularised LightGBM predicts it for 43 of 204,351 test points (recall 0.002) although it ranks the class at ROC AUC 0.61. Log loss 0.845 against 0.890 for the class priors; accuracy 0.658 against 0.543 for the majority class.
+        - Metric: log loss over the three classes, in place of the competition's classification rate (accuracy), on the curator's call (Andrej, 2026-12-01, review issue 5 B; MET-4 for a practice competition, MET-8). The use case sends crews first to the points most likely broken, a ranking by probability, while accuracy ignores "functional needs repair": on the 9 district splits used before 2026-12-09 a regularised LightGBM predicts it for 43 of 204,351 test points (recall 0.002) although it ranks the class at ROC AUC 0.61. Log loss 0.845 against 0.890 for the class priors; accuracy 0.658 against 0.543 for the majority class. On the campaign folds (2026-12-09, the same model): log loss 0.846 against 0.889 for the class priors, accuracy 0.641 against 0.540, 'functional needs repair' predicted for 305 of 204,351 test points.
     """
 
     # Task
@@ -258,25 +272,63 @@ class PumpItUpTanzaniaWaterPoints(AbstractCuratedDataset):
             "https://web.archive.org/web/20191207212710/https://www.drivendata.org/competitions/7/"
             "pump-it-up-data-mining-the-water-table/leaderboard/), overruled on the curator's call of 2026-12-01 for "
             "an open-ended practice competition (MET-4, MET-8): the use case ranks points for repair crews by how "
-            "likely they are broken, so the probabilities of all three classes are scored. On the 9 shipped district "
-            "splits (68,117 points, regularised LightGBM, 2026-12-01) accuracy is reached by almost never predicting "
+            "likely they are broken, so the probabilities of all three classes are scored. On the 9 district "
+            "splits used before 2026-12-09 (68,117 points, regularised LightGBM, 2026-12-01) accuracy is reached by almost never predicting "
             "'functional needs repair' (43 of 204,351 test predictions, recall 0.002), though the model ranks that "
             "class above chance (ROC AUC 0.61 against the rest): accuracy 0.658 against 0.543 for the majority class, "
             "log loss 0.845 against 0.890 for the class priors."
         ),
     )
     grouping = Grouping(
-        on="lga",
+        on="campaign",
         labels="per_sample",
         prediction_unit="row",
         context="none",
         definition="""
-            One group is a local government area (LGA, a district council; 125 in the data), as the register records it in `lga`. The use case is a planner estimating the status of the points of a district whose status has not been checked (the competition: "A smart understanding of which waterpoints will fail can improve maintenance operations"); such a district has no checked points of its own, so whole districts are held out. The district framing is ours, not the competition's; under random folds 81% of test points have a labelled point within 1 km, and the score rests on that neighbour lookup. Districts of the same region, mapped in the same campaign, are on both sides. The competition scored a random sample of points of the same mapping, where every test point had checked neighbours in its own ward.
+            One group is a campaign of the national mapping, by the visit date `date_recorded` (built in `_clean` as the group key only, no input): 2011 Feb-May (20,885 points, with the 37 dated 2002-2004), 2011 Jun-Dec (11,940), 2012 (7,385) and 2013 (27,907). Each campaign mapped its own regions, so a held-out campaign has no checked points of its own and none of its neighbours' status from the same visits (under random folds 81% of test points have a labelled point within 1 km). The competition's use reads forward ("A smart understanding of which waterpoints will fail can improve maintenance operations"); a campaign the model has not seen is the nearest the one mapping gives. The competition scored a random sample of points of the same mapping.
         """,
     )
     splits_comment = """
-        Leaf L-FILL.whole: a model estimates the status of a district not checked, from the rest of the same national mapping. The competition's own test set was a random sample of the same mapping (L-FILL.random); a split on the recording date would mostly hold out whole regions mapped later (each region was mapped in one or two campaigns), a test of a later campaign more than of time.
+        Leaf L-FORCED.periods of the split tree (a survey; the use case reads forward; the visit date orders the
+        points; forward windows fall under half the points; the relation is measured not flat): whole mapping
+        campaigns are held out, `ForcedGroupedFromTemporal`, on the curator's call (Andrej, 2026-12-09, review issue 4
+        c; whole districts, `RetrospectiveFillIn`, before). Grouped 3-fold cross-validation over the four campaigns
+        with 3 repeats: each repeat tests two campaigns alone and two together, so the 9 folds hold 5 distinct
+        training sides (2011 Feb-May is tested alone in every repeat):
+
+        | repeat | test campaigns       | test points | train share |
+        |--------|----------------------|-------------|-------------|
+        | 1      | 2011 Feb-May         | 20,885      | 69.3%       |
+        | 1      | 2012                 | 7,385       | 89.2%       |
+        | 1      | 2011 Jun-Dec, 2013   | 39,847      | 41.5%       |
+        | 2      | 2011 Jun-Dec         | 11,940      | 82.5%       |
+        | 2      | 2011 Feb-May         | 20,885      | 69.3%       |
+        | 2      | 2012, 2013           | 35,292      | 48.2%       |
+        | 3      | 2011 Feb-May         | 20,885      | 69.3%       |
+        | 3      | 2011 Jun-Dec         | 11,940      | 82.5%       |
+        | 3      | 2012, 2013           | 35,292      | 48.2%       |
+
+        Regularised LightGBM (500 trees) scores log loss 0.846 (0.766 to 0.949) against 0.889 for the class priors,
+        better on 8 of 9 folds; on the fold that holds out 2011 Jun-Dec and 2013 together, training on 41.5% of the
+        points, it scores 0.949 against the priors' 0.922. Forward windows (2011 Jun-Dec, 2012 and 2013 on the earlier
+        campaigns) would train on 31% to 59% of the points and lose to the priors on 2011 Jun-Dec (0.977 against
+        0.911). Whole districts (125, the split before) score 0.845 against 0.890 on the same model; random points
+        0.587, where 81% of test points have a labelled point within 1 km. Every point has one row, so no point sits
+        on both sides.
     """
+
+    accepted_check_warnings = {
+        "groups_test_groups_few": (
+            "Decided (Andrej, 2026-12-09, review issue 4 c): the four mapping campaigns are the periods the visit date "
+            "gives (2011 Feb-May, 2011 Jun-Dec, 2012, 2013), and the relation reads not flat between them, so whole "
+            "campaigns are held out; each fold tests one or two campaigns, 7,385 to 39,847 points."
+        ),
+        "groups_largest_share_high": (
+            "Decided (Andrej, 2026-12-09, review issue 4 c): 2013 is the largest campaign, 27,907 of 68,117 points "
+            "(41.0%; it mapped ten regions); it is tested together with another campaign in every repeat, on a "
+            "training side of 41.5% or 48.2% of the points."
+        ),
+    }
 
     non_features = (
         NonFeature(
@@ -317,6 +369,11 @@ class PumpItUpTanzaniaWaterPoints(AbstractCuratedDataset):
             df[column] = df[column].map({True: "Yes", False: "No"})
         # 5. Exact copies that agree on the label (the visit date, no feature, aside); a conflicting pair stays.
         df = df.drop_duplicates(subset=[c for c in df.columns if c != "date_recorded"], keep="first")
+        # 6. The mapping campaign of the visit, the split's group key (no input).
+        visit = pd.to_datetime(df["date_recorded"])
+        df["campaign"] = CAMPAIGNS[-1][1]
+        for bound, label in reversed(CAMPAIGNS[:-1]):
+            df.loc[visit < bound, "campaign"] = label
         return df
 
     def _feature_types(self, df: pd.DataFrame) -> FeatureTypes:
@@ -344,6 +401,7 @@ class PumpItUpTanzaniaWaterPoints(AbstractCuratedDataset):
                 "source",
                 "source_type",
                 "source_class",
+                "campaign",
             ],
             string=["wpt_name"],
             datetime={"date_recorded": "%Y-%m-%d"},
