@@ -89,6 +89,14 @@ CC (2026-12-09, Andrej): issue 8, `Selection Bias` stays on the record, as imple
 
 **Assessment (AI, 2026-12-09):** issues 7 and 8 as implemented: nothing changes in `dataset.py` (39,800 rows, 26 features, 6,790 Yes, 17.1%; the 1,585 shipped rows whose latest visit was "(Concerns) - S5 Next" are 35.0% Yes). Every numbered issue and the horizon are resolved; the declared metric (fallback `roc_auc`) and the declared split carry no sign-off line yet.
 
+CC (2026-12-09, Andrej): the declared metric (fallback `roc_auc`: Ofsted publishes no metric and BIT reports two cut-offs, 10% and 20%, so ROC AUC scores the ranking at every cut-off) is checked, as implemented.
+
+CC (2026-12-09, Andrej): the declared split (temporal on `inspection_start_date`, nine four-month school-term windows from Sep-Dec 2021 to May-Aug 2024, each trained on the inspections whose report was published before the term, less the 2-month gap) is checked, as implemented.
+
+CC (2026-12-09, Andrej): verdict ship; every review issue and the horizon are resolved, the definition stays as built ("requires improvement" or "inadequate" at a routine inspection, 39,800 inspections, 26 features, nine school-term windows on the inspection date).
+
+**Assessment (AI, 2026-12-09):** metric, split and verdict signed off as implemented: nothing changes in `dataset.py` (39,800 rows, 26 features, 6,790 Yes, 17.1%; nine term windows, `dataset check` of 2026-12-01 0 errors, 0 warnings); nothing is left open in the review.
+
 ## Review
 
 **Outcome:** added. Ofsted's records of state-funded school inspections in England, September 2015 to July 2024:
@@ -96,7 +104,7 @@ whether a routine inspection ends "requires improvement" or "inadequate", 39,800
 windows 2021/22-2023/24 (signed off 2026-11-30), fallback ROC AUC. Decided 2026-12-01: the planned kind stays out
 (1), the exempt-school rows are dropped (2), the gap stays (3), the 2015-2024 span ships (4), `Outdated` is added
 (5). Decided 2026-12-09: the Department's data stay out (6), the short inspections that did not convert stay
-"No" (7), `Selection Bias` stays (8). The review panel recommends shipping after changes, and the three task
+"No" (7), `Selection Bias` stays (8), the fallback ROC AUC and the declared split are checked, verdict ship. The review panel recommends shipping after changes, and the three task
 changes it agreed on are applied, each as an issue you can reverse (issues 1-3). Validity: the target is what BIT's model and Ofsted's own first-stage risk model predict ("less than
 good" at the next inspection). The planned kind of inspection is chosen by that same risk assessment, so it is
 dropped (issue 1). The exempt-school rows are left out as a kind, a rule that never reads the label
@@ -108,8 +116,8 @@ corrected (pupil numbers, IDACI version, the metric's wording, counts). Weighed:
 
 **Main points:** Issues 1-8 and the horizon are settled: the Department for Education's data stay out for now
 (6, A); the short inspections that did not convert stay "No" (7, A); `Selection Bias` stays, naming the exempt
-schools left out (8, B). Open: sign off the fallback ROC AUC (BIT gives two cut-offs, top 10% and 20%, so no single
-one is fixed) and the declared split.
+schools left out (8, B); the fallback ROC AUC and the declared split are signed off as implemented, verdict ship
+(2026-12-09). Nothing is open.
 
 **Horizon:**
 

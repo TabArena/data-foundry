@@ -73,6 +73,14 @@ CC (2026-12-09, Andrej): issue 1, ok: the definitive SHARP series kept with the 
 
 **Assessment (AI, 2026-12-09):** windows changed to ten quarters (September 2013 to February 2016, gap 24 h); `dataset check` 0 errors, 1 warning (`C_flares_12h = 0`, as before; the window-count warning cleared at 10 of 9), 1 info; 309,907 rows, 128 features, 10 windows of 10,990 to 20,102 test rows (131 to 653 M or X rows, 1.0% to 4.2%). Task probe on log loss (10 windows): dummy 0.113, linear 0.060, random forest 0.060, `TOTUSJH_last` 0.063, untuned LightGBM 0.093. Tuned runs (3 seeds): a tuned logistic regression beats `TOTUSJH_last` fitted alone on 8 of 10 windows by 7% to 18% and is within 0.0012 on 2014-09 and 2014-12 (mean -0.0050, SD 0.0035); a tuned LightGBM on 7 of 10 (mean -0.0009, SD 0.0089); untuned LightGBM behind on 9, CatBoost on all 10. Figures measured on the five six-month windows (the near-real-time comparison, the sequence model, the protocol probe) are dated as such in the definition.
 
+CC (2026-12-09, Andrej): issue 7, ship (A), as implemented: a tuned logistic regression beats `TOTUSJH_last` fitted alone on 8 of the 10 quarterly windows by 7% to 18% of its log loss and is within 0.0012 on the other two, so the record keeps `TBD -> Yes` and the helicity note gives the tuned numbers.
+
+CC (2026-12-09, Andrej): the declared split (temporal on `obs_end`, ten three-month windows from September 2013 to February 2016, each trained on every instance up to 24 hours before the window, the label's day) is checked, as implemented.
+
+CC (2026-12-09, Andrej): verdict ship; every review issue and the horizon are resolved, the definition stays as built (M or X flare in the next 24 hours, 309,907 hourly instances, 128 features, ten quarterly windows on `obs_end`, log loss).
+
+**Assessment (AI, 2026-12-09):** issue 7, the split and the verdict as implemented: nothing changes in `dataset.py` (309,907 rows, 128 features, 10 windows of 10,990 to 20,102 test rows, 1.0% to 4.2% M or X; `dataset check` 0 errors, 1 warning, `C_flares_12h = 0`); nothing is left open in the review.
+
 ## Review
 
 **Outcome:** added. SWAN-SF (Angryk et al. 2020, CC0): will an active region produce an M- or X-class flare in the
@@ -89,9 +97,11 @@ helicity alone scores ROC AUC 0.915 to 0.989; by log loss, a tuned logistic regr
 quarterly windows by 7% to 18% (H; issue 2 on the five six-month windows; the ship call in issue 7), and a sequence
 model on the 60 steps does no better than the source's statistics (issue 6). Decided 2026-12-09: log loss (3),
 `xr_max_12h` kept (5), the definitive series kept (1), ten quarterly windows after a refit check that finds no decay
-with model age without the date (H). Weighed: a peer-reviewed CC0 source and a large table (+) against few flares per window (-).
+with model age without the date (H), shipped over the helicity (7), the declared split checked, verdict ship.
+Weighed: a peer-reviewed CC0 source and a large table (+) against few flares per window (-).
 
-**Main points:** Ship over the helicity now that tuned methods lead it on most windows (7).
+**Main points:** Ships (2026-12-09): the tuned methods lead the helicity on eight of ten quarterly windows (7, A);
+the metric, the split and the horizon are signed off. Nothing is open.
 
 **Record judgment:** valid. Real instrument data (SDO/HMI vector magnetograms) with GOES flare labels, a use case the
 source names (operational flare forecasting), a split that matches it. The fit is approximate: the inputs are the
@@ -584,6 +594,13 @@ Evidence: the run folder (`refit.py`, the logs of 2026-12-09).
 
    [^tp4c]: **TP-4** (Must): when the methods beat the feature on most splits, step 2: "The curator may, case by case,
      retire a task whose gain over the feature or rule is too small to change the decision the use case makes".
+
+   **Andrej (2026-12-09, ok):** As implemented (A).
+
+   **Resolved (2026-12-09, Andrej):** A as implemented: the dataset ships over the helicity and the record keeps
+   `TBD -> Yes`. On the ten quarterly windows a tuned logistic regression beats `TOTUSJH_last` fitted alone on 8 of
+   10 by 7% to 18% of its log loss and is within 0.0012 on 2014-09 and 2014-12 (mean -0.0050, SD 0.0035); the
+   helicity note in the definition gives the tuned numbers. `dataset.py` is unchanged; CC line in the record.
 
 **Review panel:** ship after changes (mediator). Claim audit: 35 claims, 28 hold, 4 partly wrong or overstated
 (reworded), 1 fragile (the helicity lead, reworded), 2 untested (the definitive-series effect, since measured; the
