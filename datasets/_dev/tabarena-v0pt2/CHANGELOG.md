@@ -1,5 +1,35 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-09, the four tumour-type datasets: last open review issues decided (no container built)
+
+- `cns_tumor_methylation_classification`:
+  - Features (Andrej, review issue 11, e): age, sex and location are dropped, reversing issue 8 (b). Their gain came
+    only from blanks that follow the source and through it the diagnosis (log loss −0.0069 against the same columns
+    with blanks imputed); their values add nothing beside the betas (+0.0011, SE 0.0011).
+  - Text (Andrej, review issue 7, b): the protocol line on rebalancing a test fold's probabilities is dropped; on the
+    held-out source sets neither pulling predictions to the training shares nor adapting them to the test set's own
+    class mix pays (log loss 0.632 to 1.773 and 2.182).
+  - Record (Andrej, review issue 2, b1): the diagnosis family ships as a scoring column once the framework allows one
+    that no metric reads; `FAMILY` stays, no data change.
+- `sarcoma_methylation_classification`:
+  - Notes (Andrej, review issue 3, a): both array types ship with no extra preprocessing; the curation notes give the
+    array route on the centre sets (0.126 against 0.039 of the probability on EPIC-only diagnoses) and show that no
+    harmonisation within a tumour removes it.
+  - Decision (Andrej, review issue 4, b): ships as is; the model families spread widely on the centre split (0.313 to
+    1.582).
+  - Accepted warnings (Andrej, review issue 5, A): `task_stratify_high_cardinality` and `groups_test_groups_few`.
+- `tcga_pancancer_tumor_type`:
+  - Decision (Andrej, review issue 8, c): confirmed as built (the clear-cell and papillary kidney tumours of the 2011
+    50 bp runs stay dropped).
+  - Notes (Andrej, review issues 9 and 10, a): the 603 single-end endometrial and colorectal tumours, the plates and the
+    50 bp lung squamous and breast batches are kept with the marker; the curation notes and the splits comment give
+    their numbers.
+- `treehouse_pediatric_tumor_type`:
+  - Reason (Andrej, review issue 10, A): the class floor of 10 donors stays, with a measured reason: on the hospital
+    split, lower floors would give the rarer diagnoses 22% to 62% of a linear model's log loss on 4% to 19% of the
+    tested rows and raise the common classes' log loss.
+- No rows or splits change except the three CNS columns.
+
 ## 2026-12-09, `sarcoma_methylation_classification`, `treehouse_pediatric_tumor_type`: the split tree's place-set leaf (no container built)
 
 - Leaf (Andrej): both splits, fixed sets of whole places held out with the classes one place holds alone always

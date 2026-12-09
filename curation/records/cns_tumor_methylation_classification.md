@@ -72,6 +72,9 @@ CC (2026-12-04, Andrej): `Outdated` added as a note: the diagnoses follow WHO 20
 CC (2026-12-07, Andrej): the split holds out whole tissue sources in three fixed sets (885, 884 and 885 tested samples), as the source is readable from the profile and models gain from it; the 128 samples of the 10 single-source diagnoses train but are never tested (review issue 12, chat, b with 3 sets).
 
 CC (2026-12-09, Andrej): the two clustering-defined medulloblastoma groups are merged as non-WNT/non-SHH and the low-tumour-content glioblastoma joins glioblastoma, IDH-wildtype; the 10 diagnoses below the source's minimum of 8 cases are left out (review issue 9, a).
+CC (2026-12-09, Andrej): the diagnosis family ships as a scoring column once the framework allows a scoring column that no metric reads, a framework change of its own; until then `FAMILY` stays a mapping in the definition (review issue 2, b1).
+CC (2026-12-09, Andrej): the protocol line on rebalancing a test fold's probabilities is dropped, as no method that reads the test block as a whole pays on the held-out source sets (review issue 7, b).
+CC (2026-12-09, Andrej): age, sex and location leave the frame, as on the held-out source sets they helped only through their blanks, which carry the diagnosis across sources (review issue 11, e).
 
 **Assessment (AI, 2026-11-08):** distinct from sarcoma_methylation_classification although 40 arrays are in both (35 of GSE90496, 5 of GSE109379): a CNS tumour classifier (91 classes) against a sarcoma classifier (65 classes), two tasks of one source line (PROV-7). /add-dataset decides whether the shared arrays leave one.
 
@@ -85,9 +88,9 @@ CC (2026-12-09, Andrej): the two clustering-defined medulloblastoma groups are m
 
 ## Review
 
-**Outcome:** added. The DKFZ reference set of the CNS tumour methylation classifier (Capper et al. 2018, GEO GSE90496): 2,801 samples, one per patient, 428,799 CpG beta values plus the tissue material, 91 methylation classes, random 3 x 10 folds stratified by class, log loss as the fallback metric. The panel recommends shipping after changes; six text changes are made (the count of subdividing classes (27), the 10-15% chip optimism in the split comment, the `Class-dependent Recording` marker, the note on the 35 arrays shared with sarcoma_methylation_classification, the note on clinical fit, and a protocol line forbidding test-batch rebalancing), and the one Must left is whether the classes drawn only by clustering stay (issue 1, decided together with `sarcoma_methylation_classification`). The 91 classes stay until then. No container is built yet: the build fails because frames this wide exceed a read limit of pyarrow, the library that reads the data files; that fix is a package change, outside this review. The model probes ran on 2,000 to 10,000 high-variance probes, never on all 428,799. The claim auditor did not re-run the material and chip probes. No probe was re-run after the text changes, which change no data. Since 2026-12-07 the split holds out whole tissue sources in three fixed sets (issue 12, b): 885, 884 and 885 tested samples, the 128 samples of the 10 single-source diagnoses never tested.
+**Outcome:** added. The DKFZ reference set of the CNS tumour methylation classifier (Capper et al. 2018, GEO GSE90496): 2,801 samples, one per patient, 428,799 CpG beta values plus the tissue material, 91 methylation classes, random 3 x 10 folds stratified by class, log loss as the fallback metric. The panel recommends shipping after changes; six text changes are made (the count of subdividing classes (27), the 10-15% chip optimism in the split comment, the `Class-dependent Recording` marker, the note on the 35 arrays shared with sarcoma_methylation_classification, the note on clinical fit, and a protocol line forbidding test-batch rebalancing), and the one Must left is whether the classes drawn only by clustering stay (issue 1, decided together with `sarcoma_methylation_classification`). The 91 classes stay until then. No container is built yet: the build fails because frames this wide exceed a read limit of pyarrow, the library that reads the data files; that fix is a package change, outside this review. The model probes ran on 2,000 to 10,000 high-variance probes, never on all 428,799. The claim auditor did not re-run the material and chip probes. No probe was re-run after the text changes, which change no data. Since 2026-12-07 the split holds out whole tissue sources in three fixed sets (issue 12, b): 885, 884 and 885 tested samples, the 128 samples of the 10 single-source diagnoses never tested. Since 2026-12-09 the protocol line is dropped (issue 7, b) and age, sex and location are left out (issue 11, e).
 
-**Main points:** Decided 2026-12-07: the split holds out three fixed sets of tissue sources (issue 12, b), as the centre is readable from the profile and models gain from it. Open: the class-tied blanks of the clinical columns (issue 11; measured on the new split 2026-12-07, their gain stays) and how to ship the diagnosis family (issue 2). Since 2026-12-03 the target is the pathologists' WHO 2016 diagnosis (issue 1, e); the merges and the 19 samples left out are confirmed (issue 9, a, 2026-12-09), the `Outdated` note added (issue 10, 2026-12-04). Before: check each subdividing class against WHO 2021 and merge only those with no outside definition (issue 1)? Add a scoring column for the 0.9 sign-out threshold or for class families (issue 2)? Accept the one check warning (issue 3)? Recheck (2026-12-01, for Andrej): issues 4, 5, 6, 7 and 8 (`Selection Bias` for the reference set, the split's basis now that the source names each centre, keeping the class-tied material, the protocol line on test-fold rebalancing, age, sex and location from the source's table).
+**Main points:** Decided 2026-12-07: the split holds out three fixed sets of tissue sources (issue 12, b), as the centre is readable from the profile and models gain from it. Decided 2026-12-09: age, sex and location leave the frame, as their blanks carry the diagnosis across sources (issue 11, e, reversing issue 8, b); the protocol line on test-fold rebalancing is dropped (issue 7, b); the diagnosis family ships as a scoring column after a framework change of its own (issue 2, b1). Nothing is open. Since 2026-12-03 the target is the pathologists' WHO 2016 diagnosis (issue 1, e); the merges and the 19 samples left out are confirmed (issue 9, a, 2026-12-09), the `Outdated` note added (issue 10, 2026-12-04). Before: check each subdividing class against WHO 2021 and merge only those with no outside definition (issue 1)? Add a scoring column for the 0.9 sign-out threshold or for class families (issue 2)? Accept the one check warning (issue 3)? Recheck (2026-12-01, for Andrej): issues 4, 5, 6, 7 and 8 (`Selection Bias` for the reference set, the split's basis now that the source names each centre, keeping the class-tied material, the protocol line on test-fold rebalancing, age, sex and location from the source's table).
 
 **Record judgment:** valid since the re-target of 2026-12-03 (issue 1, e): the methylation classes were partly drawn by clustering these profiles (SEL-4), the pathologists' WHO 2016 diagnosis is not; the use case (the integrated diagnosis from one array) is a secondary one, so the fit is approximate. The record now carries `Class-dependent Recording` for the material, which is tied to the class (35 classes have one material only) but measured to give no shortcut (material alone: log loss 4.04 against 4.19 for the class shares).
 
@@ -153,10 +156,10 @@ CC (2026-12-09, Andrej): the two clustering-defined medulloblastoma groups are m
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | a | Note only (implemented) | the fit note in the curation notes names the threshold and the "no match" share | no extra column; the metric stays the fallback | the benchmark score ignores the threshold and the families |
+     | a | Note only | the fit note in the curation notes names the threshold and the "no match" share | no extra column; the metric stays the fallback | the benchmark score ignores the threshold and the families |
      | b | Add a scoring column | the class family per row as a scoring column, for a family-level or thresholded secondary score | closer to the clinic's decision | a second score the benchmark does not use yet; a family mapping to curate |
 
-   * **Recommendation:** a; no benchmark score uses a scoring column yet, and a family mapping would have to be curated first. **Decision:** a or b?
+   * **Recommendation:** a; no benchmark score uses a scoring column yet, and a family mapping would have to be curated first. **Decision:** b (as b1 below).
 
    **Notes for the AI:** on b, add the family from the class description (its methylation class family column) as a column listed in `task_metadata.scoring_columns`, never a feature.
 
@@ -167,17 +170,21 @@ CC (2026-12-09, Andrej): the two clustering-defined medulloblastoma groups are m
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | b1 | Ship the family once the framework allows a scoring column for a secondary score | a framework change in its own PR (a scoring-column role no metric reads, kept out of the features); then `diagnosis_family` ships from `FAMILY` | the decision as made; other datasets can use the same role | waits for the framework change |
+     | b1 | Ship the family once the framework allows a scoring column for a secondary score (decided; `FAMILY` in the definition until the framework change) | a framework change in its own PR (a scoring-column role no metric reads, kept out of the features); then `diagnosis_family` ships from `FAMILY` | the decision as made; other datasets can use the same role | waits for the framework change |
      | b2 | A family-aware metric | the primary metric reads the family (e.g. log loss plus a family-level log loss) | the column ships now | a metric of our own instead of the source's fallback, a departure from the metric rules |
      | b3 | Keep the mapping only | `FAMILY` in the definition, documented in the curation notes | nothing waits | no benchmark can score by family from the frame |
 
-   * **Recommendation (2026-12-03):** b1, with the framework change as its own PR. **Decision:** b1, b2 or b3?
+   * **Recommendation (2026-12-03):** b1, with the framework change as its own PR. **Decision:** b1.
 
    **Andrej (2026-12-03, change):** the page mark, without a note, after the answer above.
 
    **Answer (AI, 2026-12-04):** a change mark without a note does not say which of b1, b2 and b3 it takes, so the issue
    stays open. b1 (recommended) needs a framework change in its own PR first; nothing in this dataset changes until
    then.
+
+   **Andrej (2026-12-09, chat):** all as suggested (b1).
+
+   **Resolved (2026-12-09, Andrej):** b1 (the family ships as a scoring column once the framework allows a scoring column that no metric reads, in a framework change of its own). dataset.py: nothing changes; `FAMILY` stays, and the curation notes say it ships after the framework change. Record: decision set, CC line added.
 
 
 3. **Accept the check's warning about stratifying by the 91 classes?**
@@ -305,18 +312,18 @@ CC (2026-12-09, Andrej): the two clustering-defined medulloblastoma groups are m
    * **Raised (AI, 2026-12-01):** in a recheck against main's rules; every kept potential leak or protocol line of a definition gets its own decision, and this line was added by the panel as a change needing none.
    * **Problem:**
      - Rescaling a test fold's predicted probabilities so their class totals match the training shares lowers a logistic regression's log loss from 0.117 to 0.108 (3 of 30 splits, task gamer), because the folds are stratified by class (issue 3).
-     - The splits comment forbids it as a method that reads the test block as a whole, which the rule on evaluation leaks fixes by a protocol line[^leak9_7].
+     - The splits comment forbade it (until 2026-12-09) as a method that reads the test block as a whole, which the rule on evaluation leaks fixes by a protocol line[^leak9_7].
    * **Effect on the task:** an honest model scores each sample alone, as the deployed classifier does; the line only names the exploit.
    * **Consistency:** the same kind of line as `medical_facility_operational_data`'s and the sweep's six temporal datasets (2026-11-30), there for a later row, here for the batch's class mix.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | a | Keep the protocol line (implemented) | the line in `splits_comment` | names a measured 8% exploit; costs nothing | a line the benchmark has to check |
-     | b | Drop the line | no protocol text | a shorter comment | the exploit goes unnamed |
+     | a | Keep the protocol line | the line in `splits_comment` | names a measured 8% exploit; costs nothing | a line the benchmark has to check |
+     | b | Drop the line (implemented) | no protocol text | a shorter comment | the exploit goes unnamed |
      | c | Folds not stratified by class | the exploit loses its fixed class shares | no line needed | the 8-sample classes can miss a fold, and the log loss cannot be computed there (issue 3) |
 
-   * **Recommendation:** a, decided with issue 3 (before 2026-12-09; see the note). **Decision:** a, b or c?
+   * **Recommendation:** a, decided with issue 3 (before 2026-12-09; see the note). **Decision:** b.
 
    **Note (AI, 2026-12-09):** re-measured on the three centre sets of issue 12, which replaced the stratified folds
    (option c is now how the folds are drawn). Logistic regression on the 5,000 most variable probes plus material, the
@@ -330,14 +337,31 @@ CC (2026-12-09, Andrej): the two clustering-defined medulloblastoma groups are m
    - The exploit the line names no longer pays: a held-out centre set's diagnoses differ from training's by 0.47 of
      their mass, so pulling the predictions to the training shares raises log loss from 0.632 to 1.773.
    - A method that estimates the test set's own class mix from the test block (an EM prior adaptation) could gain
-     from that shift instead; it was not measured, and it reads the test block as a whole as the line forbids.
+     from that shift instead; it reads the test block as a whole as the line forbids (measured in the next note: it
+     does not gain).
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
      | a2 | Keep a protocol line, rewritten | the splits comment forbids adapting predictions to the test block as a whole, without the old numbers | names the exploit the centre sets open (the test mix differs) | an exploit not measured |
-     | b | Drop the line | no protocol text | the measured exploit is gone | an adaptation to the test mix goes unnamed |
+     | b | Drop the line (implemented) | no protocol text | the measured exploit is gone | an adaptation to the test mix goes unnamed |
 
-   * **Recommendation (2026-12-09):** a2. **Decision:** a2 or b?
+   * **Recommendation (2026-12-09):** a2. **Decision:** b.
+
+   **Note (AI, 2026-12-09):** the EM prior adaptation measured as well. Logistic regression on the 5,000 most variable
+   probes plus material; the three centre sets against 3 x 3 random folds on the same tested samples; mean over the
+   splits:
+
+   | Split | Log loss as predicted | Pulled to the training class shares (iterated) | Adapted to the test set's own class mix (EM prior adaptation, Saerens et al. 2002) | Test mix against training (total variation) |
+   |---|---|---|---|---|
+   | 3 centre sets | 0.632 | 1.773 | 2.182 | 0.47 |
+   | 3 x 3 random folds, same samples | 0.342 | 0.327 | 0.664 | 0.02 |
+
+   - No method that reads the test block as a whole pays on the shipped split: both raise the log loss, so there is
+     no exploit to name; option a2's premise (an EM adaptation could gain) does not hold.
+
+   **Andrej (2026-12-09, chat):** all as suggested (b).
+
+   **Resolved (2026-12-09, Andrej):** b (drop the line: no protocol text, as no test-block method pays on the held-out source sets). dataset.py: the "Protocol: ..." sentence is removed from `splits_comment`. Record: decision set, the EM measurement added as a note, CC line added.
 
    **Notes for the AI:** on b, remove the "Protocol:" sentence from `splits_comment`; on c, see issue 3 (no option there supports it).
 
@@ -378,6 +402,7 @@ CC (2026-12-09, Andrej): the two clustering-defined medulloblastoma groups are m
 
    **Andrej (2026-12-03, change):** Option b: Add age, sex and the location's compartment. Make sure be very careful with class-tied blanks
    **Resolved (2026-12-03, Andrej):** change, b. `dataset.py` ships `age` (number), `sex` and `location` (the compartment, the first part of "Tumour Location") from Supplementary Table 2, "not available" as a blank (age 298, sex 56, location 429 of 2,782). The blanks were measured again on the new target: they carry diagnosis information that the betas do not fully cover (−0.0022 log loss, SE 0.0002, from the blanks alone), so the question whether to harmonise them is issue 11, not settled here.
+   **Reversed (2026-12-09):** issue 11 (e) drops the three columns again; this decision stays as history.
 
    [^leak13_8]: **LEAK-13** (Must): class-specific recording conventions are harmonised, and a column filled in for
      one class only is dropped, after measuring how much the fix removes; **USE-3** (Must): a field blank because the
@@ -457,13 +482,13 @@ CC (2026-12-09, Andrej): the two clustering-defined medulloblastoma groups are m
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | a | Keep the blanks (implemented) | the three columns as the case list gives them | the inputs as a lab receives them | a source's recording habit, tied to diagnoses, reaches the model (−0.0022 measured) |
+     | a | Keep the blanks | the three columns as the case list gives them | the inputs as a lab receives them | a source's recording habit, tied to diagnoses, reaches the model (−0.0022 measured) |
      | b | Blank the column for a whole source where it is mostly blank | a source that leaves a field blank for most of its samples ships it blank for all (BioChain age; NOA and Burdenko location, ...), so a blank says "this source" and no more within it | removes the within-source pattern | the source pattern stays, as the centre itself does under a random split |
      | c | Drop the column whose blanks carry the most | measure each column's flag alone, drop the one that carries the gain (likely the location) | removes that channel | loses an input the actor holds |
      | d | Decide with the split (issue 12) | under held-out centres a source's habit no longer helps on a test source it never saw; re-measure the flags under that split and decide then | measures the blanks where the use case puts them | measured 2026-12-07: the gain stays (−0.0032), so d decides nothing by itself |
-     | e | Drop the three columns | age, sex and location leave the frame | removes every blank channel; on the held-out source sets their values add nothing to the betas (+0.0011, SE 0.0011) | reverses issue 8 (b): loses inputs the actor holds, which carry signal without the betas (log loss 4.18 to 3.60 from material alone) |
+     | e | Drop the three columns (implemented) | age, sex and location leave the frame | removes every blank channel; on the held-out source sets their values add nothing to the betas (+0.0011, SE 0.0011) | reverses issue 8 (b): loses inputs the actor holds, which carry signal without the betas (log loss 4.18 to 3.60 from material alone) |
 
-   * **Recommendation:** e (new 2026-12-07; was d); on the held-out source sets the three columns help a model only through their blanks (−0.0069 against the same columns with blanks imputed), the gain is spread over all three columns so dropping one (c) leaves most of it, and their values add nothing beside the betas. **Decision:** a, b, c or e?
+   * **Recommendation:** e (new 2026-12-07; was d); on the held-out source sets the three columns help a model only through their blanks (−0.0069 against the same columns with blanks imputed), the gain is spread over all three columns so dropping one (c) leaves most of it, and their values add nothing beside the betas. **Decision:** e.
 
    **Notes for the AI:** on b, per column list the sources with 80% or more blanks and blank that column for all their samples in `_clean`, with a decision table; on c, run the gamer's model with each flag alone first. Re-run `dataset check` and the leak probe either way.
 
@@ -494,6 +519,10 @@ CC (2026-12-09, Andrej): the two clustering-defined medulloblastoma groups are m
 
    - Without the betas (material plus the variant): log loss 4.177 from material alone, 4.123 with the three flags (−0.054, SE 0.007), 3.601 with the values (blanks imputed), 3.568 with the columns as shipped. The flags' largest per-source gains on held-out sets fall on Burdenko (378 samples; location blank for 101) and the International Cancer Genome Consortium (224).
    - So the blanks reach the diagnosis across sources: a model trained on other sources reads them in a source it never saw. Per diagnosis, glioblastoma IDH-wildtype (391 samples) carries the largest summed gain of the flags. Option b (blank a column for a whole source) is not measured; under held-out sources it changes a test source's blanks only where that source is mostly blank, so the cross-source pattern of the rest stays.
+
+   **Andrej (2026-12-09, chat):** all as suggested (e).
+
+   **Resolved (2026-12-09, Andrej):** e (drop the three columns: on the held-out source sets they helped only through their blanks, −0.0069 against the same columns with blanks imputed, their values add nothing beside the betas, +0.0011, SE 0.0011, and the blanks carry across held-out sources). dataset.py: `_clean` no longer ships `age`, `sex` and `location` (the `CLINICAL` mapping and its reader are removed), `_feature_types` lists `material` and `centre` only, and the task summary (`known`, `changes`), the Prediction point and the clinical-fields note say the columns are left out and why. Record: decision set, the reversal noted under issue 8, CC line added.
 
 12. **Hold out sets of referring centres instead of the random split, as the centre can be read from the profile and models gain from it?**
 

@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: sarcoma_methylation_classification
 container_format: 2
-checksum: v2:0bdd7ca34d101eb12ca6c8db93a51fa1b4e49a363f9b8b46d24a11cecc08f072
+checksum: v2:011d9bb7739f374635ef0e0032c4ff33c39bf2d5e303418ad215c0cdc9e89417
 build: null
 build_stale: false
 data:
@@ -77,9 +77,7 @@ splits:
 bundle_checks:
   ok: true
   errors: []
-  warnings:
-  - task_stratify_high_cardinality
-  - groups_test_groups_few
+  warnings: []
   infos:
   - dataset_duplicates_skipped
   - dataset_pure_feature_value_skipped
@@ -92,6 +90,12 @@ bundle_checks:
       has training tumours from other centres (Andrej, 2026-12-04).'
     splits_dimensions_off_protocol: 'One repeat of five fixed centre sets instead
       of 10 x 3: the sets are fixed, so a repeat would copy them (Andrej, 2026-12-04).'
+    task_stratify_high_cardinality: 59 diagnoses of 7 to 60 tumours; the centre sets
+      fix the folds, so the stratification does not shape them (Andrej, 2026-12-09,
+      review issue 5).
+    groups_test_groups_few: Each test side holds 4 to 7 of the 29 referring centres,
+      as five sets are what keeps every tested diagnosis in training; the five folds
+      average the per-centre noise (Andrej, 2026-12-09, review issue 5).
 decisions:
 - 'Target: the diagnosis, not the methylation class'
 - Diagnoses that span methylation classes
@@ -105,7 +109,7 @@ decisions:
 
 Multiclass classification of `diagnosis`, scored with `log_loss` on grouped splits by `centre`. 1,019 rows and 405,844 features. Source: Other (2020).
 
-Not built yet. The current definition gives checksum `v2:0bdd7ca34d101eb12ca6c8db93a51fa1b4e49a363f9b8b46d24a11cecc08f072`.
+Not built yet. The current definition gives checksum `v2:011d9bb7739f374635ef0e0032c4ff33c39bf2d5e303418ad215c0cdc9e89417`.
 
 ## In brief
 
@@ -249,7 +253,7 @@ We start with GEO's processed beta matrices of GSE140686 (450k and EPIC) and the
 - Features: GEO's beta values, processed per sample (minfi `preprocessIllumina`); the paper's later correction for array and material over all samples (limma `removeBatchEffect`) is not in them, so no value depends on another case's (LEAK-30 does not apply). GEO holds the same 408,768 CpG probes for both arrays, none on X or Y, against the paper's 428,230; we drop the 2,926 on the paper's filter lists (1,681 near a common SNP, a germline genotype; 1,283 that do not map uniquely; 38 on both), which leaves 405,842. No probe is constant or a copy of another, no two tumours are identical, and the closest pairs (Pearson 0.98 to 0.99) are blood controls. Stored as float32 (7 significant digits; the arrays measure about 3).
 - Missing and exact values (counted on the 1,077 cases): 18,544 betas in 7,255 probes are missing (at most 232 in a tumour), mostly on one array type, and stay missing; their pattern alone scores macro ROC AUC 0.81 against 0.996 for the betas. Exact betas of 0 and 1 (0.47%, where background correction sets a channel to zero) are more frequent on 450k and frozen samples, and their pattern alone scores 0.75 to 0.84 (the leak probes' number format). Every case went through the same processing, so both follow the array, the material and the value, not a recording by class (LEAK-13); kept.
 - Clinical columns: `site` and `site_tissue` ship as categories, known when the tumour is sent. `site` is Supplementary Data 1's site with its parts stripped of spaces and joined by ", " and four misspellings fixed (`Soft tisse`, `abomen`, `thracic wall`, `pevic girdle`), which leaves 186 places for the 197 spellings of the 1,077 cases, 87 of the kept tumours missing; `Blood` is the 10 blood controls. Four femurs are listed under upper limbs (`Bone, limbs, upper limbs, femur`) and stay as written. `site_tissue` is its first part (bone, soft tissue, skin, visceral, intracranial, lymph node, blood). Dropped: `Manifestation` (primary, recurrence or metastasis; missing for the 28 controls and 23 tumours, see Controls), `Methylation Class Name` (the source's clusters of these profiles; the target is the diagnosis), `Batch` (the array date), `DNA` (its `EDTA blood` is the blood control class, and it disagrees with GEO's material for 51 cases), the tumour cell content (estimated from the profile by a model), `IDAT` and `Colour`. `Supplier` (29 centres and studies in the kept rows; 20 diagnoses take 90% or more from one) ships as `centre`, the group column of the split, never a feature.
-- Potential leak, kept on purpose: the betas give the array type away (ROC AUC 1.00, logistic regression, 3 folds, on the 1,077 cases), and 33 of the 59 diagnoses are on one array type only (320 cases). The shortcut is small: EPIC tumours of the 26 two-array diagnoses put 0.042 of their probability on EPIC-only diagnoses, 450k tumours 0.012; 450k tumours put 0.016 on 450k-only diagnoses, EPIC tumours 0.005 (9 folds). Revisit with the IDATs. The record carries `Class-dependent Recording` for it.
+- Potential leak, kept on purpose: the betas give the array type away (ROC AUC 1.00), and 33 of the 59 diagnoses are on one array type only (320 cases). On the five centre sets (logistic regression, 10,000 random probes, the tested tumours of the 26 two-array diagnoses), EPIC tumours put 0.126 of their probability on EPIC-only diagnoses, 450k tumours 0.039 (within-diagnosis gap 0.099, SE 0.038); 450k tumours put 0.066 on 450k-only diagnoses, EPIC tumours 0.018 (under random folds 0.042 against 0.012). The held-out centre sets differ from their training sides in array mix, so a model leaning on the array pays for it in the score. No harmonisation within a tumour removes the route: dropping the probes with a missing value, ranking each tumour's betas (log loss 0.632 to 0.590, a modelling gain) or the array as a feature leave it as it is; the source's correction over all samples (limma `removeBatchEffect`) would make each value depend on other cases, test cases included. Both arrays ship with no extra preprocessing. The record carries `Class-dependent Recording` for it.
 - Anomaly: Supplementary Data 2's group sizes differ by one case from Supplementary Data 1's counts for three classes (malignant peripheral nerve sheath tumour 27 against 26, solitary fibrous tumour 27 against 26, mesenchymal chondrosarcoma 9 against 8); the counts here are Supplementary Data 1's.
 - Note: 40 arrays (35 + 5) are also in the Heidelberg CNS tumour series (cns_tumor_methylation_classification), with the same Sentrix IDs: 35 in GSE90496 (`REFERENCE_SAMPLE` 717, 721, 722, 725, 727, 729, 730, 731, 741, 744, 748, 755, 756, 759, 788, 798, 800 to 807, 811, 814, 820, 971, 973, 976, 977, 979 to 982) and 5 in GSE109379 (580, 600, 750, 939, 972): 10 schwannomas, 9 solitary fibrous tumours, 8 chordomas, 9 melanomas and 4 Ewing sarcomas, all from Heidelberg and Tübingen neuropathology. The tasks differ (PROV-7); dropping them here would cut melanoma from 12 cases to 3.
 - Time basis: UnseenGroup: the use case is a tumour sent by a centre the classifier was not built from, as the source's upload service receives them, so the split holds out whole referring centres in five fixed sets and trains on the others; the diagnosis of a profiled tumour does not change once it is made, so when it was profiled (2013 to 2019, an array date the definition drops) plays no role. It cannot test the 17 diagnoses that one centre sent alone, nor a tumour profiled on a later array.
@@ -351,10 +355,8 @@ The array type is not a column, but the betas give it away, and many classes wer
 
 ## Bundle checks
 
-0 error(s), 2 warning(s), 2 info (29 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
-- **warning** `task_stratify_high_cardinality`: `stratify_on='diagnosis'` has 59 distinct values. (hint: High-cardinality stratification produces near-deterministic splits; usually you want the target column.)
-- **warning** `groups_test_groups_few`: A test fold holds 4 groups (4-7 per fold, 29 groups in all): a score per group rests on few independent units, and a score per row on not many more. (hint: Few groups make a grouped split coarse and its scores vary. Keep the dataset only if its signal across groups is real (`data-foundry probe group`), and accept the warning with that reason.)
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 413,557,074 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 413,557,074 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
 
@@ -363,6 +365,8 @@ Accepted on purpose:
 - `splits_rows_never_tested`: The 156 tumours of the 17 diagnoses one centre sent alone train in four splits and sit out the fifth: with their centre held out their diagnosis would have no training tumour (Andrej, 2026-12-04).
 - `splits_class_missing`: Each test set is a few centres with their case mix: the five sets hold 25, 25, 30, 29 and 19 of the 59 diagnoses, and every tested diagnosis has training tumours from other centres (Andrej, 2026-12-04).
 - `splits_dimensions_off_protocol`: One repeat of five fixed centre sets instead of 10 x 3: the sets are fixed, so a repeat would copy them (Andrej, 2026-12-04).
+- `task_stratify_high_cardinality`: 59 diagnoses of 7 to 60 tumours; the centre sets fix the folds, so the stratification does not shape them (Andrej, 2026-12-09, review issue 5).
+- `groups_test_groups_few`: Each test side holds 4 to 7 of the 29 referring centres, as five sets are what keeps every tested diagnosis in training; the five folds average the per-centre noise (Andrej, 2026-12-09, review issue 5).
 
 ## Data checks
 
