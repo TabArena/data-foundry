@@ -76,6 +76,10 @@ CC (2026-12-09, Andrej): issue 5, B ("Reply (B): Declare the star as group conte
 
 **Assessment (AI, 2026-12-09):** issue 5, B applied: `dataset.py` sets `context="all_rows"` (prediction unit stays the row, labels per id), the grouping definition and `known` say a star's other ids are held at the 9 June 2020 cut, and `splits_comment` gives the pooling gain (0.0062, 0.0054-0.0072 over the 9 splits; 0.278 to 0.212 on the 11,686 multi-id rows; star-level features 0.0003) and the stream figures (9.0% of the 744,875 stream ids in a same-star pair against 9.5% labelled; 0.28% next to a labelled id). `dataset check`: 0 errors, 0 warnings, 1 info (`groups_not_clustered`); 123,496 rows, 152 features, 3 x 3 grouped folds, unchanged.
 
+CC (2026-12-09, Andrej): the declared split (grouped on `sky_object`, the ZTF ids of one star within 1.5 arcseconds, 3 folds x 3 repeats; a star's ids declared group context, `all_rows`) is checked, as implemented.
+
+CC (2026-12-09, Andrej): verdict ship; every review issue is resolved, the definition stays as built (15 catalogue classes of `classALeRCE` scored by log loss, 123,496 ZTF ids, 152 features, 3 folds x 3 repeats grouped by star).
+
 ## Review
 
 **Outcome:** added. The labelled set of the ALeRCE light-curve classifier (Sanchez-Saez et al. 2021, Zenodo 4279623,
@@ -123,7 +127,8 @@ Weighed: source +, size +, gap + (no physics and astronomy task accepted), deplo
 
 **Main points:** Settled: kept in scope (1, A), `Selection Bias` added (2), `log_loss` (3), `gal_l` and `gal_b` kept
 (4), a star's ids declared as group context, so pooling them is allowed (5, B: the stream holds same-star pairs as
-often as the labelled set, 9.0% against 9.5%, and both light curves exist at the cut). Nothing is open.
+often as the labelled set, 9.0% against 9.5%, and both light curves exist at the cut). Signed off 2026-12-09: the
+declared split (grouped by star, 3 folds x 3 repeats); verdict ship. Nothing is open.
 
 **Issues for Andrej:**
 

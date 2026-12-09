@@ -71,6 +71,12 @@ CC (2026-12-09, Andrej): issue 4: a trip id is built and party columns go on eve
 
 **Assessment (AI, 2026-12-09):** issues 3 D and 4 E applied. `dataset check` 0 errors, 0 warnings (`time_newest_period_short` accepted as before): 81,086 rows, 27 features (23 plus the four party columns), 9 two-month windows. 11,436 parties of 2 to 7 trips hold 26,348 trips (32.5%); no party crosses a window. LightGBM (300 trees, learning rate 0.05) on the nine windows: log loss 0.609 (0.554 to 0.677) with the party columns against 0.642 without (better on 9 of 9 windows, by 0.020 to 0.041); logistic regression 0.650, class priors 1.140. Reading the party from the unlabelled test rows gains 0.028 (0.023 to 0.037) without the columns and 0.001 (-0.006 to 0.007) with them; averaging predictions within a party gains 0.0008 (0.0005 to 0.0012), left to the protocol line. The late-read note now cites the amended clause's three tests.
 
+CC (2026-12-09, Andrej): the declared metric (`log_loss`, the source's negative log-likelihood) is checked, as implemented.
+
+CC (2026-12-09, Andrej): the declared split (temporal on `travel_date`, nine two-month windows from Oct-Nov 2013 to Feb-Mar 2015, no gap, each trained on every earlier survey day) is checked, as implemented.
+
+CC (2026-12-09, Andrej): verdict ship; every review issue and the horizon are resolved, the definition stays as built (four modes of `travel_mode`, 81,086 trips, 27 features, nine two-month windows on the travel date).
+
 ## Review
 
 **Outcome:** added; ship. 81,086 London trips of 2012-2015 with the mode each traveller took, the times and costs of
@@ -84,7 +90,8 @@ the class shares (logistic regression 0.650). Quality: about 1,000 wrong congest
 sentences fixed. The data file's licence ships with its note (issue 2, A).
 
 **Main points:** Nothing open. Settled: nine two-month windows (H, B), the licence note (2, A), the journey-planner
-columns under the amended late-read rule (3, D), and the party columns on every trip (4, E).
+columns under the amended late-read rule (3, D), and the party columns on every trip (4, E). Signed off 2026-12-09:
+the declared metric (log loss) and split (nine two-month windows); verdict ship.
 
 **Record judgment:** valid. A peer-reviewed dataset built for the planner's mode-choice simulation, with the source's
 own later-year test and metric; no leak crosses the split, and every household sits on one date.

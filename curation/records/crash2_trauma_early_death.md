@@ -71,6 +71,12 @@ CC (2026-12-09, Andrej): issue 3, A: the time basis stays `ForcedIIDFromTemporal
 
 **Assessment (AI, 2026-12-09):** issue 3, A: `dataset.py` unchanged; the rule is added to the `L-PLACE.random` leaf of the split tree, which this definition (rows dated by randomisation, May 2005 to January 2010) reaches; its time basis already carries the stationary-relation reading (forward against contemporaneous gaps +0.001, -0.009 and -0.016 ROC AUC, SE about 0.004, on the binary target), and the leaf's two other definitions carry the same tag with their time lost.
 
+CC (2026-12-09, Andrej): the declared metric (`log_loss`, the multiclass fallback) is checked, as implemented.
+
+CC (2026-12-09, Andrej): the declared split (random patients, IID, 3 folds x 3 repeats; time basis `ForcedIIDFromTemporal`, leaf `L-PLACE.random`) is checked, as implemented.
+
+CC (2026-12-09, Andrej): verdict ship; every review issue is resolved, the definition stays as built (four classes of `outcome_28_days`: alive at day 28, head-injury, bleeding or other death in hospital; 20,124 patients, 12 entry-form features, random patients, 3 folds x 3 repeats).
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it after the panel's changes, which are made. The data are the CRASH-2
@@ -122,7 +128,8 @@ Weighed: size +, source + (the trial's own CC BY release), gap + (no trauma task
 
 **Main points:** Decided: the three undated deaths stay out (1); the dataset stays under `L-PLACE.random` (2); four
 classes replace the binary target (5), scored by log loss (4); the time basis stays `ForcedIIDFromTemporal`, which
-the `L-PLACE.random` leaf now names for samples that arise over time (3). Nothing is open.
+the `L-PLACE.random` leaf now names for samples that arise over time (3). Signed off 2026-12-09: the declared metric
+(log loss) and split (random patients, 3 folds x 3 repeats); verdict ship. Nothing is open.
 
 **Issues for Andrej:**
 

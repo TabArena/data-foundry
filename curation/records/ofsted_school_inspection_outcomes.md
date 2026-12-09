@@ -83,26 +83,33 @@ CC (2026-12-09, Andrej): issue 6, A as implemented: ship with Ofsted's files onl
 
 **Assessment (AI, 2026-12-09):** issue 6, A as implemented: nothing changes in `dataset.py`; every feature stays dated before the visit, and the performance tables and the January census would be available before a window only when joined to the newest release published before it (key stage 2 and 4 tables missing for 2019/20 and 2020/21). Issue 7 stays open.
 
+CC (2026-12-09, Andrej): issue 7, the short ungraded inspections that did not convert stay labelled "No", as implemented (A), "Reply (A): Keep them as 'No'". Each inspection is scored on its own outcome; a "(Concerns) - S5 Next" visit hands the question to the school's next inspection, a row of its own, and stays a feature of it.
+
+CC (2026-12-09, Andrej): issue 8, `Selection Bias` stays on the record, as implemented (B): the selection it names is Ofsted's: exempt outstanding schools were inspected before 2020 only when the risk assessment raised concerns (851 inspections, 27% Yes), rows now left out as a kind; `fit_reason` already names them, so `dataset.py` is unchanged.
+
+**Assessment (AI, 2026-12-09):** issues 7 and 8 as implemented: nothing changes in `dataset.py` (39,800 rows, 26 features, 6,790 Yes, 17.1%; the 1,585 shipped rows whose latest visit was "(Concerns) - S5 Next" are 35.0% Yes). Every numbered issue and the horizon are resolved; the declared metric (fallback `roc_auc`) and the declared split carry no sign-off line yet.
+
 ## Review
 
 **Outcome:** added. Ofsted's records of state-funded school inspections in England, September 2015 to July 2024:
 whether a routine inspection ends "requires improvement" or "inadequate", 39,800 inspections, nine school-term
 windows 2021/22-2023/24 (signed off 2026-11-30), fallback ROC AUC. Decided 2026-12-01: the planned kind stays out
 (1), the exempt-school rows are dropped (2), the gap stays (3), the 2015-2024 span ships (4), `Outdated` is added
-(5). The review panel recommends shipping after changes, and the three task
+(5). Decided 2026-12-09: the Department's data stay out (6), the short inspections that did not convert stay
+"No" (7), `Selection Bias` stays (8). The review panel recommends shipping after changes, and the three task
 changes it agreed on are applied, each as an issue you can reverse (issues 1-3). Validity: the target is what BIT's model and Ofsted's own first-stage risk model predict ("less than
 good" at the next inspection). The planned kind of inspection is chosen by that same risk assessment, so it is
-dropped (issue 1). Exempt-school visits that gave no grade are kept as "No", so no row is chosen by its outcome
+dropped (issue 1). The exempt-school rows are left out as a kind, a rule that never reads the label
 (issue 2). A 2-month gap sits beside the publication filter (issue 3). Each year's October file is complete.
 Value: LightGBM mean ROC AUC 0.708 over the nine windows (a linear model 0.741 in the task probe, 5 of the 9
 splits), best single feature 0.64-0.68, dummy 0.5; smallest class in a test window 187. Quality: the notes the data refuted are
 corrected (pupil numbers, IDACI version, the metric's wording, counts). Weighed: the grade was retired in September
 2024 (-), an official source with a documented use case (+), no performance data (-).
 
-**Main points:** Issues 1-6 and the horizon are settled; the Department for Education's data stay out for now
-(6, A). Open: sign off the fallback ROC AUC (BIT gives two cut-offs, top 10% and 20%, so no single one is fixed); the
-"(Concerns) - S5 Next" visits, whose own label has arrived (issue
-7, A); remove `Selection Bias`, whose rows issue 2 dropped (issue 8, A).
+**Main points:** Issues 1-8 and the horizon are settled: the Department for Education's data stay out for now
+(6, A); the short inspections that did not convert stay "No" (7, A); `Selection Bias` stays, naming the exempt
+schools left out (8, B). Open: sign off the fallback ROC AUC (BIT gives two cut-offs, top 10% and 20%, so no single
+one is fixed) and the declared split.
 
 **Horizon:**
 
@@ -514,6 +521,12 @@ carries the horizon's CC line.
 
    * **Recommendation:** A. **Decision:** A, B or C?
 
+   **Andrej (2026-12-09, ok):** Reply (A): Keep them as "No"
+
+   **Resolved (2026-12-09, Andrej):** A as implemented: the 19,151 short inspections that did not convert stay
+   labelled "No", each inspection scored on its own outcome; a "(Concerns) - S5 Next" visit stays a feature of the
+   school's next inspection (its 1,585 shipped rows are 35.0% Yes). `dataset.py` is unchanged; CC line in the record.
+
 8. **Keep `Selection Bias` now that the exempt-school rows are gone?**
 
    * **Problem:**
@@ -534,6 +547,13 @@ carries the horizon's CC line.
 
    **Notes for the AI:** A: remove `Selection Bias` from `decision_markers` in the record (store API), with a CC line;
    `dataset.py` already says the exempt rows are left out.
+
+   **Andrej (2026-12-09, ok):** As implemented (B).
+
+   **Resolved (2026-12-09, Andrej):** B as implemented: `Selection Bias` stays beside `Outdated`, a departure from the
+   recommendation. The selection it names is the source's: exempt outstanding schools were inspected before 2020 only
+   when the risk assessment raised concerns (851 inspections, 27% Yes), and those rows are left out as a kind, which
+   `fit_reason` already says; no shipped row holds that selection. `dataset.py` is unchanged; CC line in the record.
 
 **Review panel:** ship after changes (mediator). Claim audit: 31 claims, 25 hold, 1 refuted (the exempt-school row
 rule, fixed in issue 2), 2 wording fixes (applied), 3 untested. Blind review: would include with changes; main
