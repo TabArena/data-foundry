@@ -316,7 +316,28 @@ CC (2026-12-09, Andrej): the two clustering-defined medulloblastoma groups are m
      | b | Drop the line | no protocol text | a shorter comment | the exploit goes unnamed |
      | c | Folds not stratified by class | the exploit loses its fixed class shares | no line needed | the 8-sample classes can miss a fold, and the log loss cannot be computed there (issue 3) |
 
-   * **Recommendation:** a, decided with issue 3. **Decision:** a, b or c?
+   * **Recommendation:** a, decided with issue 3 (before 2026-12-09; see the note). **Decision:** a, b or c?
+
+   **Note (AI, 2026-12-09):** re-measured on the three centre sets of issue 12, which replaced the stratified folds
+   (option c is now how the folds are drawn). Logistic regression on the 5,000 most variable probes plus material, the
+   same tested samples under both splits:
+
+   | Split | Log loss | Rescaled to the training shares (iterated) | One-step prior correction | Test mix against training (total variation) |
+   |---|---|---|---|---|
+   | 3 centre sets | 0.632 (SE 0.095) | 1.773 | 0.934 | 0.47 |
+   | 3 x 3 random folds, same samples | 0.342 (SE 0.007) | 0.327 | 0.329 | 0.02 |
+
+   - The exploit the line names no longer pays: a held-out centre set's diagnoses differ from training's by 0.47 of
+     their mass, so pulling the predictions to the training shares raises log loss from 0.632 to 1.773.
+   - A method that estimates the test set's own class mix from the test block (an EM prior adaptation) could gain
+     from that shift instead; it was not measured, and it reads the test block as a whole as the line forbids.
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a2 | Keep a protocol line, rewritten | the splits comment forbids adapting predictions to the test block as a whole, without the old numbers | names the exploit the centre sets open (the test mix differs) | an exploit not measured |
+     | b | Drop the line | no protocol text | the measured exploit is gone | an adaptation to the test mix goes unnamed |
+
+   * **Recommendation (2026-12-09):** a2. **Decision:** a2 or b?
 
    **Notes for the AI:** on b, remove the "Protocol:" sentence from `splits_comment`; on c, see issue 3 (no option there supports it).
 

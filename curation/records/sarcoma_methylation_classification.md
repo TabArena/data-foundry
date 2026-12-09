@@ -243,13 +243,27 @@ CC (2026-12-07, Andrej): `manifestation` (primary, recurrence or metastasis) is 
      | b | EPIC only | 561 tumours | no array route | loses the 450k-only diagnoses and 45% of the tumours |
      | c | Ship the array type as a feature | a column `array` | the shortcut is explicit; the pathologist knows the array | does not remove the shortcut |
 
-   * **Recommendation:** a, and state the line: a class-tied recording is kept when a route test on the mixed classes measures a small shortcut. **Decision:** a, b or c (decide alike with `tcga_pancancer_tumor_type` issue 1)? Whether this is the line for such keeps is the across-datasets item **Route/array classes kept**.
+   * **Recommendation:** a, and state the line: a class-tied recording is kept when a route test on the mixed classes measures a small shortcut. **Decision:** a, b or c? Since 2026-12-09 this is a call for this dataset under the route rule (note below); it is no longer decided alike with `tcga_pancancer_tumor_type` issue 1 or through the across-datasets item.
 
    **Under issue 2's d (AI, 2026-12-04):** still open. The route was measured under random folds; under the centre split the array type also follows the held-out centre (Nijmegen, Basel, Rotterdam and Singapore are all EPIC, Heidelberg Neuropathology 15%), so a test set's array mix differs from training's, and the route test has not been re-run on the centre sets.
 
    **Notes for the AI:** decide together with `tcga_pancancer_tumor_type` issue 1; on b, filter to `platform == "EPIC"` in `_clean` and recount the diagnoses; on c, add `raw["platform"]` as a categorical column. Re-run `dataset check` and the leak probes on the reduced view.
 
    **Note (AI, 2026-12-09):** under the route rule set on 2026-12-09 (a batch route that follows the classes is kept with the marker when no shortcut is measured, removed when models use it, and a small shortcut is the curator's call per dataset), the array type is a small shortcut: EPIC tumours of the two-array diagnoses put 0.042 of their probability on EPIC-only diagnoses against 0.012 for 450k tumours. It is a call for this dataset, not one the rule makes. **Recommendation:** a (keep with the marker): the shortcut moves probability, not the call, and the alternative (EPIC only) loses 45% of the tumours and the 450k-only diagnoses. **Decision:** a, b or c?
+
+   **Note (AI, 2026-12-09, re-run on the centre sets):** the route test of the Problem, re-run on the five shipped
+   centre sets (logistic regression, 10,000 random probes, the tumours of the 26 two-array diagnoses that are tested):
+
+   | Probability put on | EPIC tumours | 450k tumours | Gap within a diagnosis (SE) | Random folds before (EPIC / 450k) |
+   |---|---|---|---|---|
+   | EPIC-only diagnoses | 0.126 (313) | 0.039 (366) | 0.099 (0.038, 24 diagnoses) | 0.042 / 0.012 |
+   | 450k-only diagnoses | 0.018 | 0.066 | 0.054 (0.017) | 0.005 / 0.016 |
+
+   - On the centre split the route is about three times its random-fold size: the array follows the held-out
+     centre (set 4 tests 129 EPIC and 13 450k tumours, set 3 19 and 124), so a test tumour's array is rarer in its
+     training side and the model leans on the array's diagnoses more.
+   - The size is no longer clearly small; the call stays the curator's. **Recommendation:** a, with these numbers in
+     the curation notes, now with less margin; b (EPIC only) is the rule's removal if the shortcut counts as used.
 
    [^leak]: **LEAK-39** and **LEAK-15** (Must when strong; amended 2026-10-27, Andrej, on gallstone_disease): a
      recording artefact tied to the class is fixed or kept by its measured size; a kept one carries the marker.
@@ -280,6 +294,8 @@ CC (2026-12-07, Andrej): `manifestation` (primary, recurrence or metastasis) is 
 
    * **Recommendation:** a; the spread on the centre split is wide, so b is close behind. **Decision:** a, b or c?
 
+   **Note (AI, 2026-12-09):** after `manifestation` was dropped (issue 8, b) the best family reaches 0.313 (was 0.310); the other rows of the table are from before the drop.
+
    **Notes for the AI:** after the build, compare the tuned methods' log loss with their standard errors; if they tie, raise it again.
 
    [^tp]: **TP-1** and **TP-3**: a task-probe flag is checked against the benchmark's tuned methods before anyone acts
@@ -299,6 +315,8 @@ CC (2026-12-07, Andrej): `manifestation` (primary, recurrence or metastasis) is 
      | B | Leave it unaccepted (implemented) | the warning stays in every check | none found | a known, explained warning keeps showing |
 
    * **Recommendation:** A. **Decision:** accept the two warnings with these texts, yes or no?
+
+   **Note (AI, 2026-12-09):** `cns_tumor_methylation_classification` accepted the same two warnings for its three centre sets (`task_stratify_high_cardinality` and `groups_test_groups_few`, review issue 12 there, 2026-12-07), so A would align the two methylation datasets.
 
    **Notes for the AI:** on yes, add to `accepted_check_warnings` in `dataset.py`: `task_stratify_high_cardinality`: "59 diagnoses of 7 to 60 tumours; the centre sets fix the folds, so the stratification does not shape them", and `groups_test_groups_few`: "Each test side is a set of 4 to 7 of the 29 referring centres, as five sets are what keeps every tested diagnosis in training; the five folds average the per-centre noise". Re-run `dataset check`.
 
