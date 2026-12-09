@@ -24,7 +24,7 @@ measurements and stay open (ITPA 8, Kepler 2 and 4, SLF 1, SWAN 7).
 - ofsted_school_inspection_outcomes (Andrej, issues 6 A, 7 A, 8): the performance data stays out, the short ungraded
   inspections stay as No, `Selection Bias` stays; notes only.
 - pump_it_up_tanzania_water_points (Andrej, issue 4 c): whole mapping campaigns (four, by visit date) as groups,
-  `ForcedGroupedFromTemporal`, leaf `L-FORCED.periods`; `lga` becomes an input (29 features); regularised LightGBM
+  `ForcedGroupedFromTemporal`, leaf `L-FORCED.periods`; `lga` becomes an input (30 features); regularised LightGBM
   0.846 against 0.889 for the class priors.
 - slf_avalanche_danger_level (Andrej, horizon; issue 1 question): horizon signed off as built (one winter, nine
   windows 2011/12 to 2019/20); no definition change.
