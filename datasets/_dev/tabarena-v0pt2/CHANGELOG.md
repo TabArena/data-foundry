@@ -1,5 +1,32 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-09, `sarcoma_methylation_classification`, `treehouse_pediatric_tumor_type`: the split tree's place-set leaf (no container built)
+
+- Leaf (Andrej): both splits, fixed sets of whole places held out with the classes one place holds alone always
+  training, now have their own leaf in the split tree, `L-PLACE.sets`, shared with
+  `cns_tumor_methylation_classification`; their departure rows are removed. No rows, classes or splits change.
+
+## 2026-12-09, `cns_tumor_methylation_classification`: three sets of tissue sources held out (no container built)
+
+- Split (Andrej, review issue 12, b): one repeat of three splits instead of random folds stratified by diagnosis.
+  The 52 tissue sources form three fixed sets (885, 884 and 885 tested samples), as the source is readable from the
+  profile and models gain from it (log loss 0.37 on random folds against 0.81 on held-out sources). The 128 samples
+  of the 10 diagnoses held by one source alone train and are never tested. Leaf `L-PLACE.sets`, time basis
+  `UnseenGroup`; the group basis is dropped.
+- Classes (Andrej, review issue 9, a): the merges and the diagnoses left out below the source's minimum of 8 cases
+  stand as built; 74 diagnoses on 2,782 samples.
+
+## 2026-12-07, `tcga_pancancer_tumor_type`: glioblastomas and the 2011 50 bp kidney runs dropped (no container built)
+
+- Rows (Andrej, review issue 7, c): the 284 glioblastomas are dropped, as their sequencing route follows the class.
+- Rows (Andrej, review issue 8, c): the 466 kidney tumours of the 2011 50 bp runs (453 clear-cell, 13 papillary) are
+  dropped, the read length taken from the source's read groups, as models read the class from the run.
+- 27 classes and 7,846 rows ship over 618 sites and 58,314 genes.
+
+## 2026-12-07, `sarcoma_methylation_classification`: `manifestation` dropped (no container built)
+
+- Features (Andrej, review issue 8, b): `manifestation` no longer ships. No rows, classes or splits change.
+
 ## 2026-12-04, `sarcoma_methylation_classification`: referring centres held out (no container built)
 
 - Split (Andrej, review issue 2, d): one repeat of five splits instead of 10 x 3 random. The test sides are the 29

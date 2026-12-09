@@ -68,6 +68,8 @@ CC (2026-12-03, Andrej): the split holds out hospitals: the research studies (TA
 
 CC (2026-12-03, Andrej): the split's declared basis is a tumour from a hospital the model has not seen, tested by the held-out partner hospitals (`UnseenGroup`); the walk's leaf, units held out with the other place untested, is listed as a departure in the split tree (review issue 7, c).
 
+CC (2026-12-09, Andrej): the split's leaf is the split tree's place-set leaf (`L-PLACE.sets`: fixed sets of places held out, a fixed reference always trains), added for this design and shared by the three methylation and expression tumour-type datasets with held-out place sets; it replaces the departure listed before.
+
 CC (2026-12-04, Andrej): `Selection Bias` is added: the model answers one of 27 common classes, the class floor drops 28% of the partner hospitals' tumours, and every label is settled; the label's source is stated as the descriptor gives it (review issue 6, b).
 
 CC (2026-12-04, Andrej): the use case names the tumour as sent by a hospital the model has not seen, as the split tests it (chat).
@@ -430,6 +432,8 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
    **Andrej (2026-12-03, chat):** take D and 7c, implement the split.
 
    **Resolved (2026-12-03, Andrej):** c. dataset.py: `TimeBasis("UnseenGroup", ...)` names a new hospital's tumour as the use and the held-out partner hospitals as its test, and what stays untested (a hospital of a kind the data does not hold, the four classes no partner sends); `split_leaf = "L-PLACE.units"`, the leaf the walk reaches, with the definition listed in the split tree's table of definitions that ship another split (reviewer Andrej, 2026-12-03), as it holds out places rather than units.
+
+   **Updated (AI, 2026-12-09):** `split_leaf = "L-PLACE.sets"`, the leaf the split tree now has for held-out place sets with a fixed reference (Andrej, 2026-12-09); the departure row is removed, nothing else changes.
 
    [^leaf7]: **SPLIT-36** (the split decision tree, walked from the collection type) and **SPLIT-34** (banked tumour
      specimens are experimental results): the tree's first question for them is what the model meets in use, a new

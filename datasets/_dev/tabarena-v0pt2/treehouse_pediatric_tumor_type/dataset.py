@@ -256,7 +256,7 @@ class TreehousePediatricTumorType(AbstractCuratedDataset):
             """,
         ),
     )
-    split_leaf = "L-PLACE.units"
+    split_leaf = "L-PLACE.sets"
     time_basis = TimeBasis(
         "UnseenGroup",
         """

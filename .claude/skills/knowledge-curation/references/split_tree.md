@@ -338,15 +338,24 @@ laboratory or station network.
 hospital, region, site, laboratory or network column; the enough-groups check)_
 - yes → **Grouped · `UnseenGroup` (groups)** [L-PLACE.groups]. Whole places or groups held out with all their units and
   occasions. Examples: early_learning_predictors, gossis_icu_hospital_mortality, heart_disease.
-- no: one place or group →
-  **Does a unit have several rows, and does the use case meet new units?** [PLACE.units] _(data and documentation;
-  the unit check; a panel's units always have several rows, and those of another place are new)_
-  - yes → **Grouped · `UnseenGroup` (units; the other place untested)** [L-PLACE.units]. Whole units held out, the
-    closest split; the step to another place stays untested, as the time basis says. No v0.2 definition reaches it
-    yet.
-  - no → **Random · `ForcedIIDFromGrouped` (one place, the transfer untested)** [L-PLACE.random]. Random; the transfer
-    to another place stays untested, as the group basis says. Examples: deafness_gene_carrier_hearing_loss,
-    pheochromocytoma_paraganglioma_metastasis.
+- no →
+  **Do the places still fill test sets once the classes that one place holds alone stay in training?** [PLACE.sets]
+  _(data and documentation; the place-set check: the places, or the rows, of classes held by one place alone always
+  train; the other places are grouped into fixed sets of at least 33 scored rows each, and every tested class keeps
+  training rows from other places; the fewer places, the fewer sets)_
+  - yes → **Grouped · `UnseenGroup` (place sets; a fixed reference trains)** [L-PLACE.sets]. Fixed sets of whole places
+    held out, one split per set; the rows of classes one place holds alone train in every split and are never tested,
+    and the splits comment names them. Examples: cns_tumor_methylation_classification,
+    sarcoma_methylation_classification, treehouse_pediatric_tumor_type.
+  - no: one place or group →
+    **Does a unit have several rows, and does the use case meet new units?** [PLACE.units] _(data and documentation;
+    the unit check; a panel's units always have several rows, and those of another place are new)_
+    - yes → **Grouped · `UnseenGroup` (units; the other place untested)** [L-PLACE.units]. Whole units held out, the
+      closest split; the step to another place stays untested, as the time basis says. No v0.2 definition reaches it
+      yet.
+    - no → **Random · `ForcedIIDFromGrouped` (one place, the transfer untested)** [L-PLACE.random]. Random; the
+      transfer to another place stays untested, as the group basis says. Examples: deafness_gene_carrier_hearing_loss,
+      pheochromocytoma_paraganglioma_metastasis.
 
 ## Fill-in step
 
@@ -505,8 +514,7 @@ check)_
 ## Definitions that ship another split
 
 These v0.2 definitions ship a split other than their leaf's; a reviewer confirmed each departure, for the reason given.
+None does at present.
 
 | Definition | Leaf | Ships | Reviewer | Date | Reason |
 |---|---|---|---|---|---|
-| treehouse_pediatric_tumor_type | L-PLACE.units | Grouped · `UnseenGroup`: five fixed sets of the 11 clinical partner hospitals held out, the research studies always in training | Andrej | 2026-12-03 | The use is a new hospital's tumour, but the 37 studies fail the enough-groups check (classes one study holds alone would leave training); with the research studies always in training every class trains in every split, so holding out only the partner hospitals tests a new hospital. |
-| sarcoma_methylation_classification | L-PLACE.random | Grouped · `UnseenGroup`: five fixed sets of the 29 referring centres held out, the tumours of the 17 single-centre diagnoses never tested | Andrej | 2026-12-04 | The use is a tumour from a centre the classifier was not built from, but the 29 centres fail the enough-groups check (17 diagnoses come from one centre) and each patient has one tumour, so the walk ends at a random split; the centre shows in the profile within a diagnosis and models use it (log loss 0.63 held out against 0.12 random), so the centres are held out in sets searched to keep every tested diagnosis in training. |
