@@ -62,56 +62,69 @@ CC (2026-12-01, Andrej): issue 7, `Q95` dropped from the features (option B): "O
 
 **Assessment (AI, 2026-12-01):** answer to the curator's question on issue 6 (temporal drift, and whether the device split rescues the task), measured on the 56 shipped features (RMSE of ln tau; LightGBM 400 trees, seeds 0-2; least squares on the eight IPB98(y,2) logs). Within a machine the scaling residual at fixed engineering parameters falls from 2011 on JET (-0.070 against +0.017 to +0.089 before) and from 2005 on ASDEX Upgrade (-0.054 and -0.063 against +0.019 and +0.057), about -0.06 per decade; forward training on a machine's earlier campaigns scores its later ones 0.115 to 0.224 (LightGBM) against 0.091 to 0.109 for training of the same size from any year (least squares 0.166 to 0.238 against 0.161 to 0.198). The device folds do not separate time: in 5 of the 9 shipped splits, 28% to 34% of the training rows are later than every test row. The six machines started from 1994 on, held out and trained on 1,008 rows of the older machines, score 0.325 (least squares) and 0.379 (LightGBM, seed sd 0.019) with rows before 1994 only, against 0.262 and 0.317 with rows of any year: training on later rows flatters by about 0.06, both models alike. On the current features: device split 0.350 / 0.546, campaign-year windows 0.206 / 0.151. Recommended: keep whole tokamaks and write the measured drift and leak into the time basis; issue 6 stays open.
 
+CC (2026-12-09, Andrej): issue 1, the released `TAUTH` ships on every row, ASDEX Upgrade's 523 departing rows included (option A, as implemented): "After gaining more insights into te task it is clear that we should go with a greouped split. Also, we keep the released value because we trust the source."
+
+CC (2026-12-09, Andrej): issue 2: the declared split (grouped on `device`, 3 folds x 3 repeats, JET and ASDEX Upgrade never in one test fold, each repeat holding JET out once) is checked: "Option B: JET and ASDEX Upgrade apart." Both group warnings (`groups_test_groups_few`, `groups_largest_share_high`) are accepted with this split.
+
+CC (2026-12-09, Andrej): issue 3, the planned loss power `P_loss_planned` replaces `PLTH` (option A, as implemented).
+
+CC (2026-12-09, Andrej): issue 4, the row selection is kept as built with its anomaly noted; no question to the database contacts (option A, as implemented).
+
+CC (2026-12-09, Andrej): issue 5: the declared metric (`rmse` on ln tau, origin `source`, citing Hall et al.) is checked (option A, as implemented).
+
+CC (2026-12-09, Andrej): issue 6, whole tokamaks held out, the time basis unchanged (option A0, as implemented): "Since the use case exlicitly asks for the grouped split we follow it and note that there is no real leak under the grouped split, it seems like you overindexed on the performance change, which is not even that high."
+
+**Assessment (AI, 2026-12-09):** issue 2 B applied: a `_make_splits` override assigns JET and ASDEX Upgrade to two different folds per repeat and deals the other 11 devices, largest first, in rounds of three in a seeded random order; the 9 training sides all differ. `dataset check`: 0 errors, 6,014 rows, 56 features, 9 splits (3 x 3), the two group warnings accepted. Training shares 46.9% to 47.5% with JET in test, 55.6% to 56.2% with ASDEX Upgrade, 96.6% to 96.9% with neither (19% and 20% before on two splits); 3 to 5 devices and 185 to 3,193 rows per test fold. RMSE of ln tau on the new folds (before: the random device folds): training mean 1.092 (1.078), least squares on the eight IPB98(y,2) logs 0.296 (0.350), LightGBM 400 trees mean of seeds 0-2 0.608 (0.546, seed sd 0.013), published IPB98(y,2) / ITPA20 0.247 / 0.240 (0.299 / 0.304), least squares fitted on all rows 0.237 (0.220); with JET in test LightGBM 1.03 to 1.12 and least squares 0.24 to 0.31; random rows 0.116. Task probe on the 9 splits: LightGBM 0.549, linear 0.555, random forest 0.578, dummy 1.092, flags `no_spread` and `unstable`; group probe R^2 per row across groups: linear 0.46, LightGBM 0.28, random forest 0.20.
+
 ## Review
 
 **Outcome:** added. The PPPL release (CC BY 4.0, 2021) of the ITPA global H-mode confinement database DB5.2.3: 6,014
 steady time slices of ELMy H-mode discharges from 13 conventional tokamaks (the DB5 standard set without the spherical
-tokamaks), the natural log of the thermal energy confinement time as the target, 56 engineering and operating
-parameters as features, whole tokamaks held out (3 folds x 3 repeats), scored by RMSE on ln tau, the scale the scaling
-laws are fitted and quoted on. The AI recommends shipping it; the panel's changes are made (judgment record below), and
-`Q95` is dropped (issue 7, decided 2026-12-01). Six calls are left: the ASDEX Upgrade target, the split (whole tokamaks or campaign year, issue 6), the fold assignment, the form of
-the `PLTH` fix, the row selection and the metric's origin label.
+tokamaks), the natural log of the thermal energy confinement time as the target (the released `TAUTH`), 56 engineering
+and operating parameters as features, whole tokamaks held out (3 folds x 3 repeats, JET and ASDEX Upgrade never in one
+test fold), scored by RMSE on ln tau, the scale the scaling laws are fitted and quoted on. Every issue is decided
+(2026-12-01 and 2026-12-09): it ships with the released targets, the planned loss power, the selection as built, the
+`source` metric label, the time basis as it was and `Q95` dropped.
 
 ```text
 Verdict: ship after changes (made).
-Validity: SEL-2 holds; USE-1 holds (fit approximate, as stated); USE-5 open on 525 ASDEX Upgrade targets (issue 1);
-  LEAK-41 triggered by `PLTH`, fixed (replaced by the planned loss power; its dW/dt part gained OLS 0.041);
+Validity: SEL-2 holds; USE-1 holds (fit approximate, as stated); USE-5: the released targets ship, ASDEX Upgrade's
+  525 departing rows noted (issue 1, decided);
+  LEAK-41 triggered by `PLTH`, fixed (replaced by the planned loss power; its dW/dt part gains OLS 0.021);
   LEAK-10 triggered by `PHASE` and `HYBRID`, fixed (dropped, as `ELMTYPE`); LEAK-10 weak for `Q95`, dropped (issue 7);
-  SPLIT-36 / SPLIT-4 hold (whole devices held out); the fold design is a weighing call (issue 2).
-Value: TP-4 does not apply: IPB98(y,2) and ITPA20 were fitted on these devices (oracle OLS 0.220 vs 0.326 per split);
-  random forest beats the mean on 5 of 5 probed splits (skill +0.79); LightGBM R^2 0.98 on random-row folds against -0.34 on device folds
-  (mean over the 9 folds of each).
+  SPLIT-36 / SPLIT-4 hold (whole devices held out, issue 6); JET and ASDEX Upgrade in different test folds (issue 2).
+Value: TP-4 does not apply: IPB98(y,2) and ITPA20 were fitted on these devices (oracle OLS 0.237 vs 0.296 per split);
+  LightGBM beats the mean on 9 of 9 splits (skill +0.72); LightGBM R^2 0.98 on random-row folds against -0.22 on
+  device folds (mean over the 9 folds of each).
 Quality: CLEAN-14 sentinels fixed; MET-2 wording fixed; EV-6 JET-fold sentence fixed.
-Weighed: real field task +, 13 uneven devices -, JET+AUG test folds train on 19-20% -.
-For the curator: issue 1 (AUG target), issue 2 (fold assignment), issues 3-5 minor.
+Weighed: real field task +, 13 uneven devices -, every split trains on 47% or more +.
+For the curator: nothing open.
 ```
 
-The shipped definition (RMSE of ln tau on the 9 shipped splits, untuned, lower is better; one run on 2026-11-27,
-LightGBM the mean of seeds 0 to 2 with row and column subsampling, seed sd 0.012; the formulas and the least-squares
-fit are deterministic; the random-row line is the builder's baseline script, re-run on the shipped definition, 3 random-row folds; the LightGBM lines re-run on 2026-12-01 after `Q95` was
-dropped, seed sd 0.016):
+The shipped definition (RMSE of ln tau on the 9 shipped splits, untuned, lower is better; one run on 2026-12-09 on the
+folds of issue 2 B, LightGBM 400 trees the mean of seeds 0 to 2 with row and column subsampling, seed sd 0.013; the
+formulas and the least-squares fit are deterministic; the random-row line is 3 random-row folds; in brackets the
+random device folds used before 2026-12-09):
 
 | Model | RMSE |
 |---|---|
-| training mean | 1.078 |
-| least squares on the 8 IPB98(y,2) logs (current, field, density, planned loss power, major radius, elongation, inverse aspect ratio, mass) | 0.350 |
-| LightGBM, all features (0.539 with `Q95`) | 0.546 |
-| published IPB98(y,2) / ITPA20 formulas with the planned loss power (outside information, see the notes) | 0.299 / 0.304 |
-| LightGBM, random rows instead of devices (3 random-row folds; 0.115 with `Q95`) | 0.116 |
+| training mean | 1.092 (1.078) |
+| least squares on the 8 IPB98(y,2) logs (current, field, density, planned loss power, major radius, elongation, inverse aspect ratio, mass) | 0.296 (0.350) |
+| LightGBM, all features | 0.608 (0.546) |
+| published IPB98(y,2) / ITPA20 formulas with the planned loss power (outside information, see the notes) | 0.247 / 0.240 (0.299 / 0.304) |
+| LightGBM, random rows instead of devices (3 random-row folds) | 0.116 (0.116) |
 
-`dataset check` (2026-12-01, 56 features): 0 errors, the 2 group warnings (`groups_test_groups_few`, `groups_largest_share_high`), whose
-acceptance goes with issue 2. Probes after the changes: no exact feature copy across the split (0 of 18,042 test rows, summed over the 9 splits),
-best single feature `IP` (R^2 0.26 across devices), 1-NN R^2 -0.13 on the closest tenth; task probe flags `no_spread`
-and `unstable`, as before, and no longer `one_feature`. Task probe on all 9 splits (2026-12-01): random forest 0.474
-with `Q95`, LightGBM 0.480 without it (dummy 1.078), flag `no_spread` after the drop.
+`dataset check` (2026-12-09, 56 features): 0 errors, 0 warnings, the 2 group warnings (`groups_test_groups_few`,
+`groups_largest_share_high`) accepted with issue 2. Probes after the changes of 2026-11-27: no exact feature copy across
+the split (0 of 18,042 test rows, summed over the 9 splits), best single feature `IP` (R^2 0.26 across devices), 1-NN
+R^2 -0.13 on the closest tenth (these three on the folds before 2026-12-09). Task probe on the 9 splits (2026-12-09):
+LightGBM 0.549, linear 0.555, random forest 0.578, dummy 1.092, flags `no_spread` and `unstable`. Group probe: R^2 per
+row across groups linear 0.46, LightGBM 0.28, random forest 0.20.
 
-**Main points:** Keep the released ASDEX Upgrade targets and ask the database contacts, or use the codebook's WTH/PLTH
-(1; your question on a split by campaign is answered there); hold out whole tokamaks or split by campaign year (6,
-new: a split by year tests only ASDEX Upgrade and JET on later shots, LightGBM 0.151 against 0.546; your question on
-drift is answered there: drift exists within a machine, and training on later rows flatters the device split by about
-0.06 RMSE for both models alike, so a note in the time basis is recommended); keep JET and
-ASDEX Upgrade in different test folds (2); keep the planned loss power or drop it (3); add the Std5 selection to the
-question for the contacts (4); and the metric's origin label (5). `Q95` is dropped (7, decided).
+**Main points:** Everything is decided. The released ASDEX Upgrade targets ship (1, A), JET and ASDEX Upgrade sit in
+different test folds (2, B, applied 2026-12-09), the planned loss power stays (3, A), the selection is kept with its
+anomaly noted (4, A), the metric keeps its `source` label (5, A), whole tokamaks stay held out with the time basis
+unchanged (6, A0), and `Q95` is dropped (7, B).
 
 **Record judgment:** valid. The record fields agree with the definition. The collection-facts line of 2026-11-27 said
 "19 tokamaks"; that counts the release, and 13 ship: a correction line is added below it.
@@ -201,6 +214,14 @@ question for the contacts (4); and the metric's origin label (5). `Q95` is dropp
      use case that meets both: "A use case that meets both another place and a later time takes the place step; its
      time basis names the later time as untested."
 
+   **Andrej (2026-12-09, ok):** After gaining more insights into te task it is clear that we should go with a greouped
+   split. Also, we keep the released value because we trust the source.
+
+   **Resolved (2026-12-09, Andrej):** A, as implemented. The released `TAUTH` ships on every row, the 523 departing
+   ASDEX Upgrade rows and the 2 JT-60U rows included, with the anomaly in the notes; `fit` stays approximate. No
+   question goes to the database contacts. The split stays grouped by tokamak (issue 6). Nothing changes in
+   `dataset.py` for this issue.
+
 2. **Keep JET and ASDEX Upgrade in different test folds?**
 
    * **Problem:**
@@ -233,8 +254,8 @@ question for the contacts (4); and the metric's origin label (5). `Q95` is dropp
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Random group folds (implemented) | 3 x 3 random device folds; `splits_comment` names the two splits on 19-20%; both warnings accepted | no custom code; the framework's assignment | two of nine scores come from training on a fifth of the rows, with no precedent |
-     | B | JET and ASDEX Upgrade apart | a `_make_splits` override that never puts both in one test fold; each repeat holds JET out once; both warnings accepted | every split trains on about 44% or more; each split resembles a projection with a large machine in the fit | custom split code; the assignment is constrained, not random |
+     | A | Random group folds (implemented until 2026-12-09) | 3 x 3 random device folds; `splits_comment` names the two splits on 19-20%; both warnings accepted | no custom code; the framework's assignment | two of nine scores come from training on a fifth of the rows, with no precedent |
+     | B | JET and ASDEX Upgrade apart (implemented) | a `_make_splits` override that never puts both in one test fold; each repeat holds JET out once; both warnings accepted | every split trains on about 44% or more; each split resembles a projection with a large machine in the fit | custom split code; the assignment is constrained, not random |
      | C | Leave one device out | 13 folds, 1 repeat | each device tested once | folds of 2 to 16 rows dominate a per-split mean; JET alone sets a per-row one |
 
    * **Recommendation:** B: it removes the one departure from precedent at the cost of a small override, and the
@@ -252,6 +273,36 @@ question for the contacts (4); and the metric's origin label (5). `Q95` is dropp
      auditor): "Every window trains on at least 50% of the data. A window under 50% is the curator's exception for
      that dataset, down to 30% and never below." **SPLIT-36** (Should): the split is decided by walking the decision
      tree from the record's collection type; here `L-PLACE.groups`, held-out devices.
+
+   **Andrej (2026-12-09, change):** Option B: JET and ASDEX Upgrade apart.
+
+   **Resolved (2026-12-09, Andrej):** B. `dataset.py` overrides `_make_splits`: per repeat (seed 4267 + repeat), JET
+   and ASDEX Upgrade go to two different folds drawn at random, and the other 11 devices, largest first, are dealt in
+   rounds of three, one to each fold in a random order per round; 3 folds x 3 repeats, each repeat holds JET out once,
+   and the 9 training sides all differ. `splits_comment` and `task_summary.split` state the rule and the training
+   shares; both group warnings are accepted in `accepted_check_warnings` (13 real devices, holding one out is the use
+   case, 3 to 5 devices and 185 to 3,193 rows per test fold, the signal across groups; JET a real machine). Every model
+   figure of the notes was measured again on the new folds (the `Q95` and `PHASE` figures are dated to the old folds).
+   `dataset check`: 0 errors, 0 warnings (the 2 group warnings accepted), 6,014 rows, 56 features, 9 splits. The three
+   JET splits train on 46.9% to 47.5% of the rows: under SPLIT-14's 50%, applied here by its reason, and above its
+   30% floor, as option B stated ("about 44% or more"). Per split, RMSE of ln tau (LightGBM 400 trees, mean of seeds
+   0-2, seed sd 0.013):
+
+   | Split | Test devices | Train rows (share) | Least squares | LightGBM |
+   |---|---|---|---|---|
+   | 0/0 | CMOD, JT60U, PBXM | 5,810 (96.6%) | 0.272 | 0.345 |
+   | 0/1 | COMPASS, D3D, JET, PDX, TDEV | 2,851 (47.4%) | 0.237 | 1.116 |
+   | 0/2 | ASDEX, AUG, JFT2M, TCV, TFTR | 3,367 (56.0%) | 0.298 | 0.276 |
+   | 1/0 | ASDEX, JET, PDX, TCV, TFTR | 2,821 (46.9%) | 0.309 | 1.034 |
+   | 1/1 | COMPASS, JT60U, PBXM, TDEV | 5,829 (96.9%) | 0.360 | 0.467 |
+   | 1/2 | AUG, CMOD, D3D, JFT2M | 3,378 (56.2%) | 0.265 | 0.420 |
+   | 2/0 | AUG, CMOD, D3D, PDX, TDEV | 3,341 (55.6%) | 0.252 | 0.430 |
+   | 2/1 | ASDEX, JET, PBXM, TCV, TFTR | 2,859 (47.5%) | 0.284 | 1.031 |
+   | 2/2 | COMPASS, JFT2M, JT60U | 5,828 (96.9%) | 0.387 | 0.350 |
+   | mean | | | 0.296 (0.350 before) | 0.608 (0.546 before) |
+
+   Least squares stays ahead of LightGBM. With JET in test and ASDEX Upgrade in training, LightGBM scores 1.03 to
+   1.12, near the training mean of those splits (1.18 to 1.28); the old random folds had one such split (0/2, 1.135).
 
 3. **Replace `PLTH` by the planned loss power, or simply drop it?**
 
@@ -293,6 +344,12 @@ question for the contacts (4); and the metric's origin label (5). `Q95` is dropp
      weight, a rate target's denominator) whose value is set or cut after the prediction point is never a model input,
      whatever it scores"; a part known at the start ships as its own column.
 
+   **Andrej (2026-12-09, ok):** As implemented (A).
+
+   **Resolved (2026-12-09, Andrej):** A, as implemented: `PLTH` stays out and `P_loss_planned` ships. Its gain figures
+   in the notes are measured again on the folds of issue 2 B: least squares 0.275 with `PLTH`, 0.296 with the planned
+   power, 0.361 with none; LightGBM 0.607, 0.608, 0.610.
+
 4. **Ask the database contacts how the source's Std5 set was selected?**
 
    * **Problem:**
@@ -330,6 +387,11 @@ question for the contacts (4); and the metric's origin label (5). `Q95` is dropp
      the clean data before keeping the damage or retiring the dataset, and repair or rebuild from the origin when it
      has them." The shipped selection is not damaged, only unconfirmed against the source's count.
 
+   **Andrej (2026-12-09, ok):** As implemented (A).
+
+   **Resolved (2026-12-09, Andrej):** A, as implemented: the selection ships as built (6,014 rows, 13 devices), the
+   anomaly against the source's 5,919 entries stays in the notes, and no question goes to the database contacts.
+
 5. **Label the metric's origin `source` or `fallback`?**
 
    * **Problem:**
@@ -355,6 +417,11 @@ question for the contacts (4); and the metric's origin label (5). `Q95` is dropp
      [...] A paper that reports several metrics side by side [...] without naming the one that decides has no unique
      original: declare the fallback." The R² of a least-squares fit is its RMSE rescaled by the target's spread
      (precedent checker), which is the case for A.
+
+   **Andrej (2026-12-09, ok):** As implemented (A).
+
+   **Resolved (2026-12-09, Andrej):** A, as implemented: `Metric.source("rmse", ...)` citing Hall et al., with
+   "in-sample" in its original; the record carries the CC line "the declared metric (...) is checked".
 
 6. **Hold out whole tokamaks, or split by campaign year?**
 
@@ -482,6 +549,15 @@ question for the contacts (4); and the metric's origin label (5). `Q95` is dropp
    era for JET and ASDEX Upgrade and the past-only comparison (0.325 / 0.379 against 0.262 / 0.317), and say that a
    machine designed from earlier data alone is untested; then re-run `dataset check`. On C, the split is a custom
    single fold, which the protocol's repeats refuse, so it would need an exception.
+
+   **Andrej (2026-12-09, ok):** Reply (A0): Whole tokamaks as they are
+
+   Since the use case exlicitly asks for the grouped split we follow it and note that there is no real leak under the
+   grouped split, it seems like you overindexed on the performance change, which is not even that high.
+
+   **Resolved (2026-12-09, Andrej):** A0: whole tokamaks stay held out (`Grouping` on `device`, leaf
+   `L-PLACE.groups`), and the time basis stays as it is, with no drift note added. The fold assignment changed under
+   issue 2 B.
 
 7. **Keep `Q95`, from the equilibrium fit that also gives the dropped beta?**
 
