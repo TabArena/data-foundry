@@ -96,7 +96,7 @@ CC (2026-12-04, Andrej): the 228 samples the source names as taken after the dia
 The panel's two fixes are applied. Every expression value is now rounded the same way. Our first fix had rounded only TCGA's and TARGET's values, which left them with more written decimals than the other studies, a mark of the source study that a model could read. And the five second deposits (THR49) of NCI sarcoma tumours, linked to their first deposit by similarity only, are dropped: 5 of 3,261 datasets, 3,256 remain. The scores
 are no longer optimistic for a new hospital: the partner hospitals are held out (issue 1, D).
 
-**Main points:** (partner hospitals held out, declared as `UnseenGroup`, age and sex dropped and every gene kept, the `Class-dependent Recording` marker with all 27 classes, typed as experimental results, decided 2026-12-03; `Selection Bias` and the use case's sending hospital, decided 2026-12-04; acute megakaryoblastic leukaemia kept as a class beside acute myeloid leukaemia, decided 2026-12-02). Open: issue 9 (the later samples whose diagnosis was already known, 228 with St. Jude's, answered 2026-12-03).
+**Main points:** (partner hospitals held out, declared as `UnseenGroup`, age and sex dropped and every gene kept, the `Class-dependent Recording` marker with all 27 classes, typed as experimental results, decided 2026-12-03; `Selection Bias` and the use case's sending hospital, decided 2026-12-04; acute megakaryoblastic leukaemia kept as a class beside acute myeloid leukaemia, decided 2026-12-02). The 228 later samples whose diagnosis was already known are dropped (issue 9, d, decided 2026-12-04). Open: the class floor of 10 donors, whose reason belonged to the patient split (issue 10).
 
 **Record judgment:** valid. A data descriptor in Scientific Data with a public GEO deposit, consistently processed
 RNA-seq from 37 studies; the paediatric cut is a task of its own beside `tcga_pancancer_tumor_type` (336 TCGA rows of
@@ -597,6 +597,52 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
    datasets are unchanged. The row text, the changes, the class shares (ALL 27%, AML 13%, glioma 10%), the grouping
    text (no "relapse"), the splits comment, the accepted never-tested warning and a curation-notes bullet follow. The
    record has the CC line.
+
+10. **Keep the floor of 10 donors per class, now that the partner hospitals are held out instead of patients?**
+
+    * **Raised (AI, 2026-12-09):** in the alignment of the four tumour-type datasets; the floor's stated reason belongs
+      to the split that issue 1 (D) replaced.
+    * **Problem:**
+      - The definition gives the floor as "with fewer than 10 donors a class has fewer than 3 donors in some test fold
+        of a 3-fold split by patient". Under the hospital split the research programmes always train and only the
+        partner hospitals are tested, so that reason no longer holds.
+      - Without a floor, 48 partner datasets of 35 diagnoses would be tested with no training row of their class, which
+        log loss cannot score; the split tree's place-set leaf already sends such rows to training (the rows of a class
+        one place holds alone train and are never tested), so the floor is no longer what guards against it.
+      - `sarcoma_methylation_classification` (7) and `cns_tumor_methylation_classification` (8) keep their sources'
+        own floors; Treehouse publishes none, so 10 is ours, taken from sarcoma's MPNST.
+    * **Effect on the task** (shipped cut, after the later samples of issue 9):
+
+      | | Diagnoses | Datasets | Partner (tested) datasets |
+      |---|---|---|---|
+      | 10 donors or more (shipped) | 27 | 3,028 | 300 |
+      | below the floor | 84 | 210 | 116 |
+      | of these, research studies only (would only train) | 26 | 94 | 0 |
+      | of these, tested with no training row of the class in that split | 35 | | 48 |
+      | of these, tested with training rows elsewhere | | | 68 |
+
+      By donors, 43 of the 84 diagnoses have one patient, 31 have 2 to 4 and 10 have 5 to 9. No shipped class is ever
+      tested without training rows.
+    * **Options:**
+
+      | | Option | What it does | Pro | Con |
+      |---|---|---|---|---|
+      | A | Keep 10 donors (implemented) | 27 classes, 300 tested datasets; the decision text gets a new reason | no change to rows or classes | a number with no reason left in the split; 116 partner datasets (28%) leave |
+      | B | No floor | 111 classes; rows that would be tested without a training row of their class train only (the leaf's rule); 368 tested | every diagnosis ships | 84 more classes, 43 of them from one patient |
+      | C | A class ships with 3 or more training datasets in every split | 43 classes, 339 tested | the floor follows from the split; classes with 1 or 2 training examples stay out | 16 more classes, several with 3 to 5 training rows |
+      | C′ | As C with 5 | 32 classes, 313 tested | fewer near-empty classes | only 5 more classes |
+
+    * **Recommendation:** C: the floor follows from the split like the leaf, and it keeps out classes that 1 or 2
+      training examples define[^tp5_10]. **Decision:** A, B, C or C′?
+
+    **Notes for the AI:** on B, C or C′, replace `MIN_DONORS` with the chosen rule in `_clean` (counted on the
+    research rows plus the other partner sets for each split) and send the rows of a class with no training row in a
+    split to its training side; update the decision table, the class count and shares, `fit_reason`, the Selection Bias
+    Assessment numbers and the splits comment; re-run `dataset check` and the task probe. On A, rewrite the decision's
+    reason only.
+
+    [^tp5_10]: **TP-5** (Must): `Too Small` means a handful of units of a class, per test fold and in total, counted in
+      the unit the split groups by.
 
 **Review panel:** ship after changes (mediator). Full panel; the rebuttal round was skipped because the advocate's and the critic's briefs converged. Claim audit: no claim refuted. Column audit: one cleaning fix, the precision mark left by the TPM rounding (applied). After the fix, 98% of the positive values of every study are written with 15 or more decimals (the direct count). The leak probe's format check still scores macro ROC AUC 0.975 (0.978 before), but it counts at most 8 decimals, so it reads which genes are zero, which is expression, not the mark. Split audit: right with notes (patient split, optimism stated). Task gamer: barely gameable (formats about 0.002 log loss). Blind review: include with changes (finds it near-trivial and too wide; issue 4). Applied with no decision: every TPM rounded alike, the five THR49 second deposits dropped, the near pairs checked by id noted, diagnosis from scratch named in the fit, the Comitani et al. metrics re-read (fallback kept). Disputed and handed over: the split (issue 1), age and sex missingness (issue 2), the AMKL class (issue 3), width (issue 4). The panel's reports below predate the drop (3,261 datasets; 3,256 after it).
 
