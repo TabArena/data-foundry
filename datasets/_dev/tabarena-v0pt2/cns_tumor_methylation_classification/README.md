@@ -2,15 +2,15 @@
 report_format: data-foundry-report-v2
 unique_name: cns_tumor_methylation_classification
 container_format: 2
-checksum: v2:c613be28f714223247d31697c806a39174d7301f2f99d8056a58c23f48d2487a
+checksum: v2:a13a62b258b3b3e6b4265f543b2d496cb744e3e93adf23b1840a7c6e182d20af
 build: null
 build_stale: false
 data:
   n_rows: 2782
-  n_features: 428803
+  n_features: 428800
   dtypes:
-    category: 5
-    float64: 428800
+    category: 3
+    float64: 428799
   n_test_dataset_rows: null
 task:
   target: diagnosis
@@ -68,12 +68,7 @@ splits:
     Not tested: the 10 single-source diagnoses on a new centre. One repeat of three
     fixed splits instead of SPLIT-33''s 10 x 3: the sets are fixed, so a repeat would
     copy them (accepted `splits_dimensions_off_protocol`). The array chip sits inside
-    the source for most chips, so the split holds out chip-mates too. Protocol: a
-    model scores each test sample on its own; rebalancing a test fold''s predicted
-    probabilities to the training class shares uses the test block as a whole (log
-    loss 0.117 to 0.108 on the methylation classes under random folds, measured by
-    the task gamer), which a deployed classifier that types one sample at a time does
-    not have, and a method that does this is called out (LEAK-9).'
+    the source for most chips, so the split holds out chip-mates too.'
   n_train:
     min: 1798
     max: 1897
@@ -119,9 +114,9 @@ decisions:
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Multiclass classification of `diagnosis`, scored with `log_loss` on grouped splits by `centre`. 2,782 rows and 428,803 features. Source: Other (2018).
+Multiclass classification of `diagnosis`, scored with `log_loss` on grouped splits by `centre`. 2,782 rows and 428,800 features. Source: Other (2018).
 
-Not built yet. The current definition gives checksum `v2:c613be28f714223247d31697c806a39174d7301f2f99d8056a58c23f48d2487a`.
+Not built yet. The current definition gives checksum `v2:a13a62b258b3b3e6b4265f543b2d496cb744e3e93adf23b1840a7c6e182d20af`.
 
 ## In brief
 
@@ -133,11 +128,11 @@ Not built yet. The current definition gives checksum `v2:c613be28f714223247d3169
 
 **Predicted.** The sample's pathological diagnosis (WHO 2016) from the source's case list, mostly after central review: 74 diagnoses of 8 to 391 samples, 19 of them with 10 or fewer; 7 are normal tissues (72 samples).
 
-**Known at prediction time.** The methylation level (beta value, 0 to 1) at 428,799 CpG sites, whether the tissue was formalin-fixed and paraffin-embedded or frozen, and the patient's age and sex and the tumour's location compartment (supratentorial, posterior fossa, spinal, ...), each blank for some samples.
+**Known at prediction time.** The methylation level (beta value, 0 to 1) at 428,799 CpG sites and whether the tissue was formalin-fixed and paraffin-embedded or frozen.
 
 **What the test data stands for.** Whole tissue sources (the centres, trials and registries that sent the cases) are held out, in three fixed sets of sources, so the test data stands for samples from a centre the model has not seen; every tested diagnosis keeps training samples from other sources, and the 128 samples of the 10 diagnoses one source sent alone train but are never tested.
 
-**Our changes to the source.** The source predicts its methylation classes, which were partly drawn by clustering these profiles; we predict the pathological diagnosis instead, with the two clustering-defined medulloblastoma groups merged into their WHO entity and the 19 samples of diagnoses below 8 cases left out. We add the tissue material, age, sex and location compartment as inputs.
+**Our changes to the source.** The source predicts its methylation classes, which were partly drawn by clustering these profiles; we predict the pathological diagnosis instead, with the two clustering-defined medulloblastoma groups merged into their WHO entity and the 19 samples of diagnoses below 8 cases left out. We add the tissue material as an input.
 
 > **Use case fit: approximate (a stand-in with a known gap).** The profile is what such a lab measures, but clinicians use the array mainly to refine or correct the histology (the methylation class), not to reproduce it; the diagnoses follow WHO 2016, which WHO 2021 replaced; and the reference cohort holds selected samples of high tumour content, cleaner than routine cases.
 
@@ -193,7 +188,7 @@ Only curators run `build`, when the dataset ships.
 | license | Public GEO data: NCBI places no restrictions on its use or distribution, though submitters may claim rights (GEO disclaimer); the submitters state no licence |
 | data_tags | Non-IID, Grouped, UnseenGroup |
 | reference | capper2018dna |
-| rows x columns | 2,782 x 428,805 |
+| rows x columns | 2,782 x 428,802 |
 | task.target | diagnosis |
 | task.problem_type | multiclass_classification |
 | task.metric | log_loss |
@@ -212,9 +207,9 @@ Only curators run `build`, when the dataset ships.
 | reason | Capper et al. (2018) assess the cross-validated classifier 'by the misclassification error, multiclass area under the curve (AUC) and the multiclass Brier score' (Methods, 'Classifier performance measures'), and the authors' code (github.com/mwsill/mnp_training, CVresults.Rmd) reports the AUC, the misclassification rate, the Brier score and the log loss side by side; none is named as the criterion. These score the methylation class; for the diagnosis, our target, the source reports only the concordance of its calls with the pathologists' diagnoses. |
 
 <details>
-<summary>Feature types: 5 categorical, 0 string, 0 datetime</summary>
+<summary>Feature types: 3 categorical, 0 string, 0 datetime</summary>
 
-- categorical (5): `material`, `sex`, `location`, `centre`, `diagnosis`
+- categorical (3): `material`, `centre`, `diagnosis`
 - string (0): none
 - datetime (0): none
 
@@ -240,28 +235,28 @@ Only curators run `build`, when the dataset ships.
 
 ## Sample rows
 
-The first 5 of 2,782 rows of the final frame (random rows: the frame is shuffled); 12 of 428,805 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 2,782 rows of the final frame (random rows: the frame is shuffled); 12 of 428,802 columns, the target first. Cells are cut at 40 characters.
 
 | diagnosis | cg00000957 | cg00001583 | cg00002028 | cg00002719 | cg00002837 | cg00003202 | cg00003287 | cg00004121 | cg00007036 | cg00007898 | cg00008004 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Glioblastoma, IDH-wildtype | 0.875744 | 0.664207 | 0.134811 | 0.0338075 | 0.823489 | 0.0292873 | 0.237967 | 0.675695 | 0.938724 | 0.0860748 | 0.171473 |
-| Glioblastoma, IDH-wildtype | 0.89537 | 0.0609794 | 0.0379902 | 8.42835e-05 | 0.247676 | 0.0254562 | 0.179626 | 0.598534 | 0.957784 | 0.0126147 | 0.100333 |
-| Pilocytic astrocytoma | 0.900812 | 0.0307813 | 0.0293099 | 0.00227457 | 0.415026 | 0.00319985 | 0.182026 | 0.565843 | 0.968335 | 0.00672459 | 0.0578651 |
-| Glioblastoma, IDH-mutant | 0.924603 | 0.0427547 | 0.0314108 | 3.80262e-05 | 0.783818 | 0.0115184 | 0.505881 | 0.570801 | 0.977361 | 0.0139085 | 0.0727373 |
-| Anaplastic oligodendroglioma, IDH-mutan… | 0.883031 | 0.495574 | 0.157495 | 0.0260182 | 0.732615 | 0.0805985 | 0.603137 | 0.57659 | 0.939125 | 0.075682 | 0.241209 |
+| Glioblastoma, IDH-wildtype | 0.884401 | 0.356385 | 0.0546531 | 0.000191981 | 0.748618 | 0.0118963 | 0.160764 | 0.56938 | 0.965376 | 0.0613905 | 0.147255 |
+| Glioblastoma, IDH-wildtype | 0.866136 | 0.0366949 | 0.0700197 | 0.00707518 | 0.391579 | 0.0492619 | 0.0904128 | 0.594627 | 0.947172 | 0.0298278 | 0.129916 |
+| Medulloblastoma, non-WNT/non-SHH | 0.831182 | 0.00690516 | 0.0530435 | 9.19121e-05 | 0.499797 | 0.0208661 | 0.909697 | 0.628858 | 0.967848 | 0.016565 | 0.124781 |
+| Ependymoma | 0.848745 | 0.0666595 | 0.142814 | 0.00198819 | 0.583486 | 0.0708788 | 0.145228 | 0.743702 | 0.950382 | 0.0601565 | 0.165769 |
+| Medulloblastoma, non-WNT/non-SHH | 0.824885 | 0.0393603 | 0.0937863 | 0.000106213 | 0.873113 | 0.0441158 | 0.86078 | 0.588694 | 0.949574 | 0.0540065 | 0.114908 |
 
 ## Curation notes
 
 We start with `GSE90496_beta.txt.gz` (the beta values of the 2,801 arrays as GEO processed them), the series matrix `GSE90496_series_matrix.txt.gz` (the methylation class, the material and the Sentrix id of each sample) and `GSE90496_methylationclassdescription.xlsx` (the class names) of GEO series GSE90496, the reference set of Capper et al. (2018), and the paper's Supplementary Table 2 (`41586_2018_BFnature26000_MOESM3_ESM.xlsx`, the case list), joined on the Sentrix id: every one of the 2,801 samples has its row, and its material agrees with GEO's for 2,797.
 
-- Prediction point: a tumour sample, taken at surgery or biopsy, has been profiled on the 450k array, and the model gives its integrated WHO 2016 diagnosis from the beta values, the tissue material and the patient's age, sex and the tumour's location compartment, which the neuropathologist holds when the sample comes in; the histology and the centre's diagnosis do not enter.
+- Prediction point: a tumour sample, taken at surgery or biopsy, has been profiled on the 450k array, and the model gives its integrated WHO 2016 diagnosis from the beta values and the tissue material, which the lab holds when the sample comes in; the histology, the centre's diagnosis and the case list's age, sex and location (see Clinical fields) do not enter.
 - Rows: 2,782 of the 2,801 samples of the reference set (the 19 of diagnoses below 8 cases are left out, see Target), one per patient ("n=2801 patients", overall design; "2,801 biologically independent samples", Extended Data Fig. 1). No two profiles are equal, and the closest pair correlates 0.951 (centred betas of 20,000 random probes), two normal cerebellum samples, so no tumour seems profiled twice. The GEO accession is an identifier and is not shipped. The validation set (GSE109379, 1,104 samples) is left out: its classes are the classifier's own calls, not a diagnosis.
 - Features: the 428,799 beta values (the methylated share at each CpG site, 0 to 1) as GEO ships them, processed per sample (minfi `preprocessIllumina`: background correction and scaling of each array's two colour channels to control probes, against the array itself or one fixed reference) and not corrected across samples. GEO's file holds exactly the paper's 428,799 probes: none is on the authors' four exclusion lists (3,965 cross-hybridising, 32,260 missing from the EPIC array, 7,998 near a SNP, 11,551 on the X or Y chromosome; mnp_training, `filter/`), and it has no SNP-genotyping or non-CpG probe. No value is missing, and no probe is constant or a copy of another. The detection p-value GEO ships next to each beta value is left out: a quality measure of the probe's signal, which the classifier does not read.
 - Material: Potential leak, kept on purpose: `material` (FFPE or frozen) is a feature, tied to the diagnosis (37 of the 74 diagnoses are FFPE only, 634 samples). The lab knows it when it profiles a sample, and the authors' classifier reads it too: it removes the material's effect from the values with a linear batch correction fitted on the training samples (mnp_training, `R/batchadjust.R`). Measured on the methylation classes before the re-target (2026-12-03), it added little: alone it lowers the log loss from the class shares' 4.19 to 4.04, and a random forest on the 10,000 probes of highest variance scores 0.728 without it and 0.731 with it (6 shipped splits). The betas carry it anyway (ROC AUC 0.976 from the betas, logistic regression, 3 folds), yet models do not read it as a class cue: in the 56 classes of both materials, samples of their class's rarer material score a log loss of 0.64 against 0.65 for the others (random forest without the column, 3 splits). Frozen samples score better than FFPE ones (0.54 against 0.82), and routine cases are mostly FFPE.
-- Clinical fields: `age` (years at operation), `sex` and `location` (the compartment, the first part of the case list's "Tumour Location": supratentorial 1,296, posterior fossa 828, spinal 131, mesenchyme 55, meningeal unspecified 31, peripheral nerve 12) come from Supplementary Table 2, joined on the Sentrix id; "not available" is a blank (age 298, sex 56, location 429 of the 2,782 rows). The neuropathologist holds all three when a sample comes in. Their blanks follow the source more than the diagnosis, but through the source some diagnoses: the age is blank for the 19 commercial normal-tissue samples (BioChain: 12 of the 13 normal cortex, 7 of the 8 normal cerebellum) and for 25% to 38% of glioblastoma IDH-wildtype, pineoblastoma and diffuse midline glioma (mostly from Burdenko, Moscow); the location is blank for every one of the 38 samples of the NOA trial cohort (anaplastic gliomas) and for 43% of the anaplastic oligodendrogliomas. Measured with and without the columns and with their blanks alone in the review (issue 8 and the blank issue that follows it).
+- Clinical fields, left out (review issue 11, e, reversing issue 8, b): Supplementary Table 2 gives the patient's age, sex and the tumour's location for most cases, which the neuropathologist holds, but their blanks follow the source and through it some diagnoses (age 298, sex 56, location 429 of the 2,782 rows blank; the age blank for the 19 commercial normal-tissue samples, the location for all 38 samples of the NOA trial cohort). On the held-out source sets the three columns helped a model only through their blanks: shipped with blanks they lower the log loss by 0.0069 against the same columns with blanks imputed, while their values add nothing beside the betas (+0.0011, SE 0.0011), and the blanks' gain carries across held-out sources, so it is a class-dependent recording, not a source's habit a new centre would lose. The three columns are not shipped.
 - Centre: `centre` is the case list's `Tissue source` (spaces normalised), the centre, trial or registry that sent the case: 52 in the kept rows, Heidelberg 776 of them, 10 diagnoses (128 samples, four of the seven normal tissues among them) from one source only, 25 with 80% or more from one. It is the group column of the split (review issue 12) and never a feature: a new centre's sample carries no source the model has seen. The source shows in the profile within a diagnosis (splits comment).
 - Outdated (record marker `Outdated`, SEL-18; review issue 10): the diagnoses follow WHO 2016; WHO 2021 (CNS5) replaced it, renamed several entities and defines some types by their methylation profile, so a lab today reports other names for part of these tumours. The case list cannot be mapped to WHO 2021 without a new review of each case, so the labels stay as recorded and the era is a note.
-- Diagnosis families: `FAMILY` maps each shipped diagnosis to its WHO 2016 chapter (17 families: the pituitary adenomas by the WHO classification of endocrine tumours, the three tumours outside both by organ, the 7 normal tissues as one), for a family-level secondary score (review issue 2); it does not ship yet, as the frame holds a scoring column only when the metric reads it.
+- Diagnosis families: `FAMILY` maps each shipped diagnosis to its WHO 2016 chapter (17 families: the pituitary adenomas by the WHO classification of endocrine tumours, the three tumours outside both by organ, the 7 normal tissues as one), for a family-level secondary score (review issue 2, b1); it ships as a scoring column once the framework allows one that no metric reads, a framework change of its own; until then the frame holds no scoring column.
 - Target: `diagnosis`, the case list's "Pathological Diagnosis (WHO 2016)", the integrated diagnosis of the histology and the molecular markers WHO 2016 names (IDH mutation, 1p/19q codeletion, H3 K27M, RELA fusion, WNT or SHH activation, C19MC). 2,492 of the 2,801 cases had a central neuropathology review (Heidelberg 2,022, Bonn 223, Duesseldorf 145, Muenster 102), 290 a local one and 19 none (commercial samples). Spaces are normalised (the file pads some names), and five diagnoses are written as another (`MERGED`): the provisional medulloblastoma groups 3 (77) and 4 (138) as WHO's entity "medulloblastoma, non-WNT/non-SHH", as the groups have no definition outside molecular profiling; "low tumour cell content glioblastoma, IDH wildtype with high inflammatory cell infiltration" (24) as glioblastoma, IDH-wildtype, its diagnosis, since the rest describes the sample; tanycytic ependymoma (1) as ependymoma, a variant WHO lists under it; and one fetal normal pituitary as normal pituitary anterior lobe. The 10 diagnoses that then have fewer than 8 cases (19 samples: anaplastic meningioma 5, anaplastic astrocytoma IDH-wildtype 3, paediatric diffuse astrocytoma 3, anaplastic ganglioglioma 2, six with one) are left out (`MIN_CASES`, the source's own minimum per class). 74 diagnoses remain, 7 of them normal tissues (72 samples); glioblastoma, IDH-wildtype is the largest (391).
 - Label origin: the source's own target, the methylation class, is not used. The classes were drawn by unsupervised clustering of these same profiles ("All histopathological entities and variants were analysed by unsupervised clustering ... This iterative process led to the designation of 82 CNS tumour classes", Capper et al. 2018), and only 29 of the 82 tumour classes equal one WHO entity; a model would partly recover the clustering that made the labels (SEL-4). The diagnosis comes from the pathologists' review, not from the clustering: 30 of the 74 diagnoses span two or more methylation classes (glioblastoma, IDH-wildtype 15), and cases diagnosed as ganglioglioma, pilocytic astrocytoma or pleomorphic xanthoastrocytoma sit in the methylation class of reactive tissue, so the diagnosis was not rewritten to the class. The molecularly defined diagnoses (H3 K27M 78, RELA fusion 70, WNT 39, C19MC 43) match one methylation class each; the case list does not say whether their marker was tested apart from the array, but either way the label is a fact about the tumour, not a cluster.
 - Small classes: 19 diagnoses have 10 or fewer samples (166 rows), the smallest 8, so a test fold holds 2 or 3 of them.
@@ -280,7 +275,7 @@ Tissue sources held out (curator decision of 2026-12-07, review issue 12, b): on
 
 Why: the source goes with the diagnosis (the source alone predicts it at 30% accuracy against 14% from the shares) and shows in the profile: within one diagnosis, a logistic regression on 10,000 random probes tells one source's samples from the others' at a median ROC AUC of 0.90 against 0.48 with the labels permuted (0.84 within FFPE and 0.79 within frozen samples alone). Models use it: on the same 2,654 samples, the logistic regression scores log loss 0.81 and 77% accuracy with their source set held out, against 0.37 and 88% under random folds; with a source's training samples removed, its test samples score 0.75 against 0.37 when as many samples per diagnosis leave from other sources. A plain split grouped by source would lose diagnoses from training (10 come from one source only) and give folds of very different size, as Heidelberg is one group.
 
-Not tested: the 10 single-source diagnoses on a new centre. One repeat of three fixed splits instead of SPLIT-33's 10 x 3: the sets are fixed, so a repeat would copy them (accepted `splits_dimensions_off_protocol`). The array chip sits inside the source for most chips, so the split holds out chip-mates too. Protocol: a model scores each test sample on its own; rebalancing a test fold's predicted probabilities to the training class shares uses the test block as a whole (log loss 0.117 to 0.108 on the methylation classes under random folds, measured by the task gamer), which a deployed classifier that types one sample at a time does not have, and a method that does this is called out (LEAK-9).
+Not tested: the 10 single-source diagnoses on a new centre. One repeat of three fixed splits instead of SPLIT-33's 10 x 3: the sets are fixed, so a repeat would copy them (accepted `splits_dimensions_off_protocol`). The array chip sits inside the source for most chips, so the split holds out chip-mates too.
 
 1 repeat(s) x 3 fold(s) with seed 4267; train 1,798 to 1,897 rows, test 884 to 885 rows.
 
@@ -371,8 +366,8 @@ The lab knows whether the DNA came from formalin-fixed paraffin-embedded or froz
 
 0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
-- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 1,192,935,510 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
-- **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 1,192,935,510 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
+- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 1,192,927,164 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
+- **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 1,192,927,164 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
 
 Accepted on purpose:
 
@@ -388,72 +383,72 @@ Accepted on purpose:
 ### Feature summary
 
 <details>
-<summary>Show the table (428,805 rows)</summary>
+<summary>Show the table (428,802 rows)</summary>
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
-| location | category | 429 | 15.42 | 6 | supratentorial, posterior fossa, spinal, mesenchyme, meningeal unspecified, per… |
-| sex | category | 56 | 2.01 | 2 | male, female |
 | material | category | 0 | 0 | 2 | FFPE, Frozen |
 | diagnosis | category | 0 | 0 | 74 | Glioblastoma, IDH-wildtype, Medulloblastoma, non-WNT/non-SHH, Pilocytic astrocy… |
 | centre | category | 0 | 0 | 52 | University Hospital of Heidelberg, Burdenko Neurosurgery Institute, Moscow, Int… |
-| age | float64 | 298 | 10.71 | 88 | 2.0, 1.0, 3.0, 4.0, 5.0, 0.0, 6.0, 8.0, 7.0, 11.0 |
-| cg00000957 | float64 | 0 | 0 | 2782 | 0.8757, 0.8954, 0.9008, 0.9246, 0.883, 0.8716, 0.8654, 0.7167, 0.8308, 0.8208 |
-| cg00001583 | float64 | 0 | 0 | 2782 | 0.6642, 0.061, 0.0308, 0.0428, 0.4956, 0.6396, 0.3221, 0.0331, 0.2327, 0.0295 |
-| cg00002028 | float64 | 0 | 0 | 2782 | 0.1348, 0.038, 0.0293, 0.0314, 0.1575, 0.1259, 0.0791, 0.0856, 0.0957, 0.1203 |
-| cg00002719 | float64 | 0 | 0 | 2782 | 0.0338, 0.0001, 0.0023, 0.0, 0.026, 0.009, 0.0096, 0.0113, 0.0145, 0.0138 |
-| cg00002837 | float64 | 0 | 0 | 2782 | 0.8235, 0.2477, 0.415, 0.7838, 0.7326, 0.8006, 0.6519, 0.6188, 0.5009, 0.5838 |
-| cg00003202 | float64 | 0 | 0 | 2782 | 0.0293, 0.0255, 0.0032, 0.0115, 0.0806, 0.0197, 0.0552, 0.0261, 0.0266, 0.0222 |
-| cg00003287 | float64 | 0 | 0 | 2782 | 0.238, 0.1796, 0.182, 0.5059, 0.6031, 0.2044, 0.3732, 0.7296, 0.5832, 0.6237 |
-| cg00004121 | float64 | 0 | 0 | 2782 | 0.6757, 0.5985, 0.5658, 0.5708, 0.5766, 0.5988, 0.6018, 0.5418, 0.6139, 0.4902 |
-| cg00007036 | float64 | 0 | 0 | 2782 | 0.9387, 0.9578, 0.9683, 0.9774, 0.9391, 0.9646, 0.9341, 0.9325, 0.9372, 0.9555 |
-| cg00007898 | float64 | 0 | 0 | 2782 | 0.0861, 0.0126, 0.0067, 0.0139, 0.0757, 0.0586, 0.0334, 0.0053, 0.0339, 0.0298 |
-| cg00008004 | float64 | 0 | 0 | 2782 | 0.1715, 0.1003, 0.0579, 0.0727, 0.2412, 0.122, 0.092, 0.0813, 0.1198, 0.0653 |
-| cg00008647 | float64 | 0 | 0 | 2782 | 0.0998, 0.0712, 0.0349, 0.0463, 0.2123, 0.0679, 0.149, 0.089, 0.0995, 0.0977 |
-| cg00009292 | float64 | 0 | 0 | 2782 | 0.7214, 0.3351, 0.0914, 0.1042, 0.2618, 0.739, 0.5266, 0.0755, 0.1078, 0.17 |
-| cg00009916 | float64 | 0 | 0 | 2782 | 0.0593, 0.0463, 0.0054, 0.0108, 0.0732, 0.0394, 0.0115, 0.0056, 0.0142, 0.0074 |
-| cg00011717 | float64 | 0 | 0 | 2782 | 0.795, 0.9306, 0.9516, 0.9423, 0.819, 0.9163, 0.898, 0.8225, 0.7388, 0.8508 |
-| cg00014168 | float64 | 0 | 0 | 2782 | 0.6058, 0.7883, 0.8109, 0.796, 0.7374, 0.6358, 0.6409, 0.326, 0.702, 0.5514 |
-| cg00015930 | float64 | 0 | 0 | 2782 | 0.9426, 0.962, 0.9861, 0.9897, 0.9457, 0.9664, 0.9356, 0.7822, 0.9596, 0.9747 |
-| cg00016238 | float64 | 0 | 0 | 2782 | 0.9486, 0.8996, 0.9231, 0.9336, 0.9255, 0.9108, 0.9374, 0.9451, 0.9071, 0.9238 |
-| cg00017221 | float64 | 0 | 0 | 2782 | 0.2732, 0.2635, 0.0545, 0.0194, 0.3289, 0.6284, 0.159, 0.1856, 0.6286, 0.0635 |
-| cg00017437 | float64 | 0 | 0 | 2782 | 0.6006, 0.0166, 0.0214, 0.0303, 0.046, 0.4747, 0.1493, 0.0445, 0.7456, 0.0498 |
-| cg00021123 | float64 | 0 | 0 | 2782 | 0.5528, 0.7919, 0.6324, 0.6717, 0.7701, 0.6763, 0.7257, 0.3876, 0.5047, 0.6933 |
-| cg00021576 | float64 | 0 | 0 | 2782 | 0.0467, 0.0379, 0.0173, 0.0148, 0.1012, 0.0701, 0.0455, 0.0367, 0.0357, 0.0272 |
-| cg00021933 | float64 | 0 | 0 | 2782 | 0.9409, 0.9342, 0.9416, 0.946, 0.9377, 0.9284, 0.9088, 0.8876, 0.9116, 0.8379 |
-| cg00026222 | float64 | 0 | 0 | 2782 | 0.0573, 0.0724, 0.0778, 0.4351, 0.5505, 0.0738, 0.0795, 0.0977, 0.0792, 0.0775 |
-| cg00027570 | float64 | 0 | 0 | 2782 | 0.6808, 0.6585, 0.8671, 0.8426, 0.4482, 0.6921, 0.6258, 0.755, 0.6371, 0.742 |
-| cg00030466 | float64 | 0 | 0 | 2782 | 0.9833, 0.9869, 0.9965, 0.9916, 0.9967, 0.997, 0.974, 0.808, 0.9711, 0.3902 |
-| cg00031063 | float64 | 0 | 0 | 2782 | 0.9331, 0.9228, 0.9221, 0.9563, 0.8293, 0.9331, 0.8873, 0.7812, 0.8953, 0.874 |
-| cg00031456 | float64 | 0 | 0 | 2782 | 0.0401, 0.013, 0.0258, 0.0096, 0.0176, 0.0119, 0.0269, 0.0121, 0.0158, 0.0256 |
-| cg00033127 | float64 | 0 | 0 | 2782 | 0.0502, 0.055, 0.018, 0.0079, 0.1769, 0.0655, 0.0635, 0.0452, 0.0481, 0.0352 |
-| cg00034101 | float64 | 0 | 0 | 2782 | 0.399, 0.5751, 0.5064, 0.55, 0.6257, 0.5308, 0.6216, 0.5991, 0.4777, 0.7603 |
-| cg00034416 | float64 | 0 | 0 | 2782 | 0.0397, 0.0389, 0.0011, 0.0174, 0.0515, 0.0627, 0.0424, 0.0216, 0.0228, 0.0249 |
-| cg00035237 | float64 | 0 | 0 | 2782 | 0.0575, 0.0362, 0.013, 0.0831, 0.1144, 0.0529, 0.0352, 0.0354, 0.0448, 0.0347 |
-| cg00035249 | float64 | 0 | 0 | 2782 | 0.0315, 0.0364, 0.0139, 0.006, 0.019, 0.0181, 0.0229, 0.0501, 0.0336, 0.015 |
-| cg00036263 | float64 | 0 | 0 | 2782 | 0.9014, 0.8877, 0.9745, 0.9584, 0.9001, 0.9454, 0.9314, 0.9091, 0.9144, 0.6538 |
-| cg00038675 | float64 | 0 | 0 | 2782 | 0.81, 0.6071, 0.5364, 0.6547, 0.5972, 0.8728, 0.6436, 0.5725, 0.5592, 0.3465 |
-| cg00040367 | float64 | 0 | 0 | 2782 | 0.0308, 0.0307, 0.0152, 0.0233, 0.0157, 0.0292, 0.0255, 0.0178, 0.0321, 0.0294 |
-| cg00040446 | float64 | 0 | 0 | 2782 | 0.0989, 0.1536, 0.1139, 0.1401, 0.0505, 0.1253, 0.1553, 0.1946, 0.1104, 0.142 |
-| cg00042144 | float64 | 0 | 0 | 2782 | 0.0484, 0.016, 0.0049, 0.0151, 0.0359, 0.0507, 0.0257, 0.0245, 0.0096, 0.0156 |
-| cg00042254 | float64 | 0 | 0 | 2782 | 0.7985, 0.7767, 0.916, 0.8953, 0.7722, 0.8293, 0.8297, 0.833, 0.7404, 0.8284 |
-| cg00042356 | float64 | 0 | 0 | 2782 | 0.0181, 0.0158, 0.0099, 0.0049, 0.0134, 0.0129, 0.015, 0.0148, 0.0319, 0.0269 |
-| cg00043324 | float64 | 0 | 0 | 2782 | 0.9376, 0.9049, 0.9758, 0.9574, 0.9185, 0.9405, 0.9177, 0.9212, 0.9041, 0.8857 |
-| cg00044463 | float64 | 0 | 0 | 2781 | 0.009, 0.0261, 0.1102, 0.0202, 0.1168, 0.0336, 0.0405, 0.0162, 0.0003, 0.0133 |
-| cg00044796 | float64 | 0 | 0 | 2782 | 0.5546, 0.0608, 0.0272, 0.2452, 0.5986, 0.6751, 0.4291, 0.1544, 0.1172, 0.1009 |
-| cg00046018 | float64 | 0 | 0 | 2782 | 0.049, 0.0258, 0.0173, 0.0193, 0.0488, 0.039, 0.059, 0.0644, 0.0382, 0.0458 |
-| cg00046625 | float64 | 0 | 0 | 2782 | 0.0327, 0.023, 0.0121, 0.015, 0.0285, 0.037, 0.0234, 0.0305, 0.0259, 0.0165 |
-| cg00049400 | float64 | 0 | 0 | 2782 | 0.9333, 0.8549, 0.974, 0.986, 0.9868, 0.9863, 0.967, 0.9703, 0.8572, 0.9455 |
-| cg00049718 | float64 | 0 | 0 | 2782 | 0.0002, 0.0272, 0.0066, 0.0084, 0.0312, 0.0151, 0.008, 0.0097, 0.0113, 0.0137 |
-| cg00052482 | float64 | 0 | 0 | 2782 | 0.8145, 0.8482, 0.9462, 0.8118, 0.9794, 0.9449, 0.8359, 0.0846, 0.9066, 0.5345 |
-| cg00052626 | float64 | 0 | 0 | 2782 | 0.0979, 0.0639, 0.0101, 0.0104, 0.1007, 0.0826, 0.0101, 0.0174, 0.0213, 0.0235 |
-| cg00055434 | float64 | 0 | 0 | 2782 | 0.7276, 0.622, 0.9616, 0.9627, 0.9249, 0.9388, 0.7102, 0.797, 0.4492, 0.598 |
-| cg00058299 | float64 | 0 | 0 | 2782 | 0.1663, 0.1626, 0.1453, 0.1321, 0.1759, 0.1567, 0.152, 0.1773, 0.1717, 0.333 |
-| cg00060374 | float64 | 0 | 0 | 2782 | 0.693, 0.6635, 0.4357, 0.7147, 0.789, 0.9166, 0.81, 0.3094, 0.15, 0.8692 |
-| cg00061769 | float64 | 0 | 0 | 2782 | 0.1374, 0.0413, 0.0497, 0.0436, 0.015, 0.0481, 0.0575, 0.0608, 0.0813, 0.0818 |
-| cg00062020 | float64 | 0 | 0 | 2782 | 0.9229, 0.9506, 0.9286, 0.9361, 0.8713, 0.8484, 0.8586, 0.6382, 0.8241, 0.9333 |
+| cg00000957 | float64 | 0 | 0 | 2782 | 0.8844, 0.8661, 0.8312, 0.8487, 0.8249, 0.8578, 0.7304, 0.8214, 0.7771, 0.9488 |
+| cg00001583 | float64 | 0 | 0 | 2782 | 0.3564, 0.0367, 0.0069, 0.0667, 0.0394, 0.0757, 0.034, 0.0287, 0.1574, 0.594 |
+| cg00002028 | float64 | 0 | 0 | 2782 | 0.0547, 0.07, 0.053, 0.1428, 0.0938, 0.0779, 0.0564, 0.0756, 0.1148, 0.0335 |
+| cg00002719 | float64 | 0 | 0 | 2782 | 0.0002, 0.0071, 0.0001, 0.002, 0.0001, 0.0218, 0.0331, 0.0042, 0.0139, 0.0097 |
+| cg00002837 | float64 | 0 | 0 | 2782 | 0.7486, 0.3916, 0.4998, 0.5835, 0.8731, 0.6277, 0.8068, 0.5264, 0.2897, 0.7534 |
+| cg00003202 | float64 | 0 | 0 | 2782 | 0.0119, 0.0493, 0.0209, 0.0709, 0.0441, 0.0401, 0.031, 0.0232, 0.0352, 0.0056 |
+| cg00003287 | float64 | 0 | 0 | 2782 | 0.1608, 0.0904, 0.9097, 0.1452, 0.8608, 0.5768, 0.8313, 0.1088, 0.0811, 0.5069 |
+| cg00004121 | float64 | 0 | 0 | 2782 | 0.5694, 0.5946, 0.6289, 0.7437, 0.5887, 0.5016, 0.5656, 0.5859, 0.5585, 0.5653 |
+| cg00007036 | float64 | 0 | 0 | 2782 | 0.9654, 0.9472, 0.9678, 0.9504, 0.9496, 0.9255, 0.9463, 0.9476, 0.922, 0.9901 |
+| cg00007898 | float64 | 0 | 0 | 2782 | 0.0614, 0.0298, 0.0166, 0.0602, 0.054, 0.0222, 0.0285, 0.0252, 0.0408, 0.0174 |
+| cg00008004 | float64 | 0 | 0 | 2782 | 0.1473, 0.1299, 0.1248, 0.1658, 0.1149, 0.0907, 0.1843, 0.0993, 0.0677, 0.0961 |
+| cg00008647 | float64 | 0 | 0 | 2782 | 0.0315, 0.0928, 0.0621, 0.0834, 0.103, 0.0838, 0.1107, 0.0889, 0.121, 0.1308 |
+| cg00009292 | float64 | 0 | 0 | 2782 | 0.2187, 0.1269, 0.088, 0.107, 0.1343, 0.3208, 0.1099, 0.1008, 0.1536, 0.4905 |
+| cg00009916 | float64 | 0 | 0 | 2782 | 0.0335, 0.0076, 0.0175, 0.0384, 0.0109, 0.0227, 0.0118, 0.0084, 0.0164, 0.0193 |
+| cg00011717 | float64 | 0 | 0 | 2782 | 0.914, 0.8561, 0.635, 0.843, 0.8871, 0.8539, 0.8035, 0.8737, 0.8481, 0.9554 |
+| cg00014168 | float64 | 0 | 0 | 2782 | 0.5977, 0.6109, 0.2729, 0.7793, 0.4831, 0.7873, 0.2873, 0.5926, 0.8604, 0.8891 |
+| cg00015930 | float64 | 0 | 0 | 2782 | 0.9873, 0.9618, 0.3818, 0.4692, 0.7904, 0.9724, 0.9425, 0.9445, 0.9514, 0.9776 |
+| cg00016238 | float64 | 0 | 0 | 2782 | 0.8384, 0.9637, 0.9506, 0.8865, 0.2134, 0.9195, 0.8838, 0.9654, 0.933, 0.9451 |
+| cg00017221 | float64 | 0 | 0 | 2782 | 0.39, 0.3351, 0.0351, 0.1891, 0.7627, 0.0803, 0.4646, 0.0516, 0.0451, 0.5013 |
+| cg00017437 | float64 | 0 | 0 | 2782 | 0.0138, 0.4586, 0.0086, 0.6469, 0.0248, 0.0553, 0.0201, 0.0658, 0.0708, 0.3421 |
+| cg00021123 | float64 | 0 | 0 | 2782 | 0.8162, 0.8782, 0.5146, 0.6444, 0.7505, 0.7756, 0.5643, 0.6894, 0.6149, 0.9549 |
+| cg00021576 | float64 | 0 | 0 | 2782 | 0.0414, 0.0005, 0.0712, 0.0715, 0.0742, 0.0671, 0.0565, 0.0187, 0.0519, 0.0346 |
+| cg00021933 | float64 | 0 | 0 | 2782 | 0.9479, 0.9296, 0.8899, 0.8725, 0.922, 0.9093, 0.9253, 0.8584, 0.9374, 0.965 |
+| cg00026222 | float64 | 0 | 0 | 2782 | 0.0338, 0.0499, 0.0448, 0.0612, 0.0637, 0.1606, 0.0539, 0.052, 0.1375, 0.4323 |
+| cg00027570 | float64 | 0 | 0 | 2782 | 0.8817, 0.6747, 0.7637, 0.4987, 0.6191, 0.7168, 0.7423, 0.5945, 0.7165, 0.8926 |
+| cg00030466 | float64 | 0 | 0 | 2782 | 0.9983, 0.9881, 0.9502, 0.9877, 0.7557, 0.9016, 0.5755, 0.9922, 0.9932, 0.9901 |
+| cg00031063 | float64 | 0 | 0 | 2782 | 0.946, 0.8968, 0.8838, 0.861, 0.9316, 0.8908, 0.7351, 0.8934, 0.9209, 0.9671 |
+| cg00031456 | float64 | 0 | 0 | 2782 | 0.0036, 0.0068, 0.0254, 0.0296, 0.0001, 0.0271, 0.0339, 0.0066, 0.0212, 0.015 |
+| cg00033127 | float64 | 0 | 0 | 2782 | 0.0274, 0.0478, 0.0612, 0.0903, 0.0319, 0.0591, 0.098, 0.0303, 0.0476, 0.0212 |
+| cg00034101 | float64 | 0 | 0 | 2782 | 0.3978, 0.3864, 0.097, 0.557, 0.8228, 0.7555, 0.4368, 0.213, 0.3623, 0.8158 |
+| cg00034416 | float64 | 0 | 0 | 2782 | 0.0122, 0.0136, 0.026, 0.0582, 0.0407, 0.0158, 0.039, 0.0272, 0.024, 0.012 |
+| cg00035237 | float64 | 0 | 0 | 2782 | 0.0207, 0.0456, 0.0372, 0.0631, 0.0541, 0.0385, 0.0145, 0.0496, 0.0375, 0.0044 |
+| cg00035249 | float64 | 0 | 0 | 2782 | 0.0145, 0.0051, 0.0316, 0.0335, 0.0268, 0.04, 0.0279, 0.0146, 0.0264, 0.0086 |
+| cg00036263 | float64 | 0 | 0 | 2782 | 0.9647, 0.9325, 0.9484, 0.8781, 0.9421, 0.8862, 0.929, 0.9007, 0.8948, 0.9635 |
+| cg00038675 | float64 | 0 | 0 | 2782 | 0.3619, 0.699, 0.4349, 0.7779, 0.7784, 0.69, 0.6517, 0.4394, 0.8456, 0.6946 |
+| cg00040367 | float64 | 0 | 0 | 2782 | 0.0277, 0.0342, 0.0258, 0.0344, 0.0197, 0.0307, 0.0211, 0.0189, 0.0342, 0.0169 |
+| cg00040446 | float64 | 0 | 0 | 2782 | 0.0831, 0.1242, 0.0809, 0.1662, 0.0828, 0.1547, 0.0713, 0.0712, 0.1995, 0.0644 |
+| cg00042144 | float64 | 0 | 0 | 2782 | 0.0083, 0.0183, 0.0259, 0.0314, 0.0229, 0.0315, 0.0481, 0.0147, 0.022, 0.0123 |
+| cg00042254 | float64 | 0 | 0 | 2782 | 0.8658, 0.7743, 0.881, 0.761, 0.7967, 0.8023, 0.7778, 0.7374, 0.8255, 0.8934 |
+| cg00042356 | float64 | 0 | 0 | 2782 | 0.0142, 0.0028, 0.0218, 0.0198, 0.0251, 0.039, 0.0231, 0.0125, 0.0435, 0.0125 |
+| cg00043324 | float64 | 0 | 0 | 2782 | 0.8924, 0.927, 0.9316, 0.8934, 0.9478, 0.9364, 0.9017, 0.8941, 0.923, 0.9673 |
+| cg00044463 | float64 | 0 | 0 | 2781 | 0.009, 0.0002, 0.0002, 0.0388, 0.0354, 0.0445, 0.0394, 0.0001, 0.0535, 0.0318 |
+| cg00044796 | float64 | 0 | 0 | 2782 | 0.1659, 0.0381, 0.0255, 0.1929, 0.8673, 0.4912, 0.0275, 0.0624, 0.274, 0.5746 |
+| cg00046018 | float64 | 0 | 0 | 2782 | 0.0343, 0.0231, 0.0387, 0.0499, 0.0223, 0.0622, 0.0422, 0.0286, 0.0629, 0.0358 |
+| cg00046625 | float64 | 0 | 0 | 2782 | 0.0029, 0.0242, 0.0039, 0.0267, 0.008, 0.0402, 0.0125, 0.0102, 0.0282, 0.0283 |
+| cg00049400 | float64 | 0 | 0 | 2782 | 0.9836, 0.9801, 0.9676, 0.9669, 0.8274, 0.9408, 0.9509, 0.9636, 0.9519, 0.9899 |
+| cg00049718 | float64 | 0 | 0 | 2782 | 0.0331, 0.0156, 0.006, 0.0336, 0.0193, 0.012, 0.0429, 0.0095, 0.0152, 0.0048 |
+| cg00052482 | float64 | 0 | 0 | 2782 | 0.9329, 0.7434, 0.0471, 0.7385, 0.0972, 0.7724, 0.0983, 0.8295, 0.9446, 0.8564 |
+| cg00052626 | float64 | 0 | 0 | 2782 | 0.0002, 0.0286, 0.0107, 0.0792, 0.0123, 0.0278, 0.013, 0.0362, 0.0079, 0.022 |
+| cg00055434 | float64 | 0 | 0 | 2782 | 0.3045, 0.8396, 0.7779, 0.9402, 0.8947, 0.5408, 0.8876, 0.8715, 0.9787, 0.9363 |
+| cg00058299 | float64 | 0 | 0 | 2782 | 0.1501, 0.1564, 0.1601, 0.185, 0.2125, 0.2459, 0.17, 0.1628, 0.1779, 0.1404 |
+| cg00060374 | float64 | 0 | 0 | 2782 | 0.4338, 0.8512, 0.0698, 0.7068, 0.0879, 0.8404, 0.1247, 0.455, 0.867, 0.8307 |
+| cg00061769 | float64 | 0 | 0 | 2782 | 0.0386, 0.025, 0.0381, 0.0222, 0.0767, 0.127, 0.0421, 0.0303, 0.1138, 0.042 |
+| cg00062020 | float64 | 0 | 0 | 2782 | 0.8793, 0.9678, 0.7611, 0.945, 0.8787, 0.8447, 0.8287, 0.8666, 0.904, 0.9631 |
+| cg00063077 | float64 | 0 | 0 | 2782 | 0.0456, 0.0321, 0.0095, 0.0535, 0.0303, 0.0367, 0.0235, 0.0205, 0.0208, 0.0207 |
+| cg00064255 | float64 | 0 | 0 | 2782 | 0.0365, 0.0502, 0.9739, 0.4973, 0.9534, 0.4516, 0.8948, 0.3188, 0.0456, 0.7297 |
+| cg00065215 | float64 | 0 | 0 | 2782 | 0.0214, 0.0182, 0.0191, 0.07, 0.0224, 0.0494, 0.0334, 0.0647, 0.0198, 0.3295 |
 
-(428,745 more rows not shown)
+(428,742 more rows not shown)
 
 </details>
 
@@ -532,7 +527,7 @@ Accepted on purpose:
 ### Numeric features
 
 <details>
-<summary>Show the table (428,800 rows)</summary>
+<summary>Show the table (428,799 rows)</summary>
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
@@ -597,14 +592,14 @@ Accepted on purpose:
 | cg00066671 | 2782 | 0.0575396 | 0.0454252 | 5.69358e-05 | 0.851935 |
 | cg00068377 | 2782 | 0.963129 | 0.0960587 | 0.109592 | 0.997984 |
 
-(428,740 more rows not shown)
+(428,739 more rows not shown)
 
 </details>
 
 ### Categorical features
 
 <details>
-<summary>Show the table (20 rows)</summary>
+<summary>Show the table (12 rows)</summary>
 
 | column | rank | value | count | pct |
 |---|---|---|---|---|
@@ -618,16 +613,8 @@ Accepted on purpose:
 | diagnosis | 3 | Pilocytic astrocytoma | 164 | 5.9 |
 | diagnosis | 4 | Medulloblastoma, genetically defined, SHH-activated | 136 | 4.89 |
 | diagnosis | 5 | Ependymoma | 123 | 4.42 |
-| location | 1 | supratentorial | 1296 | 46.59 |
-| location | 2 | posterior fossa | 828 | 29.76 |
-| location | 3 | &lt;NA> | 429 | 15.42 |
-| location | 4 | spinal | 131 | 4.71 |
-| location | 5 | mesenchyme | 55 | 1.98 |
 | material | 1 | FFPE | 1862 | 66.93 |
 | material | 2 | Frozen | 920 | 33.07 |
-| sex | 1 | male | 1461 | 52.52 |
-| sex | 2 | female | 1265 | 45.47 |
-| sex | 3 | &lt;NA> | 56 | 2.01 |
 
 </details>
 

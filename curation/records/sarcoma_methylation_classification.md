@@ -80,11 +80,17 @@ CC (2026-12-07, Andrej): `Selection Bias` is added: the reference cases are reso
 
 CC (2026-12-07, Andrej): `manifestation` (primary, recurrence or metastasis) is dropped: the source leaves it blank for every control, which a sample sent for typing would not carry; the inputs are the betas, `site` and `site_tissue` (review issue 8, change, b).
 
+CC (2026-12-09, Andrej): both array types are kept with no extra preprocessing, as no harmonisation within a tumour removes the array route (0.126 against 0.039 on the centre sets) and the held-out sets differ in array mix, so leaning on the array costs score (review issue 3, a).
+
+CC (2026-12-09, Andrej): shipped as is with no deferred re-check, as the model families already spread widely on the centre split (selected linear 0.313 to random forest 1.582) (review issue 4, b).
+
+CC (2026-12-09, Andrej): the two check warnings on the 59 stratified diagnoses and the 4 to 7 centres per test side are accepted with their reasons (review issue 5, A).
+
 ## Review
 
-**Outcome:** added. The DKFZ reference set of the sarcoma methylation classifier (Koelsche et al. 2021, GEO GSE140686): 1,019 of its 1,077 tumours, one per patient, 405,842 CpG beta values plus the site and its tissue (`manifestation` dropped, issue 8, b); the target is the diagnosis (59: 56 tumour types and 3 control tissues), not the methylation class (issue 1, e); referring centres held out in five fixed sets, one repeat of five splits (issue 2, d), log loss as the fallback metric. The panel's changes are made (`site` cleaned and `site_tissue` added, the Ewing's apostrophe, the `Class-dependent Recording` marker, the referring centre named in the task summary and the split notes, the notes on controls, dates, abstention, small classes and shared arrays). No container is built yet: very wide frames hit pyarrow's read limit, a build blocker, fixed in the package before the build. Kept as in the CNS sibling, with no issue: the 40 arrays shared with `cns_tumor_methylation_classification`, the three control classes, and `site` as an input. `dataset check` on the centre split: 0 errors and two warnings, `task_stratify_high_cardinality` (59 values, nine of 7 cases) and `groups_test_groups_few` (4 to 7 centres per test fold); issue 5 asks whether to accept them. Two more checks, duplicates and pure feature values, were skipped for width (`dataset_duplicates_skipped`, `dataset_pure_feature_value_skipped`) and run by hand on the 1,077 cases with nothing found. `Bone, limbs, upper limbs, femur` (4 rows) is kept as in the source and noted.
+**Outcome:** added. The DKFZ reference set of the sarcoma methylation classifier (Koelsche et al. 2021, GEO GSE140686): 1,019 of its 1,077 tumours, one per patient, 405,842 CpG beta values plus the site and its tissue (`manifestation` dropped, issue 8, b); the target is the diagnosis (59: 56 tumour types and 3 control tissues), not the methylation class (issue 1, e); referring centres held out in five fixed sets, one repeat of five splits (issue 2, d), log loss as the fallback metric. The panel's changes are made (`site` cleaned and `site_tissue` added, the Ewing's apostrophe, the `Class-dependent Recording` marker, the referring centre named in the task summary and the split notes, the notes on controls, dates, abstention, small classes and shared arrays). No container is built yet: very wide frames hit pyarrow's read limit, a build blocker, fixed in the package before the build. Kept as in the CNS sibling, with no issue: the 40 arrays shared with `cns_tumor_methylation_classification`, the three control classes, and `site` as an input. `dataset check` on the centre split: 0 errors and 0 warnings; `task_stratify_high_cardinality` (59 values, nine of 7 cases) and `groups_test_groups_few` (4 to 7 centres per test fold) are accepted (issue 5, A). The array route is kept and measured on the centre sets (issue 3, a); the value ships with no re-check (issue 4, b). Two more checks, duplicates and pure feature values, were skipped for width (`dataset_duplicates_skipped`, `dataset_pure_feature_value_skipped`) and run by hand on the 1,077 cases with nothing found. `Bone, limbs, upper limbs, femur` (4 rows) is kept as in the source and noted.
 
-**Main points:** Resolved: issue 1, the target is the diagnosis (e, 2026-12-03); issue 2, referring centres held out in five fixed sets (d, 2026-12-04); issue 6, the declared basis is a tumour from a centre the classifier was not built from (c, with issue 2); issue 7, `Selection Bias` (b, 2026-12-07); issue 8, `manifestation` dropped (b, 2026-12-07). Open: the array type's small shortcut, not yet re-measured on the centre split (issue 3), the value, high but no longer at the ceiling (issue 4) and the two check warnings (issue 5).
+**Main points:** Resolved: issue 1, the target is the diagnosis (e, 2026-12-03); issue 2, referring centres held out in five fixed sets (d, 2026-12-04); issue 6, the declared basis is a tumour from a centre the classifier was not built from (c, with issue 2); issue 7, `Selection Bias` (b, 2026-12-07); issue 8, `manifestation` dropped (b, 2026-12-07); issue 3, both arrays kept with no extra preprocessing, the route re-measured on the centre sets (a, 2026-12-09); issue 4, shipped as is, no re-check (b, 2026-12-09); issue 5, the two check warnings accepted (A, 2026-12-09). Nothing is open.
 
 **Record judgment:** valid. A diagnostic classifier in routine use, from a Nature Communications paper and its GEO deposit; one tumour per patient, a label not drawn from the features (since 2026-12-03), and since 2026-12-04 a split that holds out the referring centre, which shows in the profile within a diagnosis. Open on validity: the label's standing as a cross-check (issue 7). The record carries `Class-dependent Recording` for the array type, which follows the diagnosis (33 of 59 on one array) but gave a small shortcut under random folds.
 
@@ -243,7 +249,7 @@ CC (2026-12-07, Andrej): `manifestation` (primary, recurrence or metastasis) is 
      | b | EPIC only | 561 tumours | no array route | loses the 450k-only diagnoses and 45% of the tumours |
      | c | Ship the array type as a feature | a column `array` | the shortcut is explicit; the pathologist knows the array | does not remove the shortcut |
 
-   * **Recommendation:** a, and state the line: a class-tied recording is kept when a route test on the mixed classes measures a small shortcut. **Decision:** a, b or c? Since 2026-12-09 this is a call for this dataset under the route rule (note below); it is no longer decided alike with `tcga_pancancer_tumor_type` issue 1 or through the across-datasets item.
+   * **Recommendation:** a, and state the line: a class-tied recording is kept when a route test on the mixed classes measures a small shortcut. **Decision:** a. Since 2026-12-09 this is a call for this dataset under the route rule (note below); it is no longer decided alike with `tcga_pancancer_tumor_type` issue 1 or through the across-datasets item.
 
    **Under issue 2's d (AI, 2026-12-04):** still open. The route was measured under random folds; under the centre split the array type also follows the held-out centre (Nijmegen, Basel, Rotterdam and Singapore are all EPIC, Heidelberg Neuropathology 15%), so a test set's array mix differs from training's, and the route test has not been re-run on the centre sets.
 
@@ -264,6 +270,32 @@ CC (2026-12-07, Andrej): `manifestation` (primary, recurrence or metastasis) is 
      training side and the model leans on the array's diagnoses more.
    - The size is no longer clearly small; the call stays the curator's. **Recommendation:** a, with these numbers in
      the curation notes, now with less margin; b (EPIC only) is the rule's removal if the shortcut counts as used.
+
+   **Note (AI, 2026-12-09, harmonisation):** whether a harmonisation that crosses no tumours removes the route
+   (logistic regression on 10,000 random probes, the five shipped centre sets, tumours of the 26 two-array diagnoses
+   that are tested; array readable = ROC AUC of predicting the array within the two-array diagnoses, grouped by centre
+   set):
+
+   | Variant | Array readable | Mass on EPIC-only diagnoses, EPIC / 450k tumours | Mass on 450k-only diagnoses, 450k / EPIC tumours | Log loss | Difference to base (SE) |
+   |---|---|---|---|---|---|
+   | As shipped | 1.00 | 0.126 / 0.039 | 0.066 / 0.018 | 0.632 | |
+   | Probes with any missing value dropped (9,826 of 10,000) | 1.00 | 0.127 / 0.038 | 0.065 / 0.018 | 0.632 | −0.0004 (0.0010) |
+   | Each tumour's betas rank-transformed within itself | 1.00 | 0.126 / 0.039 | 0.063 / 0.017 | 0.590 | −0.042 (0.0096) |
+   | `array` as a feature | 1.00 | 0.118 / 0.039 | 0.066 / 0.017 | 0.630 | −0.0024 (0.0016) |
+
+   - No leak-free harmonisation (nothing crossing tumours) removes the route; the rank transform lowers the log loss
+     but leaves the route as it is, a modelling gain any model can take, not a dataset fix; the source's correction
+     over all samples (limma `removeBatchEffect`) would make each value depend on other cases, test cases included.
+   - The held-out centre sets differ from their training sides in array mix, so a model leaning on the array pays for
+     it in the score rather than gaining. The route on the centre sets is in the note above (0.126 against 0.039,
+     within-diagnosis gap 0.099, SE 0.038).
+
+   **Andrej (2026-12-09, chat):** all as suggested (a).
+
+   **Resolved (2026-12-09, Andrej):** a (keep both arrays with no extra preprocessing, the route in the curation
+   notes, `Class-dependent Recording` on the record). dataset.py: the array bullet of the curation notes ("Potential
+   leak, kept on purpose") now gives the route on the centre sets and the harmonisation result, in place of the
+   random-fold numbers as its headline. Record: these notes, Main points, Outcome, a CC line.
 
    [^leak]: **LEAK-39** and **LEAK-15** (Must when strong; amended 2026-10-27, Andrej, on gallstone_disease): a
      recording artefact tied to the class is fixed or kept by its measured size; a kept one carries the marker.
@@ -288,15 +320,23 @@ CC (2026-12-07, Andrej): `manifestation` (primary, recurrence or metastasis) is 
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | a | Ship and re-check the spread with tuned methods (implemented) | the tuned-method spread on log loss decides after the build | judged on the benchmark's own evidence | a decision deferred |
-     | b | Ship as is | no re-check | no extra run | a tie among strong methods would go unseen |
+     | a | Ship and re-check the spread with tuned methods | the tuned-method spread on log loss decides after the build | judged on the benchmark's own evidence | a decision deferred |
+     | b | Ship as is (implemented) | no re-check | no extra run | a tie among strong methods would go unseen |
      | c | Leave out | the dataset leaves | none found | the spread already found argues against it |
 
-   * **Recommendation:** a; the spread on the centre split is wide, so b is close behind. **Decision:** a, b or c?
+   * **Recommendation:** a; the spread on the centre split is wide, so b is close behind. **Decision:** b.
 
    **Note (AI, 2026-12-09):** after `manifestation` was dropped (issue 8, b) the best family reaches 0.313 (was 0.310); the other rows of the table are from before the drop.
 
-   **Notes for the AI:** after the build, compare the tuned methods' log loss with their standard errors; if they tie, raise it again.
+   **Notes for the AI:** after the build, compare the tuned methods' log loss with their standard errors; if they tie, raise it again. (Not needed since b, 2026-12-09: no deferred re-check.)
+
+   **Andrej (2026-12-09, chat):** all as suggested (b).
+
+   **Resolved (2026-12-09, Andrej):** b (ship as is, no deferred re-check): on the shipped centre split the families
+   spread widely (selected linear 0.310, 0.313 after the `manifestation` drop, to random forest 1.582; the best
+   against the random forest +0.292 skill, paired SE 0.023), which is what the rule on task-probe flags asks.
+   dataset.py: nothing changes (it promises no re-check). Record: Decision, the (implemented) mark, Main points,
+   Outcome, a CC line.
 
    [^tp]: **TP-1** and **TP-3**: a task-probe flag is checked against the benchmark's tuned methods before anyone acts
      on it; a task is kept when the model families spread on its metric.
@@ -311,14 +351,22 @@ CC (2026-12-07, Andrej): `manifestation` (primary, recurrence or metastasis) is 
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Accept with the builder's text | written into `dataset.py` on yes | the check reads clean and states why | none found |
-     | B | Leave it unaccepted (implemented) | the warning stays in every check | none found | a known, explained warning keeps showing |
+     | A | Accept with the builder's text (implemented) | written into `dataset.py` on yes | the check reads clean and states why | none found |
+     | B | Leave it unaccepted | the warning stays in every check | none found | a known, explained warning keeps showing |
 
-   * **Recommendation:** A. **Decision:** accept the two warnings with these texts, yes or no?
+   * **Recommendation:** A. **Decision:** A.
 
    **Note (AI, 2026-12-09):** `cns_tumor_methylation_classification` accepted the same two warnings for its three centre sets (`task_stratify_high_cardinality` and `groups_test_groups_few`, review issue 12 there, 2026-12-07), so A would align the two methylation datasets.
 
    **Notes for the AI:** on yes, add to `accepted_check_warnings` in `dataset.py`: `task_stratify_high_cardinality`: "59 diagnoses of 7 to 60 tumours; the centre sets fix the folds, so the stratification does not shape them", and `groups_test_groups_few`: "Each test side is a set of 4 to 7 of the 29 referring centres, as five sets are what keeps every tested diagnosis in training; the five folds average the per-centre noise". Re-run `dataset check`.
+
+   **Andrej (2026-12-09, chat):** all as suggested (A).
+
+   **Resolved (2026-12-09, Andrej):** A (accept the two warnings with the drafted texts; the counts hold: 59 diagnoses
+   of 7 to 60 tumours, 4 to 7 tested centres per test side of 29). dataset.py: `task_stratify_high_cardinality` and
+   `groups_test_groups_few` in `accepted_check_warnings`, the second worded "Each test side holds 4 to 7 of the 29
+   referring centres". `dataset check`: 0 errors, 0 warnings, 2 info (the width skips). Record: Decision, the
+   (implemented) mark, Main points, Outcome, a CC line.
 
 6. **Declare the split's basis as a new patient's tumour, or as a tumour from a centre the data does not hold?**
 
