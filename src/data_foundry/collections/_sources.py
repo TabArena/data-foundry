@@ -14,14 +14,17 @@ the package.
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
-from collections.abc import Sequence
+import tempfile
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from data_foundry.row_table import ROWS_FILE, SPLITS_TABLE_TYPE
+from data_foundry.utils.checksum import sha256_file
 
 if TYPE_CHECKING:
     from data_foundry.collections._core import CollectionEntry
@@ -306,3 +309,175 @@ class HuggingFaceSource(DataSource):
             if has_core_files(candidate):
                 return candidate
         return None
+
+
+@dataclass(frozen=True)
+class HubLayoutSource(DataSource):
+    """Source backed by a Hub dataset repo in the TabArena-v0.2 layout: one folder ``data/<name>/`` per dataset.
+
+    The folder holds ``data.parquet`` (or shards ``data-00000-of-0000N.parquet``), ``rows.parquet``, ``task.json``
+    (the three metadata objects and the benchmark task) and ``container.json`` (uuid, checksum, format version, dtypes,
+    category order, the data files and their sha256). :meth:`fetch` downloads the folder at the commit
+    :attr:`revision` and rebuilds a checked container folder that :meth:`CuratedContainer.load` reads, under
+    ``<cache_dir>/hub_layout/<revision>/<name>/<uuid>/``. A later call finds the rebuilt folder and returns it without
+    importing :mod:`huggingface_hub`.
+    """
+
+    repo_id: str
+    """Hub repository ID, e.g. ``"TabArena/TabArena-v0.2-dev"``."""
+    revision: str
+    """The full commit sha the files are read from; a download that resolves to another commit is an error."""
+    repo_type: str = "dataset"
+    """The HF repo type; almost always ``"dataset"``."""
+
+    def fetch(
+        self,
+        entry: CollectionEntry,
+        cache_dir: Path,
+        *,
+        force_download: bool = False,
+    ) -> Path:
+        """Return the rebuilt container folder of ``entry``, downloading and rebuilding it on a cache miss.
+
+        ``force_download`` downloads the files again and replaces the rebuilt folder.
+
+        Raises:
+            FileNotFoundError: The repo has no ``data/<name>/`` at :attr:`revision`.
+            ValueError: The download resolved to another commit than :attr:`revision`, or the folder fails a check of
+                :func:`rebuild_hub_layout_folder`.
+        """
+        target = Path(cache_dir) / "hub_layout" / self.revision / entry.relative_path
+        if not force_download and has_core_files(target):
+            return target
+        try:
+            from huggingface_hub import snapshot_download  # noqa: PLC0415 - not imported on a warm cache
+        except ImportError as exc:
+            raise ImportError(
+                "HubLayoutSource requires the `huggingface_hub` package. Install with: pip install huggingface_hub",
+            ) from exc
+        folder = f"data/{entry.dataset_name}"
+        snapshot = Path(
+            snapshot_download(
+                repo_id=self.repo_id,
+                repo_type=self.repo_type,
+                revision=self.revision,
+                cache_dir=str(Path(cache_dir) / "hub"),
+                allow_patterns=[f"{folder}/*"],
+                force_download=force_download,
+            ),
+        )
+        if snapshot.name != self.revision:  # the Hub cache names a snapshot folder by its commit
+            msg = f"`{self.repo_id}@{self.revision}` resolved to the commit {snapshot.name}; pin the full commit sha."
+            raise ValueError(msg)
+        if not (snapshot / folder).is_dir():
+            msg = f"`{folder}/` not in `{self.repo_id}@{self.revision}`."
+            raise FileNotFoundError(msg)
+        return rebuild_hub_layout_folder(snapshot / folder, target, expected_uuid=entry.uuid, replace=force_download)
+
+
+_CONTAINER_METADATA_KEYS = ("uuid", "checksum", "version_comment", "test_dataset_checksum", "format_version")
+"""The ``container_metadata.json`` keys :meth:`CuratedContainer.load` reads, copied from ``container.json``."""
+
+
+def rebuild_hub_layout_folder(src: Path, dst: Path, *, expected_uuid: str, replace: bool = False) -> Path:
+    """Write a container folder at ``dst`` from a hub-layout dataset folder ``src`` and return ``dst``.
+
+    Each file listed in the ``sha256`` map of ``container.json`` must match its hash. The folder is written to a
+    temporary folder next to ``dst`` (:func:`_write_container_folder`), loaded and verified against its checksum, then
+    renamed into place, so readers never see a partial container. When several processes rebuild the same ``dst`` at
+    once, the first rename wins and the others return its folder. An existing ``dst`` is only removed when ``replace``
+    is true.
+
+    Raises:
+        ValueError: The uuid in ``container.json`` is not ``expected_uuid``, a file's sha256 differs from
+            ``container.json``, or the rebuilt container does not verify.
+    """
+    from data_foundry.curation_container import CuratedContainer  # noqa: PLC0415 - only on a cache miss
+
+    container = json.loads((src / "container.json").read_text())
+    if container["uuid"] != expected_uuid:
+        msg = f"{src}: holds the container {container['uuid']}, not the pinned {expected_uuid}."
+        raise ValueError(msg)
+    for name, expected in container.get("sha256", {}).items():
+        if sha256_file(src / name) != expected:
+            msg = f"{src / name}: its sha256 is not the one container.json records."
+            raise ValueError(msg)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(dir=dst.parent, prefix=f".{dst.name}.", suffix=".partial"))
+    try:
+        _write_container_folder(src, tmp, container)
+        if not CuratedContainer.load(tmp).verify():
+            msg = f"{src}: the rebuilt container does not match its checksum {container['checksum']}."
+            raise ValueError(msg)
+        if replace:
+            shutil.rmtree(dst, ignore_errors=True)
+        try:
+            tmp.rename(dst)
+        except OSError:
+            if not has_core_files(dst):  # not another process's finished rebuild
+                raise
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return dst
+
+
+def _write_container_folder(src: Path, folder: Path, container: dict) -> None:
+    """Write the container files of the hub-layout folder ``src`` into the empty ``folder``.
+
+    The frame gets its dtypes and category order back from ``container`` (the parsed ``container.json``); the three
+    metadata files and ``benchmark_task.json`` come from ``task.json``; ``rows.parquet`` is copied; the
+    ``container_metadata.json`` keys :meth:`CuratedContainer.load` reads are copied from ``container``.
+    """
+    import pandas as pd  # noqa: PLC0415 - only on a cache miss
+
+    from data_foundry.curation_container import CuratedContainer  # noqa: PLC0415 - only on a cache miss
+    from data_foundry.task import BENCHMARK_TASK_FILE  # noqa: PLC0415 - only on a cache miss
+
+    (folder / "dtypes.json").write_text(json.dumps(container["dtypes"]))
+    if container["categories"]:
+        (folder / "categories.json").write_text(json.dumps(container["categories"]))
+    frames = [pd.read_parquet(src / name) for name in container["data_files"]]
+    df = pd.concat(frames, ignore_index=True) if len(frames) > 1 else frames[0]
+    df = CuratedContainer._restore_dtypes(df, folder / "dtypes.json")
+    df = CuratedContainer._restore_categories(df, folder / "categories.json")
+    df.to_parquet(folder / "dataset.parquet", index=False)
+    task = json.loads((src / "task.json").read_text())
+    for key in CORE_METADATA:
+        meta = task[key]
+        (folder / f"{key}.{meta['type_adapter_id']}.json").write_text(json.dumps(meta, indent=2))
+    if "benchmark_task" in task:
+        (folder / BENCHMARK_TASK_FILE).write_text(json.dumps(task["benchmark_task"], indent=2))
+    shutil.copyfile(src / ROWS_FILE, folder / ROWS_FILE)
+    metadata = {k: container[k] for k in _CONTAINER_METADATA_KEYS if k in container}
+    (folder / "container_metadata.json").write_text(json.dumps(metadata, indent=2))
+
+
+@dataclass(frozen=True)
+class EntryRoutedSource(DataSource):
+    """Source that sends each entry to the source named for it, by the entry's own dataset name."""
+
+    routes: Mapping[str, DataSource]
+    """Dataset name (:attr:`CollectionEntry.dataset_name`) -> the source that fetches it."""
+
+    def __hash__(self) -> int:
+        """Hash the routes as a set of pairs, so a collection holding this source is hashable."""
+        return hash(frozenset(self.routes.items()))
+
+    def fetch(
+        self,
+        entry: CollectionEntry,
+        cache_dir: Path,
+        *,
+        force_download: bool = False,
+    ) -> Path:
+        """Fetch ``entry`` through its route.
+
+        Raises:
+            KeyError: No route for the entry's dataset name.
+        """
+        try:
+            source = self.routes[entry.dataset_name]
+        except KeyError:
+            msg = f"No source routed for {entry.dataset_name!r}."
+            raise KeyError(msg) from None
+        return source.fetch(entry, cache_dir, force_download=force_download)
