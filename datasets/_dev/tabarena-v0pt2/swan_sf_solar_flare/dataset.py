@@ -219,18 +219,25 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
           (the full-disk flux, the same for every row at one time), and a model that reads them lifts ROC AUC from
           0.963 to 0.998. Each test row is predicted from the training rows and its own features only; no feature or
           model step may read other test rows, and a method that does is called out and not benchmarked.
-        - Note: one parameter nearly sets the score. The total unsigned current helicity at the window's end
-          (`TOTUSJH_last`), used as it is with no fit, scores ROC AUC 0.917 to 0.983 on the five windows; a
-          regularised LightGBM and a logistic regression on all features are clearly ahead on three of five windows,
-          tied on 2015-09 (within seed noise) and behind on 2014-09 (0.006 and 0.009 ahead on average, SD 0.012 over
-          the windows); an unregularised LightGBM is behind on two of four. On near-real-time inputs (2014-09 window,
-          the leak note) the order flips: LightGBM 0.967, the raw helicity 0.957. Most of the score ranks regions
-          against each other (large, complex regions flare); among the instances of the regions that flare in a window, LightGBM ranks the hours
-          better than the helicity on three of five windows and worse on two.
-        - Note: the series' summaries add little over its last state on these windows: LightGBM on the 24 last values
-          alone scores within 0.005 ROC AUC of the 120 statistics on each of the four newest windows, and the flare
-          and X-ray history adds -0.001 to 0.004 (3 seeds per window). A time-series model on the 60 steps was not
-          run.
+        - Note: one parameter nearly sets the ranking. The total unsigned current helicity at the window's end
+          (`TOTUSJH_last`), chosen on every training side as the best single column, scores ROC AUC 0.917 to 0.983
+          used as it is; fitted by a logistic regression on its log, it scores log loss 0.043 to 0.094 (dummy 0.083 to
+          0.188). Tuned on the training side's last six months (24 configurations, 3 seeds; measured 2026-12-09), a
+          logistic regression on all features lowers the log loss on four of five windows by 6% to 13% and ties on
+          2014-09 (+0.0004; mean -0.0045, SD 0.003 over the windows); a tuned LightGBM is ahead on three and behind
+          on 2014-09 and 2013-09 (by 10% and 13%). Untuned LightGBM and CatBoost are behind the helicity on every
+          window by log loss (by 3% to 103%): their probabilities do not follow the event rate's shift across the
+          cycle. On near-real-time inputs (2014-09 window, the leak note) the ROC AUC order flips: LightGBM 0.967, the
+          raw helicity 0.957. Most of the score ranks regions against each other (large, complex regions flare); among
+          the instances of the regions that flare in a window, LightGBM ranks the hours better than the helicity on
+          three of five windows and worse on two.
+        - Note: the series' summaries keep what a sequence model reads. On the 24 SHARP parameters alone (no flare
+          history, no date), a 1D convolutional network on the 60 steps (3 seeds, epochs chosen on the training side's
+          last six months) scores log loss 0.039, 0.040, 0.051, 0.056 and 0.101 (newest first) against 0.039, 0.041,
+          0.057, 0.060 and 0.089 for a regularised LightGBM on the 120 statistics: ahead on four windows, by 0.0001 to
+          0.0064, behind on 2013-09 by 0.011, a mean difference under 0.0001 (measured 2026-12-09). LightGBM on the 24
+          last values alone scores within 0.002 log loss and 0.005 ROC AUC of the 120 statistics on every window, and
+          the flare and X-ray history adds -0.001 to 0.004 ROC AUC (3 seeds per window).
         - Note: `C_flares_12h = 0` holds 92% of the rows at 0.5% M or X against 2.0% overall: a region without a recent
           C flare rarely produces a major one, an expected effect of a feature known at the prediction point. The
           number format of the values alone scores ROC AUC 0.949 because it follows their size (the totals of large
@@ -238,7 +245,9 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
         - Note: the date `obs_end` is a model input, as the framework makes a time column of the prediction point.
           A forecaster would not give a flare model the calendar date: the solar cycle is not monotone and every test
           window lies past the training dates. With the date, LightGBM loses up to 0.012 ROC AUC (2014-03 window,
-          about 0 on the others) and has a lower Brier skill score on all five windows, by up to 0.21 (2013-09).
+          about 0 on the others) and has a lower Brier skill score on all five windows, by up to 0.21 (2013-09); a
+          tuned LightGBM has a higher log loss with the date on all five windows, by 0.0005 to 0.023 (2013-09), and
+          a LightGBM refit monthly has a 10% higher log loss over the five windows with the date than without it.
         - Files not read: `SWAN.tar.gz` holds the per-region series the instances were cut from (the same data);
           `addenda.tar.gz` the flare catalogues and GOES flux used to label them (no new rows).
     """
@@ -246,12 +255,18 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
     # Task
     target = "m_or_x_flare_24h"
     problem_type = "binary_classification"
-    metric = Metric.fallback(
+    metric = Metric.from_context(
+        "log_loss",
         reason=(
             "The data paper (Angryk et al. 2020) names no score; the authors' benchmark paper (Ahmadzadeh et al. 2021) "
             "reports TSS and HSS2 of hard labels without a fixed threshold, and the field reports several, so the "
-            "threshold metrics are rejected (MET-6) and ROC AUC of M or X against the rest is the fallback."
-        )
+            "threshold metrics are rejected (MET-6). Operational flare forecasts are issued and verified as "
+            "probabilities (Brier skill score and reliability; Barnes et al. 2016, Leka et al. 2019), and the M or X "
+            "rate moves from 1.6% to 4.2% across the test windows with the solar cycle, so calibration is what the "
+            "forecast's users act on. ROC AUC, the binary fallback, sits at 0.92 to 0.98 for every method, a single "
+            "raw parameter included, and leaves calibration unscored; log loss of M or X against the rest scores the "
+            "probabilities."
+        ),
     )
 
     temporal = Temporal(

@@ -57,24 +57,35 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-11-27):** review panel (full): ship after changes (text fixes made: the LEAK-9 protocol line, the definitive-series mechanism and its measurement on the 2014-09 window, flare counts per window, the helicity note, `n_missing_steps`, the history counts, the date's cost as a note); disputed: LEAK-10 (keep the definitive SHARP series unmeasured; now measured, +0.002 ROC AUC for the model, +0.025 for the raw helicity), MET-8/MET-10 (ROC AUC or `log_loss`); for the curator: issues H, 1-3, 5-6. Priority 3: gap +, use case 0, source +, shape +, risk - (use case: the fit is approximate, the inputs are the definitive series; risk: an open Must issue on the later-read series and the TP-4 step-2 call on untuned evidence).
 
+CC (2026-12-09, Andrej): issue 2, B ("Option B: Tuned runs first."): tuned runs made on the five shipped windows (24 LightGBM configurations and the logistic C chosen on each training side's last six months, 3 seeds); by log loss a tuned logistic regression beats `TOTUSJH_last` fitted alone on four windows by 6% to 13% and ties on 2014-09, a tuned LightGBM on three; the ship call that follows is issue 7.
+
+CC (2026-12-09, Andrej): the declared metric (log_loss) is checked, issue 3, B ("Option B: Log loss."): `Metric.from_context("log_loss")` replaces the ROC AUC fallback, for operational verification of probabilities, the event rate's shift across the cycle (1.6% to 4.2%) and the ROC AUC ceiling (0.92 to 0.98 for every method).
+
+CC (2026-12-09, Andrej): issue 5, ok: `xr_max_12h` kept as implemented (A), under the protocol line.
+
+CC (2026-12-09, Andrej): issue 6, B ("Option B: Run one first."): a 1D convolutional network on the 60 steps of the 24 SHARP parameters scores within a mean of 0.0001 log loss of LightGBM on their 120 statistics (ahead on four windows, behind on 2013-09 by 0.011), so tabular models stay competitive and the task stays in scope.
+
+**Assessment (AI, 2026-12-09):** metric changed to log loss; `dataset check` 0 errors, 2 warnings (`C_flares_12h = 0`, 5 windows against 9), 1 info; 309,907 rows, 128 features, 5 windows. Task probe on log loss: dummy 0.112, linear 0.059, `TOTUSJH_last` 0.060, random forest 0.062, untuned LightGBM 0.092. Tuned logistic regression against the fitted helicity: -0.0045 log loss on average (SD 0.0030 over the windows), ahead on 4 of 5; untuned LightGBM and CatBoost behind it on all 5. Sequence model against the 120 statistics: a mean difference under 0.0001. Refit check for H (LightGBM refit monthly, September 2013 to February 2016): without the date the pooled log loss is 0.0565 to 0.0568 for refits every 1, 3, 6 or 12 months and a 12-month-old model scores as a fresh one; with the date 0.0622 monthly to 0.0678 yearly. Notes on the helicity, the series and the date in `curation_comments` updated with these numbers.
+
 ## Review
 
 **Outcome:** added. SWAN-SF (Angryk et al. 2020, CC0): will an active region produce an M- or X-class flare in the
 next 24 hours, from 12 hours of its SHARP magnetic-field parameters summarised by the source authors' own statistics;
 309,907 hourly instances (May 2010 to February 2016, 1.96% M or X), five six-month test windows (September 2013 to
-February 2016) with a 24-hour gap, fallback ROC AUC. The review panel recommends shipping after changes, and its
+February 2016) with a 24-hour gap, scored by log loss (ROC AUC until 2026-12-09). The review panel recommends shipping after changes, and its
 text changes are made. Validity: the label is "M or X in the region in the 24 hours after the window" on all 216,180
 rows where it can be checked; the flare and X-ray history columns are past-only. Two leaks were found: a
 region's later test rows give its outcome away (0.963 to 0.998 ROC AUC), now covered by a protocol line; and the
 SHARP values are the definitive series, made after the region crossed the disk, kept with a measured note pending
 issue 1. The second is measured on one window: +0.002 ROC AUC for the model, +0.025 for the single best parameter (issue 1). Value: the total current
-helicity alone scores 0.917 to 0.983; the methods are clearly ahead on three of five windows (issue 2); the AI
-recommends tuned runs before the step-2 call (issue 2) and log loss over ROC AUC (issue 3). Weighed: a peer-reviewed
-CC0 source and a large table (+) against a metric near its ceiling and few flares per window (-).
+helicity alone scores ROC AUC 0.917 to 0.983; by log loss, tuned methods lead it on four of five windows by 6% to 13%
+(issue 2, the ship call in issue 7), and a sequence model on the 60 steps does no better than the source's statistics
+(issue 6). Decided 2026-12-09: log loss (3), `xr_max_12h` kept (5). A refit check finds no decay with model age
+without the date (H). Weighed: a peer-reviewed CC0 source and a large table (+) against few flares per window (-).
 
-**Main points:** Keep the definitive SHARP series with the measured note (1); make the step-2 call on the helicity
-baseline after tuned runs (2); switch to `log_loss` (recommended) or keep ROC AUC (3); sign off the six-month windows (H); keep `xr_max_12h` (5);
-ship without a time-series baseline (6).
+**Main points:** Keep the definitive SHARP series with the measured note (1); ship over the helicity now that tuned
+methods lead it on four of five windows (7); the refit cadence: three-month windows recommended after the refit check
+(H).
 
 **Record judgment:** valid. Real instrument data (SDO/HMI vector magnetograms) with GOES flare labels, a use case the
 source names (operational flare forecasting), a split that matches it. The fit is approximate: the inputs are the
@@ -123,6 +134,91 @@ C: `TemporalSplits(window=3, ...)` with the ten newest quarterly cutoffs; D: `wi
 [^split14]: **SPLIT-14** (Must): at least 3 test windows, each with enough scored units (33) to score.
 [^split50]: **SPLIT-14** (Must): "Every window trains on at least 50% of the data. A window under 50% is the
   curator's exception for that dataset, down to 30% and never below".
+
+**Andrej (2026-12-09, discuss):** Do a refit check and then suggest a split that respects the gap while providing a reasonable refit schedule for this task
+
+**Answer (AI, 2026-12-09):** How fast does a model age on this task, and which windows give a refit schedule with the label's delay as the gap?
+
+* **The label's delay (the gap):**
+  - The label is the largest flare peaking in the 24 hours after the window (latency 0); the latest label flare
+    peaks 24 h 11 min after `obs_end`, and the GOES event list that names it is issued in near real time. A row's
+    label is known about one day after its prediction point, so the gap stays 24 hours[^h1].
+  - The inputs come later than the label: the definitive SHARP series is processed after the region has crossed the
+    disk (up to about two weeks; issue 1). That delays when a training row exists as shipped, not when its label is
+    known. A model one month older than the fresh one scores the same (the decay table, age 1), so a gap of two
+    weeks to a month would cost nothing measurable.
+* **Refit check:** regularised LightGBM (400 trees, 2 seeds), refit at every month start from September 2013 to
+  February 2016 on the rows ending 24 hours before it, each model scored on every later month; once without the date
+  and once with it (the shipped inputs). A cadence of c months predicts each month with the model of the newest
+  refit point on its c-month grid; all cadences score the same 154,009 rows (September 2013 to February 2016).
+
+  | Refit cadence | Log loss (ROC AUC), without the date | Log loss (ROC AUC), with the date |
+  |---|---|---|
+  | 1 month | 0.0566 (0.971) | 0.0622 (0.966) |
+  | 3 months | 0.0567 (0.971) | 0.0650 (0.964) |
+  | 6 months (implemented) | 0.0565 (0.971) | 0.0657 (0.963) |
+  | 12 months | 0.0568 (0.971) | 0.0678 (0.967) |
+
+  Decay: a model k months old against the fresh model on the same month, mean over the 18 to 29 refit points with
+  that age (the log-loss difference, then the mean relative difference):
+
+  | Months since refit | Without the date | With the date |
+  |---|---|---|
+  | 1 | -0.0001 (-0.2%) | -0.0003 (0.0%) |
+  | 3 | 0.0000 (-0.2%) | -0.0004 (+2.8%) |
+  | 4 | +0.0002 (+0.2%) | +0.0020 (+3.3%) |
+  | 6 | +0.0007 (+0.9%) | 0.0000 (+1.9%) |
+  | 9 | -0.0001 (-0.4%) | +0.0003 (+1.3%) |
+  | 12 | -0.0002 (-0.6%) | +0.0011 (+3.5%) |
+
+  - Without the date, a model 12 months old scores as a fresh one, and the cadence moves the pooled log loss by 0.6%
+    (0.0565 to 0.0568): the relation between the magnetic parameters and the flares does not drift measurably over
+    the 30 months.
+  - With the date as an input, the score depends on the cadence (0.0622 monthly, 0.0678 yearly, 9% apart) and a
+    model loses 2% to 3.5% after three months: the trees extrapolate the date past the training range. The date is
+    an input by the framework (the date note in the definition), so the shipped task rewards frequent refits for that
+    reason only.
+* **What each cadence leaves to score** (every window trains on at least 50.3% of the rows; the target for 309,907
+  rows is 9 windows[^h2]):
+
+  | Window length | Windows | Rows per window | M or X flares per window | Flaring regions per window | Newest window |
+  |---|---|---|---|---|---|
+  | 1 month | 30 | 2,835 to 7,791 | 0 to 27; 12 of 30 under 5 | 0 to 8 | 3,791 rows, 4 flares, 1 region |
+  | 3 months | 10 | 10,990 to 20,102 | 6 to 43; 6 of 10 under 25 | 2 to 14 | 12,798 rows, 6 flares, 2 regions |
+  | 6 months (implemented) | 5 | 23,788 to 36,327 | 25 to 83 | 9 to 24 | 23,788 rows, 25 flares, 9 regions |
+  | 12 months | 3 (the newest a half-year: the data ends in February 2016) | 23,788 to 67,577 | 25 to 123 | 9 to 46 | as 6 months |
+
+  - Three-month windows, newest first (start, training share, M or X rows, flares, flaring regions): 2015-12, 95.8%,
+    131, 6, 2; 2015-09, 92.3%, 290, 19, 7; 2015-06, 87.6%, 317, 21, 6; 2015-03, 82.2%, 190, 18, 6; 2014-12, 75.7%,
+    463, 27, 9; 2014-09, 70.5%, 452, 35, 9; 2014-06, 65.6%, 263, 18, 9; 2014-03, 60.0%, 267, 22, 14; 2013-12,
+    54.9%, 653, 43, 13; 2013-09, 50.3%, 604, 40, 11.
+  - One month leaves September 2013 without any M or X row, 12 of 30 months with under 5 flares and 6 with a single
+    flaring region; a monthly window's score turns on one or two regions.
+* **Options:**
+
+  | | Option | What it does | Pro | Con |
+  |---|---|---|---|---|
+  | A | 6 months, gap 24 h (implemented) | five half-year windows, September 2013 to February 2016 | 25 to 83 flares and 9 to 24 flaring regions per window; a half-yearly refit | 5 of the 9 windows the rules aim for; the refit check does not favour six months over three |
+  | B | 3 months, gap 24 h | ten quarterly windows, cutoffs 2015-12-01 back to 2013-09-01, training 50.3% to 95.8% | reaches the 9-window target; a quarterly refit, which the refit check shows costs nothing against six months; follows the cycle's decline in finer steps | the newest window rests on 2 regions and 6 flares, and 6 of 10 windows hold under 25 flares, so a window's score turns on a few regions |
+  | C | 1 month, gap 24 h | thirty monthly windows | the cadence that best serves the date input | a month without M or X rows; 12 of 30 months under 5 flares, 6 with one flaring region |
+  | D | 12 months, gap 24 h | two years and the final half-year | 100 to 123 flares in the full years | 3 of 9 windows; a yearly refit; the newest window is not a year |
+
+* **Recommendation:** B: the refit check finds no ageing of the physical relation, so the cadence is set by what the
+  forecaster can refit and what the windows can score; a quarterly refit reaches the 9-window target with every
+  window above the 50% floor, and the gap stays the label's day. A if a window's score should rest on at least nine
+  flaring regions. **Decision:** keep A, or change to B, C or D?
+
+**Notes for the AI:** B: `TemporalSplits(window=3, unit="months", gap=24, gap_unit="hours", cutoffs=("2015-12-01",
+"2015-09-01", "2015-06-01", "2015-03-01", "2014-12-01", "2014-09-01", "2014-06-01", "2014-03-01", "2013-12-01",
+"2013-09-01"))`; rewrite `splits_comment` (the quarterly counts above, the refit check), `task_summary.split` and
+this block's Verdict, Length and Options; `dataset check` (the window-count warning should clear at 10 of 9). C and
+D: the same with `window=1` and 30 monthly cutoffs, or `window=12` and cutoffs 2015-09-01, 2014-09-01, 2013-09-01.
+Evidence: the run folder (`refit.py`, the logs of 2026-12-09).
+
+[^h1]: **SPLIT-10** (Must): train only on rows whose outcome is known by the window's start, with a gap of about the
+  label's delay.
+[^h2]: **SPLIT-15**: the count aims at the splits an IID split of the scored units would get (here 9); **SPLIT-14**
+  (Must): every window trains on at least 50% of the rows and holds at least 33 scored units.
 
 **Issues for Andrej:**
 
@@ -210,8 +306,8 @@ C: `TemporalSplits(window=3, ...)` with the ten newest quarterly cutoffs; D: `wi
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Ship now (implemented) | the gain and the within-region ranking stay in the notes | the methods are ahead where the decision lies; the near-real-time flip | untuned evidence; a gain of 0.006 on average |
-     | B | Tuned runs first | tuned LightGBM and a foundation model with `--feature auto` on the 5 windows, then A or C | the same footing as sepsis and ljubljana_breast_cancer | compute |
+     | A | Ship now (implemented until 2026-12-09) | the gain and the within-region ranking stay in the notes | the methods are ahead where the decision lies; the near-real-time flip | untuned evidence; a gain of 0.006 on average |
+     | B | Tuned runs first (implemented) | tuned LightGBM and a foundation model with `--feature auto` on the 5 windows, then A or C | the same footing as sepsis and ljubljana_breast_cancer | compute |
      | C | Retire as `Trivial` | the record gets `No` | none if the tuned gain stays at 0.006 | the field's standard task; the baseline's lead is partly a definitive-series artefact |
 
    * **Recommendation:** B, then A if the tuned methods stay ahead. **Decision:** A, B or C?
@@ -221,6 +317,35 @@ C: `TemporalSplits(window=3, ...)` with the ten newest quarterly cutoffs; D: `wi
 
    [^tp4]: **TP-4** (Must): when the methods beat the feature on most splits, step 2: "The curator may, case by case,
      retire a task whose gain over the feature or rule is too small to change the decision the use case makes".
+
+   **Andrej (2026-12-09, change):** Option B: Tuned runs first.
+
+   **Resolved (2026-12-09, Andrej):** B applied: tuned runs on the five shipped windows, scored by log loss (issue 3).
+   * The single feature was chosen on each training side by ROC AUC: `TOTUSJH_last` on all five. Log loss needs a
+     probability, so it is fitted by a logistic regression on its signed log; its raw ROC AUC is unchanged.
+   * Tuning: 24 random LightGBM configurations and five logistic C values, chosen by log loss on the training side's
+     last six months (the inner training side ends 24 hours before them), early stopping for LightGBM; the choice is
+     refit on the whole training side, 3 seeds (seed SD of the tuned LightGBM at most 0.0008, 0.0023 on 2013-09).
+     Untuned LightGBM (3 seeds) and CatBoost (1 seed) with library defaults. All features as shipped, the date
+     included, unless the column says otherwise. A foundation model was not run.
+
+   | Window | M or X rate | Dummy | `TOTUSJH_last`, fitted alone | Logistic, tuned | LightGBM, tuned | LightGBM, tuned, without the date | LightGBM, default | CatBoost, default |
+   |---|---|---|---|---|---|---|---|---|
+   | 2015-09 | 1.8% | 0.0891 | 0.0428 (0.979) | 0.0384 (0.980) | 0.0388 (0.981) | 0.0376 (0.983) | 0.0440 (0.979) | 0.0646 (0.974) |
+   | 2015-03 | 1.6% | 0.0834 | 0.0440 (0.973) | 0.0383 (0.980) | 0.0376 (0.980) | 0.0370 (0.981) | 0.0503 (0.973) | 0.0733 (0.973) |
+   | 2014-09 | 2.5% | 0.1184 | 0.0489 (0.983) | 0.0494 (0.981) | 0.0541 (0.978) | 0.0536 (0.976) | 0.0759 (0.961) | 0.0995 (0.969) |
+   | 2014-03 | 1.6% | 0.0839 | 0.0621 (0.917) | 0.0544 (0.943) | 0.0576 (0.941) | 0.0565 (0.943) | 0.0801 (0.925) | 0.0801 (0.935) |
+   | 2013-09 | 4.2% | 0.1877 | 0.0936 (0.956) | 0.0884 (0.969) | 0.1060 (0.975) | 0.0827 (0.973) | 0.1755 (0.968) | 0.1798 (0.968) |
+
+   Log loss, ROC AUC in brackets.
+   * Against the fitted helicity, window by window: the tuned logistic regression is ahead on four windows by 6% to
+     13% and ties on 2014-09 (+0.0004); mean -0.0045, SD 0.0030 over the windows. The tuned LightGBM is ahead on
+     three and behind on 2014-09 (+0.0051) and 2013-09 (+0.0124); mean +0.0005, SD 0.0080. Without the date it is
+     ahead on four (mean -0.0048, SD 0.0058).
+   * Skill against the dummy: the helicity 0.26 to 0.59, the tuned logistic regression 0.35 to 0.58.
+   * Untuned LightGBM and CatBoost are behind the helicity on every window, by 3% to 103%: their probabilities do not
+     follow the shift of the event rate between the training side and the window.
+   * The definition's helicity note now gives these numbers. The ship call this option leads to (A or C) is issue 7.
 
 3. **Score by ROC AUC or by log loss?**
 
@@ -248,8 +373,8 @@ C: `TemporalSplits(window=3, ...)` with the ten newest quarterly cutoffs; D: `wi
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | ROC AUC (implemented) | the binary fallback | the fallback for binary tasks; reported by the field among its scores; holds for any threshold | near its ceiling; leaves calibration under the cycle's shifting rate unscored |
-     | B | Log loss | a strictly proper score on the probabilities, by context | how operational forecasts are verified; separates the methods; adds diversity to the collection | not the binary fallback; dominated by the rare positives and by drift in the rate |
+     | A | ROC AUC (implemented until 2026-12-09) | the binary fallback | the fallback for binary tasks; reported by the field among its scores; holds for any threshold | near its ceiling; leaves calibration under the cycle's shifting rate unscored |
+     | B | Log loss (implemented) | a strictly proper score on the probabilities, by context | how operational forecasts are verified; separates the methods; adds diversity to the collection | not the binary fallback; dominated by the rare positives and by drift in the rate |
 
    * **Recommendation:** B: the metric is near its ceiling for every method, operational verification scores
      probabilities, and when the call is in doubt the metric that adds diversity wins. **Decision:** A or B?
@@ -262,6 +387,18 @@ C: `TemporalSplits(window=3, ...)` with the ten newest quarterly cutoffs; D: `wi
      "the fallback, `roc_auc` for binary and `log_loss` for multiclass tasks".
    [^met10]: **MET-10** (Weigh): factors include "the ceiling: a metric near its best for every method no longer tells
      methods apart" and "when the call stays in doubt, the metric that adds diversity to the collection wins".
+
+   **Andrej (2026-12-09, change):** Option B: Log loss.
+
+   **Resolved (2026-12-09, Andrej):** B applied: `metric = Metric.from_context("log_loss", ...)`, its reason naming
+   the source's thresholded scores (rejected, MET-6), operational verification of probabilities (Barnes et al. 2016;
+   Leka et al. 2019), the M or X rate's move from 1.6% to 4.2% across the windows and the ROC AUC ceiling.
+   * `dataset check`: 0 errors, 2 warnings (the `C_flares_12h = 0` value and five windows against nine, as before),
+     1 info; 309,907 rows, 128 features, 5 windows; README rewritten with the log-loss metric block.
+   * Task probe on log loss (mean over the five windows): dummy 0.112, linear 0.059, `TOTUSJH_last` 0.060, random
+     forest 0.062, untuned LightGBM 0.092; the linear family beats the dummy on every window by 47% of its loss.
+   * Tuned runs (issue 2): by ROC AUC the methods were 0.003 to 0.02 apart; by log loss the tuned methods lead the
+     helicity by 6% to 13% on four windows and the untuned ones trail it by 3% to 103%, which ROC AUC did not show.
 
 5. **Drop `xr_max_12h`?**
 
@@ -295,6 +432,11 @@ C: `TemporalSplits(window=3, ...)` with the ten newest quarterly cutoffs; D: `wi
    [^leak9]: **LEAK-9** (Should): an evaluation leak where "a model can read other test rows" is fixed "by a protocol
      line the benchmark checks, not in the data".
 
+   **Andrej (2026-12-09, ok):** As implemented (A).
+
+   **Resolved (2026-12-09, Andrej):** A kept: `xr_max_12h` stays an input and the protocol line covers the channel
+   through later test rows; `dataset.py` unchanged for it.
+
 6. **Ship without a time-series baseline?**
 
    * **Problem:**
@@ -318,13 +460,72 @@ C: `TemporalSplits(window=3, ...)` with the ten newest quarterly cutoffs; D: `wi
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Ship without it (implemented) | the last-state fact stands as the evidence | the source's own representation; little signal in the series' shape | untested against a sequence model |
-     | B | Run one first | a time-series classifier (e.g. ROCKET or a small recurrent net) on the 60 steps, 5 windows | settles the scope question with a number | compute; the per-region series need the raw instance files |
+     | A | Ship without it (implemented until 2026-12-09) | the last-state fact stands as the evidence | the source's own representation; little signal in the series' shape | untested against a sequence model |
+     | B | Run one first (implemented) | a time-series classifier (e.g. ROCKET or a small recurrent net) on the 60 steps, 5 windows | settles the scope question with a number | compute; the per-region series need the raw instance files |
 
    * **Recommendation:** A. **Decision:** A or B?
 
    [^sel12]: **SEL-12** (Must): "Vectorized image, text, audio or time-series data is fine where tabular models are
      competitive."
+
+   **Andrej (2026-12-09, change):** Option B: Run one first.
+
+   **Resolved (2026-12-09, Andrej):** B done: a time-series model on the 60 steps, the five shipped windows, log loss
+   (issue 3).
+   * Both sides read only the 24 SHARP parameters (no flare history, no date), so the comparison is the series
+     against its summary. Time series: a 1D convolutional network (three convolution layers of 64 channels, mean and
+     max pooling plus the last step), inputs on a signed log scale, standardised on the training side, with a
+     missing-step channel; epochs chosen by log loss on the training side's last six months, then refit on the whole
+     side, the mean of 3 seeds. Tabular: the regularised LightGBM of the panel on the 120 statistics and on the 24
+     last values, 3 seeds.
+
+   | Window | 1D CNN on the 60 steps | LightGBM on the 120 statistics | LightGBM on the 24 last values | CNN minus 120 statistics |
+   |---|---|---|---|---|
+   | 2015-09 | 0.0386 (0.982) | 0.0392 (0.980) | 0.0391 (0.981) | -0.0006 |
+   | 2015-03 | 0.0404 (0.973) | 0.0405 (0.978) | 0.0405 (0.978) | -0.0001 |
+   | 2014-09 | 0.0507 (0.979) | 0.0571 (0.974) | 0.0571 (0.973) | -0.0064 |
+   | 2014-03 | 0.0561 (0.941) | 0.0601 (0.934) | 0.0603 (0.935) | -0.0040 |
+   | 2013-09 | 0.1005 (0.957) | 0.0892 (0.969) | 0.0910 (0.967) | +0.0113 |
+
+   Log loss, ROC AUC in brackets.
+   * The sequence model is ahead on four windows and behind on 2013-09; the mean difference is under 0.0001 log loss.
+     Its seeds spread more than the trees' (0.050 to 0.062 on 2014-09, 0.099 to 0.125 on 2013-09; LightGBM at most
+     0.002).
+   * Tabular models on the source's statistics are competitive with a sequence model on the steps, so the task stays
+     in scope as tabular[^sel12]. The 24 last values stay within 0.002 log loss of the 120 statistics on every window.
+   * The definition's series note now gives these numbers.
+
+7. **Ship now that tuned methods lead the helicity on four of five windows?**
+
+   * **Problem:**
+     - By log loss, a tuned logistic regression on all features beats `TOTUSJH_last` fitted alone on four of five
+       windows by 6% to 13% and ties on 2014-09 (+0.0004); a tuned LightGBM is ahead on three and behind on two
+       (issue 2).
+     - Whether that gain changes the forecaster's decision is the curator's step-2 call[^tp4c].
+     - Untuned LightGBM and CatBoost are behind the helicity on every window by log loss, so the task now tells tuned
+       methods from untuned ones.
+   * **Effect on the task:** the methods' mean gain over the single parameter is 0.0045 log loss (SD 0.0030 over the
+     windows); skill against the dummy is 0.35 to 0.58 for the tuned logistic regression and 0.26 to 0.59 for the
+     helicity. On the near-real-time inputs a forecaster
+     reads, the helicity loses more than a fitted model (issue 1: ROC AUC 0.957 against 0.967 on 2014-09).
+   * **Experiments:** issue 2's table (log loss, the five shipped windows, tuned on each training side).
+   * **Consistency:** aps_failure and expresso_churn were kept with the methods ahead of a raw feature;
+     sepsis_survival and ljubljana_breast_cancer were judged on tuned methods.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship (implemented) | the helicity note gives the tuned numbers | the methods lead on four of five windows with a paired SD of 0.003; the metric separates tuned from untuned methods; the field's standard task | the lead over one raw parameter is 6% to 13% of its log loss |
+     | C | Retire as `Trivial` | the record gets `No` | none beyond the size of the gain | the tuned methods lead on most windows; the helicity's own lead is partly the definitive series (issue 1) |
+
+   * **Recommendation:** A: the tuned methods lead on four of five windows and tie on the fifth, and the lead does not
+     rest on one window. **Decision:** A or C?
+
+   **Notes for the AI:** A: no change to `dataset.py`; the record keeps `TBD -> Yes`. C: the record gets `No` with
+   `Trivial`, the claim is released and the folder leaves the working copy.
+
+   [^tp4c]: **TP-4** (Must): when the methods beat the feature on most splits, step 2: "The curator may, case by case,
+     retire a task whose gain over the feature or rule is too small to change the decision the use case makes".
 
 **Review panel:** ship after changes (mediator). Claim audit: 35 claims, 28 hold, 4 partly wrong or overstated
 (reworded), 1 fragile (the helicity lead, reworded), 2 untested (the definitive-series effect, since measured; the
