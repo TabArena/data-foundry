@@ -1,5 +1,40 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-09, the curator's fifth marks on the gap datasets (no container built)
+
+The decided issues are resolved in each record's `## Review`; the questions in the notes are answered there with
+measurements and stay open (ITPA 8, Kepler 2 and 4, SLF 1, SWAN 7).
+
+- alerce_ztf_light_curve_classes (Andrej, issue 5 B; split, ship): a star's ZTF ids are declared group context
+  (`context="all_rows"`), so a method may pool a star's test ids (gain 0.0062 log loss); the protocol line that
+  forbade it is removed. Split signed off, verdict ship.
+- crash2_trauma_early_death (Andrej, issue 3 A; metric, split, ship): the definition keeps `ForcedIIDFromTemporal`;
+  the split tree's `L-PLACE.random` leaf now names that time basis where samples arise over time. Metric (log loss,
+  four classes) and split signed off, verdict ship.
+- itpa_hmode_confinement_db5 (Andrej, issues 1-6): JET and ASDEX Upgrade never share a test fold (custom
+  `_make_splits`, 3 x 3, JET held out once per repeat, training on 47% or more); both group warnings accepted;
+  least squares 0.296 and LightGBM 0.608 RMSE of ln tau. The released `TAUTH`, the planned loss power, the 6,014-row
+  selection, the source metric and whole tokamaks with the time basis unchanged are kept as built. The curator then
+  reopened the split (uneven test sizes): issue 8 compares six device splits, no definition change.
+- kepler_dr24_tce_vetting (Andrej, issues 2 and 4, questions): answered; no definition change.
+- london_passenger_mode_choice (Andrej, issues 3 D, 4 E; metric, split, ship): four party columns (travellers,
+  youngest age, members under 16, licence holders) on every trip, from a party key built in `_clean` and dropped:
+  27 features, LightGBM log loss 0.609 against 0.642 without them; the companion channel's gain falls from 0.028 to
+  0.001. The journey-planner note cites LEAK-10's new service-output clause. Metric and split signed off, verdict ship.
+- ofsted_school_inspection_outcomes (Andrej, issues 6 A, 7 A, 8): the performance data stays out, the short ungraded
+  inspections stay as No, `Selection Bias` stays; notes only.
+- pump_it_up_tanzania_water_points (Andrej, issue 4 c): whole mapping campaigns (four, by visit date) as groups,
+  `ForcedGroupedFromTemporal`, leaf `L-FORCED.periods`; `lga` becomes an input (29 features); regularised LightGBM
+  0.846 against 0.889 for the class priors.
+- slf_avalanche_danger_level (Andrej, horizon; issue 1 question): horizon signed off as built (one winter, nine
+  windows 2011/12 to 2019/20); no definition change.
+- swan_sf_solar_flare (Andrej, issues 1, 2 B, 3 B, 5, 6 B, horizon B): the metric is log loss instead of ROC AUC;
+  test windows are ten quarters (2013-09 to 2016-02, 24 h gap, training on 50.3% to 95.8%) instead of five
+  half-years, after a refit check showed no model ageing; tuned runs and a 1D CNN on the 60 steps measured;
+  `xr_max_12h` and the definitive SHARP series kept. `dataset check` 0 errors, 1 warning as before.
+- Knowledge: LEAK-10 gains a fourth clause (a value a service computed later from inputs fixed at the prediction
+  point stays, with a note, when three tests hold); split_tree.md's `L-PLACE.random` leaf names its time basis.
+
 ## 2026-12-06, predict_students_dropout_and_academic_success: the year column states its unit (container rebuilt)
 
 - `Temporal(..., time_unit="years")`: one step of `enrolment_year` is a year, so the horizon and the gap have a
@@ -164,10 +199,6 @@
   probabilities are left out; the infarct on CT is missing without a CT; `Outdated` on the record (care before
   thrombolysis and thrombectomy). Reviewed by the full panel; one issue for the curator (four classes or
   dead-or-dependent), in the record's `## Review`.
-||||||| parent of fa9e2abd (Add thirteen gap datasets to the TabArena v0.2 working copy, each with a full review)
-||||||| parent of 40c42049 (Apply the curator's first marks on the thirteen gap datasets)
-||||||| parent of b17ba807 (Apply the curator's second marks on the gap datasets)
-||||||| parent of f91c1771 (Apply the curator's third marks: bacteremia horizon, ELS race; answer ITPA 6 and crash2 3)
 ## 2026-12-01, the curator's third marks on the gap datasets (no container built)
 
 The decided issues are resolved in each record's `## Review`; the questions in the notes are answered there with
