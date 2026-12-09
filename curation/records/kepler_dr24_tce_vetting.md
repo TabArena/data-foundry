@@ -61,13 +61,15 @@ CC (2026-12-01, Andrej): `Selection Bias` marker added (review issue 3, B: "Add 
 
 **Assessment (AI, 2026-12-01):** issue 1 D applied in `dataset.py`: 14,348 rows (planet candidate 3,600, false positive 8,569, non-transiting 2,179) on 9,062 stars, 91 features, 9 grouped splits, smallest class per test fold 684; `dataset check` 0 errors, 0 warnings. Task probe: LightGBM log loss 0.258 (macro ROC AUC 0.973) against dummy 0.940, linear 0.434, best single feature 0.698; leak probe: depth-2/3 tree 0.815/0.882 against 0.972, no exact copies; group probe: IID-grouped gap 0.002. Remaining label sources, from KSCI-19091 section 6, McCauliff et al. 2015 section 4 and Mullally et al. 2015: TCERT's human dispositions (two or more vetters per event; the Q1-Q16 centroid test by an automatic rule system, audited by vetters where undecided), and three partly rule-made sources counted on the shipped rows: MES ratios under 0.5 (134 rows: 64 non-transiting, 70 false positives), `boot_fap` over 1e-11 (1,620: 990, 625, 5 candidates), the RR Lyrae ephemeris match (281 rows at 0.5661-0.5676 days on 278 stars: 266 non-transiting, 15 false positives); none sets its region's class in full. A scan of every numeric feature for a one-class run in sorted order found only the RR Lyrae period (249 in a row; shuffled labels 16-21) and the long-period tail (59 non-transiting and 1 candidate above 544 days). Dropping the RR Lyrae rows gives 0.2905 (from 0.2861, untuned LightGBM, 3 star-grouped folds x 3 seeds), dropping all three regions 0.3056 on 12,335 rows with 881 non-transiting left. The dropped rule-made siblings add nothing over the shipped columns (0.2861 to 0.2858).
 
+**Assessment (AI, 2026-12-09):** review issues 2 and 4 answered (both open), untuned LightGBM, 3 star-grouped folds x 3 seeds on the 14,348 shipped TCEs. Issue 2: no star is split across folds, so the unlabelled-sibling count of a test star comes only from its other test rows; `context="all_rows"` is what permits that read. Row features 0.2861 log loss, with the channel 0.2637; with sibling-period features computed over all 20,367 TCEs of the run 0.1652, and the channel then adds nothing (0.1652); dropping the count and the planet number makes it larger (0.3214 to 0.2761). Issue 4: 1,588 shipped TCEs sit on a star whose parameters came from spectroscopy, asteroseismology or a transit fit (planet candidate 1,310 of 3,600, false positive 228 of 8,569, non-transiting 50 of 2,179; 1,438 on stars with a KOI); the stellar errors tell them at ROC AUC 0.999, and after dropping the values and errors the limb-darkening coefficients, planet radius, semi-major axis and equilibrium temperature still do at 0.990; dropping all 18 stellar and derived columns costs 0.0041 (0.2861 to 0.2902) and leaves 0.912, from columns that use no stellar catalogue. The pre-mission Kepler Input Catalog (Brown et al. 2011) is public at MAST for all 12,669 stars (Teff missing for 1,222); in its place 0.2885.
+
 ## Review
 
 **Outcome:** added. NASA's Kepler Q1-Q17 DR24 threshold-crossing events with the Autovetter's training labels (NASA
 Exoplanet Archive, `q1_q17_dr24_tce`): 14,348 labelled events on 9,062 stars after the 1,389 events whose class a
 label rule fixed were dropped (2026-12-01), 3 classes (planet candidate 3,600, astrophysical false positive 8,569,
 non-transiting phenomenon 2,179), grouped by star, scored by the fallback log loss; marked `Selection Bias`. Settled:
-the rule-made rows dropped (1, D), the marker added (3). Open: the unlabelled-sibling signal (2), the stellar errors
+the rule-made rows dropped (1, D), the marker added (3). Open: the unlabelled-sibling signal (2), the stellar block
 (4), the cross-star twins (5) and the three partly rule-made label sources that remain (6).
 
 Validity:
@@ -103,8 +105,9 @@ odd-even statistic and transit count, stellar errors all 0).
 
 Weighed: source +, size +, gap + (no physics and astronomy task accepted), selection - (issue 3).
 
-**Main points:** Keep the star's full TCE count with a note on the unlabelled-sibling signal (2); keep the stellar
-values and errors that still show follow-up spectroscopy (4); keep the star split despite the cross-star ephemeris
+**Main points:** Close the unlabelled-sibling channel by a row context with sibling summaries computed over the
+whole run (2, answered 2026-12-09); replace the stellar block, which carries the follow-up of vetted stars on 1,588
+rows, by the pre-mission KIC values or drop it (4, answered 2026-12-09); keep the star split despite the cross-star ephemeris
 twins (5); keep the three label sources that are partly rules or matches (MES ratios, bootstrap, RR Lyrae), or drop
 the RR Lyrae window or all three (6). Settled 2026-12-01: the 1,389 rule-made rows dropped (1), `Selection Bias` (3).
 
@@ -320,6 +323,71 @@ the RR Lyrae window or all three (6). Settled 2026-12-01: the 1,389 rule-made ro
    [^leak30]: **LEAK-30** (Must when strong, Should when weak): a weak transductive leak is kept with a `Potential
      leak, kept on purpose:` note.
 
+   **Andrej (2026-12-09, discuss):** I believe that this is someting that has to be fixed through the split such that it is not possible to exploit this leak at test time because we also don't allow transductive learning. How can we achieve that?
+
+   **Answer (AI, 2026-12-09):** the star split already keeps the channel out of the training side; it is usable only
+   because the definition lets a model read a test star's other test rows (`context="all_rows"`). Setting the context
+   to the row and shipping the star's sibling summaries computed by the definition over the whole run closes it and
+   keeps the honest gain.
+   - **Asked:** how the split (or the count) can make the unlabelled-sibling channel unusable at test time, since
+     transductive learning is not allowed.
+   - **What the count holds:** `tce_count_on_star` is the number of TCEs the DR24 run found on the star, counted in
+     `_clean` over all 20,367 TCEs before any label filter: label-blind, and the same for every row of a star. The
+     channel is the difference between it and the star's shipped rows. 2,194 of the 14,348 shipped TCEs sit on a star
+     with a TCE we do not ship (1,853 with an unlabelled one, 367 with one dropped as rule-made in issue 1); they are
+     6.7% planet candidates against 28.4% on the other stars.
+   - **What the split does:** grouped by star, no star is split across folds (0 of 9,062 in the folds below), so the
+     training side never holds a row of a test star. The number of a test star's shipped rows can only be counted from
+     the other test rows of that star. A model that reads the training side and each test row's own features, the
+     benchmark's protocol, cannot form it.
+   - **Why it is usable now:** the definition declares `context="all_rows"` ("features over a star's events are
+     allowed"), which permits exactly that read of the star's other test rows; it was set because a vetter sees all of
+     a star's TCEs. While the context allows it, no split closes the channel; a recount or a drop of the count does
+     not either (below).
+   - **Measured** (untuned LightGBM, 3 star-grouped folds x 3 seeds, 14,348 TCEs; dummy 0.940):
+
+     | Setting | What a model reads | log loss | macro ROC AUC |
+     |---|---|---|---|
+     | row features (91) | each row only | 0.2861 | 0.9725 |
+     | + the channel (run count minus the star's shipped rows) | the star's other test rows | 0.2637 | 0.9771 |
+     | + sibling-period features from the shipped rows | the star's other test rows | 0.1646 | 0.9956 |
+     | + those and the channel | the star's other test rows | 0.1637 | 0.9957 |
+     | + sibling-period features computed over all 20,367 run TCEs (c) | each row only | 0.1652 | 0.9961 |
+     | + those and the channel | the star's other test rows | 0.1652 | 0.9960 |
+     | `tce_count_on_star` and `tce_plnt_num` dropped (89) | each row only | 0.3214 | 0.9640 |
+     | the same + the star's shipped-row count | the star's other test rows | 0.2761 | 0.9762 |
+     | complete stars only (12,154 rows, 7,709 stars), row features (d) | each row only | 0.2824 | 0.9784 |
+     | complete stars only, + sibling-period features | the star's other test rows | 0.1813 | 0.9955 |
+
+     The sibling-period features are five summaries of the star's other TCEs: their number, the log ratio of the
+     nearest period, its distance to a whole-number ratio, that sibling's MES over the row's, and the number within 1%
+     in period. Seed-to-seed spread 0.0002 to 0.005.
+   - **Reading:** the channel is worth 0.022 to a row-only model and nothing once sibling summaries are in (0.1646 to
+     0.1637, within the spread); computed over the whole run, the summaries leave it no value even if a model read the
+     group (0.1652 both). Dropping the count and the planet number doubles the channel (0.045), because the star's
+     shipped-row count then stands in for the star's size. Keeping only complete stars removes it from the data but
+     drops 15% of rows, most of them false positives on multi-TCE stars (planet candidates 28.4% against 25.1%).
+   - **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Keep `all_rows`, with the note (implemented) | 91 features; a model may read a test star's other rows | the vetter's view of the star | the channel stays usable, 0.022 for a row model; reading test rows is what the protocol forbids |
+     | b | Row context | `context="none"`; features unchanged | closes the channel by protocol; nothing computed by us | the honest sibling read goes too: the best row model stays at 0.286, against 0.165 with sibling summaries |
+     | c | Row context and sibling summaries from the run | `context="none"`; the five summaries above computed in `_clean` over all 20,367 run TCEs, labelled or not (96 features) | closes it by protocol, and the channel is worth nothing even if read (0.1652 both); keeps the honest gain | five columns of our making, though of the kind the Autovetter used (its first and third attributes) and `tce_count_on_star` already is |
+     | d | Complete stars only | drop the 2,194 rows on stars with a TCE we do not ship; `all_rows` stays | no channel left in the data | 15% of rows, the multi-TCE stars the sibling read helps most; class mix moves |
+     | e | Recount or drop the count | the count over shipped rows, or no count and no planet number | none | the channel stays (recount) or doubles (0.3214 to 0.2761) |
+
+   - **Recommendation:** c: the training side already holds no row of a test star, the row context forbids the
+     transductive read, and the summaries computed over the whole run give every model what the vetter legitimately
+     has, so nothing is lost. b if you want no columns of our making (the strong models then lose the sibling read).
+     **Decision:** a, b, c, d or e?
+
+   **Notes for the AI:** on b, set `context="none"` in the grouping and reword `task_summary.known`, the grouping
+   definition and the two sibling bullets of `curation_comments`. On c, also add the five summaries in `_clean`
+   before the label filter, over all TCEs of the run (as `tce_count_on_star`), name them in `task_summary.changes` and
+   a bullet, re-run `dataset check` and the task, leak and group probes. On d, drop the rows of stars whose run count
+   exceeds their shipped rows after the rule-made drop, rewrite every count.
+
 3. **Mark the record `Selection Bias`?**
 
    * **Problem:**
@@ -395,6 +463,113 @@ the RR Lyrae window or all three (6). Settled 2026-12-01: the 1,389 rule-made ro
 
    [^k4-10]: **LEAK-10** (Must): a feature holds only what existed at the prediction point and never gives the target
      away; attributes looked up after the outcome go unless the data shows they did not change.
+
+   **Andrej (2026-12-09, discuss):** This is a serious issues that should never ever be kept and may even disqualify the dataset from addition entirely. You treated this kind of leaks to lightly so far.
+
+   **Answer (AI, 2026-12-09):** agreed: the stellar block carries the vetting outcome on 1,588 rows, the earlier
+   review understated it (it measured only the four errors, not the columns computed from the values), and it can be
+   removed in full for 0.002 to 0.004 log loss, so neither keeping it nor retiring the dataset follows.
+   - **Asked:** what exactly the stellar values and errors carry, how the label reaches them, on how many rows and by
+     class; what removing the channel costs and whether it is fully removed; whether pre-vetting values exist; whether
+     any other kept column carries a post-vetting update.
+   - **What they carry:** the run's stellar parameters come from the stellar catalogue the DR24 pipeline was given,
+     which refit every star through isochrones (radius provenance `DSEP` for 98% of shipped rows) from the best input
+     the star had: KIC photometry, recalibrated photometry (`PHO`), spectroscopy (`SPE`), asteroseismology (`AST`) or
+     the stellar density from a transit fit (`TRA`, log g only), per parameter in the dropped `*_prov` columns.
+   - **How the label reaches them:** the label of a planet candidate or false positive is the vetting team's
+     disposition of the KOI it matches. Becoming a KOI is what ordered follow-up spectroscopy and short-cadence
+     photometry (hence asteroseismology), and a transit density exists only for a KOI's fit; the catalogue then
+     adopted those values, before the DR24 run but after and because of the vetting the label comes from. The source
+     codes show it: the spectroscopic sources with most stars (`SPE57` to `SPE60`, `SPE8`, `SPE18`) and `AST8` hold only
+     stars with a KOI (100% each, against 52.5% of the run's 12,669 stars), while `SPE4`, `SPE14` and `AST54`, survey
+     sources, hold 6.5% to 11%. For the use case, a star never vetted, such values are rare: 172 of the 3,310 unlabelled
+     TCEs on stars without a labelled TCE (5.2%) have one.
+   - **Rows:** 1,588 shipped TCEs sit on a star with any parameter from spectroscopy, asteroseismology or a transit
+     fit, 1,438 of them on a star with a KOI.
+
+     | Class | Rows with follow-up values | Of the class |
+     |---|---|---|
+     | planet candidate | 1,310 | 36.4% of 3,600 |
+     | astrophysical false positive | 228 | 2.7% of 8,569 |
+     | non-transiting phenomenon | 50 | 2.3% of 2,179 |
+
+   - **Which columns still show it:** out-of-fold LightGBM telling a follow-up star from the rest (3 star-grouped
+     folds), ROC AUC over all rows and within each class (within a class the label cannot explain it):
+
+     | Columns | ROC AUC | within planet candidates / false positives / non-transiting |
+     |---|---|---|
+     | the four stellar errors | 0.999 | 1.000 / 0.998 / 0.989 |
+     | the four stellar values | 0.903 | 0.886 / 0.807 / 0.785 |
+     | limb-darkening coefficients (from Teff, log g, [Fe/H]) | 0.798 | 0.709 / 0.649 / 0.685 |
+     | `tce_eqt`, `tce_sma`, `tce_period` | 0.773 | 0.609 / 0.575 / 0.576 |
+     | `tce_prad`, `tce_ror` (their ratio is the stellar radius) | 0.702 | 0.548 / 0.595 / 0.602 |
+     | all 91 shipped | 1.000 | 1.000 / 0.999 / 0.994 |
+     | shipped without values and errors (83) | 0.990 | 0.993 / 0.966 / 0.964 |
+     | shipped without the 18 stellar and derived columns (73) | 0.912 | 0.877 / 0.730 / 0.705 |
+     | the same, without the transit-shape fit too (65) | 0.909 | 0.875 / 0.705 / 0.725 |
+     | the 73 + the pre-mission KIC values and a KIC planet radius | 0.931 | 0.914 / 0.776 / 0.786 |
+     | pre-mission Kepler magnitude alone | 0.574 | 0.606 / 0.653 / 0.631 |
+
+     Dropping the values and errors does not remove it: the limb-darkening coefficients, the planet radius, the
+     semi-major axis and the equilibrium temperature are computed from them. Without all 18, what is left uses no
+     stellar catalogue value; it shows who was chosen for follow-up (bright stars: the pre-mission magnitude alone
+     reaches 0.61 to 0.65 within a class, and the light-curve statistics follow brightness), not a value the follow-up
+     changed.
+   - **What removing it costs** (untuned LightGBM, 3 star-grouped folds x 3 seeds, 14,348 TCEs):
+
+     | Columns | Features | log loss | macro ROC AUC |
+     |---|---|---|---|
+     | as shipped (a) | 91 | 0.2861 | 0.9725 |
+     | values and errors dropped (b) | 83 | 0.2851 | 0.9720 |
+     | values, errors, limb darkening, `tce_prad`, `tce_sma`, `tce_eqt` and their errors dropped (c) | 73 | 0.2902 | 0.9715 |
+     | c + pre-mission KIC Teff, log g, [Fe/H], radius and `tce_ror` x KIC radius (d) | 78 | 0.2885 | 0.9719 |
+     | c + the four KIC values only | 77 | 0.2873 | 0.9721 |
+     | the 18 stellar columns alone | 18 | 0.5757 | 0.8560 |
+
+     On the 1,588 follow-up rows the stellar block is worth 0.037 (0.190 shipped against 0.227 under c, seed 0); on
+     the other rows 0.001 (0.304 against 0.305). Its whole value sits on the rows the vetting reached.
+   - **Values from before the vetting:** the Kepler Input Catalog (Brown et al. 2011), built before launch for target
+     selection, is public at MAST (the KIC search by Kepler id, a CSV of Teff, log g, [Fe/H], radius and Kepler
+     magnitude); downloaded for all 12,669 stars of the run: Teff missing for 1,222 stars (1,334 shipped rows), no
+     uncertainties. It is a replacement, not the run's input: the DR24 values differ from it on 99.9%
+     of rows even where their provenance says KIC (median 220 K in Teff), through the refit. The archive's other
+     stellar deliveries (Q1-Q12, Q1-Q16, DR25) are compilations of the same kind and were not checked star by star.
+   - **Every other kept column** (the issue 5 columns are `tce_period` and `tce_time0bk`; the issue 6 columns the MES
+     statistics and the bootstrap):
+
+     | Columns | What they are computed from | Post-vetting update? |
+     |---|---|---|
+     | `tce_steff`, `tce_slogg`, `tce_smet`, `tce_sradius` and their errors (8) | the run's stellar catalogue | yes, this issue |
+     | `tce_ldm_coeff1` to `4` | Teff, log g, [Fe/H] of that catalogue | yes, inherited (0.798) |
+     | `tce_prad`, `tce_sma`, `tce_eqt` and their errors (6) | the transit fit with the catalogue's radius, mass and Teff | yes, inherited (0.70 to 0.77) |
+     | `tce_ror`, `tce_dor`, `tce_impact`, `tce_incl` and their errors (8) | the light-curve fit, with the limb darkening above | no route of their own: without them the rest scores the same (0.912 to 0.909) |
+     | `tce_period`, `tce_time0bk`, `tce_duration`, `tce_ingress`, `tce_depth` and their errors (10); `tce_num_transits`, `tce_max_sngle_ev`, `tce_max_mult_ev`, `tce_model_snr`, `tce_model_dof`, `tce_model_chisq`, `tce_full_conv`, `tce_rsnrmes`, `tce_robstat`, `tce_chisq1`, `tce_chisq2`, `tce_dof1`, `tce_dof2`, `tce_bin_oedp_stat` (14) | the run's light curves | none documented; computed by the run's pipeline from its own data |
+     | `tce_mesmad`, `tce_minmes`, `tce_minmesd`, `tce_maxmes`, `tce_maxmesd`, `tce_rminmes`, `tce_rmesmad` (7); `boot_fap`, `boot_mesthresh`, `boot_mesmean`, `boot_messtd` (4) | the run's light curves | none documented (issue 6 is about the labels set from them, not their timing) |
+     | `tce_fwm_*` (13), `tce_dicco_*` (6), `tce_dikco_*` (6) | the run's pixel data; `tce_dikco_*` against the star's KIC position | none documented; the KIC position is pre-mission |
+     | `ra`, `dec` | the KIC position | no, pre-mission |
+     | `tce_quarters` | which quarters of data reached the search (target list, failed module) | no update of the value found; stars with a KOI started after Q1 more often (18.6% against 6.6% of stars) and miss Q17 more often (6.0% against 3.8%), the opposite of a list that kept KOI hosts; it tells a follow-up star at 0.559 |
+     | `tce_plnt_num`, `tce_count_on_star` | the run's detection order and count | no; their channel is issue 2's |
+
+   - **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Keep with the note (implemented) | 91 features | none left once measured | 1,588 rows carry the vetting outcome; the stellar block's worth sits on them (0.037 there, 0.001 elsewhere) |
+     | b | Drop the stellar values and errors | 83 features; 0.2851 | the direct route goes at no cost | not removed: the derived columns still tell a follow-up star at 0.990 |
+     | c | Drop the stellar block | 73 features: values, errors, limb darkening, `tce_prad`, `tce_sma`, `tce_eqt` and errors; 0.2902 | no column uses the catalogue any more; one file, no new source | loses the planet radius and the star's type, which a vetter reads; 0.004 |
+     | d | Replace by the pre-mission KIC | c, plus the KIC Teff, log g, [Fe/H] and radius and a planet radius `tce_ror` x KIC radius; 78 features; 0.2885 | values that existed before any vetting, for every star; keeps a planet radius and the star's type | a second source file (MAST KIC); Teff missing on 1,334 rows; not the values the run used |
+     | e | Retire (`Data Quality Issue`, as iranian_churn's leak) | out of the benchmark | | the channel can be removed in full for 0.002 to 0.004; the leak retirement ground (no common prediction point) does not hold |
+
+   - **Recommendation:** d: it removes every column that used the catalogue and gives back the star's parameters as
+     they stood before the mission, at 0.0024 log loss; c if you prefer one source file and no columns of our making
+     (0.0041). Not a or b, and not e. **Decision:** a, b, c, d or e?
+
+   **Notes for the AI:** on c, add the four stellar values and errors, `tce_ldm_coeff1` to `4`, `tce_prad`,
+   `tce_prad_err`, `tce_sma`, `tce_sma_err`, `tce_eqt` and `tce_eqt_err` to the drops (and the stellar-error
+   placeholder lines), keep `tce_prad` for the rule-made mask on the raw values, replace the `Potential leak, kept on
+   purpose:` bullet on the stellar values with a dropped bullet and the table above, update `task_summary.changes` and
+   `fit_reason`, re-run `dataset check` and the task and leak probes. On d, also add the MAST KIC file as a second
+   source (KIC search by Kepler id, 32 requests of 400 ids, in `download_description`) and join it on `kepid`.
 
 5. **Keep the cross-star ephemeris twins split by star only?**
 
