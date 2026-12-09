@@ -192,6 +192,85 @@ To wrap the scorer for AutoGluon, use `greater_is_better` and `optimum` from the
 `prediction == "proba"` and `needs_class` for `"label"`, and call `task.score` inside. Inner validation, early
 stopping and tuning use the same scorer.
 
+## Tasks and releases
+
+`data_foundry.task` and `data_foundry.release` are the layer TabArena v0.2 runs on. A `Task` is a `TaskSpec`
+(`task.json`: the task's identity, the part a method may see and the size of every outer split) plus lazy access to
+the rows. It comes from a release (`Task.load`), from a built container of either format (`Task.from_container`) or
+from a frame of your own (`Task.from_frame`), and all three go through the same code.
+
+```python
+from data_foundry.task import Predictions, Task
+
+task = Task.from_frame(df, target="churned", metric="roc_auc", splits=splits, group="customer_id")
+split = task.split(repeat=0, fold=0)
+index = split.train_index()              # labels and role columns of the train side, for a row sampler
+train = split.train(index.default_rows)  # X holds features only; weights, groups and the scorer come typed
+test = split.test()                      # features and role keys of the test rows, no labels
+model.fit(train.X, train.y, sample_weight=train.sample_weight)
+scores = split.score(Predictions(model.predict_proba(test.X), kind="proba", index=test.X.index))
+```
+
+| Call | Reads | Gives |
+|---|---|---|
+| `split.train_index()` | the labels and role columns of the train side, no feature | `TrainIndex`: `y`, `groups`, `time`, `units`, `sampling_unit`, `sample_weight` and `default_rows`, the sample Data Foundry drew for the row budget (every row without one) |
+| `split.train(rows)` | the rows a sampler chose, at most `row_budget.train` | `TrainData`: `X` (features and nothing else), `y`, `sample_weight`, `validation_weight`, `groups` (one key for several group columns), `time`, `units`, `entities` and `scorer`, the task metric bound to these rows |
+| `split.test()` | the features and role keys of the test rows | `TestData`: `X`, `groups`, `units`, and `time` when it dates the features (a time that dates the label is not known when a row is predicted) |
+| `split.score(final, raw=None)` | the test labels and scoring columns; nothing else reads them | `Scores`: `test_error` and `test_error_raw`, lower is better, with the `score_fp` they were computed under |
+| `split.test_index()` | the group and unit keys of the test side, no label and no feature | `TestIndex`: `rows`, `groups`, `units` and `sampling_unit`, for a study that predicts a sample of the test side: `split.test(rows)` and `split.score(final, rows=rows)` take the positions it draws. A benchmark predicts every test row |
+| `split.reference()` | the target, the role columns and the scoring columns of both sides, without a feature; no run calls it | `SplitReference`: `score(final, raw=None)` like the split, `train_rows(positions)` (the labels, weights and scorer of stored fit rows), and `write(path)` / `SplitReference.read(path)` for one Parquet file next to stored results |
+
+Every row identifier is a row position in the task's frame: the index of `X`, `y` and the role Series, the index of
+`Predictions`, and the rows a scorer is bound to (`train.scorer.on(rows)` binds it to a validation part). Positions
+into a row set are plain positions: `TrainIndex.default_rows` and the argument of `split.train` count into the train
+side, the `rows` of `split.test` and `split.score` into the test side, and `train.take(rows)` and `train.without(rows)` into the train data. An error is the distance to the metric's
+best value; a metric without a fixed one (`net_revenue_at_cost`, `ordered_lorenz_gini`) gives its score, negated when
+higher is better.
+
+Probabilities are an array with one column per class in the order of `info.classes` (the sorted classes, as
+scikit-learn's `classes_` for a model that saw every class). The columns are read by position, so `Predictions`
+refuses a DataFrame of probabilities; `proba[list(info.classes)].to_numpy()` orders one by name. `Task.from_frame`
+takes a frame whose columns are named by unique strings and whose rows all have a label, and a task name that is one
+path segment. What a container states about its columns beyond the dtypes, a frame states with two options:
+`special_features` (the `SpecialFeature` entries of a SMILES column or of the columns of a spectrum) and
+`group_context` (what a model may use about a row's group when it predicts the row).
+
+`task.info` (`TaskInfo`) is what a method may see: `problem_type` (`binary`, `multiclass`, `regression`), `classes`,
+the `metric`, the `column_roles`, the `special` features, the `outer` split (`iid`, `grouped`, `temporal`, with its
+repeats, folds, test share and horizon), the row budget and the feature columns by kind (`info.columns("text")`). It
+names no dataset. An inner split that repeats the gap of the outer splits moves a time value with
+`shift_time(times, at, by, unit, time_unit=...)`, in distinct time values (`steps`) or calendar units.
+
+A task has four fingerprints: `data` (features and target), `splits` (the row table, the row budget and its sampling),
+`fit` (what a fit sees besides: the role columns and their values, the metric's name, the outer split, the root seed)
+and `score` (what only the scorer reads: the metric's parameters and inputs, the scoring columns, the aggregation).
+`fit_key` joins the first three and names records and prediction files; `task_fp` adds `score`, so a metric fix
+re-scores stored predictions without a refit. Descriptive metadata is in none of them and lives in `about.json`.
+`task.check()` recomputes all four from the files.
+
+A release is one manifest that pins every dataset by uuid, fingerprints and the sha256 of its four files
+(`data.parquet`, `rows.parquet`, `task.json`, `container.json`). The manifest has one byte form, and its sha256 is the
+release's identity in every store:
+
+```python
+from data_foundry.release import get_release
+from data_foundry.task import TaskRef, open_split
+
+release = get_release("TabArena-v0.2-dev-tiny@2026.12.0-rc4")  # a dev release is built from the dev registry once
+specs = release.tasks()                                        # every task.json, no data file
+release.mirror("/shared/run_17/release", datasets=["fremtpl2"])  # before the workers start
+
+task, split = open_split(TaskRef("fremtpl2", release=release.manifest.release), 0, 0, store="/shared/run_17/release")
+```
+
+A store is a Hugging Face repo (`hf://<org>/<repo>`, read at the commit the manifest names) or a folder of blobs named
+by their sha256. A folder is read in place, so a worker that opens a split from the run's mirror downloads and copies
+nothing; `DATA_FOUNDRY_RELEASE_STORE` names the store for calls that pass none. A file that is not the pinned one is
+refused: small files on every read, every file when it is copied and in `release.verify()`.
+[`examples/task_and_release.py`](../examples/task_and_release.py) runs the whole path on the two toy containers.
+
+The task view of the sections above (`container.task()`, `BenchmarkTask`) stays until its callers have moved.
+
 ## Format 1 and format 2
 
 `task.format_version` is 2 for a container built by a `dataset.py` definition (the TabArena v0.2 collection and every
