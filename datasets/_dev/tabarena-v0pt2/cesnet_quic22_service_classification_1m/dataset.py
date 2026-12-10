@@ -296,7 +296,10 @@ class CesnetQuic22ServiceClassification1m(AbstractCuratedDataset):
 
         Notes: 31 October and 1 November are a capture break (half the flows of later days at every hour, a different class mix: Instagram about 10% of the flows against about 4.5% later); they are training history only, and dropping them gained a LightGBM 0.007 to 0.012 log loss on the earlier 4-day windows, near noise, so they stay. The YouTube share follows the weekly cycle (6.5% to 7.0% on weekend days, 4.5% to 5.1% on working days), so the three windows' class mixes differ by kind of day. Shifts of the release's per-service sampling rates over the month show as drift. Training on only the last 8 days before a window gained about 0.03 log loss on the earlier windows: the training history is the participant's choice.
     """
-    temporal = Temporal(on="time_first", splits=TemporalSplits(window=1, unit="days", gap=1, cutoffs=("2022-11-27", "2022-11-22", "2022-11-17")))
+    temporal = Temporal(
+        on="time_first",
+        splits=TemporalSplits(window=1, unit="days", gap=1, cutoffs=("2022-11-27", "2022-11-22", "2022-11-17")),
+    )
 
     prepared_raw_files = (FLOWS_FILE, COUNTS_FILE)
 

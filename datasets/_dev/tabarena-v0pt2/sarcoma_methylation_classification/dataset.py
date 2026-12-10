@@ -123,7 +123,8 @@ def clean_site(site: pd.Series) -> pd.Series:
 
 def reference_labels(sd1: pd.DataFrame) -> pd.DataFrame:
     """Supplementary Data 1 indexed by GEO's sample name (`REFERENCE_SAMPLE n`), with the methylation class without
-    its prefix, the diagnosis with its synonyms joined, and whether the case is kept (`kept`)."""
+    its prefix, the diagnosis with its synonyms joined, and whether the case is kept (`kept`).
+    """
     labels = sd1.set_index("ID")
     assert labels.index.is_unique
     assert labels["Methylation Class Name"].str.startswith(CLASS_PREFIX).all()
@@ -397,7 +398,8 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
         centre = df["centre"].astype(str).to_numpy()
         diagnosis = df[self.target].astype(str).to_numpy()
         listed = [c for centres in CENTRE_SETS for c in centres]
-        assert len(listed) == len(set(listed)) and set(listed) == set(centre), "the sets do not partition the centres"
+        assert len(listed) == len(set(listed)), "a centre is in two sets"
+        assert set(listed) == set(centre), "the sets do not cover the centres"
         centres_per_dx = pd.Series(centre).groupby(diagnosis).nunique()
         single = np.isin(diagnosis, centres_per_dx.index[centres_per_dx == 1])
         folds = {}
