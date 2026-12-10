@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: slf_avalanche_danger_level
 container_format: 2
-checksum: v2:5800619e781359f18ac35cb00d9b4446e9504857f5660c79601f8da6d8e283c1
+checksum: v2:3813bf34b02a8543e5e7b94998792a8f987f03ba1b4353b0617f167b3d283b7f
 build: null
 build_stale: false
 raw_files:
@@ -75,25 +75,25 @@ decisions: []
 
 Multiclass classification of `dangerLevel`, scored with `f1_macro` on temporal splits by `datum`. 292,837 rows and 68 features. Source: Other (2022).
 
-Not built yet. The current definition gives checksum `v2:5800619e781359f18ac35cb00d9b4446e9504857f5660c79601f8da6d8e283c1`.
+Not built yet. The current definition gives checksum `v2:3813bf34b02a8543e5e7b94998792a8f987f03ba1b4353b0617f167b3d283b7f`.
 
 ## In brief
 
-**Question.** Which dry-snow avalanche danger level (1 Low to 4 High) does the Swiss bulletin give at an automatic weather station's location, given that day's weather and simulated snowpack?
+**Question.** Which dry-snow avalanche danger level (1 Low to 4 High) does the Swiss bulletin give at an automatic weather station's location, given the station's weather and simulated snowpack up to the bulletin's issue?
 
-**Use case.** An avalanche forecaster at SLF checks the danger level of each warning region against a model's level for the measured weather and the snowpack simulated at each station, a decision support the source ran in real time in winter 2020/21.
+**Use case.** An avalanche forecaster at SLF, issuing the bulletin at 17:00, checks the danger level of each warning region against a model's level from the weather measured at each station over the past 24 hours and the snowpack simulated from it, the nowcast the source ran in real time in winter 2020/21.
 
 **One row.** One station and one day of a winter, 1997/98 to 2019/20, at one of 130 IMIS stations in the Swiss Alps.
 
 **Predicted.** The dry-snow danger level the published bulletin gave for the station's region and elevation.
 
-**Known at prediction time.** The station, its elevation and the date; the weather of the 24 hours the bulletin is valid for, as measured, and the snowpack the SNOWPACK model simulates from it (new snow, drift, weak layers).
+**Known at prediction time.** The station, its elevation and the date; the weather measured at the station over the 24 hours that end at 18:00 on the day of issue and the snowpack the SNOWPACK model simulates from it at noon that day (new snow, drift, weak layers), all known at the 17:00 issue but the last hour of the weather.
 
 **What the test data stands for.** Each of the nine newest winters is tested on a model trained on all earlier winters, so the test data stands for the next winter of the same station network.
 
-**Our changes to the source.** We keep the rows the source dropped for missing values and test winter by winter instead of on two winters at once; danger level 5 is merged into 4 as the source did.
+**Our changes to the source.** Each row's weather and snowpack are taken from the station's row of the day before, so that they exist when the bulletin is issued (the source's file pairs a bulletin with the 24 hours after it); we keep the rows the source dropped for missing values and test winter by winter instead of on two winters at once; danger level 5 is merged into 4 as the source did.
 
-> **Use case fit: approximate (a stand-in with a known gap).** The label is the forecasters' published level, the decision itself. The weather covers the bulletin's validity period, measured, so it reproduces the source's nowcast mode; in forecast use it comes from a weather model.
+> **Use case fit: approximate (a stand-in with a known gap).** The label is the forecasters' published level, the decision itself. The inputs are the past 24 hours' measurements and the simulated snowpack, as in the source's operational nowcast; the forecaster also holds yesterday's bulletin and weather forecasts for the coming day, which the task does not give.
 
 ## Files in this folder
 
@@ -191,31 +191,32 @@ Only curators run `build`, when the dataset ships.
 
 The first 5 of 292,837 rows of the final frame (the oldest rows: the frame is sorted by `datum`); 12 of 69 columns, the target first. Cells are cut at 40 characters.
 
-| dangerLevel | datum | station_code | elevation_station | Qs | Ql | TSG | Qg0 | Qr | OLWR | ILWR | LWR_net |
+| dangerLevel | station_code | elevation_station | datum | Qs | Ql | TSG | Qg0 | Qr | OLWR | ILWR | LWR_net |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 Low | 1997-11-11 00:00:00 | FAE2 | 2000 | 28.9692 | -6.17625 | 0.030375 | 2.04375 | 0 | 290.871 | 212.827 | -82.295 |
-| 1 Low | 1997-11-11 00:00:00 | ANV2 | 2600 | 27.8923 | -6.95312 | -1.6625 | 1.2105 | 0 | 278.502 | 193.281 | -89.0816 |
-| 1 Low | 1997-11-11 00:00:00 | KES2 | 2700 | 7.51825 | 2.325 | -0.3 | 0.618625 | 0 | 283.071 | 199.525 | -87.5314 |
-| 2 Moderate | 1997-11-11 00:00:00 | SAA3 | 2800 | 7.35825 | -1.93125 | -4.1625 | 1.00487 | 0 | 277.184 | 188.711 | -92.243 |
-| 1 Low | 1997-11-11 00:00:00 | ANV3 | 2600 | 22.9921 | -11.919 | -1.4875 | 2.54425 | 0 | 284.05 | 198.958 | -89.0665 |
+| 1 Low | ANV2 | 2600 | 1997-11-11 00:00:00 | nan | nan | nan | nan | nan | nan | nan | nan |
+| 2 Moderate | VAL2 | 2300 | 1997-11-11 00:00:00 | nan | nan | nan | nan | nan | nan | nan | nan |
+| 2 Moderate | TUJ2 | 2300 | 1997-11-11 00:00:00 | nan | nan | nan | nan | nan | nan | nan | nan |
+| 1 Low | TRU2 | 2500 | 1997-11-11 00:00:00 | nan | nan | nan | nan | nan | nan | nan | nan |
+| 2 Moderate | BED2 | 2400 | 1997-11-11 00:00:00 | nan | nan | nan | nan | nan | nan | nan | nan |
 
 ## Curation notes
 
 We start with `data_rf1_forecast.csv` (D_forecast, 292,837 station-days, winters 1997/98 to 2019/20) of the EnviDat record 10.16904/envidat.330, the data of Pérez-Guillén et al. (2022), NHESS 22:2031-2056.
 
-- Prediction point: the end of the 24-hour window a row describes. The weather is "resampled to non-overlapping 24 h averages ... from 18:00 LT of a given day to the following day at 18:00 LT", the window nearest the bulletin's validity (published 17:00, valid to 17:00 the next day; Sec. 3.2.1, 2.2), and the snow profile is read at 12:00 within it. The label is that bulletin's level, with its 08:00 morning update where one exists (Sec. 3.1.1). So the inputs include the weather of the hours after the bulletin was issued: the source frames the task as a nowcast ("We address avalanche prediction (in nowcast mode) as a supervised classification task", Sec. 1) and in operation ran it both as a nowcast on measured data and as a 24 h forecast driven by COSMO-1 (Sec. 6.5). `datum` is the day the bulletin was issued (`forecast_initial_date` is `datum` 17:00 on every row).
+- Prediction point: 17:00 on `datum`, when the bulletin is issued (valid to 17:00 the next day; the label is that bulletin's level, with its 08:00 morning update where one exists, Sec. 2.2, 3.1.1). In the source's file a row pairs the bulletin of `datum` with the weather "resampled to non-overlapping 24 h averages ... from 18:00 LT of a given day to the following day at 18:00 LT" (Sec. 3.2.1) and the snow profile at 12:00 the next day, all after the issue. So every weather and snowpack column is taken from the same station's row of the day before: the window 18:00 D-1 to 18:00 D and the profile at 12:00 D, which the forecaster holds at 17:00 except the last hour of the weather window (17:00 to 18:00). The source's operational nowcast used the same input, "features based on averaged measurements from the previous 24 h" (Pérez-Guillén et al. 2025, NHESS 25:1331, Sect. 3); it framed the task as a nowcast (Sec. 1) and in operation also ran it as a 24 h forecast driven by COSMO-1 (Sec. 6.5), whose inputs are not published. 21,146 rows (7.2%; 4.4% to 10.1% of a test window) have no row of the station the day before (the bulletin's band lay above the station then, or the winter's first row): their 65 weather and snowpack columns are missing. Measured on the nine windows (LightGBM tuned per window for macro-F1, `datum` as day of season), the inputs of the 24 hours after the issue scored 0.630 and these issue-time inputs 0.562; nearly all of the difference is the coming day's weather. `datum` is the day the bulletin was issued (`forecast_initial_date` is `datum` 17:00 on every row).
 - Files: `data_rf2_tidy.csv` (D_tidy, 29,296 rows of 2001/02 to 2019/20) is not read: a quality-controlled subset of the same station-days (28,625 of its rows match a D_forecast station-day, with identical weather and snowpack columns; D_forecast rounds `elevation_station` to 100 m (exact in D_tidy), `elevation_th` differs on 74% of matched rows, and D_tidy has 5 more columns), with labels checked against nowcasts, a second task on the same inputs.
 - Target: `dangerLevel`, the bulletin's dry-snow level at the station, an ordered scale shipped as its level names (CLEAN-14, CLEAN-25). Level 5-Very High (226 rows, 0.08%; 28 in winter 2018/19, none in 2019/20) is merged into 4-High, as the source did ("Since danger level 5-Very High is rarely forecast (<0.1 %), we merged it with danger level 4-High", Sec. 3.1.1). Class shares: 1 Low 21.1%, 2 Moderate 41.2%, 3 Considerable 35.7%, 4 High 2.1%.
-- Dropped, part of the label (LEAK-10): `elevation_th`, the elevation above which the bulletin's level applies, issued with the level itself (missing on 11.5% of rows, "normally the case at 1-Low", Sec. 3.3). The file already holds only stations at or above it (0 rows below). Potential leak, kept on purpose: because of that filter, which stations have a row on a day follows the level. Stations at or below 1900 m have a row on 39% of a winter's bulletin days, those above 2500 m on 94%, and Low is 55.4% of the low stations' rows against 19.9% of the high ones'. A participant who reads each date's station make-up gains +0.060 macro-F1 (LightGBM, positive in 9 of 9 windows). The filtered station-days and their levels are not released, so the selection cannot be undone; keeping only stations at or above 2200 m removes the gain on top of the weather (-0.013, 4 of 9 windows positive) and keeps 79% of the rows.
+- Dropped, part of the label (LEAK-10): `elevation_th`, the elevation above which the bulletin's level applies, issued with the level itself (missing on 11.5% of rows, "normally the case at 1-Low", Sec. 3.3). The file already holds only stations at or above it (0 rows below). Potential leak, kept on purpose: because of that filter, which stations have a row on a day follows the level. Stations at or below 1900 m have a row on 39% of a winter's bulletin days, those above 2500 m on 94%, and Low is 55.4% of the low stations' rows against 19.9% of the high ones'. Reading each date's station make-up (how many stations have a row, the lowest elevation among them) gains +0.053 macro-F1 on the issue-time inputs (tuned LightGBM, positive in 9 of 9 windows); every row of a test date is a test row, so that read uses other test rows, which the benchmark's protocol forbids (each test row is predicted from the training rows and its own features only). A row's own columns carry only yesterday's part of it: the missing previous-day columns mark a station without a row the day before, and masking that gap changes macro-F1 by -0.002. The filtered station-days and their levels are not released, so the selection cannot be undone; keeping only stations at or above 2200 m removed the gain on top of the weather in a test on the inputs before 2026-12-09 (-0.013, 4 of 9 windows positive) and keeps 79% of the rows.
 - Dropped, bookkeeping: `Unnamed: 0` (the file's row number), `set` (the source's train/test flag: test = winters 2018/19 and 2019/20), `forecast_initial_date` and `forecast_end_date` (`datum` 17:00 and a day later on every row), `warnreg` (the version of the warning-region map, 15 to 21, one per period of winters: a calendar code, 21 only in 2019/20) and `sector_id` (the warning region within that map version, renumbered between versions: a station has up to 3 ids). The station, which places the row, stays as `station_code`.
 - Dropped, constant: `zS5` (one value). Dropped, a copy: `zS4`, equal to `zSs` on every row.
-- Rows: all 292,837 kept. The source dropped rows with missing values (234,730 are complete) and 4-High rows with less than 30 cm of 3-day new snow or of snow depth (969 rows here); the paper's count after filtering, 256,398, matches neither, so its filtering is not rebuilt. Missing values (`TS0` to `TS2` up to 10%, the weak-layer block 3.5%) stay missing. The weak-layer block (`pwl_*` flags and indices, `Pen_depth`, `min_ccl_pen`) is missing for 31 stations all of 2018/19 (28% of rows) and 13 in 2019/20 (11%), at most 2.5% before; missingness does not track the label (ROC AUC 0.50).
+- Rows: all 292,837 kept. The source dropped rows with missing values (234,730 are complete) and 4-High rows with less than 30 cm of 3-day new snow or of snow depth (969 rows here); the paper's count after filtering, 256,398, matches neither, so its filtering is not rebuilt. Missing values stay missing: the 7.2% of rows without the station's previous day (above), and among the others `TS0` to `TS2` up to 10% and the weak-layer block 3.5% (217,536 rows are complete). The weak-layer block (`pwl_*` flags and indices, `Pen_depth`, `min_ccl_pen`) is missing for 31 stations all of 2018/19 (28% of rows) and 13 in 2019/20 (11%), at most 2.5% before; a missing indicator alone reaches ROC AUC 0.52 at most (leak probe, the previous-day gaps included).
+- Licence: EnviDat gives the WSL Data Policy (`wsl-data`, marked `isopen: false`); the policy page it links returned a 404, so whether the data may be redistributed in a benchmark is not confirmed.
 - The snowpack variables are simulated by SNOWPACK from the measured weather at each station (the field's standard input); the rows and the label are real.
 - Dtypes: `station_code` categorical (130 stations), `datum` a date, the three weak-layer flags `pwl_100`, `pwl_100_15`, `base_pwl` categorical (0/1 only, CLEAN-14); every other column a number.
 - Sentinels kept as published: `Sclass2` = -1 ("no class") is averaged into the daily mean, giving values such as -0.5 or 0.5; `DW` = 0 with `VW` close to 1 on 6,814 rows looks like a fill for missing wind; the weak-layer indices hold the data set's maximum where there is no weak layer (the source's rule).
 - No duplicate station-days, no rows with identical features.
-- Persistence: on the 92% of test rows whose station has a row the day before, yesterday's published level scores macro-F1 0.704 and accuracy 0.822 (mean of the nine windows); LightGBM tuned per window on the shipped features (with `datum` as day of season) scores 0.631 and 0.718, behind in 9 of 9 windows, and 0.748 and 0.843 with yesterday's level as a feature, ahead in 9 of 9. In log loss, persistence with level probabilities fitted on the training side scores 0.545, the model 0.618, and 0.382 with yesterday's level. The level changes from the day before on 11.8% to 23.9% of these rows a winter; on those days persistence is always wrong, the model on the shipped features right on 59.6% of them, with yesterday's level on 33%. The source tried the previous level as a feature (RF1*) and left it out: the model "too strongly favours persistency" and "failed to predict the situations of increasing or decreasing avalanche hazard" (Sec. 6.4). It is not a feature here.
-- For participants: `datum` as an absolute day count costs a tree model about 0.06 macro-F1 against day of season; it stays a feature because the date is known at the prediction point.
+- Persistence: on the 92% of test rows whose station has a row the day before, yesterday's published level scores macro-F1 0.704 (mean of the nine windows); LightGBM tuned per window for macro-F1 on the shipped issue-time features (with `datum` as day of season) scores 0.589 there (0.562 on all test rows), behind in 9 of 9 windows (-0.115), and 0.707 with yesterday's level as a feature, level with persistence (+0.003, ahead in 6 of 9). The level changes from the day before on 11.8% to 23.9% of these rows a winter; on those days persistence is always wrong, the model on the shipped features right on 46.5% of them, with yesterday's level on 17.3%. Before the inputs moved to the issue time (2026-12-09) the model scored 0.631 there and 0.748 with yesterday's level, still behind and ahead of persistence in 9 of 9 windows. The source tried the previous level as a feature (RF1*) and left it out: the model "too strongly favours persistency" and "failed to predict the situations of increasing or decreasing avalanche hazard" (Sec. 6.4). It is not a feature here.
+- For participants: `datum` as an absolute day count cost a tree model about 0.06 macro-F1 against day of season (measured on the inputs before 2026-12-09); it stays a feature because the date is known at the prediction point.
 - Stations of one warning region on one day share one label (each of the 206,875 region-days has a single level; 1.4 stations per region-day): a random split would put copies of one bulletin decision on both sides, so the split is by winter.
 
 ## Splits
@@ -230,6 +231,8 @@ trains on 52.3% of the rows, and one more (2010/11) would train on 47.6%. No gap
 the day it describes, and the summer between winters holds no rows.
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 153,090 to 275,390 rows, test 12,902 to 17,447 rows. Prediction horizon: 12 months.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
@@ -250,22 +253,22 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | Nov 2019 - May 2020 | 17447 | 0.94 | 1 Low 34.9%, 2 Moderate 33.6%, 3 Considerable 29.8%, 4 High 1.7% | 1 Low 20.0%, 2 Moderate 41.4%, 3 Considerable 36.3%, 4 High 2.3% | 0.308 | TSG (0.31), T_bottom (0.31), TA (0.26) | 3: Qr, MS_Rain, MS_SN_Runoff | 0.0257 |
-| 1 | Oct 2018 - May 2019 | 17155 | 0.882 | 1 Low 24.0%, 2 Moderate 41.1%, 3 Considerable 30.8%, 4 High 4.1% | 1 Low 19.9%, 2 Moderate 41.8%, 3 Considerable 36.3%, 4 High 2.1% | 1.058 | base_pwl (1.06), sn38_pwl_100 (0.95), sn38_pwl (0.94) | 2: Qr, MS_SN_Runoff | 0.0273 |
-| 2 | Nov 2017 - Apr 2018 | 13908 | 0.834 | 1 Low 4.9%, 2 Moderate 46.5%, 3 Considerable 43.3%, 4 High 5.4% | 1 Low 20.9%, 2 Moderate 41.6%, 3 Considerable 35.8%, 4 High 1.7% | 0.378 | MS_Snow (0.38), Sn (0.35), zSs (0.28) | 2: Qr, MS_SN_Runoff | 0 |
-| 3 | Nov 2016 - May 2017 | 16685 | 0.777 | 1 Low 35.3%, 2 Moderate 31.5%, 3 Considerable 32.4%, 4 High 0.8% | 1 Low 19.9%, 2 Moderate 41.9%, 3 Considerable 36.5%, 4 High 1.7% | 0.433 | HS_mod (0.43), HS_meas (0.43), zSs (0.41) | 2: Qr, MS_SN_Runoff | 0 |
-| 4 | Nov 2015 - May 2016 | 15820 | 0.723 | 1 Low 34.3%, 2 Moderate 31.9%, 3 Considerable 32.8%, 4 High 1.0% | 1 Low 18.8%, 2 Moderate 42.7%, 3 Considerable 36.7%, 4 High 1.8% | 0.277 | SWE (0.28), zSn (0.26), HS_mod (0.26) | 2: Qr, MS_SN_Runoff | 0 |
-| 5 | Nov 2014 - May 2015 | 15601 | 0.67 | 1 Low 25.1%, 2 Moderate 35.4%, 3 Considerable 38.2%, 4 High 1.3% | 1 Low 18.4%, 2 Moderate 43.2%, 3 Considerable 36.4%, 4 High 2.0% | 0.283 | T_bottom (0.28), TSG (0.26), TS0 (0.18) | 3: Qr, MS_Rain, MS_SN_Runoff | 0.0103 |
-| 6 | Nov 2013 - May 2014 | 16155 | 0.615 | 1 Low 34.3%, 2 Moderate 30.9%, 3 Considerable 33.8%, 4 High 1.0% | 1 Low 16.9%, 2 Moderate 44.2%, 3 Considerable 36.7%, 4 High 2.2% | 0.329 | ILWR (0.33), TA (0.33), TS2 (0.24) | 3: Qr, MS_Rain, MS_SN_Runoff | 0.0083 |
-| 7 | Nov 2012 - May 2013 | 14074 | 0.567 | 1 Low 6.4%, 2 Moderate 53.3%, 3 Considerable 38.5%, 4 High 1.8% | 1 Low 17.1%, 2 Moderate 44.0%, 3 Considerable 36.8%, 4 High 2.1% | 0.277 | T_bottom (0.28), TSG (0.25), TS0 (0.18) | 3: Qr, MS_Rain, MS_SN_Runoff | 0.0222 |
-| 8 | Dec 2011 - May 2012 | 12902 | 0.523 | 1 Low 12.5%, 2 Moderate 44.5%, 3 Considerable 39.7%, 4 High 3.3% | 1 Low 18.4%, 2 Moderate 43.4%, 3 Considerable 36.3%, 4 High 1.9% | 0.43 | zSs (0.43), HS_meas (0.33), HS_mod (0.33) | 3: Qr, MS_Rain, MS_SN_Runoff | 0.0635 |
+| 0 | Nov 2019 - May 2020 | 17447 | 0.94 | 1 Low 34.9%, 2 Moderate 33.6%, 3 Considerable 29.8%, 4 High 1.7% | 1 Low 19.8%, 2 Moderate 42.2%, 3 Considerable 35.9%, 4 High 2.2% | 0.305 | T_bottom (0.30), TSG (0.28), TA (0.24) | 3: Qr, MS_Rain, MS_SN_Runoff | 0.0257 |
+| 1 | Oct 2018 - May 2019 | 17155 | 0.882 | 1 Low 24.0%, 2 Moderate 41.1%, 3 Considerable 30.8%, 4 High 4.1% | 1 Low 19.7%, 2 Moderate 42.0%, 3 Considerable 36.1%, 4 High 2.1% | 0.608 | base_pwl (0.61), sn38_pwl_100 (0.49), sn38_pwl (0.48) | 3: Qr, MS_Rain, MS_SN_Runoff | 0.0273 |
+| 2 | Nov 2017 - Apr 2018 | 13908 | 0.834 | 1 Low 4.9%, 2 Moderate 46.5%, 3 Considerable 43.3%, 4 High 5.4% | 1 Low 20.9%, 2 Moderate 41.5%, 3 Considerable 35.9%, 4 High 1.7% | 0.36 | MS_Snow (0.36), Sn (0.32), zSs (0.27) | 3: Qr, MS_Rain, MS_SN_Runoff | 0 |
+| 3 | Nov 2016 - May 2017 | 16685 | 0.777 | 1 Low 35.3%, 2 Moderate 31.5%, 3 Considerable 32.4%, 4 High 0.8% | 1 Low 20.0%, 2 Moderate 42.0%, 3 Considerable 36.3%, 4 High 1.7% | 0.411 | HS_mod (0.41), HS_meas (0.41), zSs (0.38) | 3: Qr, MS_Rain, MS_SN_Runoff | 0 |
+| 4 | Nov 2015 - May 2016 | 15820 | 0.723 | 1 Low 34.3%, 2 Moderate 31.9%, 3 Considerable 32.8%, 4 High 1.0% | 1 Low 18.8%, 2 Moderate 42.8%, 3 Considerable 36.6%, 4 High 1.9% | 0.296 | SWE (0.30), HS_mod (0.28), HS_meas (0.28) | 3: Qr, MS_Rain, MS_SN_Runoff | 0 |
+| 5 | Nov 2014 - May 2015 | 15601 | 0.67 | 1 Low 25.1%, 2 Moderate 35.4%, 3 Considerable 38.2%, 4 High 1.3% | 1 Low 18.4%, 2 Moderate 43.4%, 3 Considerable 36.2%, 4 High 1.9% | 0.269 | T_bottom (0.27), TSG (0.23), TS0 (0.18) | 3: Qr, MS_Rain, MS_SN_Runoff | 0.0103 |
+| 6 | Nov 2013 - May 2014 | 16155 | 0.615 | 1 Low 34.3%, 2 Moderate 30.9%, 3 Considerable 33.8%, 4 High 1.0% | 1 Low 17.0%, 2 Moderate 44.2%, 3 Considerable 36.6%, 4 High 2.1% | 0.367 | TA (0.37), ILWR (0.35), TSS_mod (0.23) | 3: Qr, MS_Rain, MS_SN_Runoff | 0.0083 |
+| 7 | Nov 2012 - May 2013 | 14074 | 0.567 | 1 Low 6.4%, 2 Moderate 53.3%, 3 Considerable 38.5%, 4 High 1.8% | 1 Low 17.3%, 2 Moderate 43.8%, 3 Considerable 36.9%, 4 High 2.0% | 0.266 | T_bottom (0.27), TSG (0.23), TS0 (0.20) | 3: Qr, MS_Rain, MS_SN_Runoff | 0.0222 |
+| 8 | Dec 2011 - May 2012 | 12902 | 0.523 | 1 Low 12.5%, 2 Moderate 44.5%, 3 Considerable 39.7%, 4 High 3.3% | 1 Low 18.2%, 2 Moderate 44.3%, 3 Considerable 35.5%, 4 High 2.0% | 0.396 | zSs (0.40), HS_meas (0.30), HS_mod (0.30) | 3: Qr, MS_Rain, MS_SN_Runoff | 0.0635 |
 
 ## Bundle checks
 
 0 error(s), 1 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `meta_time_horizon_mismatch`: Declared horizon is 12 months (~365 days) but the first test window spans 176 days. (hint: Either the horizon does not describe the test windows, or the windows were built differently than documented.)
-- **info** `splits_feature_rare_rate_shift`: 3 feature(s) mostly one value whose other values become much rarer or more common in a test window: `MS_SN_Runoff` (r0f0 9.46% of the train rows other than 0.0, 14.81% of the test rows); `Qr` (r5f0 5.99% of the train rows other than 0.0, 10.70% of the test rows); `MS_Rain` (r5f0 9.82% of the train rows other than 0.0, 16.07% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
+- **info** `splits_feature_rare_rate_shift`: 3 feature(s) mostly one value whose other values become much rarer or more common in a test window: `MS_SN_Runoff` (r0f0 8.15% of the train rows other than 0.0, 13.09% of the test rows); `MS_Rain` (r2f0 9.49% of the train rows other than 0.0, 4.40% of the test rows); `Qr` (r5f0 5.07% of the train rows other than 0.0, 8.95% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 
@@ -276,66 +279,66 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
-| pwl_100 | category | 10371 | 3.54 | 2 | 1.0, 0.0 |
-| pwl_100_15 | category | 10371 | 3.54 | 2 | 1.0, 0.0 |
-| base_pwl | category | 10371 | 3.54 | 2 | 0.0, 1.0 |
+| pwl_100 | category | 30730 | 10.49 | 2 | 1.0, 0.0 |
+| pwl_100_15 | category | 30730 | 10.49 | 2 | 1.0, 0.0 |
+| base_pwl | category | 30730 | 10.49 | 2 | 0.0, 1.0 |
 | station_code | category | 0 | 0 | 130 | GAN2, ANV3, BEV2, ZER2, ANV2, KES2, DAV2, TRU2, ARO3, SAA2 |
 | dangerLevel | category | 0 | 0 | 4 | 2 Moderate, 3 Considerable, 1 Low, 4 High |
 | datum | datetime64\[ns\] | 0 | 0 | 3820 | 2020-01-28 00:00:00, 2020-01-09 00:00:00, 2020-01-13 00:00:00, 2020-01-15 00:00… |
-| TS2 | float64 | 30313 | 10.35 | 8073 | 0.0, -0.1, -0.2, -2.1, -2.4, -2.5, -2.6, -2.0, -2.2, -1.9 |
-| TS1 | float64 | 28884 | 9.86 | 6435 | 0.0, -0.1, -0.2, -1.4, -1.3, -1.5, -1.2, -1.6, -1.1, -1.7 |
-| TS0 | float64 | 25859 | 8.83 | 5262 | 0.0, -0.2, -0.1, -0.7, -0.8, -0.9, -1.0, -0.6, -1.1, -0.5 |
-| Sd | float64 | 15449 | 5.28 | 45828 | 0.1, 6.0, 0.1001, 0.1004, 0.1003, 0.1008, 4.525, 0.1005, 0.101, 0.1015 |
-| Sn | float64 | 15449 | 5.28 | 63976 | 6.0, 1.0745, 1.0435, 1.207, 1.3115, 1.025, 0.9042, 1.116, 1.007, 1.1267 |
-| Ss | float64 | 14185 | 4.84 | 33629 | 6.0, 0.05, 0.126, 0.1802, 0.1644, 0.1661, 0.1442, 0.1175, 0.158, 0.137 |
-| S4 | float64 | 14185 | 4.84 | 45399 | 6.0, 1.05, 2.05, 2.1644, 2.0823, 2.1274, 2.1411, 2.1143, 2.1448, 2.1659 |
-| Pen_depth | float64 | 11315 | 3.86 | 279294 | 8.85, 7.99, 8.89, 8.99, 5.99, 7.98, 7.85, 5.58, 10.0, 6.98 |
-| min_ccl_pen | float64 | 10986 | 3.75 | 339 | 0.25, 0.24, 0.26, 0.23, 0.28, 0.27, 0.29, 0.22, 3.0, 0.3 |
-| ccl_pwl | float64 | 10403 | 3.55 | 327 | 4.0, 3.0, 0.25, 0.22, 0.28, 0.24, 0.27, 0.29, 0.26, 0.23 |
-| ccl_pwl_100 | float64 | 10403 | 3.55 | 326 | 4.0, 3.0, 0.25, 0.22, 0.28, 0.24, 0.27, 0.29, 0.26, 0.23 |
-| ssi_pwl | float64 | 10371 | 3.54 | 493 | 6.0, 1.05, 2.05, 1.07, 1.06, 1.08, 1.11, 1.13, 1.09, 1.1 |
-| sk38_pwl | float64 | 10371 | 3.54 | 359 | 6.0, 0.05, 0.06, 0.07, 0.08, 0.87, 0.99, 1.01, 1.02, 1.1 |
-| sn38_pwl | float64 | 10371 | 3.54 | 577 | 6.0, 1.44, 1.46, 1.4, 1.45, 1.63, 1.48, 1.64, 1.49, 1.43 |
-| ssi_pwl_100 | float64 | 10371 | 3.54 | 493 | 6.0, 1.05, 2.05, 1.13, 1.07, 1.11, 1.08, 1.18, 1.06, 1.15 |
-| sk38_pwl_100 | float64 | 10371 | 3.54 | 358 | 6.0, 0.05, 0.06, 0.07, 0.08, 1.1, 1.11, 1.12, 1.08, 1.07 |
-| sn38_pwl_100 | float64 | 10371 | 3.54 | 572 | 6.0, 1.48, 1.44, 1.46, 1.63, 1.64, 1.49, 1.54, 1.45, 1.56 |
-| TSG | float64 | 5862 | 2 | 2127 | 0.0, -0.1, -0.2, -0.3, -0.4, -0.5, -0.6, -0.7, -0.8, -0.9 |
-| Qg0 | float64 | 1781 | 0.61 | 68648 | 0.0, 0.001, 0.0001, 0.002, 0.0003, 0.0004, 0.0005, 0.003, 0.0009, 0.0011 |
-| S5 | float64 | 1782 | 0.61 | 16801 | 0.0, 0.0001, 0.0003, 0.0004, 0.0005, 0.0006, 0.0008, 0.0009, 0.001, 0.0011 |
-| TSS_meas | float64 | 290 | 0.1 | 11870 | 0.0, -9.3, -9.5875, -9.55, -9.575, -9.175, -10.325, -9.7375, -9.05, -9.0125 |
-| T_bottom | float64 | 112 | 0.04 | 3173 | 0.0, -0.1, -0.2, -0.3, -0.4, -0.5, -0.6, -0.7, -0.8, -0.9 |
-| HN72_24 | float64 | 19 | 0.01 | 160586 | 0.0, 2.0444, 2.1503, 2.0571, 1.9945, 0.2592, 2.052, 2.2702, 2.0867, 0.2602 |
-| elevation_station | float64 | 0 | 0 | 16 | 2400.0, 2200.0, 2300.0, 2600.0, 2500.0, 2100.0, 2700.0, 2000.0, 2800.0, 1800.0 |
-| Qs | float64 | 0 | 0 | 246341 | 13.853, 13.854, 13.852, 36.756, -216.398, 30.3747, -24.899, 11.257, -30.827, 11… |
-| Ql | float64 | 0 | 0 | 197714 | -0.353, -20.725, 1.767, 1.0522, -0.1802, -1.5844, -0.9215, -3.0336, 1.0664, 1.8… |
-| Qr | float64 | 0 | 0 | 8350 | 0.0, 0.2444, 0.256, 0.1164, 0.128, 0.1222, 0.3491, 0.2328, 0.1688, 0.1512 |
-| OLWR | float64 | 0 | 0 | 244114 | 309.352, 283.902, 309.2954, 309.1824, 309.2389, 308.2319, 309.126, 308.1765, 30… |
-| ILWR | float64 | 0 | 0 | 250038 | 210.088, 218.116, 239.047, 228.573, 189.474, 193.251, 279.163, 190.2262, 171.26… |
-| LWR_net | float64 | 0 | 0 | 218984 | -78.011, -93.786, -64.792, -74.174, -115.137, -91.1945, -89.7764, -93.2523, -89… |
-| OSWR | float64 | 0 | 0 | 8254 | 43.0, 0.0, 44.625, 45.625, 40.875, 39.5, 42.125, 41.875, 46.5, 52.75 |
-| ISWR | float64 | 0 | 0 | 235916 | 39.7223, 43.8889, 42.5, 34.8611, 41.3889, 36.1111, 41.25, 38.8889, 45.4166, 43.… |
-| Qw | float64 | 0 | 0 | 196207 | 3.9722, 4.25, 3.6111, 4.125, 4.375, 4.625, 3.2778, 3.9861, 4.5416, 4.3611 |
-| pAlbedo | float64 | 0 | 0 | 7460 | 0.9, 0.8999, 0.8996, 0.8993, 0.8989, 0.899, 0.09, 0.8998, 0.8986, 0.8994 |
-| ISWR_h | float64 | 0 | 0 | 231574 | 0.0, 39.7223, 43.8889, 42.5, 34.8611, 41.3889, 36.1111, 45.4166, 38.8889, 41.25 |
-| ISWR_diff | float64 | 0 | 0 | 234641 | 0.0, 770.8081, 21.8401, 31.9114, 30.9093, 32.4959, 39.8165, 23.1631, 25.4864, 1… |
-| ISWR_dir | float64 | 0 | 0 | 261639 | 0.0, 0.0101, 0.0088, 0.0211, 0.0106, 0.0311, 0.0116, 0.0085, 0.0143, 0.0041 |
-| TA | float64 | 11 | 0 | 12212 | -3.625, -4.025, -4.4, -4.15, -4.7125, -4.0875, -4.9625, -4.275, -4.2125, -5.4 |
-| TSS_mod | float64 | 2 | 0 | 73767 | 0.0, -9.55, -9.5875, -9.3, -9.5125, -9.7375, -10.05, -9.575, -10.55, -10.775 |
-| RH | float64 | 0 | 0 | 19326 | 100.0, 99.0, 99.875, 98.0, 99.75, 99.625, 97.0, 99.9875, 98.625, 97.875 |
-| VW | float64 | 0 | 0 | 3126 | 1.0, 1.15, 1.2875, 1.225, 1.35, 1.1625, 1.2125, 1.025, 1.475, 1.0375 |
-| VW_drift | float64 | 0 | 0 | 45626 | 0.0, 2.475, 1.8375, 2.8875, 1.27, 2.0125, 2.31, 3.795, 2.1, 3.85 |
-| DW | float64 | 0 | 0 | 4255 | 0.0, 221.125, 220.375, 220.5, 223.375, 224.25, 223.125, 145.125, 224.125, 227.5 |
-| MS_Snow | float64 | 0 | 0 | 23140 | 0.0, 0.0251, 0.0253, 0.0727, 0.074, 0.0706, 0.0762, 0.075, 0.0831, 0.0707 |
-| HS_mod | float64 | 0 | 0 | 277668 | 0.0, 64.3834, 175.4975, 56.4472, 119.9669, 127.7036, 60.8515, 122.931, 77.2861,… |
-| HS_meas | float64 | 0 | 0 | 163528 | 0.0, 3.0, 98.75, 113.1252, 64.875, 62.875, 91.875, 168.0, 60.625, 153.5 |
-| hoar_size | float64 | 0 | 0 | 29021 | 0.0, 0.0629, 0.0633, 0.0626, 0.063, 0.0631, 0.0634, 0.0636, 0.0641, 0.0628 |
-| wind_trans24 | float64 | 0 | 0 | 110583 | 0.0, 120.0, 0.0022, 0.0037, 0.003, 0.0015, 0.0053, 0.0045, 0.0075, 0.006 |
-| wind_trans24_7d | float64 | 0 | 0 | 25734 | 0.0, 0.01, 0.02, 0.03, 0.05, 0.04, 0.06, 0.07, 0.09, 0.1 |
-| wind_trans24_3d | float64 | 0 | 0 | 16660 | 0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09 |
-| HN24 | float64 | 7 | 0 | 107871 | 0.0, 0.2674, 0.2552, 0.2521, 0.2592, 0.2721, 0.2524, 0.2564, 0.2819, 0.2581 |
-| HN24_7d | float64 | 0 | 0 | 19472 | 0.0, 2.23, 2.04, 2.15, 2.07, 2.09, 2.01, 2.06, 2.1, 2.02 |
-| SWE | float64 | 0 | 0 | 287306 | 0.0, 401.372, 226.1161, 347.451, 227.1436, 345.929, 197.0941, 118.4484, 268.949… |
-| MS_water | float64 | 0 | 0 | 75283 | 0.0, 0.0001, 0.0003, 0.0004, 0.0005, 0.0006, 0.0011, 0.0008, 0.001, 0.0009 |
+| TS2 | float64 | 49530 | 16.91 | 7826 | 0.0, -0.1, -0.2, -2.4, -2.1, -2.5, -2.6, -2.7, -2.2, -3.0 |
+| TS1 | float64 | 48285 | 16.49 | 6251 | 0.0, -0.1, -0.2, -1.4, -1.3, -1.5, -1.2, -1.6, -1.1, -1.7 |
+| TS0 | float64 | 45364 | 15.49 | 5104 | 0.0, -0.7, -0.8, -0.2, -0.1, -0.9, -1.0, -0.6, -1.1, -0.5 |
+| Sd | float64 | 35291 | 12.05 | 45163 | 0.1, 6.0, 0.1001, 0.1003, 0.1008, 0.1004, 4.525, 0.101, 0.1005, 0.1015 |
+| Sn | float64 | 35291 | 12.05 | 61957 | 6.0, 1.0435, 1.0745, 1.116, 1.025, 1.088, 0.9575, 0.9745, 1.3115, 0.9042 |
+| Ss | float64 | 34271 | 11.7 | 32660 | 6.0, 0.05, 0.1802, 0.126, 0.1661, 0.1644, 0.1442, 0.158, 0.1334, 0.1325 |
+| S4 | float64 | 34271 | 11.7 | 43519 | 6.0, 1.05, 2.05, 2.1644, 2.1274, 2.0823, 2.1334, 2.1143, 2.1324, 2.1295 |
+| Pen_depth | float64 | 31591 | 10.79 | 259248 | 8.85, 8.99, 5.99, 7.99, 7.85, 8.89, 5.58, 10.24, 8.04, 10.0 |
+| min_ccl_pen | float64 | 31271 | 10.68 | 336 | 0.25, 0.24, 0.26, 0.23, 0.27, 0.28, 0.29, 0.22, 0.3, 0.21 |
+| ccl_pwl | float64 | 30758 | 10.5 | 325 | 4.0, 3.0, 0.25, 0.22, 0.28, 0.24, 0.27, 0.26, 0.29, 0.21 |
+| ccl_pwl_100 | float64 | 30758 | 10.5 | 323 | 4.0, 3.0, 0.25, 0.22, 0.24, 0.28, 0.27, 0.26, 0.29, 0.21 |
+| ssi_pwl | float64 | 30730 | 10.49 | 492 | 6.0, 1.05, 2.05, 1.07, 1.06, 1.08, 1.11, 1.13, 1.09, 1.1 |
+| sk38_pwl | float64 | 30730 | 10.49 | 357 | 6.0, 0.05, 0.06, 0.07, 0.08, 0.99, 0.87, 1.02, 1.1, 1.03 |
+| sn38_pwl | float64 | 30730 | 10.49 | 577 | 6.0, 1.44, 1.46, 1.45, 1.4, 1.48, 1.64, 1.63, 1.49, 1.41 |
+| ssi_pwl_100 | float64 | 30730 | 10.49 | 492 | 6.0, 1.05, 2.05, 1.13, 1.11, 1.07, 1.08, 1.06, 1.2, 1.18 |
+| sk38_pwl_100 | float64 | 30730 | 10.49 | 356 | 6.0, 0.05, 0.06, 0.07, 0.08, 1.1, 1.11, 1.12, 0.09, 1.08 |
+| sn38_pwl_100 | float64 | 30730 | 10.49 | 572 | 6.0, 1.48, 1.46, 1.44, 1.64, 1.45, 1.63, 1.56, 1.49, 1.54 |
+| TSG | float64 | 26836 | 9.16 | 1978 | 0.0, -0.1, -0.2, -0.3, -0.4, -0.5, -0.6, -0.7, -0.8, -0.9 |
+| Qg0 | float64 | 22714 | 7.76 | 66728 | 0.0, 0.001, 0.0001, 0.002, 0.0003, 0.0004, 0.0005, 0.003, 0.0011, 0.0006 |
+| S5 | float64 | 22715 | 7.76 | 15793 | 0.0, 0.0001, 0.0003, 0.0004, 0.0005, 0.0006, 0.0008, 0.0009, 0.001, 0.0011 |
+| TSS_meas | float64 | 21426 | 7.32 | 11443 | 0.0, -9.5875, -10.325, -9.575, -9.3, -9.175, -9.0125, -9.7375, -9.05, -9.55 |
+| T_bottom | float64 | 21256 | 7.26 | 3062 | 0.0, -0.1, -0.2, -0.3, -0.4, -0.5, -0.6, -0.7, -0.8, -0.9 |
+| HN72_24 | float64 | 21164 | 7.23 | 151228 | 0.0, 2.1503, 2.0571, 2.0444, 0.2592, 2.2702, 1.9945, 2.0867, 0.2721, 2.052 |
+| Qs | float64 | 21146 | 7.22 | 231585 | 13.853, 13.854, 13.852, 36.756, -216.398, 30.3747, -24.899, -30.827, 11.257, 1.… |
+| Ql | float64 | 21146 | 7.22 | 187156 | -0.353, -20.725, 1.0522, 1.767, -0.9215, -0.1802, 1.4545, 1.0664, -2.2324, -0.9… |
+| Qr | float64 | 21146 | 7.22 | 6713 | 0.0, 0.256, 0.1164, 0.2444, 0.128, 0.3491, 0.1222, 0.2328, 0.1512, 0.1688 |
+| OLWR | float64 | 21146 | 7.22 | 229646 | 309.352, 283.902, 309.2954, 309.1824, 308.1765, 308.2319, 308.2872, 309.126, 30… |
+| ILWR | float64 | 21146 | 7.22 | 233984 | 210.088, 218.116, 239.047, 189.474, 228.573, 193.251, 279.163, 190.2262, 187.96… |
+| LWR_net | float64 | 21146 | 7.22 | 206783 | -78.011, -93.786, -64.792, -74.174, -91.1945, -89.7764, -115.137, -93.2523, -90… |
+| OSWR | float64 | 21146 | 7.22 | 7768 | 43.0, 0.0, 44.625, 45.625, 46.125, 41.875, 42.125, 43.375, 39.5, 43.5 |
+| ISWR | float64 | 21146 | 7.22 | 218248 | 39.7223, 43.8889, 42.5, 41.3889, 34.8611, 41.25, 36.1111, 45.4166, 42.2223, 46.… |
+| Qw | float64 | 21146 | 7.22 | 182698 | 3.9722, 4.25, 3.6111, 4.125, 4.625, 4.375, 3.9861, 3.75, 4.2361, 3.2778 |
+| pAlbedo | float64 | 21146 | 7.22 | 7231 | 0.9, 0.8999, 0.8996, 0.8993, 0.8989, 0.899, 0.8998, 0.09, 0.8986, 0.8995 |
+| ISWR_h | float64 | 21146 | 7.22 | 214291 | 0.0, 43.8889, 39.7223, 42.5, 41.3889, 34.8611, 36.1111, 45.4166, 42.2223, 41.25 |
+| ISWR_diff | float64 | 21146 | 7.22 | 219500 | 0.0, 770.8081, 31.9114, 21.8401, 27.1845, 22.3604, 28.1064, 31.5506, 34.9293, 3… |
+| ISWR_dir | float64 | 21146 | 7.22 | 244257 | 0.0, 0.0101, 0.0041, 0.0211, 0.0106, 0.0143, 0.0085, 0.0116, 0.0088, 0.0107 |
+| TA | float64 | 21157 | 7.22 | 11728 | -4.025, -4.7125, -3.625, -4.4, -4.0875, -4.15, -4.9625, -5.4, -4.275, -4.2125 |
+| TSS_mod | float64 | 21148 | 7.22 | 68436 | 0.0, -9.55, -9.5875, -9.5125, -9.3, -9.175, -10.05, -9.825, -10.55, -9.7375 |
+| RH | float64 | 21146 | 7.22 | 18925 | 100.0, 99.0, 99.875, 98.0, 99.625, 99.75, 97.0, 99.9875, 98.625, 97.875 |
+| VW | float64 | 21146 | 7.22 | 3051 | 1.0, 1.2875, 1.15, 1.35, 1.225, 1.1625, 1.2125, 1.025, 1.475, 1.0375 |
+| VW_drift | float64 | 21146 | 7.22 | 44284 | 0.0, 2.475, 1.8375, 1.27, 2.8875, 2.0125, 3.795, 2.31, 3.85, 2.97 |
+| DW | float64 | 21146 | 7.22 | 4142 | 0.0, 220.375, 220.5, 221.125, 223.125, 224.25, 223.375, 221.75, 145.125, 210.75 |
+| MS_Snow | float64 | 21146 | 7.22 | 22571 | 0.0, 0.0251, 0.0253, 0.0727, 0.074, 0.075, 0.0693, 0.0752, 0.0706, 0.0707 |
+| HS_mod | float64 | 21146 | 7.22 | 258539 | 0.0, 135.2605, 60.8515, 64.3834, 194.7713, 93.2836, 127.7036, 60.1752, 77.2861,… |
+| HS_meas | float64 | 21146 | 7.22 | 156157 | 0.0, 3.0, 59.0, 98.001, 64.875, 99.875, 134.125, 113.1252, 111.5, 168.0 |
+| hoar_size | float64 | 21146 | 7.22 | 28285 | 0.0, 0.0629, 0.0633, 0.063, 0.0626, 0.0631, 0.0636, 0.0641, 0.064, 0.065 |
+| wind_trans24 | float64 | 21146 | 7.22 | 105845 | 0.0, 120.0, 0.0022, 0.0037, 0.003, 0.0015, 0.0045, 0.0053, 0.0008, 0.006 |
+| wind_trans24_7d | float64 | 21146 | 7.22 | 25469 | 0.0, 0.01, 0.02, 0.05, 0.03, 0.04, 0.06, 0.07, 0.09, 0.1 |
+| wind_trans24_3d | float64 | 21146 | 7.22 | 16472 | 0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09 |
+| HN24 | float64 | 21153 | 7.22 | 102433 | 0.0, 0.2674, 0.2552, 0.2592, 0.2721, 0.2581, 0.2521, 0.2524, 0.2514, 0.2531 |
+| HN24_7d | float64 | 21146 | 7.22 | 19123 | 0.0, 2.23, 2.04, 2.15, 2.07, 2.09, 2.1, 2.06, 2.02, 2.01 |
+| SWE | float64 | 21146 | 7.22 | 266864 | 0.0, 698.537, 84.3465, 39.722, 345.929, 272.7696, 585.8745, 287.554, 189.9367, … |
+| MS_water | float64 | 21146 | 7.22 | 64825 | 0.0, 0.0001, 0.0003, 0.0004, 0.0005, 0.0006, 0.0011, 0.0008, 0.001, 0.0009 |
+| MS_Wind | float64 | 21146 | 7.22 | 10001 | 0.0, -0.0001, -0.0003, -0.0004, -0.0005, -0.0006, -0.0009, -0.0008, -0.001, -0.… |
 
 (9 more rows not shown)
 
@@ -358,65 +361,65 @@ Each test window against its train side, by statistics of the data, never of a m
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
 | elevation_station | 292837 | 2360.19 | 262.799 | 1500 | 3000 |
-| Qs | 292837 | 24.5156 | 24.5117 | -352.447 | 796.054 |
-| Ql | 292837 | -3.65754 | 14.1204 | -1054.16 | 604.639 |
-| TSG | 286975 | -0.308193 | 0.763462 | -5 | 4.99275 |
-| Qg0 | 291056 | 1.99317 | 63.8813 | -340.122 | 28377.6 |
-| Qr | 292837 | 0.0602758 | 2.06564 | -5.96375 | 871.681 |
-| OLWR | 292837 | 268.947 | 23.4124 | 162.036 | 388.724 |
-| ILWR | 292837 | 189.955 | 23.7663 | 113.213 | 446.565 |
-| LWR_net | 292837 | -82.7865 | 10.6572 | -187.601 | 204.501 |
-| OSWR | 292837 | 108.814 | 67.6152 | 0 | 632.9 |
-| ISWR | 292837 | 134.743 | 91.1739 | 0 | 1133.33 |
-| Qw | 292837 | 25.9293 | 33.2015 | 0 | 1031.33 |
-| pAlbedo | 292837 | 0.853427 | 0.0841099 | 0.09 | 0.9 |
-| ISWR_h | 292837 | 132.481 | 92.2352 | 0 | 1133.33 |
-| ISWR_diff | 292837 | 44.6764 | 27.8445 | 0 | 770.808 |
-| ISWR_dir | 292837 | 87.8047 | 81.347 | 0 | 715.259 |
-| TA | 292826 | -4.42621 | 5.22898 | -27.7875 | 29.025 |
-| TSS_mod | 292835 | -9.65941 | 5.84035 | -38.6677 | 0 |
-| TSS_meas | 292547 | -9.7061 | 5.80741 | -35.525 | 0 |
-| T_bottom | 292725 | -0.459519 | 1.49966 | -39.85 | 0 |
-| RH | 292837 | 67.6857 | 24.0994 | 5 | 100 |
-| VW | 292837 | 2.08092 | 1.45067 | 0.2 | 23.6 |
-| VW_drift | 292837 | 4.01612 | 2.42088 | 0 | 27.8606 |
-| DW | 292837 | 182.331 | 73.7868 | 0 | 360 |
-| MS_Snow | 292837 | 0.222691 | 0.545094 | 0 | 40.1613 |
-| HS_mod | 292837 | 138.834 | 84.4972 | 0 | 626.516 |
-| HS_meas | 292837 | 138.322 | 84.6704 | 0 | 630.504 |
-| hoar_size | 292837 | 0.30844 | 0.925384 | 0 | 31.161 |
-| wind_trans24 | 292837 | 6.15868 | 14.1571 | 0 | 120 |
-| wind_trans24_7d | 292837 | 42.613 | 60.901 | 0 | 760.75 |
-| wind_trans24_3d | 292837 | 18.3934 | 33.5112 | 0 | 360 |
-| HN24 | 292830 | 5.04195 | 9.68521 | 0 | 242.195 |
-| HN72_24 | 292818 | 14.9457 | 23.1002 | 0 | 385.048 |
-| HN24_7d | 292837 | 34.2444 | 41.9911 | 0 | 912.75 |
-| SWE | 292837 | 479.194 | 340.017 | 0 | 2971.2 |
-| MS_water | 292837 | 6.25592 | 15.7926 | 0 | 186.207 |
-| MS_Wind | 292837 | -0.0223847 | 0.202039 | -11.3585 | 4.30687 |
-| MS_Rain | 292837 | 0.0156086 | 0.673819 | 0 | 274.952 |
-| MS_SN_Runoff | 292837 | 0.0309046 | 0.693582 | 0 | 277.625 |
-| MS_Sublimation | 292837 | -0.000834234 | 0.00270911 | -0.091875 | 0.19175 |
-| MS_Evap | 292837 | -0.000284403 | 0.00111468 | -0.051125 | 0.064375 |
-| TS0 | 266978 | -1.71632 | 2.10831 | -39.9625 | 0 |
-| TS1 | 263953 | -2.81741 | 2.88646 | -39 | 0 |
-| TS2 | 262524 | -4.26616 | 3.72507 | -34.425 | 0 |
-| Sclass2 | 292837 | 2.22681 | 1.68353 | -1 | 5 |
-| zSd_mean | 292837 | 51.7768 | 64.2326 | 0 | 602.391 |
-| Sd | 277388 | 0.818749 | 1.18669 | 0.1 | 6 |
-| zSn | 292837 | 41.8952 | 29.9198 | 0 | 469.645 |
-| Sn | 277388 | 2.22022 | 1.50892 | 0.20625 | 6 |
-| zSs | 292837 | 103.754 | 77.7651 | 0 | 594.883 |
-| Ss | 278652 | 0.949618 | 1.22014 | 0.05 | 6 |
-| S4 | 278652 | 1.94547 | 1.08996 | 0.05 | 6 |
-| S5 | 291055 | 0.142774 | 0.327495 | 0 | 3.95012 |
-| ssi_pwl | 282466 | 3.38625 | 2.22928 | 0.05 | 6 |
-| sk38_pwl | 282466 | 2.8827 | 2.61105 | 0.05 | 6 |
-| sn38_pwl | 282466 | 3.65456 | 2.03768 | 0.21 | 6 |
-| ccl_pwl | 282434 | 1.71615 | 1.69162 | -2.11 | 4 |
-| ssi_pwl_100 | 282466 | 3.56079 | 2.20098 | 0.05 | 6 |
-| sk38_pwl_100 | 282466 | 3.03321 | 2.63107 | 0.05 | 6 |
-| sn38_pwl_100 | 282466 | 3.82831 | 1.9773 | 0.24 | 6 |
+| Qs | 271691 | 24.802 | 24.5319 | -352.447 | 796.054 |
+| Ql | 271691 | -3.56237 | 13.2855 | -1054.16 | 604.639 |
+| TSG | 266001 | -0.322332 | 0.77787 | -5 | 4.99275 |
+| Qg0 | 270123 | 2.07157 | 66.2954 | -103.721 | 28377.6 |
+| Qr | 271691 | 0.0440418 | 1.85585 | -5.10575 | 871.681 |
+| OLWR | 271691 | 267.77 | 23.1056 | 162.036 | 388.724 |
+| ILWR | 271691 | 188.611 | 23.2794 | 113.213 | 446.565 |
+| LWR_net | 271691 | -82.926 | 10.6471 | -187.601 | 204.501 |
+| OSWR | 271691 | 107.762 | 66.9089 | 0 | 632.9 |
+| ISWR | 271691 | 132.796 | 89.679 | 0 | 1133.33 |
+| Qw | 271691 | 25.0337 | 31.9498 | 0 | 1031.33 |
+| pAlbedo | 271691 | 0.855608 | 0.0819635 | 0.09 | 0.9 |
+| ISWR_h | 271691 | 130.613 | 90.6994 | 0 | 1133.33 |
+| ISWR_diff | 271691 | 43.7771 | 27.0281 | 0 | 770.808 |
+| ISWR_dir | 271691 | 86.8363 | 80.187 | 0 | 715.259 |
+| TA | 271680 | -4.6707 | 5.19148 | -27.7875 | 29.025 |
+| TSS_mod | 271689 | -9.94414 | 5.78384 | -38.6677 | 0 |
+| TSS_meas | 271411 | -9.98819 | 5.75065 | -35.525 | 0 |
+| T_bottom | 271581 | -0.481685 | 1.53438 | -39.85 | 0 |
+| RH | 271691 | 67.4879 | 24.2305 | 5 | 100 |
+| VW | 271691 | 2.09161 | 1.45445 | 0.2 | 23.6 |
+| VW_drift | 271691 | 4.03406 | 2.42151 | 0 | 27.8606 |
+| DW | 271691 | 182.355 | 74.0724 | 0 | 357.25 |
+| MS_Snow | 271691 | 0.225538 | 0.552345 | 0 | 40.1613 |
+| HS_mod | 271691 | 138.623 | 84.2196 | 0 | 624.958 |
+| HS_meas | 271691 | 138.104 | 84.3903 | 0 | 625.877 |
+| hoar_size | 271691 | 0.316114 | 0.929889 | 0 | 31.161 |
+| wind_trans24 | 271691 | 6.31405 | 14.352 | 0 | 120 |
+| wind_trans24_7d | 271691 | 43.6116 | 61.568 | 0 | 760.75 |
+| wind_trans24_3d | 271691 | 18.8457 | 33.9461 | 0 | 360 |
+| HN24 | 271684 | 5.09049 | 9.77116 | 0 | 242.195 |
+| HN72_24 | 271673 | 14.9945 | 23.1233 | 0 | 376.014 |
+| HN24_7d | 271691 | 34.2439 | 41.9655 | 0 | 805.03 |
+| SWE | 271691 | 474.059 | 335.863 | 0 | 2959.68 |
+| MS_water | 271691 | 5.45296 | 14.6241 | 0 | 186.207 |
+| MS_Wind | 271691 | -0.0228851 | 0.205389 | -11.3585 | 4.30687 |
+| MS_Rain | 271691 | 0.0116968 | 0.634874 | 0 | 274.952 |
+| MS_SN_Runoff | 271691 | 0.0260823 | 0.650657 | 0 | 277.625 |
+| MS_Sublimation | 271691 | -0.000837026 | 0.00271699 | -0.091875 | 0.19175 |
+| MS_Evap | 271691 | -0.000264741 | 0.0010425 | -0.051125 | 0.064375 |
+| TS0 | 247473 | -1.77394 | 2.13716 | -39.9625 | 0 |
+| TS1 | 244552 | -2.91379 | 2.91248 | -39 | 0 |
+| TS2 | 243307 | -4.42304 | 3.73963 | -34.425 | 0 |
+| Sclass2 | 271691 | 2.22681 | 1.6868 | -1 | 5 |
+| zSd_mean | 271691 | 49.0942 | 61.6235 | 0 | 602.391 |
+| Sd | 257546 | 0.845486 | 1.19776 | 0.1 | 6 |
+| zSn | 271691 | 41.7862 | 29.598 | 0 | 469.645 |
+| Sn | 257546 | 2.19451 | 1.49498 | 0.20625 | 6 |
+| zSs | 271691 | 102.992 | 77.3453 | 0 | 594.883 |
+| Ss | 258566 | 0.939538 | 1.21354 | 0.05 | 6 |
+| S4 | 258566 | 1.93104 | 1.08056 | 0.05 | 6 |
+| S5 | 270122 | 0.125469 | 0.307926 | 0 | 3.95012 |
+| ssi_pwl | 262107 | 3.31258 | 2.21682 | 0.05 | 6 |
+| sk38_pwl | 262107 | 2.79441 | 2.59558 | 0.05 | 6 |
+| sn38_pwl | 262107 | 3.58148 | 2.0298 | 0.21 | 6 |
+| ccl_pwl | 262079 | 1.65138 | 1.67398 | -2.11 | 4 |
+| ssi_pwl_100 | 262107 | 3.49154 | 2.19305 | 0.05 | 6 |
+| sk38_pwl_100 | 262107 | 2.94828 | 2.62119 | 0.05 | 6 |
+| sn38_pwl_100 | 262107 | 3.75946 | 1.97357 | 0.24 | 6 |
 
 (3 more rows not shown)
 
@@ -429,9 +432,9 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | column | rank | value | count | pct |
 |---|---|---|---|---|
-| base_pwl | 1 | 0.0 | 229963 | 78.53 |
-| base_pwl | 2 | 1.0 | 52503 | 17.93 |
-| base_pwl | 3 | &lt;NA> | 10371 | 3.54 |
+| base_pwl | 1 | 0.0 | 211951 | 72.38 |
+| base_pwl | 2 | 1.0 | 50156 | 17.13 |
+| base_pwl | 3 | &lt;NA> | 30730 | 10.49 |
 | dangerLevel | 1 | 2 Moderate | 120549 | 41.17 |
 | dangerLevel | 2 | 3 Considerable | 104426 | 35.66 |
 | dangerLevel | 3 | 1 Low | 61725 | 21.08 |
@@ -441,12 +444,12 @@ Each test window against its train side, by statistics of the data, never of a m
 | datum | 3 | 2020-01-13 00:00:00 | 121 | 0.04 |
 | datum | 4 | 2020-01-15 00:00:00 | 121 | 0.04 |
 | datum | 5 | 2020-01-14 00:00:00 | 121 | 0.04 |
-| pwl_100 | 1 | 1.0 | 182998 | 62.49 |
-| pwl_100 | 2 | 0.0 | 99468 | 33.97 |
-| pwl_100 | 3 | &lt;NA> | 10371 | 3.54 |
-| pwl_100_15 | 1 | 1.0 | 160466 | 54.8 |
-| pwl_100_15 | 2 | 0.0 | 122000 | 41.66 |
-| pwl_100_15 | 3 | &lt;NA> | 10371 | 3.54 |
+| pwl_100 | 1 | 1.0 | 174291 | 59.52 |
+| pwl_100 | 2 | 0.0 | 87816 | 29.99 |
+| pwl_100 | 3 | &lt;NA> | 30730 | 10.49 |
+| pwl_100_15 | 1 | 1.0 | 153218 | 52.32 |
+| pwl_100_15 | 2 | 0.0 | 108889 | 37.18 |
+| pwl_100_15 | 3 | &lt;NA> | 30730 | 10.49 |
 | station_code | 1 | GAN2 | 3717 | 1.27 |
 | station_code | 2 | ANV3 | 3703 | 1.26 |
 | station_code | 3 | BEV2 | 3608 | 1.23 |
