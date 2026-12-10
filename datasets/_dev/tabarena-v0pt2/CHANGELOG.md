@@ -9,8 +9,10 @@
   - Text (Andrej, review issue 7, b): the protocol line on rebalancing a test fold's probabilities is dropped; on the
     held-out source sets neither pulling predictions to the training shares nor adapting them to the test set's own
     class mix pays (log loss 0.632 to 1.773 and 2.182).
-  - Record (Andrej, review issue 2, b1): the diagnosis family ships as a scoring column once the framework allows one
-    that no metric reads; `FAMILY` stays, no data change.
+  - Definition (Andrej, review issue 2, a, re-deciding b1): `FAMILY` is dropped and no family column or score ships.
+    Capper et al. 2018 report their eight methylation class families beside the classes (error 1.14% against 4.28%),
+    never weighted against them, and under the diagnosis target four of the families are one diagnosis each; the
+    17-chapter mapping had no source basis. No data change.
 - `sarcoma_methylation_classification`:
   - Notes (Andrej, review issue 3, a): both array types ship with no extra preprocessing; the curation notes give the
     array route on the centre sets (0.126 against 0.039 of the probability on EPIC-only diagnoses) and show that no

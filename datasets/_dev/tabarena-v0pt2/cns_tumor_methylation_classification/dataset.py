@@ -51,103 +51,6 @@ MERGED = {
 """Diagnoses written as another one: the clustering-defined medulloblastoma groups into their WHO entity, a sample
 description into its diagnosis, a variant into its entity."""
 
-FAMILY = {
-    "Diffuse astrocytic and oligodendroglial tumours": (
-        "Anaplastic astrocytoma, IDH-mutant",
-        "Anaplastic oligodendroglioma, IDH-mutant and 1p/19q-codeleted",
-        "Diffuse astrocytoma, IDH-mutant",
-        "Diffuse midline glioma, H3 K27M-mutant",
-        "Glioblastoma, IDH-mutant",
-        "Glioblastoma, IDH-wildtype",
-        "Gliosarcoma, IDH-wildtype",
-        "Oligodendroglioma, IDH-mutant and 1p/19q-codeleted",
-    ),
-    "Other astrocytic tumours": (
-        "Anaplastic pilocytic astrocytoma",
-        "Anaplastic pleomorphic xanthoastrocytoma",
-        "Pilocytic astrocytoma",
-        "Pilomyxoid astrocytoma",
-        "Pleomorphic xanthoastrocytoma",
-        "Subependymal giant cell astrocytoma",
-    ),
-    "Ependymal tumours": (
-        "Anaplastic ependymoma",
-        "Ependymoma",
-        "Ependymoma, RELA fusion-positive",
-        "Myxopapillary ependymoma",
-        "Subependymoma",
-    ),
-    "Other gliomas": ("Angiocentric glioma", "Astroblastoma", "Chordoid glioma of the third ventricle"),
-    "Choroid plexus tumours": (
-        "Atypical choroid plexus papilloma",
-        "Choroid plexus carcinoma",
-        "Choroid plexus papilloma",
-    ),
-    "Neuronal and mixed neuronal-glial tumours": (
-        "Central neurocytoma",
-        "Cerebellar liponeurocytoma",
-        "Desmoplastic infantile astrocytoma and ganglioglioma",
-        "Diffuse leptomeningeal glioneuronal tumour",
-        "Dysembryoplastic neuroepithelial tumour",
-        "Ganglioglioma",
-        "Paraganglioma",
-        "Rosette-forming glioneuronal tumour",
-    ),
-    "Tumours of the pineal region": (
-        "Papillary tumour of the pineal region",
-        "Pineal parenchymal tumour of intermediate differentiation",
-        "Pineoblastoma",
-    ),
-    "Embryonal tumours": (
-        "Atypical teratoid/rhabdoid tumour",
-        "CNS embryonal tumour, NOS",
-        "Embryonal tumour with multilayered rosettes, C19MC-altered",
-        "Medulloblastoma, genetically defined, SHH-activated",
-        "Medulloblastoma, genetically defined, WNT-activated",
-        "Medulloblastoma, non-WNT/non-SHH",
-    ),
-    "Tumours of the cranial and paraspinal nerves": ("Melanotic schwannoma", "Schwannoma"),
-    "Meningiomas": ("Atypical meningioma", "Meningioma"),
-    "Mesenchymal, non-meningothelial tumours": (
-        "Ewing sarcoma / peripheral primitive neuroectodermal tumour",
-        "Haemangioblastoma",
-        "Solitary fibrous tumour / haemangiopericytoma",
-    ),
-    "Melanocytic tumours": ("Malignant melanoma", "Melanocytoma"),
-    "Lymphomas and other haematolymphoid tumours": ("Diffuse large B cell lymphoma (DLBCL)", "Plasmacytoma"),
-    "Tumours of the sellar region": (
-        "Adamantinomatous craniopharyngioma",
-        "Granular cell tumour",
-        "Papillary craniopharyngioma",
-        "Pituicytoma",
-        "Spindle cell oncocytoma",
-    ),
-    "Pituitary adenomas (WHO classification of endocrine tumours)": (
-        "Pituitary adenoma ACTH producing",
-        "Pituitary adenoma TSH producing",
-        "Pituitary adenoma densely granulated GH/STH producing",
-        "Pituitary adenoma gonadotropin producing",
-        "Pituitary adenoma prolactin producing",
-        "Pituitary adenoma sparsely granulated GH/STH producing",
-    ),
-    "Tumours outside the CNS classification (bone, sinonasal, eye)": (
-        "Chordoma",
-        "Esthesioneuroblastoma/Olfactory neuroblastoma",
-        "Retinoblastoma",
-    ),
-    "Normal tissue": (
-        "Normal Pons",
-        "Normal cerebellum cortex",
-        "Normal corpus callosum",
-        "Normal cortex",
-        "Normal hypothalamus",
-        "Normal pineal gland",
-        "Normal pituitary anterior lobe",
-    ),
-}
-"""The family of each shipped diagnosis, for a family-level secondary score (review issue 2): the chapters of the WHO
-2016 CNS classification (Louis et al. 2016), the pituitary adenomas by the WHO classification of endocrine tumours
-(2017), the three tumours outside both by their organ, and the normal tissues as one family."""
 MIN_CASES = 8
 """Diagnoses with fewer cases are left out: the source's own minimum per class ("minimum of eight cases per group"),
 which gives every stratified test fold two cases of each diagnosis."""
@@ -467,7 +370,7 @@ class CnsTumorMethylationClassification(AbstractCuratedDataset):
         - Clinical fields, left out (review issue 11, e, reversing issue 8, b): Supplementary Table 2 gives the patient's age, sex and the tumour's location for most cases, which the neuropathologist holds, but their blanks follow the source and through it some diagnoses (age 298, sex 56, location 429 of the 2,782 rows blank; the age blank for the 19 commercial normal-tissue samples, the location for all 38 samples of the NOA trial cohort). On the held-out source sets the three columns helped a model only through their blanks: shipped with blanks they lower the log loss by 0.0069 against the same columns with blanks imputed, while their values add nothing beside the betas (+0.0011, SE 0.0011), and the blanks' gain carries across held-out sources, so it is a class-dependent recording, not a source's habit a new centre would lose. The three columns are not shipped.
         - Centre: `centre` is the case list's `Tissue source` (spaces normalised), the centre, trial or registry that sent the case: 52 in the kept rows, Heidelberg 776 of them, 10 diagnoses (128 samples, four of the seven normal tissues among them) from one source only, 25 with 80% or more from one. It is the group column of the split (review issue 12) and never a feature: a new centre's sample carries no source the model has seen. The source shows in the profile within a diagnosis (splits comment).
         - Outdated (record marker `Outdated`, SEL-18; review issue 10): the diagnoses follow WHO 2016; WHO 2021 (CNS5) replaced it, renamed several entities and defines some types by their methylation profile, so a lab today reports other names for part of these tumours. The case list cannot be mapped to WHO 2021 without a new review of each case, so the labels stay as recorded and the era is a note.
-        - Diagnosis families: `FAMILY` maps each shipped diagnosis to its WHO 2016 chapter (17 families: the pituitary adenomas by the WHO classification of endocrine tumours, the three tumours outside both by organ, the 7 normal tissues as one), for a family-level secondary score (review issue 2, b1); it ships as a scoring column once the framework allows one that no metric reads, a framework change of its own; until then the frame holds no scoring column.
+        - Diagnosis families: the source groups its classes into eight methylation class families whose "distinction ... is currently without clinical impact" and reports both levels side by side (error 4.28% on classes, 1.14% on families), with no score that weighs one against the other. Under the WHO 2016 diagnosis target four families are one diagnosis each (ATRT, ENB, MB SHH, MB G3/G4 after the merge), GBM and LGG PA nearly so; PLEX and GLM IDH group diagnoses the target keeps apart by grade or 1p/19q status. The log loss on diagnoses stays; no family column ships (review issue 2, a).
         - Target: `diagnosis`, the case list's "Pathological Diagnosis (WHO 2016)", the integrated diagnosis of the histology and the molecular markers WHO 2016 names (IDH mutation, 1p/19q codeletion, H3 K27M, RELA fusion, WNT or SHH activation, C19MC). 2,492 of the 2,801 cases had a central neuropathology review (Heidelberg 2,022, Bonn 223, Duesseldorf 145, Muenster 102), 290 a local one and 19 none (commercial samples). Spaces are normalised (the file pads some names), and five diagnoses are written as another (`MERGED`): the provisional medulloblastoma groups 3 (77) and 4 (138) as WHO's entity "medulloblastoma, non-WNT/non-SHH", as the groups have no definition outside molecular profiling; "low tumour cell content glioblastoma, IDH wildtype with high inflammatory cell infiltration" (24) as glioblastoma, IDH-wildtype, its diagnosis, since the rest describes the sample; tanycytic ependymoma (1) as ependymoma, a variant WHO lists under it; and one fetal normal pituitary as normal pituitary anterior lobe. The 10 diagnoses that then have fewer than 8 cases (19 samples: anaplastic meningioma 5, anaplastic astrocytoma IDH-wildtype 3, paediatric diffuse astrocytoma 3, anaplastic ganglioglioma 2, six with one) are left out (`MIN_CASES`, the source's own minimum per class). 74 diagnoses remain, 7 of them normal tissues (72 samples); glioblastoma, IDH-wildtype is the largest (391).
         - Label origin: the source's own target, the methylation class, is not used. The classes were drawn by unsupervised clustering of these same profiles ("All histopathological entities and variants were analysed by unsupervised clustering ... This iterative process led to the designation of 82 CNS tumour classes", Capper et al. 2018), and only 29 of the 82 tumour classes equal one WHO entity; a model would partly recover the clustering that made the labels (SEL-4). The diagnosis comes from the pathologists' review, not from the clustering: 30 of the 74 diagnoses span two or more methylation classes (glioblastoma, IDH-wildtype 15), and cases diagnosed as ganglioglioma, pilocytic astrocytoma or pleomorphic xanthoastrocytoma sit in the methylation class of reactive tissue, so the diagnosis was not rewritten to the class. The molecularly defined diagnoses (H3 K27M 78, RELA fusion 70, WNT 39, C19MC 43) match one methylation class each; the case list does not say whether their marker was tested apart from the array, but either way the label is a fact about the tumour, not a cluster.
         - Small classes: 19 diagnoses have 10 or fewer samples (166 rows), the smallest 8, so a test fold holds 2 or 3 of them.
@@ -566,7 +469,6 @@ class CnsTumorMethylationClassification(AbstractCuratedDataset):
         # 5. Diagnoses below the source's minimum of 8 cases leave (19 samples in 10 diagnoses).
         counts = df[self.target].map(df[self.target].value_counts())
         df = df.loc[counts >= MIN_CASES].reset_index(drop=True)
-        assert set(df[self.target]) == {dx for members in FAMILY.values() for dx in members}
         assert len(df) == 2_782, len(df)
         assert df[self.target].nunique() == 74, df[self.target].nunique()
         # 6. No missing beta value, no constant probe and no repeated profile to handle (curation notes).

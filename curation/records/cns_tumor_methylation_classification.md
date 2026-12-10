@@ -72,7 +72,7 @@ CC (2026-12-04, Andrej): `Outdated` added as a note: the diagnoses follow WHO 20
 CC (2026-12-07, Andrej): the split holds out whole tissue sources in three fixed sets (885, 884 and 885 tested samples), as the source is readable from the profile and models gain from it; the 128 samples of the 10 single-source diagnoses train but are never tested (review issue 12, chat, b with 3 sets).
 
 CC (2026-12-09, Andrej): the two clustering-defined medulloblastoma groups are merged as non-WNT/non-SHH and the low-tumour-content glioblastoma joins glioblastoma, IDH-wildtype; the 10 diagnoses below the source's minimum of 8 cases are left out (review issue 9, a).
-CC (2026-12-09, Andrej): the diagnosis family ships as a scoring column once the framework allows a scoring column that no metric reads, a framework change of its own; until then `FAMILY` stays a mapping in the definition (review issue 2, b1).
+CC (2026-12-09, Andrej): no family column or family score: the source reports its eight methylation class families beside the classes, never weighted against them, and the diagnosis target already sits at the family level for most of them; the own WHO-chapter mapping is dropped (review issue 2, a, re-deciding b1).
 CC (2026-12-09, Andrej): the protocol line on rebalancing a test fold's probabilities is dropped, as no method that reads the test block as a whole pays on the held-out source sets (review issue 7, b).
 CC (2026-12-09, Andrej): age, sex and location leave the frame, as on the held-out source sets they helped only through their blanks, which carry the diagnosis across sources (review issue 11, e).
 
@@ -90,7 +90,7 @@ CC (2026-12-09, Andrej): age, sex and location leave the frame, as on the held-o
 
 **Outcome:** added. The DKFZ reference set of the CNS tumour methylation classifier (Capper et al. 2018, GEO GSE90496): 2,801 samples, one per patient, 428,799 CpG beta values plus the tissue material, 91 methylation classes, random 3 x 10 folds stratified by class, log loss as the fallback metric. The panel recommends shipping after changes; six text changes are made (the count of subdividing classes (27), the 10-15% chip optimism in the split comment, the `Class-dependent Recording` marker, the note on the 35 arrays shared with sarcoma_methylation_classification, the note on clinical fit, and a protocol line forbidding test-batch rebalancing), and the one Must left is whether the classes drawn only by clustering stay (issue 1, decided together with `sarcoma_methylation_classification`). The 91 classes stay until then. No container is built yet: the build fails because frames this wide exceed a read limit of pyarrow, the library that reads the data files; that fix is a package change, outside this review. The model probes ran on 2,000 to 10,000 high-variance probes, never on all 428,799. The claim auditor did not re-run the material and chip probes. No probe was re-run after the text changes, which change no data. Since 2026-12-07 the split holds out whole tissue sources in three fixed sets (issue 12, b): 885, 884 and 885 tested samples, the 128 samples of the 10 single-source diagnoses never tested. Since 2026-12-09 the protocol line is dropped (issue 7, b) and age, sex and location are left out (issue 11, e).
 
-**Main points:** Decided 2026-12-07: the split holds out three fixed sets of tissue sources (issue 12, b), as the centre is readable from the profile and models gain from it. Decided 2026-12-09: age, sex and location leave the frame, as their blanks carry the diagnosis across sources (issue 11, e, reversing issue 8, b); the protocol line on test-fold rebalancing is dropped (issue 7, b); the diagnosis family ships as a scoring column after a framework change of its own (issue 2, b1). Nothing is open. Since 2026-12-03 the target is the pathologists' WHO 2016 diagnosis (issue 1, e); the merges and the 19 samples left out are confirmed (issue 9, a, 2026-12-09), the `Outdated` note added (issue 10, 2026-12-04). Before: check each subdividing class against WHO 2021 and merge only those with no outside definition (issue 1)? Add a scoring column for the 0.9 sign-out threshold or for class families (issue 2)? Accept the one check warning (issue 3)? Recheck (2026-12-01, for Andrej): issues 4, 5, 6, 7 and 8 (`Selection Bias` for the reference set, the split's basis now that the source names each centre, keeping the class-tied material, the protocol line on test-fold rebalancing, age, sex and location from the source's table).
+**Main points:** Decided 2026-12-07: the split holds out three fixed sets of tissue sources (issue 12, b), as the centre is readable from the profile and models gain from it. Decided 2026-12-09: age, sex and location leave the frame, as their blanks carry the diagnosis across sources (issue 11, e, reversing issue 8, b); the protocol line on test-fold rebalancing is dropped (issue 7, b); no family column or score, as the source never weighs its class families against the classes (issue 2, a, re-deciding b1). Nothing is open. Since 2026-12-03 the target is the pathologists' WHO 2016 diagnosis (issue 1, e); the merges and the 19 samples left out are confirmed (issue 9, a, 2026-12-09), the `Outdated` note added (issue 10, 2026-12-04). Before: check each subdividing class against WHO 2021 and merge only those with no outside definition (issue 1)? Add a scoring column for the 0.9 sign-out threshold or for class families (issue 2)? Accept the one check warning (issue 3)? Recheck (2026-12-01, for Andrej): issues 4, 5, 6, 7 and 8 (`Selection Bias` for the reference set, the split's basis now that the source names each centre, keeping the class-tied material, the protocol line on test-fold rebalancing, age, sex and location from the source's table).
 
 **Record judgment:** valid since the re-target of 2026-12-03 (issue 1, e): the methylation classes were partly drawn by clustering these profiles (SEL-4), the pathologists' WHO 2016 diagnosis is not; the use case (the integrated diagnosis from one array) is a secondary one, so the fit is approximate. The record now carries `Class-dependent Recording` for the material, which is tied to the class (35 classes have one material only) but measured to give no shortcut (material alone: log loss 4.04 against 4.19 for the class shares).
 
@@ -185,6 +185,37 @@ CC (2026-12-09, Andrej): age, sex and location leave the frame, as on the held-o
    **Andrej (2026-12-09, chat):** all as suggested (b1).
 
    **Resolved (2026-12-09, Andrej):** b1 (the family ships as a scoring column once the framework allows a scoring column that no metric reads, in a framework change of its own). dataset.py: nothing changes; `FAMILY` stays, and the curation notes say it ships after the framework change. Record: decision set, CC line added.
+   **Reversed (2026-12-09):** decision a below drops `FAMILY`; this decision stays as history.
+
+   **Andrej (2026-12-09, chat):** no metric whose weight between the two levels cannot be justified; asked whether the source gives a basis for the metric.
+   **Answer (AI, 2026-12-09):** the source gives no basis for a weight, and our family mapping has none.
+     - Capper et al. 2018 defined eight methylation class families: "The vast majority of cross-validation misclassifications occurred within eight groups of histologically and biologically closely related tumour classes, distinction of which is currently without clinical impact (with the possible exception of choroid plexus tumours)". Scores within a family are summed.
+     - It reports the two levels side by side, never combined: error 4.28% on the classes, "1.14%" for "the clinically relevant groupings"; also multiclass AUC and Brier score.
+     - Our `FAMILY` (17 WHO chapters) is no grouping of the source.
+     - Under the WHO 2016 diagnosis target (issue 1, e) the families map as follows:
+
+       | Source family | Cases | Diagnoses of its cases |
+       |---|---|---|
+       | ATRT | 112 | one |
+       | ENB | 39 | one |
+       | MB, SHH | 136 | one |
+       | MB, G3/G4 | 215 | groups 3 and 4, merged in issue 9 |
+       | GBM | 306 | glioblastoma IDH-wildtype 300, gliosarcoma 6 |
+       | LGG, PA | 176 | pilocytic astrocytoma 156, six small diagnoses 20 |
+       | PLEX | 83 | papilloma 24, atypical papilloma 31, carcinoma 28 |
+       | GLM, IDH | 204 | diffuse and anaplastic astrocytoma IDH-mutant, oligodendroglioma and anaplastic oligodendroglioma, glioblastoma IDH-mutant |
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Note only, drop `FAMILY` | the curation notes cite the source's families, the two error rates and the mapping | log loss on the 74 diagnoses stays; no unsupported mapping | no family-level score from the frame |
+     | b | Score at the source's family level | log loss on the diagnoses collapsed by the eight families | the source's "clinically relevant" level, no weight | merges at scoring the grades and 1p/19q status the target keeps apart, plexus tumours included |
+     | c | Keep b1 | as decided | — | a promise on a framework change, with families of our own |
+
+   * **Recommendation (2026-12-09):** a. **Decision:** a.
+
+   **Andrej (2026-12-09, chat):** yes, go with a and drop FAMILY.
+
+   **Resolved (2026-12-09, Andrej):** a, re-deciding b1. dataset.py: `FAMILY` and its assert removed; the curation note cites the source's eight families, the two error rates and how they map onto the diagnoses. Record: decision set, CC line replaced.
 
 
 3. **Accept the check's warning about stratifying by the 91 classes?**
