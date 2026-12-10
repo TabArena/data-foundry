@@ -39,7 +39,8 @@ N_REPEATS = 10
 
 def recorded_from(release_date: pd.Series, project: pd.Series, issues: pd.DataFrame) -> pd.Series:
     """Per row, the date of its project's first release with any linked issue in the six months before it (any
-    `ISSUE_*` count above 0 over the release's files): the start of issue linking, located without the label."""
+    `ISSUE_*` count above 0 over the release's files): the start of issue linking, located without the label.
+    """
     linked = issues.gt(0).any(axis=1)
     first = release_date.where(linked).groupby(project).min()
     return project.map(first)

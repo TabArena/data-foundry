@@ -267,9 +267,7 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
     # (2026-12-03), which the framework does not have yet: no nominal unit, so the definition does not build until then.
     # `time_of="label"` keeps the application id out of the inputs (curator, 2026-12-03): it dates the application,
     # but a running id only extrapolates.
-    temporal = Temporal(
-        on="time_index", splits=SPLIT_WINDOWS, exclude_test_entities_on="client_key", time_of="label"
-    )
+    temporal = Temporal(on="time_index", splits=SPLIT_WINDOWS, exclude_test_entities_on="client_key", time_of="label")
     accepted_check_warnings = {
         "splits_train_under_half": (
             "The oldest window (ids 2,100,000-2,349,999) trains on 1,377,816 of the 2,850,000 applications, 48.3%, "
@@ -279,7 +277,7 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
         ),
         "task_label_time_gap": (
             "`time_index` is the application id and dates the application, the prediction point, not the moment "
-            "the default became known; it is declared `time_of=\"label\"` only so that it orders and splits the rows "
+            'the default became known; it is declared `time_of="label"` only so that it orders and splits the rows '
             "and is no model input, as a running id that only extrapolates (Andrej, 2026-12-03). The gap of 720,000 "
             "applications (about 6 months) is the default's own delay, which the id cannot show: each window trains "
             "only on loans whose default had time to show (SPLIT-10; review horizon, Andrej, 2026-12-03)."

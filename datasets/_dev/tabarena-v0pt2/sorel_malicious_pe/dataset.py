@@ -419,7 +419,7 @@ class SorelMaliciousPe(AbstractCuratedDataset):
         "dataset_missing_value_sentinel": (
             "the -1 values are signed counts of EMBER's hashing trick (FeatureHasher alternate_sign: user32.dll hashes "
             "to imports_library_hash_030 with sign -1), not a missing code; the same holds for LOCAL_SYMS_STRIPPED in "
-            "header_characteristics_hash_4, the \".\" opening most section names in section_entry_name_hash_03 and "
+            'header_characteristics_hash_4, the "." opening most section names in section_entry_name_hash_03 and '
             "MEM_EXECUTE in section_entry_props_hash_13 (Andrej, 2026-12-04)"
         ),
     }

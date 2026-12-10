@@ -301,7 +301,8 @@ class AegisBronchialAirwayLungCancer(AbstractCuratedDataset):
 
 def _scan_dates(archive: Path) -> dict[str, pd.Timestamp]:
     """The scan day of each CEL file in ``archive`` by its GSM: the `affymetrix-scan-date` of its Command Console
-    header (stored as UTF-16, so read with the zero bytes removed)."""
+    header (stored as UTF-16, so read with the zero bytes removed).
+    """
     dates: dict[str, pd.Timestamp] = {}
     with tarfile.open(archive, "r|") as tar:
         for member in tar:
@@ -319,7 +320,8 @@ def _scan_dates(archive: Path) -> dict[str, pd.Timestamp]:
 
 def _annotated_drops(raw_dir: Path) -> tuple[list[str], list[str]]:
     """From the array annotation: the IDs of the transcript clusters whose type is one of CONTROL_TYPES, and of the
-    other clusters whose probes are exactly the probes of another such cluster with a lower ID (copies)."""
+    other clusters whose probes are exactly the probes of another such cluster with a lower ID (copies).
+    """
     with tempfile.TemporaryDirectory() as tmp:
         with tarfile.open(raw_dir / ANNOTATION) as tar:
             member = tar.getmember(ANNOTATION_DB)
