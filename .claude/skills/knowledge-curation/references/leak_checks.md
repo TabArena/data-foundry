@@ -184,9 +184,14 @@ formats, a derived column that follows another definition, a shifted measurement
 dropped when models recognise them and the route cannot be aligned with the other rows: too few rows of the other class
 went through it to calibrate it. Find them as rows of one class that share the formats the other class rarely has. Then
 score them against the other class out of fold, and score the other class's rows of the same route: when those are
-predicted as the first class, models learn the route, not the target. A route that is a batch of the source (a sequencing centre, run or read length, array type, tissue material) and follows the classes is judged by the shortcut models take from it, measured with a route test (the route's rows of the other classes scored out of fold: are they pulled towards the class the route mostly carries?): with no measured shortcut it is kept with the marker; a shortcut models use is removed (the route's rows dropped, or the class when the route carries all of it); a small shortcut is the curator's call for each dataset, with its measured size in the record. Test: probes 7, 9 and 17. Cases: gallstone_disease
-(dropped), lung_cancer (repaired: one array per specimen from the origin instead of the replicate means; models had
-barely told the averaged rows from the others; later retired on its use case; the arrays ship on as
+predicted as the first class, models learn the route, not the target. A route that is a batch of the source (a
+sequencing centre, run or read length, array type, tissue material) and follows the classes is judged by the shortcut
+models take from it, measured with a route test (the route's rows of the other classes scored out of fold: are they
+pulled towards the class the route mostly carries?): with no measured shortcut it is kept with the marker; a shortcut
+models use is removed (the route's rows dropped, or the class when the route carries all of it); a small shortcut is the
+curator's call for each dataset, with its measured size in the record. Test: probes 7, 9 and 17. Cases:
+gallstone_disease (dropped), lung_cancer (repaired: one array per specimen from the origin instead of the replicate
+means; models had barely told the averaged rows from the others; later retired on its use case; the arrays ship on as
 lung_adenocarcinoma_metastasis).
 
 **LEAK-40 (Should).** Gaps the source filled from neighbouring rows (interpolation, carried values) in a file sorted by
