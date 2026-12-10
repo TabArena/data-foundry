@@ -568,16 +568,16 @@ prediction point (a bronchoscopy, an exit, a discovery). Where the split's order
 a completed study was processed (a laboratory's batch or scan order), the order tests a shift between batches, not
 time: no window's start is a moment a model would be refit, the gap cannot be set in it, and the labels, complete when
 the study's follow-up closed, are the ones a model built on such a cohort would have. Such a split needs no gap; the
-splits comment names the order and when the cohort's follow-up closed. Training only on the rows whose outcome is known by the window's start (a
-delivery, a recorded sale) meets the rule without a further gap. A planning gap the use case has (a forecast made a
-day ahead) is a gap too. A gap that is a data snapshot (the data a refit sees end a gap before the window, for
-extraction, training and roll-out) bounds the labels as well: a training row needs its outcome known by the end of
-training, not only by the window's start (`Temporal(label_known_by="train_end")`; meituan_food_delivery_time's 21:00
-snapshot before each test day). Where the gap breaks SPLIT-14's floor, the gap stays: first try later or fewer windows
-that keep the floor; where none does, the curator's exception for the floor applies (principles.md, Tensions). Every
-dataset's review raises its gap, and where the gap breaks the floor, that choice too. Why: without the gap the newest
-training rows are the fast or already-detected ones, and a model that sees the time as a number is biased. Cases:
-brazilian_ecommerce, sf_permit_time, sorel_malicious_pe, ames_housing, perth_house_prices,
+splits comment names the order and when the cohort's follow-up closed. Training only on the rows whose outcome is known
+by the window's start (a delivery, a recorded sale) meets the rule without a further gap. A planning gap the use case
+has (a forecast made a day ahead) is a gap too. A gap that is a data snapshot (the data a refit sees end a gap before
+the window, for extraction, training and roll-out) bounds the labels as well: a training row needs its outcome known by
+the end of training, not only by the window's start (`Temporal(label_known_by="train_end")`;
+meituan_food_delivery_time's 21:00 snapshot before each test day). Where the gap breaks SPLIT-14's floor, the gap stays:
+first try later or fewer windows that keep the floor; where none does, the curator's exception for the floor applies
+(principles.md, Tensions). Every dataset's review raises its gap, and where the gap breaks the floor, that choice too.
+Why: without the gap the newest training rows are the fast or already-detected ones, and a model that sees the time as a
+number is biased. Cases: brazilian_ecommerce, sf_permit_time, sorel_malicious_pe, ames_housing, perth_house_prices,
 aegis_bronchial_airway_lung_cancer.
 
 **SPLIT-11 (Should).** Train on everything before the window (an expanding train side). The first split is the newest
