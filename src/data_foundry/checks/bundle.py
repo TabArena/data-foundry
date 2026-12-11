@@ -1427,12 +1427,24 @@ def _test_group_findings(ctx: _Ctx, codes: np.ndarray, n_groups: int) -> Iterato
         else []
     )
     low, high = (min(per_fold), max(per_fold)) if per_fold else (None, None)
-    if n_groups < min(GROUP_FLOOR, ctx.n_rows):
+    # The floor counts the groups a score can rest on: those held out in some fold. Groups that train in every
+    # fold (a reference library beside two test specimens) add none.
+    held_out = (
+        len(np.unique(np.concatenate([codes[test] for _r, _f, _train, test in ctx.flat_splits])))
+        if per_fold
+        else n_groups
+    )
+    if held_out < min(GROUP_FLOOR, ctx.n_rows):
         # Below the floor the warning below has nothing useful to add: the split itself is the finding.
+        counted = (
+            f"yields only {n_groups} groups"
+            if held_out == n_groups
+            else f"holds out only {held_out} of its {n_groups} groups in any fold"
+        )
         yield CheckResult(
             "groups_below_floor",
             "error",
-            f"`group_on={ctx.task.group_on!r}` yields only {n_groups} groups, below the floor of {GROUP_FLOOR}: a "
+            f"`group_on={ctx.task.group_on!r}` {counted}, below the floor of {GROUP_FLOOR}: a "
             "held-out score rests on one or two units, so a disagreement between them cannot be read as a "
             "difference between methods rather than as one odd unit.",
             hint="Leave the grouped branch for the random one beside it in the split tree "
