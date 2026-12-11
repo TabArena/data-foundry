@@ -126,6 +126,24 @@ CC (2026-11-08, Lennart): accepted for adding (`Yes`) in the screening review of
 
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (made: the source's split, the reference maps train and both slabs are tested in one fold, scored by rock after the fact, SPLIT-19; the 46-spectrum gypsum and forsterite-albite powder map named after the gabbro moved to training, SPLIT-24/LEAK-17; one reading per band in place of the band minimum, LEAK-13, comb ROC AUC 0.651 to 0.536; the spreadsheet fill-down of qtzalb_train_60s_3000 row 2456 masked, PROV-13/CLEAN-26; a LEAK-9 protocol line and a kept-on-purpose note with the task gamer's gains; fit_reason, metric reason, licence note and counts corrected); of the three gates the panel set, the paper (PDF supplied by Lennart, 2026-11-09) settles two: the slabs were labelled by hand, the CNN only pointing at labels to recheck (Sec. 4.2: "Over 30,000 spectra were manually labeled by the authors over the span of 500 hr and three full passes"; USE-5 holds, both rocks kept), and the reference maps are separate hand samples (Table 1: augite from Trento Province, Italy, muscovite from Ottawa, the gabbro slab from Madagascar; SPLIT-24 and LEAK-17 hold, the maps stay); the record stays `TBD` on the third, the mirror against ODR (PROV-1, PROV-13: three files, L_raw_gabbro50dust_test_015s_9740, L_raw_granite0dust_test_015s_4084_final and qtzalb_train_60s_3000, downloaded by Lennart on 2026-11-09 match the mirror byte for byte, size and sha256, a byte match as for ai4d, so the fill-down is ODR's own and stays masked; still open: L_raw_granite50dust_test_015s_10000, ODR's file list with id 63742, and the licence badge; the paper's Table 1 lists about 130,000 spectra, as the 41 files hold); TODO run (SEL-12): the source's Spec-CNN against tuned LightGBM, CatBoost, RealMLP, logistic regression and TabPFN v3.5 on the shipped split, on GPU via SkyPilot, reported for the clean and dusty slabs, the gabbro and the granite apart (untuned logistic regression 0.934 accuracy on the clean slabs against the CNN's 1.00); disputed: SPLIT-19 (one fold per rock or the source's split, settled for the source's), SPLIT-24 (the hb_ms muscovite block, settled: kept, gated with the augite map), LEAK-13 (settled: one reading per band), SEL-12 (for the curator after the run); for the curator: issue 1 (the last ODR checks), issues 2-3 (answered by the paper, to confirm), issue 4 (SEL-12 after the run), issue 5 (design A, only on request). Priority 3: gap +, use case 0, source +, shape +, risk - (gap: multiclass classification is thin among the accepted definitions; use case: the abstract names the scientist's interpretation and the rover's decision, but the fit is approximate, a lab microscope for a rover instrument, with slab labels that name the grain in the gabbro and the spot in the granite; risk: one source check open (three of four files match ODR) and a spectrum CNN far ahead of untuned tabular models, whose accuracy on the hand labels the CNN helped check is partly self-confirming, and a spectrum CNN far ahead of untuned tabular models).
 
+**Assessment (AI, 2026-12-11):** second round (focused tier: a devil's advocate and a mediator, for Lennart): the rejection stands (`No`, `Too Small`). Two rocks are below the enough-groups check's floor of three held-out units, and the random fallback is barred: logistic regression on 100 principal components scores log loss 0.22-0.25 on the slab rows at random against 0.907 on the gabbro and 1.131 on the granite trained on the library. Five corrections, none of which carries the verdict (Andrej's CC lines and the closed review issues stay as written):
+- C1, the source's test sets (SPLIT-5, PROV-2): the source tests on three sets, the two slabs and an independent RRUFF set (paper Sec. 4.2 and 5.1: quartz, albite, muscovite, forsterite, augite, enstatite, microcline; the Spec-CNN README points to `RRUFF_test`), so the shipped split was not the whole of the source's test. The mirror's 7 slab files hold 46 + 8,906 + 9,740 + 4,084 + 5,571 + 1,373 + 10,000 = 39,720 spectra, exactly the test count of the paper's Table 1, so "a third rock is not available" still holds. The RRUFF test files are not in the mirror, and they are single-phase reference spectra from other instruments, not a third rock; a design with them would be a new candidate record.
+- C2, the Kendall reading (EV-1): the 0.667 of review issue 9 came from one draw of the library. With the full library both rocks rank the four untuned families the same (Kendall 1.0), so the verdict rests on the count of two units, not on a disagreement between them.
+
+  | Family (log loss, lower is better) | Gabbro | Granite |
+  |---|---|---|
+  | logistic regression | 0.907 | 1.131 |
+  | random forest | 1.313 | 1.416 |
+  | LightGBM | 1.995 | 1.531 |
+  | 5-nearest-neighbour | 11.03 | 9.82 |
+
+- C3, the modality evidence (EV-4 Must, SEL-12): the reading "the modality finding stands ... tabular models are competitive at macro-F1 0.990 and 0.988" does not hold, since those are RamanBench's scores on its random split, which EV-4 bars (its carve-out covers only the source's own competition). SEL-12 is open: no tuned run on our split. The source's own Table 3 (weighted F1 on the clean slabs, gabbro / granite) has its CNN at 99.40% / 99.43%, its MLP at 87.35% / 89.00% and its logistic regression at 58.02% / 63.90%; our untuned logistic regression reaches 0.934 accuracy. The modality is no reason for this `No`, and no marker is added for it.
+- C4, the split leaf (SPLIT-34): today's split tree sends two items to EXP.item-count and L-EXP.few-items, where the enough-groups retire clause applies; L-EXP.item (review issue 7) is the old leaf.
+- C5, the cost of retiring: "loses the only mineral Raman task" (review issue 9) no longer holds, since `raman_rruff_mineral_raw` ships in the same PR.
+- The way back: a third slab, from ODR's file list (https://odr.io/MLROD, a browser check) or from the authors; Berlanga's 2026 dissertation (https://escholarship.org/content/qt5k39g59z/qt5k39g59z.pdf), which may extend MLROD; or the source's RRUFF test set as a new candidate record.
+
+The marker stays as Andrej set it: which marker a retirement under the enough-groups check carries (`Too Small` or `Not Representative`; the clause names none) is a rule point for the curator, not a question of this record.
+
 ## Review
 
 **Outcome:** added. The ML Raman Open Dataset (Berlanga, Williams and Temiquel 2022): which mineral sits at a point of a
@@ -182,6 +200,8 @@ and the record says what that cost. Issue 6 holds the warning texts, rewritten f
 stands as the read path, with ODR's file list still worth a browser visit and a longer list making a new record rather
 than changing this one; the slab labels are the authors' own; the augite and muscovite maps are separate specimens;
 and the collection type and time basis are confirmed. Issue 4's run against the source's own model is still owed.
+Second round (2026-12-11, for Lennart): no new issues; the rejection stands; the record is corrected on the RRUFF
+test set, the Kendall reading and the modality evidence.
 
 **Record judgment:** valid. A documented laboratory deposit (the paper with its sample table, an ODR deposit with a
 DOI, the source's code on Zenodo) of measured Raman maps for a named identification task. The screening's open
@@ -668,7 +688,10 @@ for byte (issue 1 for the rest).
    [^r5]: **TP-5** (Must): `Too Small` means a handful of units of a class, per test fold and in total, counted in the unit the task is scored on. **SPLIT-33**: the unit is the group when each has one label, else the scored unit, else the row; a rock carries fifteen labels, so the count falls to the row.
    [^rfloor]: `MIN_TEST_GROUPS` is 20 in `group_checks.py`, which is what `groups_test_groups_few` measures against. For temporal windows the rules say fewer than the target are accepted, "never fewer than 3".
 
-**Review panel:** ship after changes (mediator). Full panel, on the builder's draft (one fold per rock with the other
+**Review panel:** The rejection stands (second-round mediator, 2026-12-11). Second round (focused tier: a devil's
+advocate and a mediator): no new issues; the record is corrected on the source's RRUFF test set, the Kendall
+reading and the modality evidence, and the marker an enough-groups retirement carries is a rule point. First round:
+ship after changes (mediator). Full panel, on the builder's draft (one fold per rock with the other
 rock in training, the band minimum, the 46-spectrum powder map tested with the gabbro): the claim auditor, the column
 auditor, the split auditor, the domain practitioner, the blind reviewer, the task gamer and the precedent checker, then
 the advocate and the critic with one rebuttal each, and the mediator. In rebuttal the advocate conceded the source's
@@ -3050,5 +3073,247 @@ the LEAK-9 protocol line (or A as a recorded SPLIT-19 exception), both side maps
 reading per band, the filled row repaired or masked, the notes (closed set, label semantics by rock, the augite
 question).
 ```
+
+</details>
+
+<details><summary>Second round 2026-12-11: Mediator</summary>
+
+**Mediator ruling: raman_mlrod, second round, focused tier (2026-12-11, for Lennart)**
+
+Read: the devil's advocate's report with its scripts and outputs, the record in full (issues 1-9 and the first panel), and today's rule text: EV-4, SEL-12, TP-5, the marker table in selection.md, and split_tree.md (the enough-groups check, the L-EXP and L-FORCED leaves). One check of my own, the slab test count, is described below.
+
+**Recommendation (judgment record)**
+
+```text
+Verdict: don't ship. The rejection of 2026-12-01 stands.
+Validity:
+- The enough-groups check (split_tree.md, three-group floor, accepted 2026-12-11) fails: two rocks are tested.
+  The random fallback is barred by the check's own retire clause, and the clause cites mlrod as its case.
+- The random split scores far above the grouped one:
+  - DA: logistic regression log loss 0.22-0.25 on slab rows at random, against 0.907 and 1.131 by rock;
+  - record: LightGBM 1.000 at random against 0.905 by rock.
+- SPLIT-1 and SPLIT-29 hold (grouped by rock). USE-5 holds (hand labels, paper Sec. 4.2).
+- PROV-2 holds for the paper's test design: the 7 slab files total 39,720 spectra, the paper's Table 1 test count.
+- SEL-12 is open, not cleared: no tuned run on our split, and RamanBench's scores are barred by EV-4.
+  It is not the reason for the verdict.
+Value: moot. `Too Small` is kept. The retire clause names no marker (cross-dataset point 1).
+Quality: moot.
+Weighed: nothing; the rule decides, not a weighing.
+For the curator: no issue on this record; one rule point (the marker of the enough-groups retirement).
+```
+
+**Rulings on the past decisions**
+
+| # | Decision (who, when) | Ruling | Why |
+|---|---|---|---|
+| 9 | Retire, `No` (Andrej, 2026-12-01) | **stands** | Decided by the rule Lennart accepted, not a weighing. Two rocks are below the three-group floor, and the random fallback is barred (DA reproduced: 0.22-0.25 at random against 0.907/1.131 by rock). Two supporting sentences are wrong and get corrected (C1, C2); neither carries the verdict. |
+| 9m | Marker `Too Small` (Andrej, 2026-12-01) | **stands for now; rule gap** | TP-5 counts the scored unit, which is the row here. The retire clause names no marker. Its sibling leaves split: L-FORCED.too-small gives `Too Small` for too few periods, and L-FORCED.too-risky (which the clause cites) gives `Not Representative`. A rule amendment settles it, so it is a cross-dataset point, not a record issue. |
+| 8 | Modality marker cleared on RamanBench's macro-F1 0.990 / 0.988 (Andrej, 2026-12-01) | **falls in its reason; the outcome stands** | EV-4 (Must) bars scores other benchmarks published. Its carve-out covers only "the source's own competition", which RamanBench is not; the screening had said so. The source's own Table 3 counts under EV-4 and points the other way: CNN 99.40/99.43% weighted F1 on the clean gabbro/granite, MLP 87.35/89.00%, LR 58.02/63.90%. Our untuned LR reaches 0.934 accuracy. So SEL-12 is open. No modality marker is owed either, because a marker names the reason for `No` and the reason is the count. Correction C3. |
+| 4 | `Wrong Domain / Source Modality`, taken without the run, then "ok, A" (both Andrej, 2026-11-27) | superseded by 8 and 9 | The two resolutions contradict each other; the later CC lines give the sequence. Not an issue. |
+| 1 | Mirror as the read path; ODR file list "not a gate" (Andrej, 2026-11-27) | **stands** | My check: the 7 test files hold 46 + 8,906 + 9,740 + 4,084 + 5,571 + 1,373 + 10,000 = 39,720 spectra, exactly the test count of the paper's Table 1 (record, issue 1). So the paper's slab test set is the two slabs and nothing else. Maps on ODR beyond the paper would be a new candidate (issue 1, option D) and do not reopen this record. |
+| 5 | 5 repeats x 2 folds (Andrej, 2026-11-27) | stands (moot) | |
+| 6 | Five warnings accepted (Andrej, 2026-12-01) | moot | The `groups_below_floor` miscount (DA's O2) is already fixed in this PR. |
+| 7 | L-EXP.item, `Timeless` (Andrej, 2026-11-27) | stands; the leaf is out of date | Today's tree sends two items to EXP.item-count → L-EXP.few-items, and the enough-groups retire clause applies there. Correction C4. |
+| 2, 3 | Hand labels, both rocks kept; augite and muscovite maps are separate specimens | stand | DA verified the paper's Sec. 4.2 and Table 1. |
+| u1-u5 | Panel choices: code-15 drop, code-9 repair, powder map trains, one reading per band, `log_loss` | stand (moot) | |
+
+**Rulings on the overlooked findings**
+
+- **The source's RRUFF test set (O1): confirmed, but it changes no decision.**
+  - The paper's Sec. 3 and Sec. 4.2/5.1 do test on "the independent RRUFF Project Raman database spectra" (quartz, albite, muscovite, forsterite, augite, enstatite, microcline), and the Spec-CNN README points to `RRUFF_test`. The shipped split was therefore not the whole of "the source's test" (SPLIT-5).
+  - It is not a third rock. These are single-phase reference spectra measured on other instruments, a different population from "the mineral at a point of a rock". The source's subset ("excellent to poor quality") is not in the mirror, and RRUFF itself already ships as `raman_rruff_mineral_raw`.
+  - The record sentence "a third rock is not available" stays true. "The source's test" needs the correction (C1).
+  - A re-scope with RRUFF test units would be a new candidate, not this record (issue 1's option D logic). Nobody needs to decide that now.
+- **Issue 8's clearance on RamanBench scores against EV-4 (O3):** ruled above (decision 8). Correction C3; cross-dataset point 2.
+- **The marker:** ruled above (9m). Cross-dataset point 1.
+- **The Kendall 0.667 "discordant pair": noise.** With the full library, the devil's advocate's run gives identical rankings on both rocks:
+
+  | Model | Gabbro | Granite |
+  |---|---|---|
+  | logistic regression | 0.907 | 1.131 |
+  | random forest | 1.313 | 1.416 |
+  | LightGBM | 1.995 | 1.531 |
+  | 5-NN | 11.03 | 9.82 |
+
+  That is Kendall 1.0, against the record's 0.667 from one 80% library draw. It does not move the verdict, which rests on the unit count: two agreeing units still cannot show what a third would say. Correction C2.
+- **O4 (ODR holds more than the mirror? Berlanga's 2026 dissertation?):** an open question, not a finding. The 39,720 match closes it for the paper's design; anything beyond it would be a new candidate.
+- **O5 (retiring costs less than issue 9 says):** confirmed. `raman_rruff_mineral_raw` ships in the same PR, so "loses the only mineral Raman task" is out of date. This supports the rejection.
+
+**(1) Record corrections that need no decision**
+
+Written into the record's comments as one dated AI line; Andrej's CC lines and the closed issues stay as written.
+
+- **C1 (SPLIT-5, PROV-2).**
+  - The source tests on three sets: the two slabs and an independent RRUFF set.
+  - The mirror's 7 test files equal the paper's slab test set (39,720 spectra, Table 1), so "no third rock" holds.
+  - The RRUFF test files are not in the mirror. A design with them would be a new candidate record.
+- **C2 (EV-1).** The Kendall 0.667 came from one library draw. With the full library the two rocks rank the four families identically (Kendall 1.0, the devil's advocate's run). The verdict rests on the count of two units, not on that disagreement.
+- **C3 (EV-4 Must, SEL-12).**
+  - Replace the reading "the modality finding stands … tabular competitive at 0.990 / 0.988" with "SEL-12 open: no tuned run on our split".
+  - RamanBench's scores orient only (EV-4).
+  - The source's own Table 3 has its CNN at 99.4% weighted F1 on the clean slabs, against 58-64% for its LR. Our untuned LR reaches 0.934 accuracy.
+  - The modality is not a reason for this `No`, and no marker is added.
+- **C4 (SPLIT-34).** Today's walk ends at EXP.item-count → L-EXP.few-items, and the enough-groups retire clause applies there; L-EXP.item is the old leaf.
+- **C5 (P6 cost).** "Loses the only mineral Raman task" no longer holds: `raman_rruff_mineral_raw` ships in the same PR.
+- **The way back, written in one place:** a third slab from ODR's file list (https://odr.io/MLROD, a browser check) or from the authors, Berlanga's 2026 dissertation, or the RRUFF test set as a new candidate.
+
+**(2) Issues for Lennart**
+
+None. The retirement is the three-group floor and its retire clause applied, which is a rule Lennart accepted, not a weighing. Every wrong statement is either a supporting sentence or a reason that EV-4 bars, and none bears on ship, rows, split or metric. The one real choice, which marker this kind of retirement carries, is a rule question (below).
+
+**(3) Cross-dataset points**
+
+1. **The enough-groups retire clause names no marker** (split_tree.md, "The enough-groups check"; marker table in selection.md). Lennart decides the amendment.
+
+   | Option | Pro | Con |
+   |---|---|---|
+   | (a) `Too Small` (implemented on mlrod) | The cause is a count of units, as in L-FORCED.too-small (too few periods) | TP-5's row reads "units of a class … in the scored unit", so the table row needs an amendment |
+   | (b) `Not Representative` | Matches L-FORCED.too-risky, which the clause cites; no table change | Hides that the cause is a count |
+
+   **Recommendation:** (a). Amend the `Too Small` row to "or fewer than three units to hold out, with no random split that represents the task (the enough-groups check)", and name the marker in the clause.
+2. **Andrej's stance on RamanBench and EV-4.** Andrej wrote (issue 8, 2026-12-01): "We already know from RamanBench evidence that tabular models are a valid solution for Raman spectra". EV-4 (Must, Lennart, 2026-10-15) bars that. I grepped the records and the rules: no other record or rule rests on it. If it is meant to stand as a rule, it needs an amendment of EV-4 (principles.md, consistency case 1). Otherwise C3 is enough.
+3. **The `groups_below_floor` miscount (DA's O2)** is already fixed in this PR (it now counts the groups held out in some fold). Nothing to do for this record.
+4. **A checklist line** (verification.md; the devil's advocate's reflection on O1): "list every test set the source scores, from its text and code, not only from its data tables or the files at hand".
+
+**Agreed facts**
+
+- 125,244 rows: gabbro 18,646, granite 16,211, reference maps 90,387. The DA rebuilt these from the 41 raw files, and they match the record.
+- The 7 slab files total 39,720 spectra, which equals the paper's Table 1 test count. Two slabs, each at two dust levels; the dust levels are the same slab.
+- The paper also tests on an RRUFF set. Those files are not in the mirror.
+- Random against grouped: logistic regression log loss 0.11-0.13 on random 3-fold splits (0.22-0.25 on the slab rows), against 0.907 on the gabbro and 1.131 on the granite trained on the library.
+- The full-library family ranking is identical on both rocks (Kendall 1.0).
+- Source Table 3, weighted F1, clean slabs: CNN 99.40% (gabbro) and 99.43% (granite); MLP 87.35/89.00%; LR 58.02/63.90%. Our untuned LR reaches 0.934 accuracy on the clean slabs.
+
+**Consistency with precedent**
+
+- Nothing ships on two units. `heart_disease` ships at 3 hospitals, `huesken_sirna_efficacy` at 10 test genes, and `parkinsons_biomedical_voice_measurements` was retired at 2-3 units of a class per fold.
+- The enough-groups check names mlrod as its case, so the ruling is consistent by construction.
+- `bacteria_id_raman`'s `Too Small` rests on TP-5 proper (patients per class), not on the group floor, so it is no precedent for the marker question.
+- No other record cites RamanBench scores as SEL-12 evidence.
+- No departure needs a distinguishing fact.
+
+</details>
+
+<details><summary>Second round 2026-12-11: Devil's advocate</summary>
+
+**Devil's advocate: raman_mlrod (focused tier, rejected as `No` / `Too Small`), 2026-12-11**
+
+**What I read and rebuilt.**
+- Read: the record in full (its 9 closed issues and the first panel's reports), the last committed definition (`74e8585a^`, the one-fold version; the 5x2 version was never committed), the rules as they read on the branch, the PR's `groups_below_floor` code, the source paper in full, the Spec-CNN README and notebook, and Sineesh and Kamsali (2026).
+- Rebuilt the frame from the raw files: 125,244 rows (gabbro 18,646, granite 16,211, reference maps 90,387), the same counts as the record.
+
+**Verdict.** The rejection stands on what can be tested today: there are two slabs, and a random split scores far above the split by rock. Two of the statements it rests on do not hold:
+- "No third unit is available" overlooks a third test set in the source's own design.
+- The "one discordant pair" (Kendall 0.667) is noise from which part of the reference library was drawn.
+
+Two other problems sit next to the verdict. Issue 8 cleared the modality marker on evidence that EV-4 bars. And the new floor check does not fire on mlrod, the case it was written for.
+
+**Part 1: overlooked problems, confirmed (most fundamental first)**
+
+**O1. The source tests on three sets, not two. The record says there is "exactly two slabs" and "a third rock is not available" (P4/P5; SPLIT-5, SPLIT-19, PROV-2).**
+- **The paper names the third set.**
+  - Sec. 4.2: "Prior to testing our neural network with the clean gabbro, clean granite, dusty gabbro, dusty granite, and RRUFF test spectra…". The record's issue 2 quotes only the sentence after this one.
+  - Sec. 5.1: the network was also tested on "an independently acquired set of Raman spectra from the RRUFF Project" (quartz, albite, muscovite, forsterite, augite, enstatite, microcline), with "an F1 success score of 96%".
+- **The source's code names it too.** The Spec-CNN README: "The scripts can also be directed to the RRUFF test set files … Point the directory to 'RRUFF_test'".
+- **Nobody in the review or the panel mentions it.** Claim 30 was checked against the notebook's file paths only.
+- **Effect.** The "two units" premise belongs to the mirror's 41 files, not to the source's test design.
+  - RRUFF specimens are independent units. The shipped `raman_rruff_mineral_raw` holds 37 to 115 spectra each for 8 of MLROD's 12 minerals, each mineral from at least 5 specimens.
+  - Not tested: the RRUFF_test files are in neither the mirror nor the Zenodo zip.
+- **Options.**
+  - (a) Keep `No` as written. The record keeps a false statement.
+  - (b) Keep `No`, correct the record, and name the RRUFF test set as the way back.
+  - (c) Re-scope to the source's full test design, once the files are in hand. Cons:
+    - scored per row, the 34,857 slab rows still dominate, so the score rests mostly on two rocks unless it is scored per group;
+    - RRUFF spectra are pure minerals measured on other instruments, a different population;
+    - the same RRUFF spectra are in the shipped `raman_rruff_mineral_raw`.
+- **Recommendation:** (b).
+- **Reflection:** a question nobody asked. The paper arrived after the panel and was read only for issues 2 and 3, and its Table 1 lists only the slabs as test data. SPLIT-5 says "the test mirrors the source's test", but no checklist line asks for every test set the source scores. Proposed line: "list every test set the source scores, from its text and code, not only from its data tables or the files at hand".
+
+**O2. The new `groups_below_floor` check does not fire on mlrod (checks).**
+- Calling `_test_group_findings` on mlrod's shape:
+
+  | Shape | Groups in all | Groups ever tested | Finding |
+  |---|---|---|---|
+  | mlrod (35 reference maps + 2 rocks) | 37 | 2 | `groups_test_groups_few` (an acceptable warning) |
+  | two groups only | 2 | 2 | `groups_below_floor` (error) |
+  | 35 reference maps + 1 rock | 36 | 1 | `groups_test_groups_few` |
+
+- **Cause.** The check counts `n_groups = codes.max() + 1`, which includes groups that train in every fold and are never scored.
+- **Fix.** Count the distinct groups across all test folds together (`len(np.unique(codes[np.concatenate(tests)]))`), and add a test for this shape. It belongs as a follow-up on PR #134's branch, since that PR adds the check.
+- **Reflection:** a missing test. The check was never run against the shape it names.
+
+**O3. Issue 8 cleared `Wrong Domain / Source Modality` on scores that EV-4 bars.** The record still says "The modality finding stands … macro-F1 0.990 and 0.988". Details are under issue 8 below.
+
+**O4. Is the 41-file mirror the whole ODR deposit? (P5, PROV-2; a question, not a finding)**
+- The paper says "MLROD has spectrally passive data as part of its training set" for its "Dusty/Low SNR/Unknown" option. No training map in the mirror carries it; code 15 occurs only in the dusty granite test map.
+- The RRUFF_test files and the abstract's "500,000+" spectra are also unexplained.
+- I could not check. odr.io refused the automated fetch, and so did its archived copies.
+- A person can read these in a browser: the Wayback snapshots of odr.io/MLROD (2025-03-17, 2025-03-18, 2026-10-02) and Berlanga's 2026 dissertation PDF (escholarship qt5k39g59z, snapshot 2026-10-02).
+
+**O5. Retiring costs less than issue 9 says (P6).** This supports the rejection.
+- Issue 9 lists the cost as "loses the only mineral Raman task". But `raman_rruff_mineral_raw` ships in the same PR (verdict ship, 2026-12-04).
+- The dataset was accepted for its row count, but its rows are neighbouring points on two slabs.
+- That dataset was added after issue 9 closed, so this is a later fact, not an error.
+
+**Looked at and found sound**
+- Slab labels set by hand: Sec. 4.2 verified. Issue 2 holds.
+- Reference specimens separate from the slabs: Table 1 localities verified. Issue 3 holds.
+- The counts: reproduced.
+- A random split as the fallback: reproduced. Logistic regression on 100 principal components gives log loss 0.11-0.13 on random 3-fold splits (0.22-0.25 on the slab rows, accuracy about 0.95). Trained on the library and scored by rock, it gives 0.907 on the gabbro and 1.131 on the granite (accuracy 0.771 and 0.789). The rule's retire condition holds.
+- "Nothing ships on two": of the 12 working-copy definitions that accept `groups_test_groups_few`, the fewest units is heart_disease's 3 hospitals.
+- Dust levels as units: same slab, probably the same spots. Not independent.
+- Test maps as units: this fails on consistency, since one specimen's several reference maps are held in one group. Measured anyway: maps inside the granite disagree with each other on the ranking (Kendall 0.333).
+- Licence: a note only.
+
+**Part 2: decisions on trial**
+
+| # | Decision | Who, when | Case against | Recorded | Mine | Verdict | Rule |
+|---|---|---|---|---|---|---|---|
+| 9 | Retire, `No` | Andrej, 2026-12-01 | RRUFF test set; weak Kendall evidence | Kendall 0.667; random 0.072 vs 0.63-1.64 | Kendall **1.0** with the full library (LR < RF < LGBM < kNN on both rocks); random 0.11-0.13 vs 0.907/1.131 | **stands** (correct two statements) | enough-groups check; SPLIT-5 |
+| 9m | Marker `Too Small` | Andrej, 2026-12-01 | TP-5 counts units of a class per fold in rows; the record says it "never fires"; the matching retire leaf names `Not Representative` | "counts the groups" | the marker table ties `Too Small` to TP-5/8/9 only | **weakened** | TP-5; marker table |
+| 8 | Clear the modality marker ("tabular competitive") | Andrej, 2026-12-01 | RamanBench's random-split scores are barred by EV-4; the source's own table disagrees | 0.990 / 0.988 macro-F1 (RamanBench) | a random split takes LR from 0.77-0.79 to 0.95 accuracy on the slab rows; source Table 3 (weighted F1): CNN 99.4%, MLP 87-89%, LR 58-64% | **falls** | EV-4 (Must), SEL-12 |
+| 1 | Mirror as the read path; ODR file list "not a gate" | Andrej, 2026-11-27 | the deferred file list now bears on "no third unit" | 41 files = the deposit | the paper describes files the mirror lacks | **weakened** (the deferral only) | PROV-1/2 |
+| 4 | SEL-12: B then "ok, A", both 2026-11-27 | Andrej | the two resolutions contradict each other | | superseded by 8 and 9 | superseded; a record-hygiene note | |
+| 5 | 5 repeats × 2 folds | Andrej, 2026-11-27 | the repeat varies only the library | granite RF 1.333 / LGBM 1.312 | RF 1.416 / LGBM 1.531 (order flips) | stands (moot) | SPLIT-33 |
+| 2 | Hand labels, both rocks kept | Andrej, 2026-11-27 | | quote | verified | stands | USE-5 |
+| 3 | Augite and muscovite maps are separate specimens | Andrej, 2026-11-27 | | localities | verified | stands | SPLIT-24 |
+| 6 | Five warnings accepted | Andrej, 2026-12-01 | acceptable only because the floor check miscounts | 0 errors | | moot; see O2 | |
+| 7 | L-EXP.item, `Timeless` | Andrej, 2026-11-27 | today's tree adds the item count: two items lead to L-EXP.few-items, then the retire clause | L-EXP.item | | stands (leaf in the record out of date) | SPLIT-34 |
+| u1 | Drop code 15 (4,817 rows) | panel, 2026-11-09 | the paper's passive training data is not in the mirror | "no reference map carries it" | true of the mirror only | question (moot) | USE-5, PROV-2 |
+| u2-u4 | Code-9 repair; powder map trains; one reading per band | panel | | | | stand | PROV-13, SPLIT-24, LEAK-13 |
+| u5 | `log_loss` fallback | panel | the paper gives a reason for weighted F1 | "no deliberate metric" | the paper reports several metrics (accuracy, weighted F1, ROC curves) | stands (gallstone precedent; moot) | MET-4 to MET-6 |
+
+**Issue 9, the retirement: stands, with corrections.**
+- **The case against:** the source has a third test set, and with the full library the two rocks rank the four families identically (Kendall 1.0). The record's discordant pair (RF against LightGBM on the granite, 0.021 apart) reverses with the library draw.
+- **Why it fails:** the rule is a floor on units. Two units agreeing on four very different families (kNN is ten times worse) is weak evidence of resolution, and maps inside one rock disagree. The random fallback is far above the grouped score. The RRUFF route is untested.
+- **Recommendation:** keep `No`. Correct the CC line and issue 9 (the RRUFF test set exists; the Kendall disagreement was library noise), and name the RRUFF route as the way back.
+- **Reflection:** evidence missing. The paper was read only for issues 2 and 3. And the ranking was read from one library draw rather than against the repeat spread the record had itself measured (0.16 on the granite).
+
+**Issue 9, the marker: weakened.**
+- **Options:**
+  - Amend the `Too Small` row to cite the enough-groups check ("or fewer than three units to hold out"). Pro: the cause is a count.
+  - Switch to `Not Representative`, which matches the sibling retire leaf. Pro: no rule change.
+  - Carry both.
+- **Recommendation:** the amendment. Otherwise the decision register files a group-count retirement under TP-5.
+- **Reflection:** a missing rule. The enough-groups check gained a retire clause but names no marker.
+
+**Issue 8, modality cleared: falls.**
+- **EV-4 bars the evidence.** EV-4 (Must) bars scores published by other benchmarks. Its exception covers only "the source's own competition", which RamanBench is not, and the screening had said so.
+- **The random split explains RamanBench's 0.99.** My reproduction shows how much a random split inflates the score here: neighbouring points of one map land on both sides.
+- **The source's own comparison points the other way, and EV-4 counts it.** Its Table 3 (weighted F1 on the clean slabs): CNN 99.4%, LR 58-64%, RF 24-46%. Our untuned LR reaches 0.934 accuracy against the CNN's 1.00.
+- **A third-party benchmark on the honest split agrees.** Sineesh and Kamsali (orientation only): CNNs 78-80% against RF and SVC at 69-71%.
+- **Recommendation:** reword the record to "SEL-12 open; no tuned run". The verdict does not change.
+- **Reflection:** a rule misread, with only the orientation that pointed one way cited. EV-4 could add: "another benchmark's leaderboard is no modality signal".
+
+**Issue 1, the read path: weakened (the deferral only).**
+- The mirror stands as the read path.
+- ODR's file list is now the fact that could reverse the verdict. Make the browser check a named item of the record, and ask the authors for the RRUFF_test files if ODR lacks them.
+
+**For the mediator (open questions)**
+1. Does ODR's MLROD deposit hold the RRUFF_test files, a spectrally passive training map, or more slabs?
+2. Does Berlanga's 2026 dissertation extend MLROD with further slabs?
+3. If the RRUFF_test files exist, would a score per group be acceptable (MET-18), given that a score per row leaves the two slabs dominant?
+
+Sources: [AHED MLROD record](https://ahed.nasa.gov/datasets/f5b6051bfeb18c5a7eaef6504582), [Berlanga dissertation PDF](https://escholarship.org/content/qt5k39g59z/qt5k39g59z.pdf) (refused an automated fetch), [Spec-CNN on Zenodo](https://zenodo.org/record/7036374).
 
 </details>
