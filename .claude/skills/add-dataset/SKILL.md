@@ -48,6 +48,30 @@ You have not seen the data until it is downloaded. Pre-fill structure, never fac
 The markers are enforced: `meta_placeholder_left` (a `TODO` in the metadata, the license included, or a
 `TODO(verify)` in `dataset.py`) is an error, and `dataset build` refuses to save while any remains.
 
+**Data you cannot fetch.** A source that needs a sign-in, an account, a signed agreement, a form or a click no
+script can make is not a dataset you added: no check, probe or panel has run, so nothing about the task is measured.
+Stop at that point and hand it back, whether you noticed it at Step 1 or after a definition was drafted:
+
+* The outcome of the record's `## Review` carries the phrase **`blocked on data`** (``**Outcome:** added as a draft
+  only: ... blocked on data: <what is needed>`` with a draft folder, ``**Outcome:** not added; blocked on data: ...``
+  without one). The phrase puts the record in the page's **Blocked: no data** group, away from the datasets whose
+  numbers are real, and the curator's verdict there is "Fetch the data", "Leave out" or "Discuss"
+  ([review format](../review-added-datasets/references/review_file_format.md)).
+* Its **issue 1 is the fetch**: what is needed in `**Background:**` (the page, the account or form, the files by
+  name, where they go in the warehouse, the release and its date), and an options table against the alternatives
+  (another release that downloads, a sibling source, park as `TBD -> 2nd Tier`, retire as `Not Available (from
+  Paper))`), so the curator can weigh the work against the dataset.
+* **Claim nothing you did not measure.** Say in the outcome that no check, probe or panel ran and how many
+  `TODO(verify)` markers the draft carries; leave the counts, the distributions and the horizon out until the data
+  is in. The later issues say what each needs from the data.
+* **Report it as blocked** in the hand-over, and name it in the `/review-added-datasets --names` line with the rest
+  of the round (below). A batch over a collection also names, in the hand-over, the records of that collection the
+  curator accepted and this round did not add, with one reason each: the queue is invisible otherwise, which is how
+  two accepted Raman datasets waited ten days for a question (the review page's Summary names them too). A dataset
+  that stops here and is not on the round's page is a dataset the curator never sees:
+  `freddie_mac_single_family_lgd` (2026-11-30) drafted 32 `TODO(verify)` markers behind a Clarity sign-in, and the
+  round reported it as added.
+
 ## Step 0: Gather inputs and claim
 
 Read `curation/records/<unique_name>.md`: the front matter and the comments, above all the screening block (the
@@ -261,4 +285,6 @@ and the editor) for a re-check after a small change. Say which tier ran.
 Report: the folder and its outcome in one line; the panel's recommendation and the disputed points; the issues for the
 curator by rank; every `TODO(verify)` left, grouped by method; what could not be checked; next steps with paths filled
 in (`/review-added-datasets`, with `--names` for a batch, `--metric-marks` and `--split-marks` with the same names,
-since their metrics and splits are new, and `--horizon-marks` with the temporal ones).
+since their metrics and splits are new, and `--horizon-marks` with the temporal ones). `--names` holds **every record
+the round touched**, the ones blocked on data and the ones not added among them: a record left out of that list is a
+decision the curator is never asked for.

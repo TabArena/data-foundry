@@ -153,6 +153,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .tag.added { background: var(--ok-soft); color: var(--ok); }
 .tag.noship { background: var(--stop-soft); color: var(--stop); }
 .tag.notadded { background: var(--surface-2); color: var(--ink-2); }
+.tag.blocked { background: var(--change-soft); color: var(--change); }
 .tag.decided { background: var(--surface-2); color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--ink-3); }
 .tag.prio { background: var(--accent-soft); color: var(--accent); }
 .tag.prio.none { background: transparent; color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--rule); }
@@ -524,15 +525,18 @@ details.block > .md { padding: 0 0 1rem 1.5rem; }
   const VERDICTS = {
     standard: [["ship", "Ship"], ["changes", "Ship after changes"], ["dont", "Don't ship"], ["discuss", "Discuss"]],
     notadded: [["dont", "Leave out"], ["ship", "Add it"], ["discuss", "Discuss"]],
+    // Nothing is measured yet: the call is whether the data is worth fetching by hand, not whether to ship.
+    blocked: [["ship", "Fetch the data"], ["dont", "Leave out"], ["discuss", "Discuss"]],
     decided: [["correct", "Triage update correct"], ["discuss", "Discuss"]],
   };
   const VLABEL = { ship: "Ship", changes: "Ship after changes", dont: "Don't ship", discuss: "Discuss" };
   const VLABEL_NA = { ship: "Add it", dont: "Leave out", discuss: "Discuss" };
+  const VLABEL_BL = { ship: "Fetch the data", dont: "Leave out", discuss: "Discuss", changes: "Fetch the data" };
   // A record that already says No: only the triage update is verified (an older "dont" mark counts as correct).
   const VLABEL_DEC = { correct: "Triage update correct", dont: "Triage update correct", discuss: "Discuss", ship: "Ship (overrules triage)", changes: "Ship after changes (overrules triage)" };
-  const REC = { added: "ship", noship: "dont", notadded: "dont", decided: "correct" };
-  const CAT = { added: "To ship", noship: "Rec. not to ship", notadded: "Not added", decided: "Decided: verify" };
-  const labelsFor = (d) => (d.cat === "decided" ? VLABEL_DEC : d.cat === "notadded" ? VLABEL_NA : VLABEL);
+  const REC = { added: "ship", noship: "dont", notadded: "dont", blocked: "ship", decided: "correct" };
+  const CAT = { added: "To ship", noship: "Rec. not to ship", notadded: "Not added", blocked: "Blocked: no data", decided: "Decided: verify" };
+  const labelsFor = (d) => (d.cat === "decided" ? VLABEL_DEC : d.cat === "blocked" ? VLABEL_BL : d.cat === "notadded" ? VLABEL_NA : VLABEL);
   const ITEM_OPTS = [["ok", "As implemented"], ["change", "Change"], ["discuss", "Discuss"]];
   // The mark on the declared metric (stored as `metric: {d, note}` on the record's review document).
   const METRIC_OPTS = [["ok", "As declared"], ["change", "Change"], ["discuss", "Discuss"]];
@@ -796,7 +800,7 @@ details.block > .md { padding: 0 0 1rem 1.5rem; }
 
   /* ---------- rendering: rail ---------- */
   function visible(d) {
-    if (["added", "noship", "notadded", "decided"].includes(ui.filter) && d.cat !== ui.filter) return false;
+    if (["added", "noship", "notadded", "blocked", "decided"].includes(ui.filter) && d.cat !== ui.filter) return false;
     if (ui.hideReviewed && peekRev(d.name).verdict && d.name !== ui.current) return false;
     if (ui.q) {
       const q = ui.q.toLowerCase();
@@ -811,6 +815,7 @@ details.block > .md { padding: 0 0 1rem 1.5rem; }
       ["added", "To ship", n((d) => d.cat === "added")],
       ["noship", "Rec. not to ship", n((d) => d.cat === "noship")],
       ["notadded", "Not added", n((d) => d.cat === "notadded")],
+      ["blocked", "Blocked: no data", n((d) => d.cat === "blocked")],
       ["decided", "Decided: verify", n((d) => d.cat === "decided")],
     ];
     document.getElementById("filters").innerHTML = defs.map(([k, label, c]) =>
@@ -827,6 +832,8 @@ details.block > .md { padding: 0 0 1rem 1.5rem; }
      split marked where the round asks about them, not parked) leaves its priority group for the "To ship" group at the
      end of the list. */
   const readyToShip = (d) => {
+    // A blocked record's "ship" means "fetch the data", so it never joins the group of datasets ready to ship.
+    if (d.cat === "blocked") return false;
     if (verdictOf(d) !== "ship" || parked(d) || d.fields.length || d.items.some((it) => !it.resolved)) return false;
     const c = counts(d);
     return c.done === c.total;
@@ -1141,7 +1148,7 @@ details.block > .md { padding: 0 0 1rem 1.5rem; }
     const c = counts(d);
     const nm = esc(d.name);
     const ro = mode === "readonly" ? " disabled" : "";
-    const opts = d.cat === "decided" ? VERDICTS.decided : d.cat === "notadded" ? VERDICTS.notadded : VERDICTS.standard;
+    const opts = d.cat === "decided" ? VERDICTS.decided : d.cat === "blocked" ? VERDICTS.blocked : d.cat === "notadded" ? VERDICTS.notadded : VERDICTS.standard;
     let h = '<button class="back" data-act="back">← All records</button>';
 
     // 1. The start, as on the task-summary page: eyebrow, name, links, then the run's outcome in two lines.

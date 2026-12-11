@@ -1,5 +1,13 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-06, predict_students_dropout_and_academic_success: the year column states its unit (container rebuilt)
+
+- `Temporal(..., time_unit="years")`: one step of `enrolment_year` is a year, so the horizon and the gap have a
+  calendar, and the info `meta_time_horizon_unit` is gone. The data and the split table are the same as in the build
+  of 2026-11-26; the task metadata gains `time_unit`, which changes the checksum. Built as
+  `01a24b30-39b5-7d74-9c37-5f3ed9ad7211`; `dataset build` 0 errors, 0 warnings, 1 info
+  (`splits_feature_rare_rate_shift`, a check newer than the last build).
+
 ## 2026-12-04, `raman_rruff_mineral_raw` added; `raman_serum_prostate_cancer` built and withdrawn (no container built)
 
 - Added `raman_rruff_mineral_raw`: the mineral species of an unknown specimen from one raw Raman spectrum of the
