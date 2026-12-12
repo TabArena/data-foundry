@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from data_foundry.curation_container import CuratedContainer
 from data_foundry.task._build import scoring_of, source_without_splits, task_info
 from data_foundry.task._data import checked_rows, read_test, read_train, read_train_index
 from data_foundry.task._spec import OuterSplit, Scoring, TaskInfo, plain
@@ -150,7 +151,7 @@ class TrainFrame:
         Raises:
             ValueError: A column the prediction reads is missing.
         """
-        df = df.reset_index(drop=True)
+        df = CuratedContainer._text_categories_as_object(df.reset_index(drop=True))
         missing = sorted(set(self.test_columns()) - set(df.columns))
         if missing:
             raise ValueError(f"the rows to predict have no column(s) {missing}.")

@@ -19,7 +19,13 @@ import pandas as pd
 from pydantic import TypeAdapter
 from uuid6 import uuid7
 
-from data_foundry.curation_container import non_feature_columns, special_features, unit_weight, validation_weight
+from data_foundry.curation_container import (
+    CuratedContainer,
+    non_feature_columns,
+    special_features,
+    unit_weight,
+    validation_weight,
+)
 from data_foundry.metrics import METRICS, metric_optimum
 from data_foundry.row_table import splits_to_row_table
 from data_foundry.sampling import train_positions
@@ -61,7 +67,6 @@ from data_foundry.task._view import _format_1_spec, data_foundry_version
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from data_foundry.curation_container import CuratedContainer
     from data_foundry.schema import SpecialFeature as DeclaredSpecialFeature
 
 _SCHEMA_PROBLEM_TYPES = {short: long for long, short in PROBLEM_TYPES.items()}
@@ -489,7 +494,8 @@ def source_without_splits(
     """The source of a frame that has train rows only: the metadata of :func:`source_from_frame` without outer splits.
 
     Nothing writes such a source: :class:`~data_foundry.task.TrainFrame` reads the task info from it. ``stratified``
-    says whether rows are to be split by class; ``None`` means on a classification target.
+    says whether rows are to be split by class; ``None`` means on a classification target. Text categories are
+    ``object``, as a container holds them, so the frame gives the rows a container of it would give.
     """
     roles, task = _frame_metadata(
         df,
@@ -507,7 +513,7 @@ def source_without_splits(
     return TaskSource(
         name=name,
         uuid=str(uuid7()),
-        dataset=df.reset_index(drop=True),
+        dataset=CuratedContainer._text_categories_as_object(df.reset_index(drop=True)),
         task_metadata=task,
         experiment_metadata=experiment,
         about=about,
@@ -587,7 +593,7 @@ def source_from_frame(  # noqa: PLR0913 - one keyword per part of a task
     return TaskSource(
         name=name,
         uuid=str(uuid7()),
-        dataset=df.reset_index(drop=True),
+        dataset=CuratedContainer._text_categories_as_object(df.reset_index(drop=True)),
         task_metadata=task,
         experiment_metadata=experiment,
         about=about,
