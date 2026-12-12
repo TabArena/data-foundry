@@ -81,6 +81,14 @@ CC (2026-12-12, Andrej): the false positives that no KOI backs are dropped (revi
 
 **Assessment (AI, 2026-12-12):** issue 8 C applied: 4,988 rows (planet candidate 3,600, false positive 1,069, non-transiting 319) on 4,040 stars (2,512 lose all their labelled TCEs), 82 features, 9 grouped splits, every test fold with at least 90 of each class; `dataset check` 0 errors, 0 warnings (the accepted pure-value warning no longer fires and was removed; the label-mismatch one restated: 29 of 648 multi-TCE stars carry two classes). `siblings_within_1pct_period` now flags 470 TCEs (463 false positives, all KOI-backed, 7 planet candidates). 3 star-grouped folds x 3 seeds, log loss with / without the summaries: untuned LightGBM 0.3133 / 0.3731, logistic regression 0.214 / 0.256, depth-3 tree 0.317 / 0.352; the best rule on published Robovetter thresholds 0.463. Task probe (9 of 9 splits): random forest 0.197, linear 0.225, LightGBM 0.285, best single feature 0.585, dummy 0.742; leak probe depth-2/3 tree macro ROC AUC 0.800/0.916 against 0.985, no exact copies; group probe gap 0.000. New issue 9 (three classes or two, now that every false positive is a KOI).
 
+CC (2026-12-12, Andrej): issue 9, three classes, as implemented (A).
+
+CC (2026-12-12, Andrej): the declared metric (`log_loss` on the three class probabilities, the fallback: the source reports threshold metrics without one chosen or a cost per confusion) is checked.
+
+CC (2026-12-12, Andrej): the declared split (grouped by star, `kepid`, 3 folds x 3 repeats; at least 90 TCEs of each class per test fold) is checked.
+
+CC (2026-12-12, Andrej): verdict ship; every review issue is resolved, the definition stays as built (three Autovetter training classes scored by log loss, 4,988 TCEs on 4,040 stars, 82 features, grouped by star, 3 folds x 3 repeats).
+
 ## Review
 
 **Outcome:** added. NASA's Kepler Q1-Q17 DR24 threshold-crossing events with the Autovetter's training labels (NASA
@@ -135,11 +143,12 @@ odd-even statistic and transit count, stellar errors all 0).
 
 Weighed: source +, size +, gap + (no physics and astronomy task accepted), selection - (issue 3).
 
-**Main points:** Keep three classes now that every false positive is a KOI (9, A). Settled 2026-12-12: the false
+**Main points:** Nothing is open. Settled 2026-12-12: three classes kept now that every false positive is a KOI (9, A), the false
 positives with a cross-star twin dropped (5, C), three classes with 319 non-transiting labels (7, A), the 5,109 false
 positives that no KOI backs dropped (8, C); 2026-12-09: row context
 with sibling summaries (2), the pre-mission KIC in place of the stellar block (4), the rule-set non-transiting labels
-dropped (6); 2026-12-01: 1 and 3.
+dropped (6); 2026-12-01: 1 and 3. Signed off 2026-12-12: the declared metric (log loss), the declared split (grouped
+by star, 3 folds x 3 repeats); verdict ship.
 
 **Issues for Andrej:**
 
@@ -1076,6 +1085,13 @@ dropped (6); 2026-12-01: 1 and 3.
    **Notes for the AI:** on B, drop the non-transiting class, set the problem type to binary, decide the metric with
    the curator, rewrite the counts, re-run `dataset check` and the probes. On C, retire the record with the reason and
    remove the folder.
+
+   **Andrej (2026-12-12, ok):** As implemented (A).
+
+   **Resolved (2026-12-12, Andrej):** A, three classes (planet candidate 3,600, false positive 1,069, non-transiting
+   319 on 4,988 rows); `dataset.py` unchanged by this issue. The non-transiting labels are the vetters' own and keep
+   the noise-rejection part of the use case; the overlap with `kepler_koi_disposition` is decided when that record
+   comes up.
 
 **Review panel:** ship after changes (mediator). Tier full: seven evidence agents, the advocate and the critic with one
 rebuttal each, the mediator. Claim audit: 35 claims, 27 hold, 3 refuted (the MES-rule count, "rule regions are harder",
