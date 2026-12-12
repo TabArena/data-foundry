@@ -1,5 +1,31 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-12, the curator's sixth marks on the gap datasets (no container built)
+
+The decided issues are resolved in each record's `## Review`; Kepler issue 8 (the same-period sibling summaries and
+the false positives no KOI backs) stays open with an answer.
+
+- itpa_hmode_confinement_db5 (Andrej, issue 8 G): JET and ASDEX Upgrade are always in training; the other machines
+  are held out one group at a time (ASDEX 431, DIII-D 388, JT-60U 100, PDX 97, JFT-2M 70, PBX-M 59, Alcator C-Mod 45
+  rows, and COMPASS, TCV, TdeV and TFTR pooled as one group of 39): 1 x 8 splits, training on 92.8% to 99.4% of the
+  rows; least squares 0.385 and LightGBM 0.425 RMSE of ln tau. Four warnings accepted with reasons (few test groups,
+  a large group share, rows never tested, splits off the protocol).
+- kepler_dr24_tce_vetting (Andrej, issues 2 c, 4 d, 5 C, 6, 7): the 1,860 non-transiting labels the MES-ratio,
+  RR Lyrae and bootstrap rules set or may have set are dropped (issue 6), and the 2,391 labelled false positives with
+  an ephemeris twin on another star (period within 0.01%, epoch within 2 h; the eclipsing-binary contaminator match)
+  (issue 5); the stellar block is the pre-mission Kepler Input Catalog (follow-up spectroscopy out, issue 4); four
+  sibling summaries over all 20,367 run TCEs replace the star's TCE count (issue 2). 10,097 rows on 6,552 stars
+  (planet candidate 3,600, false positive 6,178, non-transiting 319), 82 features, three classes kept (issue 7);
+  untuned LightGBM log loss 0.1778. `dataset check` 0 errors, 0 warnings.
+- ofsted_school_inspection_outcomes (Andrej; metric, split, ship): signed off as built, verdict ship.
+- slf_avalanche_danger_level (Andrej, issues 1 C, 2 B, 3-5, 6 C): retired as `Time-series (Forecasting)`. With every
+  input taken from the station's row of the day before (the 17:00 issue; 7.2% of rows without one), a tuned model
+  scores macro-F1 0.589 against 0.704 for each station's level of the day before, behind in 9 of 9 windows, and with
+  that level as a feature only ties it. The record is `No`; the definition moves unchanged to
+  `datasets/_maintenance/_out_of_scope/_time_series_forecasting/slf_avalanche_danger_level/` instead of being
+  deleted.
+- swan_sf_solar_flare (Andrej, issue 7; split, ship): shipped as implemented, verdict ship.
+
 ## 2026-12-09, the curator's fifth marks on the gap datasets (no container built)
 
 The decided issues are resolved in each record's `## Review`; the questions in the notes are answered there with
