@@ -39,7 +39,9 @@ and the declared metric is always the one on the original scale.
 
 Every implementation is the fastest well-tested one available: scikit-learn or scipy where they cover the metric,
 otherwise vectorised numpy; each is tested against the reference implementation (``tests/test_v2_metrics.py``; the
-custom metrics against their official code, vendored in ``tests/test_v2_metrics_custom.py``).
+custom metrics against their official code, vendored in ``tests/test_v2_metrics_custom.py``). ``roc_auc`` and
+``log_loss`` are numpy although scikit-learn covers them: a benchmark calls the metric of a task thousands of times on
+the same rows when it selects an ensemble, and scikit-learn validates and encodes its inputs again at every call.
 
 Every metric is stable at its edges (``tests/test_v2_metrics_stability.py`` checks each registered one): any
 prediction a model can make (constant, tied, zero, negative, huge, probabilities of 0 and 1) gets a finite score that
@@ -214,6 +216,30 @@ def _positive_label(y_true: np.ndarray, y_pred: np.ndarray, labels: Any) -> Any:
 # --- the standard metrics -----------------------------------------------------------------------------------------
 
 
+def _binary_auc(truth: np.ndarray, score: np.ndarray, weight: np.ndarray | None = None) -> float:
+    """The area under the ROC curve of 0/1 ``truth`` under ``score``, in one sort.
+
+    It is the weight of the pairs of a positive and a negative row that the score orders right, a tied pair counted
+    half, over the weight of all such pairs; a pair weighs the product of its rows' weights. That is the trapezoid
+    rule over the distinct scores, so the value is the one of ``sklearn.metrics.roc_auc_score`` with
+    ``sample_weight``. NaN when the positive or the negative rows carry no weight.
+    """
+    order = np.argsort(score)
+    score, positive = score[order], truth[order] == 1
+    last = np.flatnonzero(np.concatenate([score[1:] != score[:-1], [True]]))  # the last row of every tied run
+    if weight is None:
+        pos = np.cumsum(positive)[last].astype(float)
+        neg = (last + 1) - pos
+    else:
+        weight = weight[order]
+        pos = np.cumsum(np.where(positive, weight, 0.0))[last]
+        neg = np.cumsum(np.where(positive, 0.0, weight))[last]
+    if pos[-1] <= 0 or neg[-1] <= 0:
+        return float("nan")
+    in_run, negative_in_run = np.diff(pos, prepend=0.0), np.diff(neg, prepend=0.0)
+    return float(np.sum(in_run * (neg - 0.5 * negative_in_run)) / (pos[-1] * neg[-1]))
+
+
 def _roc_auc(y_true, y_pred, *, labels=None, weight=None, **_):
     """ROC AUC, the rows weighted by the optional ``weight`` input (scikit-learn's ``sample_weight``: a pair of a
     positive and a negative row counts with the product of their weights); NaN when the scored rows hold one class.
@@ -224,7 +250,7 @@ def _roc_auc(y_true, y_pred, *, labels=None, weight=None, **_):
     truth = _binary_truth(y_true, labels)
     if truth.min() == truth.max():
         return float("nan")
-    return float(_sklearn_metrics().roc_auc_score(truth, _positive_proba(y_pred), sample_weight=_row_weight(weight)))
+    return _binary_auc(truth, _positive_proba(y_pred), _row_weight(weight))
 
 
 def _average_precision(y_true, y_pred, *, labels=None, **_):
@@ -238,27 +264,45 @@ def _average_precision(y_true, y_pred, *, labels=None, **_):
 def _log_loss(y_true, y_pred, *, labels=None, weight=None, **_):
     """Log loss, the rows weighted by the optional ``weight`` input: ``sum(w * -log p(true class)) / sum(w)``,
     scikit-learn's ``sample_weight``; without one every row weighs 1 (dementia_prediction: each person once).
+
+    The value is the one of ``sklearn.metrics.log_loss``, read from the column of the true class alone: the
+    probability clipped to ``[eps, 1 - eps]`` of float64, the same errors for a probability outside ``[0, 1]`` and
+    for fewer than two classes, and the same warning for rows that do not sum to one. Rows stored in a narrower float
+    are held to the precision of that float: float32 rows miss the float64 tolerance by about 1e-7, which is no fault
+    of the prediction.
     """
     labels = _labels(y_true, labels)
+    if len(labels) < 2:
+        raise ValueError(f"log loss needs at least two classes, got {labels}.")
     proba = _class_proba(y_pred, len(labels))
-    with warnings.catch_warnings():
-        if _sums_to_one_as_given(y_pred, proba):
-            warnings.filterwarnings("ignore", message="The y_prob values do not sum to one", category=UserWarning)
-        return _sklearn_metrics().log_loss(
-            _codes(y_true, labels), proba, labels=list(range(len(labels))), sample_weight=_row_weight(weight)
+    codes = _codes(y_true, labels)
+    weight = _row_weight(weight)
+    if weight is not None and len(weight) != len(codes):
+        raise ValueError(f"{len(weight)} weights for {len(codes)} rows.")
+    if len(proba) != len(codes):
+        raise ValueError(f"{len(proba)} rows of probabilities for {len(codes)} true values.")
+    low, high = proba.min(), proba.max()
+    if high > 1:
+        raise ValueError(f"y_prob contains values greater than 1: {high}")
+    if low < 0:
+        raise ValueError(f"y_prob contains values lower than 0: {low}")
+    if not np.allclose(proba.sum(axis=1), 1.0, **_row_sum_tolerance(y_pred)):
+        warnings.warn(
+            "The y_prob values do not sum to one. Make sure to pass probabilities.", UserWarning, stacklevel=2
         )
+    eps = np.finfo(float).eps
+    of_true_class = np.clip(proba[np.arange(len(codes)), codes], eps, 1 - eps)
+    return float(np.average(-np.log(of_true_class), weights=weight))
 
 
-def _sums_to_one_as_given(y_pred: Any, proba: np.ndarray) -> bool:
-    """Whether probabilities stored in a narrower float than float64 sum to one within the precision of that float.
-
-    The loss is computed in float64 whatever the predictions are stored in, and scikit-learn holds the row sums
-    against the float64 tolerance. float32 rows miss it by about 1e-7, which is no fault of the prediction.
+def _row_sum_tolerance(y_pred: Any) -> dict[str, float]:
+    """How far the sum of a row of probabilities may be from one: scikit-learn's tolerance for float64, and the
+    precision of the float the probabilities are stored in when that is narrower.
     """
     dtype = getattr(y_pred, "dtype", None)
-    if dtype is None or not np.issubdtype(dtype, np.floating) or np.finfo(dtype).eps <= np.finfo(float).eps:
-        return False
-    return bool(np.allclose(proba.sum(axis=1), 1.0, rtol=math.sqrt(np.finfo(dtype).eps), atol=0.0))
+    if dtype is not None and np.issubdtype(dtype, np.floating) and np.finfo(dtype).eps > np.finfo(float).eps:
+        return {"rtol": math.sqrt(np.finfo(dtype).eps), "atol": 0.0}
+    return {"rtol": math.sqrt(np.finfo(float).eps)}
 
 
 def _roc_auc_multiclass(multi_class: str) -> Callable:
@@ -559,7 +603,7 @@ METRICS: dict[str, MetricDef] = {
             "proba",
             _HIGHER,
             _roc_auc,
-            "sklearn.metrics.roc_auc_score",
+            "data_foundry.metrics._binary_auc (the value of sklearn.metrics.roc_auc_score, in one sort)",
             "area under the ROC curve",
             optional_inputs=("weight",),
             row_weight=True,
@@ -587,7 +631,7 @@ METRICS: dict[str, MetricDef] = {
             "proba",
             _LOWER,
             _log_loss,
-            "sklearn.metrics.log_loss",
+            "data_foundry.metrics._log_loss (the value of sklearn.metrics.log_loss, from the column of the true class)",
             "mean of -log p(true class)",
             optional_inputs=("weight",),
             row_weight=True,
