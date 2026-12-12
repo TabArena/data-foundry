@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: alfa_bank_credit_history_default_1m
 container_format: 2
-checksum: v2:7b443f79a27b70c05ae26b466d7daf220c855c6d95157c1a931fb1873f29003e
+checksum: v2:a6d1af5e02fbf819287122f61a4f5598dfbfbf45c4a105481fc292eae3f8917c
 build: null
 build_stale: false
 data:
@@ -22,7 +22,6 @@ task:
   split_regime: temporal_non_iid
   stratify_on: default
   time_on: time_index
-  time_unit: null  # none: an application id has no calendar; this README was built with a placeholder unit until the train sampler for a row order exists (data-foundry #191)
   time_of: label
   group_on: null
   group_labels: null
@@ -85,7 +84,7 @@ splits:
     train: 1000000
     test: 500000
   train_sampling:
-    default: null  # pending the row-order sampler (data-foundry #191): the newest N rows or random rows
+    default: newest_year
     unit: rows
     stratify_on: default
 bundle_checks:
@@ -124,9 +123,9 @@ decisions:
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Binary classification of `default`, scored with `roc_auc` on temporal splits by `time_index` (one step is a day). 2,628,867 rows and 417 features. Source: Other (2022).
+Binary classification of `default`, scored with `roc_auc` on temporal splits by `time_index`. 2,628,867 rows and 417 features. Source: Other (2022).
 
-Not built yet. The current definition gives checksum `v2:7b443f79a27b70c05ae26b466d7daf220c855c6d95157c1a931fb1873f29003e`.
+Not built yet. The current definition gives checksum `v2:a6d1af5e02fbf819287122f61a4f5598dfbfbf45c4a105481fc292eae3f8917c`.
 
 ## In brief
 
@@ -155,6 +154,7 @@ Not built yet. The current definition gives checksum `v2:7b443f79a27b70c05ae26b4
 
 - The curation record, with the triage decision, its sources and the review: [`curation/records/alfa_bank_credit_history_default.md`](../../../../curation/records/alfa_bank_credit_history_default.md)
 - The original source: <https://ods.ai/competitions/dl-fintech-bki>
+- The collection this folder belongs to: [`tabarena-v0pt2/README.md`](../README.md) and [`tabarena-v0pt2/CHANGELOG.md`](../CHANGELOG.md)
 
 ## Rebuild
 
@@ -200,7 +200,6 @@ Only curators run `build`, when the dataset ships.
 | task.split_regime | temporal_non_iid |
 | task.stratify_on | default |
 | task.time_on | time_index |
-| task.time_unit | none (an application id has no calendar; sampler pending, data-foundry #191) |
 | task.time_of | label |
 
 **Metric**
@@ -270,18 +269,18 @@ We start with train_target.csv and the 12 product files train_data/train_data_*.
 - Protocol (LEAK-9, an evaluation channel): a client's later application lists the earlier loan again with its payment record, and its own default follows the earlier one, so a later application of the same client in the shipped frame (in a later test window, or later in the same window) can tell a test application's outcome. Measured on the linked applications (`client_keys`, 6 products or more) of the windows of 500,000 of 2026-12-01 (ids 1,500,000-2,499,999), where 1.4% to 2.2% of the test applications had a later one: the later application's new products add +0.08 to +0.10 ROC AUC to the test application's own counts (untuned LightGBM, grouped by client), and the later application's default flag alone ranks the earlier default at 0.96 to 0.97. No shipped column keys a client (the later-rows probe finds no unit), so a model fit on a split's two sides and given each test row alone cannot read it, and the score is honest. The protocol reads only the fold's training side and each test row's own features; no feature or model step may read other test rows or rows outside the split's two sides.
 - Cut at the release end: the newest 150,000 applications (ids 2,850,000-2,999,999) are dropped. They default at 2.79% (the newest 75,000 at 2.61%, the next 2.97%), below every earlier period of 75,000 (2.99% to 4.15%; leak probe of 2026-12-01 on 40 periods: z -3.2, the newest 600,000 pooled at z -4.3), the mark of labels not yet set (LEAK-24); the source states no horizon and no dates, and released one extraction. A model trained on the applications before 2,500,000 predicts most of the fall (its mean prediction drops from 3.6% to 2.9-3.1%, the observed minus predicted rate -0.2 to -0.5 points, within that of the blocks from 2,620,000 to 2,740,000), so it may be a change of applicants instead; as neither can be shown, the curator took the safe side, which the size of the data affords (2026-12-04, review issue 8, B; second decision). After the cut the newest blocks of 100,000 default at 3.3% to 3.9%, and the leak probe flags no period (2026-12-04: the newest of 40 periods at z -1.2, the newest 8 pooled at z -2.8).
 - Duplicates: the inputs are the counts alone (`time_index` is no input), so 53,699 applications share their counts with another (17,048 profiles, 53,079 of them one-product histories), 12,743 of them in profiles with both labels: natural repeats of coarse codes (LEAK-18), kept; across the split 0.7% to 0.8% of each test window's applications have an exact copy in its training side (0.1% with copies of both labels; leak probe, 2026-12-04). Of the 300 applications with an identical history of 5 or more products (150 pairs), every pair shares its label: the same client's report twice; at 6 products and more they are linked.
-- Row budget: every train side holds 1,377,816 to 1,876,423 applications after the gap and the repeat-client filter, over TabArena v0.2's budget of 1M training rows, so the dataset ships as this `_1m` version. Each test window holds 250,000 applications, under the test budget, so none is sampled; the train sides keep every eligible application, and a benchmark sub-samples them (until 2026-12-01 the definition drew a random 1M of all earlier applications itself, in one random order for all windows; the framework no longer lets a `_1m` version build its own split). The sampler needs what one step of the time column counts, and an application id has no calendar: the curator chose a sampler for an order without a calendar (the newest N rows or random rows, declared on the row order; 2026-12-03), which the framework does not have yet, so the definition imports but does not build until it does. No nominal unit is set, as none is true.
+- Row budget: every train side holds 1,377,816 to 1,876,423 applications after the gap and the repeat-client filter, over TabArena v0.2's budget of 1M training rows, so the dataset ships as this `_1m` version. Each test window holds 250,000 applications, under the test budget, so none is sampled; the train sides keep every eligible application, and a benchmark sub-samples them (until 2026-12-01 the definition drew a random 1M of all earlier applications itself, in one random order for all windows; the framework no longer lets a `_1m` version build its own split). An application id has no calendar, so no time unit is set: the windows count applications (`unit="rows"`), which declares the id an order without a calendar, and the benchmark's default sampler takes the newest 1M applications of each train side (the curator's choice of a sampler for an order without a calendar, 2026-12-03, review issue 5, C). The newest rows beat a random 1M of all earlier ones by +0.0009 to +0.0046 ROC AUC (300k each).
 
 ## Splits
 
-Expanding-window temporal splits: 3 test window(s) of 250000 rows, walking back from the newest data, newest first; train is all earlier data up to a gap of 720000 rows. Each train side keeps no row of an entity of `client_key` that its window tests. The test windows by `time_index`, as listed: 2600000 to 2849999 (250,000 test, 1,876,423 train rows); 2350000 to 2599999 (250,000 test, 1,627,473 train rows); 2100000 to 2349999 (250,000 test, 1,377,816 train rows). Each test window keeps at most 500k of its rows, drawn at random; each train side holds every earlier row, and a benchmark sub-samples it to 1M rows (by default rows drawn at random from the newest year before each window, extended back in time until it holds that many rows, `subsample_train`).
+Expanding-window temporal splits: 3 test window(s) of 250000 rows, walking back from the newest data, newest first; train is all earlier data up to a gap of 720000 rows. Each train side keeps no row of an entity of `client_key` that its window tests. The test windows by `time_index`, as listed: 2600000 to 2849999 (250,000 test, 1,876,423 train rows); 2350000 to 2599999 (250,000 test, 1,627,473 train rows); 2100000 to 2349999 (250,000 test, 1,377,816 train rows). Each test window keeps at most 500k of its rows, drawn at random; each train side holds every earlier row, and a benchmark sub-samples it to 1M rows (by default the newest rows before each window, as the time column is an order without a calendar, `subsample_train`).
 
 A scoring model is refit on the applications so far and used on the next ones (SPLIT-11). The competition trained on 3,000,000 applications and tested on the next 500,000 (ids 3,000,000-3,499,999 in test_target.csv), whose labels are not public, so we cut the labelled applications by their stated order (SPLIT-12, SPLIT-19). The window is a count of applications because the data has no dates; the competition speaks of "M months" of training and "the following K months" of test. From the payment records of products open in two linked reports of one client, 100,000 applications span about 0.7 to 0.85 months, so the 3,000,000 applications cover about two years; the newest 150,000 are dropped (curation_comments, "Cut at the release end").
 Windows of 250,000 applications (about 2 months), the newest three of the 2,850,000 kept (ids 2,100,000-2,849,999), each trained on the applications up to 720,000 before its start (about 6 months; the curator's choice of the horizon, 2026-12-03). The gap follows the label's delay (SPLIT-10): a default shows months after the loan is issued, and among clients who came back the earlier loan's default rate falls from 3.06% at 1-2 months to 0.54% at 6-8 and 0.10% at 9-12 months, as a client whose default shows gets no new loan; so 6 months is about when almost every default of the training loans is known. The gap leaves ids 1,880,000-2,099,999 in no training side and no test window. A gap costs untuned LightGBM 0.002 to 0.007 ROC AUC at equal training size, measured on windows of 500,000: what the immature newest labels add, together with the cost of older data.
 Each training side leaves out the applications linked to an application of the test window (curation_comments, "Repeat clients"; 3,577, 2,527 and 2,184, newest window first): their default flags were most likely not known when the test applications were made (SPLIT-9). No row is filtered by its target. The training sides hold 65.8%, 57.1% and 48.3% of the 2,850,000 applications. The oldest window under SPLIT-14's floor of half is the curator's exception (2026-12-04, review issue 8, B): the cut of the newest 150,000 moved the windows back. Fewer than three windows are not allowed (SPLIT-14), and no later layout exists, as the windows already end at the newest kept application; smaller windows of 200,000 would keep the floor (67.6%, 60.6% and 53.6%) but change the window size decided with the horizon.
 Protocol: each test application is predicted from the training side and its own features only; a later application of the same client, in a later window or later in the same one, may list the test application's loan with its payment record and carry its outcome in its own default (curation_comments, "Protocol"; LEAK-9).
 
-3 repeat(s) x 1 fold(s) with seed 4267; train 1,377,816 to 1,876,423 rows, test 250,000 rows. Prediction horizon: 250000 steps. Gap between train and test: 720000 steps. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows. The time column `time_index` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
+3 repeat(s) x 1 fold(s) with seed 4267; train 1,377,816 to 1,876,423 rows, test 250,000 rows. Prediction horizon: 250000 steps. Gap between train and test: 720000 steps. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest rows before each window (the time column is an order without a calendar), as rows. The time column `time_index` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
 
 A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
@@ -298,9 +297,9 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | 2600000 - 2849999 (application ids) | 250000 | 0.714 | Yes 3.6% (about 9,025) | Yes 3.5% (about 66,425) | 0.555 | enc_loans_credit_type__1 (0.55), pre_since_confirmed__17 (0.19), pre_loans_cred… | 147: pre_since_confirmed__15, pre_pterm__5, pre_pterm__10, ... | nan |
-| 1 | 2350000 - 2599999 (application ids) | 250000 | 0.619 | Yes 3.3% (about 8,175) | Yes 3.5% (about 57,124) | 0.679 | enc_loans_credit_type__1 (0.68), pre_since_confirmed__3 (0.15), pre_since_opene… | 147: pre_since_confirmed__15, pre_pterm__5, pre_fterm__4, ... | nan |
-| 2 | 2100000 - 2349999 (application ids) | 250000 | 0.524 | Yes 3.5% (about 8,638) | Yes 3.6% (about 48,981) | 0.86 | enc_loans_credit_type__1 (0.86), pre_since_confirmed__3 (0.19), pre_since_opene… | 148: pre_since_confirmed__15, pre_pterm__5, pre_fterm__4, ... | nan |
+| 0 | 2600000 - 2849999 | 250000 | 0.714 | Yes 3.6% (about 9,025) | Yes 3.5% (about 66,425) | 0.555 | enc_loans_credit_type__1 (0.55), pre_since_confirmed__17 (0.19), pre_loans_cred… | 147: pre_since_confirmed__15, pre_pterm__5, pre_pterm__10, ... | nan |
+| 1 | 2350000 - 2599999 | 250000 | 0.619 | Yes 3.3% (about 8,175) | Yes 3.5% (about 57,124) | 0.679 | enc_loans_credit_type__1 (0.68), pre_since_confirmed__3 (0.15), pre_since_opene… | 147: pre_since_confirmed__15, pre_pterm__5, pre_fterm__4, ... | nan |
+| 2 | 2100000 - 2349999 | 250000 | 0.524 | Yes 3.5% (about 8,638) | Yes 3.6% (about 48,981) | 0.86 | enc_loans_credit_type__1 (0.86), pre_since_confirmed__3 (0.19), pre_since_opene… | 148: pre_since_confirmed__15, pre_pterm__5, pre_fterm__4, ... | nan |
 
 ## Decisions
 

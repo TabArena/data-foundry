@@ -1,7 +1,14 @@
 # Changelog: TabArena v0.2 working copy
 
-## 2026-12-12, `alfa_bank_credit_history_default_1m`: constant-column warning accepted (no container built)
+## 2026-12-12, `alfa_bank_credit_history_default_1m`: the train sampler for an order without a calendar; constant-column warning accepted (no container built)
 
+- Framework (Andrej, review issue 5, a, implementing C): a numeric time column without `time_unit` whose windows count
+  rows (`TemporalSplits(unit="rows")`) is an order without a calendar. The unit guard accepts it, and the default
+  train sampler (`sample_train_positions`) takes the newest N rows of a train side on a numeric time column without a
+  unit, where it stopped before; the splits comment and the README say so. No change to the container schema; tests
+  for both; definitions.md names the case. A version that forgot its unit on a real time column still stops.
+- The definition builds: a benchmark trains on the newest 1M applications of each train side, the draw every unit gave
+  here (no unit's year holds 1M ids).
 - Accepted warning (Andrej, review issue 8, A): `dataset_constant_column` on `pre_loans3060__4`. Its only non-zero
   application, 2,004,475, lies in ids 1,880,000-2,099,999, which no window trains or tests on, so it leaves the container
   and the column is 0 in every shipped row. The column stays as the organiser encoded it.

@@ -176,7 +176,8 @@ def sample_train_positions(
     * a temporal train side (``time_on``): the newest year, extended back in time until it holds ``n_rows`` rows, and
       a random ``n_rows`` of those (stratified on ``stratify_on``, or whole values of ``whole_values_of``). The year
       is the calendar year before the side's newest row on a date column, and :data:`STEPS_PER_YEAR` steps of
-      ``time_unit`` on a numeric one (52 weekly eras);
+      ``time_unit`` on a numeric one (52 weekly eras). A numeric one without ``time_unit`` is only an order (an id
+      the source numbers by date, no calendar behind it): its newest ``n_rows`` rows;
     * a grouped one (``group_on``): whole groups in a random order, stratified by each group's most frequent class;
     * an IID one: random rows, stratified on ``stratify_on``.
 
@@ -193,9 +194,8 @@ def sample_train_positions(
             recent = positions[times >= times.max() - NEWEST_HISTORY]
         elif time_unit is not None:
             recent = positions[times > times.max() - STEPS_PER_YEAR[time_unit]]
-        else:
-            msg = f"`{time_on}` is no date: the newest year needs what one step of it counts (`time_unit`)."
-            raise ValueError(msg)
+        else:  # a number without a calendar is only an order (an id numbered by date): the newest n_rows rows
+            return _newest(positions, n_rows, times, None if whole_values_of is None else df[whole_values_of])
         if len(recent) < n_rows:  # the year holds fewer: extended back in time to the newest n_rows rows
             return _newest(positions, n_rows, times, None if whole_values_of is None else df[whole_values_of])
         positions = recent

@@ -637,11 +637,21 @@ def _splits_section(result: CurationResult, fm: dict[str, Any]) -> list[str]:
         shape += f" Row budget: {meta.row_budget.describe()}."
         sampling = getattr(meta, "train_sampling", None)
         if sampling is not None:
-            how = (
-                "the newest year before each window, extended back in time until it holds that many rows, at random"
-                if sampling.default == "newest_year"
-                else "at random"
+            task = container.task_metadata
+            times = container.dataset[task.time_on] if task.time_on is not None else None
+            order_only = (
+                times is not None
+                and getattr(task, "time_unit", None) is None
+                and pd.api.types.is_numeric_dtype(times)
+                and not pd.api.types.is_datetime64_any_dtype(times)
             )
+            how = "at random"
+            if sampling.default == "newest_year" and order_only:
+                how = "the newest rows before each window (the time column is an order without a calendar)"
+            elif sampling.default == "newest_year":
+                how = (
+                    "the newest year before each window, extended back in time until it holds that many rows, at random"
+                )
             unit = {"rows": "rows", "groups": "whole groups", "time_values": "whole time values"}[sampling.unit]
             budget = rows_text(meta.row_budget.train)
             shape += (

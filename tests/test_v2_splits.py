@@ -387,8 +387,8 @@ def test_the_default_on_a_numeric_time_takes_its_year_from_the_time_unit() -> No
     assert df["t"].iloc[by_date].min() >= df["t"].max() - pd.DateOffset(years=1)  # the same year by the calendar
     extended = sample_train_positions(df, positions, 2_000, time_on="era", time_unit="weeks")
     assert np.array_equal(extended, positions[-2_000:])  # the year holds fewer: extended back in time
-    with pytest.raises(ValueError, match="needs what one step of it counts"):
-        sample_train_positions(df, positions, 500, time_on="era")
+    order = sample_train_positions(df, positions, 500, time_on="era")  # no unit: only an order, the newest rows
+    assert np.array_equal(order, positions[-500:])
 
 
 def test_the_default_without_time() -> None:

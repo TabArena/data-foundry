@@ -1016,6 +1016,28 @@ def test_a_temporal_version_on_a_numeric_time_declares_what_a_step_counts(tmp_pa
     assert len(subsample_train(container, 0, 0)) == 190
 
 
+def test_a_temporal_version_on_an_order_without_a_calendar_takes_the_newest_rows(
+    tmp_path: Path, warehouse: Path
+) -> None:
+    del warehouse  # a running number with windows counted in rows: no unit, the default takes the newest rows
+    body = (
+        temporal_version_body(windows='TemporalSplits(window=60, unit="rows", n_windows=3)')
+        .replace('pd.Timestamp("2024-01-01") + pd.to_timedelta(df["row_id"] // 20, unit="D")', 'df["row_id"]')
+        .replace(', datetime=["t"]', "")
+    )
+    write_version(tmp_path / "datasets", "toy_ds_0p19k", body, TEMPORAL_BUDGET)
+    ds = get_dataset(tmp_path / "datasets", "toy_ds_0p19k")
+    container = ds.check(write_report=False, verbose=False).container
+    assert container.task_metadata.time_unit is None
+    assert container.experiment_metadata.train_sampling.default == "newest_year"
+    assert "an order without a calendar" in container.experiment_metadata.splits_comment
+    for repeat, folds in container.experiment_metadata.splits.items():
+        train = folds[0][0]
+        kept = subsample_train(container, repeat, 0)
+        assert len(kept) == 190
+        assert kept == sorted(train)[-190:]  # the newest rows of the train side
+
+
 def test_time_unit_needs_a_numeric_time_column(tmp_path: Path, warehouse: Path) -> None:
     del warehouse
     body = temporal_version_body().replace('Temporal(on="t", ', 'Temporal(on="t", time_unit="days", ')
