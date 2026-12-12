@@ -60,6 +60,10 @@ the train side (``text=False`` leaves them out; see ``data_foundry.probes.encode
 datetimes as numbers. Each train side is capped at ``max_rows`` rows: the newest rows for a temporal task (a random
 sample thins the periods next to the test window, the ones a drifting level is learnt from), else random rows; each
 test side at ``max_rows`` random rows (whole groups for a task scored per group). The dummy uses the whole train side.
+A version with a row budget (``_1m``) is probed on the rows the benchmark scores (``inputs.within_row_budget``): each
+train side is the benchmark's default draw (``subsample_train``: the newest year, then a random sample, for a temporal
+task), so the newest-year rule is already applied, and ``max_rows`` draws from it at random (one rule: the probe's cap
+is a random sample of the benchmark's draw); the test sides are the stored ones, and the dummy uses the whole draw.
 The numbers are indicative (untuned models); check a flag against tuned methods before acting on it.
 """
 
@@ -154,10 +158,12 @@ def inner_holdout(train: np.ndarray, groups: np.ndarray | None, times: np.ndarra
 
 
 def cap_train(train: np.ndarray, max_rows: int, times: np.ndarray | None, rng: np.random.Generator) -> np.ndarray:
-    """At most ``max_rows`` positions of a train side, sorted: the newest rows for a temporal task, else at random.
+    """At most ``max_rows`` positions of a train side, sorted: the newest rows for a temporal task (``times``), else
+    at random.
 
     On a drifting temporal task a random sample thins the periods next to the test window, the ones a model learns
-    the current level from; the newest rows keep them whole (mortgage, 2026-10-21).
+    the current level from; the newest rows keep them whole (mortgage, 2026-10-21). A train side that is already a
+    row budget's draw (the newest year) is passed without ``times``: the probe's cap is then a random sample of it.
     """
     if len(train) <= max_rows:
         return train
@@ -205,6 +211,7 @@ def run(  # noqa: C901, PLR0912, PLR0913
     text: bool = True,
     sample_weight: np.ndarray | None = None,
     metric: dict | None = None,
+    random_train_cap: bool = False,
 ) -> dict:
     """Run the probes of the module docstring on one frame and return the numbers and flags.
 
@@ -227,6 +234,8 @@ def run(  # noqa: C901, PLR0912, PLR0913
         text: Encode the text columns (else leave them out).
         sample_weight: The task's training weight, one value per row of ``df`` (never a column of it), or None.
         metric: The task's own metric (see ``data_foundry.probes.scoring``), scored next to the probe's scores, or None.
+        random_train_cap: Cap every train side at random rows, also on a temporal task: its train sides are already a
+            row budget's draw (the newest year and a random sample of it).
     """
     regression = problem_type == "regression"
     group_cols = list(group_cols)
@@ -255,7 +264,7 @@ def run(  # noqa: C901, PLR0912, PLR0913
     pairs = []
     for split_train, split_test in flat[:n_splits]:
         full_train, test = np.asarray(split_train), np.asarray(split_test)
-        train = cap_train(full_train, max_rows, times, rng)
+        train = cap_train(full_train, max_rows, None if random_train_cap else times, rng)
         if len(test) > max_rows and unit == "group":
             chosen = rng.permutation(np.unique(groups[test]))
             sizes = pd.Series(groups[test]).value_counts().reindex(chosen).to_numpy()
@@ -469,6 +478,7 @@ def probe(name: str, root: Path, args: argparse.Namespace) -> dict:
     """
     started = time.time()
     data = inputs.load(name, root, built=args.built).sample_features(inputs.feature_cap(args))
+    budgeted = data.row_sample is not None and data.row_sample.applied
     grouping = data.grouping
     features = set(data.features)
     result = run(
@@ -488,9 +498,11 @@ def probe(name: str, root: Path, args: argparse.Namespace) -> dict:
         text=not args.no_text,
         sample_weight=data.weights,
         metric=data.declared_metric(),
+        random_train_cap=budgeted,
     )
     head = {"name": name, "origin": data.origin, "regime": data.regime, "sample_weight": data.weight_column}
     sample = {"feature_sample": data.feature_sample.as_dict()} if data.feature_sample is not None else {}
+    sample |= inputs.row_sample_fields(data)
     return head | result | sample | {"seconds": round(time.time() - started)}
 
 

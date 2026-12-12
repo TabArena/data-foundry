@@ -354,6 +354,38 @@ def copy_line(what: str, counts: dict) -> str:
     )
 
 
+def exact_copies(
+    X: pd.DataFrame, features: pd.DataFrame, y: pd.Series, splits: list, full_copies: dict[str, tuple] | None
+) -> dict:
+    """Probe 5 (``copy_counts``) on the model inputs ``X`` and, when ``features`` holds string or datetime columns
+    too, on all of them; with ``full_copies`` (a row budget's draw) against the whole train sides instead. Printed.
+    """
+    out: dict = {}
+    whole = " (the whole train sides, past the row budget's draw)" if full_copies is not None else ""
+    if full_copies is not None:
+        out["exact_copies_train_sides"] = "full_train_side"
+        out["exact_copies"] = copy_counts(*full_copies["inputs"])
+    else:
+        out["exact_copies"] = copy_counts(profile_codes(X), y, splits)
+    out["exact_copy_share"] = out["exact_copies"]["matched"]
+    say(copy_line(f"test rows with an exact feature copy in train{whole}", out["exact_copies"]))
+    other = [c for c in features.columns if c not in X.columns]
+    if other:
+        out["exact_copies_all_columns"] = (
+            copy_counts(*full_copies["all"])
+            if full_copies is not None
+            else copy_counts(profile_codes(features), y, splits)
+        )
+        out["exact_copy_share_all_columns"] = out["exact_copies_all_columns"]["matched"]
+        say(
+            copy_line(
+                f"the same, string and datetime columns included ({len(other)} of them)",
+                out["exact_copies_all_columns"],
+            )
+        )
+    return out
+
+
 def run(  # noqa: PLR0913
     df: pd.DataFrame,
     target: str,
@@ -368,6 +400,7 @@ def run(  # noqa: PLR0913
     max_single_features: int = 300,
     n_jobs: int = 8,
     sample_weight: np.ndarray | None = None,
+    full_copies: dict[str, tuple] | None = None,
 ) -> dict:
     """Print the probes of the module docstring for one frame and return their numbers.
 
@@ -385,6 +418,10 @@ def run(  # noqa: PLR0913
         max_single_features: Columns (and missing patterns) fitted one by one; more are screened first.
         n_jobs: Threads per LightGBM model.
         sample_weight: The task's training weight, one value per row of ``df`` (never a column of it), or None.
+        full_copies: For a frame cut to a row budget's draw, the exact-copy check against the whole train sides:
+            ``{"inputs": (profiles, labels, splits), "all": ...}`` over the full frame
+            (``inputs.RowBudgetSample.full_copies``), used in place of the copies within ``df`` and ``splits``.
+            A model that reads past the draw can use a copy anywhere in its train side.
     """
     regression = problem_type == "regression"
     y = df[target]
@@ -454,19 +491,7 @@ def run(  # noqa: PLR0913
             )
     result["without"] = without_strongest(X, list(single.index[:3]), fit)
 
-    result["exact_copies"] = copy_counts(profile_codes(X), y, splits)
-    result["exact_copy_share"] = result["exact_copies"]["matched"]
-    say(copy_line("test rows with an exact feature copy in train", result["exact_copies"]))
-    other = [c for c in features.columns if c not in X.columns]
-    if other:
-        result["exact_copies_all_columns"] = copy_counts(profile_codes(features), y, splits)
-        result["exact_copy_share_all_columns"] = result["exact_copies_all_columns"]["matched"]
-        say(
-            copy_line(
-                f"the same, string and datetime columns included ({len(other)} of them)",
-                result["exact_copies_all_columns"],
-            )
-        )
+    result.update(exact_copies(X, features, y, splits, full_copies))
     tr, te = pairs[0]
     result.update(string_checks(features, X, y, pairs, regression=regression, n_jobs=n_jobs, weight=weight))
 
