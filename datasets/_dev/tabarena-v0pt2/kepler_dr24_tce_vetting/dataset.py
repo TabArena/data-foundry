@@ -191,6 +191,13 @@ RULE_MES_RATIO = 0.5
 RULE_BOOT_FAP = 1e-11
 RULE_RR_LYRAE_WINDOW = (0.5660, 0.5676)
 
+# The ephemeris match to eclipsing-binary contaminators (KSCI-19091 section 6.3) labelled false positive the TCEs whose
+# period and epoch matched a contaminating star's; such a signal shows as twins on several stars of the run. Twins:
+# another TCE of the run on another star with the period within 0.01% and the epoch within 2 hours; families are the
+# connected components. A labelled false positive in a family spanning two or more stars goes.
+TWIN_PERIOD_TOLERANCE = 1e-4
+TWIN_EPOCH_TOLERANCE_DAYS = 2 / 24
+
 # The star's other TCEs of the run, summarised for each TCE over all TCEs of the run, labelled or not.
 SIBLING_COLUMNS = [
     "sibling_nearest_period_log_ratio",
@@ -221,6 +228,38 @@ def _sibling_summaries(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def _twin_family_stars(df: pd.DataFrame) -> pd.Series:
+    """For each TCE, the number of stars in its ephemeris family: TCEs linked when they sit on different stars, their
+    periods agree within 0.01% and their epochs within 2 hours (modulo the period); families are the connected
+    components. 1 for a TCE without a twin on another star.
+    """
+    order = np.argsort(df["tce_period"].to_numpy(), kind="stable")
+    period = df["tce_period"].to_numpy()[order]
+    epoch = df["tce_time0bk"].to_numpy()[order]
+    star = df["kepid"].to_numpy()[order]
+    parent = np.arange(len(order))
+
+    def root(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i in range(len(order)):
+        j = i + 1
+        while j < len(order) and period[j] <= period[i] * (1 + TWIN_PERIOD_TOLERANCE):
+            if star[j] != star[i]:
+                d = (epoch[j] - epoch[i]) % period[i]
+                if min(d, period[i] - d) <= TWIN_EPOCH_TOLERANCE_DAYS:
+                    a, b = root(i), root(j)
+                    if a != b:
+                        parent[a] = b
+            j += 1
+    family = pd.Series([root(i) for i in range(len(order))], index=df.index[order])
+    n_stars = pd.Series(star, index=family.index).groupby(family).transform("nunique")
+    return n_stars.reindex(df.index)
+
+
 def _dr25_bootstrap(tce: pd.DataFrame, dr25: pd.DataFrame) -> pd.Series:
     """The DR25 bootstrap false-alarm rate of the DR25 TCE that matches each DR24 TCE (same star, period within 0.1%,
     epoch within 6 hours); missing where none matches or DR25 did not compute it (-1).
@@ -248,7 +287,7 @@ class KeplerDr24TceVetting(AbstractCuratedDataset):
         row=(
             "One threshold-crossing event of the Q1-Q17 DR24 run (data of 2009-2013): its transit fit, the star's "
             "pre-mission catalogue parameters, the light-curve, centroid and bootstrap statistics and summaries of the "
-            "star's other events; 12,488 labelled events on 7,712 stars."
+            "star's other events; 10,097 labelled events on 6,552 stars."
         ),
         predicted=(
             "The Autovetter's training label: planet candidate, astrophysical false positive or non-transiting "
@@ -273,9 +312,9 @@ class KeplerDr24TceVetting(AbstractCuratedDataset):
         fit="approximate",
         fit_reason=(
             "The features are what the vetters had, with the star's parameters from before the mission, but the "
-            "labels come from earlier, brighter vetting campaigns, part of the false positives from ephemeris "
-            "matches to contaminating stars, only 319 non-transiting labels are left, and most of the Autovetter's "
-            "eclipsing-binary and contamination statistics are not in the table."
+            "labels come from earlier, brighter vetting campaigns, the false positives that a contaminating star "
+            "left on its neighbours are not in the data, only 319 non-transiting labels are left, and most of the "
+            "Autovetter's eclipsing-binary and contamination statistics are not in the table."
         ),
     )
 
@@ -336,15 +375,15 @@ class KeplerDr24TceVetting(AbstractCuratedDataset):
     data_tags = ()
     accepted_check_warnings = {
         "dataset_pure_feature_value": (
-            "`siblings_within_1pct_period` 1 to 3: 6,946 of the 6,953 shipped TCEs with another TCE of the star "
+            "`siblings_within_1pct_period` 1 or more: 5,450 of the 5,457 shipped TCEs with another TCE of the star "
             "within 1% in period are false positives. Two TCEs at one period are an eclipsing binary's primary and "
             "secondary or their residuals, which the vetters call false positives; the summary is computed over all "
             "TCEs of the run, labelled or not, and is the Autovetter's first attribute (curator's decision on the "
             "sibling summaries, 2026-12-09)."
         ),
         "task_group_labels_mismatch": (
-            "The label is per TCE: 103 of the 3,671 stars with two or more shipped TCEs carry two classes. A star's "
-            "TCEs often share one class because an eclipsing binary leaves several TCEs at related periods (6,953 "
+            "The label is per TCE: 86 of the 2,748 stars with two or more shipped TCEs carry two classes. A star's "
+            "TCEs often share one class because an eclipsing binary leaves several TCEs at related periods (5,457 "
             "shipped TCEs have a sibling within 1% in period), and the non-transiting labels left after the "
             "2026-12-09 drop are few (319)."
         ),
@@ -354,7 +393,7 @@ class KeplerDr24TceVetting(AbstractCuratedDataset):
         "RetrospectiveFillIn",
         """
         one pipeline run (Q1-Q17 DR24, Kepler data of May 2009 to May 2013, table of
-        2015-01-15) whose 20,367 events the Autovetter classifies at once, 15,737 with training labels (12,488
+        2015-01-15) whose 20,367 events the Autovetter classifies at once, 15,737 with training labels (10,097
         shipped) and 4,630 without; the table dates no event, and 72% of the unlabelled events sit on stars with no labelled event. Not
         tested: a later run or another mission (DR25, K2, TESS), and the drift from the bright, early-vetted labelled
         events to the faint unlabelled ones. The labels come from two vetting campaigns (Q1-Q12 and Q1-Q16) that the
@@ -391,10 +430,11 @@ class KeplerDr24TceVetting(AbstractCuratedDataset):
         - Target: `av_training_set` renamed `disposition`, with the classes in words. The training set holds 15,737
           TCEs (planet candidate 3,600, astrophysical false positive 9,596, non-transiting phenomenon 2,541); the
           4,630 `UNK` TCEs, which it does not hold, are dropped: they are the events the use case classifies, and
-          carry no label. After the rule-made rows below, 12,488 TCEs on 7,712 stars ship (planet candidate 3,600,
-          astrophysical false positive 8,569, non-transiting phenomenon 319). Figures dated "before the rule-made
+          carry no label. After the rule-made rows below, 10,097 TCEs on 6,552 stars ship (planet candidate 3,600,
+          astrophysical false positive 6,178, non-transiting phenomenon 319). Figures dated "before the rule-made
           drop" were measured on the 15,737, figures dated "before the 2026-12-09 changes" on the 14,348 TCEs after
-          the first drop.
+          the first drop, figures dated "before the twin drop" on the 12,488 TCEs shipped from 2026-12-09 to
+          2026-12-12.
         - How the labels were made (KSCI-19091 section 6): planet candidates and false positives from the
           cumulative KOI table (downloaded 2015-02-13, the Q1-Q12 and Q1-Q16 human vetting by TCERT), matched by
           ephemeris; 135 candidates with radius over 25 Earth radii relabelled false positive; 1,437 TCEs matched to
@@ -423,20 +463,20 @@ class KeplerDr24TceVetting(AbstractCuratedDataset):
           test, albedo and temperature statistics, rolling-band counts, rogue flag).
         - Dropped, `tce_time0` and `tce_time0_err`: the transit epoch in BJD, `tce_time0bk` plus 2,454,833 days
           rounded to 50 distinct values, and its error, a copy of `tce_time0bk_err`.
-        - Proxy missing values (CLEAN-10; counts among the 12,488 shipped TCEs): where the transit fit failed
-          (1,059 TCEs of the run, 407 shipped;
+        - Proxy missing values (CLEAN-10; counts among the 10,097 shipped TCEs): where the transit fit failed
+          (1,059 TCEs of the run, 296 shipped;
           `tce_model_snr` = -1), its SNR, degrees of freedom and chi-square are -1, the SNR-to-MES ratio `tce_rsnrmes`
           is negative (the -1 SNR over the MES), every parameter uncertainty is 0, the odd-even depth statistic
-          `tce_bin_oedp_stat` is 0 and `tce_num_transits` is 0 for 59 of them (0 nowhere else); all become missing,
-          the fitted values stay as reported. The 458 zeros of `tce_bin_oedp_stat` on successful fits stay. The
-          centroid statistics the pipeline did not compute (557 to 745 TCEs per block) carry a value of 0 with an
+          `tce_bin_oedp_stat` is 0 and `tce_num_transits` is 0 for 42 of them (0 nowhere else); all become missing,
+          the fitted values stay as reported. The 338 zeros of `tce_bin_oedp_stat` on successful fits stay. The
+          centroid statistics the pipeline did not compute (365 to 523 TCEs per block) carry a value of 0 with an
           error of -1, and the flux-weighted centroid statistic -1; both become missing. The four bootstrap statistics
-          are -1 for 227 TCEs: missing. Where the weak-secondary test was not computed (`tce_mesmad` = -1 or
-          `tce_minmes` = 0, 95 TCEs), `tce_minmes`, `tce_maxmes`, `tce_rminmes`, `tce_rmesmad` (otherwise
+          are -1 for 162 TCEs: missing. Where the weak-secondary test was not computed (`tce_mesmad` = -1 or
+          `tce_minmes` = 0, 73 TCEs), `tce_minmes`, `tce_maxmes`, `tce_rminmes`, `tce_rmesmad` (otherwise
           negative, MES over -1) and `tce_mesmad` become missing.
         - `tce_quarters` is read as text: a string of 17 zeroes and ones for the quarters whose data reached the
           search (CSV readers drop its leading zeroes as a number), shipped as a category (229 patterns in the
-          run, 158 among the shipped TCEs; 71% hold all 17 quarters).
+          run, 134 among the shipped TCEs; 72% hold all 17 quarters).
         - Dropped, the stellar-parameter provenance codes (`tce_steff_prov`, `tce_slogg_prov`, `tce_smet_prov`,
           `tce_sradius_prov`; KIC, photometry, spectroscopy, asteroseismology, solar default): a star gets a
           spectroscopic or asteroseismic value through follow-up, and follow-up went to the KOI hosts, the outcome the
@@ -447,14 +487,14 @@ class KeplerDr24TceVetting(AbstractCuratedDataset):
           and [Fe/H]), and `tce_prad`, `tce_sma`, `tce_eqt` and their errors (the fit with the catalogue's radius,
           mass and Teff). The run's stellar catalogue adopted spectroscopic, asteroseismic and transit-fit values for
           stars the vetting had made KOIs, before the run but after and because of the vetting the labels come from
-          (LEAK-10): 1,540 shipped TCEs sit on such a star (planet candidate 1,310, false positive 228,
+          (LEAK-10): 1,485 shipped TCEs sit on such a star (planet candidate 1,310, false positive 173,
           non-transiting 2), and the 18 columns tell them from the rest at ROC AUC 0.9998 (within each class 0.999
-          to 1.000; untuned LightGBM, 3 star-grouped folds). In their place the star's Teff, log g, [Fe/H] and radius
-          from the Kepler Input Catalog (Brown et al. 2011), built before launch for target selection (`kic_teff`,
-          `kic_logg`, `kic_feh`, `kic_radius`; missing for the 611 stars the KIC gives no parameters, 1,141 shipped
-          TCEs), and `kic_planet_radius`, the fit's radius ratio `tce_ror` times the KIC radius in Earth radii. They
-          are not the values the run used (the run refit every star: Teff differs by a median 220 K even where its
-          provenance says KIC). The five KIC columns tell a follow-up star at ROC AUC 0.721 (0.566 to 0.606 within a
+          to 1.000; untuned LightGBM, 3 star-grouped folds, on the 1,540 of the 12,488 TCEs before the twin drop).
+          In their place the star's Teff, log g, [Fe/H] and radius from the Kepler Input Catalog (Brown et al.
+          2011), built before launch for target selection (`kic_teff`, `kic_logg`, `kic_feh`, `kic_radius`; missing for the 532 shipped stars the KIC gives no parameters, 931
+          shipped TCEs), and `kic_planet_radius`, the fit's radius ratio `tce_ror` times the KIC radius in Earth
+          radii. They are not the values the run used (the run refit every star: Teff differs by a median 220 K even
+          where its provenance says KIC). In the same runs, the five KIC columns tell a follow-up star at ROC AUC 0.721 (0.566 to 0.606 within a
           class, as the pre-mission Kepler magnitude alone, 0.61 to 0.65: follow-up went to bright stars); all
           shipped columns at 0.941 (within planet candidates 0.920), 0.920 without the KIC columns: the light-curve
           statistics follow the star's brightness and the vetting's choice of targets, not a value the follow-up
@@ -480,14 +520,13 @@ class KeplerDr24TceVetting(AbstractCuratedDataset):
           (1,028) or where it has no DR25 match (541, which cannot be told apart; where both are known the two
           bootstraps disagree on 101 of 616). Together 1,860 of the 2,179 non-transiting TCEs (1,319 in a rule's
           region, 541 without a DR25 match); 319 stay, all with both bootstraps under 1e-11 and outside the MES and RR
-          Lyrae regions; 1,350 stars lose all their labelled TCEs. Smallest class per test fold 85. The eclipsing-binary
-          contaminator match (1,437 false positives in the source, the twins across stars below) is an open question
-          to the curator. The other labels are the vetting team's: TCERT's planet candidates and false positives of
-          the Q1-Q12
-          and Q1-Q16 catalogues (each event looked at by two or more vetters; the Q1-Q16 centroid tests were run by an
+          Lyrae regions; 1,350 stars lose all their labelled TCEs. The eclipsing-binary contaminator match (1,437 false
+          positives in the source) is the fourth rule; its rows go with the twins across stars below. The other
+          labels are the vetting team's: TCERT's planet candidates and false positives of the Q1-Q12 and Q1-Q16
+          catalogues (each event looked at by two or more vetters; the Q1-Q16 centroid tests were run by an
           automatic rule system and audited by vetters where it could not decide), the events TCERT's vetters called
           "not KOIs" in Q1-Q12, and the KOIs TCERT flagged not transit-like.
-        - Selection: the labelled TCEs are the brighter, earlier-vetted ones (median MES 13.1 for the shipped
+        - Selection: the labelled TCEs are the brighter, earlier-vetted ones (median MES 13.3 for the shipped
           TCEs against 9.6 for the 4,630 unlabelled; a classifier tells the labelled from the unlabelled apart at ROC
           AUC 0.898, grouped by star, before the rule-made drop), and the
           Autovetter calls 78% of the unlabelled non-transiting. The test folds stand for the labelled population.
@@ -498,28 +537,37 @@ class KeplerDr24TceVetting(AbstractCuratedDataset):
           3-fold). No class-dependent recording.
         - No exact copies: no two TCEs share their inputs (raw table and curated frame), and no star repeats a
           planet number.
-        - Potential leak, kept on purpose (twins across stars): 3,063 labelled TCEs have a labelled twin on another
-          star (period within 0.01%, epoch within 2 hours), a contaminating star's signal seen on its neighbours; twin
-          labels agree for 99.1% of the pairs against 55.7% expected, and part of them are the ephemeris-match rule.
-          16.2% of the test TCEs have a twin in training, about the share of the unlabelled TCEs the use case
-          classifies (14.3%), and the vetters matched ephemerides across the run, so it stays (splits_comment;
-          figures before the rule-made drop; on the 12,488 TCEs shipped since 2026-12-09, 2,529 have a twin over
-          the run's TCEs and 12.1% of the test TCEs have a twin in training).
+        - Dropped, the false positives with a twin on another star (curator's decision, 2026-12-12: no sample whose
+          label a deterministic rule set). The source labelled false positive the TCEs whose period and epoch matched
+          an eclipsing-binary contaminator, a bright star whose signal leaks onto its neighbours (1,437, KSCI-19091
+          section 6.3), where TCERT had not; TCERT's own Q1-Q16 vetting also marked false positives by ephemeris
+          match. Such a signal shows as twins: TCEs of the run on different stars with the period within 0.01% and
+          the epoch within 2 hours. `_clean` links them over all 20,367 TCEs of the run, before any label filter,
+          into families (connected components), and drops the labelled false positives in a family that spans two or
+          more stars: 2,391 of the 12,488 TCEs shipped from 2026-12-09 (which of them the contaminator rule set and
+          which TCERT set cannot be told apart), and 1,160 stars lose all their labelled TCEs. The twin test finds
+          only contaminators that are themselves TCEs of the run, so contaminated false positives whose source star
+          was not searched stay. 138 shipped TCEs still sit in a family across stars (96 planet candidates, 42
+          non-transiting; their twins are unlabelled or dropped), 16 of them with a shipped twin; 0.1% of the test
+          TCEs have a twin in training (3 star-grouped folds x 3 seeds). Before the drop, 3,063 labelled TCEs had a
+          labelled twin with 99.1% label agreement (before the rule-made drop). Untuned LightGBM, 3 star-grouped
+          folds x 3 seeds: 0.1699 log loss before the drop, 0.1778 after (macro ROC AUC 0.993 and 0.995).
         - Row context and sibling summaries (curator's decision, 2026-12-09): a model reads one TCE at a time
           (`context="none"`), so it cannot count a test star's shipped TCEs against `tce_count_on_star` or
-          `tce_plnt_num` and learn how many went unlabelled or were dropped (2,293 shipped TCEs sit on a star with a
-          TCE we do not ship: 7% planet candidates against 34% on the other stars). What a vetter reads off the
+          `tce_plnt_num` and learn how many went unlabelled or were dropped (2,746 shipped TCEs sit on a star with a
+          TCE we do not ship: 6.5% planet candidates against 46.5% on the other stars). What a vetter reads off the
           star's other TCEs is shipped instead, computed in `_clean` over all 20,367 TCEs of the run, labelled or not,
           before any row is dropped: `sibling_nearest_period_log_ratio` (the log period ratio of the star's TCE
           nearest in period), `sibling_nearest_period_ratio_offset` (that ratio's distance to a whole number, as a
           share of the ratio), `sibling_nearest_mes_ratio` (that TCE's MES over this one's) and
           `siblings_within_1pct_period` (the star's TCEs within 1% in period); the number of the star's other TCEs is
-          `tce_count_on_star` minus one. Missing (0 for the count) on the 3,561 shipped TCEs of single-TCE stars. Two
+          `tce_count_on_star` minus one. Missing (0 for the count) on the 2,763 shipped TCEs of single-TCE stars. Two
           TCEs at one period are an eclipsing binary's primary and secondary or its residuals, which the vetters call
-          false positives: 6,946 of the 6,953 shipped TCEs with a sibling within 1% are false positives (the
-          Autovetter's first attribute is the same comparison). Untuned LightGBM, 3 star-grouped folds x 3 seeds:
-          0.2552 log loss without the summaries, 0.1699 with them (macro ROC AUC 0.993); the unlabelled-sibling count
-          adds nothing over them (0.1697), and dropping `tce_count_on_star` changes nothing (0.1698).
+          false positives: 5,450 of the 5,457 shipped TCEs with a sibling within 1% are false positives (the
+          Autovetter's first attribute is the same comparison; it is not among the label rules of KSCI-19091 section
+          6). Untuned LightGBM, 3 star-grouped folds x 3 seeds: 0.2922 log loss without the summaries, 0.1778 with
+          them (macro ROC AUC 0.972 and 0.995); before the twin drop 0.2552 and 0.1699, the unlabelled-sibling count
+          added nothing over them (0.1697), and dropping `tce_count_on_star` changed nothing (0.1698).
     """
 
     # Task
@@ -541,11 +589,11 @@ class KeplerDr24TceVetting(AbstractCuratedDataset):
         prediction_unit="row",
         context="none",
         definition="""
-            One group is a target star (its Kepler Input Catalog id): 7,712 stars hold the 12,488 shipped TCEs, 4,041 with one and 3,671 with 2 to 8. TCEs of one star share the star's parameters, light curve and pixels, and an eclipsing binary leaves its primary, its secondary and their residuals as several TCEs at related periods, which the Autovetter labels alike (KSCI-19091 section 6.2). 72% of the 4,630 TCEs the Autovetter classified without a label sit on stars with no labelled TCE, so the use case meets new stars. Each TCE is one prediction, made from its own row (`context="none"`): the pipeline has reported every TCE of the star by then, and the row carries their count, its detection order and summaries of the star's other TCEs computed over the whole run, so no model reads the other test rows of a star.
+            One group is a target star (its Kepler Input Catalog id): 6,552 stars hold the 10,097 shipped TCEs, 3,804 with one and 2,748 with 2 to 6. TCEs of one star share the star's parameters, light curve and pixels, and an eclipsing binary leaves its primary, its secondary and their residuals as several TCEs at related periods, which the Autovetter labels alike (KSCI-19091 section 6.2). 72% of the 4,630 TCEs the Autovetter classified without a label sit on stars with no labelled TCE, so the use case meets new stars. Each TCE is one prediction, made from its own row (`context="none"`): the pipeline has reported every TCE of the star by then, and the row carries their count, its detection order and summaries of the star's other TCEs computed over the whole run, so no model reads the other test rows of a star.
         """,
     )
     splits_comment = """
-        The source scores the random forest out-of-bag on random TCEs (KSCI-19091 section 8.1), which leaves the other TCEs of an eclipsing binary in training; Shallue and Vanderburg 2018 split TCEs at random too. Twins across stars stay split as they fall: 3,063 labelled TCEs share their period (within 0.01%) and epoch (within 2 hours) with a labelled TCE on another star, the same contaminating signal, and 16.2% of the test TCEs have a twin in training, against 14.3% of the unlabelled TCEs the use case classifies; holding out whole families of twins gives a log loss of 0.340 against 0.260 (0.616 against 0.219 on the linked TCEs; untuned LightGBM, grouped 3-fold; all figures on the 15,737 labelled TCEs, before the TCEs whose class a rule fixed were dropped). On the 12,488 TCEs shipped since 2026-12-09, with the sibling summaries, 12.1% of the test TCEs have a twin in training, and grouping by star and ephemeris family gives 0.1702 against 0.1699 (untuned LightGBM, 3 star-grouped folds x 3 seeds).
+        The source scores the random forest out-of-bag on random TCEs (KSCI-19091 section 8.1), which leaves the other TCEs of an eclipsing binary in training; Shallue and Vanderburg 2018 split TCEs at random too. Whole stars are held out here. Twins across stars (the same period within 0.01% and epoch within 2 hours on another star, one contaminating signal) crossed the star split: on the 15,737 labelled TCEs, 16.2% of the test TCEs had a twin in training and holding out whole families of twins raised the log loss from 0.260 to 0.340 (untuned LightGBM, grouped 3-fold). Since 2026-12-12 the false positives in a family across stars are dropped (the eclipsing-binary contaminator match set them or may have), so 0.1% of the test TCEs have a twin in training (3 star-grouped folds x 3 seeds) and the star split needs no family grouping.
     """
 
     def _load_raw(self, raw_dir: Path) -> pd.DataFrame:
@@ -565,6 +613,8 @@ class KeplerDr24TceVetting(AbstractCuratedDataset):
         # (labelled or not), so that no feature depends on which TCEs carry a label.
         df["tce_count_on_star"] = df.groupby("kepid")["kepid"].transform("size")
         df = df.join(_sibling_summaries(df))
+        # The ephemeris families across stars, over every TCE of the run (used only to drop rows below).
+        family_stars = _twin_family_stars(df)
 
         # Keep the labelled TCEs; the UNK ones are what the use case classifies and have no label.
         df = df[df["av_training_set"].isin(list(CLASS_LABELS))].copy()
@@ -584,6 +634,11 @@ class KeplerDr24TceVetting(AbstractCuratedDataset):
         boot_rule = (df["boot_fap"] > RULE_BOOT_FAP) | ~(df["boot_fap_dr25"] <= RULE_BOOT_FAP)
         rr_lyrae_rule = df["tce_period"].between(*RULE_RR_LYRAE_WINDOW)
         df = df[~((df["av_training_set"] == "NTP") & (mes_rule | boot_rule | rr_lyrae_rule))].copy()
+
+        # Drop the false positives with a twin on another star: the eclipsing-binary contaminator match set them or
+        # may have set them, and which of them TCERT labelled instead cannot be told apart.
+        cross_star_twin = family_stars.reindex(df.index) >= 2
+        df = df[~((df["av_training_set"] == "AFP") & cross_star_twin)].copy()
 
         # The pre-mission KIC values in place of the run's stellar block, and the planet radius from the fit's
         # radius ratio and the KIC radius.
