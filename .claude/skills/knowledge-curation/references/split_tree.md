@@ -339,14 +339,14 @@ hospital, region, site, laboratory or network column; the enough-groups check)_
 - yes → **Grouped · `UnseenGroup` (groups)** [L-PLACE.groups]. Whole places or groups held out with all their units and
   occasions. Examples: early_learning_predictors, gossis_icu_hospital_mortality, heart_disease.
 - no →
-  **Do the places still fill test sets once the classes that one place holds alone stay in training?** [PLACE.sets]
-  _(data and documentation; the place-set check: the places, or the rows, of classes held by one place alone always
-  train; the other places are grouped into fixed sets of at least 33 scored rows each, and every tested class keeps
+  **Do the places still fill test sets once the classes that one place holds alone stay out of them?** [PLACE.sets]
+  _(data and documentation; the place-set check: the rows of classes held by one place alone are never tested; the
+  other places are grouped into fixed sets of at least 33 scored rows each, and every tested class keeps
   training rows from other places; the fewer places, the fewer sets)_
   - yes → **Grouped · `UnseenGroup` (place sets; a fixed reference trains)** [L-PLACE.sets]. Fixed sets of whole places
-    held out, one split per set; the rows of classes one place holds alone train in every split and are never tested,
-    and the splits comment names them. Examples: cns_tumor_methylation_classification,
-    sarcoma_methylation_classification, treehouse_pediatric_tumor_type.
+    held out, one split per set; the rows of classes one place holds alone are never tested: they train in every split,
+    or sit out the split that holds their place out, and the splits comment names them and says which. Examples:
+    cns_tumor_methylation_classification, sarcoma_methylation_classification, treehouse_pediatric_tumor_type.
   - no: one place or group →
     **Does a unit have several rows, and does the use case meet new units?** [PLACE.units] _(data and documentation;
     the unit check; a panel's units always have several rows, and those of another place are new)_

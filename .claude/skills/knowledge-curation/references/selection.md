@@ -98,10 +98,14 @@ patient already had) is predicted by nobody. A screening task needs positives th
 independent measurement such as a lab test or a scan. When no feature can be dated before the label (one interview, an
 undated record or claims history), the dataset is retired. When the features are dated per row and the source shows
 that, for a group of rows it names, the label may already be known (patients who come back with a recurrence), that
-group is dropped and the rest kept. When the source leaves the label's timing unstated or unverified, this rule does
-not apply: the dataset ships with the gap stated in the approximate fit (USE-8). Cases: cdc_diabetes_health_indicators
-(Lennart, 2026-10-15), stroke_prediction (2026-10-26), wild_type_attr_cardiac_amyloidosis (retired),
-pheochromocytoma_paraganglioma_metastasis (recurrent presentations dropped) (amended 2026-11-29, Lennart).
+group is dropped and the rest kept. In a task that names the type of a specimen from its own measurement (a tumour's
+profile), a later specimen of the same patient (a recurrence, a metastasis) is not such a group by itself, since the
+type is set again on the specimen profiled: it is dropped when the source shows that its label was carried from the
+earlier specimen, or when treatment between the two changes what the features measure. When the source leaves the
+label's timing unstated or unverified, this rule does not apply: the dataset ships with the gap stated in the
+approximate fit (USE-8). Cases: cdc_diabetes_health_indicators (Lennart, 2026-10-15), stroke_prediction (2026-10-26),
+wild_type_attr_cardiac_amyloidosis (retired), pheochromocytoma_paraganglioma_metastasis (recurrent presentations
+dropped) (amended 2026-11-29, Lennart).
 
 ### The original task
 
