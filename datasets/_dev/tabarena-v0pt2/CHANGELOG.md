@@ -21,6 +21,7 @@ false positive is a KOI) is open.
   82 features, three classes kept (issue 7), at least 90 rows of each class per test fold; logistic regression log
   loss 0.214, untuned LightGBM 0.313, the best published Robovetter rule 0.463. `dataset check` 0 errors, 0 warnings.
 - ofsted_school_inspection_outcomes (Andrej; metric, split, ship): signed off as built, verdict ship.
+- pump_it_up_tanzania_water_points (Andrej; ship): verdict ship; the licence stays a release-checklist item.
 - slf_avalanche_danger_level (Andrej, issues 1 C, 2 B, 3-5, 6 C): retired as `Time-series (Forecasting)`. With every
   input taken from the station's row of the day before (the 17:00 issue; 7.2% of rows without one), a tuned model
   scores macro-F1 0.589 against 0.704 for each station's level of the day before, behind in 9 of 9 windows, and with
