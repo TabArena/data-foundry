@@ -15,12 +15,15 @@ from data_foundry.v1 import DatasetMetadata
 from tests.helpers import make_spec
 
 
-def _container(df: pd.DataFrame, grouping: Grouping | None, problem_type: str = "binary_classification"):
-    splits = (
-        grouped_splits(df, n_repeats=1, n_folds=3, group_on="g", group_labels=grouping.labels, stratify_on=None)
-        if grouping is not None
-        else {0: {0: (list(range(len(df) // 2)), list(range(len(df) // 2, len(df))))}}
-    )
+def _container(
+    df: pd.DataFrame, grouping: Grouping | None, problem_type: str = "binary_classification", splits: dict | None = None
+):
+    if splits is None:
+        splits = (
+            grouped_splits(df, n_repeats=1, n_folds=3, group_on="g", group_labels=grouping.labels, stratify_on=None)
+            if grouping is not None
+            else {0: {0: (list(range(len(df) // 2)), list(range(len(df) // 2, len(df))))}}
+        )
     return CuratedContainer(
         dataset=df,
         dataset_metadata=DatasetMetadata(
@@ -98,3 +101,34 @@ def test_iid_tasks_have_no_group_stats() -> None:
     container = _container(df, None)
     assert group_checks.group_stats(container) is None
     assert group_checks.group_findings(None) == []
+
+
+def _container_with_splits(df: pd.DataFrame, splits: dict) -> CuratedContainer:
+    return _container(df, Grouping(on="g", labels="per_sample", definition="x"), splits=splits)
+
+
+def _severities(container: CuratedContainer) -> dict[str, str]:
+    return {r.slug: r.severity for r in run_bundle_checks(container, verbose=False).results}
+
+
+def test_two_groups_are_below_the_floor() -> None:
+    df = _frame(2, 20, clustered=True, label_per_group=False)
+    rows = np.arange(len(df))
+    first = rows[df["g"].to_numpy() == "0"].tolist()
+    second = rows[df["g"].to_numpy() == "1"].tolist()
+    found = _severities(_container_with_splits(df, {0: {0: (first, second), 1: (second, first)}}))
+    assert found["groups_below_floor"] == "error"
+    assert "groups_test_groups_few" not in found
+
+
+def test_groups_that_always_train_do_not_count_toward_the_floor() -> None:
+    """A reference library that trains in every fold beside two held-out specimens (raman_mlrod's shape)."""
+    df = _frame(30, 4, clustered=True, label_per_group=False)
+    group = df["g"].to_numpy()
+    rows = np.arange(len(df))
+    a, b = rows[group == "0"].tolist(), rows[group == "1"].tolist()
+    library = rows[~np.isin(group, ["0", "1"])].tolist()
+    found = _severities(_container_with_splits(df, {0: {0: (library + b, a), 1: (library + a, b)}}))
+    assert found["groups_below_floor"] == "error"
+    usual = _container(df, Grouping(on="g", labels="per_sample", definition="x"))
+    assert "groups_below_floor" not in _severities(usual)

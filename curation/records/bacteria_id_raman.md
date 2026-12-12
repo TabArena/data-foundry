@@ -7,6 +7,7 @@ checked_by:
 suggestion: 'No'
 decision_markers:
 - Too Small
+- Trivial
 tags:
 - AI-Filled (Verify)
 - Many class
@@ -37,6 +38,20 @@ type_adapter_id: curation-record-v1
 
 ## Comments
 
+CC (2026-12-01, Andrej): Review issues 4 and 6 closed, so nothing is open. Issue 6 confirms `Too Small` and adds
+`Trivial`; issue 4 is closed with the dataset. On the second marker: the `solved` flag is earned, a regularised linear model reaching macro ROC AUC 1.000 per patient against a threshold of 0.995 and taking
+93% of the class shares' loss, but the marker's own test asks whether a raw feature or a published rule matches the
+fitted methods and nothing here does, the best single band reaching 0.703; two datasets of comparable saturation ship
+without a marker (R2 0.993 and ROC AUC above 0.99), which the rules cite where they say a near-saturated score alone
+is not a leak. `Trivial` records that the task has no headroom; `Too Small` carries the decision either way.
+CC (2026-12-01, Andrej): Review issue 6 `change` B, done: the shipped split's task probe finished. Scored per patient
+on 30 of the 60 two-fold splits, a regularised linear model reaches log loss 0.138 and macro ROC AUC 1.000 against the
+class shares' 1.975, beating the dummy on 100% of the splits, with the families spread +0.485 (paired SE 0.004). So
+the score is stable and the families separate, which is what the unfinished probe left open. It raises two flags
+instead: `solved`, from the near-perfect macro AUC, and `few_minority`, since the three library-only groups have 0
+patients in every test fold. Neither disturbs the count the `Too Small` verdict rests on, so the confirmation is
+yours to give; the only question I would put back is whether `solved` changes which marker the record carries. The
+folder was restored on disk for the run only and is not in the working copy.
 CC (2026-12-01, Andrej): the `Too Small` verdict is reopened as Review issue 6, at your ask. What reopens it is that the
 shipped split's own task probe never finished, so the two numbers the decision quotes come from one untuned model
 family on the first 20 of the 60 splits. I looked for the three findings the panel made on the datasets that ship and
@@ -127,8 +142,8 @@ issue 4 lost its object when the folder left the working copy.
 [^v4]: **TP-5** triggered, fixed by 2 folds; TP-1 to TP-3 hold on the builder's probe.
 [^v5]: **MET-6** and **MET-8**: the fallback log loss; **MET-17** met by the patient unit; **CLEAN-26** holds.
 
-**Main points:** Issue 6: confirm `Too Small`, or finish the shipped split's task probe first? The count is the
-binding constraint either way.
+**Main points:** Issues 1-6 are settled (`No`, `Too Small` and `Trivial`). Second round (2026-12-11, for Lennart):
+issues 7 and 8 (which markers carry the `No`; the measured grounds written into the record).
 
 **Record judgment:** valid. The record's fields agree with the definition. Two screening statements no longer hold and
 the notes say why: the size check's priority 3 assumed the large 30-isolate framing (the task is the 50-patient one),
@@ -286,6 +301,9 @@ log loss on 2026-10-21). Priority 4 becomes 3 (the fit is approximate).
    warnings are kept here, in the Notes above, for a later round with more patients. Nothing is pending on our
    side; the issue stays open until you mark it.
 
+   **Resolved (2026-12-01, Andrej):** closed with the dataset: "This issue is resolved, since we do not ship."
+   The three warning texts stay in the Notes above for a round with more patients.
+
    [^w1]: definitions.md, the check table: a warning that is correct for the dataset is accepted with its reason; the curator fills `accepted_check_warnings`. The two library warnings would be the first by-design acceptances of their kind, alike for raman_mlrod.
 
 5. **The split tree's Clinical Study branch does not give the shipped split: keep the pooled patient split, or hold out the 2019 cohort?**
@@ -339,12 +357,166 @@ log loss on 2026-10-21). Priority 4 becomes 3 (the fit is approximate).
 
    * **Recommendation:** B, then A unless it surprises you. I should be straight that the new information here is thinner than on `raman_mlrod`: I looked for the three things the recent panels found elsewhere and none of them applies. The grouping key cannot encode the label, because the patients are numbered in a seeded random order within each year and the definition says so; the scored unit was read from the source's cited protocol, the same way the sibling's was, and the two differ only because the sources do; and the preprocessing ladder does not apply, because this spectrum ships `processed` and the rule then registers it as it is. What is left is the unfinished probe. **Decision:** A, B or C?
 
+   **Andrej (2026-12-01, change):** option B, finish the probe on the shipped split, then confirm.
+
+   **Answer (AI, 2026-12-01):** the probe is finished and it does not rescue the dataset; it adds a second reason
+   against it. Run on the shipped 30 of 60 two-fold splits, scored per patient as the definition declares, with
+   the folder restored on disk and kept out of the working copy.
+
+   | Family | Log loss | Macro ROC AUC | Skill against the class shares |
+   |---|---|---|---|
+   | class-share dummy | 1.9747 | 0.500 | 0.000 |
+   | regularised linear | **0.1383** | **1.000** | +0.930 (SD 0.020) |
+   | LightGBM | 0.3227 | 1.000 | +0.837 (SD 0.036) |
+   | random forest | 1.0968 | 0.983 | +0.445 (SD 0.028) |
+   | best single band | 1.7328 | 0.703 | +0.122 (SD 0.039) |
+
+   The best family beats the dummy on 100% of the splits and the families separate widely (linear minus random
+   forest +0.485, paired SE 0.004), so the unstable-score worry the unfinished probe left open does not
+   materialise. What the probe raises instead are two flags: **`solved`**, because a linear model reaches a macro
+   ROC AUC of 1.000 and takes 93% of the dummy's loss, and **`few_minority`**, because the three library-only
+   groups (caspofungin, ceftriaxone, ciprofloxacin) have 0 patients in every test fold, which is issue 3's
+   situation seen from the probe's side.
+
+   Neither flag is a verdict on its own: a flag is a question, and a near-perfect score is checked against tuned
+   methods before anything follows from it. But the finished measurement does not disturb the ground the
+   `Too Small` verdict stood on, which was the count of scored patients, and it adds a second question of the
+   same kind. So the confirmation you asked for is available: nothing here argues for reinstating.
+
+   One thing the probe changes in the record's wording. Issue 2 reported "LightGBM a skill of 0.77 to 0.84" from
+   the first draft's three-fold per-spectrum probe; on the shipped two-fold per-patient splits LightGBM scores
+   +0.837 and the linear model, not LightGBM, is the best family. The per-patient loss shares that carried the
+   verdict (one patient 13% to 34% of a fold's loss, bootstrap SE 0.032 on a mean of 0.120) were already measured
+   on these splits and stand.
+
+   **Decision:** confirm `Too Small`, or does the `solved` flag change which marker it carries?
+
+   **Resolved (2026-12-01, Andrej):** confirmed, and the record carries both markers: "We do not ship due to Too
+   small and Trivial." `Trivial` joins `Too Small`.
+
+   `Trivial` records a saturated task rather than the rule's literal test; what that rests on is below.
+
+   What the measurement supports, for whoever reads the marker later. The `solved` flag is earned: a regularised
+   linear model reaches a macro ROC AUC of 1.000 per patient, above the flag's threshold of 0.995, and takes 93%
+   of the class shares' loss. What the marker's own test asks is a different thing, and it is not met: it asks
+   whether a raw feature or a published rule does as well as the fitted methods, and here the best single band
+   reaches a macro AUC of 0.703 against the linear model's 1.000, so nothing simple matches it. Two datasets sit
+   in the collection at comparable saturation without a marker, at R2 0.993 and ROC AUC above 0.99, and the rules
+   name them where they say a near-saturated score alone is not a leak. `Too Small` carries this decision on its
+   own, so nothing turns on the second marker; it records that the task has no headroom left.
+
    **Notes for the AI:** on B, rebuild the folder from this record's design at the commit before it was removed, run the task probe on the shipped 60 splits at `prediction_unit="group"`, and report the per-family skill and the per-patient loss shares; the folder stays out of the working copy until you decide. On C, restore the folder and set `suggestion` `TBD`, clearing the marker.
 
-   [^bpanel]: `raman_adenine_interlaboratory`: the review's headline, an untuned random forest on raw bands, was level with a predictor that knows only the block, and the task reaches R2 0.601 where the record said 0.281. `raman_ecoli_fermentation`: the dummy quoted was the mean predictor where the metric's is the median, and the split rested on a premise the panel refuted. `raman_fuel_benchtop`: the grouping key is the target's rank.
+   [^bpanel]: `raman_adenine_interlaboratory`: the review's headline, an untuned random forest on raw bands, was level with a predictor that knows only the block, and the task reaches R2 0.601 where the record said 0.281. `raman_ecoli_fermentation`: the dummy quoted was the mean predictor where the metric's is the median, and the split rested on a premise the panel refuted. `raman_fuel_handheld` (then `raman_fuel_benchtop`): the grouping key is the target's rank.
    [^bt5]: **TP-5** (Must): `Too Small` means a handful of units of a class, per test fold and in total, counted in the unit the task is scored on.
 
-**Review panel:** ship after changes (mediator). Tier full: claim auditor, column auditor, split auditor, domain
+7. **Which markers carry the `No`: both, on the grounds measured now, or only one of them?**
+
+   * **Problem:**
+     - On 2026-12-01 `Trivial` was added with a note that its test is not met: no single feature or published rule comes close to the fitted methods (best single band macro ROC AUC 0.703 against 1.000 for a linear model)[^r7tp4].
+     - The marker's definition also covers a task solved perfectly, and this round measured the patient decision as solved: 99.6% of patients get the right treatment group, and on every fold each group's patients score above all others (macro ROC AUC 1.000)[^r7sel].
+     - The record should name the ground the `No` rests on: both markers on measured grounds, `Too Small` alone, `Trivial` alone, or neither.
+   * **Reopens:** issue 6, settled by Andrej on 2026-12-01: `Too Small` confirmed and `Trivial` added ("We do not ship due to Too small and Trivial.").
+   * **Background:**
+     - "Solved" here means that the decision the use case makes (which treatment group) is right for essentially every patient, and that what still separates the best models in log loss is mostly calibration: how confident they are in an answer that is already right. Calibration is measured with a temperature, one number that sharpens or softens all of a model's probabilities, fitted on held-out patients.
+     - The score is in line with the source's own per-patient accuracy (table below), so neither a leak nor a later stage of the decision explains it[^r7tp11]. The source's one unsolved setting, training on the reference library alone (89.0% of patients right), is a way of training, not an earlier moment of the decision, so it gives no harder version of the task to ship[^r7tp6].
+     - Issue 8 restates `Too Small` on the count: 10 patients per group in total and 5 per test fold, exactly where the probe's few-units flag stops firing (it fires below 5).
+   * **Effect on the task:** the ship decision is the same under A, B, C and E, but what the record tells a later curator is not. With `Trivial`, it says that more patients would not rescue the task. With `Too Small` alone, it invites a return with more patients, and the `No` rests on a count close to that of lung_adenocarcinoma_metastasis (15 patients in its small class, 5 per test fold), which was kept.
+   * **Experiments:** per patient on the shipped design, 2 folds x 30 repeats, untuned models on 100 principal components fitted on the library alone (probe numbers, not leaderboard numbers); log loss, lower is better.
+
+     | Measure | Recorded (issue 6, 2026-12-01) | Second round (2026-12-11) | Source |
+     |---|---|---|---|
+     | Best model's log loss | 0.138, regularised linear, 30 of the 60 shipped splits | 0.120, logistic regression C=1, all 60 shipped splits | devil's advocate |
+     | Macro ROC AUC | 1.000 | 1.000 on 60 of 60 folds (logistic, LDA) and 20 of 20 (LightGBM) | devil's advocate |
+     | Patients named right | not measured | 99.6%, all 25 right on 56 of 60 folds | devil's advocate |
+     | Patients ever wrong, linear models | not measured | 3 of 50 | devil's advocate |
+     | Best single band, macro ROC AUC | 0.703 | not re-run | issue 6 |
+     | Patients named right at the source | not cited | 99.0% (2018), 99.7% (2019) | Ho et al. 2019, Results |
+     | Gap, LDA minus logistic C=1 | not measured | +0.063, SE over patients 0.019 (3.4 SE) | devil's advocate |
+
+     - The last row is the case against "solved": the log loss still separates the two best linear models beyond the noise of 50 patients.
+     - The log loss left after a temperature, 60 folds for the linear models and 20 for LightGBM. The devil's advocate fitted the temperature on the labels of the fold it scored, which gives an upper bound; the mediator fitted it on the other fold of the same repeat (other patients), as a participant could:
+
+     | Model | Raw | Temperature from the other fold | Share removed | Folds improved | Temperature from the scored fold (upper bound) |
+     |---|---|---|---|---|---|
+     | Logistic regression, C=1 | 0.120 | 0.024 | 80% | 58 of 60 | 0.005 |
+     | LDA, shrinkage | 0.186 | 0.136 | 27% | 57 of 60 | 0.017 |
+     | Logistic regression, C=0.01 | 0.216 | 0.310 | -43% (worse) | 31 of 60 | 0.041 |
+     | LightGBM | 0.131 | 0.635 | -386% (worse) | 10 of 20 | 0.053 |
+
+     - For the best model the leftover loss is mostly calibration. For two of the four, sharpening backfires on the few patients they get confidently wrong, so the order of the top models turns on 2-3 hard patients: saturation and a small count at once.
+   * **Consistency:**
+     - thyroid_discordant: Lennart removed a `Trivial` marker on 2026-10-22 once the test refuted it (best feature ROC AUC 0.822 against 0.974 for a random forest)[^r7thy]. That conflicts with A; B sets this case apart with a measured solved decision.
+     - diamonds and splice ship at solved-level scores without a marker, but there the leftover error is in the prediction itself on large data; here the decision is right for 47 of 50 patients every time and only its confidence differs.
+     - For C: parkinsons_biomedical_voice_measurements was retired at 8 people of a class in total (2-3 per test fold), and lung_adenocarcinoma_metastasis was kept at 15 in total (5 per test fold) with headroom (ROC AUC 0.878). This dataset sits between them at 10 and 5, with all five groups at that count where those two had one small class; lung ranks only gaps of about 0.08, this one about 0.06[^r7tp5].
+   * **Panel:** only a devil's advocate and a mediator ran (no fresh panel, no debate). The devil's advocate found `Trivial` weakened as recorded but holding in substance on the solved ground, and recommends B with an amendment of the rule; the mediator reopened it and recommends B. The devil's advocate also weighed dropping `Too Small` (the count meets the probe's 5 per fold) and advised against it; nobody argues for D.
+   * **Reflection:** a rule misled. The test and the marker's definition disagree on what `Trivial` covers, and the readings for the `solved` flag have none for a task that is easy at the field's level, so the curator saw a rule that did not fit and wrote around it.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep both markers as recorded (implemented) | nothing changes; `Trivial` keeps the reason "rather than the rule's literal test" | no work | the stated reason departs from a required rule without proposing to amend it[^r7ev] |
+     | B | Keep both, `Trivial` restated on the solved decision | a dated comment grounds `Trivial` on the solved decision with this round's numbers; the rules' list of decided cases gets a row; a solved clause for the marker's test is drafted in the rules for you to confirm separately | marker and evidence agree; records that more patients would not help | "perfectly" read as perfect ranking, not perfect accuracy; until the test is amended the two rule texts still disagree |
+     | C | Drop `Trivial`, `Too Small` alone | `Trivial` leaves the markers; `Too Small` restated on the count (issue 8) | follows the test as written; follows thyroid_discordant | the `No` rests on 10 per class against lung's kept 15, near the line; the saturation goes unrecorded |
+     | D | Reinstate at 2 folds | the folder comes back from git history as `TBD`, both markers cleared | lung_adenocarcinoma_metastasis was kept at 5 per test fold; read literally, the rule that keeps a dataset whose methods spread keeps this one (+0.485 between families, untuned)[^r7tp3] | the decision is solved for every linear model; a leaderboard would turn on 2-3 patients |
+     | E | Drop `Too Small`, `Trivial` alone | `Too Small` leaves the markers; `Trivial` restated as in B | every group has 5 patients per test fold, where the few-units flag stops firing, and a fold holds 25[^r7tp8]; lung_adenocarcinoma_metastasis was kept at 5 per fold and ranks coarser gaps (0.08 against 0.06 here) | 50 patients still rank only gaps of about 0.06; the `No` then rests on one marker whose own test is not met |
+
+   * **Recommendation:** B: the `No` rests on two facts, each near its line alone and decisive together, and B records both on measured grounds. **Decision:** A, B, C, D or E?
+
+   **Notes for the AI:**
+   - B: issue 6 is closed and is not reworded. Add through the store API (after issue 8's CC 2, whose numbers this line points to): "CC (<date of the decision>, Lennart): Review issue 7, B: `Trivial` stays, on the ground that the patient decision is solved (selection.md's "or the task is solved perfectly"), not on TP-4's test of a feature or a published rule, which is not met (best single band macro ROC AUC 0.703). Per patient on the shipped 2 folds x 30 repeats, a logistic regression names the right treatment group for 99.6% of the 50 patients with macro ROC AUC 1.000 on 60 of 60 folds, in line with the source's 99.0% and 99.7% (TP-11); a temperature fitted on the other fold's patients removes 80% of its log loss (0.120 to 0.024), so what still separates the best methods is mostly calibration. `Too Small` stands on the count (review issue 8). More patients would not give the decision headroom." Drop the pointer "(review issue 8)" if issue 8 is B. Draft, for the curator to confirm, the task_probes.md Cases row ``| TP-4 | bacteria_id_raman | solved, few_minority | retired, `Too Small` and `Trivial` (2026-12-01, Andrej); `Trivial` restated on the solved decision (<date>, Lennart, review issue 7, B) | step 1 not met (best single band macro ROC AUC 0.703); the marker rests on selection.md's "solved perfectly": per patient a logistic regression names the right treatment group for 99.6% of 50 patients, macro ROC AUC 1.000 on 60 of 60 folds, in line with the source's 99.0-99.7%; a temperature fitted on the other fold's patients removes 80% of its log loss (0.120 to 0.024) | applied |`` (the TP-5 row is in issue 8's notes). The TP-4 solved clause and the fourth reading of evidence.md's `solved` row are the second round's cross-dataset point, drafted by the main session.
+   - C: remove `Trivial` from `decision_markers` through the store API; add "CC (<date of the decision>, Lennart): Review issue 7, C: `Trivial` removed; TP-4's test is not met (best single band macro ROC AUC 0.703 against 1.000), as for thyroid_discordant (2026-10-22). The `No` rests on `Too Small` alone, on the count (review issue 8): 10 patients per treatment group, 5 per test fold."
+   - D: restore `datasets/_dev/tabarena-v0pt2/bacteria_id_raman/` from `74e8585a^` (the commit before "Take out four datasets that are already settled elsewhere" on branch `large-datasets`), set `suggestion` `TBD` and clear both markers through the store API, re-run `dataset check` and the task probe with tuned methods at `prediction_unit="group"` on the 60 shipped splits; issue 4's warning texts apply again; a CHANGELOG entry.
+   - E: remove `Too Small` from `decision_markers` through the store API; the CC line of B with "`Too Small` removed: 5 patients per group per test fold, 25 per fold" in place of its last two sentences; the TP-5 Cases row (issue 8's notes) with "`Too Small` removed (<date>, Lennart, review issue 7, E)".
+
+   [^r7tp4]: **TP-4** (Must; amended 2026-11-12): `Trivial` needs proof; step 1, "Does a feature or a rule do as well as the methods?", the raw feature chosen on each split's training side or a rule not fitted on these data, against the best methods, paired per split. Issue 6's resolution: "`Trivial` records a saturated task rather than the rule's literal test".
+   [^r7sel]: selection.md, the marker table: `Trivial` is "one feature, or a rule not fitted on these data (...), beats the best methods, or the task is solved perfectly". **P6** (value): not trivial, not too small.
+   [^r7tp11]: **TP-11** (Must): check the score against what the field reports for the same question at the same prediction point. Ho et al. 2019, Results (PMC6960993): 99.0 ± 1.9% (2018) and 99.7 ± 1.1% (2019) of patients right from a vote over 10 spectra.
+   [^r7tp6]: **TP-6** (Must): a valid task stays, and a version of our own is no better version of the source's task; a solved task may move to an earlier stage of the source (eryhemato_squamous_disease), which here offers none.
+   [^r7ev]: principles.md, Consistent judgement 1: a decision that departs from a rule with no fact that sets the case apart, or that would break a Must, is offered as an amendment of the rule. evidence.md, the flag table: `solved` (TP-6, TP-4), "ROC AUC, macro ROC AUC or R² of at least 0.995", read as "A leak or a lookup (leak probes, shallow tree); then a stage of the source where the task is not solved."
+   [^r7thy]: task_probes.md Cases, TP-4, thyroid_discordant: "`Trivial` removed (2026-10-22, Lennart)"; the marker came from a curation comment and was never tested.
+   [^r7tp5]: **TP-5** (Must): `Too Small` means a handful of units of a class, per test fold and in total, counted in the unit the task is scored on (parkinsons: 8 healthy people, 2-3 per fold; retired). Cases: lung_adenocarcinoma_metastasis kept (2026-11-11, Andrej; confirmed by Lennart), "Only method gaps of about 0.08 rank".
+   [^r7tp3]: **TP-3** (Must): "If tuned methods spread, keep the dataset. No further discussion is needed (a rule of an earlier part still wins)." Precedent reads it as settling only the signal question (sepsis_survival and breast_cancer_prediction retired despite a spread); a clause saying so is drafted for the rules.
+   [^r7tp8]: **TP-8** (Must; narrows TP-5): `Too Small` applies when the short classes carry a large share of the score or a test fold holds only a handful of units in all. evidence.md: `few_minority` fires below 5 units of a class per test fold. task_probes.md Cases, TP-5, lung_adenocarcinoma_metastasis: "Only method gaps of about 0.08 rank".
+
+8. **Write the measured grounds into the record: `Too Small` on the patient count, and how solved the decision is?**
+
+   * **Problem:**
+     - The record grounds `Too Small` on two numbers (one patient carries 13% to 34% of a fold's loss; a fold's standard error is 0.032 on a mean of 0.120), and both measure how a nearly solved loss piles up on the 3 patients ever misclassified, which happens at any patient count.
+     - What the record lacks is the count itself (10 patients per treatment group in total, 5 per test fold) and the measured facts that the decision is solved (issue 7's tables)[^r8tp11].
+     - Two dated comments in your name would record both; they change no marker (issue 7 decides those), and the first drops out if issue 7 removes `Too Small`.
+   * **Reopens:** issue 2, settled by Andrej on 2026-11-27 as option C (`Too Small`), confirmed in issue 6 on 2026-12-01; only its stated evidence is reopened here.
+   * **Experiments:** the gaps between models that 50 patients can resolve, from a patient bootstrap of the mean difference per patient (4,000 draws; 60 folds, LightGBM 20); log loss, lower is better:
+
+     | Pair | Gap | SE over patients | SE over repeats | Resolved |
+     |---|---|---|---|---|
+     | Logistic C=0.01 minus C=1 | +0.096 | 0.017 | 0.001 | yes, 5.7 SE |
+     | LightGBM minus logistic C=0.01 | -0.085 | 0.023 | 0.004 | yes, 3.7 SE |
+     | LDA minus logistic C=1 | +0.063 | 0.019 | 0.002 | yes, 3.4 SE |
+     | LDA minus logistic C=0.01 | -0.033 | 0.021 | 0.003 | no, 1.6 SE |
+     | LightGBM minus logistic C=1 | +0.011 | 0.014 | 0.004 | no, 0.8 SE |
+
+   * **Panel:** the devil's advocate rated `Too Small` weakened, since its quoted evidence measures saturation; the mediator reproduced the numbers from its outputs and ruled that it stands on the count; nobody disputes the corrected evidence.
+   * **Reflection:** the evidence was misread: a loss concentrated on the few patients ever wrong was taken for a sign of too few patients, helped by the size rule giving no number for "a handful" in total[^r8tp5].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Write both | two CC lines in `## Comments` (Notes for the AI, CC 1 and CC 2) | the record's reasons match what was measured | none found |
+     | B | Leave (implemented) | nothing changes in `## Comments` | no work | `Too Small` keeps evidence that measures saturation; the solved facts stay only in this review |
+
+   * **Recommendation:** A: both reports agree on the numbers, and they hold whichever markers issue 7 keeps. **Decision:** A or B?
+
+   **Notes for the AI:** each CC line goes into `## Comments` through the store API, dated the day of the decision (closed issues are not reworded).
+   - CC 1 (left out if issue 7 removes `Too Small`): "CC (<date>, Lennart): Review issue 8, A: `Too Small` rests on the count, not on the loss shares quoted in issues 2 and 6. Scored per patient, every treatment group has 10 patients in total and 5 per test fold at 2 folds, where the probe's few-units flag stops firing (it fires below 5; TP-5); that sits between parkinsons_biomedical_voice_measurements (8 in total, 2-3 per fold, retired) and lung_adenocarcinoma_metastasis (15 in total, 5 per fold, kept). The quoted "one patient carries 13% to 34% of a fold's loss" reflects the 3 patients ever misclassified: the 3 worst patients hold 27.6%, 29.7% and 34.2% of the total loss (logistic regression, LDA, LightGBM), a sign of saturation, not of size. Fifty patients resolve only gaps between models of about 0.06 in log loss or more (patient bootstrap: logistic regression C=0.01 minus C=1 +0.096, SE 0.017; LDA minus C=1 +0.063, SE 0.019; LightGBM minus C=1 +0.011, SE 0.014, not resolved)."
+   - CC 2: "CC (<date>, Lennart): Review issue 8, A: measured per patient on the shipped 2 folds x 30 repeats (second round, 2026-12-11; untuned, 100 principal components fitted on the library only): logistic regression C=1 log loss 0.120, 99.6% of patients right, all 25 test patients right on 56 of 60 folds, macro ROC AUC 1.000 on 60 of 60; LDA 0.186 and 99.1%; logistic regression C=0.01 0.216 and 97.7%; LightGBM 0.131 and 97.4% (20 folds); class shares 1.974. Three of the 50 patients are ever misclassified by the linear models. The source reports 99.0 ± 1.9% (2018) and 99.7 ± 1.1% (2019) per patient from a 10-spectrum vote (Ho et al. 2019, Results), so the score is in line with the field (TP-11). A temperature fitted on the other fold's patients lowers logistic regression C=1 from 0.120 to 0.024 (58 of 60 folds better) and LDA from 0.186 to 0.136, and raises logistic regression C=0.01 (0.216 to 0.310) and LightGBM (0.131 to 0.635): the best model's leftover loss is mostly calibration, and the rest turns on 2-3 hard patients."
+   - Under every option, draft for the curator the task_probes.md Cases row ``| TP-5 | bacteria_id_raman | few_minority (the three library-only groups) | <issue 7's outcome: retired, `Too Small` (2026-11-27, Andrej; ground restated <date>, Lennart, review issue 8), or `Too Small` removed (<date>, Lennart, review issue 7, E)> | 10 patients per treatment group in total, 5 per test fold at 2 folds, where the few-units flag stops firing: between parkinsons (8, 2-3 per fold, retired) and lung_adenocarcinoma_metastasis (15, 5 per fold, kept); 50 patients resolve only gaps of about 0.06 in log loss; the 27.6-34.2% of the loss on the 3 worst patients measures the saturation, not the count | applied |``.
+   - Needs no mark: add "Assessment (AI, 2026-12-11): the "paired SE 0.004" for linear minus random forest in review issue 6's answer and in the CC line of 2026-12-01 is a standard error over repeats. The second round did not bootstrap that pair over patients; on the five pairs it did, the standard error over patients is about 3.5 to 17 times the one over repeats (patient bootstrap, second round 2026-12-11), and even at 20 times (0.08) the +0.485 gap resolves at 6 standard errors." The 30 against 25 patients of 2018 is already in the Assessment of 2026-11-08, so add nothing for it. The panel annotation of the devil's advocate's 96% is done. On B, nothing.
+
+   [^r8tp5]: **TP-5** (Must): `Too Small` counts a handful of units of a class, per test fold and in total. **TP-8** (Must; narrows TP-5): `Too Small` applies when the short classes carry a large share of the score or a test fold holds only a handful of units in all. evidence.md: the `few_minority` flag fires below 5 units of a class per test fold.
+   [^r8tp11]: **TP-11** (Must): check the score against what the field reports for the same question at the same prediction point.
+
+**Review panel:** do not ship, keep `No` (second-round mediator, 2026-12-11). Second round, focused tier (devil's advocate and mediator only): the `No` stands, and so do the unit, the folds, the library, the pooled years, the target, the metric and the patients read from the row blocks; `Trivial` is reopened because its stated reason departs from the test the rules give, though the patient decision measures as solved (issue 7); `Too Small` holds on the count, with its quoted evidence corrected (issue 8). First round: ship after changes (mediator). Tier full: claim auditor, column auditor, split auditor, domain
 practitioner, blind reviewer, task gamer, precedent checker, advocate and critic with one rebuttal each, mediator. The
 panel worked on the first draft: one prediction per spectrum with a per-patient weight, grouped 3-fold x 20 repeats
 (16 or 17 test patients per fold, 3 or 4 per group), the patients numbered in file order. The final definition scores
@@ -2597,5 +2769,307 @@ Where we differ, for the mediator:
   (1) The unit and the context. SPLIT-23 against the advocate's (a). I hold that SPLIT-23 (Must) decides it for (b).
   (2) Folds. 2, or 3 with a TP-5 amendment: the curator's call; neither of us asks for Too Small.
   (3) The 6 library isolates: drop, or keep with a note. A weighing call.
+
+</details>
+
+<details><summary>Second round 2026-12-11: Mediator</summary>
+
+**Ruling: bacteria_id_raman, second round, focused tier (mediator, 2026-12-11)**
+
+The `No` holds. Its reasons need fixing:
+- `Too Small` holds as a reason, but only on the patient count. The numbers the record quotes for it describe a saturated loss, not a small count.
+- `Trivial` was recorded as a departure from TP-4, which is a Must. Its own words say so: "rather than the rule's literal test". selection.md does support the marker, on its "or the task is solved perfectly" clause, and today's measurements support that clause.
+
+That leaves one issue for Lennart (which grounds the markers rest on), a few corrections that need no decision, and four rule points that span datasets.
+
+**Judgment record**
+
+```text
+Verdict: don't ship (keep `No`).
+Validity: SEL holds; USE-1 holds (approximate fit, four gaps named); USE-5 holds (the treatment group); SPLIT-23 holds (one prediction per patient, the source's 10-spectrum vote); SPLIT-24 holds (patients from the row blocks); SPLIT-34/36 hold (Experimental Results, grouped by patient); no leak found; TP-11 in line (99.6% per patient against the source's 99.0-99.7%).
+Value: TP-5 near its line (10 patients per class in total, 5 per test fold, exactly the probe's threshold); solved: macro AUC 1.000 on 60 of 60 folds, accuracy 0.996, 3 of 50 patients ever wrong; TP-4 step 1 not met (best band 0.703); selection.md "solved perfectly" met as perfect ranking.
+Quality: not reached.
+Weighed: size -, saturation -, source +, gap 0 (micro_mass holds the spectral bacterial-ID niche).
+For the curator: issue 7, which grounds the `No` rests on (Trivial restated, or Too Small alone).
+```
+
+**Decisive experiment (run).** The devil's advocate (DA) said about 80-96% of the leftover log loss is calibration. Its temperature was an oracle: it was fitted on the labels of the test fold it scored. I fitted the temperature on the other fold of the same repeat instead (disjoint patients) and applied it to the scored fold. Input: the DA's per-patient predictions on the 60 shipped folds (linear models) and 20 folds (LightGBM).
+
+| Model | Log loss, raw | Temperature cross-fitted | Oracle temperature (DA) | Share removed, cross-fitted | Folds improved |
+|---|---|---|---|---|---|
+| Logistic, C=1 | 0.120 | 0.024 | 0.005 | 80% | 58/60 |
+| LDA, shrinkage | 0.186 | 0.136 | 0.017 | 27% | 57/60 |
+| Logistic, C=0.01 | 0.216 | 0.310 | 0.041 | -43% (worse) | 31/60 |
+| LightGBM (20 folds) | 0.131 | 0.635 | 0.053 | -386% (worse) | 10/20 |
+
+- For the best model, the DA's claim holds with a fair calibrator: 0.120 falls to 0.024.
+- For two of the four models, sharpening backfires. The cause is the few patients they get confidently wrong.
+- So among the top models, the log loss comes down to how confidently each one commits on the 2-3 hard patients. That is saturation and small count at once.
+
+**Per past decision**
+
+| Decision | Ruling | One line |
+|---|---|---|
+| Do not ship (`No`), Andrej 2026-11-27 | **stands** | Decision solved (AUC 1.000 on every fold, 99.6%, in line with the field) and 10 patients per class; the DA's four other scopes (year split, 75 isolates, 30 strains, per spectrum) are each smaller, still solved, not the source's version, or barred. |
+| `No` rather than `TBD -> 2nd Tier` | **stands** | No larger open set found; more patients would not add headroom to a solved decision. |
+| `Too Small` (issue 2 C, confirmed in issue 6) | **stands on the count; reason corrected** | Quoted numbers reproduce: the 3 worst patients hold 27.6-34.2% of the loss. But they sit on the 3 patients ever wrong, i.e. they measure saturation. The ground is the count: 10 per class in total, 5 per test fold. Alone it is near the line (see issue 7). |
+| `Trivial` (issue 6) | **reopen (issue 7)** | Recorded as departing from TP-4's test ("Trivial needs proof"). That test is not met (best band 0.703). The marker holds only on selection.md's "solved perfectly", which TP-4 does not state. |
+| One prediction per patient (issue 1 B) | **stands** | Source protocol (10-spectrum vote per patient), SPLIT-23. |
+| 2 folds x 30 (issue 2, before C) | **stands (moot)** | 5 per class per fold against 3-4. |
+| Keep the 5 library-only isolates (issue 3 A) | **stands (moot)** | The source pre-trains on 8 groups. Renormalising to 5 classes cuts the loss 20% (0.120 to 0.096); the order is kept. |
+| Warnings closed with the dataset (issue 4) | **stands** | No folder. |
+| `Experimental Results`, pooled years (issue 5) | **stands** | Per patient: forward 2018 to 2019 log loss 0.152, accuracy 1.00, against 0.120 pooled. |
+| Target: the treatment group | **stands** | Equals the species for all 50 patients; USE-5. |
+| Metric: fallback log loss | **stands (moot)** | The only metric with spread. |
+| Patient from the row blocks | **stands** | The panel found offset 0 best in 10 of 10 checks; not re-run. |
+
+**Overlooked findings**
+
+- **O1 (solved at the field's level): confirmed.** It feeds issue 7. One correction to the DA's numbers: use the cross-fitted ones above, not the oracle's 96%.
+- **O2 (the Too Small evidence measures saturation): confirmed.** The numbers reproduce from the DA's outputs. Fifty patients resolve gaps of about 0.06 or more:
+  - logistic C=0.01 minus C=1: +0.096, patient SE 0.017;
+  - LDA minus logistic C=1: +0.063, SE 0.018-0.019;
+  - smaller gaps do not resolve: LDA minus C=0.01 at -0.030 to -0.033 (SE 0.021), LightGBM minus C=1 at +0.011 (SE 0.014).
+  - This becomes a correction (below), not an issue.
+- **O3 (the Methods say 30 patients in 2018; the file and the Results hold 25):** a question only the authors can answer. If the 5 missing patients were the hard ones, the task would be harder, not bigger. It changes no decision; note it.
+- **Purpose:** sound. The dataset was accepted as a large candidate (most rows), but under any valid framing it scores 50 patients (at most 75 isolates). Rejecting it costs little, since micro_mass holds the niche.
+- **Rules added since the review:** the three-group floor is not triggered (50 patient groups). LEAK-9 later rows and SPLIT-28 do not apply (no time basis, no `No Signal` question).
+
+**(1) Corrections that need no decision**
+
+| # | Change | Rule | Source |
+|---|---|---|---|
+| 1 | Restate `Too Small`'s ground as the count: 10 patients per class in total, 5 per test fold, the probe's threshold. Between parkinsons (8 in total, 2-3 per fold, retired) and lung_adenocarcinoma_metastasis (15 in total, 5 per fold, kept). Add that "one patient carries 13-34% of a fold's loss" reflects the 3 patients ever misclassified (the 3 worst hold 27.6-34.2% of the total loss). Add that 50 patients resolve only gaps of about 0.06 or more. | TP-5, TP-8; EV-2 | DA O2 |
+| 2 | Issue 6's answer gives "paired SE 0.004" for linear minus random forest. That is an SE over repeats; the SE over patients is 6-20 times larger. The +0.485 gap still resolves. Note it as an SE over repeats. | EV-2, writing.md | DA O2 |
+| 3 | Add the measured solved facts to the record: per patient, accuracy 0.996 and macro AUC 1.000 on 60 of 60 folds (logistic C=1); the source's 99.0 ± 1.9% (2018) and 99.7 ± 1.1% (2019); and the cross-fitted temperature numbers above. These hold under every option of issue 7. | TP-11; EV-2 | DA O1; mediator run |
+| 4 | Note O3: 30 patients in the Methods, 25 in the file and the Results, no exclusion stated; it would make the task harder, not bigger. | PROV, writing.md | DA O3 |
+| 5 | When pasting the DA report into the panel block, mark its "96% removed by a per-fold temperature" as an oracle bound and give the cross-fitted 80% (logistic C=1) beside it. | EV-2 | mediator run |
+
+**(2) Issue for Lennart (one, ranked first and only)**
+
+**Issue 7. `Trivial`: keep it on the solved decision, or drop it because TP-4's test is not met?** P6, TP-4 (Must) against selection.md's marker definition.
+
+- **Problem.** On 2026-12-01 Andrej added `Trivial` "rather than the rule's literal test". TP-4 (Must) needs a feature or an unfitted rule that matches the methods; the best single band reaches only 0.703. selection.md's definition of `Trivial` adds "or the task is solved perfectly", and the measurements meet that as perfect ranking, not as perfect accuracy.
+- **Reopens:** issue 6, `Trivial` added (Andrej, 2026-12-01).
+- **Effect.** The ship decision does not change under A, B or C. Whether `Trivial` stays does change what the record tells a later curator:
+  - with `Trivial`: more patients would not rescue the task;
+  - with `Too Small` alone: the record invites a return with more patients, and the `No` rests on a count close to lung_adenocarcinoma's kept 5 per fold.
+- **Best evidence for keeping it (DA):**
+  - macro AUC 1.000 on 60 of 60 folds (logistic, LDA) and 20 of 20 (LightGBM);
+  - accuracy 0.996, all 25 right on 56 of 60 folds, 3 patients ever wrong;
+  - in line with the source's 99.0-99.7%, so no leak and no later stage (TP-11, TP-6);
+  - a temperature fitted on held-out patients cuts the best model's loss by 80%.
+- **Best evidence against it (the record's own words):**
+  - TP-4's step 1 is not met (band 0.703 against 1.000);
+  - the log loss still spreads (logistic C=1 against LDA +0.063 at 3.4 SE);
+  - accuracy is not perfect (3 patients wrong at times);
+  - diamonds and splice ship at a solved-level score;
+  - thyroid_discordant: Lennart removed a `Trivial` that was never tested (2026-10-22).
+- **Options:**
+
+  | | Option | Pro | Con |
+  |---|---|---|---|
+  | A | Keep both markers as recorded (implemented) | no work | the stated reason departs from a Must, and a Must takes no exception (principles, Consistent judgement 1) |
+  | B | Keep both, with `Trivial` restated on selection.md's "solved perfectly" and the measured numbers; propose the TP-4 clause (cross-dataset 1) | marker and evidence agree; records that more patients would not help | "perfectly" read as perfect ranking, not perfect accuracy; until TP-4 is amended, the two rule texts still disagree |
+  | C | Drop `Trivial`; `Too Small` alone, restated on the count | follows TP-4 as written and the thyroid_discordant precedent | the `No` then rests on 10 per class against lung's 15, near the line; the saturation goes unrecorded |
+  | D | Reinstate at 2 folds (`TBD`) | lung kept at 5 per fold | the decision is solved for every linear family; a leaderboard would turn on 2-3 patients; nobody argues for it |
+
+- **Recommendation: B.** The `No` rests on two facts that are each near their line alone and decisive together. B records both on measured grounds.
+- **Reflection.** A rule misled: TP-4 (the test) and selection.md (the marker table) disagree on what `Trivial` covers. evidence.md's readings for the `solved` flag list a leak, a later stage and a lookup, but not "easy at the field's own level". The curator saw a rule that did not fit and wrote around it. The `Too Small` evidence was misread (a concentration taken for a count), helped by TP-5 having no number for "a handful" in total.
+- **Notes for the AI:**
+  - B: rewrite issue 6's `Trivial` paragraph in a new CC line (closed issues are not reworded) on the solved ground, with the numbers of correction 3. Add TP-4 and TP-5 Cases rows for bacteria_id_raman.
+  - C: remove `Trivial` from `decision_markers`, add a CC line, and add a TP-5 Cases row.
+  - D: restore the folder from git history, set `suggestion: TBD`, clear both markers, re-run `dataset check` and the task probe with tuned methods.
+
+**(3) Cross-dataset points (rule amendments; not issues)**
+
+1. **TP-4 and selection.md disagree on `Trivial`.** Add a solved clause to TP-4 and a fourth reading to the `solved` row in evidence.md ("easy at the field's level"). Write the clause around a cross-fitted calibration, not the DA's oracle temperature, which overstates. Proposed wording: on the shipped splits, the best methods make the use case's decision right on essentially every scored unit (macro ROC AUC 1.000 on every fold, accuracy at or above the field's, TP-11), and what still separates them is mostly calibration, measured with a temperature fitted on held-out units. The curator may retire it as `Trivial`.
+2. **TP-5 has no number for "a handful" in total.** The probe's 5 per test fold is the only written number. The precedents now bracket it: parkinsons 8 in total and 2-3 per fold (retired), this case 10 and 5 (retired, with saturation), lung_adenocarcinoma_metastasis 15 and 5 (kept). Also record in TP-8 that a loss-share test on a nearly solved task measures saturation, not size.
+3. **TP-3's wording.** Read literally, "If tuned methods spread, keep the dataset. No further discussion is needed" (a Must, placed earlier) would outrank TP-4 and TP-5. Precedent reads it as settling only the signal question: sepsis_survival and breast_cancer_prediction were retired despite a spread. A clause saying so would close the reading.
+4. **Cases rows missing.** task_probes.md has no bacteria_id_raman row for TP-5 or TP-4, and the file asks for one after each decision on a flagged dataset.
+
+**Agreed facts** (record, DA, and my checks against the DA's outputs)
+
+- 50 patients (25 in 2018 at 400 spectra, 25 in 2019 at 100), 10 per treatment group across five groups; 2 folds x 30 repeats, 5 per group and 25 patients per test fold. The 30 reference isolates (66,000 spectra) train in every split and are never tested.
+- Per patient, untuned:
+  - logistic C=1: log loss 0.120, accuracy 0.996, macro AUC 1.000 on 60 of 60 folds;
+  - LDA: 0.186, accuracy 0.991;
+  - logistic C=0.01: 0.216, accuracy 0.977;
+  - LightGBM: 0.131 on 20 folds, accuracy 0.974;
+  - class shares: 1.974.
+- 3 patients are ever wrong under the linear models (p2018-06, p2018-11, plus p2018-07 or p2018-24); p2019-06 is wrong 30 of 30 times under C=0.01.
+- The source reports 99.0% (2018) and 99.7% (2019) per patient; training on the library alone reaches 89.0% at the source and 0.90-0.92 in our probe.
+- Issue 6's probe (30 splits): linear 0.138, LightGBM 0.323, random forest 1.097, best single band 0.703 macro AUC.
+- Year shift per patient: forward 0.152 (accuracy 1.00), backward 0.266 (accuracy 0.92).
+
+**Consistency with precedent**
+
+- **parkinsons_biomedical_voice_measurements** (retired; 8 in total, 2-3 per fold): this case is larger per fold. Retiring it on the count alone goes beyond that precedent.
+- **lung_adenocarcinoma_metastasis** (kept; 15 in total, 5 per fold, AUC 0.878 with headroom): the closest kept case. What sets bacteria_id_raman apart: every class sits at 10 in total (not one minority class), and the decision is solved. Under option C only the 10 against 15 remains, a thin difference. That is why issue 7 matters.
+- **thyroid_discordant** (`Trivial` removed by Lennart 2026-10-22, never tested): conflicts with option A. Option B sets the case apart with a measured solved decision.
+- **diamonds, splice** (solved-level scores, shipped): their remaining error is in the prediction itself on large data. Here the decision is right for 47 of 50 patients every time, and the ranking turns on 2-3 patients.
+- **eryhemato_squamous_disease** (a solved task moved to an earlier stage, TP-6): the source's unsolved stage here is a training regime (library only), not an earlier moment of the decision, so TP-6 offers no version.
+- **micro_mass, sarcoma, ljubljana_primary_tumor** (kept, TP-8): one short class among larger ones, not every class at the handful. Not alike.
+
+</details>
+
+<details><summary>Second round 2026-12-11: Devil's advocate</summary>
+
+**bacteria_id_raman: devil's advocate (second round, focused tier, 2026-12-11)**
+
+**Summary.** The decision not to ship holds, but neither marker holds on the reason the record gives. Measured per patient on the shipped design (2 folds x 30 repeats), the patient decision is solved. A linear model names the right treatment group for 99.6% of patients, with macro ROC AUC 1.000 on 60 of 60 folds. Only 3 of the 50 patients are ever misclassified. A per-fold temperature removes 96% of its log loss (0.120 to 0.005) [an oracle bound: that temperature was fitted on the labels of the fold it scores; fitted on the other fold of the same repeat (other patients) it removes 80%, 0.120 to 0.024 (second-round mediator)], so the log loss mostly ranks calibration. This fits what the source reports (99.0% and 99.7% per patient).
+
+That is a `Trivial` ground: selection.md's marker table says "or the task is solved perfectly". The record did not cite it. Instead it wrote that `Trivial` "records a saturated task rather than the rule's literal test", and TP-4 (Must) as written is not met.
+
+`Too Small` rests on the share of the loss that one patient carries. That share measures the saturation, not the count. The count itself is on the probe's line: 10 patients per class, exactly 5 per test fold. Fifty patients still resolve gaps between models of 0.06 or more at 3.4 to 5.7 patient standard errors.
+
+No other scope makes a dataset worth shipping. Recommendation: keep `No`, restate both markers on the measured grounds, and reconcile TP-4 with selection.md.
+
+Method: the shipped splits rebuilt with `grouped_splits` (seed 4267); PCA-100 fitted on the library only; untuned models; a patient bootstrap of the gaps; a pooled-isolates scope; the patients each model gets wrong. These are probe numbers, not leaderboard numbers.
+
+**Map of the earlier review.** The questions already covered:
+- the framing (patients, not the 30 strains);
+- the unit (issue 1);
+- the folds and the count (issue 2);
+- the library-only groups (issue 3);
+- the warnings (issue 4);
+- the collection type and the year split (issue 5);
+- the unfinished probe, then `Too Small` and `Trivial` (issue 6);
+- the panel: claims, the patient blocks, the look-alike pair, the exploits, the four fit gaps, a library-only transfer.
+
+The questions nobody asked:
+- what the `solved` flag means under the rules' own readings (evidence.md's table, TP-6's "a stage of the source", TP-11);
+- whether the loss concentration behind `Too Small` is about size or about saturation;
+- how far 50 patients can resolve gaps between models;
+- whether the dataset still does the job it was accepted for.
+
+**Overlooked problems, confirmed (most fundamental first)**
+
+**O1. The `solved` flag was never read by the rules, and the reading they call for shows a solved patient decision (P6; TP-4, TP-6, TP-11; selection.md, "Trivial, too small, empty").**
+- Problem. On 2026-12-01 the probe raised `solved` (macro AUC 1.000). The flag was turned into `Trivial` with the words "rather than the rule's literal test". Nobody ran the readings that evidence.md's table gives for `solved` (a leak, a later stage, a lookup), TP-6's "a stage of the source", or TP-11's comparison with the field. Nobody measured what the leftover log loss is made of.
+- Evidence (60 shipped folds; LightGBM 20 folds):
+
+  | Model (untuned, PCA-100) | Log loss per patient | Same, over the 5 tested groups | Log loss, per-fold temperature (oracle bound; fitted on the other fold: 0.024, 0.136, 0.310, 0.635) | Accuracy per patient | Folds with all 25 right | Folds at macro AUC 1.000 | Patients ever wrong |
+  |---|---|---|---|---|---|---|---|
+  | Logistic, C=1 | 0.120 | 0.096 | 0.005 | 0.996 | 56/60 | 60/60 | 3 |
+  | LDA, shrinkage | 0.186 | 0.149 | 0.017 | 0.991 | 55/60 | 60/60 | 3 |
+  | Logistic, C=0.01 | 0.216 | 0.181 | 0.041 | 0.977 | 29/60 | 60/60 | 3 |
+  | LightGBM | 0.131 | 0.117 | 0.053 | 0.974 | 9/20 | 20/20 | 5 |
+  | kNN-15 | 1.098 | 1.040 | 1.092 | 0.571 | 0/60 | 2/60 | 24 |
+  | Class shares | 1.974 | | | | | | |
+
+  - My logistic C=1 number (0.120) is the record's (0.120, first 20 splits).
+  - TP-11: the source reports per-patient accuracy of 99.0 +- 1.9% (2018) and 99.7 +- 1.1% (2019) with 10 spectra (Ho et al. 2019, Results; PMC6960993, read 2026-12-11). Ours is in line, so this is no leak and no later stage. It is a genuinely easy decision.
+  - The source's own unsolved stage is pre-training on the library only. It reaches 89.0%. Ours reaches 0.90-0.92 per patient trained on the library alone, but that is a training regime, not a moment of the decision.
+- Effect on the task. The decision the use case makes (which drug) is right for nearly every patient under every linear family. About 80% of the scored loss is calibration of a mean over 100-400 per-spectrum probabilities, and about 20% is the prior mass on the three groups no patient has. A benchmark score here would mostly rank how methods calibrate pooled probabilities.
+- Options:
+
+  | | Option | What it does | Pro | Con |
+  |---|---|---|---|---|
+  | A | Keep `Trivial` as worded | nothing changes | no work | the reason given is a departure from a Must with no amendment (principles, "Consistent judgement", case 1) |
+  | B | Keep `Trivial` on selection.md's "solved perfectly", with these numbers; amend TP-4 so it says the same | the marker rests on a written ground and a test | follows the measurement; rule and marker agree | needs an amendment (the curator's call) |
+  | C | Drop `Trivial`; `Too Small` alone | one marker | TP-4 as written is not met | leaves the stronger, measured reason unrecorded |
+- Recommendation: B.
+- Reflection. A rule misled, and one is missing.
+  - selection.md defines `Trivial` as "one feature, or a rule not fitted on these data, beats the best methods, or the task is solved perfectly". TP-4 (Must) tests only a feature or a rule.
+  - evidence.md's readings table for `solved` lists a leak, a later stage and a lookup, and nothing for a task that is easy at the source's own level.
+  - So the curator saw a rule that did not fit and wrote around it.
+  - What TP-4 should add (proposed): "3. The task is solved when, on the shipped splits, the best methods make the use case's decision right on essentially every scored unit (macro ROC AUC 1.000 on every fold, accuracy at or above what the field reports, TP-11), and what still separates them is calibration (the loss after one temperature per fold is a small fraction of the loss). The curator may retire it as `Trivial`."
+
+**O2. The evidence quoted for `Too Small` measures saturation, not size (P6; TP-5, TP-8).**
+- Problem. Issues 2 and 6 rest `Too Small` on two numbers: "one patient carries 13% to 34% of a fold's loss" and "the patient-bootstrap SE of a fold is 0.032 on a mean of 0.120".
+  - In a saturated task the loss sits on the few units that are ever wrong, at any count. Here 3 patients (2018-06 and 2018-11, both piperacillin-tazobactam; 2018-07, vancomycin) carry it. The 3 worst patients hold 27.6% of logistic regression's total loss, 29.7% of LDA's and 34.2% of LightGBM's.
+  - The relevant test is whether 50 patients can tell models apart. They can for coarse gaps.
+- Evidence (patient bootstrap of the mean per-patient difference, 4,000 draws):
+
+  | Pair | Difference | SE over patients | SE over repeats | Resolved? |
+  |---|---|---|---|---|
+  | Logistic C=0.01 minus C=1 | +0.096 | 0.017 | 0.001 | yes, 5.7 SE |
+  | LightGBM minus logistic C=0.01 | -0.085 | 0.023 | 0.004 | yes, 3.7 SE |
+  | LDA minus logistic C=1 | +0.063 | 0.019 | 0.002 | yes, 3.4 SE |
+  | LDA minus logistic C=0.01 | -0.033 | 0.021 | 0.003 | no, 1.6 SE |
+  | LightGBM minus logistic C=1 | +0.011 | 0.014 | 0.004 | no, 0.8 SE |
+
+  The SE over patients is 6 to 20 times the SE over repeats. So issue 6's "paired SE 0.004" understates the noise.
+- Effect. The count limits the dataset to coarse rankings. That is a real limitation, but it is not what the quoted numbers show.
+- Reflection. The evidence was misread: a concentration measure was read as a count. The rule is also vague. TP-5 does not put a number on "a handful"; the only written number is the probe's 5, and this design sits exactly on it.
+
+**O3 (a question, not testable here).** The Methods say the 2018 set holds "30 patient isolates distributed across 5 species"; the file and the Results hold 25. No exclusion is stated. If the 5 missing patients were the hard ones, both the source's 99.0% and our saturation are inflated. Only the authors can settle this. It would make the task harder, not smaller, so it does not change the verdict.
+
+**Gaps looked at and found sound**
+- **A batch by class within a year** (the mediator's untested worry). Sound, because the signal is the species, not the session:
+  - library-only models (other sessions) identify 90-92% of patients (logistic, LDA; the source's 89.0%);
+  - trained on the 2018 patients, logistic regression and LDA name all 25 patients of 2019 correctly (accuracy 1.00, log loss 0.152 and 0.148).
+- **The year shift (issue 5) per patient.** Sound to pool:
+  - per spectrum, the forward split cost 0.368 against 0.229;
+  - per patient, it costs 0.152 against 0.120 pooled, at accuracy 1.00;
+  - backward (2019 to 2018) it costs 0.266, at accuracy 0.92.
+- **Other scopes.** None is worth shipping:
+  - The forward-year split: 1 fold, 25 patients, accuracy 1.00. Smaller and still solved.
+  - 75 isolates (the 50 patients plus the 25 reference isolates of the five patient groups as test units):
+    - 11-18 units per class, 5-6 per class in a test fold;
+    - held-out reference strains are harder (log loss 0.81, accuracy 0.895);
+    - but it mixes two populations measured in different sessions, it is a version of our own (TP-6), and the count barely moves.
+  - The 30-strain task: 3 measurement files per strain, so 3 units per class in total, and it fails USE-5.
+  - One prediction per spectrum: barred by SPLIT-23 (the source votes per patient).
+- **Purpose.** It was accepted as a large candidate ("most rows, most features", 2026-11-08). Under every valid framing it scores at most 80 isolates, so it cannot do that job. Its spectral bacterial-identification niche is already held by `micro_mass` (`Yes`, MALDI-TOF, grouped by strain). Rejecting it costs little.
+- **Better data.** One web search found no open clinical bacterial Raman set with more patients.
+- **Rules since the review:**
+  - TP-11: met (above);
+  - the three-group floor (`groups_below_floor`): 50 patient groups, not triggered;
+  - LEAK-9 later rows and SPLIT-28: no time basis and no `No Signal` question, so neither applies.
+
+**Decisions on trial**
+
+| Decision | Who and when | Case against | My test | Recorded against mine | Verdict | Rule |
+|---|---|---|---|---|---|---|
+| `Too Small` (issue 2 C, confirmed in issue 6) | Andrej, 2026-11-27, 2026-12-01 | 5 per class per fold meets the probe's 5; a fold holds 25; micro_mass and sarcoma were kept at 3-4 per fold; the quoted concentration is saturation | patient bootstrap of the gaps; loss share of the worst patients | one patient 13-34% of a fold, SE 0.032 on 0.120 / 3 worst patients 27.6-34.2% of the total loss (3 ever wrong); gaps of 0.06 or more resolved at 3.4-5.7 SE | **weakened** | TP-5, TP-8 |
+| `Trivial` added (issue 6) | Andrej, 2026-12-01 | TP-4 (Must) needs a feature or rule; the best band is 0.703; diamonds and splice ship at comparable scores | per-patient accuracy, AUC, temperature, TP-11 | macro AUC 1.000, linear 0.138 / accuracy 0.996, AUC 1.000 on 60 of 60 folds, loss 0.120 to 0.005 by an oracle temperature (0.024 fitted on the other fold), field 99.0-99.7% | **weakened** (holds in substance on selection.md's "solved perfectly", not on the reason recorded) | TP-4; selection.md |
+| Do not ship (`No`) | Andrej, 2026-11-27 | a real clinical task of the source, with stable signal | all of the above, plus 4 other scopes | / solved and coarse at once; no scope rescues it | **stands** | P6 weighed |
+| `No` rather than `TBD -> 2nd Tier` | Andrej, 2026-11-27 | the record keeps the design "for whoever comes back with more patients" | source and search | / no larger set found | **stands** | selection.md |
+| One prediction per patient (issue 1 B) | Andrej, 2026-11-25 | per spectrum is unsolved (about 0.22) and gives 50 times more scored predictions | the source's protocol | 10-spectrum vote per patient (Results) | **stands** (it is also what makes the task solved) | SPLIT-23 |
+| 2 folds over 3 (issue 2, before C) | panel, 2026-11-09 | 3 folds keep more training patients | / | 3-4 against 5 per class per fold | **stands** (moot) | TP-5 |
+| Keep the 5 library-only isolates (issue 3 A) | Andrej, 2026-11-27 | they add only a penalty level | 5-class renormalisation | 0.120 to 0.097 (19%) / 0.120 to 0.096 (20%) | **stands** (moot) | TP-6 |
+| Warnings closed with the dataset (issue 4) | Andrej, 2026-12-01 | / | / | / | **stands** | |
+| `Experimental Results`, pooled years (issue 5) | Andrej, 2026-11-25 | two hospitals in two years, `Samples: Over Time` | forward and backward per patient | 0.368 against 0.229 per spectrum / 0.152 against 0.120 per patient, accuracy 1.00 | **stands** | SPLIT-34, SPLIT-36 |
+| Target: the treatment group | panel, 2026-11-09 | the species is the label | / | equals the species for all 50 patients | **stands** | USE-5 |
+| Metric: fallback log loss | panel, 2026-11-09 | accuracy or AUC show no spread | O1 | log loss is about 80% calibration | **stands** for a shipped version (the only metric with spread) | MET-6, MET-8 |
+| The patient from the row blocks | panel, 2026-11-09 | no patient column | not re-run (the panel found offset 0 best in 10 of 10 pairs) | / | **stands** | SPLIT-24 |
+
+**`Too Small`: weakened**
+- The case against.
+  - TP-5 counts a handful of units of a class, per test fold and in total. At 2 folds every class has exactly 5 per test fold, the probe's threshold, and a fold holds 25 units, so TP-8's "a handful in all" is not met.
+  - Kept precedents are thinner per fold: micro_mass, sarcoma and ljubljana_primary_tumor at 3-4 per fold.
+  - The retired one (parkinsons: 8 healthy, 2-3 per fold) is thinner.
+  - The two numbers quoted measure where a saturated loss sits.
+- What holds for it. In total, 10 per class is close to parkinsons' 8. Fifty patients resolve only gaps of about 0.06 or more.
+- Options:
+
+  | | Option | What it does | Pro | Con |
+  |---|---|---|---|---|
+  | A | Keep `Too Small` as reasoned | nothing changes | no work | the reason recorded is the saturation's |
+  | B | Keep `Too Small`, restated: 10 per class in total and 5 per fold, the threshold; only gaps of 0.06 or more resolve over 50 patients | the marker rests on the count and the resolution | honest; same outcome | a borderline call, not a clear Must |
+  | C | Drop `Too Small`; `Trivial` carries the `No` | one marker | the count passes the probe | loses a real limitation |
+- Recommendation: B, together with O1's B.
+- Reflection. The evidence was misread: the concentration was read as a count. TP-5 is vague: "a handful" has no number, and the probe's 5 is the only one. The curator should set the number in TP-5. Without it, the next tiny grouped dataset gets the same argument.
+
+**`Trivial`: weakened (as recorded)**
+- The case against is the record's own: TP-4 (Must) asks for a feature or a rule, and the best band reaches 0.703.
+- What I found: the marker holds on another ground. selection.md's "solved perfectly", measured in O1:
+  - accuracy 0.996 per patient;
+  - AUC 1.000 on every fold;
+  - 3 patients ever wrong;
+  - the leftover loss is calibration;
+  - in line with the field.
+- What sets it apart from diamonds and splice: there the leftover error is in the prediction itself. Here the decision is right and only its confidence differs.
+- Options and recommendation: as O1, B.
+- Reflection: a rule that misled (TP-4 against selection.md), and a reading missing from evidence.md's `solved` row. The proposed text is under O1.
+
+**For the mediator.** O3 (the 5 patients missing from the 2018 set) is a question only the authors can answer. Both amendments (TP-4's solved clause, TP-5's number) are the curators' to write; neither changes this record's verdict.
+
+Sources:
+- [Ho et al. 2019, PMC6960993](https://pmc.ncbi.nlm.nih.gov/articles/PMC6960993/)
+- [RamanNet, arXiv 2201.09737](https://arxiv.org/pdf/2201.09737)
+- [Benchmarking deep learning models for Raman spectroscopy (Digital Discovery 2026)](https://pubs.rsc.org/en/content/articlelanding/2026/dd/d6dd00044d)
 
 </details>
