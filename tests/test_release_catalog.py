@@ -159,7 +159,7 @@ def test_the_diff_names_what_a_change_means_for_stored_results(store):
         2,
     ]
     assert pd.isna(back.loc["toy_units", "previous_revision"])
-    assert back.loc["toy_units", "previous_uuid"] is None
+    assert pd.isna(back.loc["toy_units", "previous_uuid"])  # None under pandas 2, a missing text value under 3
 
 
 def test_a_retired_dataset_stays_in_the_diff_and_every_build_in_the_history(store, tmp_path):
