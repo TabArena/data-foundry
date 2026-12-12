@@ -1189,6 +1189,128 @@ def test_net_revenue_at_cost_is_fast_on_one_million_rows() -> None:
     assert time.perf_counter() - start < 2.0
 
 
+# --- budgeted_selection_score --------------------------------------------------------------------------------------
+
+ANALYZE_THIS = {"budget_per_row": 2.0, "costs": [[5, 10], [10, 10]], "points": [[100, 0], [-50, 100]]}
+
+
+def analyze_this_rules(order, labels, truth, budget):
+    """The Analyze This 2018 scoring rules of American Express, transcribed from its "Evaluation criteria" (copy:
+    https://github.com/prakharpartha/AmEx--Analyse-This-2018/blob/496b92fed8b5b644fd1d511bdc507e6e15e2031f/Data/
+    Evaluation%20criteria.docx). The competition published no code, so this plain transcription is the reference:
+    "You start with a budget of $ 50,000. Each application processed will reduce the remaining budget by $5 / $10 ...
+    Evaluation will be done in the order of your submission file. Evaluation will stop once the budget runs out."
+    Scoring logic: actual default, predicted default: cost $10, points 100; actual default, predicted no default:
+    cost $10, points -50; actual no default, predicted default: cost $10, points 0; actual no default, predicted no
+    default: cost $5, points 100. Processing stops at the first application whose cost exceeds what is left.
+    """
+    remaining, total = budget, 0.0
+    for i in order:
+        if labels[i] == 1:
+            cost, points = 10, (100 if truth[i] == 1 else 0)
+        else:
+            cost, points = (10, -50) if truth[i] == 1 else (5, 100)
+        if cost > remaining:
+            break
+        remaining -= cost
+        total += points
+    return total
+
+
+def submission_from_probabilities(p):
+    """The submission the metric builds from probabilities, written row by row: the label with more expected points
+    per expected dollar, the rows by that value (highest first, lower p first on equal value).
+    """
+    rows = []
+    for i, pi in enumerate(p):
+        value0 = (100 * (1 - pi) - 50 * pi) / (5 * (1 - pi) + 10 * pi)
+        value1 = (0 * (1 - pi) + 100 * pi) / 10
+        label = 1 if value1 > value0 else 0
+        rows.append((-(value1 if label else value0), pi, i, label))
+    rows.sort()
+    labels = np.zeros(len(p), dtype=int)
+    for _, _, i, label in rows:
+        labels[i] = label
+    return [i for _, _, i, _ in rows], labels
+
+
+@pytest.mark.parametrize(("seed", "n", "rate"), [(0, 500, 0.25), (1, 2000, 0.25), (2, 3000, 0.6), (3, 50, 0.9)])
+def test_budgeted_selection_score_equals_the_competition_rules(seed: int, n: int, rate: float) -> None:
+    rng = np.random.default_rng(seed)
+    truth = (rng.random(n) < rate).astype(int)
+    p = np.clip(rng.beta(2, 5, n) + 0.3 * truth * rng.random(n), 0, 1)  # continuous: no ties
+    order, labels = submission_from_probabilities(p)
+    expected = analyze_this_rules(order, labels, truth, 2.0 * n) / n
+    spec = _spec("budgeted_selection_score", "binary_classification", params=ANALYZE_THIS)
+    assert score(spec, truth, p) == pytest.approx(expected, rel=1e-12, abs=1e-12)
+    shuffled = rng.permutation(n)
+    assert score(spec, truth[shuffled], p[shuffled]) == pytest.approx(expected, rel=1e-12, abs=1e-12)
+    # string classes, the positive class second in sorted order ("No" < "Yes")
+    words = np.where(truth == 1, "Yes", "No")
+    assert score(spec, words, p) == pytest.approx(expected, rel=1e-12, abs=1e-12)
+
+
+def test_budgeted_selection_score_label_threshold_is_about_045() -> None:
+    # (100 - 150 p) / (5 + 5 p) = 10 p  <=>  p^2 + 4 p - 2 = 0  <=>  p* = sqrt(6) - 2 = 0.4495
+    _, labels = submission_from_probabilities(np.array([0.449, 0.450]))
+    assert list(labels) == [0, 1]
+
+
+def test_budgeted_selection_score_by_hand() -> None:
+    spec = _spec("budgeted_selection_score", "binary_classification", params=ANALYZE_THIS)
+    # 5 rows, budget 2 x 5 = $10. All p below 0.45, so every row is labelled "no default" and processed by lowest p:
+    # row 2 (p 0.05, no default: $5, +100), row 0 (p 0.1, default: $10, -50) does not fit the $5 left, so it stops.
+    # 100 points over 5 rows = 20.
+    truth = [1, 0, 0, 0, 1]
+    p = [0.10, 0.20, 0.05, 0.30, 0.40]
+    assert score(spec, truth, p) == pytest.approx(20.0)
+    # budget $15 per row x 5 = $75 processes everything: 100 * 3 - 50 * 2 = 200 points, 40 per row
+    wide = _spec("budgeted_selection_score", "binary_classification", params={**ANALYZE_THIS, "budget_per_row": 15})
+    assert score(wide, truth, p) == pytest.approx(40.0)
+    # a confident default (p 0.95) is labelled default and comes before p 0.30 (9.5 against 8.5 points per $):
+    # p 0.05 $5 +100; then p 0.95 (true default) $10 +100 (cumulative $15); budget $3 x 5 = $15: 200 / 5 = 40
+    three = _spec("budgeted_selection_score", "binary_classification", params={**ANALYZE_THIS, "budget_per_row": 3})
+    assert score(three, [0, 1, 0, 0, 0], [0.05, 0.95, 0.30, 0.35, 0.40]) == pytest.approx(40.0)
+
+
+def test_budgeted_selection_score_counts_ties_by_their_block_mean() -> None:
+    spec = _spec("budgeted_selection_score", "binary_classification", params=ANALYZE_THIS)
+    # a constant prediction: one block of 4 rows (2 defaults), mean cost $7.5 and mean points 25 per row; budget $8
+    # processes one row (7.5 <= 8, 15 > 8): 25 / 4 rows = 6.25, whatever the row order
+    truth = np.array([1, 0, 1, 0])
+    for perm in itertools.permutations(range(4)):
+        assert score(spec, truth[list(perm)], np.full(4, 0.2)) == pytest.approx(6.25)
+
+
+def test_budgeted_selection_score_refuses_bad_params() -> None:
+    bad = (
+        {},
+        {**ANALYZE_THIS, "budget_per_row": 0},
+        {**ANALYZE_THIS, "budget_per_row": True},
+        {**ANALYZE_THIS, "costs": [[5, 10], [10, 0]]},
+        {**ANALYZE_THIS, "costs": [5, 10]},
+        {**ANALYZE_THIS, "points": [[100, 0], [-50, float("nan")]]},
+    )
+    for params in bad:
+        with pytest.raises(ValueError, match="budget_per_row|costs|points|missing"):
+            Metric.source("budgeted_selection_score", reference="https://example.org", params=params)
+
+
+def test_budgeted_selection_score_is_fast_on_one_million_rows() -> None:
+    import time
+
+    rng = np.random.default_rng(0)
+    n = 1_000_000
+    truth = (rng.random(n) < 0.25).astype(int)
+    p = rng.random(n)
+    spec = _spec("budgeted_selection_score", "binary_classification", params=ANALYZE_THIS)
+    start = time.perf_counter()
+    score(spec, truth, p)
+    elapsed = time.perf_counter() - start
+    print(f"budgeted_selection_score on 1M rows: {elapsed:.3f} s")
+    assert elapsed < 2.0
+
+
 # --- the registry and the checks -----------------------------------------------------------------------------------
 
 
@@ -1198,6 +1320,7 @@ def test_every_custom_metric_documents_itself() -> None:
             [
                 "average_precision_at_base_rate",
                 "average_precision_at_k",
+                "budgeted_selection_score",
                 "cost_matrix",
                 "gini_stability",
                 "gini_top_capture",
@@ -1235,6 +1358,7 @@ _CHECK_PARAMS = {
     "mean_group_top_k_overlap": {"k": 2},
     "rescaled_mean_tweedie_deviance": {"power": 1.5, "min_prediction": 1e-3},
     "net_revenue_at_cost": {"cost": 0.68},
+    "budgeted_selection_score": {"budget_per_row": 2.0, "costs": [[5, 10], [10, 10]], "points": [[100, 0], [-50, 100]]},
 }
 
 

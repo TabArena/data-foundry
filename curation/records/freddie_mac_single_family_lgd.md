@@ -23,6 +23,7 @@ source_links:
 - https://www.freddiemac.com/fmac-resources/research/pdf/user_guide.pdf
 - https://arxiv.org/abs/2605.18147
 - https://github.com/andreasgoethals/TabPFNCredit
+v2_path: datasets/_dev/tabarena-v0pt2/freddie_mac_single_family_lgd/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1

@@ -1,5 +1,17 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-12, review marks on the credit datasets of PR #180 (no container built)
+
+- `bondora_p2p_loan_default`: `Gender` leaves the inputs (Andrej, review issue 1 B: sex is no input of an EU lender's
+  credit decision; the other credit datasets go to issue #201). The code tables and notes drop it; `dataset check`
+  0 errors, the task probe's ROC AUC falls by 0.005-0.008 (LightGBM 0.667 to 0.662). Bondora's own assessment stays
+  out (issue 2, as implemented) and the horizon is signed off (H). Two new review issues ask about the
+  kept-on-purpose `AppliedAmount` note and the LEAK-9 protocol note.
+- `cobranded_credit_card_default`: the declared split and metric are signed off; a new review issue asks about the
+  kept-on-purpose `dues_collected_after_default` note.
+- `prosper_loan_data`: no change to the definition; the review answers the curator's question on the gap with
+  measured designs (at each test month's start 68-90% of the shipped training loans had no 12-cycle label yet).
+
 ## 2026-12-06, predict_students_dropout_and_academic_success: the year column states its unit (container rebuilt)
 
 - `Temporal(..., time_unit="years")`: one step of `enrolment_year` is a year, so the horizon and the gap have a
@@ -266,6 +278,41 @@ and the closing turns are in each record's `## Review`.
 - The five ChEMBL activity pages, downloaded again on 2026-11-30, match the checksums of 2026-11-25. `dataset check`
   on astrazeneca_chembl_logd74 and gse40279_methylation_age: 0 errors, 0 warnings, 0 info over 29 checks.
   genomic_prediction_soy_yield was not checked: its raw files are not in this warehouse.
+
+## 2026-11-30, cobranded_credit_card_default: the curator's review marks (no container built)
+
+- Andrej's marks on the review: the split keeps whole applicants rebuilt from the features (issue 1 A), and the
+  `task_group_labels_mismatch` warning is accepted with it (9 of 184 applicants have both labels); the record's time
+  tag is `Time: Inferred` (issue 2 B), the split stays forced and grouped; the competition's budgeted score is the
+  metric (issue 3 A).
+- New library metric `budgeted_selection_score` (`src/data_foundry/metrics.py`): each row is labelled by the larger
+  expected points per dollar and processed by that value until a budget per row runs out; the score is points per
+  scored row. Tested against a plain transcription of the competition's rules, a hand-computed case and ties; 0.18 s
+  on 1M rows. Declared with $2 per row, costs 5/10 and points +100/+100/-50/0: LightGBM 36.0 points per row on the
+  shipped splits, the dummy 20.2. `dataset check`: 0 errors, the licence warning left.
+
+## 2026-11-30, four credit datasets of a credit-risk TFM benchmark added (no container built)
+
+- From the public datasets of Baesens et al. 2026, "Tabular Foundation Models for Credit Risk Prediction" (arXiv
+  2605.18147) and better data found for them, four definitions are added, each attacked by a full review panel; the
+  open questions are in each record's `## Review`.
+- `prosper_loan_data`: Prosper's loan export (Udacity's 2014 snapshot), funded loans listed 2011-2012, default within
+  the first 12 payment cycles (30,996 loans, 7.2%); temporal, nine monthly windows April-December 2012, no gap (at
+  equal training size the newest labels add +0.007 ROC AUC, 95% CI -0.008 to +0.021), repeat borrowers left out of
+  training by `MemberKey`. After the panel: the requested amount replaces the funded amount, the monthly payment is
+  recomputed (198 stored zeros were set after payoff), `LenderYield` (a copy of `BorrowerRate` - 0.01) dropped.
+- `bondora_p2p_loan_default`: Bondora's public loan dataset (Kaggle copy of its `LoanData.csv`), loans issued
+  2009-02 to 2023-04, default within 12 months of issue (300,246 loans, 20.6%), Bondora's own rating, PD and rate
+  left out; temporal, nine monthly windows December 2021-April 2023 with a 12-month gap (without it the newest labels
+  add +0.04 to +0.09 ROC AUC at equal size, and a rebuilt borrower key links test loans to earlier defaults). After
+  the panel: the code tables are decoded from Bondora's archived field table, kroon amounts before 2011 converted to
+  euro, changed category scales merged.
+- `cobranded_credit_card_default`: the training file of American Express's 2018 "Analyze This" campus competition,
+  default within 12 months of a co-branded card application (79,984 rows, 24.6%); a forced split grouped by a
+  rebuilt applicant (184 repeat applicants with 369 rows, labels agreeing in 95%); ROC AUC from context, the
+  competition's budgeted score named as overruled pending the curator.
+- `freddie_mac_single_family_lgd`: loss given default at the default month on Freddie Mac's loan-level sample; the
+  definition is drafted but not checked against data, which needs the curator's Clarity download.
 
 ## 2026-11-30, fugaku_hpc_job_failure_1m: the one-day gap is the label's delay (no container built)
 
