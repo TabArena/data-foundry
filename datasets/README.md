@@ -17,7 +17,7 @@ datasets/
     ├── _old_collections/    # tabarena-v0pt1/: the TabArena v0.1 datasets re-curated when TabArena merged into BeyondArena
     ├── _deprecated/         # once in Data Foundry, no longer used
     ├── _suspended/          # on hold
-    └── _out_of_scope/       # outside the benchmark's scope (too small, too late, IID versions of non-IID tasks)
+    └── _out_of_scope/       # outside the benchmark's scope (too small, too late, IID versions of non-IID tasks, forecasting tasks)
 ```
 
 | Folder | Format | What it is | Who edits it |

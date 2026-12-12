@@ -70,9 +70,9 @@ CC (2026-12-09, Andrej): issue 5, as implemented (A): shipped under the WSL Data
 
 CC (2026-12-12, Andrej): issue 2, B, "Reply (B): Keep all rows; the protocol line instead of the leak note": the date's station make-up (+0.053 macro-F1) is counted from the other test rows and is out of the protocol, not a leak kept on purpose; no definition carries it after issue 6.
 
-CC (2026-12-12, Andrej): `No` / `Time-series (Forecasting)` (review issue 6, C: "Option C: Retire."; TP-10). On issue-time inputs every model loses to a copy of each station's level of the day before in 9 of 9 windows (macro-F1 0.589 against 0.704), and adding that level only ties it (+0.003 ± 0.010); crms_phragmites_cover was retired on a smaller gap. The folder leaves the working copy.
+CC (2026-12-12, Andrej): `No` / `Time-series (Forecasting)` (review issue 6, C: "Option C: Retire."; TP-10). On issue-time inputs every model loses to a copy of each station's level of the day before in 9 of 9 windows (macro-F1 0.589 against 0.704), and adding that level only ties it (+0.003 ± 0.010); crms_phragmites_cover was retired on a smaller gap. The definition leaves the working copy for `datasets/_maintenance/_out_of_scope/_time_series_forecasting/slf_avalanche_danger_level/`.
 
-**Assessment (AI, 2026-12-12):** retired on the curator's mark: `suggestion` `No`, marker `Time-series (Forecasting)`, `v2_path` cleared, the dataset folder removed from the working copy. The evidence is issue 6's persistence test (LightGBM tuned per window, the nine shipped windows, the 92% of test rows with a previous day).
+**Assessment (AI, 2026-12-12):** retired on the curator's mark: `suggestion` `No`, marker `Time-series (Forecasting)`, `v2_path` cleared (it names only the v0.2 working copy), the definition moved unchanged to `datasets/_maintenance/_out_of_scope/_time_series_forecasting/slf_avalanche_danger_level/`, where no build or collection reads it. The evidence is issue 6's persistence test (LightGBM tuned per window, the nine shipped windows, the 92% of test rows with a previous day).
 
 ## Review
 
@@ -613,8 +613,9 @@ moving the inputs a day keeps every row.
    **Resolved (2026-12-12, Andrej):** C. The record is `No` with the marker `Time-series (Forecasting)` (TP-10): on
    inputs that exist at the 17:00 issue, a tuned model scores macro-F1 0.589 where each station's level of the day
    before scores 0.704, behind in 9 of 9 windows, and with that level as a feature it only ties (+0.003 ± 0.010).
-   `v2_path` is cleared and the folder removed from the working copy; the CC line is in the comments. Issue 2 (B)
-   stays recorded for a return of the task.
+   `v2_path` is cleared and the definition moved unchanged to
+   `datasets/_maintenance/_out_of_scope/_time_series_forecasting/slf_avalanche_danger_level/`; the CC line is in the
+   comments. Issue 2 (B) stays recorded for a return of the task.
 
 **Review panel:** ship after changes (mediator). Claim audit: 33 claims, 27 hold, 3 in part (reworded), 1 refuted
 (reworded), 2 untested. Blind review: would include with changes; main concerns the nowcast timing and the row
