@@ -82,7 +82,8 @@ EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
 
 def _example(name: str):
-    spec = importlib.util.spec_from_file_location(f"example_{name}", EXAMPLES / f"{name}.py")
+    """The example script ``name`` as a module; ``legacy/<name>`` is one of the older interface."""
+    spec = importlib.util.spec_from_file_location(f"example_{name.replace('/', '_')}", EXAMPLES / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -163,7 +164,7 @@ def test_read_metric_without_data_foundry_on_both_formats(tmp_path, capsys):
 def test_benchmark_container_example_scores_a_format_2_container_by_its_spec(tmp_path, capsys):
     """The v2 benchmark example drops the scoring column and scores by scorer(container)."""
     pytest.importorskip("sklearn")
-    example = _example("benchmark_container")
+    example = _example("legacy/benchmark_container")
     path = _format_2_toy(tmp_path)
     scores = example.main(path)
     assert len(scores) == 1
@@ -184,14 +185,14 @@ def test_benchmark_container_example_fits_on_the_train_budget(tmp_path, capsys):
     model = HistGradientBoostingRegressor(categorical_features="from_dtype", random_state=42)
     model.fit(df[["x1", "x2"]].iloc[sample], df["y"].iloc[sample])
     expected = scorer(container)(df["y"].iloc[test].to_numpy(), model.predict(df[["x1", "x2"]].iloc[test]), test)
-    assert _example("benchmark_container").benchmark(container) == [pytest.approx(expected)]
+    assert _example("legacy/benchmark_container").benchmark(container) == [pytest.approx(expected)]
     assert "Train budget: at most 40 rows per fit, sampled by `random` in units of rows" in capsys.readouterr().out
 
 
 def test_benchmark_container_example_encodes_every_feature_type(tmp_path, capsys):
     """An ordinal by its order, a date and a text column encoded, a categorical as it is; the era is never an input."""
     pytest.importorskip("sklearn")
-    example = _example("benchmark_container")
+    example = _example("legacy/benchmark_container")
     rng = np.random.default_rng(1)
     n = 120
     extra = {
@@ -219,7 +220,7 @@ def test_benchmark_container_example_scores_an_ordered_target_as_scikit_learn_do
     from sklearn.ensemble import HistGradientBoostingClassifier
     from sklearn.metrics import log_loss
 
-    example = _example("benchmark_container")
+    example = _example("legacy/benchmark_container")
     rng = np.random.default_rng(2)
     n = 150
     x1 = rng.normal(size=n)
@@ -257,7 +258,7 @@ def test_benchmark_container_example_scores_an_ordered_target_as_scikit_learn_do
 
 def test_benchmark_container_example_refuses_a_format_1_container():
     """A BeyondArena (format 1) container belongs to the other example."""
-    example = _example("benchmark_container")
+    example = _example("legacy/benchmark_container")
     with pytest.raises(SystemExit, match="benchmark_on_beyond_arena"):
         example.main(get_toy_container_path())
 
@@ -311,7 +312,7 @@ def test_both_examples_weight_a_rate_by_its_training_weight(tmp_path, capsys):
     expected = scorer(container)(
         df["claim_frequency"].iloc[test].to_numpy(), model.predict(df[["x1"]].iloc[test]), test
     )
-    assert _example("benchmark_container").benchmark(container) == [pytest.approx(expected)]
+    assert _example("legacy/benchmark_container").benchmark(container) == [pytest.approx(expected)]
     assert "fitted with `Exposure` as the row weight" in capsys.readouterr().out
     value = _example("read_metric_without_data_foundry").main(folder)
     rate, exposure = df["claim_frequency"].iloc[test], df["Exposure"].iloc[test]
@@ -323,13 +324,108 @@ def test_both_examples_weight_a_rate_by_its_training_weight(tmp_path, capsys):
 @pytest.mark.parametrize("format_version", [1, 2])
 def test_minimal_adapter_fits_and_scores_every_fold_of_both_toys(format_version, capsys):
     """The minimal adapter runs on both toys: one finite error per fold, as the task view scores it."""
-    example = _example("minimal_adapter")
+    example = _example("legacy/minimal_adapter")
     path = get_toy_container_path(format_version)
     errors = example.main(path)
     container = CuratedContainer.load(path)
     assert len(errors) == sum(len(folds) for folds in container.experiment_metadata.splits.values())
     assert all(np.isfinite(e) and e >= 0 for e in errors)
     assert container.dataset_metadata.unique_name in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("format_version", [1, 2])
+def test_run_a_task_example_fits_and_scores_every_split_of_both_toys(format_version, tmp_path, capsys):
+    """The smallest task run takes both container formats: one finite error per outer split."""
+    path = get_toy_container_path(format_version)
+    errors = _example("run_a_task").main(str(path), str(tmp_path))
+    container = CuratedContainer.load(path)
+    assert len(errors) == sum(len(folds) for folds in container.experiment_metadata.splits.values())
+    assert all(np.isfinite(e) and e >= 0 for e in errors)
+    assert (tmp_path / "task" / "task.json").is_file()
+    assert container.dataset_metadata.unique_name in capsys.readouterr().out
+
+
+def test_task_from_a_frame_example_keeps_the_group_out_of_the_features(tmp_path, capsys):
+    """A frame of your own becomes a task: the group column is no feature, and every split gets an error."""
+    errors = _example("task_from_a_frame").main(str(tmp_path))
+    assert len(errors) == 3
+    assert all(0 <= e < 0.5 for e in errors)  # an AUC above chance on customers the model never saw
+    out = capsys.readouterr().out
+    assert "features: ['basket_value', 'channel', 'items']; group column: ('customer_id',)" in out
+    assert "grouped outer splits" in out
+
+
+def test_benchmark_task_example_scores_by_the_metric_of_the_task(tmp_path, capsys):
+    """The scoring column is no feature, and the error is the distance of the per-era correlation to 1."""
+    example = _example("benchmark_task")
+    errors = example.main(str(_format_2_toy(tmp_path / "container")), str(tmp_path / "run"))
+    assert len(errors) == 1
+    assert 0.0 <= errors[0] < 1.0  # x1 drives y, so the per-era correlation is positive
+    out = capsys.readouterr().out
+    assert "Metric: mean_group_pearsonr (takes value; higher is better)" in out
+    assert "2 features: 1 numeric, 1 categorical" in out
+
+
+def test_benchmark_task_example_fits_within_the_row_budget(tmp_path, capsys):
+    """A task with a row budget keeps the whole train side; the example fits on the default sample of it."""
+    example = _example("benchmark_task")
+    folder = _format_2_toy(tmp_path / "container", budget=RowBudget(train=40, test=60))
+    errors = example.main(str(folder), str(tmp_path / "run"))
+    assert len(errors) == 1
+    out = capsys.readouterr().out
+    assert "Train budget: at most 40 rows per fit, sampled by `random` in units of rows" in out
+    assert "repeat 0  fold 0:  40 train rows" in out
+
+
+def test_benchmark_task_example_encodes_every_feature_kind(tmp_path, capsys):
+    """An ordinal by its order, a date and a text column encoded, a categorical as it is; the era is never an input."""
+    from data_foundry.task import Task
+
+    example = _example("benchmark_task")
+    rng = np.random.default_rng(1)
+    n = 120
+    extra = {
+        "grade": pd.Categorical(rng.choice(["low", "mid", "high"], n), categories=["low", "mid", "high"], ordered=True),
+        "seen": pd.date_range("2024-01-01", periods=n, freq="D"),
+        "note": pd.Series(rng.choice(["red car fast", "blue bike slow", "green bus late"], n), dtype="string"),
+    }
+    container = CuratedContainer.load(_format_2_toy(tmp_path / "container", extra))
+    task = Task.from_container(container, path=tmp_path / "task")
+    assert task.info.columns("text") == ["note"]
+    assert task.info.columns("datetime") == ["seen"]
+    split = task.split(0, 0)
+    train, test = split.train(), split.test()
+    assert "era" not in train.X
+    assert "y" not in train.X
+    x_train, x_test = example.encode(train.X, test.X, task.info)
+    assert list(x_train.columns) == list(x_test.columns)
+    assert x_train.index.equals(train.X.index)
+    assert x_test.index.equals(test.X.index)
+    assert x_train["grade"].dtype == float
+    assert set(x_train["grade"].dropna()) <= {0.0, 1.0, 2.0}
+    assert "seen" not in x_train
+    assert any(c.startswith("seen_") for c in x_train)
+    assert "note" not in x_train  # replaced by components fitted on the train rows
+    assert any(c.startswith("note_tfidf_") for c in x_train)
+    errors = example.benchmark(task)
+    assert len(errors) == 1
+    assert "1 text" in capsys.readouterr().out
+
+
+def test_benchmark_task_example_weights_a_rate_as_the_container_scorer_does(tmp_path, capsys):
+    """The fit takes the training weight and the test rows are weighted by it: the error is the container's score."""
+    folder = _rate_toy(tmp_path / "container")
+    container = CuratedContainer.load(folder)
+    df = container.dataset
+    train, test = container.experiment_metadata.splits[0][0]
+    model = HistGradientBoostingRegressor(categorical_features="from_dtype", random_state=42)
+    model.fit(df[["x1"]].iloc[train], df["claim_frequency"].iloc[train], sample_weight=df["Exposure"].iloc[train])
+    expected = scorer(container)(
+        df["claim_frequency"].iloc[test].to_numpy(), model.predict(df[["x1"]].iloc[test]), test
+    )
+    errors = _example("benchmark_task").main(str(folder), str(tmp_path / "run"))
+    assert errors == [pytest.approx(expected)]  # a deviance is its own error: lower is better, 0 at best
+    assert "Every model is fitted with `Exposure` as the row weight" in capsys.readouterr().out
 
 
 def test_task_and_release_example_runs_every_split_from_the_mirror(tmp_path, capsys):
