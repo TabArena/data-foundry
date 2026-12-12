@@ -82,6 +82,8 @@ CC (2026-12-09, Andrej): the declared split (JET and ASDEX Upgrade always in tra
 
 **Assessment (AI, 2026-12-09):** issue 8 G applied: `_make_splits` holds out, largest first, ASDEX (431 rows), D3D (388), JT60U (100), PDX (97), JFT2M (70), PBXM (59), CMOD (45) and COMPASS, TCV, TDEV and TFTR pooled (39), with JET and AUG in every training side; 1 x 8 splits, 8 distinct training sides, training 92.8% to 99.4%, 4,785 rows (79.6%) never tested. `dataset check`: 0 errors, 0 warnings (4 accepted), 6,014 rows, 56 features, 8 splits. RMSE of ln tau, mean over the 8 splits (before: the 3 x 3 folds of issue 2 B): training mean 1.103 (1.092), least squares on the eight IPB98(y,2) logs 0.385 (0.296), LightGBM 400 trees mean of seeds 0-2 0.425 (0.608, seed sd per split 0.003 to 0.024), published IPB98(y,2) / ITPA20 0.268 / 0.284 (0.247 / 0.240), least squares fitted on all rows 0.286 (0.237); least squares ahead on 4 of 8. Per test group least squares 0.120 (CMOD) to 0.756 (the four smallest), LightGBM 0.247 (JT60U) to 0.943 (the four smallest). With the four smallest always in training instead (7 splits, for comparison): 0.973 / 0.332 / 0.351. `PLTH` against the planned power on the 8 splits: least squares 0.339 / 0.385 (none 0.379), LightGBM 0.432 / 0.425 (none 0.403). Task probe on the 8 splits: LightGBM 0.427, random forest 0.432, linear 0.580, dummy 1.103, flags `no_spread` and `unstable`; group probe R^2 per row across groups: random forest 0.67, LightGBM 0.66, linear 0.40.
 
+CC (2026-12-12, Andrej): verdict ship; every review issue is resolved, the definition stays as built (ln of the released `TAUTH` scored by RMSE, 6,014 time slices of 13 tokamaks, 56 features, JET and ASDEX Upgrade in every training side and the other 11 tokamaks held out once, the four smallest pooled, 1 x 8 splits).
+
 ## Review
 
 **Outcome:** added. The PPPL release (CC BY 4.0, 2021) of the ITPA global H-mode confinement database DB5.2.3: 6,014
@@ -135,6 +137,7 @@ groups random forest 0.67, LightGBM 0.66, linear 0.40.
 the selection is kept with its anomaly noted (4, A), the metric keeps its `source` label (5, A), whole tokamaks stay
 held out with the time basis unchanged (6, A0), `Q95` is dropped (7, B), and JET and ASDEX Upgrade train in every split
 while the other 11 tokamaks are held out once, the four smallest pooled (8, G; it replaced the 3 x 3 folds of 2, B).
+Verdict ship (2026-12-12).
 
 **Record judgment:** valid. The record fields agree with the definition. The collection-facts line of 2026-11-27 said
 "19 tokamaks"; that counts the release, and 13 ship: a correction line is added below it.
