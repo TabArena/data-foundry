@@ -4,8 +4,9 @@ name: Weather, snowpack and danger ratings data for automated avalanche danger l
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
-suggestion: TBD -> Yes
-priority: 3
+suggestion: 'No'
+decision_markers:
+- Time-series (Forecasting)
 tags:
 - AI-Filled (Verify)
 - Panel Data
@@ -25,7 +26,6 @@ source_links:
 - https://doi.org/10.16904/envidat.330
 - https://doi.org/10.5194/nhess-22-2031-2022
 - https://renkulab.io/gitlab/deapsnow/predictions_avalanche_danger-level_switzerland
-v2_path: datasets/_dev/tabarena-v0pt2/slf_avalanche_danger_level/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -67,6 +67,12 @@ CC (2026-12-09, Andrej): the declared metric (f1_macro) is checked, as implement
 CC (2026-12-09, Andrej): issue 5, as implemented (A): shipped under the WSL Data Policy as stated, with a one-line note that its text could not be read.
 
 **Assessment (AI, 2026-12-09):** issue-time inputs applied and measured (dataset check: 292,837 rows, 68 features, 9 windows, 0 errors); 21,146 rows (7.2%, 4.4-10.1% of a test window) have no previous-day row and carry the 65 columns missing. LightGBM tuned per window for macro-F1 (2 configurations, balanced class weights, early stopping on the last training winter), `datum` as day of season: 0.562 on all test rows (0.630 with the inputs of the 24 hours after the issue); on the 92% of test rows with a previous day 0.589 against persistence 0.704, behind in 9 of 9 windows (-0.115 +- 0.013), and 0.707 with yesterday's level (+0.003 +- 0.010, 6 of 9). Change-day accuracy 0.465 (0.173 with the level). Row make-up (issue 2): the date's make-up read from the other rows of the date +0.053 +- 0.008 (9 of 9); masking the previous-day gap a row carries -0.002 +- 0.002. Task probe: dummy 0.134, best single feature 0.399, best family (linear) 0.523; leak probe: all features ROC AUC 0.862, missing indicators at most 0.523; dtype probe: 0 of 67 columns flagged.
+
+CC (2026-12-12, Andrej): issue 2, B, "Reply (B): Keep all rows; the protocol line instead of the leak note": the date's station make-up (+0.053 macro-F1) is counted from the other test rows and is out of the protocol, not a leak kept on purpose; no definition carries it after issue 6.
+
+CC (2026-12-12, Andrej): `No` / `Time-series (Forecasting)` (review issue 6, C: "Option C: Retire."; TP-10). On issue-time inputs every model loses to a copy of each station's level of the day before in 9 of 9 windows (macro-F1 0.589 against 0.704), and adding that level only ties it (+0.003 ± 0.010); crms_phragmites_cover was retired on a smaller gap. The folder leaves the working copy.
+
+**Assessment (AI, 2026-12-12):** retired on the curator's mark: `suggestion` `No`, marker `Time-series (Forecasting)`, `v2_path` cleared, the dataset folder removed from the working copy. The evidence is issue 6's persistence test (LightGBM tuned per window, the nine shipped windows, the 92% of test rows with a previous day).
 
 ## Review
 
@@ -374,8 +380,8 @@ moving the inputs a day keeps every row.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Keep all rows, with the note (implemented) | 292,837 rows; the make-up named as a leak kept on purpose with its gain | the source's rows | calls a gain the protocol already forbids a leak of the data |
-     | B | Keep all rows; the protocol line instead of the leak note | the note says the make-up gain (+0.053) needs other test rows, which the protocol forbids (each test row predicted from the training rows and its own features), names the per-row residual (-0.002) and the selected population | states what is measured; follows the earlier protocol-line cases | the scored population stays the selected one |
+     | A | Keep all rows, with the note (implemented until 2026-12-12) | 292,837 rows; the make-up named as a leak kept on purpose with its gain | the source's rows | calls a gain the protocol already forbids a leak of the data |
+     | B | Keep all rows; the protocol line instead of the leak note (decided) | the note says the make-up gain (+0.053) needs other test rows, which the protocol forbids (each test row predicted from the training rows and its own features), names the per-row residual (-0.002) and the selected population | states what is measured; follows the earlier protocol-line cases | the scored population stays the selected one |
      | C | Stations at or above 2200 m | 232,189 rows, 93 stations | the selection also shrinks for the population, not only for the exploit | loses a fifth of the rows and the low stations; measured on the old inputs only |
 
    * Recommendation: B. The gain needs the other test rows, the shipped columns carry none of it, and the
@@ -389,6 +395,14 @@ moving the inputs a day keeps every row.
    [^a2-leak9]: **LEAK-9** (Should): an evaluation-level leak, where a model can read other test rows, is fixed by
      a protocol line the benchmark checks, not in the data; a method that learns from the test block is called out
      and not benchmarked.
+
+   **Andrej (2026-12-12, discuss):** Reply (B): Keep all rows; the protocol line instead of the leak note
+
+   **Resolved (2026-12-12, Andrej):** B: all rows stay, and the station make-up is a protocol matter, not a leak of
+   the data: its +0.053 needs the other test rows of a date, which the protocol forbids (each test row is predicted
+   from the training rows and its own features only), and the per-row residual is -0.002. Issue 6 C retired the
+   record the same day, so no definition carries the line; it is the wording for the `elevation_th` bullet and
+   `splits_comment` if the task returns.
 
 3. **Add each station's previous-day level as a feature?**
 
@@ -576,9 +590,9 @@ moving the inputs a day keeps every row.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Ship as is (implemented) | issue-time inputs, no previous level; the exception of issue 3 written with these numbers as case rows | the source's task on inputs a forecaster holds; models are ranked on the change days that matter | every model loses to a copy of yesterday's level in 9 of 9 windows; an exception to a Must rule |
+     | A | Ship as is (implemented until 2026-12-12) | issue-time inputs, no previous level; the exception of issue 3 written with these numbers as case rows | the source's task on inputs a forecaster holds; models are ranked on the change days that matter | every model loses to a copy of yesterday's level in 9 of 9 windows; an exception to a Must rule |
      | B | Score against persistence | yesterday's level as a scoring column (not a feature); the metric is macro-F1 on the change days, or a skill score over persistence | ranks models where persistence is uninformative; keeps the inputs | departs from the source's metric; the change days are 12-24% of rows, 1,800 to 3,800 a window; needs a scoring column |
-     | C | Retire | `No`, marker `Time-series (Forecasting)`, the folder removed | follows crms_phragmites_cover and the naive-forecast rule as written | loses the only avalanche task; the inputs are the hazard's drivers |
+     | C | Retire (implemented) | `No`, marker `Time-series (Forecasting)`, the folder removed | follows crms_phragmites_cover and the naive-forecast rule as written | loses the only avalanche task; the inputs are the hazard's drivers |
 
    * **Recommendation:** C: on inputs that exist at the issue, the task does not beat a copy of yesterday's level in
      any window, with or without that level, and crms_phragmites_cover was retired on a smaller gap; B if you want
@@ -593,6 +607,14 @@ moving the inputs a day keeps every row.
    [^p6-tp10]: **TP-10** (Must): a panel with one series per entity is a tabular task only when a model on the
      features clearly beats each entity's naive forecast on the shipped windows, measured by the declared metric;
      crms_phragmites_cover (Andrej, 2026-11-02): "TP-10 stays as written".
+
+   **Andrej (2026-12-12, change):** Option C: Retire.
+
+   **Resolved (2026-12-12, Andrej):** C. The record is `No` with the marker `Time-series (Forecasting)` (TP-10): on
+   inputs that exist at the 17:00 issue, a tuned model scores macro-F1 0.589 where each station's level of the day
+   before scores 0.704, behind in 9 of 9 windows, and with that level as a feature it only ties (+0.003 ± 0.010).
+   `v2_path` is cleared and the folder removed from the working copy; the CC line is in the comments. Issue 2 (B)
+   stays recorded for a return of the task.
 
 **Review panel:** ship after changes (mediator). Claim audit: 33 claims, 27 hold, 3 in part (reworded), 1 refuted
 (reworded), 2 untested. Blind review: would include with changes; main concerns the nowcast timing and the row
