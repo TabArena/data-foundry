@@ -16,13 +16,13 @@ regression task, so a random forest runs without any preprocessing.
 Run::
 
     # Default: airfoil_self_noise, default cache.
-    python examples/benchmark_on_beyond_arena.py
+    python examples/legacy/benchmark_on_beyond_arena.py
 
     # Override the cache directory.
-    python examples/benchmark_on_beyond_arena.py /tmp/my_cache
+    python examples/legacy/benchmark_on_beyond_arena.py /tmp/my_cache
 
     # Pick a different (numeric regression) BeyondArena dataset.
-    python examples/benchmark_on_beyond_arena.py /tmp/my_cache concrete_compressive_strength
+    python examples/legacy/benchmark_on_beyond_arena.py /tmp/my_cache concrete_compressive_strength
 
 Requires ``scikit-learn>=1.4`` (for :func:`sklearn.metrics.root_mean_squared_error`).
 """

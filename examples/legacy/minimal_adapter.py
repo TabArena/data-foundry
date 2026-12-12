@@ -1,6 +1,10 @@
 """The smallest benchmark adapter: load a container, fit on every fold, score by its metric.
 
-``python examples/minimal_adapter.py [container folder]`` (default: the format-2 toy shipped with the package). The
+An older interface: it uses the container view (``container.task()``), which predates ``data_foundry.task.Task``;
+``examples/run_a_task.py`` is the current form.
+
+``python examples/legacy/minimal_adapter.py [container folder]`` (default: the format-2 toy shipped with the
+package). The
 task view does the protocol: the folds within the row budget, the inputs (``task.X`` leaves out a SMILES, which needs
 an encoding), the training weight, the scorer and the error. A model that stops early or tunes on an inner validation
 split takes it from ``task.validation_split(fold.train)``, which follows the regime. ``benchmark_container.py`` adds

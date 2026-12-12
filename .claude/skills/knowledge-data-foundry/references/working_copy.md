@@ -58,7 +58,8 @@ never in git.
 container with a new UUID under the warehouse (`<warehouse>/<unique_name>/<uuid>/`, a `_1m` version under its own
 name too), verifies the export, and records the UUID, checksum and git
 commit in the README front matter. There is no v0.2 collection in the registry yet: record the UUID in a dated
-CHANGELOG entry and never add it to `BEYOND_ARENA_UUIDS`. A build happens only when the
+CHANGELOG entry and never add it to `BEYOND_ARENA_UUIDS`; a benchmark reads the working copy through the dev
+registry ([tasks_and_releases.md](tasks_and_releases.md)). A build happens only when the
 curator asks; `dataset check` gives the same container without saving. How to rebuild and verify many
 datasets at once: [rebuild.md](rebuild.md).
 
