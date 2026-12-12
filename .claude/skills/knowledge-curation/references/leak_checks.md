@@ -189,10 +189,11 @@ sequencing centre, run or read length, array type, tissue material) and follows 
 models take from it, measured with a route test (the route's rows of the other classes scored out of fold: are they
 pulled towards the class the route mostly carries?): with no measured shortcut it is kept with the marker; a shortcut
 models use is removed (the route's rows dropped, or the class when the route carries all of it); a small shortcut is the
-curator's call for each dataset, with its measured size in the record. Test: probes 7, 9 and 17. Cases:
-gallstone_disease (dropped), lung_cancer (repaired: one array per specimen from the origin instead of the replicate
-means; models had barely told the averaged rows from the others; later retired on its use case; the arrays ship on as
-lung_adenocarcinoma_metastasis).
+curator's call for each dataset, with its measured size in the record. A shortcut that sits only on rows the split never
+scores, and whose removal does not improve the score, is kept with its measured size in the record and needs no call.
+Test: probes 7, 9 and 17. Cases: gallstone_disease (dropped), lung_cancer (repaired: one array per specimen from the
+origin instead of the replicate means; models had barely told the averaged rows from the others; later retired on its
+use case; the arrays ship on as lung_adenocarcinoma_metastasis).
 
 **LEAK-40 (Should).** Gaps the source filled from neighbouring rows (interpolation, carried values) in a file sorted by
 class are tested, not assumed to leak: set the filled cells to missing and re-impute them inside each training fold
