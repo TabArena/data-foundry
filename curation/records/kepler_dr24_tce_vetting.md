@@ -77,16 +77,20 @@ CC (2026-12-12, Andrej): three classes with the 319 non-transiting labels no rul
 
 **Assessment (AI, 2026-12-12):** issue 5 C applied: 10,097 rows (planet candidate 3,600, false positive 6,178, non-transiting 319) on 6,552 stars (1,160 lose all their labelled TCEs), 82 features, 9 grouped splits, smallest class per test fold 98; `dataset check` 0 errors, 0 warnings (the two accepted ones restated with the new counts). Untuned LightGBM, 3 star-grouped folds x 3 seeds: 0.1778 log loss (macro ROC AUC 0.995), 0.2922 without the sibling summaries; planet candidate against false positive 0.1224. Task probe (5 of 9 splits): random forest 0.116, linear 0.130, LightGBM 0.164, best single feature (`siblings_within_1pct_period`) 0.315, dummy 0.777; leak probe depth-2/3 tree 0.902/0.975 against 0.995, no exact copies; group probe gap 0.000. 138 shipped TCEs remain in a family across stars (96 candidates, 42 non-transiting), 0.1% of test TCEs have a twin in training. Issue 8 answered (open): no document names a same-period label rule for the training labels (KSCI-19091 section 6, Rowe et al. 2015 section 3, Mullally et al. 2015 section 5; the deterministic rule is the later DR24 Robovetter's, Coughlin et al. 2016 section 3), but 5,109 of the 6,178 shipped false positives match no KOI of the archive's Q1-Q12, Q1-Q16, DR24 or cumulative tables, and 4,987 of them have a sibling within 1% in period, so their label most likely came from the same-period relation the summaries encode; a rule classifier on the published Robovetter thresholds scores 0.250 log loss against 0.120 for logistic regression (3 classes).
 
+CC (2026-12-12, Andrej): the false positives that no KOI backs are dropped (review issue 8, C: "Drop the false positives that no KOI backs"): a labelled false positive stays only if it matches a KOI of its star (period within 0.1%, epoch within 6 hours) in the archive's Q1-Q12, Q1-Q16, Q1-Q17 DR24 or cumulative KOI tables, now a source file of the definition; 5,109 dropped, most of them TCEs next to a sibling at the same period whose label most likely came from that relation; the sibling summaries stay.
+
+**Assessment (AI, 2026-12-12):** issue 8 C applied: 4,988 rows (planet candidate 3,600, false positive 1,069, non-transiting 319) on 4,040 stars (2,512 lose all their labelled TCEs), 82 features, 9 grouped splits, every test fold with at least 90 of each class; `dataset check` 0 errors, 0 warnings (the accepted pure-value warning no longer fires and was removed; the label-mismatch one restated: 29 of 648 multi-TCE stars carry two classes). `siblings_within_1pct_period` now flags 470 TCEs (463 false positives, all KOI-backed, 7 planet candidates). 3 star-grouped folds x 3 seeds, log loss with / without the summaries: untuned LightGBM 0.3133 / 0.3731, logistic regression 0.214 / 0.256, depth-3 tree 0.317 / 0.352; the best rule on published Robovetter thresholds 0.463. Task probe (9 of 9 splits): random forest 0.197, linear 0.225, LightGBM 0.285, best single feature 0.585, dummy 0.742; leak probe depth-2/3 tree macro ROC AUC 0.800/0.916 against 0.985, no exact copies; group probe gap 0.000. New issue 9 (three classes or two, now that every false positive is a KOI).
+
 ## Review
 
 **Outcome:** added. NASA's Kepler Q1-Q17 DR24 threshold-crossing events with the Autovetter's training labels (NASA
-Exoplanet Archive, `q1_q17_dr24_tce`): 10,097 labelled events on 6,552 stars after every label a rule set or may
-have set was dropped (1,389 on 2026-12-01, 1,860 non-transiting on 2026-12-09, 2,391 false positives with a
-cross-star twin on 2026-12-12), 3 classes (planet candidate 3,600, astrophysical false positive 6,178,
-non-transiting phenomenon 319), 82 features with the pre-mission KIC values in place of the run's stellar block and
-four sibling summaries under a row context, grouped by star, scored by the fallback log loss; marked `Selection
-Bias`. Settled: 1 (D), 2 (c), 3 (B), 4 (d), 5 (C), 6 (rule-set labels dropped), 7 (A). Open: the false positives
-with a same-period sibling that no KOI backs, and the summaries that encode that relation (8).
+Exoplanet Archive, `q1_q17_dr24_tce`): 4,988 labelled events on 4,040 stars after every label a rule set or may
+have set was dropped (1,389 on 2026-12-01, 1,860 non-transiting on 2026-12-09; on 2026-12-12 2,391 false positives
+with a cross-star twin and 5,109 that no KOI backs), 3 classes (planet candidate 3,600, astrophysical false positive
+1,069, non-transiting phenomenon 319), 82 features with the pre-mission KIC values in place of the run's stellar
+block and four sibling summaries under a row context, grouped by star, scored by the fallback log loss; marked
+`Selection Bias`. Settled: 1 (D), 2 (c), 3 (B), 4 (d), 5 (C), 6 (rule-set labels dropped), 7 (A), 8 (C). Open:
+three classes or two, now that every false positive is a KOI (9).
 
 Validity:
 * SEL-1 and SEL-2 hold: the source's own task (a random forest on these attributes), open NASA data; SEL-12 holds: on the
@@ -96,20 +100,22 @@ Validity:
   statistics (its ranks 1, 2, 6-10 and 14).
 * SEL-5 and LEAK-4 triggered: the rows two label rules set in full are dropped, their inputs kept (issue 1, D); the
   non-transiting labels three more rules set or may have set are dropped (issue 6), and the false positives the
-  eclipsing-binary match set or may have set, those with a twin on another star (issue 5, C); 5,109 false positives
-  that no KOI backs, 4,987 of them with a same-period sibling, are issue 8.
+  eclipsing-binary match set or may have set, those with a twin on another star (issue 5, C), and the 5,109 false
+  positives that no KOI backs, 4,987 of them next to a same-period sibling whose relation most likely set the label
+  (issue 8, C).
 * LEAK-10 triggered three times: the provenance codes are dropped; the run's stellar block, which carries the
   follow-up of vetted stars, is replaced by the pre-mission KIC (issue 4, d); the unlabelled-sibling channel is
   closed by the row context (issue 2, c). LEAK-42: the twins across stars went with their false positives (issue 5,
   C); 0.1% of the test TCEs still have a twin in training.
 * USE-10 and SPLIT-32 hold: grouped by star, `L-FILL.unit`, `RetrospectiveFillIn`.
 
-Value: TP-2 holds; TP-4 is issue 8 (a depth-3 tree reaches macro ROC AUC 0.975 against 0.995; a rule classifier
-on the published Robovetter thresholds 0.250 log loss against 0.120 for logistic regression). After the 2026-12-12
-change (10,097 rows, 82 features), task probe on 5 of 9 splits: random forest 0.116 log loss, linear 0.130,
-LightGBM 0.164, best single feature (`siblings_within_1pct_period`) 0.315, dummy 0.777; smallest class per test fold
-98; group probe IID-grouped gap 0.000. After the 2026-12-09 changes (12,488 rows): random forest 0.118, linear 0.132,
-LightGBM 0.140, dummy 0.708. Earlier, untuned, on the shipped grouped splits after
+Value: TP-2 and TP-4 hold: after issue 8's drop (4,988 rows, 82 features) the task probe on all 9 splits gives
+random forest 0.197 log loss, linear 0.225, LightGBM 0.285, best single feature 0.585, dummy 0.742; a depth-3 tree
+reaches macro ROC AUC 0.916 against 0.985 (log loss 0.317 against 0.214 for logistic regression, 3 star-grouped folds
+x 3 seeds), the best rule on the published Robovetter thresholds 0.463; smallest class per test fold 90; group probe
+IID-grouped gap 0.000. After issue 5's drop (10,097 rows): random forest 0.116, linear 0.130, LightGBM 0.164, dummy
+0.777; after the 2026-12-09 changes (12,488 rows): 0.118, 0.132, 0.140, 0.708. Earlier, untuned, on the shipped
+grouped splits after
 the review's changes and before issue 1's drop (91 features; task probe on 5 of the 9 splits, the trees on 3):
 
 | Model | log loss (lower is better) | macro ROC AUC |
@@ -129,9 +135,9 @@ odd-even statistic and transit count, stellar errors all 0).
 
 Weighed: source +, size +, gap + (no physics and astronomy task accepted), selection - (issue 3).
 
-**Main points:** Drop the 5,109 false positives that no KOI backs, whose label most likely came from the
-same-period relation the sibling summaries encode (8, C: 4,988 rows left). Settled 2026-12-12: the false positives
-with a cross-star twin dropped (5, C), three classes with 319 non-transiting labels (7, A); 2026-12-09: row context
+**Main points:** Keep three classes now that every false positive is a KOI (9, A). Settled 2026-12-12: the false
+positives with a cross-star twin dropped (5, C), three classes with 319 non-transiting labels (7, A), the 5,109 false
+positives that no KOI backs dropped (8, C); 2026-12-09: row context
 with sibling summaries (2), the pre-mission KIC in place of the stellar block (4), the rule-set non-transiting labels
 dropped (6); 2026-12-01: 1 and 3.
 
@@ -990,9 +996,9 @@ dropped (6); 2026-12-01: 1 and 3.
 
      | | Option | What it does | Pro | Con | Measured (untuned LightGBM, 3x3 folds) |
      |---|---|---|---|---|---|
-     | A | Keep the summaries (implemented) | 10,097 rows, 82 columns | no documented label rule reads the relation; what a vetter sees | keeps 5,109 false positives no KOI backs, 4,987 of them likely labelled by the same-period relation | 0.1778 (logistic regression 0.120) |
+     | A | Keep the summaries (implemented until 2026-12-12) | 10,097 rows, 82 columns | no documented label rule reads the relation; what a vetter sees | keeps 5,109 false positives no KOI backs, 4,987 of them likely labelled by the same-period relation | 0.1778 (logistic regression 0.120) |
      | B | Drop the summaries only | 10,097 rows, 78 columns | no column of ours encodes the relation | the rows and their labels stay; the honest sibling read goes for the rest | 0.2922 |
-     | C | Drop the false positives that no KOI backs | 4,988 rows on 4,040 stars (planet candidate 3,600, false positive 1,069, non-transiting 319; 5,109 dropped); summaries kept | no label left whose source is undocumented; the 463 KOI-backed false positives with a sibling keep the honest read | the rule is inferred from the data, not stated; 83% of the false positives go; the class mix turns to 72% candidates; smallest class per test fold 96 | 0.3133 (without summaries 0.3731; logistic regression 0.214) |
+     | C | Drop the false positives that no KOI backs (implemented) | 4,988 rows on 4,040 stars (planet candidate 3,600, false positive 1,069, non-transiting 319; 5,109 dropped); summaries kept | no label left whose source is undocumented; the 463 KOI-backed false positives with a sibling keep the honest read | the rule is inferred from the data, not stated; 83% of the false positives go; the class mix turns to 72% candidates; smallest class per test fold 96 | 0.3133 (without summaries 0.3731; logistic regression 0.214) |
      | C2 | Drop the rows the Robovetter's period test decides | 4,678 rows (3,572, 841, 265) | the literal rule | the rule is not the label source; drops 28 candidates and 54 non-transiting labels the vetters set | 0.3644 |
      | D | Retire | out of the benchmark | | after C a real task remains (rules 0.463 against 0.214) |  |
 
@@ -1007,6 +1013,69 @@ dropped (6); 2026-12-01: 1 and 3.
    KOI of their star within 0.1% in period and 6 hours in epoch; rewrite the label bullets, `task_summary`, every
    count and the accepted warnings; re-run `dataset check` and the task, leak and group probes. On C2, drop the rows
    whose nearest-period sibling ratio lies within 0.00115 of a whole number. On B, as above.
+
+   **Andrej (2026-12-12, discuss):** Reply (C): Drop the false positives that no KOI backs
+
+   **Resolved (2026-12-12, Andrej):** C, the labelled false positives that match no KOI are dropped; the sibling
+   summaries stay.
+   - `dataset.py`: the archive's four KOI tables (Q1-Q12, Q1-Q16, Q1-Q17 DR24, cumulative; star, period and epoch)
+     are a fourth source file, fetched by TAP as `download_description` says; `_load_raw` flags each TCE that matches
+     a KOI of its star (period within 0.1%, epoch within 6 hours), and `_clean` drops, after issue 5's drop, the
+     labelled false positives without a match: 5,109, as the answer counted. The 3,600 planet candidates and the 319
+     non-transiting TCEs are untouched. A dropped bullet with the evidence above was added; `task_summary` (row,
+     fit), the time basis, the grouping definition, `splits_comment`, the sibling and placeholder counts were
+     rewritten; the accepted `dataset_pure_feature_value` warning no longer fires and was removed.
+   - Check: 0 errors, 0 warnings (`task_group_labels_mismatch` accepted as before: 29 of 648 multi-TCE stars carry
+     two classes); 4,988 rows (planet candidate 3,600, false positive 1,069, non-transiting 319) on 4,040 stars
+     (2,512 lose all their labelled TCEs), 82 features, 9 grouped splits; every test fold holds at least 90 of each
+     class (false positive 333 to 380, non-transiting 90 to 117).
+   - The sibling summaries, re-checked: `siblings_within_1pct_period` flags 470 TCEs (463 false positives, all
+     KOI-backed, and 7 planet candidates), 9.4% of the rows; the Robovetter's period test 581 (499, 54 non-transiting,
+     28 candidates). They still add (3 star-grouped folds x 3 seeds, log loss with / without them): untuned LightGBM
+     0.3133 / 0.3731, logistic regression 0.214 / 0.256, depth-3 tree 0.317 / 0.352. The depth-3 tree matches the
+     untuned LightGBM in log loss only because that model is overconfident; it stays well behind the methods
+     (logistic regression 0.214, the task probe's random forest 0.197; macro ROC AUC 0.916 against 0.985). No rule
+     region is left for them to read: the best published-threshold rule scores 0.463.
+   - Probes: task probe (9 of 9 splits) random forest 0.197, linear 0.225, LightGBM 0.285, best single feature
+     0.585, dummy 0.742, no flags; leak probe depth-2/3 tree 0.800/0.916 against 0.985, no exact copies; group probe
+     IID-grouped gap 0.000.
+   - What changes with it: the false positives left are KOIs only, and the class mix moves to 72% candidates, 21%
+     false positives and 6% non-transiting; issue 9.
+
+9. **Keep three classes now that every false positive is a KOI?**
+
+   * **Problem:**
+     - After issue 8's drop, 4,660 of the 4,669 planet candidates and false positives match a KOI (3,591 and 1,069),
+       while 298 of the 319 non-transiting TCEs match none (TCERT's "not KOIs" of the Q1-Q12 triage): the two large
+       classes are the KOI vetting decision, the third a different population.
+     - The class mix is 72% candidates, 21% false positives, 6% non-transiting; the events the use case classifies
+       are mostly noise (the Autovetter calls 78% of the 4,630 unlabelled ones non-transiting).
+     - `kepler_koi_disposition` (screened `Yes`, not added) is the KOI table's own vetting task on the same objects;
+       its DR25 dispositions come from the fully automated Robovetter (Thompson et al. 2018).
+   * **Measured** (3 star-grouped folds x 3 seeds; log loss, lower is better):
+
+     | Framing | Rows | logistic regression | untuned LightGBM | best published-threshold rule | depth-3 tree |
+     |---|---|---|---|---|---|
+     | three classes (A) | 4,988 | 0.214 (0.970) | 0.313 (0.985) | 0.463 (0.740) | 0.317 (0.910) |
+     | planet candidate against false positive (B) | 4,669 | 0.172 (ROC AUC 0.961) | 0.256 (0.979) | 0.246 (0.892) | 0.200 (0.927) |
+
+     Macro ROC AUC in brackets for three classes. In the two-class framing the rule edges the untuned LightGBM in
+     log loss (0.246 against 0.256, an overconfident model); logistic regression stays ahead (0.172).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Three classes (implemented) | 4,988 rows | keeps the noise-rejection part of the use case, with human labels; the only Kepler task with it | the third class is a separate population of 319 rows; 72% candidates |
+     | B | Two classes: planet candidate against false positive | 4,669 rows; binary, log loss or ROC AUC (Shallue and Vanderburg's framing) | one population, the KOI vetting decision | drops the use case's main deployed class; close to `kepler_koi_disposition`; the rule edges the untuned model in log loss |
+     | C | Retire in favour of `kepler_koi_disposition` | out of the benchmark | one Kepler task | that table's labels are the Robovetter's rules, which the issue-6 instruction excludes; loses the non-transiting class |
+
+   * **Recommendation:** A: the non-transiting labels are the vetters' own and are what separates this task from the
+     KOI table's; B makes it the KOI task with weaker headroom over a rule. When `kepler_koi_disposition` comes up,
+     its overlap with this record should be decided there. **Decision:** A, B or C?
+
+   **Notes for the AI:** on B, drop the non-transiting class, set the problem type to binary, decide the metric with
+   the curator, rewrite the counts, re-run `dataset check` and the probes. On C, retire the record with the reason and
+   remove the folder.
 
 **Review panel:** ship after changes (mediator). Tier full: seven evidence agents, the advocate and the critic with one
 rebuttal each, the mediator. Claim audit: 35 claims, 27 hold, 3 refuted (the MES-rule count, "rule regions are harder",

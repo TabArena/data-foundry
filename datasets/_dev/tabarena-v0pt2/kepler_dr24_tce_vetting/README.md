@@ -2,15 +2,19 @@
 report_format: data-foundry-report-v2
 unique_name: kepler_dr24_tce_vetting
 container_format: 2
-checksum: v2:ce0d6ff3c11f660af579e7ef08dd0467b74475bbbb08ae18b8298602b90414a6
+checksum: v2:4dbd22c098f0ff33a472a6e8b8d2932f2ba876303d57d2ae339848097ac08a4a
 build: null
 build_stale: false
 raw_files:
   q1_q17_dr24_tce.csv: 7303abe76f10e9cb46cff8ff06b38141d35f64be45881caacf4788c6978d39c0
   kic10_dr24_stars.csv: d2e1e97472c81e9ac606a062bd18afaeb6dcebdeced01dfbc6e8b50f58f91bae
   q1_q17_dr25_tce_bootstrap.csv: 779c36adf596962e2e5ddee148f882582c1753196dc067d7649b53c38a4eb0d8
+  koi_q1_q12_koi.csv: dcf8d1169187546962fa1163f5f62ee8f5a5713d2308936aaf19d367153f6dbd
+  koi_q1_q16_koi.csv: ea92f579a23c54f6808ae2f12944b8a57cb5000d5ed4e3b508a3f9a9d6144a66
+  koi_q1_q17_dr24_koi.csv: ce10997776de2b41610a2c228866bb6e443522e49f1b58044ce67d8558a7e0dd
+  koi_cumulative.csv: 95e6549270f831557189094469db0c312b6d07845edc77faf4609bd66b6d35cc
 data:
-  n_rows: 10097
+  n_rows: 4988
   n_features: 82
   dtypes:
     category: 2
@@ -33,10 +37,10 @@ task:
     prediction_unit: row
     aggregation: null
     context: none
-    n_groups: 6552
+    n_groups: 4040
     test_groups_per_fold:
-      min: 2179
-      max: 2189
+      min: 1341
+      max: 1351
 splits:
   n_repeats: 3
   n_folds: 3
@@ -53,32 +57,30 @@ splits:
     labelled TCEs, 16.2% of the test TCEs had a twin in training and holding out whole
     families of twins raised the log loss from 0.260 to 0.340 (untuned LightGBM, grouped
     3-fold). Since 2026-12-12 the false positives in a family across stars are dropped
-    (the eclipsing-binary contaminator match set them or may have), so 0.1% of the
-    test TCEs have a twin in training (3 star-grouped folds x 3 seeds) and the star
-    split needs no family grouping.'
+    (the eclipsing-binary contaminator match set them or may have), and so are the
+    false positives no KOI backs; the 138 TCEs still in a family across stars are
+    planet candidates and non-transiting TCEs whose twins are not shipped but for
+    16, so about 0.1% of the test TCEs have a twin in training and the star split
+    needs no family grouping. Every test fold of the 9 splits holds at least 90 TCEs
+    of each class.'
   n_train:
-    min: 6677
-    max: 6783
+    min: 3308
+    max: 3341
   n_test:
-    min: 3314
-    max: 3420
+    min: 1647
+    max: 1680
 bundle_checks:
   ok: true
   errors: []
   warnings: []
   infos: []
   accepted:
-    dataset_pure_feature_value: '`siblings_within_1pct_period` 1 or more: 5,450 of
-      the 5,457 shipped TCEs with another TCE of the star within 1% in period are
-      false positives. Two TCEs at one period are an eclipsing binary''s primary and
-      secondary or their residuals, which the vetters call false positives; the summary
-      is computed over all TCEs of the run, labelled or not, and is the Autovetter''s
-      first attribute (curator''s decision on the sibling summaries, 2026-12-09).'
-    task_group_labels_mismatch: 'The label is per TCE: 86 of the 2,748 stars with
-      two or more shipped TCEs carry two classes. A star''s TCEs often share one class
-      because an eclipsing binary leaves several TCEs at related periods (5,457 shipped
-      TCEs have a sibling within 1% in period), and the non-transiting labels left
-      after the 2026-12-09 drop are few (319).'
+    task_group_labels_mismatch: 'The label is per TCE: 29 of the 648 stars with two
+      or more shipped TCEs carry two classes. A star''s TCEs often share one class:
+      most multi-TCE stars are multi-planet systems of candidates, an eclipsing binary
+      leaves several TCEs at related periods (470 shipped TCEs have a sibling within
+      1% in period), and the non-transiting labels left after the 2026-12-09 drop
+      are few (319).'
 decisions: []
 ---
 
@@ -86,9 +88,9 @@ decisions: []
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Multiclass classification of `disposition`, scored with `log_loss` on grouped splits by `kepid`. 10,097 rows and 82 features. Source: GOV Website (2015).
+Multiclass classification of `disposition`, scored with `log_loss` on grouped splits by `kepid`. 4,988 rows and 82 features. Source: GOV Website (2015).
 
-Not built yet. The current definition gives checksum `v2:ce0d6ff3c11f660af579e7ef08dd0467b74475bbbb08ae18b8298602b90414a6`.
+Not built yet. The current definition gives checksum `v2:4dbd22c098f0ff33a472a6e8b8d2932f2ba876303d57d2ae339848097ac08a4a`.
 
 ## In brief
 
@@ -96,7 +98,7 @@ Not built yet. The current definition gives checksum `v2:ce0d6ff3c11f660af579e7e
 
 **Use case.** The Kepler vetting team triages the threshold-crossing events of a pipeline run from the pipeline's fit and diagnostic statistics, so that only planet candidates go on to follow-up and occurrence-rate studies (McCauliff et al. 2015; the DR24 Autovetter, Catanzarite 2015).
 
-**One row.** One threshold-crossing event of the Q1-Q17 DR24 run (data of 2009-2013): its transit fit, the star's pre-mission catalogue parameters, the light-curve, centroid and bootstrap statistics and summaries of the star's other events; 10,097 labelled events on 6,552 stars.
+**One row.** One threshold-crossing event of the Q1-Q17 DR24 run (data of 2009-2013): its transit fit, the star's pre-mission catalogue parameters, the light-curve, centroid and bootstrap statistics and summaries of the star's other events; 4,988 labelled events on 4,040 stars.
 
 **Predicted.** The Autovetter's training label: planet candidate, astrophysical false positive or non-transiting phenomenon, set by the human vetting team; the events whose label a rule on the same statistics set, or may have set, are left out.
 
@@ -106,7 +108,7 @@ Not built yet. The current definition gives checksum `v2:ce0d6ff3c11f660af579e7e
 
 **Our changes to the source.** We dropped the Autovetter's outputs, the count of the star's vetted objects and the run's stellar parameters with the columns computed from them (they carry the follow-up of vetted stars), added the star's pre-mission catalogue parameters, the number of its events and four summaries of its other events, turned placeholders into missing values, and left out every label a rule set or may have set.
 
-> **Use case fit: approximate (a stand-in with a known gap).** The features are what the vetters had, with the star's parameters from before the mission, but the labels come from earlier, brighter vetting campaigns, the false positives that a contaminating star left on its neighbours are not in the data, only 319 non-transiting labels are left, and most of the Autovetter's eclipsing-binary and contamination statistics are not in the table.
+> **Use case fit: approximate (a stand-in with a known gap).** The features are what the vetters had, with the star's parameters from before the mission, but the labels come from earlier, brighter vetting campaigns, only the 1,069 false positives a KOI disposition backs and 319 non-transiting labels are left, and most of the Autovetter's eclipsing-binary and contamination statistics are not in the table.
 
 ## Files in this folder
 
@@ -119,6 +121,7 @@ Not built yet. The current definition gives checksum `v2:ce0d6ff3c11f660af579e7e
 - The original source: <https://exoplanetarchive.ipac.caltech.edu/cgi-bin/TblView/nph-tblView?app=ExoTbls&config=q1_q17_dr24_tce>
 - A part of the data (Kepler Input Catalog (Brown et al. 2011) at MAST, the stars of the run): <https://archive.stsci.edu/kepler/kic10/search.php>
 - A part of the data (Q1-Q17 DR25 TCE table, the 9.3 pipeline's bootstrap (to find the bootstrap rule's labels)): <https://exoplanetarchive.ipac.caltech.edu/cgi-bin/TblView/nph-tblView?app=ExoTbls&config=q1_q17_dr25_tce>
+- A part of the data (KOI tables (Q1-Q12, Q1-Q16, Q1-Q17 DR24, cumulative): star, period and epoch of every KOI (to find the false positives no KOI disposition backs)): <https://exoplanetarchive.ipac.caltech.edu/docs/API_kepcandidate_columns.html>
 - The collection this folder belongs to: [`tabarena-v0pt2/README.md`](../README.md) and [`tabarena-v0pt2/CHANGELOG.md`](../CHANGELOG.md)
 
 ## Rebuild
@@ -139,6 +142,12 @@ curl -sS "https://archive.stsci.edu/kepler/kic10/search.php?action=Search&kic_ke
 The DR25 TCE table's ephemeris and bootstrap columns (34,032 rows, 2026-12-09):
 
 curl -sS -o local-data-warehouse/kepler_dr24_tce_vetting/q1_q17_dr25_tce_bootstrap.csv "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+kepid,tce_plnt_num,tce_period,tce_time0bk,tce_duration,boot_fap,tce_max_mult_ev+from+q1_q17_dr25_tce&format=csv"
+
+The star, period and epoch of every KOI in the archive's four KOI tables (2026-12-12; Q1-Q12 5,855 rows,
+Q1-Q16 7,348, Q1-Q17 DR24 7,470, cumulative 9,564; the cumulative table is updated, the others are closed),
+one file each:
+
+for t in q1_q12_koi q1_q16_koi q1_q17_dr24_koi cumulative; do curl -sS -o local-data-warehouse/kepler_dr24_tce_vetting/koi_${t}.csv "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+kepid,kepoi_name,koi_period,koi_time0bk+from+${t}&format=csv"; done
 ```
 
 | file | source | bytes | rows | sha256 (start) |
@@ -146,6 +155,10 @@ curl -sS -o local-data-warehouse/kepler_dr24_tce_vetting/q1_q17_dr25_tce_bootstr
 | `q1_q17_dr24_tce.csv` | GOV Website publication | 22,537,047 |  | `7303abe76f10e9cb` |
 | `kic10_dr24_stars.csv` | Kepler Input Catalog (Brown et al. 2011) at MAST, the stars of the run | 469,935 |  | `d2e1e97472c81e9a` |
 | `q1_q17_dr25_tce_bootstrap.csv` | Q1-Q17 DR25 TCE table, the 9.3 pipeline's bootstrap (to find the bootstrap rule's labels) | 1,670,292 |  | `779c36adf596962e` |
+| `koi_q1_q12_koi.csv` | KOI tables (Q1-Q12, Q1-Q16, Q1-Q17 DR24, cumulative): star, period and epoch of every KOI (to find the false positives no KOI disposition backs) | 244,108 |  | `dcf8d11691875469` |
+| `koi_q1_q16_koi.csv` | KOI tables (Q1-Q12, Q1-Q16, Q1-Q17 DR24, cumulative): star, period and epoch of every KOI (to find the false positives no KOI disposition backs) | 305,340 |  | `ea92f579a23c54f6` |
+| `koi_q1_q17_dr24_koi.csv` | KOI tables (Q1-Q12, Q1-Q16, Q1-Q17 DR24, cumulative): star, period and epoch of every KOI (to find the false positives no KOI disposition backs) | 312,145 |  | `ce10997776de2b41` |
+| `koi_cumulative.csv` | KOI tables (Q1-Q12, Q1-Q16, Q1-Q17 DR24, cumulative): star, period and epoch of every KOI (to find the false positives no KOI disposition backs) | 396,973 |  | `95e6549270f83155` |
 
 Then, from the repository root:
 
@@ -168,7 +181,8 @@ Only curators run `build`, when the dataset ships.
 | reference | catanzarite2015autovetter |
 | part: Kepler Input Catalog (Brown et al. 2011) at MAST, the stars of the run | GOV Website (2011): https://archive.stsci.edu/kepler/kic10/search.php; license: No licence stated; MAST asks for an acknowledgement |
 | part: Q1-Q17 DR25 TCE table, the 9.3 pipeline's bootstrap (to find the bootstrap rule's labels) | GOV Website (2017): https://exoplanetarchive.ipac.caltech.edu/cgi-bin/TblView/nph-tblView?app=ExoTbls&config=q1_q17_dr25_tce; license: No licence stated; the NASA Exoplanet Archive asks for its acknowledgement and a citation of Christiansen et al. 2025 |
-| rows x columns | 10,097 x 84 |
+| part: KOI tables (Q1-Q12, Q1-Q16, Q1-Q17 DR24, cumulative): star, period and epoch of every KOI (to find the false positives no KOI disposition backs) | GOV Website (2015): https://exoplanetarchive.ipac.caltech.edu/docs/API_kepcandidate_columns.html; license: No licence stated; the NASA Exoplanet Archive asks for its acknowledgement and a citation of Christiansen et al. 2025 |
+| rows x columns | 4,988 x 84 |
 | task.target | disposition |
 | task.problem_type | multiclass_classification |
 | task.metric | log_loss |
@@ -214,15 +228,15 @@ Only curators run `build`, when the dataset ships.
 
 ## Sample rows
 
-The first 5 of 10,097 rows of the final frame (random rows: the frame is shuffled); 12 of 84 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 4,988 rows of the final frame (random rows: the frame is shuffled); 12 of 84 columns, the target first. Cells are cut at 40 characters.
 
 | disposition | ra | dec | kepid | tce_plnt_num | tce_num_transits | tce_max_sngle_ev | tce_max_mult_ev | tce_fwm_sra_err | tce_fwm_sra | tce_fwm_sdec_err | tce_fwm_sdec |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| astrophysical false positive | 296.884 | 43.3053 | 7698937 | 2 | 978 | 4.426 | 16.52 | 5.01e-06 | 19.7923 | 5.52e-05 | 43.3052 |
-| astrophysical false positive | 291.901 | 41.8278 | 6443122 | 2 | 526 | 4.136 | 12.85 | 1.85e-05 | 19.4601 | 0.000205 | 41.8278 |
-| planet candidate | 297.795 | 40.4177 | 5299459 | 2 | 100 | 8.612 | 46.99 | 5.9e-06 | 19.853 | 6.1e-05 | 40.4175 |
-| astrophysical false positive | 290.984 | 47.4287 | 10337323 | 2 | 396 | 4.436 | 9.272 | 3e-05 | 19.3989 | 0.000285 | 47.429 |
-| astrophysical false positive | 294.259 | 46.2212 | 9594184 | 1 | 21 | 8.563 | 8.624 | 4.97e-05 | 19.6172 | 0.000334 | 46.2212 |
+| planet candidate | 296.623 | 49.9792 | 11773328 | 1 | 156 | 6.933 | 36.21 | 9.19e-06 | 19.7749 | 9.08e-05 | 49.9792 |
+| astrophysical false positive | 288.032 | 46.8276 | 9943435 | 1 | 1718 | 7.463 | 26.2 | 1.43e-05 | 19.2022 | 0.000123 | 46.8265 |
+| planet candidate | 296.683 | 42.9679 | 7380537 | 1 | 499 | 165.3 | 2112 | 1.29e-07 | 19.7789 | 1.32e-06 | 42.968 |
+| planet candidate | 297.279 | 43.724 | 7977197 | 1 | 68 | 13.2 | 71.17 | 4.84e-06 | 19.8186 | 4.67e-05 | 43.7241 |
+| astrophysical false positive | 296.059 | 39.6136 | 4579313 | 2 | 503 | 3.749 | 12.04 | 1.85e-05 | 19.7386 | 0.000238 | 39.6237 |
 
 ## Curation notes
 
@@ -239,11 +253,11 @@ were built are the Autovetter document (Catanzarite 2015, KSCI-19091-001, sectio
 - Target: `av_training_set` renamed `disposition`, with the classes in words. The training set holds 15,737
   TCEs (planet candidate 3,600, astrophysical false positive 9,596, non-transiting phenomenon 2,541); the
   4,630 `UNK` TCEs, which it does not hold, are dropped: they are the events the use case classifies, and
-  carry no label. After the rule-made rows below, 10,097 TCEs on 6,552 stars ship (planet candidate 3,600,
-  astrophysical false positive 6,178, non-transiting phenomenon 319). Figures dated "before the rule-made
-  drop" were measured on the 15,737, figures dated "before the 2026-12-09 changes" on the 14,348 TCEs after
-  the first drop, figures dated "before the twin drop" on the 12,488 TCEs shipped from 2026-12-09 to
-  2026-12-12.
+  carry no label. After the rule-made rows below, 4,988 TCEs on 4,040 stars ship (planet candidate 3,600,
+  astrophysical false positive 1,069, non-transiting phenomenon 319; smallest class per test fold 90). Figures
+  dated "before the rule-made drop" were measured on the 15,737, figures dated "before the 2026-12-09
+  changes" on the 14,348 TCEs after the first drop, figures dated "before the twin drop" on the 12,488 TCEs
+  shipped from 2026-12-09, figures dated "before the KOI drop" on the 10,097 TCEs left by the twin drop.
 - How the labels were made (KSCI-19091 section 6): planet candidates and false positives from the
   cumulative KOI table (downloaded 2015-02-13, the Q1-Q12 and Q1-Q16 human vetting by TCERT), matched by
   ephemeris; 135 candidates with radius over 25 Earth radii relabelled false positive; 1,437 TCEs matched to
@@ -272,20 +286,20 @@ were built are the Autovetter document (Catanzarite 2015, KSCI-19091-001, sectio
   test, albedo and temperature statistics, rolling-band counts, rogue flag).
 - Dropped, `tce_time0` and `tce_time0_err`: the transit epoch in BJD, `tce_time0bk` plus 2,454,833 days
   rounded to 50 distinct values, and its error, a copy of `tce_time0bk_err`.
-- Proxy missing values (CLEAN-10; counts among the 10,097 shipped TCEs): where the transit fit failed
-  (1,059 TCEs of the run, 296 shipped;
+- Proxy missing values (CLEAN-10; counts among the 4,988 shipped TCEs): where the transit fit failed
+  (1,059 TCEs of the run, 36 shipped;
   `tce_model_snr` = -1), its SNR, degrees of freedom and chi-square are -1, the SNR-to-MES ratio `tce_rsnrmes`
   is negative (the -1 SNR over the MES), every parameter uncertainty is 0, the odd-even depth statistic
-  `tce_bin_oedp_stat` is 0 and `tce_num_transits` is 0 for 42 of them (0 nowhere else); all become missing,
-  the fitted values stay as reported. The 338 zeros of `tce_bin_oedp_stat` on successful fits stay. The
-  centroid statistics the pipeline did not compute (365 to 523 TCEs per block) carry a value of 0 with an
+  `tce_bin_oedp_stat` is 0 and `tce_num_transits` is 0 for 5 of them (0 nowhere else); all become missing,
+  the fitted values stay as reported. The 39 zeros of `tce_bin_oedp_stat` on successful fits stay. The
+  centroid statistics the pipeline did not compute (61 to 85 TCEs per block) carry a value of 0 with an
   error of -1, and the flux-weighted centroid statistic -1; both become missing. The four bootstrap statistics
-  are -1 for 162 TCEs: missing. Where the weak-secondary test was not computed (`tce_mesmad` = -1 or
-  `tce_minmes` = 0, 73 TCEs), `tce_minmes`, `tce_maxmes`, `tce_rminmes`, `tce_rmesmad` (otherwise
-  negative, MES over -1) and `tce_mesmad` become missing.
+  are -1 for 15 TCEs: missing. Where the weak-secondary test was not computed (`tce_mesmad` = -1 or
+  `tce_minmes` = 0, 95 labelled TCEs of the run, none of them shipped now), `tce_minmes`, `tce_maxmes`,
+  `tce_rminmes`, `tce_rmesmad` (otherwise negative, MES over -1) and `tce_mesmad` become missing.
 - `tce_quarters` is read as text: a string of 17 zeroes and ones for the quarters whose data reached the
   search (CSV readers drop its leading zeroes as a number), shipped as a category (229 patterns in the
-  run, 134 among the shipped TCEs; 72% hold all 17 quarters).
+  run, 109 among the shipped TCEs; 68% hold all 17 quarters).
 - Dropped, the stellar-parameter provenance codes (`tce_steff_prov`, `tce_slogg_prov`, `tce_smet_prov`,
   `tce_sradius_prov`; KIC, photometry, spectroscopy, asteroseismology, solar default): a star gets a
   spectroscopic or asteroseismic value through follow-up, and follow-up went to the KOI hosts, the outcome the
@@ -296,17 +310,19 @@ were built are the Autovetter document (Catanzarite 2015, KSCI-19091-001, sectio
   and [Fe/H]), and `tce_prad`, `tce_sma`, `tce_eqt` and their errors (the fit with the catalogue's radius,
   mass and Teff). The run's stellar catalogue adopted spectroscopic, asteroseismic and transit-fit values for
   stars the vetting had made KOIs, before the run but after and because of the vetting the labels come from
-  (LEAK-10): 1,485 shipped TCEs sit on such a star (planet candidate 1,310, false positive 173,
+  (LEAK-10): 1,361 shipped TCEs sit on such a star (planet candidate 1,310, false positive 49,
   non-transiting 2), and the 18 columns tell them from the rest at ROC AUC 0.9998 (within each class 0.999
   to 1.000; untuned LightGBM, 3 star-grouped folds, on the 1,540 of the 12,488 TCEs before the twin drop).
   In their place the star's Teff, log g, [Fe/H] and radius from the Kepler Input Catalog (Brown et al.
-  2011), built before launch for target selection (`kic_teff`, `kic_logg`, `kic_feh`, `kic_radius`; missing for the 532 shipped stars the KIC gives no parameters, 931
-  shipped TCEs), and `kic_planet_radius`, the fit's radius ratio `tce_ror` times the KIC radius in Earth
-  radii. They are not the values the run used (the run refit every star: Teff differs by a median 220 K even
-  where its provenance says KIC). In the same runs, the five KIC columns tell a follow-up star at ROC AUC 0.721 (0.566 to 0.606 within a
-  class, as the pre-mission Kepler magnitude alone, 0.61 to 0.65: follow-up went to bright stars); all
-  shipped columns at 0.941 (within planet candidates 0.920), 0.920 without the KIC columns: the light-curve
-  statistics follow the star's brightness and the vetting's choice of targets, not a value the follow-up
+  2011), built before launch for target selection (`kic_teff`, `kic_logg`, `kic_feh`, `kic_radius`; missing
+  for the 217 shipped stars the KIC gives no parameters, 265 shipped TCEs), and `kic_planet_radius`, the
+  fit's radius ratio `tce_ror` times the KIC radius in Earth radii. They are not the values the run used (the
+  run refit every star: Teff differs by a median 220 K even where its provenance says KIC). In the same runs,
+  the five KIC columns tell a follow-up star at ROC AUC
+  0.721 (0.566 to 0.606 within a class, as the pre-mission Kepler magnitude alone, 0.61 to 0.65: follow-up
+  went to bright stars); all shipped columns at 0.941 (within planet candidates 0.920), 0.920 without the KIC
+  columns: the light-curve statistics follow the star's brightness and the vetting's choice of targets, not a
+  value the follow-up
   changed. The rule-made drop below still reads the raw `tce_prad`.
 - Dropped, the TCEs whose class a label rule fixed from a shipped column (curator's decision, 2026-12-01),
   on the raw values: `tce_prad` over 25 Earth radii, 1,193 TCEs (1,027 false positives, 166 non-transiting;
@@ -335,7 +351,7 @@ were built are the Autovetter document (Catanzarite 2015, KSCI-19091-001, sectio
   catalogues (each event looked at by two or more vetters; the Q1-Q16 centroid tests were run by an
   automatic rule system and audited by vetters where it could not decide), the events TCERT's vetters called
   "not KOIs" in Q1-Q12, and the KOIs TCERT flagged not transit-like.
-- Selection: the labelled TCEs are the brighter, earlier-vetted ones (median MES 13.3 for the shipped
+- Selection: the labelled TCEs are the brighter, earlier-vetted ones (median MES 21.2 for the shipped
   TCEs against 9.6 for the 4,630 unlabelled; a classifier tells the labelled from the unlabelled apart at ROC
   AUC 0.898, grouped by star, before the rule-made drop), and the
   Autovetter calls 78% of the unlabelled non-transiting. The test folds stand for the labelled population.
@@ -361,49 +377,65 @@ were built are the Autovetter document (Catanzarite 2015, KSCI-19091-001, sectio
   TCEs have a twin in training (3 star-grouped folds x 3 seeds). Before the drop, 3,063 labelled TCEs had a
   labelled twin with 99.1% label agreement (before the rule-made drop). Untuned LightGBM, 3 star-grouped
   folds x 3 seeds: 0.1699 log loss before the drop, 0.1778 after (macro ROC AUC 0.993 and 0.995).
+- Dropped, the false positives that no KOI backs (curator's decision, 2026-12-12: no sample whose label a
+  deterministic rule set or may have set). The source's false positives are TCERT's dispositions of KOIs,
+  matched to the TCEs by ephemeris (KSCI-19091 section 6.1), plus the contaminator match; TCERT decided
+  secondaries by hand and gave them no KOI number (Rowe et al. 2015 section 3.1; Mullally et al. 2015 section
+  5.1). Yet of the 6,178 false positives left by the twin drop, 5,109 match no KOI of the archive's Q1-Q12,
+  Q1-Q16, Q1-Q17 DR24 or cumulative tables (same star, period within 0.1%, epoch within 6 hours; the four
+  tables are a source file, used only for this mask), and 4,987 of those have another TCE of the star within
+  1% in period; 4,290 sit on stars with no Q1-Q12 or Q1-Q16 KOI at all. They are short (median period 1.6
+  days), shallow (58 ppm) and weak (MES 10.8): periodic variability that leaves several TCEs at one period.
+  No document gives their label source; the Autovetter document says it included "a sufficient number of
+  examples of TCEs with periods close to those of other TCEs on the same target" (section 6.2), so their label
+  most likely came from that relation, which the sibling summaries encode. The 5,109 go; the 3,600 planet
+  candidates (3,591 match a KOI) and the 319 non-transiting TCEs stay as they were, and 2,512 stars lose all
+  their labelled TCEs. Untuned LightGBM, 3 star-grouped folds x 3 seeds: 0.1778 log loss before the drop,
+  0.3133 after (macro ROC AUC 0.995 and 0.985); the false positives left are the harder, KOI-level ones.
 - Row context and sibling summaries (curator's decision, 2026-12-09): a model reads one TCE at a time
   (`context="none"`), so it cannot count a test star's shipped TCEs against `tce_count_on_star` or
-  `tce_plnt_num` and learn how many went unlabelled or were dropped (2,746 shipped TCEs sit on a star with a
-  TCE we do not ship: 6.5% planet candidates against 46.5% on the other stars). What a vetter reads off the
+  `tce_plnt_num` and learn how many went unlabelled or were dropped (825 shipped TCEs sit on a star with a
+  TCE we do not ship: 23.8% planet candidates against 81.8% on the other stars). What a vetter reads off the
   star's other TCEs is shipped instead, computed in `_clean` over all 20,367 TCEs of the run, labelled or not,
   before any row is dropped: `sibling_nearest_period_log_ratio` (the log period ratio of the star's TCE
   nearest in period), `sibling_nearest_period_ratio_offset` (that ratio's distance to a whole number, as a
   share of the ratio), `sibling_nearest_mes_ratio` (that TCE's MES over this one's) and
   `siblings_within_1pct_period` (the star's TCEs within 1% in period); the number of the star's other TCEs is
-  `tce_count_on_star` minus one. Missing (0 for the count) on the 2,763 shipped TCEs of single-TCE stars. Two
+  `tce_count_on_star` minus one. Missing (0 for the count) on the 2,692 shipped TCEs of single-TCE stars. Two
   TCEs at one period are an eclipsing binary's primary and secondary or its residuals, which the vetters call
-  false positives: 5,450 of the 5,457 shipped TCEs with a sibling within 1% are false positives (the
-  Autovetter's first attribute is the same comparison; it is not among the label rules of KSCI-19091 section
-  6). Untuned LightGBM, 3 star-grouped folds x 3 seeds: 0.2922 log loss without the summaries, 0.1778 with
-  them (macro ROC AUC 0.972 and 0.995); before the twin drop 0.2552 and 0.1699, the unlabelled-sibling count
-  added nothing over them (0.1697), and dropping `tce_count_on_star` changed nothing (0.1698).
-- Time basis: RetrospectiveFillIn: one pipeline run (Q1-Q17 DR24, Kepler data of May 2009 to May 2013, table of 2015-01-15) whose 20,367 events the Autovetter classifies at once, 15,737 with training labels (10,097 shipped) and 4,630 without; the table dates no event, and 72% of the unlabelled events sit on stars with no labelled event. Not tested: a later run or another mission (DR25, K2, TESS), and the drift from the bright, early-vetted labelled events to the faint unlabelled ones. The labels come from two vetting campaigns (Q1-Q12 and Q1-Q16) that the table cannot key, so the rows have no temporal order (at most one window under the temporal-split rules); DR25 re-processes the same quarters.
+  false positives: 463 of the 470 shipped TCEs with a sibling within 1% are false positives, all backed by a
+  KOI disposition (5,450 of 5,457 before the KOI drop; the Autovetter's first attribute is the same
+  comparison). 3 star-grouped folds x 3 seeds, log loss without / with the summaries: untuned LightGBM 0.3731
+  / 0.3133, logistic regression 0.256 / 0.214, a depth-3 tree 0.352 / 0.317; before the KOI drop LightGBM
+  0.2922 / 0.1778, before the twin drop 0.2552 / 0.1699 (the unlabelled-sibling count then added nothing over
+  them, 0.1697, and dropping `tce_count_on_star` changed nothing, 0.1698).
+- Time basis: RetrospectiveFillIn: one pipeline run (Q1-Q17 DR24, Kepler data of May 2009 to May 2013, table of 2015-01-15) whose 20,367 events the Autovetter classifies at once, 15,737 with training labels (4,988 shipped) and 4,630 without; the table dates no event, and 72% of the unlabelled events sit on stars with no labelled event. Not tested: a later run or another mission (DR25, K2, TESS), and the drift from the bright, early-vetted labelled events to the faint unlabelled ones. The labels come from two vetting campaigns (Q1-Q12 and Q1-Q16) that the table cannot key, so the rows have no temporal order (at most one window under the temporal-split rules); DR25 re-processes the same quarters.
 
 ## Splits
 
-Repeated 3-fold cross-validation keeping each group of `kepid` whole (shuffled group k-fold, a new draw per repeat), stratified on `disposition`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 10,097 rows (SPLIT-33).
+Repeated 3-fold cross-validation keeping each group of `kepid` whole (shuffled group k-fold, a new draw per repeat), stratified on `disposition`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 4,988 rows (SPLIT-33).
 
-The source scores the random forest out-of-bag on random TCEs (KSCI-19091 section 8.1), which leaves the other TCEs of an eclipsing binary in training; Shallue and Vanderburg 2018 split TCEs at random too. Whole stars are held out here. Twins across stars (the same period within 0.01% and epoch within 2 hours on another star, one contaminating signal) crossed the star split: on the 15,737 labelled TCEs, 16.2% of the test TCEs had a twin in training and holding out whole families of twins raised the log loss from 0.260 to 0.340 (untuned LightGBM, grouped 3-fold). Since 2026-12-12 the false positives in a family across stars are dropped (the eclipsing-binary contaminator match set them or may have), so 0.1% of the test TCEs have a twin in training (3 star-grouped folds x 3 seeds) and the star split needs no family grouping.
+The source scores the random forest out-of-bag on random TCEs (KSCI-19091 section 8.1), which leaves the other TCEs of an eclipsing binary in training; Shallue and Vanderburg 2018 split TCEs at random too. Whole stars are held out here. Twins across stars (the same period within 0.01% and epoch within 2 hours on another star, one contaminating signal) crossed the star split: on the 15,737 labelled TCEs, 16.2% of the test TCEs had a twin in training and holding out whole families of twins raised the log loss from 0.260 to 0.340 (untuned LightGBM, grouped 3-fold). Since 2026-12-12 the false positives in a family across stars are dropped (the eclipsing-binary contaminator match set them or may have), and so are the false positives no KOI backs; the 138 TCEs still in a family across stars are planet candidates and non-transiting TCEs whose twins are not shipped but for 16, so about 0.1% of the test TCEs have a twin in training and the star split needs no family grouping. Every test fold of the 9 splits holds at least 90 TCEs of each class.
 
-3 repeat(s) x 3 fold(s) with seed 4267; train 6,677 to 6,783 rows, test 3,314 to 3,420 rows.
+3 repeat(s) x 3 fold(s) with seed 4267; train 3,308 to 3,341 rows, test 1,647 to 1,680 rows.
 
 A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
-| 0 | 0 | 6763 | 3334 |
-| 0 | 1 | 6677 | 3420 |
-| 0 | 2 | 6754 | 3343 |
-| 1 | 0 | 6691 | 3406 |
-| 1 | 1 | 6783 | 3314 |
-| 1 | 2 | 6720 | 3377 |
-| 2 | 0 | 6768 | 3329 |
-| 2 | 1 | 6716 | 3381 |
-| 2 | 2 | 6710 | 3387 |
+| 0 | 0 | 3338 | 1650 |
+| 0 | 1 | 3330 | 1658 |
+| 0 | 2 | 3308 | 1680 |
+| 1 | 0 | 3339 | 1649 |
+| 1 | 1 | 3324 | 1664 |
+| 1 | 2 | 3313 | 1675 |
+| 2 | 0 | 3315 | 1673 |
+| 2 | 1 | 3320 | 1668 |
+| 2 | 2 | 3341 | 1647 |
 
 ## Group structure
 
-One group is a target star (its Kepler Input Catalog id): 6,552 stars hold the 10,097 shipped TCEs, 3,804 with one and 2,748 with 2 to 6. TCEs of one star share the star's parameters, light curve and pixels, and an eclipsing binary leaves its primary, its secondary and their residuals as several TCEs at related periods, which the Autovetter labels alike (KSCI-19091 section 6.2). 72% of the 4,630 TCEs the Autovetter classified without a label sit on stars with no labelled TCE, so the use case meets new stars. Each TCE is one prediction, made from its own row (`context="none"`): the pipeline has reported every TCE of the star by then, and the row carries their count, its detection order and summaries of the star's other TCEs computed over the whole run, so no model reads the other test rows of a star.
+One group is a target star (its Kepler Input Catalog id): 4,040 stars hold the 4,988 shipped TCEs, 3,392 with one and 648 with 2 to 6. TCEs of one star share the star's parameters, light curve and pixels, and an eclipsing binary leaves its primary, its secondary and their residuals as several TCEs at related periods, which the Autovetter labels alike (KSCI-19091 section 6.2). 72% of the 4,630 TCEs the Autovetter classified without a label sit on stars with no labelled TCE, so the use case meets new stars. Each TCE is one prediction, made from its own row (`context="none"`): the pipeline has reported every TCE of the star by then, and the row carries their count, its detection order and summaries of the star's other TCEs computed over the whole run, so no model reads the other test rows of a star.
 
 | field | value |
 |---|---|
@@ -415,13 +447,13 @@ One group is a target star (its Kepler Input Catalog id): 6,552 stars hold the 1
 
 | statistic | value |
 |---|---|
-| groups | 6,552 |
+| groups | 4,040 |
 | rows per group (min / median / max) | 1 / 1.0 / 6 |
 | largest group | 0.1% of the rows |
-| test groups per fold | 2,179 to 2,189 |
-| groups of two or more rows with a single label | 96.9% |
-| nearest neighbour in the same group | 14.9% of the rows (chance: 0.0%) |
-| label variance explained by the group | 0.98 (shuffled groups: 0.65) |
+| test groups per fold | 1,341 to 1,351 |
+| groups of two or more rows with a single label | 95.5% |
+| nearest neighbour in the same group | 5.4% of the rows (chance: 0.0%) |
+| label variance explained by the group | 0.99 (shuffled groups: 0.81) |
 
 The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
@@ -432,8 +464,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 Accepted on purpose:
 
-- `dataset_pure_feature_value`: `siblings_within_1pct_period` 1 or more: 5,450 of the 5,457 shipped TCEs with another TCE of the star within 1% in period are false positives. Two TCEs at one period are an eclipsing binary's primary and secondary or their residuals, which the vetters call false positives; the summary is computed over all TCEs of the run, labelled or not, and is the Autovetter's first attribute (curator's decision on the sibling summaries, 2026-12-09).
-- `task_group_labels_mismatch`: The label is per TCE: 86 of the 2,748 stars with two or more shipped TCEs carry two classes. A star's TCEs often share one class because an eclipsing binary leaves several TCEs at related periods (5,457 shipped TCEs have a sibling within 1% in period), and the non-transiting labels left after the 2026-12-09 drop are few (319).
+- `task_group_labels_mismatch`: The label is per TCE: 29 of the 648 stars with two or more shipped TCEs carry two classes. A star's TCEs often share one class: most multi-TCE stars are multi-planet systems of candidates, an eclipsing binary leaves several TCEs at related periods (470 shipped TCEs have a sibling within 1% in period), and the non-transiting labels left after the 2026-12-09 drop are few (319).
 
 ## Data checks
 
@@ -444,66 +475,66 @@ Accepted on purpose:
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
-| tce_quarters | category | 0 | 0 | 134 | 11111111111111111, 11111011101110111, 11111101110111011, 00011111111111111, 111… |
-| disposition | category | 0 | 0 | 3 | astrophysical false positive, planet candidate, non-transiting phenomenon |
-| sibling_nearest_period_log_ratio | float64 | 2763 | 27.36 | 6880 | 0.0, -0.6931, 0.0, 0.0001, 0.0, 2.2449, 0.0, -0.4216, -0.0002, -0.7417 |
-| sibling_nearest_period_ratio_offset | float64 | 2763 | 27.36 | 4783 | 0.0, 0.0001, 0.0003, 0.155, 0.0001, 0.0, 0.0, 0.0, 0.0, 0.0246 |
-| sibling_nearest_mes_ratio | float64 | 2763 | 27.36 | 7323 | 1.0, 1.0029, 1.0435, 1.0277, 0.9313, 0.952, 0.8548, 1.3867, 1.3083, 1.1078 |
-| kic_teff | float64 | 931 | 9.22 | 2937 | 5675.0, 7501.0, 5725.0, 5737.0, 5634.0, 5491.0, 5929.0, 5616.0, 5497.0, 5915.0 |
-| kic_logg | float64 | 931 | 9.22 | 1417 | 4.549, 4.519, 4.465, 4.587, 4.439, 4.523, 4.598, 4.334, 4.539, 4.54 |
-| kic_feh | float64 | 931 | 9.22 | 1199 | -0.063, -0.12, -0.139, -0.107, -0.11, -0.121, -0.088, -0.202, -0.074, -0.067 |
-| kic_radius | float64 | 931 | 9.22 | 2113 | 0.927, 1.045, 0.888, 0.916, 0.865, 0.948, 0.906, 0.93, 0.881, 1.023 |
-| kic_planet_radius | float64 | 931 | 9.22 | 9166 | 1.2005, 2.0412, 3.1805, 0.8829, 2.7163, 1.6253, 10.8183, 1.3125, 0.6461, 17.8543 |
-| tce_fwm_stat | float64 | 537 | 5.32 | 9247 | 11.669, 10.239, 10.85, 10.184, 33.698, 11.851, 15.669, 13.2, 10.275, 5.9918 |
-| tce_fwm_sra_err | float64 | 523 | 5.18 | 1843 | 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 |
-| tce_fwm_sra | float64 | 523 | 5.18 | 9404 | 19.5689, 19.1631, 19.3894, 19.1799, 18.8806, 19.9699, 19.7772, 19.6255, 19.4021… |
-| tce_fwm_sdec_err | float64 | 523 | 5.18 | 1872 | 0.0001, 0.0001, 0.0001, 0.0001, 0.0002, 0.0002, 0.0002, 0.0001, 0.0001, 0.0001 |
-| tce_fwm_sdec | float64 | 523 | 5.18 | 9554 | 42.6999, 41.9147, 41.689, 38.7099, 41.9324, 47.9037, 46.5172, 44.8798, 44.1058,… |
-| tce_fwm_pdeco_err | float64 | 521 | 5.16 | 2116 | 0.0001, 0.0, 0.0001, 0.0001, 0.0001, 0.0001, 0.0, 0.0, 0.0001, 0.0 |
-| tce_fwm_pdeco | float64 | 521 | 5.16 | 8423 | 0.0001, 0.0001, 0.0, 0.0, 0.0002, 0.0, 0.0001, -0.0001, 0.0, -0.0001 |
-| tce_fwm_prao_err | float64 | 516 | 5.11 | 2090 | 0.0001, 0.0001, 0.0, 0.0, 0.0, 0.0001, 0.0001, 0.0, 0.0002, 0.0001 |
-| tce_fwm_prao | float64 | 516 | 5.11 | 8442 | 0.0, -0.0001, 0.0002, 0.0001, 0.0002, -0.0001, 0.0, 0.0001, 0.0001, 0.0 |
-| tce_fwm_srao_err | float64 | 495 | 4.9 | 1921 | 1.02, 1.03, 1.04, 1.16, 1.05, 1.06, 1.09, 1.08, 1.17, 1.12 |
-| tce_fwm_srao | float64 | 495 | 4.9 | 8203 | 1.302, 1.376, -1.135, 1.228, -0.2501, -0.1418, -0.2329, -0.317, 1.078, 0.272 |
-| tce_fwm_sdeco_err | float64 | 495 | 4.9 | 1923 | 1.01, 1.02, 1.04, 1.08, 1.03, 1.06, 1.09, 1.17, 1.12, 1.07 |
-| tce_fwm_sdeco | float64 | 495 | 4.9 | 8150 | 1.04, -1.074, -1.205, -1.486, -0.1613, 1.064, -1.053, 0.2425, -0.1421, 0.1089 |
-| tce_dicco_mdec_err | float64 | 385 | 3.81 | 1350 | 0.0668, 0.067, 0.106, 0.115, 0.153, 0.13, 0.109, 0.107, 0.101, 0.18 |
-| tce_dicco_mdec | float64 | 385 | 3.81 | 9574 | 0.1167, 0.1246, -1.2821, 0.1094, 0.2479, 0.0106, -0.1942, 0.1071, 1.245, 0.3991 |
-| tce_dicco_mra_err | float64 | 385 | 3.81 | 1352 | 0.0668, 0.0669, 0.109, 0.104, 0.102, 0.121, 0.161, 0.114, 0.067, 0.107 |
-| tce_dicco_mra | float64 | 385 | 3.81 | 9567 | -0.2097, 1.1754, -0.1943, 0.1693, -0.3141, -0.5611, -0.0777, 0.1923, -0.6241, -… |
-| tce_dicco_msky_err | float64 | 385 | 3.81 | 1391 | 0.101, 0.0668, 0.0669, 0.108, 0.149, 0.131, 0.136, 0.113, 0.115, 0.111 |
-| tce_dicco_msky | float64 | 385 | 3.81 | 9377 | 0.1546, 5.4767, 0.1374, 0.2106, 0.1386, 0.1535, 0.174, 1.2118, 0.2816, 0.3167 |
-| tce_dikco_mdec_err | float64 | 365 | 3.61 | 1337 | 0.148, 0.203, 0.147, 0.101, 0.106, 0.109, 0.103, 0.151, 0.161, 0.105 |
-| tce_dikco_mdec | float64 | 365 | 3.61 | 9555 | -0.1398, 0.1377, 0.1136, -0.1807, 0.2144, 0.1433, 1.1416, 0.1901, 0.2477, -0.21… |
-| tce_dikco_mra_err | float64 | 365 | 3.61 | 1362 | 0.111, 0.104, 0.108, 0.126, 0.112, 0.109, 0.128, 0.106, 0.119, 0.116 |
-| tce_dikco_mra | float64 | 365 | 3.61 | 9563 | -0.1191, 0.2493, 0.1979, 0.2212, -0.1218, -0.2132, -2.847, 0.1527, 0.4292, 0.27… |
-| tce_dikco_msky_err | float64 | 365 | 3.61 | 1375 | 0.127, 0.101, 0.159, 0.105, 0.115, 0.146, 0.18, 0.108, 0.111, 0.107 |
-| tce_dikco_msky | float64 | 365 | 3.61 | 9364 | 0.1607, 0.185, 0.9813, 0.1189, 0.2822, 0.2228, 0.1217, 0.1029, 0.1919, 0.3796 |
-| tce_bin_oedp_stat | float64 | 296 | 2.93 | 8085 | 0.0, 1.338, 1.098, 0.1348, 1.079, 2.323, 1.12, 2.22, 1.33, 1.094 |
-| tce_model_snr | float64 | 296 | 2.93 | 5466 | 10.28, 10.3, 10.24, 11.23, 10.42, 12.27, 10.74, 10.09, 11.86, 10.84 |
-| tce_model_dof | float64 | 296 | 2.93 | 6354 | 24660.0, 29290.0, 19810.0, 24260.0, 11450.0, 17610.0, 17730.0, 20060.0, 6414.0,… |
-| tce_model_chisq | float64 | 296 | 2.93 | 6135 | 23750.0, 23200.0, 20100.0, 30330.0, 13690.0, 11150.0, 24000.0, 20720.0, 32550.0… |
-| tce_time0bk_err | float64 | 296 | 2.93 | 9768 | 0.0014, 0.0049, 0.0031, 0.0015, 0.0026, 0.0102, 0.0055, 0.0046, 0.0044, 0.0035 |
-| tce_impact_err | float64 | 296 | 2.93 | 8312 | 2.019, 1.274, 1.573, 11.07, 2.188, 1.072, 1.105, 1.449, 1.558, 1.241 |
-| tce_duration_err | float64 | 296 | 2.93 | 7535 | 1.104, 0.1854, 0.1367, 0.1271, 0.1648, 0.2732, 1.065, 0.1343, 0.1183, 0.1913 |
-| tce_ingress_err | float64 | 296 | 2.93 | 6906 | 0.29, 0.1274, 0.2078, 0.197, 0.1371, 0.1507, 0.1352, 0.1019, 0.146, 0.1488 |
-| tce_depth_err | float64 | 296 | 2.93 | 6695 | 14.72, 10.31, 13.07, 12.59, 3.009, 10.85, 13.93, 15.23, 10.79, 11.36 |
-| tce_period_err | float64 | 296 | 2.93 | 9742 | 0.0, 0.0, 0.0, 0.0, 0.0, 0.0001, 0.0, 0.0, 0.0, 0.0 |
-| tce_ror_err | float64 | 296 | 2.93 | 9800 | 0.0011, 0.062, 0.0044, 0.0082, 0.0374, 0.0027, 0.007, 0.0006, 0.0036, 0.001 |
-| tce_dor_err | float64 | 296 | 2.93 | 9800 | 15.4633, 0.0779, 0.1841, 0.1736, 2.7876, 69.3365, 6.7422, 0.223, 36.6863, 2.2226 |
-| tce_incl_err | float64 | 296 | 2.93 | 8093 | 110.3, 14.33, 17.14, 11.91, 11.26, 13.03, 25.65, 138.0, 11.03, 108.2 |
-| tce_rsnrmes | float64 | 296 | 2.93 | 2794 | 1.042, 1.061, 1.054, 1.057, 1.06, 1.038, 1.046, 1.052, 1.053, 1.041 |
-| boot_fap | float64 | 162 | 1.6 | 8279 | 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 |
-| boot_mesthresh | float64 | 162 | 1.6 | 8224 | 7.5016, 7.361, 7.494, 7.3692, 7.3794, 7.3696, 7.478, 7.2991, 7.3849, 7.3598 |
-| boot_mesmean | float64 | 162 | 1.6 | 9653 | -0.109, -0.1002, -0.1057, -1.0387, 3.504, -1.3125, -0.101, -0.1082, -0.1048, -0… |
-| boot_messtd | float64 | 162 | 1.6 | 4422 | 1.0545, 1.0673, 1.0499, 1.0992, 1.0549, 1.053, 1.0601, 1.0722, 1.1159, 1.0622 |
-| tce_mesmad | float64 | 73 | 0.72 | 5885 | 0.6712, 0.6866, 0.7209, 0.6816, 0.6889, 0.6946, 0.726, 0.7088, 0.7349, 0.7029 |
-| tce_minmes | float64 | 73 | 0.72 | 5478 | -2.955, -2.987, -10.53, -10.37, -3.376, -10.57, -11.37, -3.117, -2.99, -3.824 |
-| tce_maxmes | float64 | 73 | 0.72 | 5674 | 0.0, 10.36, 2.819, 3.084, 10.89, 10.3, 10.65, 3.183, 2.97, 2.484 |
-| tce_rmesmad | float64 | 73 | 0.72 | 7171 | 16.22, 13.79, 14.03, 13.94, 17.15, 19.52, 2.171, 17.87, 14.76, 2.15 |
-| tce_rminmes | float64 | 73 | 0.72 | 6960 | 1.007, 1.063, 1.015, 1.002, 1.033, 0.1484, 0.1463, 1.027, 1.126, 1.097 |
-| tce_num_transits | float64 | 42 | 0.42 | 2164 | 7.0, 4.0, 31.0, 8.0, 11.0, 9.0, 16.0, 34.0, 19.0, 27.0 |
-| ra | float64 | 0 | 0 | 6538 | 300.1235, 297.1151, 294.7226, 291.1119, 299.4434, 281.4827, 283.003, 297.6839, … |
+| tce_quarters | category | 0 | 0 | 109 | 11111111111111111, 00011111111111111, 11111011101110111, 11111101110111011, 111… |
+| disposition | category | 0 | 0 | 3 | planet candidate, astrophysical false positive, non-transiting phenomenon |
+| sibling_nearest_period_log_ratio | float64 | 2692 | 53.97 | 2192 | 0.0, -0.6931, -0.8667, 0.7661, 0.4156, 0.6372, -1.3532, 0.0, 0.7971, 0.8481 |
+| sibling_nearest_period_ratio_offset | float64 | 2692 | 53.97 | 1719 | 0.0, 0.1931, 0.116, 0.0166, 0.1839, 0.3171, 0.1705, 0.2613, 0.2416, 0.1403 |
+| sibling_nearest_mes_ratio | float64 | 2692 | 53.97 | 2295 | 1.0, 1.0952, 4.1573, 2.7376, 2.532, 0.4395, 1.0252, 0.3004, 0.9317, 2.5264 |
+| kic_teff | float64 | 265 | 5.31 | 1938 | 5675.0, 5491.0, 5503.0, 5725.0, 5714.0, 5737.0, 5868.0, 5634.0, 5812.0, 5615.0 |
+| kic_logg | float64 | 265 | 5.31 | 1058 | 4.587, 4.519, 4.511, 4.465, 4.549, 4.539, 4.475, 4.388, 4.566, 4.334 |
+| kic_feh | float64 | 265 | 5.31 | 1084 | -0.052, -0.191, -0.081, -0.165, -0.12, -0.098, -0.046, -0.068, -0.051, -0.145 |
+| kic_radius | float64 | 265 | 5.31 | 1293 | 0.927, 0.888, 1.015, 0.916, 0.89, 0.906, 0.748, 0.82, 0.948, 0.935 |
+| kic_planet_radius | float64 | 265 | 5.31 | 4723 | 2.9434, 0.9595, 10.3633, 3.37, 1.0323, 2.1249, 12.5381, 1.386, 1.3645, 11.7989 |
+| tce_dicco_mdec_err | float64 | 85 | 1.7 | 1158 | 0.0668, 0.067, 0.0669, 0.115, 0.0672, 0.107, 0.0671, 0.128, 0.109, 0.0674 |
+| tce_dicco_mdec | float64 | 85 | 1.7 | 4862 | 0.4054, 1.8042, -0.1954, -0.2299, 0.1366, -0.2262, 0.145, -0.4385, -0.2177, 0.1… |
+| tce_dicco_mra_err | float64 | 85 | 1.7 | 1170 | 0.0668, 0.0669, 0.067, 0.121, 0.114, 0.102, 0.101, 0.104, 0.107, 0.109 |
+| tce_dicco_mra | float64 | 85 | 1.7 | 4859 | 1.1754, 0.1283, -0.266, -0.0777, -0.1943, -0.1371, 0.2839, 0.3394, 0.392, 0.5449 |
+| tce_dicco_msky_err | float64 | 85 | 1.7 | 1198 | 0.0668, 0.0669, 0.067, 0.149, 0.136, 0.101, 0.102, 0.113, 0.0671, 0.115 |
+| tce_dicco_msky | float64 | 85 | 1.7 | 4821 | 1.2118, 0.2086, 0.3345, 0.1707, 0.2817, 0.4851, 0.3346, 1.1681, 0.3726, 0.131 |
+| tce_fwm_stat | float64 | 81 | 1.62 | 4834 | 10.791, 11.669, 1.6763, 17.7, 13.016, 23.195, 9.119, 16.206, 11.819, 5.7354 |
+| tce_fwm_sra_err | float64 | 79 | 1.58 | 1438 | 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 |
+| tce_fwm_sra | float64 | 79 | 1.58 | 4855 | 19.1799, 19.3187, 19.6518, 19.7393, 19.5286, 19.1495, 19.0258, 19.7101, 19.7499… |
+| tce_fwm_sdec_err | float64 | 79 | 1.58 | 1448 | 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0002, 0.0002 |
+| tce_fwm_sdec | float64 | 79 | 1.58 | 4906 | 46.9037, 48.5999, 44.1058, 46.7412, 38.9472, 47.1743, 46.6604, 49.2088, 38.863,… |
+| tce_dikco_mdec_err | float64 | 75 | 1.5 | 1158 | 0.148, 0.147, 0.151, 0.109, 0.11, 0.16, 0.0677, 0.136, 0.137, 0.203 |
+| tce_dikco_mdec | float64 | 75 | 1.5 | 4867 | 0.1377, -0.2944, 0.2631, 0.1514, 0.2561, 0.1023, -1.2612, -0.3521, -0.3197, 0.0… |
+| tce_dikco_mra_err | float64 | 75 | 1.5 | 1138 | 0.0678, 0.104, 0.112, 0.106, 0.108, 0.0677, 0.136, 0.103, 0.121, 0.126 |
+| tce_dikco_mra | float64 | 75 | 1.5 | 4869 | 0.0915, -0.1376, -1.1004, -0.2069, -0.1571, 0.2208, 0.083, 1.1071, 0.4718, 0.24… |
+| tce_dikco_msky_err | float64 | 75 | 1.5 | 1197 | 0.105, 0.134, 0.142, 0.101, 0.0678, 0.146, 0.115, 0.116, 0.108, 0.127 |
+| tce_dikco_msky | float64 | 75 | 1.5 | 4828 | 0.1919, 0.185, 0.3261, 0.1783, 2.4576, 0.1265, 0.5442, 0.9245, 0.228, 5.4204 |
+| tce_fwm_prao_err | float64 | 72 | 1.44 | 1681 | 0.0001, 0.0001, 0.0002, 0.0001, 0.0002, 0.0001, 0.0001, 0.0001, 0.0002, 0.0001 |
+| tce_fwm_prao | float64 | 72 | 1.44 | 4554 | 0.0002, 0.0001, -0.0002, 0.0001, 0.0001, -0.0001, -0.0001, -0.0001, -0.0002, -0… |
+| tce_fwm_pdeco_err | float64 | 70 | 1.4 | 1720 | 0.0001, 0.0001, 0.0001, 0.0001, 0.0002, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001 |
+| tce_fwm_pdeco | float64 | 70 | 1.4 | 4559 | 0.0001, 0.0002, 0.0001, -0.0001, -0.0001, 0.0002, -0.0016, 0.0003, 0.0002, -0.0… |
+| tce_fwm_srao_err | float64 | 61 | 1.22 | 1533 | 1.05, 1.12, 1.02, 1.01, 1.16, 1.08, 1.17, 1.18, 1.19, 1.03 |
+| tce_fwm_srao | float64 | 61 | 1.22 | 4544 | 1.228, 0.1134, -1.258, 0.272, 0.2108, 1.376, -0.2501, 1.252, -0.8725, 0.1082 |
+| tce_fwm_sdeco_err | float64 | 61 | 1.22 | 1513 | 1.06, 1.02, 1.01, 1.23, 1.03, 1.19, 1.16, 1.07, 1.08, 1.12 |
+| tce_fwm_sdeco | float64 | 61 | 1.22 | 4515 | -1.205, -1.486, -0.139, -0.6346, 0.5865, -0.1733, -1.232, -0.2035, 1.029, -0.103 |
+| tce_bin_oedp_stat | float64 | 36 | 0.72 | 4411 | 0.0, 1.4, 1.694, 0.1348, 1.079, 2.323, 1.12, 1.553, 0.2928, 0.1114 |
+| tce_model_snr | float64 | 36 | 0.72 | 3486 | 12.36, 10.93, 14.3, 11.23, 10.28, 10.24, 11.05, 10.3, 11.93, 10.32 |
+| tce_model_dof | float64 | 36 | 0.72 | 4061 | 6414.0, 1546.0, 12410.0, 13860.0, 4411.0, 1999.0, 2662.0, 1922.0, 2866.0, 10040… |
+| tce_model_chisq | float64 | 36 | 0.72 | 4067 | 1570.0, 3116.0, 3443.0, 1937.0, 13670.0, 1433.0, 2315.0, 10050.0, 1352.0, 2020.0 |
+| tce_time0bk_err | float64 | 36 | 0.72 | 4942 | 0.0033, 0.0015, 0.0014, 0.0021, 0.0015, 0.0026, 0.0017, 0.0046, 0.0019, 0.0033 |
+| tce_impact_err | float64 | 36 | 0.72 | 4523 | 0.1125, 2.291, 0.6246, 17.09, 18.09, 2.243, 1.233, 4.127, 1.654, 1.206 |
+| tce_duration_err | float64 | 36 | 0.72 | 4135 | 0.1271, 0.1108, 0.1765, 0.1342, 0.1889, 0.1125, 0.1183, 0.1237, 0.1913, 0.2238 |
+| tce_ingress_err | float64 | 36 | 0.72 | 4082 | 0.1478, 1.253, 1.159, 0.1013, 0.1546, 1.017, 0.1588, 1.073, 0.6862, 1.219 |
+| tce_depth_err | float64 | 36 | 0.72 | 3822 | 14.72, 10.31, 11.12, 10.2, 13.65, 34.08, 11.36, 11.97, 11.46, 13.07 |
+| tce_period_err | float64 | 36 | 0.72 | 4938 | 0.0, 0.0, 0.0001, 0.0, 0.0, 0.0015, 0.0002, 0.0, 0.0001, 0.0 |
+| tce_ror_err | float64 | 36 | 0.72 | 4952 | 0.0058, 0.0062, 0.0004, 0.0037, 0.0092, 0.0539, 0.0003, 0.0139, 0.0131, 0.0056 |
+| tce_dor_err | float64 | 36 | 0.72 | 4951 | 15.4633, 50.1311, 12.2039, 1.7393, 102.8363, 0.5095, 6.9533, 250.5793, 198.8163… |
+| tce_incl_err | float64 | 36 | 0.72 | 4374 | 13.03, 17.14, 11.26, 14.0, 16.51, 11.91, 25.01, 13.21, 11.56, 12.24 |
+| tce_rsnrmes | float64 | 36 | 0.72 | 1299 | 1.053, 1.042, 1.061, 1.038, 1.06, 1.054, 1.046, 1.052, 1.047, 1.04 |
+| boot_fap | float64 | 15 | 0.3 | 3672 | 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 |
+| boot_mesthresh | float64 | 15 | 0.3 | 4005 | 7.3692, 7.2991, 7.361, 7.3598, 7.5853, 7.409, 7.3794, 7.5224, 7.359, 7.4964 |
+| boot_mesmean | float64 | 15 | 0.3 | 4893 | -0.1057, -0.2018, -0.1895, -0.0469, -0.1003, -0.09, -0.2203, -0.277, -0.1425, -… |
+| boot_messtd | float64 | 15 | 0.3 | 2148 | 1.0545, 1.0549, 1.053, 1.0673, 1.0601, 1.0593, 1.1159, 1.076, 1.0643, 1.0595 |
+| tce_num_transits | float64 | 5 | 0.1 | 1133 | 7.0, 11.0, 8.0, 31.0, 34.0, 4.0, 9.0, 16.0, 19.0, 67.0 |
+| ra | float64 | 0 | 0 | 4037 | 297.1151, 297.8424, 298.252, 289.0775, 283.2128, 286.54, 291.1119, 285.9999, 28… |
+| dec | float64 | 0 | 0 | 4036 | 41.9091, 43.3546, 46.0052, 40.4961, 50.3365, 39.9788, 44.2842, 46.5743, 47.208,… |
+| tce_max_sngle_ev | float64 | 0 | 0 | 3908 | 10.41, 10.05, 4.766, 10.89, 6.471, 11.4, 10.18, 10.39, 11.1, 11.77 |
+| tce_max_mult_ev | float64 | 0 | 0 | 3458 | 12.2, 11.85, 10.73, 11.47, 10.72, 10.7, 13.23, 12.96, 11.28, 11.24 |
+| tce_time0bk | float64 | 0 | 0 | 4074 | 132.133, 131.629, 131.669, 132.353, 131.757, 131.667, 131.848, 132.244, 131.794… |
+| tce_impact | float64 | 0 | 0 | 3561 | 0.1, 0.9, 0.7, 0.5, 0.3, 1.0, 0.9001, 0.8998, 0.8997, 0.7002 |
 
 (24 more rows not shown)
 
@@ -513,9 +544,9 @@ Accepted on purpose:
 
 | disposition | count | pct |
 |---|---|---|
-| astrophysical false positive | 6178 | 61.19 |
-| planet candidate | 3600 | 35.65 |
-| non-transiting phenomenon | 319 | 3.16 |
+| planet candidate | 3600 | 72.17 |
+| astrophysical false positive | 1069 | 21.43 |
+| non-transiting phenomenon | 319 | 6.4 |
 
 ### Numeric features
 
@@ -524,66 +555,66 @@ Accepted on purpose:
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
-| ra | 10097 | 292.741 | 4.8962 | 279.856 | 301.721 |
-| dec | 10097 | 43.6892 | 3.5329 | 36.5774 | 52.2203 |
-| kepid | 10097 | 7.6141e+06 | 2.60919e+06 | 757450 | 1.28852e+07 |
-| tce_plnt_num | 10097 | 1.61523 | 0.823714 | 1 | 8 |
-| tce_num_transits | 10055 | 623.977 | 669 | 3 | 2678 |
-| tce_max_sngle_ev | 10097 | 19.3949 | 83.3497 | 2.315 | 4480 |
-| tce_max_mult_ev | 10097 | 91.5838 | 448.935 | 7.112 | 18290 |
-| tce_fwm_sra_err | 9574 | 1.63677e-05 | 1.71036e-05 | 1.81e-08 | 0.000471 |
-| tce_fwm_sra | 9574 | 19.5137 | 0.325879 | 18.657 | 20.1148 |
-| tce_fwm_sdec_err | 9574 | 0.000177462 | 0.000220659 | 1.46e-07 | 0.00994 |
-| tce_fwm_sdec | 9574 | 43.6916 | 3.53698 | 36.5769 | 52.2235 |
-| tce_fwm_srao_err | 9602 | 0.655991 | 1.67093 | 0.000613 | 149 |
-| tce_fwm_srao | 9602 | 0.229188 | 23.6197 | -605.7 | 1923 |
-| tce_fwm_sdeco_err | 9602 | 0.651369 | 1.31715 | 0.000525 | 103 |
-| tce_fwm_sdeco | 9602 | 0.0421966 | 17.2372 | -369.1 | 1053 |
-| tce_fwm_prao_err | 9581 | 0.00128486 | 0.0270338 | 5.03e-06 | 1.43 |
-| tce_fwm_prao | 9581 | 0.000180896 | 0.0128541 | -0.2572 | 1.003 |
-| tce_fwm_pdeco_err | 9576 | 0.00171592 | 0.037045 | 4.36e-06 | 2.05 |
-| tce_fwm_pdeco | 9576 | 8.61155e-05 | 0.0110576 | -0.7425 | 0.2808 |
-| tce_fwm_stat | 9560 | 2681.81 | 79288.8 | 0.0016742 | 7.3685e+06 |
-| tce_dicco_mdec_err | 9712 | 0.383725 | 0.50021 | 0.0667 | 26.9 |
-| tce_dicco_mdec | 9712 | 0.041379 | 1.92964 | -15.764 | 44.647 |
-| tce_dicco_mra_err | 9712 | 0.373523 | 0.441603 | 0.0667 | 15.4 |
-| tce_dicco_mra | 9712 | 0.0137772 | 1.82614 | -21.891 | 37.618 |
-| tce_dicco_msky_err | 9712 | 0.43363 | 0.586425 | 0.0667 | 30 |
-| tce_dicco_msky | 9712 | 1.23491 | 2.35267 | 0.00048785 | 49.725 |
-| tce_dikco_mdec_err | 9732 | 0.379343 | 0.529336 | 0.0667 | 27.5 |
-| tce_dikco_mdec | 9732 | 0.0210492 | 2.15369 | -17.212 | 70.475 |
-| tce_dikco_mra_err | 9732 | 0.369984 | 0.487051 | 0.0667 | 20.3 |
-| tce_dikco_mra | 9732 | -0.00984229 | 1.97254 | -40.406 | 38.496 |
-| tce_dikco_msky_err | 9732 | 0.42478 | 0.613306 | 0.0667 | 31.4 |
-| tce_dikco_msky | 9732 | 1.26504 | 2.63236 | 0.0040212 | 79.689 |
-| tce_bin_oedp_stat | 9801 | 15.9482 | 575.515 | 0 | 35350 |
-| tce_full_conv | 10097 | 0.970585 | 0.168974 | 0 | 1 |
-| tce_model_snr | 9801 | 70.2051 | 285.781 | 4.241e-08 | 9386 |
-| tce_model_dof | 9801 | 15672.4 | 13185.3 | 57.49 | 59020 |
-| tce_model_chisq | 9801 | 13433.8 | 12066 | 52.15 | 363200 |
-| tce_time0bk_err | 9801 | 52.909 | 4140.44 | 4.22887e-06 | 407049 |
-| tce_time0bk | 10097 | 139.032 | 23.389 | 131.503 | 556.441 |
-| tce_impact_err | 9801 | 1609.46 | 124205 | 0.0002304 | 1.212e+07 |
-| tce_impact | 10097 | 0.53452 | 0.324206 | 3.397e-06 | 1 |
-| tce_duration_err | 9801 | 1780.96 | 117947 | 0.0006177 | 1.026e+07 |
-| tce_duration | 10097 | 4.71958 | 4.07167 | 0.5037 | 57.66 |
-| tce_ingress_err | 9801 | 2.02265 | 39.1019 | 0.0007896 | 2849 |
-| tce_ingress | 10097 | 0.460145 | 1.89932 | 2.042e-05 | 98.85 |
-| tce_depth_err | 9801 | 64.6814 | 1267.65 | 0.3123 | 100600 |
-| tce_depth | 10097 | 1743.5 | 10243.4 | 8.17e-07 | 651100 |
-| tce_period_err | 9801 | 0.776779 | 53.4891 | 2.14546e-08 | 4580.94 |
-| tce_period | 10097 | 15.1472 | 40.4765 | 0.499972 | 550.858 |
-| tce_ror_err | 9801 | 0.0173949 | 0.642479 | 1.1408e-05 | 62.0452 |
-| tce_ror | 10097 | 0.0237714 | 0.0376973 | 1.14805e-06 | 0.41208 |
-| tce_dor_err | 9801 | 506490 | 5.00716e+07 | 0.000357827 | 4.95708e+09 |
-| tce_dor | 10097 | 18.4936 | 44.7988 | 1 | 1371.88 |
-| tce_incl_err | 9801 | 6749.64 | 355349 | 0.0003497 | 3.457e+07 |
-| tce_incl | 10097 | 77.6574 | 18.6544 | 5.431 | 90 |
-| tce_robstat | 10097 | 116.17 | 700.686 | 6.815 | 32700 |
-| tce_dof2 | 10097 | 599.509 | 653.259 | 2 | 2640 |
-| tce_dof1 | 10097 | 7806.59 | 8492.33 | 39 | 34330 |
-| tce_chisq2 | 10097 | 8150.26 | 126664 | 0.1424 | 7.373e+06 |
-| tce_chisq1 | 10097 | 300216 | 1.7823e+07 | 18.64 | 1.775e+09 |
+| ra | 4988 | 291.9 | 4.88921 | 279.856 | 301.721 |
+| dec | 4988 | 43.9429 | 3.60428 | 36.5774 | 52.2203 |
+| kepid | 4988 | 7.78949e+06 | 2.63964e+06 | 757450 | 1.28852e+07 |
+| tce_plnt_num | 4988 | 1.30453 | 0.671756 | 1 | 6 |
+| tce_num_transits | 4983 | 316.199 | 453.916 | 3 | 2654 |
+| tce_max_sngle_ev | 4988 | 26.1579 | 108.529 | 2.525 | 4480 |
+| tce_max_mult_ev | 4988 | 136.762 | 583.753 | 7.127 | 18290 |
+| tce_fwm_sra_err | 4909 | 1.49165e-05 | 1.24489e-05 | 1.81e-08 | 0.000201 |
+| tce_fwm_sra | 4909 | 19.4597 | 0.325914 | 18.657 | 20.1148 |
+| tce_fwm_sdec_err | 4909 | 0.000160627 | 0.000133535 | 1.46e-07 | 0.00229 |
+| tce_fwm_sdec | 4909 | 43.9322 | 3.60171 | 36.5769 | 52.2235 |
+| tce_fwm_srao_err | 4927 | 0.583526 | 0.567118 | 0.000613 | 20.5 |
+| tce_fwm_srao | 4927 | 0.21892 | 13.2046 | -296.6 | 336.1 |
+| tce_fwm_sdeco_err | 4927 | 0.581668 | 0.508076 | 0.000525 | 12 |
+| tce_fwm_sdeco | 4927 | 0.0371439 | 20.3102 | -274.6 | 1053 |
+| tce_fwm_prao_err | 4916 | 0.00153125 | 0.0281099 | 5.4e-06 | 1.43 |
+| tce_fwm_prao | 4916 | 0.000311381 | 0.0169441 | -0.2 | 1.003 |
+| tce_fwm_pdeco_err | 4918 | 0.00201227 | 0.0375115 | 6.7e-06 | 1.84 |
+| tce_fwm_pdeco | 4918 | 6.77977e-05 | 0.0142912 | -0.7425 | 0.2808 |
+| tce_fwm_stat | 4907 | 4270.14 | 108157 | 0.002493 | 7.3685e+06 |
+| tce_dicco_mdec_err | 4903 | 0.338245 | 0.311277 | 0.0667 | 3.61 |
+| tce_dicco_mdec | 4903 | -0.00698098 | 1.89535 | -15.764 | 22.676 |
+| tce_dicco_mra_err | 4903 | 0.324771 | 0.306634 | 0.0667 | 4.16 |
+| tce_dicco_mra | 4903 | 0.0427816 | 1.83613 | -15.65 | 15.121 |
+| tce_dicco_msky_err | 4903 | 0.373247 | 0.347209 | 0.0667 | 4.11 |
+| tce_dicco_msky | 4903 | 1.26041 | 2.31876 | 0.00048785 | 22.707 |
+| tce_dikco_mdec_err | 4913 | 0.33088 | 0.312912 | 0.0667 | 4.85 |
+| tce_dikco_mdec | 4913 | -0.0373053 | 1.81016 | -13.892 | 20.752 |
+| tce_dikco_mra_err | 4913 | 0.316223 | 0.295108 | 0.0667 | 4.12 |
+| tce_dikco_mra | 4913 | 0.0210055 | 1.80433 | -14.806 | 13.734 |
+| tce_dikco_msky_err | 4913 | 0.358968 | 0.334552 | 0.0667 | 4.3 |
+| tce_dikco_msky | 4913 | 1.21915 | 2.24666 | 0.0040212 | 20.79 |
+| tce_bin_oedp_stat | 4952 | 25.9869 | 779.111 | 0 | 35350 |
+| tce_full_conv | 4988 | 0.992783 | 0.0846562 | 0 | 1 |
+| tce_model_snr | 4952 | 108.141 | 375.482 | 2.221e-06 | 9386 |
+| tce_model_dof | 4952 | 7817.88 | 9272.92 | 57.49 | 59020 |
+| tce_model_chisq | 4952 | 6863.73 | 9351.27 | 52.15 | 231000 |
+| tce_time0bk_err | 4952 | 2.13184 | 142.869 | 4.22887e-06 | 10045.3 |
+| tce_time0bk | 4988 | 144.126 | 29.8241 | 131.505 | 491.067 |
+| tce_impact_err | 4952 | 137.344 | 1260.46 | 0.0002582 | 38570 |
+| tce_impact | 4988 | 0.520801 | 0.307688 | 3.397e-06 | 1 |
+| tce_duration_err | 4952 | 38.1425 | 2349.04 | 0.0006177 | 164700 |
+| tce_duration | 4988 | 4.37583 | 3.72019 | 0.5462 | 57.66 |
+| tce_ingress_err | 4952 | 2.75002 | 51.4242 | 0.0007896 | 2849 |
+| tce_ingress | 4988 | 0.544643 | 2.37272 | 9.539e-05 | 98.85 |
+| tce_depth_err | 4952 | 62.5323 | 927.391 | 0.3345 | 39800 |
+| tce_depth | 4988 | 2651.49 | 13757.4 | 2.224e-05 | 651100 |
+| tce_period_err | 4952 | 0.0172158 | 0.853692 | 2.14546e-08 | 49.0387 |
+| tce_period | 4988 | 25.6379 | 51.8276 | 0.503198 | 550.858 |
+| tce_ror_err | 4952 | 0.0105034 | 0.0290481 | 2.13098e-05 | 1.80384 |
+| tce_ror | 4988 | 0.032044 | 0.0429372 | 5.85635e-06 | 0.41208 |
+| tce_dor_err | 4952 | 91.7582 | 567.281 | 0.000612071 | 29843 |
+| tce_dor | 4988 | 32.051 | 57.454 | 1.00001 | 1371.88 |
+| tce_incl_err | 4952 | 931.899 | 16903.9 | 0.0003624 | 1.062e+06 |
+| tce_incl | 4988 | 85.6111 | 8.65768 | 13.66 | 90 |
+| tce_robstat | 4988 | 168.983 | 883.103 | 6.815 | 32700 |
+| tce_dof2 | 4988 | 307.65 | 444.888 | 2 | 2621 |
+| tce_dof1 | 4988 | 4012.47 | 5783.59 | 39 | 34090 |
+| tce_chisq2 | 4988 | 7206.64 | 118778 | 0.3653 | 7e+06 |
+| tce_chisq1 | 4988 | 100899 | 1.68373e+06 | 18.64 | 7.905e+07 |
 
 (22 more rows not shown)
 
@@ -593,14 +624,14 @@ Accepted on purpose:
 
 | column | rank | value | count | pct |
 |---|---|---|---|---|
-| disposition | 1 | astrophysical false positive | 6178 | 61.19 |
-| disposition | 2 | planet candidate | 3600 | 35.65 |
-| disposition | 3 | non-transiting phenomenon | 319 | 3.16 |
-| tce_quarters | 1 | 11111111111111111 | 7265 | 71.95 |
-| tce_quarters | 2 | 11111011101110111 | 683 | 6.76 |
-| tce_quarters | 3 | 11111101110111011 | 465 | 4.61 |
-| tce_quarters | 4 | 00011111111111111 | 413 | 4.09 |
-| tce_quarters | 5 | 11110111011101110 | 245 | 2.43 |
+| disposition | 1 | planet candidate | 3600 | 72.17 |
+| disposition | 2 | astrophysical false positive | 1069 | 21.43 |
+| disposition | 3 | non-transiting phenomenon | 319 | 6.4 |
+| tce_quarters | 1 | 11111111111111111 | 3372 | 67.6 |
+| tce_quarters | 2 | 00011111111111111 | 299 | 5.99 |
+| tce_quarters | 3 | 11111011101110111 | 254 | 5.09 |
+| tce_quarters | 4 | 11111101110111011 | 248 | 4.97 |
+| tce_quarters | 5 | 11111110111011101 | 159 | 3.19 |
 
 ## Build
 
