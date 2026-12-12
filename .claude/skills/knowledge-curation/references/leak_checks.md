@@ -99,8 +99,8 @@ pointing ids that encode pre-selection or the observation date; a same-day value
 missingness that encodes the outcome; an aggregate that may include the row's own outcome. Fix it in the definition the
 smallest way (LEAK-7), else drop it; when the features summarise a window that ends at the outcome and no common
 prediction point can be rebuilt, retire. Test: the codebook (LEAK-2) and probes 1 to 4. Cases: the Mechanisms table
-under Cases. Three clauses, amended 2026-10-26 and 2026-11-08 (Lennart), each a case-by-case judgment of the curator,
-never a default:
+under Cases. Four clauses (the first three amended 2026-10-26 and 2026-11-08, Lennart), each a case-by-case judgment of
+the curator, never a default:
 * A window sum stays when the data shows it does not move with the outcome once the covariates known at the
   prediction point are accounted for (account_debt_south_africa's billing totals; "keep them, amend it but make clear
   this needs case by case curator judgement"). A value that encodes the target's own quantity, or that falls in the
@@ -120,6 +120,18 @@ never a default:
   the total cut, kept with that note). A span the outcome ends every time goes (heart_failure_followup_survival's
   `time`, death or censoring), as does one recorded after the prediction point (bank_marketing's `campaign`). The size
   of the worth alone never decides (2026-11-08, Lennart, X4).
+* A value computed later by a service from inputs fixed at the prediction point (a journey planner's times and fares
+  for an origin, a destination and a departure time; a tariff table; a physical model) stays, with a `Potential leak,
+  kept on purpose:` note, when all three hold: (1) every input of the query is a feature of the row or a constant of
+  the service, and none was recorded after the prediction point (a realised route, a recorded delay); (2) the service
+  holds no record of the row's unit (no id, account, history or listing of it), so no row's own outcome can reach the
+  value; (3) the only path from outcomes to the service's later state is aggregate (a network or tariff changed in
+  response to demand over many units). The note names the query date, what changed between the data's period and the
+  query (a tariff, the network) and what the task therefore cannot test. Out of scope, and judged by the clauses above:
+  a value looked up about the unit itself (a property's current record, a firm's current status, a rating that
+  includes the sale), a value whose inputs include anything recorded after the prediction point, and a service that
+  learns from the rows' own outcomes. Each condition is checked and stated in the notes; one that cannot be checked
+  puts the value back under the clauses above.
 
 **LEAK-11 (Should; narrows LEAK-10).** A value measured after the outcome that weakens the signal stays, with a note.
 Cases: south_africa_coronary_heart_disease.
@@ -614,6 +626,7 @@ The cases of the rules outside this table are named in the rules.
 | LEAK-10 (decision, Lennart, 2026-10-21) | Attributes looked up after the outcome that changed for an unknown subset of the positives, with no record that isolates the change | drop them; LEAK-10 as written, no amendment for a gain that may sit on the changed rows | distribution_transformers_at_cauca_department: `power_kva` and `installation_type` from an inventory taken during or after 2020 dropped (none of the 163 replacement-marked first burns of 2020 is rated 5 kVA, against 9% of the other 277; no replacement log; ROC AUC 0.701 to 0.639) |
 | LEAK-10 (applied, Lennart, 2026-11-05) | Registry attributes looked up at extraction (constant within each entity), with no mechanism that ties a change of the attribute to the outcome | keep them with a note; drop a status that records a later event of the entity | tunisian_fraud_detection_challenge: the 22 registry fields that stay (tax office, category, legal form, activity and obligation codes) kept, no mechanism ties a registry change to the tax adjustment; `CTR_CESSAT` dropped, as a firm that ceased later carries "ceased" on its earlier years (+0.015 RMSE) |
 | LEAK-7, LEAK-10 (Lennart, 2026-10-21) | Values looked up after the outcome, where the rows with a changed or later value can be located (a snapshot date, a mismatch with a record made at the sale) | smallest fix: blank the values looked up after the outcome for those rows; a lookup is not kept merely because removing it changes no score (no LEAK-11 keep) | zillow_prize: the tax delinquency snapshot of about September 2016 blanked for the sales before it (1.5% flagged then, against 3.1-4.7% a month after); melbourne_housing_market: the six scraped attributes blanked for the 7,578 sales before the uploader's batch lookup of 10 April 2017 (RMSE +0.0011 to +0.0016 over 3 seeds) |
+| LEAK-10 (amended) | Values a service computed after the outcome from inputs fixed at the prediction point (a journey planner queried years later for each trip's origin, destination and departure time), where the service holds no record of the row's unit and outcomes reach it only in aggregate | keep with a `Potential leak, kept on purpose:` note that states the three tests, the query date, what changed since (tariff, network) and what the task cannot test; a look-up about the unit itself stays under the other clauses | london_passenger_mode_choice: the level-of-service columns (times, interchanges, fares, fuel and congestion-charge cost), read from Google's directions API about 2016-17 for trips of 2012-15; dropping them costs 0.071 log loss on every window (0.642 to 0.713) and removes the inputs the planner changes |
 | LEAK-10 | A part, a consequence or another encoding of the target: sub-scores that add up to it, weight and height when the target is body mass, earlier grades not yet known at the prediction point when the target is the final grade (amended 2026-10-21, Lennart), a current-status column, award notes inside a description | drop it | the UCI student performance data: G1 and G2 are the period grades of the final grade G3, not yet known at its prediction point |
 | LEAK-10 | Earlier grades known at the prediction point, when the target is the final grade, and the actor acts on them | keep them | predict_students_dropout_and_academic_success: the first-year grades (Lennart and Andrej, TabArena v0.1); open_university_learning_analytics_dataset: the assessment marks returned by day 60, 10-30% of the continuous-assessment weight of the final result (Lennart, 2026-10-21) |
 | LEAK-10, LEAK-7 | A same-day value that depends on the day's outcome | lag it by one period when the earlier value is known at prediction time (shift within each entity in time order), else drop it | garments `incentive`: within teams its daily changes follow the same day's productivity (Spearman 0.53), not the previous day's (0.07); `incentive_lag_1` per team |

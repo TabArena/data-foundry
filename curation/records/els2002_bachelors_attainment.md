@@ -22,6 +22,7 @@ source_links:
 - https://doi.org/10.1177/23328584241258741
 - https://arxiv.org/abs/2301.03784
 - https://nces.ed.gov/datalab/onlinecodebook
+v2_path: datasets/_dev/tabarena-v0pt2/els2002_bachelors_attainment/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -58,6 +59,14 @@ CC (2026-11-30, Andrej): the declared split (grouped on `high_school`, the base-
 
 **Assessment (AI, 2026-11-30):** on the public file, `F3PS2BA` is -3 for every student without a bachelor's and set (33 to 100 months, none imputed) for every student with one; the new label keeps 6,357 students (entry 2003 105, 2004 5,960, 2005 292), 3,899 Yes (61.3%; by entry year 41%, 63%, 26%); 353 of the 4,252 degree holders by 2012 on these rows finished after 72 months. `dataset check`: 0 errors, 0 warnings, 40 features, 9 grouped splits. Group probe (LightGBM, 3 x 3 folds): ROC AUC 0.740 random and 0.740 grouped by high school, gap 0.000; task probe: random forest 0.751, linear 0.748, LightGBM 0.740, best single feature (`hs_gpa_band`) 0.705, dummy 0.5; leak probe: no feature alone above 0.705, missingness at most 0.519, no shared high school across a split, no gain of an entry year's own training rows. Race (issue 3) stays open after a consistency check.
 
+**Assessment (AI, 2026-12-01):** race and ethnicity (review issue 3) stay in the definition; the curator's change mark of 2026-11-30 (drop) waits on the consistency check, which the HSLS sibling's issue 4 now answers: kept there on 2026-12-01 because no law forbids it and the predictions decide who gets advising and aid help, where considering sensitive features may make it fairer. The same reasons hold for a college's advising model after entry, so A keeps the two siblings alike; the curator's confirmation is asked in the issue.
+
+CC (2026-12-01, Andrej): issue 3: race and ethnicity stay as a feature (A): "Agree." with the AI's answer of 2026-12-01, for the reasons given on the HSLS sibling (no law bars it for advising after entry, and the model decides who gets advising and student-success help); the drop marked on 2026-11-30 is withdrawn, so no exception to the rule on a factor the actor may no longer use is needed.
+
+**Assessment (AI, 2026-12-01):** `race_ethnicity` (`F1RACE`) was never removed, so no code changed; the race bullet of `curation_comments` now records the decision in place of "Dropping it is a decision for the curator." `dataset check`: 0 errors, 0 warnings, 1 info (`groups_not_clustered`); 6,357 rows, 40 features, 9 splits grouped by high school (3 x 3 folds).
+
+CC (2026-12-01, Andrej): verdict ship; every review issue is resolved, the definition stays as built (bachelor's within 72 months, 6,357 students, 40 features, whole high schools held out).
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it after the panel's changes, which are made. The data is the public
@@ -65,7 +74,7 @@ student file of NCES's Education Longitudinal Study of 2002: 6,357 students whos
 institution, entered 2003 to 2005 (94% in 2004), with 40 features known at college entry (the 2002 and 2004 waves, the
 high-school record, the entry facts). Since 2026-11-30 the target is a bachelor's degree within 72 months of entry
 (61.3% Yes; issue 1, B) and whole high schools are held out, as in the HSLS sibling (issue 2, B); the score is ROC
-AUC. Race as a feature (issue 3) is open.
+AUC. Race and ethnicity stay as a feature (issue 3, A, 2026-12-01), as in the HSLS sibling.
 
 Validity: the source is public, de-identified federal data and the use case (a four-year college's student-success
 model at entry) fits approximately, as the source names it. No leak: the best single feature, the GPA band, reaches
@@ -85,13 +94,14 @@ Quality: the panel found three wrong counts in the notes, a misquoted metric rea
 response; all are fixed. After the changes `dataset check` passes and the leak and task probes flag nothing (probe run on 5 of the 9 default splits: random forest 0.757, LightGBM 0.749, best single feature 0.706; the out-of-state column's new missingness scores 0.526 alone).
 
 Weighed: size and source for it, no gap (education is not thin among the accepted definitions); the narrow feature scope against the sibling
-`hsls09_postsecondary_enrollment` stays open (issue 2).
+`hsls09_postsecondary_enrollment` was decided on 2026-11-30 (issue 2, B: each keeps its input policy).
 
-For the curator: race as a feature (issue 3). Decided 2026-11-30: the 72-month label (issue 1, B) and the split by
-high school with the inputs as built (issue 2, B); on the new rows LightGBM scores 0.740 grouped and random alike.
+Decided 2026-11-30: the 72-month label (issue 1, B) and the split by high school with the inputs as built (issue 2,
+B); on the new rows LightGBM scores 0.740 grouped and random alike. Decided 2026-12-01: race and ethnicity stay
+(issue 3, A).
 
-**Main points:** Keep race and ethnicity as a feature, or drop it as an exception or an amendment of the rule on a
-factor the actor may no longer use (issue 3, open after a consistency check).
+**Main points:** Decided: the 72-month label (1, B), the split by high school with the inputs as built (2, B), and
+race and ethnicity kept as a feature, as in the HSLS sibling (3, A). Nothing is open.
 
 **Record judgment:** valid. The record's fields agree with the definition (the source year 2015, `GOV Website`,
 `Binary Classification`, education). The screening's reading that Gándara et al.'s n = 15,244 matches the four-year
@@ -331,6 +341,32 @@ Appendix C variable list was not found.
 
    [^r-a1]: principles.md, "Tensions", the row on a rating factor known at the prediction point against a factor the
      actor may no longer use (USE-1, USE-6; amended 2026-11-09, Andrej).
+
+   **Answer (AI, 2026-12-01):** the consistency question above is answered by your decision on the HSLS sibling.
+   - **The sibling:** `hsls09_postsecondary_enrollment` issue 4 (the same drop of race and ethnicity) was decided keep
+     on 2026-12-01 (A), with your reasons: "Since no law forbids it, we keep it. Also, the predictions would be used to
+     decide who to choose for advising, application and financial-aid help, where considering sensitive features may
+     even lead to more fairness."
+   - **Why they hold here:** both reasons apply to this use case too. No law bars race in a college's advising model
+     after entry (the 2025 guidance was vacated and "admissions" left the use case), and the model decides who gets
+     advising and student-success help, the same kind of help as in the sibling. That is option A of the table above,
+     and it keeps the two NCES siblings alike, as your note on the sibling's issue 1 asked.
+   - **What would set this case apart:** B1 still needs a fact that holds for ELS and not for HSLS. The candidate is
+     colleges' own practice (Texas A&M removed race from its vendor's risk score in 2021; the domain practitioner reads
+     Title VI as a risk for colleges); HSLS's actor is a district or college-access programme, not a college. Taking
+     B1 here would make the siblings differ on race.
+   - **The definition is unchanged:** `race_ethnicity` (`F1RACE`) still ships; nothing was applied from the mark of
+     2026-11-30.
+   - **Recommendation:** A, for the reasons you gave on the sibling. **Decision:** confirm A here, or B1 (drop as an
+     exception for colleges' practice) with the fact above as what sets ELS apart?
+
+   **Andrej (2026-12-01, change):** Agree.
+
+   **Resolved (2026-12-01, Andrej):** A: race and ethnicity (`race_ethnicity`, `F1RACE`) stay as a feature, as in the
+   HSLS sibling, for the reasons given there; the drop marked on 2026-11-30 is withdrawn, so no exception to the rule
+   on a factor the actor may no longer use is needed, and the siblings stay alike. No code changed (race was never
+   removed); the race bullet of `curation_comments` now records the decision. `dataset check`: 0 errors, 0 warnings,
+   1 info; 6,357 rows, 40 features, 9 splits grouped by high school. The record has the CC line.
 
 **Review panel:** ship after changes (mediator). Claim audit: 30 claims, 26 hold (two with a wording fix), 3 refuted or partly refuted (minor, fixed), 1 untested. Blind review: include with changes; main concern the cohort filter, answered by the code (first institution four-year). Task gamer: no exploit. Debate: agreed on the split, the metric, no leak and the nine fixes; disputed: the target horizon (issue 1) and the feature scope (issue 2); race (issue 3) left to the curator.
 

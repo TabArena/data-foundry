@@ -16,7 +16,7 @@ original_source: Other
 year: '2015'
 collection_period: 2005-2010
 domain: medical & healthcare
-problem_type: Binary Classification
+problem_type: Multiclass Classification
 original_data_state: One Table
 source_links:
 - https://hbiostat.org/data/repo/crash2.html
@@ -26,6 +26,7 @@ source_links:
 - https://doi.org/10.17037/DATA.10
 - https://datacompass.lshtm.ac.uk/34/
 - https://hbiostat.org/data/repo/ccrash2
+v2_path: datasets/_dev/tabarena-v0pt2/crash2_trauma_early_death/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -56,16 +57,35 @@ CC (2026-11-30, Andrej): issue 1: the three deaths without a date stay out (as i
 
 **Assessment (AI, 2026-11-30):** for issue 5 (Andrej asked for a target of no death, head-injury death and bleeding death), the outcome form's main cause of the 3,076 deaths within 28 days: head injury 1,224 (39.8%), bleeding 1,063 (34.6%), multi organ failure 442 (14.4%), other 266 (8.6%), pulmonary embolism 39, myocardial infarction 29, stroke 13; every death has a cause, 'other' holds sepsis, ARDS, mixed causes and 14 'Missing data'. LightGBM, 3 folds x 3 repeats: the binary task 0.840 ROC AUC; four classes (alive, head injury, bleeding, other death) log loss 0.451 against 0.593 for the constant, all-cause death read off it 0.839, head injury against the rest 0.920, bleeding 0.808, other 0.722; three classes with the 789 other deaths dropped score all-cause death 0.863 on the rows left, a selection on the outcome. Issue 5 stays open with the options.
 
-CC (2026-12-01, Lennart): Transfers: labelled No here because the trial's protocol fixes the endpoint (death in hospital within 28 days), so a patient transferred alive is No by the source's own label; nhamcs_ed_death_after_triage drops its transfers instead, as NHAMCS has no source label after a transfer and the outcome is unknown (USE-5). The precedent line agreed in nhamcs_ed_death_after_triage's second review round (issue 9, row 9).
+CC (2026-12-01, Andrej): issue 2: the dataset stays listed under `L-PLACE.random` as written (as implemented, C); no tree change.
+
+CC (2026-12-01, Andrej): issue 4: the declared metric (roc_auc) is checked for the binary target as implemented (A, the fallback); the four-class target of issue 5 replaces that target and takes the multiclass fallback, log loss.
+
+CC (2026-12-01, Andrej): issue 5: four classes replace the binary target (option b): alive at 28 days, head-injury death, bleeding death, other death; "the four task target is the most reasonable for triaging since it is the one that actually can steer treatment decisions". Metric log loss (the multiclass fallback).
+
+**Assessment (AI, 2026-12-01):** the target `outcome_28_days` is built from the death date and the outcome form's main cause: Alive 17,048 (84.7%), Head injury death 1,224 (6.1%), Bleeding death 1,063 (5.3%), Other death 789 (3.9%); every death within 28 days has a cause; `problem_type` multiclass, metric the fallback log loss. `dataset check`: 0 errors, 0 warnings, 2 info (46 exact duplicate rows, 1 conflicting); 20,124 rows, 12 features, random 3 x 3 folds (smallest class in a test fold 263). Task probe (5 of 9 splits, log loss): dummy 0.593, best single feature (GCS total) 0.489, linear 0.458 (beats the dummy on 100% of the splits, skill +0.228), random forest 0.488, LightGBM untuned 0.482; LightGBM (300 trees, 3 x 3 folds) 0.462 ± 0.008, with all-cause death read off it at ROC AUC 0.835. Issue 3 stays open (note recorded).
+
+**Assessment (AI, 2026-12-01):** answer to the curator's question on issue 3 (should the split tree settle the time basis?): the walk from the dated event log reaches the place step and, with issue 2's C, `L-PLACE.random` (random, `ForcedIIDFromGrouped`), which settles the split but names no time basis; the type's other answer for later patients leads to windows, not a tag beside a random split, and `UnseenGroup` is refused on a random split. So the tree leaves a gap and a rule is needed; recommended: the leaf names `ForcedIIDFromTemporal` where the samples arise over time (as on the leaf's two other definitions, whose time is lost), `Timeless` where time cannot affect the target. Issue 3 stays open with the options.
+
+CC (2026-12-09, Andrej): issue 3, A: the time basis stays `ForcedIIDFromTemporal`, now given by the split tree: the leaf `L-PLACE.random` names `ForcedIIDFromTemporal` as its time basis where the samples arise over time, dated or not, with the later time untested and, where the rows are dated, the stationary-relation reading in it (`Timeless` where time cannot affect the target; the fill-in step's no-key leaf keeps `RetrospectiveFillIn`).
+
+**Assessment (AI, 2026-12-09):** issue 3, A: `dataset.py` unchanged; the rule is added to the `L-PLACE.random` leaf of the split tree, which this definition (rows dated by randomisation, May 2005 to January 2010) reaches; its time basis already carries the stationary-relation reading (forward against contemporaneous gaps +0.001, -0.009 and -0.016 ROC AUC, SE about 0.004, on the binary target), and the leaf's two other definitions carry the same tag with their time lost.
+
+CC (2026-12-09, Andrej): the declared metric (`log_loss`, the multiclass fallback) is checked, as implemented.
+
+CC (2026-12-09, Andrej): the declared split (random patients, IID, 3 folds x 3 repeats; time basis `ForcedIIDFromTemporal`, leaf `L-PLACE.random`) is checked, as implemented.
+
+CC (2026-12-09, Andrej): verdict ship; every review issue is resolved, the definition stays as built (four classes of `outcome_28_days`: alive at day 28, head-injury, bleeding or other death in hospital; 20,124 patients, 12 entry-form features, random patients, 3 folds x 3 repeats).
 
 ## Review
 
 **Outcome:** added. The AI recommends shipping it after the panel's changes, which are made. The data are the CRASH-2
 trial's own release (LSHTM Data Compass, doi 10.17037/DATA.10, CC BY 3.0, 2015), read from the copy on hbiostat.org:
-20,124 bleeding trauma patients of 274 hospitals in 40 countries (2005-2010), 12 entry-form features, and death in
-hospital within 28 days of randomisation (3,076 deaths, 15.3%, the count of Perel et al. 2012). Every outcome-form
-column is dropped. The release withholds the hospital, the country and the treatment arm, so the split is random
-patients with `ForcedIIDFromGrouped`; the metric is the fallback ROC AUC, Perel's C statistic.
+20,124 bleeding trauma patients of 274 hospitals in 40 countries (2005-2010), 12 entry-form features, and, since
+2026-12-01, four classes: alive at day 28 (17,048), or death in hospital within 28 days of randomisation by its main
+cause, head injury (1,224), bleeding (1,063) or other (789); 3,076 deaths, 15.3%, the count of Perel et al. 2012.
+Every other outcome-form column is dropped. The release withholds the hospital, the country and the treatment arm, so
+the split is random patients with `ForcedIIDFromGrouped`; the metric is the multiclass fallback, log loss.
 
 Validity:
 * SEL-1 and SEL-2 hold: a published prognostic task on an open, de-identified trial release.
@@ -85,8 +105,10 @@ Validity:
   reproduces Perel's 3,076 deaths; a row-by-row comparison with the trials unit's CSV is a person's task (the CSV sits
   behind a browser check), and the notes say it was not done.
 
-Value: TP-2 holds: models beat Perel's core inputs and the best single feature; 9 test folds of at least 1,025 deaths
-each. Untuned, ROC AUC:
+Value: TP-2 holds on the four classes (task probe, 2026-12-01, log loss, lower is better): dummy 0.593, best single
+feature (GCS total) 0.489, LightGBM untuned 0.482, random forest 0.488, linear 0.458 (beats the dummy on every split);
+the smallest class holds 263 patients per test fold. On the binary target shipped until 2026-12-01, models beat Perel's
+core inputs and the best single feature; 9 test folds of at least 1,025 deaths each. Untuned, ROC AUC:
 
 | Model | ROC AUC | Run |
 |---|---|---|
@@ -104,9 +126,10 @@ the notes were corrected (the GCS zeros, the late-death range).
 
 Weighed: size +, source + (the trial's own CC BY release), gap + (no trauma task in the benchmark), site key withheld -.
 
-**Main points:** The three undated deaths stay out (1, decided). Open: add a "several places, no key" branch to the
-tree's place step (2); keep `ForcedIIDFromTemporal` as the time basis (3); keep ROC AUC over log loss (4); keep the
-binary target, or a cause-of-death target (four classes measured) or a bleeding sibling (5).
+**Main points:** Decided: the three undated deaths stay out (1); the dataset stays under `L-PLACE.random` (2); four
+classes replace the binary target (5), scored by log loss (4); the time basis stays `ForcedIIDFromTemporal`, which
+the `L-PLACE.random` leaf now names for samples that arise over time (3). Signed off 2026-12-09: the declared metric
+(log loss) and split (random patients, 3 folds x 3 repeats); verdict ship. Nothing is open.
 
 **Issues for Andrej:**
 
@@ -192,6 +215,12 @@ binary target, or a cause-of-death target (four classes measured) or a bleeding 
    [^8]: **SPLIT-36** (Should): the tree's fill-in step asks "Does the data contain a key for them?" and sends "no" to
      its no-key leaf, Random with `ForcedIIDFromGrouped` (covertype).
 
+   **Andrej (2026-12-01, ok):** As implemented (C).
+
+   **Resolved (2026-12-01, Andrej):** C: the dataset stays listed under `L-PLACE.random` as written; no tree change.
+   Another definition now reaches `L-PLACE.random`, so the split-tree test passes. Nothing changed in `dataset.py`; the
+   record has the CC line.
+
 3. **Keep `ForcedIIDFromTemporal` as the time basis beside `ForcedIIDFromGrouped`?**
 
    * **Problem:**
@@ -236,6 +265,65 @@ binary target, or a cause-of-death target (four classes measured) or a bleeding 
    [^5]: **SPLIT-32** (Should): how the data was collected for the use case is information for the split;
      `StationaryRelation` and `AssumedStationaryRelation` are set only by a person.
 
+   **Andrej (2026-12-01, note):** This should be resolved with issue 2 when the tree reaches a new branch.
+
+   **Answer (AI, 2026-12-01):**
+   * You tie the time basis to the tree's place step.
+   * Issue 2 was decided C on 2026-12-01: the dataset stays under `L-PLACE.random` and the tree gains no branch now.
+   * So this issue stays open, with `ForcedIIDFromTemporal` as implemented, until the tree gains a "several places, no
+     key" branch; it is decided with that branch.
+
+   **Andrej (2026-12-01, discuss):** Shouldn't this be settled by the decision tree? If not there might be a rule needed?
+
+   **Answer (AI, 2026-12-01):**
+   * You ask whether the split tree decides the time basis here, and if not, whether a rule is missing.
+   * **The walk:** the record's type is a dated event log; its first question sends a use case at a hospital the
+     data does not contain to the place step[^a3-1]. The place step's question on several places was answered by
+     issue 2 (C): the dataset sits at `L-PLACE.random`, "Random · `ForcedIIDFromGrouped` (one place, the transfer
+     untested)". The walk reaches that leaf and settles the split: random patients with `ForcedIIDFromGrouped`.
+   * **What the leaf does not give:** a time basis. The tree says a `ForcedIIDFromGrouped` leaf "sits beside a time
+     basis, which the leaf or the type's other answers give"[^a3-2]. This leaf names none. The type's other answer for
+     later patients leads to the order and windows step, which gives a temporal split, not a tag beside a random one.
+     The tree's rule for a use case that meets both another place and a later time says only that the time basis
+     "names the later time as untested", not which tag. `UnseenGroup`, which the group question of the time-basis
+     rule would give, is refused by the check on a random split[^a3-3].
+   * **So the tree does not settle it:** the question has no leaf, and a rule is needed. The two other definitions at
+     this leaf, `deafness_gene_carrier_hearing_loss` and `pheochromocytoma_paraganglioma_metastasis`, both carry
+     `ForcedIIDFromTemporal`, but their rows have no date (time lost). This dataset is the first at the leaf with dated
+     rows, so it is the first to ask whether the date changes the tag.
+   * **Nothing new was measured:** the forward against contemporaneous test of the issue's table stays the evidence
+     (gaps +0.001, -0.009 and -0.016 ROC AUC, SE about 0.004, on the binary target): the relation leans not flat.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Rule: a random place leaf takes `ForcedIIDFromTemporal` (implemented tag) | the leaf `L-PLACE.random` (and `L-FILL.no-key` keeps `RetrospectiveFillIn`) names its time basis: `ForcedIIDFromTemporal` where the samples arise over time, dated or not, with the later time untested and, where the rows are dated, the stationary-relation reading in it; `Timeless` where time cannot affect the target | settles this issue and every later case at the leaf; matches all three definitions there; no code change | a tag about time on a split whose question is place, as issue 3 A already says |
+     | B | Rule: dated rows at a random place leaf take the order step | where the place cannot be keyed but the rows are dated, the split becomes windows on the date (here randomisation, 2005-2010), the place transfer named untested | tests the one shift the data can show (the reading leans not flat) | overturns the tree's place-before-time rule for one leaf; changes this split and its scores |
+     | C | Code: `UnseenGroup` allowed beside `ForcedIIDFromGrouped` | issue 3 C: the time-basis check accepts `UnseenGroup` on a random split that has a group basis | names the use case's real question | changes what `UnseenGroup` means for every definition |
+
+   * **Recommendation:** A: it closes the gap the walk found with the tag every definition at the leaf already
+     carries, and keeps place before time. The rule text is drafted for the knowledge files; once it is in, this issue
+     resolves as its option A. **Decision:** A, B or C?
+
+   **Notes for the AI:** on A, nothing changes in `dataset.py`; the leaf text and a sentence in the group-basis rule
+   are a knowledge-file change for the main session. On B, replace the random split by `temporal` on the
+   randomisation date with the windows the order step gives, keep the group basis as the untested transfer, re-run
+   `dataset check` and the task and time probes. On C, a code change in the time-basis check, a cross-dataset item.
+
+   [^a3-1]: **SPLIT-36** (Should): the split is decided by walking the tree from the record's collection type; a
+     question no answer fits goes to a reviewer, and only a reviewer adds a branch.
+   [^a3-2]: split_tree.md, "How to walk it": a `ForcedIIDFromGrouped` leaf sits beside a time basis (SPLIT-35).
+   [^a3-3]: **SPLIT-32** (Should): a use case that aims at groups the data does not hold is `UnseenGroup`; the
+     time-basis check accepts `UnseenGroup` only on a grouped split.
+
+   **Andrej (2026-12-09, ok):** Reply (A): Rule: a random place leaf takes ForcedIIDFromTemporal (implemented tag)
+
+   **Resolved (2026-12-09, Andrej):** A: the time basis stays `ForcedIIDFromTemporal`; the split tree's leaf
+   `L-PLACE.random` now names it as its time basis where the samples arise over time, dated or not, with the later
+   time untested and, where the rows are dated, the stationary-relation reading in it (`Timeless` where time cannot
+   affect the target; the fill-in step's no-key leaf keeps `RetrospectiveFillIn`). `dataset.py` is unchanged; CC
+   line in the record.
+
 4. **Keep the fallback ROC AUC, or score by log loss?**
 
    * **Problem:**
@@ -271,6 +359,13 @@ binary target, or a cause-of-death target (four classes measured) or a bleeding 
    [^6]: **MET-5** (Should): a paper that reports several metrics side by side without naming the one that decides
      has no unique original: declare the fallback.
    [^7]: **MET-8** (Should): prefer the probabilities; the fallback is `roc_auc` for binary tasks.
+
+   **Andrej (2026-12-01, ok):** As implemented (A).
+
+   **Resolved (2026-12-01, Andrej):** A, for the binary target: the ok kept the fallback ROC AUC for all-cause death,
+   which no longer exists. Issue 5 b replaces it with four classes, which take option b's metric, the multiclass
+   fallback log loss (MET-8); `metric` stays `Metric.fallback` with its reason rewritten for the cause of death.
+   `dataset check` reports log_loss (lower is better), 0 errors, 0 warnings. The record has the CC line.
 
 5. **Add a second trauma task, death from bleeding within 28 days, as a sibling?**
 
@@ -368,6 +463,19 @@ binary target, or a cause-of-death target (four classes measured) or a bleeding 
    [^10]: **USE-5** (Must): "Predict what the actor would act on, at the resolution they act on it."
    [^11]: **PROV-7** (Must): "Records that share a source but give different tasks are not duplicates. The comments
      say why they are distinct."
+
+   **Andrej (2026-12-01, change):** Reply (b): Four classes replace the binary target. The four task target is the
+   most reasonable for triaging since it is the one that actually can steer treatment decisions
+
+   **Resolved (2026-12-01, Andrej):** b: four classes replace the binary target. `dataset.py`: the target
+   `outcome_28_days` (was `died_within_28_days`) is Alive, Head injury death, Bleeding death or Other death, built from
+   the death date and the outcome form's main cause (`CAUSE_CLASSES`; the other five codes are Other death; every death
+   within 28 days has a cause, asserted); `problem_type` multiclass; the metric the fallback log loss; `task_summary`
+   (question, use case, predicted, fit reason), the target bullet of `curation_comments` and the binary figures in the
+   group and time bases (dated) rewritten. Record: `problem_type` Multiclass Classification, the CC line. `dataset
+   check`: 0 errors, 0 warnings, 2 info; 20,124 rows, 12 features, random 3 x 3 folds; classes 17,048 / 1,224 / 1,063
+   / 789. Task probe (log loss): dummy 0.593, best single feature (GCS total) 0.489, linear 0.458, LightGBM untuned
+   0.482; LightGBM 3 x 3 folds 0.462 ± 0.008, all-cause death read off it ROC AUC 0.835.
 
 **Review panel:** ship after changes (mediator). Claims: 35, 29 hold, 3 refuted (fixed: the GCS zero count, the late-death range, "the box adds nothing"), 3 untested. Blind review: include with changes; its main concern, GCS parts missing more often than in the hbiostat dictionary, is our recode of a part of 0 to missing, now documented with its count. Task gamer: no exploit above noise (best +0.001; honest tuning +0.006). Agreed: random split, no leak, entry-form inputs. Disputed: the tree branch (SPLIT-36, issue 2), the time basis (SPLIT-32: the agreed `UnseenGroup` fails the check, issue 3), the metric (MET-8, issue 4).
 

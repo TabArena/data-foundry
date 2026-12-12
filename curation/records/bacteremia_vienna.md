@@ -10,12 +10,12 @@ tags:
 - AI-Filled (Verify)
 - Clinical Study
 - 'Samples: Over Time'
-- 'Time: Lost'
+- 'Time: Inferred'
 - 'Target: Varying Delay'
 collection_period: Jan 2006 - Jul 2010
 domain: medical & healthcare
 required_split:
-- Random (IID)
+- Temporal (NON-IID)
 problem_type: Binary Classification
 original_data_state: One Table
 source_links:
@@ -24,6 +24,7 @@ source_links:
 - https://hbiostat.org/data/repo/Cbacteremia.html
 - https://hbiostat.org/data/repo/cbacteremia
 - https://doi.org/10.3390/ijerph18084259
+v2_path: datasets/_dev/tabarena-v0pt2/bacteremia_vienna/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -60,14 +61,27 @@ CC (2026-11-30, Andrej): issue 3: the question to the owner is not sent (as impl
 
 **Assessment (AI, 2026-11-30):** `fit` set to approximate with the label gap named in `fit_reason` and the one-row-per-patient note; `dataset check` 0 errors, 0 warnings (14,691 rows, 51 features, random 3 x 3 folds). For issue 1, the stationary-relation test on the ID rank (LightGBM, 5 seeds, ROC AUC) reads flat on tenths (newest three gaps -0.001, -0.005, -0.005, floor 0.003) and not flat on fifths (newest fifth: forward 0.778 against contemporaneous 0.787, gap +0.009 ± 0.004); a model trained on the first half of the rank scores the second half as random training of the same size does (0.783 both); the label rate is flat by fifths (p 0.17). At the curator's request, issue 4 opens the question whether to take the ID order as time at all.
 
+CC (2026-12-01, Andrej): issue 4: the ID order is taken as time (option B): "Option B: Taken as time." A judgement call checked against the paper's dated Table 2; row dates or the owner's account of the IDs would overturn it. Record tag `Time: Lost` becomes `Time: Inferred`.
+
+CC (2026-12-01, Andrej): issue 1: the declared split (temporal on the ID's rank, 5 expanding windows on the newest half) is checked: "Option B: 5 windows on the ID rank." The ID stays out of the features; its rank is the time key, no input.
+
+**Assessment (AI, 2026-12-01):** five windows of 1,469 rows with the 60-row gap would train the oldest on 7,286 rows (49.6%), under half, so the definition ships five windows of 1,457 rows (test ranks 7,407 to 14,691; train 50.0% to 89.7%; 107, 103, 124, 98 and 150 Yes, newest last) and the horizon block asks for the sign-off. `dataset check`: 0 errors, 2 warnings not accepted (a gap on a time column marked as dating the label; 5 windows against the 9 an IID split would get); 14,691 rows, 51 features. LightGBM, 3 seeds, ROC AUC per window 0.792, 0.787, 0.814, 0.765, 0.782 (oldest to newest; mean 0.788). Leak probe: no leak (all features 0.762, best single feature 0.682); the newest fortieth of the rank has 13.9% Yes (z +3.4), a rise, so drift rather than censoring. Time probe: the raw order carries drift (p 0.004), the ID is dropped. Later-rows probe: no unit recurs.
+
+CC (2026-12-01, Andrej): the declared horizon (windows of 1,457 rows on the ID rank, a 60-row gap, the newest 5 windows) is checked, as implemented (A): the five windows and the gap of issue 1 B, 12 rows shorter than the 1,469 chosen so that the oldest trains on half the rows (50.0%) and not 49.6%; the label-gap warning (the rank orders the requests, the gap stands for the culture result's one to five days) and the five-of-nine warning (the curator's five windows, the paper's five-month validation) are accepted.
+
+**Assessment (AI, 2026-12-01):** horizon A signed off: `accepted_check_warnings` gains `task_label_time_gap` and `splits_dimensions_off_protocol` with the CC date, and the splits comment says the windows are signed off. `dataset check`: 0 errors, 0 warnings (the two accepted), 14,691 rows, 51 features, 5 windows of 1,457 test rows (train 7,346 to 13,174 rows, 50.0% to 89.7%; 107, 103, 124, 98 and 150 Yes, oldest first).
+
+CC (2026-12-01, Andrej): verdict ship; every review issue and the horizon are resolved, the definition stays as built (five windows of 1,457 patients on the ID rank, 14,691 rows, 51 features).
+
 ## Review
 
 **Outcome:** added. The public version (Zenodo 10.5281/zenodo.7554815, version S2, CC BY 4.0, 2023) of the Vienna
 General Hospital blood-culture cohort of Ratzinger et al. (2014): 14,691 adults with a culture request (January 2006 to
 July 2010, the study's derivation set; the later validation patients are not public), age, sex and 49 routine
 laboratory values, and whether the culture grew a bacterial pathogen (1,180 Yes, 8.0%), scored by ROC AUC, the paper's
-metric. The ID is dropped, because the gaps between IDs carry the label. The AI recommends shipping it; the panel's
-text fixes are made, and the fit is approximate (decided 2026-11-30); the split is left to the curator.
+metric. The ID is dropped, because the gaps between IDs carry the label. The panel's text fixes are made, the fit is
+approximate (2026-11-30), and the ID order is taken as time with five windows of 1,457 rows on the ID's rank and a
+60-row gap (2026-12-01, horizon signed off as implemented).
 
 ```text
 Verdict: ship after changes (made).
@@ -77,20 +91,81 @@ triggered, fixed (ID dropped, rows reordered; the ID gap adds +0.012 ROC AUC whe
 (missingness = ordering, number format = the value 0); LEAK-42 holds (no hidden repeat patients); SPLIT-22 premise
 refuted and removed from the time basis, leaf a judgement call (issue 1); PROV-3 holds with a note (privacy noise
 measured, the same in both classes).
-Value: TP holds (models 0.753-0.778 against the best single feature 0.663-0.686, dummy 0.500; 393 positives per
-test fold); MET-5/MET-6 hold (ROC AUC, the paper's; no fixed cut-off).
+Value: TP holds (on the random folds before 2026-12-01: models 0.753-0.778 against the best single feature
+0.663-0.686, dummy 0.500, 393 positives per test fold; on the windows: LightGBM 0.765-0.814, 98 to 150 positives per
+window); MET-5/MET-6 hold (ROC AUC, the paper's; no fixed cut-off).
 Quality: text errors fixed (25 impossible values, not 27; 24 haematocrit, not 26; MCHC, not "normal haemoglobin";
 runs of 2 or 3; the lab-timing sentence); sex coding contested by the paper (noted); basophil share lost its signal
 (noted).
 Weighed: source + (owner DOI, CC BY 4.0, paper reproduced: 0.767), gap + (lab-only bacteremia rule-out),
 documentation - (privacy change and row rule undocumented).
-For the curator: issue 1, the split (A random as implemented / B windows on the ID rank / C a person's stationary
-relation, with the stationary-relation test's answer); issue 4, whether the ID order is taken as time.
+Decided: the ID order is taken as time (issue 4, B) and the split is five windows on its rank (issue 1, B).
+Decided: the horizon (block H, A): 1,457-row windows with a 60-row gap, since 1,469 rows with the gap train the
+oldest window on 49.6%.
 ```
 
-**Main points:** Decided: the fit is approximate (2), no question to the owner (3). Open: accept the ID order as time
-and split into five windows on it, or keep the random split (1, the stationary-relation test reads flat on tenths and
-not flat on fifths of the ID rank); whether to take the ID order as time at all (4).
+**Main points:** Decided: the ID order is taken as time (4) and split into five windows on its rank (1), the fit is
+approximate (2), no question to the owner (3), and the horizon of five 1,457-row windows with a 60-row gap (H, A).
+Nothing is open.
+
+**Horizon:**
+
+* **Verdict:** change to the length the curator chose only with a sign-off (medium confidence): five windows of 1,469
+  rows with the 60-row gap train the oldest on 49.6%, so 1,457-row windows ship until H is signed off.
+* **Length:** 1,457 patients per test window, about five and a half months at the file's 267 patients a month, close
+  to the paper's five-month validation period (August to December 2010); the source names no refit cadence, so the
+  step equals the window. Our estimate: the rank has no calendar, so a month is the average of 55 months.
+* **Gap:** 60 rows, about one week: the culture result arrives one to five days after the request (10 to 45 rows).
+  The check warns on it because the time key is marked as dating the label (`time_of="label"`), which keeps the rank
+  out of the features; the rank orders the requests, the prediction point, so the gap for the label's delay holds.
+* **Time frame:** the newest half of the ID rank, inside January 2006 to July 2010 (the public derivation period);
+  training grows from 50.0% to 89.7%. Five windows against the nine an IID split would get[^h1]: the curator chose
+  five (issue 1, B), and the paper's five-month validation is the horizon that stops more.
+* **Experiments:** the options' windows (train share of the oldest and Yes per window, oldest first); LightGBM, 3
+  seeds, ROC AUC on A: 0.792, 0.787, 0.814, 0.765, 0.782 (mean 0.788).
+
+  | Windows | Oldest window trains on | Yes per test window |
+  |---|---|---|
+  | A: 5 x 1,457, gap 60 | 7,346 (50.0%) | 107, 103, 124, 98, 150 |
+  | B: 5 x 1,469, gap 60 | 7,286 (49.6%) | 108, 106, 123, 99, 151 |
+  | C: 5 x 1,469, no gap | 7,346 (50.0%) | 108, 106, 123, 99, 151 |
+  | D: 3 x 2,429, gap 60 | 7,344 (50.0%) | 170, 205, 207 |
+  | E: 9 x 809, gap 60 | 7,350 (50.0%) | 76, 39, 55, 66, 72, 67, 50, 71, 86 |
+
+* **Options:**
+
+  | | Option | What it does | Test windows | Pro | Con |
+  |---|---|---|---|---|---|
+  | A | 1,457-row windows, gap 60 (implemented) | `TemporalSplits(window=1457, unit="rows", n_windows=5, gap=60)`; accept the label-gap warning (the rank orders the request, the culture result takes up to five days) and the 5-of-9 warning (the paper's five-month validation) | 5 of 1,457 | the five windows and the gap of issue 1 B; every window trains on half or more | 12 rows shorter than the length chosen; two warnings to accept |
+  | B | 1,469-row windows, gap 60 | the length and gap of issue 1 B; the oldest window under half, accepted as your exception with the CC date | 5 of 1,469 | exactly issue 1 B | the oldest window trains on 49.6%, an exception to the half-data floor[^h2] |
+  | C | 1,469-row windows, no gap | `gap=0`; the label-gap warning is gone | 5 of 1,469 | the length chosen; one warning fewer | a test window's first patients train on earlier cultures whose results were still pending (10 to 45 rows) |
+  | D | 3 windows of 2,429 rows, gap 60 | about nine months each | 3 of 2,429 | larger windows (170 to 207 Yes) | 3 of 9; a horizon longer than the paper's validation |
+  | E | 9 windows of 809 rows, gap 60 | about three months each | 9 of 809 | reaches SPLIT-15's nine; no count warning | not the five chosen; 39 Yes in one window; a horizon shorter than the paper's |
+
+* **Recommendation:** A: it keeps the five windows and the gap you chose and stays above half; C if you prefer the
+  exact length over the gap. **Decision:** A, B, C, D or E?
+
+**Notes for the AI:** on A, add to `accepted_check_warnings` `task_label_time_gap` (the rank orders the requests; the
+gap stands for the culture result's one to five days) and `splits_dimensions_off_protocol` (5 of 9: the curator's five
+windows, the paper's five-month validation as the horizon), with the CC date. On B, `WINDOW_ROWS = 1469` and accept
+`splits_train_under_half` (window 4 on 49.6%) with the CC date. On C, `WINDOW_ROWS = 1469`, `GAP_ROWS = 0`, and
+accept only the count warning. On D or E, set `n_windows` and `WINDOW_ROWS` to the row's numbers and rewrite the
+splits comment's table. Each needs `dataset check` again and the splits comment's table and text.
+
+[^h1]: **SPLIT-15** (Should): aim at the number of splits an IID split of the data would get; fewer when the use
+  case's horizon, the gap, the training floor or the least test window stops more, named in the splits comment.
+[^h2]: **SPLIT-14** (Must): at least 3 windows, each training on at least 50% of the data; a window under half is the
+  curator's exception, never under 30%.
+
+**Andrej (2026-12-01, ok):** As implemented (A).
+
+**Resolved (2026-12-01, Andrej):** A: five test windows of 1,457 rows on the ID rank with a 60-row gap, the oldest
+training on 7,346 rows (50.0%), the newest on 13,174 (89.7%). `accepted_check_warnings` gains `task_label_time_gap`
+(the rank orders the requests; the gap stands for the culture result's one to five days) and
+`splits_dimensions_off_protocol` (five of nine: the curator's five windows, the paper's five-month validation), both
+with the CC date; the splits comment and the `WINDOW_ROWS` note say the windows are signed off. `dataset check`: 0
+errors, 0 warnings (the two accepted), 14,691 rows, 51 features, 5 windows (107, 103, 124, 98 and 150 Yes, oldest
+first). The record has the CC line.
 
 **Issues for Andrej:**
 
@@ -251,6 +326,18 @@ not flat on fifths of the ID rank); whether to take the ID order as time at all 
    [^8]: **SPLIT-32** (Should): "Where the windows can be built, the split is temporal however flat the relation, and
      the measurement goes in the notes as what the windows cost" (amended 2026-11-17, Andrej).
 
+   **Andrej (2026-12-01, change):** Option B: 5 windows on the ID rank.
+
+   **Resolved (2026-12-01, Andrej):** B, with issue 4 B: the split is five expanding windows on the ID's rank.
+   `dataset.py`: `split_leaf = "L-ORDER.windows"`; `temporal = Temporal(on="id_rank", TemporalSplits(window=1457,
+   unit="rows", n_windows=5, gap=60), time_of="label")`, the rank built in `_clean` before the ID is dropped and no
+   input; the `ForcedIIDFromTemporal` time basis replaced by the order's reasoning in `splits_comment` and the
+   curation notes; `task_summary.split` and `fit_reason` rewritten. The windows are 1,457 rows, not 1,469: with the
+   60-row gap the oldest 1,469-row window trains on 49.6%, under half, which the horizon block (H) puts to you. Record:
+   `Time: Inferred`, `required_split` Temporal, the CC line. `dataset check`: 0 errors, 2 warnings left for H (the
+   gap on a time marked as dating the label; 5 of 9 windows); 14,691 rows, 51 features, test ranks 7,407 to 14,691,
+   train 50.0% to 89.7%, 98 to 150 Yes per window; LightGBM ROC AUC 0.765 to 0.814 per window (mean 0.788).
+
 2. **Keep the fit `direct`, or make it `approximate` until the owner says which request and culture make a row (depends on issue 1)?**
 
    * **Problem:**
@@ -410,6 +497,15 @@ not flat on fifths of the ID rank); whether to take the ID order as time at all 
      windows SPLIT-14 asks for"; **SPLIT-36** (Should): the split follows the decision tree's leaf.
    [^req4]: The curator asked for this issue (Andrej, 2026-11-30): "Regarding your decisions: ID order is not used as
      time: Open an issue for that where you weigh the pros and cons of using it or not."
+
+   **Andrej (2026-12-01, change):** Option B: Taken as time.
+
+   **Resolved (2026-12-01, Andrej):** B: the ID order is taken as time, a judgement call. `dataset.py`: the decision
+   "ID order is not used as time" is now "ID order taken as time", and the curation notes give the Table 2 check (7 of
+   7 missing-share shifts and 3 of 3 medians agree, sign test p about 0.008), the cholinesterase step, the evidence
+   against (undocumented IDs whose gaps go with the label) and what would overturn it (row dates, the owner's account
+   of the IDs); the split follows issue 1 B. Record: `Time: Lost` to `Time: Inferred`, the CC line. Time probe: the raw
+   order carries drift (p 0.004); later-rows probe: no unit recurs.
 
 **Review panel:** ship after changes (mediator). Claim audit: 36 claims; the task's claims hold; refuted and fixed:
 the impossible-value count and wording and the runs of positives; contested and noted: the sex coding; one stale date

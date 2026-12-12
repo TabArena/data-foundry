@@ -27,6 +27,7 @@ source_links:
 - https://doi.org/10.5281/zenodo.4279623
 - https://arxiv.org/abs/2008.03311
 - https://arxiv.org/abs/2503.19698
+v2_path: datasets/_dev/tabarena-v0pt2/alerce_ztf_light_curve_classes/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -63,6 +64,22 @@ CC (2026-11-30, Andrej): `gal_l` and `gal_b` stay as features, as in the source 
 
 **Assessment (AI, 2026-11-30):** issues 2-4 applied as marked (`Selection Bias` added; `log_loss` and the galactic coordinates kept; `dataset.py` unchanged). For issue 1 (open), the raw light curves were downloaded from the ALeRCE API for a class-stratified sample of 15,462 labelled objects (all ids of a class up to 1,500; detections up to 2020-06-09) and models compared on the same 3 star-grouped folds x 2 seeds: LightGBM on the 152 features log loss 0.509 and balanced accuracy 0.742; a bidirectional GRU on the light curve 0.795 / 0.625; a 1D-CNN 0.907 / 0.570; either network with the 152 features added 0.618-0.629 / 0.669-0.675. The sequence models do better only on the rarest supernova classes (SNIbc, SLSN).
 
+CC (2026-12-01, Andrej): kept in scope, a stated departure from htru2 (review issue 1, A: "Reply (A): Keep in scope"), on the measured fact that LightGBM on the 152 features beats sequence models on the raw light curves (log loss 0.509 against 0.795 for a GRU and 0.907 for a 1D-CNN on a class-stratified sample of 15,462 objects, 3 star-grouped folds x 2 seeds); the result is now in the scope note of `curation_comments`.
+
+**Assessment (AI, 2026-12-01):** issue 1 applied: the scope note in `curation_comments` gives the sequence-model test; `dataset check` 0 errors, 0 warnings (123,496 rows, 152 features, 9 splits of 3 repeats x 3 folds grouped by star). Issue 5 (open) measured on the 9 shipped splits with LightGBM (hessian floor 1): same-star pooling from the coordinates gains 0.0063 log loss (0.0054-0.0072) over 0.2116; one row per star (the id with most detections; 117,590 rows) or one test row per star leaves no gain (0.0000) with the honest score unchanged on the same rows (0.2085 and 0.2082); coarsening `gal_l`, `gal_b` to 0.1 or 1 degree leaves the twin the nearest test row for 77% and 69% of the ids that have one; no other feature pairs the ids (the nearest test row on the other 150 features is the twin for 1.2%).
+
+**Assessment (AI, 2026-12-01):** issue 5 (open), second round, from the broker's use case. Of the 5,780 stars with two or more labelled ZTF ids, 47% had both ids first alerted in the same year (the year coded in the id) and 53% in different years; every id has at least six detections by the 9 June 2020 cut at which all features are read, so both light curves exist when the broker classifies. In the broker's unlabelled stream (744,875 ids) 9.0% of the ids sit in a same-star pair within 1.5 arcseconds (35,254 pairs), against 9.5% in the labelled set; 2,050 stream ids (0.28%) lie next to a labelled id, the only case where the deployed classifier has trained on the star. The shipped grouped split puts no star on both sides; a random split of ids would put 6.4% of test ids next to their twin in training, and those score 0.253 against 0.272 under the grouped split (LightGBM, hessian floor 1, 3 repeats x 3 folds; overall 0.2099 against 0.2116; ids without a twin 0.204 under both).
+
+**Assessment (AI, 2026-12-01):** issue 5 (open), ways the task definition could carry same-star pooling, measured on the 9 shipped splits (LightGBM, hessian floor 1). As shipped: 0.2116, pooling a star's test ids 0.2053 (gain 0.0062; on the 11,686 multi-id rows 0.278 to 0.212). Star-level features built at the 9 June 2020 cut (the number of the star's ids, 13,626 rows with a sibling once the 2,050 unlabelled stream twins are counted; the 152 features of the sibling with most detections) change the honest score by 0.0003 to 0.0005 (within noise) and leave the pooling gain at 0.0062. One row per star (measured before) scores 0.2085 with no gain left.
+
+CC (2026-12-09, Andrej): issue 5, B ("Reply (B): Declare the star as group context"): a star's ZTF ids are declared group context (`context="all_rows"` on the `sky_object` grouping), so pooling a star's test ids is allowed; the `Potential leak, kept on purpose:` line that forbade it is replaced by a note with the 0.0062 pooling gain and the stream's same-star pairs (9.0%).
+
+**Assessment (AI, 2026-12-09):** issue 5, B applied: `dataset.py` sets `context="all_rows"` (prediction unit stays the row, labels per id), the grouping definition and `known` say a star's other ids are held at the 9 June 2020 cut, and `splits_comment` gives the pooling gain (0.0062, 0.0054-0.0072 over the 9 splits; 0.278 to 0.212 on the 11,686 multi-id rows; star-level features 0.0003) and the stream figures (9.0% of the 744,875 stream ids in a same-star pair against 9.5% labelled; 0.28% next to a labelled id). `dataset check`: 0 errors, 0 warnings, 1 info (`groups_not_clustered`); 123,496 rows, 152 features, 3 x 3 grouped folds, unchanged.
+
+CC (2026-12-09, Andrej): the declared split (grouped on `sky_object`, the ZTF ids of one star within 1.5 arcseconds, 3 folds x 3 repeats; a star's ids declared group context, `all_rows`) is checked, as implemented.
+
+CC (2026-12-09, Andrej): verdict ship; every review issue is resolved, the definition stays as built (15 catalogue classes of `classALeRCE` scored by log loss, 123,496 ZTF ids, 152 features, 3 folds x 3 repeats grouped by star).
+
 ## Review
 
 **Outcome:** added. The labelled set of the ALeRCE light-curve classifier (Sanchez-Saez et al. 2021, Zenodo 4279623,
@@ -73,9 +90,10 @@ sample building, `fit_reason` led by light-curve length, the scope note with the
 metric reason rewritten, notes on same-star averaging and the young-stellar-object clusters in `splits_comment`, the
 forward branch in `time_basis`, `sgscore1 == 0.5` set to missing, four text fixes, and the `groups_labels_constant`
 warning accepted with the split: 3 of 5,780 multi-id groups carry two classes from separate cross-matches). Decided
-2026-11-30: the `Selection Bias` marker is added (2), `log_loss` stays (3), `gal_l` and `gal_b` stay (4). Open:
-scope against htru2 (1), now with a measured sequence-model test (LightGBM on the features beats a GRU and a 1D-CNN
-on the raw light curves).
+2026-11-30: the `Selection Bias` marker is added (2), `log_loss` stays (3), `gal_l` and `gal_b` stay (4). Decided
+2026-12-01: kept in scope (1, A), on the measured fact that LightGBM on the features beats a GRU and a 1D-CNN on the
+raw light curves, now in the scope note. Decided 2026-12-09: a star's ids are declared group context (`all_rows`), so
+pooling a star's test ids is allowed (5, B).
 
 Validity:
 * SEL-1 and SEL-2 hold: the source's own task and release; SEL-12 holds on the deployed feature classifier, a stated
@@ -107,9 +125,10 @@ released, so it is a lead for the data scout, not an issue.
 Weighed: source +, size +, gap + (no physics and astronomy task accepted), deployed tabular use +, selection -
 (issue 2).
 
-**Main points:** Keep the task in scope, departing from htru2 on the measured fact that LightGBM on the 152
-features beats sequence models on the raw light curves (log loss 0.509 against 0.795 on a 15,462-object sample) (1).
-Keep same-star averaging over the test rows open under a note (5)? Settled: `Selection Bias` added (2), `log_loss` (3), `gal_l` and `gal_b` kept (4).
+**Main points:** Settled: kept in scope (1, A), `Selection Bias` added (2), `log_loss` (3), `gal_l` and `gal_b` kept
+(4), a star's ids declared as group context, so pooling them is allowed (5, B: the stream holds same-star pairs as
+often as the labelled set, 9.0% against 9.5%, and both light curves exist at the cut). Signed off 2026-12-09: the
+declared split (grouped by star, 3 folds x 3 repeats); verdict ship. Nothing is open.
 
 **Issues for Andrej:**
 
@@ -203,6 +222,14 @@ Keep same-star averaging over the test rows open under a note (5)? Settled: `Sel
 
    * Recommendation: A, with this result written into the scope note of `curation_comments` once you decide;
      htru2 went `No` without such a test. **Decision:** A or B?
+
+   **Andrej (2026-12-01, ok):** Reply (A): Keep in scope
+
+   **Resolved (2026-12-01, Andrej):** A as implemented: the task stays in scope, a stated departure from htru2 on the
+   measured fact that LightGBM on the 152 features beats a GRU and a 1D-CNN on the raw light curves (log loss 0.509
+   against 0.795 and 0.907; 15,462 objects, 3 star-grouped folds x 2 seeds). The scope note in `curation_comments`
+   now gives this test; `dataset check` 0 errors, 0 warnings (123,496 rows, 152 features, 9 splits); the record has
+   the CC line.
 
 2. **Mark the record `Selection Bias`?**
 
@@ -399,6 +426,208 @@ Keep same-star averaging over the test rows open under a note (5)? Settled: `Sel
 
    [^a5-23]: **SPLIT-23** (Must): the source's use case, cited, decides what one prediction is (a row or a whole
      group) and what is known about a new group when predicting; the label structure alone does not.
+
+   **Andrej (2026-12-01, discuss):** Ideally we don't want to keep any leaks. What can we do about this?
+
+   **Answer (AI, 2026-12-01):**
+   * Asked: options that close same-star pooling in the data rather than by a note, each measured.
+   * The route: only the coordinates pair a star's ids. Per feature, the ids of one star share the exact value in at
+     most 4.8% of the 5,780 multi-id stars, and the nearest test row on the other 150 features (rank-scaled) is the
+     star's other id for 1.2% of the ids that have one. So the pairs are matched through `gal_l`, `gal_b` or not at
+     all.
+   * Run: LightGBM (hessian floor 1) on the 9 shipped grouped splits (3 repeats x 3 folds). The exploit on the shipped
+     data averages the predictions of test rows within 3.5 arcseconds. On coarsened coordinates, it pairs each test
+     row with its nearest test row on all features (coordinates as a near-exact key) and averages the two when their
+     distance is under a threshold chosen on the training side, where the groups are known. Log loss, lower is
+     better; gain = honest minus exploited, mean (range) over the 9 splits:
+
+     | Variant | Rows | Features | Honest log loss | Exploit gain | Twin is the nearest test row |
+     |---|---|---|---|---|---|
+     | as shipped (A) | 123,496 | 152 | 0.2116 (0.206-0.218) | 0.0063 (0.0054-0.0072) | by coordinates, all |
+     | one test row per star, the id with most detections (C) | 123,496; 39,197 tested per fold of 41,165 | 152 | 0.2082 | 0.0000 (at most 0.0002) | no twin in test |
+     | one row per star, the id with most detections | 117,590 | 152 | 0.2085 (0.201-0.219) | 0.0000 | no twin |
+     | one row per star, each band's features from the id with more detections in it | 117,590 | 152 | 0.2084 | 0.0000 | no twin |
+     | `gal_l`, `gal_b` rounded to 0.1 degree | 123,496 | 152 | 0.2117 | attack loses 0.024 | 77% |
+     | rounded to 1 degree | 123,496 | 152 | 0.2116 | attack loses 0.050 | 69% |
+     | \|b\| in their place | 123,496 | 151 | 0.2127 | attack loses 0.002 | 12% |
+     | both dropped | 123,496 | 150 | 0.2223 | 0.0000 | 1% |
+
+   * One row per star and one test row per star close the channel: no test row has a same-star partner, and the gain
+     is 0. Their honest scores are on fewer test rows (the shorter twin ids leave); the shipped model scores 0.2082 on
+     the same rows, so neither changes the honest score. Taking each band from the id with more detections in it
+     gains nothing (0.2084 against 0.2085), and it builds rows the broker never sees.
+   * Coarsening hides the pairs from my attack but not from the data: at 0.1 or 1 degree the twin is still the nearest
+     test row for 69-77% of the ids that have one. The attack loses only because it cannot tell which rows have a
+     twin (precision 12-25%); a better one may not lose. \|b\| keeps a star's ids equal to about 1e-5 degrees, so it
+     stays a partial key (not attacked directly). Dropping both closes it at 0.011 log loss, the cost issue 4 weighed.
+   * What one row per star changes: the row becomes a star's longest ZTF light curve rather than each id; 5,906 ids
+     go (4.8%, the second light curve of a star seen in two fields); every group is one row, so the grouped split
+     equals a split of stars and the `task_group_labels_mismatch` warning (3 stars with two classes) goes away; the
+     source and the broker classify each id, so this departs from the source's row (SPLIT-23)[^a5b].
+   * Options:
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Note (implemented) | context `none`; the note names the 0.0063 gain and the coordinates as the route | every id kept, as the source and the broker | the channel stays open in the data, closed only by the note |
+     | B | Declare the star as group context | pooling a star's ids is allowed | no gap between what is declared and what the data allows | misstates the use case (the broker scores one id at a time); rewards pooling |
+     | C | One test row per star | score only the id with most detections of each multi-id star; training keeps all ids | closes the channel (gain 0.0000); honest score unchanged; training keeps every light curve | a custom split step of our own; 4.8% of test rows go; test and training rows differ in kind |
+     | D | One row per star | keep the id with most detections of each star everywhere (117,590 rows) | closes the channel in the data (gain 0.0000); honest score unchanged; no custom split; the two-class warning goes | 5,906 ids go; the row is a star, not each id as in the source; the second light curve is lost to training |
+     | E | Coarsen or drop the coordinates | round to 0.1 or 1 degree, \|b\| only, or drop | rounding and \|b\| keep the honest score (0.2116-0.2127) | rounding does not separate the pairs (69-77% still nearest); dropping costs 0.011 and reopens issue 4 |
+
+   * Recommendation: D: it closes the channel for every row with a one-line change in `_clean`, keeps the honest
+     score, and needs no split code; C is the choice if the second light curve should stay in training. A, B and E
+     leave the channel open. C and D close in the data a channel that the rule for reading other test rows closes
+     by a protocol line, so a confirmed C or D is an exception with the fact above (no signal lost) or a change to
+     that rule; london_passenger_mode_choice issue 4 asks the same. **Decision:** A, B, C, D or E?
+   * On D, the AI keeps per `sky_object` the id with the most detections (`n_det_1` + `n_det_2`, read before they are
+     dropped; ties by `oid`), drops the accepted `task_group_labels_mismatch` warning, rewrites the same-star texts in
+     `curation_comments`, `splits_comment`, the grouping definition and `task_summary` (117,590 rows), re-runs
+     `dataset check` and the group and leak probes.
+
+   [^a5b]: **SPLIT-23** (Must): the source's use case, cited, decides what one prediction is (a row or a whole group);
+     under D one prediction is one star, which the broker meets as one id per field.
+
+   **Andrej (2026-12-01, discuss):** I feel like we are missing something here: We need to stay as close to the use
+   case as possible. What would be the temporal order in which samples arrive? Is it natural to observe same stars
+   in train and test? If yes, why is this a leak?
+
+   **Answer (AI, 2026-12-01):**
+   * Asked: the order in which the broker meets a star's ids, whether a deployed classifier meets stars it was
+     trained on, and whether the channel is a leak or a property of the use case.
+   * Two different things were mixed up in the earlier turns:
+     - train against test (a star seen in training): the shipped split is grouped by star, so no test star is in
+       training;
+     - test against test (issue 5's channel): two ids of one star both in the same test fold, whose predictions a
+       method averages. No label crosses anything; the question is whether the broker holds the twin's light curve
+       when it classifies.
+   * Order of arrival: a ZTF id is opened at the star's first alert in one field; a second id opens when the star is
+     detected in an overlapping field or another read-out channel. Every feature is read at the 9 June 2020 cut, and
+     every id has at least six detections by then, so at the moment of classification both ids of a star exist with
+     their light curves.
+   * Run: the 5,780 labelled stars with two or more ids; the unlabelled stream of the same release (744,875 ids,
+     positions from the classifier's output file); LightGBM (hessian floor 1) on the 3 x 3 shipped grouped folds
+     against a random split of ids (3 x 3, stratified by class, as the source), same rows:
+
+     | Fact | Value |
+     |---|---|
+     | stars whose ids were first alerted in the same year (year in the id) | 47% |
+     | stars whose second id came in a later year | 53% (18-19: 1,532; 17-18: 737; 18-20: 341) |
+     | ids in a same-star pair within 1.5", labelled set | 9.5% (11,686 of 123,496) |
+     | ids in a same-star pair within 1.5", unlabelled stream | 9.0% (35,254 pairs) |
+     | stream ids next to a labelled id (a star the deployed classifier trained on) | 0.28% (2,050) |
+     | test ids whose star is in training, shipped grouped split | 0% |
+     | test ids whose star is in training, random split of ids | 6.4% |
+
+     | Test ids | Rows | Grouped split | Random split of ids |
+     |---|---|---|---|
+     | twin in training under the random split | 7,870 | 0.272 | 0.253 |
+     | twin in the same test fold under both | 3,816 | 0.291 | 0.291 |
+     | single-id stars | 111,810 | 0.205 | 0.204 |
+     | all | 123,496 | 0.2116 | 0.2099 |
+
+   * Train against test: not natural for the use case. The broker trains on the catalogued sources and classifies
+     the stream; a stream id whose star is in the training set is 0.28% of the stream, because a star's ids are
+     catalogued together or not at all. A random split of ids would show the model its star for 6.4% of test ids and
+     score them 0.019 better (0.253 against 0.272). So the grouped split is the one that matches deployment, and it
+     stays.
+   * Test against test: natural for the use case. The stream holds same-star pairs as often as the labelled set
+     (9.0% against 9.5%), and at the cut the broker holds both light curves. Averaging the two is information the
+     actor has at the prediction point, so it is no leak[^a5-37]; the deployed broker does not do it (it scores each
+     id alone), which is a choice of the source, not a limit of what it knows. The open question is only whether the
+     benchmark allows it, which is what option B declares.
+   * What this changes against the last answer: D and C remove from the test folds a structure the stream has, so
+     they make the test rows less like the broker's input; B keeps every id and makes the declared context match
+     what the broker holds.
+   * Options (as above, rows unchanged):
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Note (implemented) | context `none`; the note names the 0.0063 gain | every id kept, as the source | calls a use-case property a potential leak; a pooling method is called out for using what the broker holds |
+     | B | Declare the star as group context | pooling a star's test ids is allowed; the note says the stream has the same pairs (9.0%) and both light curves exist at the cut | no gap between what is declared and what the actor holds; every id kept; no channel left to police | the source's broker scores one id at a time, so the benchmark allows more than the source did; methods that pool gain up to 0.0063 |
+     | C | One test row per star | as above | closes the channel | removes from the test folds a pairing the stream has |
+     | D | One row per star | as above | closes the channel; no custom split | 5,906 ids go; removes a pairing the stream has |
+     | E | Coarsen or drop the coordinates | as above | rounding keeps the honest score | does not separate the pairs, or costs 0.011 |
+
+   * Recommendation: B: the grouped split already keeps seen stars out, as deployment does, and pooling a star's
+     concurrent ids uses information the broker holds at the cut, so declaring it removes the gap without dropping a
+     row; this replaces the earlier D, which rested on the source's per-id practice rather than on what the actor
+     knows. **Decision:** A, B, C, D or E?
+   * On B, the AI sets the group context to the star in the definition and `splits_comment`, rewrites the
+     `Potential leak, kept on purpose:` note as a declared context with the stream figures above, and re-runs
+     `dataset check`.
+
+   [^a5-37]: **LEAK-37** (Must): an input the actor knows at the prediction point is not a leak. **SPLIT-23** (Must):
+     the source's use case decides what is known about a new group when predicting.
+
+   **Andrej (2026-12-01, discuss):** If we know that methods that pool gain, would it make sense to incorporate that
+   in the task definition somehow?
+
+   **Answer (AI, 2026-12-01):**
+   * Asked: the concrete ways the task definition could carry same-star pooling, what each gives, and whether each
+     stays within the rules.
+   * Four ways: declare the star as context (B), put star-level features on every row (F, new), merge to one row per
+     star (D), or keep the per-id protocol and leave pooling out (A). The star-level features are built at the 9 June
+     2020 cut from every ZTF id within 1.5 arcseconds, the unlabelled stream's included: 13,626 labelled ids have a
+     sibling (11,686 in the labelled set, and 1,940 more whose only sibling is an unlabelled stream id).
+   * Run: LightGBM (hessian floor 1) on the 9 shipped grouped splits. "Pooled" averages the predicted probabilities
+     of a star's test ids. Log loss, lower is better; mean (range):
+
+     | Variant | Rows | Honest | Pooled | Pooling gain | Honest gain over A |
+     |---|---|---|---|---|---|
+     | A: as shipped, 152 features | 123,496 | 0.2116 (0.206-0.218) | 0.2053 | 0.0062 (0.0054-0.0072) | |
+     | F1: + number of the star's ids at the cut | 123,496 | 0.2113 | 0.2051 | 0.0062 | 0.0003 (6 of 9 better) |
+     | F2: + the 152 features of the sibling with most detections, labelled set only | 123,496 | 0.2111 | 0.2049 | 0.0062 | 0.0005 (7 of 9) |
+     | F3: the same from all ids at the cut | 123,496 | 0.2113 | 0.2051 | 0.0062 | 0.0003 (6 of 9) |
+     | D: one row per star (measured before) | 117,590 | 0.2085 | 0.2085 | 0.0000 | not comparable (other rows) |
+
+     On the 11,686 multi-id rows alone, pooling takes the log loss from 0.278 to 0.212.
+   * Star-level features do not carry the gain: within noise (about 0.002 per split), and pooling still gains the
+     same 0.0062 on top. A tree fitted per id does not learn to average two light curves; pooling the predictions
+     does. So the only way to put the gain into the task is to allow pooling (B); a feature version would need a
+     model step that the definition cannot ship.
+   * Against the rules and the use case:
+
+     | Way | Every input held at the cut? | Test-row channel rule[^a5-9] | Entity-leakage rules[^a5-42] |
+     |---|---|---|---|
+     | A: protocol line, per id | yes | as the rule says: a protocol line, not the data | grouped split, as the rule's entity fix |
+     | B: star declared as context | yes: both light curves exist at the cut, and the stream has the same pairs (9.0%) | no channel left: the protocol reads the star's other test ids as declared context | grouped split unchanged; no label moves |
+     | F: star-level features | yes, if built from all ids at the cut (F3); F1-F2 count only labelled siblings, which the broker does not limit itself to | changes the data, not the protocol; leaves the channel open (0.0062) | the count is constant within a star, a function of the split key, which the group-id rule treats as the key and leaves out[^a5-33]; sibling features vary within the star and pass |
+     | D: one row per star | yes | closes it in the data, which the rule does not ask for | departs: several observations of one unit, each with its own label, are grouped, not cut to one row |
+
+   * Options (A to E as before; F new):
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Note (implemented until 2026-12-09) | context `none`; the protocol forbids pooling | the source's per-id practice | forbids what the broker can do at the cut; a 0.0062 gain left as a channel |
+     | B | Declare the star as group context (implemented) | pooling a star's test ids allowed; the note gives the 0.0062 gain and the stream's pairs | the gain enters the task as information the actor holds; every id kept; within both rules | allows more than the source's broker did |
+     | C | One test row per star | as before | closes the channel | removes a pairing the stream has |
+     | D | One row per star | as before | closes the channel | 5,906 ids go; departs from the grouping rule |
+     | E | Coarsen or drop the coordinates | as before | rounding keeps the honest score | does not separate the pairs, or costs 0.011 |
+     | F | Star-level features on every row | the sibling's features from all ids at the cut (F3) | the definition carries the star | carries none of the gain (0.0003); the channel stays; the count is cut by the group-id rule |
+
+   * Recommendation: B: it is the one way that puts the pooling gain into the task, every input is held at the cut,
+     and no channel is left to police; F adds 152 columns for nothing measurable. **Decision:** A, B, C, D, E or F?
+   * On B, as in the turn above; the note adds that a pooling method gains 0.0062 (0.278 to 0.212 on the stars with
+     two or more ids).
+
+   [^a5-9]: **LEAK-9** (Should): an evaluation leak, where a model can read other test rows, is fixed in the scoring
+     or by a protocol line the benchmark checks, not in the data.
+
+   [^a5-42]: **LEAK-42** (Must): several observations of one unit, each with its own label, are grouped; copies of one
+     record go down to one row. **LEAK-44** (Should): a later record that holds this record's label carries it
+     forward; a sibling's features hold no label.
+
+   [^a5-33]: **LEAK-33** (Must): a group id column is split metadata, never a feature, and a column that is a
+     deterministic function of the group key (it does not vary within a group) is treated as the key.
+
+   **Andrej (2026-12-09, change):** Reply (B): Declare the star as group context
+
+   **Resolved (2026-12-09, Andrej):** B: a star's ids are declared group context (`context="all_rows"` on
+   `sky_object`; one prediction is still one id), so pooling a star's test ids is allowed. `dataset.py`: the grouping
+   definition and `known` say the star's other light curves exist at the 9 June 2020 cut; the `Potential leak, kept
+   on purpose:` line in `splits_comment` is replaced by a note with the pooling gain (0.0062; 0.278 to 0.212 on the
+   multi-id rows) and the stream's same-star pairs (9.0% against 9.5% labelled). `dataset check`: 0 errors, 0
+   warnings; 123,496 rows, 152 features, 3 x 3 grouped folds. CC line in the record.
 
 **Review panel:** ship after changes (mediator). Tier full: seven evidence agents, the advocate and the critic with
 one rebuttal each, the mediator. Claim audit: the data claims hold (counts, classes, files, licence, checksum, groups,

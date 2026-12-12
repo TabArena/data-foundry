@@ -8,6 +8,7 @@ suggestion: TBD -> Yes
 priority: 4
 decision_markers:
 - Selection Bias
+- Outdated
 tags:
 - AI-Filled (Verify)
 - Non-IID (Temporal)
@@ -30,6 +31,7 @@ source_links:
 - https://assets.publishing.service.gov.uk/media/5f6b4b76d3bf7f72337b6ef7/Management_information_-_state-funded_schools_1_September_2015_to_31_August_2019.csv
 - https://assets.publishing.service.gov.uk/media/5a757ca240f0b6397f35ece5/Management_information_-_schools_-_1_Sept_2005_to_31_August_2015.xlsx
 - https://www.bi.team/publications/using-data-science-in-policy/
+v2_path: datasets/_dev/tabarena-v0pt2/ofsted_school_inspection_outcomes/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -65,25 +67,57 @@ CC (2026-11-30, Andrej): the declared horizon (one school term of 4 months, a 2-
 
 **Assessment (AI, 2026-11-30):** `dataset check` on the definition as it stands: 0 errors, 0 warnings; nine term windows of 1,376 to 2,702 inspections (May-Jul 2024 back to Sep-Dec 2021), training on 22,645 to 37,464 rows (55.7% to 92.2%), none under half; nothing in `dataset.py` changed with the sign-off.
 
+CC (2026-12-01, Andrej): issue 1, the planned kind of inspection stays out of the features, as implemented (A).
+
+CC (2026-12-01, Andrej): issue 2, all 851 inspections of exempt outstanding schools are dropped (B): "We rather drop those few rows since we still have enough and are safer that way".
+
+CC (2026-12-01, Andrej): issue 3, the 2-month gap beside the publication filter stays, as implemented (A).
+
+CC (2026-12-01, Andrej): issue 4, ship September 2015 to July 2024 (A): "The task itself still exists, even if this particular institutuon does not use it anymore. The data is still a good, direct fit for education tasks."
+
+CC (2026-12-01, Andrej): issue 5, `Outdated` is added as a marker on the kept dataset (A); with issue 4 it is the note SEL-18 describes (the label is retired, the task stays), not a reason to leave the dataset out.
+
+**Assessment (AI, 2026-12-01):** with the exempt-school rows left out (a rule on the planned kind, not the label; the visits stay in the history feature): 39,800 rows, 26 features, 6,790 Yes (17.1%); `dataset check` 0 errors, 0 warnings; the nine term windows unchanged (1,376 to 2,702 test rows, all after 2020), training on 21,794 to 36,613 rows (54.8% to 92.0%); task probe (5 of the 9 splits) linear ROC AUC 0.745, LightGBM 0.719, best single feature 0.649, smallest class 187; LightGBM (300 trees) on all nine windows 0.690 against 0.698 before, same protocol; leak probe: no exact copies, best single feature `latest_visit_outcome` 0.678. Of 2,129 "(Concerns) - S5 Next" visits, 1,587 have a later graded inspection in the files (median 489 days on), 35.1% of them requires improvement or inadequate.
+
+CC (2026-12-09, Andrej): issue 6, A as implemented: ship with Ofsted's files only; the Department for Education's performance tables and census, joined by release date, stay a richer version for later.
+
+**Assessment (AI, 2026-12-09):** issue 6, A as implemented: nothing changes in `dataset.py`; every feature stays dated before the visit, and the performance tables and the January census would be available before a window only when joined to the newest release published before it (key stage 2 and 4 tables missing for 2019/20 and 2020/21). Issue 7 stays open.
+
+CC (2026-12-09, Andrej): issue 7, the short ungraded inspections that did not convert stay labelled "No", as implemented (A), "Reply (A): Keep them as 'No'". Each inspection is scored on its own outcome; a "(Concerns) - S5 Next" visit hands the question to the school's next inspection, a row of its own, and stays a feature of it.
+
+CC (2026-12-09, Andrej): issue 8, `Selection Bias` stays on the record, as implemented (B): the selection it names is Ofsted's: exempt outstanding schools were inspected before 2020 only when the risk assessment raised concerns (851 inspections, 27% Yes), rows now left out as a kind; `fit_reason` already names them, so `dataset.py` is unchanged.
+
+**Assessment (AI, 2026-12-09):** issues 7 and 8 as implemented: nothing changes in `dataset.py` (39,800 rows, 26 features, 6,790 Yes, 17.1%; the 1,585 shipped rows whose latest visit was "(Concerns) - S5 Next" are 35.0% Yes). Every numbered issue and the horizon are resolved; the declared metric (fallback `roc_auc`) and the declared split carry no sign-off line yet.
+
+CC (2026-12-09, Andrej): the declared metric (fallback `roc_auc`: Ofsted publishes no metric and BIT reports two cut-offs, 10% and 20%, so ROC AUC scores the ranking at every cut-off) is checked, as implemented.
+
+CC (2026-12-09, Andrej): the declared split (temporal on `inspection_start_date`, nine four-month school-term windows from Sep-Dec 2021 to May-Aug 2024, each trained on the inspections whose report was published before the term, less the 2-month gap) is checked, as implemented.
+
+CC (2026-12-09, Andrej): verdict ship; every review issue and the horizon are resolved, the definition stays as built ("requires improvement" or "inadequate" at a routine inspection, 39,800 inspections, 26 features, nine school-term windows on the inspection date).
+
+**Assessment (AI, 2026-12-09):** metric, split and verdict signed off as implemented: nothing changes in `dataset.py` (39,800 rows, 26 features, 6,790 Yes, 17.1%; nine term windows, `dataset check` of 2026-12-01 0 errors, 0 warnings); nothing is left open in the review.
+
 ## Review
 
 **Outcome:** added. Ofsted's records of state-funded school inspections in England, September 2015 to July 2024:
-whether a routine inspection ends "requires improvement" or "inadequate", 40,651 inspections, nine school-term
-windows 2021/22-2023/24 (signed off 2026-11-30), fallback ROC AUC. The review panel recommends shipping after changes, and the three task
+whether a routine inspection ends "requires improvement" or "inadequate", 39,800 inspections, nine school-term
+windows 2021/22-2023/24 (signed off 2026-11-30), fallback ROC AUC. Decided 2026-12-01: the planned kind stays out
+(1), the exempt-school rows are dropped (2), the gap stays (3), the 2015-2024 span ships (4), `Outdated` is added
+(5). Decided 2026-12-09: the Department's data stay out (6), the short inspections that did not convert stay
+"No" (7), `Selection Bias` stays (8), the fallback ROC AUC and the declared split are checked, verdict ship. The review panel recommends shipping after changes, and the three task
 changes it agreed on are applied, each as an issue you can reverse (issues 1-3). Validity: the target is what BIT's model and Ofsted's own first-stage risk model predict ("less than
 good" at the next inspection). The planned kind of inspection is chosen by that same risk assessment, so it is
-dropped (issue 1). Exempt-school visits that gave no grade are kept as "No", so no row is chosen by its outcome
+dropped (issue 1). The exempt-school rows are left out as a kind, a rule that never reads the label
 (issue 2). A 2-month gap sits beside the publication filter (issue 3). Each year's October file is complete.
 Value: LightGBM mean ROC AUC 0.708 over the nine windows (a linear model 0.741 in the task probe, 5 of the 9
 splits), best single feature 0.64-0.68, dummy 0.5; smallest class in a test window 187. Quality: the notes the data refuted are
 corrected (pupil numbers, IDACI version, the metric's wording, counts). Weighed: the grade was retired in September
 2024 (-), an official source with a documented use case (+), no performance data (-).
 
-**Main points:** The term windows with the 2-month gap are signed off (H, A). Sign off the fallback ROC AUC (BIT gives
-two cut-offs, top 10% and 20%, so no single one is fixed); confirm or reverse the three applied
-changes (issues 1-3); ship the 2015-2024 span (issue 4); add `Outdated` as a note (issue 5); leave the Department
-for Education's performance data for later (issue 6); keep the short inspections that did not convert as "No"
-(issue 7).
+**Main points:** Issues 1-8 and the horizon are settled: the Department for Education's data stay out for now
+(6, A); the short inspections that did not convert stay "No" (7, A); `Selection Bias` stays, naming the exempt
+schools left out (8, B); the fallback ROC AUC and the declared split are signed off as implemented, verdict ship
+(2026-12-09). Nothing is open.
 
 **Horizon:**
 
@@ -192,6 +226,11 @@ carries the horizon's CC line.
      did not exist at that point is a leak.
    [^use6]: **USE-6** (Must): a company's own estimate made before the outcome is an input, and the model refines it.
 
+   **Andrej (2026-12-01, ok):** As implemented (A).
+
+   **Resolved (2026-12-01, Andrej):** A: `planned_inspection_kind` stays out of the features; it only chooses the
+   rows. Nothing in `dataset.py` changed for this issue; the record carries the CC line.
+
 2. **Keep the 144 exempt-school visits that gave no grade, as "No" (applied)?**
 
    * **Problem:**
@@ -227,6 +266,19 @@ carries the horizon's CC line.
    `exempt_not_deemed` from the row filter and restore the "144 ... neither a grade nor an outcome" clause.
 
    [^leak25]: **LEAK-25** (Must, as amended): rows may be dropped only by a rule that does not read the label.
+
+   **Andrej (2026-12-01, change):** Option B: Drop all 851 exempt rows. We rather drop those few rows since we still
+   have enough and are safer that way
+
+   **Resolved (2026-12-01, Andrej):** B: `_clean` step 4 now keeps `planned != EXEMPT` only, so all 851 inspections of
+   exempt outstanding schools leave the rows (a rule on the planned kind, which never reads the label, as LEAK-25
+   asks; the visits stay in the history feature). The definition's `task_summary` (row, changes, fit reason) and the
+   Rows, Target, short-inspection, history and Selection bullets of `curation_comments` are rewritten. `dataset
+   check`: 0 errors, 0 warnings, 39,800 rows, 26 features, 6,790 Yes (17.1%); the nine test windows are unchanged
+   (all after 2020), training on 21,794 to 36,613 rows (54.8% to 92.0%, none under half). Task probe (5 of the 9
+   splits): linear ROC AUC 0.745 (0.741 before), LightGBM 0.719; LightGBM on all nine windows 0.690 against 0.698
+   before, same protocol. The departure from the recommendation conflicts with no rule; it removes the fact behind
+   `Selection Bias`, which is issue 8.
 
 3. **Keep the 2-month gap beside the publication filter (applied)?**
 
@@ -270,6 +322,12 @@ carries the horizon's CC line.
    [^split10]: **SPLIT-10** (Should, as amended): when a label arrives later, train on the rows whose outcome is known
      by the window's start, and set a gap where a measurement shows a selection by the outcome at the release end.
 
+   **Andrej (2026-12-01, ok):** As implemented (A).
+
+   **Resolved (2026-12-01, Andrej):** A: the 2-month gap beside the publication filter stays. Nothing in `dataset.py`
+   changed for this issue; with the exempt rows gone (issue 2) the gap still removes the same months before each
+   window.
+
 4. **Ship September 2015 to July 2024, although the grade was retired?**
 
    * **Problem:**
@@ -303,6 +361,14 @@ carries the horizon's CC line.
    [^sel18]: **SEL-18** (Should): `Outdated` alone does not leave a dataset out; it leaves only when the task is gone.
    [^use5]: **USE-5** (Must): predict what the actor would act on, at the resolution they act on it.
 
+   **Andrej (2026-12-01, ok):** The task itself still exists, even if this particular institutuon does not use it
+   anymore. The data is still a good, direct fit for education tasks.
+
+   **Resolved (2026-12-01, Andrej):** A: the span stays September 2015 to July 2024 with the source's label. Nothing
+   in `dataset.py` changed; the record carries the CC line. With issue 5 it is consistent: the dataset is kept and
+   carries `Outdated` as the note SEL-18 describes for a kept dataset (the label is retired, the decision whom to
+   inspect is not).
+
 5. **Add `Outdated` as a note?**
 
    * **Problem:**
@@ -325,6 +391,13 @@ carries the horizon's CC line.
 
    [^sel18b]: **SEL-18** (Should): on a kept dataset `Outdated` is a note that today the task would use other data
      or labels, while the task itself is still real.
+
+   **Andrej (2026-12-01, change):** Option A: Add Outdated.
+
+   **Resolved (2026-12-01, Andrej):** A: `Outdated` is added to the record's `decision_markers` beside `Selection
+   Bias`, with a CC line; the verdict stays ship. It agrees with issue 4: on a kept dataset `Outdated` notes that
+   today the inspectorate would predict another label, while the task itself is still real (SEL-18), as on
+   protein_model_quality_rf_pcp. Nothing in `dataset.py` changed (its `fit_reason` already names the retired grade).
 
 6. **Add the Department for Education's performance data later?**
 
@@ -351,6 +424,44 @@ carries the horizon's CC line.
 
    [^use8]: **USE-8** (Must): write how closely the data mirrors the use case; direct when the rows, the features,
      the label's timing and the split mirror it.
+
+   **Andrej (2026-12-01, discuss):** Would the features from B be actually available at the prediction point?
+
+   **Answer (AI, 2026-12-01):**
+
+   * **Asked:** whether the Department for Education's data that option B would join exists before Ofsted decides
+     whom to inspect.
+   * **Checked:** Ofsted's "Risk assessment methodology for good state-funded schools" and the Department's release
+     pages for the key stage 2 and key stage 4 performance statistics; nothing joined or fitted.
+   * **Found:**
+
+     | Data | Published | Before a term starting in September? |
+     |---|---|---|
+     | Key stage 4 results (school level) | provisional in October, revised in February | only the results of the summer before last; the last summer's from October |
+     | Key stage 2 results (school level) | revised with the school comparison tables in mid-December | only the results of the summer before last |
+     | School census (January) | in June | yes, for the same academic year |
+     | Complaints, Parent View as the risk model reads them | not published as dated releases we found | no |
+
+     - Ofsted's stage 1 reads "published data", so the inputs it uses are public at the decision; the assessment
+       "normally takes place in time for the start of the third school year after the most recent inspection".
+     - No key stage 2 or 4 tables exist for 2019/20 and 2020/21 (exams cancelled in the COVID-19 pause), so for the
+       windows of 2021/22 the newest results are those of 2018/19.
+   * **So:** yes for the performance tables and the census, if each inspection is joined to the newest release
+     published before its window starts, not to the academic year the results describe; the complaints and the
+     parent survey as the model uses them are not available to us. B stays a larger build than its row says.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship as is (implemented) | Ofsted's files only | one source, every feature dated before the visit | fewer of the actor's inputs |
+     | B | Join the performance tables and the census by school, as of their release dates | a few dozen columns, each the newest release before the window | closer to the deployed model | release dates to recover per file; two years without results; measures change by year |
+
+   * **Recommendation:** A now; B, with joins by release date, as a richer version later. **Decision:** A or B?
+
+   **Andrej (2026-12-09, ok):** As implemented (A).
+
+   **Resolved (2026-12-09, Andrej):** A: ships with Ofsted's files only; the Department's performance tables and
+   census, joined by release date, stay a richer version for later. `dataset.py` is unchanged; CC line in the record.
 
 7. **Keep the short ungraded inspections that did not convert, as "No"?**
 
@@ -384,6 +495,73 @@ carries the horizon's CC line.
    inspection bullets; re-run `dataset check`, the probes and the split numbers.
 
    [^leak25b]: **LEAK-25** (Must, as amended): rows may be dropped only by a rule that does not read the label.
+
+   **Andrej (2026-12-01, discuss):** That means the target information simply did not arrive yet for the mentioned
+   rows?
+
+   **Answer (AI, 2026-12-01):**
+
+   * **Asked:** whether a short inspection that ended "(Concerns) - S5 Next" is a "No" only because its grade has not
+     arrived yet.
+   * **Checked:** each non-converted short inspection in the raw files, matched by school to its next graded
+     inspection, counted on the raw files.
+   * **Found:** the row's own label has arrived: the visit's report says the school keeps its grade, and that holds
+     until the next inspection. The grade that follows is a different inspection, one to four years later, and a row
+     of its own with its own label and publication date:
+
+     | Outcome of the short inspection | Visits | With a later graded inspection | Days to it (median, 90th percentile) | Later graded "requires improvement" or "inadequate" |
+     |---|---|---|---|---|
+     | "(Concerns) - S5 Next" | 2,129 | 1,587 (74.5%) | 489, 1,161 | 35.1% |
+     | "(Improving) - S5 Next" | 1,185 | 773 (65.2%) | 476, 1,338 | 3.5% |
+     | remains good or outstanding | 15,837 | 2,465 (15.6%) | 2,042, 2,534 | 26.9% |
+
+     - The concern reaches the later row as a feature: the 1,585 shipped rows whose latest visit was "(Concerns) -
+       S5 Next" are 35.0% Yes, against 17.1% overall.
+   * **So:** not a label still to come, but a visit that does not grade and hands the question to a later row. A
+     label taken from that later inspection would count the same grade twice and arrive a median 16 months on.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep them as "No" (implemented) | the visit's own outcome | each inspection scored on its own result; the concern stays a feature of the next row | "(Concerns) - S5 Next" counted as "No" |
+     | B | Graded inspections only | 20,649 rows, 32.9% Yes | the grade as recorded only | rows selected by the visit's findings |
+     | C | Label a "(Concerns) - S5 Next" visit by the next graded outcome | target "less than good at the next graded inspection" for 2,129 rows | Ofsted's own model target | 542 have no later grade in the files; the same grade counted twice; a label 16 months late |
+
+   * **Recommendation:** A. **Decision:** A, B or C?
+
+   **Andrej (2026-12-09, ok):** Reply (A): Keep them as "No"
+
+   **Resolved (2026-12-09, Andrej):** A as implemented: the 19,151 short inspections that did not convert stay
+   labelled "No", each inspection scored on its own outcome; a "(Concerns) - S5 Next" visit stays a feature of the
+   school's next inspection (its 1,585 shipped rows are 35.0% Yes). `dataset.py` is unchanged; CC line in the record.
+
+8. **Keep `Selection Bias` now that the exempt-school rows are gone?**
+
+   * **Problem:**
+     - The marker named one fact: exempt outstanding schools were inspected before 2020 only on risk concerns (851
+       rows, 27% Yes).
+     - Issue 2 dropped those rows, so every remaining row is a routine inspection planned on the statutory cycle or
+       a reinspection that follows from the previous grade, the population the use case ranks.
+     - Ofsted's risk assessment still chooses the kind and, for good schools, the timing; that is the decision the
+       task stands for, not a selection of the rows away from it.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Remove `Selection Bias` | the record's markers become `Outdated` only | the marker named a fact no row holds now | none named |
+     | B | Keep it (implemented) | the marker stays without its fact | none named | a marker with no fact in the data |
+
+   * **Recommendation:** A: the rows it named are gone, and the definition no longer names it. **Decision:** A or B?
+
+   **Notes for the AI:** A: remove `Selection Bias` from `decision_markers` in the record (store API), with a CC line;
+   `dataset.py` already says the exempt rows are left out.
+
+   **Andrej (2026-12-09, ok):** As implemented (B).
+
+   **Resolved (2026-12-09, Andrej):** B as implemented: `Selection Bias` stays beside `Outdated`, a departure from the
+   recommendation. The selection it names is the source's: exempt outstanding schools were inspected before 2020 only
+   when the risk assessment raised concerns (851 inspections, 27% Yes), and those rows are left out as a kind, which
+   `fit_reason` already says; no shipped row holds that selection. `dataset.py` is unchanged; CC line in the record.
 
 **Review panel:** ship after changes (mediator). Claim audit: 31 claims, 25 hold, 1 refuted (the exempt-school row
 rule, fixed in issue 2), 2 wording fixes (applied), 3 untested. Blind review: would include with changes; main

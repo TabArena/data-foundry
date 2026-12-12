@@ -1,5 +1,70 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-12, the curator's sixth marks on the gap datasets (no container built)
+
+The decided issues are resolved in each record's `## Review`; nothing is open on the gap datasets.
+
+- itpa_hmode_confinement_db5 (Andrej, issue 8 G): JET and ASDEX Upgrade are always in training; the other machines
+  are held out one group at a time (ASDEX 431, DIII-D 388, JT-60U 100, PDX 97, JFT-2M 70, PBX-M 59, Alcator C-Mod 45
+  rows, and COMPASS, TCV, TdeV and TFTR pooled as one group of 39): 1 x 8 splits, training on 92.8% to 99.4% of the
+  rows; least squares 0.385 and LightGBM 0.425 RMSE of ln tau. Four warnings accepted with reasons (few test groups,
+  a large group share, rows never tested, splits off the protocol). Verdict ship.
+- kepler_dr24_tce_vetting (Andrej, issues 2 c, 4 d, 5 C, 6, 7, 8 C, 9; metric, split, ship): labels a rule set or may have set are
+  dropped: the 1,860 non-transiting labels of the MES-ratio, RR Lyrae and bootstrap rules (issue 6), the 2,391
+  labelled false positives with an ephemeris twin on another star (period within 0.01%, epoch within 2 h; the
+  eclipsing-binary contaminator match; issue 5), and the 5,109 false positives that match no KOI of the archive's
+  Q1-Q12, Q1-Q16, DR24 or cumulative tables (most sit next to a same-period sibling whose relation likely set the
+  label; issue 8); the four KOI tables are a new source file. The stellar block is the pre-mission Kepler Input
+  Catalog (follow-up spectroscopy out, issue 4); four sibling summaries over all 20,367 run TCEs replace the star's
+  TCE count (issue 2). 4,988 rows on 4,040 stars (planet candidate 3,600, false positive 1,069, non-transiting 319),
+  82 features, three classes kept (issue 7), at least 90 rows of each class per test fold; logistic regression log
+  loss 0.214, untuned LightGBM 0.313, the best published Robovetter rule 0.463. `dataset check` 0 errors, 0 warnings.
+  Metric (log loss) and split (grouped by star, 3 x 3) signed off, verdict ship.
+- ofsted_school_inspection_outcomes (Andrej; metric, split, ship): signed off as built, verdict ship.
+- pump_it_up_tanzania_water_points (Andrej; ship): verdict ship; the licence stays a release-checklist item.
+- slf_avalanche_danger_level (Andrej, issues 1 C, 2 B, 3-5, 6 C): retired as `Time-series (Forecasting)`. With every
+  input taken from the station's row of the day before (the 17:00 issue; 7.2% of rows without one), a tuned model
+  scores macro-F1 0.589 against 0.704 for each station's level of the day before, behind in 9 of 9 windows, and with
+  that level as a feature only ties it. The record is `No`; the definition moves unchanged to
+  `datasets/_maintenance/_out_of_scope/_time_series_forecasting/slf_avalanche_danger_level/` instead of being
+  deleted.
+- swan_sf_solar_flare (Andrej, issue 7; split, ship): shipped as implemented, verdict ship.
+
+## 2026-12-09, the curator's fifth marks on the gap datasets (no container built)
+
+The decided issues are resolved in each record's `## Review`; the questions in the notes are answered there with
+measurements and stay open (ITPA 8, Kepler 2 and 4, SLF 1, SWAN 7).
+
+- alerce_ztf_light_curve_classes (Andrej, issue 5 B; split, ship): a star's ZTF ids are declared group context
+  (`context="all_rows"`), so a method may pool a star's test ids (gain 0.0062 log loss); the protocol line that
+  forbade it is removed. Split signed off, verdict ship.
+- crash2_trauma_early_death (Andrej, issue 3 A; metric, split, ship): the definition keeps `ForcedIIDFromTemporal`;
+  the split tree's `L-PLACE.random` leaf now names that time basis where samples arise over time. Metric (log loss,
+  four classes) and split signed off, verdict ship.
+- itpa_hmode_confinement_db5 (Andrej, issues 1-6): JET and ASDEX Upgrade never share a test fold (custom
+  `_make_splits`, 3 x 3, JET held out once per repeat, training on 47% or more); both group warnings accepted;
+  least squares 0.296 and LightGBM 0.608 RMSE of ln tau. The released `TAUTH`, the planned loss power, the 6,014-row
+  selection, the source metric and whole tokamaks with the time basis unchanged are kept as built. The curator then
+  reopened the split (uneven test sizes): issue 8 compares six device splits, no definition change.
+- kepler_dr24_tce_vetting (Andrej, issues 2 and 4, questions): answered; no definition change.
+- london_passenger_mode_choice (Andrej, issues 3 D, 4 E; metric, split, ship): four party columns (travellers,
+  youngest age, members under 16, licence holders) on every trip, from a party key built in `_clean` and dropped:
+  27 features, LightGBM log loss 0.609 against 0.642 without them; the companion channel's gain falls from 0.028 to
+  0.001. The journey-planner note cites LEAK-10's new service-output clause. Metric and split signed off, verdict ship.
+- ofsted_school_inspection_outcomes (Andrej, issues 6 A, 7 A, 8): the performance data stays out, the short ungraded
+  inspections stay as No, `Selection Bias` stays; notes only.
+- pump_it_up_tanzania_water_points (Andrej, issue 4 c): whole mapping campaigns (four, by visit date) as groups,
+  `ForcedGroupedFromTemporal`, leaf `L-FORCED.periods`; `lga` becomes an input (30 features); regularised LightGBM
+  0.846 against 0.889 for the class priors.
+- slf_avalanche_danger_level (Andrej, horizon; issue 1 question): horizon signed off as built (one winter, nine
+  windows 2011/12 to 2019/20); no definition change.
+- swan_sf_solar_flare (Andrej, issues 1, 2 B, 3 B, 5, 6 B, horizon B): the metric is log loss instead of ROC AUC;
+  test windows are ten quarters (2013-09 to 2016-02, 24 h gap, training on 50.3% to 95.8%) instead of five
+  half-years, after a refit check showed no model ageing; tuned runs and a 1D CNN on the 60 steps measured;
+  `xr_max_12h` and the definitive SHARP series kept. `dataset check` 0 errors, 1 warning as before.
+- Knowledge: LEAK-10 gains a fourth clause (a value a service computed later from inputs fixed at the prediction
+  point stays, with a note, when three tests hold); split_tree.md's `L-PLACE.random` leaf names its time basis.
+
 ## 2026-12-06, predict_students_dropout_and_academic_success: the year column states its unit (container rebuilt)
 
 - `Temporal(..., time_unit="years")`: one step of `enrolment_year` is a year, so the horizon and the gap have a
@@ -164,6 +229,152 @@
   probabilities are left out; the infarct on CT is missing without a CT; `Outdated` on the record (care before
   thrombolysis and thrombectomy). Reviewed by the full panel; one issue for the curator (four classes or
   dead-or-dependent), in the record's `## Review`.
+## 2026-12-01, the curator's third marks on the gap datasets (no container built)
+
+The decided issues are resolved in each record's `## Review`; the questions in the notes are answered there with
+measurements and stay open (ITPA 6, crash2 3).
+
+- bacteremia_vienna (Andrej, horizon H): horizon signed off as built, five windows of 1,457 patients on the ID rank
+  with a 60-row gap; the label-gap and five-of-nine-splits warnings accepted.
+- els2002_bachelors_attainment (Andrej, issue 3 A): race and ethnicity stay as inputs, as on HSLS; notes only.
+- ofsted_school_inspection_outcomes (Andrej, issues 2 B, 5 A): the 851 inspections of exempt outstanding schools are
+  dropped (still read for the history feature): 39,800 rows, 6,790 Yes (17.1%); the record gains `Outdated`. Issues
+  1, 3 and 4 kept as built.
+- pump_it_up_tanzania_water_points (Andrej, issue 5 B): the metric is log loss instead of the competition's
+  accuracy (LightGBM 0.845 against 0.890 for the class priors on the nine district splits; "needs repair" is almost
+  never predicted). Names in `wpt_name` and the licence note kept as built (issues 2, 6).
+  The extraction columns stay, with the measured note (issue 3 a): 73.3% of stolen pumps are `other`, the stolen
+  points carry 15% of the 0.049 log-loss gain.
+- kepler_dr24_tce_vetting (Andrej, issues 1 D, 3 B): the 1,389 TCEs whose class a label rule fixed outright (radius
+  over 25 Earth radii, period 455 to 465 days) are dropped: 14,348 rows on 9,062 stars (3,600 planet candidates, 8,569
+  false positives, 2,179 non-transiting); `Selection Bias` marker added.
+
+## 2026-12-01, the curator's second marks on the gap datasets (no container built)
+
+The decided issues are resolved in each record's `## Review`; the questions in the notes are answered there with
+measurements and stay open (ALeRCE 5, London 3 and 4, Kepler 1, ELS 3, crash2 3).
+
+- bacteremia_vienna (Andrej, issues 1 B, 4 B): the ID order is taken as time; five windows of 1,457 patients on the ID
+  rank with a 60-row gap (`L-ORDER.windows`), each training on 50.0% to 89.7% of the rows (1,469-row windows would
+  train the oldest on 49.6%); the windows wait on the new horizon block H. The ID stays out of the features.
+- crash2_trauma_early_death (Andrej, issue 5 b): four classes replace the binary target: alive at 28 days (17,048),
+  death from head injury (1,224), from bleeding (1,063), from another cause (789); multiclass, fallback `log_loss`.
+  Issues 2 (C, listed under `L-PLACE.random`) and 4 signed off as built.
+- pump_it_up_tanzania_water_points (Andrej, issue 7 B): 8,778 of the competition's unlabelled test points, matched one
+  to one by name and 0.01-degree cell to the Ministry of Water's July 2015 register, take the register's status:
+  68,117 points (54.3% functional, 7.2% needs repair, 38.5% non functional); the register is a second source.
+- alerce_ztf_light_curve_classes (Andrej, issue 1 A): kept in scope; the scope note gives the sequence-model test
+  (log loss: LightGBM on the 152 features 0.509, GRU 0.795, 1D-CNN 0.907).
+- hsls09_postsecondary_enrollment (Andrej, issue 4 A): race and ethnicity stay as inputs; notes only.
+- itpa_hmode_confinement_db5 (Andrej, issue 7 B): `Q95` dropped from the features (the safety factor comes from the
+  same equilibrium fit as the dropped beta); 56 features, LightGBM RMSE of ln tau 0.546 against 0.539 with it.
+
+## 2026-11-30, the curator's first marks on the thirteen gap datasets (no container built)
+
+The decided issues are resolved in each record's `## Review`; the questions in the notes are answered there and stay
+open.
+
+- els2002_bachelors_attainment (Andrej, issues 1 B, 2 B): the target is a bachelor's within 72 months of college entry
+  (`F3PS2BA` 0 to 72) for entrants of 2003 to 2005: 6,357 students (61.3% Yes), 40 features; whole base-year high
+  schools are held out as in the HSLS sibling (733 schools, `L-FORCED.groups`, `ForcedGroupedFromTemporal`; LightGBM
+  ROC AUC 0.740 random and grouped). Race stays a feature while issue 3 waits on a consistency question.
+- hsls09_postsecondary_enrollment (Andrej, issues 1 B, 3 B): the parent's religion (`P1RELIGGRP`, `P2RELIGGRP`) is
+  dropped, 1,979 features; the split already holds out whole schools. Race and ethnicity get issue 4, tied to the ELS
+  sibling's issue 3.
+- london_passenger_mode_choice (Andrej, horizon B): nine two-month test windows, October-November 2013 to
+  February-March 2015, each training on 52% to 97% of the trips; the short newest period accepted (every March is a
+  fieldwork low).
+- bacteremia_vienna (Andrej, issue 2 B): the fit is approximate (the source does not say which request and culture
+  make a row).
+- alerce_ztf_light_curve_classes (Andrej, issue 2 B): the record takes the `Selection Bias` marker; `log_loss` and
+  the galactic coordinates are kept.
+- tanzania_rural_water_points_2015 (Andrej, issue 1 A): retired as `Duplicate` of `pump_it_up_tanzania_water_points`,
+  folder removed.
+- Signed off as built: the Ofsted horizon, crash2's three undated deaths left out, London's licence note, HSLS's early
+  college starters, bacteremia's owner question not sent.
+
+## 2026-11-27 to 11-29, thirteen gap datasets added with full review panels (no container built)
+
+Datasets for thin areas of v0.2 (physics and astronomy, education and social science, multiclass, clinical), each
+built from its record and reviewed by a full panel; the open questions are in each record's `## Review`.
+`pump_it_up_tanzania_water_points` was built on 2026-11-29 from DrivenData's own copy (its rules forbid
+redistribution, kept as a note), and `tanzania_rural_water_points_2015`, the Ministry of Water's register, was added
+the same day as its open alternative. Left out: `siab_long_term_unemployment` and
+`pecarn_pediatric_head_trauma_citbi` (data only on application or under a data use agreement). Two questions that
+span a pair of datasets are raised in both records of each pair: the two NCES siblings, and which of the two
+water-point releases ships.
+- alerce_ztf_light_curve_classes: the labelled set of the ALeRCE light-curve classifier (Sanchez-Saez et al. 2021,
+  Zenodo 4279623, CC BY 4.0); 123,496 ZTF sources with at least six detections x the paper's 152 features (light
+  curves up to 9 June 2020), multiclass (15 catalogue classes, 24 to 37,901 rows each). Grouped 3-fold by star (the
+  ZTF ids of one star, 1.5 arcseconds apart; `L-FILL.unit`, `RetrospectiveFillIn`); fallback `log_loss`. The
+  catalogue name and id, `ra`, `dec` and the source's unused columns dropped; -999 placeholders and `sgscore1 == 0.5`
+  (not in the Pan-STARRS1 point-source catalogue) set to missing; `task_group_labels_mismatch` accepted (3 two-class
+  groups from separate cross-matches).
+- bacteremia_vienna: the public derivation set (Zenodo, CC BY 4.0, 2023) of the Vienna General Hospital blood-culture
+  cohort (Ratzinger et al. 2014, January 2006 to July 2010); 14,691 patients x 51 features (age, sex, 49 laboratory
+  values), binary bacteremia (8.0% Yes). Random split, `ForcedIIDFromTemporal` (`L-FORCED.random`); `roc_auc`, the
+  paper's. The ID dropped (the gaps between IDs carry the label); 25 impossible values set to missing; the owner's
+  privacy changes measured and noted. Open: windows on the ID order, and the fit.
+- crash2_trauma_early_death: the CRASH-2 trial (274 hospitals, 40 countries, CC BY 3.0 release of 2015); death in
+  hospital within 28 days; 20,124 patients x 12 entry-form features, binary (15.3% died). Random split,
+  `ForcedIIDFromGrouped` and `ForcedIIDFromTemporal` (`L-PLACE.random`: the release withholds the hospital; the tree
+  branch waits for a reviewer); fallback `roc_auc`. Outcome-form columns, trial numbers, entry route and date dropped;
+  80 patients without an outcome form and 3 deaths without a date left out; heart and respiratory rates swapped back
+  in 6 rows; impossible GCS totals missing.
+- els2002_bachelors_attainment: NCES ELS:2002 public-use file (CC0); a bachelor's degree by the 2012 interview for
+  students whose first college was a four-year one; 6,473 students x 40 features known at college entry, binary.
+  Random split, `ForcedIIDFromTemporal` (`L-FORCED.random`; grouping by high school measured 0.756 against 0.758);
+  fallback `roc_auc`. After the panel: the IEP flag dropped, the out-of-state flag read from the 2004 address, notes
+  fixed. Open: the target horizon, the feature scope shared with HSLS:09, race as a feature.
+- hsls09_postsecondary_enrollment: NCES HSLS:09 public-use student file (CC0); whether a 9th-grader of fall 2009,
+  seen at the end of 11th grade, attends any postsecondary school by February 2016; 17,323 students x 1,981
+  features, binary (75.3% Yes; 12 imputed labels dropped). Whole schools held out (934 rebuilt; `L-PLACE.groups`,
+  `UnseenGroup`); fallback `roc_auc`. After the panel: grade 9-11 GPA and credits from the transcripts added; reserve
+  codes read per column (a first version masked half the values of 43 standardised scores).
+- itpa_hmode_confinement_db5: ITPA global H-mode confinement database DB5.2.3 (PPPL, CC BY 4.0); 6,014 ELMy H-mode
+  time slices of 13 conventional tokamaks x 57 engineering parameters, regression on ln of the thermal confinement
+  time. Whole tokamaks held out, 3 folds x 3 repeats (`L-PLACE.groups`, `UnseenGroup`); `rmse`, the source's. After
+  the panel: the measured loss power `PLTH` replaced by the planned `P_loss_planned`; `PHASE` and `HYBRID` dropped
+  (outcomes of the discharge); sentinels of four columns missing. Open: record review issues 1-5.
+- kepler_dr24_tce_vetting: NASA Exoplanet Archive, Kepler Q1-Q17 DR24 threshold-crossing events with the
+  Autovetter's training labels; 15,737 events on 9,865 stars x 91 features, multiclass (3). Grouped 3-fold by star
+  (`L-FILL.unit`, `RetrospectiveFillIn`); fallback `log_loss`. 4,630 unlabelled events dropped; the Autovetter's
+  outputs, `tce_nkoi`, `tce_ioflag`, four stellar provenance codes and empty or copied columns dropped; pipeline
+  placeholders missing; `tce_count_on_star` added. Open: label-rule inputs, unlabelled siblings, `Selection Bias`.
+- london_passenger_mode_choice: London Passenger Mode Choice (Hillel et al. 2018, CC BY 4.0); 81,086 trips of the
+  London Travel Demand Survey, April 2012 to March 2015, x 23 features; the mode (walk, cycle, public transport,
+  drive), multiclass. Temporal, six quarterly windows from October 2013, no gap (`L-ORDER.windows`); `log_loss`, the
+  paper's. Ids dropped (the household id runs in date order). After the panel, notes only: journey-planner values
+  read after June 2014 and co-travellers in the test rows kept on purpose, 1,028 rule-breaking congestion charges.
+- ofsted_school_inspection_outcomes: Ofsted management information (OGL v3.0); "requires improvement or inadequate"
+  after a routine inspection, 40,651 inspections September 2015 to July 2024 x 26 features, binary. Temporal, nine
+  school-term windows 2021/22 to 2023/24, trained on reports published before the term, with a 2-month gap
+  (`L-ORDER.windows`); fallback `roc_auc`. After the panel: the planned kind of inspection left out (the risk
+  assessment chooses it), the 144 exempt-school visits without a grade kept as No, the 2-month gap added.
+- pump_it_up_tanzania_water_points: DrivenData's "Pump it Up" competition (2015) on the Tanzanian national
+  water-point mapping of 2011-2013, from DrivenData's own GitHub copy (md5-identical to the competition's original
+  files); status functional / needs repair / non functional, 59,339 points x 28 features plus the point's name as
+  text. Whole districts held out (125 `lga`, `L-FILL.whole`, `RetrospectiveFillIn`); `accuracy`, the competition's
+  classification rate. Dropped what the mapping visit read (water quantity and quality, the outlet type; the visit
+  date kept as a non-feature), `id`, a constant and a renamed copy; extraction columns kept with a measured note;
+  blank zeros, `population` 1 and organisation placeholders as missing; exact copies dropped.
+- slf_avalanche_danger_level: SLF, EnviDat (Pérez-Guillén et al. 2022, WSL Data Policy); 292,837 station-days of 130
+  IMIS stations, winters 1997/98 to 2019/20, x 68 weather and snowpack features; the bulletin's dry-snow danger
+  level, 4 ordered classes (5 merged into 4 as the source did), multiclass. Temporal, nine one-winter windows
+  2011/12 to 2019/20 (`L-ORDER.windows`); `f1_macro`, the source's. `elevation_th` dropped (issued with the level).
+  After the panel, notes only. Open: the horizon, the previous-day level, a 2200 m cut, the metric, the licence.
+- swan_sf_solar_flare: SWAN-SF (Angryk et al. 2020, CC0); an M- or X-class flare from an active region in the next
+  24 hours, from 12 hours of SHARP magnetic-field statistics and flare history; 309,907 hourly instances, May 2010 to
+  February 2016, x 128 features, binary (1.96% Yes). Temporal, five six-month windows September 2013 to February
+  2016 with a 24-hour gap (`L-ORDER.windows`); fallback `roc_auc`. After the panel, notes only: a protocol line on
+  a region's later test rows, the definitive against the near-real-time series, flare counts per window.
+- tanzania_rural_water_points_2015: the Ministry of Water's rural water-point register of July 2015 (the
+  government portal's datastore dump, pinned in the World Bank's waterdash repository); 81,991 points x 10 features,
+  functional / needs repair / not functional. Random 3 x 3 folds (`L-FORCED.random`, `ForcedIIDFromTemporal`);
+  fallback `log_loss`. The visit's hardware problem, water quantity and quality, the outlet type, points under
+  construction and 192 copies dropped; the point's name (40.5% "KWA <name>") replaced by a stable id. Recommended
+  `Duplicate` of `pump_it_up_tanzania_water_points`: on the same points its inputs lose on every fold.
+
 ## 2026-11-30, later rows that tell a test row's label: the LEAK-9 sweep (issue #164; no container built)
 
 - A new probe, `data-foundry probe later-rows`, reads each temporal dataset's shipped frame with no model: does a

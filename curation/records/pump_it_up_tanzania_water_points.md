@@ -23,6 +23,8 @@ source_links:
 - https://www.drivendata.org/competitions/7/pump-it-up-data-mining-the-water-table/page/25/
 - https://data.waterpointdata.org/
 - https://github.com/drivendataorg/pump-it-up/tree/70c2e78aeecc2bf34983f687aa1163022b6f0c3c/data
+- https://github.com/WorldBank-Transport/waterdash/blob/64c18a1e4331f7fcd94faec1cce470ade464dfd2/app/data/ckan-waterpoints.json
+v2_path: datasets/_dev/tabarena-v0pt2/pump_it_up_tanzania_water_points/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -61,25 +63,51 @@ CC (2026-11-30, Andrej): this release keeps the task; `tanzania_rural_water_poin
 
 **Assessment (AI, 2026-11-30):** a larger dataset from what is public: the competition's unlabelled test set (14,850 points of the same 2011-2013 mapping) matches the July 2015 register by name and 0.01-degree cell for 9,851 points, 8,778 one to one (on the labelled set such matches agree on the label 99.86%); labelled from the register they would add 14.8% (about 68,100 points). Added to training on held-out districts (untuned LightGBM, 3 folds x 3 repeats, scored on the original rows), they lower log loss from 0.965 to 0.943 (9 of 9 folds) and leave accuracy at 0.650 against 0.647. The register's other 40,969 points lack the build and operation columns; its 2015-2016 file has no surviving copy (open.africa links to the dead statistics.go.tz portal); WPdx-Basic's about 28,300 Tanzanian points are NGO mappings of 2005-2010 with another label scheme. Open as issue 7.
 
+CC (2026-12-01, Andrej): issue 7: the competition's unlabelled test points are added, labelled from the Ministry's July 2015 register (option B): "Option B: Add the recovered test points. If log loss improves this is clearly the same data for the same task from the same source. The competition likely also took it from the source we are now using." The register stays retired as a dataset of its own (`No` / `Duplicate` of this one, issue 1); here it is a second source that supplies only the label of the 8,778 added points.
+
+**Assessment (AI, 2026-12-01):** issue 7 B applied. Of the 14,850 test points, 14,393 have coordinates and 8,778 match one register point one to one by upper-cased name and 0.01-degree cell; they take its `STATUS_GROUP`: 54.3% functional, 7.0% functional needs repair, 38.7% non functional (the labelled set 54.3 / 7.3 / 38.4%). None is an exact copy of another row, so the frame grows from 59,339 to 68,117 points (12.9% with a register label; 54.3 / 7.2 / 38.5%), 28 features plus the name, 125 districts. In the register, 176 of the added points are recorded as under construction and 105 share name and cell with a labelled point. On the shipped district folds (untuned LightGBM, 400 trees, 3 folds x 3 repeats, scored on the labelled rows), log loss 0.960 -> 0.943 (better on 9 of 9 folds) and accuracy 0.652 -> 0.652; `dataset check` 0 errors; task probe: LightGBM 0.670 accuracy against 0.542 for the majority class, no flags; leak probe: no single feature above 0.624.
+
+CC (2026-12-01, Andrej): issue 2: the point names in `wpt_name` stay as published, householders' names included (option A, as implemented): "If the government published the names, there is obviously no law that forbids the use."
+
+CC (2026-12-01, Andrej): the declared metric (log_loss) is checked, in place of the competition's classification rate (accuracy) (review issue 5, B: "Option B: log_loss."): the use case ranks points for repair crews by probability, and accuracy almost never predicts "functional needs repair".
+
+CC (2026-12-01, Andrej): issue 6: the licence stays a note in the definition and an item of the release checklist (option A, as implemented).
+
+**Assessment (AI, 2026-12-01):** issue 5 B applied: `Metric.from_context("log_loss")` with the competition's accuracy named as the overruled original. On the 9 shipped district splits (68,117 points, regularised LightGBM) accuracy 0.658 against 0.543 for the majority class, log loss 0.845 against 0.890 for the class priors; "functional needs repair" is predicted for 43 of 204,351 test points (recall 0.002, ROC AUC 0.61). `dataset check` 0 errors (warning: no licence on DrivenData's copy, as before); task probe: LightGBM log loss 0.760 against 0.885 for the dummy, better on 5 of 5 splits, no flags; leak probe: no feature alone above 0.624. Issue 3 answered: the extraction columns gain 0.049 log loss, about half on named pump types (0.027 on those points) and 15% on points whose pump the register records as stolen. Issue 4 answered: the split tree reaches `ForcedGroupedFromTemporal` on whole mapping campaigns, since the stationary-relation test reads not flat (2013: +0.049 log loss, SD 0.011). Both stay open.
+
+CC (2026-12-01, Andrej): issue 3: the three extraction columns stay with the kept-on-purpose note (option a, as implemented): "Reply (a): Keep with the note".
+
+**Assessment (AI, 2026-12-01):** issue 3 a applied. The kept-on-purpose bullet now gives the gain's split: 0.049 log loss in all, 0.027 on named pump types and 0.234 on `other` points; 73.3% of stolen pumps are `other`, and the stolen points carry 15% of the gain (about 0.008-0.012). No feature changes; `dataset check` rerun after the text change.
+
+CC (2026-12-09, Andrej): the declared split (grouped on `campaign`, the four mapping campaigns of the visit date: 2011 Feb-May, 2011 Jun-Dec, 2012, 2013; 3 folds x 3 repeats) is checked, with the time basis `ForcedGroupedFromTemporal`, the leaf L-FORCED.periods (review issue 4, option c: "Reply (c): Whole campaigns, ForcedGroupedFromTemporal (the leaf)"): the use case reads forward, forward campaign windows would train on 31% to 59% of the points, and the stationary-relation test reads not flat (2012: +0.050 log loss from the earlier campaigns against as many points of the other campaigns, SD 0.006), so whole campaigns are held out; whole districts with `RetrospectiveFillIn` before. The warnings of four uneven groups (`groups_test_groups_few`, `groups_largest_share_high`: 2013 holds 41.0%) are accepted with that reason.
+
+**Assessment (AI, 2026-12-09):** issue 4 c applied. `dataset check` 0 errors, 1 warning (no licence on DrivenData's copy, as before; the two group warnings accepted): 68,117 rows, 29 features plus the name (`lga` is an input now that it is no group; `campaign` is the group key, no input), 9 splits over 5 distinct training sides (2011 Feb-May is tested alone in every repeat), test folds of 7,385 to 39,847 points training on 41.5% to 89.2%. Regularised LightGBM log loss 0.846 (0.766 to 0.949) against 0.889 for the class priors, better on 8 of 9 folds; the fold holding out 2011 Jun-Dec and 2013 (41.5% training) scores 0.949 against 0.922; accuracy 0.641 against 0.540. Task probe: random forest 0.782 against 0.883 for the dummy, better on 5 of 5 splits, linear 0.882, no flags; group probe: ROC AUC 0.863 on random folds against 0.705 across campaigns.
+
+CC (2026-12-12, Andrej): verdict ship ("pump it up can be shipped"); every review issue is resolved, the definition stays as built (three-class water-point status scored by log loss, 68,117 points, 30 features, the four mapping campaigns as groups, 3 folds x 3 repeats). The licence stays an item of the release checklist (issue 6, A).
+
 ## Review
 
 **Outcome:** added. DrivenData's "Pump it Up" competition (2015) on the Tanzanian national water-point mapping of
-2011-2013: is a rural water point functional, functional but in need of repair, or non functional; 59,339 points x 28
-features plus the point's name as text, whole districts held out (125 `lga`, 3 folds x 3 repeats), `accuracy`, the
-competition's classification rate. Built from DrivenData's own GitHub copy, byte-identical to the competition's
-original files, on your call of 2026-11-29. The review panel recommends shipping after changes, and they are made:
-validity: what the mapping visit read is out (the water's quantity and quality, the outlet type, the visit date),
-the extraction columns stay with a measured note, and the district split is ours with the framing stated; value:
-untuned LightGBM reaches 0.657 accuracy against 0.543 for the majority class; quality: placeholders and blank
-zeros set to missing. Decided 2026-11-30: this release ships and the July 2015 register is its `Duplicate` (issue
-1). Open: the householders' names in `wpt_name` (2), the extraction columns (3), the split framing (4), the metric
-(5), the licence note (6) and whether to add the competition's test points labelled from the register (7). Weighed:
-a large real register with a named maintenance use (+) against an approximate fit (features and status from one
-visit) and a sibling release of the same register (-).
+2011-2013: is a rural water point functional, functional but in need of repair, or non functional; 68,117 points x 29
+features plus the point's name as text (the competition's 59,339 labelled points and 8,778 of its unlabelled test
+points, labelled from the Ministry's July 2015 register), whole mapping campaigns held out (four, by the visit date, 3 folds x 3 repeats, `ForcedGroupedFromTemporal`),
+`log_loss` in place of the competition's classification rate. Built from DrivenData's own GitHub copy, byte-identical to the
+competition's original files, on your call of 2026-11-29. The review panel recommends shipping after changes, and
+they are made: validity: what the mapping visit read is out (the water's quantity and quality, the outlet type, the
+visit date), the extraction columns stay with a measured note, and whole campaigns are held out, the split tree's leaf for a relation measured not flat; value: random forest
+reaches log loss 0.782 against 0.883 for the dummy (regularised LightGBM 0.846 against 0.889 for the class priors,
+better on 8 of 9 folds); quality: placeholders and
+blank zeros set to missing. Decided: this release ships and the July 2015 register is its `Duplicate` (issue 1,
+2026-11-30); the register's labels add the matched test points (issue 7), the names stay as published (2), the
+metric is log loss (5), the licence stays a note (6) and the extraction columns stay with a measured note (3) (all
+2026-12-01); whole campaigns with `ForcedGroupedFromTemporal` (4, 2026-12-09). Nothing open.
+Weighed: a large real register with a named maintenance use (+) against an approximate fit (features and status from
+one visit) and 13% of labels read from another release (-).
 
-**Main points:** Keep, replace or drop the householders' names (2); keep the extraction columns with the note (3);
-confirm the district split (4); accuracy or log loss (5); the licence stays a note (6); keep the labelled set or add
-8,778 test points labelled from the register (7). Settled: this release ships, the register is its `Duplicate` (1).
+**Main points:** Nothing open. Settled: this release ships, the register is its `Duplicate` (1), the names stay as
+published (2), the extraction columns stay with the note (3), whole mapping campaigns with `ForcedGroupedFromTemporal`
+(4, c), log loss (5), the licence note (6), and 8,778 of the competition's test points added (7).
+Verdict ship (2026-12-12).
 
 **Record judgment:** valid. A government register with a three-class status and a maintenance use the competition
 names; real data, tied to the source by md5. The fit is approximate: every feature was recorded at the visit that
@@ -199,6 +227,9 @@ visit's own readings are dropped.
      register; it is a join of two releases that no source published, and it gains little. Whether to build it is
      a new decision, issue 7.
 
+   * Decided 2026-12-01 (issue 7, B): the 8,778 test points are added with the register's label; the register stays
+     retired as a dataset and is a second source of this one.
+
 2. **Keep the householders' names in the water-point names, replace them with a stable id, or drop the name column?**
 
    * **Problem:**
@@ -249,6 +280,14 @@ visit's own readings are dropped.
    [^clean4]: **CLEAN-4** (Must): hide the names behind a stable id when they are personal, never behind a random one.
    [^sel1]: **SEL-1** (Must): a task with ethical concerns is out.
 
+   **Andrej (2026-12-01, ok):** If the government published the names, there is obviously no law that forbids the use.
+
+   **Resolved (2026-12-01, Andrej):** A, as implemented: `wpt_name` ships as published, householders' names included;
+   `dataset.py` is unchanged; the CC line is in the comments. This departs from the rule on personal names, which asks
+   for a stable id when names are personal[^clean4]; the fact named for the departure is that the Ministry and
+   DrivenData published the names with the points. If it stands, the rule's Cases table needs the departure as an
+   exception.
+
 3. **Keep the three extraction columns, whose `other` level is partly the visit's view of the pump?**
 
    * **Problem:**
@@ -297,6 +336,69 @@ visit's own readings are dropped.
      fields that remove every such group; a field graded on its own stays". **LEAK-10** (Must): missingness or a fill
      that encodes the outcome is out.
 
+   **Andrej (2026-12-01, discuss):** How can we assess whether this is actually a leak or the gain of 0.038 is
+   reasonable from these features for this task? What do you think?
+
+   **Answer (AI, 2026-12-01):**
+   * Asked: is what the three extraction columns add a leak (the visit writing `other` because it found the pump
+     gone) or signal a planner holds (the pump type installed)?
+   * Before the visit, the register holds the installed pump type, a fixed fact of construction. A leak needs the
+     `other` level to be written at the visit when there is nothing left to name. So three tests, all on the current
+     68,117 points:
+     - what `other` records, against the July 2015 register's hardware field;
+     - where the gain sits, on points with a named pump against `other` points;
+     - the gain within strata of what the register found, so the stolen-pump channel is isolated.
+   * What `other` records (labelled and added points matched one to one to the register with the same status):
+
+     | Register's hardware problem | Points | Extraction `other` | Non functional, pump named | Non functional, `other` |
+     |---|---|---|---|---|
+     | none | 25,753 | 4.2% | 9.9% | 38.8% |
+     | pump or engine stolen | 1,776 | 73.3% | 96.2% | 94.0% |
+     | another problem (broken, under construction, ...) | 15,735 | 14.1% | 76.1% | 93.3% |
+
+     Most stolen pumps are written `other`, so the channel exists. But `other` is also 38.8% non functional where the
+     register found no hardware problem, against 9.9% for named pumps.
+   * Where the gain sits: log loss without the three columns minus with them, on the 9 shipped district splits
+     (regularised LightGBM, 500 trees; lower log loss is better):
+
+     | Test points | Per split | Without the 3 columns | Shipped | Gain (SD) | Splits better | Share of the total gain |
+     |---|---|---|---|---|---|---|
+     | all | 22,706 | 0.895 | 0.845 | 0.049 (0.006) | 9 of 9 | 100% |
+     | pump type named | 20,239 | 0.909 | 0.882 | 0.027 (0.010) | 9 of 9 | 49% |
+     | pump type `other` | 2,466 | 0.773 | 0.539 | 0.234 (0.078) | 9 of 9 | 51% |
+     | register: no hardware problem | 8,592 | 0.688 | 0.641 | 0.047 (0.035) | 8 of 9 | 36% |
+     | register: pump or engine stolen | 592 | 0.712 | 0.422 | 0.290 (0.158) | 9 of 9 | 15% |
+     | register: another problem | 5,247 | 1.245 | 1.225 | 0.021 (0.045) | 5 of 9 | 10% |
+
+     The rest (39%) falls on points without a one-to-one register match. One `other` flag alone recovers 0.040 of
+     the 0.049. Masking `other` as missing blocks nothing: the missing pattern is the level again (gain 0.052).
+     Accuracy moves from 0.611 to 0.658; the 0.038 of the review was measured before the added points.
+   * Found:
+     - About half the gain comes from the named pump types (gravity 30% non functional, mono 58%, Nira 26%), which
+       a planner holds. That is real signal.
+     - The stolen-pump channel is real but small. Points the register records as stolen are 2.6% of the test
+       points and carry 15% of the gain (0.008 log loss); scaled to the unmatched points, about 0.012.
+     - Where the register found no hardware problem, the columns still gain 0.047 on 8 of 9 splits, so `other` is
+       more than a record of removed hardware.
+   * My view: mostly signal, with a bounded leak of about a quarter of the gain at most. No pre-visit test can
+     remove it without losing the named types, because `other` is one shared level.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Keep with the note (implemented) | the three columns stay; the kept-on-purpose bullet gets these numbers | keeps the named pump types (half the gain, known before a visit); the leak is measured and bounded | about 0.008-0.012 of the 0.049 is the visit's finding |
+     | b | Drop all three | 25 features plus the name; log loss 0.895 | no visit reading of the pump left | loses the pump type, about 0.037 of real signal |
+
+   * **Recommendation:** a, with the bullet rewritten to give the stolen-pump share. **Decision:** a or b?
+
+   **Andrej (2026-12-01, ok):** Reply (a): Keep with the note
+
+   **Resolved (2026-12-01, Andrej):** a, as implemented: `extraction_type`, `extraction_type_group` and
+   `extraction_type_class` stay as features. The kept-on-purpose bullet in `curation_comments` now gives this
+   answer's numbers: 0.049 log loss in all, half on named pump types; 73.3% of stolen pumps are `other`, and those
+   points carry 15% of the gain. No feature changes, so the counts are as before (68,117 points, 28 features plus the
+   name); the CC line is in the comments.
+
 4. **Hold out whole districts, though the competition scored random points?**
 
    * **Problem:**
@@ -335,6 +437,138 @@ visit's own readings are dropped.
 
    [^split5]: **SPLIT-5** (Must): the split a paper or a dataset page prescribes is a claim to check against the task
      design, not a fact. Source task first: economic_well_being issue 3 (Andrej, 2026-11-24).
+
+   **Andrej (2026-12-01, discuss):** Does RetrospectiveFillIn really match for this use case with the available data
+   or is it actually ForcedGroupedFromTemporal?
+
+   **Answer (AI, 2026-12-01):** The split tree reaches `ForcedGroupedFromTemporal` on whole mapping campaigns, not
+   `RetrospectiveFillIn`; which split ships?
+   * **Problem:**
+     - The mapping checked every district in 2011-2013, so no unchecked district lies inside what it covered; a
+       planner meets the register's points later, and the competition's use ("which waterpoints will fail") looks
+       forward.
+     - Filling in needs a backward need[^s32], and the campaigns' later status is not flat across the mapping.
+     - The tree has no leaf for districts under a forward use case: it holds out whole periods.
+   * **Background:** the walk from the record's collection type, Survey[^tree]:
+     - [SUR.meets]: the surveyed points at a later time, so the Order step. Read as "districts not yet mapped", their
+       labels arrive later ([FILL.later] yes), which also leads to the Order step.
+     - [ORDER.order]: yes, the visit date (`date_recorded`).
+     - [ORDER.windows]: no. On the four campaigns, only 2013 keeps half the rows for training.
+     - [ORDER.exception]: training down to 30% would give three windows; only you can allow it, so the walk answers no.
+     - [FORCED.test]: not flat (table below).
+     - [FORCED.periods]: yes. There are four campaigns (six groupings into 3 folds); a point has one row, and 96% of
+       a district's points fall in one campaign. The leaf is L-FORCED.periods.
+
+     | Campaign | Points | Main regions | Training share before it |
+     |---|---|---|---|
+     | 2011 Feb-May (and 37 rows of 2002-2004) | 20,885 | Iringa, Morogoro, Pwani, Tanga, Mbeya, Dodoma | |
+     | 2011 Jun-Dec | 11,940 | Kagera, Mwanza, Mbeya, Rukwa | 31% |
+     | 2012 | 7,385 | Shinyanga, Tabora, Mara | 48% |
+     | 2013 | 27,907 | Kilimanjaro, Arusha, Kigoma, Ruvuma, Singida and 5 more | 59% |
+
+   * **Experiments:** the stationary-relation test, run on the campaigns with whole districts drawn as the test half
+     (regularised LightGBM, 5 seeds, log loss; no foundation model run):
+
+     | Campaign | Trained on earlier campaigns | Trained on the campaign's own other districts | Class priors | Gap (SD) | Reading |
+     |---|---|---|---|---|---|
+     | 2013 | 0.918 | 0.869 | 0.902 | +0.049 (0.011) | not flat |
+     | 2012 | 0.882 | 0.879 | 0.884 | +0.003 (0.012) | inconclusive |
+     | 2011 Jun-Dec | 0.965 | 0.925 | 0.909 | +0.040 (0.028) | inconclusive |
+
+     The same model under each split (log loss, lower is better; accuracy):
+
+     | Split | Test points, mean | Log loss | Class priors | Accuracy |
+     |---|---|---|---|---|
+     | whole districts, 3 x 3 (implemented) | 22,706 | 0.844 | 0.890 | 0.658 |
+     | whole campaigns, one held out at a time | 17,029 | 0.823 | 0.891 | 0.643 |
+     | each campaign on the earlier ones | 15,744 | 0.895 | 0.910 | 0.649 |
+     | random points, 3 x 3 | 22,706 | 0.587 | 0.889 | 0.752 |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Whole districts, `RetrospectiveFillIn` (implemented) | the split and time basis as they are | no neighbour lookup; 125 groups, steady folds | claims a backward need the use case lacks; departs from the tree's leaf |
+     | b | Whole districts, time basis `ForcedGroupedFromTemporal` | the same folds, the forced tag and the reading in the time basis | honest tag; steady folds | districts are no period, so it still departs from the leaf |
+     | c | Whole campaigns, `ForcedGroupedFromTemporal` (the leaf) | grouped on four campaigns of the visit date, 3 folds over the six groupings | the tree's leaf; tests a change between campaigns, which the test shows matters | four uneven groups (7,385 to 27,907 points); a campaign is also a set of regions; trains on later campaigns too |
+     | d | Campaign windows, with your exception | windows 2011 Jun-Dec, 2012, 2013 on the earlier campaigns | forward, as the use case | needs training down to 31%; three test windows only |
+
+   * **Recommendation:** c, the leaf the walk reaches; b if you want to keep the district folds but drop a time basis
+     the data does not support. **Decision:** a, b, c or d?
+
+   [^s32]: **SPLIT-32** (Should): `RetrospectiveFillIn` needs a backward need; a one-moment release whose use case
+     looks forward is forced (SPLIT-8), and whole periods held out are the only remedy where the relation is measured
+     not flat.
+   [^tree]: **SPLIT-36** (Should): a definition's split is decided by walking the split tree from the record's
+     collection type; a departure from the leaf goes to a reviewer.
+
+   **Andrej (2026-12-01, discuss):** Please measure the effect of a temporal campaign window split vs. grouped by
+   campaign to measure if the relation might be stationary to additionally justify the ForcedGroupedFromTemporal
+
+   **Answer (AI, 2026-12-01):** Campaign windows against whole campaigns at the same training size read not flat, so
+   `ForcedGroupedFromTemporal` on campaigns stands; which split ships?
+   * **Problem:**
+     - Does a campaign's status follow from the earlier campaigns as well as from other campaigns of the same size?
+       If so, the relation is flat and later data adds nothing beyond its size.
+     - For 2012, the earlier campaigns score 0.050 log loss worse than as many points from all other campaigns (SD
+       0.006 over 5 seeds), far above the test's floor of 0.001: not flat.
+     - 2011 Jun-Dec cannot be read: there the size-matched model scores worse than the class priors. 2013 cannot be
+       read either: it has no later campaign, so both trainings are the same rows.
+   * **Experiments:** each campaign's own points are the test rows in every variant (regularised LightGBM, 500 trees,
+     5 seeds, each seed redraws the size-matched sample; log loss with its SD, lower is better). The district split
+     is scored out of fold on the same points, 3 repeats:
+
+     | Campaign (test points) | Earlier campaigns, the window | Other campaigns, the window's size | All other campaigns | Districts (implemented) | Class priors |
+     |---|---|---|---|---|---|
+     | 2011 Feb-May (20,885) | | | 0.775 (0.001), 47,232 | 0.799 (0.006) | 0.850 |
+     | 2011 Jun-Dec (11,940) | 0.977 (0.009), 20,885 | 0.954 (0.024) | 0.869 (0.003), 56,177 | 0.866 (0.011) | 0.911 |
+     | 2012 (7,385) | 0.828 (0.003), 32,825 | 0.778 (0.003) | 0.766 (0.002), 60,732 | 0.811 (0.013) | 0.884 |
+     | 2013 (27,907) | 0.886 (0.005), 40,210 | 0.887 (0.006) | 0.886 (0.005), 40,210 | 0.892 (0.016) | 0.920 |
+
+     The window's training rows follow its log loss; the district split trains on about 45,400.
+
+     | Campaign | Window minus size-matched others (SD) | Floor | Reading |
+     |---|---|---|---|
+     | 2011 Jun-Dec | +0.023 (0.028) | none: the size-matched model loses to the priors | inconclusive |
+     | 2012 | +0.050 (0.006) | 0.001 | not flat |
+     | 2013 | -0.001 (0.003) | | not testable (no later campaign) |
+
+     For 2011 Jun-Dec, as many later points (20,885 from 2012-2013) instead of the earlier ones give 0.911 (0.015)
+     against 0.977: later campaigns help more than earlier ones. The first test (whole districts drawn within the campaign) read 2013
+     not flat at +0.049 (0.011).
+   * **Effect on the split:**
+     - A flat relation would have allowed `StationaryRelation`, which keeps whole districts. Neither test reads flat,
+       so the walk stays at the not-flat branch.
+     - That branch's leaf is L-FORCED.periods: whole campaigns held out, `ForcedGroupedFromTemporal`, as in the first
+       answer. The groups leaf (L-FORCED.groups) is only for a flat or inconclusive reading.
+     - Held out whole, a campaign scores 0.775-0.886, close to the district split (0.799-0.892) on the same points.
+       Both are much harder than forward windows on 2011 Jun-Dec and 2012, which lose to the priors or come close.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Whole districts, `RetrospectiveFillIn` (implemented until 2026-12-09) | the split and time basis as they are | no neighbour lookup; 125 groups, steady folds | claims a backward need; not flat, so no stationary time basis fits either |
+     | b | Whole districts, time basis `ForcedGroupedFromTemporal` | the same folds with the forced tag and this reading | honest tag; steady folds | districts are no period: departs from the leaf |
+     | c | Whole campaigns, `ForcedGroupedFromTemporal` (the leaf) (implemented) | grouped on the four campaigns, 3 folds over the six groupings | the tree's leaf for a relation measured not flat | four uneven groups (7,385 to 27,907 points); trains on later campaigns too |
+     | d | Campaign windows, with your exception | 2011 Jun-Dec, 2012 and 2013 on the earlier campaigns | forward, as the use case | training down to 31%; forward models lose to the priors on 2011 Jun-Dec |
+
+   * **Recommendation:** c: the measurement rules out a stationary relation, and whole periods are the tree's remedy
+     for that. **Decision:** a, b, c or d?
+
+   **Andrej (2026-12-09, change):** Reply (c): Whole campaigns, ForcedGroupedFromTemporal (the leaf)
+
+   **Resolved (2026-12-09, Andrej):** c: grouped on `campaign`, the four mapping campaigns of the visit date (2011
+   Feb-May with the 37 points of 2002-2004, 2011 Jun-Dec, 2012, 2013), built in `_clean` as the group key only; 3
+   folds x 3 repeats; time basis `ForcedGroupedFromTemporal` with the not-flat reading, `split_leaf`
+   L-FORCED.periods. `lga` is an input now that it is no group (29 features plus the name). `dataset check`: 0
+   errors, 1 warning (no licence on DrivenData's copy, as before); `groups_test_groups_few` and
+   `groups_largest_share_high` (2013 holds 41.0%) accepted with the reason that the four campaigns are the periods
+   the date gives. 9 folds over 5 distinct training sides (2011 Feb-May tested alone in every repeat), 7,385 to
+   39,847 test points, training on 41.5% to 89.2%. Regularised LightGBM log loss 0.846 (0.766 to 0.949) against
+   0.889 for the class priors, better on 8 of 9 folds; on the fold that holds out 2011 Jun-Dec and 2013 (41.5%
+   training) it scores 0.949 against the priors' 0.922. Task probe: random forest 0.782 against 0.883 for the dummy
+   (5 of 5 splits), linear 0.882, no flags. `fit_reason`, `splits_comment`, `task_summary` and the record's CC line
+   ("the declared split (...) is checked") updated; figures of the district folds are dated as before 2026-12-09.
 
 5. **Score with the competition's accuracy or with log loss?**
 
@@ -377,6 +611,25 @@ visit's own readings are dropped.
      it is biased or wrong for the use case; the weight of a competition's choice follows its standing.
    [^met8]: **MET-8** (Should): for the same goal, prefer the probabilities.
 
+   **Andrej (2026-12-01, change):** Option B: log_loss.
+
+   **Resolved (2026-12-01, Andrej):** B: the metric is `log_loss`, declared from the task's context with the
+   competition's accuracy named as the overruled original (`Metric.from_context`); the reason and the curation
+   bullet give the measurement on the current data; no use-case rewording was needed.
+   * On the 9 shipped district splits (68,117 points, regularised LightGBM):
+
+     | Measure | LightGBM | Class priors / majority class |
+     |---|---|---|
+     | log loss | 0.845 | 0.890 |
+     | accuracy | 0.658 | 0.543 |
+     | "needs repair" predicted (of 204,351 test points) | 43 | |
+     | recall of "needs repair" | 0.002 | |
+     | ROC AUC of "needs repair" against the rest | 0.61 | |
+
+   * Checks: `dataset check` 0 errors (warning: no licence on DrivenData's copy, as before); task probe on log loss:
+     LightGBM 0.760 against 0.885 for the dummy, better on 5 of 5 splits, no flags; leak probe: no feature alone
+     above 0.624 (`extraction_type`), all features 0.704, no exact feature copies across the folds.
+
 6. **Keep the licence as a note, as the rules ask?**
 
    * **Problem:**
@@ -403,6 +656,11 @@ visit's own readings are dropped.
 
    [^ev4b]: **EV-4** (Must): "a no-redistribution rule is a one-line note in the record ..., never the reason for a
      `No`"; terms that bear on shipping are items of the release checklist.
+
+   **Andrej (2026-12-01, ok):** As implemented (A).
+
+   **Resolved (2026-12-01, Andrej):** A, as implemented: the `license` text states DrivenData's terms and the release
+   checklist checks them; `dataset.py` is unchanged; the CC line is in the comments.
 
 7. **Add the competition's unlabelled test points, labelled from the July 2015 register?**
 
@@ -445,6 +703,45 @@ visit's own readings are dropped.
 
    [^prov6c]: **PROV-6** (Must): different versions or cuts of one underlying dataset are duplicates when neither adds
      a distinct task; under B the retired register would supply only the label of the added rows.
+
+   **Andrej (2026-12-01, change):** Option B: Add the recovered test points.
+
+   If log loss improves this is clearly the same data for the same task from the same source. The competition likely
+   also took it from the source we are now using.
+
+   **Resolved (2026-12-01, Andrej):** B: the competition's test points that match the register one to one are added
+   with the register's status.
+   * `dataset.py`: a second `Source` (role `part`), the register's datastore dump at the pinned waterdash commit
+     (64c18a1e) under the portal's terms; `test_values.csv` joins the DrivenData copy's files. `_load_raw` reads
+     `test_values.csv`, keeps the points with coordinates (14,393 of 14,850), matches them by upper-cased `wpt_name`
+     and 0.01-degree cell where the key occurs once on each side (8,778 points), takes the register's
+     `STATUS_GROUP` lower-cased and appends them after the labelled rows; `_clean` is unchanged (none of the 8,778
+     is an exact copy). A curation bullet gives the counts and your reason; every count in `task_summary`,
+     `curation_comments` and the decision texts is redone on the 68,178 raw rows.
+   * Data: 68,117 points (59,339 labelled + 8,778 added, 12.9% with a register label), 28 features plus the name,
+     125 districts; classes 54.3% functional, 7.2% functional needs repair, 38.5% non functional (added points 54.3 /
+     7.0 / 38.7%). 176 of the added points are under construction in the register and 105 share name and cell with
+     a labelled point; both stay as matched.
+   * The issue's experiment on the shipped district folds (untuned LightGBM, 400 trees, `wpt_name` left out, 3 folds
+     x 3 repeats):
+
+     | Training rows | Scored rows | Accuracy (SD) | Log loss (SD) |
+     |---|---|---|---|
+     | labelled only | labelled test rows | 0.652 (0.014) | 0.960 (0.113) |
+     | plus the 8,778 added | labelled test rows | 0.652 (0.016) | 0.943 (0.106) |
+     | labelled only | all test rows | 0.652 (0.013) | 0.958 (0.108) |
+     | plus the 8,778 added | all test rows | 0.653 (0.014) | 0.941 (0.102) |
+     | class priors | labelled test rows | 0.543 | 0.891 |
+
+     Log loss improves on 9 of 9 folds, accuracy on 6 of 9; this untuned model's log loss stays above the priors'
+     (it overfits), while the task probe's LightGBM reaches 0.760.
+   * Checks: `dataset check` 0 errors (warnings: no licence on DrivenData's copy, as before); task probe: best family
+     0.670 accuracy against 0.542 for the majority class on 5 of 9 splits, no flags; leak probe: no feature alone
+     above 0.624 (`extraction_type`), all features 0.704, no exact feature copies across the folds; the depth-6 tree
+     (leaves of at least 300) tops out at 85.6% non functional, the extraction columns carry 0.041 accuracy (0.653
+     against 0.612).
+   * The register stays retired as a dataset of its own (issue 1); it is a source of labels here, and the
+     record's comments say so.
 
 **Review panel:** ship after changes (mediator), once issue 1 names this release canonical. Claim
 audit: about 30 claims, all data claims hold to the digit; uniqueness refuted (the sibling release), the water-quality

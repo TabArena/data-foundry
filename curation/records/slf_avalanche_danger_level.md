@@ -4,8 +4,9 @@ name: Weather, snowpack and danger ratings data for automated avalanche danger l
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
-suggestion: TBD -> Yes
-priority: 3
+suggestion: 'No'
+decision_markers:
+- Time-series (Forecasting)
 tags:
 - AI-Filled (Verify)
 - Panel Data
@@ -53,22 +54,43 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-11-27):** review panel (full): ship after changes (text fixes made: the COSMO-1 and D_tidy wordings, the weak-layer missing step, the row make-up as a leak kept on purpose, the persistence numbers, the `datum` hint, the sentinels); disputed: USE-3/LEAK-10 (perfect prognosis or a one-day shift), LEAK-10 (a station cut at 2200 m against the row make-up), TP-10/USE-10 (add the previous level, record an exception or retire), MET-5/MET-6/MET-8 (`f1_macro` or `log_loss`); for the curator: issues H, 1-5. Priority 3: gap +, use case 0, source +, shape +, risk - (use case: the fit is approximate, not direct; risk: open Must issues on scope, timing and the row make-up, and an unverified licence).
 
+CC (2026-12-09, Andrej): the declared horizon (one winter, no gap, nine windows starting 2011-09-01 to 2019-09-01) is checked, as implemented (A): one winter is the source's unit of use, a model refit between winters when no bulletin is issued, and the summer without rows is wider than any planning lead; the oldest window trains on 52.3% of the rows.
+
+**Assessment (AI, 2026-12-09):** issue 1 (timing) measured on the nine shipped windows, LightGBM tuned per window for macro-F1 (2 configurations with balanced class weights, early stopping on the last training winter), all test rows: shipped inputs 0.630; every weather and snowpack input taken from the station's row of the day before (all but the last hour known at the 17:00 issue) 0.560, behind in 9 of 9 windows; only the snow profile moved 0.630, only the weather moved 0.603; issue-time inputs with yesterday's level 0.662, and on the 92% of test rows with a previous day 0.705 against persistence 0.704 (ahead in 6 of 9 windows). The source publishes only daily aggregates ending 18:00 and no forecast-mode (COSMO-1) features; SLF's 30-minute IMIS files hold the sensor columns only.
+
+CC (2026-12-09, Andrej): issue 1, C, "Reply (C): Issue-time inputs": every weather and snowpack input is taken from the station's row of the day before (the window 18:00 D-1 to 18:00 D, the profile at 12:00 D), so it exists at the 17:00 issue but the last hour of the weather window; missing where the station has no row that day (7.2% of rows).
+
+CC (2026-12-09, Andrej): issue 3, as implemented (B): yesterday's level is not a feature; the task is kept without it, as the source built it.
+
+CC (2026-12-09, Andrej): the declared metric (f1_macro) is checked, as implemented (A): the source's tuning and selection criterion, and the bulletin publishes one level (issue 4).
+
+CC (2026-12-09, Andrej): issue 5, as implemented (A): shipped under the WSL Data Policy as stated, with a one-line note that its text could not be read.
+
+**Assessment (AI, 2026-12-09):** issue-time inputs applied and measured (dataset check: 292,837 rows, 68 features, 9 windows, 0 errors); 21,146 rows (7.2%, 4.4-10.1% of a test window) have no previous-day row and carry the 65 columns missing. LightGBM tuned per window for macro-F1 (2 configurations, balanced class weights, early stopping on the last training winter), `datum` as day of season: 0.562 on all test rows (0.630 with the inputs of the 24 hours after the issue); on the 92% of test rows with a previous day 0.589 against persistence 0.704, behind in 9 of 9 windows (-0.115 +- 0.013), and 0.707 with yesterday's level (+0.003 +- 0.010, 6 of 9). Change-day accuracy 0.465 (0.173 with the level). Row make-up (issue 2): the date's make-up read from the other rows of the date +0.053 +- 0.008 (9 of 9); masking the previous-day gap a row carries -0.002 +- 0.002. Task probe: dummy 0.134, best single feature 0.399, best family (linear) 0.523; leak probe: all features ROC AUC 0.862, missing indicators at most 0.523; dtype probe: 0 of 67 columns flagged.
+
+CC (2026-12-12, Andrej): issue 2, B, "Reply (B): Keep all rows; the protocol line instead of the leak note": the date's station make-up (+0.053 macro-F1) is counted from the other test rows and is out of the protocol, not a leak kept on purpose; no definition carries it after issue 6.
+
+CC (2026-12-12, Andrej): `No` / `Time-series (Forecasting)` (review issue 6, C: "Option C: Retire."; TP-10). On issue-time inputs every model loses to a copy of each station's level of the day before in 9 of 9 windows (macro-F1 0.589 against 0.704), and adding that level only ties it (+0.003 ± 0.010); crms_phragmites_cover was retired on a smaller gap. The definition leaves the working copy for `datasets/_maintenance/_out_of_scope/_time_series_forecasting/slf_avalanche_danger_level/`.
+
+**Assessment (AI, 2026-12-12):** retired on the curator's mark: `suggestion` `No`, marker `Time-series (Forecasting)`, `v2_path` cleared (it names only the v0.2 working copy), the definition moved unchanged to `datasets/_maintenance/_out_of_scope/_time_series_forecasting/slf_avalanche_danger_level/`, where no build or collection reads it. The evidence is issue 6's persistence test (LightGBM tuned per window, the nine shipped windows, the 92% of test rows with a previous day).
+
 ## Review
 
 **Outcome:** added. Recommended: ship after changes (review panel). SLF's station-day table of the Swiss avalanche bulletin (D_forecast of EnviDat 10.16904/envidat.330,
 Pérez-Guillén et al. 2022): 292,837 station-days at 130 IMIS stations, winters 1997/98-2019/20, the bulletin's dry-snow
-danger level in four ordered classes (5 merged into 4 as the source did), 68 measured weather and SNOWPACK snowpack
-features, nine one-winter windows 2011/12-2019/20, `f1_macro` (the source's tuning criterion). Validity: the label is the published level, the decision itself; the split holds (every cutoff
-falls in the empty summer); the timing holds only if you accept the measured weather as a stand-in for the forecast
-(issue 1); the row make-up leaks the bulletin's elevation band (+0.060 macro-F1), which a station cut at 2200 m removes
-on top of the weather, with a weak residual without it (issue 2). Value: on the shipped features each station's previous-day level beats a tuned LightGBM in 9 of 9 windows,
-and with that level added the model wins in 9 of 9 (issue 3). Not trivial: dummy 0.134, best single feature 0.434,
-tuned model 0.631. The licence could not be read (issue 5).
+danger level in four ordered classes (5 merged into 4 as the source did), 65 weather and SNOWPACK snowpack features
+taken from the station's row of the day before so that they exist at the 17:00 issue (issue 1 C, 2026-12-09), nine
+one-winter windows 2011/12-2019/20 (signed off 2026-12-09), `f1_macro` (the source's tuning criterion, checked
+2026-12-09). Yesterday's level stays out (issue 3 B) and the licence ships as stated (issue 5 A). Validity: the label
+is the published level, the decision itself; the split holds (every cutoff falls in the empty summer); the date's
+station make-up gains +0.053 macro-F1 only when read from the other test rows of the date, which the protocol forbids
+(issue 2, open). Value: on issue-time inputs a tuned LightGBM scores 0.589 against 0.704 for each station's level of the
+day before, behind in 9 of 9 windows, and with that level it would only tie (issue 6, open). Not trivial: dummy
+0.134, best single feature 0.399, tuned model 0.562.
 
-**Main points:** Sign off the one-winter windows (H); accept the measured weather as perfect prognosis or shift the
-inputs a day (issue 1); cut the stations below 2200 m (issue 2); add yesterday's level as a feature, or record an
-exception, or retire (issue 3); keep `f1_macro` or take `log_loss` (issue 4); ask SLF about the licence before a build
-(issue 5).
+**Main points:** Inputs, windows, metric and licence are decided. Replace the row make-up's leak note with the
+protocol line or cut the stations below 2200 m (issue 2); ship though the model loses to yesterday's level, score
+against persistence, or retire (issue 6).
 
 **Horizon:**
 
@@ -122,6 +144,12 @@ Then `dataset check`, the windows table, and rewrite `splits_comment` and `task_
   predicts, the refit cadence); choose the test windows to match it and write the reasoning down.
 [^h-split15]: **SPLIT-15** (Must for the newest window, Should for the others): the newest window is always a test
   window; the other windows are the curator's choice, argued from the periods a deployed model must handle.
+
+**Andrej (2026-12-09, ok):** As implemented (A).
+
+**Resolved (2026-12-09, Andrej):** A: one winter per window, no gap, nine windows 2011/12-2019/20 (training 52.3% to
+94.0% of the rows), as declared; `dataset.py` unchanged. The windows hold whichever inputs issue 1 settles on, since
+moving the inputs a day keeps every row.
 
 **Issues for Andrej:**
 
@@ -182,6 +210,95 @@ Then `dataset check`, the windows table, and rewrite `splits_comment` and `task_
      of a known label and fits no decision. glioma_grading_clinical_and_mutation_features (Lennart, 2026-10-26): "a cross-check
      of a known label is no use case".
 
+   **Andrej (2026-12-09, discuss):** This sounds like you made some weird decisions and recommendations. We want this to be as close to the real use case scenario as possible so only information that is actually available is used for the training. What is needed for that?
+
+   **Answer (AI, 2026-12-09):**
+   * Asked: what it takes for every input to be what the forecaster holds when the bulletin is issued, and what that
+     costs on the shipped windows and metric.
+   * The moment: the bulletin is issued at 17:00 on `datum` and is valid to 17:00 the next day; where an 08:00 update
+     exists (since 2013), the label is the update, which changes the level in under 3% of cases (Sec. 2.2, 3.1.1). At
+     17:00 the forecaster holds the station measurements (sent to SLF hourly), the SNOWPACK runs on them (every 3 h),
+     yesterday's bulletin, and weather-model forecasts of the next 24 h (2025 paper, Sect. 3).
+   * What each column group of a row holds (65 weather and snowpack columns, plus the station, its elevation and
+     `datum`, all known at 17:00):
+
+     | Columns | Count | Covers (row of `datum` D) | Hours after the 17:00 issue | The station's row of D-1 covers |
+     |---|---|---|---|---|
+     | 24-hour weather and energy balance (`TA`, `RH`, `VW`, `HN24`, `Qs`, `HS_mod` ...) | 39 | means or sums 18:00 D to 18:00 D+1 | all 24 | 18:00 D-1 to 18:00 D: the last hour after the issue |
+     | 3- and 7-day sums (`HN72_24`, `HN24_7d`, `wind_trans24_3d`, `wind_trans24_7d`) | 4 | the days ending 18:00 D+1 | the last day | ending 18:00 D: the last hour |
+     | simulated snow profile (`Sn`, `Ss`, `pwl_*`, `sk38_pwl`, `Pen_depth` ...) | 22 | the profile at 12:00 D+1 | 19 hours | 12:00 D: 5 hours before the issue |
+
+     So as shipped none of the 65 existed at 17:00. The station's row of the day before holds them all, except the
+     hour from 17:00 to 18:00 of the weather window.
+   * What the sources hold: the EnviDat record has only the two daily tables (measured weather and the profiles
+     simulated from it, windows ending 18:00); no forecast-mode features. The source ran a COSMO-1-driven forecast
+     mode in winter 2020/21, but its inputs were not published (the 2025 paper points to the same EnviDat data).
+     SLF's open IMIS files hold 30-minute measurements back to 1997 for the sensor columns only (air temperature,
+     humidity, wind, snow surface temperature, snow depth, reflected shortwave, snow temperatures), under SLF's own
+     terms; the SNOWPACK columns cannot be cut at 17:00 without re-running SNOWPACK.
+   * The source's own nowcast in operation used "features based on averaged measurements from the previous 24 h"
+     (2025 paper, Sect. 3): that is the row of the day before.
+   * Run: LightGBM tuned per window for macro-F1 (2 configurations with balanced class weights, early stopping on the
+     last training winter, refit on the whole training side), `datum` as day of season, the nine shipped windows,
+     macro-F1 on all test rows (mean, difference against the shipped inputs with its SE over the windows); the last
+     column on the 92% of test rows whose station has a row the day before, against persistence (0.704 there):
+
+     | Inputs | Macro-F1, all test rows | Against shipped (windows ahead) | Paired rows: against persistence (windows ahead) |
+     |---|---|---|---|
+     | shipped: the validity window (A, B) | 0.630 | - | -0.073 ± 0.014 (0 of 9) |
+     | only the profile from D-1 | 0.630 | -0.000 ± 0.003 (4 of 9) | -0.074 (1 of 9) |
+     | only the weather (24-hour and multi-day) from D-1 | 0.603 | -0.027 ± 0.005 (0 of 9) | -0.093 (0 of 9) |
+     | issue time: every input from D-1, missing where D-1 has no row (C) | 0.560 | -0.070 ± 0.004 (0 of 9) | -0.117 (0 of 9) |
+     | issue time, gaps filled from the station's last row and its age | 0.569 | -0.062 ± 0.005 (0 of 9) | -0.118 (0 of 9) |
+     | shipped + yesterday's level | 0.736 | +0.106 ± 0.006 (9 of 9) | +0.044 ± 0.011 (9 of 9) |
+     | issue time + yesterday's level | 0.662 | +0.032 ± 0.008 (8 of 9) | +0.001 ± 0.010 (6 of 9) |
+
+   * What it shows: the later profile adds nothing over the 12:00 profile of the issue day; the cost sits in the
+     weather of the validity window, mostly the snowfall and drift still to come, which the D+1 profile also carries
+     (moving the weather alone costs 0.027, both together 0.070). Of the shipped 0.630, about 0.07 is knowledge of the
+     coming day's weather, which at 17:00 exists only as a forecast. 4-10% of test rows have no row the day before
+     (the station lay below the bulletin's band then); filling them from the station's last row (median 3 days old)
+     recovers 0.009.
+   * With issue-time inputs, yesterday's level is what carries the task: the model with it ties persistence on the
+     paired rows (+0.001 ± 0.010), so the naive-forecast test of issue 3 is no longer passed clearly[^a1-tp10].
+   * Options:
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Window's end as the prediction point (implemented until 2026-12-09) | as built | no change | the label is published 25 hours before that point; inputs of the 24 hours after the issue |
+     | B | Perfect prognosis | as built; the prediction point 17:00, the measured weather standing for the forecast | the source's training design | every one of the 65 columns comes after the issue; scores about 0.07 above issue-time inputs |
+     | C | Issue-time inputs (implemented) | each row's 65 weather and snowpack columns from the station's row of D-1, missing where it has none; the hour 17:00-18:00 named in the notes | every input exists at 17:00 except one hour of the weather window; the source's operational nowcast input | macro-F1 0.630 to 0.560; with yesterday's level the model only ties persistence, so issue 3 leans to retirement |
+     | D | C, with the last hour cut from SLF's 30-minute files | C, then the sensor columns recomputed to 17:00 from the IMIS files | the sensor columns end at the issue | a second source with its own terms; the SNOWPACK columns keep the 18:00 end; one hour of 24 |
+     | E | Forecast-time weather | the 24-hour columns from a weather-model forecast, as the source's forecast mode did | the forecaster's own information | not published; COSMO-1 forecasts start in 2016 and SNOWPACK would have to be re-run: not buildable from the source |
+
+   * Recommendation: C. It is the only buildable option where the inputs are what the forecaster holds at 17:00; the
+     one hour left is stated, and D removes it for only the sensor columns at the price of a second source. B keeps a
+     score that a deployed model cannot reach. Decide issue 3 after this one: under C the previous level is the main
+     input and the model does not clearly beat yesterday's bulletin. **Decision:** A, B, C, D or E?
+
+   **Notes for the AI:** C: in `_clean`, build `prev` from the 65 weather and snowpack columns with `datum` + 1 day,
+   merge on `station_code` and `datum` (left), and replace those columns; keep the rows without a previous day with
+   the columns missing (state the share). Rewrite the prediction-point bullet (17:00 on `datum`; the columns from the
+   window 18:00 D-1 to 18:00 D and the profile at 12:00 D; the last hour after the issue), `task_summary.known`,
+   `use_case`, `fit_reason` and the persistence bullet; re-run `dataset check`, the leak, task and dtype probes, and
+   the persistence test of issue 3 on the new inputs. Then issue 3 needs a fresh options table.
+
+   [^a1-tp10]: **TP-10** (Must): a panel with one series per entity is a tabular task only when a model on the
+     features clearly beats each entity's naive forecast on the shipped windows, measured by the declared metric.
+     **USE-3** and **LEAK-10** (Must): name the prediction point; a feature holds only what existed at it.
+
+   **Andrej (2026-12-09, change):** Reply (C): Issue-time inputs
+
+   **Resolved (2026-12-09, Andrej):** C. `_clean` now takes the 65 weather and snowpack columns of each row from the
+   same station's row of the day before (the window 18:00 D-1 to 18:00 D, the profile at 12:00 D), so every input
+   exists at the 17:00 issue except the last hour of the weather window; the 21,146 rows (7.2%, 4.4-10.1% of a test
+   window) whose station has no row the day before keep the columns missing. The prediction-point bullet, the
+   missing-values and persistence bullets, `task_summary` (question, `use_case`, `known`, `changes`, `fit_reason`) are
+   rewritten. Dataset check: 292,837 rows, 68 features, 9 windows, 0 errors (the horizon-length warning as before).
+   Tuned LightGBM: 0.562 macro-F1 on all test rows, against 0.630 on the old inputs. Probes: task (dummy 0.134, best
+   single feature 0.399, linear 0.523), leak (all features ROC AUC 0.862; a missing indicator alone at most 0.523),
+   dtypes (0 of 67 flagged). What this leaves for the naive-forecast test is issue 6.
+
 2. **Keep only the stations at or above 2200 m, to remove the leak through which rows exist?**
 
    * **Problem:**
@@ -227,6 +344,65 @@ Then `dataset check`, the windows table, and rewrite `splits_comment` and `task_
      that encodes the outcome"; fix it in the definition first.
    [^p3-ladder]: The remedy order of the leak rules: fix the definition, then a `Potential leak, kept on purpose:`
      note with the measured gain, exclusion last.
+
+   **Andrej (2026-12-09, discuss):** You say "A participant who reads which stations have a row on a test date gains +0.060 macro-F1", but this is transductive learning which is not allowed in the benchmark, so this is not a real issue, right?
+
+   **Answer (AI, 2026-12-09):**
+   * Asked: whether the +0.060 needs reading other test rows (forbidden) or comes from a row's own columns, and
+     whether any route remains that the protocol does not cover.
+   * The make-up features (stations with a row on the date, the lowest elevation among them, the stations below
+     2200 m among them) are counted over all rows of a date. Every row of a test date is a test row (each window is a
+     whole winter), so on test dates they are counted from the other test rows only: transductive. The protocol
+     reads only the fold's training side and each test row's own features; a method that learns from the test block
+     is called out and not benchmarked[^a2-leak9].
+   * Re-measured on the issue-time inputs of issue 1 (tuned LightGBM, the nine windows, macro-F1 on all test rows,
+     difference against the shipped inputs):
+
+     | Inputs | Macro-F1 | Difference (windows ahead) | Route |
+     |---|---|---|---|
+     | shipped (issue-time) | 0.562 | - | - |
+     | + the date's make-up, read from the other rows of the date | 0.615 | +0.053 ± 0.008 (9 of 9) | transductive |
+     | shipped, the previous-day gap masked (filled from the station's last row) | 0.560 | -0.002 ± 0.002 (4 of 9) | a row's own columns |
+     | + yesterday's make-up as a per-row column (not shipped) | 0.588 | +0.027 ± 0.006 (8 of 9) | would be per-row |
+
+   * A row's own columns: `station_code`, `elevation_station` and `datum` say nothing about which other stations
+     report that day. Since issue 1 a row's 65 columns are missing where its station had no row the day before, which
+     is yesterday's bulletin band, public at 17:00; it is worth -0.002, nothing. So no non-transductive route to the
+     date's make-up is left in the shipped data. Yesterday's make-up would be worth +0.027 if a column carried it, and
+     it is the forecaster's own information (yesterday's bands), but no column does.
+   * What the protocol does not cover: the selection itself. The scored rows are only the station-days at or above
+     the bulletin's band, so low stations are scored mostly on Low days, while a deployed model would also be asked on
+     the days the band lies above them. That is a property of the scored population, not a gain a participant takes;
+     it cannot be undone (the filtered station-days are not released), only reduced by the 2200 m cut.
+   * So the +0.060 (+0.053 now) is not a leak of the data but an evaluation-level one the protocol closes; the note
+     should say that instead of "kept on purpose".
+   * Options:
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep all rows, with the note (implemented until 2026-12-12) | 292,837 rows; the make-up named as a leak kept on purpose with its gain | the source's rows | calls a gain the protocol already forbids a leak of the data |
+     | B | Keep all rows; the protocol line instead of the leak note (decided) | the note says the make-up gain (+0.053) needs other test rows, which the protocol forbids (each test row predicted from the training rows and its own features), names the per-row residual (-0.002) and the selected population | states what is measured; follows the earlier protocol-line cases | the scored population stays the selected one |
+     | C | Stations at or above 2200 m | 232,189 rows, 93 stations | the selection also shrinks for the population, not only for the exploit | loses a fifth of the rows and the low stations; measured on the old inputs only |
+
+   * Recommendation: B. The gain needs the other test rows, the shipped columns carry none of it, and the
+     population effect is a fact to state, not a reason to cut. **Decision:** A, B or C?
+
+   **Notes for the AI:** B: in the `elevation_th` bullet replace "Potential leak, kept on purpose:" by a protocol
+   line ("each test row is predicted from the training rows and its own features only; the date's station make-up is
+   counted from the other test rows of the date and is out of the protocol (+0.053)"), add the population sentence,
+   and the same protocol line to `splits_comment`; re-run `dataset check`. C: as the issue's notes say.
+
+   [^a2-leak9]: **LEAK-9** (Should): an evaluation-level leak, where a model can read other test rows, is fixed by
+     a protocol line the benchmark checks, not in the data; a method that learns from the test block is called out
+     and not benchmarked.
+
+   **Andrej (2026-12-12, discuss):** Reply (B): Keep all rows; the protocol line instead of the leak note
+
+   **Resolved (2026-12-12, Andrej):** B: all rows stay, and the station make-up is a protocol matter, not a leak of
+   the data: its +0.053 needs the other test rows of a date, which the protocol forbids (each test row is predicted
+   from the training rows and its own features only), and the per-row residual is -0.002. Issue 6 C retired the
+   record the same day, so no definition carries the line; it is the wording for the `elevation_th` bullet and
+   `splits_comment` if the task returns.
 
 3. **Add each station's previous-day level as a feature?**
 
@@ -303,6 +479,17 @@ Then `dataset check`, the windows table, and rewrite `splits_comment` and `task_
      previous outcome is a feature. TP-10 leg 2 (amended 2026-10-26, Lennart, rain_in_australia) keeps the last
      observation when it is known at the prediction point and the actor reads it.
 
+   **Andrej (2026-12-09, ok):** As implemented (B).
+
+   **Resolved (2026-12-09, Andrej):** B: yesterday's level stays out, as the source built the task; `dataset.py`
+   keeps "It is not a feature here" in the persistence bullet, with the figures measured again on the issue-time
+   inputs of issue 1. Measured result under C (tuned LightGBM, the nine windows, the 92% of test rows with a previous
+   day): the model scores 0.589 against persistence 0.704, behind in 9 of 9 windows (-0.115 ± 0.013); with
+   yesterday's level it would score 0.707 (+0.003 ± 0.010, ahead in 6 of 9), with change-day accuracy 0.173 against
+   0.465 without. The task no longer passes the naive-forecast test with or without the level; this conflicts with
+   that rule as written, and is put as issue 6. The case rows for the exception (naive-forecast test and the
+   previous outcome) wait on issue 6.
+
 4. **Keep `f1_macro`, the source's tuning criterion, or take `log_loss`?**
 
    * **Problem:**
@@ -346,6 +533,11 @@ Then `dataset check`, the windows table, and rewrite `splits_comment` and `task_
      (threshold, k or costs) and the task acts on hard decisions there; **MET-8** (Should): otherwise prefer the
      probabilities, `log_loss` for multiclass.
 
+   **Andrej (2026-12-09, ok):** As implemented (A).
+
+   **Resolved (2026-12-09, Andrej):** A: `f1_macro`, the source's tuning and selection criterion, stays the declared
+   metric; `dataset.py` unchanged.
+
 5. **Ask SLF or EnviDat for the licence text before a build?**
 
    * **Problem:**
@@ -367,6 +559,63 @@ Then `dataset check`, the windows table, and rewrite `splits_comment` and `task_
 
    [^p5-ev4]: **EV-4**: a licence or redistribution term is a one-line note (what the terms are and where they are
      stated), never the reason for a `No` or a marker (Lennart, 2026-09-23).
+
+   **Andrej (2026-12-09, ok):** As implemented (A).
+
+   **Resolved (2026-12-09, Andrej):** A: shipped as stated, `license="WSL Data Policy"`; a licence bullet in
+   `curation_comments` says EnviDat marks the record `isopen: false` and the policy page it links returned a 404, so
+   redistribution in a benchmark is not confirmed.
+
+6. **On issue-time inputs the model loses to yesterday's level: ship, change what is scored, or retire?**
+
+   * **Problem:**
+     - With every input taken at the 17:00 issue (issue 1 C), a tuned model scores macro-F1 0.589 where copying each station's level of the day before scores 0.704, behind in 9 of 9 windows[^p6-tp10].
+     - Adding yesterday's level (issue 3, kept out) would only tie persistence (+0.003 ± 0.010, 6 of 9 windows), so neither form of the task clearly beats the naive forecast.
+     - The change days, where a forecaster needs a tool, are 11.8% to 23.9% of the rows; there the model is right on 46.5% and persistence never.
+   * **Experiments:** LightGBM tuned per window for macro-F1 (2 configurations, balanced class weights, early
+     stopping on the last training winter), `datum` as day of season, the nine shipped windows, the 92% of test rows
+     whose station has a row the day before:
+
+     | Model | Macro-F1 | Against persistence (windows ahead) | Change-day accuracy |
+     |---|---|---|---|
+     | persistence | 0.704 | - | 0.000 |
+     | shipped issue-time inputs | 0.589 | -0.115 ± 0.013 (0 of 9) | 0.465 |
+     | + yesterday's level | 0.707 | +0.003 ± 0.010 (6 of 9) | 0.173 |
+     | on the inputs before 2026-12-09 (24 hours after the issue) | 0.631 | -0.073 ± 0.016 (0 of 9) | 0.596 |
+
+   * **Consistency:** crms_phragmites_cover was retired with a model 1.1% ahead of its naive forecast, the rule read
+     as written; issue 3 kept this task without the level as a first exception when the model was 0.073 behind; it
+     is now 0.115 behind.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship as is (implemented until 2026-12-12) | issue-time inputs, no previous level; the exception of issue 3 written with these numbers as case rows | the source's task on inputs a forecaster holds; models are ranked on the change days that matter | every model loses to a copy of yesterday's level in 9 of 9 windows; an exception to a Must rule |
+     | B | Score against persistence | yesterday's level as a scoring column (not a feature); the metric is macro-F1 on the change days, or a skill score over persistence | ranks models where persistence is uninformative; keeps the inputs | departs from the source's metric; the change days are 12-24% of rows, 1,800 to 3,800 a window; needs a scoring column |
+     | C | Retire (implemented) | `No`, marker `Time-series (Forecasting)`, the folder removed | follows crms_phragmites_cover and the naive-forecast rule as written | loses the only avalanche task; the inputs are the hazard's drivers |
+
+   * **Recommendation:** C: on inputs that exist at the issue, the task does not beat a copy of yesterday's level in
+     any window, with or without that level, and crms_phragmites_cover was retired on a smaller gap; B if you want
+     the change days kept as a task, at the price of a metric the source did not use. **Decision:** A, B or C?
+
+   **Notes for the AI:** A: write the case rows (naive-forecast test: "a human decision taken from conditions, not a
+   series", 0.589 against 0.704; previous outcome: the source left it out for the change days) in the task-probe and
+   use-case knowledge files (main session). B: a scoring column `previous_level` (yesterday's level, missing on 7.2%
+   of rows) and a metric of the definition's own on the change days, measured again. C: `suggestion` `No`, marker
+   `Time-series (Forecasting)`, CC line, release the claim, remove the folder.
+
+   [^p6-tp10]: **TP-10** (Must): a panel with one series per entity is a tabular task only when a model on the
+     features clearly beats each entity's naive forecast on the shipped windows, measured by the declared metric;
+     crms_phragmites_cover (Andrej, 2026-11-02): "TP-10 stays as written".
+
+   **Andrej (2026-12-12, change):** Option C: Retire.
+
+   **Resolved (2026-12-12, Andrej):** C. The record is `No` with the marker `Time-series (Forecasting)` (TP-10): on
+   inputs that exist at the 17:00 issue, a tuned model scores macro-F1 0.589 where each station's level of the day
+   before scores 0.704, behind in 9 of 9 windows, and with that level as a feature it only ties (+0.003 ± 0.010).
+   `v2_path` is cleared and the definition moved unchanged to
+   `datasets/_maintenance/_out_of_scope/_time_series_forecasting/slf_avalanche_danger_level/`; the CC line is in the
+   comments. Issue 2 (B) stays recorded for a return of the task.
 
 **Review panel:** ship after changes (mediator). Claim audit: 33 claims, 27 hold, 3 in part (reworded), 1 refuted
 (reworded), 2 untested. Blind review: would include with changes; main concerns the nowcast timing and the row
