@@ -56,9 +56,10 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
             "who they are and the times and costs each mode would have had?"
         ),
         use_case=(
-            "A transport planner at Transport for London simulates future trips under changes to the network and "
-            "prices: each trip's mode is drawn from the model's probabilities, so the planner needs calibrated "
-            "probabilities for trips of later survey days (Hillel et al. 2018)."
+            "A transport planner at Transport for London simulates future trips under network and price changes with "
+            "an activity-based model, whose joint-travel step fixes who travels together before each trip's mode is "
+            "drawn from the model's probabilities, so the planner needs calibrated probabilities for later survey "
+            "days. The score covers one network and tariff; a price or network response is not tested."
         ),
         row=(
             "One trip of one person on their household's single survey day of the London Travel Demand Survey, April "
@@ -82,10 +83,10 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
         ),
         fit="direct",
         fit_reason=(
-            "The source built the data for this simulation and tests on a later survey year itself. The times and "
-            "costs come from a journey planner queried years after the trips, as a planner's model would read them. "
-            "The party is rebuilt from the household, date, start time and distance, and taken as known when the "
-            "mode is chosen."
+            "The source built the data for the simulation's per-trip mode choice and tests on a later survey year. "
+            "The times and costs come from a journey planner queried years later, as a planner's model reads them; "
+            "no window tests a price scenario. The party columns are our addition, not the source's: the party is "
+            "taken as known at mode choice, and 40% of their gain is on solo trips."
         ),
     )
 
@@ -146,17 +147,22 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
           trip, each computed within that party only: `party_travellers` (1 to 7), `party_youngest_age`,
           `party_under_16` and `party_licence_holders` (a lone traveller's own values). 11,436 parties of 2 to 7 trips
           (8,906 of 2, 1,768 of 3, 762 of 4 to 7) hold 26,348 trips (32.5%); none holds one person twice, and none
-          crosses any of the nine windows. Taken as known when the mode is chosen: the traveller knows the company,
-          and activity-based models fix joint tours before mode choice; the source predicts one trip at a time and
-          does not say, and company and mode can be one decision (a parent driving a child is `drive` for both).
-          LightGBM (300 trees, learning rate 0.05, month for the date) on the nine windows: log loss 0.609 (0.554 to
-          0.677) with the columns, 0.642 without, better on 9 of 9 windows by 0.020 to 0.041.
+          crosses any of the nine windows. 99.4% of parties share one mode (99.5% of member pairs, against 97.2% of
+          the shared trips in Hillel et al. 2020, which had the true origins and destinations); without origins and
+          destinations the file cannot tell whether the key marks one vehicle or only tighter pairs. The party is our
+          addition and assumption, not the source's: the source's simulation predicts one trip at a time and does
+          not hold it. It is taken as known when the mode is chosen, as an activity-based model's joint-travel step
+          fixes it before mode choice (the curator's call, 2026-12-12, review issue 5 E); company and mode can be one
+          decision (a parent driving a child is `drive` for both). LightGBM (300 trees, learning rate 0.05, month for
+          the date) on the nine windows: log loss 0.609 (0.554 to 0.677) with the columns, 0.642 without, better on 9
+          of 9 windows by 0.020 to 0.041; 40% of the gain is on trips with no co-traveller (`party_travellers` 1).
         - Time: `travel_year`, `travel_month` and `travel_date` (day of month) are combined into one date,
           `travel_date`, the split's time column and a feature (the planner knows the day it simulates). `survey_year`
           (April to March) and `day_of_week` follow from it and are dropped. `start_time` stays: hours from midnight
           (16:45 is 16.75).
         - Codes decoded by the codebook (CLEAN-12, CLEAN-25): the target `travel_mode` (walk, cycle, public transport,
-          drive; drive includes car passenger, taxi, van and motorbike, Hillel et al. 2018, 2.1.1), `purpose`,
+          drive; public transport merges bus, rail, Underground and tram, and drive includes car passenger, taxi, van
+          and motorbike, Hillel et al. 2018, 2.1.1), `purpose`,
           `fueltype`, `faretype`, and `car_ownership` as an ordered scale. `female` and `driving_license` are 0/1 flags
           (categorical); `bus_scale` stays a number (the share of the full bus fare paid: 0, 0.5, 1).
         - Potential leak, kept on purpose (LEAK-10, read after the outcome; kept under its clause for values a service
@@ -164,38 +170,47 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
           D): the level-of-service columns (`dur_*`,
           `pt_interchanges`, `cost_*`, `driving_traffic_percent`) are not observed: Google's directions API was
           queried for each trip's weekday and start time "two weeks after the request" (Hillel et al. 2018, 2.1.4),
-          so they describe the network and timetables of the query date (the paper suggests about 2016-17), not of
-          the trip's day, and the fares and costs come from a cost model run after June 2014: the congestion charge
-          is 10.5 GBP, the Auto Pay rate from June 2014, on every charged trip, the 2012-13 trips included, and the
-          full single bus fare is 1.50 on all 26,575 such trips. So one later tariff and network stand for all three
-          years; the data does not show that they did not change. The clause's three tests: (1) every input of the
-          query is known before the trip: origin, destination, weekday and start time (Hillel et al. 2018, 2.1.4),
-          none recorded after it; (2) the service holds no record of the trip, the traveller or the household, so no
-          row's own mode can reach the value; (3) the only path from outcomes to the later network and tariff is
-          aggregate (routes and fares changed in response to demand over all travellers). Query date: about 2016-17;
-          what changed since the trips: the congestion charge (June 2014), the fares and the network. Effect: no
-          window tests a response to a price or network change. Revisit if dated level-of-service data is found.
+          so they describe the network and timetables of the query date (the paper does not date the queries; it was
+          submitted in October 2017), not of the trip's day, and the fares and costs come from a cost model run after
+          June 2014: the congestion charge is 10.5 GBP, the Auto Pay rate from 16 June 2014, on every charged trip,
+          the 6,102 charged trips before that date included, and the full single bus fare is 1.50 on all 27,754
+          single full-fare bus trips. So one later tariff and network stand for all three years; the data does not
+          show that they did not change. The clause's three tests: (1) every input of the query is known before the
+          trip: origin, destination, weekday and start time (Hillel et al. 2018, 2.1.4), none recorded after it; (2)
+          the service holds no record of the trip, the traveller or the household, so no row's own mode can reach the
+          value; (3) the only path from outcomes to the later network and tariff is aggregate (routes and fares
+          changed in response to demand over all travellers). Query date: not given (before October 2017); what
+          changed since the trips: the congestion charge (June 2014), the fares and the network. Effect: no
+          window tests a response to a price or network change; fuel cost is close to a rescaled distance, and
+          doubling it raises the predicted drive share on 6 of 9 windows. Revisit if dated level-of-service data is
+          found.
         - Note: the source says the congestion charge is ignored on weekends, bank holidays and outside its hours
-          (Hillel et al. 2018, 2.1.3.2), yet 1,028 of the 8,272 charges break that rule (981 Saturday trips, 34
-          weekday trips starting at 22:00 or later, 13 trips between 25 December and 1 January), 1.3% of the rows,
+          (Hillel et al. 2018, 2.1.3.2), yet at least 1,030 of the 8,272 charges break that rule (981 Saturday trips, 34
+          weekday trips starting at 22:00 or later, 15 trips of Christmas week), 1.3% of the rows,
           in every survey year. Not tied to the class (public transport is 67% of the wrong charges and 74% of all
           charges); kept as published (CLEAN-5).
-        - Note: `fueltype` is the household's vehicle: "average car" for every trip of a household without a car
+        - Note: `fueltype` is set per person, not per household as the paper describes it: it differs within 614
+          households (never within a person). "Average car" stands for every trip of a household without a car
           (61.7% of those by public transport) and for 1,537 trips of car-owning households (fuel unknown), so it
           overlaps with `car_ownership`.
         - Duplicates: no two trips share every raw column, but 219 trips in 109 sets share every feature (110 exact
           duplicate rows once the ids are dropped). Each set is two or three people of one household with the same
           age, sex, licence and fares making the same trip on the same day (a shared trip), always by the same mode.
           Kept: they are distinct trips, and a household's trips are on one side of every split.
-        - Potential leak, kept on purpose (LEAK-9, an evaluation leak), mostly closed by the party columns: 32.5% of
-          the trips share date, start time and distance with another trip (household members travelling together;
-          99.7% of such groups share one mode). Before the party columns, a method that read the party's size and ages
-          from the unlabelled test rows lowered log loss by 0.028 (0.023 to 0.037 per window; LightGBM on the nine
-          windows). With them, the same reading gains 0.001 (-0.006 to 0.007), and averaging the predictions within a
-          party gains 0.0008 (0.0005 to 0.0012, better on 9 of 9 windows); no label crosses the split. Each test trip
-          is predicted from the training rows and its own features only; no feature or model step may use other test
+        - Protocol (LEAK-9, an evaluation leak): 32.5% of the trips share date, start time and distance with another
+          trip (household members travelling together; 99.4% of the parties share one mode), and the unlabelled test
+          rows reveal each test trip's party, household and person-day. No label crosses the split. Before the party
+          columns, reading the party's size and ages from the test rows lowered log loss by 0.028 (0.023 to 0.037 per
+          window). With them, the remaining channels are small (LightGBM on the nine windows): the party context
+          0.001; the household and person-day context rebuilt from the test rows 0.002, up to 0.006 with the true
+          households (0.015 in one window); smoothing the predictions within a party 0.0008. Each test trip is
+          predicted from the training rows and its own features only; no feature or model step may use other test
           rows, and a method that reads them is called out and not benchmarked (as for
           spanish_motor_insurance_coverage_level_2022_2024 and loan_default_prediction_imperial_college).
+        - Note: ages start at 5 (the diaries cover people over 5), so `party_under_16` never counts a child under 5.
+        - Note: 281 persons (about 670 trips, 0.8%) with a full rail fare and free buses cluster at ages 18, 35 and
+          52, likely the source's defaults for missing values (Hillel et al. 2018, section 4, step (c)). Kept as
+          published: their mode shares match their neighbours' (no class link); `party_youngest_age` inherits them.
         - Note: 10 trips of travellers aged 16 carry a driving licence (a provisional licence is legal at 16); kept.
         - Licence: the article is CC BY 4.0 and names the full dataset as its supplementary material; the EPFL
           file's own terms are "can be used for research"; the supplement's licence is unread (ICE blocks automated
@@ -220,8 +235,7 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
     accepted_check_warnings = {
         "time_newest_period_short": (
             "Decided (Andrej, 2026-11-30): every March is a fieldwork low (860 / 1,030 / 892 trips in 2013 / 2014 / "
-            "2015), and March 2015's mode shares lie between those of 2013 and 2014, so the short newest period is a "
-            "season, not a cut."
+            "2015), so the short newest period is a season, not a cut."
         ),
     }
     splits_comment = """
@@ -239,10 +253,16 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
         loss whether it predicts 0 or 4 quarters ahead (LightGBM 0.6776 to 0.6801, test quarters April 2014 to March
         2015). No gap: the diary records the mode on the travel day. Each household is surveyed on one day (Hillel et
         al. 2018, 2.1.1; true of all 17,616 households in the file), so a household's and a person's trips are always on
-        one side, and so is each party (the shared trips the four party columns describe). Protocol (LEAK-9): each
-        test trip is predicted from the training rows and its own features only; no feature or model step may use
-        other test rows (they reveal the party's trips and households; with the party columns, averaging predictions
-        within a party gains 0.0008 log loss), and a method that reads them is called out and not benchmarked.
+        one side, and so is each party (the shared trips the four party columns describe). Every test date lies after
+        the training range; the date given to a model as a day count costs 0.030 log loss (LightGBM 0.642 against
+        0.612 with the month, worse on 9 of 9 windows), and the model figures of this definition use the month. A
+        household-grouped random split is optimistic by about 0.06 (LightGBM 0.558 against 0.618), from a cluster of
+        day and area (SPLIT-29); a contemporaneous test (SPLIT-32) must group by day. Protocol (LEAK-9): each test trip
+        is predicted from the training rows and its own features only; no feature or model step may use other test
+        rows (they reveal the party's trips, households and person-days: with the party columns, the party context
+        gains 0.001 log loss, the household and person-day context rebuilt from them 0.002, up to 0.006 with the true
+        households, 0.015 in one window, and smoothing predictions within a party 0.0008), and a method that reads
+        them is called out and not benchmarked.
     """
 
     def _load_raw(self, raw_dir: Path) -> pd.DataFrame:

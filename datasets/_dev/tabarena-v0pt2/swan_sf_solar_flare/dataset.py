@@ -126,7 +126,9 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
         fit_reason=(
             "The label is the flare the forecast is about and later quarters are scored on the past, but the "
             "parameters come from the definitive SHARP series, reprocessed after the region has crossed the disk "
-            "(final identity and calibration); a forecaster has only the near-real-time series."
+            "(final identity and calibration); a forecaster has only the near-real-time series. Measured on one "
+            "window, a model trained and tested on the near-real-time series scores no worse in log loss, while the "
+            "single-parameter baseline scores worse on it."
         ),
     )
 
@@ -158,7 +160,7 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
         ),
     )
     download_description = """
-        We start with the five instance archives of SWAN-SF on Harvard Dataverse (doi:10.7910/DVN/EBCFKM, version 1).
+        We start with the five instance archives of SWAN-SF on Harvard Dataverse (doi:10.7910/DVN/EBCFKM, version 1.2).
 
         mkdir -p local-data-warehouse/swan_sf_solar_flare && cd local-data-warehouse/swan_sf_solar_flare
         # partition1_instances.tar.gz ... partition5_instances.tar.gz (5.7 GB, CC0); the file names come from the server
@@ -168,22 +170,26 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
     """
     curation_comments = """
         We start with the 331,185 instance files of `partition1_instances.tar.gz` to `partition5_instances.tar.gz`
-        (SWAN-SF, Harvard Dataverse doi:10.7910/DVN/EBCFKM, version 1).
+        (SWAN-SF, Harvard Dataverse doi:10.7910/DVN/EBCFKM, version 1.2).
 
-        - Prediction point: the end of an instance's 12-hour observation window (60 steps of 12 minutes); the label is
-          the largest flare in the 24 hours from that moment (latency 0), and consecutive instances of a region start
-          one hour apart (Ahmadzadeh et al. 2021, ApJS 254:23, section 2, and the file names).
-        - One row per instance, 309,907 after the history cut, 1.9% of them M or X. A fixed per-instance summary is
+        - Prediction point: the end of an instance's 12-hour observation window (60 steps of 12 minutes; the end of
+          the last 12-minute step); the label is the largest flare peaking in the 24 hours from that moment (latency
+          0), and consecutive instances of a region start one hour apart (Ahmadzadeh et al. 2021, ApJS 254:23,
+          section 2, and the file names). On 84 of the 6,083 M or X instances (1.4%) the label flare had already
+          started by then; they are scored as operational forecasts score a flare in progress at the issue time.
+        - One row per instance, 309,907 after the history cut, 2.0% of them M or X. A fixed per-instance summary is
           the source's own practice: the SWAN-SF authors' benchmark paper (Ahmadzadeh et al. 2021) feeds its models the
           median, standard deviation, skewness, kurtosis and last value of the 24 magnetic-field parameters, and we
           take the same 120 columns (`<parameter>_<statistic>`; `_last` is the last reading that is not missing).
           The parameters are physical quantities integrated over the region (magnetic flux, electric current, current
           helicity, Lorentz force), not descriptors of the image's shape.
         - `n_missing_steps`: the number of the 60 steps with no reading of any parameter (gaps in the series); alone
-          it scores ROC AUC 0.509.
+          it scores ROC AUC 0.509. The share of rows with a missing step rises from 5% to 9% a quarter up to 2013 to
+          12% to 16% from 2014, with peaks in March and September (the satellite's eclipse seasons): a change in the
+          recording, not tied to the label.
         - Coverage: the release has no region farther than 70.7 degrees from the disk centre (`HC_ANGLE_last`), so
-          limb regions are absent. A region with no strong-field pixel in the window has totals of 0 and missing
-          means (0.6% of the rows).
+          limb regions are absent. A region with no strong-field pixel at the window's end has totals of 0 (0.6% of
+          the rows), and its means are missing on 0.3% of the rows.
         - Flare history: the region's B, C, M and X flares within the window (`B_flares_12h` ... `X_flares_12h`, the
           GOES catalogue matched by NOAA number), the Sun's peak 1-8 Angstrom flux in the window (`xr_max_12h`; the
           release's -99999 for no reading is missing), and the region's angle from the disk centre at the window's
@@ -196,17 +202,27 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
           box adds nothing; the later reads are the region's identity after its whole passage (regions that merge later
           can already be one HARP early on) and the final calibration. A forecaster reads the near-real-time series
           `hmi.sharp_cea_720s_nrt`, archived at JSOC from 2012-09-14: it covers every test window, not the training rows
-          before it, and has no keywords for the six Lorentz-force parameters (TOTFX/Y/Z, EPSX/Y/Z). Measured on the
-          six-month window from September 2014 (the windows used before 2026-12-09), a regularised LightGBM trained on
-          the definitive rows (3 seeds), on the 90% of test rows with at least 48 of 60 near-real-time steps: ROC AUC
-          0.969 on definitive and 0.967 on near-real-time inputs (0.973 on the definitive series rebuilt the same way,
-          the rebuild's own error); `TOTUSJH_last` alone 0.982 and 0.957. Near-real-time values run about 20% higher
-          (median ratio 1.20, 10th to 90th percentile 1.07 to 1.51), unevenly across regions.
+          before it, and has no keywords for the six Lorentz-force parameters (TOTFX/Y/Z, EPSX/Y/Z). Its keywords before 2014 are a
+          different product (20% to 40% zeros, `R_VALUE` missing), so the as-deployed series cannot cover the training
+          years before 2014; from 2014 its values run about 20% higher than the definitive ones (median ratio 1.20,
+          10th to 90th percentile 1.07 to 1.51), unevenly across regions. Measured on the six-month window from
+          September 2014 (the windows used before 2026-12-09), on the 90% of test rows with at least 48 of 60
+          near-real-time steps, the 18 other parameters rebuilt from each series, training on January to August 2014:
+          trained and tested on near-real-time inputs, a tuned LightGBM (3 seeds) scores log loss 0.0716 against 0.0747
+          on the definitive series (-4%), so a fitted model gains nothing from the definitive series; `TOTUSJH_last`
+          fitted alone scores 0.0603 against 0.0512 (+18%), so the definitive series flatters the single-parameter
+          baseline. A model trained on the definitive series and tested on near-real-time inputs loses through the
+          level shift (+2.3% log loss for LightGBM, x3.8 for a logistic regression). Limits: one window, 8 months of
+          training, the six Lorentz-force parameters still definitive.
         - Left out: the location and coordinate columns (LAT/LON bounds, CRVAL, CRLN/CRLT), the quality flags
           (QUALITY, XR_QUAL, IS_TMFI, SPEI), the location-matched flare twins (`*_LOC`) and the flare-label strings.
           `harp` (the region's number) and `partition` are identifiers; the date stays as `obs_end`.
         - Target (CLEAN-25): "Yes" when the label's GOES class is M or X (the folder `FL`, the source's binary schema
-          "M- or X-class flares (>=M1.0) are considered flaring"), "No" for flare-quiet, B and C (folder `NF`).
+          "M- or X-class flares (>=M1.0) are considered flaring"), "No" for flare-quiet, B and C (folder `NF`). The
+          threshold is M1.0 on the release's GOES classes, which carry the 0.7 scaling of the GOES-13/15 fluxes that
+          NOAA removed in 2020 (the addenda's flux matches the class strings, median ratio 1.02; NOAA's unscaled
+          GOES-15 flux is 1.41 times the addenda's), so it is about M1.4 on today's scale; we keep the source's
+          schema.
         - History: we keep the instances whose observation window ends before 2016-03-01 and leave out the 21,278
           later ones (6.4%). From March 2016 the release thins out in ways the Sun does not explain: March 2016 holds
           73 instances a day against 108 to 162 in the months before, and 6.1 regions a day against 6.6 to 8.6; then no
@@ -215,9 +231,14 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
           2015 (45 to 73 a quarter in 2010 and early 2011, near the solar minimum: part of a drop in regions can be the
           Sun's, the holes of months cannot). The 30 months hold 151 flaring instances from three regions, too few to
           score a test window of the use case's cadence (the decision table).
-        - Protocol (LEAK-9): a region's later test rows carry its outcome in their flare counts and in `xr_max_12h`
-          (the full-disk flux, the same for every row at one time), and a model that reads them lifts ROC AUC from
-          0.963 to 0.998 (the six-month windows used before 2026-12-09). Each test row is predicted from the training
+        - Protocol (LEAK-9): later test rows carry a row's outcome. The label counts the region's flares that the
+          region's rows 12 and 24 hours later hold in their flare counts; `harp` is not shipped, but the region can be
+          rebuilt from the shipped columns (96.7% of rows link to the region's next hour on the magnetic totals and
+          `HC_ANGLE_last`), so the later-rows probe's 0 flags (it finds no region key) do not mean there is no
+          channel. Linking a region's later rows takes the log loss of a regularised LightGBM from 0.0595 to 0.0149
+          on the ten windows, and reaches 78% of the positives (34% to 89% per window). Without linking, the flare
+          counts and the flux (`xr_max_12h`, the same for every row at one time) of all regions' later rows leak at
+          the whole-disk level: 0.0253. Each test row is predicted from the training
           rows and its own features only; no feature or model step may read other test rows, and a method that does is
           called out and not benchmarked.
         - Note: one parameter nearly sets the ranking. The total unsigned current helicity at the window's end
@@ -229,7 +250,8 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
           windows); a tuned LightGBM is ahead on seven and behind on 2014-12, 2013-09 and 2014-09 (by 31%, 12% and
           11%). Untuned LightGBM is behind the helicity on nine windows (by up to 115%) and CatBoost on all ten (by
           28% to 129%): their probabilities do not follow the event rate's shift across the cycle. On near-real-time
-          inputs (the leak note) the ROC AUC order flips: LightGBM 0.967, the raw helicity 0.957. Most of the score
+          inputs (the leak note) the helicity fitted alone does worse (+18% log loss) and a tuned LightGBM does not
+          (-4%): the definitive series flatters the helicity, not a fitted model. Most of the score
           ranks regions against each other (large, complex regions flare); among the instances of the regions that
           flare in a window, LightGBM ranked the hours better than the helicity on three of the five six-month windows
           used before 2026-12-09 and worse on two.
@@ -296,7 +318,10 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
     split_leaf = "L-ORDER.windows"
     splits_comment = """
         Leaf L-ORDER.windows: a panel of active regions on one calendar, and the forecast centre predicts the next
-        hours of the regions on the disk now, both regions it has watched and new ones. The gap of 24 hours: an
+        hours of the regions on the disk now, both regions it has watched and new ones. Few regions straddle a
+        quarterly cut (a region's instances span a median of about four days): 0.8% to 5.0% of a window's test rows,
+        and none of the M or X rows in seven windows, come from a region with training rows, so the windows score
+        mostly new regions. The gap of 24 hours: an
         instance's label is the largest flare in the 24 hours after its observation window, so the last day before a
         window still has open labels at its start. The source fixes no refit cadence; three months is the curator's
         choice (2026-12-09) after a refit check: a LightGBM refit at every month start from September 2013 to
@@ -305,7 +330,7 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
         score. The ten quarterly windows hold 2, 7, 6, 6, 9, 9, 9, 14, 13 and 11 flaring regions with 6, 19, 21, 18,
         27, 35, 18, 22, 43 and 40 M or X flares (newest first; each flare labels about 15 consecutive hourly rows):
         the newest window rests on 2 regions and 6 flares and six of the ten hold under 25 flares, so a window's score
-        turns on a few regions; the windows follow the decline of the solar cycle from its 2014 maximum (4.2% M or X
+        turns on a few regions and pooled scores over the ten windows, not per-window ones, separate the methods; the windows follow the decline of the solar cycle from its 2014 maximum (4.2% M or X
         rows in the oldest window, 1.0% in the newest). Windows are calendar cuts, not the source's five partitions,
         which assign whole regions to one partition but overlap in time at their edges and would leave the newest
         test period (partition 5, March 2015 to August 2018) mostly, by calendar span, to the thin release after
@@ -314,8 +339,8 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
         95.8%, 92.3%, 87.6%, 82.2%, 75.7%, 70.5%, 65.6%, 60.0%, 54.9% and 50.3% of the rows: ten windows against the
         nine an IID split of 309,907 rows would get, and a window before September 2013 would train on under half of
         the rows. Protocol (LEAK-9): each test row is predicted from the training rows and its own features only; a
-        method that reads other test rows (a region's later rows hold its outcome in their flare counts and in
-        `xr_max_12h`) is called out and not benchmarked.
+        method that reads other test rows (a region's later rows hold its outcome in their flare counts, and all
+        regions' later rows in their whole-disk counts and `xr_max_12h`) is called out and not benchmarked.
     """
 
     prepared_raw_files = (PREPARED_FILE,)

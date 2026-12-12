@@ -80,6 +80,10 @@ CC (2026-12-09, Andrej): the declared split (grouped on `sky_object`, the ZTF id
 
 CC (2026-12-09, Andrej): verdict ship; every review issue is resolved, the definition stays as built (15 catalogue classes of `classALeRCE` scored by log loss, 123,496 ZTF ids, 152 features, 3 folds x 3 repeats grouped by star).
 
+CC (2026-12-12, Andrej): issue 6, B ("Reply (B): context=\"none\", a protocol line"): a star's ZTF ids are no longer group context (`context="none"` on `sky_object`), as on kepler_dr24_tce_vetting, since the broker scores each id alone; the definition carries a protocol line (no model step reads a star's other test ids, no transductive learning) and the 0.0062 pooling gain as a fact, with no `Potential leak, kept on purpose:` line, since a read across test rows is no leak.
+
+**Assessment (AI, 2026-12-12):** issue 6, B applied: `dataset.py` sets `context="none"` (prediction unit the row, labels per id), the grouping definition says one prediction reads one id as the broker does, `known` no longer lists a star's other ids, and `splits_comment` and `curation_comments` state the protocol line with the measured worth of the read (0.0062 log loss, 0.0054-0.0072 over the 9 splits; 0.278 to 0.212 on the 11,686 multi-id rows; star-level features 0.0003; stream same-star pairs 9.0% against 9.5% labelled, 0.28% next to a labelled id). `dataset check`: 0 errors, 0 warnings, 1 info (`groups_not_clustered`); 123,496 rows, 152 features, 15 classes, 9 splits (3 repeats x 3 folds grouped by star), unchanged; the honest per-id score is untouched by the context (0.2116).
+
 ## Review
 
 **Outcome:** added. The labelled set of the ALeRCE light-curve classifier (Sanchez-Saez et al. 2021, Zenodo 4279623,
@@ -96,14 +100,15 @@ raw light curves, now in the scope note. Decided 2026-12-09: a star's ids are de
 pooling a star's test ids is allowed (5, B).
 
 Validity:
-* SEL-1 and SEL-2 hold: the source's own task and release; SEL-12 holds on the deployed feature classifier, a stated
-  departure from htru2 (issue 1).
+* SEL-1 and SEL-2 hold: the source's own task and release; SEL-12 holds on its "competitive" clause: LightGBM on the
+  features beats the sequence models tested, as on kepler_dr24_tce_vetting and swan_sf_solar_flare (issue 1).
 * USE-1 and USE-8 hold after the text fixes: sample building from the class probabilities, fit `approximate`, led by
   the shorter light curves of the sources the broker classifies.
 * LEAK-4 and LEAK-37 hold: no feature is a labelling field; the catalogue name and id are dropped; the best single
   feature (`W1-W2`, an infrared colour) reaches macro ROC AUC 0.856. LEAK-16 holds: 0 copies across the 9 splits.
 * SPLIT-23, SPLIT-24 and SPLIT-36 hold: one prediction per ZTF id as in the source, `L-FILL.unit`, grouped by star;
-  the source's random split of ids was tested first and scores the same (0.2094 against 0.2090 grouped).
+  the source's random split of ids was tested first and scores about 0.002 lower, from the twins (0.2099 against
+  0.2116 grouped).
 
 Value: TP-3 holds, tuned methods spread; TP-8 holds, the two rarest classes carry 1.3-2.0% of the log loss per split
 (mediator, 9 shipped splits; log loss, lower is better):
@@ -126,9 +131,10 @@ Weighed: source +, size +, gap + (no physics and astronomy task accepted), deplo
 (issue 2).
 
 **Main points:** Settled: kept in scope (1, A), `Selection Bias` added (2), `log_loss` (3), `gal_l` and `gal_b` kept
-(4), a star's ids declared as group context, so pooling them is allowed (5, B: the stream holds same-star pairs as
-often as the labelled set, 9.0% against 9.5%, and both light curves exist at the cut). Signed off 2026-12-09: the
-declared split (grouped by star, 3 folds x 3 repeats); verdict ship. Nothing is open.
+(4); a star's ids were declared group context on 2026-12-09 (5, B) and set back to `context="none"` on 2026-12-12
+(6, B): one prediction reads one id, as the broker does, with a protocol line (no model step reads a star's other
+test ids) and the 0.0062 pooling gain stated as a fact, not as a leak. Signed off 2026-12-09: the declared split
+(grouped by star, 3 folds x 3 repeats); verdict ship. Nothing is open.
 
 **Issues for Andrej:**
 
@@ -599,7 +605,7 @@ declared split (grouped by star, 3 folds x 3 repeats); verdict ship. Nothing is 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
      | A | Note (implemented until 2026-12-09) | context `none`; the protocol forbids pooling | the source's per-id practice | forbids what the broker can do at the cut; a 0.0062 gain left as a channel |
-     | B | Declare the star as group context (implemented) | pooling a star's test ids allowed; the note gives the 0.0062 gain and the stream's pairs | the gain enters the task as information the actor holds; every id kept; within both rules | allows more than the source's broker did |
+     | B | Declare the star as group context (implemented until 2026-12-12) | pooling a star's test ids allowed; the note gives the 0.0062 gain and the stream's pairs | the gain enters the task as information the actor holds; every id kept; within both rules | allows more than the source's broker did |
      | C | One test row per star | as before | closes the channel | removes a pairing the stream has |
      | D | One row per star | as before | closes the channel | 5,906 ids go; departs from the grouping rule |
      | E | Coarsen or drop the coordinates | as before | rounding keeps the honest score | does not separate the pairs, or costs 0.011 |
@@ -629,7 +635,106 @@ declared split (grouped by star, 3 folds x 3 repeats); verdict ship. Nothing is 
    multi-id rows) and the stream's same-star pairs (9.0% against 9.5% labelled). `dataset check`: 0 errors, 0
    warnings; 123,496 rows, 152 features, 3 x 3 grouped folds. CC line in the record.
 
-**Review panel:** ship after changes (mediator). Tier full: seven evidence agents, the advocate and the critic with
+6. **Set a star's ids back to `context="none"`, as on kepler_dr24_tce_vetting, since the source's broker scores each id alone?**
+
+   * **Problem:**
+     - The grouping definition itself says "The source's broker scores each id alone, so the task allows more than it did", while the use case the source cites decides what is known about a group when predicting, and every dataset that declares a group's rows as context has an actor who reads the group together[^a6-23].
+     - On the same day, 2026-12-09, kepler_dr24_tce_vetting (same leaf, grouped by star) went from `all_rows` to `none` on your call that transductive reads are not allowed[^a6-kepler].
+     - What `all_rows` allows is a test-time average of a star's two light curves, which carry one label: it gains 0.0062 log loss, and no star-level feature built at the cut carries any of it (0.0003).
+   * **Reopens:** Issue 5, settled by Andrej on 2026-12-09 as option B (`context="all_rows"`, pooling a star's test ids allowed).
+   * **Background:**
+     - For `all_rows`: both ids' light curves exist at the 9 June 2020 cut, the unlabelled stream holds same-star pairs as often as the labelled set, and the twin is label-blind, unlike kepler's channel, which came through a count over rows we kept by label.
+     - Against: the actor the definition cites, the broker, scores each id from its own light curve and does not read the pair.
+     - The rule on reading other test rows closes such a read by a protocol line, not in the data[^a6-leak9]; under `none` the honest score does not move, and the measured gain stays in the notes as an unused channel.
+   * **Effect on the task:** under A a method that pools a star's test ids scores better than a per-id classifier as the broker runs it, by about 3% of the log loss; under B the protocol forbids that read and every per-id model scores as now.
+   * **Experiments:** LightGBM, log loss over the 9 shipped splits (3 folds x 3 repeats, grouped by star), lower is better; second-round reruns by the claim auditor and the critic on repeat 0 (3 folds), by the task gamer on all 9.
+
+     | Measure | Recorded (2026-12-01) | Second round | Source of the second-round number |
+     |---|---|---|---|
+     | Gain from averaging a star's test ids | 0.0062 (0.0054-0.0072) | 0.0063 | claim auditor |
+     | The same, on the 11,686 ids of stars with two or more ids | 0.278 to 0.212 | 0.279 to 0.212 | claim auditor |
+     | Ids in a same-star pair, unlabelled stream against labelled set | 9.0% against 9.5% | 9.01% against 9.47% | claim auditor |
+     | Stream ids next to a labelled id | 0.28% (2,050) | 0.28% (2,078) | claim auditor |
+     | Star-level features from all ids at the cut | 0.0003 | not rerun | |
+     | Group mean of every feature as features (noise floor -0.0018 to +0.0013) | | 0.0014 | task gamer |
+     | Group size as a feature | | 0.0008 | task gamer |
+     | Averaging within a star, nine models (repeat 0) | | helps every model by 0.003-0.017, changes no ranking | critic |
+     | Honest per-id score | 0.2116 | unchanged by the context | mediator |
+
+   * **Consistency:** kepler_dr24_tce_vetting (Andrej, 2026-12-09) closed the same read on a star-grouped astronomy set by the row context; the three datasets that declare `all_rows` (sat11_hand_algo_runtime, protein_model_quality_rf_pcp, huesken_sirna_efficacy) each have an actor who ranks or selects within the group[^a6-cases]. A keeps the one departure from both; B follows them.
+   * **Panel:** the precedent checker, who did not read the review, raised it against kepler; the critic recommends B; the advocate concedes B, with A's best case left as an astronomer who sees two ids at one position and a label-blind twin; the devil's advocate and the split auditor found nothing against `all_rows` on the facts (both light curves at the cut, pairs as often in the stream); the mediator rules that the decision falls.
+   * **Reflection:** a rule misread: the 2026-12-01 recommendation moved from what the source's actor does to what the actor could hold, while the rule asks for the former and the definition's own sentence recorded the answer; the kepler decision, which applied it the same day, was not set beside this one.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | `all_rows` | a method may pool a star's test ids; the grouping text adds that the twin is label-blind and held at the cut, unlike kepler's | ships as built; the facts behind it hold (both light curves at the cut, pairs as often in the stream) | rewards a read the cited actor does not make (0.0062); two star-grouped astronomy sets with opposite protocols |
+     | B | `context="none"` (implemented) | one prediction reads one id; the 0.0062 gain goes back into `splits_comment` as a `Potential leak, kept on purpose:` line with the stream pair figures (the 2026-12-01 state) | the test on the cited actor; one line for both star-grouped sets; the honest score unchanged (0.2116) | forbids a read the stream could support |
+     | C | A, with the line written into the rule | as A, plus a cases row under the group-context rule: `all_rows` when the actor reads the group, or when the group's rows are label-blind and held at the cut | makes the line explicit for the next star or object set | widens the rule on one dataset's facts |
+
+     Effort: C needs a rule edit, made in the knowledge files with your confirmation.
+
+   * **Recommendation:** B: the broker the definition cites scores each id alone, and the group-context rule asks what that actor reads, kepler's decision of the same day sets the same protocol line, and no honest gain is lost. If you hold that a label-blind twin is a different case, C. **Decision:** A, B or C?
+
+   **Notes for the AI:** on B, set `context="none"` in the grouping; rewrite the grouping definition (drop "A star's ids are declared context ... the task allows more than it did"; one prediction reads one id, as the broker does) and the last clause of `task_summary.known` (drop "a star's other ZTF ids, whose light curves exist at the same cut"); turn the same-star bullet of `splits_comment` back into a `Potential leak, kept on purpose:` line with the 0.0062 gain (0.0054-0.0072; 0.278 to 0.212 on the multi-id ids), the coordinates as the route, star-level features 0.0003, and the stream pair figures (9.0% against 9.5%; 0.28% next to a labelled id); the potential-leak line gets its own curator line in the record; re-run `dataset check`; record the CC line. On A, add to the grouping definition that the twin is label-blind and held at the cut, unlike kepler's sibling count; record the CC line. On C, as A, and draft the cases row under the group-context rule in `splits.md` for the curator's confirmation, set against kepler_dr24_tce_vetting.
+
+   [^a6-23]: **SPLIT-23** (Must): "The source's use case, cited, decides what one prediction is (a row, or a whole
+     group: replicates averaged, any instance positive, the latest row, the best of several candidates) and what is
+     known about a new group when predicting; the label structure alone does not."
+   [^a6-kepler]: kepler_dr24_tce_vetting, issue 2, Andrej (2026-12-09): "I believe that this is someting that has to
+     be fixed through the split such that it is not possible to exploit this leak at test time because we also don't
+     allow transductive learning"; resolved as c, row context with sibling summaries computed over the whole run.
+   [^a6-leak9]: **LEAK-9** (Should): an evaluation leak, where a model can read other test rows, is fixed in the
+     scoring or by a protocol line the benchmark checks, not in the data.
+   [^a6-cases]: The cases of SPLIT-23 that set `context="all_rows"`: sat11_hand_algo_runtime (algorithm selection
+     runs the fastest of a new instance's candidates), protein_model_quality_rf_pcp (a target's server models are
+     ranked together), huesken_sirna_efficacy (a gene's candidate guides are ranked together).
+
+   **Andrej (2026-12-12, discuss):** If I choose B and this becomes a potential leak line, is this even a leak that
+   can be exploited? Only leaks of test into train matter and count as a leak kept on purpose, otherwise it wouldn't
+   be a leak.
+
+   **Answer (AI, 2026-12-12):**
+   * Asked: whether B's `Potential leak, kept on purpose:` line names a real leak.
+   * It does not. No label and no test row reaches training: the split keeps a star's ids in one fold (117,590 star
+     groups), and the 0.0062 gain comes from averaging the predictions of a star's two unlabelled test ids, which are
+     two light curves of one object. It is a read across test rows, which the row context decides, not a leak.
+   * A `Potential leak, kept on purpose:` line is for a channel that stays open in the shipped task (a column kept
+     with a known risk). Under B nothing stays open: `context="none"` forbids the read, as the protocol line on
+     kepler_dr24_tce_vetting does.
+   * So B's notes are wrong on that point. On B the definition gets the protocol line (one prediction reads one id,
+     no model step uses the star's other test ids) and the measured gain as a fact in the grouping text, and no
+     potential-leak line, so no extra curator issue follows. A and C are unchanged.
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | `all_rows` | a method may pool a star's test ids | ships as built | rewards a read the cited broker does not make (0.0062) |
+     | B | `context="none"`, a protocol line (implemented) | one prediction reads one id; the grouping text states the 0.0062 a star-level read would gain and the stream pair figures; no `Potential leak` line | the actor test; the same protocol as kepler_dr24_tce_vetting; honest score unchanged (0.2116) | forbids a read the stream could support |
+     | C | A, with the line written into the rule | as A, plus a cases row under the group-context rule for label-blind groups held at the cut | the line is explicit for the next object set | widens the rule on one dataset's facts |
+
+   * **Recommendation:** B as restated. The read is not a leak, so the question is only what the cited actor does:
+     the broker scores each id alone. **Decision:** A, B or C?
+
+   **Andrej (2026-12-12, discuss):** Reply (B): context="none", a protocol line
+
+   **Resolved (2026-12-12, Andrej):** B as restated in the answer: `context="none"` on `sky_object` (one prediction
+   reads one id, as the broker does). `dataset.py`: the grouping definition drops the declared-context sentences;
+   `known` drops a star's other ZTF ids; `splits_comment` and the same-star note of `curation_comments` give the
+   protocol line (each test id is predicted from the training rows and its own features; no model step reads a
+   star's other test ids; no transductive learning) with the read's measured worth as a fact (0.0062 log loss,
+   0.0054-0.0072 over the 9 splits; 0.278 to 0.212 on the 11,686 ids of multi-id stars; stream pairs 9.0% against
+   9.5%, 0.28% next to a labelled id). No `Potential leak, kept on purpose:` line and no new issue: a channel only a
+   method reading other test rows can use is no leak (the original notes asked for one; departed from on purpose).
+   `dataset check`: 0 errors, 0 warnings, 1 info (`groups_not_clustered`); 123,496 rows, 152 features, 3 x 3 folds
+   grouped by star, unchanged.
+
+**Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: issue 5 B falls (issue 6: the
+broker the definition cites scores each id alone, and kepler_dr24_tce_vetting went to `none` the same day); issues 1
+to 4, the split, the rows, the target and the cleaning stand; the metric stands, but its reason is refuted (on nine
+models plain and class-balanced log loss do not rank the same) and is rewritten: plain log loss ranks six models
+identically on all 9 splits, while the class-balanced score flips 9 of 15 pairs; numbering the group ids in a
+random order is proposed as a cleaning change; the rest are text fixes (the disputed AGN/QSO labels, the recoverable mean
+magnitude, the failed fits). First round: ship after changes (mediator). Tier full: seven evidence agents, the advocate and the critic with
 one rebuttal each, the mediator. Claim audit: the data claims hold (counts, classes, files, licence, checksum, groups,
 copies); 1 refuted at Should level (the metric reason skipped the paper's tuning criterion; rewritten, issue 3), 3
 text claims refuted and 1 comparison qualified (all fixed), 2 untested. Blind review: include with small changes; its
@@ -1873,5 +1978,871 @@ on two points: whether the current `fit_reason` meets USE-8, and how the group-c
 
 Still open: the TP-8 loss-share count, the sequence-model citation for SEL-12, and the `fit_reason` reorder. No new
 points.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+**Recommendation: ship after changes.** One issue for the curator (the group context, issue 5 reopened; both sides
+agree on `none`). The metric dispute is settled by the measurement in favour of plain log loss, by the critic's own
+condition, so it is a rewritten reason, not an issue. The rest is a cleaning change and text.
+
+**Facts**
+
+**The metric dispute: plain against class-balanced log loss on all 9 shipped splits**
+
+The critic's table (9 models, repeat 0 only, pooled out-of-fold) gives Kendall tau 0.44 between the two scores. The
+advocate disputes that the balanced score can resolve models at all, given SLSN's 4 to 12 test rows per fold. Both
+named the same decisive check, and the critic said: "b if the 9-split check shows stable ranks, otherwise a". I ran
+it: six models (the critic's top three LightGBMs, logistic regression with and without class weights, balanced random
+forest; LightGBM at learning rate 0.1 and 200 trees), each scored per split. Balanced = the mean over the 15 classes
+of each class's mean log loss on the split's test rows.
+
+| Model | Plain, mean (SD over 9 splits) | Rank plain, per split | Balanced, mean (SD) | Rank balanced, per split |
+|---|---|---|---|---|
+| LightGBM regularised, class-weighted | 0.196 (0.0045) | 1 on 9 of 9 | 1.197 (0.066) | 1 on 7, 2 on 2 |
+| LightGBM regularised | 0.200 (0.0059) | 2 on 9 of 9 | 1.434 (0.057) | 2 to 5 |
+| LightGBM, hessian floor 1 | 0.212 (0.0046) | 3 on 9 of 9 | 1.529 (0.070) | 5 or 6 |
+| logistic regression | 0.280 (0.0056) | 4 on 9 of 9 | 1.436 (0.080) | 2 to 6 |
+| balanced random forest | 0.319 (0.0061) | 5 on 9 of 9 | 1.557 (0.194) | 3 to 6 |
+| logistic regression, class-weighted | 0.605 (0.0079) | 6 on 9 of 9 | 1.316 (0.140) | 1 to 4 |
+
+| Stability | Plain | Balanced |
+|---|---|---|
+| Kendall tau between splits (36 pairs), mean / lowest | 1.00 / 1.00 | 0.58 / 0.20 |
+| Model pairs whose order flips between splits (of 15) | 0 | 9 |
+| SD of a paired difference against its mean gap | 0.002-0.007 against gaps of 0.004-0.41 (every pair 9 of 9 one way) | 0.026-0.20 against gaps of 0.002-0.36 (e.g. LightGBM regularised vs logistic regression: gap 0.002, SD 0.079, 6 of 9) |
+| Plain vs balanced, tau per split | | -0.07 to 0.47 (mean ranking 0.33) |
+
+* **The volatility is the rare classes.** SLSN's per-class loss runs 2.0 to 10.7 across splits and models (balanced
+  random forest SD 3.2). It enters the balanced score with weight 1/15, which equals the 7,000-row classes.
+  Without SLSN the balanced SD falls to 0.025-0.055, and class-weighted logistic regression comes first on 7 of 9
+  splits.
+* **The balanced score rewards the uniform prior a model is trained on.** Under a label-dependent weight w_y, the
+  expected score is minimised by q_k proportional to w_k p_k, not by the true probabilities p_k. So class-balanced
+  log loss is strictly proper only for probabilities under a uniform class prior. A model that reports calibrated
+  catalogue-mix probabilities is penalised. This is why class-weighted logistic regression, worst on plain log loss
+  (0.605), comes second (the advocate's point i). Neither prior is the stream's (1.046 to 1.125).
+* **The recorded reason is refuted either way.** The metric reason says "log loss and macro recall rank four tuned
+  models ... the same". That held for those four. On nine models the critic shows it does not (tau 0.44). The
+  sentence goes.
+* **Reading.** Plain log loss separates every pair of models on every split. The balanced score orders them
+  differently from split to split, and the top model changes on 2 of 9. MET-4 names "resolves models poorly" as
+  evidence to overrule a metric. MET-5's tuning clause points at macro recall, a threshold metric (MET-6), not at a
+  class-balanced log loss. That would be a metric from context, the first of its kind in the collection (MET-11).
+  The nearest Cases row, asp_potassco_classification under MET-17, keeps the per-row score where each row is a
+  decision of its own and notes the imbalance. Here each id is one decision of the broker. By the critic's own
+  condition, the check gives a.
+
+**The other facts (agreed, no experiment needed)**
+
+* **Group context.** Both ids exist at the cut, the stream has same-star pairs at 9.0% against 9.5%, and the twin is
+  label-blind (claim auditor 9.01% / 9.47%; pooling gain 0.0063). But the definition says "The source's broker
+  scores each id alone". The three `all_rows` Cases under SPLIT-23 each have an actor who reads the group together.
+  Kepler, same leaf, same curator, same day, went to `none` ("we also don't allow transductive learning"). No
+  honest gain is lost: star-level features from all ids at the cut gain 0.0003 (F3), and the honest score stays
+  0.2116.
+* **`sky_object` order.** `factorize(first_oid, sort=True)`: the number follows the first-alert year, and its class
+  mix runs from 54% EB (decile 0) to 76% QSO (decile 9). As a feature it gains -0.00005 (devil's advocate) and 0.0007
+  (task gamer, noise floor -0.0018 to +0.0013).
+* **AGN/QSO.** Appendix C.1: 2,420 labels inconsistent with SIMBAD (17% of AGN, 6% of QSO). The pair is 21.9% of the
+  log loss. Merging the two in scoring lowers every model's loss by 0.04-0.06 and changes no rank among nine.
+* **Mean magnitude.** `Std / Meanvariance` returns the source's `mean_mag` to 1e-15 on every row with a light curve.
+  The source's classifier has the same columns, so the task is the source's (SEL-1). Fit failures (harmonic
+  amplitudes to 2.2e13 mag on 8.4% of rows, `MHPS_ratio` to 1e17) are as in the source.
+* **Leak probe** (landed after the panel): no exact copies across 9 splits. No single feature dominates (best single
+  W1-W2, below the 152-feature model). The missing-pattern and format probes show nothing beyond the known
+  physical patterns (no reference source under a transient, single-band sources).
+
+**Past decisions**
+
+| Decision | Ruling | Basis |
+|---|---|---|
+| Issue 1 A: keep vectorised light curves in scope (SEL-12) | **stands** | Not rerun (needs the API light curves). LightGBM 0.509 against GRU 0.795 / CNN 0.907 is far beyond tuning noise. Consistent with kepler and swan_sf. The "departure from htru2" cites a duplicate rejection (`htru2` is `No` as a copy of `htru2_2`): text fix 7. |
+| Issue 2 B: `Selection Bias` | **stands** | AUC 0.946 reread. Consistent with sdss_17 and kepler. |
+| Issue 3 A: plain `log_loss` | **stands**; its reason is refuted and is rewritten | Tried: class-balanced log loss on 9 splits (Facts). Plain ranks six models identically on 9 of 9 splits. Balanced flips 9 of 15 pairs, split-to-split tau 0.58, and rewards a uniform-prior model. The "four tuned models rank the same" sentence fails on nine models (critic, tau 0.44): text fix 1. MET-4 (resolution), MET-6, MET-8. |
+| Issue 4 A: `gal_l`, `gal_b` kept | **stands** | Ablation -0.0095 (task gamer, 9 of 9). The sky-kNN gain (0.0047) is 72% YSO, already disclosed. |
+| Issue 5 B: a star's ids declared context (`all_rows`) | **falls** | SPLIT-23 lets the cited use case decide what is known about a group. The definition says the cited actor (the broker) scores each id alone, so the rule's test gives `none`. Kepler, the same leaf, closed the same read on the same day. See issue 1. |
+| Split `L-FILL.unit`, grouped by star, 3 x 3 | **stands** | 0 stars across sides in 9 splits. 1° tiles +0.0013, 5° tiles +0.006 (almost all YSO, disclosed). |
+| Rows (all 123,496, 3 two-class groups kept), target (15 classes), 152 columns, cleaning (-999, `sgscore1 = 0.5` to missing), accepted warning `task_group_labels_mismatch` | **stand** | No report argues a change. The AGN/QSO boundary is a note (below), not a target change. |
+
+**Overlooked problems and new findings**
+
+| Finding | From | Ruling |
+|---|---|---|
+| Group context `all_rows` against the broker's per-id scoring and the kepler decision of the same day | precedent checker, devil's advocate, critic, advocate (concedes) | Needs the curator: issue 1 (reopens issue 5; a protocol change of the task). |
+| `sky_object` numbered in first-oid order, which carries the discovery year and the class mix; `star_` prefix wrong for QSOs and SNe | column auditor, task gamer, blind reviewer | Change without a decision: number the groups in a seeded random order and use the prefix `source_`. Rows, features and the grouping stay. It gains nothing as a feature, and the debate agrees. Re-run `dataset check`, since the fold draw over the renumbered groups may change. |
+| AGN/QSO labels disputed by the source (2,420; 21.9% of the log loss) | devil's advocate, blind reviewer, domain practitioner | Not an issue: a note (text fix 3). Merge or drop changes no ranking or needs a cross-match we do not hold. Both sides take A. |
+| Mean magnitude recoverable; failed fits kept as numbers | column auditor | Not an issue: text (fixes 4, 5). As in the source (SEL-1, minimal preprocessing). |
+| Class weighting of the metric | domain practitioner, critic | Measured (Facts): plain stands, and both sides' conditions now give a. Text fix 1. |
+| The 2025 labelled set (219,792 sources) | blind reviewer, devil's advocate, domain practitioner | Not an issue: no data release found. A scout lead already in the record. |
+| Default LightGBM diverges (log loss about 3.4) | task gamer | Known: already in `curation_comments`. |
+
+**Task gamer's exploits**
+
+| # | Exploit | Gain (log loss) | Rule | Note / warning | New or known |
+|---|---|---|---|---|---|
+| 1 | Sky-kNN of training labels | 0.0047 (9 of 9) | LEAK-38 / fill-in reading; split by star (SPLIT-24) | `splits_comment` YSO bullet, sky-tile figures | Known. 72% of it is YSO clustering, which a deployed classifier sees under fill-in. The size matches the note. |
+| 2 | Group mean of every feature | 0.0014, at the noise edge | SPLIT-23 (allowed only under `all_rows`) | pooling note | Known (F3 0.0003). Under issue 1 b it is not allowed by protocol. |
+| 3 | Group size | 0.0008, noise | LEAK-33 (a function of the group key) | none | Not an issue |
+| 4 | `sky_object` number as a feature | 0.0007, noise | LEAK-33 | none | New: the cleaning change above |
+| 5 | Labelled-object sky density | 0.0014, noise edge | `Selection Bias` footprint | marker | Known |
+| - | Row order, exact copies | none | LEAK-24, LEAK-16 | - | Not an issue (leak probe: 0 copies) |
+
+**Issues for the writer**
+
+**Issue 1 (issue 5 reopened): Set the star's ids back to `context="none"`, as kepler_dr24_tce_vetting, since the source's broker scores each id alone?**
+
+- **Problem (lead fact).** The grouping definition says "The source's broker scores each id alone, so the task
+  allows more than it did". SPLIT-23 (Must) lets the cited use case decide "what is known about a new group when
+  predicting". Each `all_rows` case under it (sat11_hand_algo_runtime, protein_model_quality_rf_pcp,
+  huesken_sirna_efficacy) has an actor who reads the group together. On 2026-12-09 the same curator set
+  kepler_dr24_tce_vetting (same leaf L-FILL.unit, grouped by star) to `none`: "we also don't allow transductive
+  learning".
+- **Reopens.** Issue 5, B (Andrej, 2026-12-09): `context="all_rows"`, pooling a star's test ids allowed.
+- **Evidence.** For `all_rows`: both light curves exist at the 9 June 2020 cut, the stream has pairs as often (9.01%
+  against 9.47%), and the twin is label-blind, unlike kepler's label-filtered count. Against: the actor does not read
+  the pair. The gain is a test-time ensemble over two light curves of one label (0.0062; 0.278 to 0.212 on the
+  11,686 multi-id rows), and no star-level feature built at the cut carries any of it (F3 0.0003). LEAK-9 closes a
+  read of other test rows by a protocol line. Both sides take b.
+- **Options.**
+
+  | Option | What | For | Against |
+  |---|---|---|---|
+  | a (implemented) | `all_rows`; add to the grouping text that the twin is label-blind and held at the cut, unlike kepler's | the fact is real; ships as built | rewards a read the cited actor does not make (0.0062); two star-grouped astronomy sets with opposite protocols |
+  | b | `context="none"`; the 0.0062 back as a `Potential leak, kept on purpose:` line (the 2026-12-01 state), with the stream pair figures | SPLIT-23's test on the cited actor; one line for both star sets; LEAK-9; the honest score unchanged (0.2116) | forbids a read the stream could support |
+  | c | a or b, plus a SPLIT-23 Cases row naming the test (the actor reads the group, or the group's rows are label-blind and held at the cut) | makes the line explicit for the next star or object set | a rule edit, through the main session |
+
+- **Recommendation: b.** If the curator holds that a label-blind twin is a different case, a with c.
+- **Numbers (recorded vs second round).** Pooling gain 0.0062 (0.0054-0.0072) vs 0.0063; stream pairs 9.0% vs 9.5%
+  against 9.01% vs 9.47%; star-level features 0.0003-0.0005 vs group mean 0.0014 (task gamer); honest 0.2116 both.
+- **Reflection.** A rule misread. The 12-01 recommendation moved from "what the source does" to "what the actor
+  could hold". SPLIT-23 asks for the former, and the definition's own sentence recorded the answer. The kepler
+  decision, which applied it the same day, was not set beside this one.
+- **Rules.** SPLIT-23 (Must), LEAK-9, LEAK-33.
+- **On b, the follow-on.** The pooling note in `splits_comment` returns to a `Potential leak, kept on purpose:`
+  bullet, which gets its own curator line (the potential-leak-notes convention). The group-mean exploit (0.0014)
+  is then outside the protocol too.
+
+**Items for the main session (rules, not dataset issues)**
+
+1. Only if issue 1 a or c is taken: a SPLIT-23 Cases row for a label-blind group held at the cut, set against
+   kepler_dr24_tce_vetting.
+
+**Text fixes (no decision)**
+
+1. Metric reason: drop "log loss and macro recall rank four tuned models ... the same". Replace with: on nine
+   models, plain and class-balanced log loss rank at tau 0.44 (critic, repeat 0). On all 9 splits, plain log loss
+   ranks six models identically on every split, while the balanced score flips 9 of 15 pairs (split-to-split tau
+   0.58, lowest 0.20), driven by SLSN (4-12 test rows, per-class loss 2-11). Under a uniform class prior the balanced
+   score also rewards that prior: class-weighted logistic regression is 6th of 6 on plain and 2nd on balanced. Keep
+   the 1.125 stream-mix figure, labelled as the stream's mix, not class balance.
+2. `splits_comment` and the curation note: "The source's random split of ids scores the same (0.2094 against 0.2090
+   grouped)" and "0.209 grouped by star and 0.209 by id" become the record's 0.2099 random against 0.2116 grouped
+   (random about 0.002 lower, from the twins; claim auditor 0.2088 against 0.2130).
+3. A curation note on the AGN/QSO labels: Appendix C.1's 2,420 inconsistent with SIMBAD (17% of AGN, 6% of QSO). The
+   pair is 21.9% of the log loss, and merging it in scoring changes no model's rank.
+4. Mean magnitude (header comment and `curation_comments`): "left out" becomes "not a column, but recoverable
+   exactly as `Std / Meanvariance` (and tracked by `SPM_A`), as in the source's classifier".
+5. A fit-failure note: harmonic amplitudes to 2.2e13 mag (8.4% of rows above 1e3), `MHPS_ratio` to 1e17,
+   `GP_DRW_tau` to 2.5e7 d, kept as in the source. Harmless to trees; scaled or neural models need a clip.
+6. "agree to about 1e-5 degrees" (grouping, `splits_comment`, curation note): about 1e-4 degrees (median 5.8e-5,
+   99% under 2e-4; 0.2 arcsec).
+7. Scope note: cite SEL-12's "competitive" clause with kepler and swan_sf, not a "departure from htru2" (`htru2` is
+   a duplicate rejection).
+8. "540 of the 541 YSOs": 656 of 657, nearest labelled id of another star within 1 arcminute (state the definition).
+9. The outputs file holds all 868,371 ids, not "the unlabelled objects" only. The `sgscore1 = 0.5` range for
+   supernovae "22-31%" leaves out SLSN (4%, 1 of 24).
+10. Whatever issue 1 decides: the `sky_object` renumbering (above) changes the group ids in `splits_comment`
+    examples, if any, and the fold draw. Re-run `dataset check`.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+Verdict: **ship stands.** No decision falls. One overlooked problem confirmed (AGN/QSO label disagreement carries about a fifth of the metric; the definition never says so). The isolated reviewers' attacks were tested; none holds as a finding.
+
+Model: regularised LightGBM (lr 0.05, 400 trees, min_child_samples 50, lambda 5, col/row subsample 0.7/0.8; the task gamer's baseline), shipped splits repeat 0 (3 star-grouped folds), out-of-fold predictions over all 123,496 rows. Base log loss 0.1943.
+
+**Part 1: overlooked problems**
+
+**1. AGN vs QSO labels: the source flags them as inconsistent, and that pair is 22% of the log loss (confirmed)**
+* **Fact (source).** Sanchez-Saez et al. 2021, Appendix C.1 (read on ar5iv): of 26,168 QSOs (all MILLIQUAS "Q"), 1,590 (6%) are Seyfert/AGN in SIMBAD; of 4,667 AGNs (Oh2015 + MILLIQUAS "A"), 830 (17%) are QSO in SIMBAD: "2420 sources in the labeled set with inconsistent classification in MILLIQUAS and SIMBAD". The main text: AGN/QSO results "are likely related with incorrect labels". The authors attribute it to "the difficulty of making strict cuts to separate AGNs and QSOs". The split is a morphology convention (host- vs core-dominated): `sgscore1` alone separates QSO from AGN at ROC AUC 0.914 (first-round column audit).
+* **Test.** AGN+QSO+Blazar are 26% of rows and carry 34% of the log loss. 33% of the total loss is confusion *inside* that group (probability on the wrong stochastic class); confusion within the AGN/QSO pair alone is **21.9% of the total loss**. Argmax: 1,149 AGN predicted QSO (25% of AGN), 759 QSO predicted AGN. Per-row loss: AGN 0.739, QSO 0.087.
+* **Effect.** About a fifth of the score measures agreement with MILLIQUAS's Q/A convention, where the source itself shows 8% of those labels disputed (17% of AGN). Log loss still ranks fine (noise adds a floor; it rewards calibrated hedging, not a wrong model), so this does not flip issue 3. It is a fact a benchmark user should have, and the definition does not state it.
+* **Options.** (A) Keep; add a curation_comments note with the appendix numbers and the 22% share. Pro: one line, no task change. Con: none. (B) Merge AGN and QSO into one class. Pro: removes the disputed boundary. Con: departs from the paper's 15 classes and the broker's taxonomy, loses a real science distinction, changes the task. (C) Drop the 2,420 inconsistent rows. Pro: cleaner labels. Con: needs a SIMBAD cross-match we do not hold; selects on label agreement (removes hard cases).
+* **Recommendation: A.**
+* **Reflection.** Evidence existed but was not carried: the first-round blind reviewer quoted Appendix C.1 ("read via summary"), and the column auditor measured the morphology split, but no issue asked what share of the metric this pair holds, and issue 3 weighed only class shares. A question nobody asked.
+
+**Looked at, sound**
+* **`sky_object` numbering ordered by class.** It is `factorize(min oid, sort=True)`, so it follows the ZTF id, which encodes the first-alert year (QSO 48% ZTF19 / 19% ZTF20, SNe ~75% 2019-20, E 75% ZTF18). Added as a numeric feature: gain -0.00005 (0.1943 to 0.1944; task gamer 0.0007 over 9 splits, within noise). Task.md says the group column is not a feature. Renaming to random tokens is cosmetic, optional.
+* **Sky-neighbour labels (task gamer, 0.0047).** Reproduced: 0.1943 to 0.1896, gain 0.0047. Decomposed by true class: **72% of the gain is YSO** (1.4% of rows), E 14%, Blazar 10%, the rest near zero or negative. So it is mostly young stellar objects clustering in star-forming regions, which the definition already names and accepts under fill-in (540 of 541 YSO with a labelled neighbour under 1 arcmin share its class), not catalogue footprints. The non-YSO part is about 0.0013, at the noise edge (gamer's noise floor -0.0018 to +0.0013).
+* **Default LightGBM diverges (~3.4 log loss).** Already in curation_comments (hessian floor note). A harness concern, not a definition defect.
+* **Larger 2025 labelled set (Pavez-Herrera et al. 2025, A&A 696, A153; 219,792 sources, 176 features, TDE class).** arXiv HTML has no data-availability statement, Zenodo or GitHub link; web search finds only the 2020 Zenodo record (A&A page returned 403). Still unreleased as far as checked: a scout lead, not better data in hand. Same catalogues plus 60 TDEs, so it would not fix issue 1 below.
+* **Labels independent of the features.** Every catalogue (crosstab of `source` x class) is external to ZTF (CRTS, LINEAR, ASAS-SN, Gaia DR2, MILLIQUAS, Oh2015, RomaBZCAT, SIMBAD, TNS, CV list); no ZTF-derived variable catalogue. Sound.
+* **Leak probe**: still not landed at writing; not re-run.
+
+**Part 2: decisions on trial**
+
+| Decision | Who, when | Case against | My test | Recorded vs mine | Verdict |
+|---|---|---|---|---|---|
+| Issue 5 B: star's ids declared context (`all_rows`) | Andrej 12-09 | the broker scores each id alone; pooling grants more than the source did | group-mean features (gamer) and id-number feature; reread stream facts | pooling 0.0062; gamer group-mean 0.0014, group size 0.0008 | stands: both light curves exist at the cut, stream has pairs as often (9.0% vs 9.5%); nothing beyond pooling is exploitable |
+| Issue 1 A: keep vectorised light curves (departure from htru2) | Andrej 12-01 | networks untuned, detections only, class-balanced sample | not re-run (needs API light curves); reread | LightGBM 0.509 vs GRU 0.795 / CNN 0.907 | stands: the margin is far beyond tuning noise; deployed broker is a forest on these features |
+| Issue 2 B: `Selection Bias` | Andrej 11-30 | none strong | reread | AUC 0.946 | stands |
+| Issue 3 A: log loss over balanced accuracy | Andrej 11-30 | label-noisy AGN/QSO pair carries much of log loss | loss decomposition | "6% rows carry 38%" vs mine AGN+Blazar+Periodic-Other 38.4%; AGN/QSO within-pair 21.9% | stands (balanced accuracy weights AGN equally and is no less exposed); add the noise note (overlooked 1) |
+| Issue 4 A: keep `gal_l`, `gal_b` | Andrej 11-30 | footprints | sky kNN decomposition | gamer drop-position -0.0095 vs recorded -0.011; kNN gain 72% YSO | stands |
+| Rows: all 123,496, 3 two-class groups kept | build | drop mixed groups | - | 6 rows | stands (negligible) |
+| Target: 15 bottom classes | build | merge AGN/QSO | see overlooked 1 | - | stands, option B there |
+| Columns: source's 152; `n_non_det_after_fid` kept | build | carries timing | id-year proxy adds nothing | 0.003 recorded | stands |
+| Cleaning: -999, `sgscore1 == 0.5` to missing | build | - | - | - | stands |
+| Split: grouped by star, 3x3, fill-in | build/12-09 | sky-tile split | gamer: 2 test rows within 1 arcsec of training | YSO 0.52 to 0.91 | stands |
+| Accepted warning `task_group_labels_mismatch` | build | - | - | 3 of 5,780 | stands |
+
+No decision is weakened or falls, so no per-decision reflections beyond overlooked 1.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+Position: **ship.** The task (source rows, source labels, source features, star-grouped fill-in split, log loss) holds
+on every count the claim auditor re-ran. I defend issues 1, 2, 3 and 4 and the build choices. I concede issue 5
+(`all_rows`) to `context="none"`, and I concede text fixes and two notes.
+
+**1. Issue 5, same-star context `all_rows`: concede to `none` (precedent checker's b)**
+
+* **What still holds.** The facts behind B reproduce: both ids' light curves exist at the 9 June 2020 cut; the stream
+  has same-star pairs about as often as the labelled set (9.01% vs 9.47%, claim auditor); the twin is label-blind,
+  unlike kepler's channel (shipped rows counted after a label filter). The split auditor finds `all_rows` consistent
+  with SPLIT-23's "what is known about a new group". Pooling gains 0.0063 (claim auditor); nothing else of the group
+  is exploitable (group mean 0.0014, group size 0.0008, id number 0.0007, all at the noise edge; task gamer).
+* **Why I cannot hold it.** SPLIT-23 (Must) lets the *cited* use case decide. The definition itself says "the
+  source's broker scores each id alone, so the task allows more than it did". The three `all_rows` cases in the
+  SPLIT-23 table (sat11, protein, huesken) each have an actor who reads the group together; the broker does not. On
+  the same day the same curator closed kepler's read with "we also don't allow transductive learning", and
+  LEAK-9 (Should) puts the line at the protocol: a model reads the training side and each test row. Under `none`
+  the honest score does not move (0.2116), and the 0.0062 stays in the notes as a measured, unused channel.
+* **Best case left for `all_rows`.** An astronomer building a sample can see that two ids sit at one position, and
+  the twin is label-blind. If the curator holds that, take a with c (a SPLIT-23 cases row naming the label-blind
+  test), so the line is explicit for the next star dataset. I would not recommend it.
+
+**2. `sky_object` numbered in oid order: renumber, no decision needed**
+
+* As a feature it gains nothing: -0.00005 (devil's advocate), 0.0007 within a noise floor of -0.0018 to +0.0013
+  (task gamer). It is the group column, not a feature, and the kit's rows are shuffled (Spearman 0.0002).
+* Still, it ships with the data and carries the discovery time the definition drops on purpose (`delta_mjd_fid`).
+  Hashing the numbers (and the blind reviewer's `star_` to `source_` prefix, since QSOs and SNe are not stars) costs
+  nothing and changes no score. With point 1 conceded the read is closed anyway; renumbering is a clean-up the
+  mediator can make without the curator.
+
+**3. AGN/QSO disputed labels: keep 15 classes, add the note (devil's advocate's A)**
+
+* SEL-1 (the source's own task) and the paper's taxonomy: AGN vs QSO (host- vs core-dominated) is the broker's
+  class boundary, and `sgscore1` alone separates them at ROC AUC 0.914, so the class carries physical signal, not
+  only convention.
+* Merge (B) changes the source's task and drops a distinction users query; drop (C) needs a SIMBAD cross-match we do
+  not hold and selects on label agreement, removing the hard cases (the kind of label-based row selection kepler's
+  rows were dropped *for*, not by).
+* Concede the fact: Appendix C.1's 2,420 inconsistent sources (17% of AGN, 6% of QSO) and the pair's 21.9% share of
+  the log loss belong in `curation_comments`. Label noise adds a floor; a strictly proper score still ranks a
+  calibrated model above a wrong one (MET-8), and balanced accuracy weights AGN no less.
+
+**4. Metric: plain `log_loss` stands (issue 3 A)**
+
+* MET-8 (Should) and MET-5: the paper reports several metrics and fixes no decision; the user thresholds per query,
+  so probabilities serve the use case. Four tuned models rank the same under log loss and macro recall.
+* Against a class-balanced weight: SLSN has 4 to 12 test rows per fold (claim auditor), SNIbc about 30. Weighting
+  each class equally makes 8 supernovae count as much as 13,000 eclipsing binaries, so the fold score would hang on a
+  handful of rows; that is a resolution problem (MET-4's reason to overrule a metric that separates models poorly).
+* The 1.125 figure is re-weighting to the *stream's predicted* mix, not class balance, and it uses the broker's
+  outputs as the prior (the domain practitioner rejects that option too). It is a `Selection Bias` fact, already
+  in the record.
+* Concede: the domain practitioner's re-ranking check (five model families, with and without class weights, 9
+  splits) is cheap and decisive; if balanced log loss re-ranks them, the curator should see it. Until then a: keep,
+  and state the 1.125 figure and the per-class row counts in the metric reason.
+
+**5. Mean magnitude and failed fits: concede both as text, no task change**
+
+* `Std / Meanvariance` returns `mean_mag` to 1e-15 (column auditor). The source's classifier has the same 152
+  features, so the task is the source's (SEL-1); the comment that the magnitude is "left out" is wrong and should say
+  it is recoverable, as in the source. Dropping `Meanvariance` departs from the source and is incomplete (`SPM_A`
+  tracks brightness at Spearman -0.9).
+* Harmonic amplitudes to 2.2e13 mag, `MHPS_ratio` to 1e17: fit failures as in the source's file, informative
+  (1-day alias, LPV/QSO-heavy). Minimal preprocessing: keep, add one note for scaled or neural models.
+
+**6. Text slips: concede all**
+
+* `splits_comment` and the Review's validity line: "random 0.2094 vs grouped 0.2090" has the sign reversed; use the
+  record's own 0.2099 vs 0.2116 (random about 0.002 lower, from the twins).
+* "Coordinates agree to about 1e-5 deg": median 5.8e-5, 99% under 2e-4; write "about 1e-4 deg (0.2 arcsec)". The
+  pairing argument is unaffected.
+* YSO neighbours "540 of 541": state the neighbour definition, or the reproduced 656 of 657.
+* The outputs file holds all 868,371 ids, labelled included; the "22-31%" `sgscore1 = 0.5` range leaves out SLSN.
+* "Departure from htru2": htru2 is `No` as a duplicate of `htru2_2`, still undecided (precedent checker); cite that,
+  and lean on kepler and swan_sf (measured SEL-12 keeps) instead.
+
+**7. Decisions that stand untouched**
+
+* Issue 1 A (SEL-12, Should): LightGBM 0.509 vs GRU 0.795 and CNN 0.907, a margin far beyond tuning noise; the
+  deployed broker is a forest on these features. Consistent with kepler and swan_sf.
+* Issue 2 B (`Selection Bias`): AUC 0.946; consistent with sdss_17, kepler.
+* Issue 4 A (`gal_l`, `gal_b`): worth 0.0095; the sky-kNN gain (0.0047) is 72% YSO clustering, which a deployed
+  classifier also sees under fill-in; consistent with sdss_17.
+* Split `L-FILL.unit`, grouped by star (SPLIT-36, SPLIT-24): 0 stars across sides in 9 splits; 1° sky tiles cost
+  0.0013, 5° tiles 0.006, almost all YSO, already noted.
+* Rows, target, cleaning, accepted warning: no report argues a change.
+
+**Rebuttal**
+
+Read the critic's opening brief and its re-ranking table. No new compute.
+
+| Critic's point | Answer | Why |
+|---|---|---|
+| 1. `all_rows` to `none` (b) | **Concede** | Same as my point 1. SPLIT-23 (Must) asks what the cited actor reads, and the broker scores each id alone. |
+| 2. Renumber `sky_object` | **Concede** | Same as my point 2. It is a cleaning fix and needs no decision. |
+| 3. AGN/QSO note (A) | **Concede**, with one added fact | The critic's run shows that merging AGN and QSO in scoring changes no model's rank among the nine. So the disputed boundary adds a floor to the score but does not re-rank models. The note is enough. |
+| 4. Metric: reopen, recommend b | **Concede the reopen; dispute the recommendation** | Conceded: the reason "four tuned models rank the same" is false on nine models (Kendall tau 0.44), so it must be rewritten either way. Disputed, for three reasons. (i) Most of the swaps are models trained with class weights. Class-weighted logistic regression goes from 8th to 2nd, and its plain loss of 0.605 is worse than plain logistic regression's 0.280. So the balanced score mainly rewards training on the same uniform prior it scores with, more than better class separation. (ii) Both scores put the same model first (class-weighted regularised LightGBM). (iii) The volatility argument stands and is still unmeasured: SLSN has 4 to 12 test rows per fold, and the critic's run has only one repeat with no fold-level numbers. My recommendation stays a (plain log loss, reason rewritten with the critic's table). b is a reasonable second-curator call on MET-5's tuning clause, and the case for it is stronger if a per-fold SD of the balanced score turns out smaller than the gaps between models. |
+| 5. `mean_mag` comment and fit failures (a) | **Concede** | Same as my point 5. |
+| 6. Text slips | **Concede** | Same as my point 6. One item added: the "rank the same" sentence in the metric reason. |
+| 7. htru2 wording | **Concede** | Same as my point 6, last bullet. Issue 1 stands on its own measurement. |
+
+Still in dispute: only point 4's recommendation (a against b). The facts behind it are agreed.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+New evidence: 9 models on the shipped repeat 0 (3 star-grouped folds), out-of-fold over all 123,496 rows; each scored
+by plain log loss, class-balanced log loss (mean over classes of the class's mean loss = row weight 1/n_class),
+log loss with AGN and QSO merged, pooled within `sky_object`, and macro recall.
+
+| Model | plain | class-balanced | AGN+QSO merged | pooled | macro recall | rank plain / balanced / macro recall |
+|---|---|---|---|---|---|---|
+| LightGBM regularised, class-weighted | 0.191 | 1.176 | 0.147 | 0.186 | 0.727 | 1 / 1 / 1 |
+| LightGBM regularised | 0.194 | 1.394 | 0.152 | 0.189 | 0.679 | 2 / 3 / 3 |
+| LightGBM hessian floor 1 | 0.213 | 1.530 | 0.171 | 0.207 | 0.673 | 3 / 6 / 4 |
+| logistic regression | 0.280 | 1.421 | 0.238 | 0.273 | 0.592 | 4 / 5 / 5 |
+| random forest | 0.288 | 1.561 | 0.242 | 0.285 | 0.550 | 5 / 7 / 7 |
+| random forest, balanced | 0.310 | 1.409 | 0.264 | 0.306 | 0.573 | 6 / 4 / 6 |
+| extra trees | 0.360 | 1.713 | 0.310 | 0.357 | 0.488 | 7 / 8 / 8 |
+| logistic regression, class-weighted | 0.605 | 1.322 | 0.541 | 0.588 | 0.691 | 8 / 2 / 2 |
+| kNN 50 | 0.809 | 5.348 | 0.720 | 0.774 | 0.352 | 9 / 9 / 9 |
+
+Kendall tau plain vs class-balanced 0.44 (9 models). Plain, merged and pooled give the same order on all nine.
+
+**1. Group context `all_rows` should go to `none` (issue 5 B weakened; recommend reopen)**
+
+* **Decisive fact:** the definition itself says "The source's broker scores each id alone, so the task allows more
+  than it did" (`grouping.definition`). SPLIT-23 (Must) lets the cited use case decide what is known about a group;
+  every `all_rows` case under it (sat11, protein_model_quality, huesken) has an actor who reads the group together.
+  Here the cited actor does not.
+* **Same-day precedent:** kepler_dr24_tce_vetting, same leaf L-FILL.unit, grouped by star, 2026-12-09: Andrej moved
+  `all_rows` to `none`, "we also don't allow transductive learning", and kept the honest sibling information as
+  summaries computed over the whole run. LEAK-9: the benchmark's protocol reads the train side and each test row's
+  own features only.
+* **Alerce's analogue of kepler's c was measured and carries nothing:** sibling features from all ids at the cut
+  (F3) gain 0.0003; the 0.0062 pooling gain is a test-time ensemble over two light curves of one label, i.e. a read
+  of other test rows. Kepler's closing cost nothing because the summaries kept the honest gain; here closing costs
+  nothing because there is no honest gain to keep (claim auditor 0.0063; my run: pooling helps every model by
+  0.003-0.017 and changes no ranking).
+* **What holds for B (conceded):** the twin is label-blind, exists at the cut, and the stream has pairs as often
+  (9.0% vs 9.5%); kepler's channel came through a label-filtered count. That is a real difference, but SPLIT-23
+  asks what the actor reads, not what exists.
+* **Options:** (a) keep `all_rows` and write the label-blind distinction into the grouping text; (b) `context="none"`,
+  the 0.0062 kept as a `Potential leak, kept on purpose:` / protocol note (the 2026-12-01 state); (c) b or a plus a
+  SPLIT-23 Cases row naming the test (actor reads the group, or label-blind group rows held at the cut).
+  **Recommend b.** Reflection: the 12-01 recommendation switched from "what the source does" to "what the actor
+  holds"; SPLIT-23 names the former, and kepler's decision the same day applied it.
+
+**2. Renumber `sky_object` randomly (new; cheap either way)**
+
+* `factorize(first_oid, sort=True)`: numbers follow the ZTF id, which encodes first-alert year; class mix by decile
+  runs from 54% EB (decile 0) to 76% QSO (decile 9) (column auditor). It carries the discovery-date information the
+  definition drops on purpose (`delta_mjd_fid`).
+* Gain as a feature is within noise (gamer 0.0007, DA -0.00005): conceded, it is not a leak today. But under
+  `all_rows` the group column is declared context a method may read, and any shipped column ordered by class is a
+  trap for a future model. Blind reviewer: the `star_` prefix is wrong for QSOs and SNe.
+* **Options:** (a) keep; (b) number groups in a seeded random order (one line in `_clean`), optionally prefix
+  `source_`. **Recommend b** whatever point 1 decides; it is a cleaning fix (no task change), so it can go in
+  without a decision if the mediator agrees.
+
+**3. AGN/QSO disputed labels: note, not merge or drop (concede DA's A)**
+
+* Source Appendix C.1: 2,420 labels inconsistent with SIMBAD (17% of AGN, 6% of QSO); the pair is 21.9% of the
+  log loss (DA). My run: merging AGN+QSO in scoring lowers every model's loss by 0.04-0.06 but leaves the order of
+  all nine models unchanged, so the disputed boundary adds a floor, not a re-ranking.
+* **Options:** (A) note with the appendix numbers and the 22% share; (B) merge to 14 classes (departs from the paper
+  and the broker; loses a science distinction); (C) drop the 2,420 (needs a SIMBAD cross-match we do not hold;
+  selects on label agreement). **Recommend A**; it is a new curation note, not a decision change.
+
+**4. Metric: the recorded evidence for plain log loss does not hold on a wider model set (issue 3 A weakened; reopen)**
+
+* **Decisive fact:** the metric reason says "log loss and macro recall rank four tuned models the same". On nine
+  models they do not: class-weighted logistic regression is 8th of 9 on plain log loss and 2nd on macro recall and
+  on class-balanced log loss; balanced RF 6th vs 4th; Kendall tau plain vs balanced 0.44. Class-balanced log loss
+  orders the nine almost exactly as the paper's tuning criterion (macro recall) does, and stays a proper score.
+* MET-5: the paper "tunes the random forests' hyper-parameters by macro recall in a 5-fold cross-validation"
+  (claim auditor, verified), which is one of MET-5's named marks of a deliberate choice; the precedent checker calls
+  the departure stated but notes Andrej's CC ("multiple metrics") understates it. MET-6/MET-8 argue against a hard
+  metric, not against class weighting.
+* Plain log loss weights the catalogues' mix (EB+RRL+QSO 78% of rows), which neither the stream (1.125 / 1.046
+  reweighted) nor a one-class-per-query user faces (domain practitioner).
+* **Against balanced (stated):** it is volatile: SLSN has 24 rows (4-12 per test fold), so one confident miss moves
+  the score; values 1.2-1.5 vs 0.19-0.31 show the rare classes dominate. My run is one repeat.
+* **Options:** (a) plain `log_loss` (implemented), the reason rewritten to drop the "rank the same" claim and give
+  this table; (b) `log_loss` with a class-balanced scoring weight (1/n_class), origin context, citing the paper's
+  macro tuning; (c) stream-mix weights (not recommended: uses the broker's own outputs). **Recommend b**; if the
+  curator weighs the SLSN volatility higher, a with the rewritten reason. Either way the current reason is wrong.
+
+**5. `mean_mag` comment and failed fits: text, not task (concede the task stays)**
+
+* `Std / Meanvariance` returns the dropped mean magnitude to 1e-15 on every row with a light curve (column
+  auditor); SPM_A tracks it too. The comment's reason ("so the model does not learn the magnitude distribution")
+  is false as written. Same in the source's classifier, so the task is as published.
+* Harmonic amplitudes to 2.2e13 mag on 8.4% of rows, MHPS ratios to 1e17, GP_DRW_tau to 2.5e7 d: fit failures kept
+  as in the source; harmless to trees, damaging to scaled models.
+* **Options:** (a) rewrite the mean-magnitude bullet (recoverable, as in the source) and add a fit-failure note;
+  (b) also drop `Meanvariance_*` (incomplete: SPM_A stays); (c) set Harmonics_mag > 10 mag to missing.
+  **Recommend a**, text fixes.
+
+**6. Text slips (text-fix list, no decision)**
+
+* `splits_comment` and a curation note: "The source's random split of ids scores the same (0.2094 against 0.2090
+  grouped)" has the sign reversed against the record's own issue 5 numbers (0.2099 random vs 0.2116 grouped) and
+  the claim auditor (0.2088 vs 0.2130; twins 0.261 vs 0.279). Random scores ~0.002-0.004 lower, from the twins.
+* "agree to about 1e-5 degrees" (grouping, splits_comment, curation note, issue 5 evidence): median 5.8e-5, 99%
+  2.0e-4 deg; say ~1e-4 (0.2 arcsec).
+* "540 of the 541 YSOs": not reproduced (656 of 657 under nearest labelled other star within 1'); state the
+  neighbour definition.
+* Outputs file "for the unlabelled objects" holds all 868,371 ids; sgscore1 = 0.5 "supernovae 22-31%" omits SLSN
+  (4%); the metric reason's "four tuned models rank the same" (point 4).
+
+**7. The htru2 departure is overstated (issue 1 A stands; text)**
+
+* Precedent checker: `htru2` is `No` as a duplicate of `htru2_2`, which is still undecided, so "departure from
+  htru2" cites a duplicate rejection (not precedent). Issue 1 stands on its own measurement (LightGBM 0.509 vs GRU
+  0.795 / CNN 0.907) under SEL-12's "competitive" clause, as kepler and swan_sf did. Fix: cite SEL-12 and kepler /
+  swan_sf, drop the htru2 departure wording.
+
+Decisions conceded as standing: issue 1 A (measured margin), issue 2 B (`Selection Bias`, AUC 0.946), issue 4 A
+(`gal_l`/`gal_b`; kNN gain 72% YSO, disclosed), rows, target, cleaning, split leaf.
+
+**Rebuttal**
+
+The advocate concedes points 1, 2, 3, 5, 6 and 7 on the same options I recommend: context `none` (b), renumber
+`sky_object`, an AGN/QSO note (A), text plus a note for the mean magnitude and the failed fits, the text fixes, and
+issue 1 standing on SEL-12 with kepler and swan_sf. Points 1 to 3 and 5 to 7 are agreed.
+
+**Point 4, the metric, is still disputed.**
+* The advocate keeps "four tuned models rank the same" and says the re-ranking check would decide. That check ran
+  (opening table). On nine models the claim fails:
+  * Kendall tau between plain and class-balanced log loss is 0.44.
+  * Class-weighted logistic regression is 8th of 9 on plain log loss but 2nd on balanced log loss and 2nd on macro
+    recall. Balanced random forest is 6th on plain and 4th on balanced.
+  * So the reason given for issue 3 A is false as written. Under a, the curator still has to rewrite it.
+* I concede the volatility point in part. SLSN has 4 to 12 test rows per fold, and my run used one repeat. If the
+  balanced score's spread across the 9 splits swamps the gaps between models, MET-4's resolution argument wins and a
+  stands, with a corrected reason.
+* Decisive check for the mediator (short): score both metrics on all 9 splits for the top 4 models above.
+  Measure the per-split SD of each metric, the pairwise rank agreement, and whether the order changes from repeat to
+  repeat.
+* The advocate is right that 1.125 is a stream-mix figure, not class balance. My case for b rests on the paper's
+  macro-recall tuning (MET-5's "tunes ... by") and on the ranking evidence above, not on 1.125.
+* Recommendation unchanged: b if the 9-split check shows stable ranks, otherwise a. Under either option the metric
+  reason must be rewritten.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Claim audit</summary>
+
+**Verdict**
+
+Nothing that changes the task. Every load-bearing claim reproduces within a few thousandths. Two small text
+inaccuracies (within-star coordinate agreement, random vs grouped score) and one count not reproduced (YSO neighbours).
+
+Models: LightGBM 4.7.0, `min_sum_hessian_in_leaf=1`, 100 rounds, declared split repeat 0 (3 grouped folds) unless stated.
+
+**Table (claim numbers from the claim list)**
+
+| # | claim | test | result | evidence |
+|---|---|---|---|---|
+| 3, 9, 11 | 123,496 labelled, all found one row each; features file 868,371 | count rows / unique oid / join | holds | 123,496 unique; 868,371; 123,496 found |
+| 35 | 1,718 / 34,713 / 87,065 per top class | class counts | holds | exact |
+| 20 | EB 31%, RRL 26%, QSO 21%, 24 SLSN | class shares | holds | 30.7 / 26.3 / 21.2%, 24 |
+| 10 | label catalogues | `source` column | holds | CRTS N/S, Gaia DR2, MILLIQUAS, ASAS-SN, LINEAR, TNS, SIMBAD, Oh2015, RomaBZCAT, CV list |
+| 5, 12, 21 | 152 features = paper's | count; paper Sec. 3 | holds | 152 shipped; paper "uses a total of 152 features" |
+| 12 | paper leaves mean magnitude out for catalogue bias | paper text | holds | "excluded the mean magnitude ... to avoid that any bias in the labeled set magnitude distribution" |
+| 13 | Spearman 0.53 n_non_det_after_fid vs delta_mjd_fid | recompute | holds | 0.534 (g), 0.554 (r) |
+| 15 | missing up to 39%, 11 never | per-column NaN share | holds | 0.392; 11 |
+| 15 | non-detection placeholders 4-31 per column; sgscore1 -999 for 3 | count `< -100`, `== -999` | holds | 4-31; 3 |
+| 15 (implied) | no other -999 placeholders remain | shipped cells <= -900 | holds | 522 cells, all in `MHPS_ratio_1/2`, distinct values (heavy-tailed ratio, raw has no -999), not a code |
+| 16 | sgscore1 = 0.5 for 7,378 (6.0%) vs 0.12% in band; LPV 38%, SNe 22-31%, QSO/AGN < 2% | counts | holds | 7,378 (5.97%); 0.119%; LPV 38.4%, SNIa 22.1, SNIbc 29.8, SNII 31.1, QSO 0.4, AGN 0.6 (SLSN 4.2%, outside the "22-31%" range, 1 of 24) |
+| 16 | 0.5 is ZTF's code for PS1 source not in PSC | arXiv 2012.01544 | holds | "For PS1 sources that are not in the PS1 PSC, ZTF reports a probability score =0.5" |
+| 17, 27 | 6,034 pairs at 1.5", 6,042 at 5"; 117,590 groups, 111,810 single, 5,780 multi (11,686 rows), max 4; 3 two-class | KD-tree on ra/dec; groupby | holds | exact on all |
+| 17, splits_comment | galactic coordinates of a star's ids agree to about 1e-5 deg | within-pair \|db\| and sky separation | **refuted (magnitude only)** | median \|db\| 5.8e-5 deg, 90% 1.3e-4, 99% 2.0e-4 (separation median 5.8e-5 deg = 0.2"): about 6x the stated value; still far below any neighbour, so the pairing-through-coordinates argument stands |
+| 18 | untuned LightGBM diverges: log loss 3.0, acc 0.85 | default LGBM fold 0 | holds | 3.21 / 0.850 |
+| 17, 22, 46 | floor 1 gives ~0.209-0.21, acc 0.94 | grouped repeat 0 | holds | 0.213 / acc 0.940 / balanced acc 0.673 (claim 51: macro recall 0.673) |
+| 19, 40 | gal only 1.21 vs class shares 1.73; without gal 0.220 vs 0.209 | refit | holds | 1.211 / 1.730; 0.223 vs 0.213 (gain 0.010) |
+| 20, 8 | median g dets 25 vs 13; r mean mag 16.6 vs 16.2; \|b\| 30 vs 7 | features file | holds | 25 vs 13; 16.55 vs 16.23; 30.3 vs 6.8 |
+| 20, 8 | <= 13 dets: log loss 0.33 vs 0.17; DSCT recall 0.08 vs 0.73; plane 0.147 vs 0.222 | OOF by subset | holds | 0.333 vs 0.174 (30,142 rows); 0.05 vs 0.72; 0.150 vs 0.227 |
+| 20 | broker's predicted classes: other periodic 32%, YSO 11%, RRL 4%, QSO 3% | outputs file | holds in direction, not exactly tested | the "unlabeled_set" outputs file has 868,371 rows (labelled ids included); over all: OP 28%, YSO 9.8%, RRL 6.8%, QSO 5.0%; the claimed unlabelled-only shares are consistent |
+| 38 | stream-mix log loss 1.125 | per-class OOF loss reweighted by predicted shares | holds in direction | 1.046 (weights from all 868,371 ids, not unlabelled only) |
+| 26, 36 | ZTF17-20: 12,234 / 79,917 / 25,529 / 5,816; first-alert 2020: 4.7% labelled vs 1.2% unlabelled | id prefix | holds | exact; 4.71% vs 1.19% |
+| 27, 29, 43 | stream same-star pairs 9.0% vs 9.5% (35,254 pairs); 2,050 stream ids (0.28%) next to a labelled id | KD-tree on gal_l/gal_b of all 868,371 (no ra/dec in features file) | holds | 9.01% vs 9.47%; 35,282 pairs; 2,078 ids (0.28%) |
+| 29, 43, 50 | pooling gain 0.0062; multi-id rows 0.278 -> 0.212 | average OOF probabilities within `sky_object` | holds | 0.0063; 0.279 -> 0.212 |
+| 28 | the source's random split scores the same (0.2094 vs 0.2090 grouped) | stratified 3-fold by id vs grouped repeat 0 | **weakened** | random 0.2088 vs grouped 0.2130; multi-id rows 0.261 vs 0.279. Random scores lower, as claim 49 itself says (0.2099 vs 0.2116); the 0.2094 vs 0.2090 sentence in splits_comment has the sign the other way and conflicts with the record's own numbers |
+| 30 | 540 of 541 YSOs with a labelled neighbour < 1' share its class | nearest labelled id of another star within 1' | **count not reproduced**, substance holds | 657 YSOs with such a neighbour, 656 nearest same class. The neighbour definition behind 541 is not written down |
+| 31 | SLSN 4-12 per test fold | declared splits | holds | [8, 8, 8, 8, 12, 4, 7, 11, 6] |
+| 31 | EB+RRL+QSO 78% of rows carry 39% of log loss; OP+blazar+AGN 6% carry 38% | per-class share of OOF loss | holds | 78.2% rows / 37.4%; 5.8% rows / 36.1% |
+| 31 | paper reports macro precision 0.57 / recall 0.76 bottom level; tunes by macro recall in 5-fold CV | paper (arXiv 2008.03311) | holds | abstract 0.57 / 0.76; "K-Fold ... k=5" scored by macro-recall |
+| 21 | GB macro F1 0.71 one split vs BRF 0.61 one split; 0.59 20-split mean | paper | holds | 0.71; 0.61; 0.59 +- 0.01 |
+| 27 | source splits 80/20 stratified random | paper | holds | 20 ShuffleSplit 80/20, stratified |
+| 24 | Zenodo 4279623, 1.12 GB, md5, CC BY 4.0, 2020 | Zenodo page | holds | md5 f0c8c47f...e4, CC BY 4.0, 2020-11-18 |
+| 53 | LEAK-16: no copies across splits | exact duplicate feature rows | holds | 0 duplicate rows |
+| splits | grouping held in every split; 3 x 3 | check declared splits | holds | disjoint in all 9 |
+
+Untested (cost, not doubt): claim 22/47 sequence-model test (API download + GPU); claim 26 forward vs
+contemporaneous by year; claim 43 coordinate-coarsening variants; claim 52 early stopping / RF numbers; claim 20
+AUC 0.95 labelled vs unlabelled; claim 13 "dropping them costs 0.003".
+
+Implied claims: target is the real-world target (catalogue class; same labels the source trains on) - holds; split is
+the use case's (unlabelled sources of the same period, stars not shared) - holds (0.28% of the stream sits next to a
+labelled star). The time probe's `sorted_by_target` flag is about the raw file's order; the split is shuffled.
+Metric: fallback log loss is computable on every fold, its reason's numbers reproduce, and the source's metrics and
+tuning criterion are as stated.
+
+**Refuted / weakened, ranked, with the mildest remedy**
+
+1. splits_comment and curation note "the source's random split scores the same (0.2094 against 0.2090 grouped)" /
+   "0.209 grouped by star and 0.209 by id": random-by-id scores about 0.002-0.004 lower (here 0.2088 vs 0.2130;
+   multi-id rows 0.261 vs 0.279), as the record's own claim 49 (0.2099 vs 0.2116) says. Remedy: replace the
+   sentence with the 0.2099 vs 0.2116 numbers ("random is about 0.002 lower, from the twins"). Text only.
+2. "galactic coordinates agree to about 1e-5 degrees within a star" (curation note, grouping, splits_comment):
+   median 6e-5 deg, 99% under 2e-4 deg. Remedy: "agree to about 1e-4 degrees (0.2 arcsec median)". Text only.
+3. "540 of the 541 [YSOs] with a labelled neighbour under 1 arcminute share its class": my count is 656 of 657 for
+   the nearest labelled id of another star; same conclusion. Remedy: state the neighbour definition or the
+   reproduced count.
+4. Minor wording: the outputs file "for the unlabelled objects" holds all 868,371 ids (labelled ones included);
+   the sgscore1 = 0.5 share for supernovae "22-31%" leaves out SLSN (4%, 1 of 24).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Column audit</summary>
+
+**Files**
+The Zenodo tar holds three files; all are on disk and accounted for: labelled set and features file read; the
+unlabelled-set classifier outputs left out with a stated reason (source model output, no label). No finding.
+
+**Verdict**
+No timing leak: every one of the 152 features is computed from the ZTF light curve / alerts at the 9 June 2020 cut or
+from pre-existing catalogues (AllWISE, PS1 star-galaxy score); the label comes from external catalogues the feature
+code never reads; the catalogue name/id columns are dropped. The dtype probe flags 0 of 152. Three findings, none of
+them a leak in the timing sense; ranked below.
+
+**Column table (by family; 152 features, all float64)**
+
+| columns | meaning | known at prediction? | dtype and cleaning | verdict |
+|---|---|---|---|---|
+| Amplitude, AndersonDarling, Autocor_length, Beyond1Std, Con, Eta_e, ExcessVar, Gskew, LinearTrend, MaxSlope, MedianAbsDev, MedianBRP, PairSlopeTrend, PercentAmplitude, Q31, Rcs, Skew, SmallKurtosis, Std, StetsonK (_1 g, _2 r) | FATS-style variability statistics of each band's light curve | yes (light curve to the cut) | numeric; missing 7.4% (g) / 16.4% (r) = band with < 6 detections; ranges plausible | fine |
+| Meanvariance_1/_2 | Std / mean magnitude | yes | numeric | fine as a feature, but see finding 1: with Std it returns the dropped mean magnitude exactly |
+| GP_DRW_sigma/tau, IAR_phi, SF_ML_amplitude/gamma, Pvar, ExcessVar | stochastic-variability model fits | yes | numeric; GP_DRW_tau up to 2.5e7 days (32+20 rows >1e5), SF_ML pinned at fit bounds (-0.5, 15, 3) | fine (fit bounds/failures as in source; see finding 2) |
+| Multiband_period, Period_fit, delta_period_1/2, Power_rate_* , Psi_CS, Psi_eta | periodogram period, its false-alarm/fit, band-period differences, power ratios, folded-curve stats | yes | numeric, Multiband_period / Period_fit never missing | fine |
+| Harmonics_mag_1..7, Harmonics_phase_2..7, Harmonics_mse (_1/_2) | Fourier-series fit at the period | yes | numeric; **amplitudes up to 2.2e13 mag**, 10,333 rows (8.4%) with Harmonics_mag_1_1 > 1e3 | cleaning question, finding 2 |
+| MHPS_low/high/ratio | Mexican-hat power spectrum (two time scales) | yes | numeric; MHPS_ratio from -6e14 to 1.3e17 (ratio of near-zero powers) | as in source; finding 2 |
+| SPM_A, beta, chi, gamma, t0, tau_rise, tau_fall | supernova parametric model fit to difference flux | yes | numeric; t0 clipped at +-50, beta/tau at 1/100 (fit bounds); SPM_chi to 1.2e7 | fine; SPM_A tracks brightness (Spearman -0.89/-0.92 with mean mag), see finding 1 |
+| delta_mag_fid, positive_fraction | magnitude range; share of positive difference fluxes | yes | numeric | fine |
+| n_non_det_before_fid, n_non_det_after_fid | non-detection counts before / after first detection | yes, but carries discovery timing (median after-fid: SNe 1-4, stars 17-51) | numeric counts | fine; timing caveat already stated in curation_comments (Spearman 0.53 with dropped delta_mjd_fid) |
+| dmag_first_det_fid, dmag_non_det_fid, last/max/median_diffmaglim_before_fid, max/median_diffmaglim_after_fid | depth of non-detections, rise at first detection | yes | -999 placeholders set to missing (none <= -99 left); missing 31-39% = no non-detection before first detection | fine |
+| g-r_max, g-r_mean, g-r_max_corr, g-r_mean_corr | ZTF colours (raw and reference-corrected) | yes | missing of _corr 58-74% for SNe vs 3-27% others (no reference source under a transient) | fine (physical, not recording artefact) |
+| W1-W2, W2-W3, r-W2, r-W3, g-W2, g-W3 | AllWISE colours and ZTF-AllWISE colours | yes (AllWISE predates) | missing 69-83% for SNe (host too faint/no match) | fine |
+| gal_l, gal_b | galactic coordinates | yes | numeric | fine for timing; footprint signal disclosed in comments |
+| sgscore1 | PS1 star-galaxy score | yes | -999 and 0.5 code set to missing (6.0%); checked | fine |
+| rb | median real-bogus score of alerts | yes | numeric 0.56-0.97 | fine |
+| sky_object (group, not a feature) | star id over ids within 1.5" | n/a | numbered in oid order: see finding 3 | question |
+
+No constant or near-constant column; no pair of identical columns; no value <= -99 left in any feature.
+
+**Problems, ranked**
+
+1. **The dropped mean magnitude is in the features exactly** (claim consistency, not a leak). `Std_b / Meanvariance_b`
+   equals the source's `mean_mag_b` to 1e-15 on all 114,297 (g) and 103,301 (r) rows with a light curve
+   (corr 1.00000, |diff| p95 7e-15). `curation_comments` says the mean magnitude is "left out" so the
+   model "does not learn the magnitude distribution of each class's catalogues"; that reason does not hold, since
+   any model that forms a ratio (or a tree splitting on both) has it. `SPM_A` also tracks it (Spearman -0.89/-0.92).
+   The source's classifier has the same property (it uses Std and Meanvariance), so the task is as in the source.
+   Mean magnitude is known at the prediction point; the concern is only catalogue selection, and the comments already
+   find the labelled set not brighter (16.6 vs 16.2). Options: (a) keep, rewrite the bullet to say the mean magnitude
+   is recoverable from Std/Meanvariance as in the source's classifier (recommended: mildest, matches source);
+   (b) drop Meanvariance_1/_2 (departs from the source; SPM_A still carries brightness, so incomplete).
+2. **Failed-fit values kept as numbers** (cleaning question, `cleaning_features.md` impossible values). Harmonic
+   amplitudes reach 2.2e13 mag; 10,333 rows (8.4%) have Harmonics_mag_1_1 > 1e3, mildly LPV- and QSO-heavy (LPV 18%
+   vs 11% overall, QSO 25% vs 21%; median Multiband_period 0.99 d vs 0.31 d, i.e. the 1-day alias; follow-up). Also
+   MHPS_ratio +-1e14-1e17, GP_DRW_tau to 2.5e7 d, SPM_chi to 1.2e7. As in the source's features file and its random
+   forest; harmless to trees, damaging to scaled/neural models. Options: (a) keep as in source, add one note that
+   these are fit failures (recommended: the failure pattern carries class information and the source keeps it);
+   (b) set Harmonics_mag > some bound (e.g. > 10 mag) to missing, which loses nothing for trees given the missing flag.
+3. **`sky_object` numbering encodes discovery time and class.** Groups are numbered by their first oid, and ZTF oids
+   are issued in time (deciles of the number: 0 = ZTF17, 1-6 = ZTF18, 8 = ZTF19, 9 = ZTF19/20); the class mix by
+   decile runs from 54% eclipsing binaries (decile 0) to 76% quasars (decile 9). It is the group
+   column, "not a feature", and the kit's rows are shuffled (row order vs sky_object Spearman 0.0002), so only a
+   method reading the group under `context=all_rows` could use the number; it carries the discovery-date information
+   the definition drops on purpose (`delta_mjd_fid`, `last_mjd_before_fid`). Remedy (mildest): number groups in a
+   hashed or random order instead of oid order.
+
+Nothing found for: proxy codes left (all -999 handled), reversed encodings, ordinal codes (none), post-outcome fields,
+label-encoding ids (oid, source, id_source dropped), unused files.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Split audit</summary>
+
+**Verdict: right with notes**
+
+**Tree walk (SPLIT-36)**
+
+| Question | Answer | Evidence |
+|---|---|---|
+| Collection type | Survey (record tag) | ZTF's own sources, labelled by cross-match with catalogues |
+| [SUR.meets] | sources the survey observed that the catalogues did not label, inside what it covered → **Fill-in step** | use case and time basis: the paper classifies the 868,371 ids of the same 9 June 2020 cut |
+| [FILL.later] | no | the unlabelled ids are not later: first-alert year 2020 for 1.2% of them against 4.7% of the labelled ids (time basis) |
+| [FILL.scattered] | scattered | the unlabelled sources lie among the labelled ones on the sky. They sit closer to the plane (median \|b\| 7 against 30), but the data has plane rows. This is covariate shift (`Selection Bias`), not a missing place |
+| [FILL.units] | yes | one star gets several ZTF ids (5,780 groups, 11,686 rows). The 1.5″ link is calibrated (SPLIT-24): 6,034 pairs within 1.5″ against 6,042 within 5″, and 99.95% of pairs share the class. The use case meets new stars: only 0.28% of stream ids lie next to a labelled id |
+| Leaf | **L-FILL.unit**, Grouped · `RetrospectiveFillIn` | same as `split_leaf`, the grouping and `required_split` |
+
+**Shipped split, measured**
+
+| Fact | Value |
+|---|---|
+| Repeats × folds | 3 × 3 |
+| Test sizes | 41,126 to 41,223 |
+| Stars on both sides | 0 in all 9 splits |
+| Smallest class count in a test fold | 4 (SLSN) |
+
+| Split (LightGBM, min_sum_hessian 1, 400 trees, 3 folds) | Log loss | Accuracy | YSO log loss |
+|---|---|---|---|
+| Shipped, star-grouped (repeat 0) | 0.2274 | 0.9445 | 0.434 |
+| Sky tiles 1° (35,912 tiles) | 0.2287 | 0.9441 | 0.583 |
+| Sky tiles 5° (1,968 tiles) | 0.2335 | 0.9427 | 0.845 |
+
+The star-grouped and 1° splits differ by 0.0013. The 5° split costs 0.006, and almost all of it is the young stellar
+objects: 1,740 rows × 0.41 ≈ 0.0058 of the 0.006. The superluminous and Ibc supernovae move too, but they hold 24 and
+about 100 rows.
+
+**Findings, ranked**
+
+1. **Hidden spatial groups: only the young stellar objects, and already disclosed (note).**
+   - The nearest labelled other star often carries the same class, well above chance:
+
+     | Distance to nearest other star | Rows | Same class | Chance |
+     |---|---|---|---|
+     | 10–60″ | 1,295 | 70% | 15% |
+     | 60–300″ | 15,117 | 52% | 21% |
+
+     YSOs carry the strongest version: 99.8% at 10–60″ (448 rows) and 96% at 1–5′ (723 rows).
+   - The `splits_comment` already states this cue and its sky-tile cost (0.52 to 0.91). My run gives 0.43 to 0.85.
+   - Under fill-in, an unlabelled source in a star-forming region can use the same cue, and the broker predicts YSO for
+     11% of the stream. So the cue is not a split error.
+   - It is still unknown whether an unlabelled source next to catalogued YSOs is often *not* a YSO, since the
+     catalogue passed over it. That question belongs under `Selection Bias`. Mildest remedy: none for the split. The
+     current note is enough.
+2. **The later stream is untested (note, inherent to the leaf).** The use case updates classes daily for newly found
+   sources with shorter light curves. Every feature is read at a single cut, so a forward split cannot be built
+   honestly. The time basis names this as untested, as SPLIT-32 asks. No action.
+3. **`sorted_by_target` in the time probe is harmless.** It reads the raw labels file, which is sorted by class.
+   `_clean` re-sorts by `oid`, and the folds are random over stars, so the raw order never reaches a split.
+4. **Same-star context (`all_rows`) fits SPLIT-23.** Both ids exist at the cut, and the stream has same-star pairs as
+   often as the labelled set (9.0% against 9.5%). Nothing found against it.
+5. **No temporal checks apply.** This is not a temporal split, and the later-rows probe skipped it.
+
+Attacks that found nothing: no stars on both sides; the group probe's IID-vs-grouped gap is -0.007 (noise); the link
+does not chain beyond 1.5″ in a way that matters.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Domain practitioner</summary>
+
+**Actor.** I am an astronomer who uses the ALeRCE broker. Each day the light-curve classifier assigns class probabilities to every ZTF source with at least six detections. I query one class above a probability cut and use the result to build a sample: variable stars or AGN for a population study, or supernova candidates for a photometric sample or for spectroscopic follow-up. The broker team is the second actor: it retrains the classifier and decides when the classes are good enough to publish.
+
+**Fit: approximate (agrees with the declared `fit="approximate"`)**
+
+The rows, labels, features and model are the broker's own. The labelled rows differ from the sources I meet in two ways: they have longer light curves, and they come from catalogues with their own class mix and sky footprint. `fit_reason` names both gaps with numbers, which is what USE-8 asks for when a selection the setting does not share is present. USE-9 offers no direct alternative: "classify catalogue-listed sources" is not a decision anyone makes, because those sources are already labelled.
+
+**Questions 1-5**
+
+1. **Inputs.** I hold every feature at the cut. Each one is computed from the ZTF light curve, the alerts' real-bogus score, the PS1 star-galaxy score, AllWISE colours or galactic position, and none reads the catalogue label (USE-3, USE-6). The catalogue that gave the label (`source`, `id_source`) is dropped, as it should be. The broker always has some inputs that are missing here: the stamp classifier's output and host-galaxy context, such as the distance to the nearest source, which the 2025 classifier added. Neither is a leak, and their absence does not change the task. Light-curve length is the real input gap: the stream median is 13 g detections, the labelled median 25.
+2. **Target.** I act on the class probability of one class at a time. Fifteen probabilities are what I consume (USE-5). For the transients, a supernova specialist acts on the class early, within days of discovery, to trigger spectroscopy. Here a supernova is classified from its full light curve up to 9 June 2020, so that use is served only for a photometric sample built after the fact. `fit_reason` already says "the supernovae are scored on full light curves". It stays a note, not a new gap.
+3. **Row and test set.** One row is one ZTF id, the unit the broker classifies. A grouped-by-star test set of sources from the same period stands for the period's unlabelled sources (fill-in). Per the definition's notes, I would not face same-star leakage: only 0.28% of stream ids neighbour a labelled id. The test set is not the faint, short-light-curve, plane-heavy stream I actually query. That is the named gap.
+4. **Would I use it?** Yes. This feature set and random forest are what the broker ran in production, and the 2025 update keeps the same design with more features. I would distrust the model in two places. Delta Scuti recall falls to 0.08 on short light curves. QSO, AGN and Blazar labels partly encode the catalogues' definitions and footprints: AGN come from SDSS spectroscopy (Oh et al. 2015), so some of their separation reflects the catalogues rather than physics. The `Selection Bias` marker and the kept `gal_l`/`gal_b` note cover the latter.
+5. **Metric: partly.** A proper probability score fits my threshold-per-query use (MET-8), and the paper picks no single criterion (MET-5). Hard-label macro recall is the wrong choice here (MET-6). The gap is in the class weighting. Log loss averages over the catalogues' class mix: eclipsing binaries, RR Lyrae and quasars make up 78% of the rows. That mix is an accident of which catalogues exist, not the mix I query or the stream's. The record states that re-weighting the test rows to the stream's predicted mix moves log loss from 0.209 to 1.125, so the weighting is not a small detail. I query one class at a time, and the paper tuned by macro recall because of exactly this imbalance. What I would choose is a class-balanced log loss: each class gets equal weight through a scoring-only row weight of 1/n_class, which `log_loss` already supports.
+   Options for the curator:
+   - (a) keep plain `log_loss`. The record measured that it ranks four tuned models the same as macro recall. That is weak evidence, because four models from two families cover a narrow range.
+   - (b) declare `log_loss` with a class-balanced scoring weight, origin context, citing the paper's macro tuning.
+   - (c) re-weight to the stream's predicted mix. Not recommended: it uses the broker's own outputs as the prior.
+
+   Recommendation: (b) if a check on the 9 splits shows that it changes the ranking of a wider model set (LightGBM, RF, balanced RF, logistic regression, kNN, with and without class weights). Otherwise (a), with the 1.125 figure stated in the metric reason. This is a question, not a finding, until that check runs.
+
+**Gaps ranked by how much they change the task**
+
+1. **Light-curve length.** Labelled sources have longer curves than the stream (log loss 0.33 against 0.17 at 13 or fewer detections). This is named in the fit, and it is the main reason the fit is approximate.
+2. **Class mix and catalogue footprint.** These are named (`Selection Bias`). They interact with the metric's class weighting (point 5).
+3. **Supernovae on full light curves.** The early follow-up decision is not tested. This is named in the fit.
+4. **QSO/AGN/Blazar labels partly reflect the catalogues' definitions.** This is a label-semantics caveat. It belongs inside the `Selection Bias` reading and is not a separate issue.
+
+**What an expert would change**
+
+Only the metric weighting (point 5) is open. An expert might also report the hierarchical top level (transient, stochastic, periodic) as a secondary view, but shipping the 15 classes is right. Nothing in the inputs, rows or split needs to change.
+
+**Sources**
+
+- Sanchez-Saez et al. 2021, AJ 161, 141 (as cited in the definition and the record).
+- arXiv 2503.19698, abstract page: 219,792 labelled sources, 24 new features including the distance to the nearest source; no data release named. The better data is therefore still not available.
+- Zenodo 4279623, via `download_description`.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Blind review</summary>
+
+**Verdict: include, after small fixes.** This is a real, widely used task: ALeRCE classifies ZTF light curves into 15 classes. The data match the published labeled set (Sanchez-Saez et al. 2021, AJ 161, 141). It is hard but learnable, and it has no leak I could find.
+
+**What I checked**
+- **Size:** 123,496 rows. The 1,718 transient + 34,713 stochastic + 87,065 periodic sources in the paper's Table 1 add up to exactly this. Each row has 152 features; the paper lists 152.
+- **Classes:** the 15 classes match the paper. Zenodo 4279623 is CC BY 4.0.
+- **Groups:**
+  - 117,590 `sky_object` groups; 5,780 of them hold 2 to 4 rows.
+  - Rows in the same group share a sky position (median separation about 0.3 arcsec) and have identical WISE colours and sgscore.
+  - So a group is one astrophysical source with several ZTF object IDs. That is a real duplication, and grouping handles it correctly.
+  - Only 3 groups mix labels.
+- **Values:** no exact duplicate rows, and the paper's -999 placeholders are already turned into NaN.
+
+**Results**
+LightGBM, 3-fold, class-balanced weights. Means over the 3 folds of one split each, so roughly ±0.01 is noise.
+
+| Setup | Balanced acc | Macro F1 | Accuracy |
+|---|---|---|---|
+| All features, grouped split | 0.699 | 0.742 | 0.945 |
+| All features, random split | 0.695 | 0.733 | 0.946 |
+| Position + WISE + sgscore + rb only | 0.518 | 0.531 | 0.866 |
+| All but gal_l/gal_b | 0.693 | 0.739 | 0.943 |
+| Light-curve features only | 0.640 | 0.690 | 0.925 |
+| Non-detection features only | 0.319 | 0.319 | 0.693 |
+
+The paper reports macro F1 0.59 for its balanced random forest at the 15-class level. Our higher figure is plausible for boosting.
+
+**Concerns, most serious first**
+1. **Accuracy says almost nothing here.**
+   - Finding: three classes (E, RRL, QSO) make up 78% of rows, and plain accuracy is about 0.945 whatever the model. The skill lies in the rare classes: SLSN has only 24 rows (about 8 per test fold) and SNIbc 94.
+   - Change: score with macro F1 or balanced accuracy, or log loss with class weights, as the source does. Keep the 15-class target. Do not merge classes, because SLSN is a real science class.
+2. **QSO vs AGN labels are inconsistent.**
+   - Finding: the paper's Appendix C.1 found 2,420 sources whose AGN/QSO class disagrees with SIMBAD; the two labels come from different catalogue conventions. Periodic-Other is a catch-all class.
+   - Change: state both as known label noise in the task description. Removing them is not needed.
+3. **Context features are not a leak, but users should know about them.**
+   - Finding: WISE colours, sgscore1 and galactic latitude are the top features, and alone they reach macro F1 0.53. They are real, and every ALeRCE user has them at prediction time. They separate galactic from extragalactic sources, and supernovae from point sources.
+   - Change: none; describe them as catalogue context.
+4. **Selection differs from real use.**
+   - Finding: the labels come from catalogues, which favour brighter and better-studied sources. Supernova features are computed on the light curve up to a fixed snapshot date, not at an early alert stage.
+   - Change: say the task is "classify a source with at least 6 detections in one band", not early alert classification.
+5. **A larger labeled set exists.**
+   - Finding: the 2025 TDE update (arXiv 2503.19698) has 219,792 labeled sources, 176 features and a TDE class.
+   - Change: check whether its data are public. If they are, prefer them or add them as a separate task. I found no Zenodo record for them.
+6. **Minor points.**
+   - Single-band sources: 16% of rows have no r-band features and 7% no g-band features. That is a real pattern, and the NaN handling is fine.
+   - Placeholder values: SF_ML_amplitude = -0.5 on 12% of rows. This is a fit placeholder, which tree models can use.
+   - Naming: every group id carries the prefix "star_", which is misleading for QSOs and supernovae. Rename it to `source_`.
+
+**What I could not check**
+- I did not download the 1.1 GB Zenodo archive. I matched rows and classes against the paper, not value by value.
+- I could not verify how the ZTF object IDs were merged into sky_object; I inferred it from the coordinates.
+- I could not confirm the data availability of the 2025 set.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Task gamer</summary>
+
+**Verdict: not meaningfully gameable**
+No exploit gives more than a small gain. The only gain clearly above the noise floor is a sky-neighbour-label feature: -0.0047 log loss (about 2.4%), better on 9 of 9 splits. The row order, the ids, duplicates and group structure give nothing usable.
+
+**Baseline (log_loss, lower is better; mean of 9 splits)**
+- LightGBM with default settings diverges: 2.77-5.13 on every split, mean 3.43. Multiclass LightGBM at learning rate 0.1 with 15 imbalanced classes (24 SLSN) becomes overconfident.
+- LightGBM, lightly regularised (lr 0.05, 400 trees, min_child_samples 50, lambda 5, column and row subsampling 0.7/0.8), used as the baseline: 0.1945. Per split: 0.1953 0.1884 0.1993 0.2045 0.1886 0.1907 0.1896 0.1954 0.1988.
+- Noise floor (one added random column): gain -0.0018 to +0.0013, mean -0.0001.
+
+**Exploits (gain over the baseline, x1e-3; positive = better)**
+| Attempt | r0f0 | r0f1 | r0f2 | r1f0 | r1f1 | r1f2 | r2f0 | r2f1 | r2f2 | mean | Kind |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Group id number (`sky_object` suffix) | 0.7 | -1.0 | 0.1 | 1.2 | 1.9 | 0.6 | 1.5 | 0.6 | 1.0 | 0.7 | id leak, within noise |
+| Group size (number of ZTF sources at the position) | 1.1 | -0.6 | 0.4 | 1.3 | 2.0 | 0.7 | 0.8 | 0.9 | 0.8 | 0.8 | allowed (all_rows), within noise |
+| Group mean of every feature | 0.7 | 1.4 | 1.7 | 1.3 | 2.1 | 1.3 | 2.0 | 0.5 | 1.6 | 1.4 | legitimate (all_rows), at the noise edge |
+| Sky density of labelled training objects, no labels | 1.5 | 0.4 | 1.5 | 2.3 | 1.3 | 0.7 | 1.3 | 0.9 | 2.2 | 1.4 | selection footprint, at the noise edge |
+| Sky kNN labels (class fractions of the 20 nearest training objects, nearest class and distance) | 6.0 | 3.9 | 4.1 | 5.1 | 4.6 | 4.4 | 3.4 | 5.9 | 5.1 | 4.7 | mild exploit (see below) |
+| Everything combined | 8.3 | 4.8 | 5.8 | 8.0 | 6.3 | 5.3 | 5.9 | 7.2 | 7.3 | 6.6 | mostly the kNN |
+| Drop gal_l/gal_b (ablation) | -8.7 | -12.3 | -9.5 | -9.5 | -8.2 | -9.4 | -8.8 | -11.0 | -8.7 | -9.5 | position is worth 0.0095 |
+
+**Other checks (no gain)**
+- Row order is shuffled: the class mix is flat across row blocks.
+- No duplicate feature rows. Only 3 groups hold more than one class.
+- The grouping holds up: in split r0f0, only 2 test rows have a training row within 1 arcsec, and none between 1 and 5 arcsec. 106 test rows have their nearest training row at 5-30 arcsec, and 84% of those share its class. These are close pairs (wide binaries, cluster members, or a source split just outside the matching radius). They are too few to matter.
+- The group id number is strongly ordered by class: QSO and SNe have high numbers, eclipsing binaries low. This looks like the ids follow the source's object order. The model gains nothing from it, because the features already carry the same information.
+
+**Is the sky kNN a real exploit?**
+A deployed classifier also has the labelled catalogue, so neighbour labels are available at prediction time. The gain, however, comes from the footprints of the catalogues the labels were cross-matched from: neighbours at 2-10 arcmin share the class 49% of the time, against a 43% base rate. Those footprints would not hold for an arbitrary new ZTF source. I count it as a mild selection exploit worth about 0.005. It does not change model rankings much.
+
+**What the task owner should change**
+1. Rename `sky_object` to random tokens. It is not a feature, but its numbers are ordered by class and they ship with the data.
+2. Document that the default LightGBM diverges on this task (log loss of about 3.4), so benchmark baselines need regularisation or early stopping.
+3. Optional: gal_l/gal_b are worth 0.0095 and partly encode the labelled-set footprint. Keep them, since galactic latitude is real astrophysics, but note this in the task description. No split change is needed.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Precedents</summary>
+
+Unanchored: the review, the decisions and the debate were not read. The decision register (7,321 decisions, 108 flags) flags nothing for this dataset.
+
+**Verdict per decision**
+
+| # | Decision (as shipped) | Result | Closest precedents |
+|---|---|---|---|
+| 1 | Grouping `context="all_rows"`: a star's other test ids may be pooled (CC 2026-12-09) | **departs, reason stated but not tested against the nearest case** | kepler_dr24_tce_vetting issue 2 (Andrej, 2026-12-09, same day): `all_rows` replaced by `context="none"` plus sibling summaries computed over the whole run, his words "we also don't allow transductive learning". all_rows cases in splits.md SPLIT-23 table: sat11_hand_algo_runtime, protein_model_quality_rf_pcp, huesken_sirna_efficacy (Lennart, 2026-11-05). In each of them the cited actor reads the group together |
+| 2 | Kept in scope under SEL-12 (vectorised light curves), CC 2026-12-01 | consistent | kepler_dr24_tce_vetting (SEL-12 departure from htru2, measured); swan_sf_solar_flare (Andrej, 2026-12-09: a 1D-CNN is within 0.0001 of LightGBM, so in scope); the text of SEL-12 itself ("vectorized ... time-series data is fine where tabular models are competitive"). The "departure from htru2" counts for less than the record says: `htru2` is `No` as a duplicate of `htru2_2` (Comments: "Duplicate of htru2_2"), and `htru2_2` is still `TBD -> Yes` and undecided |
+| 3 | `Selection Bias` marker (CC 2026-11-30) | consistent | kepler_dr24_tce_vetting (Andrej, 2026-12-01: labelled = earlier-vetted, use case = unlabelled); sdss_17, sdss_dr17_star_galaxy_quasar, desi_dr1_star_galaxy_quasar (all marked) |
+| 4 | `log_loss` fallback over the paper's macro-recall tuning criterion (CC 2026-11-30) | departs from MET-5's tuning clause, with a stated reason | MET-5 counts a criterion that a paper tunes by as deliberate (open_soil_spectral_library kept its tuning RMSE). Macro recall, however, is a threshold metric, and the definition's reason cites MET-6 (the source fixes no decision; astronomers threshold per query) and MET-8, and measures that the ranking agrees. That follows MET-6's cases (heart_disease, credit_approval) and the multiclass fallbacks of kepler_dr24_tce_vetting (2026-12-12) and sdss_dr17_star_galaxy_quasar (2026-11-26). Andrej's CC wording ("reports multiple metrics") understates the tuning clause. The definition's reason is the one that holds, and it is sound |
+| 5 | `gal_l`, `gal_b` kept as features (CC 2026-11-30) | consistent | sdss_17 (Lennart, 2026-10-01: "position + u..z" photometric task). The selection footprint is named by the marker, as on sdss |
+| 6 | Split leaf `L-FILL.unit`, `RetrospectiveFillIn`, grouped by star | consistent with the tree; departs from sdss_dr17 with a stated reason | Tree: Survey → people/places not sampled → Fill-in → FILL.later "no" (unlabelled ids are not later: first-alert year 2020 for 1.2% of unlabelled against 4.7% of labelled) → scattered, units with several rows → L-FILL.unit. kepler_dr24_tce_vetting is in the same leaf, grouped by star. sdss_dr17_star_galaxy_quasar and sdss_17 (Survey, `Samples: Over Time`) went temporal (Andrej, 2026-11-11/25). The fact that sets alerce apart: its labels come from external, mostly older catalogues and every feature is read at one cut, whereas SDSS labels arrive with each dated spectrum. The time basis states this and measures forward against contemporaneous (0.293 vs 0.276) |
+| 7 | Both ids of a star kept (not deduplicated) | consistent | sdss_dr17 drops exact position duplicates, which are repeated spectra of one photometric object with identical features. Alerce's twins are separate ids with separate light curves, each classified by the broker. SPLIT-26 says to keep the source's rows |
+| 8 | Placeholders (-999, `sgscore1 == 0.5`) set to missing | consistent | cleaning_features.md sentinel handling; source-documented code (arXiv 2012.01544) |
+
+No drift on 2-8. Nothing is a third exception of a kind: SEL-12 keeps are applications of the rule's own
+"competitive" clause, not exceptions to it.
+
+**Reflection prompt for decision 1**
+
+**Allow pooling a star's test ids (`all_rows`) here, when kepler_dr24_tce_vetting closed the same read on the same day?**
+
+**Problem:**
+- On 2026-12-09 Andrej set kepler_dr24_tce_vetting (same leaf L-FILL.unit, grouped by star) to `context="none"`, writing
+  "we also don't allow transductive learning". The same day he declared alerce's star ids `all_rows`, so a method may
+  read a star's other test rows.
+- SPLIT-23 lets the cited use case decide what is known about a group. This definition says itself that "the
+  source's broker scores each id alone, so the task allows more than it did". The three all_rows cases (sat11, protein,
+  huesken) each have an actor who reads the group together.
+- The stated reason is a fact: both light curves exist at the 9 June 2020 cut, and the stream has same-star pairs at
+  9.0% against 9.5%. Kepler's star siblings also existed in the run, though. The difference that is written down
+  elsewhere: kepler's channel came from rows we dropped by label (a count that leaked the label), while alerce's
+  twin is label-blind. On the other hand, kepler's honest sibling information was moved into row features, and here
+  star-level features recover none of the pooling gain (0.0003 of 0.0062), so pooling is close to a test-time ensemble
+  over two noisy views of one label.
+
+| | Option | Pro | Con |
+|---|---|---|---|
+| a | Keep `all_rows`, and write the distinguishing fact into the grouping definition: the twin is a label-blind light curve that the broker holds at the cut, unlike kepler's label-filtered siblings | ships as built; the fact is real | a method that reads test rows is rewarded (0.0062) for a read the source's broker does not make |
+| b | `context="none"`, as on kepler: pooling is off by protocol, and the 0.0062 note stays as a measured, unused channel | one rule for both star-grouped astronomy sets; matches LEAK-9's protocol (only the train side and each test row's own features) | drops a read the stream could support; the honest score is unchanged (0.2116) |
+| c | Record the pair as a Cases row under SPLIT-23 that names the test (all_rows only when the actor reads the group, or when the group's rows are label-blind and held at the cut) | makes the line explicit for later star or object datasets | a rule edit, which is the curator's call |
+
+**Recommendation:** b. The use case cited (the broker) scores each id alone, which is the SPLIT-23 test. The kepler
+decision of the same day sets the protocol line. The honest score does not move. If the curator holds that a
+label-blind twin is a different case, take a, together with c.
+
+Rules: **SPLIT-23** (Must): the source's use case, cited, decides what one prediction is and what is known about a new group. **LEAK-9** (Should): a model that reads other test rows is an evaluation leak, closed by the protocol line.
+
+**Not checked**
+- The leak probe was still running. No precedent finding depends on it.
 
 </details>

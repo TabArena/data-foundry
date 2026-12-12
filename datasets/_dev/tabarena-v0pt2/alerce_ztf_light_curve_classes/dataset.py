@@ -24,7 +24,8 @@ PREPARED_FEATURES = "labelled_features.parquet"
 # Columns of the features file that the source's deployed classifier does not use (its training notebook,
 # `training_deployed_BRF_alerts_20200609.ipynb`, drops `rm_nd_cols` and then `Mean_1`, `Mean_2`): what is left are the
 # paper's 152 features (Sanchez-Saez et al. 2021, Sec. 3). Among them the mean magnitude, which the paper leaves out so
-# the model does not learn the magnitude distribution of each class's catalogues, the minimum and first magnitudes,
+# the model does not learn the magnitude distribution of each class's catalogues (not a column, but recoverable exactly
+# as `Std / Meanvariance`, and tracked by `SPM_A`, as in the source's classifier), the minimum and first magnitudes,
 # which the notebook drops with it (no reason given), and the absolute MJD of the last non-detection, the number of
 # detections and the time span, which depend on when ZTF found the source and on the date of the data cut.
 SOURCE_UNUSED_COLUMNS = (
@@ -117,7 +118,7 @@ class AlerceZtfLightCurveClasses(AbstractCuratedDataset):
         known=(
             "The paper's 152 features: variability, period and supernova-model fits of the g and r light curves, "
             "non-detection statistics, ZTF and AllWISE colours, galactic coordinates, a star-galaxy score and the "
-            "alerts' real-bogus score; a star's other ZTF ids, whose light curves exist at the same cut."
+            "alerts' real-bogus score."
         ),
         split=(
             "Sources the catalogues did not label, among those the survey observed in the same period; the ZTF ids "
@@ -179,12 +180,14 @@ class AlerceZtfLightCurveClasses(AbstractCuratedDataset):
           ASAS-SN, Gaia DR2, MILLIQUAS, ROMABZCAT, Oh et al. 2015, SIMBAD, TNS, a CV list) and is never read by
           the feature code.
         - Files: the features file holds 868,371 ZTF objects, the labelled ones among them (all 123,496 found, one
-          row each). The third file, the classifier's probabilities for the unlabelled objects, is left out: it is
-          the source model's output and carries no label.
+          row each). The third file, the classifier's probabilities for all 868,371 objects (the labelled ones
+          included), is left out: it is the source model's output and carries no label.
         - Features: the 152 the source's classifier uses (its training notebook drops 29 columns of the features
           file and the two `Mean` magnitudes, `SOURCE_UNUSED_COLUMNS`). Left out with them are the mean, minimum
           and first magnitudes (the paper leaves out the mean magnitude so the model does not learn the magnitude
-          distribution of each class's catalogues; the notebook drops the minimum and first with it), and the
+          distribution of each class's catalogues; the notebook drops the minimum and first with it; the mean
+          magnitude is not a column, but recoverable exactly as `Std / Meanvariance`, and tracked by `SPM_A`, as in
+          the source's classifier), and the
           absolute MJD of the last non-detection, the number of detections and the light curve's time span, which
           the source drops as they depend on when ZTF found the source and on the date of the data cut. The
           counts and depths of the non-detections after the first detection (`n_non_det_after_fid` and kin) stay
@@ -201,16 +204,20 @@ class AlerceZtfLightCurveClasses(AbstractCuratedDataset):
           0.12% in the band 0.49-0.51 around it): ZTF assigns 0.5 to a Pan-STARRS1 source that is not in the
           point-source catalogue (arXiv 2012.01544; bright variable stars often get it), not a
           50% star probability, so it is set to missing too; the missing flag keeps the information (long-period
-          variables 38%, supernovae 22-31%, quasars and AGN under 2%).
+          variables 38%, supernovae 22-31% apart from the superluminous ones (1 of 24), quasars and AGN under 2%).
         - Same star, two ids: ZTF gives a star a separate object id in each overlapping field or read-out channel.
           6,034 pairs of labelled ids lie within 1.5 arcseconds (11,686 objects, 9.5%; 6,042 pairs within 5
           arcseconds, so the radius does not matter), 99.95% with the same class (3 pairs differ: 2 eclipsing
-          binary against RR Lyrae, 1 AGN against blazar), and their galactic coordinates agree to about 1e-5
-          degrees. `sky_object` groups them (connected components of the pairs), so a star is never on both
-          sides of a split; both light curves stay, since the broker classifies each id. The other id does not
-          help a model measurably (its light curve comes from another field): LightGBM's out-of-fold log loss is
-          0.209 grouped by star and 0.209 by id (3 folds, one seed; the ids with a twin score 0.27 and 0.26), so the
-          grouping is a guard, not a fix.
+          binary against RR Lyrae, 1 AGN against blazar), and their galactic coordinates agree to about 1e-4
+          degrees (median 0.2 arcseconds). `sky_object` groups them (connected components of the pairs), so a
+          star is never on both sides of a split; both light curves stay, since the broker classifies each id. The
+          other id in training helps a little: LightGBM's out-of-fold log loss is 0.2099 under a random split of
+          ids against 0.2116 grouped by star (hessian floor 1, 3 folds x 3 repeats), and the 7,870 ids whose twin
+          is in training under the random split score 0.253 against 0.272; the grouping keeps that out. Each test
+          id is predicted from the training rows and its own features; no model step reads a star's other test ids
+          (no transductive learning). That read would gain 0.0062 log loss (0.0054-0.0072 over the 9 splits; 0.278
+          to 0.212 on the 11,686 ids of multi-id stars); the unlabelled stream holds same-star pairs as often as the
+          labelled set (9.0% of its ids against 9.5%), and 0.28% of its ids lie next to a labelled id.
         - Note: untuned LightGBM diverges on this task (log loss 3.0, accuracy 0.85 on one grouped fold): with 15
           classes, some tiny, its default minimum hessian per leaf (1e-3) lets leaves of nearly certain rows take
           extreme values. A floor of 1 (`min_sum_hessian_in_leaf=1`) gives 0.21 and accuracy 0.94, a learning rate
@@ -247,6 +254,15 @@ class AlerceZtfLightCurveClasses(AbstractCuratedDataset):
           competitive here, and beat the sequence models tested (SEL-12).
         - Classes: the 15 of the paper's bottom level, as named there; the hierarchical top level (transient,
           stochastic, periodic) is another framing of the same labels and is not shipped.
+        - AGN and quasars: the paper's Appendix C.1 finds 2,420 labelled sources whose AGN or quasar class disagrees
+          with SIMBAD (17% of the AGN, 6% of the quasars), from the catalogues' different cuts between the two.
+          Confusion within the pair is 21.9% of the log loss (regularised LightGBM, one repeat); merging the two in
+          scoring lowers nine models' log loss by 0.04 to 0.06 and changes no model's rank. The 15 classes stay, as
+          in the source.
+        - Failed fits: the feature code's fits sometimes fail and leave extreme numbers: harmonic amplitudes up to
+          2.2e13 mag (`Harmonics_mag_1_1` above 1e3 on 8.4% of the rows), `MHPS_ratio` up to 1e17, `GP_DRW_tau` up
+          to 2.5e7 days. They are kept, as in the source's file and classifier; trees are unaffected, scaled or
+          neural models need a clip.
     """
 
     # Task
@@ -259,11 +275,18 @@ class AlerceZtfLightCurveClasses(AbstractCuratedDataset):
             "hyper-parameters by macro recall in a 5-fold cross-validation. That tuning criterion is not taken: "
             "astronomers build samples by thresholding the class probabilities per query, so the probabilities are "
             "the output used (MET-8); the superluminous supernovae have 4 to 12 rows per test fold, so their recall "
-            "moves in steps of 0.08 to 0.25 (MET-6); and log loss and macro recall rank four tuned models (LightGBM "
-            "and random forest, each with and without class weights) the same. Log loss weights the catalogues' "
-            "class mix, not the stream's, but it is not carried by the large classes: eclipsing binaries, RR Lyrae "
-            "and quasars, 78% of the rows, carry 39% of it; other periodic, blazars and AGN, 6% of the rows, 38%. "
-            "So log loss (MET-5, MET-6, MET-8)."
+            "moves in steps of 0.08 to 0.25 (MET-6). A class-balanced log loss, the probability score nearest that "
+            "criterion, ranks nine models differently from log loss (Kendall tau 0.44, one repeat) but does not "
+            "resolve them: on the 9 shipped splits log loss ranks six models (three LightGBM variants, logistic "
+            "regression with and without class weights, a balanced random forest) the same on every split, while "
+            "the class-balanced score flips 9 of their 15 pairs between splits (split-to-split Kendall tau 0.58, "
+            "lowest 0.20), driven by the superluminous supernovae (per-class loss 2 to 11), and it rewards a model "
+            "trained on a uniform class prior (class-weighted logistic regression is 6th of 6 on log loss and 2nd on "
+            "the balanced score) (MET-4). Log loss weights the catalogues' class mix; re-weighted to the broker's "
+            "predicted mix of the unlabelled sources, a fact of the selection rather than class balance, LightGBM "
+            "scores 1.125 against 0.209. It is not carried by the large classes: eclipsing binaries, RR Lyrae and "
+            "quasars, 78% of the rows, carry 39% of it; other periodic, blazars and AGN, 6% of the rows, 38%. So "
+            "log loss (MET-4, MET-5, MET-6, MET-8)."
         ),
     )
 
@@ -291,27 +314,28 @@ class AlerceZtfLightCurveClasses(AbstractCuratedDataset):
         on="sky_object",
         labels="per_sample",
         prediction_unit="row",
-        context="all_rows",
+        context="none",
         definition="""
-            One group is one star or galaxy on the sky: the ZTF object ids within 1.5 arcseconds of each other (connected components of such pairs), which ZTF issues separately in each overlapping field or read-out channel: 117,590 groups, 111,810 of one id and 5,780 of two to four ids (11,686 rows), 3 of them with two classes. The use case meets sources the catalogues did not label, so a test source's other light curve is never in training. A star's ids are declared context (`all_rows`): every feature is read at the 9 June 2020 cut, by which every id has at least six detections, so the broker holds a star's other light curves when it classifies one id, and the unlabelled stream holds same-star pairs as often as the labelled set (9.0% of its ids against 9.5%). One prediction is still one id; a method may pool the predictions of a star's ids. The source's broker scores each id alone, so the task allows more than it did. Sanchez-Saez et al. (2021, Sec. 4) split the ids at random (80/20, stratified), so our split is stricter.
+            One group is one star or galaxy on the sky: the ZTF object ids within 1.5 arcseconds of each other (connected components of such pairs), which ZTF issues separately in each overlapping field or read-out channel: 117,590 groups, 111,810 of one id and 5,780 of two to four ids (11,686 rows), 3 of them with two classes. The use case meets sources the catalogues did not label, so a test source's other light curve is never in training. One prediction reads one id, as the broker does: it scores each id from that id's own light curve, so a star's other test ids are no context. Sanchez-Saez et al. (2021, Sec. 4) split the ids at random (80/20, stratified), so our split is stricter.
         """,
     )
     splits_comment = """
         Almost every group is a single id, so the split is a random draw of sources; under a random split of ids
         9.5% of the objects would have their star's other id in training, with the same class in 99.95% of the pairs.
-        The source's random split of ids scores the same (log loss 0.2094 against 0.2090 grouped).
+        The source's random split of ids scores about 0.002 lower, from the twins (log loss 0.2099 against 0.2116
+        grouped; LightGBM, 3 folds x 3 repeats).
 
-        - Same-star pooling is declared context: a method may read a star's other test ids (`sky_object`, or
-          `gal_l` and `gal_b`, which agree to about 1e-5 degrees within a star). Averaging the predicted
-          probabilities of a star's test ids lowers the log loss by 0.0062 (0.0054 to 0.0072 over the 9 splits;
-          0.278 to 0.212 on the ids of stars with two or more ids; LightGBM, 3 folds x 3 repeats); star-level
-          features carry none of it (0.0003). Both light curves exist at the cut, and the unlabelled stream has
-          same-star pairs as often as the labelled set (9.0% of its ids against 9.5%); a stream id whose star is
-          in the labelled set is 0.28% of the stream, so the grouped split keeps seen stars out of test, as
-          deployment does.
-        - Young stellar objects cluster in star-forming regions: 540 of the 541 with a labelled neighbour under 1
-          arcminute share its class. They help a test object under fill-in as they help an unlabelled one in the
-          same region; a split by sky tile raises the YSO log loss from 0.52 to 0.91.
+        - Protocol: each test id is predicted from the training rows and its own features; no model step reads a
+          star's other test ids (`sky_object`, or `gal_l` and `gal_b`, which agree to about 1e-4 degrees within a
+          star), as the broker scores each id alone (no transductive learning). Averaging the predicted
+          probabilities of a star's test ids would lower the log loss by 0.0062 (0.0054 to 0.0072 over the 9
+          splits; 0.278 to 0.212 on the 11,686 ids of stars with two or more ids; LightGBM, 3 folds x 3 repeats);
+          star-level features carry none of it (0.0003). The unlabelled stream has same-star pairs as often as the
+          labelled set (9.0% of its ids against 9.5%); a stream id whose star is in the labelled set is 0.28% of the
+          stream, so the grouped split keeps seen stars out of test, as deployment does.
+        - Young stellar objects cluster in star-forming regions: 656 of the 657 whose nearest labelled id of another
+          star lies within 1 arcminute share its class. They help a test object under fill-in as they help an
+          unlabelled one in the same region; a split by sky tile raises the YSO log loss from 0.52 to 0.91.
     """
 
     prepared_raw_files = (PREPARED_FEATURES,)

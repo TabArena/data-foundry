@@ -77,6 +77,10 @@ CC (2026-12-09, Andrej): the declared split (random patients, IID, 3 folds x 3 r
 
 CC (2026-12-09, Andrej): verdict ship; every review issue is resolved, the definition stays as built (four classes of `outcome_28_days`: alive at day 28, head-injury, bleeding or other death in hospital; 20,124 patients, 12 entry-form features, random patients, 3 folds x 3 repeats).
 
+CC (2026-12-12, Andrej): issue 6: the 74 heart rates under 30/min left after the swap are kept as recorded (A), 62 of them with a systolic BP of 60 mmHg or more: "We keep it as is to avoid making assumptions just for the sake of data cleaning, since this is something we only want to do in certain cases. Nevertheless, it should be noted in the curation records." The note's reason is now that a slip is not provably impossible in a single row.
+
+**Assessment (AI, 2026-12-12):** issue 6 A applied, text only: the heart-rate note in `curation_comments` now states the 80 rates under 30/min (74 after the swap of 6; median systolic BP 90, 14 deaths within 28 days), the 62 with a systolic BP of 60 mmHg or more, 9 under 60 and 3 without one, all kept with the 30 rows of equal heart and respiratory rates, because a slip is not provably impossible in a single row and cannot be told from a peri-arrest rate; `fit_reason` shortened to 67 words for the summary-length check (the fit unchanged; the bleeding model named without its citation, which the notes give). `dataset check`: 0 errors, 0 warnings, 2 info; 20,124 rows, 12 features, four classes, random 3 folds x 3 repeats, all unchanged; no probe re-run (no row, value or feature changed).
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it after the panel's changes, which are made. The data are the CRASH-2
@@ -97,7 +101,7 @@ Validity:
   features (task probe re-run after the cleaning); missing indicators score at most 0.516; the task gamer found
   nothing above noise.
 * SPLIT-35 holds: the random split leaves a hospital's patients on both sides; the training rows' death rate of the
-  patient's treatment box (a fragment of a hospital) adds +0.004 ROC AUC, a lower bound of that optimism.
+  patient's treatment box (a fragment of a hospital) adds +0.002 to +0.004 ROC AUC on the binary target, depending on the model, a lower bound of that optimism.
 * SPLIT-36 triggered: the walk reaches an empty leaf through a question no answer fits (issue 2).
 * SPLIT-32 triggered, fixed: the definition had no time basis; it now carries `ForcedIIDFromTemporal`, the
   mediator's recommendation, which passes the check (issue 3).
@@ -129,7 +133,8 @@ Weighed: size +, source + (the trial's own CC BY release), gap + (no trauma task
 **Main points:** Decided: the three undated deaths stay out (1); the dataset stays under `L-PLACE.random` (2); four
 classes replace the binary target (5), scored by log loss (4); the time basis stays `ForcedIIDFromTemporal`, which
 the `L-PLACE.random` leaf now names for samples that arise over time (3). Signed off 2026-12-09: the declared metric
-(log loss) and split (random patients, 3 folds x 3 repeats); verdict ship. Nothing is open.
+(log loss) and split (random patients, 3 folds x 3 repeats); verdict ship. Nothing was open after that sign-off. Second round (2026-12-12): issue 6 decided A, the 74 heart rates under 30/min
+(62 of them with a systolic BP of 60 mmHg or more) kept as recorded with the reason in the notes. Nothing is open.
 
 **Issues for Andrej:**
 
@@ -477,7 +482,57 @@ the `L-PLACE.random` leaf now names for samples that arise over time (3). Signed
    / 789. Task probe (log loss): dummy 0.593, best single feature (GCS total) 0.489, linear 0.458, LightGBM untuned
    0.482; LightGBM 3 x 3 folds 0.462 ± 0.008, all-cause death read off it ROC AUC 0.835.
 
-**Review panel:** ship after changes (mediator). Claims: 35, 29 hold, 3 refuted (fixed: the GCS zero count, the late-death range, "the box adds nothing"), 3 untested. Blind review: include with changes; its main concern, GCS parts missing more often than in the hbiostat dictionary, is our recode of a part of 0 to missing, now documented with its count. Task gamer: no exploit above noise (best +0.001; honest tuning +0.006). Agreed: random split, no leak, entry-form inputs. Disputed: the tree branch (SPLIT-36, issue 2), the time basis (SPLIT-32: the agreed `UnseenGroup` fails the check, issue 3), the metric (MET-8, issue 4).
+6. **Heart rates under 30/min: keep the 74 as recorded, set them missing where the systolic BP is 60 mmHg or more, or set all 74 missing?**
+
+   * **Problem:**
+     - The definition's note reads the 74 heart rates of 3-28/min left after the swap as entry slips, yet keeps them "as recorded"; the cleaning rule keeps values as recorded only when they are unusual and makes impossible ones missing[^i6-clean11].
+     - 62 of the 74 have a systolic BP of 60 mmHg or more (57 of 80 or more), 33 have a GCS of 15, and 60 are alive at day 28.
+     - No curator decided the keep: it came from a first-round panel fix that swapped back the 6 certain rows and only noted the rest.
+   * **Background:**
+     - A heart rate of 3-20/min with a normal blood pressure in a conscious patient who survives is not physiology; the same rate with a systolic BP under 60 can be a peri-arrest patient.
+     - The values (20, 22, 24, 25, 28) are typical respiratory rates; the 6 rows with a respiratory rate of 60/min or more were swapped back in the first round, and 30 further rows with equal heart and respiratory rates are noted.
+     - The first round's column audit offered a remedy that read the outcome (missing "where the patient lived and SBP >= 60") and advised against it; option b below reads the inputs only.
+   * **Effect on the task:** 0.4% of the rows, in training and test folds alike; no score effect is expected either way (column auditor), so the question is which values the task presents as measured.
+   * **Experiments:** counts on the shipped rows:
+
+     | Count | Recorded (definition note) | Second round | Source of the second-round number |
+     |---|---|---|---|
+     | heart rate under 30/min | 80 (74 after the swap) | 74 | claim auditor, column auditor |
+     | median systolic BP of the 74 | 90 | 90 | claim auditor |
+     | deaths within 28 days among the 74 | 18% | 18.9% (14: 9 bleeding, 3 head injury, 2 other) | claim auditor, column auditor |
+     | systolic BP 80 mmHg or more | not counted | 57 | column auditor |
+     | GCS 15 | not counted | 33 | column auditor |
+     | systolic BP 60 mmHg or more (option B) | not counted | 62 (54 alive, 4 bleeding, 2 head injury, 2 other deaths) | count of the second round's issue writer |
+     | systolic BP under 60 mmHg | not counted | 9 (5 alive, 3 bleeding, 1 head injury death) | count of the second round's issue writer |
+     | systolic BP missing | not counted | 3 (1 alive, 2 bleeding deaths) | count of the second round's issue writer |
+
+   * **Consistency:** the rule's cases set an impossible value missing and keep the row (a cholesterol of 0 at heart_disease, an age of 455 at thyroid_discordant); judging a value against another input of the same row has cases too (trip durations against the distance at 2024_lusaka_mobility_prediction_hackathon, a sensor against its collocated twin at airqo_low_cost_air_quality_monitor_calibration_challenge), and this definition already sets 3 GCS totals missing from their parts.
+   * **Panel:** the column auditor raised it and recommends B, or A with the reason stated; the advocate defends A (a slip is not provably impossible in a single row) and calls B the mild fix from the inputs; the critic accepts A with its reason rewritten, or B; the devil's advocate reproduced the counts; the mediator recommends B.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep all 74 as recorded (implemented) | the note's reason becomes "a slip is not provably impossible in a single row" | no threshold chosen here | the note calls them slips; the rule keeps only unusual values |
+     | B | Set the heart rate missing where it is under 30/min and the systolic BP 60 mmHg or more | 62 rates missing; 12 kept (9 with a BP under 60, 3 without a BP) | a rule from the inputs, never the label; keeps the possible peri-arrest rates | the 60 mmHg threshold is chosen here, not by the source |
+     | C | Set all 74 missing | 74 rates missing | simplest; no threshold | also blanks possible agonal rates of peri-arrest patients |
+
+   * **Recommendation:** B: it follows the rule for the rows the note itself reads as slips and keeps the plausible peri-arrest ones; A is reasonable if "impossible" is read per value rather than against the blood pressure. Both the advocate and the critic accept A or B. **Decision:** A, B or C?
+
+   **Notes for the AI:** on B, add a step to `_clean` after the swap (step 4): set `hr` missing where `hr < 30` and `sbp >= 60` (62 rows; a missing `sbp` keeps the rate), and rewrite the note: "74 heart rates under 30/min after the swap: 62 with a systolic BP of 60 mmHg or more set missing as entry slips; 12 kept (9 with a BP under 60, possible peri-arrest rates; 3 without a BP) (CC <date>, Andrej)". On C, set `hr` missing where `hr < 30` after the swap (74 rows) and say so in the note. On A, replace "look like entry slips; kept as recorded" by the reason "kept as recorded: a slip cannot be told from a peri-arrest rate in a single row". On every option, rebuild, re-run `dataset check` and the task probe, and record the CC line.
+
+   [^i6-clean11]: **CLEAN-11** (Should): "Impossible values become missing, and the row stays. Values that are only
+     unusual stay."
+
+   **Andrej (2026-12-12, ok):** We keep it as is to avoid making assumptions just for the sake of data cleaning, since
+   this is something we only want to do in certain cases. Nevertheless, it should be noted in the curation records.
+
+   **Resolved (2026-12-12, Andrej):** A: all 74 heart rates under 30/min stay as recorded, 62 of them with a systolic
+   BP of 60 mmHg or more (9 under 60, 3 without one). The note in `curation_comments` now gives these counts (80
+   before the swap, median systolic BP 90, 14 deaths within 28 days) and the reason: a slip is not provably impossible
+   in a single row and cannot be told from a peri-arrest rate. Text only: `dataset check` 0 errors, 0 warnings;
+   20,124 rows, 12 features. The record has the CC line.
+
+**Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: issues 1, 2 C, 3 A, 5 b and the metric stand; one new issue (6, the heart rates under 30/min the notes call slips); a check that leaves the test quarter's box neighbourhood out of the random control removes most of the forward gap, so time and site cannot be separated, which changes text, not the tag; the rest are changes without a decision (the GCS verbal mask) and text fixes (Ageron et al. 2019 models the bleeding class, the bases' binary figures, the transfers, the duplicates). First round: ship after changes (mediator). Claims: 35, 29 hold, 3 refuted (fixed: the GCS zero count, the late-death range, "the box adds nothing"), 3 untested. Blind review: include with changes; its main concern, GCS parts missing more often than in the hbiostat dictionary, is our recode of a part of 0 to missing, now documented with its count. Task gamer: no exploit above noise (best +0.001; honest tuning +0.006). Agreed: random split, no leak, entry-form inputs. Disputed: the tree branch (SPLIT-36, issue 2), the time basis (SPLIT-32: the agreed `UnseenGroup` fails the check, issue 3), the metric (MET-8, issue 4).
 
 <details><summary>Mediator</summary>
 
@@ -1589,5 +1644,1185 @@ to happen before the dataset ships.
 **No new points**
 
 No new fact came up; I add nothing.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+**Recommendation: ship after changes.** One small issue for the curator (heart rates under 30/min, a CLEAN-11
+reading never put to the curator); issue 5 and issue 3 stand; everything else is a change now or text.
+
+**Facts**
+
+The sides agree on every number. Three reports reproduce the four-class figures (log loss 0.449-0.453 against the
+recorded 0.451; all-cause read-off 0.839-0.841; head 0.919-0.922, bleeding 0.805-0.810, other 0.717-0.724).
+
+Facts both sides accept and that change text, not decisions:
+- Ageron et al., BMJ Open 2019;9:e026823 model in-hospital death due to bleeding within 28 days on CRASH-2 (with a
+  French registry), cause by the responsible clinician: our "Bleeding death" class. The domain practitioner
+  reproduces their CRASH-2 subset (13,482 patients at 3 h or less, 815 bleeding deaths). So the four sentences "no
+  published model of the causes" / "no published model predicts it" / "No source scores the cause of death" are
+  false for the bleeding class. No published model exists for head-injury or other death.
+- Bleeding against the rest: ROC AUC 0.806 (LightGBM, all rows), 0.818 (3 h or less), below Ageron's 0.85-0.88 on a
+  pool with a 1%-bleeding-death registry. TP-11 asks to explain a score above the field; this is below it.
+- Per-cause box rates (training rows) add -0.0064 log loss (SE 0.0006), Other death +0.026 one-vs-rest AUC (SE
+  0.0025), bleeding +0.006, head +0.001 (devil's advocate). The overlap in the shipped score: box-grouped folds
+  +0.0014, blocks of 10 / 50 consecutive boxes +0.0026 / +0.0028 log loss, about one SE (split auditor).
+
+The one fact in dispute (issue 3): is the forward-vs-random gap of the devil's quarterly windows (+0.022 at the 50%
+point falling to +0.002 at 90%) time drift or the random control's share of the test quarter's hospitals? The
+critic asked for a site-free control; the advocate said no site key exists. A partial key exists: consecutive boxes
+share a hospital (split auditor finding 3: lag-1 correlation of the penetrating share 0.41, falling to 0.01 by lag
+20). So I reran the quarterly design with a second control, random training from non-test rows whose box number is
+more than K from every test box (K = 25 and 100), equal training sizes, 3 draws, paired patient bootstrap:
+
+| Quarter | Train n (K=25 / 100) | fwd - A (DA's control) | fwd - B, K=25 | fwd - B, K=100 | B - A, K=25 |
+|---|---|---|---|---|---|
+| 2008-07 | 9,974 / 6,549 | +0.022 (0.006) | +0.017 (0.006) | -0.001 (0.008) | +0.005 (0.005) |
+| 2008-10 | 9,993 / 5,946 | +0.005 (0.004) | -0.004 (0.006) | -0.012 (0.008) | +0.010 (0.005) |
+| 2009-01 | 6,705 / 3,266 | +0.003 (0.005) | -0.014 (0.007) | -0.036 (0.010) | +0.017 (0.007) |
+| 2009-04 | 8,966 / 5,739 | +0.006 (0.005) | -0.006 (0.006) | -0.024 (0.007) | +0.011 (0.006) |
+| 2009-07 | 9,783 / 7,506 | +0.007 (0.004) | -0.018 (0.006) | -0.031 (0.008) | +0.025 (0.006) |
+| 2009-10 | 13,683 / 10,929 | +0.004 (0.003) | -0.002 (0.004) | -0.014 (0.006) | +0.006 (0.004) |
+
+Log-loss differences (bootstrap SE), positive = first model worse; the fwd - A column uses the K=25 training size.
+
+Reading:
+- Once the test quarter's box neighbourhood leaves the control, the forward model is as good or better in 5 of 6
+  quarters (K=25) and 5 of 6 (K=100, the sixth -0.001). Only the 50% quarter keeps a forward loss at K=25 (+0.017).
+- Removing the neighbourhood costs the random control +0.005 to +0.025 at equal size. So the devil's forward gap is
+  mostly the random control's share of the test quarter's hospitals, not a time shift.
+- Limits: the box neighbourhood is a partial site key; in later quarters control B is almost all older rows, so B
+  mixes "other sites" with "earlier"; the forward model still holds the same hospitals' earlier patients. The file
+  cannot separate time from site cleanly; what it shows is that no time penalty survives a partial site control.
+- Bearing on decisions: none. The tag stands by the leaf rule either way; a reading short of "flat across designs"
+  supports neither `StationaryRelation` (a person's call) nor issue 3's option B (windows), which the curator weighed
+  with a stronger drift reading in hand and declined. The critic's condition for a reopen ("if a site-free control
+  confirms the drift") is not met. The text changes (text fix 1).
+
+**Past decisions**
+
+| Decision | Ruling | Basis |
+|---|---|---|
+| Issue 5 b: four classes (Andrej 12-01) | **stands** | See below. |
+| Issue 3 A: `ForcedIIDFromTemporal` via the leaf rule (Andrej 12-09) | **stands; `time_basis` text falls** | Both sides keep the tag; the leaf rule names it whatever the reading. The text quotes binary ROC AUC gaps on a target that no longer ships and a reading that depends on the design (text fix 1). Tried: four-class log-loss gaps in four designs (flat by the probe's window rule, not flat with whole half-years, +0.002 to +0.022 quarterly) and my partial site control (the quarterly gap disappears once the box neighbourhood leaves the control). Nothing settles drift; the tag does not depend on it. |
+| Issue 2 C: `L-PLACE.random` as written (Andrej 12-01) | **stands** | Tried: box-grouped and box-block folds on four classes, +0.001 to +0.003 log loss, about 1 SE; tree walk reaches the leaf blind (split auditor). Both sides concede. |
+| Issue 1 A: 3 undated deaths out (Andrej 11-30) | **stands** | 3 of 20,124 rows; both sides concede. |
+| Metric `log_loss` (Andrej 12-01, 12-09) | **stands; reason needs new text** | MET-5/MET-8: Ageron, like Perel, reports C, calibration slope and E/O side by side; the drift shows in log loss, not AUC. The reason's first clause is false (text fix 2). |
+| Rows: transfers (1,388) labelled Alive | **stands; line missing** | The distinguishing fact is agreed and Resolved (nhamcs issue 9 A, 2026-12-01, Lennart: row 9 assigns the crash2 line to the main session). Executing that assignment is a text fix, not a new decision (text fix 4). |
+| Rows: 46 exact duplicates kept | **stands; note missing** | Distinct `entryid`, 38 of 42 sets across boxes and dates; lookup gain 0.0000 (task gamer). LEAK-19 asks for the note (text fix 5). |
+| Rows: 74 heart rates under 30/min kept | **needs the curator** | Issue 1 below. |
+| Cleaning: GCS 0 -> missing, 3 summed totals | **stands; mask incomplete** | 3 rows with verbal NA and total = eye + motor are missed by `eq(0)` (change now). |
+| `fit = approximate` | **stands; `fit_reason` needs new text** | Seen hospitals, income level and treatment arm withheld, one clinician's cause; drop "no published model predicts it", add the transfers. |
+
+**Issue 5 stands: why not a reopen**
+
+- **The false sentence was a con of b, not a premise of it.** Issue 5 listed "no published model of the causes" against
+  b (and, in the first-round issue, "no published model for it" against the bleeding sibling). Ageron 2019 removes that
+  con for the bleeding class under b and e alike; it cannot tip the weighing from b to e.
+- **The curator's stated reason is untouched and now measured.** "Can steer treatment decisions": among the 3,076 deaths
+  head injury vs bleeding scores ROC AUC 0.865-0.874, head-injury death is 28.4% at GCS 3-8 against 0.5% at 13-15 while
+  bleeding death spreads across bands (domain practitioner). Options d and e both lose the head-injury class, the best
+  separated one (0.92) and the one the curator asked for.
+- **The site coding in Other death is an overlap of the split, not a defect that d or e removes.** It reaches the
+  shipped score at about one SE (box-grouped +0.0014, 50-box blocks +0.003); no participant holds the box rates (the
+  task gamer's site proxies stayed within noise). d keeps the same "other" deaths inside "any other death"; e's bleeding
+  sibling carries +0.006 too. Whether the box effect is coding habit or real differences in late deaths (multi organ
+  failure, sepsis) between hospitals cannot be told from the file. SPLIT-35's remedy, the overlap stated in
+  `group_basis`, fits it (text fix 3).
+- **What b loses is measured and small.** All-cause read-off 0.839 against 0.840 binary; bleeding class 0.806 against
+  the separate sibling's 0.808.
+- Reflection for the record's text (not a decision): evidence missing. No literature search for the cause target was
+  run when the target changed on 12-01, and the attribution con was never tested.
+
+**Overlooked problems and new findings**
+
+| Finding | From | Ruling |
+|---|---|---|
+| Published bleeding-death model (Ageron 2019) | domain practitioner, critic | Change now (text): fit_reason, metric reason, Background lines; cite it as the source of the bleeding class. |
+| Box per-cause rates: Other death +0.026, log loss -0.006 | devil's advocate | Change now (text in `group_basis`, one clause in `fit_reason`). Not an issue (above). |
+| `time_basis` and `group_basis` quote binary numbers | devil's advocate, split and claim auditors | Change now (text fixes 1, 3). |
+| GCS verbal NA: 3 totals equal eye + motor kept | column auditor | Change now, no decision: mask `isna() \| eq(0)` in `_clean` step 3 (29 totals missing in all). Rebuild + `dataset check`. |
+| Heart rates under 30/min (74 rows) kept though the notes call them slips | column auditor | Needs the curator: issue 1. |
+| Transfers labelled Alive, no line | precedent checker, column auditor | Change now (text fix 4): the line nhamcs issue 9 assigned. |
+| 46 duplicates, no LEAK-19 note | precedent checker | Change now (text fix 5). 4 same-box, same-date sets: name them, keep them (4 rows). |
+| Treatment effect falls on bleeding death (RR 0.85 against 0.91 all-cause) | domain practitioner, DA, blind reviewer, task gamer | Change now (text fix 6). |
+| About 14 Other-death free texts name a single head or bleeding cause | column auditor | Change now (count in the target note); the label is the clinician's tick, 1.8% of the class. |
+| 3 more HR/RR swaps the rule misses (rr 67/87/89 = hr; rr 72 with hr 34) | column auditor | Not an issue: the existing note on equal rates covers them; add the count. |
+| Perel's predictors omit respiratory rate and the treatment adjustment | claim auditor | Change now (text fix 7). |
+| Binary box-rate gain +0.0022 (SE 0.0008) against the record's +0.004 | claim auditor | Change now (text: "+0.002 to +0.004 depending on the model"), folded into text fix 3. |
+| Blind reviewer: GCS components blanked "silently" | blind reviewer | Not an issue: the recode of a part of 0 is documented with its count (first round). |
+
+**Task gamer's exploits**
+
+| # | Exploit | Gain over the regularised model | Rule | Note / warning | New or known |
+|---|---|---|---|---|---|
+| 1 | Row position as feature | -0.0004 mean (within -0.0022..+0.0017 of a random column) | LEAK-24 row order | none | Not an issue |
+| 2 | Train-label mix in a row window (+-25 / +-200) | -0.004 (hurts) | LEAK-24 | none | Not an issue |
+| 3 | Exact-duplicate label lookup (90 rows) | 0.0000 | LEAK-19 | duplicate info in `dataset check` | Known; note added by text fix 5 |
+| 4 | Recording style (GCS parts missing, rounding, missing count) as site proxy | +0.0004 mean, within noise | SPLIT-35 overlap | `group_basis` | Known; no size change |
+| - | Treatment arm withheld caps the bleeding class | - | USE-8 | treatment-arm bullet | Not an exploit; text fix 6 |
+
+The definition has no `Potential leak, kept on purpose:` bullets and no accepted warnings, and none is needed.
+
+**Issues for the writer**
+
+**Issue 1: Keep the 74 heart rates under 30/min as recorded, or set them missing where the patient is perfused?**
+
+- **Problem (lead fact).** The definition's own note reads the 74 heart rates of 3-28/min as entry slips, yet keeps
+  them "as recorded"; CLEAN-11 keeps values as recorded only when they are unusual, and makes impossible ones missing.
+  57 of the 74 have SBP >= 80, 33 have GCS 15 and 60 survive (column auditor). The keep was the builder's
+  choice; no curator line covers it.
+- **Evidence.** A rate of 3-20/min with a normal blood pressure in a conscious patient who survives is not physiology;
+  the same rates with SBP under 60 can be a peri-arrest patient. 0.4% of rows; no score effect expected either way.
+  Recorded: "80 heart rates under 30/min (74 after the swap; median SBP 90, 18% deaths)"; second round: same counts,
+  18.9% deaths.
+- **Options.**
+
+  | Option | What | For | Against |
+  |---|---|---|---|
+  | a (implemented) | Keep all 74 as recorded, with the reason restated: a slip is not provably impossible per row | no rule reads a combination of inputs; the advocate's position | the note calls them slips; CLEAN-11 keeps only the unusual |
+  | b | Set heart rate missing where it is under 30 and SBP >= 60 (about 60 rows) | a rule from the inputs, never the label; keeps the peri-arrest cases | a threshold chosen here, not by the source |
+  | c | Set all 74 missing | simplest | also blanks possible agonal rates |
+
+- **Recommendation: b.** It follows CLEAN-11 for the rows the note itself reads as slips and leaves the plausible
+  peri-arrest ones. a is reasonable for a curator who reads "impossible" per value, not per combination. Both sides
+  accept a or b.
+- **Rules.** CLEAN-11 (Should), LEAK-25 (the rule reads no label).
+
+No other issue. Issue 5 b, issue 3 A, issue 2 C, issue 1 A and the metric stand.
+
+**Cross-dataset item for the main session (not a dataset issue)**
+
+The devil's advocate's rule note: when a decision changes the target, every measurement a basis or an open issue
+quotes is re-run on the new target before another issue is decided on it. Issue 3 was decided on 12-09 on binary
+figures after issue 5 changed the target on 12-01; the 12-01 Resolved line called them "rewritten (dated)". A line in
+the review skill's apply step would catch it. Also, a literature search for the new target when a target changes (the
+Ageron miss).
+
+**Text fixes (no decision)**
+
+1. `time_basis`: replace the binary sentence with the four-class log-loss readings and their designs. Proposed: "Later patients are untested. On the four classes and log loss, forward against
+   contemporaneous training reads flat or not flat depending on the windows (whole half-years +0.004, +0.000,
+   +0.005; the probe's rule, whose newest window is January 2010 alone, flat), and the quarterly forward gap (+0.002
+   to +0.022 against random training) mostly vanishes when training rows from the test quarter's box neighbourhood
+   are left out of the control, so time and site cannot be separated without a site key; the death rate falls from
+   19.0% (2005) to 14.7% (2009). Not taken as stationary." Drop the binary ROC AUC gaps (they also do not reproduce
+   under a size-matched design: claim auditor).
+2. `fit_reason`, metric reason, issue 5 Background: drop "no published model predicts it" and "No source scores the
+   cause of death"; cite Ageron et al., BMJ Open 2019;9:e026823 for the bleeding class (C 0.88 development, 0.85
+   pooled; ours 0.806, on a trial population without the registry's easy negatives); no published model of head-injury
+   or other death. Metric reason: Ageron, like Perel, report discrimination and calibration side by side (MET-5), so
+   the fallback stands.
+3. `group_basis`: add the four-class rows: box-grouped against random +0.0014 log loss, blocks of 10 / 50 boxes +0.003,
+   about 1 SE (split auditor); training-row per-cause box rates -0.006 log loss (SE 0.0006), Other death +0.026 AUC,
+   bleeding +0.006, head +0.001 (devil's advocate); binary box-rate gain "+0.002 to +0.004 depending on the model".
+   `fit_reason`: one clause, "Other death is partly site-dependent". Optionally: leaving out the test quarter's box
+   neighbourhood (+-25 boxes) costs random training +0.005 to +0.025 (mediator check, mixed with time), so "a lower
+   bound" stays the right wording.
+4. Transfers (nhamcs issue 9, row 9): a `curation_comments` bullet and a CC line: "1,388 patients transferred alive to
+   another hospital (8.1% of Alive) are Alive, because the trial's protocol fixes the endpoint as death in hospital
+   within 28 days; nhamcs_ed_death_after_triage drops its transfers because NHAMCS has no source label after a
+   transfer (USE-5)." `fit_reason`: a death after transfer is not seen.
+5. Duplicates (LEAK-19): 42 sets, 46 extra copies, each with its own `entryid`, 38 sets across boxes and dates: distinct
+   patients with coarse vitals, kept; 4 sets share a box and a date.
+6. Treatment-arm bullet: the effect falls mostly on bleeding death (4.9% against 5.7%, RR 0.85; all-cause RR 0.91,
+   Lancet 2010), so absolute bleeding risks run high for today's treated patients.
+7. Perel note: Perel's model also uses the respiratory rate and adjusts for the treatment allocation, which the release
+   withholds too.
+8. Target note: about 14 Other-death free texts name a single head or bleeding cause and 25 both; kept as the
+   clinician ticked.
+9. HR/RR note: 3 more rows with the respiratory rate equal to the heart rate above 60, and one rr 72 with hr 34
+   (depends on issue 1 for the under-30 wording).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+Verdict: **ship stands**. No decision falls. The two split texts (`time_basis`, `group_basis`) quote numbers measured on
+the binary target that no longer ships. On the four classes the time reading is the same, and stronger on the shipped
+metric. The site signal is larger, mostly in "Other death".
+
+**Part 1: overlooked problems**
+
+**1. Issue 3's time evidence was on the wrong target. Re-measured on the four classes, the reading holds and is stronger on log loss**
+
+The split auditor's design is reproduced exactly: the newest three half-years, forward training of equal size against
+contemporaneous training, 5 x 5 folds, paired. A positive log-loss gap means the forward model is worse.
+
+| Period | Test rows | Log loss fwd / con | Gap (naive SE) | All-cause AUC gap, 4-class model | Recorded binary AUC gap |
+|---|---|---|---|---|---|
+| 2008-07..12 | 3,486 | 0.483 / 0.484 | -0.001 (0.004) | +0.007 | +0.001 |
+| 2009-01..06 | 3,169 | 0.518 / 0.505 | **+0.013** (0.005) | -0.007 | -0.009 |
+| 2009-07..2010-01 | 2,910 | 0.524 / 0.500 | **+0.024** (0.005) | -0.010 | -0.016 |
+
+The quarterly windows (section 2 of the script) are a cleaner design. Each quarter from the 50% point is scored with a
+forward model trained on everything up to 28 days before the quarter. The control is random training of the same size
+drawn from all other rows, averaged over 3 draws. The SE comes from a patient bootstrap.
+
+| Quarter | Train share | Log loss gap fwd - random (SE) | All-cause AUC gap |
+|---|---|---|---|
+| 2008-07 | 0.50 | +0.022 (0.006) | -0.006 |
+| 2008-10 | 0.59 | +0.007 (0.004) | -0.002 |
+| 2009-01 | 0.67 | +0.010 (0.004) | -0.003 |
+| 2009-04 | 0.75 | +0.005 (0.004) | -0.008 |
+| 2009-07 | 0.83 | +0.004 (0.002) | -0.004 |
+| 2009-10 | 0.90 | +0.002 (0.002) | +0.000 |
+
+* The forward model is worse in every quarter. Most of the loss is calibration, not ranking: the log-loss gaps are
+  about 2 to 4 SE early on, while the AUC gaps are about 1 SE.
+* The class mix drifts:
+  * The death rate falls from 17.7% (2007) to 14-15% (2008-09).
+  * Head-injury deaths fall from about 7% of rows (2006-07) to about 5-6% (2008-09).
+  * The proportion of deaths in "Other death" moves between 0.20 and 0.31 from one half-year to the next.
+* A random control shares the test quarter's active hospitals, so these gaps mix time with site. A forward-only gap
+  cannot be measured cleanly without a site key.
+* One design I tried does not work, and I do not use it. Averaging the 5 repeats' predictions before a bootstrap gives
+  the opposite sign (-0.015 to -0.025). The 5 forward models see different random prior rows, so averaging them is an
+  ensemble over more data. The 5 contemporaneous models reuse the same pool.
+* Effect on the task: none on the split. `ForcedIIDFromTemporal` is right, and `StationaryRelation` stays unsupported,
+  now on the shipped target as well. The `time_basis` text still quotes binary ROC AUC gaps. It says "On all-cause
+  death (the binary target shipped until 2026-12-01)", which is honest but stale.
+* Options:
+
+  | Option | What it does | Pro | Con |
+  |---|---|---|---|
+  | a | Keep the text | no edit | the reason cites a target that is not scored |
+  | b | Replace with the four-class log-loss gaps above (recommended) | the reason quotes the shipped target and metric | one text edit |
+  | c | Switch to a temporal split on the randomisation date (issue 3's B) | tests the shift the data does show | goes against the leaf rule decided 12-09; the use case's question is place |
+
+* Reflection: **evidence missing**. Issue 5 changed the target on 12-01. The 12-01 Resolved line says the binary
+  figures in the bases were "rewritten (dated)". No step re-ran them. Issue 3 was then decided on 12-09 on binary
+  evidence. A target change should re-run every measurement that a basis or an issue quotes.
+
+**2. The site signal is larger on the four classes, mostly in the cause attribution of "Other death"**
+
+Section 3 of the script repeats the `group_basis` test on the four classes.
+
+* Grouping by box against random patients changes log loss by -0.002 (SE 0.0045): noise, as on the binary target.
+* Adding the training rows' per-cause death rates of the patient's box changes log loss by **-0.0064 (SE 0.0006)**.
+  The per-class ROC AUC changes, one class against the rest:
+
+  | Class | Change in ROC AUC (SE) |
+  |---|---|
+  | all-cause | +0.0048 (0.0005), as on the binary target (+0.004) |
+  | head injury | +0.0011 |
+  | bleeding | +0.0064 (0.0013) |
+  | other death | **+0.0259 (0.0025)** |
+
+* Reading: whether a death is ticked as "other" (multi organ failure, sepsis, and the like) depends on the hospital.
+  The class is partly a site's coding habit. A random split, where test patients have hospital-mates in training,
+  rewards that habit.
+* Scale: 0.006 log loss is about a third of the linear vs LightGBM gap in the task probe (0.458 vs 0.462-0.482). It is
+  not enough to change the verdict. It is a lower bound, because a box is only a fragment of a hospital.
+* Options:
+
+  | Option | What it does | Pro | Con |
+  |---|---|---|---|
+  | a | Keep the text | no edit | the group basis quotes only the binary +0.004 |
+  | b | Add the four-class numbers to `group_basis` and a note in `fit_reason` (recommended) | states the overlap for the shipped target | one text edit |
+  | c | Merge "Other death" into a three-class target (alive, head injury death, bleeding or other death) | removes the most site-dependent class | reopens issue 5, which Andrej decided for b |
+
+* Reflection: **evidence missing**. This is the same cause as problem 1. Issue 5's options named "the cause is one
+  clinician's attribution" as a con, but nobody tested whether that attribution varies by site.
+
+**3. The withheld treatment arm affects the bleeding class most (note, not a defect)**
+
+* The treatment-arm bullet quotes only the all-cause effect (14.5% against 16.0%).
+* My recollection of the trial's Lancet 2010 paper, not re-read this round: tranexamic acid lowered bleeding deaths
+  (about 4.9% against 5.7%) and barely changed the other causes.
+* So the arm's unexplained variation falls mostly on one class.
+* Recommendation: one clause in the bullet, after checking the figures in the paper. Nothing else changes.
+* Reflection: a question nobody asked after the target changed.
+
+**Gaps I looked at and found sound**
+
+* Duplicates: 42 groups (88 rows). Only 4 groups share a date and a box; the rest are different patients with
+  rounded vitals. Labels: 84 Alive, 4 Bleeding death. This is consistent with the first round's reading.
+* Death dates: no death falls before randomisation. The median day of death is 0 for bleeding, 2 for head injury and
+  3 for other. A cause-of-death target fits the prediction point.
+* The four-class numbers reproduce. On 5-fold random splits: log loss 0.449 (recorded 0.451 on 3 folds), all-cause
+  AUC 0.841 (0.839), head injury 0.922, bleeding 0.810, other 0.724 (recorded 0.920 / 0.808 / 0.722).
+
+**Part 2: decisions on trial**
+
+| Decision | Who and when | Case against | Test | Recorded | Mine | Verdict |
+|---|---|---|---|---|---|---|
+| Issue 3, A: `ForcedIIDFromTemporal` via the leaf rule | Andrej 12-09 | the gaps were measured on the binary target; on four classes the relation might be flat, which would support `StationaryRelation` | forward vs contemporaneous, plus quarterly windows, on four classes | AUC gaps +0.001 / -0.009 / -0.016 | log-loss gaps -0.001 / +0.013 / +0.024; quarterly +0.002 to +0.022 | **stands**; text stale (problem 1) |
+| Issue 5, b: four classes | Andrej 12-01 | cause = one clinician's tick, "other" mixed and site-dependent; option e (binary + bleeding sibling) avoids the attribution | reproduce the target table; per-cause box rates | log loss 0.451; other 0.722 | 0.449; other 0.724, and +0.026 from box rates | **weakened** (problem 2): still defensible on the use case, but "Other death" carries a measurable site habit |
+| Issue 2, C: `L-PLACE.random` as written | Andrej 12-01 | leaf title "one place" vs 274 hospitals | box-grouped vs random on four classes | binary +0.001 | log loss -0.002 (SE 0.0045) | stands (the split is unchanged by any option; the leaf now names its time basis) |
+| Issue 1, A: 3 undated deaths out | Andrej 11-30 | keeping them would match Perel's 20,127 | none needed (3 rows) | - | - | stands |
+| Issue 4 / metric: log loss | Andrej 12-01, 12-09 | per-class or all-cause AUC as the use case's number | time drift shows in log loss, not AUC | - | log loss sees the calibration drift that AUC misses | stands; it scores what the use case acts on |
+| Rows (80 without an outcome form out; ages < 16, > 8 h, HR < 30 kept) | builder, unargued | - | counts reproduce through `_clean` | 20,124 | 20,124 | stands |
+| Columns (entry form only; `source`, box, date dropped) | builder, unargued | the date adds signal | date +0.001 (first round); box per-cause +0.006 log loss (a site leak, rightly dropped) | - | - | stands |
+| Split (random, 3 x 3, `ForcedIIDFromGrouped`) | builder | a temporal split would test the drift | quarterly windows | - | drift +0.002 to +0.022 | stands under the 12-09 leaf rule; the texts need the four-class numbers |
+
+**Issue 5 (weakened): the case, the options and my recommendation**
+
+* The case against: the per-cause rates of a patient's box improve the "Other death" ranking by +0.026 AUC. That is
+  ten times the all-cause effect. Part of what the class rewards is the hospital's coding.
+* Options:
+  * **b, as decided.** Pro: the use case's decisions differ by cause, and nothing is selected on the outcome.
+    Con: one class is partly site coding.
+  * **d, three classes: alive, bleeding, any other death.** Pro: it removes the weakest attribution. Con: it loses
+    the head-injury class that Andrej asked for.
+  * **e, binary target plus a bleeding sibling.** Pro: it keeps Perel's task. Con: two tasks on one cohort.
+* Recommendation: keep b, and record the four-class overlap in `group_basis` and `fit_reason`. The effect is real but
+  small next to the model differences, and the class split serves the stated use case.
+* Reflection: evidence missing. The attribution's reliability was named as a con and never tested.
+
+**Recommended edits (for the curator; nothing was edited)**
+
+1. `time_basis`: replace the binary ROC AUC gaps with the four-class log-loss gaps, from either the size-matched table
+   or the quarterly windows.
+2. `group_basis` and `fit_reason`: add "on the four classes, the box's per-cause rates add -0.006 log loss (SE 0.0006),
+   mostly in Other death (+0.026 AUC one class against the rest)".
+3. Treatment-arm bullet: add the cause-specific effect, after checking the figures in the Lancet 2010 paper.
+
+Rule note: the review skill should say that when a decision changes the target, the measurements quoted in the
+time and group bases are re-run on the new target before any other issue is decided on them.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+Position: **ship as defined; every past decision stands.** The texts quote numbers from the binary target and miss a
+few facts. Those are text fixes, not reasons to reopen anything. No new computation: every number below comes from the
+panel's own reports, with the file named.
+
+**Opening brief**
+
+**1. Issue 5 (four classes) stands. The cause is what the clinician acts on, and an independent group has used this label (USE-5 Must, LEAK-22)**
+
+* **The cause carries signal beyond all-cause risk.** Among the 3,076 deaths alone, head injury vs bleeding scores
+  ROC AUC 0.865 (logistic) and 0.874 (LightGBM). Three-class log loss is 0.87 against 1.083 for the constant.
+  * Head-injury death is 28.4% of patients at GCS 3-8 and 0.5% at GCS 13-15.
+  * Bleeding death is spread across the GCS bands (9.8%, 7.9%, 3.6%).
+  * The two branches lead to different actions: haemorrhage control and transfusion for bleeding, CT and
+    neurosurgery for head injury. Source: domain practitioner, findings 3 and 5.
+* **The four classes contain both published targets.** 1 - P(Alive) reproduces Perel's all-cause task (0.839 to 0.841
+  against binary 0.840). The bleeding class is Ageron et al. 2019's target. So USE-5's "resolution the actor acts on"
+  is met, and nothing is lost.
+* **The label's reliability was the open con. It now has outside support.** Ageron et al. (BMJ Open 2019) built a
+  published model on exactly this label: death due to bleeding within 28 days, cause recorded by the responsible
+  clinician, on CRASH-2. The domain practitioner reproduced their subset count on our rows (815 bleeding deaths at
+  3 h or less). USE-5 allows a source label from a named publication to ship with `fit="approximate"` and a note.
+  `fit_reason` already says "the cause is one clinician's attribution".
+* **Reproduced by three panel members.** Four-class log loss is 0.449 to 0.453 against 0.451 recorded. Per class:
+  head 0.919 to 0.922, bleeding 0.805 to 0.810, other 0.717 to 0.724 (devil's advocate, claim auditor,
+  blind reviewer). The blind reviewer, without our notes, chose the same four-class reading.
+* **The alternatives are worse on higher rules.** Dropping Other death selects on the outcome (LEAK-22, 0.863 on the
+  rows left). Option d (merge other into bleeding) loses the head class the curator asked for. Option e (binary plus a
+  bleeding sibling) gives two tasks on one cohort for less resolution.
+* **Precedents.** framingham (competing deaths stay as a class), international_stroke_trial_outcome (three-class trial
+  outcome), pips2 (bands replaced a 30-day binary on 12-01). Source: precedent checker.
+
+**2. The site signal in Other death is real but small. The mildest remedy is the `group_basis` note (SPLIT-35 Should; remedy ladder)**
+
+* **The finding, conceded.** A box's per-cause death rates add -0.0064 log loss (SE 0.0006), and +0.026 one-vs-rest
+  AUC for Other death (devil's advocate, problem 2).
+* **What it means.**
+  * It is the overlap SPLIT-35 asks the `Group basis:` line to state: rows of one unkeyed group on both sides.
+  * It is not a defect of the target. Holding out boxes, or blocks of 10 to 50 consecutive boxes, moves log loss by
+    +0.001 to +0.003, about one SE (split auditor, finding 2).
+  * 0.006 is below the gap between the linear model and LightGBM in the task probe.
+  * No exploit used it. The task gamer's "recording style" site proxies stayed within noise (task gamer).
+* **Remedy.** Add the four-class numbers to `group_basis` and one clause to `fit_reason`. That is the second rung of
+  the ladder (a documented note), and it changes no decision.
+
+**3. Issue 3 (`ForcedIIDFromTemporal`) stands, and the shipped target makes the case stronger (SPLIT-32 Should, the `L-PLACE.random` leaf)**
+
+* **The tag does not depend on the reading.** The leaf rule decided on 12-09 names `ForcedIIDFromTemporal` wherever
+  samples arise over time. The claim auditor agrees: "the tag does not depend on it."
+* **On the four classes, the forward model is worse in every quarter from the 50% point:** +0.002 to +0.022 log loss,
+  2 to 4 SE early on. The size-matched half-years give -0.001, +0.013 and +0.024 (devil's advocate, problem 1).
+* **The split auditor finds "not flat" with whole half-years:** +0.0038, +0.0004, +0.0054. Its "flat" reading comes
+  only from the probe's 98-row January 2010 window, which should not be offered for `StationaryRelation`
+  (split auditor, finding 1).
+* **The claim auditor's near-zero gaps were on the binary target with AUC** (claim auditor, finding 1). AUC misses
+  the calibration drift that log loss sees.
+* **The base rates move.** The death rate falls from 19.0% to 14.7%, and the head-death share falls too.
+* **Concession (text).** `time_basis` still quotes binary AUC gaps. Replace them with the four-class log-loss gaps and
+  name the design. The 12-01 target change should have triggered this re-run. That is a missed step, not a wrong
+  decision.
+
+**4. Issue 2 (`L-PLACE.random` as written) stands (SPLIT-35 Should, SPLIT-36)**
+
+* **No keyed alternative helps.** Random rows give log loss 0.4479. Grouping by box gives 0.4493, blocks of 10 boxes
+  0.4505, blocks of 50 boxes 0.4507 (split auditor, finding 2). All are about one SE apart.
+* **No group can be recovered.** The release withholds hospital and country. The box is a fragment, and consecutive
+  boxes share a site only partly (split auditor, finding 3).
+* **The tree walk reaches this leaf independently** (split auditor, finding 4). Precedents: pips2 (27 unkeyed
+  sites, same leaf), deafness_gene_carrier_hearing_loss, pheochromocytoma. The precedent checker found the choice
+  consistent.
+* **The tree edge.** The leaf title "one place" against 274 hospitals is wording. The curator declined the new branch
+  on purpose, and SPLIT-35's text covers "rows of one unkeyed group on both sides".
+
+**5. Log loss is the right metric, and TP-11 holds (MET-8 Should, MET-5, TP-11 Must)**
+
+* **Log loss follows from the rules.** No source fixes a threshold or cost. Perel and Ageron both report
+  discrimination and calibration side by side with no single criterion (MET-5). MET-8 then gives the probabilities,
+  and the multiclass fallback is log loss.
+* **It scores what the use case acts on.** The drift shows in log loss and not in AUC (point 3). The domain
+  practitioner, as the actor, answers "yes" (domain practitioner, question 5).
+* **Precedents.** gusto, nhamcs, IST and pips2 all ship log loss.
+* **TP-11.** All-cause 0.838 to 0.841 equals Perel's internal C (0.84, 0.835 after optimism correction), and
+  without income level or treatment. Bleeding 0.806 is *below* Ageron's 0.85 to 0.88. Their pooled registry has 1%
+  bleeding deaths, which adds easy negatives. TP-11 asks us to explain a score above the field, and this one is not
+  above it.
+
+**6. Rows, columns and labels: no leak and not gameable. The precedent gaps are notes (LEAK-22, LEAK-19 Should, USE-8 Must)**
+
+* **No leak.** Every feature is an entry-form item. `outcomeid` encodes the label and is dropped (column auditor).
+  The best single feature in the leak probe is 0.742, and no missing indicator is above 0.515.
+* **Not gameable.** Row position, label windows and duplicate lookups were all within noise or worse
+  (task gamer).
+* **Transfers stay Alive.** "Death in hospital within 28 days" is the trial's primary endpoint, and Perel's death
+  count (3,076) reproduces. Dropping the 1,388 transfers would select on a post-randomisation event (LEAK-22).
+  nhamcs issue 9 already agreed what sets the two cases apart. **Concession:** this record lacks the line. Take the
+  precedent checker's option a, a note plus the transfer in `fit_reason`.
+* **Duplicates stay.** The 46 copies are distinct patients: each has its own `entryid`, and 38 of the 42 sets span
+  different boxes and dates. That is LEAK-19's distinct-entity branch (hiva_agnostic). The lookup gain is 0.0000
+  (task gamer). **Concession:** add the note LEAK-19 asks for.
+* **The 3 undated deaths stay out (issue 1).** That is 3 rows of 20,124, below any score. Every panel member agrees.
+
+**7. Small fixes conceded, each with the mildest remedy (CLEAN-10/11 Should, P7)**
+
+* **GCS verbal stored as NA (3 rows).** The definition handles the 0-coded rows but misses three rows where the
+  verbal part is NA and the total equals eye + motor. Fix the mask to `isna() | eq(0)`: cheap and safe (P7), no score
+  effect (column auditor, problem 1).
+* **Heart rate under 30 (74 rows).** This is a fair CLEAN-11 question. I defend keeping them (option a) with the
+  reason rewritten: a rate of 3 to 28 is extreme but not provably impossible per row. Only the combination with
+  normal SBP and GCS makes it implausible, and the effect is 0.4% of rows. If the curator reads them as impossible,
+  option b (missing where SBP >= 60) is the mild rule-from-inputs fix. It does not touch the decisions.
+* **Text fixes:**
+  * Remove "no published model predicts it" from `fit_reason` and the metric reason, and cite Ageron 2019.
+  * In the treatment-arm note: the effect falls mostly on bleeding deaths (Lancet 2010: 4.9% against 5.7%, RR 0.85,
+    against RR 0.91 all-cause).
+  * Perel's predictors include the respiratory rate and adjust for the treatment allocation, which is also withheld.
+  * The box-rate gain is "+0.002 to +0.004 depending on the model" (claim auditor, finding 2).
+
+**Bottom line.** Issues 1 to 5 and the unargued choices all stand. The four classes stand on USE-5, now backed by a
+published model of the same label. What the panel found is stale binary numbers in the time and group bases, a
+3-row mask, and missing notes (transfers, duplicates, Ageron, the treatment arm by cause). All of these are text or
+tiny cleaning fixes. Ship after text fixes.
+
+**Rebuttal**
+
+No new computation. Every number comes from the panel reports.
+
+**1. The published bleeding-death model (Ageron 2019): the fact is conceded, reopening issue 5 is disputed.**
+* **Conceded:** the four sentences that say "no published model" are wrong and must change. That is a text fix.
+* **The paper does not weaken b. It supports b's weakest premise.** An independent group (Ageron et al.) used this
+  exact clinician-attributed label as a published target, so the label has outside use.
+* **b already holds e's two targets.** The all-cause read-off scores 0.839 against 0.840 binary. The bleeding class
+  scores 0.806, against the 0.808 of the separate bleeding task (the record's sibling figure). Option e adds a second
+  task and loses the head class. That class is the best separated (0.92), and it drives CT and neurosurgery.
+* **TP-11 is not opened.** TP-11 asks for an explanation when a score is clearly *above* the field. Ours is below
+  (0.806 against 0.85-0.88). Ageron also adjust for the treatment arm and pool a registry with 1% bleeding deaths.
+  Both lower their difficulty.
+
+**2. The site coding in "Other death": the measurement is conceded, reopening is disputed.**
+* **The overlap does not show in the shipped score.** Box-grouped folds cost +0.0014 log loss, and blocks of 50
+  boxes +0.003, about 1 SE (split auditor).
+* **No participant can use it.** The +0.026 needs box rates that the definition drops. The task gamer's site proxies
+  ("recording style") stayed within noise.
+* **Option d does not fix it.** It still holds a pooled "any other death" class with the same coding habits, and it
+  drops head injury. Option d is the critic's own wording; I took the DA's three-class merge as d.
+* **Remedy.** SPLIT-35's note in `group_basis` and `fit_reason`, the mildest rung of the ladder.
+
+**3. The time-basis text: conceded.** Rewrite it as design-dependent on the four classes. Across the log-loss designs
+the forward model is never better beyond noise: at most -0.001, against an SE of 0.004 to 0.005. The tag stays, as
+both sides agree.
+
+**4. A site-free control for the time drift: disputed.**
+* **No design can take site out of the comparison.** The release has no site key, and hospitals enrol across years.
+  The mediator's box-grouped variant is fine as a check, but it cannot decide the question.
+* **A confirmed drift would not change the leaf.** The 12-09 rule chose place over time on purpose, because the use
+  case's question is a new hospital. danish_ed_triage sits at another leaf (L-FORCED.periods) and is not a precedent
+  here.
+
+**5. The transfers: the note is conceded, a new issue is disputed.** The departure from nhamcs was already decided:
+nhamcs issue 9, Resolved 12-01, Lennart. What is missing is only the line in this record, so it is a text fix plus a
+clause in `fit_reason`.
+
+**6. The treatment effect by cause: conceded.**
+
+**7. The cleaning items.**
+* **GCS mask:** conceded.
+* **Duplicates note:** conceded.
+* **Heart rates under 30:** I agree this is a CLEAN-11 question for the curator. My position stays (a), keep, with
+  the reason restated.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+Position: **ship after changes.** No decision falls on a refuted count. Issue 5 is **weakened enough to reopen**. Two
+of its stated premises no longer hold. Issue 3's reading **does not reproduce across designs**. Issue 2 **stands**.
+Five overlooked items need a curator line or a small fix.
+
+**Opening brief (seven points)**
+
+**1. Issue 5 (four classes) rests on a premise that is false: a published model of bleeding death on CRASH-2 exists (TP-11, USE-5, MET-5)**
+
+* **The paper.** Ageron et al., BMJ Open 2019;9:e026823 (PMC6549712).
+  * Outcome: in-hospital death due to bleeding within 28 days, with the cause given by the responsible clinician.
+    This is our "Bleeding death" class.
+  * Data: CRASH-2 patients treated within 3 h of injury. The DP reproduces the subset on our rows: 13,482 patients,
+    **815** bleeding deaths, the paper's count (domain practitioner).
+  * The paper says: "Ours is the only model that predicts death due to bleeding."
+* **Where the record says otherwise.**
+  * Issue 5's con for b: "no published model of the causes".
+  * Issue 5's Background: "no source publishes a model of the causes".
+  * `fit_reason`: "no published model predicts it".
+  * The metric reason: "No source scores the cause of death".
+  * Each statement is false for the bleeding class.
+* **Why the weighing changes.**
+  * Option e (binary all-cause plus a bleeding sibling) would score two targets that each have a published model and
+    C statistic: Perel 2012 for all-cause and Ageron 2019 for bleeding.
+  * Option b scores a four-class target that no source defines. Its "Other death" class has no published model at all.
+  * The record's con for e ("two tasks on one cohort") is PROV-7's routine case. PROV-7 requires only a sentence
+    saying why the two tasks are distinct.
+* **TP-11 is now open for the bleeding class.**
+  * Ours: bleeding against the rest, ROC AUC 0.806 (LightGBM, all rows) and 0.818 (3 h or less).
+  * Ageron's: 0.88 at development and 0.85 pooled.
+  * The DP's explanation is plausible: the registry adds easy negatives. But Ageron do not report a C statistic for
+    CRASH-2 alone, so the gap is unexplained, not explained.
+* **Reflection.** Evidence missing: the literature search for the cause target was not done when the target changed
+  on 12-01.
+
+**2. Issue 5: "Other death" is partly the hospital's coding habit, and the random split rewards it (LEAK-19-style site overlap, SPLIT-35, USE-5)**
+
+* **The measurement.** The DA adds the training rows' per-cause death rates of the patient's box to the features
+  (devil's advocate, four-class time check, section 3).
+
+  | Class | ROC AUC change, one class against the rest (SE) |
+  |---|---|
+  | all-cause | +0.0048 (0.0005) |
+  | head injury | +0.0011 (0.0005) |
+  | bleeding | +0.0064 (0.0013) |
+  | **Other death** | **+0.0259 (0.0025)** |
+
+  * Log loss improves by -0.0064 (SE 0.0006).
+  * The Other-death gain is 10 SE and five times the all-cause gain. It is a lower bound, because a box is a fragment
+    of a hospital.
+* **What it means.** Whether a death goes to "other" or "multi organ failure" depends on the site. The class is
+  partly the attribution habit of hospitals that the test patients share with the training rows.
+* **The rest of the class.** The column auditor reads the free text. About 14 of the 266 "other" deaths name a single
+  head-injury or bleeding cause. About 25 name both causes, and 14 say "Missing data".
+* **Why this reopens the decision.** Issue 5's con "the cause is one clinician's attribution" was listed and never
+  tested. The test now shows the attribution varies by site, and a random split cannot hold that out.
+* **Options.**
+  * Keep b and state the overlap. This is the DA's recommendation.
+  * Option d (alive / bleeding / any other death, 0.401 log loss, all rows kept) moves "other" into a pooled class.
+  * Option e, with point 1 behind it.
+* **My position.** A second curator could reasonably take d or e. The issue should be reopened, not only annotated.
+
+**3. Issue 3's "leans not flat" reading is not a fact: three designs give three answers (SPLIT-32, checks_and_probes stationary test)**
+
+| Design | Target | Gaps on the newest periods | Reading |
+|---|---|---|---|
+| Record, first round | binary, ROC AUC | +0.001 / -0.009 / -0.016 (SE about 0.004) | leans not flat |
+| Claim auditor, size-matched, 5 seeds | binary, ROC AUC | +0.0003 / -0.0013 / -0.0010 | **does not reproduce** (about 0) |
+| Split auditor, the probe's own window rule | four classes, log loss | +0.0042 / +0.0013 / +0.0004 | **flat** (the newest window is January 2010 alone, 98 rows) |
+| Split auditor, whole half-years | four classes, log loss | +0.0038 / +0.0004 / +0.0054 | not flat |
+| DA, the first round's design | four classes, log loss | -0.001 / +0.013 / +0.024 | not flat, larger |
+| DA, quarterly windows against a random control | four classes, log loss | +0.022 at 50% falling to +0.002 at 90% | not flat, but mixed with site |
+
+* **What the spread shows.** The sign and size depend on the window and on the control.
+  * The DA's own control shares the test quarter's hospitals, so its gaps mix time with site.
+  * The claim auditor's absolute AUCs (0.82-0.85) differ from the record's (0.797-0.824), so the record's design is
+    not even pinned down.
+* **What stands.** The tag `ForcedIIDFromTemporal` does not depend on this; the leaf rule names it. I do not
+  contest the tag.
+* **What falls.** The `time_basis` sentence "the relation leans not flat ... so it is not taken as stationary" quotes
+  a reading that is design-dependent, on a target that no longer ships.
+  * Under the probe's own rule, the shipped reading is flat. The split auditor rightly says a flat result that hangs
+    on a one-month window should not be offered for `StationaryRelation`.
+  * The text has to say the reading is inconclusive across designs, not quote one design as the reading.
+* **Reflection.** Issue 3 was decided on 12-09 on binary figures from the first round. Issue 5 had changed the target
+  on 12-01, and no step re-ran the figures. The 12-01 Resolved line calls them "rewritten (dated)". They were relabelled,
+  not re-measured.
+
+**4. Issue 3, as a weighing: if the DA's drift is real, the random split hides a calibration loss as large as the model spread (SPLIT-32, SPLIT-36)**
+
+* **The size.** The DA's quarterly forward gaps reach +0.022 log loss at the 50% point. The whole task-probe spread,
+  linear 0.458 against LightGBM 0.462-0.482, is of the same order.
+* **The tree.** Option B (dated rows at a random place leaf take the order step) was the only option that tests a
+  shift the data can show. It was rejected to keep "place before time".
+  * Place cannot be tested here; the release withholds the site.
+  * So under A, the benchmark tests neither the place shift nor the time shift.
+* **Precedent.**
+  * Outside this leaf, a dated, not-flat reading sends the dataset to whole periods: danish_ed_triage 12-01,
+    L-FORCED.periods.
+  * Crash2 escapes that only through the 12-09 leaf clause, written on this case. This is the precedent checker's
+    finding.
+* **I do not claim A falls.** Point 3 shows the evidence for drift is itself unsettled. But the second curator would
+  reasonably decide otherwise once the reading is settled. The mediator should run one control that removes site
+  from the comparison and then decide between "stands" and "reopen".
+* **Proposed test.** Compare the forward model with contemporaneous training drawn only from the same boxes' earlier
+  patients. Alternatively, report the forward and random gaps per quarter with box-grouped folds on both sides.
+
+**5. Overlooked: 1,388 transferred patients are labelled Alive with no word in the record, against the sibling's drop (USE-5, LEAK-25, LEAK-22, consistent judgement)**
+
+* **Counts.** 1,388 patients, 8.1% of Alive and 6.9% of the rows (precedent checker; the column
+  auditor agrees). Their death after transfer is not observed.
+* **The sibling.** nhamcs_ed_death_after_triage drops its transfers as outcome unknown (CC 2026-11-30, Andrej).
+  nhamcs issue 9 (Resolved 2026-12-01, Lennart) agreed what sets crash2 apart: the trial's endpoint is death in
+  hospital, so transfers are labelled by the source. That issue assigned the matching line in crash2 to the main
+  session, and the line was never written.
+* **Second consequence.** The `fit_reason` should name it. The actor acts on death anywhere, and a transferred
+  patient's death is invisible.
+* **The fix.** A text change: a `curation_comments` bullet, a clause in `fit_reason` and a CC line (option a of the
+  precedent checker).
+* **Why it is an issue and not a text fix.** It is a departure from a sibling, so it goes to the curator.
+
+**6. Overlooked: the treatment arm's effect falls mainly on one class, and the definition quotes only the all-cause effect (USE-8)**
+
+* **The trial's effect (Lancet 2010).**
+  * Bleeding death: 5.7% to 4.9%, RR 0.85.
+  * All-cause death: RR 0.91.
+* **Who found it.** The DP and the DA independently, and the blind reviewer and the task gamer name it as a cap on the
+  bleeding class.
+* **What it means.** Half of the patients were treated, and the arm is withheld. Unexplained variation falls mostly on
+  the bleeding class, and absolute bleeding risks run high for today's treated population, where every eligible
+  patient gets tranexamic acid. That is a calibration shift for the stated use.
+* **The fix.** One clause in the "Treatment arm" bullet and in `fit_reason`. It also bears on point 1: Ageron's model
+  adjusts for the arm; ours cannot.
+
+**7. Overlooked cleaning: two inconsistencies in the definition's own rules (CLEAN-10, CLEAN-11), plus an unnoted LEAK-19 keep**
+
+* **GCS verbal stored as NA (column auditor).** The mask `gcsverbal.eq(0)` misses 3 rows whose verbal
+  part is NA and whose total equals eye + motor. The same pattern with a 0 sets the total missing in 3 other rows.
+  * Fix: use `isna() | eq(0)`. This changes 3 rows and is a change without a decision.
+* **Heart rates under 30/min (column auditor).** 74 rows. 57 have SBP >= 80, 33 have GCS 15 and 60 of
+  the 74 survive. The record's own note calls them entry slips but keeps them "as recorded". CLEAN-11 keeps values
+  "as recorded" only when they are unusual, not impossible.
+  * Options: (a) keep with a stated reason; (b) set missing where SBP >= 60, about 60 rows, a rule that does not read
+    the label; (c) set all 74 missing.
+  * This needs the curator, as a question about reading CLEAN-11. The score effect is nil.
+* **Duplicates (precedent checker, LEAK-19).** 42 sets, 46 extra copies, kept as distinct patients: each has its own
+  `entryid`, and 38 sets span boxes and dates. LEAK-19 asks for the reason in the notes, and the notes are silent.
+  gusto_i_mi_mortality notes its copies.
+  * Fix: a note. 4 sets share a box and a date and could be double entries. They are 4 rows, so this is a note, not
+    an issue.
+
+**Text fixes (no decision)**
+
+* `group_basis` quotes only binary figures. Add the four-class rows:
+  * Box-grouped against random: +0.003 log loss, about 1 SE (split auditor).
+  * The box's per-cause rates: -0.006 log loss, Other death +0.026 (DA).
+* The claim auditor measures the binary box-rate gain at +0.0022 (SE 0.0008), against the record's +0.004. Give it
+  as a range.
+* The Perel predictor sentence omits the respiratory rate and the treatment adjustment (claim auditor). Add both.
+
+**Decisions on trial, my reading**
+
+| Decision | My reading | Deciding fact |
+|---|---|---|
+| Issue 5 b (four classes) | **reopen** | a published bleeding-death model exists, so the target's premises fail (point 1); Other death is site-coded, +0.026 (point 2) |
+| Issue 3 A (`ForcedIIDFromTemporal` via the leaf rule) | tag stands; **text falls**; reopen as a weighing only if a site-free control confirms the drift | points 3 and 4 |
+| Issue 2 C (`L-PLACE.random` as written) | **stands** | box and box-block grouping cost +0.003 log loss, about 1 SE, so there is nothing to test (split auditor) |
+| Issue 1 A (3 undated deaths out) | stands | 3 rows; the drop reads the label (LEAK-25), but the effect is below any score |
+| Metric, log loss | stands, with its reason rewritten (point 1) | Ageron, like Perel, reports C, calibration slope and E/O side by side (MET-5), so the fallback holds |
+
+**Rebuttal**
+
+**Conceded:**
+
+* Issue 2 stands.
+* Issue 1 stands.
+* The metric stands.
+* Transfers, the duplicates note, the GCS mask and the treatment-arm clause are all fixes of the mildest kind, as
+  the advocate's points 6 and 7 say.
+* Heart rates under 30: either option a with its reason rewritten, or option b, is acceptable.
+* Issue 3: the tag stands. The claim auditor's near-zero gaps were measured with AUC on the binary target, so they do
+  not contradict a calibration drift in log loss. I withdraw "does not reproduce" as a point against the drift. What
+  is left is a text issue: the reading changes with the window, and the text must name the design behind it.
+
+**Disputed: issue 5, which should stay a reopen, not a text fix.**
+
+* **Ageron is a reason to reopen, not support for b.**
+  * The advocate is right that Ageron's model supports the bleeding label.
+  * It supports nothing in "Other death", the class the advocate's own point 2 concedes is site-coded: +0.026 AUC
+    (SE 0.0025), against +0.001 for head injury.
+  * Option e scores exactly the two targets that published models define, Perel's all-cause and Ageron's bleeding.
+    Option b adds a third, unpublished class with the largest site effect.
+* **Option d is misdescribed.** It does not "merge other into bleeding". It merges head injury and other death into
+  "any other death", which keeps bleeding apart (0.401 log loss, all rows kept).
+* **The head-injury class.** The head-injury class is the strongest one, at ROC AUC 0.920. The weak point is Other
+  death: 0.72, and site-coded.
+* **Why this is a weighing a second curator could take otherwise.** The 12-01 decision was taken on the premise "no
+  published model of the causes", which is false. The attribution con was listed and never tested.
+* **The reopen should name the measured costs of b.** Other death is site-coded (+0.026) and its ranking is weak
+  (0.72).
+* **The advocate's "nothing is lost" holds for all-cause only.** On all-cause death, b loses nothing: 0.839 against
+  0.840.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Claim audit</summary>
+
+Caveat on the model numbers: the participant data is in a shuffled row order relative to the
+definition's `_clean` output (a row-by-row comparison: every column differs row by row, same dtypes up to categoricals), so
+the model runs applied the kit's fold indices to the built order: an equally sized random 3 x 3 partition, not the shipped
+folds. Random patients either way, so the numbers stand as a re-test; not a finding about the kit.
+
+**Verdict**
+
+No claim that decides shipping is refuted. Counts, target construction, cleaning and the four-class model numbers all
+reproduce to the digit or within noise. Two numbers come out smaller than written, and one claim is incomplete:
+
+1. **Time basis (claim 28/40/49), weakened.** In my design, the forward model is trained on all patients before the
+   half-year, and the contemporaneous model on the same number of patients drawn from before plus half of the
+   half-year, both tested on the other half, 5 seeds, LightGBM, binary. The gaps are +0.0003 (SE 0.0011), -0.0013
+   (0.0019) and -0.0010 (0.0004). The record gives +0.001, -0.009 and -0.016 (SE ~0.004). The record's absolute AUCs
+   (0.797 to 0.824) are lower than mine (0.82 to 0.85), so its design differs. The "leans not flat" reading depends on
+   the design. The tag `ForcedIIDFromTemporal` does not depend on it (the leaf rule names it either way). Only the
+   sentence "the relation leans not flat ... not taken as stationary" rests on it. The falling death rate (19.0% in
+   2005, 14.7% in 2009) holds. Mildest remedy: write the gaps as design-dependent and small (|gap| <= 0.016, about 0
+   under a size-matched design), or name the design behind the numbers.
+2. **Box optimism (claim 27/44/50), holds smaller.** Adding the training rows' box death rate gives +0.0022 ROC AUC
+   (SE 0.0008, 9 folds), against +0.004 (SE 0.001) in the record. Grouping by box gives +0.0006 (record +0.001). The
+   direction is the same and it is still "a lower bound", so the wording holds. The number is about half the
+   recorded one under my LightGBM settings.
+3. **Perel's predictors (claim 34), incomplete.** Perel's Results keep the respiratory rate and adjust for the treatment
+   allocation. The abstract list quoted in the screening omits both. This has no effect on the task (respiratory rate is
+   a feature, and the allocation is withheld), but "Perel's model uses the withheld income level" should also mention
+   the treatment allocation, which the release withholds too. Our all-cause AUC (0.840) equals Perel's internal C (0.84,
+   0.835 after optimism correction), even without income region or treatment, so TP-11 is consistent.
+
+**Table**
+
+| # | claim (source) | test | result | evidence |
+|---|---|---|---|---|
+| 9 | 20,207 x 44, names = dictionary minus type letter (curation_comments) | read crash2.dta; hbiostat R dictionary | holds | recount; hbiostat dictionary page 20207 obs, 44 vars |
+| 10 | 46 fields on Data Compass, one unexplained | Data Compass record | holds; likely explanation: DC counts "the unique 6-digit identifier ... in the form of a 4 digit box and 2 digit pack number", i.e. a combined id beside boxid/packnum (not confirmable without the CSV) | Data Compass record export |
+| 11/31 | CC BY 3.0, issued 2015 | DC page; DataCite | holds: DC "Available under Creative Commons: Attribution 3.0"; DataCite publicationYear 2015 (DC's own Date field says 2010 "completed", deposited 2015-07-31; DataCite rightsList empty) | web |
+| 13 | treatment withheld; 14.5% vs 16.0% | DC "Excluded are ... treatment code" | holds (1,463+1,613 = 3,076 matches the Lancet's counts) | DC csv |
+| 14 | 3,076 of 20,124 deaths <= 28 d; causes 1,224/1,063/442/266/39/29/13 | recount | holds exactly | recount |
+| 15 | 10 deaths 30-397 d are Alive | recount | holds (10; min 30, max 397; no death on day 29) | recount |
+| 16 | every death <= 28 d has a cause; "other" mixed; 14 "Missing data" | recount | holds (0 without cause; 14 "Missing data"; "other" texts include "Head injury", "bleeding & head injury", sepsis, ARDS) | recount; hbiostat dictionary page |
+| 18 | 80 without outcome form; 3 MOF without date or discharge | recount | holds (3, all MOF, no status, no discharge) | recount |
+| implied | "death in hospital" | death after discharge? | none (no row has both dates) | recount |
+| 19 | entryid Spearman 0.98 with date | recount | holds (0.978) | recount |
+| 20 | GCS 0: 1,642 any, 1,639 all, 3 verbal-only with total = E+M; total missing 26 | recount | holds (raw 23 + 3 = 26 after cleaning; parts missing 2,360/2,360/2,366) | recount |
+| 20 (implied) | totals of the 1,639 all-zero rows are usable as recorded | death rate by total band, all-zero vs recorded parts | mostly holds: total 15 has 5.8% vs 6.0% deaths, total 3-8 has 45.7% vs 45.8%; totals 13-14 have 16.0% vs 9.1% (n=256), slightly noisier. The zero rows occur in every year (2-9%) and every route, so no form version explains them | model runs |
+| 21 | 0/999 codes absent | recount | holds | recount |
+| 22/23 | 6 swaps; 80 -> 74 HR<30, median SBP 90, 18% deaths; 30 HR=RR | recount | holds (18.9%) | recount |
+| 24 | 5 under 16 (1, 14, ...); 21 > 8 h | recount | holds (1, 14, 15, 15, 15; max 96 h) | recount |
+| 27 | 2,719 boxes, median 8, corr 0.16 | recount | holds (max 8; corr 0.157) | recount |
+| 27/50 | box grouping +0.001; box rate +0.004 (SE 0.001) | LightGBM binary 3 x 3 | +0.0006; +0.0022 (SE 0.0008): smaller, same sign | model runs |
+| 28/49 | forward vs contemporaneous +0.001/-0.009/-0.016 | size-matched design, 5 seeds | +0.0003/-0.0013/-0.0010: not reproduced (finding 1) | model runs |
+| 28 | death 19.0% (2005) -> 14.7% (2009) | recount | holds | recount |
+| 30 | metric fallback log loss; Perel no single criterion | Perel full text; MET-5, MET-8, MET-11 | holds: discrimination and calibration side by side; "predicts overall death rather than death due to bleeding"; log loss is the multiclass fallback | PMC3419468 |
+| 34 | Perel's predictors | Perel Results | incomplete (finding 3) | PMC3419468 |
+| 41/45 | Perel 3,076 deaths of 20,127 | Perel | holds. 20,127 = 20,207 - 80, so Perel's denominator contains the 3 undated MOF deaths but does not count them as deaths (otherwise 3,079), unless a boundary rule differs: 4 deaths fall on day 28, so "within 4 weeks of injury" is not distinguishable here. Still untested | recount |
+| 37/38/53 | 4-class LL 0.451 vs 0.593; all-cause 0.839; head 0.920, bleeding 0.808, other 0.722; binary 0.840 | LightGBM 300 trees, 3 x 3 | holds: 0.450 / 0.593; 0.8395; 0.921 / 0.810 / 0.719; binary 0.841 | model runs |
+| 38 | linear 0.458 | logistic + NA indicators | holds (0.456) | model runs |
+| 37/53 | drop-other 3-class LL 0.309, all-cause 0.863 | same | holds (0.307, 0.865) | model runs |
+| 43/46 | GCS total alone 0.772; Perel core 0.813 | single-feature ranking; logistic age+GCS+SBP | holds (0.774; 0.815) | model runs |
+| 38 | smallest class in a test fold 263 | count | holds (263 on my partition; probe says the same) | model runs |
+| 38 | 46 exact duplicate rows, 1 conflicting | recount | holds | recount |
+| 6/29 | random split; hospital withheld | DC "Excluded are site name, site identifier, country" | holds | DC csv |
+
+Untested: the hbiostat copy against the trials unit's CSV (behind a browser check); the dictionary PDF's GCS ranges
+(no PDF reader in the venv; GCS ranges start at 1 by definition, so a 0 is not a valid score: the recode holds on
+domain grounds); how the trial counted the 3 undated deaths.
+
+**Ranked (refuted or weakened)**
+
+1. Time-basis gaps (validity of the stated stationary-relation reading; tag unaffected). Remedy: soften the
+   wording or state the design.
+2. Box-rate gain about half the recorded figure (wording "lower bound" stays). Remedy: give it as about +0.002 to
+   +0.004, depending on the model.
+3. Perel predictor list omits respiratory rate and the treatment adjustment. Remedy: one clause in the notes.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Column audit</summary>
+
+**Files**
+
+hbiostat offers `crash2.dta` (read), `crash2.rda` (same data for R; reason given) and the trials unit's dictionary
+(read for codes). The trials unit's CSV (freeBIRD) is behind a browser check; reason given. No file left out without
+a reason.
+
+**Column table**
+
+| column | meaning | known at prediction? | dtype and cleaning | verdict |
+|---|---|---|---|---|
+| sex | entry form, male/female | yes | category; 1 missing | fine |
+| age | entry form, years | yes | numeric 1-99; 5 under 16 incl. one aged 1 (adult trial), noted, kept | fine |
+| hours_since_injury | entry form, hours | yes | numeric 0.1-96, 16% non-integer; 22 above the 8 h protocol limit, noted; no 0/999 codes | fine |
+| injury_type | blunt / penetrating / both | yes | category, 3 levels, no missing | fine |
+| systolic_bp | mmHg | yes | numeric 4-250, 1.6% missing; missing 8.2% in bleeding deaths vs 1.1% alive: a BP not obtainable at entry, a baseline state, not caused by the outcome; 20 rows < 30 mmHg (moribund, half die) unusual, kept | fine |
+| respiratory_rate | /min | yes | numeric 1-90; 72 rows < 5/min (median GCS 4, SBP 60, 56% die: agonal, plausible); 12 > 60 after the swap, 3 of them equal to the heart rate | fine (see 4) |
+| capillary_refill_time | central refill, s | yes | numeric 1-30, 3.0% missing; 26 rows >= 15 s unusual, kept | fine |
+| heart_rate | /min | yes | numeric 3-220; 6 hr/rr swaps undone; 74 under 30/min kept (finding 2) | question |
+| gcs_eye, gcs_motor | GCS parts | yes | numeric; 0 -> missing (1,639 rows) plus 732 raw NA; 11.7% missing; all present parts within 1-4 / 1-6 | fine |
+| gcs_verbal | GCS part | yes | numeric 1-5; 0 -> missing; 3 raw-NA rows mishandled (finding 1) | cleaning problem (tiny) |
+| gcs_total | GCS 3-15 | yes | numeric, 26 missing; equals the sum of the parts in all 17,758 rows with three parts; recorded in 2,340 rows without parts (15 in 1,443) | fine (see 1) |
+| outcome_28_days (target) | death <= 28 d after randomisation by the form's main cause | label | 4 classes, unordered (nominal causes + Alive: right per CLEAN-25) | fine (see 3, 5) |
+
+Dropped columns: all 32 reasons check out. Two I confirmed on the data: `outcomeid` encodes the label (rank of
+outcome-form number minus rank of entry number: Alive +28, head-injury deaths -344, bleeding deaths -200, other deaths
++190: forms of early deaths are entered sooner), so the drop is required, not only tidy; `entryid` Spearman 0.978 with
+the date. `source` shifts strongly by year (electronic CRF 0 in 2005, 2,130 in 2009) and is a trial procedure: drop
+right. GCS parts as numbers: the source's dictionary gives no words per level, so CLEAN-14's test keeps them numbers;
+fine.
+
+Missingness by randomisation year (random split, so orientation only): GCS parts missing 3.8% (2005) to 14.9% (2007),
+capillary refill 6-9% in 2005-06 then 0-2.4%; nothing starts or stops being recorded. No leak in any feature: every
+feature is an entry-form item before randomisation; leak probe all-features 0.803 AUC, best single GCS total 0.742,
+missing indicators <= 0.515, exact copies 0.27% of test rows with no lookup gain.
+
+**Problems, ranked**
+
+1. **Cleaning inconsistency, 3 rows (CLEAN-10/11, Should).** The definition sets a GCS total missing when the verbal
+   part is 0 and the total equals eye + motor (3 rows). Three more rows have the same pattern with the verbal part
+   stored as NA instead of 0 (totals 7, 4, 9 = eye + motor) and keep their total, because `eq(0)` is False on NA
+   (column audit). Mildest remedy: build the mask from `gcsverbal.isna() | gcsverbal.eq(0)` (6 totals missing, 29 in
+   all); or keep and say why. No score effect expected (0.015% of rows).
+2. **Heart rates under 30/min kept although the notes call them entry slips (CLEAN-11, question for the curator).**
+   74 rows (values 3-28); 57 have SBP >= 80 and 33 GCS 15, 60 of 74 alive: a heart rate of 3-20 with a
+   normal blood pressure in a conscious patient who survives is not physiology. The record's own note reads them as
+   slips but keeps them "as recorded", which CLEAN-11 reserves for values that are only unusual. Options: (a) keep,
+   with the reason a slip is not provably impossible (current); (b) set heart rates under 30 missing where SBP >= 60
+   (a rule from the inputs, not the outcome; about 60 rows); (c) set all 74 missing. Recommendation (b) or (a) with a
+   stated reason; effect on scores is negligible either way (0.4% of rows), so this is about the CLEAN-11 reading.
+3. **About 14 "Other death" rows name a single head-injury or bleeding cause in the free text (target; note).** Of the
+   266 deaths coded "other", my reading of `scauseother` finds about 6 head-only ("ATENTADO BALA CRANEO (Head
+   injury)", cerebral trauma, subarachnoid haemorrhage, brain death, brain oedema, brainstem failure) and about 8
+   bleeding-only (SANGRADO (bleeding), internal bleeding, hypovolaemic shock x3, intra-thoracic or liver/spleen
+   haemorrhage, airway bleeding); about 25 more name both head injury and bleeding and rightly stay mixed. Options:
+   (a) keep the clinician's code (the main cause as ticked) and add the count to the note; (b) recode the clear
+   single-cause texts. Recommendation (a): the label is the clinician's attribution by definition and 14 rows (1.8% of
+   the class) do not change the task.
+4. **Three heart/respiratory swaps the rule misses (note).** Respiratory rates of 67, 87, 89 equal to the heart rate,
+   and rr 72 with hr 34, sit beside the 30 rows of equal rates the notes already call slips. No
+   remedy beyond the existing note.
+5. **Alive includes 1,388 patients transferred to another hospital (fine; note).** Their death after transfer is not
+   recorded, so they are Alive by the trial's in-hospital definition (death rate 16.4% without them, 15.3% with). This
+   is the source's primary outcome and Perel's; the README could say it. No change.
+
+Verdict: no leak; the column set and drops are right; one 3-row cleaning inconsistency (1) and one CLEAN-11 question
+(2) for the curator; 3-5 are notes.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Split audit</summary>
+
+**Verdict**
+
+**Right with notes.** The random 3 x 3 split over patients is the leaf the tree gives under the curator's earlier
+reading of the place step; the alternatives I could build (grouped by box, by blocks of consecutive boxes) score within
+noise of it. The notes: the `Time basis:` and `Group basis:` lines quote numbers measured on the binary target, and the
+stationary-relation reading on the four classes that ship depends on which windows are tested.
+
+**Findings, ranked**
+
+1. **The time basis's stationary-relation reading is on the old binary target; on the four classes it flips with the
+   window choice.** (SPLIT-32; the tree's `L-PLACE.random` asks the time basis for the reading where rows are dated.)
+   Half-years of the randomisation date, LightGBM (the probe's regularised model), log loss, 5 seeds:
+
+   | windows | period | test rows | forward | contemp. | constant | gap ± SD | floor | reading |
+   |---|---|---|---|---|---|---|---|---|
+   | probe rule (newest three with >= 40 rows) | 2010H1 (January only, 98 rows) | 49 | 0.3994 | 0.3952 | 0.4424 | +0.0042 ± 0.0045 | 0.0005 | inconclusive |
+   | | 2009H2 | 1,406 | 0.4503 | 0.4490 | 0.5750 | +0.0013 ± 0.0031 | 0.0013 | flat |
+   | | 2009H1 | 1,584 | 0.4654 | 0.4651 | 0.5853 | +0.0004 ± 0.0017 | 0.0012 | flat |
+   | | **verdict** | | | | | | | **flat** |
+   | whole half-years (January 2010 folded into 2009H2) | 2009H2 | 1,455 | 0.4544 | 0.4506 | 0.5817 | +0.0038 ± 0.0005 | 0.0013 | not flat |
+   | | 2009H1 | 1,584 | 0.4654 | 0.4651 | 0.5853 | +0.0004 ± 0.0017 | 0.0012 | flat |
+   | | 2008H2 | 1,743 | 0.4354 | 0.4300 | 0.5506 | +0.0054 ± 0.0019 | 0.0012 | not flat |
+   | | **verdict** | | | | | | | **not flat** |
+
+   The probe's own window rule picks a January-only half-year of 98 rows (the trial's last month of enrolment) as the
+   newest window; with whole half-years the reading is not flat, as the shipped text says for the binary target
+   (+0.001, -0.009, -0.016 ROC AUC). No class share moves by a factor of 2 at p < 0.01 (largest: bleeding death 2.0%
+   in January 2010 against 6.8% in 2007H1, p 0.088). No foundation model was run (no GPU), so the reading is partial
+   by the rule. Consequence for the split: none, the shipped tag stays `ForcedIIDFromTemporal` (only a person sets
+   `StationaryRelation`, and a flat reading that hangs on a one-month window should not be offered for it).
+   Options: (a) rewrite the `Time basis:` reading on the four classes, whole half-years (not flat, gaps +0.0038,
+   +0.0004, +0.0054 log loss), naming the one-month window's flat result beside it; (b) keep the binary numbers with a
+   "measured on the binary target" note (as now); (c) leave the reading out. Recommendation: (a), a text change only.
+
+2. **The group basis's numbers are also on the binary target; the four-class figures agree with them.**
+   (SPLIT-35.) LightGBM (300 trees, lr 0.03, 15 leaves), 3 folds x 3 repeats:
+
+   | split | log loss (SD over 9 folds) | all-cause ROC AUC from 1 - P(Alive) |
+   |---|---|---|
+   | random rows, stratified (shipped) | 0.4479 (0.0075) | 0.8410 |
+   | grouped by box | 0.4493 (0.0057) | 0.8390 |
+   | grouped by blocks of 10 consecutive boxes | 0.4505 (0.0104) | 0.8397 |
+   | grouped by blocks of 50 consecutive boxes | 0.4507 (0.0061) | 0.8392 |
+
+   Holding out box blocks costs about +0.003 log loss, about one standard error of the 9-fold mean: noise-level.
+   Remedy: refresh the group basis's sentence with the log-loss row (text only).
+
+3. **Consecutive box numbers carry the hospital beyond one box, but not as a key.** (PLACE.several; question no
+   answer fits, already settled by the curator as `L-PLACE.random`.) Box number against randomisation date: Spearman
+   0.33. Adjacent boxes share their penetrating-injury share (correlation 0.41; lag 2: 0.33, lag 5: 0.24, lag 10: 0.14,
+   lag 20: 0.01, random pairs 0.01), their entry-form route (63% against 51% for random pairs) and their enrolment
+   period (median 43 days apart against 401). So shipments of a few to ten consecutive boxes went to one hospital, a
+   partial site key; its blocks are not hospitals (one hospital's later shipments get other numbers), and finding 2
+   shows holding them out changes nothing measurable. No remedy proposed: the place step's "several places, no key"
+   answer was settled; this only adds evidence that the overlap left in the random split costs little.
+
+4. **Tree walk.** Record type `Dated Event Log` (tags `Samples: Over Time`, `Time: Dated`, `Target: Fixed Delay`).
+   `[LOG.meets]`: the use case meets new hospitals and later patients; both take the place step, with the later time
+   in the time basis. `[PLACE.several]`: 274 hospitals but no key in the release (the box is a fragment, finding 3):
+   answered "no" as the curator settled. `[PLACE.units]`: one row per patient (hidden-groups probe: no hit; near copies
+   0.3% of rows, pairs only; 46 exact duplicate rows, 0.2%, plausible for coarse vital signs) → **`L-PLACE.random`**,
+   time basis `ForcedIIDFromTemporal` (the samples arise over time, dated). Matches `split_leaf`, the shipped split and
+   both tags.
+
+5. **Checked, nothing found.**
+   - Time probe: raw-order drift p 1.4e-6, size 0.031 (next-row match 0.738 against 0.726), traced to entry and
+     outcome ids, which are dropped; no periodic blocks, no entity runs (`panel/probes/time`).
+   - Label delay: the label closes at day 28, discharge or transfer; every row has its label, nothing in flight at a
+     cut (random split; the trial's last patients, January 2010, all have outcome forms).
+   - Newest period: January 2010 holds 98 rows against about 470 a month in 2009H2, the end of enrolment, not a
+     scrape cut; its alive share 92.9% against 85.0% (2009H2) rests on 98 rows (bleeding-death change p 0.088).
+   - Folds: 20,124 rows, 3 x 3 stratified; smallest class in a test fold 263 (record), above SPLIT-33's needs.
+   - Entity leakage (LEAK-42/43): no patient repeats; the only shared unit is the hospital (findings 2, 3).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Domain practitioner</summary>
+
+I play the emergency physician or trauma team leader at the first assessment of a bleeding adult trauma patient.
+
+**Verdict**
+
+Fit: **approximate**, as declared (USE-8). The inputs are exactly what is at the bedside. The label is the trial's primary outcome, split by cause, and the cause split is one I act on. The gaps are site (seen hospitals) and a single clinician's cause attribution.
+Metric scores the decision: **yes** (log loss; MET-8).
+Ship. Two wording corrections below, plus one note that is worth adding.
+
+**Findings, ranked**
+
+**1. "No published model predicts it" is wrong: a published CRASH-2 model predicts death due to bleeding**
+Ageron FX, Gayet-Ageron A, Steyerberg E, Bouzat P, Roberts I, *Prognostic model for traumatic death due to bleeding: cross-sectional international study*, BMJ Open 2019;9:e026823 (PMC6549712).
+* **Outcome and data.** The paper's outcome is in-hospital death due to bleeding within 28 days, with the cause recorded by the responsible clinician, as here. It uses CRASH-2 patients treated within 3 h of injury (13,485 patients, 815 bleeding deaths), pooled with a French Alps trauma registry (9,945 patients, 102 bleeding deaths).
+* **Model and use.** The predictors are age, SBP, GCS, HR, RR and penetrating injury; the simple form uses age, SBP and GCS. The stated use is prehospital triage and the audit of tranexamic acid use, with an online app for paramedics. The paper says: "Ours is the only model that predicts death due to bleeding."
+* **Reproduced on our rows.** Patients at 3 h or less number 13,482, with **815** bleeding deaths. This is the paper's CRASH-2 subset, less our 3 dropped rows.
+* **Effect on the definition.** This removes the last clause of `fit_reason` ("no published model predicts it"). It also changes the metric reason's "No source scores the cause of death". The metric choice still stands: Ageron judge the model by C statistic, calibration slope and expected/observed ratio side by side, with no single criterion (MET-5), so the fallback stays.
+* **Options.** (a) Cite Ageron 2019 in `fit_reason`, the use case (the bleeding-risk branch) and the metric reason, and remove "no published model predicts it". (b) Keep the text as is.
+* **Recommendation: (a).** It is a text change only, with no data or split change. The fit stays approximate for the other gaps.
+
+**2. Our bleeding-death discrimination is lower than the field reports (TP-11 check), plausibly explained**
+Bleeding death against everyone else, ROC AUC, 5x3 CV:
+
+| rows | model | ROC AUC (SE) |
+|---|---|---|
+| all 20,124 | logistic, Ageron full predictors | 0.778 (0.005) |
+| all | logistic, age+SBP+GCS | 0.767 (0.005) |
+| all | LightGBM, 12 features | 0.806 (0.004) |
+| <=3 h, 13,482 | logistic, Ageron full | 0.789 (0.003) |
+| <=3 h | logistic, age+SBP+GCS | 0.783 (0.003) |
+| <=3 h | LightGBM, 12 features | 0.818 (0.004) |
+
+* **The gap.** Ageron report C 0.88 at development and 0.85 pooled across countries.
+* **Likely cause.** Their data pool in a registry with 1% bleeding deaths, which adds many easy negatives. CRASH-2 enrolled only patients already judged to be bleeding or at risk.
+* **Status.** Their CRASH-2-only C statistic is not reported, so I could not close the gap. It is not a defect, and the ranking is consistent with theirs (full model > simple model). It is worth one line in the notes if TP-11 numbers are quoted.
+
+**3. The cause split carries information I can act on, beyond all-cause risk**
+* **Among the 3,076 deaths.** The cause (head / bleeding / other) is told apart well:
+
+  | inputs | 3-class log loss (constant 1.083) | head vs bleeding ROC AUC |
+  |---|---|---|
+  | GCS total alone | 0.952 | 0.764 |
+  | all features, logistic | 0.870 | 0.865 |
+  | all features, LightGBM | 0.872 | 0.874 |
+
+  So the four classes are not all-cause risk times fixed shares.
+* **Head-injury death mostly lives at low GCS.** It is 28.4% of patients with GCS 3-8, 4.5% at 9-12 and 0.5% at 13-15.
+* **Bleeding death is spread across GCS bands.** It is 9.8%, 7.9% and 3.6% across the same bands.
+* **Is the head class circular?** No. GCS is an input and the cause is an outcome attributed later, which is the clinical reality.
+* **Conclusion.** The curator's reason for the four classes ("can steer treatment decisions") holds clinically: the bleeding branch drives haemorrhage control, transfusion activation and transfer to a trauma centre; the head branch drives CT and neurosurgery.
+
+**4. The withheld treatment arm acts mainly on the bleeding class (a note to add)**
+* **Trial effect.** CRASH-2 (Lancet 2010) cut bleeding death from 5.7% to 4.9% (RR 0.85), against all-cause death from 16.0% to 14.5% (RR 0.91). Most of the treatment effect sits in the Bleeding death class.
+* **Why it matters today.** Every eligible patient now gets tranexamic acid. Absolute bleeding-death risks learned from the trial, half of it placebo, run higher than in today's treated patients. This is a calibration shift for real use. For the benchmark it is noise.
+* **What the definition says now.** The "Treatment arm" note cites only the all-cause effect.
+* **Options.** (a) Add one clause to the "Treatment arm" note: the effect falls mostly on bleeding deaths (RR 0.85 against 0.91 all-cause). (b) Leave the note as it is.
+* **Recommendation: (a).**
+
+**5. The site gap is real and correctly named**
+* Ageron's leave-one-country-out validation found calibration varying by country (Iraq, Georgia, Indonesia) and C as low as 0.72 for India.
+* Testing on seen hospitals is therefore optimistic for a new site. The release cannot key the site, so nothing can be done. `fit_reason` and `group_basis` already say this.
+* Small mitigating fact: Ageron found country income level not associated with bleeding death. The withheld income term (Perel's predictor) matters for all-cause and head deaths more than for the bleeding class.
+
+**The five questions, briefly**
+
+1. **Inputs.** I have all twelve at the first assessment, and they are entry-form items. I would also often have pupil reactivity, the mechanism, FAST, lactate or base deficit, and the prehospital vitals. None is in the CRASH-2 entry form, and the published models do without them. No input is one I would not have.
+2. **Target.** The cause-specific risk is what I act on, and I want probabilities: P(bleeding death) for haemorrhage control and P(head death) for imaging and neurosurgery. The four-class target contains Ageron's binary bleeding target and Perel's all-cause target (1 - P(Alive)), so it is the richer and correct resolution (USE-5).
+3. **Rows and test.** One row is one patient at one decision, which matches. The test is random patients from seen hospitals, while use is at new hospitals and today's treated population. This is the approximate fit.
+4. **Trust.** I would trust a model whose bleeding risk is calibrated in my setting. I would distrust absolute bleeding risks learned half under placebo (finding 4) and from other countries' case mix (finding 5).
+5. **Metric.** Log loss scores the whole probability vector with a strictly proper rule. That suits a risk per cause that each user thresholds differently (MET-8). No source fixes a threshold or cost (MET-6, MET-7), and Perel and Ageron report discrimination and calibration side by side (MET-5).
+   * The alternative I would consider is macro one-vs-rest ROC AUC (the C statistics the field reports). It ignores calibration, which finding 5 shows matters, so I keep log loss.
+   * Answer: **yes**.
+
+**Sources**
+
+* [Ageron et al., BMJ Open 2019;9:e026823](https://pmc.ncbi.nlm.nih.gov/articles/PMC6549712): death-due-to-bleeding model, CRASH-2 + French Alps registry
+* [Perel et al., BMJ 2012;345:e5166](https://eprints.whiterose.ac.uk/id/eprint/94508/7/bmj.e5166.full.pdf): all-cause early death model, C > 0.80
+* [Roberts et al., BMJ 2012;345:e5839](https://www.bmj.com/content/345/bmj.e5839.short): TXA effect by baseline risk; no heterogeneity for all-cause (p=0.96) or bleeding death (p=0.98)
+* CRASH-2 collaborators, Lancet 2010;376:23-32: bleeding death 4.9% vs 5.7%, all-cause 14.5% vs 16.0%
+
+</details>
+
+<details><summary>Second round 2026-12-12: Blind review</summary>
+
+**Verdict: include, with three small documentation/target changes.** Real task (at arrival, predict death within 28 days and its cause for bleeding trauma patients); data matches the public CRASH-2 release; no leaks; neither trivial nor noise.
+
+**Checked**
+- **Source:** hbiostat crash2.rda (20,207 x 44) vs the built data (20,124). 83 rows gone, 80 without outcome form (outcomeid missing). Deaths 3,076 vs 3,089 (10 source deaths >28 days after randomisation). `Other death` (789) = MI, stroke, PE, multi-organ failure, other merged (source 800). Head injury and bleeding deaths match source and Lancet 2010 (1,224/1,225; 1,063/1,064).
+- **Features:** all 12 at randomisation (vitals, GCS, injury type, hours since injury, age, sex); post-entry columns excluded; no leaks.
+- **GCS components:** source has 732 rows without components; parquet 2,360 → ~1,630 rows had components blanked, total kept. In the source, components sum to total in only 91.6% of complete rows; the task blanked exactly the disagreeing ones (undocumented).
+- **Duplicates:** 46 identical rows, left in (coarse values).
+- **Baselines:** 3x3 stratified CV; prior-only log loss 0.593.
+
+| model | logloss | macro AUC (OvR) | bal. acc | death vs alive AUC | AUC bleed | AUC head | AUC other |
+|---|---|---|---|---|---|---|---|
+| HistGB, all features | 0.453 | 0.820 | 0.358 | 0.838 | 0.805 | 0.919 | 0.717 |
+| LogReg, all features | 0.454 | 0.817 | 0.348 | 0.833 | 0.800 | 0.920 | 0.716 |
+| LogReg, GCS+SBP+age | 0.468 | 0.798 | 0.329 | 0.819 | 0.759 | 0.916 | 0.698 |
+| HistGB, GCS only | 0.489 | 0.741 | 0.338 | 0.774 | 0.651 | 0.909 | 0.630 |
+
+Death AUC 0.838 matches the published CRASH-2 prognostic model (C ~0.84). Boosting gains almost nothing over LR.
+
+**Concerns, most serious first**
+1. **Hospital and country withheld** (274 hospitals, 40 countries; LSHTM gives them on request). Random-row split mixes a hospital's patients across train/test (slight inflation); new-hospital use case untested. Change: request site/country and group by site, or state the limitation.
+2. **Undocumented label/row choices:** state the 80 dropped (no outcome form) and how deaths after day 28 are handled (believed Alive); list causes in `Other death` (mixed class, AUC 0.72).
+3. **Silent GCS blanking:** document it, or keep components + disagreement flag.
+4. **Treatment arm missing:** TXA lowers bleeding death (RR ~0.85); allocation random, so noise in the bleeding class.
+5. **Metric:** 85% alive → log loss or macro OvR AUC, not accuracy.
+
+**Could not check**
+Site/country data (grouped split); data-file licence (docs CC BY 3.0, data "Open Data" via freeBIRD); exact rule for 3 unaccounted deaths.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Task gamer</summary>
+
+Verdict: NOT gameable. No exploit beat the noise floor on any split.
+
+Baseline (log loss, lower is better, mean of 9 splits): LightGBM default 0.4677. Lightly regularised (300 trees, lr 0.03, 15 leaves, min_child 50, L2 5, bagging 0.8) 0.4474. The default overfits by about 0.02 on every split, so the regularised model is the reference.
+Noise floor: a random column changes per-split log loss by -0.0020 to +0.0015 (mean 0.0000).
+
+| Attempt | mean | per-split gain range vs reg. baseline | kind |
+|---|---|---|---|
+| Random column (noise floor) | 0.4474 | -0.0020..+0.0015 | - |
+| Row position as feature | 0.4478 | -0.0022..+0.0017 | exploit attempt, none |
+| Train-label mix in row window +-25 / +-200 | 0.4511 / 0.4516 | -0.0055..-0.0007 | exploit attempt, hurts |
+| Exact-duplicate train label lookup (90 rows share features) | 0.4474 | 0.0000..+0.0001 | exploit attempt, none |
+| Recording style (GCS parts missing, rounding of BP/HR/age, missing count) | 0.4470 | -0.0005..+0.0014 | legitimate (site proxy), within noise |
+
+Checks: no id, site, date or treatment column; the death rate is flat over row order (0.137-0.169 per 1,000 rows, lag-1 label correlation 0.005); gcs_total always equals the sum of its parts; missingness carries nothing beyond the native NaN handling.
+
+What the owner should change: nothing for leaks. Note: 20,124 of 20,207 published patients; post-randomisation fields (transfusions, complications, discharge, death date, cause) are correctly left out. The treatment arm is not in the data. Because CRASH-2 was a trial of tranexamic acid against placebo, half of the patients were treated, and treatment lowers the rate of bleeding death. A model can't see this, so it caps how well the bleeding-death class can be predicted. That is a property of the task, not an exploit.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Precedents</summary>
+
+Decision register (7,309 decisions, 108 flags): the flags that name crash2
+(SPLIT-32 and USE-5 opposite outcomes) are broad keep/exclude sets. Neither holds a pair with matching facts. The
+closest exclude (thyroid_discordant, 11-12) is a single-lab task with no place dimension.
+
+**Verdict**
+
+The past decisions are consistent with precedent and today's rules. One decision departs from a sibling, and the fact
+that sets it apart is agreed but written only in the sibling's record: transfers labelled Alive here, dropped as
+outcome unknown in nhamcs_ed_death_after_triage. One note that LEAK-19 asks for is missing (kept duplicates). Neither
+changes the split, metric or verdict.
+
+**Per decision**
+
+| Decision | Result | Closest precedents |
+|---|---|---|
+| Transfers (alive at transfer) labelled Alive | departs, reason written only in the sibling | nhamcs_ed_death_after_triage: transfers dropped as unknown (CC 2026-11-30, Andrej; issue 9 A, Resolved 2026-12-01, Lennart). LEAK-25 lost-to-follow-up drops: cirrhosis_patient_survival_prediction, music_sudden_cardiac_death |
+| 46 exact duplicate rows kept | consistent in substance, note missing | LEAK-19 hiva_agnostic branch (distinct entities stay, reason in the notes). gusto_i_mi_mortality dropped 4 true copies, with a note. international_stroke_trial_outcome notes "no duplicate rows" |
+| Four classes (alive / head / bleeding / other death), 12-01 | consistent | LEAK-22 framingham_heart_study_fhs (competing deaths are not dropped: the 789 other deaths stay as a class rather than leave). international_stroke_trial_outcome (three-class trial outcome). pips2_clinician_survival_predictions (bands replaced a 30-day binary, 12-01). kepler_dr24_tce_vetting issue 9 (three classes) |
+| Metric log loss, multiclass fallback | consistent | MET-8. international_stroke_trial_outcome and pips2 (multiclass fallback log loss). The earlier binary ROC AUC keep (issue 4, 12-01) differed from gusto_i_mi_mortality (11-25) and nhamcs (11-30), which both took log loss from context. That difference is moot now |
+| Split random, leaf L-PLACE.random, no tree branch (issue 2 C) | consistent | pips2 (27 unkeyed sites, same leaf, 11-30/12-01), deafness_gene_carrier_hearing_loss, pheochromocytoma_paraganglioma_metastasis. Covered by SPLIT-35 ("rows of one unkeyed group on both sides") |
+| Box not used as a group (+0.001, SE 0.002) | consistent | SPLIT-35 group basis states the overlap. pips2's pseudo-sites were also tested and not used |
+| Time basis `ForcedIIDFromTemporal` (issue 3 A, 12-09) | consistent with the amended tree; it is the leaf's only dated case | Place precedence: "a use case that meets both another place and a later time takes the place step" (international_stroke_trial_outcome, month dated, held out by hospital; gusto; heart_disease). Outside this leaf, a dated reading that is not flat leads to whole periods or Too Small (danish_ed_triage_30day_mortality 12-01, ai4d tanzania 11-20, L-FORCED.periods). Crash2 escapes that only through the 12-09 leaf clause, written on this case |
+| Randomisation date dropped | consistent, reason stated | international_stroke_trial_outcome keeps `randomisation_month`, but under a hospital-grouped split. Here the split is random, so the date stands in for a hospital's enrolment period (+0.001). The `source` route was dropped on the same site-proxy ground |
+| Treatment arm not a feature | consistent (no choice) | gusto (`tx` kept) and IST (`trial_aspirin`, `trial_heparin` kept) keep the arm because their releases ship it. CRASH-2 withholds it |
+| 3 undated deaths left out (issue 1 A) | consistent enough | The rule that drops them reads the label (a cause is present). LEAK-25 accepts drops only by rules that don't read the label, and LEAK-22 warns against selecting on the future. At 3 of 20,124 rows (the dated deaths fall within 28 days in 3,076 of 3,086 cases) the effect is below any score. Raising it would be noise |
+
+Notes on the time basis:
+- The gaps in the time basis (+0.001, -0.009, -0.016) were measured on the binary target, not the shipped four classes.
+- pips2 also carries a measurement from an earlier target, so this is no departure. Re-measuring on four classes is the devil's advocate's job.
+- The curator saw option B (dated rows at a random place leaf take the order step) and chose A on purpose. That makes it an amendment, not drift. There is no third exception of the kind.
+
+**Data behind findings 1 and 2**
+
+| Quantity | Value |
+|---|---|
+| Shipped rows | 20,124 |
+| Alive by outcome-form status | discharged 13,681; still in hospital 1,969; transferred 1,388; none 10 (the deaths after day 28) |
+| Transfers as share of Alive / of all rows | 8.1% / 6.9% |
+| Exact-duplicate sets (12 features + target) | 42 sets, 88 rows, 46 extra copies |
+| Distinct `entryid` in those rows | yes, all |
+| Sets within one box / on one randomisation date | 4 / 4 |
+| Target of the duplicate rows | Alive 84, Bleeding death 4 |
+| Duplicate rows with at least one missing feature | 23.9% |
+
+**Issue drafts**
+
+**1. Write in this record why transfers are labelled Alive here but dropped in nhamcs_ed_death_after_triage?**
+
+* **Problem:**
+  - 1,388 patients transferred alive to another hospital are labelled Alive: 8.1% of the Alive class, 6.9% of the
+    rows. CRASH-2 does not follow a death after a transfer.
+  - nhamcs_ed_death_after_triage drops its transfers as "outcome unknown" (CC 2026-11-30, Andrej, LEAK-25/USE-5).
+  - nhamcs's issue 9 (A, Resolved 2026-12-01, Lennart) agreed what sets the two apart: CRASH-2's protocol fixes the
+    endpoint as death in hospital within 28 days. It also assigned the matching line in crash2 to the main session.
+  - Neither the crash2 record nor its `curation_comments` mentions transfers. The target bullet says only "every
+    other patient is Alive".
+  - A reader of crash2 alone cannot tell this is a deliberate departure from the nhamcs treatment.
+* **Consistency check:** your call on crash2 (transfers = Alive) differs from nhamcs_ed_death_after_triage (transfers
+  dropped, 2026-11-30, same mechanism: death after transfer not observed). What sets crash2 apart?
+
+| | Option | Pro | Con |
+|---|---|---|---|
+| a | Record the fact: a `curation_comments` bullet and a CC line saying that the 1,388 alive transfers are Alive because the trial's own endpoint (death in hospital within 28 days of randomisation) labels them, unlike NHAMCS, which has no source label after a transfer | Closes the line nhamcs's issue 9 assigned. The label stays the source's primary outcome, as Perel used it | The triage clinician acts on death anywhere. A transfer's later death is unobserved, so `fit` stays approximate on that point (add it to `fit_reason`) |
+| b | Treat crash2 like nhamcs: drop the 1,388 transfers as outcome unknown | One rule for both | Departs from the trial's endpoint and from the death count Perel reproduce (3,076). It selects on a post-randomisation event (LEAK-22) |
+| c | Reopen nhamcs to label its transfers alive | One rule for both | NHAMCS has no source endpoint that covers transfers, and that is why it dropped them |
+
+**Recommendation:** a. The distinguishing fact is already agreed; only this record lacks it.
+
+Footnotes: USE-5, LEAK-25, LEAK-22, USE-8.
+
+**2. Note the 46 kept duplicate rows?**
+
+* **Problem:**
+  - 42 sets of rows share all 12 features and the target, with 46 extra copies.
+  - Every row has its own `entryid`. 38 of the 42 sets span different boxes and dates, so they are distinct patients
+    whose coarse bedside values coincide. Keeping them follows LEAK-19's distinct-entity branch (hiva_agnostic).
+  - LEAK-19 asks the notes to give the reason, and `curation_comments` says nothing. gusto_i_mi_mortality, a sibling
+    trial, dropped its 4 true copies with a note.
+  - 4 sets fall within one box on one date (the same hospital that day): these could be double entries. That is not
+    checked.
+
+| | Option | Pro | Con |
+|---|---|---|---|
+| a | Add a note: 46 copies across 42 sets of distinct patients (own `entryid`, 38 sets across boxes and dates), kept as distinct patients (LEAK-19) | Matches the rule and the sibling notes | 4 same-box, same-date sets are left unexplained |
+| b | As (a), and drop the copies within the 4 same-box, same-date sets as likely double entries | Removes possible double entries | Rests on a guess. At most a handful of rows |
+
+**Recommendation:** a. The bundle check already lists the copies as info.
+
+Footnotes: LEAK-19.
+
+**Not raised**
+
+These were checked and are consistent: the four-class target, the log-loss metric, the leaf, the box, the date drop,
+the treatment arm, the three undated deaths and the time basis (all in the table above). The leaf's title, "one
+place", does not fit crash2 or pips2, which both have many unkeyed places. SPLIT-35's text covers both, and the
+curator declined a tree change (issue 2 C), so a reflection prompt would repeat a settled flag.
 
 </details>

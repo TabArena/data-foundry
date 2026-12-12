@@ -67,6 +67,18 @@ CC (2026-12-01, Andrej): race and ethnicity (the student's `X1RACE`, `X1HISPANIC
 
 **Assessment (AI, 2026-12-01):** no column changes; the race note in `curation_comments` now records the decision. `dataset check`: 0 errors, 0 warnings, 17,323 students, 1,979 features, 9 school-grouped splits. The ELS sibling's race question (its issue 3) gets the same reasons as an answer, so the two siblings stay alike unless the curator sets ELS apart there.
 
+CC (2026-12-12, Andrej): the 57 students who first attended a postsecondary school in 2011 are dropped and the 206 of 2012 stay with the note (review issue 5, B: "Drop the 57 of 2011, keep the 206 with the note."); this reverses issue 2's keep for the 57 only.
+
+CC (2026-12-12, Andrej): the transcript grades are repaired, with a note on the rest (review issue 7, B: "Repair, plus a note on the rest."): zero credits of a grade without a GPA and the 11th-grade values of students in 9th or 10th grade in 2011-12 are missing; whether a grade is missing ships as a stated potential leak.
+
+CC (2026-12-12, Andrej): the split is tagged `L-FORCED.groups` / `ForcedGroupedFromTemporal`, like the ELS sibling (review issue 8, B: "Retag L-FORCED.groups / ForcedGroupedFromTemporal."); the mark does not decline the forced split's risk, so the forced split ships.
+
+**Assessment (AI, 2026-12-12):** issues 5, 7 and 8 B applied; issue 6 is open. 17,266 students (57 dropped), 12,986 Yes (75.2%), 934 schools (1 to 152 students, median 18), 1,981 features (1,979 before). Issue 7: 514, 1,137 and 1,683 zero credits of grades 9, 10 and 11 without a GPA set to missing, and the 11th-grade GPA (113 values) and credits of the 264 students in 9th or 10th grade in 2011-12; 17.3% of rows miss one of the six grades (Yes rate 0.546 against 0.795), the 11th-grade GPA's missing flag alone scores 0.590. A bug found on the way and fixed: the exact-copy step summed row hashes without the row index, so it dropped columns holding the same values in another order; after the 57-row drop it removed `C2JOBAPTITUDE` and `P1SKIPG8`, and the shipped build had already lost `S2GENS12` and `S2APPHYSIC12` this way; with the index in the hash all four ship (the 2 net new features). `dataset check`: 0 errors, 0 warnings, 0 info. Leak probe (3 grouped splits): all features 0.886, best single feature `X3TGPA9TH` 0.782, best missing indicator 0.682 (`S2INOUTST2013`, a 2012 answer), no copies, no shared school across folds. Group probe (3 x 3): random 0.888 against school-grouped 0.887 (gap 0.001); across groups linear 0.781, random forest 0.877, LightGBM 0.887, kNN 0.735.
+
+CC (2026-12-12, Andrej): the 872 students labelled No whom the 2013 Update recorded as taking postsecondary classes on 1 November 2013 are dropped (review issue 6, D: "Drop the 872. It seems clear that this is a late answer issue and since we have enough samples in general we can just drop those."); the No rows of students who skipped the 2013 Update cannot be checked and stay.
+
+**Assessment (AI, 2026-12-12):** issue 6 D applied: the 872 rows (all No, 20.4% of the No class; `X3CLASSES` = 1, the count unchanged by issue 5's drop) leave in `_clean` with an assert on the count; the 804 No rows of 2013 Update nonrespondents stay unchecked. 16,394 students, 12,986 Yes (79.2%), 3,408 No, 934 schools (1 to 143 students, median 17), 1,981 features. ROC AUC, LightGBM on the school-grouped splits: 0.888 before, 0.910 with the 872 left out of the test folds only, 0.913 after. `dataset check`: 0 errors, 0 warnings, 0 info, 1 accepted: the pure value `C2AVGACTCOMP` = 27 (the counselor's average ACT composite of 11 schools, 219 students, 99.5% Yes; 26 and 25 nearly as pure; whole schools are held out). Leak probe (3 grouped splits): all features 0.909, best single feature `X3TGPA9TH` 0.797, best missing indicator 0.706 (`S2PUBPRV2013`, `S2INOUTST2013`, 2012 answers), no copies, no shared school across folds. Task probe: LightGBM 0.910, linear 0.835, single feature 0.785, no flags. Group probe (3 x 3): random 0.912 against school-grouped 0.909 (gap 0.003); across groups linear 0.833, random forest 0.899, LightGBM 0.911, kNN 0.751.
+
 ## Review
 
 **Outcome:** added. The HSLS:09 public-use student file (NCES, 2018): 17,323 students of the national 9th-grade
@@ -115,7 +127,7 @@ For the curator: issue 1 (shared with ELS's issue 2: inputs, split, race and sex
   June"; He et al. study "a close outcome"; a median of 18 students per school; the school-key note corrected; notes on
   the 263 early starters and on race and sex.
 
-**Main points:** All four issues are decided; race and ethnicity stay as inputs (issue 4, A, 2026-12-01).
+**Main points:** All four issues are decided; race and ethnicity stay as inputs (issue 4, A, 2026-12-01). Second round (2026-12-12): decided the drop of the 57 students who started college in 2011 (issue 5, B), the repair of the transcript grades with a note on their missingness (issue 7, B) and the forced leaf `L-FORCED.groups` (issue 8, B). Then decided the drop of the 872 students labelled No whom the 2013 Update recorded as taking postsecondary classes (issue 6, D): 16,394 students, 79.2% Yes, LightGBM 0.913. Nothing is open.
 
 **Issues for Andrej:**
 
@@ -314,7 +326,230 @@ For the curator: issue 1 (shared with ELS's issue 2: inputs, split, race and sex
    warnings; 17,323 rows, 1,979 features, 9 school-grouped splits. The ELS sibling's issue 3 gets these reasons as
    the answer to its consistency question.
 
-**Review panel:** ship after changes (mediator). Claim audit: 30 claims, 24 hold, 2 refuted (the reserve-code masking and the two checklist rows resting on it; fixed), 2 partly wrong in wording (fixed), 2 untested. Blind review: include with changes; main concern the masked negative values (fixed). Task gamer: nothing beyond the noise of ±0.003. Debate: agreed on the masking fix, the wording, the scales and the school split; the grades 9 to 11 settled by the mediator's test (added); disputed: the input policy (issue 1); the split and race and sex differ only from the ELS panel (issue 1); the 263 early starters (issue 2), religion (issue 3).
+5. **Drop the 57 students who first attended college in 2011, before the prediction point, as the amended rule on labels already known asks?**
+
+   * **Problem:**
+     - 57 students first attended a postsecondary school in 2011, so their label was already Yes at the end of 11th grade, and the rule on labels already known, amended on 2026-11-29 (the day before issue 2 was decided), drops a group of rows the source names whose label may already be known and keeps the rest[^s5-sel7].
+     - The other 206 early starters began in 2012, which the public file gives to the year only (`X4PS1START`, month `00`), so their start may fall before or after the end of 11th grade.
+     - Issue 2 kept all 263 because dropping them filters on a 2016 answer and removes only Yes rows, a drop the amended rule now prescribes for a group the source names; it also said they make the task slightly easier, and the second round's test shows the reverse.
+   * **Reopens:** Issue 2, settled by Andrej on 2026-11-30 as option A (all 263 stay, with the anomaly note).
+   * **Background:**
+     - `X4PS1START` is the 2016 answer on the first postsecondary start; the 263 are mostly dual enrolment and early graduates.
+     - The amended rule names no exception for a group whose features do not reveal the label; here every row has one prediction point (spring 2012) and the start year dates the label against it.
+   * **Effect on the task:** the 57 are positives nobody predicts at the end of 11th grade, since they were already enrolled; keeping them does not raise the score (the task is slightly harder with them), but it scores the model on students whose outcome was settled before the point.
+   * **Experiments:** counts on the shipped rows (claim auditor); ROC AUC, LightGBM, the 9 shipped school-grouped splits (devil's advocate):
+
+     | Measure | Recorded (issue 2) | Second round | Source |
+     |---|---|---|---|
+     | Starts in 2011 / 2012 | 57 / 206, all Yes | 57 / 206, all Yes | claim auditor |
+     | Yes rate of the 2012 markers | 0.37 to 0.68 | early admission 0.367 (98 rows); only 19 of the 263 carry it | claim auditor |
+     | ROC AUC, as shipped | not run | 0.8861 | devil's advocate |
+     | ROC AUC, the 263 left out of the test folds | "slightly easier" with them (no number) | 0.8902 | devil's advocate |
+     | ROC AUC, the 263 left out of training and test | not run | 0.8908 | devil's advocate |
+
+   * **Consistency:** `pheochromocytoma_paraganglioma_metastasis` issue 4 B (Lennart, 2026-11-29) dropped its recurrent presentations on this ground, reversing a keep[^s5-pheo]; the ELS sibling's early starters are no precedent, since its prediction point is college entry and its label (a bachelor's) is not known then.
+   * **Panel:** the critic asks for the drop of the 57 and leaves the 206 to you; the advocate concedes the 57 and keeps the 206, since a year-only start does not show they began before the point; the precedent checker recommends dropping all 263, or the 57 if the 2012 starts are read as mostly after spring; the mediator takes the drop of the 57.
+   * **Reflection:** a rule changed since: the amendment landed the day before issue 2 was decided and was not weighed, and the first round's list of rules to check filed it among the sensitive-attribute rules, so no one tied it to the early starters.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep all 263 with the note | 17,323 rows | no filter on a 2016 answer | 57 labels known at the point stay, against the amended rule |
+     | B | Drop the 57 of 2011, keep the 206 with the note (implemented) | 17,266 rows | removes the starts certainly before the point; follows the amended rule and its precedent | starts in spring 2012 before the point stay |
+     | C | Drop all 263 | 17,060 rows; ROC AUC 0.8908 | no student whose college may have begun by the point | also drops starts after the point; the data cannot tell which |
+
+   * **Recommendation:** B: the 57 are the group the source names with a label known before the point; for the 206 the year-only start does not show it, so dropping them goes beyond what the source shows; take C if you read the 2012 starts as mostly before June. **Decision:** A, B or C?
+
+   **Notes for the AI:** on B or C, read `X4PS1START` by name in `_load_raw` (next to `GRADES`), in `_clean` step 1 drop the rows with `X4PS1START == 201100` (B) or `X4PS1START in (201100, 201200)` (C), then drop the column with the other non-features in step 3. Rewrite the anomaly bullet on the 263: on B "57 students who first attended a postsecondary school in 2011 (`X4PS1START`), before the prediction point, are dropped: their label was known then (review issue 5, B); 206 who started in 2012 stay, since the public file gives the year only and the start may fall after the point"; on C name both counts as dropped. Update the row counts in the task summary and notes, re-run `dataset check` and the group probe, and add a CC line and a CHANGELOG entry citing review issue 5.
+
+   **Andrej (2026-12-12, change):** Option B: Drop the 57 of 2011, keep the 206 with the note.
+
+   **Resolved (2026-12-12, Andrej):** B. `X4PS1START` is read by name and the 57 students with `201100` are dropped in
+   `_clean` step 1, then the column with the other non-features; the anomaly bullet on the 263 is now a rows bullet
+   (57 dropped, 206 of 2012 kept with the note), and the population counts are recounted (1,013 not juniors in school:
+   366 dropouts, 213 home-schooled, 136 early graduates, 84 out of scope, 214 unknown). 17,266 students, 12,986 Yes
+   (75.2%), 934 schools (1 to 152 students, median 18). Issue 2's decision stands for the 206.
+
+   [^s5-sel7]: **SEL-7** (Must; amended 2026-11-29, Lennart): "When the features are dated per row and the source shows that, for a group of rows it names, the label may already be known (patients who come back with a recurrence), that group is dropped and the rest kept."
+   [^s5-pheo]: pheochromocytoma_paraganglioma_metastasis, issue 4 B (Lennart, 2026-11-29): the recurrent presentations are dropped, named among SEL-7's cases.
+
+6. **Keep the 2016 "never attended" label for the 872 students whom the 2013 Update recorded as taking postsecondary classes?**
+
+   * **Problem:**
+     - 872 rows labelled No (20% of the 4,280 No rows) were recorded by the 2013 Update as taking postsecondary classes on 1 November 2013, inside the label's window (ever attended by the end of February 2016); 726 of them held a high-school credential then and 656 of these named the level of a school.
+     - The 2016 question does not show the 2013 school, so its No is no deliberate correction, but NCES documents a 2013 answer given before 1 November as a plan, not attendance, and 584 of the 656 answered before then and 277 through a parent.
+     - Neither report is authoritative: the label is NCES's published critical item, which NCES's own editing left unchanged on all 872 rows, and only 72 of the 656 rest on a report of actual attendance.
+   * **Background:**
+     - The 2016 item (S4 B12, `S4EVRATNDCLG`) asks "Did you attend any college or trade school between the time you [received your high school diploma / GED / ... / last attended high school] and February 2016?" and excludes enrolment during high school; its only fill is the credential (second follow-up student instrument, NCES, February 2018).
+     - The 2013 Update asked whether the student was taking postsecondary classes on 1 November 2013 (`S3CLASSES`, imputed `X3CLASSES`) and at which school (`S3CLGLVL`, its level); NCES notes that those who answered before 1 November "planned to be attending", those after "were reporting actual attendance" (`X3SQDATENOV1`).
+     - 146 of the 872 had no credential by the 2013 Update, so their classes may be dual enrolment, which the 2016 item excludes; the 2013 record exists only for 2013 respondents, so the No rows of students who skipped the 2013 Update cannot be checked.
+   * **Effect on the task:** the 872 sit in the class the use case acts on (students unlikely to enrol); if most of them did enrol, they blur that class, and if their 2013 answer was a plan they did not carry out, they are the students a programme most wants to find; the model already ranks them between the classes.
+   * **Experiments:** the 872 by how the 2013 answer was given (mediator, cross-tab of the 2013 Update's date and respondent on the shipped rows):
+
+     | Set | Rows | 2013 answer before 1 Nov (a plan) | on or after 1 Nov (attendance) | answered by a parent |
+     |---|---|---|---|---|
+     | all contradicted No rows | 872 | 780 | 91 (1 date missing) | 359 |
+     | with a credential and a named school level | 656 | 584 | 72 (44 answered by the student) | 277 |
+
+     Share answering No in 2016 among students with a credential who named a school in 2013, by when and by whom the 2013 answer was given (mediator); it does not depend on the date:
+
+     | 2013 respondent | before 1 Nov | on or after 1 Nov |
+     |---|---|---|
+     | student | 7.2% (4,675) | 7.0% (626) |
+     | parent | 4.9% (5,044) | 6.1% (461) |
+
+     ROC AUC, LightGBM, the 9 shipped school-grouped splits (devil's advocate); the first round did not compare the label with the 2013 Update:
+
+     | Measure | Second round |
+     |---|---|
+     | shipped labels | 0.8859 ± 0.0020 |
+     | the 872 recoded to Yes, model trained on them | 0.8971 ± 0.0009 (paired +0.0111 ± 0.0014) |
+     | shipped model, the 872 left out of the test folds | 0.9078 ± 0.0013 |
+     | mean out-of-fold P(Yes): Yes rows / the 872 / other No rows | 0.872 / 0.607 / 0.409 |
+
+   * **Consistency:** no earlier decision recodes a survey's label from an earlier round of the same survey; the ELS sibling's second round checked its label against the codebook (imputed and coarsened degree dates) and keeps it with notes.
+   * **Panel:** the devil's advocate and the critic recode the 656, since the label's own window contains November 2013 and a repair from the origin ranks above a note[^s6-ladder]; the advocate keeps the label with a note, since the 2016 item is the study's critical item and a recode repairs only 2013 respondents, whose response follows the engagement the features carry; the critic made the call turn on whether the 2016 interview showed the 2013 school; the mediator read the instrument (it does not), then found the 2013 record is mostly plans and proxies, and keeps the label with a note.
+   * **Reflection:** a question nobody asked: the first round read the 2013 and 2016 rounds only to keep them out of the features and never compared the label with the source's earlier record of the same outcome[^s6-use5].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep the 2016 label, with a notes bullet giving the counts | 17,266 rows, 12,986 Yes (after issue 5 dropped 57 Yes rows) | the source's critical item as NCES released it; no label of ours | 872 No rows contradict an earlier record, which the note states |
+     | B | Recode to Yes the 72 with a credential and a named school who answered the 2013 Update on or after 1 November | 13,058 Yes | repairs only rows with a report of actual attendance inside the window | a label of ours; only 2013 respondents can be repaired |
+     | C | Recode to Yes the 656 with a credential and a named school | 13,642 Yes | the repair the devil's advocate and the critic proposed | 584 of them are plans made before November and 277 a parent's answer; replaces the critical item with a weaker record |
+     | D | Drop the 872 (implemented) | 16,394 rows (16,451 before issue 5 dropped 57 Yes rows) | no contested label | removes only No rows on a later answer, so it selects on the outcome |
+
+   * **Recommendation:** A with the note: the 2016 answer is the student's own full history and NCES's published item, while the 2013 record is for most of these rows a plan or a parent's proxy; B is the narrow repair if you want the 72 rows with reported attendance fixed; not C, not D. **Decision:** A, B, C or D?
+
+   **Notes for the AI:** on A, add to the notes after the target bullet: "872 No rows (20% of the No class) were recorded by the 2013 Update as taking postsecondary classes on 1 November 2013 (`X3CLASSES`); 780 of them answered before that date, which NCES documents as a plan, and 359 through a parent; the 2016 item asks about attendance after high school and does not show the 2013 school, and NCES left the label unchanged, so it stays as released (review issue 6, A)". On B, read `X3HSCRED`, `S3CLASSES`, `S3CLGLVL` and `X3SQDATENOV1` by name in `_load_raw`, in `_clean` step 1 set the target to Yes where it is 0 and `X3HSCRED == 1`, `S3CLASSES == 1`, `S3CLGLVL > 0`, `X3SQDATENOV1 == 2` (72 rows), then drop the four columns, and write the recode with its counts into the target bullet; on C the same without the `X3SQDATENOV1` condition (656 rows); on D drop the 872 rows (`X3CLASSES == 1` and target 0). On B, C or D re-run `dataset check`, the leak and task probes, and add a CC line and a CHANGELOG entry citing review issue 6.
+
+   **Andrej (2026-12-12, change):** Option D: Drop the 872. It seems clear that this is a late answer issue and since we have enough samples in general we can just drop those.
+
+   **Resolved (2026-12-12, Andrej):** D. `X3CLASSES` is read by name and the 872 rows labelled No with `X3CLASSES`
+   = 1 (taking postsecondary classes on 1 November 2013) are dropped in `_clean` step 1, with an assert on the count,
+   then the column with the other non-features; the count is the same after issue 5's drop, since those 57 were all
+   Yes. All 872 are No (20.4% of the 4,280 No rows); the No rows of the 804 students who did not answer the 2013
+   Update cannot be checked and stay; a "Rows" bullet gives the reason and these facts. 16,394 students, 12,986 Yes
+   (79.2%), 3,408 No, 934 schools (1 to 143 students, median 17), 1,981 features. ROC AUC (LightGBM, the
+   school-grouped splits): 0.888 with the 872, 0.910 with them left out of the test folds only, 0.913 on the new
+   splits without them.
+
+   [^s6-ladder]: principles.md, "The remedy ladder": repair from the origin; fix the definition; keep it with a documented note; exclude the dataset. **PROV-13** (Must): repair or rebuild from the origin when it has the clean data.
+   [^s6-use5]: **USE-5** (Must): predict what the actor would act on; "check how the source built its label before accepting it."
+
+7. **The grades 9 to 11, read from transcripts collected in 2013-14: repair the zero credits and the post-point GPAs, keep them with a note, or drop them?**
+
+   * **Problem:**
+     - The six grade columns come from transcripts the study collected in 2013-14, after the prediction point, and whether a grade is missing records that collection (the missing flag of the 11th-grade GPA alone scores ROC AUC 0.582); the first round cleared it by a null score gap, without a curator decision and without a note[^s7-leak10].
+     - A missing grade is often coded as 0 credits, not as missing: 1,716 rows carry 0 11th-grade credits with the GPA missing, at 48% Yes against 79% for the rest, and 559 of them were still at their base-year school in spring 2012, so the shipped spring-2012 status does not explain them.
+     - 113 students in 9th or 10th grade in spring 2012 carry an 11th-grade GPA, earned after the point.
+   * **Background:**
+     - 0 credits with a missing GPA means the transcript the study pulled in 2013-14 holds no course of that grade (for a transfer, possibly a later school's transcript); a district holds the real credits[^s7-clean10].
+     - After a repair, what remains is whether a transcript was pulled at all; no earlier source holds the grades to fill it from.
+     - The ELS sibling's issue 4 asks the same question of a column read from a later round, whose missingness marks the 2006 interview.
+   * **Effect on the task:** a missing grade or a zero credit tells the model, slightly, that the study found no transcript for the student in 2013-14, a fact after the point that goes with not enrolling; a district at the end of 11th grade has the grades of the students it enrols, and the 113 GPAs describe a year the student had not yet taken.
+   * **Experiments:** the zeros by grade (critic, on the shipped rows):
+
+     | Grade | 0 credits, GPA missing | Yes rate | credits missing | Yes rate | Yes rate, rest |
+     |---|---|---|---|---|---|
+     | 9th | 518 | 0.681 | 847 | 0.685 | 0.760 |
+     | 10th | 1,153 | 0.529 | 847 | 0.685 | 0.775 |
+     | 11th | 1,716 | 0.480 | 847 | 0.685 | 0.791 |
+
+     Recorded (first round) against the second round; ROC AUC, LightGBM, school-grouped folds (3 folds for the claim auditor and the critic, the 9 shipped splits for the task gamer):
+
+     | Measure | Recorded | Second round | Source |
+     |---|---|---|---|
+     | Rows missing one of the six; Yes rate | 16.8%; 0.557 against 0.792 | holds | claim auditor |
+     | Missing indicator added to all features | +0.000 trees, +0.003 logistic | 0.8862 against 0.8866 | claim auditor |
+     | Missing flag added to the model without the grades | not run | +0.0008 | task gamer |
+     | Missing flag of the 11th-grade GPA alone | not run | 0.582 | column auditor |
+     | Zero-credit flag alone | not run | 0.573 | critic |
+     | Zeros set to missing | not run | -0.0013 ± 0.0021 | critic |
+     | The six columns dropped | not run | -0.0040 | task gamer |
+     | 11th-grade GPA of students in 9th or 10th grade in 2012 | not checked | 113 rows (106 of 234 tenth graders, 7 of 32 ninth graders), Yes rate 0.35 | column auditor |
+
+   * **Consistency:** the ELS sibling's issue 4 (open) is the same question, with the repair as its recommendation too; decide both together; a column read later stays with a note only when the traceable part shows nothing, and that is a curator's call, never a default[^s7-leak10].
+   * **Panel:** the critic and the blind reviewer found the zero credits independently (the blind reviewer counts 1,770 zeros, 576 of them at the base-year school, before requiring a missing GPA); the critic asks for the repair, the mask of the 113 and a note on the rest; the advocate first argued for a note only, since the missingness follows the spring-2012 status, then conceded the repair once the zeros were shown; the precedent checker asks for one curator issue mirroring the ELS sibling's; the mediator takes the repair, since a shown mechanism is not cleared by a null score gap.
+   * **Reflection:** evidence missing: the first round's test looked only at missing values and never saw the zeros, and a decision that changes the inputs was closed by the panel without a curator decision.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep as is, no note | six columns with their gaps and zeros | no change | a 2013-14 recording ships unstated; zeros stand for missing transcripts |
+     | B | Repair, plus a note on the rest (implemented) | credits set to missing where that grade's GPA is missing; the 11th-grade GPA and credits masked for the 113; a potential-leak note on whether a transcript was pulled | removes the zero artefact and the post-point GPAs; a repair from the origin | the remaining missingness still marks the 2013-14 collection |
+     | C | Keep, with the note only | data unchanged; the note gives 0.582, 0.573 and the null gaps | data unchanged; the mechanism stated | the zeros and the 113 post-point values stay |
+     | D | Drop the six columns | 1,973 features; ROC AUC -0.004 | no 2013-14 trace | loses the grades a district holds |
+
+   * **Recommendation:** B: a repair ranks above a note, and what remains after it is stated; the ELS sibling's issue 4 recommends its repair for the same reason, so mark the two alike. **Decision:** A, B, C or D?
+
+   **Notes for the AI:** on B, in `_clean` after step 4 (numbers, before decoding), set `X3TCRED9TH`, `X3TCRED10TH`, `X3TCRED11TH` to missing where the GPA of the same grade is missing, and set `X3TGPA11TH` and `X3TCRED11TH` to missing where `S2GRD1112` is the 9th- or 10th-grade code (check the value labels); rewrite the grades bullet with the counts (1,716, 113) and add "Potential leak, kept on purpose: whether a transcript grade is missing records the study's transcript collection of 2013-14, after the prediction point (the 11th-grade GPA's missing flag alone scores ROC AUC 0.582; a missing indicator adds nothing: 0.8862 against 0.8866); no earlier source holds the grades (review issue 7, B)". On C, only that note, with the zero-credit flag (0.573) and the 113 named. On D, remove `GRADES` from `_load_raw` and the bullet. On every option re-run `dataset check` and the leak probe, and add a CC line and a CHANGELOG entry citing review issue 7; the ELS sibling's issue 4 consistency line is corrected in its record.
+
+   **Andrej (2026-12-12, change):** Option B: Repair, plus a note on the rest.
+
+   **Resolved (2026-12-12, Andrej):** B. In `_clean` after the reserve codes: the credits of a grade are missing where
+   they are 0 and that grade's GPA is missing ("did not attempt"): 514, 1,137 and 1,683 students in grades 9, 10 and
+   11 on the new rows (1,716 in 11th grade before issue 5's drop); the 39, 56 and 52 students with a GPA coded
+   "missing" (-9) but real credits keep their credits, since their zeros are not the artefact. The 11th-grade GPA
+   (113 values) and credits of the 264 students in 9th or 10th grade in 2011-12 (`S2GRD1112` codes 1 and 2) are
+   missing. The grades bullet gives the counts, and a "Potential leak, kept on purpose" bullet states the rest: 17.3%
+   of the rows miss one of the six (Yes rate 0.546 against 0.795); the 11th-grade GPA's missing flag alone scores ROC
+   AUC 0.590 after the repair (0.582 before). The ELS sibling's issue 4 (decided B the same day) mentions this
+   decision in its consistency line.
+
+   [^s7-leak10]: **LEAK-10** (Must): a feature holds only what existed at the prediction point; out: missingness that encodes the outcome. Its later-pull clause (onlinenewspopularity) keeps a column read later with a note only when the traceable part shows nothing, a case-by-case judgment of the curator, never a default.
+   [^s7-clean10]: **CLEAN-10** (Should): convert proxy missing values to real missing values when the encoding can be inferred from the description and the context. principles.md, "The remedy ladder": repair from the origin before a note.
+
+8. **Tag the split `L-FORCED.groups` (`ForcedGroupedFromTemporal`) like the ELS sibling, instead of `L-PLACE.groups` (`UnseenGroup`)?**
+
+   * **Problem:**
+     - Walked from the record's type `Survey`, the split tree does not reach `L-PLACE.groups`: schools the survey did not sample lie inside HSLS:09's national coverage, which the tree sends to the Fill-in step, and a programme screens later cohorts, which with one cohort predicted at one point ends at the forced leaf `L-FORCED.groups`[^s8-split36].
+     - The use case names no unsampled schools, only the time basis does, and a group column alone does not make a transfer[^s8-transfer].
+     - Folds and scores stay the same (whole schools held out, 3 x 3); the tag and the README's time-basis line change, and a forced leaf puts to you whether to decline the risk of a forced split.
+   * **Background:**
+     - The tree's Survey branch sends "people or places the survey did not sample, inside what it covered" to the Fill-in step; only "groups or places outside what the survey covered" go to the Place step; HSLS:09 sampled US schools with 9th and 11th grades nationally.
+     - Fill-in asks whether the cases to predict are later; they are (later cohorts), so the walk goes to the Order step, and with one cohort predicted at one point (`Samples: One Moment`) to the Forced step and its groups leaf.
+     - The ELS sibling ships `L-FORCED.groups` on the same structure (one NCES school-sampled cohort, outcome read at one later round, students grouped by school).
+     - The forced-split risk question[^s8-risk]: for declining it, the model would meet cohorts more than 10 years later (enrolment and aid policy have moved since 2016, and the pandemic moved them again); against, the relation of grades, plans and SES to enrolment is long-standing, and the ELS sibling ships on the same footing; no agent recommends retiring.
+   * **Effect on the task:** none on the folds or the scores; the README then says the test holds out whole schools as the unit a programme meets new, with a later cohort untested, instead of claiming schools the survey did not sample.
+   * **Experiments:** the split as shipped (group probe; split auditor, on all 17,323 rows); no number changes on a retag:
+
+     | Check | Result | Source |
+     |---|---|---|
+     | ROC AUC, random against school-grouped | 0.886 against 0.886 | group probe |
+     | Schools on both sides of a fold | 0 of 934 | split auditor |
+     | School answer patterns (5 or more students) spanning two keys | 0 of 905 | split auditor |
+
+   * **Consistency:** the ELS sibling ships `L-FORCED.groups` (decided 2026-11-30 under "Align the split", issue 1 B); `in_vehicle_coupon_recommendation` moved to a forced leaf (Andrej, 2026-11-18); the ELS second round's text fix that explains the difference by the actor is reworded on B to "the same forced leaf as HSLS".
+   * **Panel:** the split auditor and the precedent checker walked the tree independently and reached `L-FORCED.groups`; the critic asks for the retag; the advocate keeps the tag, since the ELS second round said the actor (a programme going to new schools) sets the siblings apart, and concedes that a strict reading of the Survey branch lands on Fill-in, not Place; the mediator rules the leaf falls and takes the retag.
+   * **Reflection:** a question nobody asked: the first round tagged the split from the use case's wording (new schools) without the Survey branch's question whether those schools lie inside the survey's coverage.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep `L-PLACE.groups` / `UnseenGroup`, as a listed departure with a reason | same folds; a departure in the split comment and the tree's list of definitions that ship another split | no change | no walk of the tree reaches it; differs from the ELS sibling on the same facts |
+     | B | Retag `L-FORCED.groups` / `ForcedGroupedFromTemporal` (implemented) | same folds; time basis "one cohort predicted at one point; whole schools held out; not tested: a later cohort" | follows the tree and the sibling | a forced leaf: you answer whether to decline its risk |
+     | C | `L-FILL.whole` / `RetrospectiveFillIn` | same folds | matches the reading of unsampled schools inside coverage | fills in the 2009 cohort's outcomes, which are all known, against the screening use case |
+
+   * **Recommendation:** B: it is where the tree leads from the record's facts and matches the ELS sibling; the forced-split risk is yours to decline, and no agent recommends it. **Decision:** A, B or C (and on B: keep the forced split, or decline its risk)?
+
+   **Notes for the AI:** on B, set `split_leaf = "L-FORCED.groups"` and `time_basis = TimeBasis("ForcedGroupedFromTemporal", "one cohort (9th grade in fall 2009) predicted at one point, the end of 11th grade; the use case screens later cohorts, which cannot be tested, so whole schools are held out as the unit a programme meets new. Not tested: a later cohort.")`, rebuild the README, record the answer to the forced-split risk question in a CC line, and reword the ELS sibling's time-basis text (its second round's text fix 4) to "the same forced leaf as HSLS". On A, write the reason into the split comment and the tree's "Definitions that ship another split" section for a reviewer to confirm. On C, `split_leaf = "L-FILL.whole"`, `TimeBasis("RetrospectiveFillIn", ...)`. On every option re-run `dataset check`, and add a CHANGELOG entry citing review issue 8.
+
+   **Andrej (2026-12-12, change):** Option B: Retag L-FORCED.groups / ForcedGroupedFromTemporal.
+
+   **Resolved (2026-12-12, Andrej):** B. `split_leaf = "L-FORCED.groups"`, time basis `ForcedGroupedFromTemporal`
+   ("one cohort (9th grade in fall 2009) predicted at one point, the end of 11th grade; the use case screens later
+   cohorts, which cannot be tested, so whole schools are held out as the unit a programme meets new. Not tested: a
+   later cohort."); the README is rebuilt. The folds are unchanged in kind (whole schools held out, 3 x 3). The mark
+   does not decline the forced split's risk, so the forced split ships. The ELS sibling's time-basis text already
+   says its schools are held out "as in the NCES sibling"; the wording "the same forced leaf as HSLS" the notes
+   ask for there is left for the ELS record, since it is no part of the ELS mark.
+
+   [^s8-split36]: **SPLIT-36** (Should): a definition's split is decided by walking the decision tree in split_tree.md from its record's data collection type; split_tree.md, Survey branch `[SUR.meets]`: "people or places the survey did not sample, inside what it covered → Fill-in step".
+   [^s8-transfer]: splits.md (UnseenGroup): "The source or the use case names the transfer; a group column alone does not make one."
+   [^s8-risk]: split_tree.md, `[FORCED.risk]` (Andrej, 2026-11-19): a person may decline the risk of temporal leakage for a forced split where the domain makes a shift likely; an agent answers no and may flag the question with the facts for and against.
+
+**Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: issues 1 B, 3 B and 4 A stand on reruns; for the mediator, issue 2 falls for the 57 students who started college in 2011, under the amended rule on labels already known (issue 5); new: the 872 No labels the 2013 Update contradicts (issue 6), the transcript block with its zero credits (issue 7) and the split leaf (issue 8); the task gamer and the blind reviewer found no leak. First round: ship after changes (mediator). Claim audit: 30 claims, 24 hold, 2 refuted (the reserve-code masking and the two checklist rows resting on it; fixed), 2 partly wrong in wording (fixed), 2 untested. Blind review: include with changes; main concern the masked negative values (fixed). Task gamer: nothing beyond the noise of ±0.003. Debate: agreed on the masking fix, the wording, the scales and the school split; the grades 9 to 11 settled by the mediator's test (added); disputed: the input policy (issue 1); the split and race and sex differ only from the ELS panel (issue 1); the 263 early starters (issue 2), religion (issue 3).
 
 <details><summary>Mediator</summary>
 
@@ -1565,5 +1800,1315 @@ Agreed (curator items): the pure scales ordered (CLEAN-12/14); race and sex, and
 Disputed: GPA 9-11. The critic holds USE-6 (Must) with a LEAK-10 test of the missingness; the advocate treats it as an
   optional add.
 ```
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+**Verdict: ship after changes.** No leak; the task is real (LightGBM 0.886, best single feature 0.767, dummy 0.5).
+Four issues for the curator (5-8), the rest changes without a decision and text fixes.
+
+**Agreed by both sides (ruled, not re-argued)**
+
+* Issues 1 B, 3 B and 4 A stand.
+* Issue 2 falls for the 57 starts of 2011 (SEL-7 as amended 2026-11-29); the 206 of 2012 are the curator's call (issue 5).
+* `Selection Bias` marker plus one `fit_reason` clause on 2016 nonresponse (change now).
+* CLEAN-14: add the missing scale families (change now).
+* Transcript grades: one curator issue mirroring ELS issue 4 (issue 7).
+
+**The three disputes, settled**
+
+**(1) The 872 contradicted "No" labels: the documentation answers the critic's test, and a second fact decides**
+
+The critic's test was whether the 2016 interview showed the 2013 institution before asking (respondent rule 2b).
+
+**Fact 1 (instrument, item S4 B12, `S4EVRATNDCLG`):** the question is "Did you attend any college or trade school
+between the time you [received your high school diploma / GED / ... / last attended high school] and February 2016?",
+with "Do not include: ... [Your/Any college or trade school enrollment during high school.] [Your adult high school
+completion program.]". Its only fills are the credential type; it does not show or confirm a 2013 institution. Rule 2b
+(documentation 2018-140, section 3.5) is a data-processing criterion for counting a case as a respondent, not a screen
+shown before the item. So the 2016 "No" is **not** a deliberate correction of a displayed 2013 school. On the critic's
+own test this points to B.
+
+**Fact 2 (decisive, NCES's own note and the data):** the instrument's note on `S4ATNDCLGAPP` says 2013 Update
+respondents who named an institution "planned to be attending that institution on November 1, 2013. Respondents who
+responded to the 2013 Update after that date were reporting actual attendance" (`X3SQDATENOV1`). Cross-tab on the
+shipped rows:
+
+| Set | Rows | 2013 answer before 1 Nov 2013 (a plan) | on/after 1 Nov (attendance) | answered by a parent |
+|---|---|---|---|---|
+| all 872 contradicted No | 872 | 780 | 91 (1 missing) | 359 |
+| B set (credential, named level, `S3CLASSES` = 1) | 656 | 584 | 72 | 277 (44 of the 72 by the student) |
+
+And the contradiction rate does not depend on the date: among B-eligible 2013 answers, the 2016 No share is 7.2%
+(student, before) vs 7.0% (student, after), 4.9% vs 6.1% (parent). So the 2013 record is, for 89% of the 656, a plan
+made before November, for 42% a parent's proxy, and only 44 rows are a student's own report of attendance on
+1 November. The 2016 item is the student's own full history. Neither report is authoritative; B would replace the
+study's critical item with mostly plans and proxies (our construction from a weaker record, PROV-13 origin is the 2016
+item). The critic's case rested on "the source's own record says they attended", and that holds for 72 rows, not 656.
+
+**Ruling:** a curator issue (new finding, label quality, never decided; issue 6). Recommendation **A with a note**
+giving the counts; B' (recode the 72 with an after-1-November report) is the narrow repair a second curator could take;
+B (656) is not recommended. The advocate's asymmetry argument (B repairs only 2013 respondents) adds to this but does
+not decide it.
+
+**(2) Leaf: `L-PLACE.groups` is not reachable; `L-FORCED.groups` (tag only)**
+
+split_tree.md, Survey branch `[SUR.meets]`: "people or places the survey did not sample, inside what it covered →
+Fill-in step"; only "groups or places outside what the survey covered → Place step". HSLS:09 is a national sample of
+US schools with 9th and 11th grades, so a district's unsampled school is inside coverage; Fill-in then sends later
+cohorts to the Order step and, with one cohort and `Samples: One Moment`, to the Forced step → `L-FORCED.groups`. The
+general line "a use case that meets both another place and a later time takes the place step" does not override the
+Survey branch's inside/outside split. The ELS mediator's reason ("a programme going to new schools") at best reaches
+Fill-in, never Place; the advocate concedes this. Two auditors walked it independently to the same leaf.
+
+**Ruling:** the leaf falls (a definition choice, not a curator decision). It goes to the curator (issue 8) because a
+forced leaf needs a reviewer and FORCED.risk is a person's question (SPLIT-36). Recommendation: retag; folds and scores
+unchanged.
+
+**(3) Grades remedy: repair, not note only**
+
+The critic's fact holds and the blind reviewer found it independently: 1,716 rows carry 11th-grade credits = 0 with the
+GPA missing (Yes 0.48 against 0.79 for the rest and 0.685 for coded-missing credits); 559 of them were still in their
+base-year school in spring 2012, so the spring-2012 status (`X2ENROLSTAT`) does not explain them. A 0 there means "no
+course of that grade on the transcript pulled in 2013-14", a recording artefact that separates the classes for a
+non-target reason; it is not a credit count a school holds. Setting it to missing is a cleaning repair from the origin
+(remedy ladder: repair before note); the model effect is null (-0.0013 ± 0.0021), which neither argues for nor against
+it (a null gap never clears a shown mechanism). The 113 rows with an 11th-grade GPA earned after the point (9th or
+10th grade in spring 2012) are post-point values: mask them. What remains (whether a transcript was pulled, flag
+alone 0.582) keeps a `Potential leak, kept on purpose:` note.
+
+**Ruling:** issue 7, recommendation repair + mask + note.
+
+**Past decisions**
+
+| Decision | Ruling | One line |
+|---|---|---|
+| Issue 1 B: whole schools held out, all 2009/2012 columns | **stands** | grouped 0.886 = random 0.886, 0 schools across folds, 0 of 905 school patterns span two keys; actor list + grades 0.8684 vs 0.8861 (paired -0.0177 ± 0.0006): `fit_reason` numbers only |
+| Issue 2 A: keep all 263 early starters | **falls** (57 of 2011), reopen for the 206 | SEL-7 as amended 2026-11-29 drops a source-named group whose label may be known; the 57 started before the point; the record's "slightly easier" is the reverse (0.8908 without them vs 0.8861) |
+| Issue 3 B: religion dropped | **stands** | added back +0.0003 ± 0.0005; a free call, nothing measurable |
+| Issue 4 A: race kept | **stands** | race alone -0.0006 ± 0.0004; no law changed; matches ELS 3 A; cite the law read (text) |
+| Target `S4EVRATNDCLG` as is (undebated) | **weakened → issue 6** | 872 No rows contradict the 2013 Update; see dispute 1 |
+| Leaf `L-PLACE.groups` / `UnseenGroup` (undebated) | **falls → issue 8** | Survey branch sends inside-coverage schools to Fill-in, not Place |
+| Grades 9-11 with their gaps (panel, no CC line) | **weakened → issue 7** | zero credits hide the missingness; 113 post-point GPAs |
+| Rows: 6,168 nonrespondents dropped | stands, marker added (change now) | GPA 2.59 vs 2.88; P(Yes) 0.632 vs 0.753 |
+| Scale ordering (423 columns) | stands, extended (change now) | ~119 pure scales + 52 with "Not applicable" unordered |
+| Metric `roc_auc` fallback | stands, reason rewritten (text) | paper readable: accuracy, macro P/R/F1, ROC AUC on a 3-class low-SES target |
+| Fit `approximate` | stands, numbers fixed (text) | gap 0.018, not 0.012 |
+| Licence CC0, sources | stands | data.gov `cc-zero` re-checked by the claim auditor |
+
+**Issues for the curator**
+
+**5. Drop the students whose college start falls before the prediction point? (reopens issue 2, A, Andrej 2026-11-30)**
+
+* Problem: 57 students first attended in 2011, so their label was Yes before the end of 11th grade; SEL-7 (Must,
+  amended 2026-11-29, the day before issue 2) drops a group the source names whose label may already be known. 206
+  more started in 2012, year only (`X4PS1START` month 00).
+* Numbers: recorded "slightly easier", Yes rates 0.37-0.68 by marker; second round: without the 263, 0.8902 tested /
+  0.8908 trained and tested, against 0.8861 (DA); only 19 of the 263 carry the early-admission marker.
+* Options: A keep all 263 with a note (implemented); **B drop the 57 of 2011, keep the 206 with the note (17,266
+  rows)**; C drop all 263 (17,060 rows).
+* Recommendation: B (both sides). C is the curator's call if he reads the 2012 starts as mostly before June; the data
+  cannot tell.
+* Reflection: a rule changed the day before the decision and was not weighed; the review's context notes filed SEL-7 as a
+  sensitive-attribute rule. Precedent: `pheochromocytoma_paraganglioma_metastasis` issue 4 B (11-29).
+
+**6. Keep the 2016 "never attended" label where the 2013 Update reported postsecondary classes?**
+
+* Problem: 872 No rows (20% of the No class) have `X3CLASSES` = Yes for 1 November 2013; 726 held a credential, 656
+  named a level. The 2016 item (S4 B12) asks about attendance after the credential and does not show the 2013 school;
+  but 780 of the 872 (584 of the 656) answered in 2013 before 1 November, which NCES documents as a plan, and 359
+  were answered by a parent.
+* Numbers: recode 872 → +0.0111 ± 0.0014 paired (DA; the model agreeing with a label it half-predicts, OOF 0.607);
+  2016 No share among B-eligible 2013 answers 7.0-7.2% (student) regardless of the answer date.
+* Options: **A keep with a notes bullet giving the counts (implemented without the note)**; B' recode to Yes the 72
+  with a credential who answered on or after 1 November (actual attendance); B recode the 656; D drop the 872 (selects
+  on the outcome).
+* Recommendation: A with the note; B' is the defensible narrow repair; not B, not D.
+
+**7. The transcript block (grades 9-11 from 2013-14): repair, note or drop? (mirrors ELS issue 4)**
+
+* Problem: whether a transcript grade is missing is a 2013-14 fact (flag alone `X3TGPA11TH` 0.582); 1,716 rows code a
+  missing 11th grade as 0 credits (zero flag 0.573), 559 of them at their base-year school; 113 rows carry an
+  11th-grade GPA earned after the point. The first round cleared it by a null gap with no curator words.
+* Numbers: missing indicator 0.8866 vs 0.8862 (claim auditor), +0.0008 (task gamer); zeros to missing -0.0013 ±
+  0.0021 (critic); drop the six columns -0.004 (task gamer).
+* Options: A keep as is, no note (implemented); **B credits to missing where that grade's GPA is missing, mask
+  `X3TGPA11TH`/`X3TCRED11TH` where `S2GRD1112` is 9th or 10th grade, plus a `Potential leak, kept on purpose:` note
+  for the remaining missingness (0.582 flag, null gaps)**; C keep with the note only; D drop the six columns.
+* Recommendation: B (repair before note). Same treatment as ELS issue 4 (B there is also the repair); decide both
+  together.
+
+**8. Leaf: `L-PLACE.groups` / `UnseenGroup`, or `L-FORCED.groups` / `ForcedGroupedFromTemporal` like ELS?**
+
+* Problem: from `Survey`, unsampled US schools are inside HSLS:09's coverage → Fill-in → Order → Forced; no walk
+  reaches Place. The `use_case` names no unsampled schools; only the time basis does.
+* Numbers: none change (same 3 x 3 school folds, 0.886).
+* Options: A keep `L-PLACE.groups` (implemented) as a listed departure with a reason; **B retag `L-FORCED.groups`,
+  `ForcedGroupedFromTemporal` ("one cohort predicted at one point; whole schools held out; not tested: a later
+  cohort")**; C `L-FILL.whole` (contradicts the screening use case).
+* Recommendation: B; FORCED.risk (decline a forced split for a cohort 10+ years old?) is the curator's question, no
+  agent recommends retiring. On B, reword ELS's time-basis text fix 4.
+* Reflection: the first round tagged from the actor's wording without the Survey branch's inside/outside question.
+
+**Changes now (no decision)**
+
+1. `Selection Bias` marker on the record and one `fit_reason` clause: only 2016 respondents, who skew toward enrolment
+   (GPA 2.88 vs 2.59 for the 26% who did not; P(Yes) 0.753 vs 0.632).
+2. CLEAN-14: add the missing families to `SCALE_FAMILIES`, "Not applicable" into `UNKNOWN_LEVELS` for the teacher and
+   counselor families; watch the unused "no parent in household" levels and families that list "Very" first; re-run
+   `dataset check`.
+
+**Task gamer and blind reviewer, mapped**
+
+| Finding | Rule | Note in the definition | Status |
+|---|---|---|---|
+| Row-order neighbour label, -0.0002 | LEAK-9 | none needed | not an issue |
+| Within-school smoothing, -0.0050 | SPLIT-24 | none needed | not an issue |
+| X3 missing flag, +0.0008 | LEAK-10 | no `Potential leak` note exists | new → issue 7 |
+| Zero credits stand for a missing transcript (blind reviewer) | LEAK-10, CLEAN-10 | none | new → issue 7 |
+| Label and sample undocumented (blind reviewer) | USE-5 | notes cover the source variable; nonresponse → change now 1 | covered |
+
+**Text fixes**
+
+1. `fit_reason`: 0.868 against 0.886 (one build; gap 0.018), not "0.868 against 0.880 with the grades".
+2. Protected-attribute numbers: 0.8866 with, 0.8858 without sex and race, 0.8860 race alone removed (-0.0006); the race
+   note names the law read (Title VI; SFFA concerns admissions).
+3. Metric reason: the paper is readable (403 gone); He et al. report accuracy, macro P/R/F1 and ROC AUC on a 3-level
+   status for 5,223 low-SES students; fallback stands.
+4. `use_case`: "a 3-level status (none, 2-year or less, 4-year) on a low-SES subset", not "2-year or 4-year".
+5. TP-11 note: low-SES quintiles, grouped OOF ROC AUC 0.836 against He et al.'s RF 0.856 (3-class, SMOTE before CV);
+   passes.
+6. Answer timing "6% to 29%", not "10% to 29%".
+7. Target bullet: 1,505 Yes are logical inferences (`S4EVRATNDCLG_I`).
+8. Population note: 1,042 rows were not juniors in school in spring 2012 (dropouts, home-schooled, early graduates,
+   out of scope); kept.
+9. Issue 2's text: "slightly harder", not "slightly easier".
+
+**ELS sibling (`els2002_bachelors_attainment`)**
+
+* Text fix: issue 4's Consistency line "the HSLS sibling has no entry column read from a later wave" is wrong; HSLS
+  reads six transcript columns from the 2013-14 round (flag 0.582), decided in HSLS issue 7, mirror the remedy. Same
+  for the ELS mediator's line "issue A is ELS-only, since HSLS has no 2006-style entry column".
+* Text fix: the ELS time-basis fix 4 ("differs from HSLS's `L-PLACE.groups` because of the actor") is rewritten on
+  HSLS issue 8 B to "the same forced leaf as HSLS".
+* Selection Bias: yes, ELS needs the same check. Every ELS row needs a 2012 (F3) response, and its mediator already
+  asks for a note that 2012 nonresponse may depend on the outcome; measure the dropped nonrespondents against the kept
+  rows as here and, if they skew, add the marker and the `fit_reason` clause, so the two records match.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+**Verdict:** all four decisions stand, and so do the definition's undebated choices. One validity problem nobody
+looked at is confirmed. For 872 rows labelled "never attended college", the source's own 2013 Update says the student
+was taking postsecondary classes in November 2013 (USE-5). There are also four text fixes, one of them the TP-11 note
+that the ELS sibling is getting.
+
+Models: LightGBM with 300 trees, colsample 0.5. Folds are StratifiedGroupKFold on the rebuilt `school`, 3 repeats x 3
+folds, on the frame built by the definition's own `_load_raw` and `_clean` (17,323 x 1,979). The shipped frame scores
+ROC AUC 0.8861 ± 0.0018 (se over 9 folds). The second-round group probe gives 0.886.
+
+**Part 1: overlooked problems (confirmed)**
+
+**1. 872 "No" labels contradict the source's 2013 Update (USE-5 Must: check how the source built its label)**
+
+**Problem.** The label is `S4EVRATNDCLG`, the 2016 answer to "ever attended college by the end of February 2016". For
+872 kept students the answer is No (0). In the 2013 Update, the same students said they were taking postsecondary
+classes as of 1 November 2013 (`S3CLASSES` = Yes for 866; the imputed `X3CLASSES` = Yes for all 872).
+
+* 764 of them named the institution. Its IPEDS level is on the file (`S3CLGLVL`: 474 at a 2-year, 237 at a 4-year and
+  53 at a less-than-2-year school).
+* 669 said full-time or part-time (`S3CLGFT`).
+* 726 had a high-school credential by then (`X3HSCRED`).
+
+That is 5.0% of the rows. It is 20.4% of the 4,280 No rows, and 25% of the 3,476 No rows whose student answered the
+2013 Update. NCES does not resolve the conflict: `X4EVRATNDCLG` equals `S4EVRATNDCLG` on every kept row, and
+`X4PS1START` and `X4PS1LEVEL` are "legitimate skip" for all 872. In the opposite direction NCES did fill in labels:
+1,505 Yes labels are logically inferred (`S4EVRATNDCLG_I` = 1, all Yes).
+
+**Evidence:**
+
+| | ROC AUC (9 grouped folds) |
+|---|---|
+| shipped labels, shipped model | 0.8859 ± 0.0020 |
+| the 872 recoded to Yes, model trained on them | 0.8971 ± 0.0009 (paired +0.0111 ± 0.0014) |
+| shipped model, the 872 left out of the test folds | 0.9078 ± 0.0013 |
+| mean OOF P(Yes): Yes rows / the 872 / other No rows | 0.872 / 0.607 / 0.409 |
+| shipped OOF separating the 872 from the other No rows | 0.696 |
+
+**Effect on the task.** One No in five is, by the source's own earlier record, a student who enrolled. The model
+already ranks those students between the two classes. The noise costs about 0.011 to 0.022 ROC AUC and blurs the
+class the use case acts on (the students unlikely to enrol). This is not a leak: `X3` and `S3` are not features.
+
+**Why the 2016 answer may still be right for some.** For 146 of the 872 the 2013 Update records no high-school
+credential, so their classes may have been dual enrolment. The 2016 interview asks for an enrolment history "following
+high school" (documentation 2018-140, section 3.2). Another 191 gave "don't know" as their program level and 104 said
+"no program, just taking courses". The public file also swaps some 2016 items at undisclosed rates (section 6.9), and
+that could account for a part of the 872.
+
+**Options:**
+
+| | Option | What it does | Pro | Con |
+|---|---|---|---|---|
+| A | Keep, with a note (implemented in effect, no note yet) | 17,323 rows, labels as the source's critical item | the source's own answer; no construction of ours | a fifth of the No class contradicts the source's 2013 record; the notes say nothing |
+| B | Recode to Yes the students with a high-school credential by the 2013 Update who named a postsecondary institution they attended in November 2013 (656 rows; `S3CLASSES` = 1, `S3CLGLVL` > 0, `X3HSCRED` = 1) | label = attended by February 2016 on either report | repair from the source's own record (PROV-13, remedy ladder); "ever attended by February 2016" includes November 2013; it leaves out the dual-enrolment and vague cases | our construction; it fixes only 2013 respondents (804 No rows of 2013 nonrespondents cannot be checked); the label's quality then depends on whether a student answered in 2013 |
+| C | Recode all 872 | Yes rate 0.753 to 0.803 | simplest | also recodes 146 likely dual-enrolment cases and the vague answers |
+| D | Drop the 872 | 16,451 rows | no constructed labels | removes only No rows on a later answer: selects on the outcome (the issue 2 reasoning) |
+
+**Recommendation:** B, with a notes bullet giving the counts and the reason. If the curator wants the source's label
+unchanged, then A with that bullet. D is the one to avoid.
+
+**Reflection.** A question nobody asked. The first round checked the label's imputation (12 rows) and its timing (the
+263 early starters). It never compared the label with the source's own earlier report of the same outcome, because
+the `X3` and `S3` columns were read only to keep them out of the features. USE-5 already asks for this ("check how the
+source built its label before accepting it"). The verification checklist could add one line to say it: when a later
+round records the same outcome, cross-tabulate the label against it.
+
+**2. TP-11 was never run or recorded (TP-11 Must; added 2026-11-29, after the review)**
+
+He et al. 2025 is now readable on mdpi.com (the 403 is gone). It works on low-SES students (SES quintiles 1 and 2 with
+a biological or step-parent respondent, N = 5,223). Their outcome is the 2016 status in 3 classes (not enrolled,
+2-year or less, 4-year), oversampled with SMOTE. Their random forest reports 69.9% CV accuracy (67.73% on the held-out
+set) and 0.856 ROC AUC. On our label in the low-SES quintiles 1 and 2 (4,988 rows, 58.7% Yes), our grouped OOF gives
+ROC AUC 0.836 and 0.757 accuracy at 0.5 (majority class 0.587). Our score is not above the field's, so the check
+passes. The ELS mediator asks for a TP-11 note in ELS (its text fix 5). For the two siblings to match, HSLS needs one
+too. **Recommendation:** add the note. **Reflection:** a rule that changed after the review; the review's context notes flagged it and
+no one ran it.
+
+**3. Text that is out of date (writing; consistency with the ELS text fixes)**
+
+* The `fit_reason` says "28 columns ... 0.868 against 0.880 for all columns". Both columns of the comparison now have
+  the grades, so the gap is larger: actor list plus grades 0.8684, all columns 0.8861, a paired difference of
+  -0.0177 ± 0.0006. The fit gap is 0.018, not 0.012.
+* The metric reason says the full text "could not be read (MDPI returned 403)". It can be read now. The paper reports
+  accuracy, macro precision, recall and F1, and ROC AUC: several metrics, so the fallback still stands (the tension
+  row on metrics), but the sentence needs rewriting.
+* The `use_case` says He et al. study "enrolment in a 2-year or 4-year college". It is a 3-class 2016 status in a
+  low-SES subset.
+* Issue 2's "Effect on the task" says the 263 make the task "slightly easier". The test says the reverse: without them
+  the AUC is 0.8902 tested and 0.8908 trained and tested, against 0.8861 (see decision 2). The note in `dataset.py`
+  makes no such claim, so this is only a record wording point.
+
+**Looked at and found sound**
+
+* **Imputed labels.** 12 `S4EVRATNDCLG` = -9 rows are dropped. `X4EVRATNDCLG_IM` flags exactly those 12. Documentation
+  table 37 (12 imputed values of this item) agrees.
+* **Logically inferred labels.** 1,505, all Yes, are inferred from the 2016 instrument's own skip logic. They are
+  observations. A one-line note would help but is not needed.
+* **2016 nonresponse (6,168 dropped).** A model trained on the task predicts P(Yes) 0.632 for the nonrespondents,
+  against a task rate of 0.753. Their 2013 attendance is lower too (63% of 2013 answerers against 75%). The survivors
+  lean towards Yes. The anomaly note already names this, and a per-student score cannot reweight, so it stays a note.
+* **Late first-follow-up answers.** 1,281 kept students answered from August to October 2012, with Yes rates of 0.52
+  to 0.61, below the base rate. Nothing in them leaks the outcome.
+* **Duplicates.** 0 exact duplicate feature rows. The sibling record `hsls09_secondary_student_achievement` (same
+  file, achievement target) is still an unscreened `TBD`. PROV-7 applies only if it is added.
+* **Race in the shipped definition (the brief's check of issue 4).** The frame holds 16 race and ethnicity columns,
+  student and parents, both rounds (`X1RACE` ... `X2DADRACE`). `dataset.py`'s "Kept as inputs" bullet cites issue 4 A.
+  This matches the decision, although the apply folders left no trace.
+* **Parent-education codes left unordered** (dtypes probe flags). They carry the "no parent in household" level, which
+  the notes' rule keeps unordered. Consistent with the stated rule.
+
+**Part 2: decisions on trial**
+
+| Decision | Who, when | Case against | My test | Recorded vs mine | Verdict | Rule |
+|---|---|---|---|---|---|---|
+| Issue 1 B, split: whole schools held out | Andrej 2026-11-30 | grouping costs a label-free signal for nothing (gap 0) | group probe (second round) | 0.887 / 0.887 vs gap +0.000, 0.886 | **stands** | SPLIT-4 tension "the right split against the score"; ELS aligned |
+| Issue 1 B, inputs: all columns of the 2009 and 2012 rounds | Andrej 2026-11-30 | C: the actor test as ELS (a programme does not hold parent, teacher or school questionnaires) | actor list + grades vs all | 0.868 / 0.880 vs 0.8684 / 0.8861 (paired -0.0177 ± 0.0006) | **stands** (fix the number in `fit_reason`) | CLEAN-22 (Must) against USE-8 (met by naming the gap); the actor differs from ELS's |
+| Issue 2 A: the 263 early starters stay | Andrej 2026-11-30 | C: drop all 263, their label partly settled at the point | test without them; train and test without them | "slightly easier" vs 0.8902 / 0.8908 against 0.8861 | **stands**, stronger than argued: they make the task harder, not easier | USE-3, USE-5; a filter on a 2016 answer that removes only Yes rows |
+| Issue 3 B: religion dropped | Andrej 2026-11-30 | A: no rule asks for the drop (CLEAN-22) | religion added back | "not measured alone" vs +0.0003 ± 0.0005 | **stands** (a free call: nothing measurable either way; ELS ships no religion) | SEL-1, CLEAN-22 |
+| Issue 4 A: race and ethnicity kept | Andrej 2026-12-01 | B: drop as ELS first marked; Title VI and SFFA | race alone removed (16 columns) | "not measured alone" vs -0.0006 ± 0.0004 | **stands**; matches ELS issue 3 A; the shipped frame matches | principles.md tension on a factor the actor may no longer use (no law bars it for outreach; SFFA concerns admissions) |
+| Undebated: target `S4EVRATNDCLG` as is | definition | 872 No labels contradict the 2013 Update | cross-tab against `S3CLASSES`; recode | none vs 872 / +0.011 | **weakened** (finding 1) | USE-5 |
+| Undebated: any postsecondary, including less-than-2-year | definition | He et al. split by level | counts | ~350 vs 348 Yes at less-than-2-year | stands (the use case offers help to any enrolment) | USE-5 |
+| Undebated: 6,168 nonrespondents and 12 imputed labels dropped | definition | survivors differ | predicted P on nonrespondents | n/a vs 0.632 against 0.753 | stands (noted) | CLEAN-15 |
+| Undebated: grades 9 to 11 added | mediator, round 1 | a 2013-14 recording | first-round LEAK-10 test | +0.000 trees | stands | USE-6, LEAK-10 |
+| Undebated: weights unused; `roc_auc` fallback | definition | He et al. use accuracy and AUC | read the paper | n/a | stands (several metrics); the reason text needs updating (finding 3) | MET-16, MET-6, MET-8 |
+| Undebated: leaf `L-PLACE.groups` / `UnseenGroup` | definition | ELS ships `L-FORCED.groups` on the same folds | none (tag only) | n/a | stands; ELS records the actor fact that sets them apart | split_tree |
+| Licence CC0 (data.gov) | definition | n/a | not re-checked this round | n/a | not tested | PROV |
+
+**The weakened one: the target as built (finding 1)**
+
+The case, the evidence, the options and the recommendation (B, recode the 656 students with a high-school credential
+who named the institution; else A with a note) are in Part 1, finding 1. The curator could reasonably keep the
+source's answer, since the 2016 item is the study's critical item and NCES did not override it. Either way the record
+should say that the contradiction exists.
+
+**Consistency with `els2002_bachelors_attainment`**
+
+* **Aligned:** both split by school; race is kept in both (HSLS 4 A, ELS 3 A); imputed labels are dropped in both;
+  early starters stay with a note in both; weights are unused and both use the `roc_auc` fallback.
+* **Different, with a reason:** the inputs follow the actor, so a college's entry records in ELS and a research panel
+  noted in `fit_reason` here. The leaf tag differs because of the actor (ELS mediator, text fix 4).
+* **Different, and should not be:** ELS records TP-11 and HSLS does not (finding 2). ELS checked the label's
+  construction against its codebook (imputed and coarsened BA dates); HSLS never checked its label against the
+  source's earlier report (finding 1). Run the same check for ELS's `F3PS2BA` against its 2006 enrolment record if the
+  curator wants the two to match. ELS's rows are all entrants, so the closest analogue there is the degree date, which
+  ELS already examined.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+**Position:** ship after changes. Issues 1, 3 and 4 stand on second-round reruns. Issue 2 stands for 206 of its 263
+rows; for the 57 starts of 2011 I concede SEL-7 as amended. The 872 contradicting labels are real, and they need a
+note, not a recode. Everything else is a text or cleaning fix that needs no decision.
+
+**1. Issue 1 B stands: hold out whole schools and keep every column of the 2009 and 2012 rounds**
+
+* **Evidence.** In the second-round group probe and the DA's runs, IID scores 0.886 and grouped scores 0.886, a gap
+  of 0.000. Across the 9 folds, 0 schools sit on both sides. Of the 905 school-answer patterns with 5 or more
+  students, none spans two keys (split auditor). On inputs, the actor list plus grades scores
+  0.8684 and all columns 0.8861, a paired -0.0177 ± 0.0006 (DA). The domain practitioner rebuilt the actor's own list
+  blind and got 0.874 (30 columns) against 0.888, and proposes no change. Three agents agree on a gap of 0.014 to
+  0.021.
+* **Rule.** CLEAN-22 (Must: keep the source's columns that are known at the prediction point) is met. USE-8 (Must) is
+  met by the `approximate` fit, whose reason names the gap. The ELS sibling restricts to an actor list because its
+  actor, a college, holds a different record. The ELS mediator accepted that difference ("the inputs follow the
+  actor").
+* **Concession (text only).** `fit_reason` must quote the gap from one build: 0.868 against 0.886, not "0.868
+  against 0.880 with the grades". The 0.868 was scored before the grades were added (claim auditor, DA). The gap is
+  0.018, not 0.012, and no decision changes.
+
+**2. The leaf `L-PLACE.groups` / `UnseenGroup` stands; the ELS mediator ruled this same day that the actor sets the two apart**
+
+* **Evidence.** The split auditor and the precedent checker would move the tag to `L-FORCED.groups`. Both concede
+  that this changes no fold and no score. The ELS second-round mediator already ruled on the same pair (its "Not
+  issues", Critic 6, and text fix 4). In ELS the high school is the sampling cluster, a college scores its own
+  campus, and so the tag is forced. Here a district or college-access programme "goes to new schools", and so the
+  tag is UnseenGroup. That ruling is now written into ELS. Moving HSLS to forced would contradict the sibling's text
+  on the same day.
+* **Rule.** SPLIT-36 (Should: walk the tree; forced leaves go to a reviewer). Its wording turns on whether the
+  schools lie inside the survey's coverage. That is a reading call on a tag, with no measurable consequence. Remedy
+  ladder: the mildest fix is to write the fact that sets the cases apart, the actor meeting unsampled schools, into
+  the time basis. Re-tagging is not needed.
+* **Concession.** If the curator reads SUR.meets as the precedent checker does (inside coverage, so Fill-in, then
+  later cohort, then Forced), option b is a tag-only change. In that case ELS text fix 4 must be reworded in the same
+  pass, so the siblings stay aligned.
+
+**3. Issues 3 B (religion dropped) and 4 A (race kept) stand: the second round measured each on its own for the first time**
+
+* **Evidence.** Religion added back scores +0.0003 ± 0.0005 (DA). Race removed on its own (16 columns) scores
+  -0.0006 ± 0.0004 (DA). The claim auditor got 0.8860 against 0.8866. Sex and race removed together score 0.8858.
+  The shipped frame holds the 16 race columns, and its `dataset.py` bullet cites issue 4 A. ELS issue 3 A followed
+  this record on 2026-12-01. No law has changed since.
+* **Rule.** On race, the `principles.md` tension row on a factor the actor may no longer use: the law of today
+  decides, and no statute bars race in advising outreach. On religion, SEL-1 and CLEAN-22. Religion was a free call
+  that changes nothing measurable, and ELS ships no religion either.
+* **Concessions (text only).** First, the stale "0.881 against 0.880" should become the 0.8866 / 0.8860 / 0.8858
+  above. Second, the race note should cite the law that was read (Title VI; SFFA concerns admissions), as the
+  tension row's precedents do (precedent checker 4).
+
+**4. Issue 2: keep the 206 starts of 2012 (A stands); for the 57 of 2011, I concede option B**
+
+* **Evidence for keeping.** The 263 do not make the task easier, as the record claimed. They make it harder.
+  Leaving them out of the test folds gives 0.8902, and leaving them out of training and test gives 0.8908, against
+  0.8861 (DA). Only 19 of the 263 carry the early-admission marker (claim auditor). Their 2012 markers hold
+  Yes rates of 0.37 to 0.68. So the model is not handed known positives, and the harm SEL-7 guards against ("a label
+  predicted by nobody") is not measurable here. `X4PS1START` gives the year only. Dropping the 206 of 2012 would
+  remove starts that fall after spring, on a 2016 answer that exists only for Yes rows (USE-3).
+* **Concession.** SEL-7 (Must) was amended on 2026-11-29. It now drops "a group the source names" whose label may
+  already be known, and it adds no condition that the features reveal it. The 57 first starts of 2011 are certainly
+  before the end of 11th grade. The pheochromocytoma record applied the amendment the next day. The review's context notes called
+  SEL-7 a sensitive-attribute rule, which may be why issue 2 never weighed it (precedent checker 2). The first-round
+  advocate already argued for B. So the mildest change that complies with the rule is B: drop the 57, leaving
+  17,266 rows, and keep the note on the 206. Option C goes past what the rule asks, because the source does not show
+  that the 2012 starts preceded the point.
+
+**5. The 872 "No" labels that the 2013 Update contradicts: keep the source's label with a note (A + note), not a recode (B)**
+
+* **I accept the fact.** The DA's cross-tab stands: 866 rows have `S3CLASSES` = Yes and all 872 have `X3CLASSES` = Yes.
+  764 of them named an institution. USE-5 (Must) asks for exactly this check, and a note is owed either way.
+* **Why A + note outranks B.**
+  - *The source's own definition.* `S4EVRATNDCLG` is one of the 2016 round's four critical items. The round asked
+    for "a complete enrollment history" of students "who had enrolled at a postsecondary institution following high
+    school" (NCES 2018-140, p. 1419ff). Respondent rule 2b shows the 2016 instrument knew the 2013 institutions, and
+    NCES's editing still left `X4EVRATNDCLG` = `S4` on all 872. The label is NCES's published variable, built on
+    purpose. Recoding it creates an outcome NCES never released.
+  - *B makes label quality depend on 2013 response.* Only 2013 respondents can be recoded. The 804 No rows of 2013
+    nonrespondents keep any error they carry, and 2013 response follows 2012 engagement, which is visible in the
+    features. B therefore adds a feature-correlated label asymmetry. A leaves the noise uniform. USE-5 asks that the
+    target be the one thing the actor acts on, defined the same way for every row.
+  - *The repair is partial by the DA's own account.* 146 rows have no credential by 2013, so they are likely dual
+    enrolment, which the 2016 question excludes by design. 191 rows answered "don't know" on level and 104 said
+    "just taking courses". Disclosure swapping is undisclosed (2018-140 §6.9). The +0.011 AUC from recoding is the
+    model agreeing with a label it already half-predicts (OOF 0.607), not proof that the recode is right.
+* **Rule.** PROV-13 orders repair from the origin first. The origin of this label is the 2016 interview, and the
+  2013 Update is a different instrument with a different reference point. Below that, the remedy ladder puts a
+  documented note above our own construction. The DA itself calls A "the source's own answer". B is a reasonable
+  second call for the curator; A is the default.
+
+**6. The grades' 2013-14 provenance: keep the columns, with a `Potential leak, kept on purpose:` note and the 113 rows named**
+
+* **Evidence.** The missing indicator adds nothing: 0.8866 with it, 0.8862 without (claim auditor), +0.0008 by the
+  task gamer. The task gamer traces X3 missingness to spring-2012 status (80% dropouts, 8% in the base-year
+  school). That status is known at the point and already shipped as `X2ENROLSTAT`. 113 rows (0.65%) hold an
+  11th-grade GPA earned after the point (column auditor). Their size implies no score change.
+* **Rule.** LEAK-10 (Must). Its later-pull clause keeps a column with a note when the traceable part shows nothing,
+  and that is a curator's call. I agree with the precedent checker that this call was made by a panel and not by
+  the curator. Per the memory rule that every potential-leak note gets an issue, it goes to the curator. Mirror ELS
+  issue 4: recommend keep with the note. Optionally mask `X3TGPA11TH` and `X3TCRED11TH` where `S2GRD1112` is 9th or
+  10th grade. ELS's consistency line ("HSLS has no entry column read from a later wave") must be corrected, because
+  HSLS reads six columns from the 2013-14 transcript round.
+
+**7. Fixes I accept without a decision (none reopens a past decision)**
+
+* **TP-11 (Must, added 2026-11-29).** The check passes. On their low-SES subset our grouped OOF scores 0.836
+  against He et al.'s RF 0.856 (3-class, SMOTE applied before CV). Record it as ELS does (DA 2, ELS text fix 5).
+* **Metric reason and `use_case` wording.** The paper is readable now. It reports several metrics, including AUC,
+  on a 3-class low-SES target, so the `roc_auc` fallback stands (MET-6, MET-8). Only the sentences change.
+* **Nonresponse.** The 6,168 dropped students skew toward No: GPA 2.59 against 2.88, and predicted P(Yes) 0.632
+  against 0.753. Add the `Selection Bias` marker and one clause to `fit_reason` (domain practitioner, option a). The
+  marker is a concern flag and leaves the verdict at Yes (`selection.md`). This is the same treatment as
+  lt_vehicle_loan.
+* **CLEAN-14 (Should).** About 119 pure scales and 52 scales with "Not applicable" ship unordered. The column
+  auditor's family list is a definition fix that applies a rule the notes already claim to follow. No decision is
+  needed; re-run `dataset check` afterwards.
+* **Wording.** The counselor share is "6% to 29%". The 1,505 labels are logical inferences (an observation, not an
+  answer). The issue 2 text says the 263 make the task "slightly easier"; it is the reverse.
+
+**Rebuttal (to the critic's opening brief)**
+
+I read only the critic's opening brief. Of its seven points I concede five, wholly or in part, and dispute two: the
+remedy for point 1 and the tag in point 5.
+
+**1. The 872 labels: I dispute the remedy and accept the fact.**
+* We agree that the contradiction is real and that a note is owed whatever the remedy.
+* The critic's first question for the mediator has an answer. NCES 2018-140 (G1/docs, line ~1417) says the 2016
+  enrolment history was asked of students "who had enrolled at a postsecondary institution following high school".
+  That explains the 146 rows without a credential.
+* I concede that it does not explain the 726 credentialed rows. For those, the 2016 answer most likely is wrong.
+* I still rank A + note above B, for one reason the critic does not answer: B corrects only students who answered in
+  2013. That makes label accuracy depend on 2013 response, and 2013 response follows the 2012 engagement the features
+  carry (USE-5: one definition for every row).
+* PROV-13's origin is the 2016 instrument, not the 2013 one.
+* B is a reasonable call for the curator. It is not the default.
+
+**2. The early starters: we agree.** Drop the 57 of 2011 (B, SEL-7 as amended). The 206 of 2012 are the curator's
+call, and I would keep them with the note, because the year-only start does not show they began before the point.
+The issue 2 text should also say "slightly harder", not "slightly easier".
+
+**3. The transcript block: I concede the issue and the repair.**
+* The zero-credit finding is new and I accept it. Zero 11th-grade credits with a missing GPA means
+  the transcript recorded no such grade. The value is not a measured 0.
+* Setting those credits to missing is a repair from the origin, which ranks above a note on the remedy ladder. It
+  costs nothing measurable (-0.0013 ± 0.0021).
+* Masking the 11th-grade pair for the 113 students in 9th or 10th grade is also a repair.
+* The remaining (a), whether a transcript was pulled at all, keeps a `Potential leak, kept on purpose:` note with
+  the 0.582 / 0.573 flags and the null gaps. This is one curator issue mirroring ELS issue 4, with the repair
+  recommended.
+* ELS's consistency line must be corrected in the same pass.
+
+**4. Nonresponse: we agree.** Add the `Selection Bias` marker and one `fit_reason` clause. I also agree that ELS
+needs the same check. Every ELS row answered in 2012 too, so the same marker question applies there, and the two
+records should be answered together.
+
+**5. The leaf: I dispute it, but the call is small and belongs to the curator.**
+* The critic is right that the `use_case` text names no unsampled schools. Only the time basis does.
+* Even so, the folds hold out exactly what the time basis says: the school.
+* The ELS mediator ruled this round that the actor sets the siblings apart. Moving HSLS to forced overturns a ruling
+  from the same day on an issue that changes no fold and no score.
+* The mildest fix is the critic's own alternative: write into `use_case` that a district programme meets schools
+  the survey did not sample.
+* I concede that a strict reading of the Survey branch then still lands on Fill-in, not Place. So this is a
+  SPLIT-36 (Should) reading call for the curator. Either way both records are edited in one pass. Option b, re-tagging
+  HSLS as forced, also needs ELS's text fix 4 reworded.
+
+**6. CLEAN-14: we agree.** It is a definition fix with no decision, and the two cautions apply (unused "no parent in
+household" levels, families listed with "Very" first). Re-run `dataset check` afterwards.
+
+**7. Text fixes: we agree on all nine.** I also accept the practitioner's note on the 1,042 rows that were not
+juniors in school in spring 2012.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+**Position: ship after changes.** The task is real, and no leak gives the label away. But two decisions are weaker than
+recorded (the early starters, the leaf), and the target and the transcript block each carry a problem that no curator
+has decided. None of them is a reason to exclude. Each has a repair or a note.
+
+**1. One "No" in five contradicts the source's own 2013 record (USE-5 Must; remedy ladder)**
+
+* **Problem.** The devil's advocate found 872 rows labelled "never attended by February 2016". In the 2013 Update the
+  same students said they were taking postsecondary classes on 1 November 2013 (`X3CLASSES` = Yes for all 872;
+  `S3CLASSES` = Yes for 866). Of them, 764 named the institution (474 at a 2-year school, 237 at a 4-year, 53 at a
+  less-than-2-year), and 726 already held a high-school credential. That is 20.4% of the 4,280 No rows, and 25% of
+  the No rows whose student answered in 2013.
+* **Effect.** The label is defined as "ever attended by February 2016", and November 2013 lies inside that window. For
+  most of these rows, then, the label contradicts its own definition. These rows sit in the class the use case acts
+  on (students unlikely to enrol). The model already places them between the two classes (mean OOF P 0.607, against
+  0.409 for the other No rows). Recoding them gives +0.011 ± 0.0014, paired. This is label noise, not a
+  leak.
+* **Why the first round missed it.** It read `X3` and `S3` only to keep them out of the features. It never compared
+  the label with the source's earlier report of the same outcome.
+* **Remedy.** B of the devil's advocate: recode to Yes the 656 rows with a credential that named an institution
+  (`X3HSCRED` = 1, `S3CLASSES` = 1, `S3CLGLVL` > 0). This repairs the label from the origin, which ranks above a note.
+  It also leaves out the 146 possible dual-enrolment cases and the vague answers. The least acceptable outcome is A
+  with a notes bullet giving the counts. D (drop the 872) selects on the outcome.
+* **For the mediator.** Two facts are worth a look before ruling. First, does the 2016 item ask about enrolment "after
+  high school" only (section 3.2)? That would explain the dual-enrolment part but not the 726 credentialed students.
+  Second, does section 6.9 say whether `S4EVRATNDCLG` is among the swapped items?
+
+**2. The early starters: SEL-7 as amended on 2026-11-29 was not weighed (SEL-7 Must)**
+
+* **Problem.** SEL-7 was amended the day before issue 2 was decided. It now says: when the source shows that "for a
+  group of rows it names, the label may already be known", "that group is dropped and the rest kept".
+  * `X4PS1START` names 57 students who first attended in 2011. Their label was already Yes before the end of 11th
+    grade. 206 more started in 2012, some of them possibly before June.
+  * Issue 2 rejected the drop because "a filter removes only Yes rows (selects on the outcome)". That is exactly the
+    drop SEL-7 now prescribes.
+  * `pheochromocytoma_paraganglioma_metastasis` issue 4 B (11-29) reversed a keep on the same ground.
+  * The record and the review's context notes file SEL-7 as a sensitive-attribute rule (precedent checker), so the amendment was
+    probably missed.
+* **Effect.** Small, and in the opposite direction from what the record says. Without the 263, ROC AUC is 0.8908 when
+    trained and tested without them, against 0.8861 (devil's advocate). They make the task harder, not "slightly
+    easier". The score does not decide this, though. The rule does: a Must, with no exception named for "far from
+    deciding".
+* **Remedy.** Drop the 57 of 2011, because those starts are certain. Dropping the 206 of 2012 too is the curator's
+  call, since their start is given to the year only. The decision falls on a rule change. The curator could
+  reasonably stay with A only if he states what sets these rows apart from SEL-7's case (for example, that dual
+  enrolment is a course and not the decision the programme acts on).
+
+**3. The transcript block: a 2013-14 mechanism shipped without a curator decision, and zeros that hide it (LEAK-10 Must; potential-leak notes are issues)**
+
+* **Problem, (a).** Whether a transcript is missing is a fact of 2013-14. The flag for `X3TGPA11TH` alone scores AUC
+  0.582 (column auditor). The first round cleared it with a null score gap (+0.000) and recorded no CC line. A shown
+  mechanism is not cleared by a null gap, and LEAK-10's later-pull clause is "a case-by-case judgment of the curator,
+  never a default". ELS raised a weaker case as its issue 4 (flag 0.516). ELS issue 4's consistency line ("HSLS has
+  no entry column read from a later wave") is false and needs correcting.
+* **Problem, (b), new.** The first-round test missed part of the mechanism, because a missing transcript grade is often
+  coded as 0 credits, not missing:
+
+  | grade | credits = 0, GPA missing | Yes rate | credits missing (-8) | Yes rate | rest | Yes rate |
+  |---|---|---|---|---|---|---|
+  | 9th | 518 | 0.681 | 847 | 0.685 | | 0.760 |
+  | 10th | 1,153 | 0.529 | 847 | 0.685 | | 0.775 |
+  | 11th | 1,716 | 0.480 | 847 | 0.685 | | 0.791 |
+
+  * The 11th-grade zeros are 563 transfers, 559 students still at their base-year school in 2012, and 254 dropouts.
+  * Zero credits mean "no course of that grade on the transcript the study pulled in 2013-14". For a transfer, that
+    can mean the transcript came from a later school. A district holds the real credits.
+  * The zero flag alone scores 0.573 (reported as 0.427, inverted). Setting these zeros to missing changes the model by
+    -0.0013 ± 0.0021: null, like (a).
+* **Problem, (c).** 113 students in 9th or 10th grade in spring 2012 carry an 11th-grade GPA earned after the point
+  (column auditor). The 1,631 rows without a 2012 grade level are unknown.
+* **Remedy.** One curator issue, with the options mirroring ELS issue 4:
+  * set credits to missing where the grade's GPA is missing, and mask the 11th-grade pair for the 113 (repair);
+  * or keep the data with a `Potential leak, kept on purpose:` note that gives 0.582, 0.573 and the null gaps;
+  * or drop the six columns (cost about 0.004, per the task gamer).
+
+  I prefer the repair plus a note on the remaining (a).
+
+**4. Nonresponse selection is not named in the fit (USE-8, selection paragraph; `Selection Bias` marker)**
+
+* **Problem.** 26% of the cohort (6,168) leave the task, and they are the students the programme most needs to find:
+  * mean 11th-grade GPA 2.59 against 2.88 (domain practitioner);
+  * dropout or status unknown 9.5% against 3.6%;
+  * predicted P(Yes) 0.632 against 0.753 (devil's advocate).
+
+  The notes call this an anomaly about weights. Neither `fit_reason` nor a marker says that the task's population is
+  selected toward enrolment.
+* **Remedy.** Add the `Selection Bias` marker and one clause to `fit_reason` (practitioner option a; treatment as in
+  `lt_vehicle_loan_default_prediction`). ELS also keeps only 2012 respondents, so ask the same question there for
+  consistency. No row change, since the outcome is unobserved for the dropped students and PEAR is restricted.
+
+**5. The leaf: `L-PLACE.groups` is not reachable from the facts (SPLIT-36 Should; splits.md, UnseenGroup)**
+
+* **Problem.** The split auditor and the precedent checker walked the tree independently, and both reach
+  `L-FORCED.groups` / `ForcedGroupedFromTemporal`, the ELS leaf.
+  * HSLS:09 is national, so an unsampled US school lies inside what the survey covered. That goes to the Fill-in step,
+    not the Place step.
+  * The use case screens later cohorts. The definition itself says "a later cohort is not tested", and the record
+    carries `Samples: One Moment`.
+  * splits.md: "The source or the use case names the transfer; a group column alone does not make one." The
+    `use_case` names no new schools. Only the time basis does.
+  * ELS's text fix 4 explains the difference by the actor ("a programme going to new schools"). The HSLS use case does
+    not say that.
+* **Effect.** Folds and scores do not change. What changes is what the README says the test stands for, and the
+  forced leaf goes to a reviewer. Issue 1's own words were "Align the split".
+* **Remedy.** Retag to `L-FORCED.groups` with ELS's time-basis line, and drop ELS's text fix 4 reasoning. The
+  alternative is to keep `UnseenGroup` and write a use-case sentence that names unsampled schools. The rule then still
+  sends that case to Fill-in, so I would not take it.
+
+**6. About 170 answer scales ship unordered while the notes say they are ordered (CLEAN-14 Should; notes match code)**
+
+* **Problem.** The column auditor found 119 pure ordinal scales that stay unordered, among them parents' education,
+  the SES and math quintiles, `S2SUREBA` (AUC 0.741) and 31 importance items. A further 52 scales stay unordered
+  because their only off-scale level is "Not applicable", which CLEAN-14 treats as missing.
+* **Effect.** Probably small for trees. But the notes claim that every answer scale without an informative off-scale
+  level is ordered, and that is false.
+* **Remedy.** Add a representative per family to `SCALE_FAMILIES`, and put "Not applicable" in `UNKNOWN_LEVELS` for the
+  two teacher and counselor families. Watch two things: the unused "no parent in household" levels, and the families
+  that put "Very" first. This is a quality fix, not a decision.
+
+**7. Text that no longer holds (TP-11 Must; MET-1; writing.md)**
+
+* **TP-11 is unrecorded.** ELS got it as a text fix. Here, He et al. report RF ROC AUC 0.856 (3-class, low-SES
+  subset). Ours is 0.836 on the low-SES quintiles. The check passes, so add the note.
+* **Metric reason.** The 403 is gone. The paper reports accuracy, macro P/R/F1 and ROC-AUC. The fallback stands.
+* **`use_case`.** "2-year or 4-year" should read "a 3-level status (none, 2-year or less, 4-year) on a low-SES subset".
+* **`fit_reason`.** Change 0.868 / 0.880 to the numbers from one build (0.868 / 0.886; the gap is 0.018 to 0.021, not
+  0.012).
+* **Protected-attribute numbers.** Use 0.8858 / 0.8866, with race alone -0.0006.
+* **Answer timing.** "10% to 29%" should be "6% to 29%".
+* **Target bullet.** Say that 1,505 Yes are logical inferences.
+* **Population note.** Add a note on the 1,042 rows that were not juniors in school in spring 2012 (practitioner
+  option a).
+* **Issue 2's wording.** Change "slightly easier" to "slightly harder".
+
+**Not contested:**
+
+* Issue 1's grouped split and its all-columns input policy stand. The input gap is now 0.018 to 0.021, which belongs
+  in `fit_reason`, not in a reversal. They follow the `early_learning_predictors` 7 A precedent.
+* Issue 3 (religion dropped) stands.
+* Issue 4 (race kept) stands. It matches ELS 3 A. The precedent checker's request to cite the law that was read is
+  wording.
+
+**Rebuttal (to the advocate's opening brief)**
+
+**Advocate 1 (issue 1 B stands; `fit_reason` must use one build's numbers): conceded.** I contested neither part. The
+gap is 0.018 to 0.021, and that is a text fix.
+
+**Advocate 2 (keep the leaf `L-PLACE.groups`): disputed. The remedy, though, is agreed to be tag-only.**
+
+* The ELS mediator's reason, "a programme going to new schools", is not in this definition's `use_case`. The use case
+  only says that a district or programme "screens students at the end of 11th grade". splits.md (UnseenGroup) says:
+  "The source or the use case names the transfer; a group column alone does not make one." A ruling made in another
+  record cannot supply a fact that this record's use case does not state.
+* The advocate's mildest remedy is to write the actor's new schools into the time basis. That still fails the Survey
+  branch: an unsampled US school lies inside HSLS:09's national coverage, so the walk goes to Fill-in and then to
+  Forced, never to Place. Both auditors walked the tree independently and got this result. The advocate does not
+  contest the walk. It calls the question a "reading call".
+* I agree with the advocate's own concession that ELS text fix 4 must change in the same pass whichever way this
+  goes. My recommendation stays the retag to `L-FORCED.groups` (SPLIT-36, Should). The alternative is a
+  reviewer-confirmed departure in which `use_case` names unsampled schools.
+
+**Advocate 3 (issues 3 B and 4 A stand, with stale numbers and a law citation as text): conceded.**
+
+**Advocate 4 (drop the 57 starts of 2011, keep the 206 of 2012): conceded.** This was already my ask: the 57 under
+SEL-7, the 206 left to the curator. We agree that issue 2 changes to B because of the 11-29 amendment. The 206 stay
+with the note, unless the curator reads the 2012 starts as mostly before June. Neither side can check that on the
+year-only `X4PS1START`.
+
+**Advocate 5 (the 872 labels: A with a note, not a B recode): disputed in part. One fact of the advocate's moves the
+call, and I concede it as the mediator's test.**
+
+* **Agreed:** the fact itself, and that a notes bullet is owed under every option. A is the minimum.
+* **"The 2016 question excludes dual enrolment by design":** this covers the 146 rows without a credential. B already
+  leaves those out. It does not cover the 726 who held a credential in 2013 and were taking postsecondary classes in
+  November 2013. By NCES's own definition ("enrolled ... following high school", by February 2016), those 726 are Yes.
+  Their No contradicts the published question, not just an earlier instrument.
+* **"B makes label quality depend on 2013 response":** under A the label error is not uniform either. All 872 errors
+  are in the No class, and the class the use case acts on is where they sit. B removes the measurable part. The
+  unmeasurable part (804 No rows without a 2013 answer) stays under both options, so A is not cleaner on this count.
+  The asymmetry argument is real but cuts both ways (USE-5).
+* **"Respondent rule 2b: the 2016 instrument knew the 2013 institutions":** this is the decisive point, and I concede
+  that it could reverse my recommendation.
+  * If the 2016 interview preloaded the 2013 institution and the student still said No, then the 2016 answer is a
+    deliberate correction, and A with a note is right.
+  * If it did not preload the institution for this item, the No is an omission, and B is right.
+  * I ask the mediator to read section 3.2 and respondent rule 2b on exactly this point. Until then, B stays my
+    recommendation and A with a note is the advocate's equally reasonable call. That makes this a curator issue
+    either way.
+* **"The +0.011 is the model agreeing with itself":** agreed that a score gain does not prove the recode. I never
+  argued that it does. The case rests on the label's definition, not on the AUC.
+
+**Advocate 6 (the grades: a curator issue, keep with a note, optionally mask the 113 rows): conceded as an issue. On
+the recommendation I differ, because of a fact the advocate did not have.**
+
+* The advocate's reason for a note only is that the missingness follows the spring-2012 status, which is known at the
+  point. My check shows part of it does not.
+  * 1,716 rows carry 11th-grade credits of 0 with the GPA missing, at 48% Yes against 79% for the rest. 559 of them
+    were still at their base-year school in 2012, so the status column does not explain them.
+  * The missingness test of either round never sees these rows, because a zero is not missing. The zero flag alone
+    scores 0.573.
+* The model effect of fixing them is null (-0.0013 ± 0.0021), so this is not a score argument. But the zero is not a
+  credit count a district holds. It records which transcript the study pulled in 2013-14.
+* The repair is one line: credits set to missing where the grade's GPA is missing. Repair ranks above a note (remedy
+  ladder). My recommendation stays: repair plus a note for what remains, mask the 113, and correct ELS issue 4's
+  consistency line. Both sides agree on that last fix.
+
+**Advocate 7 (TP-11, metric reason, `use_case`, `Selection Bias` marker plus a `fit_reason` clause, CLEAN-14 families,
+wording): conceded in full.** Every item matches my points 4, 6 and 7.
+
+**Net:**
+
+* **Agreed:**
+  * issues 1, 3 and 4 stand;
+  * issue 2 changes to B (drop the 57);
+  * the `Selection Bias` marker and the `fit_reason` clause;
+  * the scale families;
+  * all the text fixes;
+  * the grades get a curator issue;
+  * ELS issue 4's line is corrected.
+* **Still disputed:**
+  * the leaf (retag against writing a reason into the time basis);
+  * the 872 labels (recode B against A with a note; respondent rule 2b decides);
+  * the grades remedy (repair the zero credits against a note only).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Claim audit</summary>
+
+**Verdict: the task holds up.** I found no leak and no wrong count. The refuted claims are numbers and source
+statements in the text that are out of date. None changes the task, the split or the metric.
+
+**Table**
+
+| # | Claim | Source | Test | Result | Evidence | Rule |
+|---|---|---|---|---|---|---|
+| 12, 29 | 17,323 rows, 75.3% Yes, 1,979 features | dataset.py, README | rebuild from definition | holds | 17,323; 0.7529; 1,979 | — |
+| 29 | 1,806 category + 175 float64 | README dtypes, claims 29 | dtypes of feature columns | wording | features are 1,804 category + 175 float = 1,979; the README's 1,806 counts target and `school` too | — |
+| 19 | 6,168 nonrespondents, 12 missing answers dropped; `X4EVRATNDCLG` imputes them | curation notes | raw value counts | holds | S4EVRATNDCLG: -8 6,168, -9 12, 0 4,280, 1 13,043; X4 imputes the 12 as 11 Yes / 1 No | LEAK (imputed label) |
+| 17 | first follow-up answers spring to fall 2012, most by June, 10%-29% of each instrument later, last October 2012 | curation notes | X2*DATE on task rows | holds, with one range off | ranges 201201-201210; share after June: student 12.3%, parent 29.4%, admin 12.9%, counselor **6.2%**, test 9.7%; none after 2012-10 | USE-3 |
+| 18 | 16.8% of rows miss a grade, Yes 0.557 vs 0.792 | curation notes | recompute | holds | 0.1679; 0.557 / 0.792 | LEAK-10 |
+| 18, 43 | missing indicator for grades adds nothing | curation notes, changes table | all + indicator vs all | holds | 0.8866 -> 0.8862 (3 folds) | LEAK-10 |
+| 23 | 934 school groups, 1-155 students, median 18; 155-row group = schools answering neither | curation notes | group sizes, A1/C1 status | holds | 934; 1 / 18 / 155; the 155 rows all have X1AQSTAT = X1CQSTAT = 8 (no answer) and 15 control x locale x region cells | SPLIT-24 |
+| 23 | 3 keys hold two schools each | curation notes | keys whose students differ in X1CONTROL/LOCALE/REGION | holds (lower bound) | exactly 3 keys vary (outside the no-answer group, which varies too) | SPLIT-24 |
+| 42 | X1SES missing 8.2% after the reserve-code fix | Review verdict | missing share | holds | 0.0823 (equals the raw -8/-9 share) | CLEAN-10 |
+| 22, 42 | 423 ordered scale columns | curation notes | count ordered categoricals | holds | 423 | CLEAN-14 |
+| 28, 45 | 263 early starters (57 in 2011, 206 in 2012), all Yes; marker Yes rates 0.37-0.68 | curation notes, issue 2 | X4PS1START on task rows; S2EARLYADMIT | holds | 57 / 206, Yes rate 1.0; S2EARLYADMIT=1 98 rows Yes 0.367; only 19 of the 263 carry that marker | USE-3/USE-5 |
+| 24, 46, 47 | without sex/race/parents' race(/religion) 0.881 vs 0.880 | curation notes, issue 3/4 | drop 24 sex/race columns (students, parents, teachers) | conclusion holds, **numbers stale** | all 0.8866, none of them 0.8858, sex kept and race dropped 0.8860 (race alone now measured: -0.0006) | SEL-1/SEL-7 |
+| 8, 44 | fit_reason: "a district's records, the grades and a short junior survey (28 columns) score almost as well (ROC AUC 0.868 against 0.880 for all columns)" | task_summary.fit_reason | all columns today; my own district-held list with the grades (27 columns) | **refuted (numbers)** | all columns 0.886 (9 folds, mine; probes 0.887); claim 44 says the 28-column list was measured *before* the grades were added, so "the grades" in the sentence was not in the 0.868. My 27-column list with grades: 0.865 +- 0.006, i.e. a gap of 0.021, not 0.012; grades alone 0.801 | TP-11 / writing |
+| 13 | metric reason: He et al. report only accuracy in the abstract; full text could not be read (MDPI 403) | `Metric.fallback(reason=...)` | fetched https://www.mdpi.com/2504-2289/9/4/99 today | **refuted (facts)** | full text is readable now. Table 1 gives accuracy, macro precision, recall, F1 **and ROC-AUC** (RF 85.56% +- 0.75, SVM 83.45%) under nested repeated 5-fold CV. The outcome is **three levels** (not enrolled / 2-year or less / 4-year, 2016) on 5,223 low-SES students, with SMOTE | MET-1, MET-5 |
+| 2 | He et al. study "a close outcome, enrolment in a 2-year or 4-year college" | use_case | paper | wording | it is a 3-class level of enrolment, "enrolled, level unknown" set missing | — |
+| 9 | licence CC0 (data.gov) | Source | data.gov catalogue page | holds | License field cc-zero, access public | PROV |
+| 10, 14 | the split holds out whole schools; the school effect is small | definition, issue 1 | probes (group) | holds | IID 0.886 vs grouped 0.886 (group probe) | SPLIT-24 |
+| implied | every feature is known at the end of 11th grade | definition | variable-label scan of all 1,979 features for 2013-2016 / graduation / application / enrolment words (122 hits) | holds | the hits are 2012 *expectations* about fall 2013 (S2CLG2013, P2TYPEPS2013, S2REQ*), spring-2012 enrolment status, dual-enrolment courses taken, school-level counts (C2NUMGRADS 2010-11). No outcome or 2013+ fact | USE-3, LEAK |
+| implied | imputed X1/X2 values do not carry post-point information | — | NCES 2018-140, section 6.8 | holds as far as the source says | second follow-up imputation covers only 10 X4/S4 items (table 37), none read; X1/X2 were imputed in their own rounds' releases (not tested further) | LEAK |
+| implied | no row copies across the split | — | leak probe | holds | 0.0% exact copies over 51,969 test rows | LEAK-9 |
+| 15 | accepted warnings none, check clean | README, dataset check | dataset check | holds | 0 errors, 0 warnings, 29 checks | — |
+| 26 | public-use swapping at undisclosed rates | curation notes | — | untested | rate not published; no test possible on the public file | — |
+
+**Refuted and untested claims, ranked**
+
+1. **The metric reason states things that are no longer true** (MET-1). The He et al. full text is readable. It
+   reports ROC-AUC alongside accuracy, for a 3-class outcome on a low-SES subset. The fallback `roc_auc` still
+   follows, because their target and population differ from ours (MET-2/MET-3). This changes no score, only the
+   provenance text. Mildest fix: rewrite the reason, e.g. "He et al. score a 3-level enrolment outcome on 5,223
+   low-SES students with accuracy, macro F1 and ROC-AUC (RF 0.856); ours is binary on all respondents, so ROC AUC
+   is kept as the fallback." The use case's "2-year or 4-year college" should say "level of enrolment (none, 2-year
+   or less, 4-year)". This also gives the TP-11 field comparison that was never made: their RF 0.856 macro AUC
+   (3-class, low SES) against our 0.887 (binary, all students). That is plausible but not like for like.
+2. **fit_reason numbers are stale and mixed.** The text says "0.868 against 0.880". Today all columns score
+   0.886-0.887. The 28-column list was scored before the grades were added, yet the sentence says it includes "the
+   grades". My own district list with grades scores 0.865, a gap of about 0.02. The `approximate` fit stands. Mildest
+   fix: re-score the 28-column list with the six grade columns and quote both numbers from the same build. If that
+   list is not available, drop the numbers from fit_reason.
+3. **The protected-attribute numbers are stale** in curation_comments ("0.881 against 0.880"). Today it is 0.8858
+   without against 0.8866 with, and 0.8860 with race only removed. The conclusion (the model barely uses them)
+   holds. Fix: update the numbers or drop them.
+4. Wording: "10% to 29% of each instrument later". The counselor questionnaire is 6.2% after June on task rows.
+   Change to "6% to 29%".
+5. Wording: the README/claims dtypes figure "1,806 category" includes the target and the group. The features are
+   1,804 category columns. It is generated, so it is only a note for the claims list.
+6. Untested: the disclosure-avoidance swapping rate (not public).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Column audit</summary>
+
+**Verdict**
+
+**Ship; no leak found. One cleaning problem (CLEAN-14, Should): about 119 pure answer scales and bands are unordered
+categories, plus 52 scales whose only off-scale level is "Not applicable".** Two small points for the curator (an
+11th-grade GPA earned after the prediction point for 113 rows; 1,505 labels are logical inferences, not answers).
+
+**Files of the release**
+
+The release has two zips (checked with `unzip -l`): CSV (`hsls_16_student_v1_0.csv`, `hsls_09_school_v1_0.csv`) and
+Stata (the same two). `_load_raw` reads the student CSV and the student DTA (value labels only). The school file is
+left out with a reason (validation of the rebuilt school key); its 687 columns are its id, `W1SCHOOL*` weights and
+the A1/C1 answers the student file already carries (202 columns not on the student file: `Sch_ID` and 201 school
+weights). Nothing left out without a reason.
+
+**Column table (by block)**
+
+Prediction point: end of 11th grade (spring 2012). Highest univariate AUC: `X3TGPA9TH` 0.775, then the 2012
+education expectation 0.759 and the 2012 math score 0.751; no column near-decides the label.
+
+| block | meaning (codebook) | known at prediction? | dtype and cleaning | verdict | rule |
+|---|---|---|---|---|---|
+| `X1*` composites (sex, race, SES, math theta/score/proficiency, scales, school control/locale/region, parents' education/occupation) | base-year composites, fall 2009 | yes | numbers keep real negatives (43 scales, SES: up to 9,466 negative values per scale, no reserve code left); imputed values kept, `_IM` flags and the five draws dropped; quintiles (`X1SESQ5`, `X1TXMQUINT`) and parent education (`X1PAREDU`, `X1PAR1EDU`, `X1PAR2EDU`) unordered | fine but for the unordered scales | CLEAN-10, CLEAN-14 |
+| `X2*` composites (enrolment status, dropout, SES, math F1, scales, expectations, earnings expected, school climate) | first follow-up composites, spring 2012 | yes; base-year/F1 imputations use rounds of their time (2016 imputation covers only S4/X4 items, doc. table 37) | as X1; `X2SESQ5`, `X2TXMQUINT`, `X2PAREDU` family unordered; `X2STDOB` (YYYYMM, year-only coarsened ends as month 00) a number, order kept | fine but for the unordered scales | CLEAN-14 |
+| `S1*` student questionnaire 2009 | 9th grader's answers | yes | decoded; agree, how-often, hours scales ordered; `S1SURECLG`, `S1SUREHSGRAD`, `S1ESTCONF`, `S1OCC30THINK`, `S1LANGMOM`, `S1BIRTHYR` (band, open ends) unordered; `S1S8GRADE`/`S1M8GRADE` unordered with "Class was not graded" (a state of its own, defensible) | fine but for the unordered scales | CLEAN-14 |
+| `S2*` student questionnaire 2012 (plans for fall 2013, applications prep, affordability, dual enrolment, the dropout/early-graduate block) | answers spring to October 2012 | yes: plans and expectations, none reports an enrolment after the point; early-graduate block (`S2LASTHSYR`, `S2HSCREDYR`, `S2JOBNOW` ...) ~97% missing, AUC <= 0.53 | 31 college-choice importance items, `S2SUREBA`, `S2SUREDIPL`, `S2CERTAINCLG`, `S2OCC30CERTAIN`, `S2GRD1112`, `S2GRD1011`, year and quarter bands unordered | fine but for the unordered scales | CLEAN-14 |
+| `P1*`, `P2*` parent questionnaires | 2009, 2012 (2012: subsample, 63% missing) | yes; `P2INCLG2013` (dependents in college in fall 2013) is the parent's 2012 expectation | 11 confidence items, `P1HIDEG1/2`, `P2SUREBA/DIPL`, `P2CERTAINCLG`, `P1USGRADE`, `P2USGRADE` unordered; `P2USYRT` label 9999 "not in the US to stay" absent from the data (max 2008); religion dropped | fine but for the unordered scales | CLEAN-14 |
+| `M1*`, `N1*` 9th-grade math and science teachers | fall 2009 | yes | 38 "teaching limited by ..." items: Not at all < A little < Some < A lot plus "Not applicable", unordered | cleaning question | CLEAN-14 |
+| `A1*`, `C1*`, `A2*`, `C2*` administrator and counselor | 2009 and 2012, school level | yes | 27 + 4 C1 importance items unordered; `A1FILLMTH/SCI`, `C2FB*` unordered; 14 C2 importance items with "Not applicable" unordered; `C2PERSISTYR1` "School does not collect" missing | fine but for the unordered scales | CLEAN-14 |
+| `X3TGPA9TH..11TH`, `X3TCRED9TH..11TH` | transcript GPA and credits per grade | yes for 9th and 10th; 11th: yes for on-time students, **no for 113 rows** (below) | numbers (GPA in 0.25-0.5 steps, public-use coarsening) | small point | SPLIT-32, LEAK-10 |
+| dropped: `W*`, `STU_ID`, `X2UNIV*`, status/date/link fields, `_IM`, draws, `P1/P2RELIGGRP`, X3/S3/X4/S4 but the grades | weights, ids, data collection, later rounds | - | - | fine | MET-16, CLEAN-3 |
+| `school` | rebuilt group key | - | group column, no feature | fine (split auditor's) | - |
+| target `S4EVRATNDCLG` | ever attended college by end of Feb 2016 | outcome | 12 `-9` dropped (imputed in X4); **1,505 Yes are logical inferences** (`S4EVRATNDCLG_I`) | small point | wording |
+
+No temporal split (UnseenGroup) and no training weight: steps 4 and the weight check do not apply. The dtype probe's
+173 flags are answered by the table: the `open_end` flags on ordered bands are fine; the `ordinal_like` flags on
+race, household pattern, goals and the parents' race/education with a "no parent in household" level are unordered
+sets or second dimensions (fine); the rest are the unordered scales below.
+
+**Problems, ranked**
+
+**1. About 119 pure ordinal scales ship as unordered categories (cleaning, CLEAN-14 Should)**
+
+The definition orders a column only when its code words equal those of a representative in `SCALE_FAMILIES`; the
+families not listed stay unordered, though their words are one scale with no off-scale level in the data
+(code order checked monotone):
+
+| scale | columns |
+|---|---|
+| Not at all / Somewhat / Very important (student, parent 2012; C2) | 31 (`S2REPUTATION` ... `P2GRADSCHPLC`, `C2UPMCLGREQ`) |
+| Not at all / A little / Somewhat / Very important (counselor 2009) | 27 + 4 merged-level (`C1UPMPLAN` ..., `C1UPSGRADES` ...) |
+| Very / Somewhat / Not at all confident | 11 (`P1ENGHWEFF` ... `S1ESTCONF`) |
+| parents' highest education | 8 (`X1PAREDU`, `X1PAR1EDU`, `X1PAR2EDU`, `P1HIDEG1`, `P1HIDEG2`, `X2PAREDU`, `X2PAR1EDU`, `X2PAR2EDU`) |
+| quintiles | 6 (`X1SESQ5`, `X1SESQ5_U`, `X2SESQ5`, `X2SESQ5_U`, `X1TXMQUINT`, `X2TXMQUINT`) |
+| sure will / probably / probably won't / sure won't | 6 (`S2SUREBA` AUC 0.741, `S2SUREDIPL`, `P2SUREBA`, `P2SUREDIPL`, `S1SURECLG`, `S1SUREHSGRAD`) |
+| certainty, feedback extent, how much, relatedness, difficulty, ease of filling | 3 + 3 + 2 + 2 + 1 + 2 |
+| grade levels, birth-year and year bands (open ends), quarters | 2 + 2 + 3 + 2, plus `P1USGRADE`, `P2USGRADE` |
+| `S1LANGMOM`, `S2LANGMOM` (Never ... Always; the "no mother in household" code does not occur) | 2 |
+
+Separately, 52 scales whose only extra level is "Not applicable" (38 teacher "teaching is limited by ..." items,
+14 C2 placement-importance items) stay unordered; CLEAN-14 places "a question that does not apply" as missing.
+The curation notes say every answer scale but those with an informative off-scale level is ordered; these are not.
+Impact on a score is likely small (numeric twins exist for SES, math and expectations), but the rule says the order
+is the right state whatever the pipeline does. **Remedy (mildest):** add one representative per family to
+`SCALE_FAMILIES` (`S2REPUTATION`, `C1UPMPLAN`, `C1UPSGRADES`, `P1ENGHWEFF`, `X1PAREDU`, `X2PAREDU`, `P1HIDEG1`,
+`X1SESQ5`, `X1TXMQUINT`, `S2SUREBA`, `P2SUREBA`, `S1SURECLG`, `S1SUREHSGRAD`, `S2CERTAINCLG`, `C2FBGRAD`,
+`S1OCC30THINK`, `S2HSJOBRELATE`, `P1DIFSCHLNG`, `A1FILLMTH`, `A1FILLSCI`, `S2GRD1112`, `P1USGRADE`, `P2USGRADE`,
+`S1BIRTHYR`, the year bands, the quarters, `S1LANGMOM`), and either add "Not applicable" to `UNKNOWN_LEVELS` for the
+`N1FAMSUPPORT` and `C2UPSTEACHER` families or note why they stay unordered. Two cautions: the parent-education and
+`S1LANGMOM` label sets carry a "no parent / no mother in household" word (codes 0 and 6) that does not occur in these
+columns; `scale_levels` would put it into the level list, so drop it there (or treat it like an unknown level).
+Several families put "Very" first (codes 1 = Very important / Very confident / Very sure): the code order is
+monotone, only reversed against "lowest first", which an ordered category tolerates, but the README should not claim
+lowest-first for them.
+
+**2. An 11th-grade GPA earned after the prediction point for 113 rows (small; SPLIT-32 "recorded later")**
+
+`X3TGPA11TH` is the transcript GPA of the student's 11th-grade year. Students in 9th or 10th grade in spring 2012
+(`S2GRD1112`) did their 11th grade in 2012-13 or later, after the point: 106 of 234 tenth graders and 7 of 32 ninth
+graders carry an 11th-grade GPA (their Yes rate 0.35). `X3TCRED11TH` is present for 218 and
+29 of them as well. 113 rows (0.65%), plus an unknown share of the 1,631 rows without a 2012 grade level. Remedy:
+mask `X3TGPA11TH` and `X3TCRED11TH` where `S2GRD1112` is 9th or 10th grade, or accept with one sentence in the grades
+bullet. The size suggests no score change; a question for the curator, not a leak finding.
+
+**3. 1,505 labels are logical inferences, not the student's answer (wording)**
+
+`S4EVRATNDCLG_I` ("logical inference flag") is 1 for 1,505 rows, all Yes (11.5% of the Yes labels). The notes call the target "the student's answer"; the flag says NCES set these from other 2016
+answers. They are observations of the same interview, not imputations, so they stay; the target bullet should say so.
+
+**Tested and fine (no finding)**
+
+* "Don't know" answers of 26 scale columns become missing (CLEAN-10) and merge with nonresponse, although their Yes
+  rates differ (e.g. `X1STUEDEXPCT`: don't know 0.694, answered 0.776, reserve-coded 0.686). A don't-know flag per
+  column adds **+0.0005 ROC AUC** (sd 0.0003, 3 shipped folds, LightGBM): no loss worth a change.
+* No reserve code survives in a number column; standardised scales keep their real negatives.
+* No 2012 item reports a college enrolment; the plan, affordability and dual-enrolment items are answers given before
+  the point. The early-graduate block is 97% missing with AUC <= 0.53.
+* Binned numbers without words (`A2WORK`, `A2MILITARY`, `S1ESTIN`, `P1COSTIN`, `X2S2EARN*`, `C2PCTIB`) are
+  public-use recodes to band values with no value labels: numbers, as the source ships them (CLEAN-14 "no words").
+* Missingness: largest label gap in a missing indicator 0.68 AUC (`S2PUBPRV2013`, a skip after "no college plans"),
+  an answer pattern known at the point, not a post-outcome missingness.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Split audit</summary>
+
+**Verdict**
+
+**Right with notes.** The split (whole base-year schools held out, 3 x 3 folds) is the right split and is built
+correctly. The leaf and time-basis tag it carries (`L-PLACE.groups`, `UnseenGroup`) are reached by a wrong answer at the
+tree's first question; walked from the facts, the tree reaches `L-FORCED.groups` / `ForcedGroupedFromTemporal`, the
+leaf of the ELS sibling. Changing it changes the README's tag and its "not tested" line, not the folds or a score.
+
+**Findings, ranked**
+
+**1. Leaf: `L-PLACE.groups` should be `L-FORCED.groups` (as in els2002_bachelors_attainment)**
+
+Walk (record type `Survey`; facts `Samples: One Moment`, `Target: Fixed Delay`, one row per student):
+
+| Question | Answer, from what it reads | Next |
+|---|---|---|
+| SUR.meets (use case) | The use case: "a district or college-access programme screens students at the end of 11th grade". A programme using it today screens a later cohort: the 2009 cohort's outcomes were all known by 2016, so there is nothing to fill in for it. The model meets the surveyed population at a later round (and, on the way, schools it did not sample). | Order and windows step |
+| ORDER.order | Every student is predicted at one point (end of 11th grade, spring 2012); one cohort; the time probe finds only birth and immigration years, raw order p 0.50. | no: Forced step |
+| FORCED.test | One cohort, one period: nothing measurable. | FORCED.reason |
+| FORCED.reason (person) | No person has given a reason (an agent answers no). | FORCED.risk |
+| FORCED.risk (person) | An agent answers no (see the option below). | FORCED.groups |
+| FORCED.groups | The unit the use case meets new is the school (students of one school share programmes and peers); 934 rebuilt school keys, no unit on both sides. | **L-FORCED.groups, `ForcedGroupedFromTemporal`** |
+
+Why `L-PLACE.groups` does not fit even on the place reading: the Survey type sends to the Place step only for "groups
+or places **outside** what the survey covered". HSLS:09 is a nationally representative sample of US schools with 9th
+and 11th grades (944 sampled); a district's schools lie inside that frame, which is the "people or places the survey did
+not sample, inside what it covered" answer and leads to the Fill-in step (`L-FILL.whole`, `RetrospectiveFillIn`). That
+leaf in turn means filling in for the time the data covers (the 2009 cohort's outcomes), which is not the use case. So
+neither place answer matches the use case; the later-cohort answer does, and the definition itself concedes it ("a
+later cohort is not tested").
+
+**What sets the siblings apart:** no fact. Both are one NCES school-sampled cohort, `Samples: One Moment`, outcome read
+at one later round, students grouped by school, one cohort only. The only difference is the wording of the use case
+(ELS: "a college's next entering class", stated as the time basis; HSLS: "students at schools the survey did not
+sample"). ELS's own time basis cites HSLS as grouped the same way. One should change, and it is HSLS.
+
+Options for the curator:
+
+| Option | Change | Effect |
+|---|---|---|
+| **A (recommended)** | `split_leaf = "L-FORCED.groups"`, `TimeBasis("ForcedGroupedFromTemporal", ...)`: one cohort predicted at one point, the use case screens a later cohort, nothing measurable; whole schools held out as the unit a programme meets new; not tested: a later cohort | Same folds and scores; README tag and line align with ELS |
+| B | Keep `UnseenGroup` / `L-PLACE.groups` as a departure, with the reason in the splits comment and the tree's "Definitions that ship another split" section | No code change to folds; needs a reviewer-confirmed departure; I see no reason that holds |
+| C | `L-FILL.whole` / `RetrospectiveFillIn` | Matches the place reading inside coverage, but contradicts the screening use case |
+
+The tree also asks a person at FORCED.risk whether to decline the risk of a forced split. Facts for declining: the
+model would meet cohorts 10+ years later (US enrolment rates and aid policy have moved since 2016, and the pandemic
+changed them again); facts against: the relation of grades, expectations and SES to enrolment is long-standing, and the
+sibling ELS was kept on the same footing. I do not recommend retiring; it is the curator's question, not an agent's.
+
+**2. School key and folds: correct (no finding)**
+
+From the split auditor's school check:
+
+| Check | Result |
+|---|---|
+| Groups | 934; size 1 to 155, median 18; 3 singletons, 9 of size <= 3; the pooled no-questionnaire group 155 |
+| Folds | 9 folds, train 65.0% to 68.3%, test 5,487 to 6,055 rows, 308 to 315 schools, Yes rate 0.741 to 0.766 (all 0.753); 0 schools on both sides |
+| Split school (a school cut into several keys would leak) | Students with most 2012 administrator/counselor answers: 14,422 in 919 patterns; of 905 patterns with >= 5 students, **0** span more than one base-year key. Of 896 keys with >= 5 such students, 4 hold more than one 2012 pattern, which fits the "3 keys hold two schools each" note (coarser groups, no leak) |
+
+The 2012 school answers are attached by base-year school in the public file (no pattern crosses keys), so movers stay
+with their base-year school; that is the group the definition declares.
+
+**3. Grouping costs nothing measurable (no finding)**
+
+Group probe: LightGBM IID 0.886 +- 0.002 against grouped 0.886 +- 0.006, gap 0.000. The
+leaf question above is therefore about what the README says the split stands for, not about the score.
+
+**4. Temporal checks: not applicable**
+
+`Target: Fixed Delay`: every label is read in the 2016 round, after the 2012 prediction point, so no label is in flight
+at any cut and no gap applies. The time probe's "time columns" are parents' birth and immigration years and teacher
+degree years, not prediction times; the raw order carries nothing (p 0.50). No row recurs (one row per student), so no
+entity-leak test across rows is needed. The 263 early starters are a label/prediction-point question (USE-3), not a
+split one.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Domain practitioner</summary>
+
+Role: the actor of the use case, a district college-access coordinator (or a programme such as a GEAR UP / Upward
+Bound site) who at the end of 11th grade picks the juniors to offer advising, application and financial-aid help.
+I read `dataset.py`, the README header, the record's front matter and `## Comments`, the panel's claims and context,
+the check report and the probe summaries. I did not read `## Review` or the decision and debate notes.
+
+**Verdict**
+
+**Fit: approximate, as declared. The reason holds**: the inputs are richer than anything I hold, it is one cohort,
+and the public-use file is altered. The task is real, and the target is close to what I act on. Ship it. Two gaps
+the notes do not name as gaps go to the curator as options (findings 1 and 2). Neither blocks shipping.
+
+**Metric scores my decision: partly, and acceptably.** ROC AUC ranks the juniors. That is the decision when the
+programme has fixed capacity and no fixed k or cost (MET-7 never invents one, MET-8 gives the fallback). MET-9 rules
+out average precision: the class I act on, "No", is the 25% minority, but imbalance alone is no reason. I would keep
+`roc_auc`. MET-18 does not apply to a district-level actor: they rank across schools, and the group probe found
+random and grouped scores equal (+0.000).
+
+**Findings, most important first**
+
+**1. Nonresponse selection: the dropped 26% are the students I most need to find**
+
+The record names this as an anomaly ("nonresponse weights not used") but not as a gap of the fit or as a selection.
+Measured on the raw file, comparing the 6,168 nonrespondents to the 2016 round with the 17,323 respondents:
+
+| | nonrespondents | respondents (task) |
+|---|---|---|
+| mean 11th-grade GPA (transcript) | 2.59 | 2.88 |
+| 11th-grade GPA missing | 30.1% | 15.1% |
+| mean X1SES | -0.08 | +0.10 |
+| in the base-year school in 2012 (X2ENROLSTAT 1) | 68.9% | 80.7% |
+| dropout / status unknown / not in a school (codes 5, 7, 8) | 9.5% | 3.6% |
+| poverty indicator missing (X1POVERTY185 -8) | 41.0% | 24.1% |
+
+A real programme screens all juniors, so the attritors are in its population. The task holds only those who later
+answered a survey, and they skew toward enrolment. The setting does not share this selection, so under USE-8's
+selection paragraph it is a known gap. The fit is already approximate, so the fit itself does not change. What is
+missing is the name: `fit_reason` does not mention it, and the `Selection Bias` marker is absent.
+
+Better data exists for this: NCES's Postsecondary Education Administrative Records (PEAR) give enrolment for the
+sampled students regardless of survey response, but only as a restricted-use file (NCES 2024-019). Not usable for an
+open benchmark.
+
+Options:
+- (a) add the `Selection Bias` marker and one clause to `fit_reason` ("only students who answered the 2016 survey,
+  who skew toward enrolment: GPA 2.88 against 2.59 for the 26% who did not");
+- (b) name it in `fit_reason` only;
+- (c) leave it as the existing anomaly note.
+
+Recommendation: (a). It is the same treatment as `lt_vehicle_loan_default_prediction`: the data is a selected subset
+of what the actor would want.
+
+**2. About 6% of rows are not juniors in school at the prediction point**
+
+Population by `X2ENROLSTAT` (spring 2012):
+
+| status | rows | Yes rate |
+|---|---|---|
+| In base-year school | 13,988 | 0.799 |
+| Transfer | 2,293 | 0.641 |
+| Dropout | 373 | 0.174 |
+| Home school | 216 | 0.407 |
+| Unknown status | 157 | 0.643 |
+| Early graduate | 152 | 0.507 |
+| Out of scope | 87 | 0.529 |
+| Not in base-year school or reason unknown | 57 | 0.404 |
+
+Also, 471 rows answer "not attending high school" (`S2ENROLLHS12`). My junior screening never sees a current
+dropout or an early graduate: they get re-engagement or are past my decision. They are easy cases, mostly "No", and
+the status is a shipped input.
+
+Measured effect on the score:
+
+| | all test rows | test rows in school (16,281) |
+|---|---|---|
+| LightGBM, all features | 0.8884 ± 0.0055 | 0.8849 ± 0.0052 |
+| trained on in-school rows only | 0.8862 | 0.8832 |
+
+The effect is small (-0.0035), so it changes the meaning of the task more than the score.
+
+Options:
+- (a) keep every row and add a note naming the 1,042 rows outside the junior population;
+- (b) keep only students in high school in spring 2012 (`X2ENROLSTAT` in base-year school or transfer), filtered on
+  an input and not on the label.
+
+Recommendation: (a). The task stays a superset, the gain from (b) is small, and dropouts are a population a broader
+programme also targets.
+
+**3. Inputs: I would not hold most columns, but the fit reason states this and the gap is moderate**
+
+What I actually hold is the district record plus, at most, a short junior survey.
+
+| feature set (columns) | ROC AUC, all test rows | test rows in school |
+|---|---|---|
+| GPA of grades 9-11 only (3) | 0.805 ± 0.008 | |
+| District records (22): GPA and credits 9-11, sex, race, ethnicity, enrolment and dropout status, poverty, math test, absences, suspensions, highest math and science course, any AP, number of high schools, birth date | 0.851 ± 0.005 | 0.843 |
+| Records + 8-item junior survey (30): education expected, college plans for 2013, FAFSA intent, PSAT, college-exam talk, certainty, affordability, HS plan | 0.874 ± 0.006 | 0.868 |
+| All 1,979 columns | 0.888 ± 0.006 | 0.885 |
+
+This independently reproduces the record's "28 columns 0.868 vs 0.880": the gap is 0.014 with a short survey and
+0.037 with records only. The parent, teacher and administrator questionnaires add little. Keeping all columns is a
+benchmark choice the fit reason already names. No change proposed.
+
+**4. Answer timing: late answers are fall-of-senior-year answers (noted; no leak found)**
+
+| first follow-up student answer (`X2SQDATE`) | rows | Yes rate |
+|---|---|---|
+| Jan to Apr 2012 | 12,096 | 0.79 to 0.82 |
+| May to Jun 2012 | 2,023 | 0.71 |
+| Jul to Oct 2012 | 1,976 | 0.52 to 0.61 |
+
+The parent's answer date shows the same gradient. The date columns are dropped, which is right. The late answerers'
+S2 items (college plans for 2013, FAFSA intent) describe the start of senior year, a few months past the stated
+point and still a year before the outcome window opens. The single-feature probe tops out at 0.78 (the GPA). The
+notes already state "10% to 29% later, last October 2012". This is a known imprecision of the prediction point, not
+a leak. No change.
+
+**5. Target: an acceptable proxy**
+
+"Ever attended any postsecondary school by February 2016", including less-than-2-year schools, self-reported. My
+programme's own outcome is usually enrolment in the fall after graduation (Clearinghouse-matched) and often counts
+only 2-year or 4-year colleges. The target is broader and later, but I would act on it: a student unlikely to enrol
+anywhere within 2.5 years is exactly whom I advise. Under USE-5 this is close enough, and `predicted` states it
+plainly.
+
+The 263 early starters (dual enrolment, early graduates) overlap finding 2. Their label is partly settled by an
+activity I can see at the point (`S2DUALCLG` Yes: Yes rate 0.876 against 0.848 for No), but it is far from
+deciding. No change.
+
+**Would I use it?**
+
+Yes, as a ranking to target outreach. I would trust it because the GPA, test score, expectations and plan items
+lead the single-feature screen (education expectations alone score 0.76), which matches practice: counselors use
+GPA and expressed plans. I would distrust it for later cohorts (2009 cohort, before FAFSA simplification and the
+test-optional shift) and for exactly the students who disengage (finding 1).
+
+**Sources**
+
+- `dataset.py` and README of the definition; record front matter and `## Comments`; the panel's claims, context, check
+  and probe summaries.
+- NCES HSLS:09 pages (nces.ed.gov/surveys/hsls09).
+- NCES PEAR restricted-use file and its first-look report:
+  https://nces.ed.gov/use-work/dataset/high-school-longitudinal-study-2009-hsls09-postsecondary-education-administrative-records-restricted-0
+  and https://nces.ed.gov/pubs2024/2024022.pdf
+- Rules: USE-5, USE-8 (selection paragraph), USE-3; MET-7, MET-8, MET-9, MET-18.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Blind review</summary>
+
+**Verdict: include, after two small fixes.** Real task (college enrolment from information held at end of grade 11); features match their survey rounds; no outcome leak found; not trivial (all features AUC 0.888 vs best single 0.767); grouping by school sound.
+
+**Checked**
+- 17,323 rows x 1,981 columns, 75.3% Yes, 934 schools (median 18).
+- Rounds: base year 2009 (S1, P1, M1, N1, A1, C1, X1); first follow-up spring 2012 (S2, P2, A2, C2, X2); six transcript summaries grades 9-11 (X3T*). Nothing from 2013 Update or 2016 follow-up; no weights, no IDs.
+- Missing codes converted to NaN; ~34% cells missing.
+- Source: NCES public use, "ever attended college by Feb 2016". Cited paper (BDCC 9(4):99) uses low-SES subsample, 3-class target, RF AUC 0.86; imputation/SMOTE appear to run before CV, so not a clean reference.
+- LightGBM, 3-fold grouped by school.
+
+| Feature set | AUC (mean ± sd) | Log loss |
+|---|---|---|
+| All features | 0.888 ± 0.006 | 0.356 |
+| 8 features (GPA 9-11, SES, student/parent expectations, math, ever dropped out) | 0.857 ± 0.004 | 0.391 |
+| Base year only | 0.848 ± 0.007 | 0.403 |
+| School admin/counsellor items only | 0.718 ± 0.014 | 0.502 |
+| 11th-grade GPA alone | 0.767 | 0.470 |
+| Student degree expectation alone | 0.760 | 0.467 |
+| Prevalence | 0.753 | |
+
+Top gain: S2TYPEPS2013, S2REQTYP4YR, GPA 9-11, S2EDUEXP; all known before the outcome.
+
+**Concerns, most serious first**
+1. **Zero credits stand in for a missing transcript.** 1,770 rows have X3TCRED11TH = 0; 576 of them were in base-year school in spring 2012 with GPA NaN → transcript never obtained. 47% Yes vs 78% for the rest; transcripts collected 2013-14, after the prediction point. Change: credits to NaN where transcript missing (or flag); check X3TCRED9TH/10TH.
+2. **Label and sample undocumented.** Rows are 2016 follow-up respondents only (~74% of 23.5k); nonresponse likely outcome-related; "attended" includes <2-year institutions, self-reported. Name source variable and row filter; state unweighted.
+3. **Redundancy** (constructs in both rounds, raw items next to scales, school A/C items repeated). Acceptable; optionally drop exact duplicates (race/sex in both rounds).
+4. **Prediction point not stated** (end of grade 11, spring 2012); transcript GPAs recorded later but describe known grades.
+5. **Evaluation:** school grouping right (school features alone 0.72 AUC); 3 folds stable; ROC AUC or log loss, not accuracy.
+
+**Could not check**
+Public-use file row counts / codebook match; exact source variable (S4EVRATNDCLG vs X4EVRATNDCLG); suppression/perturbation effects.
+
+Sources: https://www.mdpi.com/2504-2289/9/4/99, https://nces.ed.gov/surveys/hsls09/tables/plansafterhighschool_2009_c6.asp, https://catalog.data.gov/dataset/high-school-longitudinal-study-of-2009
+
+</details>
+
+<details><summary>Second round 2026-12-12: Task gamer</summary>
+
+**Verdict: not gameable.** No exploit beat the honest baseline; strongest features are ordinary end-of-grade-11 predictors (plans/expectations, GPA 9-11, SES, maths).
+
+**Baseline:** default LightGBM on all 1,979 features, the kit's scorer (ROC AUC), 9 splits: 0.8800 0.8900 0.8796 0.8869 0.8849 0.8807 0.8804 0.8832 0.8851, mean **0.8834**.
+
+| Attempt | Mean AUC | Gain vs baseline (range) | Kind |
+|---|---|---|---|
+| A. Row-order neighbour label (±25) as feature | 0.8832 | -0.0002 (-0.0016 to +0.0011) | would-be exploit; fails |
+| B. Test-time smoothing within school (0.7 p + 0.3 school mean) | 0.8784 | -0.0050 (-0.0062 to -0.0034) | forbidden group context; hurts |
+| C. Drop X3 transcript columns (GPA, credits 9-11) | 0.8794 | -0.0040 (X3 adds +0.004) | late-collected block check |
+| C'. C + X3-missing flag | 0.8802 | -0.0032; flag adds +0.0008 over C | missingness check |
+
+**Other probes:** row index alone AUC 0.505; leave-one-out neighbour label 0.48-0.50; 0.09% consecutive rows share a school (shuffled). 207 school-level columns constant within school; 2 of 948 school profiles shared by >1 school id; ≤0.4% test rows have a profile also in training. No duplicate feature rows. No X4 (2016) columns or target proxy; X3 (collected 2013-14) describes grades known by end of grade 11 (+0.004 AUC); X3 missingness (15%) follows spring-2012 status (80% dropouts, 8% in base-year school), adds +0.0008 beyond other features. 2013-plan items (S2TYPEPS2013 etc.) are spring-2012 plans, legitimate, strongest features.
+
+**Owner changes (optional):** note that X3 was collected 2013-14 and the task assumes a school holds grades 9-11 at the prediction point (missingness effect negligible); keep `school` out of features and test-time context.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Precedents</summary>
+
+**Verdict:** two decisions depart from precedent without a fact that sets them apart (the leaf/time basis; the
+early starters under SEL-7 as amended), one departs in form only (the grades' missingness shipped without a curator
+decision, where ELS's weaker case became issue 4). Race kept, the school grouping and the label window are consistent.
+
+**Per decision**
+
+| # | Decision (date) | Closest precedents | Result |
+|---|---|---|---|
+| 1 | Split `L-PLACE.groups`, `UnseenGroup` (11-27, checked 11-30) | ELS sibling `L-FORCED.groups` / `ForcedGroupedFromTemporal` (11-30, same curator, same day, "Align the split"); `in_vehicle_coupon_recommendation` moved to forced (Andrej, 11-18); the Survey branch of split_tree.md | departs without a stated reason |
+| 2 | Keep the 263 early starters, 57 of them started in 2011, before the point (issue 2 A, 11-30) | SEL-7 amended 2026-11-29 (8a59b9d9, on main 17:04, the day before); `pheochromocytoma_paraganglioma_metastasis` issue 4 B (Lennart, 11-29) reversing a keep; `wild_type_attr_cardiac_amyloidosis` retired (11-26) | departs without a stated reason (possibly the amendment was not weighed) |
+| 3 | Grades 9-11 shipped with their gaps; missingness a 2013-14 fact, cleared by a null test (panel change, 11-27; no CC line) | ELS issue 4 (12-12, open): `college_out_of_state` missingness from the 2006 interview, flag alone ROC AUC 0.516, taken to the curator; LEAK-10 later-pull clause (`onlinenewspopularity`, "stay with a note only when the traceable part shows none", a curator judgement, never a default) | outcome consistent; departs in form |
+| 4 | Race and ethnicity kept (issue 4 A, 12-01) | ELS issue 3 A (12-01, follows HSLS); `cps88wages` (Myunghwan, 10-26), `nhanes_dxa_body_fat` keep ethnicity; principles.md tension row on a factor the actor may no longer use (law of today decides) | consistent (one wording question, below) |
+| 5 | Grouped by the rebuilt school, 934 groups (11-30) | ELS grouped by high school (11-30, issue 2 B); coarser merges cannot leak (SPLIT-24) | consistent |
+| 6 | Label: attended by Feb 2016, one cohort date | ELS issue 1 B moved to 72 months from entry because entry years 2003-05 gave 6-9-year windows | consistent: here every row shares one prediction point (spring 2012, `Samples: One Moment`), so one date is one horizon |
+
+**1. Leaf and time basis**
+
+Facts: both NCES siblings are `Survey` records, one national cohort each, both now hold out whole schools. ELS reads
+its use case (a college scores its next entering class) as a later round with no usable windows → Forced step →
+`L-FORCED.groups`. HSLS's use case (a district or college-access programme screens students at the end of 11th grade)
+also scores later cohorts: its own time basis says "a later cohort cannot be tested", and `Samples: One Moment` is the
+tree's own hint for "every case is predicted at one point" → `[ORDER.order]` no → Forced step. The HSLS time basis
+instead reads "students at schools the survey did not sample", but:
+- HSLS:09 is nationally representative, so a US school it did not sample lies *inside* what it covered; `[SUR.meets]`
+  sends that to the Fill-in step, not the Place step (the Place step is "groups or places outside what the survey
+  covered", example `early_learning_predictors`). Fill-in then asks `[FILL.later]`: the students to screen are later,
+  → Order step → Forced step again.
+- splits.md (UnseenGroup): "The source or the use case names the transfer; a group column alone does not make one."
+  The `use_case` text names no new schools; only the time basis does.
+- ELS's own time basis says the same about new schools ("an entering class brings students of high schools the
+  college has not admitted from") and still lands on forced.
+
+No walk of the tree from `Survey` reaches `L-PLACE.groups` for this use case. The data split is the same either way
+(whole schools, 3 x 3); the leaf, the time-basis tag and line change, and the forced leaf goes to a reviewer (SPLIT-36).
+
+**Reflection item (draft):**
+
+N. **Time basis: `UnseenGroup` at the Place step, or `ForcedGroupedFromTemporal` like the ELS sibling?**
+
+* **Problem:**
+  - The use case scores later cohorts of 11th graders; the time basis says a later cohort cannot be tested, and the
+    record carries `Samples: One Moment`, so the tree's Order step answers no and sends the split to the Forced step.
+  - Schools the survey did not sample are inside the population HSLS:09 covered (national sample), which the Survey
+    branch sends to the Fill-in step, not the Place step; no path from `Survey` reaches `L-PLACE.groups` here.
+  - The ELS sibling, decided the same day under "Align the split", ships `L-FORCED.groups` for the same structure.
+* **Options:**
+
+  | | Option | Pro | Con |
+  |---|---|---|---|
+  | a | Keep `UnseenGroup`, writing the fact that sets it apart (the programme is used at schools it has no data from, and the cohort step is taken as secondary) | no change | the tree still lands on Fill-in, not Place; the later cohort is the main step the use case takes |
+  | b | `L-FORCED.groups`, `ForcedGroupedFromTemporal`; same school-grouped folds; time basis line as in ELS ("one cohort; whole schools held out; not tested: a later cohort") | follows the tree and the sibling; no data change | a forced leaf goes to a reviewer |
+  | c | A person's `AssumedStationaryRelation` reason (cohort 2009 to later years), `L-FORCED.assumed-unit` | names why later cohorts are taken as alike | only a person may set it; no definition reaches that leaf yet |
+
+* **Recommendation:** b.
+
+[^s36]: SPLIT-36 (Should): walk the tree from the record's collection type; forced leaves go to a reviewer.
+[^s32]: SPLIT-32 / SPLIT-34: collection type and `Samples: One Moment` as hints to the Order step.
+[^s8]: SPLIT-8: a forward use case without windows is forced.
+
+**2. Early starters and SEL-7**
+
+Facts (curation notes): 263 students, all Yes, first started a postsecondary school in 2011 (57) or 2012 (206) by
+`X4PS1START` (year only); the 57 of 2011 are certain starts before the prediction point (spring 2012), so their label
+("ever attended by Feb 2016") was already Yes when the features were recorded. The notes keep them because the 2012
+answers that mark them are "far from deciding the label" (Yes rate 0.37 to 0.68).
+
+SEL-7 as amended on 2026-11-29 (on main the day before issue 2 was decided): "When the features are dated per row and
+the source shows that, for a group of rows it names, the label may already be known ..., that group is dropped and
+the rest kept." It does not condition on whether the features reveal it. The same day, `pheochromocytoma_paraganglioma_metastasis`
+issue 4 B (Lennart) dropped all 221 recurrent presentations because a label "can predate the presentation" for at
+least 19 of 156 positives, reversing a keep. The 11-27 assessment lists this dispute under USE-3/USE-5; nothing seen
+names SEL-7. Note: the review's context notes call SEL-7 "a sensitive-attribute rule", which it is not; the amendment's bearing
+on issue 2 may have been missed for that reason. ELS's kept "44 early starters" are not a precedent: there the point
+is college entry and the label (a bachelor's) is not known at it.
+
+**Reflection item (draft):**
+
+N. **Drop the students who had already started college at the prediction point (SEL-7 as amended)?**
+
+* **Problem:**
+  - 57 students first attended a postsecondary school in 2011, before the end of 11th grade; their label was Yes at
+    the prediction point; 206 more started in 2012, some possibly before June.
+  - SEL-7 (amended 2026-11-29) drops a group the source names whose label may already be known; the pheochromocytoma
+    record dropped its recurrent presentations on that ground the same day.
+* **Options:**
+
+  | | Option | Pro | Con |
+  |---|---|---|---|
+  | a | Keep all 263 with the note (implemented), writing what sets it apart (dual enrolment is a course, not the decision the programme acts on) | no change | SEL-7 is a Must and names no such exception |
+  | b | Drop the 57 of 2011, keep the 206 of 2012 with the note | removes the certain cases; the 2012 starts may fall after the point | 2012 cases with a spring start stay |
+  | c | Drop all 263 | follows SEL-7 and the pheochromocytoma precedent fully | drops some starts after the point (year only) |
+
+* **Recommendation:** c, or b if the curator reads the 2012 starts as mostly after spring; either is 0.3-1.5% of rows.
+
+[^sel7]: SEL-7 (Must, amended 2026-11-29): a group the source names whose label may already be known is dropped.
+
+**3. Grades' missingness (form)**
+
+The notes keep the six transcript columns with their gaps after a test (claim items 18 and 43: the indicator alone
+adds +0.000 LightGBM, +0.003 logistic, under a 0.007 fold spread), which fits the LEAK-10 later-pull clause
+(`onlinenewspopularity`). But that clause is "a case-by-case judgment of the curator, never a default", and no CC line
+covers it. The mechanism here is stronger than the one ELS just raised as issue 4: `X3TGPA11TH` missing-flag alone
+ROC AUC 0.582 (column auditor; 16.8% of rows miss one of the six, Yes 0.557
+against 0.792) against ELS's 0.516. ELS issue 4's Consistency line ("the HSLS sibling has no entry column read from a
+later wave") is therefore not right: HSLS reads six columns from the 2013-14 transcript round. Proposal: one item for
+the curator, the ELS issue 4 options mirrored (keep with a `Potential leak, kept on purpose:` note, as the null test
+supports; or drop the six; no earlier source to fill from), and correct the ELS consistency line.
+
+**4. Race kept (wording)**
+
+Consistent with ELS and with the tension row (today's law decides; kept where it allows). The precedents of that row
+name the law read (Test-Achats; Sex Discrimination Act s41); HSLS states "no law bars them for advising outreach"
+without a source. A question, not a finding: cite what was read (Title VI and the post-SFFA federal guidance on race in
+K-12 support programmes), so the claim can be checked.
 
 </details>

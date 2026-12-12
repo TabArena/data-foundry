@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: crash2_trauma_early_death
 container_format: 2
-checksum: v2:23fc1bed7549546c413bf80a83bd81c7300197fda5843c75a4c1f996bc3f6876
+checksum: v2:e5e1bcf95444365f2fc31d149dfca41505161f101e4fd8d9dd32cf2260ea658d
 build: null
 build_stale: false
 raw_files:
@@ -59,7 +59,7 @@ decisions: []
 
 Multiclass classification of `outcome_28_days`, scored with `log_loss` on IID splits. 20,124 rows and 12 features. Source: Other (2015).
 
-Not built yet. The current definition gives checksum `v2:23fc1bed7549546c413bf80a83bd81c7300197fda5843c75a4c1f996bc3f6876`.
+Not built yet. The current definition gives checksum `v2:e5e1bcf95444365f2fc31d149dfca41505161f101e4fd8d9dd32cf2260ea658d`.
 
 ## In brief
 
@@ -77,7 +77,7 @@ Not built yet. The current definition gives checksum `v2:23fc1bed7549546c413bf80
 
 **Our changes to the source.** We keep only the entry-form items and drop the outcome form (deaths, surgery, transfusions, the trial drug's doses), the trial numbers and the randomisation date; the 80 patients without an outcome form and 3 deaths without a date are left out.
 
-> **Use case fit: approximate (a stand-in with a known gap).** The inputs are what the clinician has at the bedside and the label is the trial's primary outcome split by the main cause of death, but the test patients come from hospitals seen in training, while the model is used at others; the country's income level, a predictor of the published model, is withheld; the cause is one clinician's attribution, and no published model predicts it.
+> **Use case fit: approximate (a stand-in with a known gap).** The inputs are what the clinician has at the bedside and the label is the 28-day outcome by main cause of death, but the test hospitals are seen in training, not new as in use, and Other death is partly site-dependent; the country's income level, a published predictor, is withheld; deaths after transfer are unseen; the cause is one clinician's attribution; only bleeding has a published model.
 
 ## Files in this folder
 
@@ -141,7 +141,7 @@ Only curators run `build`, when the dataset ships.
 | name | `log_loss` (standard; takes proba; lower is better) |
 | origin | fallback: the default for the problem type: the source defines no metric the task would use in practice |
 | definition | mean of -log p(true class) |
-| reason | No source scores the cause of death: Perel et al. 2012 (BMJ 345:e5166), the prognostic model on these patients, predict all-cause death and judge it by discrimination (C statistic) and calibration side by side, with no single criterion (MET-5); the trial's own papers test a treatment, not a prediction. A risk per cause asks for probabilities: the multiclass fallback, log loss (MET-8; CC 2026-12-01, Andrej). |
+| reason | Perel et al. 2012 (BMJ 345:e5166) predict all-cause death on these patients and Ageron et al. 2019 (BMJ Open 9:e026823) death due to bleeding, our Bleeding death class; both judge the model by discrimination (C statistic) and calibration side by side, with no single criterion (MET-5); no source scores the four classes together, and the trial's own papers test a treatment, not a prediction. A risk per cause asks for probabilities: the multiclass fallback, log loss (MET-8; CC 2026-12-01, Andrej). |
 
 <details>
 <summary>Feature types: 3 categorical, 0 string, 0 datetime</summary>
@@ -201,8 +201,9 @@ Biostatistics), made from the trials unit's CSV, read with the trials unit's dat
   trials unit's dictionary (CRASH-2_DataDictionary_PDF.pdf, read for the codes, no data).
 - Treatment arm: the release withholds the treatment code (tranexamic acid or placebo; dictionary, page 1), so
   it cannot be a feature. Its effect (death from all causes 14.5% against 16.0%, CRASH-2 Lancet 2010)
-  stays in the label as variation the inputs cannot explain. The trial numbers (box and pack) do not reveal
-  it without the randomisation list.
+  stays in the label as variation the inputs cannot explain. The effect falls mostly on bleeding death (4.9%
+  against 5.7%, RR 0.85; all causes RR 0.91; CRASH-2 Lancet 2010), so absolute bleeding risks run high for
+  today's treated patients. The trial numbers (box and pack) do not reveal it without the randomisation list.
 - Target, four classes (CC 2026-12-01, Andrej: "the four task target is the most reasonable for triaging
   since it is the one that actually can steer treatment decisions"), in place of the binary death within 28
   days shipped until 2026-12-01: a death the outcome form dates at most 28 days after randomisation (the
@@ -212,13 +213,21 @@ Biostatistics), made from the trials unit's CSV, read with the trials unit's dat
   infarction 29, stroke 13); every other patient is Alive, 17,048 (84.7%). Ten deaths dated 30 to 397 days
   after randomisation are Alive: alive at day 28. Every death within 28 days has a cause: one main cause,
   ticked by the hospital's clinician from seven codes; the "other" code's free text holds sepsis, ARDS,
-  respiratory failure, about 20 mixed causes ("bleeding & head injury") and 14 "Missing data", so Other death
-  is a mixed class. Three classes of exactly no death, head-injury death and bleeding death would drop the 789
-  other deaths by their outcome, an easier task than in use; all-cause death read off the four classes (one
+  respiratory failure, 25 texts naming both a head injury and bleeding ("bleeding & head injury"), about 14
+  naming a single head-injury or bleeding cause (kept as the clinician ticked) and 14 "Missing data", so Other
+  death is a mixed class. Three classes of exactly no death, head-injury death and bleeding death would drop
+  the 789 other deaths by their outcome, an easier task than in use; all-cause death read off the four classes (one
   minus the probability of Alive) scores as the binary task did (LightGBM, 3 folds x 3 repeats, ROC AUC 0.839
   against 0.840; 2026-11-30).
 - Rows left out: the 80 patients without an outcome form (no label), and 3 patients whose outcome form gives a
   cause of death (multi organ failure) but no date and no discharge, so the day of death is unknown.
+- Transfers: 1,388 patients transferred alive to another hospital (8.1% of Alive) are Alive, because the
+  trial's protocol fixes the endpoint as death in hospital within 28 days; a death after the transfer is not
+  seen. nhamcs_ed_death_after_triage drops its transfers instead, because NHAMCS has no source label after a
+  transfer (USE-5).
+- Duplicates: 42 sets of identical rows, 46 extra copies, each with its own `entryid`; 38 sets span different
+  boxes and dates, so they are distinct patients with coarse vitals; 4 sets share a box and a date; all kept
+  (LEAK-19).
 - Dropped: every column of the outcome form (filled in at death, discharge or day 28), the form numbers, the
   trial's box and pack numbers (a box went to one hospital: a site fragment), the form's route to the trial
   centre (a trial procedure and a site proxy) and the randomisation date (in a random split, a hospital's
@@ -230,15 +239,23 @@ Biostatistics), made from the trials unit's CSV, read with the trials unit's dat
   injury, 0 or 999 for the blood pressure, 0 for the respiratory rate) do not occur in this copy.
 - Heart and respiratory rates swapped back in 6 rows where the heart rate is under 30/min and the respiratory
   rate 60/min or more, a swap visible in the row.
-- Note: 80 heart rates under 30/min (74 after the swap; median SBP 90, 18% deaths) and 30 rows with equal
-  heart and respiratory rates look like entry slips; kept as recorded.
+- Note: 80 heart rates under 30/min (74 after the swap; median SBP 90, 14 deaths within 28 days); 62 of the
+  74 have a systolic BP of 60 mmHg or more, 9 under 60 and 3 none. They and the 30 rows with equal heart and
+  respiratory rates are kept as recorded: a slip is not provably impossible in a single row and cannot be
+  told from a peri-arrest rate (CC 2026-12-12, Andrej).
 - Note: five patients are recorded under 16 (one aged 1, the next youngest 14; the trial enrolled adults) and
   21 more than eight hours after injury; both kept as recorded.
 - Note: the Glasgow Coma Scale parts and total stay numbers (CLEAN-14): the dictionary gives no words per
   level.
-- Note: the model of Perel et al. 2012 also uses the country's income level, which the release withholds.
-- Time basis: ForcedIIDFromTemporal: patients enrolled one by one from May 2005 to January 2010, each dated by randomisation; a model at the first assessment is used on later patients, but the use case's question is a new hospital, which the release cannot key (Group basis). Later patients are untested. On all-cause death (the binary target shipped until 2026-12-01), forward against contemporaneous training on the last three half-years moves ROC AUC by +0.001, -0.009 and -0.016 (SE about 0.004): the relation leans not flat, and the death rate falls from 19.0% (2005) to 14.7% (2009), so it is not taken as stationary. The randomisation date is dropped: in a random split it stands for a hospital's enrolment period, and it adds +0.001.
-- Group basis: ForcedIIDFromGrouped: the use case predicts for patients of hospitals the model has not seen (Perel et al. 2012 validate the model on another country's trauma registry), but the release withholds the hospital and the country, which the trials unit gives only on request. Each treatment box of eight packs went to one hospital, so a box is a fragment of a hospital: 2,719 boxes, median 8 patients, a patient's death correlating 0.16 with the death rate of the rest of their box. Overlap left: test patients have patients of their own hospital in training. On all-cause death (the binary target shipped until 2026-12-01), grouping by box moves ROC AUC by +0.001 (SE 0.002), noise; the training rows' death rate of the patient's box adds +0.004 (SE 0.001), a lower bound of the optimism for a new hospital. Calibration at a new hospital, where Perel's income term is missing, is not measured.
+- Note: the model of Perel et al. 2012 also uses the country's income level and adjusts for the treatment
+  allocation, both withheld by the release, and it uses the respiratory rate, a feature here.
+- Note: Ageron et al. 2019 (BMJ Open 9:e026823) model death due to bleeding within 28 days, our Bleeding death
+  class, on CRASH-2 patients treated within 3 hours and a French registry (C statistic 0.88 at development,
+  0.85 pooled); here bleeding against the rest scores ROC AUC 0.806 (LightGBM, all rows, 2026-12-12), on a
+  trial population without the registry's many easy negatives. No published model predicts head-injury or
+  other death.
+- Time basis: ForcedIIDFromTemporal: patients enrolled one by one from May 2005 to January 2010, each dated by randomisation; a model at the first assessment is used on later patients, but the use case's question is a new hospital, which the release cannot key (Group basis). Later patients are untested. On the four classes and log loss (LightGBM, 2026-12-12), forward against contemporaneous training reads flat or not flat depending on the windows (whole half-years +0.004, +0.000, +0.005; the probe's rule, whose newest window is January 2010 alone, flat), and the quarterly forward gap (+0.002 to +0.022 against random training) mostly vanishes when training rows from the test quarter's box neighbourhood are left out of the control, so time and site cannot be separated without a site key; the death rate falls from 19.0% (2005) to 14.7% (2009). Not taken as stationary. The randomisation date is dropped: in a random split it stands for a hospital's enrolment period, and it adds +0.001.
+- Group basis: ForcedIIDFromGrouped: the use case predicts for patients of hospitals the model has not seen (Perel et al. 2012 validate the model on another country's trauma registry), but the release withholds the hospital and the country, which the trials unit gives only on request. Each treatment box of eight packs went to one hospital, so a box is a fragment of a hospital: 2,719 boxes, median 8 patients, a patient's death correlating 0.16 with the death rate of the rest of their box. Overlap left: test patients have patients of their own hospital in training. On the four classes (LightGBM, 3 folds x 3 repeats, log loss, 2026-12-12), folds grouped by box cost +0.0014 against random folds and blocks of 10 or 50 consecutive boxes +0.003, about one SE; the training rows' per-cause death rates of the patient's box improve log loss by 0.006 (SE 0.0006), mostly for Other death (one-against-rest ROC AUC +0.026; bleeding +0.006, head injury +0.001), so Other death is partly site-dependent. On all-cause death (the binary target shipped until 2026-12-01) the box rate adds +0.002 to +0.004 ROC AUC, depending on the model. These are lower bounds of the optimism for a new hospital: leaving the test quarter's neighbourhood of 25 boxes either side out of random training costs +0.005 to +0.025 log loss (mixed with time). Calibration at a new hospital, where Perel's income term is missing, is not measured.
 
 ## Splits
 

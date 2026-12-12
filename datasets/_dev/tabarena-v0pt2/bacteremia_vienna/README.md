@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: bacteremia_vienna
 container_format: 2
-checksum: v2:e2a080eaa6d6499ef1a423fd5875e9aa9d2de8a055d3236604f0ce966c4ff596
+checksum: v2:d5bf94b1d302c545ea0fc72e5304fa88b9ea5798b84295765e91fabed57840c1
 build: null
 build_stale: false
 raw_files:
@@ -90,8 +90,18 @@ splits:
     that stops more. Gap: 60
 
     rows, about one week, for the culture result, which arrives one to five days after
-    the request; the rank has no calendar, so the gap is an estimate. The time key
-    `id_rank` is the ID''s rank, no
+    the request; the rank has
+
+    no calendar, so the gap is an estimate. Measured: forward training with and without
+    the gap differs by at
+
+    most 0.004 ROC AUC per window (mean 0.788 against 0.787). A urine culture (ed_uti_urine_culture_prediction)
+
+    ships without a gap: its result is final in 24 to 48 hours and its rows carry
+    a calendar. The newest window
+
+    has 150 Yes of 1,457 (10.3%), mostly from its last fortieth (51 Yes of 367). The
+    time key `id_rank` is the ID''s rank, no
 
     model input; the ID itself is dropped.'
   n_train:
@@ -127,7 +137,7 @@ decisions:
 
 Binary classification of `bacteremia`, scored with `roc_auc` on temporal splits by `id_rank`. 14,691 rows and 51 features. Source: Other (2023).
 
-Not built yet. The current definition gives checksum `v2:e2a080eaa6d6499ef1a423fd5875e9aa9d2de8a055d3236604f0ce966c4ff596`.
+Not built yet. The current definition gives checksum `v2:d5bf94b1d302c545ea0fc72e5304fa88b9ea5798b84295765e91fabed57840c1`.
 
 ## In brief
 
@@ -145,7 +155,7 @@ Not built yet. The current definition gives checksum `v2:e2a080eaa6d6499ef1a423f
 
 **Our changes to the source.** This is the owner's public version, slightly modified for privacy; the study's later validation patients (August to December 2010) are not public. We set 25 impossible values (haematocrit near 0, potassium 36.6) to missing.
 
-> **Use case fit: approximate (a stand-in with a known gap).** The inputs are the tests taken with the culture request and the label is its result, but the paper keeps one row per patient without saying which request of a patient with several gives the values, nor whether the label is that request's culture or any of the stay; 3% were excluded by their culture's result.
+> **Use case fit: approximate (a stand-in with a known gap).** The inputs are the tests taken with the culture request and the label is its result, but the paper keeps one row per patient without saying which of a patient's requests gives the values, nor whether the label is that request's culture or any of the stay; 3% were excluded by their culture's result. The windows follow the ID order, taken as the request order; no row is dated.
 
 ## Files in this folder
 
@@ -307,7 +317,8 @@ codes only; it is not a model input. The Vanderbilt Biostatistics repository (hb
   more than the 23,765 patients screened. The ID itself adds nothing to LightGBM (5-fold ROC AUC 0.781 with,
   0.780 without), but the gap to the nearest ID as a feature raises it from 0.778 to 0.790, so dropping the ID
   is necessary. The ID's rank (`id_rank`, 1 to 14,691) orders the split and ships as its time key, never as
-  an input (below): a rank keeps the order and loses the gaps.
+  an input (below): a rank keeps the order and the neighbours and loses the gaps. Neighbouring positives
+  cluster (P(Yes | previous Yes) 0.264 against 0.064), so the rank is no input.
 - Time order: the ID order is taken as the order of the requests (CC 2026-12-01, Andrej), a judgement call
   (SPLIT-22), since no row has a date and the owner does not say how the IDs were assigned. The check against
   something dated: the paper's Table 2 compares the derivation period (January 2006 to July 2010) with the
@@ -315,8 +326,15 @@ codes only; it is not a model input. The Vanderbilt Biostatistics repository (hb
   and trend along the ID (p < 0.01) all move the same way from the first to the last ID fifth (sign test p
   about 0.008; sodium missing 6.4% to 11.4%, the paper 8.8% to 12.4%; creatine kinase 17.0% to 12.4%, the
   paper 14.2% to 11.0%), and so do the 3 medians that move (CRP, neutrophil share, phosphate).
-  Cholinesterase's reporting pattern (last digit 0) changes once, after the second ID fifth, a step in
-  practice. The bacteremia rate stays at 7.3% to 8.8% by fifths (p 0.17). Against it: the IDs are not the
+  Cholinesterase is reported with more decimals after the second ID fifth (mean 1.72, 1.78, then 1.89 by
+  fifth), and the lipase median steps down once from 26-28 to 19-22 U/L at rank about 5,900 to 6,600: steps in
+  practice, each at one place. Which tests are missing agrees more between near rows than far ones (0.191 at
+  lag 1, 0.171 at lags 20 to 2,000, 0.163 for random pairs). The bacteremia rate stays at 7.3% to 8.8% by
+  fifths (p 0.17) but moves by tenths (6.7% to 10.3%, p 0.004). An open fact about the source: the rate varies
+  more than chance by fortieths of the rank (367 rows each; chi2 81.8 on 39 df), and the newest fortieth has
+  51 Yes of 367 (13.9%, z +4.1), which the features and the ID gaps do not carry; it is not a cut at the end
+  of the file and the paper's validation period (8.2%) does not continue it; its cause is unknown. Against
+  it: the IDs are not the
   paper's consecutive numbers and their gaps go with the label (above), so the numbering is not a plain count
   of requests; the evidence is period aggregates, not row dates. Row dates, or the owner's account of how the
   IDs were assigned, would overturn it either way.
@@ -325,20 +343,22 @@ codes only; it is not a model input. The Vanderbilt Biostatistics repository (hb
 - Stationary relation along the rank (LightGBM, 5 seeds, ROC AUC; forward against contemporaneous training of
   the same size on the newest three periods; floor 0.003): flat on tenths of the rank (gaps -0.001, -0.005,
   -0.005), not flat on fifths (newest fifth 0.778 forward against 0.787, +0.009 ± 0.004); a model trained on
-  the first half scores the second half as random training of the same size does (0.783 both). The windows
-  cost at most about 0.01 ROC AUC against random training; measured on 2026-11-30 with the ID rank's tenths
-  and fifths, not on the shipped windows.
+  the first half scores the second half as random training of the same size does (0.783 both). On the
+  shipped windows, training on every earlier row scores ROC AUC 0.788 and random training of the same size
+  0.787 (mean over the five windows, +0.0015).
 - We rename the 51 predictors from the dictionary's codes to English names with their units (`FEATURES`); the
   dictionary swaps the units of MCV and MCH and gives GGT in G/L, the values are in fl, pg and U/L.
-  `sex` is decoded from the dictionary's 1 = male, 2 = female (CLEAN-12). The paper contests it: its Table 1
-  gives 58.06% female, and code 1 is 58.1% of rows, so the paper reads code 1 as female; we keep the owner's
-  dictionary and note the conflict. Every other column is numeric.
+  `sex` is decoded from the dictionary's 1 = male, 2 = female (CLEAN-12), and the labs confirm it: code 1 has
+  the male values (median creatinine 1.08 against 0.88 mg/dl, uric acid 5.4 against 4.5 mg/dl). The paper's
+  Table 1 gives 58.06% female while code 1 is 58.1% of rows, so the paper's table has the two sexes swapped.
+  Every other column is numeric.
 - The five differential shares (`*_pct`) are computed from the five counts: on every row with all five they
   sum to exactly 100, each share being the count over the sum of the five counts (not over WBC), with up to
   15 decimals while the counts have one. The paper's shares had one decimal, so the owner rebuilt them from
   the counts. We keep them: the neutrophil share is the paper's best single predictor. The rebuilt basophil
   share is 0 in 83.5% of rows and lost the paper's signal (single-variable ROC AUC 0.531 here, 0.606 in the
-  paper); the other four shares are within 0.015 of the paper's.
+  paper); the other four shares are within 0.015 of the paper's. At low counts the rebuilt shares are coarse: 473
+  rows have counts summing under 2 G/L, and 46 lymphocyte shares are exactly 100.
 - Impossible values to missing (25): haematocrit 0 to 0.2% in 24 rows (3 Yes), whose haemoglobin and MCHC rule
   such a value out (MCHC normal, RBC missing in all 24), and one potassium of 36.62 mmol/L. The other extremes are kept as possible: white cell counts up to 604 G/L with
   lymphocytes up to 578 G/L (leukaemia), potassium 11 to 15 mmol/L in 3 rows (haemolysed samples), counts of 0.
@@ -385,7 +405,11 @@ paper's five-month validation period; the source names no refit cadence. The cur
 rows; with the gap the oldest of those trains on 49.6%, so they are 12 rows shorter, which the curator signed
 off (CC 2026-12-01, Andrej: the horizon as implemented). Five windows against the nine an IID split would
 get: the curator chose five, and the paper's five-month validation is the horizon that stops more. Gap: 60
-rows, about one week, for the culture result, which arrives one to five days after the request; the rank has no calendar, so the gap is an estimate. The time key `id_rank` is the ID's rank, no
+rows, about one week, for the culture result, which arrives one to five days after the request; the rank has
+no calendar, so the gap is an estimate. Measured: forward training with and without the gap differs by at
+most 0.004 ROC AUC per window (mean 0.788 against 0.787). A urine culture (ed_uti_urine_culture_prediction)
+ships without a gap: its result is final in 24 to 48 hours and its rows carry a calendar. The newest window
+has 150 Yes of 1,457 (10.3%), mostly from its last fortieth (51 Yes of 367). The time key `id_rank` is the ID's rank, no
 model input; the ID itself is dropped.
 
 5 repeat(s) x 1 fold(s) with seed 4267; train 7,346 to 13,174 rows, test 1,457 rows. Prediction horizon: 1457 steps. Gap between train and test: 60 steps. The time column `id_rank` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
@@ -425,7 +449,7 @@ The five shares sum to 100 on every complete row and equal each count over the s
 
 ### 2. ID order taken as time
 
-Along the ID, the missing share of some tests drifts while the bacteremia rate does not; the drifts point the way the paper's dated Table 2 shifts from the derivation to the validation period, so the ID order is taken as the order of the requests (CC 2026-12-01, Andrej), a judgement call: the IDs are undocumented and no row has a date. Row dates or the owner's account of the IDs would overturn it. The split is five windows on the ID's rank.
+Along the ID, the missing share of some tests drifts, while the bacteremia rate is steady by fifths (7.3% to 8.8%, p 0.17) but moves by tenths (6.7% to 10.3%, p 0.004); the drifts point the way the paper's dated Table 2 shifts from the derivation to the validation period, so the ID order is taken as the order of the requests (CC 2026-12-01, Andrej), a judgement call: the IDs are undocumented and no row has a date. Row dates or the owner's account of the IDs would overturn it. The split is five windows on the ID's rank.
 
 | ID | ID range | bacteremia rate | pancreatic amylase missing | sodium missing | cholinesterase missing |
 |---|---|---|---|---|---|

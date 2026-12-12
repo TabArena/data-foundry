@@ -43,7 +43,7 @@ type_adapter_id: curation-record-v1
 - Licence: dataset page "License not specified" (Wayback 2018-09-06; same on the open.africa mirror). Portal Terms and Conditions (opendata.go.tz/pages/kanuni-na-masharti, Wayback 2017-02-03, read 2026-11-29): "The Tanzania Government grants anybody a royalty-free to use the datasets" for modification or adaptation, applications that "state clearly ... the source of the datasets and the date the datasets were downloaded", and "copying, distribution or transmission of the datasets", not for purposes "inappropriate and/or misleading"; the 2020 version (Wayback 2020-04-29, the same page, then naming the Basic Statistics Portal statistics.go.tz) grants "a royalty-free license to use the information ... for any lawful purposes ... whether commercially or non-commercially", with attribution, under Tanzanian law.
 - Use case: a district water engineer or the Ministry (now RUWASA) plans repair and verification visits: from the register's fixed attributes (location, source, water-point type, population served), which points are likely broken or in need of repair; fit approximate (the status is read at the mapping visit, which also records the hardware problem, quantity and quality); collection: `Samples: Over Time`, `Time: Lost`: the register compiles mapping readings without a date per row (37,159 of its rows, 42.7%, match a Pump it Up row by name and 0.01-degree cell, recorded 2011-2013 there); type `Database Snapshot`.
 - Split: leaf L-FORCED.random (DB.meets: the model scores the register's points for later status, ORDER.order: no order, the file is sorted by region, FORCED.test: nothing measurable in this release) because no date or id links the rows to a dated release; open: whether a person gives a reason to treat later readings as interchangeable (AssumedStationaryRelation), and whether villages or schemes should be held out (neighbouring standpipes of one scheme share a status).
-- Siblings and duplicates: `pump_it_up_tanzania_water_points` (DrivenData competition 7, the same register via Taarifa, 59,400 labelled rows of 2011-2013 with 39 columns): 39,395 of its 57,588 rows with coordinates (68.4%) match a row here by name and 0.01-degree cell, and their labels agree on 97.2%; no coordinate pair agrees to 5 decimals (one exact match), so Pump it Up's coordinates were perturbed or re-recorded. This register has 27,545 more rows (49,786 of its rows match no Pump it Up row) and is a later extract, mostly of the same readings, but lacks Pump it Up's extraction type, management, payment, funder, installer, construction year, GPS height and permit. A distinct release of one source (PROV-4, PROV-6): the curator decides which one enters, or both with a note. External collections: none.
+- Siblings and duplicates: `pump_it_up_tanzania_water_points` (DrivenData competition 7, the same register via Taarifa, 59,400 labelled rows of 2011-2013 with 39 columns): 39,395 of its 57,588 rows with coordinates (68.4%) match a row here by name and 0.01-degree cell, and their labels agree on 97.2%; no coordinate pair agrees to 5 decimals (one exact match), so Pump it Up's coordinates were perturbed or re-recorded. Against Pump it Up's labelled set and this strict key, this register has 27,545 more rows (49,786 of its rows match no labelled Pump it Up row); against the competition's labelled and test points together it has about 10,200 more located points (82,175 against 71,981), about 2,300 of them in districts the competition barely covers (Simiyu, Geita). It is a later extract, mostly of the same readings, but lacks Pump it Up's extraction type, management, payment, funder, installer, construction year, GPS height and permit. A distinct release of one source (PROV-4, PROV-6): the curator decides which one enters, or both with a note. External collections: none.
 - Better data: the same page's 2015-2016 file (`all-waterpoints-2015-2016.csv`) would be newer, but no copy was found (404, not in the Wayback Machine, no GitHub copy); WPdx-Basic's Tanzania rows (CC BY 4.0) are NGO mappings of 2005-2008, not the Ministry register, with inconsistent labels.
 - Papers and pages: the waterdash dashboard (World Bank Transport, 2015); the Pump it Up competition pages; no paper defines a task on this release.
 - Metric: none found (the portal, the waterdash repository and its dashboard define no task); Pump it Up's classification rate belongs to its competition, not to this release; so the fallback `log_loss` (MET-1, MET-11).
@@ -58,6 +58,12 @@ CC (2026-11-30, Andrej): `No` / `Duplicate` of `pump_it_up_tanzania_water_points
 
 **Assessment (AI, 2026-11-30):** retired as `Duplicate` on the curator's mark: `suggestion` `No`, marker `Duplicate`, `v2_path` cleared, the dataset folder removed from the working copy. The evidence is the pair test of the review (5 folds x 2 seeds, untuned LightGBM, 34,017 matched points with one label). Pump it Up's record names this one as the duplicate; whether a larger Pump it Up can be built from both releases is answered in Pump it Up's review (issue 1).
 
+**Assessment (AI, 2026-12-12):** the question the 2026-11-30 line leaves to Pump it Up's review (whether a larger Pump it Up can be built from both releases) is answered there in issue 7 (B): Pump it Up's 8,778 added test points take their labels from this register. The second review round left the retirement standing: on Pump it Up's campaign folds (5 distinct training sides) Pump it Up's inputs win 5 of 5 by 0.082-0.176 log loss, and this register's inputs score worse than the class prior on all 5.
+
+**Assessment (AI, 2026-12-12):** `pump_it_up_tanzania_water_points` keeps the points this record dropped as under construction (at least 879 of its 68,012 points match one here; its review issue 11 A, Andrej, 2026-12-12): that dataset follows the competition's cohort, its source task, which kept them with their labels (LEAK-22); this release had no source task, so its panel dropped the 4,762 points.
+
+CC (2026-12-12, Andrej): the retirement as `Duplicate` of `pump_it_up_tanzania_water_points` is correct; confirmed after the second review.
+
 ## Review
 
 **Outcome:** not added; retired on 2026-11-30 as `No` (`Duplicate` of `pump_it_up_tanzania_water_points`, issue 1
@@ -71,11 +77,11 @@ Validity: what the mapping visit read is out (hardware problem, water quantity a
 under construction are out, and the use case as written overstates the fit (both sides agree); value: random folds
 give skill 0.273 over the class prior, nearly all from neighbours' status, and held-out districts only 0.023-0.026
 (tuned); quality: the point's name, often a householder's, is now a stable id, placeholders and an unknown source type
-are missing, notes corrected. Weighed: the Ministry's own first-party release with 22,652 more points (+) against a
+are missing, notes corrected. Weighed: the Ministry's own first-party release with 22,652 more rows than Pump it Up's labelled set (+; against the competition's labelled and test points together about 10,200 more located points, about 2,300 of them in districts the competition barely covers, Simiyu and Geita) against a
 copy of one register that carries none of the inputs that score the task (-).
 
 **Main points:** Decided: Pump it Up keeps the task and this record is its `Duplicate` (1); the use case and split
-are moot (2).
+are moot (2). Second round (2026-12-12, for Andrej): the retirement stands; no issue reopened.
 
 **Record judgment:** valid as data, not as its own task. A government register with a three-class status, real and
 tied to the portal's release by md5 at a pinned commit; the licence is the portal's general terms, a note for the
@@ -97,7 +103,7 @@ release checklist. Its rows are mostly the points Pump it Up was drawn from, wit
 
      | | This dataset | `pump_it_up_tanzania_water_points` |
      |---|---|---|
-     | Points | 81,991 (22,652 more) | 59,339 |
+     | Points | 81,991 (22,652 more than the labelled set; about 10,200 more against labelled and test points, about 2,300 in Simiyu and Geita) | 59,339 labelled |
      | Features after the agreed drops | 10: place, coordinates, name id, source type, population | 28 + name: also funder, installer, construction year, extraction, management, payment, permit, altitude |
      | Publication | the Ministry's register, July 2015 (first party) | the competition's cut, 2011-2013 readings |
      | Licence | the portal's terms allow reuse with attribution | DrivenData's rules give the data for competition use only |
@@ -131,7 +137,7 @@ release checklist. Its rows are mostly the points Pump it Up was drawn from, wit
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
      | A | Keep Pump it Up, this record `Duplicate` | this record gets `No` with `Duplicate`, the folder is retired | the release with the inputs keeps the task; one copy of the register | loses the extra points and the first-party release |
-     | B | Keep this release, Pump it Up `Duplicate` | Pump it Up's record gets `No` | the Ministry's own release; 22,652 more points | carries none of the inputs that score the task; near the prior on new districts |
+     | B | Keep this release, Pump it Up `Duplicate` | Pump it Up's record gets `No` | the Ministry's own release; 22,652 more rows than the labelled set (about 10,200 more against labelled and test points, about 2,300 in districts the competition barely covers) | carries none of the inputs that score the task; near the prior on new districts |
      | C | Keep both (implemented) | both folders built and shipped, decision open | none measured | one task counted twice |
 
    * **Recommendation:** A: the pair test favours Pump it Up's inputs on every fold of both splits, as both sides of
@@ -216,7 +222,7 @@ release checklist. Its rows are mostly the points Pump it Up was drawn from, wit
    **Resolved (2026-11-30, Andrej):** moot: issue 1 A retired this record as `Duplicate`, so no use case or split
    ships; `dataset.py` was not changed before the folder was removed.
 
-**Review panel:** don't ship as its own task; `Duplicate` of `pump_it_up_tanzania_water_points` (mediator). Claim
+**Review panel:** Second round (second-round mediator, 2026-12-12): the retirement stands and no issue reopened; re-tested on Pump it Up's campaign folds (5 distinct training sides), Pump it Up's inputs win on 5 of 5 by 0.082-0.176 log loss and the register's inputs score worse than the class prior on all 5. First round: don't ship as its own task; `Duplicate` of `pump_it_up_tanzania_water_points` (mediator). Claim
 audit: 35 claims, 28 hold, 4 slightly wrong (fixed), 3 untested (the archived licence and page quotes). Blind review:
 include only with changes; main concern that the random split measures spatial smoothing. Task gamer: best gain 0.021
 log loss from neighbour pooling, against a noise floor of 0.008. Debate: agreed on the drops of the visit readings,
@@ -440,7 +446,7 @@ How I tested: I re-read the raw dump (md5 checked), rebuilt the shipped frame fr
 | 28 | waterdash: no licence | Source | GitHub API | holds | `license: null`; the file came in commit 64c18a1e, 2015-12-11, "add ckan waterpoints" | - |
 | 29 | 42,976,132 bytes, md5 c7328e7b... | download | local file | holds | size and md5 match | repro |
 | 30 | metric: fallback log_loss, no source metric | Metric | dummy scored on every fold | holds (computable); "no source metric" not re-searched | prior-dummy log loss 0.871 on all 9 folds; each test fold has >= 1,851 needs-repair rows, so every class is present | MET-1, MET-2, MET-11 |
-| 31-33 | PiU 39,395 of 57,588 (68.4%); 97.2%; 27,545 more rows; 49,786 unmatched | record | builder's overlap run; arithmetic | holds | 86,945 - 59,400 = 27,545; 86,945 - 37,159 = 49,786 | PROV-4, PROV-6 |
+| 31-33 | PiU 39,395 of 57,588 (68.4%); 97.2%; 27,545 more rows; 49,786 unmatched | record | builder's overlap run; arithmetic | holds | 86,945 - 59,400 = 27,545; 86,945 - 37,159 = 49,786 (against the labelled set and the strict key only; against labelled and test points, about 10,200 more located points) | PROV-4, PROV-6 |
 | 34 | collection facts, period 2011-2015 | record | overlap years | holds | the matched PiU rows are dated 2011-2013; 2015 is the extract | - |
 
 Claims 1-3, 6 and 8 (question, use case, row, split, fit) are framing, not testable facts; they agree with the data and the code.
@@ -1166,7 +1172,8 @@ reads the use case the other way.
 **4. This release should be the canonical copy of the register, on the merits (P5; PROV-6 Must, PROV-8 Must)**
 
 * **Evidence.** It is the Ministry's own release (PROV-8), with 81,991 curated points against Pump it Up's 59,364;
-  49,786 of its raw rows match no Pump it Up row. The two precedents on releases of one source kept the larger,
+  49,786 of its raw rows match no Pump it Up row [second round: against the labelled set only; against labelled and test
+  points about 10,200 more, about 2,300 in Simiyu and Geita]. The two precedents on releases of one source kept the larger,
   later, first-party release (tanzania_tourism over ai4d_lab_tanzania; nci_aids_antiviral_screen over hiva).
 * **Concessions.** The licence is no argument (EV-4 Must): issue 3 must not rest on it. Pump it Up adds eight register
   columns and a date per row, and the sibling's panel leaned the other way. No precedent has weighed rows against
@@ -1390,7 +1397,8 @@ shuffled labels, the result is `No Signal`, as my brief already said. Then there
 * **Agreed.** One record carries `Duplicate`. No PROV-7 task is stated, and the licence decides nothing (EV-4).
 * **Disputed.** "The sibling is the one that tests the decision" holds only under the area split (point 3). Under
   random or fill-in folds, both releases learn from place. This one then has 22,600 more curated points, and 49,786 of
-  its raw rows match no Pump it Up row. It is also the Ministry's first-party release (PROV-8), which the tourism and
+  its raw rows match no Pump it Up row [second round: against the labelled set only; against labelled and test points
+  about 10,200 more, about 2,300 in Simiyu and Geita]. It is also the Ministry's first-party release (PROV-8), which the tourism and
   hiva/nci precedents favoured. That the sibling's panel agreed on Pump it Up as canonical is a panel outcome, not a
   curator decision.
 * **What settles it.** Settle the split first. Then run the precedent checker's option d: each release's inputs on the
@@ -1492,6 +1500,233 @@ Quality: advocate's point 7 agreed in full (CLEAN-4, CLEAN-10, CLEAN-12, notes, 
 Procedure: EV-4: licence a note; issue 1 withdrawn (agreed).
 For the curator: one split for the register (the cross item); option d settles PROV-6.
 ```
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+**Mediator: tanzania_rural_water_points_2015 (retired), second round, 2026-12-12**
+
+**Recommendation: the retirement stands (`No`, `Duplicate` of `pump_it_up_tanzania_water_points`).** No issue for the
+curator. One stale claim to correct, and one finding to pass on to Pump it Up's record.
+
+Inputs read: the panel's decisions, claims and context, the devil's advocate's report and its per-fold results, the
+record, and Pump it Up's record and definition, for the cross-check. There is no advocate or critic for a retired
+record. I ran no new compute: the facts below were re-read from the devil's advocate's per-fold results. No fact is
+disputed between sources.
+
+**Facts first: the campaign-fold re-run, recounted**
+
+The devil's advocate reports "9 of 9 folds". Pump it Up's 9 declared folds (3 repeats x 3 folds) hold only **5 distinct
+training sides**. "2011 Feb-May" is the test set in all three repeats. "2011 Jun-Dec" and "2012+2013" each appear
+twice. Counted once per distinct split (the rule that folds sharing a training side are one split):
+
+| Test campaign(s) | n test | prior | register's 10 inputs | Pump it Up's inputs | both | PiU - register |
+|---|---|---|---|---|---|---|
+| 2011 Feb-May | 9,667 | 0.871 | 0.950 | 0.868 | 0.866 | -0.082 |
+| 2012 | 3,634 | 0.856 | 0.899 | 0.788 | 0.783 | -0.111 |
+| 2011 Jun-Dec + 2013 | 20,696 | 0.909 | 1.161 | 0.985 | 1.027 | -0.176 |
+| 2011 Jun-Dec | 6,352 | 0.914 | 1.057 | 0.912 | 0.915 | -0.146 |
+| 2012 + 2013 | 17,978 | 0.894 | 1.054 | 0.972 | 0.982 | -0.082 |
+
+(log loss, 33,997 same-label pairs, LightGBM 500 trees `regularised(n)`, one seed.) Pump it Up's inputs win on **5 of 5
+distinct splits**, by 0.08 to 0.18. The register's inputs score worse than the class prior on all 5. The conclusion
+holds. The "SE 0.012 over 9 folds" counts repeated folds more than once, so it understates the uncertainty. With 5 of 5
+and the smallest gap 0.082, the SE changes nothing. (On 2 of the 5 splits Pump it Up's untuned model is also above the
+prior. Its own record already notes that the untuned model overfits. This affects only the size of the scores, not
+which release wins.)
+
+Register-only points as extra training rows for Pump it Up, per distinct split: +0.0011, +0.0073, -0.0003, -0.0005,
++0.0204 (positive = worse). The mean is +0.0056, worse on 3 of 5. The DA's "better on 3 of 9" per fold becomes
+"better on 2 of 5 distinct splits, both by under 0.001". Either way the register adds nothing as training rows. The
+looser match (3,875 more labelled test points, -0.0015, one seed) is within noise. It is optional for Pump it Up and
+says nothing about this record.
+
+**Rulings on the decisions**
+
+| # | Decision | Ruling | What was tried |
+|---|---|---|---|
+| 1 | Issue 1 A: Pump it Up keeps the task, this record `Duplicate` (PROV-6, PROV-7; EV-4) | **stands** | Pair test re-run on Pump it Up's shipped campaign folds: register 1.015 against Pump it Up 0.905 (fold-weighted), Pump it Up better on 5 of 5 distinct splits; the register's columns add nothing (+0.006 worse); its unmatched points do not help Pump it Up's training (+0.0056). Same verdict as the first round under random (0.703 / 0.585) and district (0.953 / 0.796) folds. No distinct task (PROV-7): same target, actor and register, with fewer inputs. The licence (the register's terms are better than DrivenData's) is no evidence (EV-4). The rule changes since 11-27 (the better-data retirements, SPLIT-28) point the same way or do not bear on it. |
+| 2 | Issue 2: use case and split if the record stays, moot | **stands** (moot) | Issue 1 stands. The DA's note that the campaign could be recovered per district (purity 1.0 median) would matter only if the record were revived. |
+| - | Unargued choices (under-construction drop, visit columns dropped, name id, random split, fallback `log_loss`, licence a note) | stand / moot | None bears on whether the record should be retired. |
+
+Reflection: nothing went wrong in the decision. The only change since it was taken is that Pump it Up's split moved to
+campaign folds, and the re-run under those folds gives the same answer. The register is now used where it adds value,
+as the label source of Pump it Up's 8,778 added points (Pump it Up issue 7 B).
+
+**The "22,652 more points" claim**
+
+**Ruling: overstated as a measure of new coverage. This is a text fix, not an issue.** 81,991 - 59,339 = 22,652 is
+correct arithmetic, but it compares the register with the competition's *labelled* set only, using a strict
+name-and-cell key. Measured by the DA:
+
+| Count | Recorded | Second round |
+|---|---|---|
+| Register points (not under construction, located) | 81,991 curated | 82,175 |
+| Competition points to compare against | 59,339 labelled | 71,981 located, labelled + test |
+| Excess of the register | 22,652 (27,545 raw; 49,786 raw rows unmatched) | about 10,200 |
+| Register points with no same-name competition point within 0.05 degrees | - | 15,354 |
+| ...of which in districts where the register holds more than 1.5x the competition's points (mostly Simiyu and Geita: Bariadi 867, Itilima 696, Geita 492, Busega 379, Nyang'wale 207) | - | 2,343 |
+
+The rest of the 15,354 sit in districts the competition covers about as densely (Iringa Rural, Makete, Ludewa, Njombe
+Urban, Mufindi). They lie a median of about 550 m from a competition point, which suggests the same mapping under other
+names, though no point was matched to prove it. So "about 2,300 truly new" is a reasonable estimate of new coverage.
+"About 10,000" is the ceiling. The correction weakens option B further and changes no decision.
+
+**Finding to pass on (Pump it Up's record, not this one)**
+
+877 of Pump it Up's 68,117 shipped points match, one to one by name and 0.01-degree cell, a register point recorded as
+`HARDWARE_PROBLEM = UNDER CONSTRUCTION`. 92.5% of them are labelled non functional, against 37.9% of the other matched
+points. They fall in all four campaigns. This record dropped that cohort (4,762 points; LEAK-36, LEAK-22). Pump it
+Up's record notes only the 176 among the added test points ("kept as matched"). The roughly 700 in the competition's
+labelled set were never counted. 877 is a lower bound, because about a third of Pump it Up's points have no strict
+match. This is a potential-leak or cohort question for Pump it Up's second round, with options a (drop the matched
+rows), b (keep, with a `Potential leak, kept on purpose:` note) or c (a flag column, missing where unmatched). It is
+not an issue on this record.
+
+**Issues for the writer**
+
+None.
+
+**Text fixes (this record)**
+
+1. Outcome, issue 1 features table, option B row, and the review-panel lines quoting "22,652 more points" / "22,600
+   more curated points": replace with "22,652 more rows than Pump it Up's labelled set; against the competition's
+   labelled and test points together, about 10,000 more located points, about 2,300 of them in districts the
+   competition barely covers (Simiyu, Geita)". Alternatively, add one CC or Assessment line with these numbers and
+   leave the earlier text as it was.
+2. Siblings bullet and claims row 31-33: "27,545 more rows (49,786 of its rows match no Pump it Up row)" should say
+   that the comparison is with the labelled set and the strict key. The same correction applies.
+3. Assessment (AI, 2026-11-30) "whether a larger Pump it Up can be built from both releases is answered in Pump it
+   Up's review": now answered. Pump it Up issue 7 B labels 8,778 competition test points from this register. A short
+   pointer would do.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+**Devil's advocate: tanzania_rural_water_points_2015 (retired), second round, 2026-12-12**
+
+**Verdict.** The retirement as `Duplicate` of `pump_it_up_tanzania_water_points` (issue 1 A) **stands**, and it is
+firmer than when it was decided. Issue 2 (moot) **stands**. Re-run under Pump it Up's shipped campaign folds, the pair
+test gives the same answer as under random and district folds. The register's extra points do not improve Pump it Up
+when added as training rows. The register's only remaining value is as a label source for Pump it Up, which is already
+how Pump it Up uses it. Two things nobody raised, both about Pump it Up and not grounds to revive this record:
+(1) 877 shipped Pump it Up points are under construction in the register, the cohort this record dropped;
+(2) the record overstates how many points the register adds.
+
+The runs cover coverage, the pair test on campaign folds, the augmentation test, test-point counts, what the
+register-only points are, a looser match, looser-matched test points added to Pump it Up, and under-construction points
+in Pump it Up. The model is the one Pump it Up's own split evidence uses: LightGBM with 500 trees and `regularised(n)`.
+Pump it Up's 9 declared campaign folds come from `ds.make_splits()` on its definition.
+
+**Part 1: what everybody overlooked**
+
+**1. 877 shipped Pump it Up points are "under construction" in the register: this record dropped that cohort, Pump it Up keeps it (LEAK-36, cross-record consistency)**
+
+* **Evidence:** 43,295 of Pump it Up's 68,117 shipped points match a register point one to one by name and
+  0.01-degree cell. Of these, 877 are `HARDWARE_PROBLEM = UNDER CONSTRUCTION` in the register: 92.5% are labelled non
+  functional in Pump it Up, against 37.9% for the other matched points. Their median `construction_year` is 2011, the
+  mapping year, and 35.9% have no year. They fall in all four campaigns (2013: 420, 2011 Feb-May: 213, 2012: 134,
+  2011 Jun-Dec: 110). 877 is a lower bound, because a third of Pump it Up's points have no strict match.
+* **What was said before:** this record dropped its 4,762 under-construction points as outside the task's cohort
+  (LEAK-36, LEAK-22: "not yet in service"). Pump it Up's issue 7 noted only the 176 under-construction points among
+  the *added* test points ("stay as matched"). The about 700 in the competition's own labelled set were never counted.
+  Pump it Up has no column that records the construction state.
+* **Effect:** a point that is not yet in service is "non functional" for a reason that is not a failure. A planner
+  holds the "under construction" state, so either the cohort excludes these points or a feature should show the state.
+  The effect is small (1.3% of rows) but it is a definition inconsistency between two records of one register.
+* **Options (Pump it Up's review, not this record's):**
+  a. Drop the register-matched under-construction points from Pump it Up (877 rows). Pro: the same cohort as the
+     retired record decided. Con: about two-thirds of the rows have no match, so some such points remain.
+  b. Keep them, with a `Potential leak, kept on purpose:` note giving these numbers. Pro: no change to the rows. Con:
+     the two records of one register stay inconsistent.
+  c. Add a flag `under_construction_in_register`. Con: it is known only for matched rows, so it is missing in a
+     pattern.
+  **Recommendation:** a, with the count in a curation bullet. It is a small, mechanical consistency fix. Raise it as
+  an issue in Pump it Up's second round (the feedback rule: every potential leak gets its own curator issue).
+* **Reflection:** a question nobody asked. The cohort decision was taken on the register's side, and the sibling
+  record was never checked for the same rows, even after the register became one of its sources (issue 7).
+
+**2. The record overstates the register's extra points (claim accuracy; it strengthens the retirement)**
+
+* **The record says:** "22,652 more points" (81,991 against 59,339) and "49,786 of its rows match no Pump it Up row".
+  Pump it Up's issue 7 said "the register's other 40,969 points lack the build and operation columns". Those counts
+  compare the register with the competition's *labelled* set only, use a strict key (the same rounded 0.01-degree
+  cell), and leave out the competition's 14,850 test points.
+* **Measured:** of the 82,175 register points that are not under construction, 39,540 match a labelled competition
+  point and 8,782 a test point by the strict key. Of the remaining 33,853, 18,499 have a competition point of the same
+  name within 0.05 degrees, so they fell on the other side of a cell boundary. 15,354 are left. Of those, whole
+  districts match no name at all, although the competition holds about as many points there: Iringa Rural (998 in the
+  register against 914 competition points), Makete (940/757), Ludewa (783/687), Njombe Urban (744/585) and Mufindi
+  (705/627). These register-only points lie a median of 0.005 degrees (about 550 m) from a competition point, so most
+  are the same mapping under other names. Genuinely new coverage is about 2,300 points, in districts where the
+  register has more than 1.5 times the competition's points. These are mostly the new regions Simiyu and Geita
+  (Bariadi 873 against 2, Busega 379 against 0, Geita 493 against 2, Nyang'wale 207 against 0). In all, the register
+  has 82,175 located points and the competition 71,981, about 10,000 more.
+* **Effect:** the "+22,652 points" weighed for option B was mostly the competition's own test points and renamed
+  points. The real gain in new points is about 2,000 to 10,000, with no build columns and no date. The decision does
+  not change.
+* **Recommendation:** correct the count in the record's `## Review` Outcome and in the CC line, or add one CC line
+  with these numbers. No change to the verdict.
+* **Reflection:** evidence missing (the match was strict and ran against the labelled set only). Nothing misled.
+
+**Looked, and found sound**
+
+* **A later status in the register:** none. The labels agree on 99.84% of one-to-one pairs (34,052 pairs), and 99.93%
+  under a looser rule. So the register repeats the 2011-2013 readings. It holds no re-visit, and no row has a date.
+* **A different target:** `STATUS` adds a non-functional duration (<3 months 1,129, <6 months 1,522, >3 months 499,
+  >6 months 8,903), but 22,360 non-functional rows have no duration. `HARDWARE_PROBLEM` (the cause) is read at the
+  same visit. Neither gives a usable distinct task (PROV-7).
+* **Rows the register could still give Pump it Up:** a looser match labels 3,887 more competition test points. The
+  rule is: same name, a register point within 0.01 degrees, the name unique in its 0.05-degree cell of the test file,
+  and the register's statuses agree. On 13,600 labelled points that the strict key misses, this rule agrees with the
+  competition label 99.93%. Added to Pump it Up (3,875 rows after its `_clean`), they change log loss by -0.0015
+  (fold-weighted over the 9 folds; one seed; better on 3 of 5 distinct test sets) and accuracy by -0.0005. That is no
+  measurable gain: optional for Pump it Up, and no reason for this record.
+* **Population served:** on the same points, the register's population and Pump it Up's correlate at only 0.095. These
+  are two different readings of the field. This matters only if the record were revived.
+* **The time basis if the record were revived:** "Time: Lost" is partly wrong. Each district's campaign can be read
+  from the matched points (median purity 1.0; 89.7% of districts at 0.9 or more), so the register could be split by
+  campaign. This is moot under issue 1 A.
+
+**Part 2: the decisions on trial**
+
+| Decision | Who, when | Case against | My test | Recorded | Mine | Verdict | Rule |
+|---|---|---|---|---|---|---|---|
+| Issue 1 A: Pump it Up keeps the task, this record `Duplicate` | Andrej, 2026-11-30 | B: the Ministry's first-party release with more points and an open licence; or C: the split changed since, so re-test | Pair test on 33,997 same-label pairs under the 9 shipped campaign folds; register-only points added to Pump it Up's training | random: register 0.703 / Pump it Up 0.585; districts: 0.953 / 0.796 | campaigns: register 1.015 (acc 0.537), Pump it Up 0.905 (0.643), both 0.911 (0.650), prior 0.888; Pump it Up minus register -0.110 (SE 0.012, 9 of 9 folds); adding the register's columns +0.006 (SE 0.005, worse); register-only rows as extra training: +0.0056 log loss (SE 0.0029, better on 3 of 9), accuracy +0.007 | **stands** | PROV-6 (Must: "added or dropped rows or columns" is named as no distinct task), PROV-7, EV-4 |
+| Issue 2: use case and split, moot | Andrej, 2026-11-30 | if the record stays, its random split contradicts the sibling's campaign split | none needed: issue 1 stands | moot | moot; if revived, a campaign split by district is possible | **stands** | SPLIT-4 |
+| Rows: 4,762 under-construction points dropped | first panel, agreed | none against, for this record | under-construction matches on the sibling | 95.9% not functional | 92.5% not functional in Pump it Up | stands here; **inconsistent with Pump it Up** (finding 1) | LEAK-36, LEAK-22 |
+| Visit columns dropped (hardware problem, quantity, quality, outlet), `STATUS` dropped | first panel, agreed | none | not re-tested (moot); Pump it Up ports the same drops | | | stands | LEAK-10, LEAK-38 |
+| Name as a stable id, placeholders and unknown source type missing | first panel (CLEAN-4/10/12) | Pump it Up keeps names as published (its issue 2 A), an inconsistency | moot under retirement | | | stands (moot) | CLEAN-4 |
+| Random 3 x 3 split, `L-FORCED.random` | builder | chosen by its result; the sibling is grouped | moot | | | moot | SPLIT-4 |
+| Fallback `log_loss` | builder | none | | | | stands; the sibling also uses log loss | MET-1, MET-11 |
+| Licence a note | panel | the register's licence is better than DrivenData's | EV-4 rules this out as evidence | | | stands | EV-4 |
+| Evidence weighed: "22,652 more points" | panel, Outcome | the count overstates the gain | coverage and register-only point counts | 22,652 / 49,786 | about 2,300 new districts' points, about 10,000 in all | **weakened** (the claim, not the decision) | finding 2 |
+
+**Issue 1, in detail**
+
+* **The case for B, at its best:** the Ministry's own register, the release Pump it Up was drawn from, with about
+  10,000 more located points, the newer regions Geita and Simiyu, and reuse terms that allow redistribution. A
+  benchmark that ships DrivenData's competition-only files when the government released the register openly picks
+  the weaker provenance.
+* **Why it fails:** the licence is no evidence (EV-4). The extra points carry no input the task needs. Under the
+  shipped campaign folds, the register's ten columns score *worse than the class prior* (1.015 against 0.888), while
+  Pump it Up's inputs beat them on every fold. As extra training rows they make Pump it Up's log loss slightly worse
+  (+0.0056). PROV-6 names "added ... rows" as no distinct task.
+* **The case for C (keep both):** "Predict status from place and source only" would be another task. It fails PROV-7,
+  because it is the same target and actor with fewer inputs, and it scores below the prior on unseen campaigns.
+* **Since the decision:** Pump it Up now carries the register as a `part` source, supplying 8,778 labels. The register
+  is used where it adds value. This is the outcome Andrej's note asked for ("would it actually be possible to
+  construct a larger one based on all information we have?").
+* **Recommendation:** keep A. Correct the "22,652 more points" claim (finding 2).
+
+**Reflection**
+
+Nothing on this record went wrong in its decisions. The two findings come from one cause: after the register became
+a source of Pump it Up (issue 7, 2026-12-01), nobody re-read the retired record's own decisions (the cohort, the
+counts) against the sibling. The question raised for this round, that the pair test was never re-run under campaign
+folds, is answered: re-run, it holds.
 
 </details>
 

@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: els2002_bachelors_attainment
 container_format: 2
-checksum: v2:dcaef7e8e8ea9aef6eb3b3a4b168acf884cfae914abcd74207d4629ad2f30306
+checksum: v2:3401a1e245acd84e3c3cd9d9a0a6fdce86217fae6713f2631306ce3a09db0cde
 build: null
 build_stale: false
 raw_files:
@@ -65,8 +65,7 @@ bundle_checks:
   ok: true
   errors: []
   warnings: []
-  infos:
-  - groups_not_clustered
+  infos: []
   accepted: {}
 decisions: []
 ---
@@ -77,7 +76,7 @@ decisions: []
 
 Binary classification of `bachelors_within_72_months`, scored with `roc_auc` on grouped splits by `high_school`. 6,357 rows and 40 features. Source: GOV Website (2015).
 
-Not built yet. The current definition gives checksum `v2:dcaef7e8e8ea9aef6eb3b3a4b168acf884cfae914abcd74207d4629ad2f30306`.
+Not built yet. The current definition gives checksum `v2:3401a1e245acd84e3c3cd9d9a0a6fdce86217fae6713f2631306ce3a09db0cde`.
 
 ## In brief
 
@@ -95,7 +94,7 @@ Not built yet. The current definition gives checksum `v2:dcaef7e8e8ea9aef6eb3b3a
 
 **Our changes to the source.** We keep 40 of the public file's 4,012 columns, the application-type record at college entry, and drop every later wave; we turn the attainment at the 2012 interview into a degree within 72 months of entry, so entrants of 2006 and later (not followed that long), those without an entry year and imputed outcomes are dropped.
 
-> **Use case fit: approximate (a stand-in with a known gap).** A college knows grades, test scores and family facts at admission, but its own students and its SAT or ACT scores (suppressed here; the study's own tests stand in), and it holds financial aid (Pell) and full-time status at entry, which the file lacks; the national sample mixes colleges, and the cohort entered in 2004, so the next class is untested.
+> **Use case fit: approximate (a stand-in with a known gap).** A college knows grades, test scores and family facts at admission; here SAT or ACT scores, Pell amounts and selectivity are suppressed, and full-time status and first-year aid are not used. Plans and activity items stand in for an application. The label counts a bachelor's from any college (26% of the Yes came after leaving the first), unlike a college's 150% rate. The next class is untested (2004 cohort).
 
 ## Files in this folder
 
@@ -161,7 +160,7 @@ Only curators run `build`, when the dataset ships.
 | name | `roc_auc` (standard; takes proba; higher is better) |
 | origin | fallback: the default for the problem type: the source defines no metric the task would use in practice |
 | definition | area under the ROC curve |
-| reason | Gándara et al. (AERA Open 2024, Analysis Methods) report accuracy and fairness gaps (statistical parity, equal opportunity, predictive equality, equalized odds) and fix no threshold or cost for a decision (MET-6); NCES defines no task, so the fallback ROC AUC. |
+| reason | Gándara et al. (AERA Open 2024, Analysis Methods) report accuracy, support-weighted F1 and fairness gaps (statistical parity, equal opportunity, predictive equality, equalized odds) and fix no threshold or cost for a decision (MET-6); NCES defines no task, so the fallback ROC AUC. |
 
 <details>
 <summary>Feature types: 18 categorical, 19 ordinal, 0 string, 0 datetime</summary>
@@ -195,11 +194,11 @@ The first 5 of 6,357 rows of the final frame (random rows: the frame is shuffled
 
 | bachelors_within_72_months | siblings_at_home | generational_status | family_income_2001 | expected_education_grade10 | math_score_grade10 | reading_score_grade10 | athletics_level_grade10 | school_activities_grade10 | work_hours_grade10 | hs_grade10_enrollment | hs_total_enrollment |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| No | 1 sibling | SM and mother both born in US | $35,001-$50,000 | Obtain Master's degree or equivalent | 55.97 | 53.62 | Varsity participation | 1 school-sponsored activity | Did not work during 01-02 school year | 200-299 students | 800-999 students |
-| Yes | 1 sibling | SM and mother both born in US | $50,001-$75,000 | Obtain Master's degree or equivalent | 55.68 | 53.25 | Junior varsity participation | 0 school-sponsored activities | Did not work during 01-02 school year | 200-299 students | 800-999 students |
-| Yes | 2 siblings | SM and mother both born in US | $50,001-$75,000 | Graduate from college | 49.04 | 50.17 | Varsity participation | 0 school-sponsored activities | Did not work during 01-02 school year | 200-299 students | 800-999 students |
-| Yes | 1 sibling | SM and mother both born in US | $75,001-$100,000 | Obtain Master's degree or equivalent | 47.21 | 57.44 | Varsity participation | 0 school-sponsored activities | 1-5 hours a week | 1-99 students | 600-799 students |
-| Yes | 2 siblings | SM born in Puerto Rico or non-US country | $50,001-$75,000 | Graduate from college | 59.52 | 57.32 | Did not participate | 1 school-sponsored activity | Did not work during 01-02 school year | 700 or more students | 2,500 or more students |
+| No | 0 siblings | SM and mother both born in US | $75,001-$100,000 | Graduate from college | 45.45 | 41.54 | Did not participate | 1 school-sponsored activity | 6-10 hours a week | 400-549 students | 2,000-2,499 students |
+| Yes | 2 siblings | SM and mother both born in US | $100,001-$200,000 | Obtain Master's degree or equivalent | 50.37 | 46.1 | Junior varsity participation | 0 school-sponsored activities | Did not work during 01-02 school year | 550-699 students | 2,000-2,499 students |
+| Yes | nan | SM born in US; mother born in PR/non-US | $35,001-$50,000 | Obtain PhD, MD, or other advanced degree | 64.36 | 55.47 | Varsity participation | 2 school-sponsored activities | 1-5 hours a week | 400-549 students | 1,200-1,599 students |
+| Yes | 2 siblings | SM and mother both born in US | $25,001-$35,000 | Obtain PhD, MD, or other advanced degree | 63.47 | 55.1 | Did not participate | 7 school-sponsored activities | Did not work during 01-02 school year | 300-399 students | 1,000-1,199 students |
+| Yes | nan | nan | $75,001-$100,000 | nan | 45.39 | 51.35 | nan | nan | nan | 700 or more students | 2,500 or more students |
 
 ## Curation notes
 
@@ -214,8 +213,9 @@ label below.
   immediate or delayed entry). The second follow-up (2006, mostly during college) and every third follow-up
   variable but these entry facts are dropped. Whether the college is out of state is read from the second
   follow-up's `F2PS1OUT`, which compares it with the 2004 (or 2002) address; the third follow-up's
-  `F3PS1OUT` uses the 2012 address. The two agree on all 5,978 kept rows where both exist; `F2PS1OUT` leaves
-  362 missing instead of 33.
+  `F3PS1OUT` uses the 2012 address. Gaps of `F2PS1OUT` (mostly 2006 nonresponse or no college recorded in
+  2006, a post-entry fact) are filled from `F3PS1OUT`, which the codebook defines on the 2012 address but
+  which agrees on all 5,978 kept rows where both exist; 346 filled, 16 missing (review issue 4, B).
 - Rows: third follow-up respondents whose first postsecondary institution was a four-year institution
   (`F3PS1LVL` = 1; 6,820), the population of a four-year college's student-success model (Gándara et al.
   2024 keep "students who attended four-year postsecondary institutions"). Students who reached a four-year
@@ -233,7 +233,14 @@ label below.
   window (150% of the normal four years), which a college reports for its entering class: `F3PS2BA`
   ("Number of months between PS entry and BA completion") from 0 to 72, shipped as "No"/"Yes" (CLEAN-25).
   `F3PS2BA` is -3 for every student without a bachelor's (`F3ATTAINMENT` 1 to 5), every student with one
-  has a value (33 to 100 months), and none is imputed. The source's label, a bachelor's or higher by the
+  has a value (33 to 100 months). The codebook says `F3PS2BA` is imputed when missing, and its flag `F3PS2BAIM`
+  is suppressed (-5) on the public file, so imputed months cannot be identified or removed (the 47 rows with
+  an imputed attainment stay dropped). The public file coarsens `F3PS2BA` (each value held by at least 27
+  students; the ends coded at 33 and 100): month 73 is pooled into 72 (25 rows) or 74 (30 rows), so the
+  72-month cut is exact to about a month (about 25 to 30 rows). The label counts a bachelor's from any
+  college: 1,021 of the 3,899 Yes (26%) earned it after leaving the first college, while a college's own
+  150% rate counts only its completers (a same-college label: 45.3% Yes, LightGBM ROC AUC 0.683 against
+  0.756; domain practitioner of the review). The source's label, a bachelor's or higher by the
   2012 interview (`F3ATTAINMENT` 6 or higher, as Gándara et al. label it), gave a 2003 entrant about nine
   years and a 2005 entrant about seven; 353 of its 4,252 degree holders on these rows (8.3%) finished after
   72 months and are No here. The share with the degree by entry year: 2003 41%, 2004 63%, 2005 26%
@@ -243,14 +250,18 @@ label below.
   transcript's GPA band and curriculum, the highest math course, the study's own 10th- and 12th-grade tests
   in place of the SAT and ACT scores (suppressed on the public file), plans, school activities, athletics
   and work hours, the high school's control, urbanicity, region, free-lunch share and enrollment, and the
-  entry facts. The study's attitude scales, time-use and parent, teacher and school questionnaires are left
-  out: a college does not hold them. The 2002 individualized-education-plan flag (`BYIEPFLG`) is left out
-  too: a college does not hold it. Narrower than the sibling `hsls09_postsecondary_enrollment` on purpose:
-  the rows are chosen by events at college entry, so the actor is the college and its record at entry sets
-  the columns (review issue 2).
+  entry facts. The expectation, plans, activities, athletics, work-hours, siblings and generational-status
+  items (8 columns) are survey stand-ins for what an application or entering-student survey holds, not a
+  record a college holds; dropping the 8 costs 0.002 ROC AUC. The study's attitude scales, time-use and
+  parent, teacher and school questionnaires are left out: a college does not hold them. The 2002
+  individualized-education-plan flag (`BYIEPFLG`) is left out too: a college does not hold it. Narrower than
+  the sibling `hsls09_postsecondary_enrollment` on purpose: the rows are chosen by events at college entry,
+  so the actor is the college and its record at entry sets the columns (review issue 2).
 - Features suppressed on the public file are not available: the transcript GPA as a number (`F1RGP`), SAT,
-  ACT and PSAT scores, AP counts, credits, the college's selectivity (`F3PS1SLC`); the restricted-use file
-  holds them.
+  ACT and PSAT scores, AP counts, credits, the Pell amounts (`F3PELL0405`), the college's selectivity
+  (`F2PS1SLC`, `F3PS1SLC`); the restricted-use file holds them. Full-time status (`F2PS1FTP`) and first-year
+  aid (`F2PS1AID`, `F2PS1GRT`, `F2PS1LN`) are on the public file but come from the 2006 interview and are
+  not used.
 - Dropped as a leak: `F3HS2PS1` (months from high school to college). Where the first college precedes the
   high-school credential, NCES sets it to 0 when the student "ultimately earned a postsecondary credential
   from their first-attended postsecondary school" or still attended it (codebook), so 0 partly encodes the
@@ -266,13 +277,13 @@ label below.
   bands, generation since immigration; CLEAN-14); 0/1 flags stay 0/1 categories; the birth month is an
   ordered category, since the codebook pools 1980-1982 and 1988-1989 births at the ends; a birth year
   without its month (5 students) is missing. `hs_attendance_pattern` (`F1CTLPTN`) uses a 2006 recode of the
-  spring-2004 status for 128 students.
+  spring-2004 status for 5 of the kept students.
 - Race and ethnicity ship as a feature, as in Gándara et al., whose question is the bias of such models
   across racial groups; the use case is a live advising model after admission, not an admissions decision.
   It stays by the curator's decision (review issue 3, A, 2026-12-01), as in the NCES sibling
   `hsls09_postsecondary_enrollment`: no law bars it for advising after entry, and the model decides who gets
-  advising and student-success help. LightGBM scores 0.758 ROC AUC with and without it (3 folds x 3 seeds,
-  measured before the 72-month label).
+  advising and student-success help. On the 72-month label LightGBM scores ROC AUC 0.7576 with it and
+  0.7588 without (3 folds x 3 seeds; claim auditor of the review).
 - Not read: the BRR replicate-weight file (variance estimation only), the school file `els_02_12_byf1sch`
   (its public 2002 and 2004 school measures that a college could know are already on the student file as
   the high-school columns), and the institution files `f2inst` and `f3inst` (one row per college attended
@@ -285,10 +296,13 @@ label below.
   as the group of the split.
 - Note: the raw file is ordered by student id, that is by sampling stratum and school, and the degree share
   drifts along it (time probe); it is the sample design's order, not time, and the base class shuffles.
+- Note: against the field, the grouped LightGBM accuracy is 0.719 (majority class 0.613), below Gándara et
+  al. 2024's 77% accuracy and 75% support-weighted F1, which are on another label (a bachelor's by 2012)
+  and sample (n = 15,244); the score is not above the field.
 - Anomaly: the cohort is the study's 2004 senior cohort plus 2002 sophomores who left school early; 283
   students did not answer the 2002 questionnaire (most of them freshened into the sample in 2004), and 51
   lack the 2002 tests.
-- Time basis: ForcedGroupedFromTemporal: one national cohort, 10th graders of 2002 who entered a four-year college in 2003 to 2005 (94% in 2004) and were followed to 2012. The use case scores a college's next entering class, but the entry years are not successive classes of one population (the later ones are delayed entrants), and 2003 and 2005 hold under 400 students, too few for three windows; no later cohort shares the questionnaire (HSLS:09 asks other questions). Whole high schools are held out, as in the NCES sibling `hsls09_postsecondary_enrollment`, whose students are grouped by school too: the students of one school share its programmes and peers, and an entering class brings students of high schools the college has not admitted from. Not tested: a later entering class.
+- Time basis: ForcedGroupedFromTemporal: one national cohort, 10th graders of 2002 who entered a four-year college in 2003 to 2005 (94% in 2004) and were followed to 2012. The use case scores a college's next entering class, but the entry years are not successive classes of one population (the later ones are delayed entrants), and 2003 and 2005 hold under 400 students, too few for three windows; no later cohort shares the questionnaire (HSLS:09 asks other questions). Whole high schools are held out, as in the NCES sibling `hsls09_postsecondary_enrollment`, whose students are grouped by school too: the students of one school share its programmes and peers, and an entering class brings students of high schools the college has not admitted from. The base-year high school is ELS's sampling cluster, a unit the next entering class partly meets new. Grouping does not change the score (`dataset check` info `groups_not_clustered`: the school's mean label scores ROC AUC 0.589, grouped and random alike); the grouping comes from the use case and the sibling, not from the score. A forward reading on 2005, the only forward period (292 rows): LightGBM trained on 2003-04, size-matched to 195 rows, scores 0.713 ± 0.052 against 0.739 ± 0.038 within 2005, inconclusive. Not tested: a later entering class.
 
 ## Splits
 
@@ -319,7 +333,8 @@ A score counts only from a model fitted on each split's training rows: every row
 ## Group structure
 
 One group is a base-year high school (2002), the first four digits of the student id (codebook); it
-agrees with the 2004 school (`F1SCH_ID`) for 99.7% of the students. ELS:2002 sampled schools and then
+agrees with the 2004 school (`F1SCH_ID`) for 99.7% of the 5,727 students with a 2004 school (89.8% of
+the rows). ELS:2002 sampled schools and then
 students within them, so the students of one school share its programmes, peers and neighbourhood. 733
 schools, 1 to 40 students each in the task, a median of 7.
 The first college's id is suppressed in the public file, so the high school is the only school key. Each
@@ -341,15 +356,14 @@ student is one prediction.
 | test groups per fold | 237 to 252 |
 | groups of two or more rows with a single label | 9.3% |
 | nearest neighbour in the same group | 0.4% of the rows (chance: 0.2%) |
-| label variance explained by the group | 0.18 (shuffled groups: 0.13) |
+| label variance explained by the group | 0.18 (shuffled groups: 0.11) |
 
 The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
-- **info** `groups_not_clustered`: Rows are no closer to their own group than chance (0.4% of nearest neighbours vs 0.2%), and the group explains no more of the label than shuffled groups (0.18 vs 0.13). (hint: The grouping may not be needed: compare IID and grouped scores with `data-foundry probe group`.)
 
 ## Data checks
 
@@ -369,7 +383,6 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 | hs_free_lunch_percent | category | 494 | 7.77 | 7 | 0-5 percent, 11-20 percent, 6-10 percent, 31-50 percent, 21-30 percent, 51-75 p… |
 | hs_gpa_band | category | 451 | 7.09 | 7 | 3.51 - 4.00, 3.01 - 3.50, 2.51 - 3.00, 2.01 - 2.50, 1.51 - 2.00, 1.01 - 1.50, 0… |
 | hs_curriculum_concentration | category | 449 | 7.06 | 4 | Academic concentrator, Other, Occupational concentrator, Academic and occupatio… |
-| college_out_of_state | category | 362 | 5.69 | 2 | 0.0, 1.0 |
 | expected_education_grade12 | category | 359 | 5.65 | 8 | Graduate from college, Obtain Master's degree or equivalent, Obtain PhD, MD, or… |
 | school_activities_grade10 | category | 340 | 5.35 | 9 | 0 school-sponsored activities, 1 school-sponsored activity, 2 school-sponsored … |
 | work_hours_grade12 | category | 239 | 3.76 | 10 | Did not work during 03-04 school year, 16-20 hours a week, 11-15 hours a week, … |
@@ -379,6 +392,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 | college_entry_timing | category | 96 | 1.51 | 2 | Immediate postsecondary enrollment, Delayed postsecondary enrollment |
 | native_language | category | 73 | 1.15 | 6 | English, Pacific Asian/Southeast Asian language, Spanish, Other language, West/… |
 | birth_month | category | 25 | 0.39 | 56 | 1986-01, 1986-03, 1986-04, 1986-07, 1986-05, 1985-12, 1986-02, 1985-11, 1986-08… |
+| college_out_of_state | category | 16 | 0.25 | 2 | 0.0, 1.0 |
 | college_sector | category | 3 | 0.05 | 3 | 4-year public, 4-year private, not-for-profit, 4-year private, for-profit |
 | family_income_2001 | category | 0 | 0 | 13 | $50,001-$75,000, $100,001-$200,000, $75,001-$100,000, $35,001-$50,000, $25,001-… |
 | hs_grade10_enrollment | category | 0 | 0 | 7 | 1-99 students, 200-299 students, 100-199 students, 400-549 students, 300-399 st… |
@@ -397,10 +411,10 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 | hs_attendance_pattern | category | 0 | 0 | 11 | BY public - F1 public (no transfer), BY private - F1 private (no transfer), BY … |
 | bachelors_within_72_months | category | 0 | 0 | 2 | Yes, No |
 | high_school | category | 0 | 0 | 733 | 9d4e01fd32a5, 24bb672c191f, 95ab7eab94cd, fc24018b69bd, 8b2d9b7f0479, e229a0031… |
-| math_score_grade12 | float64 | 302 | 4.75 | 2697 | 74.97, 74.61, 51.39, 60.7, 58.61, 61.26, 62.36, 65.07, 57.63, 62.22 |
-| math_score_grade10 | float64 | 51 | 0.8 | 2770 | 71.53, 50.11, 58.58, 57.92, 56.45, 50.59, 57.22, 59.43, 54.1, 58.95 |
-| reading_score_grade10 | float64 | 51 | 0.8 | 574 | 60.27, 59.66, 58.55, 61.63, 58.3, 61.14, 56.58, 55.47, 51.89, 61.26 |
-| ses_composite | float64 | 2 | 0.03 | 327 | 1.21, 1.36, 1.06, 0.97, 0.8, 0.54, 0.37, 0.95, 1.29, 1.12 |
+| math_score_grade12 | float64 | 302 | 4.75 | 2697 | 74.97, 74.61, 51.39, 60.7, 62.36, 57.63, 61.26, 65.07, 62.22, 64.83 |
+| math_score_grade10 | float64 | 51 | 0.8 | 2770 | 71.53, 50.11, 56.45, 57.92, 58.58, 54.95, 50.38, 59.43, 57.22, 57.65 |
+| reading_score_grade10 | float64 | 51 | 0.8 | 574 | 60.27, 59.66, 58.55, 61.63, 58.3, 61.14, 56.58, 55.47, 54.61, 59.04 |
+| ses_composite | float64 | 2 | 0.03 | 327 | 1.21, 1.36, 1.06, 0.97, 0.8, 0.54, 0.37, 0.95, 1.12, 0.59 |
 | college_entry_year | int64 | 0 | 0 | 3 | 2004, 2005, 2003 |
 
 </details>
@@ -444,9 +458,9 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 | college_entry_timing | 1 | Immediate postsecondary enrollment | 5948 | 93.57 |
 | college_entry_timing | 2 | Delayed postsecondary enrollment | 313 | 4.92 |
 | college_entry_timing | 3 | &lt;NA> | 96 | 1.51 |
-| college_out_of_state | 1 | 0.0 | 4412 | 69.4 |
-| college_out_of_state | 2 | 1.0 | 1583 | 24.9 |
-| college_out_of_state | 3 | &lt;NA> | 362 | 5.69 |
+| college_out_of_state | 1 | 0.0 | 4667 | 73.42 |
+| college_out_of_state | 2 | 1.0 | 1674 | 26.33 |
+| college_out_of_state | 3 | &lt;NA> | 16 | 0.25 |
 | college_sector | 1 | 4-year public | 4144 | 65.19 |
 | college_sector | 2 | 4-year private, not-for-profit | 2029 | 31.92 |
 | college_sector | 3 | 4-year private, for-profit | 181 | 2.85 |

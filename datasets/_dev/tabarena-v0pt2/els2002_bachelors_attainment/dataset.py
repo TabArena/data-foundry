@@ -545,8 +545,9 @@ NAMES = {
     "F3PSTIMING": "college_entry_timing",
     "F3PS1START": "college_entry_year",
 }
-# Columns read only to choose the rows, build the target and the high school of the split.
-ROW_COLUMNS = ["STU_ID", "F3PS1LVL", "F3ATTAINMENT", "F3ATTAINMENTIM", "F3PS2BA"]
+# Columns read only to choose the rows, build the target and the high school of the split, and to fill the gaps of
+# `F2PS1OUT` (`F3PS1OUT`, the same 0/1 codes; curation notes).
+ROW_COLUMNS = ["STU_ID", "F3PS1LVL", "F3ATTAINMENT", "F3ATTAINMENTIM", "F3PS2BA", "F3PS1OUT"]
 # The bachelor's counts when it came within 72 months of the first entry (150% of four years, the federal window).
 WINDOW_MONTHS = 72
 
@@ -604,10 +605,10 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
         ),
         fit="approximate",
         fit_reason=(
-            "A college knows grades, test scores and family facts at admission, but its own students and its SAT "
-            "or ACT scores (suppressed here; the study's own tests stand in), and it holds financial aid (Pell) "
-            "and full-time status at entry, which the file lacks; the national sample mixes colleges, and the "
-            "cohort entered in 2004, so the next class is untested."
+            "A college knows grades, test scores and family facts at admission; here SAT or ACT scores, Pell amounts "
+            "and selectivity are suppressed, and full-time status and first-year aid are not used. Plans and activity items "
+            "stand in for an application. The label counts a bachelor's from any college (26% of the Yes came after "
+            "leaving the first), unlike a college's 150% rate. The next class is untested (2004 cohort)."
         ),
     )
 
@@ -658,8 +659,9 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
           immediate or delayed entry). The second follow-up (2006, mostly during college) and every third follow-up
           variable but these entry facts are dropped. Whether the college is out of state is read from the second
           follow-up's `F2PS1OUT`, which compares it with the 2004 (or 2002) address; the third follow-up's
-          `F3PS1OUT` uses the 2012 address. The two agree on all 5,978 kept rows where both exist; `F2PS1OUT` leaves
-          362 missing instead of 33.
+          `F3PS1OUT` uses the 2012 address. Gaps of `F2PS1OUT` (mostly 2006 nonresponse or no college recorded in
+          2006, a post-entry fact) are filled from `F3PS1OUT`, which the codebook defines on the 2012 address but
+          which agrees on all 5,978 kept rows where both exist; 346 filled, 16 missing (review issue 4, B).
         - Rows: third follow-up respondents whose first postsecondary institution was a four-year institution
           (`F3PS1LVL` = 1; 6,820), the population of a four-year college's student-success model (Gándara et al.
           2024 keep "students who attended four-year postsecondary institutions"). Students who reached a four-year
@@ -677,7 +679,14 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
           window (150% of the normal four years), which a college reports for its entering class: `F3PS2BA`
           ("Number of months between PS entry and BA completion") from 0 to 72, shipped as "No"/"Yes" (CLEAN-25).
           `F3PS2BA` is -3 for every student without a bachelor's (`F3ATTAINMENT` 1 to 5), every student with one
-          has a value (33 to 100 months), and none is imputed. The source's label, a bachelor's or higher by the
+          has a value (33 to 100 months). The codebook says `F3PS2BA` is imputed when missing, and its flag `F3PS2BAIM`
+          is suppressed (-5) on the public file, so imputed months cannot be identified or removed (the 47 rows with
+          an imputed attainment stay dropped). The public file coarsens `F3PS2BA` (each value held by at least 27
+          students; the ends coded at 33 and 100): month 73 is pooled into 72 (25 rows) or 74 (30 rows), so the
+          72-month cut is exact to about a month (about 25 to 30 rows). The label counts a bachelor's from any
+          college: 1,021 of the 3,899 Yes (26%) earned it after leaving the first college, while a college's own
+          150% rate counts only its completers (a same-college label: 45.3% Yes, LightGBM ROC AUC 0.683 against
+          0.756; domain practitioner of the review). The source's label, a bachelor's or higher by the
           2012 interview (`F3ATTAINMENT` 6 or higher, as Gándara et al. label it), gave a 2003 entrant about nine
           years and a 2005 entrant about seven; 353 of its 4,252 degree holders on these rows (8.3%) finished after
           72 months and are No here. The share with the degree by entry year: 2003 41%, 2004 63%, 2005 26%
@@ -687,14 +696,18 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
           transcript's GPA band and curriculum, the highest math course, the study's own 10th- and 12th-grade tests
           in place of the SAT and ACT scores (suppressed on the public file), plans, school activities, athletics
           and work hours, the high school's control, urbanicity, region, free-lunch share and enrollment, and the
-          entry facts. The study's attitude scales, time-use and parent, teacher and school questionnaires are left
-          out: a college does not hold them. The 2002 individualized-education-plan flag (`BYIEPFLG`) is left out
-          too: a college does not hold it. Narrower than the sibling `hsls09_postsecondary_enrollment` on purpose:
-          the rows are chosen by events at college entry, so the actor is the college and its record at entry sets
-          the columns (review issue 2).
+          entry facts. The expectation, plans, activities, athletics, work-hours, siblings and generational-status
+          items (8 columns) are survey stand-ins for what an application or entering-student survey holds, not a
+          record a college holds; dropping the 8 costs 0.002 ROC AUC. The study's attitude scales, time-use and
+          parent, teacher and school questionnaires are left out: a college does not hold them. The 2002
+          individualized-education-plan flag (`BYIEPFLG`) is left out too: a college does not hold it. Narrower than
+          the sibling `hsls09_postsecondary_enrollment` on purpose: the rows are chosen by events at college entry,
+          so the actor is the college and its record at entry sets the columns (review issue 2).
         - Features suppressed on the public file are not available: the transcript GPA as a number (`F1RGP`), SAT,
-          ACT and PSAT scores, AP counts, credits, the college's selectivity (`F3PS1SLC`); the restricted-use file
-          holds them.
+          ACT and PSAT scores, AP counts, credits, the Pell amounts (`F3PELL0405`), the college's selectivity
+          (`F2PS1SLC`, `F3PS1SLC`); the restricted-use file holds them. Full-time status (`F2PS1FTP`) and first-year
+          aid (`F2PS1AID`, `F2PS1GRT`, `F2PS1LN`) are on the public file but come from the 2006 interview and are
+          not used.
         - Dropped as a leak: `F3HS2PS1` (months from high school to college). Where the first college precedes the
           high-school credential, NCES sets it to 0 when the student "ultimately earned a postsecondary credential
           from their first-attended postsecondary school" or still attended it (codebook), so 0 partly encodes the
@@ -710,13 +723,13 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
           bands, generation since immigration; CLEAN-14); 0/1 flags stay 0/1 categories; the birth month is an
           ordered category, since the codebook pools 1980-1982 and 1988-1989 births at the ends; a birth year
           without its month (5 students) is missing. `hs_attendance_pattern` (`F1CTLPTN`) uses a 2006 recode of the
-          spring-2004 status for 128 students.
+          spring-2004 status for 5 of the kept students.
         - Race and ethnicity ship as a feature, as in Gándara et al., whose question is the bias of such models
           across racial groups; the use case is a live advising model after admission, not an admissions decision.
           It stays by the curator's decision (review issue 3, A, 2026-12-01), as in the NCES sibling
           `hsls09_postsecondary_enrollment`: no law bars it for advising after entry, and the model decides who gets
-          advising and student-success help. LightGBM scores 0.758 ROC AUC with and without it (3 folds x 3 seeds,
-          measured before the 72-month label).
+          advising and student-success help. On the 72-month label LightGBM scores ROC AUC 0.7576 with it and
+          0.7588 without (3 folds x 3 seeds; claim auditor of the review).
         - Not read: the BRR replicate-weight file (variance estimation only), the school file `els_02_12_byf1sch`
           (its public 2002 and 2004 school measures that a college could know are already on the student file as
           the high-school columns), and the institution files `f2inst` and `f3inst` (one row per college attended
@@ -729,6 +742,9 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
           as the group of the split.
         - Note: the raw file is ordered by student id, that is by sampling stratum and school, and the degree share
           drifts along it (time probe); it is the sample design's order, not time, and the base class shuffles.
+        - Note: against the field, the grouped LightGBM accuracy is 0.719 (majority class 0.613), below Gándara et
+          al. 2024's 77% accuracy and 75% support-weighted F1, which are on another label (a bachelor's by 2012)
+          and sample (n = 15,244); the score is not above the field.
         - Anomaly: the cohort is the study's 2004 senior cohort plus 2002 sophomores who left school early; 283
           students did not answer the 2002 questionnaire (most of them freshened into the sample in 2004), and 51
           lack the 2002 tests.
@@ -743,8 +759,12 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
         400 students, too few for three windows; no later cohort shares the questionnaire (HSLS:09 asks other
         questions). Whole high schools are held out, as in the NCES sibling `hsls09_postsecondary_enrollment`, whose
         students are grouped by school too: the students of one school share its programmes and peers, and an
-        entering class brings students of high schools the college has not admitted from. Not tested: a later
-        entering class.
+        entering class brings students of high schools the college has not admitted from. The base-year high school
+        is ELS's sampling cluster, a unit the next entering class partly meets new. Grouping does not change the
+        score (`dataset check` info `groups_not_clustered`: the school's mean label scores ROC AUC 0.589, grouped and
+        random alike); the grouping comes from the use case and the sibling, not from the score. A forward reading
+        on 2005, the only forward period (292 rows): LightGBM trained on 2003-04, size-matched to 195 rows, scores
+        0.713 ± 0.052 against 0.739 ± 0.038 within 2005, inconclusive. Not tested: a later entering class.
         """,
     )
 
@@ -753,9 +773,9 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
     problem_type = "binary_classification"
     metric = Metric.fallback(
         reason=(
-            "Gándara et al. (AERA Open 2024, Analysis Methods) report accuracy and fairness gaps (statistical parity, "
-            "equal opportunity, predictive equality, equalized odds) and fix no threshold or cost for a decision "
-            "(MET-6); NCES defines no task, so the fallback ROC AUC."
+            "Gándara et al. (AERA Open 2024, Analysis Methods) report accuracy, support-weighted F1 and fairness "
+            "gaps (statistical parity, equal opportunity, predictive equality, equalized odds) and fix no threshold "
+            "or cost for a decision (MET-6); NCES defines no task, so the fallback ROC AUC."
         )
     )
     splits_comment = """
@@ -772,7 +792,8 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
         context="none",
         definition="""
             One group is a base-year high school (2002), the first four digits of the student id (codebook); it
-            agrees with the 2004 school (`F1SCH_ID`) for 99.7% of the students. ELS:2002 sampled schools and then
+            agrees with the 2004 school (`F1SCH_ID`) for 99.7% of the 5,727 students with a 2004 school (89.8% of
+            the rows). ELS:2002 sampled schools and then
             students within them, so the students of one school share its programmes, peers and neighbourhood. 733
             schools, 1 to 40 students each in the task, a median of 7.
             The first college's id is suppressed in the public file, so the high school is the only school key. Each
@@ -795,6 +816,9 @@ class Els2002BachelorsAttainment(AbstractCuratedDataset):
         df[self.target] = within.map({False: "No", True: "Yes"})
         # 3. The base-year high school: the first four digits of the six-digit student id (codebook), anonymised.
         df["high_school"] = anonymize_ids(df["STU_ID"] // 100)
+        # 3b. Out of state: a reserve code of `F2PS1OUT` (mostly no 2006 interview or no college recorded then, a
+        #     post-entry fact) is filled from `F3PS1OUT`, which agrees wherever both exist (notes).
+        df["F2PS1OUT"] = df["F2PS1OUT"].where(~df["F2PS1OUT"].isin(RESERVE_CODES), df["F3PS1OUT"])
         df = df.drop(columns=ROW_COLUMNS).rename(columns=NAMES)
         # 4. Reserve codes and off-scale states to missing (CLEAN-10, CLEAN-14).
         coded = [col for col in NAMES.values() if col not in NUMERIC]

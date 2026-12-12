@@ -25,6 +25,16 @@ TARGET_RAW = "S4EVRATNDCLG"  # S4 B12 "Ever attended college by the end of Febru
 # The GPA and the credits earned in grades 9, 10 and 11, from the transcripts the study collected in 2013-14: grades
 # the school holds at the end of 11th grade (curation notes). Read by name; no other column of that round is read.
 GRADES = ("X3TGPA9TH", "X3TGPA10TH", "X3TGPA11TH", "X3TCRED9TH", "X3TCRED10TH", "X3TCRED11TH")
+# The year of the first postsecondary start (2016 answer, year only on the public file): read to drop the students who
+# started in 2011, before the prediction point (curation notes); no feature.
+FIRST_START = "X4PS1START"
+STARTED_2011 = 201100
+# Whether the 2013 Update recorded the student as taking postsecondary classes on 1 November 2013 (imputed; 1 = yes):
+# read to drop the No labels it contradicts (curation notes); no feature.
+CLASSES_2013 = "X3CLASSES"
+CONTRADICTED_NO = 872
+# The grade the student was in during 2011-12 (first follow-up): codes 1 and 2 are 9th and 10th grade
+GRADE_2012 = "S2GRD1112"
 # The reserve codes of a column without value labels (the birth dates), on integer values only
 RESERVE_CODES = (-9, -8, -7, -6, -5, -4, -3, -1)
 
@@ -176,8 +186,8 @@ class Hsls09PostsecondaryEnrollment(AbstractCuratedDataset):
         use_case=(
             "A district or college-access programme screens students at the end of 11th grade, a year before "
             "applications, and offers advising, application and financial-aid help to those unlikely to enrol "
-            "(He et al. 2025 study a close outcome, enrolment in a 2-year or 4-year college, to find intervention "
-            "targets)."
+            "(He et al. 2025 study a close outcome, a 3-level status in 2016 (none, 2-year or less, 4-year) on a "
+            "low-SES subset, to find intervention targets)."
         ),
         row=(
             "One student of the national cohort of 9th graders of fall 2009 (HSLS:09 public-use file) who answered "
@@ -185,7 +195,7 @@ class Hsls09PostsecondaryEnrollment(AbstractCuratedDataset):
         ),
         predicted=(
             "Whether the student reports having attended any college, university or trade school (2-year, 4-year or "
-            "less than 2-year) by the end of February 2016; a yes for about three in four."
+            "less than 2-year) by the end of February 2016; a yes for about four in five."
         ),
         known=(
             "Answers and scores of 9th grade (fall 2009) and of 11th grade (spring to fall 2012, most by June): the "
@@ -197,16 +207,17 @@ class Hsls09PostsecondaryEnrollment(AbstractCuratedDataset):
             "stand for students at schools not seen in training; a later cohort is not tested."
         ),
         changes=(
-            "We keep only what was known by the end of 11th grade (the grades 9 to 11 included, which the study "
-            "recorded later), drop the survey weights, the data-collection flags and the 12 missing answers, order "
-            "the answer scales, and rebuild the school for the split."
+            "We keep only what was known by the end of 11th grade (the grades 9 to 11 included, without zero credits "
+            "of missing courses and post-point 11th-grade values), drop the 57 students already in college in 2011, "
+            "the 872 No labels the 2013 Update contradicts, the weights, the data-collection flags and the 12 "
+            "missing answers, order the answer scales, and rebuild the school."
         ),
         fit="approximate",
         fit_reason=(
             "The inputs include parent, 9th-grade teacher and school questionnaires that a programme would have to "
             "field; a district's records, the grades and a short junior survey (28 columns) score almost as well "
-            "(ROC AUC 0.868 against 0.880 for all columns). The cohort is one of 2009, so a model meets later "
-            "cohorts the data cannot test, and the public-use file coarsens, suppresses and swaps some answers."
+            "(ROC AUC 0.868 against 0.886 for all columns, one build). The cohort is one of 2009, so a model meets "
+            "later cohorts the data cannot test, and the public-use file coarsens, suppresses and swaps some answers."
         ),
     )
 
@@ -235,12 +246,13 @@ class Hsls09PostsecondaryEnrollment(AbstractCuratedDataset):
         ),
     )
     data_tags = ()
-    split_leaf = "L-PLACE.groups"
+    split_leaf = "L-FORCED.groups"
     time_basis = TimeBasis(
-        "UnseenGroup",
+        "ForcedGroupedFromTemporal",
         """
-        the use case screens students at schools the survey did not sample, so whole schools are held out. All
-        students are one cohort (9th grade in fall 2009), so a later cohort cannot be tested.
+        one cohort (9th grade in fall 2009) predicted at one point, the end of 11th grade; the use case screens
+        later cohorts, which cannot be tested, so whole schools are held out as the unit a programme meets new. Not
+        tested: a later cohort.
         """,
     )
     download_description = """
@@ -258,21 +270,29 @@ class Hsls09PostsecondaryEnrollment(AbstractCuratedDataset):
           on courses, applications and aid. The base-year (fall 2009) and first follow-up rounds are features:
           student, parent, math and science teacher, administrator and counselor questionnaires and the composites
           built from them (`X1`, `S1`, `P1`, `M1`, `N1`, `A1`, `C1`, `X2`, `S2`, `P2`, `A2`, `C2`). The first
-          follow-up's answers came in from spring to fall 2012, most by June (10% to 29% of each instrument later,
+          follow-up's answers came in from spring to fall 2012, most by June (6% to 29% of each instrument later,
           the last in October 2012), all before the outcome window opens in fall 2013. The 2013 Update and the high
           school transcripts (`X3`, `S3`: senior-year plans, applications, graduation) and the 2016 follow-up
           (`X4`, `S4`) come after it and are not read, but for the grades below.
         - Grades 9 to 11 (USE-6): the GPA (`X3TGPA9TH`, `X3TGPA10TH`, `X3TGPA11TH`) and the credits earned
           (`X3TCRED9TH`, `X3TCRED10TH`, `X3TCRED11TH`) of each grade, which the school holds at the end of 11th
-          grade; the study recorded them from transcripts in 2013-14 (`GRADES`). Whether a transcript is missing is
-          a fact of 2013-14 (16.8% of the rows miss one of the six, Yes rate 0.557 against 0.792), so it was tested
-          (LEAK-10): a missing indicator added to the other features and the values gains nothing beyond the 0.007
-          spread of the folds (LightGBM +0.000, logistic regression +0.003 ROC AUC, 5 school-grouped folds), so the
-          values ship with their gaps. The transcript's PSAT, SAT and ACT scores are suppressed in the public file.
+          grade; the study recorded them from transcripts in 2013-14 (`GRADES`). Repaired (review issue 7, B): a
+          grade whose GPA is "did not attempt" carries 0 credits (514, 1,137 and 1,683 students in grades 9, 10 and
+          11; 1,716 in 11th grade before the 57 early starters left), a transcript without a course of that grade,
+          not 0 credits a school holds, so these credits are missing; the 11th-grade GPA (113 students) and credits
+          of the 264 students in 9th or 10th grade in 2011-12 (`S2GRD1112`) describe a year after the prediction
+          point and are missing too. The transcript's PSAT, SAT and ACT scores are suppressed in the public file.
+        - Potential leak, kept on purpose: whether a transcript grade is missing records the study's transcript
+          collection of 2013-14, after the prediction point (17.3% of the rows miss one of the six, Yes rate 0.546
+          against 0.795; the 11th-grade GPA's missing flag alone scores ROC AUC 0.590 after the repair, 0.582
+          before; a missing indicator adds nothing: 0.8862 against 0.8866); no earlier source holds the grades
+          (review issue 7, B).
         - Target: `S4EVRATNDCLG`, the student's answer to "ever attended college by the end of February 2016"
           (any postsecondary school, from less-than-2-year to 4-year), decoded "No" / "Yes". The 6,168 students who
           did not answer the 2016 follow-up have no target and are dropped; so are the 12 whose answer is missing
-          (`X4EVRATNDCLG` imputes them; an imputed label is no observation).
+          (`X4EVRATNDCLG` imputes them; an imputed label is no observation). 1,505 Yes labels are logical
+          inferences (`S4EVRATNDCLG_I`): NCES set them from the student's other answers of the same 2016 interview,
+          so they are observations and stay.
         - Dropped as no features: the analysis and replicate weights (`W*`, MET-16: the task is scored per student,
           not as a population estimate), the student id (`STU_ID`; `SCH_ID`, `STRAT_ID`, `PSU` and the NCES school
           ids are suppressed in the public-use file), the response-status flags of the rounds (`X2UNIV*`), the
@@ -300,31 +320,55 @@ class Hsls09PostsecondaryEnrollment(AbstractCuratedDataset):
           school's administrator and counselor (`A1`, `C1`). The students whose school answered at least one of the
           two questionnaires fall into 933 answer patterns, and each pattern equals the answers of a school in the
           public-use school file (`hsls_09_school_v1_0.csv`, not read otherwise; the study sampled 944 schools).
-          The students of schools that answered neither questionnaire (155 in the task, at least 15 schools by
+          The students of schools that answered neither questionnaire (152 in the task, at least 15 schools by
           their control, locale and region) share one more group, and 3 keys hold two schools each (their students
           differ in school control, locale or region, or in the 2012 school answers): coarser groups, which cannot
-          leak. The 934 groups are anonymised (`school`); 1 to 155 students each, median 18 in the task.
+          leak. The 934 groups are anonymised (`school`); 1 to 152 students each, median 18 in the task.
         - Kept as inputs: the student's sex, race and ethnicity (`X1SEX`, `X1RACE`, `X1HISPANIC`, `X1WHITE`,
           `X1BLACK` and their 2012 copies) and the parents' race (`X1PAR1RACE`, `X1PAR2RACE`, `X1MOMRACE`,
           `X1DADRACE` and their 2012 copies). They are known at the prediction point, no law bars them for advising
-          outreach, and the model does not lean on them: without them and religion it scores ROC AUC 0.881 against
-          0.880 (LightGBM, 3 school-grouped folds). Race and ethnicity stay by the curator's decision (review issue
-          4, A, 2026-12-01): no law forbids them, and the predictions decide who gets advising, application and
-          financial-aid help, where considering them may even make that help fairer.
+          outreach (Title VI of the Civil Rights Act was read; the 2023 SFFA ruling concerns admissions), and the
+          model does not lean on them: ROC AUC 0.8866 with them, 0.8858 without sex and race, 0.8860 without race
+          alone (LightGBM, school-grouped folds, second review round). Race and ethnicity stay by the curator's
+          decision (review issue 4, A, 2026-12-01): no law forbids them, and the predictions decide who gets
+          advising, application and financial-aid help, where considering them may even make that help fairer.
         - Dropped: the parent's religious group (`P1RELIGGRP`, `P2RELIGGRP`, 2009 and 2012). No school records a
           family's religion and no source of this task uses it, and a programme that targets help would not use it;
           together with sex and race it moved the score by 0.001 (review issue 3, B).
+        - Field check (TP-11): He et al. (2025) report ROC AUC 0.856 for their random forest on a 3-level status of
+          low-SES students (SMOTE before cross-validation); on our label in SES quintiles 1 and 2 (4,988 rows, before
+          the 57 early starters left) the school-grouped out-of-fold ROC AUC is 0.836 (LightGBM, second review
+          round), not above theirs: passes.
+        - Population: 1,013 students were not juniors in school in spring 2012 (`X2ENROLSTAT`: 366 dropouts, 213
+          home-schooled, 136 early graduates, 84 out of scope, 214 of unknown status); they stay, since a broader
+          programme reaches them too and the status is an input (scored on the students in school only, ROC AUC is
+          0.8849 against 0.8884 on all, before the 57 early starters left; LightGBM, domain practitioner of the
+          second review round).
         - Anomaly: the public-use file recodes, suppresses and swaps values between records for disclosure
           avoidance (Duprey et al. 2018, section 6.9), the 2016 items included, at undisclosed rates; the
           restricted-use file is licensed only and is not used.
         - Anomaly: 26% of the cohort did not answer the 2016 follow-up and leave the task; the survey's nonresponse
           weights correct population estimates for it, which a per-student score does not use.
-        - Anomaly: 263 students (1.5%), all Yes, first started a postsecondary school in 2011 (57) or 2012 (206)
-          by `X4PS1START`, which the public file gives to the year only; mostly dual enrolment and early graduates,
-          whose label was partly settled at the prediction point. They stay: the 2012 answers that mark them are
-          far from deciding the label (Yes rate 0.37 to 0.68), and the 57 of 2011 are the only certain starts
-          before the point (review issue 2).
+        - Rows: 57 students who first attended a postsecondary school in 2011 (`X4PS1START`), before the
+          prediction point, are dropped: their label was known then (review issue 5, B); 206 who started in 2012
+          stay, since the public file gives the year only and the start may fall after the point (mostly dual
+          enrolment and early graduates, all Yes; the 2012 answers that mark them are far from deciding the label).
+        - Rows: 872 students labelled No (20% of the No class) whom the 2013 Update recorded as taking
+          postsecondary classes on 1 November 2013 (`X3CLASSES`), inside the label's window, are dropped: their 2016
+          answer is a late answer that misses attendance the 2013 Update recorded, and enough rows remain (review
+          issue 6, D). The 2013 record exists only for students who answered the 2013 Update, so the No rows of the
+          804 who did not cannot be checked and stay. With the 872, ROC AUC was 0.888, and 0.910 with them left
+          out of the test folds only; without them, 0.913 (LightGBM, school-grouped splits).
     """
+
+    accepted_check_warnings = {
+        "dataset_pure_feature_value": (
+            "C2AVGACTCOMP is the counselor's 2012 answer on the school's average ACT composite, known at the "
+            "prediction point; the value 27 covers 11 schools (219 students) and its neighbours 26 and 25 are almost "
+            "as pure (99.2%, 96.6% Yes): selective schools send nearly all students to college. The split holds out "
+            "whole schools, so the value does not leak across it."
+        ),
+    }
 
     # Task
     target = "attended_college_by_2016"
@@ -332,10 +376,10 @@ class Hsls09PostsecondaryEnrollment(AbstractCuratedDataset):
     metric = Metric.fallback(
         reason=(
             "No benchmark or competition defines the task. He, Yousefpoori-Naeim, Cui and Cutumisu, BDCC 9(4):99 "
-            "(2025), the one ML study of this outcome on HSLS:09 found, reports in its abstract the random forest's "
-            "accuracy (67.73%) among five classifiers; a headline accuracy without a stated threshold or cost is "
-            "not a deliberate choice of metric (MET-5, MET-6), and the full text could not be read (MDPI returned "
-            "403). NCES reports population percentages, no prediction metric."
+            "(2025), the one ML study of this outcome on HSLS:09 found, reports accuracy, macro precision, recall "
+            "and F1 and ROC AUC for five classifiers on a 3-level 2016 status (none, 2-year or less, 4-year) of "
+            "5,223 low-SES students; several metrics on another target and population are no deliberate choice "
+            "for ours (MET-5, MET-6). NCES reports population percentages, no prediction metric."
         )
     )
     grouping = Grouping(
@@ -355,7 +399,11 @@ class Hsls09PostsecondaryEnrollment(AbstractCuratedDataset):
 
     def _load_raw(self, raw_dir: Path) -> pd.DataFrame:
         header = pd.read_csv(raw_dir / STUDENT_CSV, nrows=0).columns
-        usecols = [c for c in header if c.startswith(KNOWN_PREFIXES)] + list(GRADES) + ["STU_ID", TARGET_RAW]
+        usecols = (
+            [c for c in header if c.startswith(KNOWN_PREFIXES)]
+            + list(GRADES)
+            + ["STU_ID", FIRST_START, CLASSES_2013, TARGET_RAW]
+        )
         return pd.read_csv(raw_dir / STUDENT_CSV, usecols=usecols, dtype={"STU_ID": str}, low_memory=False)
 
     def _clean(self, raw: pd.DataFrame) -> pd.DataFrame:
@@ -363,6 +411,12 @@ class Hsls09PostsecondaryEnrollment(AbstractCuratedDataset):
         df = raw
         # 1. The target: the students' own answer; nonrespondents (-8) and missing answers (-9) leave
         df = df.loc[df[TARGET_RAW].isin([0, 1])]
+        #    and the students who first attended a postsecondary school in 2011, whose label was known at the point
+        df = df.loc[df[FIRST_START] != STARTED_2011]
+        #    and the No labels whom the 2013 Update recorded as taking postsecondary classes on 1 November 2013
+        contradicted = (df[TARGET_RAW] == 0) & (df[CLASSES_2013] == 1)
+        assert contradicted.sum() == CONTRADICTED_NO, contradicted.sum()
+        df = df.loc[~contradicted]
         df = df.rename(columns={TARGET_RAW: self.target})
         df = decode(df, {self.target: {0: "No", 1: "Yes"}})
         # 2. The school: the base-year administrator's and counselor's answers, the same for every student of a
@@ -371,7 +425,7 @@ class Hsls09PostsecondaryEnrollment(AbstractCuratedDataset):
         key = df[school_items].astype(str).agg("|".join, axis=1)  # the raw file has no blank cell
         df = pd.concat([df, anonymize_ids(key).rename("school")], axis=1)
         # 3. Columns that are no features: the id, the data collection, imputation flags and imputation draws, and the
-        #    parent's religion
+        #    parent's religion, the year of the first postsecondary start and the 2013 classes
         draws = [
             f"{wave}{name}{i}{suffix}"
             for wave in ("X1", "X2")
@@ -379,7 +433,7 @@ class Hsls09PostsecondaryEnrollment(AbstractCuratedDataset):
             for i in range(1, 6)
         ]
         flags = [c for c in df.columns if c.endswith("_IM")]
-        df = df.drop(columns=["STU_ID", *DATA_COLLECTION_COLUMNS, *draws, *flags, *RELIGION])
+        df = df.drop(columns=["STU_ID", FIRST_START, CLASSES_2013, *DATA_COLLECTION_COLUMNS, *draws, *flags, *RELIGION])
         # 4. Reserve codes are missing values (CLEAN-10): the negative codes of each column's value labels, so the
         #    real negative values of the standardised scores stay; a column without labels takes `RESERVE_CODES`
         features = [c for c in df.columns if c not in (self.target, "school")]
@@ -389,11 +443,20 @@ class Hsls09PostsecondaryEnrollment(AbstractCuratedDataset):
                 col.isin([k for k in labels[col.name] if k < 0] if labels.get(col.name) else RESERVE_CODES)
             )
         )
+        # 4b. The transcript grades (curation notes): 0 credits where the grade's GPA is "did not attempt" mark a
+        #     transcript without a course of that grade, so missing; the 11th grade of students in 9th or 10th grade
+        #     in 2011-12 was earned after the prediction point, so missing
+        for grade in ("9TH", "10TH", "11TH"):
+            gpa, cred = values[f"X3TGPA{grade}"], values[f"X3TCRED{grade}"]
+            values[f"X3TCRED{grade}"] = cred.mask(gpa.isna() & (cred == 0))
+        early = values[GRADE_2012].isin([1, 2])
+        values[["X3TGPA11TH", "X3TCRED11TH"]] = values[["X3TGPA11TH", "X3TCRED11TH"]].mask(early, axis=0)
         df = pd.concat([df[[self.target, "school"]], values], axis=1)
         # 5. All-missing (suppressed) and constant columns, then exact copies of an earlier column
         df = df.drop(columns=[c for c in features if df[c].nunique() <= 1])
         features = [c for c in df.columns if c not in (self.target, "school")]
-        fingerprint = df[features].apply(lambda col: pd.util.hash_pandas_object(col, index=False).sum())
+        # (each row's hash includes its index, so a column with the same values in another order is no copy)
+        fingerprint = df[features].apply(lambda col: pd.util.hash_pandas_object(col, index=True).sum())
         df = df.drop(columns=fingerprint.index[fingerprint.duplicated()].tolist())
         # 6. Codes with words for every value present are decoded into the words (CLEAN-12); in an answer scale, a
         #    level that only says the answer is unknown becomes missing (CLEAN-10)

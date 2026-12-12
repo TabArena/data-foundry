@@ -11,14 +11,15 @@ decision_markers:
 tags:
 - AI-Filled (Verify)
 - Survey
-- 'Samples: One Moment'
+- 'Samples: Over Time'
+- 'Time: Inferred'
 - 'Target: Varying Delay'
 - 'Entities: Recur'
 original_source: GOV Website
 year: '2015'
 collection_period: 2009-2013
 domain: physics & astronomy
-problem_type: Multiclass Classification
+problem_type: Binary Classification
 original_data_state: One Table
 source_links:
 - https://doi.org/10.1088/0004-637X/806/1/6
@@ -89,16 +90,25 @@ CC (2026-12-12, Andrej): the declared split (grouped by star, `kepid`, 3 folds x
 
 CC (2026-12-12, Andrej): verdict ship; every review issue is resolved, the definition stays as built (three Autovetter training classes scored by log loss, 4,988 TCEs on 4,040 stars, 82 features, grouped by star, 3 folds x 3 repeats).
 
+CC (2026-12-12, Andrej): a labelled false positive stays only if a KOI it matches is named in the Q1-Q12 or Q1-Q16 KOI table, vetted by 2014-12-18 before the labels were built (review issue 10, B: "Option B: KOI name in the Q1-Q12 or Q1-Q16 table (vetted by 2014-12-18)."); the false positives backed only by KOIs of the DR24 or DR25 vetting go.
+
+CC (2026-12-12, Andrej): forward windows on the KOI number, binary (review issue 11, C: "Option C: Forward windows on the KOI number, binary."): planet candidate against false positive, scored by binary log loss; the non-transiting class and the rows without a KOI number dropped; three forward windows over the newest half of the KOI order, a test star's other TCEs out of training. It reopens issues 7 A and 9 A (now two classes) and the metric and split signed off earlier the same day; Andrej chose it knowing that.
+
+**Assessment (AI, 2026-12-12):** issue 10 B, then issue 11 C applied. 10 B: 133 false positives dropped (126 on KOIs first vetted 2015-09-24, 7 on KOIs of 2018-08-16; the 12 named in an early table stay), 1,069 to 936. 11 C: the 319 non-transiting TCEs and 9 planet candidates without a KOI number dropped: 4,527 TCEs on 3,599 stars (planet candidate 3,591, false positive 936), 82 features, binary, log loss from context; `koi_number` (the lowest KOI number a TCE matches; per host star) orders the rows and is no input; 3 forward windows of 754 rows, KOI 4,022-6,250, 2,761-4,021 and 2,039-2,760, training on 83.3%, 66.7% and 50.0% (3,773, 3,019, 2,265 rows), false positives 234, 221 and 98 per window; the star filter removes no row; 2, 1 and 0 test TCEs have a cross-star twin in training; the DR25 bootstrap file is no longer read. `dataset check` 0 errors, 0 warnings (accepted: 3 windows against SPLIT-33's 9, the curator's three windows; info: `siblings_within_1pct_period` 7.1% non-zero in training, 10.9% in the newest window, the rising false-positive share). Task probe (3 of 3 windows): random forest 0.157 log loss, LightGBM 0.221, linear 0.286, best single feature 0.346 (`tce_fwm_stat`), dummy 0.572; smallest class per window 98. Leak probe: ROC AUC 0.974 with all features, depth-2/3 tree 0.918/0.918, number format 0.957, no exact copies; probe 13: the false-positive rate of the newest KOI period (5,841-6,250) 0.584, z +5.5, a rise (drift). Later-rows probe: no unit flagged; time probe: `siblings_within_1pct_period` named as a time column (an orbital period, not a time); group probe skipped (not grouped). Windows against 3 star-grouped folds x 3 seeds of the same rows: LightGBM defaults 0.169 / 0.166, untuned LightGBM 0.247 / 0.251, logistic regression 0.237 / 0.186, depth-3 tree 0.225 / 0.198 (ROC AUC 0.918), prior 0.572 / 0.510. PROV-7: `kepler_koi_disposition` scores a KOI of the cumulative table (9,564) on the KOI table's own columns against the archive's disposition, mostly the DR25 Robovetter's rule-based call or a follow-up confirmation; this task scores a TCE of the one DR24 run on its Data Validation statistics, pre-mission KIC values and sibling summaries against TCERT's human Q1-Q12 and Q1-Q16 disposition, with rule-set labels dropped; 4,512 of the 4,527 shipped TCEs match a cumulative KOI, so the objects overlap. New issue 12: counting a star's rows gains 0.0079 log loss under the windows (keyed by the KIC values; defaults 0.0110), against 0.0031 under the star split.
+
+CC (2026-12-12, Andrej): issue 12, the star's row count is not a leak unless transductive learning is used, so it is kept (A); the note becomes a protocol line.
+
 ## Review
 
 **Outcome:** added. NASA's Kepler Q1-Q17 DR24 threshold-crossing events with the Autovetter's training labels (NASA
-Exoplanet Archive, `q1_q17_dr24_tce`): 4,988 labelled events on 4,040 stars after every label a rule set or may
-have set was dropped (1,389 on 2026-12-01, 1,860 non-transiting on 2026-12-09; on 2026-12-12 2,391 false positives
-with a cross-star twin and 5,109 that no KOI backs), 3 classes (planet candidate 3,600, astrophysical false positive
-1,069, non-transiting phenomenon 319), 82 features with the pre-mission KIC values in place of the run's stellar
-block and four sibling summaries under a row context, grouped by star, scored by the fallback log loss; marked
-`Selection Bias`. Settled: 1 (D), 2 (c), 3 (B), 4 (d), 5 (C), 6 (rule-set labels dropped), 7 (A), 8 (C). Open:
-three classes or two, now that every false positive is a KOI (9).
+Exoplanet Archive, `q1_q17_dr24_tce`), planet candidate against false positive at the KOI stage: 4,527 events on
+3,599 stars after every label a rule set or may have set was dropped (1,389 on 2026-12-01, 1,860 non-transiting on
+2026-12-09; on 2026-12-12 2,391 false positives with a cross-star twin, 5,109 that no KOI backs and 133 backed only
+by KOIs vetted after the labels were built) and the non-transiting class went with the split by KOI order (planet
+candidate 3,591, false positive 936), 82 features with the pre-mission KIC values in place of the run's stellar
+block and four sibling summaries, three forward windows on the KOI number, scored by binary log loss; marked
+`Selection Bias`. Settled: 1 (D), 2 (c), 3 (B), 4 (d), 5 (C), 6 (rule-set labels dropped), 7 (C, through 11), 8
+(C), 9 (B, through 11), 10 (B), 11 (C). Open: the star's row count under the windows (12).
 
 Validity:
 * SEL-1 and SEL-2 hold: the source's own task (a random forest on these attributes), open NASA data; SEL-12 holds: on the
@@ -112,10 +122,13 @@ Validity:
   positives that no KOI backs, 4,987 of them next to a same-period sibling whose relation most likely set the label
   (issue 8, C).
 * LEAK-10 triggered three times: the provenance codes are dropped; the run's stellar block, which carries the
-  follow-up of vetted stars, is replaced by the pre-mission KIC (issue 4, d); the unlabelled-sibling channel is
-  closed by the row context (issue 2, c). LEAK-42: the twins across stars went with their false positives (issue 5,
-  C); 0.1% of the test TCEs still have a twin in training.
-* USE-10 and SPLIT-32 hold: grouped by star, `L-FILL.unit`, `RetrospectiveFillIn`.
+  follow-up of vetted stars, is replaced by the pre-mission KIC (issue 4, d); the unlabelled-sibling channel was
+  closed by the row context of the star split (issue 2, c); under the windows it needs other test rows, which the protocol forbids (issue 12). LEAK-42:
+  the twins across stars went with their false positives (issue 5, C); 2, 1 and 0 of the 754 test TCEs per window
+  have a twin in training.
+* SPLIT-22 and SPLIT-14 hold since issue 11 (C): the KOI number is a rebuilt order checked against the dated KOI
+  tables (`Time: Inferred`), `L-ORDER.windows`, three forward windows training on 50.0% to 83.3%, at least 98 false
+  positives per window; a test star's other TCEs leave training (USE-10).
 
 Value: TP-2 and TP-4 hold: after issue 8's drop (4,988 rows, 82 features) the task probe on all 9 splits gives
 random forest 0.197 log loss, linear 0.225, LightGBM 0.285, best single feature 0.585, dummy 0.742; a depth-3 tree
@@ -143,12 +156,13 @@ odd-even statistic and transit count, stellar errors all 0).
 
 Weighed: source +, size +, gap + (no physics and astronomy task accepted), selection - (issue 3).
 
-**Main points:** Nothing is open. Settled 2026-12-12: three classes kept now that every false positive is a KOI (9, A), the false
-positives with a cross-star twin dropped (5, C), three classes with 319 non-transiting labels (7, A), the 5,109 false
-positives that no KOI backs dropped (8, C); 2026-12-09: row context
-with sibling summaries (2), the pre-mission KIC in place of the stellar block (4), the rule-set non-transiting labels
-dropped (6); 2026-12-01: 1 and 3. Signed off 2026-12-12: the declared metric (log loss), the declared split (grouped
-by star, 3 folds x 3 repeats); verdict ship.
+**Main points:** Nothing is open. Settled 2026-12-12: the star's row count kept as no leak, since only other test rows carry it (12, A); the false positives backed only by
+KOIs vetted after the labels were built dropped (10, B); forward windows on the KOI number, binary, scored by binary
+log loss (11, C), which reopened and replaced three classes (7 and 9, now two classes) and the metric and split
+signed off earlier that day; the false positives with a cross-star twin dropped (5, C), the 5,109 false positives
+that no KOI backs dropped (8, C); 2026-12-09: row context with sibling summaries (2), the pre-mission KIC in place
+of the stellar block (4), the rule-set non-transiting labels dropped (6); 2026-12-01: 1 and 3. The verdict ship of
+2026-12-12 was given on the three-class star split; the task changed after it.
 
 **Issues for Andrej:**
 
@@ -858,9 +872,9 @@ by star, 3 folds x 3 repeats); verdict ship.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Three classes, 319 non-transiting (implemented) | 10,097 rows | only labels no rule set; the use case's main class stays | a small class; its examples are TCERT's "not KOIs" and not-transit-like KOIs only |
+     | A | Three classes, 319 non-transiting | 10,097 rows | only labels no rule set; the use case's main class stays | a small class; its examples are TCERT's "not KOIs" and not-transit-like KOIs only |
      | B | Restore the 541 that cannot be told apart | 10,638 rows, 860 non-transiting | a larger class | about one in ten of them may be bootstrap-made (the two bootstraps disagree on 101 of 616); departs from the instruction |
-     | C | Two classes: planet candidate against false positive | 9,778 rows; 0.1224 | no doubt left about the non-transiting labels | the task the use case needs most (rejecting noise) goes |
+     | C | Two classes: planet candidate against false positive (implemented) | 9,778 rows; 0.1224 | no doubt left about the non-transiting labels | the task the use case needs most (rejecting noise) goes |
      | D | Retire | out of the benchmark | | the human-labelled task remains (A or C) |
 
    * **Recommendation:** A: it holds the instruction and keeps the class a vetter needs, with enough rows per test
@@ -875,6 +889,10 @@ by star, 3 folds x 3 repeats); verdict ship.
    **Resolved (2026-12-12, Andrej):** A, three classes with the 319 non-transiting labels no rule set; `dataset.py`
    unchanged by this issue. On the 10,097 rows shipped since issue 5's drop the class is 3.2% of the rows, at least
    98 per test fold of the 9 shipped splits, and untuned LightGBM tells it from the rest at ROC AUC 0.993.
+
+   **Resolved (2026-12-12, Andrej):** reopened by issue 11 C, which Andrej chose knowing it reopens this issue: the
+   task is now two classes (C here), planet candidate against false positive, and the 319 non-transiting TCEs are
+   dropped, since the KOI order that splits the rows keys only 21 of them; 4,527 rows.
 
 8. **Keep the sibling summaries, now that a shallow tree comes close to the methods?**
 
@@ -1074,8 +1092,8 @@ by star, 3 folds x 3 repeats); verdict ship.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Three classes (implemented) | 4,988 rows | keeps the noise-rejection part of the use case, with human labels; the only Kepler task with it | the third class is a separate population of 319 rows; 72% candidates |
-     | B | Two classes: planet candidate against false positive | 4,669 rows; binary, log loss or ROC AUC (Shallue and Vanderburg's framing) | one population, the KOI vetting decision | drops the use case's main deployed class; close to `kepler_koi_disposition`; the rule edges the untuned model in log loss |
+     | A | Three classes | 4,988 rows | keeps the noise-rejection part of the use case, with human labels; the only Kepler task with it | the third class is a separate population of 319 rows; 72% candidates |
+     | B | Two classes: planet candidate against false positive (implemented) | 4,669 rows; binary, log loss or ROC AUC (Shallue and Vanderburg's framing) | one population, the KOI vetting decision | drops the use case's main deployed class; close to `kepler_koi_disposition`; the rule edges the untuned model in log loss |
      | C | Retire in favour of `kepler_koi_disposition` | out of the benchmark | one Kepler task | that table's labels are the Robovetter's rules, which the issue-6 instruction excludes; loses the non-transiting class |
 
    * **Recommendation:** A: the non-transiting labels are the vetters' own and are what separates this task from the
@@ -1093,7 +1111,245 @@ by star, 3 folds x 3 repeats); verdict ship.
    the noise-rejection part of the use case; the overlap with `kepler_koi_disposition` is decided when that record
    comes up.
 
-**Review panel:** ship after changes (mediator). Tier full: seven evidence agents, the advocate and the critic with one
+   **Resolved (2026-12-12, Andrej):** reopened by issue 11 C, which Andrej chose knowing it reopens this issue: two
+   classes (B here), planet candidate against false positive, binary log loss, on 4,527 rows (3,591 and 936 after
+   issue 10 B); the non-transiting class goes. The statement of how the task differs from `kepler_koi_disposition`
+   is in the definition's notes and in `## Comments` (PROV-7).
+
+10. **Keep a false positive only if the KOI behind it existed when the labels were set?**
+
+   * **Problem:**
+     - 133 of the 1,069 shipped false positives rest only on KOIs first vetted on 2015-09-24 (the Q1-Q17 DR24 table,
+       126 rows) or 2018-08-16 (DR25, in the cumulative table only, 7 rows), after the labels were built from the
+       cumulative KOI table downloaded on 2015-02-13; their label cannot have come from a KOI disposition.
+     - Issue 8's mask keeps a false positive if a KOI of any of four tables matches it by ephemeris, the cumulative
+       table among them, which is still updated, so a later download can change the rows.
+   * **Reopens:** Issue 8, settled by Andrej on 2026-12-12 as option C.
+   * **Background:**
+     - KSCI-19091 section 6.1: the planet-candidate and false-positive labels come from the cumulative KOI table
+       "downloaded on 13 Feb 2015 ... after the Q1-Q12 and Q1-Q16 tables were closed"; the DR24 KOIs were
+       dispositioned later.
+     - 145 shipped false positives match no Q1-Q12 or Q1-Q16 KOI by ephemeris (0.1% in period, 6 hours in epoch);
+       the archive's vetting dates (`koi_vet_date`) split them (Experiments): the 2015-09-24 group holds 121 KOIs
+       numbered above 6,251, new in DR24, and 5 new planet numbers on older hosts (K03152.01, K03230.02, K04211.02,
+       K04562.02, K04598.02); the 2018-08-16 group are DR25 KOIs; the 12 of 2014-12 have a KOI name in an early
+       table whose ephemeris there missed the tolerance.
+     - The 145 look like the 5,109 that issue 8 dropped: more often next to another TCE of the star at the same
+       period, shorter and weaker (Experiments).
+     - 5 planet candidates and 10 non-transiting rows are also backed by a later table only; issue 8's mask does not
+       act on those classes.
+   * **Effect on the task:** 12.4% of the false-positive class carries the label route issue 8 removed, and the
+     shipped rows depend on the date the cumulative table is downloaded. Under B the false-positive class is 936
+     rows, about 310 per test fold.
+   * **Experiments:**
+
+     | Measure | Recorded (issues 8 and 9) | Second round | Source of the second-round number |
+     |---|---|---|---|
+     | False positives kept, by what backs them | 1,069; "every false positive is a KOI" of the vetting | 924 by a Q1-Q12 or Q1-Q16 ephemeris, 12 by an early KOI name, 133 by a later KOI only | mediator (the archive's KOI tables with `koi_vet_date`) |
+     | False positives matched only by a DR24 or cumulative KOI | not split | 145 (128 with a KOI number above 6,251) | devil's advocate, claim auditor |
+     | Earliest vetting date of the backing KOI, those 145 | not checked | 126 rows 2015-09-24, 7 rows 2018-08-16, 12 rows 2014-12 | mediator |
+     | False positives with a TCE of the star within 1% in period | 463, "all backed by a KOI disposition" | about 337 backed by an early table, 126 only by a later one | claim auditor |
+     | Share with such a sibling | not measured | 87% of the 145, 37% of the 924 | claim auditor |
+     | Median period, the 145 against the false positives an early KOI backs | not measured | 2.47 against 4.15 days | claim auditor |
+     | Median MES, the same groups | not measured | 19.8 against 29.6 | claim auditor |
+
+   * **Consistency:** B applies issue 8's own reason (the label comes from the early KOI dispositions) and the
+     curator's instruction of issue 6 against labels set by deterministic rules, as issue 8 did; the 12
+     rows whose KOI existed stay under that reason[^k10-sel5].
+   * **Panel:** the claim auditor and the devil's advocate found it independently; the advocate and the critic agree
+     on the fact and on the order of the remedy (date the KOIs, else back the mask by the closed tables only); the
+     mediator dated them on the archive.
+   * **Reflection:** evidence missing: the backing was never split by table or by date. The rule was right, its
+     implementation wider than its reason; issue 9's premise ("every false positive is a KOI" of the vetting)
+     inherited the gap.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Any of the four KOI tables | keeps a false positive that a KOI of any of the four tables matches: 4,988 rows (false positive 1,069) | no change | 133 labels from the route issue 8 dropped; the rows follow a live table |
+     | B | KOI name in the Q1-Q12 or Q1-Q16 table (vetted by 2014-12-18) (implemented) | keeps a false positive only if its KOI name is in one of the two closed tables: 4,855 rows (false positive 936) | applies issue 8's reason exactly; no dependence on the live table | 133 fewer false positives |
+     | C | Ephemeris match in the two closed tables only | matches the false positives by ephemeris against the two closed tables only: 4,843 rows (false positive 924) | simplest code | also drops the 12 rows whose KOI did exist (a tolerance artefact) |
+
+   * **Recommendation:** B: it keeps exactly the false positives a KOI of the label download backs, and the class
+     stays above the floor (about 310 per test fold). **Decision:** A, B or C?
+
+   **Notes for the AI:** on B, read `kepoi_name` with the four KOI files; in `_load_raw` keep the ephemeris match
+   over all four tables but count a false positive as backed only if one of its matching KOIs has a name that is in
+   the Q1-Q12 or Q1-Q16 file; `_clean` then drops 133 more false positives (4,855 rows: 3,600, 936, 319). Rewrite
+   the dropped bullet (with the vetting dates above), the "463 ... all backed by a KOI disposition" sentence (about
+   337), `task_summary`, the class counts and the accepted warnings; re-run `dataset check` and the task, leak and
+   group probes; record the CC line. On C, match the false positives against the Q1-Q12 and Q1-Q16 files only
+   (4,843 rows, false positive 924), same rewrites.
+
+   **Andrej (2026-12-12, change):** Option B: KOI name in the Q1-Q12 or Q1-Q16 table (vetted by 2014-12-18).
+
+   **Resolved (2026-12-12, Andrej):** B, applied before issue 11: `_load_raw` reads `kepoi_name` with the four KOI
+   files and keeps the ephemeris match over all four, and a false positive stays only if one of its matching KOIs is
+   named in the Q1-Q12 or Q1-Q16 file; 133 false positives go (126 resting on KOIs first vetted on 2015-09-24, 7 on
+   KOIs of 2018-08-16), the 12 whose early KOI missed the ephemeris tolerance stay: 4,855 rows (planet candidate
+   3,600, false positive 936, non-transiting 319) before issue 11's changes, 936 false positives after them. The
+   rows no longer depend on the download date of the cumulative table. 343 of the 350 shipped TCEs with a sibling
+   within 1% in period are false positives, all backed by a Q1-Q12 or Q1-Q16 KOI.
+
+   [^k10-sel5]: **SEL-5** (Must): a label a rule assigns from columns we ship: drop the rule's inputs first and test
+     what the rest predicts. **LEAK-14** (Must): a class that comes from a separate source or assay is dropped once
+     the paper confirms it. As the curator applied them in issues 6 and 8; Andrej, issue 6: "We don't want any
+     samples that are set by deterministic rules".
+
+11. **Hold out by KOI order, or keep the star split with the measured shift written down?**
+
+   * **Problem:**
+     - The time basis says the labels come from two vetting campaigns "that the table cannot key, so the rows have no
+       temporal order"; the KOI number keys 4,681 of the 4,988 rows, rises table by table (Q1-Q12 1-4,914; Q1-Q16
+       4,920-6,251; DR24 6,312-7,551), and the unlabelled TCEs sit at its late end (median KOI 6,791) or have no KOI
+       (3,753 of 4,630).
+     - On planet candidates against false positives alone, where both classes carry KOI numbers, the relation along
+       that order is measured not flat: the false-positive share rises from 15% to 42%, and a LightGBM trained on the
+       earlier KOIs scores 0.040 log loss worse on the newest period than one trained on rows of that period (SD
+       0.012, above the noise floor of 0.0065).
+   * **Reopens:** The declared split (grouped by star, `L-FILL.unit`, `RetrospectiveFillIn`), signed off by Andrej on
+     2026-12-12 ("checked").
+   * **Background:**
+     - The KOI number is issued in sequence when a TCE becomes a KOI; the dated KOI tables confirm the sequence (one
+       stray, KOI 2,459, new in DR24). It keys 3,591 of the 3,600 planet candidates, all 1,069 false positives and 21
+       of the 319 non-transiting rows; the other 298 non-transiting rows are TCERT's Q1-Q12 "not KOIs", which only
+       their label source dates.
+     - Every feature comes from the one DR24 run; the KOI number dates first detection, not when the label was set,
+       so the shift is of detection era (fainter, later signals), not of the pipeline.
+     - The use case's actor, the Autovetter at the DR24 delivery, holds the labels of the earlier campaigns and
+       classifies the later TCEs.
+   * **Effect on the task:** the star-grouped folds test the early, bright KOIs (median KOI 2,095), which score
+     better than the later KOIs the actor classifies; the newest window is the hardest (Experiments).
+   * **Experiments:**
+
+     | Measure | Recorded | Second round | Source of the second-round number |
+     |---|---|---|---|
+     | Order of the rows | "the table cannot key" | the KOI number keys 4,681 rows (4,660 planet candidates and false positives) | split auditor, domain practitioner |
+     | False-positive share along the order (sextiles, planet candidates and false positives) | not measured | 0.147, 0.191, 0.162, 0.149, 0.304, 0.423 (three classes: chi-square p = 2e-67) | mediator; split auditor |
+     | Stationary-relation test, newest period, LightGBM | not run | forward 0.2259 against contemporaneous 0.1859, gap +0.0400 (SD 0.0117, floor 0.0065): not flat | mediator |
+     | Same, logistic regression | not run | 0.3504 against 0.2855, gap +0.0649 (SD 0.0490): inconclusive | mediator |
+     | Star split against forward windows (three classes, LightGBM 300 trees) | star split only (0.163 on the shipped 9 folds, same model) | 0.171 star folds on the keyed rows; 0.229 mean of 3 windows (0.092, 0.175, 0.421) | split auditor |
+     | Non-transiting rows in the forward test windows | not applicable | 2 and 18 | split auditor |
+
+     No foundation model was run (no GPU run); one model reading not flat is enough for the test.
+   * **Consistency:** alerce_ztf_light_curve_classes, in the same leaf, had no keyed order with a measured shift.
+     Keeping A departs from the temporal-split rule with no rule that permits it, so it would be your departure,
+     written into the time basis[^k11-split8][^k11-split32].
+   * **Panel:**
+     - split auditor: the leaf is wrong; recommends forward windows on the KOI number.
+     - critic: reopen; withdrew three-class windows (the third class cannot be scored), asks for C or a forced star
+       split with the measured gap.
+     - advocate: keep the star split and rewrite the time basis; the order exists only for TCEs that became KOIs (an
+       outcome for the non-transiting class) and every feature is from the one run.
+     - domain practitioner (unanchored): the shipped rows are KOI-stage vetting (94% KOIs, 72% planet candidates);
+       the vetter's decision is planet candidate or not.
+     - mediator: for C, the not-flat measurement on two classes whose key does not depend on the label, and the
+       actor's own position; for A, the 319 non-transiting rows cannot be scored in forward windows.
+   * **Reflection:** evidence missing: the question whether the unlabelled rows lie later was answered "no" on an
+     untested sentence; the KOI tables that key the order entered the definition later (issue 8, 2026-12-12) and the
+     time basis was not revisited.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Star split, `RetrospectiveFillIn` | keeps the star-grouped folds and all 4,988 rows; the time basis is rewritten with the KOI order, the measured gap and `Selection Bias` sized there | keeps three classes and all rows | holds a relation measured not flat out at random, with no rule that allows it; scores the early KOIs |
+     | B | Whole KOI-number periods, three classes | holds out whole periods of the KOI order, each star within one period; the rows without a KOI number train only | tests a change between periods | the 298 unkeyed non-transiting rows cannot be placed in time, so that class is training-only or scored on about 21 rows[^k11-tp5] |
+     | C | Forward windows on the KOI number, binary (implemented) | planet candidate against false positive, scored by binary log loss; drops the non-transiting class and the rows without a KOI number; stars whole | meets the temporal-split rule and the class floor at once; matches the shipped population (94% KOIs) and the practitioner's decision | a new target: reopens issues 7 A and 9 A and the metric; closer to `kepler_koi_disposition`, which needs a statement of how the two differ first[^k11-prov7] |
+
+   * **Recommendation:** C: it is the only option that meets both the temporal-split rule and the class floor. If
+     you keep three classes, A with the measured gap written into the time basis is the fallback. **Decision:** A, B
+     or C?
+
+   **Notes for the AI:** on A, rewrite `time_basis`: drop "that the table cannot key, so the rows have no temporal
+   order"; state the KOI order and its check against the dated tables, the false-positive share by sextile, the
+   newest-period gap (+0.040, not flat) and the star-against-window scores (0.171, 0.229, newest 0.421), and that the
+   curator keeps the star split against the temporal-split rule (with the date); size `Selection Bias` there. On B,
+   bin the keyed rows into KOI-number periods, keep each star within one period, hold out whole periods, put the
+   unkeyed rows in training only; re-run the checks and the probes. On C, apply issue 10's outcome first; drop the
+   non-transiting class and the rows without a KOI number (9 planet candidates); set the problem type to binary
+   (definition and record) with binary log loss; split by three forward windows on the KOI number over the newest
+   half (the order key in `splits_comment`, not a feature), stars whole (a test star's earlier rows leave
+   training); rewrite `task_summary`, the time basis, the counts and the notes of issues 7 and 9; write the PROV-7
+   statement in this record and in `kepler_koi_disposition`; re-run `dataset check` and the task, leak, group and
+   time probes; record the CC line.
+
+   **Andrej (2026-12-12, change):** Option C: Forward windows on the KOI number, binary.
+
+   **Resolved (2026-12-12, Andrej):** C, applied after issue 10 B; Andrej chose it knowing that it reopens issues 7
+   A and 9 A and the metric. The non-transiting class (319) and the 9 planet candidates without a KOI number are
+   dropped: 4,527 TCEs on 3,599 stars (planet candidate 3,591, false positive 936), 82 features, problem type binary
+   (definition and record), scored by binary log loss (`Metric.from_context`). `koi_number`, the lowest KOI number
+   a TCE matches, orders and splits the rows and is no model input (`Temporal(..., time_of="label")`); three
+   forward windows of 754 rows tile the newest half, newest first KOI 4,022-6,250, 2,761-4,021 and 2,039-2,760,
+   training on 3,773, 3,019 and 2,265 rows (83.3%, 66.7%, 50.0%), with 234, 221 and 98 false positives; a test
+   star's other TCEs leave training (`exclude_test_entities_on="kepid"`, which removes no row at these cuts, since
+   a star's KOIs share its number). `split_leaf` `L-ORDER.windows`, the time basis dropped, the record's collection
+   facts `Samples: Over Time` and `Time: Inferred`. The statement of how the task differs from
+   `kepler_koi_disposition` (PROV-7) is in the definition's notes and in `## Comments`; that record is not edited
+   here. Measured on the windows against 3 star-grouped folds x 3 seeds of the same rows, binary log loss: LightGBM
+   defaults 0.169 against 0.166, untuned LightGBM 0.247 against 0.251, logistic regression 0.237 against 0.186, a
+   depth-3 tree 0.225 against 0.198, training prior 0.572 against 0.510. SPLIT-33 would give 9 splits; the 3
+   windows are accepted in the definition on this decision.
+
+   [^k11-split8]: **SPLIT-8** (Must): a task temporal in nature or by its use case whose release cannot give the
+     windows ships in the closest regime that keeps the rows, tagged as forced from temporal, with the cost measured.
+   [^k11-split32]: **SPLIT-32** (Should): how the data was collected, when each sample, feature and target come into
+     existence, is information for the split; a class share that moves along the order reads not flat. **SPLIT-36**
+     (Should): a definition's split is decided by the split tree.
+   [^k11-tp5]: **TP-5** (Must): `Too Small` means a handful of units of a class per test fold, counted in the unit
+     the task is scored on; the definition holds at least 90 per class per test fold now.
+   [^k11-prov7]: **PROV-7** (Must): records that share a source but give different tasks are not duplicates; the
+     comments say why they are distinct.
+
+12. **Keep the star's row count as a kept leak under the KOI-order windows?**
+
+   * **Problem:**
+     - A participant who counts a star's rows in a split (its training and test rows) against `tce_count_on_star`
+       learns how many of the star's TCEs went unlabelled or were dropped, and the drops follow the label (false
+       positives with a cross-star twin or without an early KOI, the whole non-transiting class).
+     - Under the windows it is worth 0.0079 log loss with the star keyed by the KIC values and the count (one star
+       for 99.9% of the rows), 9 of 9 runs; 0.0110 with LightGBM's defaults (6 of 9); under the star split, three
+       classes, it was 0.0031 (0.0032); the note "Potential leak, kept on purpose" in the definition carried it.
+     - The row context that kept it out of the task (`context="none"`) was a setting of the star grouping, which
+       the temporal split replaced.
+   * **Effect on the task:** a model that counts rows scores 0.208 against 0.216 (LightGBM 300 trees, 3 windows x
+     3 seeds); keyed by `kepid`, which is not shipped, 0.199.
+   * **Experiments:** LightGBM, 3 windows x 3 seeds, binary log loss, lower is better.
+
+     | Variant | 300 trees, rate 0.05 | defaults |
+     |---|---|---|
+     | shipped features | 0.2157 | 0.1691 |
+     | with the star's row count, keyed by the KIC values and the count | 0.2079 | 0.1581 |
+     | with the star's row count, keyed by `kepid` | 0.1991 | 0.1560 |
+     | without `tce_count_on_star` and `tce_plnt_num` | 0.2172 | 0.1676 |
+     | without them, with the row count by `kepid` | 0.2033 | 0.1608 |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep, no leak (implemented) | a `Not a leak` bullet: only other test rows carry the count, and the protocol allows no transductive learning | no rows or columns lost | a method that reads other test rows would gain 0.008-0.011 log loss, which the protocol forbids |
+     | B | Drop `tce_count_on_star` and `tce_plnt_num` | the count against which rows are compared goes | costs nothing (within 0.0015) | does not close it: the row count alone still gains 0.008-0.012 |
+     | C | One TCE per star, drawn at random | a star's other rows leave the table | closes the channel | 928 rows fewer (3,599 left); multi-planet stars lose rows at random |
+
+   * **Recommendation:** A: the gain is about 5% of the log loss, and the fix that closes it (C) cuts a fifth of the
+     rows; B is no fix. **Decision:** A, B or C?
+
+   **Notes for the AI:** on C, keep one TCE per star (seeded draw over the 4,527), recount the windows and floors,
+   re-run `dataset check` and the task and leak probes, and remove the note.
+
+   **Andrej (2026-12-12, ok):** This is not a leak unless transductive learning is used, so we keep it.
+
+   **Resolved (2026-12-12, Andrej):** A, kept. Not a leak: a test star's other rows leave training, so the row count
+   can only be read off other test rows, and the protocol allows no transductive learning. The definition's
+   `Potential leak, kept on purpose:` bullet is replaced by a `Not a leak` bullet with the numbers, and the row-context
+   bullet states the protocol line; `tce_count_on_star` and `tce_plnt_num` stay.
+
+**Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: decisions 1 to 7 and 9 and the
+metric stand; issue 8 is weakened (issue 10: 133 false positives rest on KOIs created after the label download); the
+split is reopened (issue 11: the KOI number orders the rows and the relation is measured not flat); dropping `ra`/`dec`
+does not stop a model from counting a test star's rows in the shipped table (0.0058 log loss gained; `kepid` and the
+KIC values name the star too), so it becomes a note kept on purpose; the rest are text fixes. First round: ship after changes (mediator). Tier full: seven evidence agents, the advocate and the critic with one
 rebuttal each, the mediator. Claim audit: 35 claims, 27 hold, 3 refuted (the MES-rule count, "rule regions are harder",
 the solar defaults; all fixed), 2 qualified, 3 untested; none touches the target, the split or the metric. Blind review:
 include with changes; its main concern, twins of one contaminating signal on several stars across the split, is kept
@@ -2339,5 +2595,1397 @@ how the rule-input keep is grounded (advocate 4).
   recomputed with the 459-day and contaminator rules, radius 0.085, bootstrap/MES regions harder.
 
 No new points.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+**Recommendation**
+
+**Ship after changes.** Nothing makes the task invalid. One decision is weakened by a settled fact (issue 8's KOI
+mask, 133 rows), and the split's stated reason is refuted (the KOI number does key the rows, and the relation is not
+flat on planet candidates against false positives alone). Two issues for the curator, then text fixes.
+
+Judgment record (principles):
+* Facts: below; three disputed facts settled on the data.
+* Rules: SEL-5 / LEAK-14 (Must) for the row drops; SPLIT-8 (Must), SPLIT-32, SPLIT-36 for the split; TP-5 (Must) for
+  the third class; LEAK-10 for the sibling count; USE-8 for the fit text.
+* Remedy: the mildest change that settles each point; the split is a weighing for the curator.
+
+**Disputed facts, settled**
+
+**(1) The 145 later-table-only false positives: dated after the label download? Yes for 133.**
+
+The labels were built from the cumulative KOI table downloaded on 2015-02-13 (KSCI-19091 section 6.1). The archive's
+vetting dates for the 145 shipped false positives that no Q1-Q12 or
+Q1-Q16 KOI backs by ephemeris:
+
+| Earliest vetting date of any KOI that backs the row | Rows | What the KOI is |
+|---|---|---|
+| 2015-09-24 (Q1-Q17 DR24 table) | 126 | 121 numbered above 6,251 (new in DR24); 5 new planet numbers on older hosts (K03152.01, K03230.02, K04211.02, K04562.02, K04598.02), in no Q1-Q6, Q1-Q8, Q1-Q12 or Q1-Q16 table |
+| 2018-08-16 (cumulative only, `q1_q17_dr25_sup_koi`) | 7 | DR25 KOIs |
+| 2014-12-04 / 2014-12-18 (Q1-Q12 / Q1-Q16) | 12 | the KOI name is in the early tables; its ephemeris there missed the 0.1% / 6 h match |
+
+* So 133 of the 145 rest on a KOI that did not exist on 2015-02-13. Their label cannot have come from a KOI
+  disposition; it came from the undocumented route issue 8 dropped.
+* 12 are backed by an early KOI by name and stay under issue 8's own reason.
+* Every cumulative-only backing is a DR25 KOI (2018): the mask's dependence on the live table goes with the 133.
+* For comparison: 5 shipped planet candidates and 10 non-transiting rows are also backed by a later table only
+  (classes outside issue 8's mask; not a question).
+
+**(2) Do the KIC columns identify the star without ra/dec? Yes, and so does the group column. Dropping ra/dec does not close the exploit.**
+
+* The kit ships `kepid` (the group column; not a feature, but in the table every participant holds).
+* The four KIC values are constant within a star; their tuple names exactly one star for 4,723 of 4,988 rows (3,824
+  tuples for 4,040 stars; 265 rows have no KIC values).
+* The task gamer's exploit, repeated on the kit's 9 splits:
+
+| Model | Base, all features | Exploit keyed by ra/dec | Base without ra/dec and `tce_fwm_sra/sdec` (+errors) | Exploit keyed by `kepid` | Exploit keyed by KIC tuple + count |
+|---|---|---|---|---|---|
+| LightGBM 300 trees, lr 0.05 (gamer's) | 0.2878 | 0.2820 (gain 0.0058, 8 of 9 splits) | 0.2875 | 0.2835 (gain 0.0040, 8 of 9) | 0.2844 (gain 0.0031, 7 of 9) |
+| LightGBM default | 0.2208 | 0.2185 (gain 0.0023, 7 of 9) | 0.2203 | 0.2175 (gain 0.0028, 6 of 9) | 0.2171 (gain 0.0032, 5 of 9) |
+
+* The critic's remedy (drop ra/dec) is refuted: the channel stays at about the same size through `kepid` or the KIC.
+  The advocate's reading holds: `context="none"` is the protocol that excludes it, and the only data fixes (all
+  15,737 rows, or whole-star sampling) bring back the labels issues 1, 5, 6 and 8 dropped.
+* The note's sentence "cannot count" is false as a statement about the kit. It becomes a `Potential leak, kept on
+  purpose:` line with the size (text fix 1).
+
+**(3) SPLIT-32 on KOI order, planet candidates and false positives only: not flat.**
+
+(4,660 keyed PC + AFP rows, sextiles of the KOI number, binary log
+loss, test halves by whole stars, 5 seeds.)
+
+False-positive share by sextile: 0.147, 0.191, 0.162, 0.149, 0.304, 0.423 (factor 2.9).
+
+| Period (sextile) | Model | Forward | Contemporaneous | Gap (SD) | Floor | Reading |
+|---|---|---|---|---|---|---|
+| 3 | LightGBM | 0.0955 | 0.0914 | +0.0041 (0.0088) | 0.0033 | inconclusive |
+| 4 | LightGBM | 0.1435 | 0.1394 | +0.0041 (0.0159) | 0.0055 | inconclusive |
+| 5 | LightGBM | 0.2259 | 0.1859 | +0.0400 (0.0117) | 0.0065 | **not flat** |
+| 3 | logistic | 0.1784 | 0.1796 | -0.0012 (0.0080) | 0.0025 | flat |
+| 4 | logistic | 0.2099 | 0.1931 | +0.0168 (0.0111) | 0.0049 | inconclusive |
+| 5 | logistic | 0.3504 | 0.2855 | +0.0649 (0.0490) | 0.0055 | inconclusive |
+
+* By the test's reading the relation is not flat twice over: one period not flat for one model, and a class share
+  moving by a factor of two or more. The critic's narrower claim holds: within PC against AFP, where both classes
+  carry KOI numbers (3,591 of 3,600 and 1,069 of 1,069), the order is not outcome-derived and the shift is real.
+* Limit: no foundation model (no GPU run); the not-flat verdict needs only one model, so it stands without it.
+
+**Per decision**
+
+| # | Decision | Ruling | One line |
+|---|---|---|---|
+| 1 | D: drop 1,389 rows two rules fixed in full, inputs kept | **stands** | stage rebuild reproduces 1,389; stricter than SEL-5's text, which an amendment of SEL-5 is to write down |
+| 2 | c: `context="none"`, sibling summaries over all 20,367 TCEs | **stands** | summaries computed before any label filter (column auditor); the residual count channel is 0.0058 (0.0023 default model), and no fix closes it short of undoing the drops; the note's "cannot" is a text fix |
+| 3 | B: `Selection Bias` | **stands** | stronger now (72/21/6 shipped against 23/61/16 labelled) |
+| 4 | d: pre-mission KIC for the stellar block | **stands** | KIC missingness set before launch; repair before drop |
+| 5 | C: drop 2,391 twin false positives | **stands** | rebuilt exactly; twins in test 0.27% |
+| 6 | drop 1,860 rule-made NTP | **stands** | C' (whole regions) equal at no cost (0.2179 vs 0.2112); 25 shipped rows in the regions |
+| 7 | A: three classes, 319 NTP | **stands**, unless issue 11 picks C | P(NTP) 0.83 on the dropped NTP; at least 90 per fold |
+| 8 | C: drop false positives no KOI backs (5,109) | **weakened** (issue 10) | 133 kept false positives rest on KOIs created after the label download |
+| 9 | A: three classes, not two | **stands**; its premise becomes exact after issue 10 B | |
+| Metric | `log_loss` fallback | **stands** | MET-8; the practitioner's PC-vs-rest is a re-target, tied to issue 11 C |
+| Split | star-grouped, `L-FILL.unit`, `RetrospectiveFillIn` | **reopen** (issue 11) | the stated reason ("the table cannot key") is refuted; relation measured not flat on PC vs AFP |
+
+**Issues for the curator (ranked)**
+
+**Issue 10. Keep a false positive only if the KOI behind it existed when the labels were set?**
+
+* **Problem:** issue 8 kept a false positive if any of four KOI tables backs it. 133 of the 1,069 kept rest only on
+  KOIs first vetted on 2015-09-24 (DR24) or 2018-08-16 (DR25), after the labels were built from the table of
+  2015-02-13, so their label did not come from a KOI disposition.
+* **Reopens:** issue 8 (C, Andrej, 2026-12-12).
+* **Effect:** 12.4% of the false-positive class carries the label route issue 8 removed; 126 of the 145 have a
+  same-period sibling (devil's advocate), against 37% of the early-backed ones (claim auditor). The mask
+  also reads the live cumulative table.
+* **Experiments:**
+
+  | | Recorded (issue 8) | Second round |
+  |---|---|---|
+  | False positives kept | 1,069, "every false positive is a KOI of the vetting" | 924 backed by a Q1-Q12/Q1-Q16 ephemeris; +12 by an early KOI name; 133 by a later KOI only |
+  | 463 with a sibling within 1% "all backed by a KOI disposition" | holds | about 337 by an early table (claim auditor) |
+  | Dated backing (archive `koi_vet_date`) | not checked | 126 rows 2015-09-24, 7 rows 2018-08-16, 12 rows 2014-12 |
+
+* **Panel:** claim auditor and devil's advocate found it independently; advocate and critic agree on the fact and the
+  remedy order.
+* **Reflection:** evidence missing. The backing was never split by table or date; the rule was right, its
+  implementation wider than its reason.
+* **Options:**
+
+  | | Option | Rows | Pro | Con |
+  |---|---|---|---|---|
+  | A (implemented) | any of the four tables | 4,988 (AFP 1,069) | no change | 133 labels from the route issue 8 dropped; live table |
+  | B | keep a false positive only if its KOI name is in the Q1-Q12 or Q1-Q16 table (vetted by 2014-12-18) | 4,855 (AFP 936) | applies issue 8's reason exactly; drops the live-table dependence | 133 fewer false positives (about 310 per test fold, above 90) |
+  | C | ephemeris match in the two closed tables only | 4,843 (AFP 924) | simplest code | also drops 12 rows whose KOI did exist; tolerance artefact |
+
+* **Recommendation:** B.
+* **Rule:** SEL-5 / LEAK-14 (Must), as the curator applied them in issues 6 and 8.
+
+**Issue 11. Hold out by KOI order, or keep the star split with the measured shift written down?**
+
+* **Problem:** the time basis says the two vetting campaigns "the table cannot key, so the rows have no temporal
+  order". The KOI number keys 4,681 of the 4,988 rows, rises table by table (Q1-Q12 1-4,914; Q1-Q16 4,920-6,251;
+  DR24 6,312-7,551), and the unlabelled TCEs sit at its late end (median 6,791) or have no KOI (3,753 of 4,630). On
+  PC against AFP alone the relation is not flat (fact 3).
+* **Reopens:** the declared split (Andrej, CC 2026-12-12, "checked").
+* **Effect:** the star-grouped folds test the early, bright KOIs: 0.171 log loss there against 0.229 over three
+  forward windows, 0.421 in the newest (split auditor, three classes).
+* **Experiments:**
+
+  | | Recorded | Second round |
+  |---|---|---|
+  | Order | "cannot key" | KOI number keys 4,681 rows (4,660 PC+AFP) |
+  | Class share along the order | not measured | AFP 15% to 42% (PC+AFP only; p = 2e-67 on three classes) |
+  | Stationary test, newest period | not run | LightGBM gap +0.040 (SD 0.012, floor 0.0065), not flat; logistic inconclusive |
+  | Star split vs forward windows | 0.163 (shipped) | 0.171 keyed star folds vs 0.229 windows (0.421 newest) |
+  | NTP in forward test windows | n/a | 2 and 18 (TP-5 floor 90) |
+
+* **Panel:** split auditor: wrong leaf, recommends temporal; critic: reopen, withdraws windows with three classes,
+  asks C or a forced star split with the gap; advocate: keep the star split, the order is outcome-derived for NTP and
+  the features are one run; domain practitioner: the shipped rows are KOI-stage vetting and he acts on PC or not.
+* **Each side's best evidence:** for the split (critic, auditor) the not-flat measurement on two classes whose key is
+  independent of the label, and the use case's own position (the Autovetter at DR24 delivery holds labels of the
+  earlier campaigns and classifies the later TCEs). For the star split (advocate) the 319 NTP cannot be scored in
+  forward windows, and every feature is from the one DR24 run.
+* **Reflection:** evidence missing. FILL.later was answered "no" on an untested sentence; the KOI tables that key the
+  order entered the definition later (issue 8, 12-12) and the time basis was not revisited.
+* **Options:**
+
+  | | Option | Pro | Con |
+  |---|---|---|---|
+  | A (implemented) | star split, `RetrospectiveFillIn`; time basis rewritten with the order and the measured gap | keeps three classes and all rows | a measured not-flat relation held out at random: departs from SPLIT-8 / SPLIT-32 with no rule that allows it; scores the early KOIs |
+  | B | whole KOI-number periods (stars within one period), three classes | tests a change between periods | the 298 unkeyed NTP cannot be placed by time (only through their label source), so NTP is training-only or scored on about 21 rows: fails TP-5 |
+  | C | forward windows on the KOI number, PC against false positive (binary log loss); the NTP class dropped | meets SPLIT-8 and TP-5 at once; matches the shipped population (94% KOIs) and the practitioner's decision | re-targets: reopens 7 A / 9 A and the metric; moves closer to `kepler_koi_disposition` (PROV-7) |
+
+* **Recommendation:** C, by rank: SPLIT-8 and TP-5 are both Musts and only C meets both; A needs a person's departure
+  from SPLIT-8 written into the time basis. If the curator keeps three classes, A with the measured gap in the time
+  basis and `Selection Bias` sized there is the fallback. Before C ships, the PROV-7 statement against
+  `kepler_koi_disposition` is due.
+* **Rule:** SPLIT-8 (Must), SPLIT-32, SPLIT-36 (Should), TP-5 (Must).
+
+**Changes that need no decision**
+
+* Drop `tce_fwm_sra`, `tce_fwm_sdec` and their errors (copies of `ra`/`dec` to 0.003 deg; column auditor; both sides
+  agree). Mild cleaning; it closes nothing (fact 2). Curator may keep them; harmless either way.
+
+**Not issues**
+
+* Task gamer exploit 1 (kit rows per star against `tce_count_on_star`): LEAK-10, the known absent-sibling channel of
+  issue 2 (0.022 then). Now 0.0058 (gamer's setting), 0.0023 with default LightGBM; dropping ra/dec leaves 0.0040
+  via `kepid`. Every fix that removes it reverses a Must-based drop; the remedy is the kept-on-purpose line.
+  Exploit 1b (0.023 with the summaries dropped) argues for keeping the summaries, as issue 2 c did.
+* Population (domain practitioner, 0.631 against 0.115 transfer log loss; 0.572 against 0.202 on labelled KOIs; PC
+  ranking ROC AUC 0.994): both sides agree on the text rewrite (practitioner's option B). It measures the shift the
+  drops chose, scored against labels the curator judged rule-made. Text fix 3. If issue 11 picks C, it becomes the
+  use case itself.
+* PROV-7 with `kepler_koi_disposition`: no folder, nothing collides; a one-line note in the sibling record (text fix
+  10). Decided when the sibling is added, or with issue 11 C.
+* The "no rule-made labels" stance against thyroid_discordant: consistent once written down (the fact that sets
+  kepler apart: its suspect labels are a findable subset, and the documented label source backs the rest; thyroid's
+  possible rule covers every label). An amendment of SEL-5 writes it down; no decision on this dataset changes.
+
+**Text fixes**
+
+1. Row-context note: "cannot count" becomes "is not allowed to (`context="none"`)", plus `Potential leak, kept on
+   purpose:` the kit rows per star (via `kepid`, the KIC values or ra/dec) against `tce_count_on_star` and
+   `tce_plnt_num`: 0.0058 log loss (LightGBM 300 trees), 0.0023 (default), 0.0040 keyed by `kepid` without position
+   columns; any fix would bring back rule-made labels.
+2. `time_basis`: drop "the table cannot key, so the rows have no temporal order"; state the KOI order, its check
+   against the dated tables, and the measured shift (per issue 11's outcome).
+3. `use_case` / `row` / `split` / `fit_reason`: the shipped rows are KOI-stage vetting of the earlier campaigns:
+   4,681 of 4,988 KOIs (93.8%), PC 72% against 23% labelled and 19% of the run; transfer 0.631 against 0.115; PC
+   ranking transfers (0.994).
+4. `fit_reason`: the NTP class is TCERT's Q1-Q12 non-KOI calls outside the rule regions (298 of 319 match no KOI).
+5. "463 ... all backed by a KOI disposition" and issue 9's "every false positive is a KOI": restate after issue 10.
+6. Number-format note: 0.929 becomes 0.963; format adds nothing over the values (0.2109 against 0.2139).
+7. "Untuned LightGBM": the setting (400 trees, lr 0.05) gives 0.288, default 0.211, forest 0.197; restate the
+   tree-against-model comparisons (depth-3 tree 0.317 is clearly behind).
+8. Twin share: 0.1% becomes 0.27% (0.06-0.36% per fold).
+9. Codebook: `tce_fwm_stat` and `tce_bin_oedp_stat` are not percentages; `tce_rminmes` is abs(minMES)/MES.
+10. `kepler_koi_disposition` record: one line on the overlap (94% of this task's rows are KOIs).
+
+**Agreed facts**
+
+* 4,988 rows (PC 3,600, AFP 1,069, NTP 319) on 4,040 stars; stage counts 1,389 / 1,860 / 2,391 / 5,109 reproduce.
+* No leak among the 82 columns; summaries and count computed over all 20,367 TCEs before any label filter.
+* The star split holds stars whole; group gap 0.000; twins in test 0.27%.
+* 94% of shipped rows are KOIs; all dropped rows are AFP or NTP.
+* `log_loss` is the right fallback; at least 90 per class per fold under the star split.
+
+**Consistency with precedent**
+
+* Issue 2 c departs from the `all_rows` cases (protein_model_quality_rf_pcp, huesken_sirna_efficacy) with its reason
+  stated: consistent.
+* The row drops depart from SEL-5 as written (drop inputs, keep rows) and from thyroid_discordant's keep; the fact
+  that sets kepler apart exists (above) but no rule holds it. Not a third exception: no `Exception to` line.
+* Issue 11 A would be a departure from SPLIT-8 with no rule permitting it; alerce_ztf_light_curve_classes (same leaf)
+  had no keyed order with a measured shift.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+**Part 1: overlooked problems (confirmed)**
+
+**1. The KOI mask of issue 8 lets in 145 false positives that only a DR24-era KOI backs (Must: SEL-5, under the curator's issue-6 instruction)**
+
+* **Evidence**: 145 of the 1,069 shipped false positives (13.6%) match a KOI
+  only in the Q1-Q17 DR24 or the cumulative table, and no KOI in the Q1-Q12 or Q1-Q16 table. Of these 145:
+  * 128 carry a KOI number above 6251, the largest number in the Q1-Q16 table. Those are KOIs created from the DR24
+    run.
+  * 126 have another TCE of the star within 1% in period.
+
+  The other classes are nearly all backed by the early tables: 3,586 of the 3,600 planet candidates match a Q1-Q12 or
+  Q1-Q16 KOI, and 5 match only a later one.
+* **Why this matters:** KSCI-19091 section 6.1 says the labels came from the cumulative table "downloaded on 13 Feb
+  2015 ... after the Q1-Q12 and Q1-Q16 tables were closed". The DR24 KOIs were dispositioned by the Robovetter, and the
+  record itself dates those dispositions to 2015-09, after the download. So a DR24-era KOI is not where the label of
+  these TCEs came from. Their label source is as undocumented as that of the 5,109 that issue 8 dropped. They show the
+  same profile: 126 of 145 sit next to a same-period sibling, the relation issue 8 judged to have most likely set the
+  label. The DR24 Robovetter's own disposition of such a KOI applies exactly that period rule (Coughlin et al. 2016,
+  section 3.3.1).
+* **The claims this corrects:**
+  * The definition's bullet says the 463 false positives with a sibling within 1% are "all backed by a KOI
+    disposition", and the record calls them TCERT's own dispositions. Only about 337 are backed by a Q1-Q12 or Q1-Q16
+    KOI.
+  * Issue 9 says every false positive is a KOI of the vetting.
+* **A second problem with the same cause:** the mask reads the live cumulative table. A later download can change
+  which false positives ship. The three other KOI tables are closed.
+* **Options:**
+  * A. Keep as is: 4,988 rows. No change, but the rule of issue 8 is applied only in part.
+  * B. Back a false positive only by the Q1-Q12 and Q1-Q16 tables, which are closed: about 145 more false positives
+    go (1,069 to about 924). This applies issue 8's own reasoning and removes the dependence on a live table. The
+    false-positive class shrinks to about 19% of the rows. Each test fold keeps about 300 false positives, well above
+    90.
+  * C. Keep the later tables, but drop the backed rows whose only backing KOI number is above 6251: the same 128 of
+    the 145. It is finer, but still reads the live table.
+* **Recommendation:** B. One question for the mediator first: did the cumulative table of 2015-02-13 already hold
+  dispositions for DR24-numbered KOIs? The archive's KOI activity history would answer it. If it did, A stands.
+* **Reflection:** the evidence was missing. The mask was built from all four tables, and nobody split the backing by
+  table or by KOI number. The rule was fine; its implementation was wider than its reason.
+
+**2. A stale number in the definition's number-format note (quality, LEAK-13 documentation)**
+
+* **What the note says:** "The number format alone ... ROC AUC 0.929 (leak probe 17, before the rule-made drop)".
+* **What the shipped rows give:** the leak probe today gives 0.963 for the format alone. On the shipped rows I get:
+  * decimals alone: macro AUC 0.959;
+  * values alone: log loss 0.2109, macro AUC 0.9854;
+  * values plus decimals: 0.2139 / 0.9849;
+  * values plus significant digits: 0.2133 / 0.9854.
+* **Verdict:** the format adds nothing beyond the values, so the note's conclusion ("No class-dependent recording")
+  holds. Only the figure is stale and needs the current numbers.
+* **Reflection:** the figure was dated and never refreshed after four row drops.
+* **Recommendation:** restate the note with the shipped-row numbers. No change to the task.
+
+**3. The record's "untuned LightGBM" is an overfit setting (evidence reading, TP-4)**
+
+* **The setting:** every LightGBM figure in issues 5 to 9 (0.1778, 0.3133, the "0.313 vs depth-3 tree 0.317" in
+  issues 8 and 9) comes from `common.cv`: 400 trees at learning rate 0.05.
+* **What it gives on the same folds**: 400 trees at 0.05 give log loss 0.2881; LightGBM's default
+  gives 0.2112. The record's own logistic regression gives 0.214, and its random forest 0.197.
+* **Effect:** the depth-3 tree only looks level with a weak model. Against a well-set model it is clearly behind
+  (0.317 against 0.21). This supports issue 8 and the TP-4 reading, but the record's table presents a straw model as
+  "LightGBM".
+* **Recommendation:** where the record and the definition compare a shallow tree or a rule with "LightGBM", restate
+  them against the default setting or the task probe's random forest.
+* **Reflection:** evidence misread. The answer even says the model is overconfident, but the number still went in.
+
+**Gaps I looked at and found sound**
+
+* **Issue 6's class-conditional drop.** By dropping only the NTP rows in the rule regions, it creates zones where NTP
+  is absent by construction. Before the drop, the source had 64.5% NTP in the feature-defined regions (MES ratio,
+  shipped `boot_fap` over 1e-11, RR Lyrae window). Today it is sound, because the later drops emptied those regions:
+  * only 25 shipped rows sit there (20 AFP, 5 PC); the shipped model gives them P(NTP) = 0.001;
+  * 255 shipped PC and AFP have no DR25 match, a condition no shipped NTP may have; this is not a feature;
+  * dropping the regions for every class (C') changes nothing material: LightGBM 0.2179 against 0.2112, logistic
+    regression 0.2154 against 0.2208;
+  * the shipped model still gives the 1,860 dropped rule-made NTP a mean P(NTP) of 0.83, so the 319 kept NTP stand
+    for the class.
+* **Sky position.** `ra` and `dec` are features, and contaminators cluster on the sky. A kNN on ra/dec alone scores
+  log loss 0.729 at k=100 against 0.741 for the class prior (macro AUC 0.60). Dropping ra/dec leaves LightGBM at
+  0.2113. No spatial leak across the star split.
+* **The dropped false positives under the shipped model.** It calls 31% of the 5,109 no-KOI false positives and 22%
+  of the 2,391 twin false positives non-transiting. That shows the task's population shift, which the `Selection Bias`
+  marker and the approximate fit already state. It is not a new defect.
+* **Exact copies:** none (leak probe). **Group gap:** 0.000 (group probe).
+
+**Part 2: the decisions on trial**
+
+| Decision | Who, when | Case against | My test | Recorded vs mine | Verdict | Rule |
+|---|---|---|---|---|---|---|
+| 1 D: drop the 1,389 rows two rules fixed in full, inputs kept | Andrej 12-01 | SEL-5 says to drop the rule's inputs, not the rows | stage rebuild | 1,389 (1,193 radius + 215 period, overlap 19) / 1,389 (1,027 AFP, 362 NTP) | stands: dropping the rows is stricter than the text, and the inputs (radius, period) are core physics a vetter reads | SEL-5 |
+| 2 c: `context="none"`, four sibling summaries over all 20,367 TCEs | Andrej 12-09 | the summaries could carry label information | code read: the summaries are computed before any label filter | not re-run | stands | LEAK-10, CLEAN-6 |
+| 3 B: `Selection Bias` marker | Andrej 12-01 | the drops since have made it larger | class mix 72/21/6 shipped; the Autovetter calls 78% of the unlabelled TCEs NTP | n/a | stands (stronger now) | selection marker |
+| 4 d: pre-mission KIC in place of the stellar block | Andrej 12-09 | the KIC values still separate follow-up stars | not re-run (first round: 0.721, within a class 0.57-0.61, as brightness alone) | n/a | stands | LEAK-10 |
+| 5 C: drop the 2,391 false positives with a cross-star twin | Andrej 12-12 | group by family instead | stage rebuild | 2,391 / 2,391; 0.1% of test TCEs with a twin in training | stands | LEAK-42, SEL-5 |
+| 6: drop the 1,860 rule-made NTP labels only (row D) | Andrej 12-09 (option D written by the AI) | a class-conditional drop teaches "never NTP" in the rule regions; drop the whole regions instead | C' against D; P(NTP) in the regions | 1,860 / 1,860; LightGBM 0.2112 (D) vs 0.2179 (C'); logistic regression 0.2208 vs 0.2154; 25 shipped rows in the regions | stands (by the later drops; C' is an equal alternative at no cost) | SEL-5 |
+| 7 A: three classes with 319 NTP | Andrej 12-12 | a small, unrepresentative class | shipped model on the 1,860 dropped NTP: mean P(NTP) 0.83 | ≥90 per fold / reproduced | stands | TP-2, MET |
+| 8 C: drop false positives no KOI backs (5,109) | Andrej 12-12 | the KOI mask is wider than its reason | backing by table and KOI number | 5,109 / 5,109; but 145 kept false positives are backed only by DR24 or cumulative KOIs (128 numbered above 6251, 126 with a same-period sibling) | **weakened** | SEL-5 (issue-6 instruction) |
+| 9 A: three classes, not two | Andrej 12-12 | NTP is a different population (non-KOIs) | class-by-KOI table | 3,586/3,600 PC and 924/1,069 AFP backed by early KOIs (record: "every false positive is a KOI") | stands; the premise is off by 145 rows | MET, USE |
+| Metric: fallback `log_loss` | Andrej 12-12 | ROC AUC (Shallue and Vanderburg) | none needed | n/a | stands | MET-6/7/8 |
+| Split: grouped by `kepid`, 3 x 3 | Andrej 12-12 | spatial or family leakage | kNN on ra/dec; twins | 0.729 vs prior 0.741; twins 0.1% | stands | SPLIT, LEAK-42 |
+| Unargued: number-format note "no class-dependent recording" | builder 11-27 | format alone 0.963 | values vs values+format | 0.2109 vs 0.2139 / 0.2133 | stands (figure stale) | LEAK-13 |
+| Unargued: UNK dropped; 74 "bad TCEs" out | builder | none | n/a | n/a | stands | |
+| Unargued: KOI tolerances (0.1%, 6 h) and twin tolerances (0.01%, 2 h) | builder | the tolerances are arbitrary | not re-tuned; see the table finding above | n/a | stands | |
+| Unargued: `fit="approximate"` | builder | n/a | n/a | n/a | stands | USE-8 |
+
+**Decision 8 (weakened)**
+
+* **The decision:** drop every labelled false positive that matches no KOI in any of the four tables.
+* **The evidence it rests on:**
+  * the labels are TCERT's Q1-Q12 and Q1-Q16 dispositions (KSCI-19091 section 6.1);
+  * 5,109 false positives match no KOI, 4,987 of them next to a same-period sibling.
+* **The case against:** the mask's own reason (the label comes from TCERT's early KOI dispositions) excludes the DR24
+  and cumulative-only matches too. 145 shipped false positives rest only on those tables, and 128 of them are DR24-era
+  KOIs whose dispositions postdate the label download. They are the same kind of row as the 5,109 (126 of 145 with a
+  same-period sibling). The mask also reads a live table.
+* **Options:** A keep (as decided); B early tables only (about 924 false positives); C drop the KOIs numbered above
+  6251 (128). Pro and con are in Part 1, finding 1.
+* **Recommendation:** B, after the mediator confirms the cumulative table of 2015-02-13 held no dispositions for
+  DR24-numbered KOIs.
+* **Reflection:** the evidence was missing (the backing was never split by table). Issue 9's premise ("every false
+  positive is a KOI" of the vetting) inherited the gap.
+
+**Summary**
+
+Nothing invalidates the task. The class-conditional NTP drop of issue 6, which could have taught the inverse of the
+source's rule, is now harmless (25 rows). One decision is weakened: issue 8's KOI mask is wider than its reason, with
+145 false positives backed only by DR24-era or cumulative KOIs, 126 of them next to a same-period sibling. Two text
+fixes: the stale number-format figure (now 0.963, adds nothing over the values) and the overfit "untuned LightGBM"
+baseline (0.288 against the default's 0.211) behind the tree comparisons.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+Position: **ship, after text fixes and one scoped row check (point 2).** The panel found no leak among the 82 columns
+(column auditor) and no decision that a measurement refutes. It found one implementation gap in issue 8, and the
+rest is text.
+
+**Opening brief**
+
+**1. The four row drops (issues 1 D, 5 C, 6, 8 C) rest on documented label provenance. Thyroid is a different case.**
+
+* **Claim.** Each drop removes rows whose label a documented route set, or most likely set. The inputs stay. The
+  shipped labels are the vetters' own dispositions.
+* **Evidence.**
+  * KSCI-19091 section 6.1 names the cumulative KOI table as the PC/AFP source.
+  * Section 6.2 says the set took in "a sufficient number of examples of TCEs with periods close to those of other
+    TCEs on the same target". That is the same-period route of the 5,109 (4,987 of them have a sibling within 1%).
+  * The devil's advocate rebuilt every stage exactly (1,389 / 1,860 / 2,391 / 5,109).
+  * He rates 1, 5 and 6 as standing and 8 as weakened only in scope (point 2).
+* **Rule.** SEL-5 (Must). LEAK-14 (Must): a class from a separate source goes once the paper confirms it, and section
+  6.2 is that confirmation for the subset.
+* **Against the precedent checker's tension.** Thyroid_discordant kept all rows because its possible rule would cover
+  every label and cannot be split row by row. A drop there means retirement. Kepler's suspect rows can be found one
+  by one, and the documented source backs the remaining ones. The remedy ladder therefore allows fixing the
+  definition here, and only exclusion there. The two decisions are consistent.
+* **Concession.** The stance is now a standing rule that no file holds. I agree with the precedent checker's option a:
+  write a SEL-5 branch for partial, row-identifiable rule labels, with kepler as its case. That is a rule-text change
+  and leaves the decisions as they are.
+
+**2. Issue 8's KOI mask is wider than its reason for 145 false positives. Date them; don't reopen the decision.**
+
+* **Concession.** The finding holds:
+  * 145 of the 1,069 shipped AFP are backed only by the DR24 or cumulative table;
+  * 128 of them have a KOI number above 6,251;
+  * 126 have a same-period sibling (devil's advocate; claim auditor, finding 1);
+  * the mask also reads a live table.
+* **What follows.** The decision's own reason (labels from TCERT's early KOI dispositions) applies to these rows too.
+  So this is an implementation fix within 8 C, not a reversal.
+* **Mildest remedy, in order.**
+  1. The claim auditor's option c: read the KOI vetting or delivery date from the archive and keep a later-table KOI
+     only if it existed by 2015-02-13. That settles the fact (EV-1).
+  2. If no date can be found, option B: back the mask by the closed Q1-Q12 and Q1-Q16 tables only. AFP go from 1,069
+     to about 924, still about 300 per test fold. This also removes the dependence on the live table.
+* **Rule.** SEL-5 / LEAK-14, as in point 1. Facts first: principles, "How to decide" step 1.
+* **Issue 9 A is unaffected.** After either remedy every false positive is still an early KOI. The premise "every
+  false positive is a KOI" becomes exact.
+
+**3. The task gamer's exploit is the one the definition already rules out (context `none`, star split)**
+
+* **Evidence.** The exploit compares `tce_count_on_star` with the kit rows on each star, counted over train plus test.
+  It gains 0.0058 log loss (0.2878 to 0.2820, 9 of 9 splits).
+* **Why the protocol excludes it.** The split holds out whole stars, so a test star's other shipped rows are all test
+  rows. Counting them means reading other test rows. The definition forbids that: `context="none"`, with the definition's
+  row-context note: "a model reads one TCE at a time ... so it cannot count a test star's shipped TCEs
+  against `tce_count_on_star`".
+* **The measured size is smaller than in the first round.** The first panel measured 0.022. The gamer's own run
+  without the sibling columns gives 0.023, which shows that the summaries of issue 2 c absorb most of it.
+* **Rule.** SPLIT-23 (Must): the use case decides what one prediction is and what is known about a new group. LEAK-6
+  (Must): measure first. Issue 2's decision, "fix through the split, no transduction", is applied as written.
+* **The gamer's fix would break a Must.** Shipping all 15,737 rows brings back the rule-made labels that SEL-5 and
+  LEAK-14 removed. Sampling whole stars would cost PCs and leaves the UNK-sibling remainder, which the gamer did not
+  measure.
+* **Remedy.** Restate the note with the new size (0.0058). Nothing else.
+
+**4. The star split (`L-FILL.unit`, `RetrospectiveFillIn`) stands. The KOI-number order is not a time order of the task.**
+
+* **Concession.** The time-basis sentence "the table cannot key" them is false. `KOI_FILES` keys 4,680 of 4,988 rows
+  (split auditor). The sentence needs rewriting.
+* **Why the leaf still holds.**
+  * **One moment for the features.** Every feature comes from one DR24 run (Q1-Q17). The use case classifies the
+    TCEs of that same run. The UNK rows' features are not later; only their vetting is. The split auditor's own limit
+    says so: "the measured shift is detection era (fainter, later signals), not pipeline drift".
+  * **The key exists only through the outcome.** A KOI number is issued only when a TCE is promoted to a KOI, which
+    is a triage outcome. 298 of 319 NTP and 3,753 of 4,630 UNK have no number. SPLIT-32: "A time recoverable only
+    through the outcome does not count". SPLIT-22 requires the order to be checked against something independent,
+    and the dated KOI tables only restate the same promotion sequence.
+  * **The temporal option fails the class floor.** Option A's test windows hold 2 and 18 NTP. The declared split
+    needs at least 90 per class per test fold, so the third class would go unscored (TP-5, Must, in the unit the task
+    is scored on).
+* **Where the shift belongs.** Rising AFP share and a 0.42 newest window come from signal strength, the same
+  population shift that `Selection Bias` (issue 3 B) and `fit="approximate"` already name.
+* **Remedy.** Rewrite the time basis: an order by KOI number exists, it is outcome-derived and keys only promoted
+  TCEs, and it shows the strength shift with the split auditor's numbers. This is a weighing call at most (Should
+  against Should). Option A does not fix it.
+
+**5. Issues 2 c and 4 d stand on fresh evidence**
+
+* **Issue 2 c** (`context="none"` with sibling summaries over all 20,367 TCEs):
+  * the column auditor confirms the summaries are computed before any row filter;
+  * the blind reviewer's open question on this is thereby answered;
+  * the precedent checker finds the departure from the `all_rows` precedents "with a stated reason" (SPLIT-23; LEAK-28
+    does not apply, because no summary reads a label).
+* **Issue 4 d** (the KIC in place of the stellar block):
+  * the follow-up spectroscopy went to KOI hosts, so to the outcome (LEAK-10, Must);
+  * the column auditor finds the KIC's missingness was set before launch, not by the outcome;
+  * the devil's advocate rates it as standing;
+  * the precedent checker calls it the repair-before-drop remedy.
+
+**6. Three classes and `log_loss` (issues 6, 7 A, 9 A; metric) stand**
+
+* **Issue 6.** The class-conditional NTP drop costs nothing against dropping the whole region:
+  * LightGBM 0.2112 (D) against 0.2179 (C');
+  * only 25 shipped rows sit in the regions;
+  * 9 rows have `boot_fap` above 1e-11, none of them NTP (devil's advocate; precedent checker).
+* **Issues 7 A and 9 A.**
+  * The shipped model gives the 1,860 dropped NTP a mean P(NTP) of 0.83, so the 319 kept NTP stand for the vetters'
+    class.
+  * At least 98 NTP per test fold (TP-5).
+  * The three classes are the source's own (Autovetter).
+* **Metric.** `log_loss` is MET-8's proper fallback; the source reports threshold metrics only.
+* **The practitioner's preference.** He would score PC against the rest (ROC AUC, as in Shallue and Vanderburg). That
+  re-targets the task, which a weighing alone does not require. He calls the metric "partly" fitting, not failing.
+
+**7. The practitioner's population finding is a fit-note correction, not a reversal**
+
+* **Facts.** 94% of the shipped rows are KOIs and 72% are PC.
+* **The transfer figure.** The 0.631 against 0.115 scores the shipped model on the 10,749 labels the curator judged
+  rule-made, and the practitioner himself says it "measures distribution shift, not a claim that the drops were
+  wrong". The PC ranking transfers (ROC AUC 0.994).
+* **Rule.** USE-8 (Must): the fit is already `approximate` and the `Selection Bias` marker is set (issue 3 B, stronger
+  now).
+* **Remedy.** The mildest is the practitioner's own option B, which he recommends: restate the use case, fit reason
+  and split text as KOI-stage vetting of the earlier campaigns, with the 94% / 72% figures and the transfer numbers.
+* **PROV-7.** The overlap with `kepler_koi_disposition` stays deferred to the day that record is added. It has no
+  folder, so nothing collides now.
+
+**Text fixes (no decision; one list for the editor)**
+
+* Number-format note: 0.929 becomes 0.963. Format adds nothing over the values (0.2109 against 0.2139).
+* "Untuned LightGBM" figures: restate against the default setting (0.211) or the forest (0.197). This strengthens
+  issue 8's TP-4 reading: the depth-3 tree at 0.317 is clearly behind.
+* Twin share: 0.1% becomes 0.27%.
+* The row-context note: the 0.0058 size (point 3).
+* The time-basis sentence (point 4).
+* The fit text (point 7).
+* The codebook "percent" wording of `tce_fwm_stat` and `tce_bin_oedp_stat`.
+* Quality option (P7, cheap and safe): drop `tce_fwm_sra`/`tce_fwm_sdec` and their errors. They copy `ra`/`dec` to
+  SD 0.003 deg (column auditor). It is the curator's call; a keep is harmless.
+
+**Rebuttal to the critic**
+
+The critic argues no reversal of any decision. On rows, columns and text the two briefs largely agree. Real
+disagreement remains only on the split (critic point 3) and on how to close the count channel (critic point 5).
+
+**Points I concede**
+
+* **Critic 1 (KOI-stage population; USE-8).** I concede the text rewrite (the domain practitioner's option B) with the
+  transfer numbers. I also concede the earlier PROV-7 note: a sentence in `kepler_koi_disposition`'s record now costs
+  nothing and decides nothing.
+  * I dispute USE-9 as a reason to re-target. The three classes are the source's (Autovetter). A model trained on the
+    shipped rows still ranks planet candidates well on the full labelled set (ROC AUC 0.994).
+  * The 0.631 is scored against labels the curator judged rule-made, so it measures the population shift, which the
+    `Selection Bias` marker already names. It does not show a defect.
+* **Critic 2 (write the stance into SEL-5).** Same as my point 1: amend SEL-5, and the decisions stay.
+* **Critic 4 (145 false positives).** Same as my point 2: date the KOIs first; else use the closed tables only
+  (about 924 false positives). Issue 9's premise is fixed by that change.
+* **Critic 6 (what the non-transiting class is).** I concede the `fit_reason` sentence. 7 A and 9 A stand, as the
+  critic says.
+* **Critic 7 (stale figures).** Conceded in full; these were already in my text-fix list.
+
+**Critic 5 (the "cannot count" note): conceded in part, the remedy disputed**
+
+* **Conceded.** The note says a model "cannot" count a test star's rows. That is a protocol rule, not a technical
+  barrier, since the participant holds the test table. It should read "is not allowed to (`context="none"`)", and a
+  `Potential leak, kept on purpose:` line should give the size, 0.0058, 9 of 9 splits.
+* **Disputed: dropping `ra`/`dec` as the fix.**
+  * The critic notes himself that it is untested whether the fix closes the channel.
+  * The KIC values `kic_teff`, `kic_logg`, `kic_feh` and `kic_radius` are constant within a star and are four
+    continuous floats, so they very likely still identify it.
+  * Dropping two columns that a vetter does read would not then remove the channel (LEAK-7: the smallest fix that
+    keeps valid signal).
+  * The exploit uses rows outside the one-row context that SPLIT-23 (Must) fixes for one prediction, which is what
+    issue 2 c decided ("no transduction").
+* **What would settle it.** One test: does a star-identity key rebuilt from the KIC columns alone reproduce the gain?
+  * If it does, keep the columns and write the note.
+  * If it does not, dropping the four position columns costs nothing (0.2113 against 0.2112), and I would accept the
+    drop.
+
+**Critic 3 (re-split on KOI order): disputed**
+
+I concede the false "cannot key" sentence and agree to a full SPLIT-32 run before the curator decides. I dispute that
+SPLIT-8 forces a temporal split, for three reasons.
+
+* **The key exists only for promoted TCEs.**
+  * KOI numbers exist only for TCEs that became KOIs; 298 of 319 non-transiting and 3,753 of 4,630 unlabelled TCEs
+    have none.
+  * SPLIT-32 says "a time recoverable only through the outcome does not count", and SPLIT-22 asks for a check against
+    an independent source, which the KOI tables are not.
+  * Every feature comes from the one DR24 run. The use case fills in labels for that same run.
+* **Option A cannot score the third class.** Its test windows hold 2 and 18 non-transiting rows, against the declared
+  floor of 90 per class per fold (TP-5, Must). The critic's point 6 concedes this.
+* **The gradient is a signal-strength shift.** The false-positive share rises with the KOI number because later KOIs
+  are fainter. That is the population shift of critic point 1, already named by the `Selection Bias` marker and the
+  approximate fit.
+
+What follows: keep the star split and rewrite the time basis with the measured gradient. Option C (whole KOI-number
+periods) is the reasonable alternative if the curator weighs the shift higher. This is a weighing call, not a fall.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+Position: **ship only after changes.** The task is real and nothing found makes it invalid. But four drops,
+each reasonable on its own, have added up to a different task from the one the text describes. The split leaf was
+reached by an untested answer. One decision (issue 8) is applied more widely than its own reason supports. And one
+note claims that a channel is closed when it is open.
+
+**1. The shipped rows are now KOI-stage vetting, not the run triage the use case names (USE-8 Must, USE-9 Should, USE-1 Must)**
+
+* **Problem.** The drops of issues 1, 5, 6 and 8 took out 10,749 of the 15,737 labelled TCEs, and every one of them
+  was a false positive or a non-transiting TCE. All 3,600 planet candidates stayed. In the shipped rows:
+  * 4,681 of 4,988 rows (93.8%) are KOIs;
+  * the class mix is 72% planet candidates, against 23% in the labelled set and 19% in the whole run (Autovetter);
+  * median MES is 21.2, against 9.6 for the unlabelled TCEs;
+  * median period is 8.7 d, against 1.5 d for the unlabelled TCEs.
+
+  `log_loss` is the declared metric, so the benchmark scores a prior that no deployed vetter faces. The task gamer
+  measured the same shift on its own: TCEs on multi-TCE stars are 74% AFP in the labelled set and 70% PC in the kit.
+  The blind reviewer, reading only the table, flagged the row selection first ("include with changes"). The
+  `Selection Bias` marker names the bias but gives no size.
+* **Rules.** USE-8 (Must) requires the fit to say how closely the data mirrors the use case. `fit_reason` names the
+  label sources but not that the population moved to the KOI stage. USE-9 (Should) asks whether the shipped data
+  mirrors another use case better. It does: TCERT's KOI disposition, the task of the sibling
+  `kepler_koi_disposition`.
+* **Remedy, the mildest.** Rewrite `use_case`, `row`, `split` and `fit_reason` to name the KOI-dominated, PC-rich
+  population, and state the transfer numbers next to the `Selection Bias` marker (domain practitioner's option B).
+  Record the PROV-7 overlap in the sibling record now, not "on the day it is added", because the overlap is now 94%
+  KOIs. This changes no rows. Restating the task as binary KOI vetting (option A) is the alternative if the curator
+  prefers the fit to the source's three classes.
+
+**2. The drops rest on a stance no rule holds, and "may have set" outruns thyroid_discordant (SEL-5 Must, LEAK-14 Must, TP-4 Must)**
+
+* **Problem.** "No sample whose label a deterministic rule set or may have set" (CC 2026-12-09) decided four drops
+  (1,389 + 1,860 + 2,391 + 5,109 rows). SEL-5 as written covers a different case: a rule that sets the label from
+  shipped columns, with the remedy of dropping the rule's inputs and keeping the rows. Its Cases table has no partial
+  case. Issue 8's 5,109 rows were dropped on "may have set", which is a provenance argument, not a rule test:
+  * kepler: the best rule on the Robovetter thresholds scores 0.250 against 0.120 for logistic regression (0.463
+    after the drop);
+  * thyroid_discordant (2026-11-12, Andrej, A: kept): the shallow trees score 0.83-0.87 against 0.975 for the
+    forests, and that "may have" was kept.
+
+  Source: precedent-checker, findings 1 and 2.
+* **Effect.** The sibling `kepler_koi_disposition` has Robovetter (rule-tree) false-positive labels. Without a written
+  rule, it will be decided ad hoc, either way.
+* **Remedy.** Amend SEL-5 with the partial branch in the same change (principles, "Keeping the rules current").
+  Proposed text: labels of a findable subset that no documented source backs and that a rule likely set go, and
+  every input stays. Write the distinguishing fact against thyroid into the Cases row. This is not a call to undo
+  the drops; it makes them a rule.
+
+**3. The split leaf was reached by answering FILL.later "no" without testing it (SPLIT-36 Should, SPLIT-32 Should, SPLIT-8 Must)**
+
+* **Problem.** `time_basis` says the two vetting campaigns are ones "the table cannot key, so the rows have no
+  temporal order". This is untrue as written: the definition's own `KOI_FILES` key 4,680 of the 4,988 rows by KOI
+  number.
+  * The KOI number rises from table to table (Q1-Q12 1-4,914; Q1-Q16 4,920-6,251; DR24 6,312-7,551), with one
+    stray.
+  * The unlabelled TCEs sit late in that order (median KOI 6,791) or match no KOI (3,753 of 4,630).
+  * Along the order, the false-positive share rises from 15% to 41% (chi-square p = 2e-67).
+
+  Source: split auditor.
+* **Effect.** Forward windows on the KOI number score 0.229 log loss against 0.171 for star-grouped folds on the same
+  keyed rows. The newest window scores 0.421. The shipped folds test the early, bright KOIs.
+* **Rule.** SPLIT-32 reads a shifting class share as not flat. Under SPLIT-8 (Must), a relation measured not flat is
+  held out by time, or by a forced split with its reason.
+* **Remedy.** Run the full SPLIT-32 test with the foundation model (the split auditor ran LightGBM only, a partial
+  reading). Then the curator chooses between:
+  * A: windows on the KOI number;
+  * C: whole KOI-number periods, which keeps more non-transiting rows scorable;
+  * a forced star split with the measured gap written down.
+
+  Whatever the choice, the sentence "cannot key" must go.
+* **Caveat.** The KOI number dates first detection, not when the label was set. The 298 unkeyed non-transiting rows
+  cannot be dated except through their label source. The test windows hold only 2 and 18 non-transiting rows, so
+  this point interacts with point 6.
+
+**4. Issue 8's KOI mask is wider than its reason: 145 false positives rest on later KOI tables only (SEL-5 Must, as the curator applied it)**
+
+* **Problem.** The mask accepts a match in any of four KOI tables. The labels came from the cumulative table as
+  downloaded on 2015-02-13 (KSCI-19091 section 6.1). 145 of the 1,069 shipped false positives match only a Q1-Q17
+  DR24 or cumulative KOI:
+  * 128 of them carry KOI numbers above 6,251, the largest number in the Q1-Q16 table;
+  * 87% of them have a same-period sibling, against 37% of the false positives that the early tables back;
+  * they are short (median period 2.47 d) and weak (median MES 19.8).
+
+  This is the profile of the 5,109 rows that issue 8 dropped. Sources: devil's advocate; claim auditor. The mask also reads the live cumulative table, so a later download can change the rows.
+* **Decision 8: weakened** (two independent reports agree). Issue 9's premise, "every false positive is a KOI of the
+  vetting", inherits the gap. The definition's claim that the 463 sibling false positives are "all backed by a KOI
+  disposition" holds only for about 337.
+* **Remedy.** First, date the 145 KOIs with the archive's vetting date or delivery name. Keep a later-table KOI only
+  if it predates 2015-02-13. If the date cannot be found, back the mask by the two closed tables only: the false
+  positives go from 1,069 to about 924, still about 300 per test fold.
+
+**5. The note says a model "cannot count a test star's shipped TCEs"; the kit allows it (LEAK-10 Must, SPLIT-23 Must)**
+
+* **Problem.** Issue 2 c rests on `context="none"`. The note says that, as a result, a model cannot set the star's
+  shipped TCEs against `tce_count_on_star`. But `ra`/`dec` identify each star exactly (4,040 pairs for 4,040 stars),
+  and the participant holds the whole test table.
+* **Effect.** The task gamer counted kit rows per star over train and test and compared the count with
+  `tce_count_on_star` and `tce_plnt_num`. Log loss improved from 0.2878 to 0.2820, better on 9 of 9 splits (noise
+  about ±0.0008). With the sibling columns dropped, the gain grows to 0.023. A deployed vetter does not have this
+  information: it measures which siblings the curation dropped, and since issues 5 and 8 those drops depend on the
+  label. Among multi-TCE stars, rows alone on their star in the kit are 69% AFP; rows with company are 4.9% AFP.
+* **Known or new.** Issue 2 measured this channel at 0.022 on 14,348 rows, before the twin and KOI drops. The size
+  has changed and the note now denies the channel, so it counts as new.
+* **Remedy, the mildest.** Drop `ra`, `dec` and their near-copies `tce_fwm_sra`/`tce_fwm_sdec` with their errors.
+  * The column auditor already recommends dropping the two `tce_fwm_*` columns as redundant.
+  * The devil's advocate measured that dropping `ra`/`dec` costs nothing: 0.2113 against 0.2112.
+  * Untested: whether the five KIC columns still identify a star once these four are gone.
+
+  If they do, or if the curator keeps the columns, the note becomes a `Potential leak, kept on purpose:` line with
+  0.0058 as the measured size.
+
+**6. The non-transiting class now marks "not a KOI", and the temporal test barely scores it (TP-5 Must, MET-8 Should)**
+
+* **Problem.** 298 of the 319 non-transiting rows match no KOI, while 100% of the false positives and 99.75% of the
+  planet candidates do. The AFP/NTP boundary on the shipped rows is mostly KOI membership. That is the vetting's own
+  outcome, and no shipped column holds it (claim auditor finding 3).
+  * The 319 are what survived every rule region; none sits in the RR Lyrae window or the bootstrap tail (column
+    auditor).
+  * The domain practitioner acts on planet candidate or not.
+  * Under a KOI-number split, the test windows would hold 2 and 18 non-transiting rows, below the TP-5 floor of 90
+    per fold that the definition currently meets.
+* **Decisions 7 A and 9 A stand as weighings,** but on a premise that point 4 corrects.
+* **Remedy.** Add a sentence to `fit_reason`: the NTP class is TCERT's Q1-Q12 non-KOI calls outside the rule
+  regions. Revisit three classes against two only if point 3 moves the split to KOI windows.
+
+**7. Stale or misleading figures (quality, not a reason to exclude)**
+
+* **Number-format note.** It says 0.929. The leak probe gives 0.963 today. The format adds nothing over the values
+  (0.2109 against 0.2139): LEAK-13's conclusion holds, the number is stale.
+* **Twin share.** "About 0.1% of the test TCEs have a twin in training" should read 0.27% (0.06-0.36% per fold).
+* **"Untuned LightGBM".** The setting behind the record's tree-against-model comparisons (400 trees at learning
+  rate 0.05) gives 0.288; LightGBM's default gives 0.211. The depth-3 tree (0.317) only looks close to a weak model.
+  This supports issue 8, but restate the comparisons (TP-4).
+* **Codebook wording.** `tce_fwm_stat` and `tce_bin_oedp_stat` are described as "percent", which the values do not
+  match. `tce_rminmes` is abs(minMES)/MES.
+
+Not argued: issues 1 D, 3 B, 4 d and 5 C, the metric, and star grouping as such. The reports found them sound, and I
+have no evidence against them.
+
+**Rebuttal to the advocate's opening brief**
+
+**Advocate 1 (the four drops are documented provenance; thyroid is different): concede.** Both sides now ask for
+the same SEL-5 branch for partial labels that can be found row by row, with kepler as its case. I do not ask for the
+drops to be undone. The thyroid distinction (there, a drop would retire the whole dataset) can go into that Cases
+row.
+
+**Advocate 2 (the 145 KOIs: date them, then back the mask by the closed tables only): concede.** We agree on the
+fact, the remedy and its order. Issue 9 A stands once the mask is exact.
+
+**Advocate 3 (the protocol already excludes the kit-row exploit): dispute.**
+* `context="none"` describes the intended model. It does not stop a participant. The participant holds the whole
+  test table, and `ra`/`dec` name each star exactly. The note's sentence "it cannot count" is a claim about what the
+  kit allows, and the task gamer refuted it: 9 of 9 splits improved.
+* The size has changed. Issue 2 measured 0.022 on 14,348 rows; the kit gives 0.0058 today. Under the mediator's bar,
+  a known exploit counts again when its measured size differs, so this is not settled.
+* The advocate answers a remedy I did not ask for. I asked for neither all 15,737 rows nor whole-star sampling. I
+  asked to drop `ra`/`dec` and their `tce_fwm_*` copies. Dropping `ra`/`dec` costs nothing (0.2113 against 0.2112,
+  devil's advocate), and the advocate already agrees to drop the `tce_fwm_*` pair.
+* Rule: LEAK-10 (Must) for what a deployed vetter has. LEAK-6 (Must) says measure first, and the measurement exists.
+* Fallback, if the curator keeps the columns: a `Potential leak, kept on purpose:` line with 0.0058, not a sentence
+  that denies the channel.
+
+**Advocate 4 (the KOI order is outcome-derived, and option A fails TP-5): partly concede.**
+* I concede that option A leaves 2 and 18 non-transiting rows in the test windows, which fails TP-5. I withdraw A.
+* I dispute "outcome-derived" for the scored boundary. The key is outcome-derived only for the non-transiting class.
+  Both planet candidates (99.75%) and false positives (100%) carry KOI numbers. So within PC against AFP, which holds
+  most of the log loss (118 + 37 of the argmax errors), the order is independent of the label.
+* Along that order the false-positive share rises from 15% to 41%. SPLIT-32 calls that not flat, and SPLIT-8 (Must)
+  then asks for a time split or a forced split with its reason written down.
+* What I ask is unchanged in substance: run the full SPLIT-32 test, then choose between option C (whole periods) and
+  a forced star split with the measured gap (0.171 against 0.229, newest window 0.421) written into the time basis.
+  This is a reopened weighing, not a text fix alone.
+
+**Advocate 5 (issues 2 c and 4 d stand): concede.** I raised neither.
+
+**Advocate 6 (issue 6, issues 7 A and 9 A, the metric): concede.** One sentence stays: `fit_reason` should say that
+the non-transiting class is TCERT's Q1-Q12 non-KOI calls outside the rule regions.
+
+**Advocate 7 (the population is a fit-text correction): concede the remedy** (option B, text only).
+* I keep the transfer figures (0.631 against 0.115) in the text. USE-8 asks how closely the data mirrors the use
+  case, and the marker alone gives no size.
+* PROV-7: I concede that nothing collides now. A one-line overlap note in the sibling record (94% KOIs) is cheap and
+  stops the screening's "other units" argument from going stale.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Claim audit</summary>
+
+**Verdict**
+
+The definition's claims hold almost everywhere. Every count I could recompute matches, the split holds stars out
+whole, and the metric claim holds. One finding is new. The KOI mask, which keeps a false positive only where a KOI
+backs it, also accepts KOIs from the two later tables (Q1-Q17 DR24 and the cumulative table, which is still updated).
+145 of the 1,069 shipped false positives (13.6%) are backed only by those later tables. These 145 look like the 5,109
+rows already dropped: 87% have a sibling within 1% in period, against 37% of the false positives that a Q1-Q12 or
+Q1-Q16 KOI backs. So the claim that every remaining false positive is "backed by a KOI disposition" is weaker than
+written for these 145. There is also one small wording error: the claim of a 0.1% twin share should read 0.3%.
+
+**Claims table**
+
+| # | Claim | Source | Test | Result | Evidence | Rule |
+|---|---|---|---|---|---|---|
+| 1 | 4,988 TCEs on 4,040 stars; PC 3,600 / AFP 1,069 / NTP 319 | task_summary.row, comments | recount on the built frame | holds | 4,988 rows, 4,040 stars, same class counts | - |
+| 2 | 3,392 single-TCE stars, 648 with 2 to 6; 29 multi-TCE stars carry two classes | grouping, accepted warning | recount | holds | 3,392 / 648, max 6, 29 mixed | SPLIT |
+| 3 | Whole stars held out; 9 splits; at least 90 of each class per test fold | split, splits_comment | star overlap between train and test; class minimum per fold | holds | overlap 0; minimum per fold 90 to 117 | SPLIT, MET-2 |
+| 4 | Metric: the source reports threshold metrics only, so the fallback is log_loss | metric reason | read KSCI-19091 section 8 | holds | Tables 2-4 give a confusion matrix, a confusion-rate matrix and error rates on out-of-bag predictions, with no chosen metric and no cost. Section 7 turns the votes into posterior class probabilities and uses them as fractional planet counts, which supports scoring probabilities | MET-6, MET-8 |
+| 5 | The metric computes on every fold | MET-2 | prior and uniform predictions through `metrics.score` | holds | training-prior log loss 0.742 (the probe's dummy 0.742); uniform 1.099 | MET-2 |
+| 6 | `tce_count_on_star` = the run's TCE count = the largest `tce_plnt_num`, for every star | comments | raw groupby | holds | True for all 12,669 stars and every shipped row | LEAK-10 |
+| 7 | 4,630 UNK TCEs; 72% sit on stars with no labelled TCE; the Autovetter calls 78% of them NTP | time_basis, comments | raw table | holds | 71.5%, 78.0% | SEL |
+| 8 | Median MES 21.2 shipped against 9.6 unlabelled | comments, selection | raw and shipped | holds | 21.19 / 9.62 | SEL |
+| 9 | 825 shipped TCEs sit on a star with an unshipped TCE; 23.8% PC there against 81.8% elsewhere | comments, row context | recount | holds | 825; 23.8% / 81.8% | LEAK, context |
+| 10 | 470 TCEs have a sibling within 1% in period: 463 FP, 7 PC | warning, comments | recount | holds | 470: 463 / 7 / 0 | - |
+| 11 | ...and all 463 are "backed by a KOI disposition" | comments | which KOI table matches | partly holds | all 463 match some KOI, but 126 of them only in the later DR24 or cumulative table (see finding 1). The mask checks that a KOI exists, not that its disposition is false positive (the KOI files carry no disposition) | SEL-5, LEAK-10 |
+| 12 | Sibling summaries missing on 2,692 TCEs of single-TCE stars | comments | count of NaN | holds | 2,692 | CLEAN-10 |
+| 13 | KIC values missing for 217 stars / 265 TCEs | comments | count | holds | 265 rows, 217 stars | - |
+| 14 | 109 quarter patterns among the shipped TCEs; 68% hold all 17 quarters | comments | count | holds | 109; 67.6% | - |
+| 15 | 36 failed fits shipped; 39 zeros of `tce_bin_oedp_stat` on successful fits | comments | count | holds | 36; 39 | CLEAN-10 |
+| 16 | No exact copies; no star repeats a planet number | comments | duplicates on the features; on (kepid, plnt_num) | holds | 0; 0 | DUP |
+| 17 | 138 shipped TCEs in a cross-star family (96 PC, 42 NTP), 16 with a shipped twin | splits_comment, comments | families rebuilt with the definition's own algorithm over all 20,367 TCEs | holds | 138 (96 / 42 / 0 FP); 16 | LEAK-41 |
+| 18 | "About 0.1% of the test TCEs have a twin in training" | splits_comment | share of test rows whose family has a training row, per fold | refuted (minor) | 0.06% to 0.36% per fold, mean 0.27%. Immaterial to the split | SPLIT |
+| 19 | Sibling summaries help a row-only model | comments | LightGBM with and without the 4 summaries | holds | 0.288 / 0.323 log loss (without the count and planet number too: 0.333). Recorded: 0.3133 / 0.3731 untuned | - |
+| 20 | Features are known at the prediction point | implied | read `_clean` | holds by construction | sibling, count and family features are computed over all run TCEs before any label filter; the KIC is pre-mission; KOI and DR25 values are only masks and are dropped | LEAK-10 |
+| 21 | AFP labels are TCERT's KOI dispositions plus the contaminator match; the same-period relation is "most likely" the source of the dropped non-KOI FPs | comments | KSCI-19091 section 6 | holds as written | section 6.1: PC and AFP come from the cumulative KOI table downloaded on 13 Feb 2015, after Q1-Q12 and Q1-Q16 closed. Section 6.2: "including in the training set a sufficient number of examples of TCEs with periods close to those of other TCEs on the same target (these are common among the TCERT false positives)". No other AFP source is named | SEL-5 |
+
+**Findings, ranked**
+
+**1. 145 of the 1,069 shipped false positives are backed only by later KOI tables (validity, SEL-5 / LEAK-10)**
+
+**Fact.** `_matches_koi` matches against the union of four KOI tables. The label document built the PC and AFP
+labels from the cumulative table downloaded on 13 Feb 2015, "after the Q1-Q12 and Q1-Q16 tables were closed".
+
+**What a Q1-Q12 or Q1-Q16 KOI backs.**
+
+| Class | Any KOI table | Q1-Q12 or Q1-Q16 KOI |
+|---|---|---|
+| Planet candidates | 99.75% | 99.6% |
+| False positives | 100% (by construction) | 924 of 1,069 (86.4%) |
+
+**Profile of the 145 false positives backed only by the DR24 or cumulative table:**
+
+| False positives backed by | Rows | Sibling within 1% in period | Median period | Median MES | Median depth |
+|---|---|---|---|---|---|
+| a DR24 or cumulative KOI only | 145 | 87% | 2.47 d | 19.8 | 285 ppm |
+| a Q1-Q12 or Q1-Q16 KOI | 924 | 37% | 4.15 d | 29.6 | 459 ppm |
+
+126 of the 463 false positives with a sibling within 1% are among the 145. These rows look like the 5,109 the
+12-12 decision dropped: short, same-period, weaker.
+
+**Why it matters.** The cumulative table is still updated. A DR24 KOI number given in the 2015-16 DR24 vetting, or a
+DR25 KOI added to the cumulative table later, may have been created after the training label was set. In that case
+the label came from elsewhere, most likely the same-period relation the earlier drop targets, and the KOI only
+coincides with it.
+
+**Untested.** The four KOI files hold no creation date or disposition. So I cannot tell which of the 145 KOIs existed
+in the cumulative table on 13 Feb 2015.
+
+**Mildest remedy, with options:**
+
+| | Option | What it does | Cost or effect |
+|---|---|---|---|
+| a | Keep the mask, fix the claim | rewrite "all backed by a KOI disposition" to say that 145 FPs match only a DR24 or cumulative KOI, whose date relative to the label is unknown | wording only |
+| b | Back the mask by the closed tables only | match FPs against the Q1-Q12 and Q1-Q16 tables only (the tables the label document names) | drops 145 rows; FP 1,069 to 924; the within-1% FPs fall from 463 to 337 |
+| c | Date the KOIs | fetch `koi_vet_date` or the delivery name from the archive's DR24 and cumulative tables, and keep a later-table KOI only if it predates 2015-02-13 | settles the question; one more source query |
+
+Recommendation: c if the archive gives the date; otherwise b, because it applies the reason of the 12-12 drop
+consistently. The same check applies to the 9 PCs that match no KOI and the 6 to 7 PCs matched only by later tables.
+They are tiny, and PCs were not masked.
+
+**2. The twin share is 0.27%, not 0.1% (wording)**
+
+`splits_comment` says about 0.1% of test TCEs have a twin in training. Measured: 0.06% to 0.36% per fold, mean 0.27%.
+The figure is computed transitively through the definition's own families. The conclusion, that no family grouping
+is needed, stands. Remedy: change the number.
+
+**3. FP against NTP now follows KOI membership (note, not a leak)**
+
+After the mask, 100% of false positives, 99.8% of planet candidates and 6.6% of non-transiting TCEs match a KOI. On
+the shipped rows, the AFP/NTP boundary is largely "was promoted to KOI or not". This is the vetting's own outcome, and
+it ships no column, so it is not a leak. Still, the `fit_reason` and the Selection Bias note might say that the FP
+class is now selected on KOI status. No option needed beyond a sentence.
+
+**Untested**
+
+* Whether each matched KOI's disposition was FALSE POSITIVE. The KOI files hold only star, period and epoch, so a
+  mismatch between the label and the KOI's own disposition (for example, a relabelled giant-radius PC, though those
+  were dropped) cannot be seen.
+* The 0.898 labelled-vs-unlabelled AUC and the 0.929 number-format AUC are dated "before the rule-made drop". I did
+  not rerun them; they describe states that no longer ship.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Column audit</summary>
+
+Verdict: **no leak among the 82 shipped columns; three cleaning or documentation points, none of them changes rows or
+the split.** Read: the definition, the record's front matter and `## Comments`, the check and probe outputs, the
+archive codebook (API_tce_columns) and KSCI-19091-001 sections 5-6.
+
+**Files**
+
+The release is one table (`q1_q17_dr24_tce`, 20,367 x 158), read whole. The three other sources (KIC values, DR25
+bootstrap, four KOI tables) are read for the features or the row masks as `curation_comments` says, and the two masks
+(`boot_fap_dr25`, `koi_match`) are dropped before the frame ships. The Autovetter's own attribute matrix (114 attributes,
+KSCI-19091 table 1: `lppStatistic`, `minLongerShorterPeriodSignificance`, `maxEphemerisCorrelationAllStars`, the
+odd/even fit ratios) is not a file of this release; the fit note already says most of these are missing. No file left
+out without a reason.
+
+**Column table**
+
+Prediction point: the DR24 run is delivered with its DV fits and diagnostics; the vetting team classifies each TCE.
+"Run" = a pipeline output of DR24, known at that point. Missing shares are among the 4,988 shipped rows (AFP / NTP / PC).
+
+| column | meaning (codebook) | known at prediction? | dtype and cleaning | verdict | rule |
+|---|---|---|---|---|---|
+| ra, dec | star position (deg) | yes, pre-mission | float, no missing | fine (sky region; split is by star) | - |
+| tce_plnt_num | detection order of the TCE on its star | yes, run | int 1-6 | fine | - |
+| tce_count_on_star | TCEs the run found on the star (all 20,367, labelled or not) | yes, run | int 1-7 | fine | LEAK-10 checked: not `tce_nkoi` |
+| tce_num_transits | expected transits in the searched data | yes, run | float; 0 -> missing on 5 failed fits (0.1%) | fine | CLEAN-10 |
+| tce_max_sngle_ev, tce_max_mult_ev | max SES, MES | yes, run | float | fine | - |
+| tce_robstat | robust statistic | yes, run | float | fine (MES-ratio rule input; NTP of the region dropped) | - |
+| tce_fwm_sra, tce_fwm_sdec (+err) | flux-weighted **absolute** RA (hours) / Dec (deg) of the transit source | yes, run | float; -1 err -> missing (1.6%) | **cleaning: near-copy of ra/dec** (finding 1) | CLEAN (redundant) |
+| tce_fwm_srao, tce_fwm_sdeco (+err) | flux-weighted source offset from OOT centroid | yes, run | float; placeholders -> missing (1.2%) | fine | CLEAN-10 |
+| tce_fwm_prao, tce_fwm_pdeco (+err) | flux-weighted centroid motion RA/Dec | yes, run | float; placeholders -> missing (1.4%) | fine | CLEAN-10 |
+| tce_fwm_stat | flux-weighted offset significance | yes, run | float, 0.0025 to 7.4e6; -1 -> missing | fine; codebook says "percent", values are not (finding 3) | - |
+| tce_dicco_* (mra, mdec, msky +err) | PRF difference-image offset from OOT centroid | yes, run | float; 0/-1 -> missing (1.7%; AFP 6.9%) | fine (pipeline did not compute; a vetter sees that too) | CLEAN-10 |
+| tce_dikco_* (mra, mdec, msky +err) | PRF difference-image offset from KIC position | yes, run | as above (1.5%; AFP 6.4%) | fine | CLEAN-10 |
+| tce_bin_oedp_stat | odd-even depth statistic | yes, run | float 0 to 35,350; 0 -> missing on failed fits | fine; the 39 zeros on good fits are the bottom of a continuous tail (next values 1.5e-30, 1.7e-26), deep high-MES signals, not a placeholder | - |
+| tce_full_conv | transit fit converged | yes, run | int 0/1; 0 on exactly the 36 failed fits | fine (duplicates the failed-fit missing pattern, harmless) | - |
+| tce_model_snr, tce_model_dof, tce_model_chisq | transit-fit SNR, dof, chi-square | yes, run | -1 -> missing on 36 failed fits | fine | CLEAN-10 |
+| tce_time0bk (+err) | epoch of first transit, BKJD | yes, run | float; err 0 -> missing on failed fits | fine | - |
+| tce_period (+err) | orbital period (d) | yes, run | float | fine (rule input; rule rows dropped) | - |
+| tce_impact (+err) | impact parameter | yes, run | float, 0 to 1.0; 73 rows at exactly 0.1 (48 AFP), 34 at 1.0 | fine: fit boundary / stuck values are what the vetter sees | - |
+| tce_duration, tce_ingress (+err) | transit and ingress duration (h) | yes, run | float; 239 rows with ingress > duration/2 (144 AFP) | fine: physically odd fits, reported as is | - |
+| tce_depth (+err) | depth (ppm) | yes, run | float | fine | - |
+| tce_ror (+err), tce_dor (+err), tce_incl (+err) | radius ratio, a/R*, inclination | yes, run (dimensionless, no stellar catalogue) | float; err 0 -> missing on failed fits; incl 90 on 91 rows | fine | - |
+| tce_dof1, tce_dof2, tce_chisq1, tce_chisq2 | TPS chi-square discriminators and dof | yes, run | float/int, no placeholders found | fine (dof2 = transits - k, dof1 ~ 13 x dof2: redundant, harmless) | - |
+| tce_mesmad, tce_minmes, tce_maxmes, tce_minmesd, tce_maxmesd | weak-secondary test | yes, run | float; not-computed rows -> missing (none shipped); one `tce_maxmes` = 0 (AFP, test otherwise computed) | fine | CLEAN-10 |
+| tce_rmesmad, tce_rsnrmes, tce_rminmes | ratios MES/MAD, SNR/MES, abs(minMES)/MES | yes, run | float; negatives -> missing | fine (rsnrmes is the MES-ratio rule input) | - |
+| tce_quarters | 17-bit string of quarters passed to TPS | yes, run | category, 109 levels (dtype probe: `numeric_levels`) | fine as a category; finding 2 (optional encoding) | CLEAN |
+| boot_fap, boot_mesthresh, boot_mesmean, boot_messtd | bootstrap false-alarm rate and null-MES fit (8.x pipeline) | yes, run | -1 -> missing (15 rows) | fine; NTP truncated at 1e-11 by the row filter (inherent, below) | - |
+| kic_teff, kic_logg, kic_feh, kic_radius | pre-mission KIC stellar values (Brown 2011) | yes, pre-mission | float; missing 5.3% (AFP 7.1, NTP 12.5, PC 4.1%): stars the KIC did not classify, set before launch, not by the outcome | fine | LEAK-10 checked |
+| kic_planet_radius | tce_ror x kic_radius x 109.1 | yes | float; exact (max diff 0) | fine | - |
+| sibling_nearest_period_log_ratio, sibling_nearest_period_ratio_offset, sibling_nearest_mes_ratio, siblings_within_1pct_period | the star's other TCEs of the run, over all 20,367 | yes, run (every TCE of the star is reported at delivery) | float/int; missing on single-TCE stars (54%) | fine | - |
+
+Not shipped and checked: `kepid` is the group only; the Autovetter outputs, `tce_nkoi`, `tce_ioflag`, provenance codes,
+the run's stellar block, DV links, constants, empty DR25 columns and `tce_time0`/`_err` are dropped with the reasons
+`curation_comments` gives; I agree with each.
+
+**Findings, ranked**
+
+1. **`tce_fwm_sra` and `tce_fwm_sdec` (with their errors) are the star's sky position again** (cleaning, mild). They
+   are the absolute RA (hours) and Dec of the flux-weighted transit source; `tce_fwm_sra*15 - ra` has median 0 and SD
+   0.0035 deg, `tce_fwm_sdec - dec` median -0.000007, SD 0.0029 deg (4,909 rows). The diagnostic content
+   is the offset, which `tce_fwm_srao`/`tce_fwm_sdeco` already carry. Not a leak (position is pre-mission). Options:
+   (a) keep as published (a model sees ra/dec three ways); (b) drop the two absolute columns and their errors
+   (recommended, the mildest cleaning: redundant copies of a kept feature, a vetter reads the offset).
+2. **`tce_quarters` as a 109-level nominal category** (cleaning, optional). Its meaning is a set of 17 quarters; 68%
+   hold all 17, the rest are sparse patterns (module-3 outage patterns such as 11111011101110111, late additions
+   00011111111111111). A nominal encoding hides the count and the per-quarter structure. Options: (a) keep (recommended:
+   it is the published value, `tce_num_transits` already carries the coverage); (b) add the number of quarters as a
+   numeric column. The dtype probe's `numeric_levels` flag is answered: it is a bit string, not a number.
+3. **Codebook wording does not fit two columns** (documentation). `tce_fwm_stat` is described as a significance "in
+   percent" (100% = no offset) but ranges 0.0025 to 7.4e6 (median 10.1, AFP median 328); `tce_bin_oedp_stat` as a
+   "percentage likelihood" but ranges 0 to 35,350. Both are shipped as published, which is right; the README should not
+   repeat the percent reading. `tce_rminmes` is abs(minMES)/MES, not minMES/MES. No action on the data.
+
+Inherent to the row filters (with the decision, not a new item): the NTP class is what survives the MES-ratio,
+RR Lyrae and both-bootstraps filters, so no shipped NTP has `boot_fap` > 1e-11 (AFP 4, PC 5 do), lies in the MES-ratio
+region (AFP 6) or the RR Lyrae window (none), and the NTP period tail stops at 147 days (PC to 551). The counts in the
+holes are tiny (15 rows), so a model learns little from them, but the NTP class stands for the vetters' non-transiting
+calls outside the rules' regions, not for all non-transiting TCEs. Proposed acceptance: a sentence in the fit note.
+
+Checked and clean:
+* Not-transit-like KOI route of the NTP labels (KSCI-19091 section 6.4: a KOI flagged not-transit-like without a
+  secondary or centroid flag is NTP): only 21 of the 319 NTP match a KOI; 298 come from TCERT's Q1-Q12 "not KOI"
+  visual calls. Among the 50 shipped NT-flagged KOIs the rule on today's flags gives NTP for 36, of which only 5 are
+  NTP (31 AFP), so the archive's current flags do not reproduce the labels and the route sets at most ~21 labels. The
+  centroid columns reproduce the centroid flag at AUC 0.92 (`tce_dikco_msky`) and the secondary columns the secondary
+  flag at 0.86 (`tce_maxmes`), as expected of diagnostics the vetters read; no column carries the flag itself.
+* Failed fits (36 rows; AFP 29) and centroid statistics not computed (AFP 5-7%) are missing by class, but the pipeline
+  set them before vetting and a vetter sees the same gap: informative missingness, not outcome-caused.
+* No proxy missing values left: no -1 in any numeric feature but one `tce_maxmesd` of -1.0 (a phase in days, valid),
+  no zero dof, no -1 chi-square.
+* No temporal order (RetrospectiveFillIn, one run), so the per-period missing check does not apply.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Split audit</summary>
+
+**Verdict: wrong (as declared). Star grouping is right; the claim that the rows have no time order is not.**
+
+The star grouping is sound (see "What holds" below). The problem is the time basis. It says the labels "come from
+two vetting campaigns ... that the table cannot key, so the rows have no temporal order". The KOI number does key
+them: it is issued in sequence, it sits in files the definition already loads, and it checks against the dated KOI
+tables. Ordered by KOI number, the relation is measured not flat. The unlabelled events that the use case
+classifies sit at the late end of that order, beyond almost every shipped row. As a result the star-grouped test
+folds stand for the early, bright KOIs and score about 25% better than a forward split.
+
+**Tree walk (SPLIT-36)**
+
+1. Collection type `Survey` (record tag). **[SUR.meets]**: the use case (Autovetter: classify the 4,630 unlabelled
+   TCEs of the same run) falls inside what the survey covered, so it goes to the **Fill-in step**.
+2. **[FILL.later]**: do the rows that lack the label lie later? **Yes**, by the KOI order:
+   - Of the 4,630 `UNK` TCEs, 3,753 match no KOI and 781 match only a KOI that is new in DR24. 55 match a Q1-Q12
+     KOI and 21 a Q1-Q16 KOI.
+   - KOI-number quantiles of the matched `UNK` TCEs: 5%, 2,841; median, 6,791; 95%, 7,535. The shipped rows:
+     5%, 239; median, 2,095; 95%, 5,943.
+   - The label also arrives later: TCERT's DR24 vetting came after this table. That is the reading the
+     question gives ("an audit ... that closes after the record → later").
+
+   This leads to the **Order and windows step**.
+3. **[ORDER.order]**: yes, as a rebuilt order (SPLIT-22). The KOI number (`kepoi_name`) is issued in sequence. It
+   is checked against an independent dated source, the archive's closed KOI tables:
+
+   | KOI table | KOIs new in it | Their KOI numbers (5%-95%) |
+   |---|---|---|
+   | Q1-Q12 | 4,852 | 1-4,914 (279-4,671) |
+   | Q1-Q16 | 1,330 | 4,920-6,251 (4,986-6,184) |
+   | Q1-Q17 DR24 | 1,375 | 2,459-7,620 (6,312-7,551) |
+   | cumulative | 657 | 7,621-8,297 |
+
+   The numbers rise with each table, with one stray (2,459). 4,680 of the 4,988 shipped rows carry a KOI number:
+   - all 1,069 false positives (every one of them is KOI-backed since the KOI drop);
+   - 3,591 of the 3,600 planet candidates;
+   - 20 of the 319 non-transiting rows.
+
+   The other 298 non-transiting rows are TCERT's Q1-Q12 "not KOIs". They can be dated only through their label's
+   source, and that does not count (SPLIT-32).
+4. **[ORDER.windows]**: yes. On the 4,680 keyed rows, three windows of about 780 rows cover the newest half of the
+   KOI order. Each trains on 2,340, 3,120 and 3,900 earlier rows (75-83% of the rows up to its window). Each holds
+   over 33 scored rows.
+5. **[ORDER.small]**: no. The training side is over 2,500 units.
+
+   The tree's leaf is **L-ORDER.windows** (temporal on the KOI number). The definition names
+   **L-FILL.unit / `RetrospectiveFillIn`**. That is a different leaf, reached by answering FILL.later "no" without
+   testing it. This is the finding for the curator.
+
+**Measurements**
+
+The class share moves along the KOI order. The keyed rows in sextiles of the KOI number:
+
+| Sextile | KOI number | Planet candidate | False positive | Non-transiting |
+|---|---|---|---|---|
+| 0 | 1-667 | 665 | 115 | 0 |
+| 1 | 668-1,397 | 632 | 148 | 0 |
+| 2 | 1,398-2,095 | 654 | 126 | 1 |
+| 3 | 2,096-2,872 | 661 | 118 | 0 |
+| 4 | 2,876-4,240 | 538 | 240 | 2 |
+| 5 | 4,241-8,067 | 441 | 322 | 18 |
+
+The false-positive share rises from 15% to 41%, a factor of 2.7 (chi-square p = 2e-67). By SPLIT-32 that alone
+reads **not flat**.
+
+Stationary-relation test (SPLIT-32) on the newest three sextiles: the test half is drawn by whole stars, over 5
+seeds. This is LightGBM only, with no TabPFN (no GPU run), so it is a partial reading:
+
+| Period | Forward | Contemporaneous | Gap (SD) | Floor | Reading |
+|---|---|---|---|---|---|
+| 3 | 0.0888 | 0.0768 | +0.0120 (0.0042) | 0.0035 | not flat |
+| 4 | 0.1740 | 0.1776 | -0.0036 (0.0207) | 0.0053 | flat |
+| 5 | 0.4353 | 0.3814 | +0.0538 (0.0153) | 0.0060 | not flat |
+
+KOI-number temporal split against the shipped split (LightGBM log loss):
+
+| Split | Log loss |
+|---|---|
+| Shipped split (all 4,988 rows, 9 folds) | 0.163 (SD 0.010) |
+| Star-grouped 3-fold, keyed rows only (3 seeds) | 0.171 (SD 0.016) |
+| Temporal, mean of the 3 windows | 0.229 |
+| Window 1 (KOI 2,095-2,872) | 0.092 |
+| Window 2 (KOI 2,876-4,240) | 0.175 |
+| Window 3 (KOI 4,241-8,067) | 0.421 |
+
+The newest window, which is the closest to where the unlabelled events sit, scores 2.5 times the log loss of the
+shipped folds.
+
+**Problems, ranked**
+
+1. **The time basis is wrong; the declared leaf is not the tree's leaf** (SPLIT-32, SPLIT-22, SPLIT-36, P4).
+   - The KOI number gives a checked order, the unlabelled rows lie later in it, and the relation is measured not
+     flat (class share and periods 3 and 5).
+   - The shipped folds test the early, bright KOIs (median KOI 2,095), while the use case meets KOI numbers around
+     6,800 and later, or no KOI at all.
+   - The "Not tested: ... the drift from the bright, early-vetted labelled events to the faint unlabelled ones"
+     clause names the shift but says it cannot be measured. Part of it can be measured.
+
+   The score gap is 0.171 against 0.229 (+34%), and the newest window scores 0.42.
+
+   Options for the curator:
+   - **A. Re-split temporal on the KOI number (L-ORDER.windows)**: 3 windows over the newest half, star-disjoint
+     (a test star's earlier rows leave training). The 298 unkeyed non-transiting rows (Q1-Q12 "not KOIs") stay
+     training-only. They belong to the earliest campaign by the source's account, but that dating comes from
+     their label source. The cost: the test windows hold only 2 and 18 non-transiting rows, so the third class is
+     barely scored. The order key goes in `splits_comment` (a rebuilt order, not an input).
+   - **B. Keep the star split** and rewrite the time basis as forced: "an order exists (KOI number), measured not
+     flat, the forward step untested", with the numbers above. The tree does not allow this without a person's
+     exception: a measured not-flat relation is held out only by whole periods (SPLIT-8).
+   - **C. Hold out whole periods** (KOI-number bins or the three campaigns, stars kept within a period), a
+     `ForcedGroupedFromTemporal`-like compromise. It keeps more non-transiting rows scorable but trains on later
+     periods too.
+
+   **Recommendation: A**, since the tree reaches it, the floor and window counts hold, and its newest window is
+   the closest thing to the use case. If the curator wants the three classes scored evenly, C is second.
+   - Before deciding, the full SPLIT-32 test with the foundation model should be run.
+   - Also check whether the 126 false positives and 6 non-transiting rows that match only DR24-new KOIs were
+     labelled before those KOIs existed (a question for the claim auditor; not tested here).
+2. **The time basis's factual sentence is untrue as written.** "The labels come from two vetting campaigns ...
+   that the table cannot key": the definition's own `KOI_FILES` key them for 4,680 of 4,988 rows. Whatever the
+   split decision, this sentence needs rewording (writing; the mildest remedy).
+
+**What holds**
+
+- **The star group is a true id** (`kepid`, never a cluster):
+  - the IID-vs-grouped gap is +0.0003 ROC AUC (group probe);
+  - after the twin drop, cross-star twins in the test folds are 0.1%, per the definition;
+  - the raw-order signal in the time probe (p = 8e-9) is the table sorted by `kepid` (same-star rows share a
+    class), not time.
+- **`context="none"`, one prediction per TCE**: consistent with the use case.
+- **The same-time check**: no time unit other than the star carries labels.
+- **SPLIT-33**: 3 folds x 3 repeats is right (training side > 2,500 rows).
+
+**Limits**
+
+- LightGBM only, untuned-regularised; no TabPFN or other foundation model (needed for a full SPLIT-32 reading).
+- The KOI number dates first detection, not when the label was set. Every row's features are DR24 (Q1-Q17), so
+  the measured shift is detection era (fainter, later signals), not pipeline drift. That is the shift the use
+  case meets.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Domain practitioner</summary>
+
+**Verdict**
+
+Fit: **approximate, and further from the declared use case than `fit_reason` says.** I am a Kepler TCERT vetter (or
+the person running the Autovetter) facing a fresh pipeline run: every TCE of the run, most of them noise, variability
+and eclipsing binaries. The shipped rows are no longer that population: 94% of them are KOIs (signals that already
+passed TCERT's first triage), 72% are planet candidates, and the class that dominates a real run (non-transiting)
+is 6%. The task the shipped data mirrors is the second vetting stage (a KOI: planet candidate or false positive?),
+a real decision, but not the one `use_case` states, and the one the sibling `kepler_koi_disposition` targets.
+Metric: **partly** (proper, but scores a three-way split where I act on one: planet candidate or not).
+
+**Evidence (untuned LightGBM 300 trees, star-grouped 3-fold over all 15,737 labelled TCEs, 3 seeds averaged)**
+
+| population | PC | AFP | NTP | PC share |
+|---|---|---|---|---|
+| all labelled (Autovetter training set) | 3,600 | 9,596 | 2,541 | 23% |
+| shipped | 3,600 | 1,069 | 319 | 72% |
+| Autovetter prediction, whole run (20,367) | 3,900 | 10,264 | 6,203 | 19% |
+| Autovetter prediction, the 4,630 unlabelled | 293 | 726 | 3,611 | 6% |
+
+* KOI match (the definition's own `_matches_koi`): shipped PC 3,591 / 3,600, AFP 1,069 / 1,069, NTP 21 / 319:
+  **4,681 of 4,988 shipped rows (93.8%) are KOIs.** Of the unlabelled TCEs, 877 / 4,630 (19%) are.
+* Shipped TCEs are strong and long: median MES 21.2 (dropped labelled 11.1, unlabelled 9.6); median period 8.7 days
+  (dropped 1.67, unlabelled 1.52).
+* Every planet candidate ships; all 10,749 dropped labelled rows are false positives or non-transiting.
+
+Transfer test: a model trained on the shipped rows of the training stars, scored on the test stars.
+
+| test rows | trained on | 3-class log loss | PC-vs-rest ROC AUC | PC-vs-rest log loss | mean p(PC) / PC share |
+|---|---|---|---|---|---|
+| shipped (4,988) | shipped | 0.250 | 0.985 | 0.208 | 0.74 / 0.72 |
+| shipped (4,988) | all labelled | 0.207 | 0.984 | 0.173 | 0.72 / 0.72 |
+| all labelled (15,737) | shipped | **0.631** | 0.994 | 0.260 | 0.28 / 0.23 |
+| all labelled (15,737) | all labelled | 0.115 | 0.997 | 0.069 | 0.23 / 0.23 |
+| labelled KOIs (6,567) | shipped | 0.572 | 0.984 | 0.418 | 0.62 / 0.55 |
+| labelled KOIs (6,567) | all labelled | 0.202 | 0.990 | 0.160 | 0.55 / 0.55 |
+
+Reading: the ranking of planet candidates survives the drops (ROC AUC 0.994), so the drops did not make the task
+meaningless; but the probabilities a model learns on the shipped rows are wrong by a factor of five in log loss on
+the population I face (0.631 against 0.115), and wrong even on the KOI stage (0.572 against 0.202: the dropped KOI
+false positives, 1,714 of them, are not like the kept ones). Caveat: the dropped labels are the ones a rule set or
+may have set; the comparison treats them as true, which is how the field treats bootstrap, MES-ratio and ephemeris
+contaminator calls. It measures distribution shift, not a claim that the drops were wrong under the curator's rule.
+On the shipped rows, AFP and NTP are rarely confused (25 of 4,988 rows by argmax); the error is PC against AFP
+(118 PC called AFP, 37 AFP called PC).
+
+**The five questions, as the vetter**
+
+1. **Inputs at the prediction point.** Yes for what ships: the DV fit and diagnostics, the bootstrap, centroid and
+   weak-secondary statistics, the star's other TCEs (I always compare a TCE to its siblings; the sibling summaries
+   are what I read off the DV report) and pre-mission KIC values (I had Huber et al. 2014 photometric values for
+   every star at DR24; the KIC is an older stand-in, acceptable, and it removes the follow-up leak). Missing that I
+   always have: the light curve and the DV report plots (the CNN modality; the table is a summary, accepted), and the
+   **cross-star ephemeris match** (is this period/epoch also seen on a neighbour?), which is a standard false-positive
+   test (the KOI catalogues' `EC` flag). The definition uses it only to drop rows; as a feature it is absent, and
+   the rows where it would matter are gone, so the test does not cover the contamination case at all.
+2. **Target.** I act on planet candidate or not (follow-up, occurrence rates); AFP against NTP is a flag in the
+   catalogue, not a decision. The three classes are the source's (Autovetter), fine, but the NTP class left (319, 298
+   of them non-KOIs) is a residue of the class that dominates a real run, chosen for passing every rule, so it stands
+   for neither the triage nor the KOI stage. A probability of PC is what I want.
+3. **Row and test data.** One row = one TCE decision, held out by star: right unit and split (USE-10, cold start on
+   new stars; 72% of the unlabelled TCEs are on unlabelled stars). But the test rows stand for KOIs of the earlier,
+   bright vetting campaigns, not a run's TCEs: PC share 72% against 6% to 23%, MES 21 against 10.
+4. **Would I use it?** As a ranker of KOIs, yes (ROC AUC 0.98-0.99). As a probability source for a run, no: trained
+   on these rows it puts p(PC) 0.07 on average on the dropped labelled TCEs that are all non-planets, and its log
+   loss on the real labelled population is 0.63. I would trust a model that saw the whole run's false-positive
+   variety (the short-period, same-period variability TCEs, the contaminators), which this table no longer holds.
+5. **Metric.** `log_loss` on three classes (MET-8 fallback) is proper and acceptable; it partly scores my decision:
+   the third class carries little of it and the score depends heavily on the shipped prior. I would score
+   PC-vs-not: binary log loss (MET-8), or ROC AUC as Shallue & Vanderburg 2018 did (they merged AFP and NTP into
+   "not planet" on the same `av_training_set` labels and tuned on AUC, ranking TCEs for human inspection; MET-6:
+   their precision/recall at 0.5 is no fixed decision). Partly.
+
+**Gaps ranked (by how much they change the task)**
+
+1. **The shipped rows are KOI-stage vetting, not run triage** (93.8% KOIs, 72% PC); `use_case`, `row` and `split`
+   describe triage of "the threshold-crossing events of a pipeline run" and "stars whose signals were never vetted".
+   `fit_reason` names the label sources but not that the population has moved to the KOI stage (USE-1, USE-8, USE-9).
+2. **Probabilities do not transfer** to the population the use case names (3-class log loss 0.631 against 0.115;
+   KOIs 0.572 against 0.202). Selection Bias marker is on; the magnitude is not stated anywhere.
+3. **Overlap with `kepler_koi_disposition`** (record `TBD -> Yes`, KOI table, binary PC/FP vetting of KOIs): with 94%
+   KOIs, this dataset is now close to the same task on an earlier KOI set (PROV-7: other release and labels, same
+   decision).
+4. **NTP class of 319 is a rule-filtered residue** (21 KOIs), unrepresentative of either stage.
+5. Cross-star ephemeris match absent as an input although every vetter uses it (minor next to 1-3).
+
+**Options for the curator (recommendation: B)**
+
+* **A. Restate as KOI vetting:** keep only KOI-matched rows (4,681: PC 3,591, AFP 1,069, NTP 21), binary PC against
+  false positive, `roc_auc` or binary `log_loss`; use case "TCERT decides whether a KOI is a planet candidate";
+  then decide with `kepler_koi_disposition` which Kepler KOI task ships (PROV-7). Cleanest fit, but a near-duplicate
+  of the sibling.
+* **B. Keep the rows, correct the text (recommended):** rewrite `use_case`/`row`/`split`/`fit_reason` so the test
+  stands for the KOI-dominated, PC-rich labelled set of the earlier campaigns (state 94% KOIs, PC 72% against 19% of
+  the run, and the transfer numbers above); keep three classes and `log_loss` as decided; note the overlap in the
+  sibling record. Smallest change, honest about the gap; the ranking task stays valid.
+* **C. Keep as is:** the declared use case (run triage) is then not what the rows show; I would not sign the text.
+
+**Sources**
+
+* The definition (task_summary, curation_comments, metric).
+* `curation/records/kepler_dr24_tce_vetting.md` (front matter, `## Comments`), `curation/records/kepler_koi_disposition.md`.
+* Shallue & Vanderburg 2018, AJ 155, 94 (arXiv 1712.05044): `av_training_set` labels, UNK ignored, PC vs AFP+NTP,
+  random 80/10/10 split, AUC, ranking for human vetting, "not ready to blindly classify TCEs to determine planet
+  occurrence rates".
+* Coughlin et al. 2016 (DR24 KOI catalogue, Robovetter flags NT/SS/CO/EC), from knowledge, not re-read.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Blind review</summary>
+
+**Verdict: include with changes.** Real task, honest signal, but the table keeps a non-random, undocumented subset of
+the source's labelled rows.
+
+1. **Biased row selection.** All 3,600 PC kept; only 1,069 of 9,596 AFP (11%) and 319 of 2,541 NTP (13%). Class mix
+   23/61/16 → 72/21/6. Every kept AFP has `tce_nkoi >= 1`; none of 5,199 AFP with `tce_nkoi = 0` kept. Within stars
+   in the table, 656 AFP and 73 NTP dropped; kept negatives mostly `tce_plnt_num = 1`, higher MES. Rule not
+   reconstructable from the table. Fix: all 15,737 labelled TCEs, or a written random sample of whole stars.
+2. **Labels share information with features**: TCERT dispositions read the same DV diagnostics that are the top
+   features (`tce_fwm_stat`, `tce_dikco_msky`, MES). That is vetting, not a leak; the description should say it.
+3. **Engineered features**: `tce_count_on_star` equals the full DR24 count on every row (no selection leak);
+   whether `sibling_*` use all TCEs on the star or only kept rows not verifiable; `kic_*` catalogue not named.
+4. Preparation sensible (sentinels → NaN, `av_*` dropped); some legitimate diagnostics dropped (`wst_*`, albedo,
+   ptemp statistics).
+5. Split by `kepid` right; no duplicate rows.
+
+LightGBM, kepid-grouped 3x3 CV:
+
+| rows | accuracy | balanced accuracy | majority |
+|---|---|---|---|
+| prepared table | 0.959 | 0.927 | 0.722 |
+| full labelled set (raw source columns) | 0.914 | 0.876 | 0.610 |
+| prepared table, same raw columns | 0.943 | 0.897 | |
+
+Not checked: the selection rule, sibling feature construction, stellar catalogue version, McCauliff 2015 full text.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Task gamer</summary>
+
+**Verdict:** the task can be gamed only slightly as shipped (log loss 0.2878 to 0.2820, better on all 9 splits). The cause is the kit's label-dependent subsampling: a participant can count the kit rows on each star (via ra/dec) and compare that with the full-catalogue `tce_count_on_star`. If the full-table sibling columns are dropped as a fix, the same leak becomes about four times larger.
+
+Honest baseline: untuned LightGBM (300 trees, lr 0.05) on `features()`, mean log loss **0.2878** (SD 0.025 over splits). Adding a random-number column gives means of 0.2871, 0.2886 and 0.2882, so the noise spread of the mean is about ±0.0008.
+
+| # | Exploit | Honest score | Exploited score | Gain (per split, range) | A deployed model has it? | Fix |
+|---|---|---|---|---|---|---|---|
+| 1 | Kit rows per star (from ra/dec, over train+test), `tce_count_on_star - kit rows`, and the gap between `tce_plnt_num` and the row's rank among kit rows on its star | 0.2878 | 0.2820 | 0.0058 mean (0.001 to 0.0135; positive on 9/9) | No: it measures which siblings the kit builder dropped, and the dropped ones are almost all non-PC | Ship every labelled TCE, or sample whole stars (all labelled TCEs of a star in or out) |
+| 1b | Same leak with the five full-table sibling columns removed (`tce_count_on_star`, `sibling_*`) | 0.3291 | 0.3059 | 0.023 mean (0.012 to 0.036) | No | Removing those columns does not fix it. Fix the sampling. |
+
+**Finding 1: dropped siblings give the label away**
+
+How it happens: the kit holds all 3,600 PC TCEs of the DR24 autovetter training set (`av_training_set`), but only 1,069 of 9,596 AFP and 319 of 2,541 NTP. Which AFPs were kept depends on the star. 31% of AFPs on single-TCE stars were kept, against 2.5 to 10% on multi-TCE stars and 35% on stars that also have a PC. 19% of AFPs with `tce_plnt_num` 1 were kept, against at most 4% for higher numbers. The 4,630 UNK TCEs were all dropped.
+
+Why it can be exploited:
+- `tce_count_on_star` and the `sibling_*` columns are computed on the full 20,367-row table.
+- ra/dec identify the star exactly (4,040 unique pairs, one per kepid).
+- So "this star has more TCEs than kit rows" can be computed for every test row.
+- Among multi-TCE stars, rows that are alone on their star in the kit are 69% AFP. Rows with company in the kit are 4.9% AFP.
+
+The measured gain is modest because the full-table sibling columns already carry part of this. Drop them, which is the obvious fix, and the kit-row count is worth 0.023.
+
+A deployed vetter sees every TCE the pipeline produced, not a subset thinned by vetting outcome, so this information does not exist at the prediction point.
+
+Mildest fix: do not thin the AFP and NTP classes per TCE. Either keep all 15,737 labelled TCEs, or sample whole stars. A participant can still infer UNK siblings (labelled TCEs minus catalogue count) even with whole-star sampling; I did not measure that remainder.
+
+**Flaw that changes the task for an honest model (not an exploit)**
+
+The same subsampling changes the population:
+- In the full labelled set, TCEs on multi-TCE stars are 74% AFP (eclipsing-binary stars that yield several TCEs).
+- In the kit they are 70% PC.
+- In grouped 3x3 CV on the source columns, `tce_count_on_star` lowers log loss by 0.010 to 0.015 on three random class-matched samples of the source, but by only 0.005 on the kit's rows.
+- The kit is also harder: 0.322 without the count, against 0.281 to 0.304 for random samples of the same class sizes.
+
+The benchmark therefore scores a population that no deployed vetter faces. The fix is the same as for finding 1.
+
+**Attacks that found nothing**
+
+- **Formats:** significant-digit distributions per column are the same across classes (for example `tce_mesmad`: 4 significant digits in 90.6% of AFP, 91.8% of NTP and 90.3% of PC). The apparent decimal-count differences are magnitude only.
+- **Missing values:** NaN appears only where the source has the sentinels -1 or 0 (failed fits: 36 rows, of which 29 are AFP, from `tce_full_conv=0`). That is pipeline output a deployed model has, so it is signal. Rows with any NaN: AFP 56%, PC 58%.
+- **Row order:** the label rate is flat across row deciles (PC 70 to 74%). kepid is not sorted.
+- **Kit vs source values:** every value equals the source (`q1_q17_dr24_tce`) except the -1/0 sentinels mapped to NaN. The av_* columns (autovetter scores and predictions) were removed. `kic_*` differ from `tce_steff` (another stellar catalogue). `kic_planet_radius` is about `tce_prad`.
+- **Ephemeris match across stars** (period ratio within 0.1% at 1, 2, 1/2, 3 or 1/3, within 1 degree): count alone gives 0.2889. Adding the training labels of the matched TCEs gives 0.2895. No gain.
+- **Copies across the split:** none possible. Each star has one ra/dec, and the split holds out whole kepids.
+- **Lookup in the public source:** works. ra/dec plus `tce_plnt_num` match the archive table exactly, and its `av_training_set` is the label. This is not a flaw of the task.
+- **Web:** no known leak or "magic feature" threads for this table. Shallue & Vanderburg (2018) report some mislabeled PCs in `av_training_set` (EBs still labelled PC), which is label noise, not a leak.
+
+**Not checked**
+
+- The leak left from dropped UNK siblings under whole-star sampling.
+- How `sibling_*` were computed exactly (they match the full table's TCE count; I did not recompute them).
+- Train-vs-test adversarial validation, which is uninformative under a random grouped split.
+
+Sources:
+- [arXiv 1712.05044](https://arxiv.org/pdf/1712.05044)
+- [Autovetter catalog KSCI-19091](https://exoplanetarchive.ipac.caltech.edu/docs/KSCI-19091-001.pdf)
+- NASA Exoplanet Archive q1_q17_dr24_tce via TAP
+
+</details>
+
+<details><summary>Second round 2026-12-12: Precedents</summary>
+
+**Verdict per decision**
+
+| Decision (date, Andrej) | Verdict | Closest precedents |
+|---|---|---|
+| Rows whose label a rule set or may have set are dropped (12-01 issue 1 D; 12-09 issue 6; 12-12 issues 5 C and 8 C) | **departs without a written rule**: a new standing stance, so an amendment is due (finding 1) | SEL-5 (Must) and its Cases: account_debt_south_africa, central_international..._health_risk_prediction (NEWS2), audiology_diagnosis (2026-11-10, Andrej), sdss_mpajhu_bpt_class; biomechanical_orthopaedic_prediction |
+| Issue 8 C: 5,109 false positives with no KOI behind them dropped as "may have set" | **departs, with a reason that exists but is not written down** (finding 2) | thyroid_discordant (2026-11-12, Andrej, A: kept as it is); LEAK-14 ("once the paper confirms it") |
+| `Selection Bias` marker (12-01, issue 3 B), verdict stays Yes | consistent | lt_vehicle_loan_default_prediction (USE-8, 2026-11-05, Lennart: "we would want to use more but dont have it"); hepatitis_c_prediction, eryhemato_squamous_disease |
+| Stellar block replaced by the pre-mission KIC (12-09, issue 4 d) | consistent | LEAK-10 timing fix (follow-up went to KOI hosts, so to the outcome). Remedy ladder: repair before drop (principles, "Tensions", repair against cleaning around damage). This is no LEAK-13/14/15 recording artefact, so `Class-dependent Recording` is not owed; the notes' "No class-dependent recording" covers the number format |
+| `context="none"` plus four sibling summaries over all 20,367 run TCEs (12-09, issue 2 c) | departs from the `all_rows` precedents **with a stated reason** | SPLIT-23 cases protein_model_quality_rf_pcp, huesken_sirna_efficacy (2026-11-05, Lennart: "the context follows the use case, not the gain") and sat11_hand_algo_runtime. The fact that sets kepler apart is in the notes: the shipped group is a curated subset (unlabelled and dropped siblings missing). `all_rows` would let a model count the missing TCEs (825 TCEs, 23.8% against 81.8% candidates). The summaries rebuild the vetter's real context from the whole run. The unlabelled TCEs are known when the run is delivered, so they are not a timing leak |
+| Twin false positives dropped (12-12, issue 5 C) | consistent with the stance of finding 1 and with LEAK-42's reporting duty | LEAK-42 verdict 1 or 2: the notes give the residue (138 TCEs in cross-star families; 0.1% of test TCEs have a twin in training) |
+| Three classes kept with 319 non-transiting labels (12-12, issues 7 A and 9 A) | consistent | TP-5: at least 90 per test fold, far above parkinsons (2-3, retired) and musk (13, kept) |
+| Metric `log_loss`, the fallback (12-12) | consistent | MET-6/MET-8; the source reports error rates only, like ljubljana_breast_cancer and gallstone_disease (2026-10-21, Lennart) |
+| Split grouped by star, `L-FILL.unit`, 3 x 3 (12-12) | consistent | alerce_ztf_light_curve_classes, a survey of astronomical objects, the same leaf. Split tree, Survey: units the survey did not label, at the same time, go to the Fill-in step |
+
+Checked and no finding: several of the drops take only one class out of a region (non-transiting TCEs in the
+bootstrap, MES-ratio and RR Lyrae regions; only false positives in issues 5 and 8). This selects rows by their label,
+which Andrej avoided in california_house_prices_2020 issue 5 (2026-11-11, B). Two facts set kepler apart. Here the
+label itself is the suspect item, not a feature. And little of the effect is left in the shipped data: 9 rows have
+`boot_fap` over 1e-11 (5 planet candidates, 4 false positives, 0 non-transiting) and none sits in the RR Lyrae window.
+`siblings_within_1pct_period > 0` is 463 false positives and 7 candidates, but that relation is
+physics (an eclipsing binary's primary and secondary), as the notes argue, not a residue of a drop.
+
+**Finding 1: the "no rule-made labels" stance is a standing rule that no knowledge file holds**
+
+1. **Should "no sample whose label a deterministic rule set (or may have set)" be written into SEL-5 as an amendment?**
+
+   * **Problem:**
+     - The stance decided four drops of this dataset: 1,389 rows (12-01), 1,860 (12-09), 2,391 (12-12) and 5,109
+       (12-12), 10,749 of the 15,737 labelled TCEs. The CC of 2026-12-09 says: "We don't want any samples that are set
+       by deterministic rules. This is a rule and you should follow it".
+     - No rule in `knowledge-curation/` says this. SEL-5 (Must) covers a label that a rule assigns from shipped
+       columns, and its remedy is the other way round: drop the rule's inputs, keep the rows, and test what the rest
+       predicts. Its Cases table has no case where the rule labelled only part of the rows, and kepler appears in no
+       knowledge file.
+     - Kepler is not a breach of SEL-5: no shipped label is rule-made, and every input stays. The case does need a
+       branch SEL-5 lacks. Here a documented rule set a part of the labels, and those rows can be found one by one.
+       Principles, "Keeping the rules current": a curator's decision that becomes a standing rule goes into its
+       topic's file in the same change.
+     - Without the text, siblings will be decided ad hoc. kepler_koi_disposition (`TBD -> Yes`) takes its DR25
+       dispositions from the Robovetter, a published decision tree. Under this stance most of its FALSE POSITIVE
+       labels would go. litnet_2020_network_intrusion (`TBD -> 2nd Tier`) has attack labels from the authors' rules.
+   * **Options:**
+
+     | | Option | Pro | Con |
+     |---|---|---|---|
+     | a | Amend SEL-5 with a branch for partial rule labels: when a documented rule set only part of the labels and its rows can be found one by one, those rows go and every input stays; rows that cannot be told apart from them go too. Kepler becomes the Cases row. | matches what was done four times; siblings get the same answer | widens a Must; the phrase "may have set" needs a threshold (finding 2) |
+     | b | A Cases row under SEL-5 only (a precedent, no new text) | small change | a precedent is weaker than an amendment (principles, maintenance order), and the CC itself calls it a rule |
+     | c | Leave it unwritten | no change | the next curator applies SEL-5 as written (drop the inputs) and decides the sibling the other way |
+
+   * **Recommendation:** a, with the threshold of finding 2 in the same text.
+
+   [^1]: **SEL-5** (Must; narrows SEL-3), selection.md. Principles: "Exceptions and amendments", "Keeping the rules
+     current".
+
+**Finding 2: "may have set" (issue 8 C) against thyroid_discordant**
+
+**Consistency check (AI, 2026-12-12):** your call on kepler issue 8 (5,109 false positives dropped because a rule
+"most likely" set their label) differs from thyroid_discordant (2026-11-12, Andrej, A). There the label may be the
+output of the Garvan expert system's threshold rules on the shipped tests (an unverified reading), and all rows
+were kept because the shallow trees stay far below the forests (ROC AUC 0.833-0.871 against 0.975). In kepler the
+rule test also falls far short: the best rule on the published Robovetter thresholds scores 0.250 log loss (0.463
+after the drop) against 0.120 for logistic regression. LEAK-14 drops rows from a separate label source only "once
+the paper confirms it", and here no document names the source. What sets kepler apart?
+
+* **Problem:**
+  - The drop rests on provenance, not on a rule test. The 5,109 match no KOI of the four tables. A KOI disposition is
+    the documented source of the false-positive labels (KSCI-19091 section 6.1). Section 6.2 says the training set
+    took in TCEs with periods close to another TCE on the same star.
+  - That reason is in the notes. The CC and the CHANGELOG call it "a rule set or may have set", which is SEL-5
+    wording; thyroid's "may have" under the same rule was kept.
+* **Options:**
+
+  | | Option | Pro | Con |
+  |---|---|---|---|
+  | a | Record the distinguishing fact (the AI's guess): kepler's suspect labels are a subset you can find row by row, with no documented label source, while the documented source (TCERT's KOI dispositions) backs the rest. Thyroid's possible rule covers every label, so a drop would retire the dataset, and its source is the published UCI release. Write it into the SEL-5 amendment of finding 1 as "labels of a part of the rows that no documented source backs, and that a rule likely set, go". | keeps both decisions; gives the threshold that "may have set" lacks | widens SEL-5 further |
+  | b | Treat kepler like thyroid: the 5,109 return (0.1778 log loss on 10,097 rows) | one reading of "may have set" | brings back labels with no traced source, which the curator chose against |
+  | c | Reopen thyroid_discordant to match kepler | none: its labels cannot be split, so it would mean retiring it | contradicts the measured rule test |
+  | d | Cite LEAK-14 instead (a separate label source), amended to "confirmed or untraceable" | names the mechanism (provenance) | amends a second Must |
+
+* **Recommendation:** a.
+
+[^2]: **SEL-5** (Must), **LEAK-14** (Must, leak_checks.md), **TP-4** (Must: `Trivial` and a rule's match need proof).
+
+**Finding 3 (forward, for the sibling): overlap with kepler_koi_disposition**
+
+After issue 8 C, 4,660 of the 4,988 shipped TCEs are KOIs (3,591 candidates match a KOI, 1,069 false positives
+all do). The sibling record (`TBD -> Yes`, priority 3, not added, no review) argues PROV-7 from "other units, another
+data release and other labels". The units now overlap far more than when it was screened. When the sibling is added,
+it needs a PROV-6/PROV-7 statement against this definition, and the decision of finding 1 then applies to its
+Robovetter labels. Nothing to decide on this record now.
+
+**Drift and third exceptions**
+
+- Andrej's decisions on rule-made labels: audiology_diagnosis retired as `Trivial` (11-10); biomechanical stays
+  retired (11-10); thyroid_discordant kept as it is (11-12); kepler rows dropped (12-01 to 12-12).
+- This is no drift in the strict sense: the first three are whole-label cases and kepler is a partial one. The
+  partial case has no rule text, though, and the 12-12 "may have set" reaches past what thyroid needed. Findings 1
+  and 2 cover this.
+- No third exception of one kind: kepler records no `Exception to ...` line.
 
 </details>

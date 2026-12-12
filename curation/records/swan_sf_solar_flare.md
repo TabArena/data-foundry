@@ -90,9 +90,10 @@ February 2016; five six-month windows until 2026-12-09) with a 24-hour gap, scor
 2026-12-09). The review panel recommends shipping after changes, and its
 text changes are made. Validity: the label is "M or X in the region in the 24 hours after the window" on all 216,180
 rows where it can be checked; the flare and X-ray history columns are past-only. Two leaks were found: a
-region's later test rows give its outcome away (0.963 to 0.998 ROC AUC), now covered by a protocol line; and the
-SHARP values are the definitive series, made after the region crossed the disk, kept with a measured note (issue 1):
-+0.002 ROC AUC for the model, +0.025 for the single best parameter, on one six-month window. Value: the total current
+region's later test rows give its outcome away (log loss 0.0595 to 0.0149 by linking a region's rows, 0.0253
+without linking), now covered by a protocol line; and the SHARP values are the definitive series, made after the
+region crossed the disk, kept with a measured note (issue 1): on one six-month window, trained and tested on the
+near-real-time series, a tuned LightGBM's log loss is 4% lower and the fitted helicity's 18% higher. Value: the total current
 helicity alone scores ROC AUC 0.915 to 0.989; by log loss, a tuned logistic regression leads it on eight of ten
 quarterly windows by 7% to 18% (H; issue 2 on the five six-month windows; the ship call in issue 7), and a sequence
 model on the 60 steps does no better than the source's statistics (issue 6). Decided 2026-12-09: log loss (3),
@@ -101,7 +102,8 @@ with model age without the date (H), shipped over the helicity (7), the declared
 Weighed: a peer-reviewed CC0 source and a large table (+) against few flares per window (-).
 
 **Main points:** Ships (2026-12-09): the tuned methods lead the helicity on eight of ten quarterly windows (7, A);
-the metric, the split and the horizon are signed off. Nothing is open.
+the metric, the split and the horizon are signed off. Nothing is open. Second round (2026-12-12, for Andrej): no
+issue reopened.
 
 **Record judgment:** valid. Real instrument data (SDO/HMI vector magnetograms) with GOES flare labels, a use case the
 source names (operational flare forecasting), a split that matches it. The fit is approximate: the inputs are the
@@ -602,7 +604,19 @@ Evidence: the run folder (`refit.py`, the logs of 2026-12-09).
    10 by 7% to 18% of its log loss and is within 0.0012 on 2014-09 and 2014-12 (mean -0.0050, SD 0.0035); the
    helicity note in the definition gives the tuned numbers. `dataset.py` is unchanged; CC line in the record.
 
-**Review panel:** ship after changes (mediator). Claim audit: 35 claims, 28 hold, 4 partly wrong or overstated
+**Review panel:** ship after text changes (second-round mediator, 2026-12-12). Second round: no issue reopened;
+issues 1, 2, 3, 5, 6, 7 and H stand. Issue 1: trained and tested on the near-real-time series (training January to
+August 2014, the six-month test window from September 2014), a tuned LightGBM scores log loss 0.0716 against 0.0747
+on the definitive rebuild (-4%) and the fitted helicity 0.0603 against 0.0512 (+18%), so the definitive series
+flatters the helicity baseline, not a fitted model; the first round's comparison trained on definitive and tested on
+near-real-time inputs, a mismatch that costs a fitted model +2.3% (LightGBM) to x3.8 (logistic regression) in log
+loss, and its ROC AUC "order flip" does not hold in log loss. Issue 7: a region bootstrap keeps the tuned logistic
+regression's pooled lead over the helicity (-8.5% log loss, 95% CI -13.9% to -3.8%). Issue 5: the later rows'
+whole-disk flare counts leak without region linking too (log loss 0.0266 when read, against 0.0595 for an honest
+model), so dropping `xr_max_12h` would not have closed a channel. The task gamer's later-row channel is the known protocol one, now sized in log loss
+(0.0595 to 0.0149 by linking a region's rows, 0.0253 without linking; 78% of positives reached), and the protocol line
+is restated. The rest are text fixes (the GOES 0.7 scaling of the M1.0 threshold, the `n_missing_steps` drift, the
+known-region share of test rows). First round: ship after changes (mediator). Claim audit: 35 claims, 28 hold, 4 partly wrong or overstated
 (reworded), 1 fragile (the helicity lead, reworded), 2 untested (the definitive-series effect, since measured; the
 time-series baseline, issue 6). Blind review: include with changes; main concerns the cut at February 2016 and the
 few independent flares behind the positive rows (both now stated). Task gamer: later test rows of a region give its
@@ -1909,5 +1923,1312 @@ The advocate's reasons, answered:
 
 The note then no longer says "the near-real-time series is not in the release" as the reason. The curator decides
 between measuring now and deferring with that wording. I hold that the rule asks for the first.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+**Mediator: swan_sf_solar_flare (second round, 2026-12-12)**
+
+**Recommendation: ship after text changes.** Every past decision stands, and no issue goes to the curator. The one
+disagreement left, issue 1, is settled by the near-real-time-trained run. A forecaster who trains and tests on
+near-real-time (NRT) inputs gets a fitted model that is no worse than one trained and tested on the definitive series:
+LightGBM log loss is 4% better on NRT. The definitive series flatters only the raw helicity baseline, by 18%. The gap
+the devil's advocate measured was a train/test mismatch (train on definitive, test on NRT), not read-later optimism.
+
+**1. Facts settled by experiment**
+
+**1a. The NRT-trained comparison (issue 1, LEAK-10 later-pull clause)**
+
+**Set-up.** I fetched JSOC keywords for 2012-09-13 to 2014-08-31 (`hmi.sharp_cea_720s_nrt` and
+`hmi.sharp_cea_720s`, 1,434 day files). They sit next to the first round's 2014-09 rebuild. The 18 SHARP keyword parameters (x 5 statistics) are rebuilt two ways through one
+pipeline: from NRT, with each region matched to its definitive HARP by the nearest flux-weighted centre at the same
+T_REC (as the earlier rebuild did), and from JSOC's definitive series as the control. The control's `TOTUSJH_last`
+matches the shipped value on 99.0% of rows. The six Lorentz-force parameters, the flare history, `xr_max_12h`,
+`HC_ANGLE_last`, `n_missing_steps` and the date stay as shipped. Rows: those with at least 48 of 60 steps in both
+rebuilds.
+
+The test side is the same as the devil's advocate's: 2014-09-01 to 2015-03-01, 32,749 rows, 786 positives. The shipped
+quarter, 2014-09 to 2014-11, is a subset of it: 14,026 rows, 331 positives. Every arm uses the same rows. Models:
+
+- LightGBM tuned as in the 12-09 tuned runs: 24 random configurations, early stopping on the training side's last
+  months, then a refit with 3 seeds.
+- Logistic regression on signed-log inputs, with C chosen on the same validation months.
+- The fitted helicity: a logistic on the signed log of `TOTUSJH_last`.
+
+**A fact the run turned up first.** Before 2014 the NRT keywords are a different product. Per quarter, from 2012Q3 to
+2013Q4, the median NRT/definitive ratio of `TOTUSJH_last` is 0.002 to 0.28, 20% to 40% of NRT values are 0 (shipped: 0%),
+and `R_VALUE` is missing. From 2014Q1 on, the ratio is a steady 1.19 to 1.22 (10th to 90th percentile 1.06 to 1.52),
+the same relation as on the test window. So a consistent NRT training side exists only from 2014-01: 37,945
+rows and 821 positives, training on January to August 2014 with the last two months as validation. I also ran the
+2012-09 start the critic and the devil's advocate proposed; its NRT side mixes the two products.
+
+**Main result, consistent-NRT era (training 2014-01 to 2014-08), log loss (ROC AUC):**
+
+| Model | Trained and tested on: definitive rebuild | NRT | NRT minus definitive | Trained definitive, tested NRT (the earlier set-up) |
+|---|---|---|---|---|
+| LightGBM tuned, six months | 0.0747 (0.968) | **0.0716** (0.967) | **-0.0031 (-4%)** | 0.0730 |
+| LightGBM tuned, shipped quarter | 0.0550 (0.981) | 0.0529 (0.979) | -0.0021 (-4%) | 0.0522 |
+| Fitted helicity, six months | 0.0512 (0.982) | 0.0603 (0.957) | **+0.0091 (+18%)** | 0.0599 |
+| Fitted helicity, shipped quarter | 0.0419 (0.987) | 0.0436 (0.987) | +0.0017 (+4%) | 0.0443 |
+| Logistic tuned, six months | 0.0633 | 0.0924 | unstable (C chosen on 55 validation positives) | 0.199 |
+| Logistic tuned, shipped quarter | 0.0500 | 0.0456 | -0.0044 | 0.254 |
+| Dummy | 0.1134 | 0.1134 | 0 | |
+
+LightGBM seeds: definitive 0.0749 / 0.0758 / 0.0751; NRT 0.0725 / 0.0721 / 0.0708. All three NRT seeds beat all three
+definitive seeds.
+
+**Brief's set-up, training from 2012-09-15 (the NRT side before 2014 is the other product):**
+
+| Model, six months | Definitive rebuild | NRT | Shipped values, same rows | Trained definitive, tested NRT |
+|---|---|---|---|---|
+| LightGBM tuned | 0.0652 | **0.0639** | 0.0630 | 0.0667 (+2.3%, as the DA found) |
+| Fitted helicity | 0.0492 | 0.0977 (broken by the pre-2014 zeros) | 0.0492 | 0.0598 |
+| Logistic tuned | 0.0496 | 0.0560 | 0.0498 | 0.188 (x3.8, as the DA found) |
+
+Reference: shipped inputs with the full history from 2010 give LightGBM 0.0544, logistic 0.0503 and helicity 0.0489 on
+the same rows.
+
+**What it shows.**
+
+- A fitted model gains nothing from the definitive series when it is trained the way a forecaster would train it. On
+  NRT it is 4% better in the consistent era, and 2% better even with the mixed 2012-13 NRT side. The
+  6.5% to 11% gap the devil's advocate measured came from training on one series and testing on another that runs
+  about 20% higher: the level shift that log loss scores. The two runs reproduce that gap (+2.3%, the logistic
+  collapsing x3.8), and it goes away once training and testing share a series. The advocate's point (a) holds.
+- The definitive series flatters the no-fit helicity baseline: +18% log loss when it is refitted on NRT (ROC AUC 0.982
+  to 0.957), +4% on the shipped quarter. This is the TP-4 reference, so the flattery favours shipping: the baseline
+  the methods must beat is easier in operation than in the task.
+- Limits:
+  - One test window.
+  - The consistent NRT training side is 8 months long. That is why every fitted model there trails the helicity,
+    whatever the inputs; it is the same in the shipped arm (LightGBM 0.0694, logistic 0.0730).
+  - The six Lorentz-force parameters stay definitive.
+  - 9.8% of test rows have no NRT coverage and are left out.
+- Rule: LEAK-10's later-pull clause keeps a late value with a note "only when the part that can be traced shows none"
+  of a gain. Traced in the declared metric with the forecaster's own training, it shows none for a fitted model. Keep
+  (A) holds, with the note restated.
+
+**1b. GOES 0.7 scaling of the label threshold (domain practitioner's note)**
+
+- The addenda's minute GOES flux (dated June 2019) matches the catalogue's class
+  strings at the flare peak. Median ratio 1.02 (10th to 90th percentile 1.00 to 1.06) on 8,024 C/M/X flares
+  2010-05 to 2016-02; the same in every year and class.
+- NCEI's reprocessed, unscaled GOES-15 science flux (`xrsf-l2-avg1m_science`, v2-2-1, 22 to 26 October 2014) is 1.413
+  times the addenda flux (5th to 95th percentile 1.398 to 1.433; 7,140 minutes above C1). 1/0.7 = 1.429.
+- So the release's classes carry the 0.7 scaling, and its M1.0 is about 1.4e-5 W/m^2 true flux (about M1.4 today).
+  The practitioner's +34% positives under the unscaled threshold, with the model order unchanged, stands as a note
+  (USE-5: the source's own schema). This is a text fix, not an issue.
+
+**2. Past decisions**
+
+| Decision | Ruling | One line |
+|---|---|---|
+| 1. Keep the definitive SHARP series with a measured note | **stands** | The NRT-trained run (1a): fitted LightGBM -4% log loss on NRT against definitive, so no gain to trace; the helicity is the one flattered (+18%). The note's ROC AUC evidence is restated in log loss (text fix). The precedent checker's departure from melbourne/zillow now has the fact that sets it apart: the as-deployed value was swapped in and measured, not just removed. Blanking would remove the task, and option C (test on NRT, train definitive) is the mismatch that costs +2% to x3.8. |
+| 2. Tuned runs before the call | **stands** | The devil's advocate reproduced the ten-window tuned numbers exactly. |
+| 3. Log loss | **stands** | Method order survives an oracle intercept (DA) and the full-disk unit (practitioner); the blind reviewer asks for the same change. |
+| 5. Keep `xr_max_12h` | **stands** (on firmer ground) | The recorded premise is false: the critic's split shows the counts leak at whole-Sun level without linking (0.0266) and the later flux leaks through other rows even with the own column dropped (0.0392), so dropping it never closed a channel. Text fix. |
+| 6. Tabular stays in scope (CNN) | **stands** (stronger) | Tuned logistic on the same 120 statistics beats the CNN on 4 of 5 windows (DA). |
+| 7. Ship over the helicity | **stands** | Region bootstrap: pooled -8.5% (95% CI -13.9% to -3.8%). The critic's condition (reopen if NRT-trained models fall behind the helicity) did not occur: on NRT the helicity loses 18% and LightGBM gains 4%. The "order flips" sentence is still wrong as worded (text fix). |
+| H. Ten quarters, 24 h gap | **stands** | Split auditor: gap 24.2 to 24.4 h, floor 50.3%, newest quarter complete. Per-window CIs are wide, pooled ones are not. |
+| Split checked (`L-ORDER.windows`) | **stands** | Same leaf on a fresh walk. A read-later-free training side moves log loss -0.0029 to +0.0006. |
+| Choices no issue argued (rows, columns, target, prediction point, history cut, date as input, `C_flares_12h` warning) | **stand** | Label = NOAA-assigned M/X count on 309,907 of 309,907 rows (DA); the claim audit holds. |
+| LEAK-9 protocol line | **stands**, size restated | See 3. |
+| Verdict ship | **stands** | |
+
+No decision falls. None is reopened: on issue 1 both sides made the keep conditional only on the run (critic's
+rebuttal: "whether B is optional or the condition for the keep"), and the run supports the keep.
+
+**3. Overlooked problems and new findings**
+
+| Finding | Source | Ruling | Rule |
+|---|---|---|---|
+| Later test rows give the label: linking a region's later rows takes log loss from 0.0595 to 0.0149; without linking, whole-Sun later counts and flux give 0.0253; reaches 78% of all positives (34% to 89% per window) | task gamer (exploits 1 to 3), critic | Known LEAK-9 channel whose measured size differs (first measured in log loss on the shipped splits). **Change now without a decision:** keep the frame and splits; restate the protocol line in log loss with both channels and the 78% share; say that the region key can be rebuilt from shipped columns (96.7% next-hour link) and that `probe later-rows` shows 0 flags only because `harp` is dropped. Both sides agree; mortgage, rain_in_australia and loan_default precedents: the size never changes the remedy. | LEAK-9 |
+| Exploit 4: later magnetic changes and track-end flags, 0.0611 to 0.0603 | task gamer | Not an issue (about 4x the noise floor, unusable by a deployed model; covered by the same protocol line). | LEAK-9 |
+| Issue 5's premise ("the one channel that needs no linking") | critic, both sides agree | Text fix to the issue's background and the protocol bullet; the decision stands. | LEAK-9 |
+| Issue 7's NRT sentence | DA, critic, advocate | Text fix: replace "the order flips" with the log-loss facts in 1a. | TP-4 |
+| GOES 0.7 scaling of the threshold | domain practitioner; verified in 1b | Change now: one note in the target bullet. No relabel. | USE-5 |
+| A 4-feature logistic (helicity plus C/M/X counts) gets 69% of the tuned gain | DA | Not an issue (information for TP-4 step 2; a fitted model, not a rule). One clause in the helicity note at most. | TP-4 |
+| `n_missing_steps` recording drift (5-9% to 12-16% from 2014; eclipse seasons; AUC 0.509) | claim auditor, DA | Change now: one sentence. | CLEAN |
+| Known-region share of test rows 0.8% to 5.0% (M/X rows 0% in seven windows) | split auditor | Change now: one clause in `splits_comment`, and say that pooled scores separate the methods. | SPLIT-13, SPLIT-16 |
+| `collection_period` May 2010 - Aug 2018 against the shipped Feb 2016 | claim auditor | Not an issue: records.md says the field gives the release. | - |
+| M/X rate rises with disk angle | DA (untested) | Not an issue (plausibly physical; no option offered). | - |
+| `xr_max_12h` is full-disk; coverage ends 2016-02 | blind reviewer | Already in the definition. | - |
+
+**4. Issues for the writer**
+
+None. Issue 1 does not meet the bar after the run: the evidence the critic said was missing now exists in the declared
+metric, and it supports the decision. A second curator could still prefer to see a second window. But the only
+remedies (blank, or test on NRT) either retire the task or create the mismatch measured above, so neither is an option
+a curator could reasonably take on this evidence.
+
+**5. Text fixes**
+
+1. LEAK-10 note in the definition, `fit_reason` and issue 1's record text: replace "+0.002 ROC AUC, within the rebuild's
+   error; single parameter +0.025" with the log-loss facts from 1a:
+   - Trained and tested on NRT (2014-01 to 2014-08 training, 2014-09 six-month test), tuned LightGBM is 0.0716
+     against 0.0747 on the definitive rebuild (-4%).
+   - The fitted helicity is 0.0603 against 0.0512 (+18%).
+   - Training on definitive and testing on NRT costs a fitted model through the 20% level shift (+2.3% LightGBM, x3.8
+     logistic).
+   - NRT keywords before 2014 are a different product, so the as-deployed series cannot cover the training years
+     before 2014.
+   - Limits: one window, 8 months of training, Lorentz-force parameters definitive.
+2. Helicity note and issue 7 (option C's con): drop "on near-real-time inputs the ROC AUC order flips: LightGBM 0.967,
+   the raw helicity 0.957". Say instead that the definitive series flatters the helicity baseline (+18% log loss on
+   NRT) and not a fitted model.
+3. LEAK-9 protocol bullet:
+   - Give the sizes in log loss: 0.0595 to 0.0149 by region linking, 0.0253 without linking, 78% of positives (34% to
+     89% per window).
+   - Say that both the flare counts and the flux leak at whole-disk level.
+   - Say that the region key can be rebuilt from shipped columns, so `probe later-rows`' 0 flags are not "no channel".
+   - Remove the old 0.963 to 0.998 ROC AUC figures.
+4. Issue 5 background and option B: drop "the one later-row channel that needs no region linking" and "closes the
+   channel".
+5. Target bullet: the M1.0 threshold is on the release's 0.7-scaled GOES classes, about M1.4 on today's scale (verified:
+   addenda flux / class 1.02; NCEI unscaled / addenda 1.41).
+6. `n_missing_steps`: one sentence on the 2014 rise and the eclipse seasons, not tied to the label (AUC 0.509).
+7. `splits_comment`: the known-region share (0.8% to 5.0% of test rows; M/X rows 0% in seven windows), and that pooled
+   scores, not per-window ones, separate the methods.
+8. Small figures:
+   - "1.9% of them" becomes 2.0%.
+   - "totals of 0 and missing means (0.6%)" becomes "totals 0 on 0.6%, means missing on 0.3%".
+   - Dataverse version 1.2.
+   - The 12-09 CC line's "1.6% to 4.2%" is the five-window figure (ten windows: 1.0% to 4.2%).
+   - The prediction point is the end of the last 12-minute bin; 84 of 6,083 positives (1.4%) have a label flare
+     already started then, scored as operational forecasts score them.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+**Devil's advocate: swan_sf_solar_flare (second round, 2026-12-12)**
+
+**Verdict.** The ship verdict stands. One decision is weakened: issue 1 (keep the definitive SHARP series). It was
+measured by ROC AUC, but the metric became log loss the same day. By log loss the near-real-time (NRT) gap is no
+longer at the noise level, and the record's "on NRT inputs the helicity loses more than a fitted model" is reversed.
+That sentence also supports issue 7. Issue 7 itself stands on the shipped data: a region bootstrap keeps the tuned
+logistic regression's lead. Every other decision stands. No new validity problem turned up.
+
+**Part 1: overlooked problems**
+
+**Confirmed**
+
+**1. Issue 1's measurement and issue 7's supporting claim rest on ROC AUC. By log loss (the shipped metric) the NRT
+gap is real, and the method order on NRT inputs reverses.** (validity/fit, LEAK-10 later-pull clause; EV-1)
+
+- Test: the first-round mediator's own rebuild, rerun with log loss added. Same set-up: the 2014-09 six-month
+  window, models trained on the shipped (definitive) training side, only the test inputs change. Rows with at least
+  48 of 60 NRT steps: 32,749 rows, 786 positives.
+
+| Model | Definitive, shipped | Definitive, JSOC rebuild (control) | NRT | NRT minus control |
+|---|---|---|---|---|
+| LightGBM (the mediator's, 3 seeds): log loss | 0.0630 | 0.0657 | 0.0700 | +0.0043 (+6.5%) |
+| LightGBM: ROC AUC (as recorded) | 0.969 | 0.973 | 0.967 | -0.005 |
+| `TOTUSJH_last`, logistic on its log: log loss | 0.0489 | 0.0489 | 0.0601 | +0.0112 (+23%) |
+| Logistic, all features (C 0.1, signed log): log loss | 0.0504 | 0.0575 | 0.198 | x3.4 |
+
+- What it shows. By ROC AUC the model loses 0.002 to 0.005, which the record calls within the rebuild's error. By log
+  loss LightGBM loses 6.5% against the control and 11% against the shipped inputs. That is the same size as the gain
+  that decided issue 7 (7% to 18%).
+- On NRT inputs the fitted helicity (0.0601) beats LightGBM (0.0700) by log loss. An all-feature logistic regression
+  collapses (0.198), because NRT values run about 20% higher and its signed-log inputs extrapolate. So the record's
+  sentence "On near-real-time inputs the ROC AUC order flips: LightGBM 0.967, the raw helicity 0.957" (definition
+  helicity note; issue 7, Effect on the task) holds only for ROC AUC.
+- Limits:
+  - The rebuild control is poor for the logistic regression (0.0504 against 0.0575), so its NRT number includes some
+    rebuild error.
+  - One window only.
+  - Every model is trained on definitive data, so this measures a train-on-definitive, test-on-NRT shift. It does not
+    measure the optimism of a task that trains on NRT too: the NRT archive starts 2012-09-14, so a test window from
+    2014-09 could train on NRT.
+- Effect on the task: the shipped scores do not change. The fit gap that `fit = approximate` covers is larger than the
+  note says, and the "helicity is flattered" argument used for issue 7 does not hold by the metric the task uses.
+- Options:
+  - **A. Text fix.** Restate the NRT measurement by log loss in the "Potential leak, kept on purpose" bullet. Drop or
+    qualify the "order flips" sentence in the helicity note and in issue 7.
+    - Pro: honest at no cost.
+    - Con: one window, a shift measurement only.
+  - **B. A as well, then measure the NRT-trained case.** Train on NRT from 2012-09-14 and score the 2014-09 window on
+    NRT inputs, against the same model trained and tested on definitive inputs.
+    - Pro: separates the read-later optimism from the series shift; this is the number LEAK-10's clause asks for.
+    - Con: about two years of JSOC exports (about 1.4 GB at the mediator's rate of 174 MB per half-year) and a few
+      hours of jobs.
+  - **C. Rebuild the test inputs from NRT** (issue 1's old option C).
+    - Pro: as before, it mirrors operations.
+    - Con: the cons recorded there, plus the log-loss collapse above unless training is on NRT too.
+- Recommendation: A now. B if the curator wants LEAK-10 settled on a number in the declared metric.
+- Reflection: evidence missing because of the order of decisions. Issues 1 and 3 were decided the same day (12-09).
+  Issue 1's evidence was never re-measured under the metric issue 3 adopted, and issue 7 carried a ROC AUC fact into
+  a log-loss decision. A rule that would have caught it: "when the declared metric changes, re-measure every number a
+  decision rests on in the new metric, or date it as measured in the old one" (verification.md would be the place).
+
+**2. The 126 other features add little over the helicity plus the flare history.** This is information for TP-4 step
+2, not a defect.
+
+- Test: a 4-feature logistic regression (log `TOTUSJH_last` and the C, M and X flare counts), fitted on each training
+  side, on the ten quarterly windows. Mean log loss:
+
+| Model | Mean log loss over the 10 windows |
+|---|---|
+| Helicity alone | 0.0586 |
+| 4-feature logistic | 0.0552 |
+| Tuned logistic, all features | 0.0536 |
+
+- The 4-feature model reaches 69% of the tuned model's gain over the helicity.
+- It beats the tuned logistic on 2014-09 (0.0435 against 0.0449) and 2013-12 (0.0882 against 0.0886), ties on 2013-09
+  and 2014-12, and trails on the other six.
+- It is fitted, so it is not a TP-4 "rule not fitted on the data". The result does not reopen issue 7, but the
+  curator weighing step 2 should know that most of the gain is persistence (recent flares) plus helicity.
+- Reflection: a question nobody asked. TP-4 step 1 compared only one feature.
+
+**Looked at and found sound**
+
+- Label ascertainment, NOAA number against location. I rebuilt both labels for all 309,907 instances from the 4,098
+  per-HARP series in `SWAN.tar.gz`. The shipped label equals the NOAA-assigned M/X count in (e, e+24 h] on 309,907 of
+  309,907 rows. Location-based assignment disagrees on 156 rows (59 No with a location M/X, 97 Yes without one),
+  0.05%. 66 HARPs have flares only by location, and none of their 6,641 instances has a location M/X. The 37%
+  unmatched-flare gap cited from arXiv 2512.13417 does not show up as missed labels here.
+- One flare labelling several regions: 1 of 418 labelling M/X flares labels two HARPs (48 rows), never at the same
+  time. No double counting.
+- Check info, `n_missing_steps` rate shift (r5f0, 8% to 18%). The share of rows with a missing step peaks in March
+  (16%) and September (17%) against 6% to 10% in the other months: SDO's eclipse seasons, a recording pattern. Yes
+  rate 2.3% with a missing step against 1.9% without; AUC 0.51. Harmless.
+- Check info, `B_flares_12h` rate shift (r0f0). The quarterly share of rows with a B flare follows the X-ray
+  background inversely (correlation -0.78 with log median `xr_max_12h`; 0.3% in 2014Q4 at the maximum, 9.9% in
+  2016Q1). B flares hide under a high background, so this is a detection effect of the solar cycle, a real shift the
+  windows test. The `M_flares_12h` shift follows the cycle the same way.
+- Check warning, `C_flares_12h = 0`: persistence, known at the prediction point; the definition's note holds.
+- `collection_period: May 2010 - Aug 2018` against data ending in February 2016: records.md says the field is "the
+  release the record uses ... a definition that keeps only some years does not change it". Correct as it is.
+- The task probe sampled 5 of 10 splits: the tuned baselines behind issues 2 and 7 ran on all ten (reproduced exactly
+  below).
+- Later-rows probe skipped (`harp` dropped): the first task gamer measured the channel (0.963 to 0.998), and the
+  LEAK-9 protocol line covers it, as in the 11-30 sweep cases.
+- The date as an input: `Temporal(time_of="prediction")` makes the prediction time a model input by design, and the
+  forecaster holds the date (the actor test). The cost is in a note.
+- Open question, not tested: the M/X rate rises with the angle from the disk centre (1.6% under 30 degrees, 2.8% at
+  45 to 60, 3.5% at 60 to 71). Plausibly physical (large regions live long and are seen across the disk), possibly
+  the source's selection of instances. For the mediator, if anyone cares.
+
+**Part 2: the decisions**
+
+| Decision (Andrej, 2026-12-09 unless noted) | Case against | My test | Recorded vs mine | Verdict | Rule |
+|---|---|---|---|---|---|
+| 1. Keep the definitive SHARP series, with the measured note | The gain was measured by ROC AUC; by log loss it is not noise | Mediator rebuild with log loss | ROC AUC -0.002 / -0.005 against LightGBM log loss +11% / +6.5%; helicity +23% | **weakened** | LEAK-10 later-pull clause |
+| 2. Tuned runs before the call | none of weight | reproduced the 10-window tuned numbers | helicity 0.02667 ... 0.09209 and logistic 0.02409 ... 0.08349: identical | stands | TP-4, EV-1 |
+| 7. Ship over the helicity | 8 of 10 windows could be noise: few regions per window | region (HARP) bootstrap, 2,000 reps; leave one flaring region out; oracle intercept | pooled relative gain -8.5%, 95% CI -13.9% to -3.8%, P(better) 1.00; per window P 0.31 to 0.995; dropping one flaring region flips a window's sign only on 2014-09 (already a tie, -0.0005); the lead survives an oracle intercept on the eight windows it held by more than 0.001 | stands (but see finding 1 on its NRT sentence) | TP-4 step 2 |
+| 3. Log loss | Under the cycle's rate shift log loss partly scores a guess of the window's rate | oracle intercept per window | oracle shifts up to 0.8 logit (2013-09, both models under-forecast the peak); the method order is the same after it | stands | MET-8, MET-10 |
+| 6. Tabular stays in scope (CNN within 0.0001) | CNN ahead on 4 of 5 | tuned logistic on the same 120 statistics | logistic beats the CNN on 4 of 5 windows (0.0381/0.0386, 0.0358/0.0404, 0.0550/0.0561, 0.0901/0.1005; CNN ahead by 0.0002 on 2014-09) | stands, stronger | SEL-12 |
+| 5. Keep `xr_max_12h` | closes a no-linking channel at no cost | none new (the first round's numbers stand) | honest 0.9659 against 0.9665 | stands | LEAK-9 |
+| H. Ten quarterly windows, gap 24 h | windows rest on few regions | positive-row concentration | top region holds 66% / 45% / 39% / 47% / 27% / 47% / 32% / 21% / 25% / 22% of positive rows (newest first); the newest window is 2 regions; per-window bootstrap CIs cross 0 on 7 of 10 | stands (as recorded: few regions; scores per window are noisy, pooled ones are not) | SPLIT-12, SPLIT-14 |
+| Split checked, leaf L-ORDER.windows | source partitions first (source-task rule) | partitions are region-balanced, overlap 10 to 11 days, P5 runs past the cut | as recorded | stands | SPLIT-19 |
+| History cut 2016-03-01 | drops the cycle's minimum (the hardest regime) | first round's counts (holes of months, 3 flaring regions in 30 months) | as recorded | stands | PROV-13, SPLIT-14 |
+| Target M/X against the rest, latency 0 | ascertainment by NOAA number | the ascertainment check above | label = NOAA counts on 309,907 of 309,907 rows | stands | USE-5 |
+| Columns kept/dropped, date as feature | — | framework `time_of` | as recorded | stands | CLEAN-2 |
+| Accepted `C_flares_12h` warning | — | — | — | stands | LEAK-39 |
+| Verdict ship | — | — | — | stands | — |
+
+**Issue 1, weakened**
+
+- The case: the clause keeps a later read with a note "only when the part that can be traced shows none" of a gain.
+  The trace was read by ROC AUC, a metric the task no longer uses.
+- The evidence: the table under finding 1. By log loss the fitted model loses 6.5% to 11% on NRT inputs, and the
+  helicity 23%.
+- Options:
+  - **A. Keep, with the note restated by log loss** (the earlier decision with a text fix).
+    - Pro: the SHARP parameters are the task, and NRT cannot cover training before 2012-09.
+    - Con: the measured gap is no longer near zero.
+  - **B. Keep after an NRT-trained measurement** (finding 1, B).
+    - Pro: gives the clause its number.
+    - Con: hours of download.
+  - **C. Rebuild the test inputs from NRT.**
+    - Pro: as before.
+    - Con: as before, worse under log loss.
+- Recommendation: A, with the text fix. B before a final word on LEAK-10.
+- Reflection: evidence missing; issues 1 and 3 were decided together, and the measurement was not redone under the new
+  metric.
+
+**Issue 7: stands, with one correction**
+
+The lead is robust to the regions behind each window. The supporting sentence "the helicity's own lead is partly the
+definitive series" (option C's con) is false by log loss, and should be removed from the definition's helicity note.
+
+Sources: [arXiv 2512.13417](https://arxiv.org/html/2512.13417v2) (searched for later critiques of SWAN-SF; none
+on labels found).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+**Advocate: swan_sf_solar_flare (second round, 2026-12-12)**
+
+Side: the earlier curator's decisions (Andrej, 2026-12-09). No new compute: every number below is from a panel report.
+
+**Position.** Ship stands. One concession: issue 1's note rests on ROC AUC and must be restated in log loss, and the
+sentence "on NRT inputs the order flips" goes. The keep of the definitive series itself still holds. The task gamer's
+within-window channel is the known LEAK-9 channel, now measured in the declared metric; it gets the protocol line it
+already has plus its log-loss size and the key rebuild. It does not need a change to the data or the split.
+
+**1. The task gamer's later-test-row channel is the known LEAK-9 channel. The rule's remedy is the protocol line, and it is in place. (LEAK-9, Should)**
+
+* **Known.** The first round's task gamer found the same channel (ROC AUC 0.963 to 0.998 from a region's later rows).
+  The definition already names it (curation notes and splits comment): "a region's later test rows carry its outcome in their flare counts
+  and in `xr_max_12h`". Each test row is predicted from the training rows and its own features only, and a method
+  that reads other test rows is called out and not benchmarked.
+* **New: the size in the declared metric.** Log loss 0.0595 to 0.0149 (link on 5 magnetic totals plus `HC_ANGLE`;
+  96.7% next-hour link; 0 false positives where both later rows link). Without linking, whole-Sun later counts give
+  0.0253. This is the first log-loss measurement of the channel. It is not a different channel.
+* **Precedent: the protocol line whatever the size.** mortgage 0.179/0.276 to 0.025/0.032 log loss (LEAK-9 amendment,
+  2026-11-29). loan_default_prediction_imperial_college normalized Gini 0.20 to 0.63 (Andrej, 2026-11-10).
+  rain_in_australia: the next day's `RainToday` carries 0.96 of the label's entropy. In all three the frame and the
+  splits stayed as shipped ("no frame per split"). Swan's 75% cut sits inside that range.
+* **The honest score does not move.** The deployed forecaster does not hold the next 24 h of counts (gamer: "Deployed
+  model has it? No"). The 24 h gap closes the train-to-test side. The rule puts an evaluation leak in the scoring,
+  not in the data.
+* **Why the data fixes lose.**
+  * Dropping B/C/M/X counts and `xr_max_12h` costs the honest model 0.0016 (0.0595 to 0.0611, worse on 8 of 10
+    windows). That is about a third of the tuned margin over the helicity that decided issue 7 (mean 0.0050). The
+    domain practitioner's persistence evidence and the devil's advocate's 4-feature model (69% of the gain from
+    helicity plus counts) show the counts are real signal.
+  * Thinning to one test row per region per 24 h needs the HARP key. It cuts test rows by about 24x, leaving positives
+    near the flare count (6 to 43 per window; SPLIT-16, TP-9). It also drops the hourly forecast the use case
+    describes.
+* **Concession (text fix).** The protocol bullet should give the log-loss size and state that the region key is
+  rebuildable from shipped columns. `probe later-rows` reports 0 flags only because `harp` is dropped (devil's
+  advocate, column auditor). A reader should not take that 0 as "no channel".
+
+**2. Issue 7 / issue 2 (ship over the helicity after tuned runs) stands. (TP-4, Must, step 2)**
+
+* **Reproduced exactly** by the devil's advocate on all ten windows: helicity 0.02667 to 0.09209, tuned logistic
+  0.02409 to 0.08349.
+* **Robust to the few regions per window.** Region (HARP) bootstrap with 2,000 reps: pooled gain -8.5%, 95% CI -13.9%
+  to -3.8%. Leaving out one flaring region flips the sign only on 2014-09, which was already a tie. The lead survives
+  an oracle intercept.
+* **Independent rerun** by the domain practitioner: `lr_all` 0.0530 against `helicity_lr` 0.0586 (mean rank 1.3
+  against 2.7). The order is the same at the full-disk unit.
+* **Consistent with precedent** (precedent checker): sepsis_survival and breast_cancer_prediction were retired at
+  +0.001 / -0.0002 with no spread; pheochromocytoma and deafness were kept at a clear margin. Swan's 7% to 18% on 8 of
+  10 windows is the keep side.
+* **The 4-feature finding** is information for the step-2 weighing, not a defect. A fitted 4-feature model is not a
+  TP-4 rule, and it still trails the tuned model on 6 of 10 windows.
+* **Concession.** Option C's con, "the helicity's lead is partly the definitive series", is wrong by log loss (see
+  point 3). Remove it. The ship call never rested on it: the region bootstrap is on the shipped data.
+
+**3. Issue 1 (keep the definitive SHARP series): I concede the evidence, not the keep. (LEAK-10, Must, later-pull clause; LEAK-7, smallest fix)**
+
+* **What falls.** The note's "+0.002 ROC AUC" is in the old metric. By log loss on the same 2014-09 rebuild (rows with
+  48 or more NRT steps), LightGBM goes from 0.0657 on the control to 0.0700 on NRT (+6.5%), and the fitted helicity
+  goes from 0.0489 to 0.0601 (+23%). The "order flips" sentence in the helicity note and in issue 7 is false by log
+  loss.
+* **Why the keep still stands.**
+  * (a) The measurement is a shift: train on definitive, test on NRT. NRT runs about 20% higher, and that shift moves
+    the level of a model fitted on another series. A forecaster refits on what they read. The first-round mediator's
+    LightGBM already under-forecasts on the control (mean p / rate 0.43), and the gap moves it to 0.38. Part of the
+    6.5% is calibration under a level shift, not information from the future.
+  * (b) The as-deployed substitute does not exist for the training side before 2012-09-14, nor for the six
+    Lorentz-force parameters.
+  * (c) The clause's strict form (blank, as melbourne and zillow did) removes every input and retires the task
+    (precedent checker, option d). The smallest fix that keeps the task is a measured note (LEAK-7).
+* **Mildest remedy.** Option A: restate the note by log loss with the numbers above and its limits (one window,
+  shift only). Option B, the NRT-trained measurement, is the curator's if they want LEAK-10 settled on a number in the
+  declared metric. I do not oppose B. I oppose C, rebuilding the test side from NRT while training stays definitive:
+  the devil's advocate shows the all-feature logistic collapses to 0.198 under exactly that mismatch.
+
+**4. Issue 3 (log loss) stands. (MET-8, MET-10, MET-6)**
+
+* **Tested from two directions, and it held.**
+  * Domain practitioner: region-hour and full-disk-hour log loss give the same mean model order on ten windows (table
+    A), and the order also holds under the unscaled GOES threshold (table B).
+  * Devil's advocate: an oracle intercept per window leaves the method order unchanged, so log loss is not just
+    scoring a guess of the cycle's rate.
+* **The blind reviewer, without our notes, asks for the same change** ("score with AP or log loss, not AUC"). ROC AUC
+  is at 0.96 to 0.97 for every method, one raw feature included (MET-10 ceiling).
+
+**5. Issue 6 (tabular in scope without a sequence model) stands, stronger. (SEL-12)**
+
+The devil's advocate fitted a tuned logistic regression on the same 120 statistics. It beats the 1D CNN on 4 of 5
+windows (2013-09: 0.0901 against 0.1005). The CNN's only edge is 0.0002 on 2014-09. The domain practitioner found
+that a longer flare history adds noise only (+0.0004 / -0.0002). The 12 h window summarised by statistics is
+sufficient.
+
+**6. The split (H: ten quarters, 24 h gap, `L-ORDER.windows`) stands. (SPLIT-10, SPLIT-14, SPLIT-15, SPLIT-16, SPLIT-36)**
+
+* **Checked.** The split auditor walked the tree to the same leaf. Training shares are 50.3% to 95.8% (no exception).
+  There are 10 windows, against 9 needed. The realised gap is 24.2 to 24.4 h, and every training label peaks before
+  the window opens (claim auditor: maximum peak obs_end + 24 h 11 min). The newest quarter is complete. No observation
+  step is shared across the cut.
+* **A training side without read-later rows** (dropping HARPs open at the cut) moves log loss -0.0029 to +0.0006, so
+  definitive training rows carry no shortcut (SPLIT-9).
+* **Few flaring regions per window** (2 to 14) is inherent and already stated (SPLIT-16). Pooled scores are tight
+  (point 2).
+* **Text only:** add the known-region share of test rows (0.8% to 5.0%; M/X rows 0% in seven windows).
+
+**7. Issue 5 (keep `xr_max_12h`) and the remaining choices stand. The fresh findings are notes. (LEAK-9, USE-5, CLEAN-10)**
+
+* **`xr_max_12h`.** The gamer's strongest attack (0.0149) reads the region's own later M/X counts, not
+  `xr_max_12h`. Dropping the flux alone would leave it open, which is the loan_default reasoning ("a drop would not
+  close the channel"). The first round's honest cost of the drop was nil (0.9659 against 0.9665). The flux is a
+  real-time input the forecaster watches.
+* **Fresh notes, each a text fix with no task change:**
+  * The GOES 0.7 scaling of the label threshold (domain practitioner; +34% positives at true flux, model order
+    unchanged in table B). The source's own schema stays (USE-5).
+  * The `n_missing_steps` recording drift from 2014 (AUC 0.509; the devil's advocate traced it to SDO eclipse
+    seasons).
+  * 84 of 6,083 positives had a flare already rising at the last bin (column auditor; operational convention, A).
+  * 1.9% should read 2.0%, "totals 0" should read 0.6% / 0.3%, and Dataverse is v1.2.
+* **Confirmed.** The label equals the NOAA-assigned M/X count on 309,907 of 309,907 rows (devil's advocate), so
+  ascertainment is clean.
+
+**Summary for the mediator**
+
+| Decision | Advocate |
+|---|---|
+| 1 keep definitive series | keep; evidence restated in log loss (A); B acceptable, C not |
+| 2 tuned runs / 7 ship | stands |
+| 3 log loss | stands |
+| 5 keep `xr_max_12h` | stands |
+| 6 no sequence model needed | stands |
+| H / split | stands |
+| Task gamer channel (new size, known channel) | protocol line kept; add log-loss size and the key-rebuild note |
+
+**Rebuttal (to the critic's opening brief)**
+
+**1. Issue 1: conceded in part.**
+
+- Agreed:
+  - The ROC AUC trace does not carry over to log loss.
+  - The note and `fit_reason` are restated in log loss (a).
+  - The NRT-trained comparison (b) is the measurement LEAK-10's clause asks for.
+  - Under "the bar for an issue" a second curator could reasonably want (b) before the keep is final. I accept issue 1
+    going back to the curator, with A (keep, restated note) as the implemented row and B as the alternative.
+- Disputed: the "+24% on all test rows" figure.
+  - It includes the 9.8% of rows with fewer than 48 of 60 NRT steps. On those rows the NRT inputs are partly missing
+    and get filled, so their loss is a coverage artefact, not read-later optimism. On the same rows LightGBM's ROC AUC
+    drops to 0.940 against 0.967 on the comparable rows.
+  - The comparable-rows figure (+6.5% against the control) is the one for the note.
+- Still my position: no exclusion and no option C. The critic agrees on both.
+
+**2. Issue 7's NRT argument: the text fix is conceded; the inference is disputed.**
+
+- Conceded: both sentences go, the "order flips" sentence and "the helicity's lead is partly the definitive series".
+- Disputed: "on the forecaster's own inputs the fitted models no longer lead".
+  - That rests on the mediator's untuned LightGBM, which already under-forecasts on the control (mean p / rate 0.43),
+    and on an all-feature logistic regression with signed-log inputs. Neither is the tuned logistic regression that
+    decided issue 7.
+  - The tuned model was never scored on NRT.
+  - The helicity also loses more on NRT (+23%) than LightGBM does (+6.5%). A train-on-definitive, test-on-NRT shift
+    hurts every fitted model; it is not evidence on the step-2 margin.
+- Agreed: the conditional link. Issue 7 reopens only if 1(b) shows NRT-trained models fall behind the helicity.
+
+**3. Task gamer channel: agreed, with one qualification.**
+
+- Agreed:
+  - It is a known channel whose measured size differs: first measured now in the shipped metric, on the shipped
+    splits.
+  - Remedy: keep the frame and the splits, and restate the protocol line in log loss with the share of positives it
+    reaches (78% of all positives; 34% to 89% per window).
+- Qualification: "9 times the TP-4 gap" compares an exploit no honest or deployed method can use with an honest
+  margin.
+  - Under LEAK-9 and its precedents the size of an evaluation leak does not change the remedy. mortgage was cut by 86%
+    and kept with the protocol line.
+  - So the multiple should not appear in the issue as a reason to weigh.
+
+**4. Issue 5's premise: conceded.**
+
+- My opening point 7 had the same gap: I said dropping the flux leaves the region-linked counts open.
+- The critic's split shows more. Whole-Sun counts with no linking reach 0.0266 alone. The later flux still leaks
+  through other rows when the row's own `xr_max_12h` is dropped (0.0392).
+- So option B never closed a channel. The decision stands on stronger ground, and the issue text and protocol bullet
+  need the fix.
+
+**5 to 7: agreed.**
+
+- GOES scaling note: verify the scaling against the addenda flux first, then write the note. No relabel.
+- Known-region share, and pooled rather than per-window scores, in `splits_comment`.
+- All text fixes as listed.
+
+**Where we end:**
+
+- Same outcome: ship after text changes, nothing in the data or splits.
+- Issue 1 goes to the curator: A (restated keep) recommended, B (NRT-trained measurement) as the alternative.
+- Remaining difference: whether the NRT shift says anything against issue 7's margin. I say no: wrong models, wrong
+  train/test pairing.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+**Critic: swan_sf_solar_flare (second round, 2026-12-12)**
+
+**Ask: ship after changes.** Issue 1 (definitive SHARP series) should go back to the curator. It was settled on ROC
+AUC. By log loss, the metric the task ships with, the gap is not near zero, and the same measurement weakens one of
+issue 7's supporting arguments. The task gamer's exploit is the known LEAK-9 channel, but the recorded size is stale
+and issue 5 rests on a false premise. Both are fixed with text and need no change to the data. I found no Must problem
+that would stop the dataset from shipping.
+
+New evidence of mine: one run that splits the task gamer's no-link attack 3 into its two parts. The model is the gamer's regularised LightGBM on all
+ten shipped splits. Everything else is cited from the panel reports.
+
+**1. Issue 1 (keep the definitive series) is weakened: the trace was read in the wrong metric (LEAK-10, Must)**
+
+- **Problem.** LEAK-10's later-read clause allows a late value with a note "only when the part that can be traced
+  shows none" of a gain. The trace was measured by ROC AUC: 0.969 against 0.967 on the 2014-09 window, read as
+  within the rebuild's error. Issue 3 switched the metric to log loss on the same day, and nobody measured the trace
+  again.
+- **Evidence.** Devil's advocate: the first-round mediator's rebuild with log loss added, on the rows with at
+  least 48 of 60 NRT steps (32,749 rows, 786 positives).
+
+  | Model | Shipped (definitive) | Rebuilt control | NRT | NRT minus control |
+  |---|---|---|---|---|
+  | LightGBM | 0.0630 | 0.0657 | 0.0700 | +0.0043 (+6.5%) |
+  | Fitted helicity | 0.0489 | 0.0489 | 0.0601 | +0.0112 (+23%) |
+  | All-feature logistic | 0.0504 | 0.0575 | 0.198 | x3.4 |
+
+  - On all test rows, LightGBM goes from 0.0631 to 0.0783 (+24%).
+  - NRT values run about 20% higher (median ratio 1.20) and the ratio differs from region to region. That level
+    shift is what log loss scores and ROC AUC leaves out.
+- **Precedents.** Three of them point the same way:
+  - The precedent checker places this keep against melbourne_housing_market and zillow_prize. There the late values
+    could be located and were blanked at a cost of +0.0011 to +0.0016 RMSE.
+  - In credit_g, an issue was not called harmless because the metric ignores it.
+  - In aegis and sarcoma, a null gap did not clear a mechanism that had been shown.
+- **Limits, stated honestly.**
+  - The test covers one window.
+  - The models are trained on definitive data and tested on NRT. That measures a series shift, not the optimism of
+    a forecaster who trains on NRT. NRT exists from 2012-09, so that experiment is possible.
+  - The logistic regression's control is poor (0.0504 against 0.0575).
+- **Remedy (mildest first).**
+  - (a) Reopen issue 1 and restate the note's measurement and `fit_reason` in log loss.
+  - (b) Before the keep is final, run the NRT-trained comparison: train on NRT from 2012-09-14 and test on NRT for
+    2014-09, against the same comparison on definitive data. That gives the clause its number in the declared metric.
+  - Excluding the dataset is not asked for. NRT cannot cover the training years before 2012-09, and the parameters
+    are the task.
+
+**2. Issue 7 (ship over the helicity) stands on the shipped data, but its NRT argument is reversed (TP-4 step 2, Must)**
+
+- **Problem.** The issue 7 text and the helicity note say: "on near-real-time inputs the order flips: LightGBM 0.967,
+  the raw helicity 0.957", that is, the helicity is flattered by the definitive series. By log loss the opposite
+  holds. On NRT inputs the fitted helicity (0.0601) beats LightGBM (0.0700) and the all-feature logistic regression
+  (0.198).
+- **Why it matters.** The best method is the tuned logistic regression. Its lead over the helicity is 0.0050 on
+  average (SD 0.0035), about the size of the NRT shift (+0.004 to +0.011). On the forecaster's own inputs, with
+  models trained on definitive data, the fitted models no longer lead.
+- **What does hold.**
+  - The devil's advocate's region bootstrap keeps the lead on the shipped data: pooled -8.5%, 95% CI -13.9% to
+    -3.8%.
+  - The domain practitioner sees the same order at the full-disk unit.
+  - A 4-feature logistic regression (helicity plus C/M/X counts) gets 69% of the gain, so most of the gain is
+    persistence plus helicity.
+- **Remedy.**
+  - Remove the "order flips" sentence and issue 7's "the helicity's own lead is partly the definitive series" (a
+    text fix now).
+  - Reopen issue 7 jointly with issue 1 only if experiment 1(b) shows that NRT-trained models also fall behind the
+    helicity.
+
+**3. Task gamer: a known LEAK-9 channel with a stale size; the protocol line is still the remedy (LEAK-9, Should)**
+
+- **Problem.** Test rows give away other test rows' labels.
+  - The label at t is the region's M/X count at t+12 h plus its count at t+24 h, so a method that links rows of one
+    region recovers the label.
+  - Linking the region's own later rows takes log loss from 0.0595 to 0.0149 (-75%, 0.018 to 0.076 per split).
+  - This exploit gain is 9 times the gap that decided TP-4 step 2.
+- **The record's protocol line states the old measurement:** ROC AUC 0.963 to 0.998 on the six-month windows. The
+  measured size differs, in the shipped metric and on the shipped splits, so this counts as a changed known channel.
+- **The two fixes are worse than the protocol.**
+  - **Drop the 4 flare counts and `xr_max_12h`.**
+    - The honest model loses 0.0016 (0.0595 to 0.0611), a third of the tuned method's lead over the helicity.
+    - It removes persistence, an input the forecaster holds (USE-6).
+    - Attack 4 still keeps 0.0008.
+  - **Thin test rows by region.**
+    - It needs `harp`, which is not shipped.
+    - It cuts most test rows.
+    - It leaves the no-link channel in point 4 open.
+- **Precedent.** mortgage (log loss 0.179 to 0.025 with the successor row), rain_in_australia and loan_default were
+  all kept with the protocol line, and the 11-30 LEAK-9 sweep did the same. Our channel has the same shape.
+- **Remedy.**
+  - Keep the frame and the splits.
+  - Restate the protocol line in log loss for the ten quarters: 0.0595 to 0.0149 by linking, and 0.025 without
+    linking.
+  - Give the share it reaches: 78% of all positives, 34% to 89% of test positives per window.
+
+**4. Issue 5 (keep `xr_max_12h`) stands, but its premise is false: the flare counts need no linking either (LEAK-9)**
+
+- **Problem.** Issue 5 framed the flux as "the one later-row channel that needs no region linking", with the
+  flare-count channel "needing region linking". Option B (drop) offered to "close the channel that needs no linking".
+- **Evidence.** My job splits the task gamer's attack 3 (whole-Sun information from any row 12 h and 24 h later, no
+  region link). Mean log loss over the 10 splits, honest model 0.0595:
+
+  | Later-row signal added | Mean log loss |
+  |---|---|
+  | Any region's M/X count > 0 at t+12 h / t+24 h (no flux) | 0.0266 |
+  | Later full-disk flux >= M level (no counts) | 0.0379 |
+  | Later flux >= M, own `xr_max_12h` dropped | 0.0392 |
+  | Both (the task gamer's attack 3) | 0.0253 |
+
+- **What it shows.**
+  - The counts read at the whole-Sun level are the deeper no-link channel.
+  - Dropping `xr_max_12h` would close neither channel: the counts remain, and the later flux still leaks through
+    other rows.
+  - So option B never had the advantage the issue gave it. That makes keeping the column stronger, but the issue's
+    text is wrong.
+- **Remedy.**
+  - Text fix in the protocol bullet: say that both the counts and the flux leak at the whole-disk level without
+    linking.
+  - Issue 5's decision stands.
+
+**5. Label threshold on the scaled GOES catalogue: an unstated part of the target (USE-5, Should)**
+
+- **Problem.** The 2010-2016 classes in a catalogue released in April 2020 most likely carry the GOES-13/15 0.7
+  scaling that NOAA removed later that year. The release's M1.0 is about M1.4 on today's scale.
+- **Evidence (domain practitioner).**
+  - Relabelled at the unscaled flux, positives rise from 1.96% to 2.62% (+2,045 rows, +34%).
+  - The model ranking is unchanged, both region-hour and full-disk.
+- **Remedy.**
+  - One note in the target bullet: the threshold is M1.0 on the catalogue's scaled classes, as the source defines
+    it.
+  - First check the catalogue's scaling from the addenda's GOES flux against the class strings.
+  - No relabel.
+
+**6. Splits: per-window scores rest on a handful of regions (SPLIT-16 and SPLIT-14, accepted as inherent; text only)**
+
+- **Evidence.**
+  - The newest window has 2 flaring regions and 6 flares, and the top region holds 66% of its positive rows.
+  - Per-window bootstrap CIs of the TP-4 gain cross 0 on 7 of 10 windows (devil's advocate).
+  - Only 0.8% to 5.0% of test rows (0% of M/X rows in 7 windows) come from regions seen in training (split
+    auditor), against the comment's "both regions it has watched and new ones".
+- **Remedy.**
+  - Accept with the split decision.
+  - Add the known-region share to `splits_comment`.
+  - Say that pooled scores, not per-window ones, separate the methods.
+
+**7. Text fixes (no decision)**
+
+- Positive rate: "1.9% of them" should be 2.0% (1.96%).
+- "Totals of 0 and missing means (0.6%)" should read: totals 0 on 0.6%, means missing on 0.3%.
+- `n_missing_steps`:
+  - The rate rises from 5-9% per quarter to 12-16% from 2014, on top of SDO's March and September eclipse seasons.
+  - It is not tied to the label (AUC 0.509).
+  - It deserves one sentence.
+- The prediction point is the end of the last 12-minute bin.
+- 84 of 6,083 M/X instances (1.4%) have a label flare already started by then. They are scored as operational
+  forecasts score them; one clause.
+- Dataverse version is 1.2.
+- The 12-09 CC line's "1.6% to 4.2%" is the five-window figure.
+- Issue 7's NRT sentence (point 2) and issue 5's linking premise (point 4).
+
+**Not contested**
+
+- Issue 2: the tuned runs reproduce exactly.
+- Issue 3: log loss. The method order survives an oracle intercept.
+- Issue 6: the CNN. The tuned logistic beats it on 4 of 5 windows.
+- Issue H: ten quarters, 24 h gap, 50.3% floor.
+- The split: leaf, gap, newest period complete.
+- The history cut.
+- The target ascertainment: 309,907 of 309,907 labels match the NOAA counts.
+- The date as an input.
+- The `C_flares_12h` warning.
+
+**Rebuttal (to the advocate's opening brief)**
+
+**Advocate 1: the task gamer's channel is the known LEAK-9 channel, and the protocol line stays.** Conceded.
+
+- We agree on the facts, the precedents (mortgage, loan_default, rain_in_australia) and the remedy: no change to the
+  frame or the splits, and the protocol line restated with the log-loss size.
+- I accept the advocate's added text fix. `probe later-rows` shows 0 flags only because `harp` is dropped. The region
+  key can be rebuilt from shipped columns (96.7% of rows link to the next hour), so the note should say so.
+- One addition from my point 4: the no-link channel runs mainly through the later rows' flare counts (0.0266 without
+  the flux), not only through `xr_max_12h`. The bullet should name both.
+
+**Advocate 2: issues 2 and 7 stand.** Conceded on the shipped data.
+
+- The region bootstrap and the domain practitioner's rerun settle the lead.
+- One part I still dispute: "the ship call never rested on" the NRT sentence. Issue 7's option C con and the helicity
+  note used it as support. By log loss, models trained on definitive data lose to the fitted helicity on NRT inputs
+  (0.0700 and 0.198 against 0.0601).
+- That does not overturn issue 7. It makes issue 7 depend on the result of experiment 1(b), as my point 2 says. It is
+  not a separate issue.
+
+**Advocate 3: issue 1, the evidence restated but the keep holds.** Partly conceded.
+
+- I concede (a): a model trained on one series and scored on a series that runs 20% higher loses calibration. So the
+  +6.5% is an upper bound on the read-later optimism, not its size. The control's mean p / rate moves from 0.43 to
+  0.38. I concede (b) and (c), and agree that option C (test on NRT, train on definitive) is the wrong fix.
+- I dispute that option A alone settles it.
+  - The advocate's own argument (a) says the experiment that measures what LEAK-10 asks is NRT-trained against
+    definitive-trained. Nobody has run it.
+  - LEAK-10 is a Must, and its clause keeps a later read only when the traced part "shows none". The only
+    measurement in the declared metric shows a gap of 6.5% to 23%, larger than the margin issue 7 rests on.
+  - So this is a weighing call the second curator could reasonably take otherwise: reopen, recommend A now, and run
+    B before calling the keep final.
+- Where we still differ: whether B is optional (advocate) or the condition for the keep (critic).
+
+**Advocate 4: issue 3 (log loss) stands.** Conceded. It was never contested.
+
+**Advocate 5: issue 6 (tabular in scope) stands.** Conceded. It was never contested.
+
+**Advocate 6: the split stands.** Conceded, with the known-region share as a text fix. We agree.
+
+**Advocate 7: issue 5 and the fresh notes.** Conceded on the keep and on all the notes. Two narrowings:
+
+- Issue 5's recorded premise ("the one channel that needs no region linking"; option B "closes" it) is false. Both
+  sides now agree that dropping the flux closes nothing. That is a text fix to the issue and the protocol bullet, not
+  a reopening.
+- The GOES 0.7 scaling should be checked against the addenda flux before the note is written. The domain
+  practitioner inferred it from the release date and did not verify it.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Claim audit</summary>
+
+**Claim audit: swan_sf_solar_flare (second round, fresh panel)**
+
+Data: the prepared instance table (the definition's own cache of the five partition archives), the addenda's integrated
+flare catalogue and the participant kit's shipped split. Rows checked: all 309,907 (no sample; the best-single-column
+check uses an 80,000-row sample of each training side).
+
+**Verdict: the definition's factual claims hold on the data.** No validity or Must finding. Four small text findings
+and one undiscussed recording shift; the large measured claims (tuned runs, CNN, refit, NRT) are untested here.
+
+**Table**
+
+| # | Claim (claim no.) | Test | Result | Evidence | Rule |
+|---|---|---|---|---|---|
+| 1 | 331,185 instance files (9) | count rows of the prepared parquet | holds | 331,185; obs_end 2010-05-01 11:48 to 2018-08-17 05:36 | PROV |
+| 2 | 309,907 rows after cut; 21,278 dropped (6.4%) (11, 18) | filter obs_end < 2016-03-01 | holds | 309,907 / 21,278 (6.42%) | - |
+| 3 | "1.9% of them M or X" (11) vs "2.0% overall" (13, 22) | rate on kept rows | **refuted (wording)** | 1.963% kept (1.88% on the raw 331,185); 1.9% is the raw rate, the kept rate rounds to 2.0% | WRITE |
+| 4 | 12 h window of 60 steps; consecutive instances 1 h apart (10) | obs_end - obs_start, n_steps, diff within harp | holds | all 309,907: 11h48 span, 60 steps; 302,571 diffs = 1 h, rest are 13-15 h gaps | - |
+| 5 | Label = largest flare in the 24 h after the window; folder FL == M/X (10, 17, 43) | join label flare id to the integrated flare catalogue | holds, with nuance | 6,083 positives all matched, class string agrees 100%; label peak 0.2 h to 24.18 h after obs_end (never <= obs_end); 47 rows peak 24.0-24.18 h after obs_end (window really runs to the 12 h mark + 24 h); 36 positives (0.6%) have a label flare that *started* up to 1.9 h before obs_end; B/C labels same 0.2-24.18 h | CLEAN-25 |
+| 6 | Flare history past-only (14, 43) | among the 36 positives whose label flare started inside the window, share with M/X count > 0 vs other positives | holds | 25% vs 29%: counts do not pick up a flare that began in the window and peaks after it | LEAK |
+| 7 | `xr_max_12h` full-disk, same for every row at one time (19) | unique values per obs_end | holds | max 1 distinct value per timestamp | - |
+| 8 | `n_missing_steps` alone ROC AUC 0.509 (12) | AUC | holds | 0.5091 | - |
+| 9 | No region beyond 70.7 deg (13) | max HC_ANGLE_last | holds | 70.67, no missing | - |
+| 10 | "totals of 0 and missing means (0.6% of rows)" (13) | TOTUSJH_last == 0; MEANGAM missing | **partly refuted (wording)** | totals 0 on 0.57%; totals 0 *and* missing means on 0.33% (MEANGAM_last missing on exactly 0.33%); 0.24% have zero totals with means present | WRITE |
+| 11 | `C_flares_12h = 0`: 92% of rows at 0.5% vs 2.0% (22, 34) | shares | holds | 91.7%, 0.50% vs 1.96% | - |
+| 12 | Ten windows: test rows 10,990-20,102, 131-653 positives, 1.0%-4.2% (41, 29) | kit splits + own split | holds | identical row counts kit vs own split; 131..653; 1.02%..4.22% | - |
+| 13 | Flaring regions 2,7,6,6,9,9,9,14,13,11; flares 6,19,21,18,27,35,18,22,43,40 (29) | unique harp / unique flare id among positives per window | holds exactly | per-window table | - |
+| 14 | ~15 hourly rows per flare (29) | positives / flares in windows | holds | 3,630 / 249 = 14.6 | - |
+| 15 | Training shares 95.8 ... 50.3% (32); gap 24 h, train labels closed before window (6, 27) | kit train max obs_end vs cutoff | holds | 95.84..50.26%; train max obs_end = cutoff - 24h12m on every fold, label peaks at most obs_end + 24h11m, so every training label peaked before the window opens | SPLIT-10 |
+| 16 | No duplicate rows across the split (implied) | hash of all 127 feature columns | holds | 0 duplicated full feature rows. 1,908 rows share all 24 `_last` values with another (210 with non-zero helicity): consecutive instances whose last steps are missing, ffill repeats; their other statistics differ | SPLIT/LEAK |
+| 17 | `TOTUSJH_last` best single column on every training side; ROC AUC 0.915-0.989 as is; log-reg on its log 0.027-0.096; dummy 0.060-0.190 (20) | per window: training-side AUC rank of every column; test AUC; unregularised LR on log1p; train-prior dummy | holds | best on all 10 training sides (by AUC; the task probe's own selector picked `ABSNJZH_std` on 1 of 5 probed splits); AUC 0.915-0.989; LR 0.0267-0.0959; dummy 0.0601-0.1902 | TP-4 |
+| 18 | `Entities: Recur` 3,205 regions, median 94, max 240 (39) | counts | holds for the release, not the shipped table | 3,205 raw, median 94, max 240; the shipped table has 2,974 regions | - |
+| 19 | 30 months after the cut hold 151 flaring instances from three regions (18) | counts | holds | 151 / 3 | - |
+| 20 | Record `collection_period: May 2010 - Aug 2018` (44) | compare with shipped | **mismatch** | the task ships May 2010 to Feb 2016 (task_summary.row says so); the record field gives the release's span | record/definition drift |
+| 21 | CC (12-09) "event rate shift 1.6% to 4.2%" vs metric reason "1.0% to 4.2%" (42, 36) | window rates | the CC figure is the five-window number; the ten windows give 1.02%-4.22% | historic CC line, the definition is right | - |
+| 22 | Info: rare-rate shift of `n_missing_steps` (34): "the definition does not discuss it" | share of rows with a missing step per quarter | **real recording shift, undiscussed** | 5-9% of rows per quarter 2011Q4-2013Q4, 12-16% from 2014Q1 to 2015Q4 (16.4% in 2014Q1; mean missing steps 0.12-0.16 -> 0.21-0.33). Label rate 1.92% vs 2.33% with/without a missing step; alone AUC 0.509. `B_flares_12h` non-zero falls to 0.3-4% at solar maximum (2013Q4-2015Q2) from 5-15%: physical (B flares hidden under a high X-ray background) | check rule on rare-rate shift / CLEAN |
+| 23 | Metric: log loss, no source metric (36) | not re-fetched; field knowledge | holds as far as checked | Angryk 2020 names no score; Ahmadzadeh 2021 reports TSS/HSS2 (threshold metrics); dummy is computable on every fold (>=131 positives) | MET-1, MET-6 |
+| 24 | Tuned LR/LightGBM/CatBoost numbers (20, 41), CNN (21), refit check (28, 47-48), NRT comparison (15), date effect (23), number-format AUC 0.949 (22), later-row lift 0.963 -> 0.998 (19) | - | **untested** | each needs a multi-hour model run or the JSOC NRT rebuild; not repeated in this audit's budget. The facts they rest on (windows, rates, helicity baseline) all reproduce | - |
+
+**Refuted and untested, ranked (validity first, Must first)**
+
+No refuted claim bears on validity: the label, the history columns, the gap, the windows and the absence of copies across the split all reproduce.
+
+1. **Undiscussed recording shift in `n_missing_steps`** (22). The share of instances with a missing step doubles from 2014 on (7% -> 12-16%), matching the window that fires the info (8.2% train vs 17.9% test). It barely moves the label (AUC 0.509), so it is a note, not a task change. Options: (A, mildest) one sentence in the `n_missing_steps` bullet: share 5-9% per quarter to 2013, 12-16% from 2014, not tied to the label (rate 1.9% vs 2.3%); (B) accept the info without a note; (C) drop the column (costs nothing measurable, but drops an honest quality signal). Recommend A.
+2. **Positive rate wording** (3): "309,907 after the history cut, 1.9% of them M or X" -> 2.0% (1.96%); the 1.9% is the release's rate. Remedy: change the number; `predicted` "about 2%" already fits.
+3. **Record `collection_period`** (20): "May 2010 - Aug 2018" is the release; the shipped task covers May 2010 to Feb 2016. Options: (A) keep the release span (the field describes the source) and leave it; (B) set it to the shipped span. Needs the convention for this field; flag only.
+4. **"Totals of 0 and missing means (0.6%)"** (10): 0.57% have totals 0, only 0.33% also have missing means. Remedy: "totals of 0 (0.6% of rows), and missing means on 0.3%".
+5. **Label window nuance** (5): the label flare peaks up to 24 h 11 min after `obs_end` (the window is anchored at the 12 h mark, `obs_end` is the last 12-min step), and 0.6% of positives are flares that began up to 1.9 h before `obs_end`. Harmless (training rows end 24 h 12 min before every window; counts do not include these flares), worth at most a clause.
+6. **Untested** (24): the tuned-model, CNN, refit, NRT and date numbers; their base facts reproduce. Re-running is a devil's-advocate or reproducibility task, not needed for a ship call.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Column audit</summary>
+
+**Column audit: swan_sf_solar_flare (second round, fresh panel)**
+
+Data: the cleaned frame through the definition (309,907 x 129), per-column statistics, missing share and level by
+quarter, the label flare's catalogue times against `obs_end`, a step sample of 600 instance files of partition 3 (300
+flaring, 300 quiet), `XR_MAX` against the addenda's minute GOES flux, and the flare catalogues (14,401 flares).
+
+**Files of the release**
+
+Dataverse doi:10.7910/DVN/EBCFKM lists 7 files (API, latest version 1.2, released 2020-04-24): `partition1..5_instances.tar.gz`
+(read), `SWAN.tar.gz` (left out: the per-region series the instances were cut from) and `addenda.tar.gz` (left out: the
+flare catalogues and GOES flux that labelled them). Every file left out has a reason; sizes match the warehouse copies.
+Only nit: `curation_comments` says "version 1"; the server's version is 1.2 (same files, same sizes).
+
+**Prediction point, as the data defines it**
+
+* `XR_MAX` at step t is the maximum of the minute GOES 1-8 A flux over [t-6 min, t+5 min]: exact on 3,000 of 3,000
+  sampled steps ([t-12, t]: 34%; [t, t+12]: 30%; [t-6, t+6]: 88%).
+* A flare is counted (`BFLARE` ... `XFLARE`) at the step whose 12 minutes hold its GOES peak: peak minus step time 0 to
+  11 min (all C/M flares of the step sample), start minus step time -281 to +8 min.
+* The label flare peaks from obs_end + 12 min to obs_end + 24 h 11 min (52,880 labelled rows through 2016-02, all
+  matched in the catalogue; min 0.2 h, max 24.18 h); no label flare peaks inside the window.
+
+So the observation window is the 60 steps' 12-minute bins, from obs_start - 6 min to obs_end + 6 min (HMI's 720 s
+magnetogram is centred on its time stamp, the flux bins and the flare bins match it), and the label window starts at
+the next bin. Features and label do not overlap and no flare is counted twice. The definition's "the label is the
+largest flare in the 24 hours from that moment (latency 0)" is right up to one step: the prediction point is the end
+of the last 12-minute bin (about obs_end + 6 to 12 min), and the label assigns a flare by its peak, not its start.
+
+**Column table**
+
+128 features (126 float64, `n_missing_steps` int64, `obs_end` datetime) and the target. The 24 SHARP parameters x 5
+statistics are grouped by kind.
+
+| column(s) | meaning | known at prediction? | dtype and cleaning | verdict | rule |
+|---|---|---|---|---|---|
+| `TOTUSJH`, `TOTUSJZ`, `TOTBSQ`, `TOTPOT`, `ABSNJZH`, `SAVNCPP`, `USFLUX` x {`_last`, `_median`, `_std`, `_skew`, `_kurtosis`} | region totals of the SHARP keywords (current helicity, vertical current, field energy proxy, free energy, net current helicity, net current, unsigned flux; Bobra et al. 2014), integrated over HARP pixels above the noise mask | yes in time; values from the definitive series (read later: final HARP identity and calibration) | float64, none missing, no negatives, 0.56% exact zeros at `_last` (no pixel above the mask; all means then missing); skew bounded by sqrt(60)=7.746 and kurtosis by about 56 (a single spike in 60 values), as the statistics allow | fine for the cleaning; definitive series: see problem 1 | LEAK-10 (read later), CLEAN-10 |
+| `TOTFX`, `TOTFY`, `TOTFZ` x 5 | total Lorentz-force components (signed, up to 1e25) | as above; no NRT keywords exist for them (record) | float64, signed by meaning, none missing | fine | - |
+| `MEANPOT`, `MEANSHR`, `SHRGT45`, `MEANGAM`, `MEANGBT`, `MEANGBZ`, `MEANGBH`, `MEANJZH`, `MEANJZD`, `MEANALP`, `EPSX`, `EPSY`, `EPSZ` x 5 | pixel means and fractions (free-energy density, shear angle, share sheared > 45 deg, inclination, gradients, mean current/twist, Lorentz-force ratios) | as above | float64; missing 0.33% (`_last`, `_median`) to 0.36% (`_kurtosis`), only where all totals are 0 (no pixel to average), 0 of the M or X rows (the mask-empty regions are tiny); ranges physical (SHRGT45 0-76%, MEANGAM 14-70 deg) | fine (missing by meaning, a property of the region at the time, not of the outcome) | LEAK-10 missingness clause: not met |
+| `R_VALUE` x 5 | Schrijver's R: log flux near strong-gradient polarity inversion lines | as above | float64; 56% of `_last` = 0 (no strong PIL; rate 0.005% M or X), 40% of rows with `_std` = 0 | fine: a 0 is a value (no PIL), not a missing code | CLEAN-10 |
+| `n_missing_steps` | steps of 60 with no reading of any parameter | yes | int64, 0 to 6 | fine; its info flag (8% to 18% non-zero) is a slow drift by quarter (2.7% to 16.4%), no step | - |
+| `B_flares_12h`, `C_flares_12h`, `M_flares_12h`, `X_flares_12h` | GOES flares of the region (NOAA number) whose peak lies in the window's bins | yes: the integrated catalogue's NOAA numbers equal the base GOES list's on all 14,401 flares, so no later re-matching enters the counts; 16% of the list's flares carry no NOAA number and are counted nowhere | float64 counts (numeric, fine); X non-zero on 259 rows | fine. `C_flares_12h = 0` warning: an effect of a value known at the prediction point (LEAK-36/37). B info flag: GOES cannot see B flares above a B-level background, so the B share follows the cycle (15.1% non-zero 2010Q4, 0.26% 2014Q4), an instrumental property known at the time, not a change of recording | LEAK-37 |
+| `xr_max_12h` | peak full-disk GOES 1-8 A flux over the window's bins | yes (to obs_end + 5 min, inside the last bin); the full-disk value is shared by all regions at one time, so a later test row reads a region's outcome: the record's protocol line | float64, -99999 to missing (0.007%) | fine with the protocol line; see problem 2 for the 1.4% of positives whose flare is already rising | LEAK-9 |
+| `HC_ANGLE_last` | angle of the region from disk centre at the last step | yes | float64, 0.17 to 70.7 deg (no limb regions, the record says so) | fine | - |
+| `obs_end` | time of the last step | yes | datetime; the framework's time column, also an input (the record measures its cost) | fine as a column; its use as an input is the record's open-eyed note | USE-6 |
+| `m_or_x_flare_24h` | M1.0 or stronger peak in the label window | target | decoded No/Yes, assert FL = M or X holds | fine | CLEAN-25 |
+| left out: `harp`, `partition`, `label`, `folder`, `obs_start`, `n_steps`, coordinates, quality flags, `*_LOC`, label strings | ids, labels, constants (`n_steps` = 60 on every row) | - | - | fine; `harp` stays out as a group id (LEAK-33) | CLEAN-3, CLEAN-5 |
+
+Per quarter (2010Q2 to 2016Q1), no feature starts or stops being recorded: the means' missing share is 0 to 0.24% in
+every quarter but 2013Q1 (5.8%), `xr_max_12h` 0 to 0.06%, all others 0. The 2013Q1 bump: 18% (February) and 15% (March
+2013) of rows have all-zero totals against under 1% elsewhere, 35 of 45 regions of early February. They are tiny HARPs
+(unsigned flux 7e19 to 2.4e20 when non-zero, against a median 2e21) that flicker across the noise mask (HARP 2448: zero,
+7 h non-zero, zero; HARP 2468: seven switches in three days), so a zero is a genuine "no pixel above the mask" value;
+1,774 of the 1,777 zero rows are flare-quiet, and the months lie in every window's training side, none in a test window.
+Fine; at most a line in the coverage note.
+
+Minor cleaning observation, fine: `_last` is the last non-missing value per column, so on the 0.25% of rows whose last
+step has zero totals the totals read that step (0) while the means fall back to an earlier step; harmless (no M or X
+row, consistent with what a forecaster would have).
+
+**Problems, ranked (principles.md: Must before Should; leak before cleaning)**
+
+1. **Question for the curator (LEAK-10, Must): the definitive series was measured against near-real-time on ROC AUC
+   only, and the metric is now log loss.** The record's measurement (2014-09 six-month window, ROC AUC 0.969 definitive
+   vs 0.967 NRT) predates the switch to log loss; it reports NRT values running about 20% higher (median ratio 1.20,
+   10th to 90th percentile 1.07 to 1.51), unevenly across regions. A level shift of that size leaves a ranking almost
+   intact and moves probabilities: the metric now scores exactly what the ROC AUC comparison could not see. LEAK-10's
+   "read later" clause keeps a late value with a note only when the traceable part shows no gain; the gain on the
+   declared metric is unmeasured. This is a question, not a finding (no test run here; the NRT rebuild is the first
+   round's work). Options: (A) measure log loss of the same models on definitive vs NRT inputs on the 2014-09 rows
+   (and, if the rebuild allows, a quarterly window), and keep with the note's numbers on log loss if the gap is small
+   (recommended); (B) keep as is, the ROC AUC gap standing in for the metric; (C) if log loss differs materially, state
+   in `fit_reason` that the scores are optimistic for an operational forecaster and by how much. Recommended (A): the
+   mechanism is located and the measurement exists for another metric.
+2. **Question (LEAK-10, Weak): a label flare already rising at the prediction point.** The label is assigned by peak
+   time, so a flare whose GOES start precedes obs_end labels the instance: 32 of 6,083 M or X instances through
+   2016-02 (0.5%; start up to 3.5 h before obs_end), and 52 more start in the next 12 minutes (84, 1.4%, within the last
+   bin). Their `xr_max_12h` can read the rise (the last bin reaches obs_end + 5 min). Measured: the 6 minutes after
+   obs_end raise the window's maximum flux on 1.3% of 300 flare-quiet and 1.7% of 300 flaring sampled instances, no
+   class difference; no other feature reaches past the last bin. Operational flare probabilities also count a flare
+   in progress at the issue time (a flare peaking after the issue time is an event of the forecast period), so this is
+   how the use case scores. Options: (A) keep, one sentence in the prediction-point bullet: "the label takes a flare
+   by its peak; on 84 of 6,083 M or X instances it had started by the end of the last step" (recommended); (B) drop the
+   84 rows (or relabel by start time), which departs from the source's labels.
+3. **Text fix (no rule, Weak): the prediction point is the end of the last 12-minute bin, not obs_end.** `XR_MAX` at a
+   step covers [t-6, t+5] min (3,000/3,000), a flare is counted at the bin of its peak (0 to 11 min after the step's
+   stamp), and the label starts at obs_end + 12 min. "latency 0" holds bin to bin; the first `curation_comments` bullet
+   could say "the end of the observation window (the last 12-minute step, obs_end + about 6 to 12 minutes)". No effect
+   on the split (24 h gap).
+4. **Nit:** Dataverse version 1.2, not 1 (same files).
+
+No column is a leak to drop, none is typed against its meaning, no proxy missing code survives (the -99999 of
+`XR_MAX` is cleaned; zeros of totals and `R_VALUE` are values), and no feature starts or stops being recorded within the
+history. The dtype probe flags 0 of 127; the later-rows probe finds no unit key in the features (the regions' later rows
+carry the outcome through `xr_max_12h` and the counts, already covered by the protocol line).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Split audit</summary>
+
+**Split audit: swan_sf_solar_flare (second round, fresh panel)**
+
+Frame and splits are the definition's own (309,907 rows, region id `harp` traced from the raw table).
+
+**Verdict: right, with notes**
+
+The split matches the use case, the leaf the tree gives, the label delay and the floor. None of the checks found a
+problem that needs a change. The notes below are text (numbers for the splits comment) and one inherent warning.
+
+**Tree walk (SPLIT-36)**
+
+Panel data → [PAN.when] predict after the period (the forecast centre forecasts the next day) → [PAN.units] the same
+and new regions (both on the disk at a refit) → [PAN.calendar] shared calendar (`obs_end`, `Time: Dated`) →
+[ORDER.order] yes, recorded → [ORDER.windows] yes (ten quarterly windows above the floor) → [ORDER.small] no (309,907
+rows, the 3-repeat tier) → **L-ORDER.windows**. Same as `split_leaf` and the shipped `temporal` split. No forced leaf,
+no departure.
+
+**The shipped windows**
+
+| test window | train share | realised gap (h) | test rows | M/X rows | rate | regions | flaring regions | test rows of a region seen in training | M/X rows of a region seen in training |
+|---|---|---|---|---|---|---|---|---|---|
+| 2015-12 to 2016-02 | 95.8% | 24.2 | 12,798 | 131 | 1.0% | 122 | 2 | 1.5% | 0% |
+| 2015-09 to 11 | 92.3% | 24.4 | 10,990 | 290 | 2.6% | 115 | 7 | 2.7% | 0% |
+| 2015-06 to 08 | 87.6% | 24.4 | 14,413 | 317 | 2.2% | 151 | 6 | 2.6% | 0% |
+| 2015-03 to 05 | 82.2% | 24.2 | 16,837 | 190 | 1.1% | 177 | 6 | 0.8% | 0% |
+| 2014-12 to 2015-02 | 75.7% | 24.2 | 20,102 | 463 | 2.3% | 175 | 9 | 4.0% | 13.0% |
+| 2014-09 to 11 | 70.5% | 24.2 | 16,225 | 452 | 2.8% | 169 | 9 | 2.7% | 0% |
+| 2014-06 to 08 | 65.6% | 24.2 | 15,140 | 263 | 1.7% | 149 | 9 | 1.3% | 0% |
+| 2014-03 to 05 | 60.0% | 24.4 | 17,262 | 267 | 1.6% | 175 | 14 | 1.5% | 10.9% |
+| 2013-12 to 2014-02 | 54.9% | 24.2 | 15,913 | 653 | 4.1% | 153 | 13 | 5.0% | 3.7% |
+| 2013-09 to 11 | 50.3% | 24.2 | 14,329 | 604 | 4.2% | 149 | 11 | 2.7% | 0% |
+
+* Floor (SPLIT-14): every window trains on at least 50.3%; no window under half, no exception needed. Least test
+  window 10,990 rows (scored unit = row, log loss has no group input), far above 33.
+* Count (SPLIT-15): target 9 (two thirds of 309,907 rows → 3 repeats → 9 splits); 10 reached, each with its own
+  training side. A window before 2013-09 would train under half. The newest window is a test window.
+* Window choice: consecutive quarters walking back from the newest. SPLIT-15 asks for a reason for a walk-back; here
+  the floor is the reason (the eligible history is 2013-09 to 2016-02, and ten quarters fill it), and the windows
+  span the cycle maximum (2014) and the decline. The rising phase (2010 to mid-2013) cannot be tested above the
+  floor: inherent, nothing to change.
+* Gap (SPLIT-10): the label is the largest flare in the 24 h after `obs_end`; the newest training row ends 24.2 to
+  24.4 h before each window, so every training label is closed at the cut. The 24 h gap also exceeds the 12 h
+  observation window, so no training instance shares an observation step with a test instance. Flare reports (GOES
+  event lists) arrive within hours, so no further label delay; `label_known_by="train_end"` not needed (the source
+  states no snapshot lag).
+* Time column = prediction point (USE-3): `obs_end` is the end of the observation window, the moment the forecast is
+  issued. No input is issued ahead of it (no forecast-type input), so no planning gap.
+
+**Newest period complete**
+
+| month | rows/day | regions/day | M/X rate |
+|---|---|---|---|
+| 2015-09 | 107.9 | 7.77 | 5.2% |
+| 2015-10 | 123.6 | 6.65 | 1.5% |
+| 2015-11 | 130.7 | 7.17 | 1.6% |
+| 2015-12 | 156.7 | 8.30 | 0.5% |
+| 2016-01 | 133.8 | 7.32 | 0.5% |
+| 2016-02 | 130.7 | 8.57 | 2.3% |
+| 2016-03 (excluded) | 68.5 | 6.07 | 0% |
+| 2016-04 (excluded) | 52.7 | 6.54 | 0% |
+| a year earlier: 2014-12 / 2015-01 / 2015-02 | 239.5 / 207.5 / 223.1 | 12.7 / 11.0 / 12.5 | 3.8% / 2.1% / 0.8% |
+
+The newest quarter has as many rows and regions a day as the quarter before it (more, in fact), and February 2016 has
+a normal M/X rate, so no download cut and no dropped open outcomes; the fall against a year earlier follows the
+cycle's decline that already shows in Sep to Nov 2015. The history cut at 2016-03-01 sits right where the release
+halves (68.5 rows a day in March 2016), as the definition says. `time_newest_period_short` would not fire.
+
+**Regime: known and new regions (SPLIT-13)**
+
+The splits comment says the forecaster predicts "both regions it has watched and new ones", and that a region
+crossing a cut has its earlier rows in training. Measured: only 0.8% to 5.0% of the test rows (median about 2.6%)
+belong to a region with training rows, and 97% or more of the M/X rows in eight of ten windows come from regions
+first seen in the window (0% known in seven windows; 13%, 11% and 4% in the other three). A HARP's instances span a
+median of about four days (94 hourly instances), so few regions straddle a quarterly cut. In effect each window
+scores new regions; that is also what the forecast centre faces most of the time (regions emerge on the disk or rotate
+on), so the leaf and the split stand. Text note only: the comment could give this share so a reader does not expect a
+known-entity task.
+
+**Training side under "features read later"**
+
+The definitive SHARP series of a region is processed after its passage, so at a refit the rows of regions still on
+the disk would not exist yet in this form. Alternative training sides that drop the rows of HARPs whose last instance
+is at or after the cut (0.10% to 0.39% of the training rows), or within 14 days before it (0.6% to 2.7%), change a
+regularised LightGBM (no date, 2 seeds) by -0.0029 to +0.0006 log loss per window and the fitted helicity by at most
+0.0005 (shipped / at cut / 14 d, newest window: 0.0241 / 0.0235 / 0.0231; oldest: 0.0782 / 0.0794 / 0.0801). No
+shortcut through the region's own rows: SPLIT-9 is met by the shipped split. (The test-side question, definitive vs
+near-real-time inputs, is a column/LEAK-10 matter, measured in the definition; not re-run here.)
+
+**Notes, ranked**
+
+1. **Few flaring regions per window (inherent; SPLIT-16).** The newest window's 131 M/X rows come from 2 regions
+   (both new), and six windows rest on 6 to 9 flaring regions, so a window's score turns on a handful of regions.
+   SPLIT-16: few positives are part of the task, log loss is defined on every window; the splits comment already says
+   it. Accept with the split decision, no new item.
+2. **Event-rate shift across the windows (inherent).** M/X rate 4.2% in the oldest window, 1.0% in the newest,
+   training sides about 2.0%: a model is scored on calibration under the cycle's shift. Part of the use case
+   (operational forecasts face it); already in the metric reason.
+3. **Text: the known-region share.** "both regions it has watched and new ones" is true but the measured share of
+   known-region test rows (0.8% to 5.0%) and M/X rows (0% in seven windows) is not given; mildest remedy: one clause
+   in the splits comment. No split change.
+
+Nothing found on: gap, floor, window count, newest-period completeness, time column meaning, training rows with open
+labels, overlap of observation windows across the cut, rows read later on the training side.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Domain practitioner</summary>
+
+**Domain practitioner: swan_sf_solar_flare (second round, fresh panel)**
+
+Actor: the duty forecaster of a space-weather forecast centre (NOAA SWPC, UK Met Office MOSWOC style) who issues the
+probability of an M- or X-class flare in the next 24 h, per active region and for the whole disk, for satellite,
+aviation (HF/polar routes) and grid operators.
+
+**Verdict**
+
+**Fit: approximate** (agree with the definition). One sentence: the row, label timing and later-quarter split are
+the forecaster's own hourly per-region forecast, but the inputs are the definitive (later-read) SHARP series and the
+M1.0 threshold sits on the pre-2020 scaled GOES catalogue, so the task is a close stand-in rather than the operational
+forecast. **Metric scores the decision: yes** (log loss is the right choice; Brier skill score would be the field's
+habit, but it ranks the same family of proper scores; see 5).
+
+**My answers as the forecaster**
+
+1. **Inputs at the prediction point.** I have every column at the end of the 12 h window, in its near-real-time
+   form: SHARP NRT keywords (not the definitive ones; the definition measures this, 0.969 vs 0.967 ROC AUC on one
+   six-month window), the GOES event list and flux, the region's position. I would not have the six Lorentz-force
+   parameters in NRT (named in the note). I would *also* always have: the McIntosh and Mount Wilson classes from the
+   daily SRS (beta-gamma-delta is my strongest single cue), and the region's flare record beyond 12 h. The flare
+   record I tested (below): a longer history adds nothing. McIntosh/Mt Wilson is not in the release; the SHARP
+   parameters carry the same size/complexity information, so I would not ask for it (not tested).
+   The date `obs_end` I would not feed a flare model (the definition says so and measures the cost).
+2. **Target.** Yes, the M-or-X-in-24 h event is what my product states and what operators act on; I want a
+   probability, not a class. One definitional gap the definition does not name: the flare classes of 2010-2016 in the
+   catalogue SWAN-SF used (released April 2020) are almost certainly on the GOES-13/15 fluxes scaled by 0.7, which NOAA
+   removed in 2020; today's operational M1.0 is 1e-5 W/m^2 true flux, the release's M1.0 is 1.43e-5. Measured on the
+   label magnitudes in the file names: the positive share goes from 1.96% to 2.62% of the 309,907 rows (+2,045 rows, +34%) under the
+   unscaled threshold. Model ranking does not change (table B), so this is a note, not a rebuild.
+3. **One row = one decision; test data.** A region-hour is one issue of a per-region forecast (research systems
+   issue hourly; SWPC issues daily). The quarter-ahead windows trained on the past are what I face: the regions on the
+   disk next quarter, new and already watched. The 24 h gap is the label's own delay. My headline product, though,
+   is the full-disk probability, and the release lacks regions beyond 70.7 degrees and flares not assigned to a
+   numbered region, so the disk view built from it is partial (it cannot be fixed from this release).
+4. **Would I use it?** I would trust a model that is calibrated across the cycle (rates 1.0% to 4.2% per window) and
+   beats the persistence/helicity baseline; I would distrust one trained on definitive inputs until checked on NRT
+   (the definition did that check on one window), and any model reading the date.
+5. **Metric.** Log loss of M-or-X vs rest per region-hour, from context. Operational verification uses probabilistic
+   scores (BSS, reliability; Leka et al. 2019 also report TSS/ApSS), at the full-disk, once-a-day level. Proper and
+   probability-based, so MET-8 holds and MET-6 rightly rejects TSS/HSS (no fixed threshold). The unit question
+   (MET-1, MET-2): I tested whether region-hour log loss picks the same models as full-disk-hour log loss (disk
+   probability 1 - prod(1 - p_i) over the regions in the hour; disk label = any region flares). Same mean order on the
+   ten windows (table A); per-window orders swap between close models on 7 of 10 windows, as expected for near ties.
+   MET-18 does not apply: I choose between regions (which region to warn on), the regions are not groups I work
+   inside. Metric I would choose: log loss (or Brier, equivalent in intent); no change proposed.
+
+**Gaps, ranked by how much they change the task**
+
+1. **Definitive vs NRT SHARP inputs** (Features: Read Later). Already named, measured (one window) and the reason
+   for `approximate`. Small for a model, larger for the raw helicity. No new finding.
+2. **Label threshold on the scaled GOES catalogue** (new). +34% positive rows under today's calibration; model ranking
+   unchanged (table B). Options: A ship as is with a note in `curation_comments` (the threshold is M1.0 on the
+   catalogue's scaled classes, about M1.4 on today's scale; the source's own definition), B relabel at true flux
+   (departs from the source's binary schema, MET-2/USE-5 for little gain). Recommendation: **A**, one note. To verify
+   before writing: that the SWAN-SF labels come from the scaled NOAA list (the Dataverse release date, 2020-04-24,
+   predates NOAA's May 2020 change).
+3. **Unit: region-hour vs the full-disk daily product.** Measured: no change in mean model order (table A). An
+   inherent stand-in, no action; at most a half-sentence in the metric reason.
+4. **Inputs a forecaster always holds but the release lacks** (McIntosh/Mt Wilson). Not testable from the release;
+   no action. Longer flare history (the region's previous 12 h window, hours tracked): tested, no gain (table C), so
+   the 12 h history is enough.
+5. **Coverage <= 70.7 degrees from disk centre.** Operational SHARP-based systems use the same cut; matches the
+   setting of a SHARP region model (USE-8 selection paragraph: setting shares it). No action.
+
+**What an expert would change**
+
+Only the note on the GOES scaling (gap 2). The rest of the definition (task, split, metric, the measured NRT note,
+the date note, the LEAK-9 protocol line) is what I would have written.
+
+**Evidence**
+
+Models refit per window on every row with obs_end + 24 h <= cutoff, tested on the following three months, the ten
+shipped cutoffs; features = the 127 shipped columns minus `obs_end`. `lr_all`: logistic regression (C 0.05) on
+sign-log1p, median-imputed, standardised features; `lgb_reg`: LightGBM (15 leaves, lr 0.03, 400 trees, min child 300,
+subsample 0.8, colsample 0.5, lambda 5); `lgb_default`: LightGBM defaults; `helicity_lr`: logistic on
+log1p(`TOTUSJH_last`); `dummy`: training rate. One seed.
+
+Table A. Mean log loss over the ten windows, and mean rank (1 = best), shipped label:
+
+| model | region-hour LL | rank | full-disk-hour LL | rank |
+|---|---|---|---|---|
+| lr_all | 0.0530 | 1.3 | 0.3158 | 1.5 |
+| lgb_reg | 0.0564 | 2.0 | 0.3343 | 2.0 |
+| helicity_lr | 0.0586 | 2.7 | 0.3436 | 2.6 |
+| lgb_default | 0.0713 | 4.0 | 0.4248 | 4.2 |
+| dummy | 0.1132 | 5.0 | 0.4707 | 4.7 |
+
+Full-disk hours per window 1,713 to 2,043; share of disk-hours with an M/X flare in 24 h: 6.9% (2015-12) to 29.5%
+(2013-09). Per-window rankings differ between the two units on 7 of 10 windows (swaps among close models).
+
+Table B. Same, label at unscaled GOES flux (class magnitude / 0.7 >= M1.0):
+
+| model | region-hour LL | rank | full-disk-hour LL | rank |
+|---|---|---|---|---|
+| lr_all | 0.0645 | 1.3 | 0.3606 | 1.3 |
+| lgb_reg | 0.0671 | 2.0 | 0.3740 | 2.1 |
+| helicity_lr | 0.0714 | 2.9 | 0.3948 | 2.7 |
+| lgb_default | 0.0834 | 3.8 | 0.4740 | 4.2 |
+| dummy | 0.1417 | 5.0 | 0.5442 | 4.7 |
+
+Positive rows: 1.96% shipped, 2.62% unscaled (+2,045 rows); per window 131 to 653 shipped, 193 to 847 unscaled.
+
+Table C. Longer flare history: the B/C/M/X counts of the region's window
+ending 12 h earlier plus hours since its first instance (both known at obs_end), log loss difference (with - without),
+LightGBM mean of 2 seeds:
+
+| model | mean diff | windows better |
+|---|---|---|
+| lr_all | +0.0004 | 5 of 10 |
+| lgb_reg | -0.0002 | 6 of 10 |
+
+Noise-level; no change.
+
+**Rules cited**
+
+USE-1, USE-3 (prediction point holds), USE-5 (label: the source's M1.0 schema; the scaling note), USE-6 (NRT
+inputs, flare history), USE-8 (approximate for the definitive series; coverage selection shared by the setting),
+USE-10 (known regions, temporal split); MET-1, MET-2 (unit tested), MET-6 (TSS/HSS rejected, correctly), MET-8 (proper
+score), MET-9 (no case for PR AUC), MET-10 (ceiling of ROC AUC), MET-18 (not applicable).
+
+**Sources**
+
+Angryk et al. 2020, Sci. Data 7:227 (via the definition); Ahmadzadeh et al. 2021 ApJS 254:23 (via the definition);
+Leka et al. 2019 ApJS 243:36 (full-disk 24 h comparison, BSS/ApSS/TSS); GOES XRS scaling: NOAA GOES-17 EXIS XRS L1b
+readme (https://www.noaasis.noaa.gov/pdf/ps-pvr/goes17/EXIS/XRS/Full/GOES-17_EXIS_XRS_L1b_Full_Maturity_Readme.pdf),
+sunpy issue 4376 (https://github.com/sunpy/sunpy/issues/4376), Hudson et al., "The greatest GOES soft X-ray flares"
+(https://arxiv.org/pdf/2310.11457).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Blind review</summary>
+
+**Blind review: swan_sf_solar_flare**
+
+**Verdict: include with changes.** The task is real and the time-ordered evaluation holds; one current-size feature already matches the full gradient-boosted model, so method separation depends on the metric and the number of folds.
+
+Method: clean-room 200k-row sample (2010-05-01 to 2016-02-29, 2.0% positive), 10 expanding time windows (first 50% train, ~10k-row test windows 2013-08 to 2016-02), LightGBM 400 trees. Publisher pages refused fetches; source facts from search snippets and the arXiv 1911.09061 abstract.
+
+**Concerns, most serious first**
+1. **One feature matches the full model.**
+
+| Model (mean of 10 windows) | AUC | AP |
+|---|---|---|
+| LightGBM, all 127 features | 0.967 | 0.419 |
+| `TOTUSJH_last` alone (no fitting) | 0.962 | 0.424 |
+| Logistic regression, 5 log features | 0.970 | 0.462 |
+| LightGBM without flare/X-ray history | 0.965 | 0.428 |
+| Flare-history score | 0.884 | – |
+
+The ~120 skew/kurtosis/std columns add nothing measurable. Change: score with AP or log loss, not AUC.
+2. **Few independent positives.** 95–420 positive rows per test window, consecutive hourly windows of a few regions; LightGBM AP per window 0.155–0.657. Keep all 10 windows, report the spread.
+3. **No region identifier; random split leaky.** Random 80/20: AUC 0.998, AP 0.942 vs 0.967/0.419 on time split. 36-hour gap changes nothing; 0.2% of test rows have a training neighbour within 48 h. Document that only time-ordered splits are valid; HARP number as non-feature group column would make it checkable.
+4. **`xr_max_12h` is full-disk, not the region's.** Identical across regions at each timestamp; 12.4% of rows without own M/X history show M-level flux. No leak (past 12 h), single-feature AUC ~0.72. Document; unclear whether `*_flares_12h` are region or full-disk counts.
+5. **Coverage shorter than source.** SWAN-SF reportedly spans five partitions to 2018; table stops 2016-02 (2016 = 2.6% of rows). State the selection.
+6. **Minor.** ~0.4% missing in skew/kurtosis; `n_missing_steps` 0–6; HC_ANGLE 0.2°–70.7° (±70° cut); no exact duplicates; no weight column in task.md.
+
+**Could not check**
+Full source paper; flare-to-region assignment and 24-h edge rule; rows outside the sample; region vs full-disk flare counts.
+
+Sources: https://link.springer.com/10.1038/s41597-020-0548-x, https://arxiv.org/abs/1911.09061, https://arxiv.org/pdf/2103.07542
+
+</details>
+
+<details><summary>Second round 2026-12-12: Task gamer</summary>
+
+**Task gamer: swan_sf_solar_flare**
+
+**Verdict: gameable, badly.** On the test windows the label is recovered exactly for most positive rows from the flare-history columns of the same active region's later test rows: log loss 0.0595 → 0.0149 (mean of 10 splits).
+
+**Honest baseline:** untuned LightGBM unstable (0.1289 overall; split r7 0.641). Reference: regularised LightGBM (300 trees, lr 0.03, min_child 200, subsample 0.8, colsample 0.5) mean **0.0595**; training prior 0.1132; noise column moves mean 0.0001–0.0002 (noise floor).
+
+| # | Exploit | Honest | Exploited | Gain (per split range) | Deployed model has it? | Fix |
+|---|---|---|---|---|---|---|
+| 1 | Link each row to its region's rows 12 h and 24 h later (nearest match on 5 magnetic totals + HC_ANGLE), read M_flares_12h+X_flares_12h; p=1 if >0, ≈0 if both later rows exist and are 0, else model | 0.0595 | **0.0149** | 0.045 (0.018–0.076) | No (reads next-24 h flare counts) | Drop the 5 flare-history columns, or thin test rows |
+| 2 | Same as 1 as LightGBM features (arfut12, arfut24, has12, has24) | 0.0595 | 0.0179 | 0.042 (0.015–0.075) | No | same |
+| 3 | No linking: whole-Sun M/X count and GOES max 12 h/24 h later from any region's rows | 0.0595 | 0.0253 | 0.034 (0.005–0.054) | No | same |
+| 4 | Future magnetic changes + track-end flags, flare columns dropped | 0.0611 (no-history honest) | 0.0603 | 0.0008 | No | small (~4x noise floor) |
+
+**Mechanism.** Rows are hourly 12-h windows per region; region id not shipped. Label = M/X flare in next 24 h; M/X_flares_12h count that region's flares in the last 12 h. So label(t) = count(t+12h)+count(t+24h) > 0. Where both later rows were linked: 0 false positives, 2 false negatives of 173,614 rows. Consecutive-hour rows of a region sit close on log magnetic totals and HC_ANGLE: 96.7% get a next-hour link, labels agree 99.89%. Rule covers 78% of all positives, 34–89% of test positives per split (rest: regions leaving the disk within 24 h). Without linking, whole-Sun later counts give 0.025 because flare counts and xr_max_12h are nearly identical across regions at a time.
+
+**Mildest fixes:** drop B/C/M/X_flares_12h and xr_max_12h (honest model loses 0.0016, 0.0595→0.0611; attack 4 shrinks to 0.0008); or thin test windows so no test row has a later same-region test row within 24 h (needs HARP number). A temporal split alone cannot fix it: the leak is inside each test window.
+
+**No flaw hurting an honest model:** ~24 h gap train→test; dropping flare history does not help (0.0611 vs 0.0595), so those columns are real signal for a deployed model.
+
+**Found nothing:** row order (next-row label agreement 0.9628 vs 0.9615 chance); obs_end as feature (0.0717, worse); format-only model 0.0619 (values, not recording: R_VALUE_last==0 rate 0.005% vs 4.5%); minute-of-hour weak region proxy; 21 NaNs in xr_max_12h, no class pattern; copies across split none (1-day gap).
+
+**Could not check:** lookup in Dataverse partitions (trivial, not ranked); flares at window edge; no write-up of the within-test leak found (arXiv 1911.09061, 2206.07197 note >91% window overlap).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Precedents</summary>
+
+**Precedent check: swan_sf_solar_flare (second round, fresh panel)**
+
+Decision register: 7,307 decisions, 108 flags. Its flags for this dataset's rules are the generic `opposite_outcomes`
+on LEAK-10 (67 keep / 4 exclude) and TP-4 (15 keep / 5 exclude); I read the cases behind the pairs that share this
+dataset's mechanism. For SPLIT-10 I also read a pending rewrite of the rule that makes it a Must.
+
+**Verdict**
+
+One real departure: the definitive SHARP series kept under LEAK-10 (Must) on a null gain measured in ROC AUC on one
+window, where the closest precedents with locatable late values (melbourne_housing_market, zillow_prize) blanked them
+at a gain as small, and where the declared metric is now log loss. Every other decision follows its precedents.
+
+**Per decision**
+
+| # | Decision (from the definition and CC lines) | Rule | Status | Closest precedents |
+|---|---|---|---|---|
+| 1 | Definitive SHARP series kept, `Potential leak, kept on purpose:` note, fit approximate | LEAK-10 (Must), LEAK-7 | **departs, reason stated but incomplete** (below) | melbourne_housing_market and zillow_prize (blanked, Lennart 2026-10-21); onlinenewspopularity, medical_facility_operational_data (kept, late cells not locatable); london_passenger_mode_choice (kept under the fourth clause, Andrej 2026-12-09); economic_well_being_prediction_challenge (Myunghwan 2026-10-31: "later-created measurements of past states are acceptable; fields describing a later state ... are not"); oilseed_rape_tissue_ftnir (spectra read later, kept) |
+| 2 | Ship over `TOTUSJH_last` (tuned logistic -0.0050 log loss, SD 0.0035, ahead on 8 of 10; tuned LightGBM -0.0009, SD 0.0089, 7 of 10) | TP-4 (Must), step 1 then 2 | consistent | breast_cancer_prediction retired on a match (-0.0002, sd 0.0005, 17 of 30; 2026-11-30); sepsis_survival_minimal_clinical_records retired at +0.001 AUC with no spread (Andrej 2026-11-10); pheochromocytoma kept at +0.023 AUC (2026-11-29); deafness_gene_carrier kept (Andrej 2026-11-26); california_house_prices_2020, expresso_churn_prediction_1m (natural core kept). The helicity is the field's top SHARP parameter (natural core) and the best method's gain is about 8% of the log loss, far from a match. The tree models only match the feature; TP-4 compares against the best methods, so this does not change the step-1 outcome |
+| 3 | `log_loss` from context instead of the ROC AUC fallback | MET-8, MET-10, MET-6 | consistent | danish_ed_triage_30day_mortality, gusto_i_mi_mortality, heart_disease, nhamcs_ed_death_after_triage (binary log loss from context where absolute risk is acted on and the field verifies calibration); pump_it_up (Andrej, 2026-12-01). The MET-10 ceiling factor (AUC 0.92-0.99 for every method, one raw column included) is argued with numbers |
+| 4 | `xr_max_12h` and the flare counts kept, protocol line | LEAK-9 | consistent | mortgage, rain_in_australia, bias_correction (amended 2026-11-29; sweep 2026-11-30): protocol line, no change to frame or splits. This round's `probe later-rows`: 0 of 1 flagged |
+| 5 | In scope after the 1D CNN check (mean difference < 0.0001 log loss) | SEL-12, SEL-15 | consistent | SEL-15's infrared_thermography_temperature (a physical quantity read through an imaging device is a measurement, not an image descriptor); SHARP keywords are integrated physical quantities. SEL-12's per-dataset test was run, not assumed |
+| 6 | Temporal windows on `obs_end`, leaf `L-ORDER.windows`; regions that cross a cut stay on both sides | SPLIT-13, USE-10, split tree | consistent | the leaf's examples (diabetes_130_us, hotel_booking_demand); the use case names both watched and new regions, which SPLIT-13 treats as part of the task |
+| 7 | Ten 3-month windows, 50.3% to 95.8% training, newest window 2 flaring regions / 6 flares | SPLIT-12, SPLIT-14, SPLIT-15, SPLIT-16, SPLIT-17 | consistent, stated reason | The source is silent on cadence; SPLIT-12 asks to say so and what is assumed, and the refit check (no ageing without the date) is the stated reason the cadence is free. SPLIT-15's ban on shortening concerns a length the use case sets, which it does not here. SPLIT-16: "Few positives in a test window are part of the task", a window without a positive matters only for a ranking metric (log loss is not one). Scored unit is the row (SPLIT-33), every window holds 10,990+ rows. Walking back from the newest is forced by the 50% floor (a window before 2013-09 trains on under half), which SPLIT-15 accepts as a reason |
+| 8 | Gap 24 h = the label's delay | SPLIT-10 (Should; Must in the pending rewrite) | consistent | The label (GOES event list) is known about a day after the prediction point; the pending rewrite's "train as deployed" wording is met. The later existence of definitive rows (up to about two weeks) is not a label delay: as deployed, a forecaster's recent rows are near-real-time and exist at once, so it belongs to decision 1, not to the gap. If decision 1 ends with a rule that treats the definitive rows as "the forecaster's rows", the gap question returns (a HARP-completed-by-cutoff filter, the exact form the pending rewrite prefers) |
+| 9 | History cut at 2016-03-01 (a thinning release, holes of months) | SPLIT-20, SPLIT-15 | consistent | brazilian_ecommerce (orders after the last survey cut), ames_housing (the extract's cut month): a collection change at the release's end cut off with a decision table. `collection_period` keeps the source's span (records.md: never the built container), as ames and brazilian do |
+| 10 | Date `obs_end` kept as an input although it hurts | definitions.md `time_of` | consistent | "the score with or without the column does not [decide]"; the actor holds the date. The note gives the cost; no precedent drops a prediction-time date on a score |
+| 11 | Pure-value warning `C_flares_12h = 0` accepted | evidence.md pure-value row, case 2 | consistent | amazon_employee_access, aps_failure: an ordinary category effect on a 94-98% base rate (here 98.0%), a feature known at the prediction point |
+
+No drift found: Andrej's TP-4 calls (audiology, ljubljana, sepsis retired; deafness, swan kept) line up with the size of
+the gain over the rule; his metric calls (pump_it_up, swan) both move to log loss on calibration grounds. No third
+exception of one kind found.
+
+**Decision 1: where it departs**
+
+* **Which clause.** The definitive series is the same magnetograms reprocessed after the region's passage: final
+  calibration (a later-created measurement of a past state, which Myunghwan's 2026-10-31 call and oilseed_rape accept)
+  and the HARP's identity after the whole passage ("regions that merge later can already be one HARP early on": part
+  of a later state of the unit). The fourth clause (a service's later value, london_passenger) does not cover it: its
+  test (1) fails (the HARP is tracked on images after the prediction point) and so does test (2) (the series is
+  computed per unit, the HARP itself). So the keep rests on the second clause, "a value read at a later pull".
+* **Locatable or not.** The second clause blanks late cells "where [they] can be located" and keeps with a note only
+  where they cannot, "when the part that can be traced shows none". Here every row is late and the as-deployed value
+  exists for every test window (NRT archived from 2012-09-14, 90% of the 2014-09 test rows with 48+ of 60 steps). By
+  the clause's letter the cells are locatable; blanking would remove the task, so the analogue of melbourne's fix is a
+  substitution, not a blank. The record states why it keeps instead: the swap moved LightGBM's ROC AUC 0.969 to 0.967
+  (rebuild error 0.004), NRT lacks the six Lorentz-force parameters and the training rows before 2012-09.
+* **The opposite outcome.** melbourne_housing_market and zillow_prize (Lennart, 2026-10-21): late values located and
+  blanked at a measured cost of +0.0011 to +0.0016 RMSE, with the line "a 'removing it changes no score' test alone is
+  still no reason to keep". Swan's test is better than a removal test (it swaps in the as-deployed value), which is a
+  real distinguishing fact, but the size of the effect alone kept it.
+* **The metric.** The swap was measured on ROC AUC, on one six-month window, before the metric changed to log loss.
+  NRT values run about 20% higher (median ratio 1.20, 10th to 90th percentile 1.07 to 1.51, uneven across regions): a
+  scale shift that ROC AUC ignores and log loss scores. The record's own 12-09 metric reason is calibration. Andrej's
+  standing objections apply: an issue is not harmless because the metric ignores it (credit_g 2026-10-15), and a null
+  gap does not clear a shown mechanism (aegis / sarcoma, 2026-12-03).
+* **Under the ranking.** LEAK-10 is a Must. Neither the note nor the CC line names a higher Must the keep serves; the
+  reasons given are a measurement and the cost of the alternative. That is the shape the principles treat as an
+  amendment, not a silent exception.
+
+**Draft issue (review shape)**
+
+Keep the definitive SHARP series under LEAK-10 when the swap to the near-real-time series was measured only in ROC AUC?
+
+**Problem:**
+* Every feature comes from the definitive series, processed after the region's passage (final calibration and the
+  HARP's identity after the whole passage); the near-real-time series a forecaster reads exists for every test window
+  (from 2012-09-14), so the late values are locatable.
+* LEAK-10's later-read clause blanks locatable late values (melbourne_housing_market, zillow_prize, blanked at +0.0011
+  to +0.0016 RMSE, 2026-10-21) and keeps with a note only where they cannot be located; the fourth clause
+  (london_passenger_mode_choice) fails its tests (1) and (2) here.
+* The kept note rests on one six-month window (2014-09) in ROC AUC: 0.969 definitive, 0.967 NRT, 0.973 rebuilt
+  definitive. The declared metric is now log loss, and NRT values run about 20% higher, unevenly by region: a
+  calibration shift ROC AUC cannot see.
+* The NRT rebuild for 2014-09 exists (from the first round, 174 MB), so a log-loss re-measure costs one job.
+
+| Option | What | Pro | Con |
+|---|---|---|---|
+| a | Keep, recorded as an exception with its fact: the late part is a reprocessing of the same observations (calibration, tracking), blanking removes the task, and the as-deployed swap was measured; re-measure the 2014-09 swap in log loss and state it in the note | follows the evidence the record has; one job; makes the note hold for the declared metric | an exception to a Must with no higher Must; if log loss moves, it reopens |
+| b | Test windows on NRT inputs for the 18 parameters it has (train on definitive, test as deployed), the six Lorentz parameters dropped | as deployed: train on the archive, predict on the real-time feed; removes the leak at its source | a task change (own PR); 10% of test rows lack 48 NRT steps; NRT must be fetched for all ten windows; drops six physical parameters |
+| c | Amend LEAK-10: a reprocessed (definitive) science series stays with a note when swapping in its real-time counterpart on a test window leaves the declared metric unchanged and the reprocessing uses no outcome | turns a one-off into a rule the next instrument dataset can use (other HMI, GOES, satellite products) | a rule change on one case; must state what "unchanged" means against the seed spread |
+| d | Treat it as melbourne/zillow: drop or blank the definitive values | strict reading of the Must | there is nothing left to predict from; retires the dataset |
+
+**Recommendation:** (a) with the log-loss re-measure, and (c) if it holds, so the next definitive/NRT dataset does
+not need a fresh exception. If the log-loss gap exceeds the seed spread, (b).
+
+Footnotes: LEAK-10 (Must; second and fourth clauses), LEAK-7 (smallest fix), MET-8 (the declared metric), principles.md
+"Exceptions and amendments".
+
+**Smaller observations (no departure)**
+
+* `TP-4`: the comparison runs on the definitive inputs, where the raw helicity is 0.025 ROC AUC stronger than on NRT;
+  this favours the baseline, so the ship call is conservative on that axis.
+* The screening named SPLIT-13 (region as a group); the shipped split leaves regions on both sides of a cut. The
+  use case (regions on the disk now, watched and new) is the stated reason; consistent with SPLIT-13's wording.
+* Sibling `solar_flare` (UCI, `TBD -> 2nd Tier`, Outdated): same target, different source, no duplicate (PROV-4); no
+  retirement for better data is implied by this record and none is on record as decided.
 
 </details>

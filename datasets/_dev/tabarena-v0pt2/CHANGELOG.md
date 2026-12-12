@@ -1,5 +1,110 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-12, the curator's marks on the second review of the gap datasets (no container built)
+
+A second review of the 13 gap datasets reopened decisions; these are the curator's marks on it. Nothing is open.
+Rules amended with them: SEL-5 (labels a rule set in part), USE-6 (a planned action is no input), LEAK-9 (a channel
+only other test rows carry is no leak), LEAK-10 (service queries known at the prediction point), SPLIT-8 (later-only
+control), SPLIT-32 (halves by a hidden within-period group), TP-10 (metric settled before the naive-forecast leg).
+
+- alerce_ztf_light_curve_classes (Andrej, issue 6 B): a star's ZTF ids are no longer group context (`context="none"` on
+  `sky_object`; one prediction reads one id, as the broker does). The grouping definition and `known` drop the
+  declared-context text; `splits_comment` and the same-star note give the protocol line (each test id predicted from
+  the training rows and its own features; no model step reads a star's other test ids) with the read's measured worth
+  (0.0062 log loss, 0.0054-0.0072; 0.278 to 0.212 on the 11,686 multi-id rows; stream pairs 9.0% against 9.5%, 0.28%
+  next to a labelled id); no potential-leak line. 123,496 rows, 152 features, 3 x 3 grouped folds, unchanged;
+  `dataset check` 0 errors, 0 warnings, 1 info.
+- hsls09_postsecondary_enrollment (Andrej, issue 6 D): the 872 students labelled No whom the 2013 Update recorded as
+  taking postsecondary classes on 1 November 2013 (`X3CLASSES` = 1; all No, 20.4% of the No class) are dropped, with
+  an assert on the count: their 2016 answer is a late answer that misses attendance the 2013 Update recorded, and
+  enough rows remain; the No rows of the 804 students who skipped the 2013 Update cannot be checked and stay. 16,394
+  rows, 12,986 Yes (79.2%), 934 schools, 1,981 features; LightGBM ROC AUC on the school-grouped splits 0.888 before,
+  0.913 after (0.910 with the 872 left out of the test folds only). The pure value `C2AVGACTCOMP` = 27 (a school's
+  average ACT, 11 schools) is accepted with a reason; `dataset check` 0 errors, 0 warnings.
+- kepler_dr24_tce_vetting (Andrej, issue 12 A): the star's row count is no leak, since a test star's other rows leave
+  training and only other test rows carry it; the potential-leak bullet becomes a protocol line with the measured
+  worth (0.0079 log loss keyed by the KIC values). Text only.
+- els2002_bachelors_attainment, itpa_hmode_confinement_db5 (Andrej): declared metrics signed off.
+- tanzania_rural_water_points_2015 (Andrej): the `Duplicate` retirement confirmed.
+- bacteremia_vienna (Andrej, metric, split, verdict ship): ROC AUC and the five 1,457-patient windows on the ID rank
+  signed off; `fit_reason` shortened for the summary-length check. Text only: 14,691 rows, 51 features; `dataset
+  check` 0 errors, 0 warnings (two accepted); README regenerated.
+- crash2_trauma_early_death (Andrej, issue 6 A): the 74 heart rates under 30/min left after the swap stay as recorded;
+  the note now gives the 80 before the swap (median systolic BP 90, 14 deaths within 28 days), the 62 with a systolic
+  BP of 60 mmHg or more (9 under 60, 3 without one) and the reason: a slip is not provably impossible in a single row.
+  `fit_reason` shortened for the summary-length check. Text only: 20,124 rows, 12 features, four classes, random
+  3 x 3 folds; `dataset check` 0 errors, 0 warnings; README regenerated.
+- els2002_bachelors_attainment (Andrej, issue 4 B): the gaps of `college_out_of_state` (`F2PS1OUT`, mostly 2006
+  nonresponse or no college recorded in 2006, after entry) are filled from `F3PS1OUT`, which agrees on all 5,978 kept
+  rows where both exist: 346 filled, 16 missing (was 362); the missing flag alone scores ROC AUC 0.500. 6,357 rows,
+  40 features, 9 splits grouped by high school; leak probe 0.739 on all features, nothing flagged. `fit_reason` shortened for the
+  summary-length check; `dataset check` 0 errors, 0 warnings.
+- hsls09_postsecondary_enrollment (Andrej, issues 5 B, 7 B, 8 B; issue 6 open): the 57 students who first attended a
+  postsecondary school in 2011 (`X4PS1START`), before the prediction point, are dropped; the 206 of 2012 stay with the
+  note (issue 5). The transcript grades are repaired: zero credits of a grade whose GPA is "did not attempt" (514,
+  1,137, 1,683 in grades 9 to 11) and the 11th-grade GPA (113) and credits of the 264 students in 9th or 10th grade
+  in 2011-12 are missing, and whether a grade is missing is a stated potential leak (11th-grade GPA flag alone ROC AUC
+  0.590; issue 7). The split is tagged `L-FORCED.groups` / `ForcedGroupedFromTemporal`, folds unchanged in kind
+  (issue 8). Fixed on the way: the exact-copy step hashed values without the row index and dropped columns that only
+  held the same values in another order (`S2GENS12`, `S2APPHYSIC12` in the shipped build). 17,266 rows, 12,986 Yes,
+  1,981 features, 934 schools; LightGBM 0.887 grouped against 0.888 random; `dataset check` 0 errors, 0 warnings.
+- itpa_hmode_confinement_db5 (Andrej, issues 9 B, 10 B): the power is the auxiliary heating power net of fast-ion
+  losses (`P_aux_net` = `PNBI + PICRH + PECRH - PFLOSS`), replacing the loss power that held the Ohmic power measured
+  in the shot; `POHM` is dropped, and the 23 COMPASS and TCV rows with no auxiliary heating go (5,991 rows of 12
+  tokamaks, 55 features). ASDEX Upgrade alone trains in every split; JET is held out like the other machines, and the
+  four with fewest rows pooled are now C-Mod, COMPASS, TdeV and TFTR (61 rows): 1 x 8 splits, training on 55.7% (JET)
+  and 92.8% to 99.0%, ASDEX Upgrade's 2,133 rows (35.6%) never tested. RMSE of ln tau: training mean 1.079, least
+  squares on the eight scaling logs 0.373, LightGBM 0.461 (on JET's split 1.334, 0.199, 1.079). The four accepted
+  warnings are restated for the new split. `dataset check` 0 errors, 0 warnings.
+- kepler_dr24_tce_vetting (Andrej, issues 10 B, 11 C; reopens 7, 9, the metric and the split): a labelled false
+  positive stays only if a KOI it matches is named in the Q1-Q12 or Q1-Q16 KOI table, vetted before the labels were
+  built (issue 10): 133 false positives resting only on DR24 (2015-09-24) or DR25 (2018-08-16) KOIs go, 1,069 to
+  936. The task is now binary, planet candidate against false positive, scored by binary log loss (from context),
+  split by three forward windows on the KOI number (issue 11): the non-transiting class (319) and 9 planet
+  candidates without a KOI number go; `koi_number` (lowest KOI number matched, per host star) orders the rows and is
+  no input (`time_of="label"`); a test star's other TCEs leave training. 4,527 rows on 3,599 stars (planet
+  candidate 3,591, false positive 936), 82 features; windows of 754 rows, KOI 4,022-6,250, 2,761-4,021 and
+  2,039-2,760, training on 83.3%, 66.7% and 50.0%, with 234, 221 and 98 false positives; `L-ORDER.windows`, time
+  basis dropped, the DR25 bootstrap file no longer read. Task probe: random forest 0.157 log loss, LightGBM 0.221,
+  linear 0.286, best single feature 0.346, dummy 0.572; depth-3 tree ROC AUC 0.918 against 0.974. `dataset check`
+  0 errors, 0 warnings (the three windows the decided option names, against SPLIT-33's nine, accepted with that reason). New open issue 12: the
+  star's row count gains 0.008-0.011 log loss under the windows.
+- london_passenger_mode_choice (Andrej, issue 5 E; verdict ship): the four party columns stay; `use_case` names an
+  activity-based simulation whose joint-travel step fixes the party before mode choice, `fit_reason` and the party
+  note say the party is our addition, not the source's, with 40% of its gain on solo trips (99.4% of parties on one
+  mode); the fuel-cost scenario sentence moved from `fit_reason` to the level-of-service note. Text only: 81,086
+  rows, 27 features, nine two-month windows; `dataset check` 0 errors, 0 warnings; README regenerated.
+- ofsted_school_inspection_outcomes (Andrej, issues 9-11): the label stays as Ofsted recorded it and the fit is now
+  `approximate`, `fit_reason` naming three gaps (for good and outstanding schools the label depends on Ofsted's choice
+  of kind, the kind alone 0.769; a quarter of the test rows outside Ofsted's stage-1 ranking; no performance data),
+  `use_case` reworded, the kind-alone and out-of-ranking numbers in the notes (9); `Selection Bias` removed from the
+  record, markers `Outdated` only (10); `total_pupils` and `idaci_quintile` of the 20,729 rows of the 2019/20+ files
+  lagged to the school's value in the newest earlier file read, missing where none (74.1% / 71.3% of test-era rows
+  keep a value), the "Anomaly" note rewritten (11). 39,800 rows, 26 features, 6,790 Yes (17.1%), nine term windows
+  unchanged; LightGBM (300 trees) on the nine windows ROC AUC 0.6887 (0.6904 before), log loss 0.4039; task probe
+  linear 0.741, LightGBM 0.711; leak probe no exact copies, best single feature 0.678. `dataset check`: 0 errors,
+  0 warnings (2 exact duplicate rows, was 1). README regenerated.
+- pump_it_up_tanzania_water_points (Andrej, issues 8 B, 9 B, 10 B, 11 A, 12 B, 13 B): the register match key must not
+  occur among the labelled points (105 added points out: 8,673 added, 68,012 points); `amount_tsh` dropped (its blank
+  records the visit's no-water finding; 28 features plus the name); `wpt_name` upper-cased with the person part of
+  "Kwa <name>" behind a stable id (24,921 names, 36.6%); the folds are three fixed groupings of the four campaigns
+  (`_make_splits`, every campaign tested alone at least once, 7 distinct training sides), leaf `L-FORCED.groups` with
+  an inconclusive time basis; the 879 points under construction in the register stay with a note. Regularised
+  LightGBM 0.837 against 0.889 for the class priors (8 of 9 folds better); task probe random forest 0.780 against 0.883;
+  `dataset check` 0 errors, 1 warning (licence, as before).
+- slf_avalanche_danger_level (Andrej, issue 7 B; reopens issues 3, 4 and 6): returned to the working copy. The
+  definition moves back from `datasets/_maintenance/_out_of_scope/_time_series_forecasting/slf_avalanche_danger_level/`
+  (record `Yes`, `v2_path` set, marker `Time-series (Forecasting)` removed). New feature `previous_level`, the
+  station's level in the bulletin of the day before, ordered like the target, missing on 21,146 rows (7.2%) without
+  the station's row the day before (issue 3 A). Metric `log_loss` as a fallback, with macro-F1 named as the source's
+  tuning criterion (issue 4 B). Issue 2's protocol line (the date's station make-up is out of the protocol) replaces
+  the leak note in the `elevation_th` bullet and goes into `splits_comment`; persistence bullet, `task_summary` and
+  metric text rewritten. 292,837 rows, 69 features, 9 windows; dataset check 0 errors, 1 warning (horizon, as before).
+  Naive-forecast test (LightGBM, 4 configurations per window, picked by log loss): log loss 0.464 against calibrated
+  persistence 0.545 on the rows with a previous level (-0.081 ± 0.007, 9 of 9 windows), 0.520 against 0.594 on all
+  test rows; the gain sits on the change days (1.779 against 2.228), stable days tie (0.180 against 0.182). Task
+  probe: dummy 1.202, `previous_level` alone 0.605, linear 0.537.
+
 ## 2026-12-12, the curator's sixth marks on the gap datasets (no container built)
 
 The decided issues are resolved in each record's `## Review`; nothing is open on the gap datasets.
