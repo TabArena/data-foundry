@@ -1,5 +1,17 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-12, review marks on the credit datasets of PR #180 (no container built)
+
+- `bondora_p2p_loan_default`: `Gender` leaves the inputs (Andrej, review issue 1 B: sex is no input of an EU lender's
+  credit decision; the other credit datasets go to issue #201). The code tables and notes drop it; `dataset check`
+  0 errors, the task probe's ROC AUC falls by 0.005-0.008 (LightGBM 0.667 to 0.662). Bondora's own assessment stays
+  out (issue 2, as implemented) and the horizon is signed off (H). Two new review issues ask about the
+  kept-on-purpose `AppliedAmount` note and the LEAK-9 protocol note.
+- `cobranded_credit_card_default`: the declared split and metric are signed off; a new review issue asks about the
+  kept-on-purpose `dues_collected_after_default` note.
+- `prosper_loan_data`: no change to the definition; the review answers the curator's question on the gap with
+  measured designs (at each test month's start 68-90% of the shipped training loans had no 12-cycle label yet).
+
 ## 2026-12-06, predict_students_dropout_and_academic_success: the year column states its unit (container rebuilt)
 
 - `Temporal(..., time_unit="years")`: one step of `enrolment_year` is a year, so the horizon and the gap have a

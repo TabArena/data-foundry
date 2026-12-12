@@ -102,6 +102,61 @@ Found as better data for `lending_club_loan_data_not_fully_paid`, `thomas_credit
 [^h14]: **SPLIT-14** (Must): at least 3 windows, each training on at least half of the data; a window under half is the curator's exception, down to 30%.
 [^h15]: **SPLIT-15** (Must for the newest window, Should for the others): walking back from the newest period needs a reason; here no earlier month keeps half the data. **SPLIT-20** (Should): cut the history at a break in the rules (the end of the rate auctions in December 2010).
 
+**Andrej (2026-12-12, discuss):** Can no gap be justified here? Would all labels be available at the prediction point without a gap?
+
+**Answer (AI, 2026-12-12):** No: at each test month's start 68-90% of the shipped training loans had no 12-cycle label yet, and the only design that keeps the gap and three or more windows is the history from July 2009 with five test months under the half floor, so take that (c)?
+
+* **Problem:**
+  - A loan's 12-cycle label is known only when its 12th monthly cycle has passed, 12 months after origination, which follows the listing by a median of 7 days (95% within 33 days, up to 329); a default can show earlier, but a loan that did not default is known only then, so every loan originated in the 12 months before a test month trains with a label a refit at that month's start would not have had[^hg1].
+  - Keeping only the labels visible at the window's start (matured loans plus loans already charged off) is no way out: it keeps the early defaulters and drops their unmatured peers, so the training default rate rises to 11-20% against 7-8%, a selection by the outcome[^hg2]; the leak-free filter is the same date for every loan, origination plus 12 months.
+  - The equal-size run (+0.007, CI -0.008 to +0.021) shows only that LightGBM finds no shortcut in the newest labels; it does not make the shipped score a deployed model's, which trains on 3.1-10 times as many loans as had a known outcome and scores +0.027 above them, and the rule no longer accepts a null gain as the reason for no gap[^hg1].
+* **Experiments:**
+  - The shipped windows, counted against the outcome-independent known date (origination plus 12 months):
+
+    | Test month | Training loans | Label not yet known | Share not known | Defaults in training | Of them not yet known | Of those already charged off |
+    |---|---|---|---|---|---|---|
+    | Apr 2012 | 15,710 | 14,135 | 90.0% | 1,208 | 1,098 | 251 |
+    | Jun 2012 | 18,832 | 15,741 | 83.6% | 1,446 | 1,213 | 262 |
+    | Aug 2012 | 22,517 | 17,630 | 78.3% | 1,726 | 1,353 | 291 |
+    | Oct 2012 | 26,275 | 19,255 | 73.3% | 1,974 | 1,424 | 341 |
+    | Dec 2012 | 29,668 | 20,092 | 67.7% | 2,171 | 1,437 | 379 |
+
+  - The options: training share = training loans over all loans of the frame, as `dataset check` counts it (after the repeat-borrower filter); untuned LightGBM, 300 trees, 5 seeds, mean ROC AUC (higher is better) over the nine months April-December 2012 and over the five months August-December 2012; test months hold 1,017-1,920 loans:
+
+    | Design | Training share per month, Apr-Dec 2012 | Months at 30% or more | Months at 50% or more | ROC AUC, 9 months | ROC AUC, Aug-Dec |
+    |---|---|---|---|---|---|
+    | a, no gap, 2011-2012 (implemented) | 50.7-95.7% | 9 | 9 | 0.722 | 0.725 |
+    | b, known by origination + 12 months, 2011-2012 | 5.1-30.9% | 1 (Dec) | 0 | 0.692 | 0.696 |
+    | c, as b, history from July 2009, auction-era rates blanked | 23.5-44.4% | 5 (Aug-Dec) | 0 | 0.705 | 0.702 |
+    | c without the filter (2009 history, no gap; a check, not an option) | 60.1-96.3% | 9 | 9 | 0.723 | 0.721 |
+    | d, labels as visible at the window's start | 5.9-32.1% | 1 (Dec) | 0 | 0.686 | 0.688 |
+    | e, 6-cycle target, known by origination + 6 months | 22.4-59.6% | 7 (Jun-Dec) | 2 (Nov, Dec) | 0.709 | 0.698 |
+
+  - c's months at 30% or more are August 32.1%, September 34.9%, October 37.7%, November 41.0% and December 44.4% (July 29.9%); the 2009-2010 loans add 7,708 rows and train at a default rate of 6.1-6.9% against 5.4-7.7% in the test months; the check row shows that the longer history with blanked rates costs nothing without the gap, so c's cost against a is the gap.
+  - e defaults at 1.2%: its test months hold 3-33 defaults (Nov 2012: 4), too few for a ranking score, and it changes the target.
+* **Background:** the windows end in December 2012 because January 2013 listings reach 12 months of follow-up at the snapshot for 98.2% and February for 94.8%, and repeated listings start on 2013-01-20; a later end would add at most one month.
+* **Consistency:** bondora_p2p_loan_default, the other 12-month P2P default task, has a 12-month gap with every window above half; lending_club dropped its gap for the floor and lt_vehicle_loan_default_prediction kept gap 0 under the fixed-horizon clause, both decided before the rule's rewrite, which keeps the gap and takes the floor exception instead[^hg3].
+* **Unknown:** whether Prosper's rating, score and loss estimate of 2009-2010 came from the same models as in 2011-2012 (Prosper recalibrated its estimates within 2012 already); the rule's rewrite is still a draft.
+* **Options:**
+
+  | | Option | What it does | Pro | Con |
+  |---|---|---|---|---|
+  | a | No gap, nine months (implemented) | each month April-December 2012 trains on every earlier 2011-2012 loan | 9 windows above half; 0.722 | 68-90% of each training side unknown at the month's start; departs from the gap rule |
+  | b | Known-date filter, 2011-2012 history | a loan trains only once origination plus 12 months precedes the month | the deployed model's labels; no regime break | only December 2012 reaches 30%; no 3 windows, so not shippable as a temporal task |
+  | c | Known-date filter, history from July 2009 | history from 2009-07-01; `BorrowerRate`, `BorrowerAPR`, `EstimatedEffectiveYield`, `EstimatedReturn` and `MonthlyLoanPayment` missing before 2011; test months August-December 2012 | the deployed model's labels; the only design with 3 or more windows at 30%; bondora's design | five windows at 32.1-44.4%, all a floor exception; 5 of 9 splits; crosses the rate-regime break; 0.702 against 0.725 on the same months |
+  | d | Labels as visible at the month's start | matured loans plus loans already charged off | uses every label the platform shows | selects early defaulters (training default rate 11-20%); one window at 30% |
+  | e | Six-cycle target | default within 6 cycles, known 6 months after origination | 7 windows at 30%, 2 at half | a new target with 1.2% defaults and 3-33 per test month; holds even fewer lifetime defaults |
+
+  Effort: c is a `label_known_on` date (origination plus 12 months, kept as a split column), the history start, the blanked fields and five cutoffs; no framework code.
+
+* **Recommendation:** c: it is the one design that trains as deployed and still gives three or more windows, at the cost of the floor exception, the 2009-2010 history across the auction break (its rates blanked, measured harmless without the gap) and 0.02 ROC AUC; a would need an exception to the gap rule, which the rewritten rule no longer offers for a null gain. **Decision:** c, or keep a, b, d or e?
+
+**Notes for the AI:** on c: `HISTORY_START = "2009-07-01"`; in `_clean` keep `LoanOriginationDate` as a datetime split column `LabelKnownDate` = origination + 12 months (`pd.DateOffset(months=12)`), set `BorrowerRate`, `BorrowerAPR`, `EstimatedEffectiveYield`, `EstimatedReturn` and the recomputed `MonthlyLoanPayment` missing for listings before 2011-01-01 (after the payment is computed); `temporal = Temporal(on="ListingCreationDate", splits=TemporalSplits(window=1, unit="months", cutoffs=("2012-12-01", "2012-11-01", "2012-10-01", "2012-09-01", "2012-08-01")), label_known_on="LabelKnownDate", exclude_test_entities_on="MemberKey")`; accept `splits_train_under_half` (32.1-44.4%) and `splits_dimensions_off_protocol` (5 of 9) only after the curator's CC line; rewrite the history bullet, the Prosper-assessment note (2009-2010 rows), `splits_comment` (gap, exception, SPLIT-20 break and the blanked fields), `task_summary.row`/`split`/`changes`/`fit_reason` (the fit reason's unknown-label sentence goes), the counts (38,704 loans, the default rate), and re-run `dataset check`, `dataset windows` and the leak and task probes.
+
+[^hg1]: **SPLIT-10** (Must, as rewritten by Andrej, 2026-12-04, in draft): train as deployed; a refit at a window's start learns only from rows whose target is known by then; the gap is the target's delay, also when the release ships final labels and whatever a measurement shows; no gap only where the delay is shorter than the time column's step; where the gap breaks the floor, later or fewer windows first, then the curator's floor exception.
+[^hg2]: **SPLIT-9** (Must): a training row that is in train because its outcome came early must not be there (hotel_booking_demand).
+[^hg3]: **SPLIT-14** (Must): at least 3 windows, each training on at least half the rows; under half is the curator's exception, down to 30%. **SPLIT-15** (Must for the newest window): the newest month stays a test window; fewer than the 9 target splits is accepted with the reason. **SPLIT-20** (Should): cut the history at a break in the rules; c crosses the end of the rate auctions (December 2010).
+
 **Issues for Andrej:**
 
 1. **Keep the listing's creation as the prediction point and time key for the 4.2% of loans whose credit was re-pulled before funding?**

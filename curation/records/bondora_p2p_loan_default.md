@@ -3,6 +3,7 @@ unique_name: bondora_p2p_loan_default
 name: Bondora peer-to-peer loan dataset
 checked_by:
 - AI (UNVERIFIED)
+- Andrej
 suggestion: TBD -> Yes
 priority: 4
 tags:
@@ -54,11 +55,17 @@ Found as better data for `thomas_credit_scoring`, `myhom_loan_default`, `microfi
 
 **Assessment (AI, 2026-11-30):** review panel (full): ship after changes; disputed: the Tensions row on rating factors with USE-6 and CLEAN-10 (`Gender` in an EU lender's credit decision, issue 1), USE-3 against LEAK-10 (`AppliedAmount`'s contract fee: repair or note, settled by the mediator's check as a note), USE-1 (the input gap in `fit_reason`, conceded and fixed); for the curator: issues 1-2 and H. Priority 4: gap 0, use case +, source +, shape +, risk 0 (gap: finance, binary classification and the temporal regime are not thin among the 144 accepted definitions; use case: Bondora's own default probability "within one year horizon" names the platform's decision and the target, fit direct; source: Bondora's field documentation and its archived field table, through a third-party copy of its own export; shape: 300,246 loans, 23 mixed inputs, nine monthly windows; risk: no leak left among the inputs, the fee in `AppliedAmount` is small (ROC AUC 0.505-0.541) and noted, and the open issues raise no leak or unclear target).
 
+CC (2026-12-12, Andrej): `Gender` dropped (review issue 1, B): sex is not an input of an EU lender's credit decision (Consumer Credit Directive 2, Directive (EU) 2023/2225, Article 6, from 20 November 2026, today's law of the countries the loans come from); its code 2 "Undefined" was also a second Spain flag (93-95% of the Spanish loans of the test years). Cost: random forest 0.670 to 0.662, LightGBM 0.667 to 0.662 mean ROC AUC in the task probe. The other credit datasets that keep sex go to the cross-dataset issue on sex in credit (https://github.com/TabArena/data-foundry/issues/201).
+
+CC (2026-12-12, Andrej): Bondora's rating, default probability, expected loss, loss given default, expected return, model version, interest, monthly payment and verification type stay out (review issue 2, A, as implemented): in the test years (2021-2023) investors chose 3-8% of the funding (manual, Portfolio Manager and API bids), against 100% in 2014-2017; Go & Grow funded the rest, so the decision is the platform's scorecard before its rating, unlike prosper_loan_data's investor at listing.
+
+CC (2026-12-12, Andrej): the declared horizon (one month, a 12-month gap, nine windows every second month from December 2021 to April 2023; Review H, as implemented) is checked: the gap is the source's own 12-month default horizon, and every window trains on at least half the loans (51.7-75.4%).
+
 ## Review
 
-**Outcome:** added. 300,246 Bondora consumer loans issued February 2009 to April 2023 (Bondora's LoanData.csv, the 2024 export as copied to Kaggle in 2025), with 23 application-time inputs and the issue date. The target is default, the state in which Bondora starts collection, within 12 months of issue (20.6%; 9.8-15.3% in the test months). The split is nine one-month test windows, every second month from December 2021 to April 2023, with a 12-month gap; the metric is `roc_auc`, the binary fallback. The AI recommends shipping, with the panel's changes applied. Validity: the label agrees with Go & Grow's own 12-month default flag on 99.53% of 91,271 loans joined loan by loan (2009-2019) and within 0.17 percentage points a month in the test months; no leak among the 23 inputs (leak probe: best single input 0.595, all inputs 0.641); Bondora's rating, default probability and rate are left out for the platform's scorecard before its rating, since investors chose only 3-8% of the funding in 2021-2023; the gap removes a strong own-borrower link and unmatured labels worth +0.04 to +0.09 ROC AUC at equal training size. Value: random forest 0.670, LightGBM 0.667, linear 0.655, each above the dummy in every window; in the three windows compared, LightGBM on our inputs scores 0.02-0.03 below Bondora's own default probability (issue 2); 531-1,013 defaults per window. Quality: codes decoded from Bondora's archived field table, the kroon incomes and liabilities of 2009-2010 converted to euro, two changed category scales merged, the fee-inclusive `AppliedAmount` kept with a note. Weighed: the training sides default at 22-29% against 10-15% in the test windows (Bondora's book moved from Estonia and Spain to Finland), and the file holds the loans after each test window, which a model must not read (a protocol note). Left for Andrej: `Gender` in an EU lender's credit decision (issue 1), Bondora's own assessment against prosper_loan_data (issue 2) and the windows (H). Licence: Bondora states none; the Kaggle copy's CC0 is its uploader's; the first publication is offline (`meta_license_unknown`, a note, not a decision). Not built.
+**Outcome:** added. 300,246 Bondora consumer loans issued February 2009 to April 2023 (Bondora's LoanData.csv, the 2024 export as copied to Kaggle in 2025), with 22 application-time inputs and the issue date. The target is default, the state in which Bondora starts collection, within 12 months of issue (20.6%; 9.8-15.3% in the test months). The split is nine one-month test windows, every second month from December 2021 to April 2023, with a 12-month gap; the metric is `roc_auc`, the binary fallback. The AI recommends shipping, with the panel's changes applied. Validity: the label agrees with Go & Grow's own 12-month default flag on 99.53% of 91,271 loans joined loan by loan (2009-2019) and within 0.17 percentage points a month in the test months; no leak among the 22 inputs (leak probe: best single input 0.597, all inputs 0.636); Bondora's rating, default probability and rate are left out for the platform's scorecard before its rating, since investors chose only 3-8% of the funding in 2021-2023; the gap removes a strong own-borrower link and unmatured labels worth +0.04 to +0.09 ROC AUC at equal training size. Value: random forest 0.662, LightGBM 0.662, linear 0.649, each above the dummy in every window; in the three windows compared, LightGBM on our inputs scores 0.02-0.03 below Bondora's own default probability (issue 2); 531-1,013 defaults per window. Quality: codes decoded from Bondora's archived field table, the kroon incomes and liabilities of 2009-2010 converted to euro, two changed category scales merged, the fee-inclusive `AppliedAmount` kept with a note. Weighed: the training sides default at 22-29% against 10-15% in the test windows (Bondora's book moved from Estonia and Spain to Finland), and the file holds the loans after each test window, which a model must not read (a protocol note). Decided by Andrej on 2026-12-12: `Gender` dropped (issue 1, B), Bondora's own assessment kept out (issue 2, A) and the windows signed off (H, A). Left for Andrej: the fee in `AppliedAmount` (issue 4) and the protocol note for the loans after each test window (issue 5). Licence: Bondora states none; the Kaggle copy's CC0 is its uploader's; the first publication is offline (`meta_license_unknown`, a note, not a decision). Not built.
 
-**Main points:** Drop `Gender`, now kept decoded with Bondora's "Undefined" as missing, since EU credit law (Directive (EU) 2023/2225, Article 6, in force from 20 November 2026; reading still to verify) bars sex from the credit decision (issue 1)? Sign off leaving Bondora's rating, default probability, interest rate and expected loss out, while prosper_loan_data keeps Prosper's (issue 2)? Sign off the horizon: one-month windows every second month, December 2021 to April 2023, with a 12-month gap (issue H). Metric box: `roc_auc` as the binary fallback; the domain practitioner backs it (log loss would mostly score the drift of the default rate between training and test).
+**Main points:** Keep `AppliedAmount`, which from 2015-2016 on includes Bondora's contract fee and in 2021-2023 carries three Finnish amounts given only with ratings B to D, as published with a note (issue 4)? Keep the protocol note for the loans after each test window, where a borrower's next loan tells that the earlier loan was repaid (issue 5)? Decided on 2026-12-12: `Gender` dropped (issue 1), Bondora's own assessment kept out (issue 2), the horizon signed off (H).
 
 **Record judgment:** valid, a lending task on the platform's own export, with Bondora's field documentation and its archived field table. `year` (2024, the export we pin), `original_source` (`Company`, the schema's `Other`), `problem_type` and `domain` agree with the definition. Filled where the record was empty: `required_split` `Temporal (NON-IID)` and the tag `Non-IID (Temporal)`, the definition's regime. The collection tags hold: `Entities: Recur` (repeat borrowers, linked on a rebuilt key; no borrower id ships), `Target: Varying Delay` (the source's default date; our target fixes the 12 months). Better data stays as the screening found it: Go & Grow's live file has 843,755 loans but 30 columns, without the borrower fields.
 
@@ -107,6 +114,8 @@ Found as better data for `thomas_credit_scoring`, `myhom_loan_default`, `microfi
 [^h14]: **SPLIT-14** (Must): at least 3 windows, each training on at least half of the data; a window under half is the curator's exception, down to 30%.
 [^h15]: **SPLIT-15** (Must for the newest window, Should for the others): the newest complete period is a test window, and walking back needs a reason; nine windows are the count aimed at for a table of this size.
 
+**Resolved (2026-12-12, Andrej):** A, as implemented: nine one-month windows every second month from December 2021 to April 2023, each training on the loans issued 12 months or more before it (51.7-75.4% of the loans); the record's CC line says the declared horizon is checked, and `task_summary.split` and `splits_comment` keep the reason.
+
 **Issues for Andrej:**
 
 1. **Drop `Gender` from an EU lender's credit decision?**
@@ -131,8 +140,8 @@ Found as better data for `thomas_credit_scoring`, `myhom_loan_default`, `microfi
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Keep, decoded, Undefined missing (implemented) | `Gender` stays an input (Male, Woman, missing) | matches home_credit_default_risk and credit_card_clients_default; no rule amended | an EU lender may not use sex today; departs from the jurisdiction test without a fact |
-     | B | Drop here, with a cross item on sex in credit | `Gender` leaves the inputs; a GitHub issue asks the same question for home_credit_default_risk, home_credit_default_stability_1m, credit_card_clients_default and credit_g | today's law of the data's country, read for an EU lender; costs 0.003-0.004 ROC AUC (three windows); removes a second Spain flag | amends the rating-factor rule for credit; the legal reading is still to verify |
+     | A | Keep, decoded, Undefined missing (implemented until 2026-12-12) | `Gender` stays an input (Male, Woman, missing) | matches home_credit_default_risk and credit_card_clients_default; no rule amended | an EU lender may not use sex today; departs from the jurisdiction test without a fact |
+     | B | Drop here, with a cross item on sex in credit (implemented) | `Gender` leaves the inputs; a GitHub issue asks the same question for home_credit_default_risk, home_credit_default_stability_1m, credit_card_clients_default and credit_g | today's law of the data's country, read for an EU lender; costs 0.003-0.004 ROC AUC (three windows); removes a second Spain flag | amends the rating-factor rule for credit; the legal reading is still to verify |
      | C | Keep until a cross item decides | as A now; the GitHub issue settles all five credit datasets together | one decision for the family | the dataset ships with a factor its actor may not use today |
 
    * **Recommendation:** B: it applies the curator's own test to the first EU credit task, the cost is negligible, and in the test years the column is mostly a country marker; the CCD2 reading is to verify before the cross item rules on the other four. **Decision:** A, B or C?
@@ -141,6 +150,20 @@ Found as better data for `thomas_credit_scoring`, `myhom_loan_default`, `microfi
 
    [^g1]: principles.md, Tensions, "A rating factor known at the prediction point against a factor the actor may no longer use" (USE-1, USE-6; amended 2026-11-09, Andrej): sex leaves the rating factors of an insurance pricing task when the law of the country the data come from bars it today, "as if the ban had always applied"; credit: home_credit_default_risk and credit_card_clients_default "keep it, not reviewed yet".
    [^g2]: Principles, "Consistent judgement": a dataset decided the other way from a precedent needs the fact that sets it apart, recorded by the curator. **CLEAN-10** (Should): a code that only means unknown is missing (Gender 2 "Undefined" in Bondora's field table).
+
+   **Andrej (2026-12-12, change):** Option B: Drop here, with a cross item on sex in credit.
+
+   **Resolved (2026-12-12, Andrej):** B: `Gender` leaves the inputs (dropped in `_clean`, out of the decoding, the codes made missing, the categoricals and `task_summary.known`; the notes give the drop and its reason); the other credit datasets that keep sex go to the cross-dataset issue on sex in credit (https://github.com/TabArena/data-foundry/issues/201). Measured on the new definition:
+
+   | Check | Before the drop | After the drop |
+   |---|---|---|
+   | `dataset check` | 0 errors, 1 warning (`meta_license_unknown`) | 0 errors, 1 warning (`meta_license_unknown`), 3 infos; 23 features with the issue date |
+   | Leak probe, all inputs (ROC AUC, 3 splits) | 0.641 | 0.636 |
+   | Leak probe, best single input | 0.595 (`LanguageCode`, `Gender`) | 0.597 (`LanguageCode`) |
+   | Task probe, random forest (mean ROC AUC, 5 of 9 windows) | 0.670 | 0.662 |
+   | Task probe, LightGBM | 0.667 | 0.662 |
+   | Task probe, linear | 0.655 | 0.649 |
+
 
 2. **Sign off leaving Bondora's own rating, default probability, interest rate and expected loss out, while prosper_loan_data keeps Prosper's?**
 
@@ -182,6 +205,87 @@ Found as better data for `thomas_credit_scoring`, `myhom_loan_default`, `microfi
 
    [^a1]: **USE-3** (Must): name the prediction point, when the model is used and what is known then.
    [^a2]: **USE-6** (Must): anything known at the prediction point is a legitimate input, including a number the company itself computed; dropping it changes the task. Principles, "Consistent judgement": a pair of similar datasets decided the other way needs the fact that sets them apart, recorded by the curator.
+
+   **Resolved (2026-12-12, Andrej):** A, as implemented: Bondora's rating, default probability, expected loss, loss given default, expected return, model version, interest, monthly payment and verification type stay out; the record's CC line records the actor and the fact that sets the case apart from prosper_loan_data (investors chose 3-8% of the funding in 2021-2023, against 100% in 2014-2017).
+
+4. **Keep `AppliedAmount`, which from 2015-2016 on includes Bondora's contract fee, as published?**
+
+   * **Problem:**
+     - `AppliedAmount` is the amount the borrower applied for up to 2014, while from 2015-2016 on it includes Bondora's contract fee, a tariff by country and period (about 6.0-6.3% in Estonia, Spain and Finland up to 2018, 3.6-3.77% in Finland from 2019, 1% in the Netherlands), and from 2019 on it equals the funded amount, so part of the column is set by the platform's pricing, which the task otherwise leaves out[^f1].
+     - Three Finnish amounts of 2021-2023 (4,150, 518 and 3,632, on bases of 4,000, 500 and 3,500; 36,569 loans) occur only with Bondora ratings B to D, so the amount also carries the platform's rating band, set after the prediction point.
+     - The file holds no base amount: a country rule we infer reads back one base for 92.8-95.8% of the loans of each test window, but for only 74.6-82.2% of the loans of each year 2015-2019, and a wrong band gives a wrong base without an error.
+   * **Effect on the task:** a model reads a little of Bondora's pricing and rating band through the amount, which a scorecard deciding before the rating would see only as the amount applied for; the measured gain on the label is small, and the change of definition in 2015-2016 makes the column the largest drift between training and test in every window (PSI 1.36-2.25).
+   * **Experiments:** ROC AUC (higher is better), column auditor, claim auditor and mediator; the single-column AUC from the leak probe on the shipped frame:
+
+     | What is scored | Against | Rows | ROC AUC |
+     |---|---|---|---|
+     | the fee part alone (amount minus its base) | the label | three test windows | 0.505-0.541 |
+     | `AppliedAmount` alone | the label | three test windows | 0.499-0.540 |
+     | `AppliedAmount` alone | the label | leak probe, 3 splits | 0.544 (0.562 before the `Gender` drop) |
+     | the implied fee rate | the label | Finland from June 2021 | 0.493 |
+     | the implied fee rate | rating C to HR | Finland from June 2021 | 0.556 |
+     | `AppliedAmount` and `LoanDuration` | rating B to D | 2021-2023, 3 folds | 0.692 |
+     | `AppliedAmount` and `LoanDuration` | the label | 2021-2023, 3 folds | 0.580 |
+
+     One base amount read back by the country rule (FI 3.54-3.81%, EE and ES 6.14-6.36%, base a multiple of 50), mediator:
+
+     | Loans | One base | No base | Several bases |
+     |---|---|---|---|
+     | each test window | 92.8-95.8% | 4.2-7.0% | 0-2.3% |
+     | each year 2015-2019, a no-fee reading added | 74.6-82.2% | 17.8-25.4% together | |
+     | the test windows, by country | ES 100%, FI 96.2%, EE 91.5%, NL 23.4% (its 1% fee outside the bands tried) | | |
+
+   * **Consistency:** prosper_loan_data replaced its funded amount by the amount requested, computed from the source's own `PercentFunded` (a whole number before rounding for 98.3% of its loans), a repair from the source; here no source field gives the base, so option B would rest on a tariff we infer[^f2]. lending_club keeps the loan amount as published. The rule for unverifiable fields in a host's own competition data does not apply: Bondora's file is no competition, and the fee's timing is known (set at the contract)[^f3].
+   * **Panel:** the critic asked to strip the fee, as pricing after the prediction point; the advocate kept the column with a note, as the measured signal is small; the mediator settled it as a note, since a repair from an inferred tariff is not a repair from the origin and keeps the B-D link, which sits in the base amounts.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep with the note (implemented) | `AppliedAmount` as published; a `Potential leak, kept on purpose:` note names the fee, the B-D amounts and the measured sizes | the source's field, unchanged; the fee part scores 0.505-0.541 on the label | a little of Bondora's pricing and rating band in an input; one column with two definitions over the history (PSI 1.36-2.25) |
+     | B | Rebuild a base amount | where the country rule gives one base, `AppliedAmount` becomes it; otherwise missing | one definition across the history; the fee leaves the input | a tariff we infer, wrong without an error where the band is wrong; missing for 4.2-7.2% of test loans and 18-25% of the loans of 2015-2019; the B-D link stays in the bases |
+     | C | Drop `AppliedAmount` | the column leaves the inputs | no pricing in the inputs | loses the loan size, the core field of the application and known at it |
+
+   * **Recommendation:** A: the fee is a tariff fixed by country and period, not priced per loan (0.493 on the label within Finland), the rating link sits in the base amounts that B would keep, and no source gives the base, so B would be our own reconstruction; C removes the loan size for a small signal. **Decision:** A, B or C?
+
+   **Notes for the AI:** on A, add the CC line and keep the note. On B, in `_clean` compute the base per loan issued from 2015: the bases that are multiples of 50 with the fee in the country's band (FI 3.54-3.81%, EE and ES 6.14-6.36%, NL 1%; amounts under 1,000 take the fee rounded down, e.g. 106 = 100 + 6), plus the amount itself as a no-fee reading; one base: that base; none or several: missing; rewrite the `AppliedAmount` note and `task_summary.known`, and re-run `dataset check` and the leak and task probes. On C, add `AppliedAmount` to `drop_columns` with its reason, take "the applied amount" out of `task_summary.known`, rewrite the note, and re-run the same.
+
+   [^f1]: **USE-3** (Must): name the prediction point, when the model is used and what is known then; a value that did not exist at that point is a leak. **LEAK-10** (Must): a feature holds only what existed at the prediction point and never gives the target away; fix it in the definition the smallest way, else drop it.
+   [^f2]: **PROV-13** (Must): when a release is damaged, check whether the origin has the clean data, and repair or rebuild from the origin when it has them. Principles, Tensions, "A better version against our own fix": a version the source defines replaces ours; a fix of our own invention does not.
+   [^f3]: **LEAK-38** (Should; narrows LEAK-10): fields whose timing the source leaves undocumented and no test can establish, in data the owner released for its own competition, stay with a `Potential leak, kept on purpose:` note.
+
+5. **Keep the protocol note for the loans after each test window, where a borrower's next loan tells that the earlier loan was repaid?**
+
+   * **Problem:**
+     - The shipped frame holds the loans issued after each inner test window, and a test loan's next loan by the same borrower can be found on a key rebuilt from shipped columns (the previous-loan count one higher, the previous-loan amount higher by this loan's amount, the same country and language, the age 0 to 3 years higher).
+     - A borrower in collection gets no new loan, so a next loan 180-365 days later marks a loan that defaults at 5.8-6.8%, against 20.6% over all loans.
+     - A method that reads the later rows gains ROC AUC +0.03 to +0.06 on the three oldest windows and about 0 on the newest four, growing with the later data a window has.
+   * **Background:** the benchmark guide states the protocol: "A fit and its predictions read only the train rows of the split and each test row's own features: no step may use other test rows, nor rows of the frame outside the split, which for a temporal window inside the history are the rows after it (a unit's later row can give its label away)." (docs/benchmark_integration.md); the definition's notes carry the same line[^p1].
+   * **Effect on the task:** none for a method run through the harness, which serves a fold only its train rows and each test row's own features; a method that reads the whole frame scores the future (the next loan does not exist at the prediction point) and is called out.
+   * **Experiments:** LightGBM, ROC AUC (higher is better), task gamer; honest baseline 0.662 over the nine windows; a random column moved single windows by -0.007 to +0.010:
+
+     | Windows | Later data after the window | Gain from the next loan |
+     |---|---|---|
+     | Apr 2023 | 0 days | +0.000 |
+     | Feb 2023, Dec 2022, Oct 2022 | 61-181 days | about 0 (Oct 2022: -0.004 to +0.006) |
+     | Aug 2022, Jun 2022 | 242-304 days | +0.011 to +0.026 |
+     | Apr 2022, Feb 2022, Dec 2021 | 365-485 days | +0.031 to +0.062 (Apr 2022: +0.039 to +0.062; Dec 2021: +0.031 to +0.060) |
+
+     The key then also matched on gender, which the frame no longer ships (issue 1), so the key is looser now; the gain is a lower bound, as a better rebuild of the borrower would find more.
+   * **Consistency:** follows the protocol lines of the temporal datasets with the same channel, among them african_credit_scoring_challenge (a later loan of the customer), mortgage and rain_in_australia; the rule as amended keeps one frame with a protocol line, not a frame per split[^p2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep the protocol note (implemented) | the frame ships whole; the notes and the benchmark guide say a fold reads only its train rows and each test row's own features | as every temporal dataset with the channel; the harness already serves a fold only those rows; honest scores unchanged | a method run outside the harness on the whole frame can read the later loans |
+     | B | Cut the data per split | a frame per window, ending with its test window (no loan lies after the newest window, April 2023) | closes the channel in the data itself | nine frames instead of one; departs from the rule's one frame with a protocol line; the harness already closes it |
+     | C | Nothing | the note leaves the definition | none found | a reader of the frame is not told the channel exists |
+
+   * **Recommendation:** A: the harness serves each fold only its train rows and each test row's own features, the rule settles such channels by the protocol line, and the honest score does not move. **Decision:** A, B or C?
+
+   **Notes for the AI:** on A, add the CC line and keep the `Protocol (LEAK-9, ...)` note. On B, the per-split frames need framework support (the rule's "no frame per split" is amended first); raise it with the curator before any change. On C, remove the `Protocol (LEAK-9, ...)` note from `curation_comments` (`splits_comment` has no such line).
+
+   [^p1]: **LEAK-9** (Should; amended 2026-11-29, Lennart): the protocol covers every row outside a fold; a temporal test window inside the history ships with the rows after it, and the benchmark's protocol reads only the fold's train side and each test row's own features; a definition where a later row carries the label says so in its notes.
+   [^p2]: **LEAK-9** Cases: "the protocol reads only the fold's train side and each test row's own features, stated in the benchmark guide and in the definition's notes; no frame per split" (rain_in_australia, bias_correction_r_bias_correction_r_2, mortgage); the sweep of 2026-11-30 added african_credit_scoring_challenge (a later loan of the customer, 0.09% default against 3.8% without).
 
 
 **Review panel:** ship after changes (mediator). Claim audit: 20 claims, 13 hold, 1 holds only for 2009-2018 (the funded amount below the applied amount), 4 refuted (`AppliedAmount` as the requested amount, the share of unknown education, one duplicate pair, at least 612 defaults a window), all corrected in the notes; untested: the per-loan label check after 2019 (monthly only), the licence. Column audit: no leak; four coded columns decodable from Bondora's archived field table, kroon amounts before 2011, scales changed within the history, all fixed; `AppliedAmount` kept with a note. Split audit: right, with notes; the "cannot be measured" claim on repeat borrowers replaced by the measured link. Domain practitioner: fit direct with the input gap named, `roc_auc` right; drop `Gender`. Blind review: include with changes; main concern a target and snapshot it could not verify, which the notes state, and the kroon amounts, fixed. Task gamer: no leak in the inputs or the split; one exploit through the loans after each test window (+0.03 to +0.06 on the three oldest windows), now a protocol note. Precedent check: two departures without a stated fact (the assessment drop against prosper_loan_data, `Gender` against the jurisdiction test), the gap consistent. Debate: agreed on the split, the gap, the fixes and the assessment drop with the bid-share fact; disputed: `Gender` (issue 1) and repairing `AppliedAmount`'s fee, settled by the mediator's check as a note.

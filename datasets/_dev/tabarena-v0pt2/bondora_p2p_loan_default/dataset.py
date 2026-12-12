@@ -138,7 +138,6 @@ EE_MINI_LEVELS = {
 
 # Bondora's code tables, from its Public Reports field table (Wayback Machine snapshots of
 # https://www.bondora.com/en/public-reports, 2019-12-22 and 2024-03-02; curation notes).
-GENDER = {0: "Male", 1: "Woman"}  # 2 "Undefined" is made missing
 EDUCATION = {
     1: "Primary or basic education",  # 1 Primary and 2 Basic education, merged: Basic fades out by 2021
     2: "Primary or basic education",
@@ -190,7 +189,7 @@ class BondoraP2pLoanDefault(AbstractCuratedDataset):
             "its issue date (20.6% of the loans; 9.8% to 15.3% in the test months)."
         ),
         known=(
-            "The borrower's age, gender, country, language, education, employment length, home ownership, total "
+            "The borrower's age, country, language, education, employment length, home ownership, total "
             "income and monthly liabilities, local credit-bureau scores, earlier Bondora loans and repayments; the "
             "applied amount and term, and the hour and weekday the application was signed."
         ),
@@ -200,8 +199,8 @@ class BondoraP2pLoanDefault(AbstractCuratedDataset):
         ),
         changes=(
             "We build the 12-month default label from the default date, keep the loans whose first year had passed "
-            "at the export, and leave out Bondora's rating, default probability and interest rate and every field "
-            "recorded after the loan was issued."
+            "at the export, and leave out Bondora's rating, default probability and interest rate, the borrower's sex "
+            "and every field recorded after the loan was issued."
         ),
         fit="direct",
         fit_reason=(
@@ -313,26 +312,25 @@ class BondoraP2pLoanDefault(AbstractCuratedDataset):
           loans and the 2,182 empty early repaid amounts of borrowers with early repayments stay missing. Borrowers
           with early repayments are 7.6% of the loans before 2018 and 2.7% after (`splits_feature_rare_rate_shift`, an
           info): a change of the population or of the recording that the file does not tell apart.
-        - Codes made missing (CLEAN-10, CLEAN-11): `Gender` 2 "Undefined" (16,451 loans; 45 loans of 2010-2012 have no gender, -9 in Bondora's file); `Education` -1 (not
-          collected, 2-3% of the kept loans a year from 2021; 7% and 12% of all of 2023 and 2024) and 0 (8 loans);
-          `HomeOwnershipType` -1 (3 loans); `CreditScoreEeMini` 0 (3 loans, outside its scale);
-          `CreditScoreFiAsiakasTietoRiskGrade` RL0 (1 loan, outside its scale); `MonthlyPaymentDay` 0 (31 loans, no
-          day of a month); an `Age` under 18 (53 loans, 48 of them 0); and `ExistingLiabilities` and `LiabilitiesTotal`
-          of the loans of 2009, 0 on every one of them (not recorded). 52% of the loans of 2010 have 0 there too; they
-          cannot be told from true zeros and stay.
+        - Codes made missing (CLEAN-10, CLEAN-11): `Education` -1 (not collected, 2-3% of the kept loans a year from
+          2021; 7% and 12% of all of 2023 and 2024) and 0 (8 loans); `HomeOwnershipType` -1 (3 loans);
+          `CreditScoreEeMini` 0 (3 loans, outside its scale); `CreditScoreFiAsiakasTietoRiskGrade` RL0 (1 loan, outside
+          its scale); `MonthlyPaymentDay` 0 (31 loans, no day of a month); an `Age` under 18 (53 loans, 48 of them 0);
+          and `ExistingLiabilities` and `LiabilitiesTotal` of the loans of 2009, 0 on every one of them (not recorded).
+          52% of the loans of 2010 have 0 there too; they cannot be told from true zeros and stay.
         - Kroon to euro (CLEAN-21): `IncomeTotal` and `LiabilitiesTotal` of the 1,822 Estonian loans issued before 2011
           are in kroon (median income 10,100-12,200 a month in June-December 2010, 720-865 from January 2011), while
           `AppliedAmount` of the same loans is already in euro (319.56 = 5,000 kroon); both are divided by the fixed
           rate 15.6466. They are all on training sides.
-        - Codes decoded (CLEAN-12) from Bondora's Public Reports field table, read in the Wayback Machine's snapshots
-          of https://www.bondora.com/en/public-reports of 2019-12-22 and 2024-03-02: `Gender` (0 Male, 1 Woman),
-          `Education`, `HomeOwnershipType` (0 Homeless to 10 Other), `LanguageCode` (1 Estonian, 2 English, 3
-          Russian, 4 Finnish, 5 German, 6 Spanish, 9 Slovakian; the undocumented codes 7, 8, 10, 13, 15, 19, 21 and 22
-          stay codes, 19 being the Dutch loans of 2022-2023, most likely Dutch but not documented) and the RL scale of
-          `CreditScoreFiAsiakasTietoRiskGrade` (RL1 "Very low risk" to RL5 "Huge risk"). That grade holds a second,
-          undocumented scale, the digits 1 to 8 from 15 June 2017 on, kept as codes in the same unordered column.
-          `CreditScoreEeMini` is an ordinal scale, worst first, in the words of the field documentation (500 "Active
-          payment problems" to 1000 "No previous payments problems").
+        - Codes decoded (CLEAN-12) from Bondora's Public Reports field table, read in the Wayback Machine's snapshots of
+          https://www.bondora.com/en/public-reports of 2019-12-22 and 2024-03-02: `Education`, `HomeOwnershipType` (0
+          Homeless to 10 Other), `LanguageCode` (1 Estonian, 2 English, 3 Russian, 4 Finnish, 5 German, 6 Spanish, 9
+          Slovakian; the undocumented codes 7, 8, 10, 13, 15, 19, 21 and 22 stay codes, 19 being the Dutch loans of
+          2022-2023, most likely Dutch but not documented) and the RL scale of `CreditScoreFiAsiakasTietoRiskGrade` (RL1
+          "Very low risk" to RL5 "Huge risk"). That grade holds a second, undocumented scale, the digits 1 to 8 from 15
+          June 2017 on, kept as codes in the same unordered column. `CreditScoreEeMini` is an ordinal scale, worst
+          first, in the words of the field documentation (500 "Active payment problems" to 1000 "No previous payments
+          problems").
         - Scales that changed within the history (CLEAN-21): `Education` 1 Primary and 2 Basic are merged into
           "Primary or basic education" (Basic falls from 925 loans in 2015 to 4 in 2021 and none from 2022 as Primary
           rises), and the column stays unordered (vocational and secondary education have no order). In
@@ -343,16 +341,19 @@ class BondoraP2pLoanDefault(AbstractCuratedDataset):
           and 10 Other starts in 2017; no source maps the old levels to the new, so they stay as published. Its code
           0 Homeless reappears on 73 Estonian loans of 2022-2023 (9.6% default, below the period's 12-14%) after 39
           loans in 2009-2010 and none in between; a documented level, kept.
-        - Note: `Gender` 2 "Undefined", now missing, is 16,451 loans, and 16,694 of its 17,001 loans in the whole file
-          are Spanish: most Spanish loans carry it from mid-2016 to mid-2017 and from July 2019 on (52% to 96% of them
-          a quarter, 93-95% in the test years). They default at 52.9% against 21.3% (Male) and 14.7% (Woman), mostly
-          Spain's own rate (`Country` is a feature). Gender stays a feature for now, as in the credit siblings
-          (home_credit_default_risk, credit_card_clients_default); whether sex may enter an EU lender's credit
-          decision is the curator's question.
-        - Note: no borrower id ships (Bondora's `UserName` is not in this copy). A borrower's next loan can be linked
-          on a rebuilt key (its previous-loan count one higher, its previous-loan amount higher by this loan's funded
-          amount, the same country and gender, the age 0 to 3 years higher); the splits comment gives what that link
-          carries.
+        - Dropped on the curator's call (Andrej, 2026-12-12): `Gender`. Sex is not an input of an EU lender's credit
+          decision: the Consumer Credit Directive 2 (Directive (EU) 2023/2225, Article 6, as the review reads it) bars
+          discrimination on the grounds of sex in granting credit from 20 November 2026, today's law of the countries
+          the loans come from. Bondora's code 2 "Undefined" (16,451 kept loans, 16,694 of its 17,001 in the whole file
+          Spanish, 93-95% of the Spanish loans of the test years) made the column also a second Spain flag. Dropping it
+          cost 0.003 to 0.004 ROC AUC in three windows (LightGBM, 3 seeds) and 0.005 to 0.008 in the mean of the task
+          probe's five windows (random forest 0.670 to 0.662, LightGBM 0.667 to 0.662, linear 0.655 to 0.649). The
+          credit datasets that keep sex (home_credit_default_risk, credit_card_clients_default and others) are left to
+          the cross-dataset issue on sex in credit (https://github.com/TabArena/data-foundry/issues/201).
+        - Note: no borrower id ships (Bondora's `UserName` is not in this copy). A borrower's next loan can be linked on
+          a rebuilt key (its previous-loan count one higher, its previous-loan amount higher by this loan's funded
+          amount, the same country and gender, read from Bondora's file, the age 0 to 3 years higher); the splits
+          comment gives what that link carries.
         - Potential leak, kept on purpose: `AppliedAmount` is the requested amount up to 2014; from 2015-2016 on it
           includes Bondora's contract fee, a tariff by country and period (about 6.0-6.3% in Estonia, Spain and
           Finland up to 2018, 3.6-3.77% in Finland from 2019, 1% in the Netherlands). The file holds no base amount,
@@ -453,15 +454,13 @@ class BondoraP2pLoanDefault(AbstractCuratedDataset):
                 *AFTER_PREDICTION_POINT,
                 *BONDORA_ASSESSMENT,
                 *STOPPED_2018,
+                "Gender",  # sex, not an input of an EU lender's credit decision (curator, 2026-12-12; curation notes)
             ],
         )
-        # Codes outside the tables, or "Undefined": Gender 2 and -9, Education -1 (not collected, 2-3% of the loans a
-        # year from 2021) and 0 (8 loans), HomeOwnershipType -1 (3 loans), MonthlyPaymentDay 0 (31 loans).
-        df = set_missing(
-            df,
-            {"Gender": [2, -9], "Education": [-1, 0], "HomeOwnershipType": [-1], "MonthlyPaymentDay": [0]},
-        )
-        df = decode(df, {"Gender": GENDER, "Education": EDUCATION, "HomeOwnershipType": HOME_OWNERSHIP})
+        # Codes outside the tables: Education -1 (not collected, 2-3% of the loans a year from 2021) and 0 (8 loans),
+        # HomeOwnershipType -1 (3 loans), MonthlyPaymentDay 0 (31 loans).
+        df = set_missing(df, {"Education": [-1, 0], "HomeOwnershipType": [-1], "MonthlyPaymentDay": [0]})
+        df = decode(df, {"Education": EDUCATION, "HomeOwnershipType": HOME_OWNERSHIP})
         # The documented languages to words; the undocumented codes stay codes.
         df["LanguageCode"] = df["LanguageCode"].map(lambda code: LANGUAGE.get(code, str(code)))
         # The Finnish grade: RL0 is outside the RL scale (1 loan); RL1-RL5 to words, the later digits stay codes.
@@ -499,7 +498,6 @@ class BondoraP2pLoanDefault(AbstractCuratedDataset):
             categorical=(
                 "NewCreditCustomer",
                 "LanguageCode",
-                "Gender",
                 "Country",
                 "Education",
                 "EmploymentDurationCurrentEmployer",
