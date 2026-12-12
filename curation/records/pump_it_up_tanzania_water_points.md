@@ -83,6 +83,8 @@ CC (2026-12-09, Andrej): the declared split (grouped on `campaign`, the four map
 
 **Assessment (AI, 2026-12-09):** issue 4 c applied. `dataset check` 0 errors, 1 warning (no licence on DrivenData's copy, as before; the two group warnings accepted): 68,117 rows, 29 features plus the name (`lga` is an input now that it is no group; `campaign` is the group key, no input), 9 splits over 5 distinct training sides (2011 Feb-May is tested alone in every repeat), test folds of 7,385 to 39,847 points training on 41.5% to 89.2%. Regularised LightGBM log loss 0.846 (0.766 to 0.949) against 0.889 for the class priors, better on 8 of 9 folds; the fold holding out 2011 Jun-Dec and 2013 (41.5% training) scores 0.949 against 0.922; accuracy 0.641 against 0.540. Task probe: random forest 0.782 against 0.883 for the dummy, better on 5 of 5 splits, linear 0.882, no flags; group probe: ROC AUC 0.863 on random folds against 0.705 across campaigns.
 
+CC (2026-12-12, Andrej): verdict ship ("pump it up can be shipped"); every review issue is resolved, the definition stays as built (three-class water-point status scored by log loss, 68,117 points, 30 features, the four mapping campaigns as groups, 3 folds x 3 repeats). The licence stays an item of the release checklist (issue 6, A).
+
 ## Review
 
 **Outcome:** added. DrivenData's "Pump it Up" competition (2015) on the Tanzanian national water-point mapping of
@@ -105,6 +107,7 @@ one visit) and 13% of labels read from another release (-).
 **Main points:** Nothing open. Settled: this release ships, the register is its `Duplicate` (1), the names stay as
 published (2), the extraction columns stay with the note (3), whole mapping campaigns with `ForcedGroupedFromTemporal`
 (4, c), log loss (5), the licence note (6), and 8,778 of the competition's test points added (7).
+Verdict ship (2026-12-12).
 
 **Record judgment:** valid. A government register with a three-class status and a maintenance use the competition
 names; real data, tied to the source by md5. The fit is approximate: every feature was recorded at the visit that
