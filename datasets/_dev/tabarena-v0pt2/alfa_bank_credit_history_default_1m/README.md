@@ -91,8 +91,7 @@ splits:
 bundle_checks:
   ok: true
   errors: []
-  warnings:
-  - dataset_constant_column
+  warnings: []
   infos:
   - dataset_duplicates_skipped
   - dataset_pure_feature_value_skipped
@@ -110,6 +109,12 @@ bundle_checks:
       of 720,000 applications (about 6 months) is the default''s own delay, which
       the id cannot show: each window trains only on loans whose default had time
       to show (SPLIT-10; review horizon, Andrej, 2026-12-03).'
+    dataset_constant_column: '`pre_loans3060__4` is 0 in every shipped row: its only
+      non-zero application, 2,004,475, lies in ids 1,880,000-2,099,999, which no window
+      trains or tests on (the newest trains below 1,880,000, the oldest tests from
+      2,100,000), so it leaves the container with them. The column is kept as the
+      organiser''s encoding made it, as a column constant once rows in no split leave
+      (Andrej, 2026-12-12, review issue 8).'
 decisions:
 - Training sides without the earlier applications of the test window's clients
 - The newest 150,000 applications dropped (ids from 2,850,000)
@@ -358,9 +363,8 @@ The newest two periods of 75,000 default at 2.61% and 2.97%, below every earlier
 
 ## Bundle checks
 
-0 error(s), 1 warning(s), 3 info (29 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
-- **warning** `dataset_constant_column`: 1 constant column(s) (1 distinct non-null value): ['pre_loans3060__4']. (hint: Drop them unless the constant is meaningful for the task.)
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 1,101,495,273 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 1,101,495,273 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
 - **info** `splits_feature_rare_rate_shift`: 18 feature(s) mostly one value whose other values become much rarer or more common in a test window: `pre_pterm__5` (r0f0 0.03% of the train rows other than 0.0, 0.06% of the test rows); `pre_loans5__2` (r0f0 0.10% of the train rows other than 0.0, 0.22% of the test rows); `pre_loans5__5` (r0f0 0.33% of the train rows other than 0.0, 0.53% of the test rows); `pre_loans5__16` (r0f0 0.05% of the train rows other than 0.0, 0.11% of the test rows); `pre_loans530__12` (r0f0 0.06% of the train rows other than 0.0, 0.09% of the test rows); and 13 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
@@ -369,6 +373,7 @@ Accepted on purpose:
 
 - `splits_train_under_half`: The oldest window (ids 2,100,000-2,349,999) trains on 1,377,816 of the 2,850,000 applications, 48.3%, after the cut of the newest 150,000 (review issue 8, B) moved the windows back; windows of 250,000 and the gap of 720,000 stay as decided with the horizon, so the curator accepts it as the exception for the floor (2026-12-04).
 - `task_label_time_gap`: `time_index` is the application id and dates the application, the prediction point, not the moment the default became known; it is declared `time_of="label"` only so that it orders and splits the rows and is no model input, as a running id that only extrapolates (Andrej, 2026-12-03). The gap of 720,000 applications (about 6 months) is the default's own delay, which the id cannot show: each window trains only on loans whose default had time to show (SPLIT-10; review horizon, Andrej, 2026-12-03).
+- `dataset_constant_column`: `pre_loans3060__4` is 0 in every shipped row: its only non-zero application, 2,004,475, lies in ids 1,880,000-2,099,999, which no window trains or tests on (the newest trains below 1,880,000, the oldest tests from 2,100,000), so it leaves the container with them. The column is kept as the organiser's encoding made it, as a column constant once rows in no split leave (Andrej, 2026-12-12, review issue 8).
 
 ## Data checks
 
