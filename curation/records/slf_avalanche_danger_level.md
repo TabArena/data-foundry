@@ -4,9 +4,8 @@ name: Weather, snowpack and danger ratings data for automated avalanche danger l
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
-suggestion: 'No'
-decision_markers:
-- Time-series (Forecasting)
+suggestion: 'Yes'
+priority: 3
 tags:
 - AI-Filled (Verify)
 - Panel Data
@@ -26,6 +25,7 @@ source_links:
 - https://doi.org/10.16904/envidat.330
 - https://doi.org/10.5194/nhess-22-2031-2022
 - https://renkulab.io/gitlab/deapsnow/predictions_avalanche_danger-level_switzerland
+v2_path: datasets/_dev/tabarena-v0pt2/slf_avalanche_danger_level/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -74,23 +74,28 @@ CC (2026-12-12, Andrej): `No` / `Time-series (Forecasting)` (review issue 6, C: 
 
 **Assessment (AI, 2026-12-12):** retired on the curator's mark: `suggestion` `No`, marker `Time-series (Forecasting)`, `v2_path` cleared (it names only the v0.2 working copy), the definition moved unchanged to `datasets/_maintenance/_out_of_scope/_time_series_forecasting/slf_avalanche_danger_level/`, where no build or collection reads it. The evidence is issue 6's persistence test (LightGBM tuned per window, the nine shipped windows, the 92% of test rows with a previous day).
 
+CC (2026-12-12, Andrej): `Yes`, the task returns (review issue 7, B: "Option B: Return the task: yesterday's level as a feature, log_loss as a fallback naming macro-F1 as the source's."): yesterday's level at the station becomes a feature (issue 3 now A), the metric is `log_loss` as a fallback with macro-F1 named as the source's criterion (issue 4 now B), and the retirement of issue 6 is undone; issue 2's protocol line is written into the definition.
+
+**Assessment (AI, 2026-12-12):** issue 7 B applied: the definition moved back to `datasets/_dev/tabarena-v0pt2/slf_avalanche_danger_level/`, `v2_path` set, `suggestion` `Yes`, priority 3 restored, the marker `Time-series (Forecasting)` removed; `previous_level` added (ordered like the target, missing on the 21,146 rows, 7.2%, without the station's row the day before; equal to the day's level on 82.5% of the others); `Metric.fallback` (`log_loss`) with the source's macro-F1 named; issue 2's protocol line in the `elevation_th` bullet and `splits_comment`. dataset check: 292,837 rows, 69 features, 9 windows, 0 errors, 1 warning (the horizon note on the first window's 176 days, as before). Naive-forecast test (LightGBM, 4 configurations per window picked by log loss on the last training winter, the nine windows): log loss 0.464 against calibrated persistence 0.545 on the 92% of test rows with a previous level (-0.081 ± 0.007, 9 of 9 windows), 0.520 against 0.594 on all test rows (-0.073 ± 0.007, 9 of 9); change days 1.779 against 2.228 (-0.449 ± 0.019, 9 of 9), stable days 0.180 against 0.182 (-0.001 ± 0.004, 5 of 9), so the gain sits on the change days; without the level 0.673 (+0.128 ± 0.022, 0 of 9). Macro-F1 of the log-loss-picked model 0.687 against 0.704; change-day accuracy 0.160 with the level, 0.469 without. Task probe (log loss): dummy 1.202, best single feature (`previous_level`) 0.605, linear 0.537, LightGBM 0.619; leak probe: all features ROC AUC 0.909 (0.862 without `previous_level`, 0.871 for it alone), missing indicators at most 0.523; dtype probe: 0 of 68 columns flagged.
+
 ## Review
 
 **Outcome:** added. Recommended: ship after changes (review panel). SLF's station-day table of the Swiss avalanche bulletin (D_forecast of EnviDat 10.16904/envidat.330,
 Pérez-Guillén et al. 2022): 292,837 station-days at 130 IMIS stations, winters 1997/98-2019/20, the bulletin's dry-snow
 danger level in four ordered classes (5 merged into 4 as the source did), 65 weather and SNOWPACK snowpack features
 taken from the station's row of the day before so that they exist at the 17:00 issue (issue 1 C, 2026-12-09), nine
-one-winter windows 2011/12-2019/20 (signed off 2026-12-09), `f1_macro` (the source's tuning criterion, checked
-2026-12-09). Yesterday's level stays out (issue 3 B) and the licence ships as stated (issue 5 A). Validity: the label
+one-winter windows 2011/12-2019/20 (signed off 2026-12-09); since 2026-12-12 (issue 7 B) yesterday's level at the
+station is a feature and the metric is `log_loss`, with the source's macro-F1 named. The licence ships as stated
+(issue 5 A). Validity: the label
 is the published level, the decision itself; the split holds (every cutoff falls in the empty summer); the date's
 station make-up gains +0.053 macro-F1 only when read from the other test rows of the date, which the protocol forbids
-(issue 2, open). Value: on issue-time inputs a tuned LightGBM scores 0.589 against 0.704 for each station's level of the
-day before, behind in 9 of 9 windows, and with that level it would only tie (issue 6, open). Not trivial: dummy
-0.134, best single feature 0.399, tuned model 0.562.
+(issue 2 B, a protocol line). Value: with yesterday's level a tuned LightGBM scores log loss 0.464 against 0.545 for
+calibrated persistence on the rows with a previous level, ahead in 9 of 9 windows, the gain on the change days
+(issue 7 B). Not trivial: dummy 1.202, `previous_level` alone 0.605, linear 0.537 (task probe, log loss).
 
-**Main points:** Inputs, windows, metric and licence are decided. Replace the row make-up's leak note with the
-protocol line or cut the stations below 2200 m (issue 2); ship though the model loses to yesterday's level, score
-against persistence, or retire (issue 6).
+**Main points:** All issues are decided. Issue 7 B (2026-12-12) returned the task with yesterday's level as a feature
+and `log_loss`: the model beats calibrated persistence in 9 of 9 windows (-0.081 ± 0.007 on the rows with a previous
+level), the whole gain on the change days; the row make-up is a protocol line (issue 2 B). Nothing is open.
 
 **Horizon:**
 
@@ -456,8 +461,8 @@ moving the inputs a day keeps every row.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Add `previous_level` | the station's published level on the day before, an ordered category, missing where that station-day has no row (8%) | beats persistence in 9 of 9 windows on both metrics; the input the forecaster starts from | change-day accuracy falls from 0.596 to 0.33; departs from the source's design |
-     | B | Keep without it, with an exception (implemented) | as built; a case row "a human decision taken from conditions, not a series" | the source's task; the model's value on change days | loses to persistence in 9 of 9 windows; a first exception of its kind |
+     | A | Add `previous_level` (implemented) | the station's published level on the day before, an ordered category, missing where that station-day has no row (8%) | beats persistence in 9 of 9 windows on both metrics; the input the forecaster starts from | change-day accuracy falls from 0.596 to 0.33; departs from the source's design |
+     | B | Keep without it, with an exception (implemented until 2026-12-12) | as built; a case row "a human decision taken from conditions, not a series" | the source's task; the model's value on change days | loses to persistence in 9 of 9 windows; a first exception of its kind |
      | C | Retire | `No`, `Time-series (Forecasting)` | follows crms_phragmites_cover | loses a real decision task whose inputs are its drivers |
 
    * **Recommendation:** A: the forecaster holds the level, and with it the task clearly beats each station's naive
@@ -490,6 +495,13 @@ moving the inputs a day keeps every row.
    that rule as written, and is put as issue 6. The case rows for the exception (naive-forecast test and the
    previous outcome) wait on issue 6.
 
+   **Resolved (2026-12-12, Andrej):** A, reopened and decided through issue 7 (B): `previous_level` is a feature, the
+   station's level in the bulletin of the day before, ordered like the target and missing on the 21,146 rows (7.2%)
+   without the station's row the day before, which means the bulletin's band lay above it then (public at 17:00).
+   With it and `log_loss` the model beats calibrated persistence in 9 of 9 windows (0.464 against 0.545, -0.081 ±
+   0.007); change-day accuracy falls from 0.469 to 0.160, as the source found (RF1*, Sec. 6.4), and the persistence
+   bullet says so. No case row for an exception is needed.
+
 4. **Keep `f1_macro`, the source's tuning criterion, or take `log_loss`?**
 
    * **Problem:**
@@ -518,8 +530,8 @@ moving the inputs a day keeps every row.
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | `f1_macro` (implemented) | hard labels, each level a quarter of the score | the source's tuning and selection criterion; weights the rare 4-High class | partly scores the 4-High threshold; 4-High is not the paper's class; the first v0.2 `f1_macro` |
-     | B | `log_loss` (fallback) | the class probabilities | a proper score of what forecasters read; serves any later threshold | not the source's; ignores the order as A does |
+     | A | `f1_macro` (implemented until 2026-12-12) | hard labels, each level a quarter of the score | the source's tuning and selection criterion; weights the rare 4-High class | partly scores the 4-High threshold; 4-High is not the paper's class; the first v0.2 `f1_macro` |
+     | B | `log_loss` (fallback) (implemented) | the class probabilities | a proper score of what forecasters read; serves any later threshold | not the source's; ignores the order as A does |
 
    * **Recommendation:** A: the source named macro-F1 as the criterion it tuned and selected by, one deliberate choice that suits a one-level bulletin[^p4-met5]; B if you weigh the probabilities the forecaster reads higher. **Decision:** A or B?
 
@@ -537,6 +549,14 @@ moving the inputs a day keeps every row.
 
    **Resolved (2026-12-09, Andrej):** A: `f1_macro`, the source's tuning and selection criterion, stays the declared
    metric; `dataset.py` unchanged.
+
+   **Resolved (2026-12-12, Andrej):** B, reopened and decided through issue 7 (B): `metric = Metric.fallback(...)`
+   (`log_loss`); the reason names macro-F1 as the source's tuning and selection criterion (Sec. 4.1) and says why it is
+   not taken: the source fixes no threshold or cost, the forecaster reads the model's class probabilities, and
+   macro-F1 turns mostly on the 4-High threshold (2.1% of the rows, 15.8% of them rows the source filtered out). The
+   line "the naive-forecast test of issue 3 gives the same verdict under both metrics" held only for the inputs before
+   2026-12-09: on the issue-time inputs with the level the model ties persistence on macro-F1 (0.687 against 0.704
+   for the model picked by log loss) and beats it on log loss in 9 of 9 windows.
 
 5. **Ask SLF or EnviDat for the licence text before a build?**
 
@@ -592,7 +612,7 @@ moving the inputs a day keeps every row.
      |---|---|---|---|---|
      | A | Ship as is (implemented until 2026-12-12) | issue-time inputs, no previous level; the exception of issue 3 written with these numbers as case rows | the source's task on inputs a forecaster holds; models are ranked on the change days that matter | every model loses to a copy of yesterday's level in 9 of 9 windows; an exception to a Must rule |
      | B | Score against persistence | yesterday's level as a scoring column (not a feature); the metric is macro-F1 on the change days, or a skill score over persistence | ranks models where persistence is uninformative; keeps the inputs | departs from the source's metric; the change days are 12-24% of rows, 1,800 to 3,800 a window; needs a scoring column |
-     | C | Retire (implemented) | `No`, marker `Time-series (Forecasting)`, the folder removed | follows crms_phragmites_cover and the naive-forecast rule as written | loses the only avalanche task; the inputs are the hazard's drivers |
+     | C | Retire (implemented until 2026-12-12) | `No`, marker `Time-series (Forecasting)`, the folder removed | follows crms_phragmites_cover and the naive-forecast rule as written | loses the only avalanche task; the inputs are the hazard's drivers |
 
    * **Recommendation:** C: on inputs that exist at the issue, the task does not beat a copy of yesterday's level in
      any window, with or without that level, and crms_phragmites_cover was retired on a smaller gap; B if you want
@@ -617,7 +637,97 @@ moving the inputs a day keeps every row.
    `datasets/_maintenance/_out_of_scope/_time_series_forecasting/slf_avalanche_danger_level/`; the CC line is in the
    comments. Issue 2 (B) stays recorded for a return of the task.
 
-**Review panel:** ship after changes (mediator). Claim audit: 33 claims, 27 hold, 3 in part (reworded), 1 refuted
+   **Resolved (2026-12-12, Andrej):** reopened by issue 7 and decided there (B): the retirement is undone and none of
+   A to C stands as written. The task ships, as in A, but with yesterday's level as a feature and `log_loss` (issues 3
+   A and 4 B), which pass the naive-forecast test: 0.464 against calibrated persistence 0.545 (-0.081 ± 0.007, 9 of 9
+   windows); scoring against persistence (B) is not used. The record is `Yes` without the marker, `v2_path` points to
+   `datasets/_dev/tabarena-v0pt2/slf_avalanche_danger_level/dataset.py` again, and issue 2's protocol line is in the
+   definition.
+
+7. **Add yesterday's level and score `log_loss` (reopen issues 3 and 4 together), so the task returns?**
+
+   * **Problem:**
+     - On the issue-time inputs with yesterday's level, a tuned LightGBM beats the calibrated copy of yesterday's level on log loss in 9 of 9 windows (-0.081 ± 0.007 with the level alone, up to -0.091 with more inputs; about 15% of its loss), while on macro-F1 it only ties (+0.007 ± 0.010), so the retirement holds only while issues 3 B and 4 A hold together[^s7-tp10].
+     - Issue 4 kept `f1_macro` partly on the line "the naive-forecast test of issue 3 gives the same verdict under both metrics", which was measured on the inputs before 2026-12-09 and is false on the issue-time inputs of issue 1 C.
+     - The source fixes no threshold or cost for macro-F1, and the forecaster reads the model's class probabilities, so the metric rules can be read either way here[^s7-met5][^s7-met6][^s7-met8].
+   * **Reopens:** issue 3, settled by Andrej on 2026-12-09 as option B (the level not a feature); issue 4, settled by Andrej on 2026-12-09 as option A (`f1_macro`); and with them issue 6, settled by Andrej on 2026-12-12 as option C (retire).
+   * **Background:**
+     - The naive-forecast test judges the model by the task's declared metric, so the metric has to be settled on its own grounds before the test is read; choosing it so that the task passes would game the test.
+     - For `f1_macro`: the source tuned and selected its models by macro-F1 (Sec. 4.1), and the bulletin publishes one level.
+     - For `log_loss`: macro-F1 fixes no threshold or cost, and by issue 4's own background (2025 paper) the forecaster reads the model's class probabilities and the expected level; the hard level is the forecaster's output, not the model's.
+     - The forecaster holds yesterday's bulletin at the 17:00 issue, and the naive-forecast rule allows the last observation the actor reads[^s7-tp10]. The source tried the level (RF1*) and left it out because the model then "too strongly favours persistency" and missed the changes (Sec. 6.4).
+   * **Effect on the task:** with the level and `log_loss`, the task ranks models mostly on how well they calibrate the step from yesterday's level: accuracy rises slightly above persistence's, but change-day accuracy falls well below the model without the level (table under Experiments). Where the log-loss gain sits (change days or stable days) was not measured on the issue-time inputs.
+   * **Experiments:** LightGBM, 4 configurations per window (31 or 127 leaves, with or without balanced class weights), early stopping on the last training winter, then a refit; the nine shipped windows; the 92% of test rows whose station has a row the day before. Difference = model minus persistence, ± standard error over the windows, windows ahead in brackets. Persistence for log loss is calibrated (the share of each level given yesterday's level, fitted on the training side). Recorded: issue 3, issue 6 and the assessment of 2026-12-09; second round: the devil's advocate.
+
+     | Inputs | Macro-F1 vs persistence 0.704: recorded | second round | Log loss vs calibrated persistence 0.545: recorded | second round |
+     |---|---|---|---|---|
+     | issue-time inputs (shipped before retirement) | -0.115 ± 0.013 (0 of 9) | -0.117 ± 0.014 (0 of 9) | not measured | +0.129 (0 of 9) |
+     | + yesterday's level | +0.003 ± 0.010 (6 of 9) | +0.000 ± 0.009 (5 of 9); +0.007 ± 0.010 (5 of 9) with a tuned decision rule | not measured | -0.081 ± 0.007 (9 of 9) |
+     | + level + trailing summaries (change from D-2 to D-1, run length) | not run | +0.003 ± 0.010 (5 of 9) | not run | -0.083 ± 0.007 (9 of 9) |
+     | + level + weather change since the last bulletin | not run | +0.002 ± 0.011 (5 of 9); all rows +0.010 ± 0.008 (6 of 9) | not run | -0.091 ± 0.006 (9 of 9) |
+     | inputs before 2026-12-09 + level (issue 3) | +0.045 ± 0.011 (9 of 9) | not re-run | -0.162 ± 0.013 (9 of 9) | not re-run |
+
+     Accuracy and change days (devil's advocate, the same rows):
+
+     | Model | Accuracy | Change-day accuracy |
+     |---|---|---|
+     | persistence | 0.822 | 0.000 |
+     | issue-time inputs | 0.693 | 0.47 |
+     | + yesterday's level, picked for log loss | 0.833 (ahead in 8 of 9) | 0.16 to 0.19 |
+
+     The source's RF1* (the level plus the inputs of the coming 24 hours) reached 0.82 accuracy (NHESS 22:2031, Sect. 5.6, Table 3b), in line with persistence here.
+   * **Consistency:** rain_in_australia kept the previous day's rain and passed with the full model ahead in 9 of 9 windows; ashrae_great_energy_predictor_iii was kept at about 8% ahead of its naive forecast, smaller than the 15% here; crms_phragmites_cover was retired at 1.1% ahead (0.9 standard errors), which matches the macro-F1 tie here. covertype gave up a deliberate hard-label accuracy for `log_loss`[^s7-cov]; open_soil_spectral_library kept the criterion its source tuned by.
+   * **Panel:** the devil's advocate recommends staying retired (the source's deliberate criterion, and the level-plus-`log_loss` task does worst on the change days a forecaster needs); in the first round the critic and the domain practitioner took `log_loss` and the advocate `f1_macro`, which the first mediator called a weighing; the second-round mediator recommends returning the task, narrowly, and calls the choice a weighing either curator could make.
+   * **Reflection:** evidence went stale: the cross-issue fact (the naive-forecast verdict under both metrics) was measured before issue 1 C moved the inputs and never measured again, and issue 6 then offered no option that combined 3 A with 4 B; the first mediator's lines that the test fails, and gives the same verdict, under both metrics date from those inputs too. A rule gap sits behind it: the naive-forecast rule says "by the declared metric" but not what to do while the metric is still open (report the test under each candidate metric, and decide the metric on its own grounds first).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Stay retired (implemented until 2026-12-12) | issues 3 B, 4 A, 6 C stand; issue 4's evidence corrected in the record | the source's metric and feature set; no model clearly beats persistence on them | the verdict rests on a metric choice whose stated tie-breaker was wrong; loses the only avalanche task |
+     | B | Return the task: yesterday's level as a feature, `log_loss` as a fallback naming macro-F1 as the source's (implemented) | yesterday's level added as an input; scored by log loss, with macro-F1 named as the source's criterion; the task ships again | the forecaster reads probabilities and the source fixes no threshold or cost; the level is an observation the rule allows; ahead in 9 of 9 windows by about 12 standard errors, a larger margin than ashrae_great_energy_predictor_iii's | departs from the source twice (metric and feature set); the source left the level out for favouring persistence (Sec. 6.4); change-day accuracy only 0.16 to 0.19 |
+     | C | Yesterday's level as a feature, keep `f1_macro` | the level added, the source's metric kept | the source's metric | ties persistence (+0.007 ± 0.010), so the naive-forecast test still fails: the same verdict as A |
+
+     Effort for B: the definition moves back into the working copy, a rebuild, `dataset check`, the probes and the naive-forecast test again on the shipped build.
+
+   * **Recommendation:** B, narrowly: the source fixes no threshold or cost and the model's reader uses probabilities, so the metric rules point to `log_loss`, and with it the level the rule explicitly allows passes clearly and in every window, as rain_in_australia did; before shipping, measure where the log-loss gain sits (change days against stable days) and write issue 2's protocol line back into the definition. A if you weigh the source's deliberate criterion and its rejection of the level higher. **Decision:** A, B or C?
+
+   **Notes for the AI:** B is a task change and goes into its own commit: move the definition from `datasets/_maintenance/_out_of_scope/_time_series_forecasting/slf_avalanche_danger_level/` back to `datasets/_dev/tabarena-v0pt2/slf_avalanche_danger_level/`, set `v2_path`, `suggestion` `Yes`, remove the marker `Time-series (Forecasting)`; add `previous_level` as issue 3's notes describe (an ordered category, missing where the station has no row the day before); `metric = Metric.fallback("log_loss", ...)` with the reason (no threshold or cost from the source, the forecaster reads probabilities) and macro-F1 named as the source's criterion; write issue 2's protocol line back into the notes; rewrite the persistence bullet, `task_summary` and the metric text; run `dataset check`, the leak, task and dtype probes, and the naive-forecast test on the shipped build, with the log-loss difference split by change days and stable days; CC line. A: no definition change; a CC line that issue 4's "same verdict under both metrics" held only for the inputs before 2026-12-09 and that `f1_macro` stays on the source's-criterion ground alone. C: no definition change (the task fails the naive-forecast test as in A); CC line with the tie (+0.007 ± 0.010).
+
+   [^s7-tp10]: **TP-10** (Must): a panel with one series per entity is a tabular task only when (1) a model on the
+     features clearly beats each entity's naive forecast on the shipped windows, measured by the task's declared
+     metric, and (2) no feature is a lag of the target, apart from its last observation when it is known at the
+     prediction point and the actor reads it (amended 2026-10-26, Lennart, rain_in_australia).
+   [^s7-met5]: **MET-5** (Should): a paper's metric is the source's when it is one deliberate choice: the paper names
+     it as the criterion it ranks, tunes or selects models by.
+   [^s7-met6]: **MET-6** (Should): a threshold metric is declared from a paper only when the source fixes the decision
+     (the threshold, the k, or the cost matrix) and the task acts on hard decisions at that point.
+   [^s7-met8]: **MET-8** (Should): for the same goal, prefer the probabilities: when no threshold metric is fixed,
+     score multiclass classification by `log_loss`.
+   [^s7-cov]: covertype: `log_loss` taken over the source's hard-label accuracy (Lennart, 2026-10-21).
+
+   **Andrej (2026-12-12, change):** Option B: Return the task: yesterday's level as a feature, log_loss as a fallback naming macro-F1 as the source's.
+
+   **Resolved (2026-12-12, Andrej):** B. The definition is back in the working copy
+   (`datasets/_dev/tabarena-v0pt2/slf_avalanche_danger_level/`), the record `Yes` with `v2_path` set and without the
+   marker. `previous_level` is a feature (issue 3 A); `metric = Metric.fallback(...)` scores `log_loss`, its reason
+   naming macro-F1 as the source's criterion (issue 4 B); issue 2's protocol line and the rewritten persistence
+   bullet, `task_summary` and metric text are in the definition; issue 6's retirement is undone. dataset check: 292,837
+   rows, 69 features, 9 windows, 0 errors. Naive-forecast test on this build (LightGBM, 4 configurations per window
+   picked by log loss on the last training winter):
+
+   | Rows (nine windows) | Model with `previous_level` | Calibrated persistence | Difference (windows ahead) | Model without the level |
+   |---|---|---|---|---|
+   | all test rows | 0.520 | 0.594 | -0.073 ± 0.007 (9 of 9) | 0.716 |
+   | with a previous level (92%) | 0.464 | 0.545 | -0.081 ± 0.007 (9 of 9) | 0.673 |
+   | change days (11.8-23.9% of those) | 1.779 | 2.228 | -0.449 ± 0.019 (9 of 9) | 1.163 |
+   | stable days | 0.180 | 0.182 | -0.001 ± 0.004 (5 of 9) | 0.565 |
+
+   The gain sits on the change days; on stable days the model ties persistence. Its most likely level is right on
+   16.0% of the change days (46.9% without the level), and its macro-F1 is 0.687 against persistence's 0.704. Task
+   probe (log loss): dummy 1.202, `previous_level` alone 0.605, linear 0.537; leak probe: all features ROC AUC 0.909,
+   0.862 without `previous_level`; dtype probe: 0 of 68 columns flagged.
+
+**Review panel:** return the task with yesterday's level and `log_loss`, narrowly (second-round mediator, 2026-12-12). Second round: issues 1, 2, 5 and the horizon stand, and so does the choice not to score against persistence (issue 6 B: a skill score over persistence ranks models as macro-F1 does, and change-day scoring picks test rows by the label); issues 3 and 4 reopen together and the retirement follows them (issue 7); the devil's advocate would stay retired. First round: ship after changes (mediator). Claim audit: 33 claims, 27 hold, 3 in part (reworded), 1 refuted
 (reworded), 2 untested. Blind review: would include with changes; main concerns the nowcast timing and the row
 filtering. Task gamer: the date's station make-up gains +0.060 (issue 2). Agreed: the label, the split, D_forecast, the
 kept rows, the merge of level 5. Disputed: the prediction point (issue 1), the station cut (issue 2), the previous level
@@ -2022,5 +2132,225 @@ I accept the advocate's limit: an ordinary row-wise model gets only part of the 
 - Point 6: the notes, the weak-layer missing step and the kept rows are as the advocate says.
 - Point 7: the advocate agrees the licence is open. Both briefs ask that it be confirmed with SLF or EnviDat before the
   build.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+I ran no new experiment: the devil's advocate's runs reproduce the recorded numbers (C 0.587 against 0.589; C + level
++0.000 to +0.007 against +0.003), and no fact is in dispute. The open point is a weighing, not a fact.
+
+**Recommendation:** the retirement does not stand on its own. It holds only while issues 3 B (level out) and 4 A
+(`f1_macro`) hold together, and issue 4 cited a fact that is now false. One issue for the curator: reopen 3 and 4 as
+a pair.
+
+**Rulings on the past decisions**
+
+| # | Decision | Ruling | Why |
+|---|---|---|---|
+| 1 | C: issue-time inputs | **stands** | Re-run (0.587 vs 0.589). The source's other timing (perfect prognosis) scores about 0.07 of the coming day's measured weather that no forecaster holds at 17:00 (USE-3 Must, LEAK-10). |
+| 2 | B: all rows, protocol line | **stands** | Not re-run; moot while retired. It applies again if the task returns. |
+| 3 | B: level not a feature | **reopen (with 4)** | TP-10 leg 2 allows the last observation the actor holds (amended on rain_in_australia). The first mediator and the recommendation wanted it added. Alone it changes nothing (macro-F1 ties), with `log_loss` it passes. |
+| 4 | A: `f1_macro` | **reopen (weakened)** | One of its three grounds, "the TP-10 verdict is the same under both metrics", was measured on the old inputs. On issue-time inputs with the level: macro-F1 +0.007 ± 0.010 (5/9), log loss -0.081 to -0.091 ± 0.007 (9/9). MET-5 still holds, but MET-6 cuts against it (below). |
+| 5 | A: licence as stated | **stands** | EV-4; moot. |
+| 6 | C: retire | **reopen (follows 3 + 4)** | It stands on 3 B + 4 A (devil's advocate: no feature set or decision rule clearly beats persistence on macro-F1, best +0.010 ± 0.008 on all rows). Under 3 A + 4 B leg 1 passes clearly. |
+| 6-B | B not taken | **stands** | A skill score ranks the same as macro-F1. Change-day macro-F1 picks test rows by the label. The record gives no reason for this; the reason is the devil's advocate's finding 2. |
+| H | one winter, 9 windows | **stands** | Not argued. |
+
+**The metric on its own grounds (before reading TP-10)**
+
+TP-10 judges leg 1 "by the task's declared metric", so the metric has to be settled on MET grounds first. Choosing it
+so the task passes would game the rule.
+
+* **For `f1_macro`:** MET-5. The source tuned and selected by macro-F1 (Sec. 4.1), and the bulletin publishes one level.
+* **For `log_loss`:** MET-6 lets a threshold metric come from a paper only when the source fixes the decision (a
+  threshold, a k or costs) and the task acts on hard decisions at that point. Macro-F1 fixes no threshold or cost. The
+  actor of the use case is the forecaster, who uses the model as decision support and, by the record's own issue 4
+  Background (2025 paper), "read[s] the model's class probabilities and the expected level". The hard level is the
+  forecaster's output, not the model's. MET-8 then prefers the probabilities. In round 1 the critic and the domain
+  practitioner took `log_loss`, and the first mediator called it a weighing.
+
+Both readings are defensible. That is the bar: a second curator could reasonably decide otherwise, and the choice
+decides the verdict.
+
+**Issue for the curator**
+
+**Title:** Add yesterday's level and score `log_loss` (reopen issues 3 and 4 together), so the task returns?
+
+* **Reopens:** issue 3 (B, Andrej, 2026-12-09), issue 4 (A, Andrej, 2026-12-09) and therefore issue 6 (C, Andrej,
+  2026-12-12).
+* **Experiments (recorded vs second round):** paired rows, 9 windows, LightGBM with 4 configurations
+
+  | Inputs | Macro-F1 vs persistence 0.704 | Log loss vs calibrated persistence 0.545 | Accuracy vs 0.822 |
+  |---|---|---|---|
+  | issue-time inputs (recorded) | -0.115 ± 0.013 (0/9) | not measured; now +0.129 (0/9) | 0.693 |
+  | + level (recorded) | +0.003 ± 0.010 (6/9) | not measured | - |
+  | + level (second round, log-loss pick) | -0.018 (2/9) | **-0.081 ± 0.007 (9/9)**, about 15% of persistence's loss | 0.833 (+0.011, 8/9) |
+  | + level + trailing summaries | +0.003 ± 0.010 (tuned rule) | -0.083 ± 0.007 (9/9) | 0.825-0.833 |
+
+* **Options:**
+
+  | | Option | What it does | Pro | Con |
+  |---|---|---|---|---|
+  | A | Stay retired (implemented) | 3 B, 4 A, 6 C; issue 4's evidence corrected | the source's metric and feature set; no model clearly beats persistence on them | the verdict rests on a metric choice whose stated tie-breaker was wrong; loses the only avalanche task |
+  | B | Return the task: level as a feature, `Metric.fallback("log_loss")` naming macro-F1 as the original | rebuild, dataset check, re-test TP-10 on the shipped build | MET-6/MET-8: the forecaster reads probabilities; TP-10 leg 2 allows the level (rain_in_australia); leg 1 margin 12 SE, 9/9, larger than ashrae's (about 8%) | departs from the source twice (metric, feature set); the source rejected the level for favouring persistence (Sec. 6.4); change-day accuracy only 0.16-0.19 |
+  | C | Level as a feature, keep `f1_macro` | - | the source's metric | ties persistence: fails leg 1, same verdict as A |
+
+* **Recommendation:** B, narrowly. MET-6 as written does not support a threshold metric here: the source fixes no
+  threshold or cost, and the model's reader uses probabilities. With MET-8's metric, the level that leg 2 explicitly
+  allows passes leg 1 clearly and consistently, as rain_in_australia did. A, if you weigh the source's deliberate
+  criterion and its rejection of the level higher. If B: before shipping, measure where the log-loss gain sits (change
+  days vs stable days) and write issue 2's protocol line back into the definition.
+* **Reflection:** evidence went stale. The cross-issue fact (TP-10 under both metrics) was measured before issue 1 C
+  moved the inputs and was never measured again. Issue 6 then offered no option that combined 3 A with 4 B. Rule gap
+  (devil's advocate): TP-10 should say that while the metric is open, leg 1 is reported under each candidate metric
+  and the metric is decided on MET grounds first.
+
+**Text fixes (no decision)**
+
+* Issue 4's evidence line "The naive-forecast test of issue 3 gives the same verdict under both metrics" holds only
+  for the old inputs. Cover this in the new issue's Reopens/Experiments, and do not edit the closed issue.
+* Review text "On the shipped features, leg 1 fails on both metrics" and "The TP-10 verdict is the same under both
+  metrics, so this choice is independent of issue 1" (first panel) are old-input statements. Mark them as such.
+* The retirement CC line "adding that level only ties it" should read "only ties it on macro-F1 (on log loss it beats
+  calibrated persistence, -0.083, 9 of 9)".
+* Issue 6 gives no reason for not taking B. Add the devil's advocate's finding 2: a skill score ranks the same as
+  macro-F1, and change-day scoring selects test rows by the label.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+**Verdict:** the retirement (issue 6 C) stands on the declared metric. A stronger attempt than the first round's
+(more features that TP-10 leg 2 allows, a decision rule tuned for macro-F1, an all-rows naive forecast) still only
+ties persistence. One fact behind the retirement no longer holds. On the issue-time inputs, `log_loss` with
+yesterday's level passes leg 1 clearly (-0.083 ± 0.007, 9 of 9 windows). Issue 4 kept `f1_macro` partly because "the
+TP-10 verdict is the same under both metrics", and that was measured on the old inputs. So the retirement rests on two
+decisions together: issue 3 B (level out) and issue 4 A (`f1_macro`). Nobody weighed them as a pair after the inputs
+moved.
+
+The data is the issue-time build of 2026-12-09; its labels match the source's raw forecast-mode file on 100% of rows in
+every window. Model: LightGBM, 4 configurations per window (31 or 127 leaves, with or without balanced weights),
+early stopping on the last training winter, then a refit. Three picks: the best macro-F1 by argmax; the best macro-F1
+with class multipliers tuned on the validation winter (the "tuned rule"); the best validation log loss.
+
+**The decisive experiment**
+
+The question: can any model on inputs held at the 17:00 issue clearly beat each station's level of the day before?
+Scores are on the paired rows (92%, as recorded) and on all rows. On all rows, the naive forecast falls back to the
+region's level of the day before, then the station's last level. Difference = model minus persistence, ± SE over
+the 9 windows, with the number of windows the model is ahead.
+
+| Inputs | Pick | Macro-F1, paired | vs persistence 0.704 | Macro-F1, all rows (naive 0.668) | Accuracy, paired (naive 0.822) | Log loss, paired (calibrated persistence 0.545) |
+|---|---|---|---|---|---|---|
+| issue-time as shipped (C) | argmax | 0.587 | -0.117 ± 0.014 (0/9) | -0.108 (0/9) | 0.693 | 0.674, +0.129 (0/9) |
+| C + yesterday's level | argmax | 0.704 | +0.000 ± 0.009 (5/9) | -0.005 (4/9) | 0.824 | - |
+| C + level | tuned rule | 0.710 | +0.007 ± 0.010 (5/9) | +0.006 (6/9) | 0.823 | - |
+| C + level | log-loss pick | 0.686 | -0.018 (2/9) | -0.016 (2/9) | 0.833 (8/9) | **0.464, -0.081 ± 0.007 (9/9)** |
+| + trailing summaries (change D-2 to D-1, run length) | tuned rule | 0.707 | +0.003 ± 0.010 (5/9) | +0.004 (5/9) | 0.825 | 0.462, -0.083 ± 0.007 (9/9) |
+| + yesterday's bulletin around the station (region's level, all-station shares) | tuned rule | 0.703 | -0.001 ± 0.011 (4/9) | +0.007 (5/9) | 0.823 | 0.455, -0.090 ± 0.006 (9/9) |
+| + weather change since the last bulletin (65 deltas) | tuned rule | 0.706 | +0.002 ± 0.011 (5/9) | +0.010 ± 0.008 (6/9) | 0.826 | 0.453, -0.091 ± 0.006 (9/9) |
+
+The recorded numbers reproduce: C 0.587 against the recorded 0.589, and C + level +0.000 to +0.007 against the
+recorded +0.003. Change-day accuracy is 0.16 to 0.19 for every model with the level and 0.47 without it.
+
+What it shows:
+
+* **Macro-F1, the declared metric:** no model clearly beats persistence. The best is +0.010 ± 0.008 on all rows (6 of
+  9 windows). The added features carry nothing beyond the level: the region's level of the day before, which needs
+  `sector_id` (a column the definition drops), adds -0.004 to +0.004. A tuned decision rule adds at most +0.007. This
+  matches crms_phragmites_cover (1.1% ahead, 0.9 SE, retired).
+- **Accuracy:** at most +0.013 (9 of 9), which is small. It agrees with the field: the source's RF1* (the level plus the
+  inputs of the coming 24 hours) reached 0.82 accuracy (NHESS 22:2031, Sect. 5.6, Table 3b), the same as persistence's
+  0.822. The source never reports a persistence baseline (TP-11: the field's number is in line with ours).
+* **Log loss:** with the level, the model beats calibrated persistence in 9 of 9 windows. The difference is -0.08 to
+  -0.09, 12-15 SE, about 15% of persistence's loss. That is "clearly" by the precedents (ashrae about 8% and
+  rain_in_australia, both kept). Without the level it is +0.129 (0 of 9).
+
+**Overlooked problems confirmed**
+
+**1. The metric decision (issue 4 A) rests on a fact that the input change (issue 1 C) made false, and it decides the
+retirement.**
+
+* **Evidence:** the record's issue 4 lists among its evidence "TP-10 verdict same under both metrics". That was
+  measured on the old inputs: there the model was behind without the level and ahead with it, on both metrics. On the
+  issue-time inputs the table above shows something different. With the level, macro-F1 ties (+0.000 to +0.010) and
+  log loss passes (-0.081 to -0.091, 9 of 9). Issue 4 was signed on 12-09, the same day the inputs moved. Issue 6
+  offered A (ship), B (score against persistence) and C (retire). No option was "add the level and score log loss",
+  and log loss on the issue-time inputs was never measured.
+* **Effect:** under TP-10 as written ("measured by the task's declared metric"), the verdict depends on which metric is
+  declared. With the level out (issue 3 B), it fails on both metrics.
+* **Options:**
+  * **(a) Keep the retirement (as implemented).** The source chose macro-F1 deliberately (MET-5). With the level, a
+    log-loss task mostly scores how well a model calibrates around yesterday's bulletin: change-day accuracy 0.16 to
+    0.19, the "too strongly favours persistency" result that made the source reject RF1* (Sect. 6.4).
+  * **(b) Reopen issues 3 and 4 together: add the level (TP-10 leg 2 allows it, since the forecaster holds it at
+    17:00) and declare `log_loss` (MET-8 fallback).** The critic and the domain practitioner asked for `log_loss` in
+    round 1. Pro: leg 1 passes clearly, and the only avalanche task stays in the benchmark. Con: the task departs from
+    the source twice (its metric and its feature set), and what it ranks is mostly calibration of the transition from
+    yesterday's level. The round-1 change-day log loss (old inputs: model 1.41 against persistence 2.23) suggests part
+    of the gain sits on change days, but that split was not measured on the issue-time inputs.
+* **Recommendation:** (a). Choosing a metric so that a task passes a scope rule is the kind of choice the rule should
+  not reward. The source's metric fits the published hard level. And the use case the advocate defended (a tool for
+  the change days) is the one the level-plus-log-loss task does worst. The curator should still see that (b) exists
+  and why it was not taken. Today the record reads as if no form of the task passes.
+* **Reflection:** evidence went stale. A cross-issue fact (the TP-10 result under both metrics) was measured once and
+  never measured again after a decision that changed the inputs. A rule gap sits behind this. TP-10 says "by the
+  declared metric", but it does not say what to do when the metric itself is still open. It could say: "when the
+  metric is undecided, report leg 1 under each candidate metric, and decide the metric on its own grounds (MET-5 to
+  MET-8) before reading leg 1."
+
+**2. Option B of issue 6 ("score against persistence") would not have saved the task in either form it was offered.**
+
+* **Evidence:** this is a fact of the metrics, not a run. A skill score over persistence (model macro-F1 minus
+  persistence macro-F1 on the same window) shifts every model by the same constant per window. It ranks models exactly
+  like macro-F1, and every model still sits at or below 0. The other form, macro-F1 on change days only, scores the
+  rows whose label differs from yesterday's. A participant can tell those rows apart only by the target, which no
+  deployed model knows at 17:00. That is a test subset selected on the outcome. Persistence then scores 0 by
+  construction, and the model is asked "which other level", not "will it change".
+* **Recommendation:** none needed. Not taking B was right, though the record gives no reason. If the change days are
+  ever wanted, the honest form is a scoring column that weighs rows by a change known in advance, which does not
+  exist.
+* **Reflection:** a question nobody asked. The option table listed B's cost (a metric the source did not use) but not
+  that it conditions the test on the label.
+
+**Looked at and found sound:**
+
+* Label alignment: the parquet's level equals the raw file's (level 5 merged into 4) on 100% of rows.
+- Label timing: where an 08:00 update exists, the label is the update issued the morning after the 17:00 prediction
+  point (Sect. 3.1.1, Fig. 4). It changes the level in under 3% of cases, and the definition's notes already say so.
+  It does not change the persistence comparison, because yesterday's label is final before 17:00 either way.
+* Persistence scored on 92% of rows: an all-rows naive forecast (fallback to the region's level, then the station's
+  last level) scores 0.668, and the best model ties it on all rows too (+0.010 ± 0.008).
+* The dropped `sector_id`/`warnreg`: the region's level of the day before adds nothing measurable.
+- Only one model family: still true here (LightGBM only, more configurations and decision rules than round 1). TabPFN
+  cannot take 270k training rows unsampled, and no GPU run was made. This remains a question, not a finding. The
+  ceiling the source reports (RF1* at 0.82 accuracy with the inputs of the coming day) makes a clear win unlikely.
+
+**Decisions on trial**
+
+| # | Decision (who, when) | Case against | My test | Recorded / mine | Verdict | Rule |
+|---|---|---|---|---|---|---|
+| 6 | C: retire, `Time-series (Forecasting)` (Andrej, 12-12) | a stronger model with leg-2-allowed inputs and a tuned decision rule beats persistence; or the metric decides | 5 feature sets × 3 picks, 9 windows | +0.003 ± 0.010 / best +0.007 ± 0.010 paired, +0.010 ± 0.008 all rows; log loss -0.083 (9/9) | **stands** on `f1_macro`; rests on issues 3 B + 4 A together (finding 1) | TP-10, SEL-10 |
+| 6-B | B not taken (score against persistence) | a skill score or change-day macro-F1 keeps the task | metric reasoning | - | **stands** (B ranks the same, or conditions on the label) | MET-1, LEAK-10 |
+| 4 | A: `f1_macro` (Andrej, 12-09) | `log_loss` (MET-8), the critic's and practitioner's choice; its cited "TP-10 same under both" is now false | log loss on issue-time inputs | "same" / differs: F1 ties, log loss -0.083 (9/9) | **weakened** (the reason went stale; the MET-5 ground still holds) | MET-5, MET-6, MET-8 |
+| 3 | B: level not a feature (Andrej, 12-09) | the forecaster holds it at 17:00 (USE-10, TP-10 leg 2) | C + level | 0.707 / 0.704-0.710 | **stands** for the verdict: with or without the level, macro-F1 does not pass; moot after retirement. Its exception case rows were never written; correctly so, since nothing ships | TP-10 leg 2, USE-10 |
+| 1 | C: issue-time inputs (Andrej, 12-09) | B, perfect prognosis: the source's operational design, forecast mode ≈ nowcast mode (85-86%); with the level it passed (+0.045, 9/9) | reproduced C (0.587 vs 0.589); B not re-run | 0.630 vs 0.560 recorded | **stands**: B scores the coming day's measured weather (about 0.07 of the score), which no forecaster holds at 17:00 (LEAK-10, USE-3 Must); the source's own nowcast used the previous 24 h | USE-3, LEAK-10 |
+| 2 | B: keep all rows, protocol line (Andrej, 12-12) | 2200 m cut | not re-run | - | **stands**, moot after retirement | LEAK-10 |
+| 5 | A: licence as stated (Andrej, 12-09) | ask SLF first | - | - | **stands** (EV-4), moot | PROV-10 |
+| H | one winter, 9 windows, no gap (Andrej, 12-09) | two-winter source test | - | - | **stands** | SPLIT-12..15 |
+| unargued | `sector_id`/`warnreg` dropped | the region's yesterday level as input | region feature | - / -0.004..+0.004 | **stands** | - |
+| unargued | persistence scored on 92% of rows | unfair against the model | all-rows naive with fallback | - / model ties on all rows | **stands** | TP-10 |
+
+**Issue 4 (weakened)**
+
+* **Case:** the decision cites three grounds: MET-5 (the source's criterion), balanced weights not helping log loss,
+  and "TP-10 the same under both metrics". The third is false on the inputs that were finally shipped.
+* **Options:** A `f1_macro` (implemented; the task stays retired). B `log_loss` together with issue 3 A (the level as
+  a feature): leg 1 passes, -0.083 ± 0.007, 9 of 9; the task returns, ranking calibration around yesterday's level.
+* **Recommendation:** A, with the record corrected. Issue 4's evidence line should say that on the issue-time inputs
+  the TP-10 result differs between the metrics, and that `f1_macro` was kept on the MET-5 ground alone.
+* **Reflection:** evidence missing after an input change. The fact was measured before issue 1 C and never measured
+  again.
 
 </details>
