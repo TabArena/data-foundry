@@ -2,15 +2,14 @@
 
 ## 2026-12-12, the curator's sixth marks on the gap datasets (no container built)
 
-The decided issues are resolved in each record's `## Review`; Kepler issue 9 (three classes or two, now that every
-false positive is a KOI) is open.
+The decided issues are resolved in each record's `## Review`; nothing is open on the gap datasets.
 
 - itpa_hmode_confinement_db5 (Andrej, issue 8 G): JET and ASDEX Upgrade are always in training; the other machines
   are held out one group at a time (ASDEX 431, DIII-D 388, JT-60U 100, PDX 97, JFT-2M 70, PBX-M 59, Alcator C-Mod 45
   rows, and COMPASS, TCV, TdeV and TFTR pooled as one group of 39): 1 x 8 splits, training on 92.8% to 99.4% of the
   rows; least squares 0.385 and LightGBM 0.425 RMSE of ln tau. Four warnings accepted with reasons (few test groups,
   a large group share, rows never tested, splits off the protocol). Verdict ship.
-- kepler_dr24_tce_vetting (Andrej, issues 2 c, 4 d, 5 C, 6, 7, 8 C): labels a rule set or may have set are
+- kepler_dr24_tce_vetting (Andrej, issues 2 c, 4 d, 5 C, 6, 7, 8 C, 9; metric, split, ship): labels a rule set or may have set are
   dropped: the 1,860 non-transiting labels of the MES-ratio, RR Lyrae and bootstrap rules (issue 6), the 2,391
   labelled false positives with an ephemeris twin on another star (period within 0.01%, epoch within 2 h; the
   eclipsing-binary contaminator match; issue 5), and the 5,109 false positives that match no KOI of the archive's
@@ -20,6 +19,7 @@ false positive is a KOI) is open.
   TCE count (issue 2). 4,988 rows on 4,040 stars (planet candidate 3,600, false positive 1,069, non-transiting 319),
   82 features, three classes kept (issue 7), at least 90 rows of each class per test fold; logistic regression log
   loss 0.214, untuned LightGBM 0.313, the best published Robovetter rule 0.463. `dataset check` 0 errors, 0 warnings.
+  Metric (log loss) and split (grouped by star, 3 x 3) signed off, verdict ship.
 - ofsted_school_inspection_outcomes (Andrej; metric, split, ship): signed off as built, verdict ship.
 - pump_it_up_tanzania_water_points (Andrej; ship): verdict ship; the licence stays a release-checklist item.
 - slf_avalanche_danger_level (Andrej, issues 1 C, 2 B, 3-5, 6 C): retired as `Time-series (Forecasting)`. With every
