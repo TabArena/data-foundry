@@ -82,9 +82,16 @@ spondylolisthesis by the size of the slip). Drop the rule's inputs first and tes
   dropped). When the rest still carries a signal, it is kept and reassessed from scratch as a new task (use case,
   signal, split), and ships only if it passes.
 
+Where a rule, or a label route the source names, set only part of the labels, and those rows can be found one by one
+(a rule's region, a row the documented label source does not back as it stood when the labels were set), those rows
+go and every input stays; rows that cannot be told apart from them go too. A row counts as rule-made only on a fact:
+the documented source does not back its label, and a rule the source names would have set it. Where a rule may have
+set every label and no row-by-row check separates them, the branches above apply.
+
 Marker: the one the branch names. Cases: account_debt_south_africa,
 central_international_medical_college_and_hospital_health_risk_prediction (NEWS2), audiology_diagnosis; the rest kept
-and reassessed, then out under USE-2 ([use_case.md](use_case.md)): biomechanical_orthopaedic_prediction.
+and reassessed, then out under USE-2 ([use_case.md](use_case.md)): biomechanical_orthopaedic_prediction; part of the
+labels rule-made, those rows dropped and the inputs kept: kepler_dr24_tce_vetting.
 
 **SEL-6 (Must; narrows SEL-3).** A label counted over one calendar window shared by all rows, instead of a fixed time
 after each row, supports only a look back at which rows drew the outcome. Marker:
@@ -479,6 +486,7 @@ Precedents: how a rule was applied. They never change a rule; an exception is li
 | SEL-5 | account_debt_south_africa | the deterministic rule's inputs dropped; the rest still makes a real task | applied |
 | SEL-5 | central_international_medical_college_and_hospital_health_risk_prediction | the label is NEWS2, and its inputs are the whole task: `Trivial` | applied |
 | SEL-5 | audiology_diagnosis | the type of hearing loss (normal, sensorineural, conductive or mixed), defined by the audiogram: a textbook rule on it, not fitted (an air-bone gap or a tympanogram other than type A, then abnormal air conduction or any of the 40 pattern codes), assigns 194 of 195 cases (accuracy 0.995) against 0.968 for the best model; the rule took in the pattern codes after its first form (0.764) called 45 sensorineural ears normal, codes that name the type themselves; without the audiogram the 11 history answers keep a small signal (log loss 0.713 against 0.762) and no decision: retired with `Trivial` (2026-11-10, Andrej) | applied |
+| SEL-5 | kepler_dr24_tce_vetting | part of the labels rule-made: the TCEs whose class two rules fixed in full (planet radius over 25, period 455 to 465 days; 1,389), the non-transiting labels three rules set in their regions (1,860), and the false positives whose KOI the vetting had not named when the labels were set (not in the Q1-Q12 or Q1-Q16 table), dropped as rows; every input kept, since the rest of the labels come from the documented vetting. Set apart from thyroid_discordant, kept under LEAK-4 with its tests as inputs: there a possible rule covers every label and no row can be singled out, and shallow trees on the tests stay well below the methods (0.83 to 0.87 against 0.975) | applied |
 | SEL-6 | analcatdata_supreme | Congress's responses in 1979-1988 to Supreme Court rulings of 1953-1988, counted over one shared window: `No Good Target / Scientific Discovery` (2026-10-14, Lennart) | applied |
 | SEL-7 | cdc_diabetes_health_indicators | "ever told you have diabetes", told a median of 10 years earlier, with the undiagnosed in the negative class (2026-10-15, Lennart) | applied |
 | SEL-7 | stroke_prediction | a stroke the patient already had, undated, in a hackathon release rather than an interview: retired as cdc_diabetes_health_indicators, since no decision is made with it (a screening task would need a first stroke within a horizon, from dated records); with `Data Quality Issue` for the columns that look generated (2026-10-26, Lennart: "This looks too bad, dont ship it"); covered by the amended text (2026-11-29) | applied |

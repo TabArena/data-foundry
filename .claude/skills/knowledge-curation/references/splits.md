@@ -81,7 +81,11 @@ rather than random rows, closer to the shift a temporal split tests (lung_cancer
 periods). The definition's `Time basis:` line says so: the test periods are unseen, not later, and a test period's score
 may gain from training on periods after it. Where a period can be trained on earlier periods alone, that gain is the
 cost to measure: the period's score trained on earlier periods only against one trained on other periods, earlier and
-later, at the same training size. They count only with enough periods that different groupings of whole periods into
+later, at the same training size. Where each period covers its own places (a campaign that maps its own regions), the
+mixed side also wins on coverage, so the period is scored on later periods alone at that size as well: the cost counts
+as a change over time only where earlier-only scores worse than later-only, and otherwise reads inconclusive
+(pump_it_up_tanzania_water_points: 2012 at 0.828 on earlier campaigns only, 0.829 on the later one only, 0.798 on a mix
+of both). They count only with enough periods that different groupings of whole periods into
 three folds give the repeats SPLIT-33 sets for the task's size: four periods for 3 repeats, five for 10 or 20 (three
 periods allow one grouping, four six, five 25); with fewer, a period fold would give the task two or three splits where
 its size calls for more. Where entities recur across the periods and the use case meets new entities, an entity's rows
@@ -227,7 +231,13 @@ later period, at a known group or at all groups at once; where the label still m
    ([checks_and_probes.md](../../knowledge-data-foundry/references/checks_and_probes.md), "The stationary-relation
    test"). For each of the newest three periods (each period, where the periods have no order), a random half of the
    period is the test half, drawn by whole units where units recur and the use case meets new ones, and their units
-   leave every training side. The newest three are tested whatever their training share: SPLIT-14's floor is for a
+   leave every training side. Where rows of one period share a group the features do not name and the split keeps
+   whole (a fieldwork day, a site), the halves are drawn by that group too, by a partial key where only one exists
+   (neighbouring case numbers); otherwise the contemporaneous model reads the group, not the period
+   (london_passenger_mode_choice: halves by household 0.588 against 0.778 forward, while a split by whole days scores
+   as the temporal one, 0.618 against 0.612; crash2_trauma_early_death: the quarterly gap goes once the test quarter's
+   neighbouring case numbers leave the control's training side). The newest three are tested whatever their training
+   share: SPLIT-14's floor is for a
    split's windows, not for this test, and a reading on fewer periods is partial, never the verdict. A forward model,
    trained on the rows before the period, and a contemporaneous one, trained on as many rows made of the period's whole
    other half and filled up from the rows before it, are scored on the same test half by the task's metric over five

@@ -111,7 +111,10 @@ not a small class (force_2020: Halite, 14,711 rows in 4 wells). Marker: `Too Sma
 panel with one series per entity (a meter, a store, a station, a coin) can look like time-series forecasting, which is
 out of scope (SEL-10, [selection.md](selection.md)). It is a tabular task when both legs hold: (1) a model on the
 features clearly beats each entity's naive forecast on the shipped windows, measured by the task's declared metric (a
-correlation metric where the source scores one); (2) the source's top solutions are tabular models on point-in-time
+correlation metric where the source scores one); while the metric is still open, the leg is reported under each
+candidate metric on the shipped features, and the metric is decided on its own grounds ([metrics.md](metrics.md))
+before the leg is read, never chosen for the verdict it gives; (2) the source's top solutions are tabular models on
+point-in-time
 features, and no feature is a lag of the target column itself, apart from its last observation when it is known at the
 prediction point and the actor reads it (trailing returns or other summaries of the series up to the prediction point
 are allowed). Amended 2026-10-26 (Lennart, on rain_in_australia's 9 am rain reading, the label of the day before): "we
