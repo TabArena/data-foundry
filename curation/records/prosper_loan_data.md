@@ -157,6 +157,70 @@ Found as better data for `lending_club_loan_data_not_fully_paid`, `thomas_credit
 [^hg2]: **SPLIT-9** (Must): a training row that is in train because its outcome came early must not be there (hotel_booking_demand).
 [^hg3]: **SPLIT-14** (Must): at least 3 windows, each training on at least half the rows; under half is the curator's exception, down to 30%. **SPLIT-15** (Must for the newest window): the newest month stays a test window; fewer than the 9 target splits is accepted with the reason. **SPLIT-20** (Should): cut the history at a break in the rules; c crosses the end of the rate auctions (December 2010).
 
+**Andrej (2026-12-12, discuss):** What else can we do with this data to construct a temporal leakage free task?
+
+**Answer (AI, 2026-12-12):** Keep the 12-cycle target and the nine test months, but train on the whole history from November 2005 with the known-date filter and the auction-era rates blanked: every window then keeps more than half the rows with the gap, at 0.010 ROC AUC and a departure from the regime-break rule, so take that (c)?
+
+* **Problem:**
+  - Of the other designs the export allows, only a longer history fixes the floor without changing the task: the 2005-2009 history adds 29,084 loans, all with a 12-cycle label known long before 2012, so each training side holds 56-68% of the rows with the gap where the July 2009 history held 32-44%[^hh1].
+  - The other targets do not help: Prosper charges a loan off only from the 5th cycle (cycle 1: 24 loans, cycles 2-4: 1), and the export has no payment history by cycle (the `LP_` fields are totals at the snapshot), so an early target has 25 defaults in 60,323 loans at 3 cycles and 3-14 per test month at 6; a lifetime target on matured 36-month loans trains only on loans originated before March 2008; Prosper's rate or rating as a target is the company's own model output[^hh2].
+  - The price of the longer history: it crosses Prosper's lending halt of October 2008 to July 2009 and the end of the rate auctions in December 2010, the 2005-2008 loans lack Prosper's rating, score and estimates (and their rates are blanked), and they defaulted at 11-17% against 7-8% in 2011-2012[^hh3].
+* **Experiments:**
+  - Each design with its own frame; training share = training loans after the repeat-borrower filter over all loans of the frame, as `dataset check` counts it; untuned LightGBM, 300 trees, 5 seeds; score = mean over the test months at 30% or more (ROC AUC, higher is better, unless named):
+
+    | Design | Loans | Test months | Training share | Months at 30% or more | Months at 50% or more | Test loans (defaults) per month | Score |
+    |---|---|---|---|---|---|---|---|
+    | a, 12-cycle, no gap, 2011-2012 (implemented) | 30,996 | Apr-Dec 2012 | 50.7-95.7% | 9 | 9 | 1,017-1,920 (55-146) | 0.722 |
+    | b, 12-cycle, known-date filter, history from July 2009 (the last turn's c) | 38,704 | Aug-Dec 2012 | 32.1-44.4% | 5 | 0 | 1,017-1,920 (55-143) | 0.702 |
+    | c, 12-cycle, known-date filter, history from November 2005 | 67,788 | Apr-Dec 2012 | 56.1-68.1% | 9 | 9 | 1,017-1,920 (55-146) | 0.712 |
+    | c without the filter (a check) | 67,788 | Apr-Dec 2012 | 77.0-97.7% | 9 | 9 | 1,017-1,920 (55-146) | 0.720 |
+    | d, as b, listings to February 2013 | 40,819 | Aug 2012-Feb 2013 | 30.4-48.9% | 7 | 0 | 1,017-1,920 (39-143) | 0.684 |
+    | e, 6-cycle default, known 6 months after origination, listings to August 2013 | 47,881 | Oct 2012-Aug 2013 | 31.5-65.0% | 11 | 5 | 1,019-3,198 (3-14) | 0.647 |
+    | f, lifetime default of 36-month loans listed to March 2011, known at term end | 37,693 | Jul 2010-Mar 2011 | 32.0-51.3% | 9 | 1 | 44-498 (12-96) | 0.651 |
+    | f from July 2009 only | 8,610 | none | 0% | 0 | 0 | 44-498 (12-96) | none |
+    | g, 12-cycle, 2005-2008 platform alone | 29,056 | Apr-Oct 2008 | 30.7-50.9% | 7 | 1 | 180-1,623 (22-202) | 0.683 |
+    | h, Prosper's borrower rate from the profile, no gap | 74,582 | Jun 2013-Feb 2014 | 52.0-93.9% | 9 | 9 | 2,636-5,280 | R² 0.690 |
+    | h's target from Prosper's rating, term and date alone (a check) | 74,582 | Jun 2013-Feb 2014 | 52.0-93.9% | 9 | 9 | 2,636-5,280 | R² 0.941 |
+
+  - c against the check row: the gap costs 0.008, the longer history nothing; c's 12 months of 2012 all keep half (January 53.5%).
+  - Default rate by listing year in c's frame:
+
+    | Year | Loans | Default within 12 cycles |
+    |---|---|---|
+    | 2006 | 6,213 | 16.9% |
+    | 2007 | 11,557 | 14.6% |
+    | 2008 | 11,263 | 11.3% |
+    | 2009 (from July) | 2,206 | 5.4% |
+    | 2010 | 5,530 | 6.0% |
+    | 2011 | 11,442 | 7.6% |
+    | 2012 | 19,554 | 7.0% |
+
+* **Background:** listings after 2012 add little: 12 months of follow-up at the snapshot covers 98.2% of January and 94.8% of February 2013 listings, and from 2013-01-20 827 listings appear twice with another `ProsperScore` (the only differing column; which score the investor saw is unknown), so d drops them; d's two new months default at 3.6-4.1%, an unchecked mix of trend and late charge-offs.
+* **Consistency:** bondora_p2p_loan_default keeps a 12-month gap with every window above half on one platform era; no accepted definition was checked for a history kept across a break in the platform's rules to meet the floor.
+* **Unknown:** whether the 2005-2008 bureau fields mean the same as in 2011-2012 (Prosper's export specification lists one set of fields, but the bureau's score model may have changed); a model trained on c learns a training default rate of about 11% against 5.4-7.9% in the test months, which ROC AUC ignores and a calibrated metric would not.
+* **Options:**
+
+  | | Option | What it does | Pro | Con |
+  |---|---|---|---|---|
+  | a | No gap, 2011-2012 (implemented) | nine months Apr-Dec 2012, every earlier 2011-2012 loan trains | 0.722; one rate regime | 68-90% of each training side unknown at the month's start |
+  | b | Known-date filter, history from July 2009 | the last turn's c: five months Aug-Dec 2012 | the deployed model's labels; one break crossed | all five windows under half (32.1-44.4%); 5 of 9 splits; 0.702 |
+  | c | Known-date filter, history from November 2005 | 67,788 loans; rates blanked before 2011; nine months Apr-Dec 2012 | the deployed model's labels; nine windows at 56.1-68.1%, no floor exception; the target and test months unchanged | crosses the 2008-2009 halt and the 2010 auction end; 2005-2008 loans lack Prosper's assessment and default at 11-17%; 0.712 |
+  | d | As b, listings to February 2013 | seven months Aug 2012-Feb 2013; repeated listings dropped | two more windows | all seven under half; drops 827 re-scored listings; 0.684 |
+  | e | Six-cycle default | target known 6 months after origination | a short gap; 11 windows | 3-14 defaults per test month; a target with 0.9% defaults that misses most lifetime defaults |
+  | f | Lifetime default of matured 36-month loans | target known at term end; Jul 2010-Mar 2011 | the investor's full outcome | trains only on loans from before March 2008; one window at half; 0.651 |
+  | g | The 2005-2008 platform alone | 12-cycle target on the auction era | one regime | an era of credit grades and auctions that no longer exists; one window at half; 0.683 |
+  | h | Pricing: Prosper's rate from the profile | target known at listing, no gap | no label delay | the target is Prosper's own model output, a lookup of its rating (R² 0.94); a new task |
+
+  Effort: c is b's code with `HISTORY_START = "2005-11-01"`; no framework code.
+
+* **Recommendation:** c: it is the only design that trains as deployed and keeps the nine test months above half without an exception, and the target, test months and test labels stay those of a; its costs are 0.010 ROC AUC and the departure from the regime-break rule, which serves the gap and floor rules here; b remains if you reject the 2005-2010 history. **Decision:** c, or keep a, b, d, e, f, g or h?
+
+**Notes for the AI:** on c: the last turn's notes with `HISTORY_START = "2005-11-01"`; cutoffs `n_windows=9` monthly April-December 2012 as now; `label_known_on` origination plus 12 months; blank `BorrowerRate`, `BorrowerAPR`, `EstimatedEffectiveYield`, `EstimatedReturn` and `MonthlyLoanPayment` before 2011-01-01; record the SPLIT-20 departure as an exception only after the curator's CC line (the fact: the gap and the floor need the 2005-2010 labels); rewrite the history bullet (the 2008-2009 halt, the auction era, `CreditGrade` before July 2009), the counts (67,788 loans, 9.9%), `splits_comment` and `task_summary` (row, split, changes, `fit_reason`), and re-run `dataset check`, `dataset windows` and the probes; check whether `CreditGrade` should stay as a pre-2009 feature (empty in every test month).
+
+[^hh1]: **SPLIT-10** (Must, as rewritten by Andrej, 2026-12-04, in draft): train as deployed, the gap is the target's delay; where the gap breaks the floor, later or fewer windows first, then the curator's floor exception. **SPLIT-14** (Must): at least 3 windows, each training on at least half the rows; under half is the curator's exception, down to 30%.
+[^hh2]: **USE-5** (Must): predict what the actor acts on; an investor acts on a loan's default, not on its first months. **SEL-3** (Must): the target is an observed outcome or an expert annotation, not a model's output (cns_tumor_methylation_classification).
+[^hh3]: **SPLIT-20** (Should): cut the history at a break in the rules and say why; c keeps two breaks because the gap and the floor, both Must, need the earlier labels.
+
 **Issues for Andrej:**
 
 1. **Keep the listing's creation as the prediction point and time key for the 4.2% of loans whose credit was re-pulled before funding?**

@@ -92,6 +92,15 @@ MISSING_SENTINEL = -9e18
 # An income value that is no income (CLEAN-11).
 INCOME_PLACEHOLDER = 990_999_999
 
+# Collected after a default, so their timing against the application cannot be shown: dropped (curator's call,
+# 2026-12-12; curation notes). They leave after the copy check and the applicant link, which compare all 47 columns.
+POST_DEFAULT_COLUMNS = [
+    "dues_collected_after_default",
+    "default_severity_any_loan",
+    "default_severity_auto_loans",
+    "default_severity_education_loans",
+]
+
 
 class CobrandedCreditCardDefault(AbstractCuratedDataset):
     task_summary = TaskSummary(
@@ -111,8 +120,8 @@ class CobrandedCreditCardDefault(AbstractCuratedDataset):
         ),
         known=(
             "The card applied for, annual income, years at the address, and the credit bureau's view at application: "
-            "a credit score, an enquiry score, past default severities and collections, credit limits, balances, "
-            "utilizations, account tenures and counts of missed payments."
+            "a credit score, an enquiry score, credit limits, balances, utilizations, account tenures and counts of "
+            "missed payments (43 inputs)."
         ),
         split=(
             "Random applicants of the same file: all applications of one applicant stay on one side, so the test "
@@ -122,8 +131,8 @@ class CobrandedCreditCardDefault(AbstractCuratedDataset):
         fit_reason=(
             "Features are dated at the application, the label 12 months later, as an underwriter's. But the story "
             "is invented and the masked rows' origin unstated; the label is a bureau flag across all trades, charge "
-            "cards riskier than lending cards (32.0% against 11.1%), the bad rate far above a card book's; the "
-            "collections field is undated; later applications are untested."
+            "cards riskier than lending cards (32.0% against 11.1%), the bad rate far above a card book's; later "
+            "applications are untested."
         ),
     )
 
@@ -235,37 +244,42 @@ class CobrandedCreditCardDefault(AbstractCuratedDataset):
           grid, become missing; the rows stay. 2,073 rows with income 0 (10.4% default; mostly lending cards) and the
           other high incomes are kept as recorded.
         - Real data (PROV-3): the origin of the masked rows is unstated, so the tests are named. Test 1: the Kaggle
-          copy equals the competition's file cell for cell (0 differences, 80,000 x 49). Test 4: 0 of 71 columns are
+          copy equals the competition's file cell for cell (0 differences, 80,000 x 49). Test 4: 0 of 64 columns are
           uniform within a class. Test 6: the nestings the dictionary implies hold with 0 violations (minimum <=
           maximum revolving credit, the full-limit counts nested, oldest revolving card <= oldest card <= oldest
           line), and a repeat applicant's later application carries the earlier one's enquiry (grouping); the income
           default rate falls over its levels (39.7% at 24,775, 16.8% at 247,751). Test 7: no rule leaf; the best
-          single feature reaches ROC AUC 0.774 against 0.838 for LightGBM (task probe). Test 8 (pairwise form):
-          66.6% of 2,162 column pairs are dependent within a class (a real table about 53%, santander's generated one
-          5.1%). We read the data as masked but real.
-        - Copies: 71 rows fall in 28 groups with the same 47 features. 13 groups lie within 1 to 294 application
-          numbers of each other (12 within 12) and hold full bureau files (30 to 46 of 47 features present), all with
-          one label and the same enquiry score, which a second application would raise: a form keyed again; we keep
-          the first and drop the 16 later copies (LEAK-18, LEAK-19). The other 15 groups lie 4,023 to 60,080 numbers
-          apart and have 3 or 4 features present (applicants without a bureau file); such coarse repeats are natural
-          and stay (LEAK-18), including the one group of 6 whose labels differ (LEAK-20).
+          single feature reaches ROC AUC 0.774 against 0.837 for LightGBM (task probe). Test 8 (pairwise form):
+          69.0% of 1,806 column pairs are dependent within a class (a real table about 53%, santander's generated one
+          5.1%). Tests 4, 7 and 8 on the 43 inputs. We read the data as masked but real.
+        - Copies (on the 47 source columns, before the drop): 71 rows fall in 28 groups with the same 47 values. 13
+          groups lie within 1 to 294 application numbers of each other (12 within 12) and hold full bureau files (30
+          to 46 of 47 columns present), all with one label and the same enquiry score, which a second application
+          would raise: a form keyed again; we keep the first and drop the 16 later copies (LEAK-18, LEAK-19). The
+          other 15 groups lie 4,023 to 60,080 numbers apart and have 3 or 4 columns present (applicants without a
+          bureau file); such coarse repeats are natural and stay (LEAK-18), including the one group of 6 whose labels
+          differ (LEAK-20).
         - Repeat applicants, grouped (LEAK-42 verdict 2, SPLIT-24 calibrated link, LEAK-43): rows with at least 20 of
-          the 47 features filled that agree on at least 44 of them are one applicant (missing equals missing; any
+          the 47 source columns filled that agree on at least 44 of them are one applicant (missing equals missing; any
           distance in application number; exact by blocking on four disjoint column sets). 185 links join 369 rows
           into 184 applicants (183 pairs, 1 triple). What differs is what a second application changes: the enquiry
           score (134 pairs), the credit score, the product (49), the income. The link is real: 130 pairs within 300
           numbers against 0 at lags of 20,001 to 20,300 numbers; the label travels: the pairs agree in 95.1% against
           74.5% that the features predict and 62.9% by chance; on the linked rows LightGBM reaches ROC AUC 0.871 with
-          random folds and 0.841 with the pairs grouped (0.8403 on all rows either way). The competition says "A
-          resident of the city can submit only a single application form"; the pairs show otherwise. `applicant` is
-          the smallest application number of the group (the column is split metadata, never a feature).
-        - Potential leak, kept on purpose (LEAK-38, narrows LEAK-10): `dues_collected_after_default` (dues collected
-          after a default where more than 500 was due) is undated in an owner's release, filled for 44% of the rows
-          (37.7% default, against 14.3% when empty). Within every risk decile of a LightGBM fit without it, the rows
-          that have it filled default at the rate the model predicts (decile 0: 0.0% against 0.6% empty; decile 5:
-          20.9% against 21.3%; decile 9: 74.5% against 72.2%; the largest gap 2.9 points), and it is never filled for
-          the 18,229 applicants with no derogatory record (severity 0, stress index 0, never missed), as a field
-          read before the application would behave. Dropping it costs 0.0006 ROC AUC. Revisit if a source dates it.
+          random folds and 0.841 with the pairs grouped (0.8403 on all rows either way; all 47 columns). The
+          competition says "A resident of the city can submit only a single application form"; the pairs show
+          otherwise. `applicant` is the smallest application number of the group (the column is split metadata,
+          never a feature).
+        - Dropped on the curator's call (Andrej, 2026-12-12): `dues_collected_after_default` (dues collected after a
+          default where more than 500 was due) and the three default-severity columns (`default_severity_any_loan`,
+          `default_severity_auto_loans`, `default_severity_education_loans`). The columns are collected after a
+          default, so their timing against the application cannot be shown. The collections column is filled for 44%
+          of the rows (37.7% default, against 14.3% when empty), mostly where a severity is recorded (28,692 of 42,626
+          rows, against 6,489 of 37,374 without); within every risk decile of a LightGBM fit without it the filled
+          rows default at the rate the model predicts (largest gap 2.9 points), a test that did not show a leak but
+          cannot date the column. The four leave after the copy check and the applicant link, which compare all 47
+          columns; 43 inputs remain. The drop costs LightGBM ROC AUC 0.8380 -> 0.8371 and `budgeted_selection_score`
+          35.96 -> 35.94 points per row (task probe, the 9 shipped splits; SD across splits about 0.12 points).
         - Metric: the competition's own score, `budgeted_selection_score` (MET-4; Andrej, 2026-11-30). The official
           "Evaluation criteria" process the submitted order until a $50,000 budget for the 25,000-row leaderboard file
           runs out; on our folds the budget is scaled to $2 per scored row (MET-2), and the score is the points per
@@ -274,10 +288,10 @@ class CobrandedCreditCardDefault(AbstractCuratedDataset):
           reaches the lowest-risk ~38% of the applications and every model labels them all non-default, so the score
           is the non-default share there. Over 11 models it ranks as ROC AUC does at Kendall tau 0.82 (5 of 55 pairs
           reversed) and separates models about three times less (median paired |t| 7.0 against 22.6).
-        - Note (probe 17): the number format alone reaches ROC AUC 0.759; its best columns are the missingness of
-          `dues_collected_after_default` (0.655) and `n_mortgages_missed_two_payments` (0.624) and the exact zeros of
-          `default_severity_any_loan` (0.652), values the bureau records for every row, not a recording that differs
-          by class.
+        - Note (probe 17): the number format alone reaches ROC AUC 0.734; its best columns are
+          `n_mortgages_missed_two_payments` (0.624, as much as its missingness alone), `n_lines_full_limit` (0.598)
+          and `credit_on_cards_missed_one_payment` (0.591), values the bureau records for every row, not a recording
+          that differs by class.
     """
     non_features = (
         NonFeature(
@@ -365,7 +379,8 @@ class CobrandedCreditCardDefault(AbstractCuratedDataset):
         # CLEAN-11: an income of 990,999,999 (3 rows, off the 247.751 grid every other high income sits on) is a
         # placeholder, not an income; the rows stay.
         df["annual_income"] = df["annual_income"].mask(df["annual_income"] == INCOME_PLACEHOLDER)
-        return df
+        # Collected after a default (curator's call, 2026-12-12); only after the copy check and the link above.
+        return df.drop(columns=POST_DEFAULT_COLUMNS)
 
     def _feature_types(self, df: pd.DataFrame) -> FeatureTypes:
         return FeatureTypes(categorical=["product", "applicant"])

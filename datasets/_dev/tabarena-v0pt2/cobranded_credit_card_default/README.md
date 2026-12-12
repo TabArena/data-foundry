@@ -2,17 +2,17 @@
 report_format: data-foundry-report-v2
 unique_name: cobranded_credit_card_default
 container_format: 2
-checksum: v2:442609022fe6c71a338069cacde6b71d4f1208c8f1ec2035dfd532907bf270ac
+checksum: v2:9360ce03b26beee935587f5b98dc103593ca4cd4a748582fc4b7efc20ed1d5eb
 build: null
 build_stale: false
 raw_files:
   Training_dataset_Original.csv: dc229b52cc137746a5ec25957f246d9ee61831ab0cd30585c5637bb82757b457
 data:
   n_rows: 79984
-  n_features: 47
+  n_features: 43
   dtypes:
     category: 3
-    float64: 46
+    float64: 42
   n_test_dataset_rows: null
 task:
   target: Default
@@ -93,9 +93,9 @@ decisions: []
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Binary classification of `Default`, scored with `budgeted_selection_score` on grouped splits by `applicant`. 79,984 rows and 47 features. Source: Other (2018).
+Binary classification of `Default`, scored with `budgeted_selection_score` on grouped splits by `applicant`. 79,984 rows and 43 features. Source: Other (2018).
 
-Not built yet. The current definition gives checksum `v2:442609022fe6c71a338069cacde6b71d4f1208c8f1ec2035dfd532907bf270ac`.
+Not built yet. The current definition gives checksum `v2:9360ce03b26beee935587f5b98dc103593ca4cd4a748582fc4b7efc20ed1d5eb`.
 
 ## In brief
 
@@ -107,11 +107,11 @@ Not built yet. The current definition gives checksum `v2:442609022fe6c71a338069c
 
 **Predicted.** Whether the applicant missed three payments in total across all open credit lines within 12 months of applying (24.6% did).
 
-**Known at prediction time.** The card applied for, annual income, years at the address, and the credit bureau's view at application: a credit score, an enquiry score, past default severities and collections, credit limits, balances, utilizations, account tenures and counts of missed payments.
+**Known at prediction time.** The card applied for, annual income, years at the address, and the credit bureau's view at application: a credit score, an enquiry score, credit limits, balances, utilizations, account tenures and counts of missed payments (43 inputs).
 
 **What the test data stands for.** Random applicants of the same file: all applications of one applicant stay on one side, so the test data stands for new applicants of the same period.
 
-> **Use case fit: approximate (a stand-in with a known gap).** Features are dated at the application, the label 12 months later, as an underwriter's. But the story is invented and the masked rows' origin unstated; the label is a bureau flag across all trades, charge cards riskier than lending cards (32.0% against 11.1%), the bad rate far above a card book's; the collections field is undated; later applications are untested.
+> **Use case fit: approximate (a stand-in with a known gap).** Features are dated at the application, the label 12 months later, as an underwriter's. But the story is invented and the masked rows' origin unstated; the label is a bureau flag across all trades, charge cards riskier than lending cards (32.0% against 11.1%), the bad rate far above a card book's; later applications are untested.
 
 ## Files in this folder
 
@@ -163,7 +163,7 @@ Only curators run `build`, when the dataset ships.
 | reference | amex2018analyzethis |
 | copy: prakharpartha/AmEx--Analyse-This-2018 (2019): the three data files, the dictionary, the criteria | GitHub (2019): https://github.com/prakharpartha/AmEx--Analyse-This-2018/tree/496b92fed8b5b644fd1d511bdc507e6e15e2031f/Data; license: None |
 | copy: Kaggle, thedevastator (2022), credited to data.world/amitkishore | Kaggle (2022): https://www.kaggle.com/datasets/thedevastator/predicting-co-branded-credit-card-defaults-in-re; license: Copyright of the original authors (Kaggle: copyright-authors) |
-| rows x columns | 79,984 x 49 |
+| rows x columns | 79,984 x 45 |
 | task.target | Default |
 | task.problem_type | binary_classification |
 | task.metric | budgeted_selection_score |
@@ -211,15 +211,15 @@ Dropped as no features (declared in `non_features`): `application_key` (identifi
 
 ## Sample rows
 
-The first 5 of 79,984 rows of the final frame (random rows: the frame is shuffled); 12 of 49 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 79,984 rows of the final frame (random rows: the frame is shuffled); 12 of 45 columns, the target first. Cells are cut at 40 characters.
 
-| Default | credit_score | enquiry_score | default_severity_any_loan | default_severity_auto_loans | default_severity_education_loans | min_credit_revolving_cards | max_credit_active_lines | max_credit_revolving_cards | credit_on_cards_missed_one_payment | total_credit_accepted_lines | dues_collected_after_default |
+| Default | credit_score | enquiry_score | min_credit_revolving_cards | max_credit_active_lines | max_credit_revolving_cards | credit_on_cards_missed_one_payment | total_credit_accepted_lines | amount_due_active_cards | card_payments_previous_year | annual_income | property_value |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| No | 1832 | 0.1041 | 0 | 0 | 0 | 297 | 18760 | 18760 | 138031 | 53517 | nan |
-| No | 1716 | 15.49 | 37.842 | 0 | 0 | 211 | 3753 | 822 | 23456 | 15569 | 10843 |
-| No | 1873 | 0.0601 | 0 | 0 | 0 | 4460 | 11818 | 11818 | 10805 | 4460 | nan |
-| Yes | 1784 | 1.6771 | 1.063 | 0 | 0 | 251 | 7218 | 3218 | 42514 | 12121 | nan |
-| No | 1894 | 0.0276 | 0 | 0 | 0 | 936 | 10703 | 10703 | 73011 | 22927 | nan |
+| Yes | 1623 | 1.807 | nan | 1576 | nan | 323 | 2719 | 323 | 445 | 56487 | 82383 |
+| No | 1794 | 2.4279 | 781 | 8162 | 8162 | 46131 | 10813 | 11039 | 18491 | 148650 | nan |
+| Yes | 1713 | 1.8933 | 0 | 26482 | 2814 | 20196 | 30825 | 5374 | 10962 | 89190 | nan |
+| No | 1796 | 0 | 142 | 9398 | 9398 | 114026 | 45842 | 68571 | 107670 | 297300 | 237840 |
+| No | 1655 | 1.7206 | nan | 3171 | nan | nan | 3302 | nan | 0 | 89190 | 288989 |
 
 ## Curation notes
 
@@ -255,37 +255,42 @@ Data_Dictionary.csv names every column.
   grid, become missing; the rows stay. 2,073 rows with income 0 (10.4% default; mostly lending cards) and the
   other high incomes are kept as recorded.
 - Real data (PROV-3): the origin of the masked rows is unstated, so the tests are named. Test 1: the Kaggle
-  copy equals the competition's file cell for cell (0 differences, 80,000 x 49). Test 4: 0 of 71 columns are
+  copy equals the competition's file cell for cell (0 differences, 80,000 x 49). Test 4: 0 of 64 columns are
   uniform within a class. Test 6: the nestings the dictionary implies hold with 0 violations (minimum <=
   maximum revolving credit, the full-limit counts nested, oldest revolving card <= oldest card <= oldest
   line), and a repeat applicant's later application carries the earlier one's enquiry (grouping); the income
   default rate falls over its levels (39.7% at 24,775, 16.8% at 247,751). Test 7: no rule leaf; the best
-  single feature reaches ROC AUC 0.774 against 0.838 for LightGBM (task probe). Test 8 (pairwise form):
-  66.6% of 2,162 column pairs are dependent within a class (a real table about 53%, santander's generated one
-  5.1%). We read the data as masked but real.
-- Copies: 71 rows fall in 28 groups with the same 47 features. 13 groups lie within 1 to 294 application
-  numbers of each other (12 within 12) and hold full bureau files (30 to 46 of 47 features present), all with
-  one label and the same enquiry score, which a second application would raise: a form keyed again; we keep
-  the first and drop the 16 later copies (LEAK-18, LEAK-19). The other 15 groups lie 4,023 to 60,080 numbers
-  apart and have 3 or 4 features present (applicants without a bureau file); such coarse repeats are natural
-  and stay (LEAK-18), including the one group of 6 whose labels differ (LEAK-20).
+  single feature reaches ROC AUC 0.774 against 0.837 for LightGBM (task probe). Test 8 (pairwise form):
+  69.0% of 1,806 column pairs are dependent within a class (a real table about 53%, santander's generated one
+  5.1%). Tests 4, 7 and 8 on the 43 inputs. We read the data as masked but real.
+- Copies (on the 47 source columns, before the drop): 71 rows fall in 28 groups with the same 47 values. 13
+  groups lie within 1 to 294 application numbers of each other (12 within 12) and hold full bureau files (30
+  to 46 of 47 columns present), all with one label and the same enquiry score, which a second application
+  would raise: a form keyed again; we keep the first and drop the 16 later copies (LEAK-18, LEAK-19). The
+  other 15 groups lie 4,023 to 60,080 numbers apart and have 3 or 4 columns present (applicants without a
+  bureau file); such coarse repeats are natural and stay (LEAK-18), including the one group of 6 whose labels
+  differ (LEAK-20).
 - Repeat applicants, grouped (LEAK-42 verdict 2, SPLIT-24 calibrated link, LEAK-43): rows with at least 20 of
-  the 47 features filled that agree on at least 44 of them are one applicant (missing equals missing; any
+  the 47 source columns filled that agree on at least 44 of them are one applicant (missing equals missing; any
   distance in application number; exact by blocking on four disjoint column sets). 185 links join 369 rows
   into 184 applicants (183 pairs, 1 triple). What differs is what a second application changes: the enquiry
   score (134 pairs), the credit score, the product (49), the income. The link is real: 130 pairs within 300
   numbers against 0 at lags of 20,001 to 20,300 numbers; the label travels: the pairs agree in 95.1% against
   74.5% that the features predict and 62.9% by chance; on the linked rows LightGBM reaches ROC AUC 0.871 with
-  random folds and 0.841 with the pairs grouped (0.8403 on all rows either way). The competition says "A
-  resident of the city can submit only a single application form"; the pairs show otherwise. `applicant` is
-  the smallest application number of the group (the column is split metadata, never a feature).
-- Potential leak, kept on purpose (LEAK-38, narrows LEAK-10): `dues_collected_after_default` (dues collected
-  after a default where more than 500 was due) is undated in an owner's release, filled for 44% of the rows
-  (37.7% default, against 14.3% when empty). Within every risk decile of a LightGBM fit without it, the rows
-  that have it filled default at the rate the model predicts (decile 0: 0.0% against 0.6% empty; decile 5:
-  20.9% against 21.3%; decile 9: 74.5% against 72.2%; the largest gap 2.9 points), and it is never filled for
-  the 18,229 applicants with no derogatory record (severity 0, stress index 0, never missed), as a field
-  read before the application would behave. Dropping it costs 0.0006 ROC AUC. Revisit if a source dates it.
+  random folds and 0.841 with the pairs grouped (0.8403 on all rows either way; all 47 columns). The
+  competition says "A resident of the city can submit only a single application form"; the pairs show
+  otherwise. `applicant` is the smallest application number of the group (the column is split metadata,
+  never a feature).
+- Dropped on the curator's call (Andrej, 2026-12-12): `dues_collected_after_default` (dues collected after a
+  default where more than 500 was due) and the three default-severity columns (`default_severity_any_loan`,
+  `default_severity_auto_loans`, `default_severity_education_loans`). The columns are collected after a
+  default, so their timing against the application cannot be shown. The collections column is filled for 44%
+  of the rows (37.7% default, against 14.3% when empty), mostly where a severity is recorded (28,692 of 42,626
+  rows, against 6,489 of 37,374 without); within every risk decile of a LightGBM fit without it the filled
+  rows default at the rate the model predicts (largest gap 2.9 points), a test that did not show a leak but
+  cannot date the column. The four leave after the copy check and the applicant link, which compare all 47
+  columns; 43 inputs remain. The drop costs LightGBM ROC AUC 0.8380 -> 0.8371 and `budgeted_selection_score`
+  35.96 -> 35.94 points per row (task probe, the 9 shipped splits; SD across splits about 0.12 points).
 - Metric: the competition's own score, `budgeted_selection_score` (MET-4; Andrej, 2026-11-30). The official
   "Evaluation criteria" process the submitted order until a $50,000 budget for the 25,000-row leaderboard file
   runs out; on our folds the budget is scaled to $2 per scored row (MET-2), and the score is the points per
@@ -294,10 +299,10 @@ Data_Dictionary.csv names every column.
   reaches the lowest-risk ~38% of the applications and every model labels them all non-default, so the score
   is the non-default share there. Over 11 models it ranks as ROC AUC does at Kendall tau 0.82 (5 of 55 pairs
   reversed) and separates models about three times less (median paired |t| 7.0 against 22.6).
-- Note (probe 17): the number format alone reaches ROC AUC 0.759; its best columns are the missingness of
-  `dues_collected_after_default` (0.655) and `n_mortgages_missed_two_payments` (0.624) and the exact zeros of
-  `default_severity_any_loan` (0.652), values the bureau records for every row, not a recording that differs
-  by class.
+- Note (probe 17): the number format alone reaches ROC AUC 0.734; its best columns are
+  `n_mortgages_missed_two_payments` (0.624, as much as its missingness alone), `n_lines_full_limit` (0.598)
+  and `credit_on_cards_missed_one_payment` (0.591), values the bureau records for every row, not a recording
+  that differs by class.
 - Time basis: ForcedGroupedFromTemporal: applications that arrive one by one (the competition: "thousands of residents in the city submitted their application forms"), released without a date. The application number runs contiguously over the file and is taken as an inferred order without a calendar (SPLIT-22): of the repeat applicants (grouping), the later-numbered application carries the higher enquiry score in 156 of 163 pairs, 44 of 44 at 301 to 5,000 numbers apart, in every third of the file; beyond 5,000 numbers it is unchecked (5 pairs). Along the number the default rate rises from 21.8% to 27.8%, about 1.6 of the 6.0 points from the charge-card share (60% to 68%) and the rest from the applicants' features; a small drift remains beyond them (about 1 point from the first tenth to the last, z about 3.7), the features tell the second half from the first at ROC AUC 0.62, and `card_payments_previous_year` is missing for 17.8% and 14.9% of the first tenths and about 9% later. But the number has no calendar: neither a date nor a rate of numbers per month places the 12-month label delay on it, so no window gap can be set, and the forced step applies. The SPLIT-32 reading on the newest three tenths is flat for LightGBM (forward minus contemporaneous +0.0002 ROC AUC and +0.0001 log loss on average, within their spread and floor); the foundation-model arm was not run, so the reading is partial. Whether later applications may be taken as interchangeable is a person's call (AssumedStationaryRelation is set by a curator only); the application-time credit siblings (give_me_some_credit, home_credit_default_risk, heloc) were not taken as stationary on 2026-11-18, and no person has given a reason here. Whole applicants are held out instead of rows (the unit check). The leaderboard and evaluation files (no labels) carry numbers in two later blocks.
 
 ## Splits
@@ -315,6 +320,8 @@ reverses at long distances, would overturn it. A temporal split on it is not dec
 calendar, so the 12-month label delay cannot be set as a gap (time basis).
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 53,319 to 53,328 rows, test 26,656 to 26,665 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
@@ -374,51 +381,47 @@ Accepted on purpose:
 ### Feature summary
 
 <details>
-<summary>Show the table (49 rows)</summary>
+<summary>Show the table (45 rows)</summary>
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
 | product | category | 0 | 0 | 2 | charge card, lending card |
 | Default | category | 0 | 0 | 2 | No, Yes |
 | applicant | category | 0 | 0 | 79799 | 286536, 287165, 252343, 272090, 233147, 284690, 237983, 263866, 288551, 234078 |
-| utilization_education_loans | float64 | 62542 | 78.19 | 13623 | 100.0, 50.0, 104.371, 97.888, 102.538, 104.888, 104.563, 102.874, 107.712, 109.… |
+| utilization_education_loans | float64 | 62542 | 78.19 | 13623 | 100.0, 50.0, 104.371, 107.407, 111.086, 109.671, 100.255, 104.563, 99.938, 102.… |
 | max_tenure_education_loans | float64 | 56203 | 70.27 | 412 | 3772.0, 3833.0, 2099.0, 3802.0, 4015.0, 2068.0, 3741.0, 3863.0, 2342.0, 3711.0 |
-| utilization_auto_loans | float64 | 54568 | 68.22 | 19477 | 100.0, 0.0, 50.0, 66.667, 75.0, 83.333, 33.333, 94.444, 25.0, 91.667 |
+| utilization_auto_loans | float64 | 54568 | 68.22 | 19477 | 100.0, 0.0, 50.0, 75.0, 66.667, 83.333, 33.333, 94.444, 25.0, 91.667 |
 | n_mortgages_missed_two_payments | float64 | 44850 | 56.07 | 6 | 0.0, 1.0, 2.0, 3.0, 4.0, 5.0 |
-| dues_collected_after_default | float64 | 44803 | 56.01 | 11543 | 0.0, 99.0, 74.0, 50.0, 198.0, 149.0, 55.0, 248.0, 121.0, 30.0 |
-| utilization_cards_opened_1y | float64 | 40241 | 50.31 | 22454 | 0.0, 10000.0, 2500.0, 9800.0, 8000.0, 9600.0, 9000.0, 9100.0, 9500.0, 9200.0 |
+| utilization_cards_opened_1y | float64 | 40241 | 50.31 | 22454 | 0.0, 10000.0, 2500.0, 9800.0, 8000.0, 9600.0, 9000.0, 9100.0, 9200.0, 9500.0 |
 | max_tenure_auto_loans | float64 | 36407 | 45.52 | 279 | 3711.0, 3802.0, 3772.0, 3863.0, 4015.0, 3741.0, 3680.0, 3893.0, 3833.0, 3954.0 |
 | n_revolving_cards_missed_one_payment_2y | float64 | 33009 | 41.27 | 11 | 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 10.0 |
-| property_value | float64 | 32061 | 40.08 | 33069 | 346850.0, 297300.0, 148650.0, 138740.0, 247750.0, 396400.0, 198200.0, 222975.0,… |
+| property_value | float64 | 32061 | 40.08 | 33069 | 346850.0, 297300.0, 148650.0, 138740.0, 396400.0, 247750.0, 198200.0, 213065.0,… |
 | utilization_lines_opened_2y | float64 | 29119 | 36.41 | 32336 | 0.0, 10000.0, 2500.0, 9800.0, 8000.0, 8800.0, 9200.0, 8200.0, 9900.0, 9100.0 |
 | n_auto_loans_missed_two_payments | float64 | 22783 | 28.48 | 8 | 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 9.0, 19.0 |
 | utilization_revolving_cards | float64 | 22556 | 28.2 | 11796 | 100.0, 25.0, 98.0, 94.0, 99.0, 95.0, 91.0, 90.0, 92.0, 84.0 |
 | min_credit_revolving_cards | float64 | 18963 | 23.71 | 7117 | 0.0, 496.0, 297.0, 991.0, 1982.0, 4955.0, 2478.0, 2973.0, 1487.0, 1015.0 |
 | max_credit_revolving_cards | float64 | 18963 | 23.71 | 15704 | 0.0, 496.0, 1982.0, 4955.0, 991.0, 297.0, 2973.0, 9910.0, 14865.0, 1487.0 |
-| utilization_cards_missed_payment_6m | float64 | 18899 | 23.63 | 14049 | 0.0, 100.0, 0.09, 0.02, 0.03, 0.2, 0.21, 0.18, 0.08, 0.06 |
-| n_revolving_cards_full_limit | float64 | 18509 | 23.14 | 12 | 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 11.0, 8.0 |
+| utilization_cards_missed_payment_6m | float64 | 18899 | 23.63 | 14049 | 0.0, 100.0, 0.02, 0.09, 0.03, 0.2, 0.21, 0.18, 0.08, 92.0 |
+| n_revolving_cards_full_limit | float64 | 18509 | 23.14 | 12 | 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 11.0 |
 | n_cards_full_limit | float64 | 15845 | 19.81 | 15 | 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0 |
 | n_lines_full_limit | float64 | 14771 | 18.47 | 16 | 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0 |
-| amount_due_active_cards | float64 | 14077 | 17.6 | 20078 | 0.0, 74.0, 275.0, 2.0, 1.0, 8.0, 297.0, 496.0, 296.0, 3.0 |
+| amount_due_active_cards | float64 | 14077 | 17.6 | 20078 | 0.0, 275.0, 2.0, 74.0, 1.0, 8.0, 297.0, 296.0, 496.0, 3.0 |
 | tenure_oldest_revolving_card | float64 | 13207 | 16.51 | 578 | 183.0, 122.0, 213.0, 243.0, 152.0, 365.0, 335.0, 61.0, 91.0, 274.0 |
 | credit_on_cards_missed_one_payment | float64 | 11408 | 14.26 | 29578 | 297.0, 496.0, 991.0, 248.0, 793.0, 198.0, 1487.0, 595.0, 0.0, 1982.0 |
-| tenure_oldest_card | float64 | 10608 | 13.26 | 619 | 183.0, 122.0, 365.0, 243.0, 335.0, 274.0, 304.0, 487.0, 152.0, 213.0 |
-| card_payments_previous_year | float64 | 8351 | 10.44 | 27225 | 0.0, 8.0, 595.0, 99.0, 297.0, 1189.0, 55.0, 149.0, 9.0, 74.0 |
-| ratio_max_to_sum_amount_due | float64 | 7745 | 9.68 | 42700 | 1.0, 0.6316, 0.5, 0.9991, 0.6667, 0.9994, 0.9827, 0.9997, 0.9998, 0.9534 |
+| tenure_oldest_card | float64 | 10608 | 13.26 | 619 | 183.0, 122.0, 365.0, 243.0, 335.0, 274.0, 304.0, 487.0, 213.0, 152.0 |
+| card_payments_previous_year | float64 | 8351 | 10.44 | 27225 | 0.0, 8.0, 595.0, 99.0, 297.0, 1189.0, 55.0, 149.0, 9.0, 496.0 |
+| ratio_max_to_sum_amount_due | float64 | 7745 | 9.68 | 42700 | 1.0, 0.6316, 0.5, 0.9994, 0.6667, 0.9827, 0.9997, 0.9991, 0.999, 0.9949 |
 | avg_tenure_revolving_cards | float64 | 7706 | 9.63 | 5425 | 183.0, 274.0, 152.0, 243.0, 304.0, 122.0, 213.0, 395.0, 365.0, 61.0 |
 | sum_tenure_active_cards_months | float64 | 7706 | 9.63 | 2837 | 6.0, 4.0, 5.0, 13.0, 2.0, 9.0, 11.0, 8.0, 10.0, 3.0 |
 | n_cards_tenure_2y | float64 | 7706 | 9.63 | 55 | 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0 |
 | max_credit_active_lines | float64 | 7394 | 9.24 | 28564 | 0.0, 496.0, 297.0, 4955.0, 1982.0, 9910.0, 991.0, 14865.0, 2973.0, 19820.0 |
 | n_lines_delinquent | float64 | 6040 | 7.55 | 15 | 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 10.0 |
 | enquiry_score | float64 | 5552 | 6.94 | 24695 | 0.0, 1.3601, 0.1901, 0.0951, 0.3901, 0.1301, 0.3801, 0.5851, 0.1268, 0.1951 |
-| credit_score | float64 | 3639 | 4.55 | 454 | 1736.0, 1744.0, 1759.0, 1751.0, 1728.0, 1712.0, 1720.0, 1757.0, 1737.0, 1767.0 |
+| credit_score | float64 | 3639 | 4.55 | 454 | 1736.0, 1744.0, 1759.0, 1751.0, 1728.0, 1712.0, 1720.0, 1757.0, 1737.0, 1729.0 |
 | n_active_lines | float64 | 2897 | 3.62 | 70 | 3.0, 4.0, 2.0, 5.0, 6.0, 1.0, 7.0, 8.0, 9.0, 10.0 |
 | financial_stress_index | float64 | 1901 | 2.38 | 1084 | 0.0, 1.0, 0.5, 0.3333, 0.25, 0.6667, 0.2, 0.1667, 0.75, 0.4 |
 | years_at_address | float64 | 1751 | 2.19 | 575 | 0.0833, 0.3333, 0.25, 0.1667, 0.4167, 0.5833, 0.5, 0.6667, 0.75, 0.8333 |
 | n_high_risk_lines_never_missed_2y | float64 | 818 | 1.02 | 59 | 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0 |
-| default_severity_any_loan | float64 | 501 | 0.63 | 18302 | 0.0, 7.914, 7.066, 0.52, 0.3, 0.201, 5.888, 0.45, 5.936, 0.318 |
-| default_severity_auto_loans | float64 | 501 | 0.63 | 3694 | 0.0, 7.655, 0.578, 6.904, 0.5, 0.224, 8.574, 0.447, 0.354, 0.408 |
-| default_severity_education_loans | float64 | 501 | 0.63 | 4030 | 0.0, 7.066, 7.914, 14.132, 0.268, 15.829, 0.537, 0.544, 0.693, 0.827 |
 | total_credit_accepted_lines | float64 | 502 | 0.63 | 39639 | 0.0, 297.0, 496.0, 991.0, 198.0, 1982.0, 99.0, 793.0, 396.0, 248.0 |
 | n_lines_75pct_limit | float64 | 502 | 0.63 | 28 | 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0 |
 | days_since_last_missed_payment | float64 | 502 | 0.63 | 97 | 30386.0, 0.0, 30.0, 61.0, 91.0, 122.0, 152.0, 183.0, 213.0, 243.0 |
@@ -440,21 +443,17 @@ Accepted on purpose:
 ### Numeric features
 
 <details>
-<summary>Show the table (46 rows)</summary>
+<summary>Show the table (42 rows)</summary>
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
 | credit_score | 76345 | 1745.96 | 94.538 | 1493 | 1950 |
 | enquiry_score | 74432 | 1.10552 | 1.6452 | 0 | 44.6301 |
-| default_severity_any_loan | 79483 | 5.28197 | 10.8163 | 0 | 286.858 |
-| default_severity_auto_loans | 79483 | 0.474607 | 1.79643 | 0 | 114.696 |
-| default_severity_education_loans | 79483 | 1.12495 | 5.99603 | 0 | 226.527 |
 | min_credit_revolving_cards | 61021 | 1606.52 | 3702.97 | 0 | 136595 |
 | max_credit_active_lines | 72590 | 17586.2 | 47065.2 | 0 | 5.5496e+06 |
 | max_credit_revolving_cards | 61021 | 6772.02 | 10124.2 | 0 | 291810 |
 | credit_on_cards_missed_one_payment | 68576 | 34095.7 | 53376.2 | 0 | 3.71188e+06 |
 | total_credit_accepted_lines | 79482 | 30473.2 | 67109.3 | 0 | 5.63332e+06 |
-| dues_collected_after_default | 35181 | 5342.15 | 13300.9 | 0 | 464264 |
 | amount_due_active_cards | 65907 | 7122.24 | 11874.7 | 0 | 413685 |
 | card_payments_previous_year | 71633 | 15425.6 | 57232.3 | 0 | 6.31831e+06 |
 | annual_income | 79981 | 158937 | 5.04155e+06 | 0 | 8.83744e+08 |

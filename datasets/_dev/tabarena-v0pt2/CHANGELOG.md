@@ -1,5 +1,13 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-12, cobranded_credit_card_default drops its four post-default columns (no container built)
+
+- Andrej's call on review issue 4 (C): `dues_collected_after_default` and the three `default_severity_*` columns are
+  collected after a default, so their timing against the application cannot be shown; they leave the inputs after
+  the copy check and the applicant link, which still compare all 47 source columns (185 links, 184 applicants,
+  369 rows). 43 inputs remain. Task probe on all nine splits, LightGBM: ROC AUC 0.8380 to 0.8371,
+  `budgeted_selection_score` 35.96 to 35.94 points per row. `dataset check`: 0 errors, the licence warning left.
+
 ## 2026-12-12, review marks on the credit datasets of PR #180 (no container built)
 
 - `bondora_p2p_loan_default`: `Gender` leaves the inputs (Andrej, review issue 1 B: sex is no input of an EU lender's
