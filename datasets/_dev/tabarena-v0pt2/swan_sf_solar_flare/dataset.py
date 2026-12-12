@@ -126,9 +126,9 @@ class SwanSfSolarFlare(AbstractCuratedDataset):
         fit_reason=(
             "The label is the flare the forecast is about and later quarters are scored on the past, but the "
             "parameters come from the definitive SHARP series, reprocessed after the region has crossed the disk "
-            "(final identity and calibration); a forecaster has only the near-real-time series. Measured on one "
-            "window, a model trained and tested on the near-real-time series scores no worse in log loss, while the "
-            "single-parameter baseline scores worse on it."
+            "(final identity and calibration); a forecaster has only the near-real-time series. On one window, a "
+            "model trained and tested on that series scores no worse in log loss; the single-parameter baseline "
+            "scores worse."
         ),
     )
 
