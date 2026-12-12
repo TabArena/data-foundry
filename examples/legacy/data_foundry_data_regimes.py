@@ -22,7 +22,7 @@ The key distinguisher is which column the task sets:
 
 Run::
 
-    python examples/data_foundry_data_regimes.py
+    python examples/legacy/data_foundry_data_regimes.py
 """
 
 from __future__ import annotations

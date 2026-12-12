@@ -58,8 +58,10 @@ and scoring, the examples the reference ([`examples/README.md`](examples/README.
   then `container.describe()` and `container.verify()`. How it was built: the record `curation/records/<name>.md`.
 * **Browse a collection:** `list_collections()`, `get_collection(name)`, `iter_containers()`, `prefetch()`; the last
   two download several GB, so ask first.
-* **Fit and score:** `task = container.task()` gives the folds within the row budget (`task.folds()`), the inputs
-  (`task.X(rows)`, a SMILES left out unless `special="encode"` or `"raw"`), the training weight
-  (`task.train_weight(rows)`), an inner validation split by the regime (`task.validation_split(rows)`, from
-  `task.split_roles`), the scorer (`task.score(y_true, y_pred, rows)`) and the error (`task.error(score)`); never
-  re-split, never fit on a scoring column. See `examples/minimal_adapter.py` and `examples/benchmark_container.py`.
+* **Fit and score:** `task = Task.from_container(container)` (`data_foundry.task`; `Task.from_frame` for a frame,
+  `Task.load` for a release) gives every outer split (`task.split(repeat, fold)`, listed in `task.spec.split_facts`):
+  the train rows within the row budget (`split.train()`: `X` with the features only, `y`, the training weight, the
+  groups, the time and a scorer for inner validation), the test features (`split.test()`) and the error by the
+  task's metric (`split.score(Predictions(...))`, the only reader of test labels); never re-split, never fit on a
+  scoring column. See `examples/run_a_task.py` and `examples/benchmark_task.py`. `container.task()` is the older
+  view (`examples/legacy/`).

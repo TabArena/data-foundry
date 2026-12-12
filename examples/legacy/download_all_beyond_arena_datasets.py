@@ -12,10 +12,10 @@ This example walks the full lifecycle of an official collection:
 Run::
 
     # Default cache (~/.cache/data_foundry/BeyondArena).
-    python examples/download_all_beyond_arena_datasets.py
+    python examples/legacy/download_all_beyond_arena_datasets.py
 
     # Pin a specific cache directory.
-    python examples/download_all_beyond_arena_datasets.py /tmp/my_cache
+    python examples/legacy/download_all_beyond_arena_datasets.py /tmp/my_cache
 """
 
 from __future__ import annotations

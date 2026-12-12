@@ -1,5 +1,8 @@
 """Train a model on a Data Foundry v2 container across every outer split, scored by the container's metric spec.
 
+An older interface: it uses the container view, which predates ``data_foundry.task.Task``;
+``examples/benchmark_task.py`` is the current form.
+
 The task view (``task = container.task()``, ``data_foundry.task.BenchmarkTask``) says everything a benchmark needs
 (``docs/benchmark_integration.md`` is the long form):
 
@@ -33,8 +36,8 @@ For the BeyondArena collection (format 1), see ``benchmark_on_beyond_arena.py``.
 
 Run::
 
-    python examples/benchmark_container.py                      # the format-2 toy shipped with the package
-    python examples/benchmark_container.py <container folder>
+    python examples/legacy/benchmark_container.py                      # the format-2 toy shipped with the package
+    python examples/legacy/benchmark_container.py <container folder>
 
 Requires ``scikit-learn>=1.4``; RDKit (the ``build`` extra) for a SMILES feature, skrub (the ``encodings`` extra) for
 the recommended date encoding.

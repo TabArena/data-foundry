@@ -2,8 +2,21 @@
 
 A dataset in Data Foundry is a folder with one `dataset.py`: a class that turns the raw download into a curated
 container (data, task, outer splits, metadata) the same way on every run. This guide goes from an accepted candidate
-to a merged definition. For a first contribution to TabArena v0.2, start with the
-[getting-started guide](datasets/_dev/tabarena-v0pt2/GETTING_STARTED.md).
+to a merged definition. A first contribution starts with the
+[getting-started guide](datasets/_dev/tabarena-v0pt2/GETTING_STARTED.md), which also lists the candidates to work on.
+
+The short version:
+
+1. Scaffold the folder: `.venv/bin/python -m data_foundry.curation.cli dataset new <unique_name> --root
+   datasets/_dev/tabarena-v0pt2` (or `/add-dataset <unique_name>` in Claude Code), and fill in `dataset.py`.
+2. Run `.venv/bin/python -m data_foundry.curation.cli dataset check <folder>` until there are no errors and every
+   warning is fixed or accepted with a reason; it writes the folder's `README.md`. The checks and their slugs are in
+   `src/data_foundry/checks/` ([`check_slugs.md`](.claude/skills/knowledge-data-foundry/references/check_slugs.md)).
+   Then run the probes: `data-foundry probe leak <unique_name>`, `probe task` and, for a grouped task, `probe group`
+   (the `probes` extra).
+3. Open a PR; a curator runs `dataset build`, which saves the container and records its UUID.
+
+The rest of this page is the long version.
 
 > [!NOTE]
 > The BeyondArena datasets were built with Data Foundry v1 (curation notebooks). v1 is retired for new datasets;

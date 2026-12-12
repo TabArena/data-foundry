@@ -22,18 +22,19 @@ Data Foundry is the data-layer toolkit behind
   (`curation_container.py`);
 * a **collections API** that pins immutable `(unique_name, uuid)` pointers
   and resolves them against a local warehouse or a Hugging Face mirror, with cache + force-download semantics
-  (`collections/`). It is how every collection ships, both container formats: BeyondArena today, the TabArena v0.2
-  collection next;
+  (`collections/`). It is how every collection ships, both container formats: BeyondArena, and the dev collections
+  of the working copy (`get_dev_collection`);
 * the format-2 **task metadata** and its consumer side: `schema.py` (`DatasetMetadataV2`,
   `PredictiveMLTaskMetadataV2`, `Grouping`, `MetricSpec`), the task layer `task/` (`Task`, `TaskSpec`, `Split` and
-  `open_split`; the task view `container.task()` is `task/_view.py`), `metrics.py`, `sampling.py` (the row budget's train sampler), `special/` and
+  `open_split`; the task view `container.task()` is `task/_view.py`), the releases `release/` (the manifest, the
+  stores and the mirror of a run), `metrics.py`, `sampling.py` (the row budget's train sampler), `special/` and
   `encodings.py`; format 1 is in `v1/`;
 * the **v2 dataset format** (`definition/`): one `dataset.py` class per dataset, its split protocol, the checks
   that need the definition class (`checks.py`) and generated README;
 * the **checks** (`checks/`): the bundle checks of a container and the round trip of a saved one (`bundle.py`), the
   checks of a v2 task (`task.py`, `groups.py`), the split protocol's numbers and checks (`protocol.py`), the README's
   summary tables (`tables.py`), and the registry of every check slug (`registry.py`). `checks/` imports nothing of
-  `definition/` (a test holds it); `definition/` uses `checks/`. The consumer side (`task/`,
+  `definition/` (a test holds it); `definition/` uses `checks/`. The consumer side (`task/`, `release/`,
   `metrics.py`, `sampling.py`, `special/`, `encodings.py`) loads none of `definition/` and `checks/`;
 * the **probes** (`probes/`, the `probes` extra): leak, task, group, hidden-group, time, dtype and generated-data probes
   on a definition or a built container, run as `data-foundry probe <probe> NAME...`;
@@ -199,7 +200,7 @@ publish without explicit human authorization.
 | Add a dataset: its v2 folder, checks, probes and the review panel ("is X ready?" too) | [`.claude/skills/add-dataset/SKILL.md`](.claude/skills/add-dataset/SKILL.md) · [`src/data_foundry/definition/`](src/data_foundry/definition/) |
 | Review a batch of added datasets (the review page; a second round on datasets another curator settled) | [`.claude/skills/review-added-datasets/SKILL.md`](.claude/skills/review-added-datasets/SKILL.md) |
 | Rebuild the TabArena v0.2 working copy and verify the build | [`rebuild.md`](.claude/skills/knowledge-data-foundry/references/rebuild.md) |
-| Load / browse / benchmark shipped datasets (both formats: `container.task()` gives the folds within the row budget, the inputs, the weights, the scorer and the error) | [`docs/benchmark_integration.md`](docs/benchmark_integration.md) · [`CLAUDE.md`](CLAUDE.md) (*Using shipped datasets*) · [`examples/`](examples) · [`src/data_foundry/task/`](src/data_foundry/task) |
+| Load / browse / benchmark shipped datasets (both formats: `Task.from_container(container)` gives every outer split, the train data within the row budget, the test features and the scorer; `container.task()` is the older view) | [`docs/benchmark_integration.md`](docs/benchmark_integration.md) · [`CLAUDE.md`](CLAUDE.md) (*Using shipped datasets*) · [`examples/`](examples) · [`src/data_foundry/task/`](src/data_foundry/task) · [`src/data_foundry/release/`](src/data_foundry/release) |
 | Pull requests: the body, one PR per independent change, stacked PRs with `gh stack` | [`pull_requests.md`](.claude/skills/knowledge-data-foundry/references/pull_requests.md) |
 | Dataset template | [`datasets/_template/`](datasets/_template/) |
 | Examples (use-case anchors) | [`examples/`](examples) · [`examples/README.md`](examples/README.md) |
