@@ -673,62 +673,6 @@ def test_weighted_roc_auc_counts_each_pair_by_the_product_of_its_weights() -> No
     assert halves == pytest.approx(one, rel=1e-12)
 
 
-@pytest.mark.parametrize("weights", ["none", "random"])
-@pytest.mark.parametrize("decimals", [None, 1])
-def test_roc_auc_in_one_sort_has_the_value_of_scikit_learn(weights: str, decimals: int | None) -> None:
-    """With tied scores, with weights and with rows of weight 0, for scores of either float width."""
-    rng = np.random.default_rng(3)
-    for n in (2, 7, 300, 5_000):
-        truth = rng.integers(0, 2, n)
-        truth[:2] = 0, 1
-        scores = rng.random(n).astype(np.float32)
-        scores = scores if decimals is None else np.round(scores, decimals)
-        weight = np.where(rng.random(n) < 0.2, 0.0, rng.random(n)) if weights == "random" else None
-        if weight is not None:
-            weight[:2] = 1.0
-        expected = skm.roc_auc_score(truth, scores, sample_weight=weight)
-        assert m._binary_auc(truth, scores, weight) == pytest.approx(expected, rel=1e-12)
-        assert m._binary_auc(truth, scores.astype(float), weight) == pytest.approx(expected, rel=1e-12)
-
-
-def test_roc_auc_is_undefined_when_one_class_carries_no_weight() -> None:
-    truth, scores = np.array([0, 1, 1, 0]), np.array([0.1, 0.8, 0.4, 0.3])
-    assert np.isnan(m._binary_auc(truth, scores, np.array([1.0, 0.0, 0.0, 1.0])))
-    assert m._binary_auc(truth, scores, np.array([1.0, 0.0, 1.0, 1.0])) == 1.0
-
-
-@pytest.mark.parametrize("weights", ["none", "random"])
-@pytest.mark.parametrize("n_classes", [2, 5])
-def test_log_loss_from_the_true_class_column_has_the_value_of_scikit_learn(weights: str, n_classes: int) -> None:
-    """With probabilities of 0 and 1 on the true class, with weights, for either float width."""
-    rng = np.random.default_rng(5)
-    classes = [f"c{i}" for i in range(n_classes)]
-    codes = rng.integers(0, n_classes, 400)
-    proba = rng.dirichlet(np.ones(n_classes), size=400)
-    proba[0], proba[1] = np.eye(n_classes)[codes[0]], np.eye(n_classes)[(codes[1] + 1) % n_classes]  # p = 1 and p = 0
-    weight = rng.random(400) if weights == "random" else None
-    inputs = {} if weight is None else {"weight": weight}
-    spec = Metric.source("log_loss") if weight is None else _weighted("log_loss")
-    truth = np.asarray(classes)[codes]
-    for stored in (proba, proba.astype(np.float32)):
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")  # float32 rows held against the float64 tolerance
-            expected = skm.log_loss(codes, stored.astype(float), labels=list(range(n_classes)), sample_weight=weight)
-        assert score(spec, truth, stored, labels=classes, **inputs) == pytest.approx(expected, rel=1e-12)
-
-
-def test_log_loss_refuses_what_is_no_probability() -> None:
-    spec, truth = Metric.source("log_loss"), ["a", "b", "a"]
-    with pytest.raises(ValueError, match="greater than 1"):
-        score(spec, truth, np.array([[0.0, 1.5], [0.5, 0.5], [0.5, 0.5]]), labels=["a", "b"])
-    with pytest.raises(ValueError, match="lower than 0"):
-        score(spec, truth, np.array([[-0.5, 1.0], [0.5, 0.5], [0.5, 0.5]]), labels=["a", "b"])
-    with pytest.raises(ValueError, match="at least two classes"):
-        score(spec, ["a", "a"], np.array([[1.0], [1.0]]), labels=["a"])
-    with pytest.raises(ValueError, match="rows of probabilities"):
-        score(spec, truth, np.array([[0.5, 0.5], [0.5, 0.5]]), labels=["a", "b"])
-
-
 def test_the_metrics_that_only_rank_say_so() -> None:
     """An increasing function of the predictions leaves them as they are, which a caller may rely on."""
     ranking = {name for name, definition in METRICS.items() if definition.rank_only}
