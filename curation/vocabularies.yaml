@@ -110,11 +110,58 @@ collections:
 - MulTaBench
 - RamanBench
 - TabBench-Bio
+- ScoringBench (multivariate)
+- ScoringBench (univariate)
 - ChemPile
 - tabular-dl-more-data
 - Vectorizing Strings
 - TabArena Submission
 - New
+- https://arxiv.org/abs/2610.08694
+- https://arxiv.org/abs/2610.38211
+- https://arxiv.org/abs/2610.39065
+- https://arxiv.org/abs/2610.39332
+- https://arxiv.org/abs/2610.40700
+- https://arxiv.org/abs/2610.41899
+- https://arxiv.org/abs/2611.00920
+- https://arxiv.org/abs/2611.00944
+- https://arxiv.org/abs/2611.01614
+- https://arxiv.org/abs/2611.08507
+- https://arxiv.org/abs/2611.09994
+- https://arxiv.org/abs/2611.10198
+- https://arxiv.org/abs/2611.10464
+- https://arxiv.org/abs/2611.10992
+- https://arxiv.org/abs/2611.11381
+- https://arxiv.org/abs/2611.12491
+- https://arxiv.org/abs/2611.12942
+- https://arxiv.org/abs/2611.13001
+- https://arxiv.org/abs/2611.13550
+- https://arxiv.org/abs/2611.14462
+- https://arxiv.org/abs/2611.14804
+- https://arxiv.org/abs/2611.14900
+- https://arxiv.org/abs/2611.15329
+- https://arxiv.org/abs/2611.16088
+- https://arxiv.org/abs/2611.18914
+- https://arxiv.org/abs/2611.19302
+- https://arxiv.org/abs/2611.19630
+- https://arxiv.org/abs/2611.20191
+- https://arxiv.org/abs/2611.22308
+- https://arxiv.org/abs/2611.23779
+- https://arxiv.org/abs/2611.24837v1
+- https://arxiv.org/abs/2611.25894v1
+- https://arxiv.org/abs/2611.26310
+- https://arxiv.org/abs/2611.31491
+- https://arxiv.org/abs/2611.32568
+- https://arxiv.org/abs/2611.33195
+- https://arxiv.org/abs/2611.37203
+- https://github.com/IBM/AssetOpsBench
+- https://www.biorxiv.org/content/10.64898/2026.11.03.764067v1
+- https://www.biorxiv.org/content/10.64898/2026.11.24.768817v1
+- https://www.energidataservice.dk/tso-electricity/Elspotprices
+- https://www.medrxiv.org/content/10.64898/2026.11.23.26368797v1
+- https://www.medrxiv.org/content/10.64898/2026.11.26.26369031v1
+- https://zenodo.org/records/4624805
+- https://arxiv.org/abs/2611.31245
 original_source:
 - Zindi
 - UCI

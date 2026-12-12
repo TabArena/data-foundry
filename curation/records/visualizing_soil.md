@@ -4,6 +4,8 @@ name: visualizing_soil
 suggestion: 'No'
 tags:
 - Non-IID (Grouped)
+collections:
+- ScoringBench (univariate)
 year: '1993'
 required_split:
 - Custom

@@ -15,6 +15,8 @@ tags:
 - 'Time: Inferred'
 - Experimental Results
 - Non-IID (Temporal)
+collections:
+- ScoringBench (univariate)
 original_source: UCI
 year: '2009'
 collection_period: May 2004 - Feb 2007

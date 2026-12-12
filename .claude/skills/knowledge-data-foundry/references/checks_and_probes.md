@@ -76,6 +76,7 @@ per dataset and `summary.md`). Each probe's own options follow its name (`data-f
 | `data-foundry probe time NAME` | does a split that is not temporal keep a time order? (SPLIT-32) | `--include-temporal` |
 | `data-foundry probe dtypes NAME` | is each column typed by its meaning? (CLEAN-14) | `--codebook URL`, `--no-fetch` |
 | `data-foundry probe generated NAME` | is the target a formula or a rule set? (PROV-3) | |
+| `data-foundry probe later-rows NAME` | for a temporal task with several windows: does a unit's later row in the shipped frame tell a test row's label? (LEAK-9) | |
 | `.venv/bin/python .claude/skills/knowledge-data-foundry/scripts/tuned_results.py NAME` | what tuned methods score on the shipped splits | `--feature auto` |
 
 A sweep of the working copy runs with `--all --jobs 8` (the task probe: about 2-3 hours, at most about 13 GB a job).
@@ -137,6 +138,28 @@ A dataset that fails is reported and the others run on; the exit code is then 1.
   `not run`: no evidence either way, not 0%.
 * `probe generated`: the four marks of generated data (`formula`, `rule_leaves`, `independent_columns`,
   `uniform_within_class`).
+* `probe later-rows`, for a temporal task with more than one test window (LEAK-9): a container holds one frame, so a
+  window inside the history ships with the rows after it. Model-free; `--built` reads the frame as shipped.
+  * The unit: the task's group columns, else a key rebuilt from stable fields by a beam search (at most 6 columns, on at
+    most 2 million rows) that holds about one row per period (at least 0.8 of the rows as distinct period-key pairs)
+    and recurs across periods (at least 0.2 of the rows): a station, a loan's origination fields, a customer id. The
+    key must beat its own values shuffled over the rows, by 0.05 more distinct period-key pairs (a station holds one
+    row a day) or a coherence of 0.3 (a loan's next row comes far sooner than a shuffled key's), unless a column is
+    named as an identifier. A table of one-off events (trips, sales) has no key, and the line says so.
+  * The readings, within each test window (windows under 200 rows read with their neighbours, the window in the
+    baseline) and averaged over the windows that have later rows, as the share of the label explained (entropy for a
+    classification, eta squared for a regression; numbers in up to 20 equal-count bins, cells under 20 rows pooled).
+    `later_row_exists`: the number of the unit's later rows, or the time to its next row, adds 0.10 or more to the
+    same reading of its earlier rows (mortgage 0.79), or, for a classification, ranks a class at ROC AUC 0.80 or more
+    and 0.15 above the earlier rows, as a rare event leaves most of the entropy in place
+    (african_credit_scoring_challenge 0.87 against 0.71). `later_row_records_label`: an input of the unit's next row
+    explains at least 0.50 of the label and 0.10 more than the best of the row's own inputs (rain_in_australia's next
+    `RainToday` 0.96 against 0.14). `complete` at 0.50 of the label or ROC AUC 0.95 for the first, 0.90 for the second.
+  * It reports the share of test rows with a later row of their unit (the rows the channel reaches) and the share
+    whose next row is in the same test window. A flag is a hazard of the frame, not a leak of the split: the
+    definition's notes get LEAK-9's protocol line.
+  * What it misses: a unit with several rows per period (a user's many jobs a day), and a chain where the next row is
+    found from a value that moves (loan_default_prediction_imperial_college's `f521`, LEAK-9's case of 2026-11-10).
 * `probe dtypes`: is each column typed by its meaning (CLEAN-14), on the frame the split step leaves. It reads the
   source's codebook from the definition's first UCI or OpenML link (types and descriptions, matched by column name) and
   flags, strongest first: a categorical column the codebook or the name calls a count or an amount (`quantity_words`),

@@ -12,6 +12,7 @@ tags:
 - AI-Filled (Verify)
 collections:
 - TabArena Reject
+- ScoringBench (univariate)
 domain: social science
 required_split:
 - Grouped (NON-IID)

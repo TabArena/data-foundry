@@ -83,6 +83,7 @@ from __future__ import annotations
 import dataclasses
 import difflib
 import math
+import warnings
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
@@ -241,9 +242,24 @@ def _log_loss(y_true, y_pred, *, labels=None, weight=None, **_):
     """
     labels = _labels(y_true, labels)
     proba = _class_proba(y_pred, len(labels))
-    return _sklearn_metrics().log_loss(
-        _codes(y_true, labels), proba, labels=list(range(len(labels))), sample_weight=_row_weight(weight)
-    )
+    with warnings.catch_warnings():
+        if _sums_to_one_as_given(y_pred, proba):
+            warnings.filterwarnings("ignore", message="The y_prob values do not sum to one", category=UserWarning)
+        return _sklearn_metrics().log_loss(
+            _codes(y_true, labels), proba, labels=list(range(len(labels))), sample_weight=_row_weight(weight)
+        )
+
+
+def _sums_to_one_as_given(y_pred: Any, proba: np.ndarray) -> bool:
+    """Whether probabilities stored in a narrower float than float64 sum to one within the precision of that float.
+
+    The loss is computed in float64 whatever the predictions are stored in, and scikit-learn holds the row sums
+    against the float64 tolerance. float32 rows miss it by about 1e-7, which is no fault of the prediction.
+    """
+    dtype = getattr(y_pred, "dtype", None)
+    if dtype is None or not np.issubdtype(dtype, np.floating) or np.finfo(dtype).eps <= np.finfo(float).eps:
+        return False
+    return bool(np.allclose(proba.sum(axis=1), 1.0, rtol=math.sqrt(np.finfo(dtype).eps), atol=0.0))
 
 
 def _roc_auc_multiclass(multi_class: str) -> Callable:
@@ -447,9 +463,12 @@ class MetricDef:
         weighted_definition: The one-line formula of a spec that maps the optional ``weight``, when
             :attr:`definition` is the unweighted one (``rmse``); ``None`` when :attr:`definition` covers both (the
             deviances). It keeps the spec of an unweighted metric, and so a built container's checksum, unchanged.
-        rank_only: Whether it reads the predictions only through their order (a Gini sorted by the prediction). The
-            inverse of a ``target_transform`` is increasing, so such a metric scores the transformed predictions as
-            they are, which keeps a large log-scale prediction from overflowing on the way back.
+        rank_only: Whether it reads the predictions only through their order: a Gini sorted by the prediction, and
+            ROC AUC and average precision, which read the order of the positive class's probability. An increasing
+            function of the predictions leaves such a metric as it is. The inverse of a ``target_transform`` is one,
+            so the transformed predictions are scored as they are, which keeps a large log-scale prediction from
+            overflowing on the way back. A rescaling of the probabilities of a binary task is another, so a caller
+            may skip a calibration that such a metric cannot see (:func:`rank_only`).
         one_class_undefined: Whether a test fold of one class leaves it undefined (SPLIT-16): it ranks the predictions
             against both classes (ROC AUC, average precision, a Gini), or normalises by what alarms could gain (the
             early-detection utility). Under such a metric a single-class test fold is an error, not a warning.
@@ -458,6 +477,9 @@ class MetricDef:
             params where the bound depends on them (``cost_matrix``: the smallest cost of its matrix). ``None`` for a
             metric whose best value changes with the scored rows (``net_revenue_at_cost``, ``ordered_lorenz_gini``),
             which has no error ``optimum - score`` (:meth:`optimum_for`).
+        best_is_truth: Whether the true target, handed in as the prediction, reaches the best score any prediction
+            can reach on every set of rows. Stated for a metric without a fixed :attr:`optimum`: the score of the
+            truth is then the reference value of the scored rows, and the error of a prediction its distance to it.
     """
 
     name: str
@@ -480,6 +502,7 @@ class MetricDef:
     rank_only: bool = False
     one_class_undefined: bool = False
     optimum: float | Callable[[Mapping[str, Any]], float] | None = field(default=None, compare=False)
+    best_is_truth: bool = field(default=False, compare=False)
 
     def optimum_for(self, params: Mapping[str, Any] | None) -> float | None:
         """The best score under ``params`` (:attr:`optimum`), or ``None`` when the metric has no fixed one."""
@@ -541,6 +564,7 @@ METRICS: dict[str, MetricDef] = {
             "area under the ROC curve",
             optional_inputs=("weight",),
             row_weight=True,
+            rank_only=True,
             weighted_definition="area under the ROC curve, each positive-negative pair counted with w_i * w_j, w the "
             "weight input (finite, >= 0)",
             one_class_undefined=True,
@@ -554,6 +578,7 @@ METRICS: dict[str, MetricDef] = {
             _average_precision,
             "sklearn.metrics.average_precision_score",
             "area under the precision-recall curve (step-wise)",
+            rank_only=True,
             one_class_undefined=True,
             optimum=1.0,
         ),
@@ -1666,6 +1691,7 @@ _CUSTOM_METRICS = (
         params={"cost": "the cost of acting on one row (the KDD Cup 1998: $0.68 per mailed piece)"},
         check_params=_check_net_revenue_at_cost,
         optimum=None,
+        best_is_truth=True,  # acting on exactly the rows worth more than the cost
     ),
     _custom(
         "budgeted_selection_score",
@@ -1755,6 +1781,7 @@ _CUSTOM_METRICS = (
         },
         check_params=_check_ordered_lorenz_gini,
         optimum=None,
+        best_is_truth=True,  # no order of the rows bends the Lorenz curve further than the order of the losses
     ),
     _custom(
         "rescaled_mean_tweedie_deviance",
@@ -1804,9 +1831,10 @@ _CUSTOM_METRICS = (
         "value",
         _HIGHER,
         _mean_group_pearsonr,
-        "mean over groups of the Pearson correlation within the group; method='numerai_corr' transforms first as "
-        "Numerai's CORR",
-        "https://docs.numer.ai/numerai-tournament/scoring/correlation-corr; numerai_tools.scoring.numerai_corr",
+        "mean over groups of the Pearson correlation within the group; an optional method first ranks and "
+        "gaussianizes the predictions and powers both sides, as a tournament's correlation does",
+        "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.pearsonr.html (per group); the optional "
+        "method follows https://docs.numer.ai/numerai-tournament/scoring/correlation-corr",
         inputs=("group",),
         params={
             "method": "'pearson' (default) or 'numerai_corr': per group, predictions ranked (average ties, "
@@ -2159,6 +2187,26 @@ def metric_optimum(spec: Any) -> float | None:
     if fields["name"] not in METRICS:
         raise ValueError(_unknown_name_message(fields["name"]))
     return METRICS[fields["name"]].optimum_for(fields.get("params"))
+
+
+def best_is_truth(spec: Any) -> bool:
+    """Whether the best score of ``spec`` on a set of rows is the score of their true target
+    (:attr:`MetricDef.best_is_truth`): the reference value of a metric without a fixed optimum.
+    """
+    fields = _as_dict(spec)
+    if fields["name"] not in METRICS:
+        raise ValueError(_unknown_name_message(fields["name"]))
+    return METRICS[fields["name"]].best_is_truth
+
+
+def rank_only(spec: Any) -> bool:
+    """Whether ``spec`` reads the predictions only through their order (:attr:`MetricDef.rank_only`), so an
+    increasing function of them leaves the score as it is.
+    """
+    fields = _as_dict(spec)
+    if fields["name"] not in METRICS:
+        raise ValueError(_unknown_name_message(fields["name"]))
+    return METRICS[fields["name"]].rank_only
 
 
 def row_weight_column(spec: Any) -> str | None:

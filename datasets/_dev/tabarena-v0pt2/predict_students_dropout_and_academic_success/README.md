@@ -2,21 +2,21 @@
 report_format: data-foundry-report-v2
 unique_name: predict_students_dropout_and_academic_success
 container_format: 2
-checksum: v2:325111cc91c3224bca64804a6f17059ee7765fef0a694166fb7732df47220bc4
+checksum: v2:4a38aa2ac0bc248838942e900058af8406a3ae916a1f0ed5af60f9d8da63f1f6
 build:
-  uuid: 01a21800-e3f0-7484-898c-c88d1ceb3716
-  checksum: v2:325111cc91c3224bca64804a6f17059ee7765fef0a694166fb7732df47220bc4
-  built_at: '2026-11-26T13:17:23+00:00'
-  path: predict_students_dropout_and_academic_success/01a21800-e3f0-7484-898c-c88d1ceb3716
+  uuid: 01a24b30-39b5-7d74-9c37-5f3ed9ad7211
+  checksum: v2:4a38aa2ac0bc248838942e900058af8406a3ae916a1f0ed5af60f9d8da63f1f6
+  built_at: '2026-12-06T11:49:42+00:00'
+  path: predict_students_dropout_and_academic_success/01a24b30-39b5-7d74-9c37-5f3ed9ad7211
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 3a691af2e06bf0ec00ae19e1b9696c2bb8ce4874
   libraries:
     python: 3.12.3
     pandas: 2.3.3
-    numpy: 2.1.3
-    pyarrow: 20.0.0
+    numpy: 2.5.5
+    pyarrow: 24.0.0
     scikit-learn: 1.7.2
-    polars: 1.41.1
+    polars: 2.2.0
 build_stale: false
 data:
   n_rows: 4424
@@ -35,6 +35,7 @@ task:
   split_regime: temporal_non_iid
   stratify_on: AcademicOutcome
   time_on: enrolment_year
+  time_unit: years
   group_on: null
   group_labels: null
   group_time_on: null
@@ -80,7 +81,7 @@ bundle_checks:
   errors: []
   warnings: []
   infos:
-  - meta_time_horizon_unit
+  - splits_feature_rare_rate_shift
   accepted:
     splits_dimensions_off_protocol: 'Four of the nine windows an IID split of this
       size would get: one window is one cohort, and with the gap the label needs,
@@ -92,9 +93,9 @@ decisions: []
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Multiclass classification of `AcademicOutcome`, scored with `log_loss` on temporal splits by `enrolment_year`. 4,424 rows and 35 features. Source: UCI (2021).
+Multiclass classification of `AcademicOutcome`, scored with `log_loss` on temporal splits by `enrolment_year` (one step is a year). 4,424 rows and 35 features. Source: UCI (2021).
 
-Built as `01a21800-e3f0-7484-898c-c88d1ceb3716` on 2026-11-26. See [Build](#build).
+Built as `01a24b30-39b5-7d74-9c37-5f3ed9ad7211` on 2026-12-06. See [Build](#build).
 
 ## In brief
 
@@ -161,6 +162,7 @@ Only curators run `build`, when the dataset ships.
 | task.split_regime | temporal_non_iid |
 | task.stratify_on | AcademicOutcome |
 | task.time_on | enrolment_year |
+| task.time_unit | years |
 
 **Metric**
 
@@ -251,6 +253,8 @@ window is one cohort, and with the gap the label needs, the 2013 cohort would tr
 
 4 repeat(s) x 1 fold(s) with seed 4267; train 2,379 to 3,560 rows, test 368 to 445 rows. Prediction horizon: 1 years. Gap between train and test: 1 years.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 3560 | 368 | 2008 | 2015 | 2017 | 2017 |
@@ -261,20 +265,20 @@ window is one cohort, and with the gap the label needs, the 2013 cohort would tr
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows predict_students_dropout_and_academic_success`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows predict_students_dropout_and_academic_success`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | 2017 - 2017 | 368 | 0.805 | Dropout 27.7%, Enrolled 20.9%, Graduate 51.4% | Dropout 33.4%, Enrolled 17.7%, Graduate 48.9% | 8.485 | GDP (8.49), Inflation_rate (7.70), Unemployment_rate (7.49) | 0.1033 |
-| 1 | 2016 - 2016 | 414 | 0.704 | Dropout 28.3%, Enrolled 16.2%, Graduate 55.6% | Dropout 34.4%, Enrolled 17.6%, Graduate 47.9% | 8.362 | Inflation_rate (8.36), Unemployment_rate (7.51), GDP (7.51) | 0.0193 |
-| 2 | 2015 - 2015 | 445 | 0.619 | Dropout 24.0%, Enrolled 20.2%, Graduate 55.7% | Dropout 34.9%, Enrolled 17.7%, Graduate 47.4% | 8.681 | Inflation_rate (8.68), Unemployment_rate (7.32), GDP (7.32) | 0.0225 |
-| 3 | 2014 - 2014 | 390 | 0.538 | Dropout 30.3%, Enrolled 16.4%, Graduate 53.3% | Dropout 34.9%, Enrolled 18.7%, Graduate 46.4% | 7.73 | Unemployment_rate (7.73), Inflation_rate (7.05), GDP (6.83) | 0.0154 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2017 - 2017 (years) | 368 | 0.805 | Dropout 27.7%, Enrolled 20.9%, Graduate 51.4% | Dropout 33.4%, Enrolled 17.7%, Graduate 48.9% | 8.485 | GDP (8.49), Inflation_rate (7.70), Unemployment_rate (7.49) | 2: Curricular_units_1st_sem_without_evaluations, Curricular_units_2nd_sem_witho… | 0.1033 |
+| 1 | 2016 - 2016 (years) | 414 | 0.704 | Dropout 28.3%, Enrolled 16.2%, Graduate 55.6% | Dropout 34.4%, Enrolled 17.6%, Graduate 47.9% | 8.362 | Inflation_rate (8.36), Unemployment_rate (7.51), GDP (7.51) | 2: Curricular_units_1st_sem_without_evaluations, Curricular_units_2nd_sem_witho… | 0.0193 |
+| 2 | 2015 - 2015 (years) | 445 | 0.619 | Dropout 24.0%, Enrolled 20.2%, Graduate 55.7% | Dropout 34.9%, Enrolled 17.7%, Graduate 47.4% | 8.681 | Inflation_rate (8.68), Unemployment_rate (7.32), GDP (7.32) | 2: Curricular_units_1st_sem_without_evaluations, Curricular_units_2nd_sem_witho… | 0.0225 |
+| 3 | 2014 - 2014 (years) | 390 | 0.538 | Dropout 30.3%, Enrolled 16.4%, Graduate 53.3% | Dropout 34.9%, Enrolled 18.7%, Graduate 46.4% | 7.73 | Unemployment_rate (7.73), Inflation_rate (7.05), GDP (6.83) | 1: Curricular_units_2nd_sem_without_evaluations | 0.0154 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
-- **info** `meta_time_horizon_unit`: `time_horizon_unit='years'` implies calendar time, but `time_on='enrolment_year'` has dtype int64, so the horizon cannot be cross-checked. (hint: Declare what one step of the time column counts, `Temporal(..., time_unit=...)`, so the horizon can be cross-checked.)
+- **info** `splits_feature_rare_rate_shift`: 2 feature(s) mostly one value whose other values become much rarer or more common in a test window: `Curricular_units_1st_sem_without_evaluations` (r0f0 8.03% of the train rows other than 0.0, 1.90% of the test rows); `Curricular_units_2nd_sem_without_evaluations` (r0f0 7.58% of the train rows other than 0.0, 1.36% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -440,10 +444,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-e3f0-7484-898c-c88d1ceb3716 |
-| checksum | v2:325111cc91c3224bca64804a6f17059ee7765fef0a694166fb7732df47220bc4 |
-| built_at | 2026-11-26T13:17:23+00:00 |
-| path | predict_students_dropout_and_academic_success/01a21800-e3f0-7484-898c-c88d1ceb3716 |
+| uuid | 01a24b30-39b5-7d74-9c37-5f3ed9ad7211 |
+| checksum | v2:4a38aa2ac0bc248838942e900058af8406a3ae916a1f0ed5af60f9d8da63f1f6 |
+| built_at | 2026-12-06T11:49:42+00:00 |
+| path | predict_students_dropout_and_academic_success/01a24b30-39b5-7d74-9c37-5f3ed9ad7211 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
-| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |
+| git_sha | 3a691af2e06bf0ec00ae19e1b9696c2bb8ce4874 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.5.5', 'pyarrow': '24.0.0', 'scikit-learn': '1.7.2', 'polars': '2.2.0'} |

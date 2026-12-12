@@ -15,6 +15,7 @@ tags:
 - Panel Data
 collections:
 - TabArena Reject
+- ScoringBench (univariate)
 original_source: UCI
 year: '2020'
 collection_period: 2013-2017
@@ -60,6 +61,8 @@ CC (2026-11-27, Andrej): the declared metric (RMSE on Next_Tmin, over the 9 test
 **Assessment (AI, 2026-11-27):** applied; `dataset check` 0 errors, 7,648 rows and the 9 windows unchanged. Issue 2 (the windows over two summers) has no mark yet and stays open.
 
 CC (2026-11-27, Andrej): Review issue 2: A, confirmed after the consistency check: the nine consecutive weeks of 2017 stay. **Exception to SPLIT-15 (2026-11-27, Andrej):** the windows stay in the newest summer instead of spreading over 2016 and 2017; the newest weeks are the period an evening refit serves, and the spread windows separated the methods no better (paired SEs 0.023-0.047 against 0.028-0.042).
+
+**Assessment (AI, 2026-11-30):** later-rows probe (LEAK-9, #164; `data-foundry probe later-rows`, on the built container): the station recurs daily; the next day's `Present_Tmin` explains 0.92 of the label's variance against 0.64 for the row's best own input, and 85.4% of the test rows have that next row in the same window (98.4% anywhere in the frame); flag `later_row_records_label`, complete. The notes already carry the protocol line (2026-11-27). A hazard of the frame, not a leak of the split: a model fit on a split's two sides and given each test row alone cannot read it. Recommend keeping the splits and the frame; the curator has the call.
 
 ## Review
 

@@ -85,10 +85,13 @@ Two stages, and in each one the AI works first and you verify:
   applies them (to `dataset.py`, the record, the CHANGELOG). Each settled question stays in the record's review with
   your mark and a Resolved line that says what was done, so the record keeps how the dataset was decided.
 * **A second round:** for datasets you have not looked at that another curator already settled (a colleague's PR),
-  Claude does the review again instead of showing closed issues. On the current branch, with today's rules, agents
-  re-read each dataset, double-check the earlier findings, start from the past decisions that were argued most
-  (`review_page.py debated` ranks them) and reopen as new issues only the ones you could reasonably decide otherwise.
-  Your page then holds just those, with the earlier decision as the implemented option.
+  Claude does the review again instead of showing closed issues. On the current branch, with today's rules, a fresh
+  review panel looks at each dataset without the earlier review, and a devil's advocate looks for what everybody
+  overlooked and argues against every past decision, reproducing its evidence and running the test that would prove it
+  wrong. The advocate defends the decisions, the critic attacks them, and the mediator rules on each: stands, reopen, or
+  falls. Only the ones you could reasonably decide otherwise come back as new issues, with the earlier decision as the
+  implemented option and, where a decision went wrong, a reflection on why (and a draft fix of the rule when a rule
+  misled it).
 * **Next:** a build and a commit, when you ask ("rebuild X and Y", "commit this"). A ship verdict does not request
   a build: building is a separate ask, and it can come later.
 
@@ -124,6 +127,7 @@ one side (definitions in [`.claude/agents/`](../agents/)):
 | advocate and critic | argue for and against shipping, from the evidence above, then answer each other once |
 | mediator | settles what the rules settle, and hands you the calls that are yours |
 | review editor | reads the draft review as you would and fixes what is unclear |
+| devil's advocate | in a second round only: hunts for what everybody overlooked on a dataset another curator settled, and argues against every past decision, saying which stand, which are weakened and which fall |
 
 A full panel costs on the order of a million tokens per dataset; for a re-check after a small change Claude runs a
 smaller one. In stage 1, three agents help: a screener for batches, a reject checker that argues against every quick

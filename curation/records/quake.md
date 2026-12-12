@@ -6,6 +6,8 @@ decision_markers:
 - No Good Target / Scientific Discovery
 tags:
 - 2nd Tier / Scientific Discovery
+collections:
+- ScoringBench (univariate)
 year: '1996'
 required_split:
 - Random (IID)

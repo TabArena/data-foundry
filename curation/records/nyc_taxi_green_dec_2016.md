@@ -13,6 +13,7 @@ tags:
 collections:
 - TabArena Reject
 - TabSTAR
+- ScoringBench (univariate)
 year: '2016'
 source_links:
 - https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page

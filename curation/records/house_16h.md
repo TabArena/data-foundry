@@ -10,6 +10,7 @@ decision_markers:
 collections:
 - TabSTAR
 - TabArena Reject
+- ScoringBench (univariate)
 source_links:
 - https://www.openml.org/search?type=data&id=574
 - 'US Census Bureau [http://www.census.gov] (under Lookup Access [http://www.census.gov/cdrom/lookup]: (links broken) and Original source: DELVE repository of data. Source: collection of regression datasets by Luis Torgo (ltorgo@ncc.up.pt) at http://www.ncc.up.pt/~ltorgo/Regression/DataSets.html Characteristics: 22784 cases, 17 continuous attributes.'

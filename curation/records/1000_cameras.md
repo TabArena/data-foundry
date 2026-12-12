@@ -11,6 +11,7 @@ tags:
 - 2nd Tier / Scientific Discovery
 collections:
 - TabArena Reject
+- ScoringBench (univariate)
 source_links:
 - https://www.openml.org/d/43714
 - https://perso.telecom-paristech.fr/eagan/class/igr204/datasets and https://www.kaggle.com/datasets/crawford/1000-cameras-dataset

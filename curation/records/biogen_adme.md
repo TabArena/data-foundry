@@ -8,6 +8,8 @@ priority: 4
 tags:
 - Non-IID (Grouped)
 - AI-Filled (Verify)
+collections:
+- ScoringBench (multivariate)
 original_source: Github
 year: '2023'
 domain: chemistry & material science

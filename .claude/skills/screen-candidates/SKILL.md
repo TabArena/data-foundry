@@ -170,7 +170,9 @@ existing note kept below it:
 - Metric: <the source's metric and where it is defined (link, section)>; <deliberate | one of several | habit>;
   inputs <none | the columns it needs, and whether they ship> (MET-1, MET-5, MET-6). Or: none found (<where we
   looked>), so the fallback.
-- Risks for /add-dataset: <columns to check, joins, the target> (rule IDs).
+- Risks for /add-dataset: <columns to check, joins, the target> (rule IDs); **how the data is fetched** when a
+  script cannot do it (a sign-in, an account, a form, a signed agreement), since that decides whether
+  /add-dataset can check anything at all and comes back as `blocked on data`.
 - Priority: gap +, use case +, source +, shape - (<reason>).
 ```
 

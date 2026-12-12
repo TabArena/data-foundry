@@ -18,6 +18,7 @@ tags:
 collections:
 - TabArena Reject
 - TabSTAR
+- ScoringBench (univariate)
 original_source: ASlib
 year: '2011'
 collection_period: '2011'

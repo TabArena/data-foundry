@@ -9,6 +9,7 @@ decision_markers:
 collections:
 - TabSTAR
 - TabArena Reject
+- ScoringBench (univariate)
 source_links:
 - https://www.openml.org/search?type=data&id=42727&sort=runs&status=active
 - https://beachpartyserver.azurewebsites.net/VueBigData/DataFiles/Colleges.txt

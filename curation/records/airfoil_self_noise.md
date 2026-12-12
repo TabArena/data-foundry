@@ -15,6 +15,8 @@ tags:
 - 'Samples: No Time Dimension'
 - 'Entities: Recur'
 - Experimental Results
+collections:
+- ScoringBench (univariate)
 original_source: Other
 year: '1989'
 collection_period: Unknown

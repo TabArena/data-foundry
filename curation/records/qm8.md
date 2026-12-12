@@ -10,6 +10,7 @@ tags:
 - AI-Filled (Verify)
 collections:
 - ChemPile
+- ScoringBench (multivariate)
 source_links:
 - https://doi.org/10.1063/1.4928757
 - 'https://huggingface.co/datasets/jablonkagroup/chempile-lift/tree/main/qm8 ; ChemNLP builder https://github.com/OpenBioML/chemnlp/tree/main/data/tabular/qm8 ; original: https://deepchemdata.s3-us-west-1.amazonaws.com/datasets/gdb8.tar.gz'

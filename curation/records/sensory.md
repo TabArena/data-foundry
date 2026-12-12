@@ -14,6 +14,7 @@ tags:
 collections:
 - TabArena Reject
 - TabSTAR
+- ScoringBench (univariate)
 year: '1996'
 domain: Other
 required_split:

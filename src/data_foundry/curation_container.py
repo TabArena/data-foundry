@@ -175,6 +175,58 @@ def special_features(container: CuratedContainer, kind: str | None = None) -> li
     return [f for f in features if kind in (None, f.kind)]
 
 
+def restore_categories(df: pd.DataFrame, details: dict[str, dict], source: str = "categories") -> pd.DataFrame:
+    """Give the categorical columns of ``df`` the categories, their order and ``ordered`` that ``details`` records
+    (:func:`~data_foundry.utils.checksum.categorical_details`, as ``categories.json`` holds them).
+
+    Parquet alone can return integer categories with missing values as floats, and re-sort a custom order. ``source``
+    names the file in messages.
+    """
+    for col, detail in details.items():
+        if col not in df.columns:
+            logger.warning("Column '%s' from %s not found in DataFrame — skipping.", col, source)
+            continue
+        categories = pd.Index(detail["categories"], dtype=detail["categories_dtype"])
+        dtype = pd.CategoricalDtype(categories, ordered=detail["ordered"])
+        if df[col].dtype != dtype or list(df[col].cat.categories) != list(categories):
+            restored = df[col].astype(dtype)
+            if restored.isna().sum() > df[col].isna().sum():
+                raise ValueError(
+                    f"{source}: restoring the categories of column '{col}' would turn values into missing "
+                    f"values (dtype {df[col].dtype} read, categories of dtype {detail['categories_dtype']}).",
+                )
+            df[col] = restored
+    return df
+
+
+def restore_dtypes(df: pd.DataFrame, dtypes: dict[str, str]) -> pd.DataFrame:
+    """Cast the columns of ``df`` to the dtypes ``dtypes`` records (as ``dtypes.json`` holds them).
+
+    If a column cast fails, logs a warning for that column and skips it. Text categories come back as ``object``, as
+    pandas 2 reads them (pandas 3 reads them as ``str``), so both load the same frame. A column saved as ``str``
+    (pandas 3's text dtype, in a file written before the save wrote ``object`` for it) keeps the dtype parquet gives
+    it: ``astype("str")`` would turn its missing values into the text ``"None"`` under pandas 2.
+    """
+    for col, dtype_str in dtypes.items():
+        if col not in df.columns:
+            logger.warning("Column '%s' from dtype file not found in DataFrame — skipping.", col)
+            continue
+        if str(df[col].dtype) == dtype_str or dtype_str == "str":  # "str": text, which parquet reads as such
+            continue
+        try:
+            df[col] = df[col].astype(dtype_str)
+        except (ValueError, TypeError) as e:
+            logger.warning("Failed to cast column '%s' to %s: %s — skipping.", col, dtype_str, e)
+    return CuratedContainer._text_categories_as_object(df)
+
+
+def saved_dtypes(df: pd.DataFrame) -> dict[str, str]:
+    """The dtype name of each column as a container saves it; pandas 3's ``str`` dtype is written as ``object``, as
+    pandas 2 reads it (and as the checksum counts it).
+    """
+    return {str(col): "object" if is_str_dtype(dtype) else str(dtype) for col, dtype in df.dtypes.items()}
+
+
 @dataclass
 class CuratedContainer:
     """Schema for a collection of curated items, ready to be used by others."""
@@ -478,9 +530,8 @@ class CuratedContainer:
         """Save DataFrame column dtypes to a JSON file; pandas 3's ``str`` dtype is written as ``object``, as pandas 2
         reads it (and as the checksum counts it).
         """
-        dtypes = {str(col): "object" if is_str_dtype(dtype) else str(dtype) for col, dtype in df.dtypes.items()}
         with path.open("w") as f:
-            json.dump(dtypes, f, indent=2)
+            json.dump(saved_dtypes(df), f, indent=2)
 
     @staticmethod
     def _save_categories(df: pd.DataFrame, path: Path) -> None:
@@ -494,40 +545,20 @@ class CuratedContainer:
 
     @staticmethod
     def _restore_categories(df: pd.DataFrame, path: Path) -> pd.DataFrame:
-        """Give the categorical columns the categories, order and ``ordered`` that :meth:`_save_categories` wrote.
-
-        Parquet alone can return integer categories with missing values as floats, and re-sort a custom order.
-        Containers saved before the file existed are left as they load.
+        """Give the categorical columns the categories, order and ``ordered`` that :meth:`_save_categories` wrote
+        (:func:`restore_categories`). Containers saved before the file existed are left as they load.
         """
         if not path.exists():
             return df
         with path.open("r") as f:
             details = json.load(f)
-        for col, detail in details.items():
-            if col not in df.columns:
-                logger.warning("Column '%s' from %s not found in DataFrame — skipping.", col, path.name)
-                continue
-            categories = pd.Index(detail["categories"], dtype=detail["categories_dtype"])
-            dtype = pd.CategoricalDtype(categories, ordered=detail["ordered"])
-            if df[col].dtype != dtype or list(df[col].cat.categories) != list(categories):
-                restored = df[col].astype(dtype)
-                if restored.isna().sum() > df[col].isna().sum():
-                    raise ValueError(
-                        f"{path.name}: restoring the categories of column '{col}' would turn values into missing "
-                        f"values (dtype {df[col].dtype} read, categories of dtype {detail['categories_dtype']}).",
-                    )
-                df[col] = restored
-        return df
+        return restore_categories(df, details, path.name)
 
     @staticmethod
     def _restore_dtypes(df: pd.DataFrame, path: Path) -> pd.DataFrame:
-        """Restore DataFrame column dtypes from a JSON file.
+        """Restore DataFrame column dtypes from a JSON file (:func:`restore_dtypes`).
 
         If the file does not exist, logs a warning and returns the DataFrame with only its text categories fixed.
-        If a column cast fails, logs a warning for that column and skips it. Text categories come back as
-        ``object``, as pandas 2 reads them (pandas 3 reads them as ``str``), so both load the same frame. A column
-        saved as ``str`` (pandas 3's text dtype, in a file written before the save wrote ``object`` for it) keeps the
-        dtype parquet gives it: ``astype("str")`` would turn its missing values into the text ``"None"`` under pandas 2.
         """
         if not path.exists():
             logger.warning("dtype file %s not found — skipping dtype restoration (backward compatibility).", path)
@@ -535,18 +566,7 @@ class CuratedContainer:
 
         with path.open("r") as f:
             dtypes = json.load(f)
-
-        for col, dtype_str in dtypes.items():
-            if col not in df.columns:
-                logger.warning("Column '%s' from dtype file not found in DataFrame — skipping.", col)
-                continue
-            if str(df[col].dtype) == dtype_str or dtype_str == "str":  # "str": text, which parquet reads as such
-                continue
-            try:
-                df[col] = df[col].astype(dtype_str)
-            except (ValueError, TypeError) as e:
-                logger.warning("Failed to cast column '%s' to %s: %s — skipping.", col, dtype_str, e)
-        return CuratedContainer._text_categories_as_object(df)
+        return restore_dtypes(df, dtypes)
 
     @staticmethod
     def _text_categories_as_object(df: pd.DataFrame) -> pd.DataFrame:

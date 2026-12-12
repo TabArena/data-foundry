@@ -157,6 +157,8 @@ CC (2026-11-19, Andrej): train floor (Review issue 7, A as implemented): the 200
 
 CC (2026-11-19, Andrej): windows below the target count kept (Review issue 8, A as implemented): three yearly windows; a 2007 window would train on 20.5%, under the 30% floor; the reason is in the splits comment.
 
+**Assessment (AI, 2026-11-30):** later-rows probe (LEAK-9, #164; `data-foundry probe later-rows`, on the built container): the member (`PolicyNum`) recurs yearly; the next year's `prev_year_claims` is 0 exactly where the claims are 0 and explains 0.96 of the label's variance, for 98.4% and 96.2% of the test rows of the 2009 and 2008 windows (2010: none); flag `later_row_records_label`, complete. The notes now carry the protocol line. A hazard of the frame, not a leak of the split: a model fit on a split's two sides and given each test row alone cannot read it. Recommend keeping the splits and the frame; the curator has the call.
+
 ## Review
 
 **Outcome:** added. Shipped on 2026-11-02 (the curator's verdict: changes, applied) on three expanding yearly windows

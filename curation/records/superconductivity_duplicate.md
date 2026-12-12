@@ -8,6 +8,7 @@ decision_markers:
 - Duplicate
 collections:
 - TabSTAR
+- ScoringBench (univariate)
 source_links:
 - https://doi.org/10.24432/C53P47
 source_row: 369
