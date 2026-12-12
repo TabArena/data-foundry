@@ -1,5 +1,11 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-12, `alfa_bank_credit_history_default_1m`: constant-column warning accepted (no container built)
+
+- Accepted warning (Andrej, review issue 8, A): `dataset_constant_column` on `pre_loans3060__4`. Its only non-zero
+  application, 2,004,475, lies in ids 1,880,000-2,099,999, which no window trains or tests on, so it leaves the container
+  and the column is 0 in every shipped row. The column stays as the organiser encoded it.
+
 ## 2026-12-09, the four tumour-type datasets: last open review issues decided (no container built)
 
 - `cns_tumor_methylation_classification`:
@@ -59,6 +65,39 @@
 
 - Features (Andrej, review issue 8, b): `manifestation` no longer ships. No rows, classes or splits change.
 
+## 2026-12-04, seven datasets: decisions of 2026-12-04 (no container built)
+
+- `aegis_bronchial_airway_lung_cancer`: no gap on the scan order, which is the processing order of two finished trials,
+  not the time a patient is seen (Andrej, review issue 8, A as implemented). No change.
+- `alfa_bank_credit_history_default_1m`:
+  - Rows (Andrej, review issue 8, B): the newest 150,000 applications (ids from 2,850,000) are dropped, as their
+    default rate (2.79%) falls below every earlier period and immature labels cannot be ruled out. The windows move
+    back (test ids 2,100,000-2,849,999); the oldest trains on 48.3%, accepted as the curator's floor exception.
+  - Text (Andrej, review issue 9, B): a protocol line for a client's later application, which may list a test
+    application's loan and carry its outcome: each test row is predicted from the training side and its own features.
+  - Kept (review issue 7, A): the organisers' interval codes, with the note. Split and metric signed off.
+- `fpa_fod_wildfire_cause_1m`: Split (Andrej, review issue 10, b): a 3-month gap, so each window trains on the fires
+  discovered by 30 September of the year before (the final report is approved a median 67 to 78 days after discovery);
+  86.6%, 90.9% and 95.0% of the kept fires train the 2022, 2023 and 2024 windows. Split signed off.
+- `kumc_inpatient_aki_prediction`: split (IID, 3 x 3 stratified folds) and metric (ROC AUC) signed off. No change.
+- `smartshark_release_defect_prediction`: Split (Andrej, review issue 7, B): 10 repeats of the 3 project folds (30
+  splits) instead of SPLIT-33's 20, the curator's exception: each repeat scores one release per project, so more repeats
+  only draw other releases of the same projects, and the ranking of methods is stable from 30 splits; 57 releases (22.6%
+  of the rows) are never tested. Split and metric signed off.
+- `sorel_malicious_pe` (renamed from `sorel_20m_malicious_pe_1m`; the task holds a sixteenth of the release, 1,251,351
+  files, not its 20 million):
+  - Split (Andrej, review H, D): the 90-day gap stays, as antivirus detections arrive over weeks to months.
+  - Metric (Andrej, review issue 2, b): partial ROC AUC up to a 0.1% false positive rate (`partial_roc_auc`,
+    `max_fpr` 0.001), the range the paper names; the ROC AUC ranks the non-linear families on the third decimal.
+  - Accepted warning (Andrej, review issue 5, A): `dataset_missing_value_sentinel`; the -1 values are signed counts of
+    EMBER's hashing.
+  - Text (Andrej, review issue 6, C): near copies across the windows stated as natural, with their share (a fifth of
+    each window's test files; leaving them out costs under 0.001 ROC AUC).
+  - Kept (review issues 1, 3, 4): the SHA-256 prefix 0 sample, the first sighting to the minute, the plain hashed blocks.
+- `wioa_employment_after_exit`: Split (Andrej, review issue 5, D): the gap rises from nine to twelve months, the
+  outcome's delay (DOL's two-quarter lag after the outcome quarter); the windows stay April to December 2024, and April
+  to June 2024 trains on 43.6%, the curator's floor exception. Split signed off.
+
 ## 2026-12-04, `sarcoma_methylation_classification`: referring centres held out (no container built)
 
 - Split (Andrej, review issue 2, d): one repeat of five splits instead of 10 x 3 random. The test sides are the 29
@@ -70,6 +109,38 @@
   case names such a centre.
 - Accepted warnings: `splits_rows_never_tested`, `splits_class_missing`, `splits_dimensions_off_protocol`.
 - Task probe on the new splits: log loss 0.310 (linear on selected probes) to 1.58 (random forest), dummy 4.29.
+
+## 2026-12-03, six datasets: decisions of 2026-12-03 (no container built)
+
+- `aegis_bronchial_airway_lung_cancer`: Split (Andrej, review issues 4, 6 and 7): forward windows on the scan order
+  stay; five windows of whole scan days, all testing patients of the later trial (cutoffs 2013-11-20 to 2013-12-10).
+  The two windows of the earlier trial were dropped, as every model scored them near chance; the window of 2013-11-20
+  trains on 46.6%, the curator's floor exception. Split and metric signed off.
+- `alfa_bank_credit_history_default_1m`:
+  - Split (Andrej, review H, C): windows of 250,000 applications after a gap of 720,000 (about 6 months, the default's
+    delay), in place of the competition's 500,000 with no gap.
+  - Time column (Andrej, review issues 2 and 6, B): `time_index` orders and splits the rows and is no model input.
+  - Build (Andrej, review issue 5, C): the benchmark's train sample is to come from a sampler for an order without a
+    calendar, a framework change; no nominal time unit is set, so the definition does not build until then.
+  - Kept (review issue 1, A): the data read as anonymised bureau records, with `Anonymized`.
+- `fpa_fod_wildfire_cause_1m`:
+  - Rows (Andrej, review issues 1, d, and 5, b): the training history starts in 2005: 1,094,742 fires, training sides
+    953,494 to 1,048,035. All history since 1992 made LightGBM and the linear model worse.
+  - Kept as implemented (review issues 2 to 9): "Other causes" out, the reporting fields,
+    the map-service download, the 2022-2024 test windows (now with the reason in the splits comment), the discovery
+    hour and county code with their gaps. Metric signed off.
+- `kumc_inpatient_aki_prediction`:
+  - Features (Andrej, review issue 2, B): BMI, diastolic and systolic blood pressure ship as ordered bands with the
+    labels of the authors' earlier study; pulse and temperature stay codes.
+  - Features (Andrej, review issue 3, B): race decoded into White, African American, Asian and Other.
+  - Kept (review issues 1, 4, 5): the diagnosis groups and comorbidities, the forced random split, a patient's repeat
+    stays on both sides.
+- `smartshark_release_defect_prediction`:
+  - Features (Andrej, review issue 3, B): the 25 `ISSUE_*` counts are dropped, as they sort the issues by the priority
+    and type Jira held at the 2018-2019 collection, not at the release.
+  - Metric (Andrej, review issue 4, B): the mean ROC AUC within each test release (`mean_group_roc_auc`, group
+    `release`), as the team ranks one release's files.
+- `wioa_employment_after_exit`: split and metric signed off. No change.
 
 ## 2026-12-03, `sarcoma_methylation_classification`: the diagnosis as the target (no container built)
 

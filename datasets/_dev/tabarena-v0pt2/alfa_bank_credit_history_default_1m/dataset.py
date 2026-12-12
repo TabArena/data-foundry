@@ -282,6 +282,12 @@ class AlfaBankCreditHistoryDefault1m(AbstractCuratedDataset):
             "applications (about 6 months) is the default's own delay, which the id cannot show: each window trains "
             "only on loans whose default had time to show (SPLIT-10; review horizon, Andrej, 2026-12-03)."
         ),
+        "dataset_constant_column": (
+            "`pre_loans3060__4` is 0 in every shipped row: its only non-zero application, 2,004,475, lies in ids "
+            "1,880,000-2,099,999, which no window trains or tests on (the newest trains below 1,880,000, the oldest "
+            "tests from 2,100,000), so it leaves the container with them. The column is kept as the organiser's "
+            "encoding made it, as a column constant once rows in no split leave (Andrej, 2026-12-12, review issue 8)."
+        ),
     }
 
     # The product table (26M rows) is counted and linked once; `_load_raw` starts from the result.

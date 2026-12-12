@@ -92,6 +92,8 @@ CC (2026-12-04, Andrej): the declared split (temporal on the application order `
 
 CC (2026-12-04, Andrej): the declared metric (ROC AUC, the competition's metric) is checked and signed off as declared.
 
+CC (2026-12-12, Andrej): the constant-column warning on `pre_loans3060__4` is accepted: its only non-zero application lies in the ids no window trains or tests on, so the column is 0 in every shipped row; it stays as the organiser encoded it (review issue 8, A).
+
 ## Review
 
 **Outcome:** added as `alfa_bank_credit_history_default_1m`. Alfa-Bank's credit-bureau default task of Data Fest 2022
@@ -115,14 +117,12 @@ sequences): a note, not a defect. The organiser's interval codes were cut once o
 competition's test most likely included, so no split avoids them (issue 7, kept with the note).
 Weighed: + size, + organiser files with a field description; - the rules forbid passing the data on (in the licence
 field); - recency lost in the aggregation.
-For the curator: the `pre_loans3060__4` constant column (one application, in the gap; proposed with the horizon on
-`pre_loans6090__0`, moved by issue 8's cut).
 
 **Main points:** Decided 2026-12-03: the horizon (250,000-application windows, a gap of 720,000), issue 1 (keep as
 anonymised records), issues 2 and 6 (`time_index` no input), issue 3 (settled by the horizon), issue 4 (no window under
 half), issue 5 (a sampler for an order without a calendar; the framework change is open, so no build). Decided
 2026-12-04: issue 7 (the organisers' interval codes kept with the note, A), issue 9 (the protocol line for a client's
-later application, B), issue 8 (the newest 150,000 applications cut, B; the oldest window then trains on 48.3%, accepted as the floor exception). Open: the acceptance of the `dataset_constant_column` warning, now on `pre_loans3060__4` (one application, in the gap).
+later application, B), issue 8 (the newest 150,000 applications cut, B; the oldest window then trains on 48.3%, accepted as the floor exception). Decided 2026-12-12: the `dataset_constant_column` warning on `pre_loans3060__4` accepted (issue 8, A). Nothing open.
 
 **Record judgment:** valid source (Alfa-Bank's files on the competition's data tab, with a field description and a
 baseline); the record's fields agree with the definition (binary, temporal, finance, 2022). The `Anonymized` marker
@@ -585,6 +585,25 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
    **Notes for the AI:** on A, a CC line; rename the note `Potential leak, kept on purpose:` and add the probe's numbers. On
    B, drop ids from 2,850,000 in `_clean`, re-run `dataset check`, the leak probe and the split numbers in the notes,
    and raise the oldest window's share under the floor as a new issue.
+
+   **Andrej (2026-12-12, chat):** is the column constant on the train and the test side of every split? We use all samples.
+   **Answer (AI, 2026-12-12):** yes. The training sides end at ids 1,879,999, 1,629,999 and 1,379,999 and the test
+   windows start at 2,600,000, 2,350,000 and 2,100,000, so ids 1,880,000-2,099,999 (220,000 applications) are in no
+   split and leave the container; every training row of the other ids is kept. Application 2,004,475, the only one with
+   code 4 of `pre_loans3060`, is among them, so `pre_loans3060__4` is 0 in every shipped row. The stretch goes only with
+   a smaller gap or other windows, both set with the horizon.
+
+     | | Option | Effect |
+     |---|---|---|
+     | A | Accept the warning, keep the column | the counts stay as the organiser encoded them; as on ember2024 (a column constant once the rows in no split leave) |
+     | B | Drop the column | one column fewer, no warning |
+
+   * **Recommendation (2026-12-12):** A. **Decision:** A.
+
+   **Andrej (2026-12-12, chat):** yes, accept it as A.
+
+   **Resolved (2026-12-12, Andrej):** A: `accepted_check_warnings` takes `dataset_constant_column` with the reason above;
+   the curation note's open line is removed. Record: decision set, CC line added.
 
    [^r8-l24]: **LEAK-24** (Must): a target right-censored in the newest periods is cut where follow-up is complete or re-sourced with settled labels; compare two downloads first.
 
