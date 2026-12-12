@@ -1046,7 +1046,8 @@ class AbstractCuratedDataset(ABC):
         """How a benchmark sub-samples this dataset's train sides to ``row_budget.train`` (None without a budget).
 
         A temporal task: the newest year, extended back in time until it holds ``row_budget.train`` rows, and a random
-        sample of those (the year of a numeric time column from ``Temporal(time_unit=...)``). IID and grouped tasks: at
+        sample of those (the year of a numeric time column from ``Temporal(time_unit=...)``); on a time column that is
+        only an order (:meth:`_order_only`), the newest ``row_budget.train`` rows. IID and grouped tasks: at
         random. Whole groups for a grouped task, whole time values with ``TemporalSplits(sample_by="time")``;
         stratified like the splits.
         """
@@ -1072,6 +1073,11 @@ class AbstractCuratedDataset(ABC):
         """How the default sampler (:meth:`train_sampling`) draws a train side of ``df``, for the splits comment."""
         sampling = self.train_sampling(df)
         unit = {"rows": "rows", "groups": "whole groups", "time_values": "whole values of the time column"}
+        if sampling.default == "newest_year" and self._order_only(df[self.task_metadata.time_on]):
+            return (
+                f"by default the newest {unit[sampling.unit]} before each window, as the time column is an order "
+                "without a calendar, `subsample_train`"
+            )
         where = ""
         if sampling.default == "newest_year":
             where = " from the newest year before each window, extended back in time until it holds that many rows"
@@ -1218,13 +1224,30 @@ class AbstractCuratedDataset(ABC):
         if unit is not None and not pd.api.types.is_numeric_dtype(times):
             msg = f"{name}: `time_unit` counts steps of a numeric time column; `{times.name}` is {times.dtype}."
             raise DatasetDefinitionError(msg)
-        if unit is None and not dated and effective_row_budget(type(self)) is not None:
+        if unit is None and not dated and effective_row_budget(type(self)) is not None and not self._order_only(times):
             msg = (
                 f"{name}: a benchmark samples the train sides of a version with a row budget from their newest year, "
                 f"and `{times.name}` is no date: declare what one step of it counts, `Temporal(..., time_unit=...)` "
-                "(numerai's weekly eras: `time_unit='weeks'`)."
+                "(numerai's weekly eras: `time_unit='weeks'`), or count the windows in rows "
+                '(`TemporalSplits(unit="rows")`) when the column is only an order, with no calendar behind it.'
             )
             raise DatasetDefinitionError(msg)
+
+    def _order_only(self, times: pd.Series) -> bool:
+        """Whether the time column is only an order: numeric, no ``time_unit``, and windows counted in rows.
+
+        An application or transaction id that the source numbers by date has no calendar; its windows count rows
+        (``TemporalSplits(unit="rows")``), and a benchmark's default sampler takes the newest rows of a train side.
+        """
+        windows = self.temporal.splits if self.temporal is not None else None
+        return (
+            self.temporal is not None
+            and self.temporal.time_unit is None
+            and windows is not None
+            and windows.unit == "rows"
+            and pd.api.types.is_numeric_dtype(times)
+            and not pd.api.types.is_datetime64_any_dtype(times)
+        )
 
     def window_stats(
         self,

@@ -546,8 +546,10 @@ budget, `row_budget = RowBudget(train=N, test=M)` in its `collection.py`, works 
 * **The default sampler** (`sample_train_positions`): for temporal data, the newest year before the window, extended
   back in time until it holds N rows, and a random N of those. A numeric time column gets its year from
   `Temporal(time_unit=...)`, what one step counts (numerai's eras: `"weeks"`, so 52 eras); a version with a budget on
-  a numeric time column must declare it. Whole groups at random for a grouped task; random rows, stratified, for an
-  IID one. The study
+  a numeric time column must declare it, unless the column is only an order: an id the source numbers by date, with
+  no calendar behind it, whose windows count rows (`TemporalSplits(unit="rows")`) and which has no `time_unit`; the
+  sampler then takes the newest N rows (alfa_bank_credit_history_default_1m). Whole groups at random for a grouped
+  task; random rows, stratified, for an IID one. The study
   behind it (issue #70): the newest N rows lose seasons and weekdays on dense data and changed the model ranking twice,
   a random N of all history dilutes recent data on long histories, and a random sample of the newest year never lost
   much and changed no ranking.

@@ -92,6 +92,8 @@ CC (2026-12-04, Andrej): the declared split (temporal on the application order `
 
 CC (2026-12-04, Andrej): the declared metric (ROC AUC, the competition's metric) is checked and signed off as declared.
 
+CC (2026-12-12, Andrej): the application id is declared an order without a calendar (windows in rows, no time unit), so a benchmark trains on the newest 1M applications of each train side; the definition builds (review issue 5, a, implementing C).
+
 CC (2026-12-12, Andrej): the constant-column warning on `pre_loans3060__4` is accepted: its only non-zero application lies in the ids no window trains or tests on, so the column is 0 in every shipped row; it stays as the organiser encoded it (review issue 8, A).
 
 ## Review
@@ -120,7 +122,7 @@ field); - recency lost in the aggregation.
 
 **Main points:** Decided 2026-12-03: the horizon (250,000-application windows, a gap of 720,000), issue 1 (keep as
 anonymised records), issues 2 and 6 (`time_index` no input), issue 3 (settled by the horizon), issue 4 (no window under
-half), issue 5 (a sampler for an order without a calendar; the framework change is open, so no build). Decided
+half), issue 5 (a sampler for an order without a calendar; built 2026-12-12 as windows in rows with no time unit, the newest 1M applications, a). Decided
 2026-12-04: issue 7 (the organisers' interval codes kept with the note, A), issue 9 (the protocol line for a client's
 later application, B), issue 8 (the newest 150,000 applications cut, B; the oldest window then trains on 48.3%, accepted as the floor exception). Decided 2026-12-12: the `dataset_constant_column` warning on `pre_loans3060__4` accepted (issue 8, A). Nothing open.
 
@@ -414,6 +416,29 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
    **Andrej (2026-12-03, change):** Option C: A sampler for an order without a calendar.
 
    **Resolved (2026-12-03, Andrej):** change, option C, a sampler for an order without a calendar: the framework is to let a row order declare its train sample (the newest N rows, or random rows) in place of a time unit. An issue for it is open in the framework's repository (data-foundry #191, "Train sampler for a time column that is only an order"). `dataset.py`: no nominal unit; the comment above `temporal` and the row-budget note say the definition waits for the sampler, so it imports but does not build until then. The record has the CC line.
+
+   **Andrej (2026-12-12, chat):** how should the sampler be solved?
+   **Answer (AI, 2026-12-12):** the default sampler takes the newest year of a train side and, when that year holds fewer
+   rows than the budget, extends back to the newest N rows by order alone. Here every unit's year holds fewer than 1M
+   ids, so the draw is always the newest 1M applications. Only a guard in the definition and a check in the sampler need
+   a unit. No other `_1m` definition on any branch counts its windows in rows.
+
+     | | Option | Change | Effect |
+     |---|---|---|---|
+     | a | Rows mean "order only" | windows counted in rows and no `time_unit` declare the column an order; the guard accepts it and the sampler takes the newest N rows; the README says so | no change to the container schema; the definition builds as it stands |
+     | b | A declared sampler | a new `train_sample="newest_rows"` in the definition, the container's `TrainSampling` and the sampler | the same draw, with a schema change every container reader must learn |
+     | c | A nominal unit | `time_unit="days"` in the definition | builds, but the README reads one application as a day |
+
+   * **Recommendation (2026-12-12):** a. **Decision:** a.
+
+   **Andrej (2026-12-12, chat):** implement a, in the change with the datasets.
+
+   **Resolved (2026-12-12, Andrej):** a. The framework: a numeric time column without `time_unit` whose windows count
+   rows is an order without a calendar (`_order_only` in the definition), the unit guard accepts it, and the default
+   sampler takes the newest N rows of a train side on a numeric time column without a unit; the splits comment and the
+   README say so; tests for both; the data-foundry knowledge reference on the default sampler names the case.
+   `dataset.py`: the comment above `temporal` and the row-budget note say how the sample is drawn; the definition
+   builds. Record: decision set, CC line added.
 
 6. **Keep `time_index` as an input, as the application date the bank holds, and accept the running-id warning?**
 
