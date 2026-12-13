@@ -69,12 +69,16 @@ CC (2026-12-03, Andrej): retired, `No (Retired)` with `No Good Target (yet)` (re
 
 **Assessment (AI, 2026-12-03):** decision test on the 7 shipped windows 2009-2015 (review issue 4, Answer). Within each test (location-year x maturity group, 5 or more entries, about 146 per season) the top 20% of the entries by each predictor are picked; the gain is their mean yield minus the test's mean (a random pick's expectation), against the ceiling of picking by the test's own yields (7.67 bu/acre; mean yield 50.7, within-test SD 6.9). Entries of lines seen in 4 or more seasons (263 lines, 21.9% of the records; likely check cultivars, which the release does not flag) are left out of the candidates. On the candidates the line's shrunk earlier yields gain 1.30 bu/acre (17% of the ceiling); every tuned or untuned ridge and LightGBM, with or without the weather, gains less (-0.10 to -0.96, beating it on at most 4 of 7 windows). On the lines new to a season (2,892 to 3,884 entries per season) every model without `genotype_cluster` gains 0 by construction and the best with it 0.81 (10% of the ceiling). Models tuned for RMSE pick worse than the same models tuned for the within-test correlation (LightGBM on the ids 0.50 against 1.08). Folder removed, `v2_path` and the priority cleared.
 
+CC (2026-12-12, Andrej): the dataset stays retired, `No (Retired)` with `No Good Target (yet)`, and the record is corrected (review issue 5, ok, A). The anonymized line ids carry an order (consecutive ids share their first season and pedigree cluster about eight times as often as random lines), through which a line history shrunk toward its id neighbours picks better lines than the line history alone (+0.23 to +0.32 bu/acre, 7 of 7 windows) and models given the id as an integer rank new lines (0.70 to 1.00); but the order is inferred, not documented, no generic model reaches the line history on the entries a breeder decides on (best -0.15, ahead on 3 of 7), the weather still adds nothing, and the source's task under RMSE still fails.
+
+**Assessment (AI, 2026-12-12):** second-round correction of the retirement's grounds (review issue 5, A). This corrects two statements of the CC line and the Assessment of 2026-12-03, which stay as written: no generic model beats the line history on the candidates (best: CatBoost with the id as a category and a re-ranked integer, -0.15, SE 0.14, ahead on 3 of 7), but the line history shrunk toward the 10 nearest absolute ids gains +0.23 (SE 0.055) and toward the 10 nearest re-ranked ids +0.32 (SE 0.09), 7 of 7; on the new lines LightGBM with the id as an integer gains 0.76 and the 10 nearest ids 0.91 to 1.00, 7 of 7. The answer to review issue 2 of 2026-12-02 ("Derivable: no") holds for names, but the id order carries family information: consecutive ids share the first season 0.589 (random 0.076), the pedigree cluster 0.611 (0.072), the maturity group 0.511 (0.123) and the state 0.435 (0.136), over 5,838 lines. The first round's column audit had noticed the name order; only its value went untested. Under RMSE the id order adds nothing (LightGBM, id as an integer 15.20 against 15.24 as a category), and the weather nothing (13.33 against 13.26 with shuffled weather). Stays `No (Retired)`, `No Good Target (yet)`; no folder.
+
 ## Review
 
 **Outcome:** added, then retired as `No Good Target (yet)` (issue 4, C, Andrej, 2026-12-03, with this marker instead
 of `Trivial`): on the entries that are a breeder's decisions no model picks better lines than each line's own earlier
 yields, and the lines new to a season could be ranked only through `genotype_cluster`, dropped as a leak (issue 2, b,
-the same day). The text below is the dataset as it was added and reviewed. Seed yield in bu/acre of 92,814 entries of the USDA Uniform Soybean Tests 2003-2015 (a line at
+the same day). Second round (2026-12-12): kept retired (issue 5, A); the two grounds it questioned are corrected in the record: no generic model picks better lines than each line's earlier yields, though a line history shrunk toward its id neighbours does, and new lines can be ranked through the order of the line ids as well as through `genotype_cluster`. The text below is the dataset as it was added and reviewed. Seed yield in bu/acre of 92,814 entries of the USDA Uniform Soybean Tests 2003-2015 (a line at
 one trial location in one season) from the maturity group of the test, the anonymized line id, its pedigree cluster,
 the location and the location's daily weather from April to October, as released by the MLCAS2021 challenge of Shook
 et al. (2021); whole seasons held out (7 yearly windows 2009-2015, each trained on every earlier season) in place of
@@ -105,7 +109,7 @@ real), window noise - (74-88 location-years per test season); priority factors g
 For the curator: issue 1 (the metric, switch recommended), decided together with genomic_prediction_soy_yield; a switch
 adds a metric rule.
 
-**Main points:** Nothing is left open: retired (issue 4, 2026-12-03) after a decision test (issue 4's answer of
+**Main points:** Nothing open. Settled 2026-12-12: kept retired (issue 5, A), with the record corrected for the line-id order. Settled before: retired (issue 4, 2026-12-03) after a decision test (issue 4's answer of
 2026-12-03), the pedigree cluster dropped as a leak (issue 2, b), the metric not decided as the dataset is retired
 (issue 1). Before that: one call, keep the challenge's RMSE or score how well a model ranks lines within each location-year
 and maturity group (issue 1; the switch is recommended and adds a metric rule; decided together with genomic_prediction_soy_yield, where the
@@ -115,6 +119,7 @@ rule is now written, and genomic_prediction_soy_yield was decided under it), and
 fitted over all lines, the protocol line against reading rows outside a window).
 Recheck (2026-12-01, for Andrej): issue 4 (a per-location or per-line mean against the untuned models); the horizon (H)
 now proposes accepting today's windows-count warning.
+Second round (2026-12-12): issue 5 decided, kept retired (A).
 
 **Record judgment:** valid. The data of Shook et al. (2021, PLOS ONE), the USDA Uniform Soybean Tests' reports of
 2003-2015 converted by the authors, as the MLCAS2021 challenge released them; the publisher's download links are dead,
@@ -679,7 +684,92 @@ with the warning `splits_dimensions_off_protocol` (7 windows against the 9 targe
    [^t2]: **TP-2** (Should; amended 2026-11-11, Lennart and Andrej) and **TP-1**: a signal is tested with tuned methods
      of several families against shuffled labels, never one untuned run; a probe flag is a question, not a verdict.
 
-**Review panel:** ship after changes (mediator). Tier full: claim auditor, column auditor, split auditor, domain
+5. **Keep the dataset retired, or revive it as a within-test ranking task that reads the order of the line ids?**
+
+   * **Problem:**
+     - The anonymized line ids are not arbitrary: two consecutive ids share their first season and their pedigree cluster about eight times as often as two random lines, as if the ids numbered the line names in alphabetical order (inferred from the data; the source documents no order).
+     - Read through that order, the lines new to a season can be ranked without the dropped cluster, and on the candidates (the entries of lines tested in fewer than 4 seasons, the ones a breeder decides on), each line's earlier yields pulled toward those of its 10 nearest ids pick better lines than the earlier yields alone (the line history) on 7 of 7 windows, so two of the retirement's three grounds fall.
+     - The third ground stands (the weather adds nothing), and on the candidates no generic model reaches the line history, so keeping it retired against reviving it as a ranking task within each trial is a weighing.
+   * **Reopens:** issue 4, settled by Andrej on 2026-12-03 as option C, with `No Good Target (yet)` in place of `Trivial` (retired).
+   * **Background:**
+     - The retirement's CC line says that no model picks better lines than each line's own earlier yields, that the lines new to a season can be ranked only through `genotype_cluster` (dropped as a leak, issue 2, b), and that the target may come back with the authors' relationship matrix or the key from line ids to names.
+     - The challenge documents the column only as "Genotype ID" (g1 to g5839), and the release holds no names and no key, so the order is inferred from the data, not documented. The first round's column audit saw it ("the ids look assigned in name order") and kept the id as a category, as "the order is not used"; the answer to issue 2 of 2026-12-02 went from "cannot be joined to names" to "Derivable: no".
+     - Consecutive ids, all 5,838 lines with yields (devil's advocate, no model involved):
+
+       | Property shared by two consecutive ids | Share | Random order |
+       |---|---|---|
+       | first season | 0.589 | 0.076 |
+       | pedigree cluster | 0.611 | 0.072 |
+       | maturity group | 0.511 | 0.123 |
+       | state | 0.435 | 0.136 |
+
+     - A breeder holds each entry's name, program and cross when choosing the entries[^r5a]. One channel reaches later lines: the absolute id also counts the later-tested lines whose names sort before it; ranking the ids anew per window, over the lines known by the test season, removes it.
+   * **Effect on the task:** under the source's RMSE nothing changes (the id order and the weather add nothing, table below), so the source's task stays failed. Under the within-test score of issue 1, B, the task would rank lines within a test from the id order and line history, a small signal (within-test r 0.09 to 0.13), with the weather playing no part.
+   * **Experiments:** the decision test of issue 4 on the 7 windows 2009-2015 (92,814 rows; tests = location-year x maturity group with 5 or more entries; the top 20% picked, ties averaged over 20 draws; gain = the picked entries' mean yield minus the test's mean). Ceiling: candidates 7.63, new lines 6.89 bu/acre. Paired against the line history (shrunk n/(n+5)) per window: mean (SE over the 7 windows), windows ahead. "Re-ranked id": the line's rank among the lines known by the test season. Recorded numbers are issue 4's; the second-round numbers are the devil's advocate's (DA) and the mediator's runs (2026-12-12).
+
+     | Set | Predictor | Gain (bu/acre) | Minus the line history (SE) | Ahead of 7 | Source |
+     |---|---|---|---|---|---|
+     | candidates | line history (baseline) | 1.30 | | | issue 4; DA and mediator reproduce it |
+     | candidates | best model of issue 4 (ridge, all features, chosen by the within-test r) | 1.20 | -0.10 (0.10) | 1 | issue 4 |
+     | candidates | LightGBM, id as an integer | 1.11 | -0.19 (0.11) | 2 | mediator |
+     | candidates | CatBoost, id as a category | 0.91 | -0.39 (0.13) | 1 | mediator |
+     | candidates | CatBoost, id as a category + re-ranked integer | 1.15 | -0.15 (0.14) | 3 | mediator |
+     | candidates | line history shrunk toward the 10 nearest absolute ids | 1.53 | +0.23 (0.055) | 7 | DA; mediator reproduces it |
+     | candidates | line history shrunk toward the 10 nearest re-ranked ids | 1.62 | +0.32 (0.09) | 7 | mediator |
+     | new lines | line history (baseline: no earlier yields, a random pick) | 0.0 | | | issue 4; DA |
+     | new lines | every model without the cluster, id as a category | 0 | | 0 | issue 4; mediator (CatBoost 0.0) |
+     | new lines | best model with the cluster | 0.81 | | | issue 4 |
+     | new lines | the cluster's training effect alone | 0.28 | | | DA |
+     | new lines | LightGBM, id as an integer | 0.76 | +0.78 (0.14) | 7 | DA; mediator |
+     | new lines | LightGBM, re-ranked integer id | 0.75 | | 7 | mediator |
+     | new lines | CatBoost, id as a category + re-ranked integer | 0.70 | | 7 | mediator |
+     | new lines | 10 nearest absolute ids | 0.91 | +0.93 (0.20) | 7 | DA |
+     | new lines | 10 nearest re-ranked ids | 1.00 | | 7 | mediator |
+
+     | Check | Result | Source |
+     |---|---|---|
+     | within-test r of the number of later-tested lines within 10 ids | 0.02 (candidates), 0.03 (new lines) | mediator |
+     | re-ranked minus absolute id, gain: LightGBM | -0.003 (candidates), -0.010 (new lines) | mediator |
+     | re-ranked minus absolute id, gain: 10 nearest ids | +0.12 (candidates), +0.09 (new lines) | mediator |
+     | RMSE, LightGBM with the id as an integer against as a category | 15.20 against 15.24 | DA |
+     | RMSE, location mean + trend + ridge on monthly weather against on shuffled weather | 13.33 against 13.26 (penalty at its largest on 7 of 7 windows) | DA |
+
+     - The later-line channel exists but is weak, and removing it by re-ranking loses nothing; the neighbour predictor gains from it.
+     - No generic model reaches the line history on the candidates; on the new lines (no earlier yields, so the baseline is a random pick) every generic model given the id as an integer gains on 7 of 7 windows, and none given it as a category.
+   * **Consistency:** the retirement counted the line's fitted mean of earlier yields as a method, not a rule, so a method that beats it shows the task measures something[^r5b]; the within-test score was the panel's recommendation in issue 1 before the retirement, and the rule where the actor works within groups[^r5c]; an anonymized id with no words ships as the source ships it, and a column's type follows from the source, never from model runs[^r5d]. Shipping the id as an ordered integer would be the first such departure on record.
+   * **Panel:** no fresh panel ran (retired record). The devil's advocate found the id order and leans to B; the critic leans to B (the order rests on four attributes shared along it, no model involved, and the within-test task is not new); the advocate holds A (the source's task still fails, the benchmark's methods stay below the line history on the candidates, and B rests on an undocumented order against the cleaning rule); the mediator rules it a weighing and recommends A. All four keep C out and issue 2's drop of the cluster.
+   * **Reflection:** evidence missing, then misread. The column audit noticed the name order but typed the id as a category without testing its value, and the answer of 2026-12-02 read "cannot be joined to names" as "not derivable". The rule on anonymized features treats them only as a risk; a probe of the target or of known attributes along an anonymized id's order would have caught it[^r5e].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Retired, `No Good Target (yet)` (implemented), the record corrected | the CC line's and the Assessment's two fallen sentences replaced by the measured id-order facts | the source's task (RMSE, weather) still fails; no departure from the type rule on an inferred order; generic methods stay below the line history on the candidates | keeps retired a task whose stated reasons no longer hold; methods measurably differ on the new lines |
+     | B | Revive as a within-test ranking task | `mean_group_pearsonr` within location-year x maturity group; no cluster; `genotype` as an integer re-ranked per window over the lines known by the test season (else the absolute id with a kept-on-purpose leak note); weather dropped or kept as a given; issue 3's protocol line and the horizon kept | a ranking task with measured headroom; generic models given the id as a number gain on the new lines on 7 of 7 windows; the breeder's actual decision | ships an anonymized id as an ordered number on an order the source does not document, the first such departure on record; small signal; the weather, the dataset's distinctive content, plays no part |
+     | C | Revive under RMSE | as shipped before, minus the cluster | the source's metric | the id order is worth nothing under RMSE; the weather adds nothing |
+
+     Effort: B needs a column that changes per window (the re-ranked id), which the definition may not support; the fallback is the absolute id with its note.
+   * **Recommendation:** A, with the record corrected: the fall of the two sentences is real, but on the candidates, the entries the breeder decides on, no generic model reaches the line history (each line's own earlier yields) (best -0.15, ahead on 3 of 7), and the only gain the benchmark's methods show rests on reading an undocumented order as a number. B is reasonable if you weigh the new-line gain (7 of 7 windows) above that departure. **Decision:** keep A, or change to B?
+
+   [^r5a]: **USE-5** (Must): predict what the actor would act on, at the resolution they act on it; the breeder knows the line's name, program and cross.
+   [^r5b]: **TP-4** (Must; amended 2026-11-12, Lennart and Andrej) step 2 and **TP-2** (Should; amended 2026-11-11, Lennart and Andrej) step 2: when the methods win, the gain is weighed; the curator may retire a real gain too small for the decision.
+   [^r5c]: **MET-18** (Should; narrows MET-4 and MET-5): score inside the group when the rows come in groups the actor works within rather than chooses between, and the group alone carries most of the score.
+   [^r5d]: **CLEAN-12** (Should; amended 2026-11-01, Lennart): a code with no words (an id, a detector column, an anonymized code) stays as shipped.
+   [^r5e]: **LEAK-32** (Should): masked or anonymised features are a known risk of anonymised data, covered by its tag and the `Anonymized` marker. **LEAK-30** (amended): a feature fitted over all rows that cannot be rebuilt is dropped; it keeps issue 2's drop of the cluster.
+
+   **Notes for the AI:** on A, keep `No (Retired)` with `No Good Target (yet)`; correct the CC line of 2026-12-03 ("no model picks better lines than each line's own earlier yields" becomes "no generic model does; a line history shrunk toward its id neighbours does, +0.23 to +0.32, 7 of 7"; "the lines new to a season can be ranked only through the dropped cluster" becomes "also through the id order, 0.70 to 1.00, 7 of 7") and the Assessment of 2026-12-03 to match, with `Andrej` in `checked_by`. On B, restore the folder from the definition removed on 2026-12-03 (git history); drop `genotype_cluster`; declare `mean_group_pearsonr` on location-year x maturity group (issue 1's notes for B); ship `genotype` as an integer re-ranked per window over the lines known by the test season if the API allows a per-window column, else the absolute id with a `Potential leak, kept on purpose:` note (later-line density within-test r 0.02 to 0.03, no measured gain through the id); drop the weather or keep it as a given with a note; keep issue 3's protocol line and the 7 windows; write the type departure as a CLEAN-12 case row; set the record to `Yes` with `v2_path` and a priority; re-run `dataset check` and the leak, task and group probes; a CHANGELOG entry. On C, as B under RMSE (not recommended: the id order and the weather add nothing there).
+
+   **Andrej (2026-12-12, ok):** As implemented (A).
+
+   **Resolved (2026-12-12, Andrej):** A: the dataset stays retired, `No (Retired)` with `No Good Target (yet)`, no folder. The record is corrected: the CC line and the Assessment of 2026-12-03 now say that no generic model beats the line history on the candidates, while a line history shrunk toward its id neighbours does (+0.23 to +0.32 bu/acre, 7 of 7 windows), and that the lines new to a season can be ranked through the id order too (0.70 to 1.00, 7 of 7), not only through the dropped cluster; a CC line gives the decision and an Assessment line the id-order facts (also for issue 2's "Derivable: no"). Nothing to check: no definition.
+
+**Review panel:** keep retired, with the record corrected (second-round mediator, 2026-12-12). Second round: no fresh
+panel ran (retired record), only a devil's advocate, an advocate and a critic with one rebuttal each, and a mediator.
+The retirement (issue 4) is reopened as a weighing call (issue 5): the line ids' order ranks the new lines without the
+cluster, and a line history pulled toward its id neighbours beats the line history alone on the candidates on 7 of 7
+windows, while no generic model does. The devil's advocate and the critic lean to revive, and the advocate and the
+mediator to keep retired. The drop of the cluster, the metric left open, the protocol line and the horizon stand. The
+first round's summary follows.
+Ship after changes (mediator). Tier full: claim auditor, column auditor, split auditor, domain
 practitioner, blind reviewer, task gamer, precedent checker, advocate and critic with one rebuttal each, mediator.
 Claim audit: 41 claims, none that carries the dataset refuted; the copy matched to the authors' own GitHub files; one
 number refuted and fixed ("worse on 4 of 6" is 5 of 6), the weather claim scoped to "beyond each location's mean and
@@ -2372,5 +2462,498 @@ Net: 6 of 7 conceded. Open: the metric. Run the tau measurement (grouped by loca
 maturity_group) before the curator's call. Name the breeder as actor in PROMPT 1. Decide jointly with
 genomic_prediction_soy_yield.
 ```
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+Inputs: the devil's advocate's report and tables, the advocate's and the critic's (with rebuttals), the decisions on
+trial, the record's review. No fresh panel, blind reviewer or task gamer ran (retired record), so
+there are no task-gamer exploits to map and no precedent-checker report.
+
+Decisive experiment: the same design as the DA's id-order run: 92,814 rows, 7 windows 2009-2015, tests =
+location-year x MG with at least 5 entries, top 20% picked, 20 tie draws, baseline = line history shrunk n/(n+5).
+"Re-ranked id" = rank of the line among the lines known by the test season (first tested in that season or earlier, train
+and challenge-test inputs both counted).
+
+**Judgment record**
+
+```text
+Verdict: don't ship as defined (the source's RMSE task stays retired); whether to revive as a within-test ranking task is the curator's call (issue below).
+Validity: LEAK-30 (amended) holds for the dropped cluster; the id order's later-line channel exists but carries no measured gain, and a per-window re-rank removes it by design; USE-5 holds (a breeder knows the line's name, program and cross).
+Value: TP-4 step 2 / TP-2 step 2: the retirement's two factual grounds fall (a method beats line history on candidates 7/7; new lines are rankable without the cluster); generic methods still trail line history on candidates.
+Quality: CLEAN-12 (Should): an anonymized id ships as a category; an ordered integer would be a departure resting on an inferred (undocumented) name order.
+Weighed: signal small (r 0.09-0.13 within test), weather adds nothing in any form, source +, gap +.
+For the curator: one issue, a weighing call (keep retired with the record corrected, or revive as a within-test ranking task).
+```
+
+**Facts settled by experiment**
+
+| Question in dispute | Result (mean of 7 windows; gain in bu/acre, minus baseline with SE, windows ahead) | Settles |
+|---|---|---|
+| Do generic models beat line history on **candidates** (ceiling 7.63, baseline 1.30)? | LightGBM, integer id 1.11 (-0.19, 0.11, 2/7); CatBoost default, id as category (its ordered target statistics are a line-history learner) 0.91 (-0.39, 0.13, 1/7); CatBoost, category + re-ranked integer id 1.15 (-0.15, 0.14, 3/7). Hand-built history shrunk to the 10 nearest re-ranked ids **1.62 (+0.32, 0.09, 7/7)**; with absolute ids 1.53 (+0.23, 0.055, 7/7, the DA's number reproduced) | No generic model reaches line history on candidates; only the hand-built one beats it. The advocate is right on this set |
+| Do generic models beat line history on **new lines** (ceiling 6.89, baseline 0)? | LightGBM integer id 0.76 (7/7), re-ranked 0.75 (7/7); CatBoost category only 0.0 (0/7); CatBoost + re-ranked integer 0.70 (7/7); id neighbours 0.91 absolute, **1.00 re-ranked** (7/7) | Yes, any generic model given the id as an integer; none given it as a category. The critic is right on this set |
+| Leak channel: does the absolute id's count of later-tested lines carry yield? | Direct: later-tested lines within +-10 ids, within-test r 0.02 (candidates), 0.03 (new); picking by it gains ~+0.3 on new lines (the negated column -0.31), ~0 on candidates. Through the id: re-ranked minus absolute = LightGBM -0.003 (cand) / -0.010 (new); neighbours +0.12 / +0.09 | The mechanism exists (weak), but the id's value does not come from it: removing it by re-ranking loses nothing, the neighbour predictor gains. A model could read it only through the gaps between known ids |
+| Is the id order documented or inferable? | Not documented: the challenge describes "Genotype ID" only; the release holds no names or key (raw folder: three `.npy` folders and the clusters); the authors' matrix is keyed `USTrelmatrix_GenoID.csv`. Inferable from the data alone, no model: consecutive ids share first season 0.59 vs 0.08 random, cluster 0.61 vs 0.07, MG, state (DA T4). The first round's column auditor already wrote "the ids look assigned in name order" (record, genotype row of the column table) and chose the category type "the order is not used" | Inferred, strongly supported, undocumented. The DA's "nobody noticed" is wrong: it was noticed and not tested for value |
+
+**Past decisions**
+
+* **D-A retire, `No Good Target (yet)` (issue 4, C): reopen.** Two of its three grounds fall: "no model picks better
+  lines than line history" (hand-built 1.62 vs 1.30, 7/7) and "new lines can be ranked only through the cluster"
+  (generic LightGBM with the integer id 0.76, 7/7; neighbours 1.00, against the cluster's 0.28-0.81). The third stands
+  (weather constant within a test; adds nothing even summarised, DA T3: ridge 13.33 vs shuffled 13.26). Weighing left:
+  advocate (CLEAN-12, TP-2 step 2: inferred order, generic methods below baseline on the decision set, r ~0.1 below
+  breeders' 0.2-0.3, the source's RMSE task still fails: 15.20 vs 15.24 integer vs category); critic (TP-4: methods now
+  differ and beat the baseline; the within-test metric was the panel's recommendation before the retirement, MET-18;
+  `(yet)` names an id-to-name key, which the order partly is).
+* **D-B drop `genotype_cluster` (issue 2, b): stands.** DA test cannot separate leak from family (Spearman 0.36,
+  p 0.43, 7 points); LEAK-30 (amended) drops a fit that cannot be rebuilt; mechanism over null gap. A revival through
+  the id order does not need the cluster.
+* **D-C metric none chosen (issue 1): stands** (moot; if revived, within-test `mean_group_pearsonr` is the only metric
+  under which the id signal counts).
+* **D-D LEAK-9 protocol line (issue 3, a): stands** (untested, unchallenged).
+* **D-E one season, no gap, 7 windows (H, A): stands** (UST timing consistent, SPLIT-12/15).
+* Unargued: `genotype` as a category: stands under CLEAN-12 for the retired task; for a revival it is part of the issue
+  below, not a separate fallen decision (the type follows the source, and the source documents no order).
+
+**Issue proposed**
+
+**Keep `uniform_soybean_tests_yield` retired, or revive it as a within-test ranking task that uses the line-id order?**
+
+| | Option | What it does | Pro | Con |
+|---|---|---|---|---|
+| a | Retired, `No Good Target (yet)` (implemented), CC line and Assessment corrected | the two fallen sentences replaced by the measured id-order facts | the source's task (RMSE, weather) still fails; no departure from CLEAN-12 on an inferred order; generic methods stay below line history on the candidates | keeps retired a task whose stated reasons no longer hold; methods measurably differ on new lines |
+| b | Revive: `mean_group_pearsonr` within location-year x MG; no cluster; `genotype` as an ordered integer re-ranked per window over lines known by the test season (if the API cannot, the absolute id with a `Potential leak, kept on purpose:` note: later-line density r 0.02-0.03, no measured gain through the id); weather dropped or kept as a given; D-D and D-E kept | a ranking task with measured headroom | generic 0.70-0.76 on new lines vs 0; hand-built 1.62 vs generic 0.91-1.15 vs history 1.30 on candidates | CLEAN-12 departure on an undocumented order (first of its kind as far as the record shows); small signal; the weather, the dataset's distinctive content, plays no part; a per-window column changes the definition |
+| c | Revive under RMSE | as shipped minus the cluster | the source's metric | ruled out: id worth nothing under RMSE (15.20 vs 15.24), weather adds nothing |
+
+**Recommendation:** a, with the record corrected. The fall of the two sentences is real, but on the entries the breeder
+decides on (candidates) no generic model reaches line history (best -0.15, 3/7), and the only gain the benchmark's
+methods show rests on reading an undocumented order as a number, against CLEAN-12. b is reasonable if the curator weighs
+the new-line headroom (7/7, all windows) over the CLEAN-12 departure.
+
+Numbers, recorded vs second round: candidates best model -0.10 to -0.96 vs hand-built +0.32 (7/7), generic -0.15 to
+-0.39; new lines "0 without the cluster" vs 0.70-1.00 (7/7); cluster best 0.81 vs id neighbours 1.00.
+
+**Reflection:** evidence missing, then misread. The first round's column auditor saw the name order and typed it as a
+category per CLEAN-12 without testing its value; the 12-02 answer read "cannot be joined to names" as "not derivable".
+LEAK-32 treats anonymized ids only as a risk; a probe of a target or known attributes along an anonymized id's order
+would have caught it (a rule note for the curator, not an issue of this dataset).
+
+**Text fixes (whatever the issue decides)**
+
+* CC line 2026-12-03: "no model picks better lines than each line's own earlier yields" -> no generic model does; a
+  history shrunk toward id neighbours does (+0.23 to +0.32, 7/7). "the lines new to a season can be ranked only
+  through the dropped cluster" -> also through the id order (0.70-1.00, 7/7).
+* Issue 2 answer 2026-12-02 "Derivable: no": add that the id order carries family information (consecutive-id table).
+* D-B / CHANGELOG wording "clear leak" and "every gain on the lines new to a season came through the dropped cluster":
+  a stated mechanism with no trace measured; the second clause is false.
+* DA reflection "nobody tested / the column auditor took genotype as nominal": the order was noticed in the first
+  round (column table), only its value was not tested.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+**Verdict: the retirement is weakened. The evidence it cited reproduces, but its decisive factual claim falls.** The
+claim was that lines new to a season have nothing that sets them apart except the dropped cluster, and that no model
+beats each line's earlier yields. Nobody tested the anonymized line id itself. Its order carries the line's family:
+consecutive ids look like line names sorted alphabetically (program, year code, cross). A predictor fitted only on
+training rows reads that order. It ranks new lines three times better than the cluster did, and it beats the
+line-history baseline on 7 of 7 windows. A generic LightGBM given the id as an integer finds it unaided. A reasonable
+second curator could revive the dataset as a within-test ranking task: no cluster, no weather needed, the id
+shipped as an ordered column with a note. Keeping it retired is still defensible on value: the signal is small, and it
+rests on an inferred id order.
+
+Setup: 92,814 rows after the definition's dedup,
+the 7 windows 2009–2015, and tests = location-year × maturity group with at least 5 entries. The decision-test design
+is the record's (top 20%, ties broken at random over 20 draws, gain = picked mean − test mean, and the baseline = the
+line's mean deviation from its location-year, shrunk n/(n+5)).
+
+**Part 1: overlooked problems**
+
+**1. The genotype id order carries the line's family (confirmed; the most fundamental)**
+
+**Problem.** The record says (issue 2 answer, 2026-12-02): "the release numbers the lines g1 to g5839 without names,
+so neither can be joined. Derivable: no". From that it concludes that without the cluster "a new line has nothing that
+sets it apart". Nobody tested whether the numbering itself is informative. It is.
+
+**Evidence** (all 5,838 lines with yields):
+
+| Property of two consecutive ids | Share equal | Random order |
+|---|---|---|
+| same first season | 0.589 | 0.076 |
+| same pedigree cluster | 0.611 | 0.072 |
+| same maturity group | 0.511 | 0.123 |
+| same state | 0.435 | 0.136 |
+
+The autocorrelation of a line's mean deviation from its location-year mean, by id lag, is 0.36 (lag 1), 0.29 (2),
+0.18 (5), 0.09 (20), 0.02 (100) and −0.01 (1000). The id does not follow entry order (Spearman with first season
+0.15) and barely tracks yield (Spearman with the line's deviation −0.08). In one stretch, ids 2002–2037 are northern
+MG 0–1 lines from MN/NE with first seasons running 2012, 2013, 2014, 2015 in blocks. That is what sorted names such as
+`M12-…`, `M13-…` give. Conclusion (an inference, strongly supported): the ids are the line names in sorted order. Sib
+lines of one program and year sit next to each other.
+
+**Test on the shipped windows.** The neighbour predictor is, for each test line, the
+mean training-season deviation of the 10 nearest training-line ids. It is fitted on training rows only. Gains are in
+bu/acre, the mean of 7 windows, paired against the baseline. "Ahead" counts windows of 7.
+
+| Set | Predictor | Gain | Minus the baseline (SE) | Ahead |
+|---|---|---|---|---|
+| new lines (ceiling 6.89) | baseline (line history) | 0.0 | | |
+| | the cluster's training effect (my rerun) | 0.28 | | |
+| | id neighbours, k = 10 (k = 5: 0.97, k = 20: 1.00) | **0.91** | +0.93 (0.20) | 7 |
+| | LightGBM untuned, ids, genotype as an integer | **0.76** | +0.78 (0.14) | 7 |
+| | LightGBM untuned, ids, genotype as a category | 0.0 | | 0 |
+| candidates (ceiling 7.63) | baseline | 1.30 | | |
+| | line history shrunk toward its id neighbours | **1.53** | **+0.23 (0.055)** | **7** |
+| | LightGBM, genotype as an integer | 1.11 | −0.19 (0.11) | 2 |
+| | LightGBM, genotype as a category | 0.80 | −0.50 (0.16) | 0 |
+
+Per window, the id neighbours on new lines gain 1.15, 0.95, 0.71, 1.64, 0.09, 1.23 and 0.57 (2009–2015). The
+within-test r on new lines is 0.07–0.18 (mean 0.114), against the cluster's 0.066. For comparison, the recorded best
+model with the cluster gained 0.81 on new lines.
+
+**Effect.** All three facts the retirement CC line rests on change:
+
+* "no model picks better lines than each line's own earlier yields": a model shrunk toward the id family beats them on
+  7 of 7 windows.
+* "the lines new to a season can be ranked only through the dropped cluster": the id order ranks them better than the
+  cluster did.
+* "A target may come back if the authors release … the key from line ids to names": part of that key is already in the
+  data.
+
+Generic methods trail the hand-built predictor (LightGBM with an integer id is 0.42 behind it on candidates). So
+methods differ, and the ranking task has headroom.
+
+**Is it legitimate?** A breeder knows each entry's name, program and cross, so the order is information the actor
+holds at the prediction point. It is a per-line property, not a fit on yields. One channel touches later lines: the
+absolute id counts the later-tested lines whose names sort before it, and those lines' existence is selection-shaped.
+That is the amended LEAK-30 mechanism in a very weak form. A per-window re-rank of the ids, over the lines known up to
+the test season, removes it. Any method that uses only the order already reads nothing from it.
+
+**Options.**
+
+| | Option | What it does | Pro | Con |
+|---|---|---|---|---|
+| a | Keep retired; add the fact to the record | the CC line's "nothing sets new lines apart" corrected | no new work; honest record | retires a task whose stated reason no longer holds |
+| b | Revive as a within-test ranking task | `mean_group_pearsonr` by location-year × MG (MET-18 conditions 1–2 hold; the RMSE-vs-within tau ≈ 0 with tuned models, issue 1); no cluster; `genotype` shipped as an ordered integer with a `Potential leak, kept on purpose:`-style note on the inferred name order (or re-ranked per window if the API allows); weather dropped or kept as a given | a real ranking task with measured headroom (hand-built 1.53 vs LightGBM 0.80–1.11 vs baseline 1.30) | rests on an inference about the id order; small signal (r 0.1–0.2); the weather, the dataset's distinctive content, plays no part |
+| c | Revive under RMSE | as shipped minus the cluster | the source's metric | RMSE scores the environment level, and the weather adds nothing there (finding 2) |
+
+**Recommendation:** put b against a to the curator. I lean b, because the retirement's reason does not survive. a is
+reasonable if a task with no use for its weather is judged not worth a slot.
+
+**Reflection:** a question nobody asked. The panel's column auditor took `genotype` as nominal. The 12-02 answer went
+straight from "cannot be joined to names" to "not derivable" without testing the order. A probe for structure in
+anonymized ids (autocorrelation of the target or of known attributes along the id order) would have caught it. LEAK-32
+treats anonymized features only as a risk. It should also say that an anonymized id's order can carry real information
+and has to be tested.
+
+**2. The weather adds nothing at the environment level either (confirmed against the "weather adds 0.27" reading)**
+
+T3, environment-level fits on monthly summaries (7 variables × 7 months, plus hot days). The ridge
+penalty was chosen on the last 3 training seasons, and every window chose the largest penalty tried (10,000):
+
+| Predictor | Row RMSE, mean of 7 |
+|---|---|
+| location mean + trend | 13.28 |
+| + maturity-group effect | 13.21 |
+| + ridge on the monthly weather | 13.33 |
+| + LightGBM on the monthly weather | 13.35 |
+| + ridge on shuffled weather | 13.26 |
+
+The weather never beats the shuffled-weather control. That includes 2012, the drought year (14.48 vs 14.44). Issue
+4's tuned table shows the ridge with weather at 12.47 against 12.74 without it. That is the only measured weather gain
+in the record, and with the penalty chosen inside the training seasons it does not reproduce at the environment level.
+The CHANGELOG's "the weather adds nothing measured" stands. This removes option c above.
+
+**Gaps looked at and found sound**
+
+* The candidate definition: 263 lines in 4 or more seasons, 21.9% of the records. Reproduced exactly.
+* Breeding-cycle timing against the cluster leak: 72% of lines appear in one season and 89% span at most one season.
+  Descendants of a test line would rarely reach the UST within the 2009–2015 windows, so the leak's weight is likely
+  small. That is an inference with no pedigree to test it (see D-B).
+* The 10,337 challenge test records without yields: a random 10% of every season, so dropping them biases nothing.
+* Test grouping: location-year × MG pools 2–4 tests (already listed as a limit). I found nothing new.
+
+**Part 2: the decisions on trial**
+
+| Decision | Who, when | Case against | My test | Recorded vs mine | Verdict | Rule |
+|---|---|---|---|---|---|---|
+| D-A retire, `No Good Target (yet)` (issue 4, C) | Andrej, 2026-12-03 | the retirement says new lines are unrankable and no model beats the baseline; the id order refutes both | reproduce the decision test; add an id-family predictor, an integer-id LightGBM and a ridge mixed model | baseline 1.30 → 1.30; ceiling 7.67 → 7.63; mixed model (test + line one-hot ridge) +0.07 (0.10), 3 of 7 = no beat; **history + id family +0.23 (0.055), 7 of 7**; new lines **0.91** vs "0 without the cluster" | **weakened** (the facts fall; the weighing remains the curator's) | TP-4 step 2, USE-1, MET-18 |
+| D-B drop `genotype_cluster` (issue 2, b) | Andrej, 2026-12-03 | no trace of the leak measured; 2015 has no later lines, yet the cluster works as before | the cluster's r on new lines per window against the share of lines first tested later | exposure 0.40 → 0; r 0.105, 0.046, 0.088, 0.124, 0.047, −0.002, 0.054; Spearman 0.36 (p 0.43); 2015 r 0.054 and gain 0.40, against means of 0.066 and 0.28 | **stands** (amended LEAK-30: a fit that cannot be rebuilt is dropped; a null gap does not clear a stated mechanism). The id order makes the cluster unnecessary. "Clear leak" overstates: no trace is measured | LEAK-30 (amended) |
+| D-C metric (issue 1): none chosen | Andrej, 2026-12-03 | — | not rerun (tau 0.38 untuned, ≈ 0 tuned, recorded) | — | **stands** as moot; if revived, B (within test) is the only metric under which the id signal counts: RMSE is 15.20 vs 15.24 for integer vs categorical id | MET-18 |
+| D-D LEAK-9 protocol line (issue 3, a) | Andrej, 2026-12-02 | — | not tested; the gain is recorded as small | — | stands | LEAK-9 |
+| D-E horizon: one season, no gap, 7 windows (H, A) | Andrej, 2026-12-02 | — | the UST report timing is consistent | — | stands | SPLIT-12/15 |
+| Unargued: weather kept daily | panel | dead weight | T3 | adds nothing even when summarised | stands as moot; drop it in a revival | — |
+| Unargued: `genotype` categorical | builder, 2026-11-09 | discards the name order a breeder knows | T5 | new lines: categorical 0.0, integer 0.76 | **falls** for any revival | USE-5, CLEAN |
+| Unargued: raw yield target, dedup, AvgSur_d213, the 45 low yields | builder/panel | — | the dedup gives 92,814 rows, reproduced | — | stand | — |
+
+**D-A in detail**
+
+**The case.** The CC line names three grounds. The first two are factual and both fail on the data:
+
+* No model beats the line history: a predictor that shrinks each line's history toward its id family gains 1.53
+  against 1.30, on 7 of 7 windows.
+* New lines can be ranked only through the cluster: the id order gives 0.91, against 0.28 for the cluster.
+
+The third ground stands: the weather is the same for every entry of a test, and it adds nothing at the environment
+level either. TP-4 calls a fitted per-line mean a method, not a rule, and the record itself said so. Once methods that
+read the id order beat that method, the task measures something.
+
+**Options.** Keep retired, with the record corrected (a). Revive as a ranking task (b, above). Revive under RMSE
+(c, ruled out).
+
+**Recommendation:** reopen issue 4 for the curator with a vs b.
+
+**Reflection:** evidence missing (the id order was never tested), and then misread (not joinable to names was taken
+for not informative). The revival condition in the CC line ("the key from line ids to names") was partly met by the
+data all along.
+
+**D-B note**
+
+My indirect test cannot separate the leak from the family signal: 7 points, with noise as large as the effect. The
+drop stands under the rule as amended. If the dataset is revived through the id order, the cluster is not needed, so
+D-B does not block a revival.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+Side: the earlier curator's decisions (retire as `No Good Target (yet)`, drop `genotype_cluster`, metric moot, the
+LEAK-9 protocol line, the one-season horizon). Evidence: the record's `## Review` and CC lines, the decisions on
+trial, the devil's advocate's report and its tables (T3, T4, T5). I ran no new jobs: every number below is
+recorded or the devil's advocate's (DA).
+
+**Position.** The retirement stands, with its CC line corrected. The DA's id-order finding is real, and two factual
+sentences of the CC line fall with it (point 2). But the dataset as defined (the source's task: RMSE on raw yield,
+weather, an anonymized line id) still has no target that measures the decision. A ranking task over an inferred id
+order would be a new task. The marker `(yet)` exists for exactly that case.
+
+**1. The source's task still fails; the DA's finding does not touch it (strongest)**
+
+* Under the source's RMSE the id order is worth nothing: integer vs categorical id 15.20 vs 15.24 (DA, D-C row). The DA
+  itself rules out reviving under RMSE (its option c).
+* The weather never beats shuffled weather at the environment level, the 2012 drought included (14.48 vs 14.44). Ridge
+  with the penalty chosen inside the training seasons picks the largest penalty on all 7 windows (DA T3, 13.33 vs
+  13.26 for shuffled weather). The CC line's third ground ("the daily weather ... is the same for every entry of a
+  test") is confirmed.
+* Rules: test the source's task first and prefer it when valid (MET-4, the source's metric for the same goal). The
+  source's task gives no measurable target for what a model adds, so the earlier curator retired it. That is still the
+  correct reading of the dataset as defined.
+* The marker fits: `No Good Target (yet)` is "real data without a predictive target so far ... one may be defined
+  later" (selection.md, markers table). The revival the DA proposes changes the metric (to `mean_group_pearsonr`), the
+  column type, the columns (weather dropped) and the scored question (within-test ranking). That is defining the target
+  later. It is a task change with its own decision, not evidence that the retirement was wrong.
+
+**2. Concede: two factual sentences of the CC line fall; the mildest remedy is to correct them**
+
+* "No model picks better lines than each line's own earlier yields" is false for a hand-built predictor that shrinks
+  each line's history toward its 10 id neighbours: 1.53 vs 1.30, +0.23 (SE 0.055), 7 of 7 windows (DA).
+* "The lines new to a season can be ranked only through the dropped cluster" is false: the id neighbours gain 0.91
+  (within-test r 0.114), against 0.28 for the cluster in the DA's rerun. The recorded best with the cluster was 0.81.
+* "Not derivable" (issue 2 answer, 2026-12-02) went from "cannot be joined to names" to "carries nothing". That was a
+  misreading, and the DA's reflection stands.
+* Remedy (principles, remedy ladder): correct the CC line and the Assessment (DA option a). A wrong supporting
+  sentence does not by itself reverse a retirement whose decisive ground (point 1) holds.
+
+**3. The revived signal is small, and the benchmark's methods still do not reach the baseline (TP-2 step 2, TP-4 step 2)**
+
+* The candidate entries are the ones the breeder decides on. There the best gain over line history is +0.23 bu/acre,
+  and only with a hand-built predictor. That is 3% of the ceiling (7.63) and 0.5% of the mean yield (50.7), on about
+  80 environments per window.
+* Generic methods given the id still trail line history on the candidates: LightGBM with an integer id -0.19 (ahead on
+  2 of 7 windows), with a categorical id -0.50 (0 of 7) (DA table, T5). So the recorded fact "every tuned or untuned
+  ridge and LightGBM ... gains less" holds for the benchmark's models.
+* On new lines the within-test r is 0.07 to 0.18 (mean 0.114). That is below the 0.2 to 0.3 the record cites as
+  breeders' working accuracy.
+* TP-2 step 2 lets the curator, case by case, retire a real gain too small to change the decision. The earlier curator
+  asked exactly that question ("low signal suitability", 2026-12-03). With these sizes, the earlier answer is a
+  defensible weighing, not an error.
+* Against: principles ("the right split against the score": a small signal is no reason to retire). I accept that a
+  second curator could weigh this the other way. That makes it a weighing call, not a fallen decision.
+
+**4. The revival rests on an undocumented artefact that our own cleaning rule would not ship**
+
+* The order is an inference: "the ids are the line names in sorted order" (DA). The source documents the ids only as
+  anonymized g1 to g5839.
+* CLEAN-12 (table "What ships as words and what as numbers"): "a code with no words anywhere (an id, ... an anonymized
+  or undocumented code) | the code, as a category". The same section: "The type follows from the source and its
+  context, never from model runs".
+* The DA's verdict "`genotype` categorical falls" rests on model runs alone (T5: 0.0 vs 0.76). The builder's
+  categorical type followed the rule. Shipping the id as an ordered integer would be a departure from a Should with no
+  source fact behind it, only a measured gain.
+* The absolute id also counts the later-tested lines whose names sort before it, and those lines' existence is
+  selection-shaped: the amended LEAK-30 mechanism, in a weak form (DA concedes this). A per-window re-rank is a fix of
+  our own invention on an inferred order.
+* The benchmark would then score who discovers an anonymization artefact, not what the breeder's real information
+  (full names and pedigree) supports.
+
+**5. D-B (cluster dropped) stands: the DA agrees**
+
+* LEAK-30 (amended): "When the fit cannot be rebuilt, the feature is dropped". The relationship matrix is unpublished,
+  so the clusters cannot be refit per window.
+* 7% to 40% of the lines in the 2009 to 2014 windows were first tested after the test season. Lines entered again sit
+  1.2 to 1.8 bu/acre above the location-year mean, the others 0.7 to 1.3 below (issue 3).
+* The 2015 window (no later lines) still ranking at r 0.054 is the family part. A null gap does not clear a stated
+  mechanism (mechanism over null gap).
+* The DA's own test (Spearman 0.36, p 0.43, 7 points) cannot separate the two parts, and it verdicts "stands".
+* Concede only the wording: "clear leak" overstates. It is a stated mechanism with no trace measured.
+
+**6. D-C, D-D, D-E stand: unchallenged and consistent with the data**
+
+* D-C (metric): moot for a retired record. The panel's recommendation (within-test `mean_group_pearsonr`, MET-18)
+  stays on file for any revival. The DA does not contest it (tau 0.38 untuned, about 0 tuned).
+* D-D (LEAK-9 protocol line): later-presence gain 0.07 to 0.17 RMSE, 0.02 to 0.05 within-test r, none in 2015.
+  Accepted with a note; the DA did not test it and left it standing.
+* D-E (one season, no gap, 7 windows 2009 to 2015): the UST annual reports come out before the next harvest
+  (SPLIT-12, SPLIT-15). A 2008 window would train on 41.2% (the SPLIT-14 50% floor). The DA found the timing
+  consistent.
+
+**7. The unargued choices hold**
+
+* The 214 exact copies are dropped (LEAK-19); the DA reproduced 92,814 rows. AvgSur_d213's impossible cells are set to
+  missing. The raw-yield target and the dropped 10,337 unlabelled test records (a random 10% of each season, DA)
+  stand.
+* The weather kept daily is moot, since it adds nothing in any form (T3).
+* The candidates definition (263 lines in 4 or more seasons, 21.9%) was reproduced exactly by the DA.
+
+**What I ask the mediator to rule**
+
+* D-A stands, with the CC line and the Assessment corrected (DA option a).
+* The DA's option b is a new-task proposal for the curator to weigh, framed as above: small gain, an inferred order,
+  a CLEAN-12 departure. It is not a fallen retirement.
+* D-B, D-C, D-D and D-E stand. "Clear leak" is reworded as a text fix.
+
+**Rebuttal to the critic**
+
+**Conceded.**
+
+* **Points 1 and 2, the facts.** The id-neighbour predictor ranks new lines at 0.91, ahead on 7 of 7 windows. Line
+  history shrunk toward the id neighbours beats line history alone on 7 of 7 windows. The two CC sentences fall, and
+  the record must be corrected, whatever the curator chooses.
+* **Point 5, the issue framing.** D-A goes back to the curator as a weighing call, a against b. The marker's
+  "(yet)" makes that legitimate.
+* **Point 7, the "clear leak" wording.** It is a text fix.
+
+**Disputed.**
+
+* **Point 2, the "headroom".** Generic LightGBM gains 1.11 with an integer id and 0.80 with a categorical one. Both are
+  below the 1.30 baseline, ahead on 2 of 7 and 0 of 7 windows. Only a hand-built predictor beats line history, by
+  +0.23 bu/acre, 3% of the ceiling. For the benchmark's methods, the recorded fact still holds on the candidates.
+* **Points 4 and 6, shipping the id as an ordered integer.** CLEAN-12 ships an anonymized id as a category and sets
+  the type "never from model runs". The critic's only ground is a model run (0.0 vs 0.76). Re-ranking per window is a
+  fix of our own invention, on an order the source never documents.
+* **Point 7, the size of the signal.** A within-test r of 0.114 is below the 0.2 to 0.3 that breeders work with, the
+  critic's own benchmark. Consistent across windows is not the same as large enough to change the decision
+  (TP-2 step 2).
+
+**Net:** reopen D-A as a vs b, with a recommended. D-B, D-C, D-D and D-E stand, and all three of us agree on that.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+Source: the devil's advocate's report. No fresh panel ran for this retired record. My case: **D-A (the retirement) is weakened. Two of
+its three factual grounds fail on the data, and the curator should get it back as an open choice: keep retired with
+the record corrected (a), or revive as a within-test ranking task (b).** D-B, D-C, D-D and D-E stand. One unargued
+builder choice (`genotype` as a category) falls.
+
+**1. The retirement's decisive fact fails: new lines can be ranked without the cluster (D-A; TP-4, USE-1)**
+
+The CC line says lines new to a season "can be ranked only through the dropped cluster" (recorded: 0 gain without it,
+0.81 best with it). The id-neighbour predictor (the mean training deviation of the 10 nearest training-line ids,
+fitted on training rows only) gains **0.91** bu/acre on new lines. That is +0.93 over the baseline (SE 0.20), ahead on
+**7 of 7** windows (per window 1.15, 0.95, 0.71, 1.64, 0.09, 1.23, 0.57). The cluster's own training effect gains
+0.28. The within-test r is 0.114 against the cluster's 0.066. With k = 5 or 20 the gain is 0.97 or 1.00, so it does
+not hinge on one setting.
+
+**2. "No model beats each line's earlier yields" also fails (D-A; TP-4 step 2, MET-18)**
+
+On the candidates (ceiling 7.63), line history shrunk toward its id neighbours gains **1.53 against 1.30**:
++0.23 (SE 0.055), ahead on **7 of 7** windows. The record rejected `Trivial` because the baseline is a fitted per-line
+mean, a method and not a column (TP-4). Once a method beats that baseline on every window, the decision test no longer
+says "no target measures what a method adds". Methods also differ: generic LightGBM gains 1.11 (integer id) or 0.80
+(categorical), so the task has headroom of about 0.4 bu/acre between generic and informed methods. That headroom is
+what a benchmark task should measure.
+
+**3. The id order is information the actor holds, not a leak (USE-5; LEAK-30 amended)**
+
+Consecutive ids share first season (0.589 vs 0.076 at random), pedigree cluster (0.611 vs 0.072), MG and state. The
+autocorrelation of a line's deviation decays smoothly with id lag (0.36 at lag 1, 0.02 at lag 100). The blocks of
+northern MG 0–1 lines with first seasons 2012–2015 (ids 2002–2037) are what sorted names such as `M12-…`, `M13-…`
+give. A breeder entering a line knows its name, program and cross at the prediction point. The id order does not track
+entry order (Spearman 0.15 with first season), so it is not a time proxy. The one channel to later lines (the absolute
+id counts later lines that sort before it) is the amended LEAK-30 mechanism in a very weak form. It is removed by
+design, without leaning on a null gap: re-rank the ids per window over the lines known up to the test season. The
+cluster's leak (a fit on the full 5,839-line matrix) cannot be removed that way, which is why D-B and this point do
+not conflict.
+
+**4. The unargued `genotype` as a category falls (CLEAN, USE-5; LEAK-32 gap)**
+
+The builder (2026-11-09) typed `genotype` as nominal, and the column auditor accepted it. On new lines that choice
+gives 0.0 gain against 0.76 for the same LightGBM with an integer id. The 12-02 answer went from "cannot be joined to
+names" to "Derivable: no" without testing the order. The probe that would have caught it is cheap: the
+autocorrelation of the target, or of known attributes, along the id order. LEAK-32 treats anonymized ids only as a
+risk. It should also require testing whether their order carries information. That rule gap is the reflection for
+D-A: evidence missing, then misread.
+
+**5. The revival condition in the CC line is partly met by the data already (D-A; `No Good Target (yet)`)**
+
+The marker's "(yet)" names the revival: "the authors' relationship matrix or the key from line ids to names". The id
+order is a partial key from ids to names, already in the release. Under the marker's own terms, the curator should at
+least see the choice again. Keeping the retirement unchanged would leave a record whose stated reason the data
+refutes.
+
+**6. Revival (b) is a defined task, not a sketch (MET-18, SPLIT-12/15)**
+
+Option b: `mean_group_pearsonr` within location-year × MG. MET-18 conditions 1–2 hold, and the record's issue 1
+already found RMSE tracks the environment level (tau 0.38 untuned, about 0 tuned; RMSE-tuned models pick worse within
+a test, 0.50 vs 1.08). Drop the cluster. Ship `genotype` as an ordered integer, re-ranked per window if the API
+allows, else with a `Potential leak, kept on purpose:` note on the inferred name order. Keep the horizon of D-E (one
+season, no gap, 7 windows) and the LEAK-9 protocol line of D-D. Under RMSE the id signal does not count (15.20 vs 15.24),
+so option c (revive under RMSE) is out.
+
+**7. Concessions, with why they do not decide it (weighing for the curator)**
+
+* The weather, the dataset's distinctive content, adds nothing. T3 shows it never beats shuffled weather at the
+  environment level, 2012 included (ridge 13.33 vs shuffled 13.26). In a revival it is dropped or kept as a given. The
+  task that remains is ranking lines within an environment, which is what the UST is run for.
+* The signal is small (r 0.07–0.18). The record's own answer on suitability (2026-12-03) says breeders work with
+  accuracies of 0.2–0.3, and the gains are consistent across windows, not noise.
+* The name order is an inference. It is strongly supported by four independent attributes plus the lag decay, and
+  per-window re-ranking makes the task valid even if the inference were partly wrong: the column then carries only
+  what its order measurably carries.
+* D-B stands under amended LEAK-30, but its text "clear leak" overstates: the DA's indirect test (r against the share
+  of later lines, Spearman 0.36, p 0.43) measures no trace. That is a text fix, not an issue.
+
+**Ask:** reopen D-A as an issue for the curator, a (keep retired, CC line corrected) against b (revive as a
+within-test ranking task, as in point 6). I lean b. Whichever is chosen, the record's "new lines have nothing that
+sets them apart" and "no model beats line history" must be corrected.
+
+**Rebuttal to the advocate**
+
+**Conceded.**
+* Advocate 1, in part: the source's task (RMSE, weather) fails, and option c stays out.
+* Advocate 2: we agree on what to correct in the CC line.
+* Advocate 5 to 7: D-B (with "clear leak" reworded), D-C, D-D, D-E and the unargued cleaning choices stand.
+* Advocate 3, in part: the size is a weighing call (TP-2 step 2), not an error. On that, my ask (reopen, a vs b) and
+  the advocate's ("b is the curator's to weigh") are close.
+
+**Disputed.**
+* **"Defining the target later" (advocate 1).** Revival b is not new: the panel already recommended the within-test
+  metric (D-C, issue 1, option b) before the retirement. It was set aside because "no model beats line history" and
+  "new lines are unrankable". Both of those now fall (advocate 2 concedes them). The source's task was tested first
+  and is not valid, so we move on to our own task. A retirement whose stated reason for passing over that task is
+  refuted is weakened. It does not simply stand with a reworded line.
+* **"The benchmark's methods do not reach the baseline" (advocate 3).** That holds on the candidates. On new lines
+  (2,892 to 3,884 per season, the larger share of entries), LightGBM with an integer id gains 0.76 against 0 for the
+  baseline, ahead on 7 of 7 windows. The candidate gap between generic methods (0.80 to 1.11) and the informed
+  predictor (1.53) is headroom, which TP-4 wants from a task, not a reason to retire it. The breeders' 0.2 to 0.3
+  accuracy uses full pedigree. The retirement set no threshold of r.
+* **CLEAN-12 (advocate 4).** I concede that an integer `genotype` departs from a Should and needs the curator's
+  explicit decision inside option b. But the type rests on structure in the data, not on model runs alone: consecutive
+  ids share their first season, cluster, maturity group and state 4 to 8 times more often than random pairs do (DA T4,
+  no model involved). The task scores family information that a breeder holds. Per-window re-ranking removes the only
+  leak channel by design.
 
 </details>

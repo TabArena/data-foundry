@@ -1028,6 +1028,121 @@ def test_mean_group_roc_auc_is_fast_on_one_million_rows() -> None:
     assert elapsed < 5
 
 
+# --- mean_group_popt -------------------------------------------------------------------------------------------------
+# No official code: the reference reads each group's files in order and sums the trapezoids of the effort curve
+# (Mende and Koschke 2010; Kamei et al. 2013), the optimal order by positives per line, the worst by its reverse.
+
+
+def _popt_curve_area(y: np.ndarray, effort: np.ndarray) -> float:
+    """The area under the share of positives found against the share of effort spent, rows read in the given order."""
+    found, spent, area = 0.0, 0.0, 0.0
+    for hit, cost in zip(y / y.sum(), effort / effort.sum(), strict=True):
+        area += cost * (found + hit / 2)
+        found, spent = found + hit, spent + cost
+    return area
+
+
+def _group_popt_reference(y_true, y_pred, group, effort, min_rows=1, min_positives=1) -> float:
+    values = []
+    frame = pd.DataFrame({"y": y_true, "p": y_pred, "g": group, "e": effort})
+    for _, d in frame.groupby("g"):
+        y, p, e = d["y"].to_numpy(float), d["p"].to_numpy(float), d["e"].to_numpy(float)
+        if y.min() == y.max() or len(y) < min_rows or y.sum() < min_positives:
+            continue
+        model = _popt_curve_area(y[np.argsort(-p, kind="stable")], e[np.argsort(-p, kind="stable")])
+        best_order = np.lexsort((e, -y))  # positives first, the smallest first
+        worst_order = np.lexsort((-e, y))  # negatives first, then the largest positives
+        best = _popt_curve_area(y[best_order], e[best_order])
+        worst = _popt_curve_area(y[worst_order], e[worst_order])
+        values.append((model - worst) / (best - worst))
+    return float(np.mean(values)) if values else float("nan")
+
+
+def _popt_spec(**params):
+    return _spec(
+        "mean_group_popt", "binary_classification", inputs={"group": "release", "effort": "lloc"}, params=params
+    )
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_mean_group_popt_equals_a_direct_loop(seed: int) -> None:
+    rng = np.random.default_rng(seed)
+    n = 6_000
+    group = rng.integers(0, 40, n)
+    effort = np.round(rng.lognormal(4.0, 1.2, n)) + 1
+    rate = rng.uniform(0.0, 0.2, 40)[group]
+    y = (rng.uniform(size=n) < rate * np.sqrt(effort / 50)).clip(0, 1).astype(int)
+    y_pred = rng.normal(size=n) + y  # continuous, no ties: one order
+    assert score(_popt_spec(), y, y_pred, group=group, effort=effort) == pytest.approx(
+        _group_popt_reference(y, y_pred, group, effort), rel=1e-9
+    )
+    filtered = _popt_spec(min_group_rows=150, min_group_positives=5)
+    assert score(filtered, y, y_pred, group=group, effort=effort) == pytest.approx(
+        _group_popt_reference(y, y_pred, group, effort, min_rows=150, min_positives=5), rel=1e-9
+    )
+
+
+def test_mean_group_popt_by_hand() -> None:
+    spec = _popt_spec()
+    # files A, B, C, D with 10, 20, 30, 40 lines, A and C defective, read C, A, B, D: the area is
+    # 0.3 * 0.25 + 0.1 * 0.75 + 0.2 * 1 + 0.4 * 1 = 0.75; optimal A, C, then B and D: 0.025 + 0.225 + 0.6 = 0.85;
+    # worst B and D, then C, A: 0 + 0.075 + 0.075 = 0.15; Popt = 0.6 / 0.7.
+    y, effort, g = [1, 0, 1, 0], [10, 20, 30, 40], list("aaaa")
+    assert score(spec, y, [0.8, 0.3, 0.9, 0.1], group=g, effort=effort) == pytest.approx(6 / 7, rel=1e-12)
+    # the optimal and the worst orders score 1 and 0
+    assert score(spec, y, [0.9, 0.2, 0.8, 0.1], group=g, effort=effort) == pytest.approx(1.0, rel=1e-12)
+    assert score(spec, y, [0.1, 0.9, 0.2, 0.8], group=g, effort=effort) == pytest.approx(0.0, abs=1e-12)
+    # a constant prediction reads the group as one block: the diagonal, (0.5 - 0.15) / 0.7
+    assert score(spec, y, [0.5] * 4, group=g, effort=effort) == pytest.approx(0.35 / 0.7, rel=1e-12)
+    # ties count by the mean over their orderings: C and A tied first is the mean of (C, A) and (A, C) first
+    tied = score(spec, y, [0.9, 0.3, 0.9, 0.1], group=g, effort=effort)
+    assert tied == pytest.approx((6 / 7 + 1.0) / 2, rel=1e-12)
+    # a group of one class and a group below the filter are left out; none left gives NaN
+    y2, g2 = [*y, 0, 0, 1, 1, 0], [*g, "b", "b", "c", "c", "c"]
+    p2, e2 = [0.8, 0.3, 0.9, 0.1, 0.5, 0.4, 0.9, 0.1, 0.5], [*effort, 5, 5, 10, 10, 10]
+    # c reads positive, negative, positive at equal effort: (1/12 + 1/6 + 1/4 - 1/3) / (2/3 - 1/3) = 0.5
+    assert score(spec, y2, p2, group=g2, effort=e2) == pytest.approx((6 / 7 + 0.5) / 2, rel=1e-12)
+    assert score(_popt_spec(min_group_rows=4), y2, p2, group=g2, effort=e2) == pytest.approx(6 / 7, rel=1e-12)
+    assert np.isnan(score(_popt_spec(min_group_positives=3), y2, p2, group=g2, effort=e2))
+    # a positive of no effort is read first by the optimal order
+    assert score(spec, [1, 0], [0.9, 0.1], group=["a", "a"], effort=[0, 10]) == pytest.approx(1.0)
+    with pytest.raises(ValueError, match="effort"):
+        score(spec, y, [0.5] * 4, group=g, effort=[10, -1, 30, 40])
+    for bad in (0, 2.5, True, "5"):
+        with pytest.raises(ValueError, match="positive integer"):
+            Metric.source("mean_group_popt", params={"min_group_rows": bad})
+
+
+def test_mean_group_popt_tied_scores_equal_the_mean_over_their_orderings() -> None:
+    rng = np.random.default_rng(4)
+    y = np.array([1, 0, 1, 0, 0, 1, 0])
+    effort = rng.integers(1, 100, 7).astype(float)
+    p = np.array([0.5, 0.5, 0.5, 0.2, 0.9, 0.2, 0.1])
+    blocks = [np.flatnonzero(p == v) for v in sorted(set(p), reverse=True)]
+    areas = []
+    for orders in itertools.product(*(itertools.permutations(b) for b in blocks)):
+        order = np.concatenate([np.array(o) for o in orders])
+        areas.append(_popt_curve_area(y[order], effort[order]))
+    best = _popt_curve_area(y[np.lexsort((effort, -y))], effort[np.lexsort((effort, -y))])
+    worst = _popt_curve_area(y[np.lexsort((-effort, y))], effort[np.lexsort((-effort, y))])
+    expected = (np.mean(areas) - worst) / (best - worst)
+    assert score(_popt_spec(), y, p, group=["r"] * 7, effort=effort) == pytest.approx(expected, rel=1e-12)
+
+
+def test_mean_group_popt_is_fast_on_one_million_rows() -> None:
+    import time
+
+    rng = np.random.default_rng(0)
+    n = 1_000_000
+    y = (rng.uniform(size=n) < 0.04).astype(int)
+    effort = rng.integers(1, 2000, n).astype(float)
+    start = time.perf_counter()
+    score(_popt_spec(), y, np.round(0.3 * y + rng.uniform(size=n), 3), group=rng.integers(0, 1000, n), effort=effort)
+    elapsed = time.perf_counter() - start
+    print(f"mean_group_popt on 1M rows, 1000 groups: {elapsed:.3f} s")
+    assert elapsed < 5
+
+
 # --- normalized_early_detection_utility (PhysioNet/CinC 2019) ------------------------------------------------------
 # https://github.com/physionetchallenges/evaluation-2019/blob/master/evaluate_sepsis_score.py (master, fetched
 # 2026-10-21): compute_prediction_utility verbatim, and the utility part of evaluate_sepsis_score without file I/O.
@@ -1258,6 +1373,7 @@ def test_every_custom_metric_documents_itself() -> None:
                 "hierarchical_balanced_accuracy",
                 "mean_group_normalized_rmse",
                 "mean_group_pearsonr",
+                "mean_group_popt",
                 "mean_group_roc_auc",
                 "mean_group_top_k_overlap",
                 "net_revenue_at_cost",
@@ -1312,13 +1428,14 @@ def test_every_custom_metric_computes_on_a_dummy_prediction(name: str) -> None:
         "group": rng.integers(0, 50, n),
         "order": rng.integers(0, 10, n),
         "weight": rng.uniform(1, 7, n),
+        "effort": rng.integers(1, 500, n).astype(float),
     }
     y_pred = dummy_prediction(spec.prediction, y, n, seed=1, domain=d.prediction_domain)
     value = score(spec, y, y_pred, **{role: values[role] for role in d.inputs})
     assert np.isfinite(value), name
 
 
-_BUNDLE_COLUMNS = {"group": "g", "order": "o", "weight": "w"}
+_BUNDLE_COLUMNS = {"group": "g", "order": "o", "weight": "w", "effort": "e"}
 
 
 @pytest.mark.parametrize("name", CUSTOM)
@@ -1333,6 +1450,7 @@ def test_every_custom_metric_passes_the_bundle_metric_checks(name: str) -> None:
     df["g"] = pd.Categorical([f"g{i % 5}" for i in range(n)])
     df["o"] = np.arange(n) % 2
     df["w"] = 1.0 + np.arange(n) % 3
+    df["e"] = 10.0 + np.arange(n) % 7
     inputs = {role: _BUNDLE_COLUMNS[role] for role in d.inputs}
     spec = _spec(name, problem_type, params=_CHECK_PARAMS.get(name, {}), inputs=inputs)
     scoring = [

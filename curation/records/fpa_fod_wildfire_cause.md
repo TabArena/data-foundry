@@ -99,12 +99,18 @@ CC (2026-12-03, Andrej): the declared metric (plain log loss over the 11 named c
 
 CC (2026-12-04, Andrej): the declared split (temporal on `discovery_date`, three one-year windows 2022, 2023 and 2024, training on the fires since 2005 discovered by 30 September of the year before, a 3-month gap of review issue 10) is checked and signed off as declared.
 
+CC (2026-12-12, Andrej): each training fire enters a window's training side only when its own arrival in the national record precedes the window's start (review issue 11, change, b): the approval of its final report where certified, else the creation of its InFORM record, else its discovery plus 3 months; the 3-month gap stays. The training sides hold 922,491, 960,911 and 1,014,087 fires (84.3%, 87.8% and 92.6%) for 2022, 2023 and 2024. The check's `time_newest_period_short` warning is accepted with it: December 2024 holds 48.6 kept fires a day against a median of 48.5 over the Decembers of 2005-2023, the season's low.
+
+CC (2026-12-12, Andrej): the declared split (temporal on `discovery_date`, three one-year windows 2022, 2023 and 2024, training on the fires since 2005 discovered by 30 September of the year before and known to the national record before the window, of review issues 10 and 11) is checked, as changed by review issue 11.
+
+**Assessment (AI, 2026-12-12):** issue 11 b applied with the InFORM snapshot of 2026-12-04 (616,403 wildfire records of 2019-2025) joined by fire identifier: against the 3-month gap alone the known-date filter removes 25,097 / 34,150 / 25,893 fires (2022 / 2023 / 2024), 64% / 71% / 47% of each train side's last nine months, more debris burning (42-49% against 38-43%) and arson (11-14% against 9-10%) and less lightning (9-11% against 17-18%); train sides 922,491 / 960,911 / 1,014,087. On InFORM alone, as the option reads, the sides are 746 / 738 / 51 fires smaller than the issue's counts, which also took the earlier IRWIN (WFIGS) creation date of a few IRWIN-era fires. `dataset check`: 0 errors; the one warning (`time_newest_period_short`) now accepted. Text fixes applied: the reporting-field, unit-code, copies, protocol, land-owner, "Other causes" and drift notes, the seed spread beside the quoted scores, the history start's reason (SPLIT-20, scores supporting only), the interagency shares (5.3%, 86-95%), and prevention planning named as the primary use. The county note now gives the measured reason the keep stands (the gap is training-only, 11-13% of each train side; filling it gains a mean -0.005 log loss, -0.017 to +0.000 over 3 windows and 2 seeds, within the seed spread), as an assessment, not a CC line. Not applied (not decided this round): the `Class-dependent Recording` marker the mediator proposed.
+
 ## Review
 
 **Outcome:** added as `fpa_fod_wildfire_cause_1m`. The general cause of a US wildfire (11 named causes of the NWCG
 standard) from what the first fire report holds: date and hour, point of origin, state, county, land owner and the
 reporting agency, unit and system. Built from the 7th edition of the FPA FOD (Short 2026, 1992-2024): the 1,094,742 fires
-of 2005-2024 with a named cause; test windows 2022, 2023 and 2024, each trained on all earlier fires since 2005, of which a benchmark fits on at most a million; fallback
+of 2005-2024 with a named cause; test windows 2022, 2023 and 2024, each trained on the earlier fires since 2005 discovered by 30 September of the year before and known to the national record before the window (issues 10 and 11), of which a benchmark fits on at most a million; fallback
 log loss. The AI recommends shipping it. The panel's changes are made, all to the text: the population sentence now gives the share left out (25-35% of labelled test fires coded "Other causes"; undetermined fires 15.0% in 2021 to 28.8% in 2023); per-column notes on missingness that differs by cause; the undetermined shares by year and quarter in the censoring note; the missing lightning and weather inputs in the fit reason; the recent-history scores in the split comment; and the record name (7th edition, 1992-2024).
 Verdict: ship after changes (made); issues 1-3 stay at option (a) unless you choose otherwise.
 Validity: SEL-1 holds. USE-1 holds, fit approximate: labels only from determined fires, no lightning or weather
@@ -116,14 +122,12 @@ Value: TP no flags; linear log loss 1.446 against 1.835 for the class shares (21
 Quality: missingness that differs by cause (hour, county, owner) documented per column, no data change.
 Weighed: size +, gap +, source +, use case 0, risk − (about half of each test year's fires have a named cause; the reporting break).
 
-**Main points:** Where the training history starts (issue 1, decided 2026-12-03: from 2005); confirm leaving out "Other causes"
-(2), keeping the reporting fields (3) and the map-service download (4). Port onto main (2026-12-01, for Lennart): the
-horizon (H) and issues 5 and 6 (the benchmark's train sample of the newest million fires; the three newest years as
-test windows). Recheck (2026-12-01, for Andrej): issues 7, 8 and 9 (the protocol line on counts over all rows; the
-discovery hour's and the county's missingness that differs by cause); the check's short-December warning goes with the
-horizon (H). Decided (2026-12-04): issue 10, b, a 3-month gap, so a refit at each window's start trains only on fires discovered
-by 30 September of the year before (training on fires approved before the window is not feasible, since state and
-local reports carry no approval date).
+**Main points:** The horizon and issues 1-10 are decided: one calendar year per window (horizon, A, 2026-12-02); history
+from 2005 (issue 1, d), "Other causes" out (2, a), the reporting fields (3, a) and the map-service download (4, a) kept,
+the newest million as the train sample (5, b), 2022-2024 as test windows (6, a), the protocol line kept (7, a), the hour
+and county kept with their gaps (8, a; 9, a), issues 1-9 on 2026-12-03; and a 3-month gap (issue 10, b, 2026-12-04). Decided 2026-12-12 (second round): issue 11, b, each fire trains only once
+its cause is in the national record (its approval, else its InFORM record's creation), with the short-December warning
+accepted. Nothing open.
 
 **Horizon:**
 
@@ -132,7 +136,10 @@ local reports carry no approval date).
   port onto main (AI, 2026-12-01), since the curator now signs off the horizon of every temporal dataset[^h-s12].
 * **Length:** one calendar year of discovery dates; no source on how often a cause model would be refit.
 * **Gap:** 3 months (issue 10, b, 2026-12-04): the cause is certified in the final fire report, approved a median
-  67 to 78 days after discovery for the certified reports (55-59% within 3 months). Before (2026-12-01): none, as the
+  67 to 78 days after discovery for the certified reports (55-59% within 3 months). Since issue 11 (b, 2026-12-12) the
+  gap follows each fire's own arrival in the national record as well: its approval where certified, else the creation
+  of its InFORM record (the state and local reports' yearly uploads, a median 8 to 16 months after discovery), else the
+  3 months. Before (2026-12-01): none, as the
   cause is recorded in the fire report, closed after containment, and 10 to 15 training fires per
   window were contained only after the window began; when each cause was determined is not recorded, and the
   undetermined share shows no fall-off at the end of 2024. `dataset check` warns that the newest 30 days hold 49 fires
@@ -688,7 +695,103 @@ local reports carry no approval date).
    [^p10-s10]: **SPLIT-10** (Must; amended): train as deployed; the gap is the target's delay, inferred from how the target is made where the source gives none, whatever final labels the release holds or a measurement shows; training only on the rows whose outcome is known by the window's start meets the rule without a further gap; where it breaks the training floor, later or fewer windows first, then the curator's exception.
    [^p10-s14]: **SPLIT-14** (Must): every window trains on at least 50% of the data; under 50%, down to 30%, only as the curator's exception.
 
-**Review panel:** ship after changes (mediator). Ten agents; the rebuttal round was skipped under the budget rule, since
+11. **Which delay does the gap follow: the certified reports' approval (3 months, as now), each fire's own arrival in the national record, or a longer fixed gap?**
+
+   * **Problem:**
+     - A refit at each window's start may train only on fires whose cause it already holds[^p11-s10], and the 3-month gap was set on the approval delay of the certified (mostly federal) reports, taking the state and local reports, which have no approval step and are 72-77% of each year's fires, as known when filed.
+     - Measured now on the national record's creation dates (InFORM), those state and local reports arrive in yearly bulk uploads a median 8 to 16 months after discovery, although 90-97% of them were never edited after they arrived, so the cause they carry is the one they were filed with.
+     - Each shipped train side therefore holds 21,417 / 31,349 / 23,441 fires (2022 / 2023 / 2024 windows) that were not yet in the national record when a refit on 1 January would read it, among them 42-67% of the fires of its last nine months.
+   * **Reopens:** issue 10, settled by Andrej on 2026-12-04 as option b (a 3-month gap)[^p11-i10].
+   * **Background:**
+     - InFORM keeps, for each fire record it serves, the date the record was created in the national system (`CreatedOnDateTime`), its last edit (`ModifiedOnDateTime`) and the system that created it (`CreatedBySystem`); 84-95% of the late records were created by `BulkUpload`, the yearly submissions of the state reports (NASF), led by NC, CO, CA, GA, TX, FL, IN and KS.
+     - The certified federal reports are created within about a day of discovery and get their cause by approval a median 67 to 78 days later; that is the delay issue 10 measured and the 3 months cover.
+     - The definition's splits comment frames the refit as national ("a refit on 1 January learns only causes already reported"); a state agency, by contrast, holds its own reports from the day they are filed, so for it the state fires carry no delay.
+   * **Effect on the task:** the shipped train sides hold the newest debris-burning and arson fires of the state systems the test years are written in, which a refit on 1 January would not yet have had, so the shipped scores are better than such a refit would reach (score table below).
+   * **Trade-off:** keeping the late-filed state fires (a) keeps the newest debris-burning and arson history, worth 0.010 to 0.059 log loss, against training on 21,417 to 31,349 fires a window that the national record did not yet hold at the refit; a state agency holds its own reports at filing, but not the other states' fires that make up the rest of each train side.
+   * **Experiments:** the kept fires linked to InFORM and to IRWIN (as WFIGS serves it) by their unique fire identifier, the snapshots of 2026-12-04 that issue 10 used, read by the mediator; scores with the devil's advocate's untuned LightGBM on the newest million, 2 seeds.
+
+     | Measure | Recorded (issue 10) | Second round | Source |
+     |---|---|---|---|
+     | Certified reports (with an approval date): delay to the national record | approved a median 67-78 d after discovery, 55-59% within 3 months | created a median 1 d after discovery (97-99% within 92 d), approved as recorded | issue 10; mediator |
+     | Reports with no approval date (72-77% of each year's fires) | taken as known at filing, not measured | created a median 252-489 d after discovery, 6.5-26.6% within 92 d | mediator |
+     | Fires the 3-month gap removes, per window | 5,906 / 8,043 / 8,055 | reproduced | issue 10; devil's advocate |
+     | Train fires approved only after the window began | 2,724 / 1,826 / 1,871 (last 12 months) | 2,934 / 2,063 / 2,401 (all train fires) | issue 10; mediator |
+
+     | Fires discovered | Linked, no approval date | Never edited after creation | Created after discovery: median | Within 92 d | Within 365 d | 90th pct. | Created by `BulkUpload` |
+     |---|---|---|---|---|---|---|---|
+     | 2021 | 27,226 | 94.3% | 489 d | 6.5% | 23.1% | 620 d | 25,279 (93%) |
+     | 2022 | 37,993 | 97.4% | 317 d | 9.4% | 63.2% | 663 d | 36,255 (95%) |
+     | 2023 | 26,460 | 89.6% | 252 d | 26.6% | 81.9% | 481 d | 22,277 (84%) |
+     | with an approval date, for comparison | 11,428-12,315 | 3.8-33.9% | 1 d | 97-99% | about 100% | 4-10 d | under 2% |
+
+     | Window | Train side (a, as shipped) | Approved after the window began | No approval date, created after the window began | of the last nine months' train fires | b: approved-after or created-after out | c: approved-after out |
+     |---|---|---|---|---|---|---|
+     | 2022 | 947,588 | 2,934 | 21,417 | 21,417 of 37,732 (57%) | 923,237 (84.3%) | 944,654 (86.3%) |
+     | 2023 | 995,061 | 2,063 | 31,349 | 27,726 of 41,567 (67%) | 961,649 (87.8%) | 992,998 (90.7%) |
+     | 2024 | 1,039,980 | 2,401 | 23,441 | 15,339 of 36,876 (42%) | 1,014,138 (92.6%) | 1,037,579 (94.8%) |
+
+     Shares are of the 1,094,742 kept fires; the test windows do not change.
+
+     | Cause share | Late-filed train fires | All train fires of the last nine months |
+     |---|---|---|
+     | Debris and open burning | 45-51% | 38-43% |
+     | Arson/incendiarism | 12-16% | 9-10% |
+     | Natural | 5-7% | 17-18% |
+
+     Log loss (lower is better), mean of 2 seeds with the seeds in brackets; this model's seed spread is 0.009-0.027:
+
+     | Window | a: 3 months (implemented) | b: approved-after or created-after out | c: approved-after out |
+     |---|---|---|---|
+     | 2022 | 1.3222 (1.3176 / 1.3268) | 1.3814 (+0.059) | 1.3238 (+0.002) |
+     | 2023 | 1.3957 (1.4066 / 1.3848) | 1.4053 (+0.010) | 1.3944 (-0.001) |
+     | 2024 | 1.3031 (1.3110 / 1.2952) | 1.3381 (+0.035) | 1.3065 (+0.003) |
+
+     | Other gap measurements | 2022 | 2023 | 2024 | Source |
+     |---|---|---|---|---|
+     | 3-month gap against no gap, log loss (3 seeds) | +0.000 | +0.013 | +0.007 | devil's advocate |
+     | no gap against the 3-month gap, per split (task gamer's own model) | 0.001-0.005 better | | | task gamer |
+
+     The rule on late labels holds whatever a measurement shows, so these costs inform and do not decide; c changes nothing beyond the seed spread, b costs more than it in 2022 and 2024.
+   * **Unknown:**
+     - The 2022 window's 2021 fires came through IRWIN, whose public copy (WFIGS) does not serve every record, so some may have reached IRWIN before their InFORM record was created, which would make b's 2022 count (21,417) and its 2022 cost (+0.059, the largest) too high; the 2023 and 2024 windows hold only InFORM-era fires.
+     - `CreatedOnDateTime` is the creation of the record served now, so a record deleted and uploaded again would show the later date; the yearly pattern and the never-edited share fit annual state submissions, not re-uploads.
+   * **Consistency:** fugaku_hpc_job_failure_1m, sorel_malicious_pe, sf_permit_time and noaa_storm_events_damage set the gap to the label's full or 90% delay[^p11-prec]; b does the same fire by fire, as the rule allows by training only on rows whose outcome is known at the window's start, and a departs from them: every training side pools all states' fires, which a single state agency does not hold when they are filed.
+   * **Panel:**
+     - Advocate: the rule asks for the delay of the whole pool, three quarters of the fires have no step after filing, and the precedents had a delay on every row, so the 3 months stand as a weighing.
+     - Critic: the "no approval step" fact was never measured; asked for c or for the fact shown in the splits comment, and withdrew an earlier demand for 12 months.
+     - The precedent checker, reading without the review, found the gap departing from the precedents without a stated reason and recommended 12 months unless the fact is shown; the devil's advocate reproduced the counts and found the gap standing on the recorded evidence.
+     - The mediator measured the fact: it holds for the cause (never edited after filing) and fails for the record's arrival, so the decision falls as reasoned.
+   * **Reflection:** evidence missing: the release has no approval date and issue 10 measured the delay only for the certified reports; the creation date of the state records sat in the same InFORM snapshot but was not read, and "no approval step" was taken to mean "no delay" (the first panel, the precedent checker and both debaters assumed the same; the critic asked for this test).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | 3 months (implemented) | train on fires discovered by 30 September of the year before: 947,588 / 995,061 / 1,039,980 fires | no second source; right only for a model trained on one agency's own reports | 21,417-31,349 fires per window not in the national record at the refit; its reason (the median approval) covers about a quarter of the fires |
+     | b | Each fire's own known date | as a, and a fire trains only when known before the window: its approval date where certified, its InFORM creation date otherwise, 3 months for unlinked fires; 923,237 / 961,649 / 1,014,138 fires (84.3 / 87.8 / 92.6%) | trains only on fires a national refit holds, fire by fire; every window far above the training floor | a second, live source whose snapshot date must be named; the 2022 window's IRWIN-era creation dates may be late; leaves out the state systems' newest debris-burning and arson fires |
+     | c | Approval date where certified, 3 months elsewhere | as a, and a certified fire trains only when approved before the window: 944,654 / 992,998 / 1,037,579 fires | fixes the certified reports' tail exactly | leaves the state reports' bulk-upload delay in; a second, live source |
+     | d | A fixed gap covering the filing delay | train on fires discovered about 18 months before the window (the 90th percentile of the filing delay is 481 d for the 2023 fires, 620-663 d for 2021-2022); train sides and the training floor not counted | no second source | drops most of the interagency years the test windows are written in; 12 months covers 23-82% of the state reports (fires of 2021-2023) |
+
+     Effort: b and c join the InFORM layer and declare when each fire's cause is known (issue 10's notes for its option e).
+   * **Recommendation:** b: every train side pools all states' fires, which only the national record holds, so the refit the definition describes reads that record, and b trains each fire only once it is there; it is the rule's own remedy and keeps every window far above the training floor[^p11-s14]. a holds only for a model trained on one agency's own reports, which this dataset is not. With any option, accept the check's warning `time_newest_period_short` with the December numbers of the horizon's Gap line (December 2024 as low as earlier Decembers). **Decision:** a, b, c or d; accept the warning, yes or no?
+
+   **Notes for the AI:**
+   - b: add NIFC's InFORM public layer (`https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InFORM_FireOccurrence_Public/FeatureServer/0`, wildfires with `CalendarYear` 2019-2025, fields `UniqueFireIdentifier`, `FinalFireReportApprovedDate`, `CreatedOnDateTime`) to the download and `_prepare_raw_files`; in `_clean` join it on `fpa_id` without its "IRW-"/"INF-" prefix (upper case) to `UniqueFireIdentifier`, earliest per identifier; keep `gap=3, gap_unit="months"` (the counts above keep it) and declare `Temporal(..., label_known_on=report_known)`, a function returning the approval date, else the creation date, else `discovery_date` plus 3 months (a column alone would drop every unlinked fire, see issue 10's notes); name the layer's snapshot date in `download_description`.
+   - c: as b without `CreatedOnDateTime`: the approval date, else `discovery_date` plus 3 months.
+   - d: `TemporalSplits(window=1, unit="years", n_windows=3, gap=18, gap_unit="months")`; count the train sides and check the training floor.
+   - a: no data change; write into `splits_comment` the actor (a state agency holding its own reports) and the InFORM creation-date facts (yearly bulk uploads a median 8 to 16 months after discovery).
+   - Every option: rewrite the gap sentences of `splits_comment`, the train sides in `task_summary.split` and the row-budget note, the record's Horizon gap line (which delay the gap now follows) and a CC line; run `check.sh` and `dataset windows` and confirm the train shares above.
+
+   [^p11-s10]: **SPLIT-10** (Must; amended): train as deployed; the gap is the target's delay, inferred from how the target is made where the source gives none, whatever final labels the release holds or a measurement shows; training only on the rows whose outcome is known by the window's start meets the rule without a further gap; where it breaks the training floor, later or fewer windows first, then the curator's exception.
+   [^p11-s14]: **SPLIT-14** (Must): every window trains on at least 50% of the data; under 50%, down to 30%, only as the curator's exception.
+   [^p11-i10]: Andrej, 2026-12-04, on issue 10: "Option b: 3 months."; resolved as `TemporalSplits(window=1, unit="years", n_windows=3, gap=3, gap_unit="months")`.
+   [^p11-prec]: fugaku_hpc_job_failure_1m (90% of delays within the gap); sorel_malicious_pe (a 90-day gap, 93% within a month); sf_permit_time (6 months, since a 1-month gap still censored the slow permits); noaa_storm_events_damage (3 months, the full documented publication delay).
+
+   **Andrej (2026-12-12, change):** Option b: Each fire's own known date.
+
+   **Resolved (2026-12-12, Andrej):** change, b: each training fire enters a window's training side only when its own arrival in the national record precedes the window's start; the 3-month gap stays. `dataset.py`: NIFC's InFORM layer (snapshot of 2026-12-04, 616,403 wildfire records of 2019-2025) is part of the download and of `_prepare_raw_files` (the earliest approval and record creation per fire identifier); `_load_raw` joins it on `fpa_id` without its "IRW-"/"INF-" prefix; `_clean` builds `cause_known_date` (the approval where certified, else the InFORM creation, else the discovery plus 3 months), and `Temporal(..., label_known_on="cause_known_date")` filters the train sides (one filled column in place of a function, so no fire is dropped for a missing date and the split drops the column from the inputs). Train sides 922,491 / 960,911 / 1,014,087 (84.3% / 87.8% / 92.6%) for 2022 / 2023 / 2024, removing 25,097 / 34,150 / 25,893 fires against the gap alone; on InFORM alone, as the option reads, 746 / 738 / 51 fewer than the issue's counts, which also took IRWIN's (WFIGS) earlier creation dates. The check's `time_newest_period_short` warning is accepted, as this issue proposed: December 2024 holds 48.6 kept fires a day against a median of 48.5 over the Decembers of 2005-2023 (19.2 to 127.3). The task summary's split, the splits comment's gap sentences, the row-budget note and the download description follow. `dataset check`: 0 errors, the accepted warning only. The record has the CC line.
+
+**Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: the fresh panel, the devil's advocate and the debate reproduce the recorded counts and leave every decision standing but the 3-month gap: the state and local reports it took as known at filing reach the national record a median 8 to 16 months after discovery, so issue 10 is reopened (issue 11); the `Class-dependent Recording` marker and the text fixes (seed spread, the reasons of issues 3 and 9, the protocol line, the unit-code and copy notes) need no decision and are not yet applied; accepting the short-December warning, left unaccepted by the horizon's resolution of 2026-12-02, goes with issue 11; the 2,030 exact copies are separate fires (93% of the groups differ in size, name or local report id).
+Ship after changes (mediator). Ten agents; the rebuttal round was skipped under the budget rule, since
 the advocate's and the critic's briefs converged on everything but the reporting fields, which the mediator settled
 with a linear fit on the 2022 window (all fields 1.4151, without the five reporting fields 1.4501; 2023 and 2024 not
 run). Claims: none refuted, two wordings refined (LEAK-24 note, hour missingness), now applied. Blind review: include
@@ -1202,5 +1305,853 @@ No panel agent found a Must that fails, so none of this is a case for exclusion.
 
 Dropped: gamer exploits (<=0.021, near noise); copies, splits, metric (all held).
 ```
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+Inputs for the gap: NIFC's public InFORM fire occurrence layer as read on 2026-12-04 (616,403 records, with `CreatedOnDateTime`, `ModifiedOnDateTime` and `CreatedBySystem`) and the WFIGS copy of IRWIN, the same ones issue 10 used; the devil's advocate's model and rebuild reused.
+
+**Judgment record**
+
+```text
+Verdict: ship after changes.
+Validity: SEL-1 holds. USE-1 holds, fit approximate (USE-8). LEAK-10 fixed (as before). LEAK-13 triggered, fixed
+  ("Other causes" out) and kept with notes (hour, county, owner missingness by cause): marker missing, add it.
+  LEAK-9: a known evaluation-level channel (same-day counts over test rows), protocol line kept, text rewritten.
+  LEAK-18 holds (copies are separate fires, measured). SPLIT-14, SPLIT-15, SPLIT-20 hold.
+  SPLIT-10 (Must): the 3-month gap's premise falls on the data (issue 11, for the curator).
+Value: TP no flags (linear 21% better than class shares).
+Quality: `source_reporting_unit` codes shared across states kept as published (note corrected).
+Weighed: size +, source +, use case 0, risk - (half of each test year named; reporting break).
+For the curator: issue 11, which delay the gap follows (SPLIT-10).
+```
+
+**Facts settled by experiment**
+
+**(a) The gap: is "cause set at filing" for fires with no approval step supported on the data?**
+
+Partly, and the part that matters goes the other way. For the kept fires linked to InFORM/IRWIN by their unique fire
+identifier and **without** an approval date (the state and local reports, 66-74% of each year):
+
+| Fires discovered | Linked, no approval date | Record never edited after creation | Created (filed in the national system) after discovery: median | within 92 d | within 365 d | p90 | Created by `BulkUpload` |
+|---|---|---|---|---|---|---|---|
+| 2021 | 27,226 | 94.3% | 489 d | 6.5% | 23.1% | 620 d | 25,279 (93%) |
+| 2022 | 37,993 | 97.4% | 317 d | 9.4% | 63.2% | 663 d | 36,255 (95%) |
+| 2023 | 26,460 | 89.6% | 252 d | 26.6% | 81.9% | 481 d | 22,277 (84%) |
+| *with an approval date, for comparison* | 11,428-12,315 | 3.8-33.9% | 1 d | 97-99% | ~100% | 4-10 d | <2% |
+
+* "Cause set at filing" holds: 90-97% of these records were never edited after they were created, so the cause they
+  carry is the one they were filed with.
+* But filing in the national record is late: state reports enter InFORM in yearly bulk uploads a median 8 to 16
+  months after discovery (the NASF state reports). The certified federal reports, by contrast, are created within a
+  day and carry their cause by approval (median 67-78 days). The delay of the pool is therefore **longer** for the
+  no-approval fires, not shorter: the advocate's premise ("the delay over the kept pool is much shorter than the
+  certified quantiles") is refuted for the national record.
+* Per window, the training fires (3-month gap, as shipped) whose record did not exist in the national system at the
+  window's start:
+
+| Window | Train side (b) | Approved after window start | No approval date, created after window start | of the last 9 months' train fires | Variant e3: drop approved-after | Variant f: drop approved-after or created-after |
+|---|---|---|---|---|---|---|
+| 2022 | 947,588 | 2,934 | 21,417 | 21,417 of 37,732 (57%) | 944,654 (86.3%) | 923,237 (84.3%) |
+| 2023 | 995,061 | 2,063 | 31,349 | 27,726 of 41,567 (67%) | 992,998 (90.7%) | 961,649 (87.8%) |
+| 2024 | 1,039,980 | 2,401 | 23,441 | 15,339 of 36,876 (42%) | 1,037,579 (94.8%) | 1,014,138 (92.6%) |
+
+  (Shares of the 1,094,742 kept fires; all far above SPLIT-14's floor. My "approved after" counts all train fires,
+  including older fires approved late; the record's 2,724 / 1,826 / 1,871 count only the last 12 months.)
+* What the late-filed fires are: debris burning 45-51% and arson 12-16% against 38-43% and 9-10% of the last 9
+  months; natural 5-7% against 17-18%. States: NC, CO, CA, GA, TX, FL, IN, KS lead.
+* Caveats: (1) the 2022 window's 2021 fires came through IRWIN; WFIGS does not serve all IRWIN records, so some may
+  have existed in IRWIN before their InFORM creation; the 2023 and 2024 windows (InFORM-era fires) are clean.
+  (2) `CreatedOnDateTime` is the creation of the record now served; a deleted and re-uploaded record would show its
+  re-upload date. The yearly pattern and the never-edited share fit annual state submissions, not re-uploads.
+  (3) A state agency holds its own reports at filing; the national record is late, the state's is not.
+* Scores (LightGBM as the devil's advocate's, newest million, 2 seeds): the approval-only variant changes nothing
+  (-0.001 to +0.003); dropping the late-filed fires too costs +0.010 to +0.059 (table under issue 11).
+  SPLIT-10 holds "whatever a measurement shows"; the scores only say what each variant costs.
+
+**(b) The 2,030 exact duplicates: double reports or separate same-point fires?**
+
+Separate fires. Rows equal in every kept input and the cause: 3,615 rows in 1,585 groups (2,030 surplus).
+
+| Within a group, equal across all rows | Share of groups |
+|---|---|
+| final fire size | 26.5% |
+| fire name | 57.9% |
+| local fire report id | 75.5% |
+| local incident id | 32.4% |
+| containment date | 96.2% |
+| `fpa_id` | 0% |
+
+* 1,475 groups (93%) differ in size, name or local report id. Of the 110 groups equal in all three, 95.5% have no name
+  and 100% no local report id in any row (agreement of blanks); only 5 groups (7 surplus rows) agree on a name or id
+  that is present. Most copies are ST-NASF state records of 2005-2013; no test-year group (51) agrees in all three.
+* LEAK-18 "plausible repeats: keep them and say so" holds; the critic's own condition for conceding is met. Not an
+  issue; the note's numbers go into the text fixes.
+
+**(c) The same-day-count exploit and the protocol line**
+
+* Task gamer: counts of the other test-window fires on the same day (unit, 0.1 and 1 degree cells, state, nation),
+  including fires discovered later that day or without an hour, the next 7 days and later fires at the same point:
+  0.0160-0.0164 log loss per split over an honest model with causal counts (1.2332 to 1.2171), 0.016-0.023 on a plain
+  baseline; run-to-run noise about 0.001. Devil's advocate: the point count the note names gains +0.002 (2022) /
+  -0.007 (2024), not +0.016 to +0.021.
+* Rule: LEAK-9 (Should, amended 2026-11-29): an evaluation-level leak where a model reads other test rows, fixed by
+  the protocol line the benchmark checks, not in the data. Not SPLIT-9/10 (those govern training labels, not
+  participant features). Definition: the curation note "counts computed over all rows ... A participant uses
+  past-only counts, and same-day counts only of the fires reported so far" (review issue 7, a). Known: the
+  mechanism and the protocol's rule are the ones issue 7 accepted, and the total size (0.016-0.023) matches the
+  recorded 0.016-0.021; what changed is which counts carry it and the "near the noise" reading. No data change removes
+  it short of coarsening the date (CLEAN-1). Ruling: **a text fix, no new issue**: rewrite the measured sentence
+  (features, 0.016, noise ~0.001), keep the protocol rule.
+* The gamer's other finding (training ends 30 September; no gap 0.001-0.005 better) is SPLIT-10's cost, not an
+  exploit; issue 11.
+
+**Per past decision**
+
+| # | Decision | Ruling | One line |
+|---|---|---|---|
+| 10 | 3-month gap (b) | **falls (as reasoned)** | the stated delay covers the 23-28% certified reports; the rest reach the national record a median 8-16 months after discovery (InFORM creation dates), so b trains on 21-31k fires per window not on record at the refit. Issue 11. |
+| 1 | 2005 start (d) | stands | rests on SPLIT-20 (1990s collection break); DA reran 3 seeds, direction holds (medians +0.011/+0.003/+0.013), size noisy: text fix. |
+| 5 | newest million default | stands | 1.3004 vs 1.3015 on all 2024 train rows (DA). |
+| 2 | "Other causes" out | stands | state+date AUC 0.774-0.802 vs all inputs (DA); LEAK-13. |
+| 3 | five reporting fields kept | stands | USE-6 (Must); bar "hurts every model" met in 2022 only (linear prefers keeping in 2024): text fix on the evidence. Both sides agree. |
+| 4 | map-service download | stands | 2,661,383 rows, objectid unique (DA, claim auditor). |
+| 6 | test windows 2022-2024 | stands | 100% InFORM in each (DA). |
+| 7 | protocol line, data unchanged | stands | same mechanism and total size; text rewritten (c). |
+| 8 | hour kept with gaps | stands | dropping it worse in 6/6 (+0.000..+0.036, DA). |
+| 9 | county kept with gaps | stands | fill gain mean -0.005, within seed spread; reason corrected (text fix, CC line). |
+| H | one-year windows | stands | warning to accept (change below). |
+| metric | log loss fallback | stands | no source metric; domain practitioner agrees. |
+
+Reflection on issue 10: evidence missing. The release has no approval date and issue 10 measured the delay only for
+the certified reports; the creation date of the state records sat in the same InFORM snapshot but was not read, and
+"no approval step" was taken to mean "no delay". The first panel, the precedent checker and both debaters assumed the
+same; the critic asked for exactly this test.
+
+**Changes to make now (no decision needed)**
+
+1. Add `Class-dependent Recording` to `decision_markers`, one note (hour missing 2.8% Natural to 21.5% Smoking in the
+   test years; owner and county gaps by cause in training; older state systems never coding power lines, fireworks,
+   firearms). LEAK-13 with the marker rule; precedent chicago_traffic_crashes. Both sides agree.
+2. Accept `time_newest_period_short` in `accepted_check_warnings` with the reason: December 2024 48.6 kept fires/day
+   vs a median of 48.5 over Decembers 2005-2023 (19.2-127.3); undetermined share 27.9% (2023: 33.0%), flat by month;
+   the second half of December thinner (30.6 vs 67.9/day, ratio 0.45, just below earlier Decembers' 0.49-2.17) with
+   no rise of the undetermined share (29.3% vs 27.2%). The Horizon asked accept yes/no and the `ok` kept it as
+   implemented without answering; the rule on a seasonal low asks for the acceptance with the numbers. Both sides
+   agree; the main session may prefer to put it to the curator as a one-line confirmation.
+3. The text fixes in `text_fixes.md` (seed spread, issue 9 and 3 reasons, protocol line, `source_reporting_unit` 205
+   codes / 313,185 rows, copies, small counts).
+
+**Issues for the curator**
+
+**Issue 11. Which delay does the gap follow: the certified reports' approval (3 months, as now), each fire's own arrival in the national record, or a longer fixed gap?**
+
+* **Problem:** SPLIT-10 keeps out of training the fires whose cause was not known at the window's start. The 3-month
+  gap was set on the approval delays of the certified (federal) reports, taking the state and local reports, which
+  have no approval step, as known at filing. Those reports reach the national record (InFORM) in yearly bulk
+  uploads a median 8-16 months after discovery, so each shipped train side holds 21,417 / 31,349 / 23,441 fires
+  (42-67% of its last nine months) that a national refit on 1 January did not have.
+* **Reopens:** issue 10, b (3-month gap), Andrej, 2026-12-04.
+* **Each side:** advocate: SPLIT-10 asks for the delay of the pool, and three quarters of fires have no step after
+  filing; precedents had a delay on every row. Critic: the "no approval step" fact was never measured; asked for the
+  e-variant or the fact shown. Measured now: the fact holds for the cause (never edited) but not for the record's
+  arrival.
+* **Weighing left to the curator:** whose records a refit reads. The definition's split comment frames a national
+  refit ("learns only causes already reported"); under it, b breaks SPLIT-10 (Must). If the actor is a state agency
+  reading its own reports, the state fires are known at filing and b stands on its approval reason.
+* **Options:**
+
+  | | Option | Train sides 2022 / 2023 / 2024 | Pro | Con |
+  |---|---|---|---|---|
+  | a | 3 months (implemented) | 947,588 / 995,061 / 1,039,980 | no second source | 21-31k fires per window not on the national record at the refit; the reason (median approval) covers a quarter of fires |
+  | b | per-fire known date: approval date where certified, the record's InFORM creation date otherwise, 3 months for unlinked fires | 923,237 / 961,649 / 1,014,138 (84.3 / 87.8 / 92.6%) | follows SPLIT-10's "train only on rows whose outcome is known by the window's start" row by row | second, live source (snapshot date in `download_description`); the 2022 window's IRWIN-era creation dates may be late; leans out debris burning and arson of the state systems |
+  | c | approval date where certified, 3 months elsewhere (the e-variant) | 944,654 / 992,998 / 1,037,579 | fixes the certified tail exactly | leaves the state bulk-upload delay in |
+  | d | a fixed gap covering the filing delay (about 18 months for 90%) | not counted | no second source | drops most of the interagency years the test windows are written in; 12 months covers only 63-82% |
+
+* **Scores:** LightGBM (the devil's advocate's configuration), newest million, 2 seeds; log
+  loss, seeds in brackets; seed spread of this model 0.009-0.027.
+
+  | Window | a: 3 months (implemented) | c: + approved-after out | b: + created-after out |
+  |---|---|---|---|
+  | 2022 | 1.3222 (1.3176 / 1.3268) | 1.3238 (+0.002) | 1.3814 (+0.059) |
+  | 2023 | 1.3957 (1.4066 / 1.3848) | 1.3944 (-0.001) | 1.4053 (+0.010) |
+  | 2024 | 1.3031 (1.3110 / 1.2952) | 1.3065 (+0.003) | 1.3381 (+0.035) |
+
+  c is noise; b costs 0.010-0.059, above the seed spread in 2022 and 2024: the late-filed state fires are the
+  newest debris-burning and arson fires of the states the test years hold. SPLIT-10 says the gap holds whatever a
+  measurement shows, so the cost informs, it does not decide; it does say the shipped scores lean on fires a national
+  refit would not have had.
+* **Recommendation:** b, if the curator reads the refit as national (as the splits comment does): it is the rule's
+  own remedy and keeps every window far above the floor. a stays defensible only with the actor stated as the state
+  agency holding its own reports, written in the splits comment.
+* **Reflection:** evidence missing (above).
+* **Notes for the AI:** on b, add the InFORM layer (fields `UniqueFireIdentifier`, `FinalFireReportApprovedDate`,
+  `CreatedOnDateTime`) as issue 10's notes describe for e, and `label_known_on` = approval date, else creation date,
+  else discovery + 3 months; recount train sides, rerun `check.sh` and `dataset windows`.
+
+**Not issues**
+
+* `source_reporting_unit` keyed by state: no measured gain, `state` ships beside it; CLEAN-2 and minimal
+  preprocessing favour the code as published. Note corrected (text fix).
+* Undetermined fires out / scored vs served population: already `fit = approximate` (USE-8); wording only.
+* Training-only missingness drift, smoking drift: notes.
+
+**Consistency with precedent**
+
+* Gap: fugaku, sorel, sf_permit, noaa set the gap to the label's full or 90% delay; option b here does the same per
+  row, as SPLIT-10's "train only on rows whose outcome is known" allows. a departs from them unless the actor is
+  stated as the state agency.
+* Marker: chicago_traffic_crashes carries `Class-dependent Recording` on the same footing.
+* Copies kept: ai4d_lab_tanzania_tourism (LEAK-18, distinct units shown by differing fields).
+* Protocol line: medical_facility_operational_data, loan_default_prediction_imperial_college (LEAK-9 cases).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+**Verdict: the dataset holds. No decision falls. Two decisions are weakened (issue 3's linear evidence, issue 9's
+reason); one bookkeeping gap is confirmed (the unaccepted warning).**
+
+**Part 1: overlooked problems**
+
+1. **Seed noise is as large as most of the cited score differences (confirmed, method).** The same configuration
+   differs by 0.009-0.027 log loss between three seeds (2023 shipped: 1.3848 / 1.4066 / 1.4113); one 1992-start seed
+   blew up to 1.5144. Issues 1, 8 and 9 rest on single-seed gaps of 0.003-0.017. Effect: none of the decisions turns on
+   them (each also has a data reason), but the record's "better in 6 of 6" and "3 of 3" read as stronger than they are.
+   Reflection: evidence misread; nobody measured the seed spread of the untuned models the issues compared (issue 7
+   alone quotes noise 0.006-0.011). Recommendation: note the spread beside the score tables; no data change.
+2. **`time_newest_period_short` is still unaccepted, though the rule says to accept a seasonal low with the numbers
+   (confirmed, bookkeeping).** Rebuilt: newest 30 days 48.5 kept fires/day vs a median of 146 over earlier 30-day spans
+   (check: 49 vs 159). December 2024 has 48.6/day vs a median of 48.5 over Decembers 2005-2023 (range 19.2-127.3). No
+   censoring signature: the undetermined share of all December 2024 fires is 27.9% (2023: 33.0%), and by month in 2024
+   it is flat (25.9-35.6%, December 27.9%). One thing nobody showed: the second half of December 2024 is thin (30.6/day
+   against 67.9 in the first half, ratio 0.45; earlier Decembers 0.49-2.17), within the year-to-year range.
+   Options: (a) accept the warning with this reason (`accepted_check_warnings`); (b) leave it live, as now. Recommend (a).
+   Reflection: the curator's `ok` kept "as implemented" (not accepted) while the recommendation asked accept yes/no; the
+   question was folded into the horizon item and never decided on its own.
+3. **The leak probe's 2021+ drift is a reporting-system effect, not censoring (looked; no action).** Smoking falls
+   (z -3.4 in each of 2021-2024, flat at 2.1% within the interagency system 2021-2024), because the state systems coded
+   it more: within the same states in 2019-2021, Colorado 19.7% (nonfederal) vs 2.2% (interagency), California 7.0% vs
+   4.1%. Equipment rises within the interagency system itself (12.8% to 16.2%, 2021-2024): real drift. Neither falls
+   only at the end, so no LEAK-24 cut. Already covered by `fit_reason` and the kept reporting fields; the drift note
+   could name smoking as a system effect.
+
+Looked and sound: the row and split counts (match the kit); the interagency share of the test years (100.0% in
+2022-2024, 90.6% in 2021, 30.1% in 2020); the newest-million cut (2024 side drops the 39,980 oldest fires, starts
+2005-08-05).
+
+**Part 2: decisions**
+
+| # | Decision (Andrej) | Case against | My test | Recorded vs mine | Verdict |
+|---|---|---|---|---|---|
+| 9 | county kept with gaps, against rec. c (12-03) | gap is training-only (11-13% of train sides, 0% of test), filling helps | LightGBM published / filled from the nearest coded fire in the state / dropped, 3 windows x 2 seeds | fill -0.003..-0.016 (6/6) vs mine -0.017, 0.000, -0.005, +0.000, -0.006, +0.000 (mean -0.005, within seed spread); drop +0.011..+0.033 vs mine -0.015..+0.038 (mixed) | stands; reason weakened |
+| 10 | 3-month gap (12-04) | 12 months covers 95-97.5% of approvals; or no gap | train counts; gap 0 / 3 / 12, 3 seeds for 0/3 | 5,906 / 8,043 / 8,055 removed, shares 86.6/90.9/95.0%: reproduced. Gap 3 vs 0: +0.000 / +0.013 / +0.007; gap 12: +0.018 (2022), +0.055 (2024), one seed | stands |
+| 1 | 2005 start (12-03) | full history is more data | 1992+ all rows vs shipped, 3 seeds | +0.012 (3/3) vs mine means +0.068 (one blow-up; medians +0.011), +0.003, +0.013; 2010 start +0.012 / -0.013 / +0.008 | stands (direction holds, size noisy) |
+| 8 | hour kept with gaps | missingness by cause (2.8% natural, 21.5% smoking) | LightGBM with vs without the hour, 3 windows x 2 seeds | without the hour worse in 6/6: +0.000..+0.036 | stands |
+| 5 | newest million is the default sample | all train rows | 2024: newest 1M vs all 1,039,980 since 2005, 3 seeds | 1.3004 vs 1.3015 | stands |
+| 2 | "Other causes" out | a real class | Other vs named, LightGBM AUC, state+date vs all inputs | 0.77-0.80 vs 0.78-0.82; mine 0.781/0.774/0.802 vs 0.815/0.802/0.689 | stands |
+| 3 | five reporting fields kept | they carry old systems' conventions; LightGBM better without | LightGBM (newest 400k) and logistic regression (newest 200k) with/without the five, 2022 and 2024 | LGB without better: -0.023 (2022), -0.019 (2024). Linear: recorded with-better 3/3; mine 2022 without better (1.3180 vs 1.3313), 2024 with better (1.3295 vs 1.3420; lbfgs not converged) | weakened |
+| 4 | map-service download | not the archive | raw count | 2,661,383, objectid unique | stands |
+| 6 | test windows 2022-2024 | older windows | interagency share by year | 100% / 100% / 100% | stands |
+| 7 | counts over all rows: protocol line | a leak | point count over all rows vs past only, LightGBM | +0.016-0.021 recorded vs mine +0.002 (2022), -0.007 (2024); past only -0.013 (2024) | stands |
+| H | one-year windows; warning not accepted | accept the warning | see Part 1, item 2 | | stands; acceptance missing |
+
+**Weakened**
+
+* **Issue 3.** The linear evidence that kept the fields (with-better in all windows) does not reproduce in 2022 with my
+  specification (date and hour encoded, one-hot units with min frequency 20): both models then prefer dropping the five
+  in 2022, which meets the curator's own bar ("hurts every model") for that window, not for 2024. Options: (a) keep, as
+  now: the fields are known at discovery (USE-6); (b) drop the two system fields: the test years are one system, so
+  they hold one value there. Recommend (a), with the note that the linear result depends on the specification. Reflection:
+  evidence thin (one linear spec, one seed).
+* **Issue 9 (reason, not outcome).** "With a temporal split this can't matter" is not literally true: 11-13% of each
+  train side lacks the county the test side always has. But the measured cost is within seed noise (mean -0.005), so
+  keeping it as published is defensible under minimal preprocessing; a participant can fill it from the point.
+  Recommend: keep, and correct the stated reason to "the fill's gain is within the seed spread". The AI's "6 of 6" was
+  noise read as signal (Part 1, item 1).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+**Position: ship after two small changes (accept the December warning; add the `Class-dependent Recording` marker).
+Every past decision stands; two reasons need rewording (issues 3 and 9), none needs a data change.**
+
+**Opening brief (strongest first)**
+
+1. **Nothing in the task leaks, and the split is the right one; every fresh angle confirms it.** Claim auditor: no
+   validity claim refuted, all counts exact (1,094,742 rows; train 947,588 / 995,061 / 1,039,980; 86.6 / 90.9 / 95.0%;
+   0 of 141,248 test fires without a county). Column auditor (full raw table): no post-discovery column kept, no dropped
+   column should return. Split auditor: leaf `L-ORDER.windows` walked independently and matches. Task gamer (isolated):
+   "hard to game"; formats, row order, copies, prior shift all at noise (about +-0.001); its one exploit (same-day counts
+   over test rows, 0.016-0.023) is the known protocol line of issue 7 (recorded +0.016-0.021), so a known exploit at its
+   recorded size, not a new one. Blind reviewer: "would benchmark"; its random-split score (1.30 vs 1.61 temporal) shows
+   why the forward split is needed. Rules: USE-6 (Must), SPLIT-14 (Must), SPLIT-15, MET-2.
+
+2. **Issue 10 (3-month gap) stands as a weighing call under SPLIT-10's "a gap of about the delay"; the precedent
+   checker's 12 months rests on the wrong population.** The 67-78-day median and 95-97.5% at 12 months are delays of the
+   *certified* reports only: 23-28% of the last year's fires carry an approval date at all; state and local reports
+   (66-74% of fires) have no approval step (0.3-0.7% dated), so their cause is set when the report is filed, close to
+   discovery (containment median 0 days; NPS must certify within 10 days of "out"). The delay over the kept pool the
+   rule speaks of is therefore much shorter than the certified quantiles. What b leaves in is bounded and measured:
+   2,724 / 1,826 / 1,871 fires approved after the window began, 0.2-0.3% of each train side. Precedents (fugaku, sorel,
+   noaa, sf_permit) all have a delay that applies to every row; here three quarters of rows have none. Against d: it
+   removes the whole year before each window, which holds most of the interagency records the test years are written in
+   (2022 training 1.7% interagency vs 5.3% with b), and the devil's advocate measures it +0.018 (2022) / +0.055 (2024)
+   worse. That cost is no reason under SPLIT-10 by itself, but SPLIT-10 does not ask for the tail quantile of a
+   subgroup. Mildest remedy if the curator wants more coverage: option e's workable variant (approval date where it
+   exists, 3 months otherwise; within 2,400 fires of b) or 6 months (c). Write the "no approval step" fact into the
+   splits comment as the stated reason the precedent checker asks for.
+
+3. **Issue 1 (2005 start) and issue 5 (newest million) stand, on a data reason, not a score.** Precedent checker:
+   SPLIT-20 break in collection (1990s hour/owner gaps) with a non-comparison reason, so SPLIT-21 (Must) is not broken.
+   Devil's advocate reproduced the direction (1992+ worse; medians +0.011 / +0.003 / +0.013) and the newest-million
+   sample (1.3004 vs 1.3015 on all 2024 train rows). The blind reviewer independently proposed a 2005+ start. Task gamer:
+   recent-only is worse (last 3/6/10 years 1.32/1.30/1.30 vs 1.29), so 2005 is not a score-picked cut.
+
+4. **Issues 8 and 9 (hour and county kept with gaps) stand; issue 9's stated reason needs a fix, not the decision.**
+   Hour: dropping it is worse in 6/6 (devil's advocate, +0.000..+0.036); its missingness is a reporting fact known at
+   discovery (USE-6). County: the gap is training-only (0% of test), filling gains -0.005 on average, within the seed
+   spread 0.009-0.027 the devil's advocate measured; CLEAN-2 (Must) leaves imputation to the pipeline. Concede: "a
+   temporal split makes it irrelevant" overstates; rewrite to "the fill's gain is within the seed spread". Concede too
+   that the record's "6 of 6" / "3 of 3" phrasings read stronger than single-seed gaps allow: add the seed spread beside
+   the score tables (text fix).
+
+5. **Issue 3 (five reporting fields kept) stands under USE-6 (Must) and the curator's own bar; the evidence is
+   weaker than recorded.** The fields are what the filing unit and system are at discovery (USE-6; domain practitioner:
+   "keeping the reporting fields is right"). The curator's bar was "no column dropped for a shift unless it hurts every
+   model or leaks". Second round: LightGBM prefers dropping (-0.023 / -0.019; blind reviewer 1.561 vs 1.609 on its
+   sample), the linear model prefers keeping in 2024 (1.3295 vs 1.3420), dropping in 2022 with the devil's advocate's
+   specification: not "every model", not a leak. Concede that the linear "3/3" is specification-dependent and say so in
+   the note. Mildest remedy if the curator wants one: drop only `source_system_type`/`source_system`, which are
+   constant in the test years (100% InFORM), never the units.
+
+6. **Concede: the `time_newest_period_short` warning should be accepted, with the numbers.** Three agents agree it is
+   a seasonal low: December 2024 48.6 kept fires/day vs a median of 48.5 over Decembers 2005-2023 (range 19.2-127.3);
+   undetermined share 27.9% (2023: 33.0%), flat by month; the late-December thinning (ratio 0.45) is inside the earlier
+   Decembers' 0.49-2.17. Remedy: `accepted_check_warnings` with this reason. The past decision ("ok" on H) kept the
+   horizon; it never decided the acceptance, so this completes it rather than reverses it.
+
+7. **Concede: add the `Class-dependent Recording` marker (LEAK-13 Must; marker rule under LEAK-13 to LEAK-15, LEAK-39,
+   LEAK-40, selection.md).** The definition documents cause-dependent recording and keeps part of it with notes: hour
+   missing 2.8% (Natural) to 21.5% (Smoking) in the test years, county and owner missingness by cause in training,
+   older state systems never coding some causes. The marker is required "also when the artefact is kept"; the
+   chicago_traffic_crashes precedent carries it. A record edit, no data change. The other fresh findings need no change:
+   `source_reporting_unit` ambiguity across states (column auditor option A: keep as published, `state` and the NWCG
+   unit separate the codes for tree models; correct the note's 20 codes / 111,013 rows to the measured 205 codes /
+   313,185 rows); exact copies (0.35%, separate fires at one survey-section point, never across a split; LEAK-18 "plausible
+   repeats: keep and say so"); the domain practitioner's scored-vs-served gap is already the `fit = approximate` reason
+   (USE-8).
+
+**Text fixes (no decision):** owner missing "at most 0.1%" -> 0.3%; "0.6%" Other causes denominator; interagency 6% ->
+5.3% and "86-94%" -> 86-95%; "(open to the curator)" left on issue 3 in curation_comments; drift note may name smoking
+as a reporting-system effect; seed spread beside score tables.
+
+**Rebuttal (to the critic's brief)**
+
+No new runs; the facts in dispute are not settled by a cheap experiment (when a state fire's cause was entered is not
+in the release).
+
+1. **Gap: concede remedy (a), dispute (b) as the default.** Agreed that the "no approval step" fact must be shown or at
+   least stated with its evidence in the splits comment; my brief asked the same. Disputed: that failing to show it
+   makes 12 months follow. SPLIT-10 (Must) asks for "a gap of about the delay" of the target, inferred "from how the
+   target is made"; for 66-74% of the last year's fires no step after filing exists (0.3-0.7% dated), and the precedents
+   the critic cites (fugaku, sorel, noaa, sf_permit) have a delay that applies to every row. The quantile of the
+   certified subgroup is not the delay of the pool. If the curator reads it otherwise, the e-variant (approval date
+   where present, 3 months elsewhere; within 2,400 fires of b) meets SPLIT-10 exactly for the certified fires, at less
+   cost to the interagency years than d (2022 training 1.7% interagency). A weighing call: reopen, not falls.
+2. **Marker: concede.** Add `Class-dependent Recording` with one note (LEAK-13, marker rule), as in my point 7.
+3. **Seed noise, issue 1 and 9 reasons: concede.** Rest issue 1 on SPLIT-20 alone (it already does in the precedent
+   checker's reading; the scores are support, SPLIT-21); rewrite issue 9's reason; seed spread beside the tables. No
+   decision changes: the critic agrees both stand.
+4. **Counts over test rows: concede the text, dispute the framing.** The gamer's gain is stable across splits
+   (0.0160-0.0164), so the protocol line should name the features that carry it (same-day counts including later
+   fires, next days, later fires at one place) and give ~0.016; the point-count wording is stale (devil's advocate
+   +0.002 / -0.007). Disputed: that it is a definition-level leak under SPLIT-9. It needs other test rows at
+   prediction time, no column carries it, and no change to the data removes it short of coarsening the date (costs
+   real seasonal signal, CLEAN-1). It stays a known `Potential leak, kept on purpose:` protocol note, a text fix.
+5. **Issue 3 and `source_reporting_unit`: concede the record text, dispute the changes.** The note's 20 codes /
+   111,013 rows must become 205 codes / 313,185 rows (a false count). Issue 3's record should say the bar is met in
+   2022 with both models and not in 2024 (linear prefers keeping, 1.3295 vs 1.3420), so not "every model"; the keep
+   rests on USE-6 (Must). Keying the unit code by state: disputed under CLEAN-2 (Must, leave encoding to the pipeline)
+   and minimal preprocessing; `state` is shipped beside it, the code is the source's, and no one measured a gain from
+   the key. Offer it as an option, not a required change.
+6. **Warning: concede,** with one correction to my own brief: the late-December ratio 0.45 sits just below the earlier
+   Decembers' range (0.49-2.17), not inside it; the undetermined share of that half (29.3% vs 27.2%) shows no
+   censoring, so the acceptance reason holds.
+7. **Undetermined fires: concede the wording** (name prevention planning as the primary use, USE-8; already the fit
+   reason). **Duplicates: concede in part.** LEAK-18 (Should) drops a collection artefact and keeps plausible repeats;
+   the definition's note says most copies are separate fires at one survey-section point with different names. The
+   mildest fix: drop only rows identical in the raw including fire name and cause (true double reports), keep the
+   rest with the existing note and name the placeholder coordinates. Dropping every exact input-and-cause copy would
+   remove separate fires (a lightning storm's starts) the use case scores.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+**Position: ship only after changes.** The task is real and nobody found a leaking column, so I do not ask to
+exclude it. But one Must (the gap) rests on a quantile the precedents would not accept, one Must's marker is missing,
+several recorded reasons rest on gaps smaller than the seed noise, and three bookkeeping items are open.
+
+**Opening brief (most fundamental first)**
+
+**1. The 3-month gap covers the median approval, not the delay (SPLIT-10, Must)**
+
+* Problem: SPLIT-10 keeps out of training the rows whose target becomes known after the window's start. The record's
+  own numbers (issue 10): 55-59% of certified reports are approved within 3 months, 79-82% within 6, 95-97.5% within
+  12. So 41-45% of certified fires in the last training quarter carry a cause the refit model would not have had;
+  even after the gap, 2,724 / 1,826 / 1,871 fires per window were approved only after the window began.
+* Precedents (precedent-checker): fugaku_hpc_job_failure_1m (90% within the gap), sorel_malicious_pe (90-day gap at
+  93%), sf_permit_time (6 months because 1 month still censored), noaa_storm_events_damage (the full documented
+  delay). This dataset departs without a stated reason.
+* The floor does not bind: a 12-month gap keeps about 83-92% of kept fires on the train side (SPLIT-14's 50%).
+* The devil's advocate found gap 12 scores worse (+0.018 in 2022, +0.055 in 2024, one seed). SPLIT-10 says it holds
+  "whatever a measurement shows", and one seed is inside the spread of point 3.
+* The one argument for 3 months is that 72-77% of fires (state/local, no approval step) get their cause at filing.
+  That would make the delay over all kept fires short, but nobody showed it on the data.
+* Remedy, mildest first: (a) show that fact (for example the cause share of fires without an approval date by time
+  since discovery, or the approval quantiles weighted by the share that needs approval) and write it in the splits
+  comment; (b) if it cannot be shown, a 12-month gap (or 6 months with the reason).
+
+**2. `Class-dependent Recording` marker missing though LEAK-13 applies (LEAK-13 / LEAK-39, Must; marker rule)**
+
+* The definition cites LEAK-13 and keeps cause-dependent recording with notes. In the test years, the hour is
+  missing 2.8% for Natural and 21.5% for Smoking (claim auditor, exact). In training, owner is missing 51% for
+  Smoking and 1.9% for Firearms, and county 46% for Fireworks (column auditor). Firearms are coded 13 times in
+  105,317 ST-NASF fires and 325 times in 21,348 DOI-WFMI fires (blind reviewer).
+* The marker text covers datasets where the artefact is "fixed, kept with a note or still open"; chicago_traffic_crashes
+  carries it on the same footing. This record has none and no reason why (precedent-checker).
+* Remedy: add `Class-dependent Recording` to `decision_markers` with a once-per-dataset note naming the hour's test-year
+  missingness by cause and the training-only owner/county gaps.
+
+**3. Seed noise is as large as the gaps that back issues 1, 8 and 9; issue 9's reason is wrong (SPLIT-21, Must; evidence)**
+
+* The same configuration varies by 0.009-0.027 log loss across three seeds (2023 shipped: 1.3848 / 1.4066 / 1.4113).
+  One 1992-start seed blew up to 1.5144 (devil's advocate). Issues 1, 8 and 9 quote single-seed gaps of 0.003-0.017,
+  and the record reads them as "better in 6 of 6" and "3 of 3".
+* Issue 1 (2005 start): reproduced at +0.003 to +0.013 (medians), and the 2010 start is mixed (+0.012 / -0.013 /
+  +0.008). SPLIT-21 forbids deciding the history from a few-window comparison anyway. The decision stands only on its
+  SPLIT-20 reason (the 1990s collection break), so the record should say that and nothing more.
+* Issue 9 (county kept with gaps): the recorded reason "with a temporal split this can't matter" is false. 11-13% of
+  each train side lacks the county, and the test side always has it. The fill gain the AI called "6 of 6" re-measures
+  at mean -0.005, inside the seed spread. The keep can stand under minimal preprocessing, but on the true reason.
+* Remedy: put the seed spread beside every score table in the record. Rewrite issue 9's reason ("training-only gap;
+  the fill's gain is within the seed spread"). Rest issue 1 on SPLIT-20 alone.
+
+**4. Counting other test-window fires on the same and next days beats the task by ~0.016; the protocol line understates it (SPLIT-9 / LEAK spirit; USE-6)**
+
+* Task gamer: counts of all same-day fires (unit, 0.1 and 1 degree cell, state, nation), including fires discovered
+  later that day, the next 7 days and later fires at the same coordinate, gain 0.0160-0.0164 per split over an
+  honest model with causal counts, and 0.016-0.023 on the plain baseline. The gamer's noise is about ±0.001, so this
+  is not "near the noise". A deployed model has none of these counts.
+* The definition's protocol line names only point counts over all rows (+0.016-0.021) and unit-day counts
+  (+0.002-0.013), "near the noise of 0.006-0.011". The devil's advocate now finds the point count at +0.002 / -0.007,
+  so the old line points at the wrong feature and misstates the size.
+* No column drop removes this. Coarsening the date to a week would cost real seasonal signal.
+* Remedy: rewrite the protocol line. Features built from other test rows' dates (same day, later the same day, next
+  days, later fires at the same place) are off-limits; causal counts from earlier rows are allowed. State the measured
+  ~0.016.
+
+**5. Issue 3 weakened, and `source_reporting_unit` has more than one meaning in 29% of rows (USE-6 vs curator's bar; CLEAN-1, Should)**
+
+* Issue 3 was kept on "no column dropped for a shift unless it hurts every model". In 2022 both models now prefer
+  dropping the five fields: LightGBM -0.023, logistic regression 1.3180 vs 1.3313 (devil's advocate). The blind
+  reviewer, unanchored, finds the same direction (1.561 without vs 1.609 with, three windows, 200k sample). The bar is
+  met in 2022, not in 2024. The recorded linear evidence ("with better in 3/3") does not reproduce.
+* `source_reporting_unit`: 205 codes occur in more than one state (313,185 rows, 29% of the kept frame), 337 codes
+  carry more than one unit name, and 18 map to more than one NWCG unit (column auditor). The note in
+  `curation_comments` says 20 codes and 111,013 records. A numeric fire-department code such as "0304" is a different
+  unit in each state.
+* Remedy: (a) correct the note's numbers (required, a false claim); (b) key the code by state ("CO:0304"), the
+  mildest change that gives the column one meaning (column auditor's B); (c) on issue 3, either keep with the record
+  saying the curator's bar is met in 2022 and why that does not decide it (USE-6: known at discovery), or drop the two
+  system fields, which hold one value in the test years.
+
+**6. `time_newest_period_short` still unaccepted (bookkeeping; check acceptance rule)**
+
+* Four agents agree it is a seasonal low: December 2024 has 48.6 kept fires a day against a median of 48.5 over
+  Decembers 2005-2023, and no censoring signature (undetermined share 27.9% vs 33.0% in 2023). The horizon decision
+  folded the question in and never answered it. The record states "no accepted warnings".
+* Remedy: add it to `accepted_check_warnings` with this reason. Note the thin second half of December 2024 (30.6
+  against 67.9 a day, a ratio of 0.45, just below the 0.49-2.17 range of earlier Decembers; not a censoring signature, since the undetermined share does not rise).
+
+**7. Undetermined fires removed, and duplicate reports kept (USE-8, Must; LEAK-18, Should)**
+
+* Undetermined fires: the removal is documented (689,382, 25.9%, curation comments and `fit_reason`), so the blind
+  reviewer's fix is already in. What stays open is the domain practitioner's point: the scored population (fires with
+  a determined cause, more often lightning and federal) is not the population served. That belongs in `fit_reason`,
+  where it is, but the use case should name prevention planning as the primary use, because investigator triage is
+  scored on fires the triage would never see.
+* Duplicates: 2,030 exact duplicate rows and 3,826 rows sharing every input in 1,688 groups, 108 of them with two
+  causes (claim auditor). The blind reviewer finds placeholder coordinates (one repeated 20 times) and quotes the
+  source: "the onus is then on the user to check for and purge redundant records of the same fire". They never cross
+  the split (date is an input and the gap separates the sides), so the scores are not inflated across sides. But
+  LEAK-18 asks to drop a collection artefact and give the share, and within a test window a duplicate is scored twice.
+* Remedy: drop exact duplicates (all inputs and cause equal), giving the share (0.2%). Keep conflicting pairs with
+  the existing LEAK-18 note. Name the placeholder coordinates in a note.
+
+**What I do not argue**
+
+* Exclusion: no Must here is unfixable. The task is real, large, and nobody found a post-discovery column.
+* "Other causes" out (issue 2), the map-service download (4), the test windows 2022-2024 (6), the newest-million
+  default (5) and the metric: these stand on the evidence (devil's advocate, precedent-checker).
+* Training-only missingness drift (column auditor's problem 2) and the reporting-system drift of smoking: notes at
+  most, already present.
+
+**Rebuttal (to the advocate's brief)**
+
+Conceded:
+
+* **Advocate 3 (2005 start, newest million).** The decision stands on SPLIT-20 (the 1990s collection break), not on a
+  score, and the blind reviewer chose 2005 on its own. My remaining ask is a text fix: the record should cite SPLIT-20
+  as the reason and treat the score gaps as supporting, with the seed spread beside them.
+* **Advocate 4 (hour and county).** Agreed on both: keep both columns, rewrite issue 9's reason, put the seed spread
+  beside the tables. This is my point 3; we no longer differ.
+* **Advocate 5 (issue 3).** The bar is "hurts every model". The linear model prefers keeping the fields in 2024, so
+  the bar is not met, and the fields are known at discovery (USE-6, Must). I drop my option of dropping them. The
+  note must say that the linear evidence depends on the specification and that both models prefer dropping in 2022.
+* **Advocate 6 and 7.** Agreed: accept `time_newest_period_short` with the numbers, and add
+  `Class-dependent Recording`.
+* **`source_reporting_unit`.** Option A (keep as published, `state` and the NWCG unit separate the codes) is defensible
+  under minimal preprocessing. The required part is correcting the note from 20 codes / 111,013 rows to 205 codes /
+  313,185 rows, because the current note is a false claim. Keying the code by state stays an option for the curator.
+* **Scored vs served population.** Already the `fit = approximate` reason (USE-8). I keep only the wording suggestion:
+  name prevention planning as the primary use.
+
+Disputed:
+
+* **Advocate 1: "the gamer's exploit is the known protocol line at its recorded size."** Not so. The line in
+  `curation_comments` names counts at the same point (+0.016-0.021) and per unit per day (+0.002-0.013), and calls them
+  "near the noise of 0.006-0.011". This round the point count re-measures at +0.002 / -0.007 (devil's advocate). The
+  0.016 gain comes from same-day counts at every level (cell, state, nation), from fires discovered later the same
+  day, and from the next 7 days. The gamer's noise is about ±0.001, so the gain is roughly 15 times the noise, not
+  near it. The mechanism, test rows informing test rows, is the one issue 7 covered, so the decision stands. But the
+  protocol line names the wrong feature and the wrong size, and a participant reading it would not know that same-day
+  counts across test rows are off-limits. The line has to be rewritten (SPLIT-9's train-as-deployed reasoning applied
+  to participant features).
+* **Advocate 2: the 3-month gap.** I concede part of it:
+  * The precedents' delay applied to every row.
+  * The delay here applies to the 23-28% of fires with an approval step.
+  * The residue after the gap is small (2,724 / 1,826 / 1,871 fires, 0.2-0.3% of each train side).
+  * So I withdraw the 12-month demand.
+
+  The core of my point 1 still holds: the fact that saves 3 months is not measured.
+  * "Cause set at filing" for state and local reports rests on the containment median and on the missing approval
+    step. Neither dates when the cause was entered.
+  * SPLIT-10 (Must) needs the stated reason the precedent checker asked for.
+  * The advocate's own variant is the mildest fix that makes the gap follow the delay where the delay is known: drop a
+    training fire whose approval date falls after the window's start, and keep the 3-month gap for the rest. It costs
+    at most about 2,400 rows more than the current gap.
+
+  My ask: that variant, or 3 months with the "no approval step" fact written in the splits comment and marked as
+  inferred, not measured. The curator chooses.
+* **Advocate 7: "the exact copies are separate fires at one survey-section point; LEAK-18 says keep".** No report
+  shows this.
+  * The claim, column and split auditors did not test whether the copies differ in the dropped columns (fire size,
+    name, containment, unit fire number).
+  * The blind reviewer found placeholder coordinates repeated 20 and 10 times, and quotes the source asking users to
+    purge redundant records.
+  * If the copies differ in those columns, they are separate fires and I concede (keep them, with a LEAK-18 note
+    giving the share).
+  * If they agree there too, they are the same fire reported twice. LEAK-18 (Should) then asks to drop them, with the
+    share stated.
+
+  The test is cheap: compare `fire_size`, `fire_name` and `local_fire_report_id` within each duplicate group, as a
+  job on the raw parquet. I did not run it; it decides this point.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Claim audit</summary>
+
+Verdict: the definition's claims hold on the data. No validity claim refuted; three small number slips.
+
+| Claim (where) | Test | Result | Evidence |
+|---|---|---|---|
+| 689,382 undetermined, 91,803 Other causes (curation notes) | count raw | holds | same |
+| ICS209/MTBS 4,038 + 220, named 629+23 Natural, 2 power lines (LARGE_FIRE_SOURCES) | count raw | holds | same |
+| 784,802 named fires 1992-2004 left out; 1,094,742 kept (row) | count raw/kit | holds | same |
+| Human/Natural classification is a copy of target "Natural" (LEAK-10) | crosstab | holds | Natural 356,409 both ways, 0 off |
+| "Minor" for every misuse-by-minor fire | crosstab | holds | 69,469/69,469 (also 9,543 other fires Minor) |
+| Other causes 25-35% of labelled test fires; <1% before 2021 | share by year | holds | 34.6/27.6/25.3% (2022-24); <=1.1% 2015-20 (text says 0.6%: a share of all fires, not labelled; mixed denominators) |
+| CO 26-69, MI 49-95, IN 49-70, KS 77-78 then 0-2% | state x year | holds | exact |
+| Undetermined 15.0/22.2/28.8/28.7%; und+other 49.1/48.4/46.7%; 2024 quarters 23.5/30.8/31.4/28.3 (LEAK-24) | by year/quarter | holds | exact |
+| Train 947,588/995,061/1,039,980 to 30 Sep; test 49,610/44,931/46,707; shares 86.6/90.9/95.0% (SPLIT-14, SPLIT-10) | shipped splits | holds | exact; 11 classes every side; smallest test class 279 |
+| Test years 99.9% InFORM; training 6-14% interagency; fit_reason "86-94% from older systems" | shipped splits | holds, rounding | 5.3/9.7/13.6% train -> older 86.4-94.7% |
+| No test fire lacks fips (0 of 141,248) | kit | holds | 0 |
+| Owner missing "at most 0.1% for any cause in test years" | kit | refuted (trivial) | max 0.26% (2024), 0.24% (2022) |
+| Hour missing 21.5% kept; by cause 2.8% Natural to 21.5% Smoking, 0% firearms | kit | holds | 21.47%; exact |
+| 3,826 rows share all inputs, 108 groups two causes; 2,030 exact dups; never across split | kit | holds | 1,688 groups; date is an input and the gap separates sides |
+| USIDIDNG 710 fires since 2020 all firearms, 561 of 1,355 in test | kit | holds | exact |
+| Short-December warning is a seasonal low, not censoring | Dec vs Nov per test year | holds | Dec/day 26.7/43.6/48.5 (2022/23/24): 2024's December is the highest |
+| Metric log loss computable on every fold (MET-2) | dummy via kit score.py | holds | 1.781/1.839/1.889 |
+| 2,287 of 2,512 "LIGHTNING" names Natural | count | holds in numerator | 2,369 named-cause fires with LIGHTNING; 2,512 presumably counts undetermined too |
+| Metric fallback reason (Pourmohamad 2025 accuracies) | not reopened | untested | no web check this round |
+| Point of origin known at discovery (implicit) | none possible in the data | untested (question) | origin can be refined by the investigation; precision AUC 0.509 says not by cause |
+
+Ranked slips (all wording, none changes the task): 1) owner-missing "at most 0.1%" -> "at most 0.3%"; 2) "0.6% of the training years before 2021" mixes denominators with "of the labelled fires" (about 1% of labelled); 3) interagency "6%" for 2022 is 5.3%, fit_reason "86-94%" is 86-95%.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Column audit</summary>
+
+| column | meaning | known at prediction? | dtype and cleaning | verdict |
+|---|---|---|---|---|
+| source_reporting_unit | the source system's own code of the unit that filed the report | yes (filer of the report, USE-6) | categorical, 5,356 levels, 0% missing; strings of mixed form: 5-letter agency codes (NCNCS, GAGAS), zero-padded numeric codes ("0304", 9.8% of rows, mostly CA/OR/AZ/CO), a few GE101/LE402-type codes | fine: nominal code. `ordinal_like`/`open_end` are false positives (GE/LE prefixes are unit codes, not >=/<=; numeric codes are ids with leading zeros, rank_corr -0.50 is meaningless) |
+| fips_code | five-digit state+county FIPS code from the report | yes | categorical, 3,031 levels; every non-missing value is exactly 5 digits with leading zero kept ("01015"); first two digits match `state` in 100% of 95,635 checked rows; 0.9% of 2024 codes unseen before 2023 | fine: nominal code. `numeric_levels` is a false positive; typing it numeric would be the cleaning error |
+
+No change proposed. Side observation (already in curation_comments, not new): fips_code missing 9.6% (2019), 3.4% (2020), 0% from 2021, following the system change; test years have none missing.
+
+**Full column audit (added on the coordinator's request)**
+
+**Kept columns**
+
+| column | meaning | known at discovery? | dtype / cleaning | missing by year / cause | verdict |
+|---|---|---|---|---|---|
+| discovery_date | date the fire was discovered | yes (defines the prediction point) | datetime, no time part, agrees with fire_year in every row | 0% | fine |
+| discovery_hour | DISCOVERY_TIME HHMM turned into hours plus minutes/60 | yes | numeric; 10% of values fall on :00; noon heaping is 2.9% for firearms vs 0.5-1.6% for other causes (small) | by year: 35-43% (2005-08), 11-17% (2012-19), 31.4% (2020), 4.3% / 15.9% / 5.7% / 9.0% (2021-24). In test years by cause: Natural 2.8% up to Smoking 21.5% | fine, already documented; the missing share is a reporting fact known at discovery |
+| latitude, longitude | point of origin (NAD83) | yes | float; no zeros; range 13.35..70.33 / -171.4..144.9 (territories included) | 0% | fine |
+| state | state of the point of origin | yes | categorical, 55 levels | 0% | fine |
+| fips_code | 5-digit county FIPS code | yes | categorical; 100% are 5 digits; 1 row's prefix disagrees with its state | 22% (2005), about 9-10% (2017-19), 3.3% (2020), 0% from 2021. In training years by cause: Fireworks 46%, Arson 19%, others 6-18%; test years 0% | fine; the cause-linked missingness exists only in training and is documented (federal records) |
+| owner_descr | land owner at the point of origin | yes | categorical, 15 levels; MISSING/NOT SPECIFIED set to missing (correct) | 17-43% before 2021, about 0% from 2021. In training by cause: Smoking 51%, Firearms 1.9%. "STATE OR PRIVATE" holds 19-26% in 2009-2011 and 0 from 2016; PRIVATE rises from about 0.55 to 0.76-0.82 once missing disappears | fine (recording shift, documented); see problem 2 |
+| source_system_type, source_system | system that holds the report | yes (USE-6) | categorical, 3 and 21 levels | 0% | fine, documented convention carrier |
+| nwcg_reporting_agency, nwcg_reporting_unit_id | agency and NWCG unit that filed the report | yes | categorical, 11 and 1,812 levels; 1.2% of test rows have a unit unseen before 2022 | 0% | fine |
+| source_reporting_unit | source system's own unit code | yes | categorical, 5,356 levels; 3.3% of test rows unseen before 2022 | 0% | see problem 1 |
+
+**Dropped columns (all drops checked as correct)**
+
+- **Ids:** objectid, fod_id, fpa_id, globalid, local_fire_report_id (82% missing) and local_incident_id.
+- **Copies:**
+  - fire_year matches the year of discovery_date exactly.
+  - discovery_doy repeats the date.
+  - the two unit-name columns repeat their unit codes.
+  - county and fips_name repeat fips_code: no row has county without fips_code.
+- **Cause encodings:** nwcg_cause_classification and nwcg_cause_age_category.
+- **Known only after discovery:**
+  - cont_date, cont_doy and cont_time (37-42% missing).
+  - fire_size and fire_size_class. Size class depends on cause: class A is 54% of Natural fires but 24% of Arson.
+  - fire_name, fire_code, complex_name.
+  - the ICS-209 and MTBS ids and names (98-99.7% missing).
+
+No dropped column should come back, and no kept column is a post-discovery value.
+
+**Problems, ranked**
+
+1. **Cleaning question: `source_reporting_unit` is ambiguous across units.** This affects more codes than the note in `curation_comments` says.
+   - In the kept rows:
+     - 205 codes occur in more than one state (313,185 rows, 29% of the kept frame);
+     - 337 codes carry more than one unit name (261,999 rows);
+     - 18 codes map to more than one NWCG unit (37,749 rows);
+     - 1,058 codes occur in more than one source system (660,618 rows). Most of these are probably the same unit migrating to IRWIN or InFORM.
+   - The note gives 20 codes and 111,013 records.
+   - A code shared across states, such as the numeric fire-department code "0304", is a different unit in each state.
+   - Options:
+     - A: keep the code and correct the note's numbers. `state` and the NWCG unit let tree models separate the units.
+     - B: key the code by state ("CO:0304"), the mildest change that makes the code mean one unit.
+   - Recommendation: B. It is cheap and gives the column one meaning. A is acceptable if the curator prefers data as published.
+2. **Training rows only: missingness shifts with the recording systems.**
+   - `owner_descr` is 17-43% missing before 2021 and 0% after, and `fips_code` 9-22% before and 0% after. Both are missing more often for some causes in training: Smoking 51% for owner, Fireworks 46% for fips.
+   - None of this reaches the test years, so it does not affect the score. It is training-side noise that the record already documents.
+   - "STATE OR PRIVATE" in 2009-2011 is another short-lived owner code.
+   - This needs a note at most, not a change.
+3. **The `time_newest_period_short` check warning is a seasonal low, not a truncated release.**
+   - December 2024 has 1,507 kept fires; December 2023 had 1,330 and December 2022 had 833.
+   - Accept it with this reason.
+
+Nothing found: no leak in any kept column, and no dtype error.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Split audit</summary>
+
+Verdict: right with notes. Leaf L-ORDER.windows (walked: forward use case, date per fire, three yearly windows above the floor without an exception) = the definition's `split_leaf`. Train shares 86.6 / 90.9 / 95.0% (SPLIT-14 met); test windows 44,931-49,610 fires (SPLIT-15 met).
+
+**1. `time_newest_period_short` (check.txt): seasonal low, not a cut — accept with the reason**
+Raw 7th edition, 2015-2024, large-fire-only sources removed.
+
+| December | kept fires / day | undetermined share | Other causes share |
+|---|---|---|---|
+| 2015 | 27.0 | 0.473 | 0.011 |
+| 2016 | 57.7 | 0.244 | 0.009 |
+| 2017 | 62.8 | 0.374 | 0.012 |
+| 2018 | 20.7 | 0.581 | 0.005 |
+| 2019 | 37.4 | 0.383 | 0.009 |
+| 2020 | 45.7 | 0.454 | 0.012 |
+| 2021 | 58.6 | 0.157 | 0.251 |
+| 2022 | 26.9 | 0.180 | 0.274 |
+| 2023 | 42.9 | 0.330 | 0.175 |
+| 2024 | 48.6 | 0.279 | 0.223 |
+
+The check's 159/day median is over all 30-day spans (fire season included). Against earlier Decembers, Dec 2024 is above the median; the undetermined share (the place an open investigation lands) is below 2023's. Class mix of Dec 2024 kept fires within the 2015-2023 December range. Within Dec 2024, days 16-31 hold 30.6 kept/day against 67.9 for days 1-15 (holidays, winter) with undetermined 29.3% vs 27.2%: no censoring signature. Remedy: accept the warning with this reason (CC line / accepted warning).
+
+**2. Leak probe drift from 2021 (target_by_period): drift, not censoring**
+Flags: Equipment rises, Smoking falls. Equipment climbs from 2017-2018 (0.135-0.150) to 0.187 in 2020, 0.13-0.16 in 2021-2024: a shift the history shows. Smoking falls 2019 (0.020) and stays flat 0.021 for 2021-2024: not a fall at the end only. Rows a year 2021-2024 stable (43.6k-49.6k, z -0.7 to -1.5). A temporal split is the right answer to drift; already noted in the curation comments. No remedy.
+
+**Nothing else found**
+Gap 3 months argued from InFORM approval lags (median 67-78 days) in the splits comment; the time column is discovery, the prediction point. Not re-tested beyond the above.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Domain practitioner</summary>
+
+**Fit: approximate (agree with the definition, USE-8)**
+Inputs are known at discovery and the test years follow training, but the actor is ours and the stronger of the two
+uses (attributing a cause to the undetermined fires) is scored only on fires whose cause was determined.
+
+**Gaps, ranked by how much they change the task**
+1. Scored population != served population (USE-8). The planning use scores the undetermined pool (about 29% of
+   2023-2024 fires) plus the "Other causes" fires; the benchmark scores the ~half of each year with a named cause.
+   Determined fires are not a random sample: lightning fires and fires on federal land get determined more often
+   (definition: undetermined 13% federal vs 28-32% nonfederal/interagency). A model good on the determined half is not
+   shown to be good on the pool. Unfixable from the release; it belongs in the fit reason, where it already is.
+2. Missing inputs every dispatcher has at discovery (USE-6): lightning-strike detections (NLDN) near the origin in
+   the preceding days, weather (red-flag, dry thunderstorm), distance to roads, railroads, power lines. A dispatch
+   centre always has strike maps; the Natural class is largely read from them. The table has none, so the task is
+   "cause from place, date, reporter", a weaker task than the real one. The FPA FOD-Attributes covariates
+   (Zenodo 8381129) hold some of these but only to 2020 and on 6th-edition ids, so they cannot reach the test years.
+   Not a reason to stop; a stated limit.
+3. The investigator decision is made at the scene. Under PMS 412 the first resources at the fire protect the origin
+   and the IC requests an investigator from scene evidence (multiple starts, witnesses, a vehicle, fatality, damage),
+   none of which is in the report fields. A discovery-time model can at most prioritize, so the dispatch framing is
+   approximate; the prevention-planning framing is the more real one.
+4. Recording conventions shift with the 2020-2021 InFORM switch (test years 99.9% InFORM, training 6-14%), and
+   states change habits within the test years (Kansas stops coding "Other causes"). The definition states this; a
+   practitioner would trust only the recent years, which the date feature lets a participant weight.
+
+**What an expert would change**
+Nothing that blocks shipping. Would state in the use case that prevention planning (aggregate cause shares by unit,
+season) is the primary use and investigator triage secondary; would name the missing lightning/weather inputs as a
+limit in the fit reason (already partly: "no lightning or weather inputs"). Dropping the fire name, size, containment,
+the two target encodings and "Other causes" is what I would do too; keeping the reporting fields is right (USE-6:
+the report is filed by them, and the planner knows the unit).
+
+**Metric: partly**
+log_loss (fallback, MET-1) is a proper score of calibrated cause probabilities, which is what prevention planning
+sums by area and season; I would pick a model by it for that use. For investigator triage the decision is top-k
+(how many fires a unit's few investigators can visit) on the human causes, notably arson, which log loss does not
+score; but no source fixes k or costs (MET-7 range -> fallback), so log loss stands. No change proposed.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Blind review</summary>
+
+**Verdict: would benchmark, with small changes.** Real large 11-class task; inputs known at discovery; temporal split sensible; modest signal; no leaking column. Changes: document the removal of undetermined-cause fires, drop exact duplicate reports, score with macro-F1 or log loss rather than accuracy.
+
+Task: FPA FOD 7th ed. (1992-2024) cut to 2005-2024; one row per fire report; inputs = reporting agency/unit, date, hour, location, state, county, land owner; target = NWCG general cause. Use: preliminary cause before investigation ends, or filling missing causes.
+
+**Baseline (LightGBM, 200k sample; windows 2016-18, 2019-21, 2022-24 each trained on all earlier years; means)**
+
+| Features | Accuracy | Balanced acc. | Macro-F1 | Log loss |
+|---|---|---|---|---|
+| Class prior | 0.385 | 0.091 | 0.051 | 1.866 |
+| All columns | 0.535 | 0.283 | 0.300 | 1.609 |
+| Without the 5 reporting-system/unit columns | 0.540 | 0.291 | 0.311 | 1.561 |
+| Location, date, hour only | 0.531 | 0.274 | 0.293 | 1.534 |
+| Reporting columns only | 0.472 | 0.224 | 0.217 | 1.699 |
+| Random 80/20, all columns | 0.589 | — | 0.429 | 1.304 |
+
+Reporting columns add nothing beyond location. Random split higher, likely same-day/place clusters (lightning storms, arson series) straddling it: supports the temporal split.
+
+**Concerns, most serious first**
+
+1. **Undetermined-cause fires missing** (source's "missing/not specified/undetermined" class gone). Filling those is the main use and they differ from fires with found cause; test scores describe known-cause fires only. Count removed not confirmed (FS pages 403). Fix: state in the task description.
+2. **Label meaning differs by source system.** Firearms: 13/105,317 in ST-NASF vs 325/21,348 in DOI-WFMI; USIDBOD (163) + USIDIDNG (135, likely Idaho National Guard range) hold 298 of 761 firearms rows (F1 0.63 in 2022-24). Smoking, Railroad, Power lines, Misuse by a minor F1 < 0.06 in 2022-24. Source noise, not an exclusion; why accuracy is the wrong metric.
+3. **Missingness depends on reporting system.** owner_descr 100% missing in ST-ALALS, ST-MSMSS, ST-CTCTS, 43% in ST-NASF; discovery_hour 100% missing in FA-NFIRS, IA-AKACC, ST-MSMSS, ST-ORORS, 88% in ST-TXTXS; fips_code 64% missing in DOI-WFMI; missing owner 1% of Firearms vs 48% of Smoking. Not leakage (known at filing), but reporting+missingness alone reach 0.48 accuracy vs 0.385 prior.
+4. **Duplicate reports.** 370 sample rows share exact date+coordinates with another (185 groups), 23 groups disagree on cause; placeholder coordinates repeat (33.3353,-110.4511 x20; 34.0,-92.0 x10). Source paper: "the onus is then on the user to check for and purge redundant records of the same fire". ~1% of rows. Fix: drop exact duplicates.
+5. **Class mix shifts.** Arson 23.6% (2005) → 9.1% (2024); debris burning 30% → 39%. Fair; windows test it.
+6. **Minor.** Start at 2005 not 1992 undocumented; fips_code 2,894 and source_reporting_unit 3,835 levels (fine); ~20k discovery hours exactly on the hour (rounding).
+
+**Not checked**
+7th-ed. metadata / count of undetermined fires removed; full 1.09M table; whether duplicates across source systems are the same fire.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Task gamer</summary>
+
+**Verdict:** hard to game. One exploit: counting other test-window fires on the same day and the next days (a deployed model lacks them): ~0.016 log loss over an honest model with causal counts (~1.3% of the loss). No format, order, copy, training-row or prior-shift attack beats noise (~±0.001).
+
+Setup: mean log loss over the 3 shipped splits (r0f0 = 2024, r1f0 = 2023, r2f0 = 2022). LightGBM multiclass, lr 0.05, 63 leaves, early stopping on the last 12 months of training then refit at 1.1x; full training rows; unit/reporting unit/FIPS as integer codes (as categoricals the untuned pass blew up to 29.9 on unseen categories).
+
+**Honest models**
+
+| Model | Script | r0f0 | r1f0 | r2f0 | Mean |
+|---|---|---|---|---|---|
+| Baseline: all features, date as year/doy/month/weekday | exp.py baseline | 1.2617 | 1.3250 | 1.2853 | 1.2906 |
+| Baseline + random column (two seeds) | exp.py noise1/2 | 1.2638 / 1.2642 | 1.3268 / 1.3275 | 1.2812 / 1.2836 | 1.2906 / 1.2918 |
+| Honest+: + previous-7-day fire counts + place cause history from earlier labelled training rows | exp2.py honest_plus | 1.2232 | 1.2743 | 1.2345 | 1.2440 |
+| Honest+ + same-day counts of fires discovered at an earlier hour (causal) | exp2.py hp_same_early | 1.2121 | 1.2613 | 1.2263 | 1.2332 |
+
+Place cause history alone: 1.2459 (gain 0.045), signal.
+
+**Exploits ranked by gain**
+
+| # | Exploit | Honest | Exploited | Gain per split | Deployed model has it? | Fix |
+|---|---|---|---|---|---|---|
+| 1 | All same-day fire counts (unit, 0.1° cell, 1° cell, state, nation) incl. later-discovered or no-hour fires; next-7-day counts; later fires at the same coordinate (hp_same_all_future vs hp_same_early) | 1.2332 | 1.2171 | 0.0160-0.0164 | No | coarsen discovery_date to week (costs seasonal signal) or accept + document |
+| 1b | Same on the plain baseline (cnt_win_all vs base_same_early) | 1.2789 | 1.2588 | 0.016-0.023 | No | same |
+
+Decomposition: later known hour 1.2332 → 1.2275; plain same-day count (covers the 21% with no hour) 1.2191; next 7 days + later same-coordinate add 0.002 (1.2171). Mechanism: causes cluster by day and place (lightning outbreaks, burn days, arson sprees, July 4th). Causal part of these counts is honest signal (+0.011 on Honest+, +0.012 on baseline). The leak is between test rows; no column drop removes it; recommends documenting as a batch-test artefact and accepting.
+
+**Flaw that hurts an honest model**
+
+| What | Shipped | With the choice | Fix |
+|---|---|---|---|
+| Training ends 30 Sep; labelled Oct-Dec rows in no training set (hp_nogap) | 1.2440 | 1.2411 (0.001-0.005 per split, ~3x noise) | keep gap if cause determination lags ~3 months, else shorten |
+
+Recent years only is worse: last 3/6/10 years 1.3207/1.3044/1.2954 vs 1.2906; without year 1.2998.
+
+**Found nothing**
+Formats (coordinate decimals, whole hours, 5-minute steps, missing flags): +baseline 1.2901; formats alone 1.846 vs prior 1.906; source columns alone 1.4855, + formats 1.4861. Row order: next-row same label 29.2% vs 29.1% shuffled; position feature 1.2929. Copies: 0.1-0.4% of test rows have an exact-coordinate twin in training, twin majority label matches 34-46%. Prior adaptation: EM diverged; true test prior reweighting 0.010-0.018 worse. No post-discovery columns (fire size, containment, cause detail absent). No weights. Web: no leak threads beyond fire size/containment.
+
+**Not checked**
+Real cause-determination lag (sets the gap); whether owner_descr and fips_code are filled at discovery.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Precedent check</summary>
+
+**Per decision**
+
+| Decision | Verdict | Precedents |
+|---|---|---|
+| 3-month gap (CC 12-04, issue 10 b) | **departs without a stated reason** | SPLIT-10 (Must): "rows whose target becomes known only after the window's start stay out". Cases set the gap to cover most delays: fugaku_hpc_job_failure_1m (90% within gap), sorel_malicious_pe (93% within a month, 90-day gap), sf_permit_time (6 months "since a 1-month gap still censored the slow permits"), noaa_storm_events_damage (3 months = the full documented publication delay). Here 3 months covers the median certified report: 55-59% within 3 months, 79-82% within 6, 95-97.5% within 12. Floor not binding: from the dataset's own counts (train 2022 = 947,588; ~47k kept fires a year) a 12-month gap leaves about 83% (2022) to 92% (2024) of kept fires on the train side, far above SPLIT-14's 50%. |
+| `Class-dependent Recording` marker absent | **departs without a stated reason** | Marker text under LEAK-40 in leak_checks.md: for any dataset where LEAK-13 applies, "whether the artefact was fixed, is kept with a note or is still open". The definition cites LEAK-13 (Other causes by state, large-fire sources) and documents cause-dependent recording kept with notes (county missing 13-90% by cause in federal rows; hour missing 0-21.5% by cause; older state systems never code power lines/fireworks/firearms). chicago_traffic_crashes (police-recorded Dated Event Log, LEAK-13, Lennart 2026-11-04) carries it. noaa_storm_events_damage carries none but rests on LEAK-25, not LEAK-13. |
+| "Other causes" left out (issue 2 a) | consistent | LEAK-25 as amended 2026-11-02 on noaa_storm_events_damage: keep only when a measured signal remains beyond unit/period/place; here state + date alone rank the class at ROC AUC 0.77-0.80 against 0.78-0.82 on all inputs, so the keep condition fails. Note the analogy (a residual class, not "no event vs not recorded") is a stretch of LEAK-25; LEAK-13 (convention dates the row and tells the class) carries it on its own. |
+| Reporting fields kept (issue 3 a) | consistent | USE-6; noaa_storm_events_damage keeps the reporting office as a feature under the same amendment. Stale text: curation_comments still ends "(open to the curator)" although decided 2026-12-03. |
+| History from 2005 (issues 1 d, 5 b) | consistent | SPLIT-20 (break in data collection: 1990s hour/owner gaps) with a non-comparison reason (sample reach); the 3-of-3-window log-loss comparison is supporting, not deciding, so SPLIT-21 (aeolus) is not broken. |
+| Test windows 2022-2024 (issue 6 a) | consistent | SPLIT-12/SPLIT-20: reason from the reporting system (InFORM) rather than a score. |
+| Hour, county with gaps (issues 8, 9) | consistent | gallstone_disease (kept with note); county gaps are training-only. |
+| Metric: fallback log loss | consistent | MET-5/MET-8 multiclass fallback. |
+| Register flag "scaling over all rows" (issue 7 vs coad_colon_adenocarcinoma) | false pair | issue 7 is a participant-side count, not a release transform. |
+
+**Reflection prompts**
+
+**Gap: 3 months covers the median certified report, not the delay. Keep it?**
+
+**Problem:**
+- SPLIT-10 keeps out rows whose cause is set after the refit; 41-45% of certified reports are approved later than 3 months, 18-21% later than 6.
+- Precedents set the gap at the ~90%+ quantile (fugaku, sorel) or the full documented delay (noaa, sf_permit).
+- SPLIT-14's floor does not bind: a 12-month gap keeps about 83-92% of kept fires training.
+
+| | Option | Pro | Con |
+|---|---|---|---|
+| a | Keep 3 months, writing the distinguishing fact: 72-77% of fires (state/local) have no approval step and their cause is set at filing, so the delay over all kept fires is far shorter than the certified quantiles | No rebuild | Unmeasured; the fact needs evidence |
+| b | 12-month gap (95-97.5% of certified reports) | Matches precedents | Loses ~3 more quarters of the newest fires |
+| c | 6-month gap (79-82%) | Middle | Still below precedent quantiles |
+
+Recommendation: b, unless (a)'s fact can be shown on the data (e.g. cause share by report type over time since discovery). [SPLIT-10, SPLIT-14]
+
+**Marker: add `Class-dependent Recording`?**
+
+**Problem:**
+- LEAK-13 is cited and cause-dependent recording is documented and partly kept; the marker rule covers fixed and kept-with-note cases.
+
+| | Option | Pro | Con |
+|---|---|---|---|
+| a | Add the marker (decision_markers) with a once-per-dataset note | Follows chicago_traffic_crashes and the marker rule | Record edit |
+| b | No marker, writing why (all recording conventions removed or training-only) | No edit | Hour missingness by cause stays in test years |
+
+Recommendation: a. [LEAK-13, LEAK-39]
 
 </details>

@@ -56,6 +56,7 @@ def _inputs(name: str, n: int) -> dict[str, np.ndarray]:
         "group": np.repeat(np.arange(n // 6 + 1), 6)[:n],  # groups of 6 rows (an era, a patient, an instance)
         "order": np.tile(np.arange(6), n // 6 + 1)[:n],  # each group's hours or weeks
         "weight": np.random.default_rng(5).uniform(0.5, 2.0, n),
+        "effort": np.random.default_rng(6).integers(0, 400, n).astype(float),  # lines of code, a few files empty
     }
     return {role: values[role] for role in roles}
 

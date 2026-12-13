@@ -108,7 +108,7 @@ its second day, two of them under the curator's exception for a training share u
 
 **Main points:** Nothing open. Decided 2026-12-02: the raw count blocks stay out (issue 1, Reply (a)); the split
 gets six windows, week 4 and week 3 from its second day added under the curator's exception for a training share
-under half (H, Reply (c)).
+under half (H, Reply (c)). Second round (2026-12-12, for Andrej): no issue reopened.
 
 **Record judgment:** valid. The authors' own CC BY 4.0 deposit (Zenodo 8263430) with a data paper (Data in Brief 2023)
 and a research article (Comput. Electron. Agric. 2020, read as its preprint) that name the actor, the moment and the
@@ -429,7 +429,7 @@ rows). The priority moves from 3 to 4 (gap 0, use case +, source +, shape +, ris
 
    **Resolved (2026-12-01, Andrej):** the ok mark: A, the declared `rmse` of fat in % w/w stays, the source's RMSEP on each window (no bias correction, no SEP), averaged over the windows; `dataset.py` unchanged; the record has the CC line.
 
-**Review panel:** ship after changes (mediator). Full tier: the claim, column and split auditors, the domain
+**Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: every decision on trial stands (raw count blocks out, now stronger on five windows; RMSE as the source's RMSEP; the five windows with week 4 under the exception; cow_id and the fresh cows kept); no issue for the curator; text fixes only (five-window headline numbers, the CHANGELOG entry, note lines on week 4's count step, the datetimes' measured effect and the next-milking potential leak); the leak probe on all five windows is clean. ship after changes (mediator). Full tier: the claim, column and split auditors, the domain
 practitioner, the blind reviewer, the task gamer and the precedent checker, then the advocate and the critic with one
 rebuttal each, and the mediator, who ran the decisive experiment on six referencings of the spectrum with four models.
 Claims: 43 audited; no validity claim refuted; refuted or overstated and now fixed: Table 1's "%" as a slip (it is the
@@ -1882,5 +1882,566 @@ correct issue 2's premise with USE-6 beside option A; note the single-row window
 fixes.
 For the curator: the rebuild variant (own pair vs trailing mean), issues 1-3, prompt 1.
 ```
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+**Recommendation (judgment record)**
+
+**Ship after changes** (text and note lines only; no change to rows, columns, split or metric). Every decision on trial
+stands. **No issue for the curator**: nothing meets the bar ("could the second curator reasonably decide otherwise").
+
+**Decisions on trial**
+
+| decision | ruling | what was tried |
+|---|---|---|
+| Issue 1, raw count blocks left out (12-02) | **stands** (strengthened) | DA on five windows: spectrum ridge 0.0952 vs with blocks 1.66, blocks only 1.31; every block model fails on week 4 (4.5-14.0 % fat) at the week-4/7 count step that own-pair referencing cancels. Recorded "within 1.2 SE" on weeks 5-8 was the generous reading. |
+| Issue 4, RMSE = source RMSEP, mean over windows (12-01) | **stands** | DA: Kendall tau 0.962 over 15 models (recorded 0.94 over 20); ridge mean/pooled 0.0952/0.1032; domain practitioner picks the same metric unanchored. |
+| Horizon: five windows, 3-day gap, week 4 at 47.8% (12-02/12-03) | **stands** | Split auditor: folds match cutoffs, 59-168 scored rows, gap removes no row; precedent checker: ordinary use of the amended 30-50% band (nhamcs, hotel_booking). |
+| Issues 2, 3: cow_id kept, 59 fresh-cow samples kept (12-01) | **stand** | Task gamer: cow training mean is signal (0.0962), no cow_id exploit; claim auditor reproduces 29.7% of week 8's error from fresh cows; practitioner: transition milk is what the robot monitors. |
+| Unargued: datetimes kept as raw features | **stands** (note missing) | see below |
+
+**Disputed facts settled**
+
+**Datetimes' effect and the option to drop `previous_milking`.** The sides agreed the columns stay (USE-6, CLEAN-2,
+nyc_taxi precedent) and differed on whether dropping `previous_milking` is a live option. Decisive experiment: add each
+datetime alone (as Unix seconds) to rebuilt spectrum + yield + interval + cow_id, five shipped windows.
+
+| datetimes added | ridge per window (wk 8,7,6,5,4) | ridge mean | LightGBM mean |
+|---|---|---|---|
+| none (critic; reproduced) | .059 .149 .105 .092 .062 | 0.0935 | 0.2081 |
+| `milking_end` only | .059 .148 .107 .118 .056 | 0.0976 | 0.2106 |
+| `previous_milking` only | .059 .148 .107 .118 .056 | 0.0976 | 0.2118 |
+| both (critic; reproduced) | .059 .148 .107 .118 .056 | 0.0976 | 0.2123 |
+
+Ridge's whole cost (+0.004, week 5 0.092 -> 0.118) comes from either column; the two carry the same date. Dropping
+`previous_milking` while `milking_end` stays (which no one disputes) changes nothing measurable (LightGBM 0.2106 vs
+0.2123, within untuned-tree noise). So the option does not remedy the measured effect, and it would remove a published,
+known-at-prediction column that is no copy (interval differs by 245-1,118 s) and no target lag (0 cross-split
+neighbours). **Not an issue**; the note line states the effect. The round-1 record also dropped it (CLEAN-2), so no
+decision closed without a ground.
+
+**Leak probe on all five windows**: see "Leak probe" below.
+
+**Task gamer's exploits mapped**
+
+| exploit | rule | definition note | new / known | issue? |
+|---|---|---|---|---|
+| E1 next milking of the same cow in the test window (interval, yield): 0.0988 -> 0.0971, +0.008 on week 4's 59 rows, noise <= 0.0002 | LEAK-38 (a later row of the same unit inside the test window; a deployed model never holds it) | none: the definition has no `Potential leak, kept on purpose:` line | known (round 1: about 0.001; same size) | no; add the note line (memory rule: every potential-leak mechanism gets its line) |
+| Oracle window-mean shift, at most 0.0045 | not a leak (upper bound of window-level tricks) | - | new measurement, no mechanism | no |
+| Cow's training-mean fat (0.0962) | USE-10, honest signal | - | - | no |
+| Public deposit lookup | universal for public data | - | - | no |
+
+**Overlooked problems and new findings**
+
+| finding | ruling |
+|---|---|
+| Week-4/7 raw count step (DA) | change now, no decision: one note line under the blocks paragraph (dark 21,494/21,492 vs 21,464-21,469; blocks fail on week 4, 4.5-14.0 % fat vs 0.077); it strengthens issue 1 |
+| Datetimes' measured effect (critic) | change now, no decision: one note line (numbers above; ashrae_great_energy_predictor_iii_1m precedent) |
+| Next-milking exploit (task gamer, critic) | change now: `Potential leak, kept on purpose:` line with 0.0017 |
+| Near-linear triviality (blind reviewer) | not an issue: TP-4 step 1 fails (best band leaves ~3x the methods' error), TP-3 spread wide (LightGBM 0.208 vs ridge 0.094) |
+| Cow-identity scope (blind reviewer) | not an issue: fit_reason states one farm, one instrument |
+| 1,685 s interval with 10.95 L (column auditor) | not an issue: keep as published (CLEAN-11), round 1 traced it |
+
+**Leak probe (all five windows)**
+
+Clean; nothing changes against the 3-split run.
+
+| measure (R2) | 3 splits (panel) | 5 splits (mediator) |
+|---|---|---|
+| all features | 0.911 | 0.927 |
+| shallow tree depth 2 / 3 | 0.714 / 0.792 | 0.715 / 0.801 |
+| best single feature | nir_1669.28 0.806 | nir_1689.30 0.814 (fat's NIR bands) |
+| cow_id alone | 0.385 | 0.476 (the cow offset, honest signal under USE-10) |
+| yield / interval alone | -0.07 / -0.12 | -0.08 / -0.10 |
+| drop the best band | 0.913 | 0.925 |
+| exact feature copies, incl. datetimes | 0.0% | 0.0% of 639 test rows |
+| 1-NN R2 (closest tenth / all) | 0.873 / 0.800 | 0.873 / 0.800 |
+
+The datetimes are not in the single-feature screen (259 = 256 bins + cow + yield + interval); their effect is the
+ablation above. Target by period: newest two weeks pooled mean z +3.9 (week 7-8 fat higher), the same reading as the
+panel's run; it is the seasonal drift the windows test, not a leak.
+
+**Text fixes**
+
+1. Refresh the four-window headlines (curation_comments, metric note, encodings note, blocks paragraph) to five
+   windows: ridge 0.0952 (DA, spectrum only), pooled 0.1032, Kendall tau 0.962 over 15 models; blocks table from DA
+   exp5. Keep the weeks 5-8 numbers only where labelled as such.
+2. CHANGELOG: add the 12-03 entry (five windows, weeks 4-8; week 3 out); the last entry still says six windows.
+3. The three note lines above (count step, datetimes' effect, next-milking potential leak).
+
+**Agreed facts**
+
+Shipped spectrum = own pair (S-D)/(W-D), max diff 0.0; sensor readings 39-144 s after milking end; folds 1062/894/810/
+644/585 train, 162/168/84/166/59 test; 98.5% test milkings of seen cows; no duplicate rows or spectra; train-mean
+dummy 0.798, cow mean 0.575; ridge on five windows 0.0935-0.0952 depending on meta inputs.
+
+**Consistency with precedent**
+
+Precedent checker: consistent throughout. The blocks decision has no sibling (first dark/white case); the reason is
+stated and now stronger. The datetime note follows ashrae_great_energy_predictor_iii_1m (kept with the effect stated).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+Verdict: ship as defined. No decision falls. Issue 1 (raw count blocks stay out) is stronger on five windows than the record says.
+Windows rebuilt from dataset.py's cutoffs, gap 3 d, window 3 d: train/test 585/59, 644/166, 810/84, 894/168, 1062/162 (matches the splits comment).
+
+**Overlooked problems (confirmed)**
+1. The sensor's raw counts step between weeks, and week 4 is the only test window whose level training never saw.
+   Mean dark count per week: 21,464-21,469 in weeks 1-3, 5, 6, 8; 21,494 in week 4 and 21,492 in week 7 (within-week SD 0.7-3.6).
+   White: 25,957 in week 4 and 25,932 in week 7 against 25,863-25,900 elsewhere. Own-pair referencing cancels it (mean T 2.0-2.15 in all weeks).
+   Effect: every model on the blocks fails on week 4 (RMSE 4.5 to 14.0 % fat against 0.077 for ridge on the shipped spectrum).
+   Reflection: evidence missing. Issue 1's experiments ran on weeks 5-8 only (before the 12-03 change to five windows), where week 4's level was already in training.
+   Options: (a) no change, add one note line (the step and the week-4 numbers) - recommended; (b) nothing.
+2. Stale numbers: curation_comments, the metric note and the encodings note quote only four-window figures (labelled as such). Five-window ridge is 0.0952 (0.0998 on weeks 5-8). Options: refresh the headline numbers to five windows (recommended, a text change), or leave them labelled.
+Looked, sound: dark and white blocks are distinct on all 1,224 rows (a real pair per milking, not held or interpolated).
+
+**Decisions**
+| Decision | Recorded (4 windows) | Mine (5 windows, mean; weeks 5-8 in brackets) | Verdict |
+|---|---|---|---|
+| Issue 1: blocks stay out (Andrej 12-02) | spectrum ridge/PLS15/PLS30d1 0.0998/0.1125/0.1017; + blocks 0.1556/0.1178/0.1399; blocks 0.2261/0.1178/0.1400; best block variant within 1.2 SE | spectrum 0.0952/0.1299/0.0977 (0.0998/0.1198/0.1002); + blocks 1.66/1.28/2.90 (0.156/0.194/0.113); blocks 1.31/1.12/1.52; log(s-d),(w-d) PLS30d1 0.377 (0.111), +0.28 (SE 0.004) | stands, strengthened |
+| Issue 4: RMSE = RMSEP, mean over windows (12-01) | Kendall tau 0.94 over 20 models; ridge mean/pooled 0.0998/0.1055 | tau 0.962 over 15 models; ridge 0.0952/0.1032 | stands |
+| Horizon, week 4 exception, issues 2-3, columns, prediction point | - | not re-tested; nothing found against them in the record | stand (untested here) |
+
+Note: my PLS-15 (unscaled, sklearn default) differs from the recorded one on weeks 5-8 (0.1198 vs 0.1125); the ranking is unchanged. TabPFN not re-run (no GPU in this job).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+Position: ship as defined. Every past decision stands on today's five windows. I concede three small points (a note line
+on week 4's count step, stale four-window numbers, the leak probe on 3 of 5 folds), each fixed by text or a re-run,
+none by a decision change.
+
+Sources: the eight fresh-panel reports and the first round's decisions.
+
+**Opening brief**
+
+**1. Issue 1, raw count blocks left out (Andrej 12-02): stands, and the five-window evidence makes it stronger**
+* Evidence. The shipped 256-column spectrum is exactly the milking's own pair (S-D)/(W-D) (claim auditor: max diff
+  0.0, W-D >= 185). On five windows (DA, exp5): spectrum ridge/PLS15/PLS30d1 0.0952/0.1299/0.0977; with the blocks beside
+  it 1.66/1.28/2.90; blocks only 1.31/1.12/1.52; best log variant 0.377. Recorded on weeks 5-8 the blocks were at best
+  within 1.2 SE; on five windows every block model collapses on week 4 (RMSE 4.5-14.0 % fat vs 0.077), because the
+  dark and white counts step in weeks 4 and 7 (dark 21,494/21,492 vs 21,464-21,469) and own-pair referencing cancels
+  it. Dark/white alone predict no better than the training mean (0.717-0.866 vs 0.720-0.872).
+* Rules. USE-6 (Must: what is known at the prediction point is an input) is met: every reading known at 144 s enters
+  the task through the spectrum built from that milking's own readings only. CLEAN-22 (Must) is met: the blocks leave
+  not for width but because they are the unreferenced instrument counts that the shipped spectrum already holds; the
+  ratio keeps their signal, the absolute level they add is an instrument drift that only breaks models. CLEAN-26
+  (Should) is the tension, named in Comments; the precedent checker finds no sibling and calls the reason stated.
+* Why it outranks the objection. The objection (ship what the source publishes, let methods do the referencing)
+  rests on CLEAN-26 (Should); measurement outranks the page (EV-2), and the measurement shows the blocks add only a
+  failure mode. The DA rates it "stands, strengthened".
+* Mildest remedy for the DA's overlooked problem 1: one note line (the week-4/7 count step and the week-4 numbers) as
+  the DA recommends; no change to the data.
+
+**2. Issue 4, RMSE = the source's RMSEP, mean over windows (Andrej 12-01): stands**
+* Evidence. Five windows: Kendall tau 0.962 over 15 models between mean-over-windows and pooled (recorded 0.94 over 20 on
+  four); ridge 0.0952 mean vs 0.1032 pooled. The domain practitioner (unanchored) picks the same metric: it is the
+  quantity ICAR judges analysers by; MET-18 fails on condition 3 (cow mean 0.575 vs models ~0.10).
+* Rule: MET-5 (Should, source metric). No objection in any report.
+
+**3. Split: five weekly windows, 3-day gap, week-4 exception at 47.8% (12-02, kept 12-03): stands**
+* Evidence. Split auditor: shipped folds match the cutoffs exactly; train shares 86.8/73.0/66.2/52.6/47.8%; test
+  windows 59-168 scored rows (>= 33); the 3-day gap is the lab's stated delay ("within no more than three days") and
+  removes no row; leaf L-ORDER.windows by an independent tree walk. Week 3 would train on 25.8% (under the 30% floor);
+  the source's own protocol trains on 26.4%, also under it.
+* Rules. SPLIT-14 (Must) with its amended 30-50% curator band: the CC line exists (Andrej 12-02/12-03), the warning is
+  accepted only with it, the splits comment names the window and the reason. SPLIT-10 (Must) for the gap. Precedents
+  agree: nhamcs_ed_death_after_triage (49.996% and 39.5%), hotel_booking_demand. Four windows already lie >= 50%, so the
+  exception adds a window, it does not prop up the split.
+* Only 5 of 30 IID-equivalent splits: SPLIT-15's warning, bounded by eight sampling bursts; accepted in 37 definitions.
+
+**4. Issues 2 and 3, cow_id kept and 59 fresh-cow samples kept (12-01): stand**
+* Evidence. cow_id: 98.5% of test milkings are of cows seen in training; the task gamer finds the cow's training-mean
+  fat is honest signal (0.0962), and nothing in cow_id games the task (best exploit 0.0017, from one fold, not
+  available at deployment). Fresh cows: 30% of week 8's squared error, but transition milk is what the robot's
+  monitoring is for (domain practitioner); PLS 0.1053 vs 0.1055 without them.
+* Rules. USE-10 (Must: a known entity of the actor's own herd), SPLIT-13 (Should) with precedents
+  american_companies_bankruptcy, cesnet_quic22, fremtpl2; CLEAN-11 (Should, keep as published).
+
+**5. Columns and leaks: no leak survives three independent attacks**
+* Evidence. Prot/Lact/SCC/Urea dropped (same lab analysis, LEAK-10 Must); Trans_Tot dropped (week-mean referencing
+  uses later readings, LEAK-30) and rebuilt causally from the own pair; all sensor readings 39-144 s after milking end,
+  before the prediction point (claim auditor: 100% ordered). Column auditor: no leak; previous_milking gives no target
+  lag. Task gamer: no copy, no cross-split neighbour, oracle window shift at most 0.0045, next-milking exploit +0.0017
+  (one fold of 59 rows), random-column noise <= 0.0002.
+* Concession: the leak probe ran on 3 of 5 folds (probe default). Mildest remedy: re-run with `--splits 5`; the
+  strongest single features are fat's NIR bands (R2 ~0.80), so no change is expected.
+
+**6. The blind reviewer's two concerns do not call for a change**
+* Absolute datetimes (milking_end, previous_milking). Both are known at the prediction point (USE-6, Must);
+  CLEAN-22 (Must) lets columns leave for what they are, and a timestamp the robot holds is no leak. Task gamer:
+  dropping cow_id and the time columns hurts LightGBM (0.2093 -> 0.2705) and leaves PLS unchanged, so they add no
+  artefact that misleads a ranking. Extrapolation over a date is the model's problem, as for every dated table.
+* Near-linear task. TP-4 (Must): `Trivial` needs proof that a feature or rule does as well as the methods. The best
+  single band (|r| 0.92, R2 ~0.85) leaves roughly three times the methods' error; LightGBM is 2-3x worse than
+  PLS/ridge, so the task separates methods strongly; lab noise ~0.035 leaves headroom below ~0.095.
+
+**7. Concessions, all text**
+* Stale four-window figures in curation_comments, the metric note and the encodings note (DA 2): refresh the
+  headlines to five windows (ridge 0.0952; blocks table from exp5). Text fix.
+* CHANGELOG has no 12-03 entry for the five-window change. Text fix.
+* Week-4/7 count step: one note line (point 1).
+* Interval 1,685 s with 10.95 L (column auditor note 1): keep as published (CLEAN-11), no issue.
+
+**Rebuttal (to the critic)**
+
+Both sides now agree: ship, every decision on trial stands, and the remaining items are notes, text fixes and a probe
+re-run.
+
+* **Critic 1, absolute datetimes.**
+  * Conceded: add a note line with the critic's measured effect. Ridge goes 0.0935 -> 0.0976 with both
+    times as Unix seconds, almost all of it in week 5 (0.092 -> 0.118); LightGBM +0.004. This follows the
+    ashrae_great_energy_predictor_iii_1m precedent, which kept absolute dates and stated their effect. My point 6 said
+    the times add no artefact, which was too strong.
+  * Disputed: dropping `previous_milking`. It is known at the prediction point (USE-6, Must), and CLEAN-22 (Must) lets
+    a column leave only for what it is: a leak, an identifier, a copy, the label's defining measurement.
+    * It is not a copy: the interval differs from the timestamp difference by 245-1,118 s.
+    * It is not a leak: it gives no lag of the target (column auditor), and no previous milking crosses the split
+      (task gamer: 0 rows in every split).
+    * The 915 matches are timestamps, not labels. The encoding stays with the pipeline (CLEAN-2, the critic's own
+      ground for keeping `milking_end`).
+  * If the curator asks anyway, the options are keep (recommended) or drop `previous_milking`.
+* **Critic 2 (triviality not an issue):** agreed; same reading as my point 6.
+* **Critic 3, next-milking exploit:** conceded. Add a `Potential leak, kept on purpose:` line with 0.0017 (mostly
+  week 4, 59 rows); no change to the data. Round 1 measured about 0.001, so it is known and its size has not changed.
+* **Critic 4-7 (week-4/7 count step note, stale four-window numbers, leak probe on 3 of 5 folds, missing CHANGELOG
+  entry):** agreed; these are my concessions in point 7 and point 5.
+* **"Datetimes kept raw, weakened":** disputed as a decision change. The keep holds; only the note was missing.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+Verdict: **ship, after a note and text fixes.** No past decision falls on the evidence; nothing reaches validity.
+Two concerns the blind reviewer raised in both rounds got a test this time: the absolute datetimes (a small,
+fold-specific cost, a note) and near-linear triviality (not `Trivial` under TP-4, dropped as a reason).
+
+New evidence: a datetime ablation. Shipped kit, 5 windows (repeat 0-4 = test weeks 8, 7, 6,
+5, 4). Inputs: rebuilt spectrum + yield + interval + cow_id, plus one datetime variant. LightGBM untuned (as the
+encodings note: 500 trees, lr 0.03, 15 leaves, 30% colsample); ridge = StandardScaler + RidgeCV on absorbance,
+one-hot cow.
+
+| datetimes added | LightGBM per window (wk 8,7,6,5,4) | mean | ridge per window | mean |
+|---|---|---|---|---|
+| none | .232 .236 .240 .152 .180 | 0.2081 | .059 .149 .105 .092 .062 | **0.0935** |
+| both as Unix seconds | .242 .234 .235 .155 .196 | 0.2123 | .059 .148 .107 **.118** .056 | 0.0976 |
+| date parts (year/month/day/dow) | .231 .220 .238 .158 .189 | 0.2070 | .062 .145 .109 .104 .057 | 0.0954 |
+| hour of day only | .237 .232 .240 .156 .177 | 0.2084 | .059 .148 .107 .091 .063 | 0.0933 |
+
+**Points (most fundamental first)**
+
+1. **The two absolute datetimes are extrapolated inputs under the temporal split; their cost is one window.**
+   Problem: `milking_end` is the split key and a feature, so every test value lies beyond training (blind reviewer,
+   both rounds). `previous_milking` adds nothing a model may use beyond the interval (equal to milking_end minus
+   the interval minus the milking's duration). Effect: as Unix seconds, ridge rises 0.0935 -> 0.0976 (+4%), almost all
+   from week 5 (0.092 -> 0.118, +28%); the other four windows move by at most 0.006 in either direction. LightGBM
+   +0.004. Hour of day changes nothing (0.0933), so the physiology the round-1 practitioner named is carried by the
+   interval already. Rule: CLEAN-2 (Must) leaves encoding to the pipeline, and the round-1 dismissal rested on it
+   (nyc_taxi precedent); the precedent of ashrae_great_energy_predictor_iii_1m (SPLIT-14 cases) kept absolute dates
+   *and* stated their measured effect in the notes. The milk notes state none. Remedy (mildest): a note line with
+   these numbers. Option for the curator: drop `previous_milking` (redundant with the interval for every causal use,
+   and it is the exact cross-row key, 915 of 1,224 rows equal another row's `milking_end`, see point 3). I do not
+   ask to drop `milking_end`: it carries the date a deployed model has, and CLEAN-2 stands.
+
+2. **Near-linear triviality: tested, not an issue.** Blind reviewer: ridge R2 about 0.97-0.99, one band (1689 nm)
+   |r| = 0.92. Under TP-4 (Must) step 1, a single band at |r| 0.92 leaves a residual SD of about 0.39 x 0.8 = 0.31%
+   fat, three times ridge's 0.09 on every window: the methods beat it, so step 2, and a gain of about 0.2% fat is
+   twice ICAR's 0.1% laboratory limit, the decision the source judges against. TP-3 (Must): untuned LightGBM 0.208 vs
+   ridge 0.094 (task gamer: PLS 0.099), a wide spread. No remedy; the encodings note already shows the spread. I raise
+   this only so the second curator sees it was tested, not dismissed.
+
+3. **Known exploit without a `Potential leak, kept on purpose:` line.** Task gamer E1: the same cow's next milking
+   in the test window (its interval and yield) gains 0.0017 RMSE (0.0988 -> 0.0971), mostly window 4 (+0.008 on 59
+   rows); random-column noise <= 0.0002, so real. Round 1 measured about 0.001 (same size, known). A deployed model
+   never holds the next visit. Rule: LEAK-38's note form (leak_checks.md, kept-on-purpose notes); memory precedent:
+   every such mechanism gets its line. Remedy: one note line; no change to data.
+
+4. **Overlooked: the raw counts step in weeks 4 and 7** (devil's advocate, confirmed on 1,224 rows): dark 21,494 /
+   21,492 vs 21,464-21,469 elsewhere, white likewise; week 4 is the only test window whose level training never saw,
+   and every block model fails there (RMSE 4.5-14.0% fat vs 0.077 for ridge on the shipped spectrum). This
+   **strengthens** issue 1 (blocks stay out); evidence was missing because issue 1 ran on weeks 5-8 only. Rule: EV-2
+   (Must; the note should hold the five-window evidence). Remedy: one note line.
+
+5. **Stale four-window numbers.** The metric note, the encodings note and curation_comments quote weeks 5-8 only
+   (labelled). Five-window ridge: 0.0952 (DA), 0.0935 with meta + cow (mine); pooled 0.1032; Kendall tau
+   mean-vs-pooled 0.962 over 15 models (DA) vs 0.94 recorded. No decision changes (issue 4 stands). Remedy: text fix.
+
+6. **Leak probe covered 3 of the 5 shipped windows** (split auditor): `--splits` default 3, so weeks 5 and 4 got no
+   single-feature probe; exact-copy check covered all 5 (0). Week 4 is the exception window and the one with the
+   count step. Rule: verification checklist (probes on the shipped splits). Remedy: re-run with `--splits 5` on the
+   cluster (~15 min); expected clean.
+
+7. **CHANGELOG has no 12-03 entry** for the change to five windows: the last entry still says six
+   windows with week 3. Remedy: text fix.
+
+**Decisions on trial**
+
+| decision | my reading |
+|---|---|
+| issue 1 blocks out | stands, strengthened (point 4) |
+| issue 4 RMSE = RMSEP, mean of windows | stands (tau 0.962) |
+| horizon: 5 windows, week 4 at 47.8% under SPLIT-14 | stands (precedent checker: ordinary use of the 30-50% band) |
+| issues 2, 3 cow_id and fresh cows kept | stand (task gamer: cow mean is signal, S1 0.0962) |
+| datetimes kept raw (unargued) | weakened to a note (point 1) |
+
+Dropped: blind reviewer's cow-identity scope (fit_reason already says "One farm, one instrument, eight weeks");
+reference density (fit_reason names it); the 1,685 s interval (round 1 traced it to an incomplete milking).
+
+**Rebuttal (to the advocate)**
+
+* Advocate 1 (blocks out), 2 (RMSE), 3 (split, week-4 exception), 4 (cow_id, fresh cows), 5 (no leak, probe re-run)
+  and 7 (text fixes): **concede**. These match my points 4-7 and my decisions table.
+* Advocate 6, datetimes: **dispute the evidence, not the keep**. The advocate cites the task gamer's ablation, but
+  that dropped cow_id *and* the time columns together, so it cannot separate the datetimes' effect: LightGBM 0.2705
+  measures the loss of cow_id. My ablation varies only the datetimes. With them as Unix seconds,
+  ridge rises 0.0935 -> 0.0976, LightGBM 0.2081 -> 0.2123, and week 5's ridge goes from 0.092 to 0.118 (+28%).
+  So they do shift a window by more than the gaps between methods we cite elsewhere (blocks within 1.2 SE; the
+  0.0017 exploit). I agree with CLEAN-2 and USE-6 that the columns stay. The ask is the ashrae precedent: state the
+  measured effect in a note line, with dropping `previous_milking` as an option for the curator.
+* Advocate 6, near-linear: **agree** (my point 2).
+* Advocate 5, the exploit: agreed size, but a known mechanism still gets its `Potential leak, kept on purpose:`
+  line (my point 3). The advocate does not address that.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Claim audit</summary>
+
+Data: raw deposit data_table.csv + participant_kit data.parquet/splits.parquet (shipped table, same row order as raw).
+Ridge = StandardScaler + RidgeCV(alphas logspace(-3,4,30)) on absorbance -log10(T).
+
+Verdict: no claim refuted. All numeric claims I could recompute reproduce.
+
+| # | claim | test | result |
+|---|---|---|---|
+| 9 | md5 7cd61315..., 1,224 x 1,038, no NA | md5, shape | holds |
+| 13, 39 | shipped spectrum = (S-D)/(W-D) own pair; range 0.0011-8.01; W-D >= 185 | rebuild vs shipped | holds (max diff 0.0; 0.00114-8.012; 185) |
+| 15 | Trans_Tot = week-mean referencing, 5e-15 in wks 2,3,7,8, <=2.1e-3 in 1,4,5,6 | per-week recompute | holds (5.33e-15; 2.12e-3/1.85e-4/1.94e-4/1.62e-3) |
+| 10 | sample 39-107 s, dark 54-122, white 71-144 after milking; refs after sample | offsets | holds (100% dark after sample, white after dark) |
+| 14 | low-T pixels (median <0.03) = 1360-1492 nm | median T | holds (1360.4-1491.96, 47 px) |
+| 20 | interval 245-1,118 s shorter; CEST every row | diff; tz | holds |
+| 26 | bursts: wk1 85 h/316; wks 2-8 22-46 h, 59-190; 1.3-12.9 d between | Time_Milk per SET | holds (21.9-45.6 h; gaps 1.26-12.95 d) |
+| 27 | windows 162/168/84/166/59; train 1062/894/810/644/585 (86.8-47.8%); gap removes no row; 98.5% (98.9% pooled) seen | splits.parquet | holds (seen 1,1,.929,.994,1; mean 98.45%; pooled 632/639) |
+| 28 | wk3 whole trains on 25.8% | 316/1224 | holds |
+| 21 | 59 fresh samples; without them 308/857, 36 cows; prot max 3.88; lact 4.77 vs 4.70; FPR>1.4 11.9% vs 2.0%; max fat 7.6 cow 55394 wk 8; 30% of wk 8 sq. error | recompute | holds (29.7%) |
+| 22 | cow 50435 2017-07-11 21:38 fat 2.59; 67% of wk 7 sq. error; 4-window mean 0.0838 without | ridge | holds (67.4%; 0.0838) |
+| 23 | no dup rows/spectra | duplicated | holds (0/0) |
+| 16 | references alone ~ train mean | ridge on W-D | holds wks 5-8 (0.717-0.866 vs 0.720-0.872); wk 4 worse than mean (2.52), still no signal |
+| 17, 36 | ridge 4-window mean 0.0996; pooled 0.1055 | ridge | holds (0.0996; 0.1054) |
+| 24 | week-1-only training 0.121 | ridge | holds (0.1197) |
+| 24 | source protocol (308->857) ridge 0.101 | ridge on 1,165 | approx (0.104 with my alpha grid; 0.112 with all 1,224 rows); grid-dependent, not a finding |
+| 25, 43 | train mean 0.798; cow mean 0.575 | recompute | holds (0.7982; 0.5745) |
+| 24, 40 | metric rmse = RMSEP; 0.0826 preprint Table 4 | -- | untested here (web not re-read); metric computable, every test fold >= 59 rows, no scoring columns |
+| 15 | 46 samples without reference missing from deposit | -- | untested (consistent with the non-exact weeks 1,4,5,6) |
+| 10 | data paper says refs taken before | -- | untested (text claim) |
+| 18, 38, 39, 25 | blocks / TabPFN / PLS / LightGBM encoding tables | -- | not re-run (ridge figures in the same tables reproduce) |
+
+Implied claims: every feature is known at the end of the sensor cycle (holds by the offsets); the gap holds out
+the lab delay without dropping rows (holds); no row copies across the split (0 duplicate spectra). The later-rows
+probe flags nothing.
+
+Ranked refuted/untested: nothing refuted. Untested only the paper-text claims (0.0826, refs "before", 46 missing
+samples) and the non-ridge model tables; the mildest remedy is none, they were audited in round 1 and the
+ridge numbers that share their pipeline reproduce.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Column audit</summary>
+
+Verdict: fine. No leak, no cleaning problem; one curator note.
+
+Files: Zenodo 8263430 has one version (0.0.1) and one file, data_table.csv (11,343,720 bytes), which `_load_raw` reads. Nothing left out.
+
+| column | meaning | known at prediction? | dtype and cleaning | verdict |
+|---|---|---|---|---|
+| fat_percent (target) | lab MIR fat % w/w | days later | float, 1.54-7.60, unchanged | fine |
+| cow_id | robot's cow id | yes | categorical str, 41 cows; dtype flag numeric_levels answered: an id, so a category is correct | fine |
+| milk_yield_liters | yield of this milking | yes, at milking end | float 6.16-27.77, no impossible values | fine |
+| milking_interval_seconds | "time since last milking" | yes | int; 245-1,118 s shorter than the timestamp difference (milking duration); min 1,685 s | see note 1 |
+| milking_end | Time_Milk, end of milking | yes | datetime, Unix to Europe/Brussels wall clock, tz dropped (all CEST) | fine |
+| previous_milking | Time_PrevMilk | yes | datetime, as above; always before milking_end | fine (note 2) |
+| nir_960.00 ... nir_1689.30 (256) | (sample-dark)/(white-dark), the milking's own pair | yes: dark/white read 54-144 s after milking end, before the prediction point (end of the sensor cycle) | float, all >0 and finite; Dark/White/Sample blocks unique on all 1,224 rows, so a real per-milking pair, not a held copy | fine |
+
+Dropped and correctly so: Prot, Lact, SCC, Urea (same lab analysis, LEAK-10); Trans_Tot (week-mean referencing uses later readings, LEAK-30); SET and the sensor timestamps (redundant).
+Temporal: no missing value in any column in any week; white-dark level per week 4,398-4,464 counts (SD within a week 3-5): drift that the task is about, not a recording change.
+
+Notes (questions, not findings):
+1. One test milking (week 5, row index 714) has an interval of 1,685 s (28 min) with 10.95 L of milk (23 L/h, against a median of 1.5 L/h); three more lie under 4 h with normal yields. The 28-minute one most likely counts from an aborted or incomplete milking. The robot records the same value, so keep it as published (mildest option). If you want a fix instead, the other option is to set that one interval to missing.
+2. previous_milking matches another deposit row's milking_end in 915 of 1,224 rows. It is only a timestamp, and the first sampled milking of each test burst has its previous milking outside the deposit (bursts are 4-13 days apart), so it gives no lag of the target. Not a leak.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Split audit</summary>
+
+Verdict: right with notes.
+
+**Shipped splits (participant_kit/splits.parquet, 1 repeat x 5 folds)**
+| fold | test week | train rows | test rows | train share | last train milking | test span | test cows seen in train |
+|---|---|---|---|---|---|---|---|
+| 0 | 8 | 1062 | 162 | 86.8% | 07-13 08:44 | 07-25 13:52 - 07-27 10:22 | 100% |
+| 1 | 7 | 894 | 168 | 73.0% | 06-28 13:03 | 07-11 11:49 - 07-13 08:44 | 99.4% |
+| 2 | 6 | 810 | 84 | 66.2% | 06-15 09:08 | 06-27 13:06 - 06-28 13:03 | 92.9% |
+| 3 | 5 | 644 | 166 | 52.6% | 06-09 10:45 | 06-13 12:06 - 06-15 09:08 | 100% |
+| 4 | 4 | 585 | 59 | 47.8% | 06-03 14:19 | 06-08 12:50 - 06-09 10:45 | 100% |
+Matches dataset.py cutoffs and the splits comment exactly.
+
+**Leak probe on 3 splits**
+`probes/leak/milk_nir_composition.json` "splits": 3 comes from the probe's default (`data-foundry probe leak --splits`, default 3;
+src/data_foundry/probes/leak/core.py n_splits=3), so it probed folds 0-2 (weeks 8, 7, 6). Not a shipped/definition mismatch:
+5 windows ship. Exact-copy check covered all 5 (0 matches). Weeks 5 and 4 were not probed for single-feature leaks; the
+strongest singles are spectral bins near 1600-1690 nm (R2 ~0.80), expected for fat in NIR, so no reason to expect a
+different result there. Remedy if wanted: re-run with `--splits 5` (~15 min).
+
+**Tree walk**
+Panel Data -> PAN.when: after -> PAN.units: same cows (plus a few calving in) -> PAN.calendar: shared -> ORDER.order: dated
+-> ORDER.windows: yes (weeks 5-8 already give 4 windows >= 50%) -> ORDER.small: no (4+ windows) -> L-ORDER.windows. Same as
+split_leaf. Week 4 is an extra window under the floor (47.8%), a granted exception (accepted_check_warnings); not a leaf change.
+
+**Checks**
+* Floor: only week 4 under half (47.8%), granted. Scored units per window 59-168, all >= 33. 5 of 30 IID-equivalent:
+  bounded by the eight sampling bursts and the 3-day lab delay; week 3 would train on 25.8% (under 30%). Holds.
+* Gap 3 days = lab delay (source: "within no more than three days"); bursts are 4-13 days apart, so it removes no row.
+* Time column = milking end; prediction at +<=144 s; no input issued ahead of it. Newest window (week 8) is a whole burst
+  (162 rows vs 59-190 for other weeks), no cut.
+* Regime: known cows, later weeks -> temporal; cow recurrence across windows is the use case.
+* Horizon: test milkings come 4-14 days after the last training milking, consistent with a weekly/fortnightly recalibration;
+  a farm's real reference cadence (4-6 weeks) would be a longer gap that the 8-week span cannot hold with >=3 windows.
+
+No problems found that need a change.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Domain practitioner</summary>
+
+Actor: the herd manager / AMS sensor engineer who reads the robot's per-milking fat prediction (feeding, milk quality,
+early-lactation health via fat with protein). Read: dataset.py (task_summary, curation_comments, splits_comment),
+the record up to `## Review`, panel probes (leak, later-rows, dtypes, task), use_case.md USE-1..12, metrics.md MET-1..18.
+No new compute: every number below is quoted from the definition's notes.
+
+**Fit: direct (USE-8), with one named gap**
+The rows are the robot's own milkings, the spectrum is rebuilt causally from that milking's own dark/white pair,
+the inputs exist 144 s after milking ends, the label arrives ~3 days later (the gap), the test is later weeks of the
+same herd (USE-10, a known entity). Nothing in the inputs is unknown to me at the prediction point.
+
+**Gaps, ranked by how much they change the task**
+1. Reference density. Training sides hold 585-1,062 lab references from ~8 weeks; a commercial farm gets about one per
+   cow every 4-6 weeks (40-ish per month here). The windows test calibration with trial-dense references, so absolute
+   RMSEs are optimistic for a farm. Named in fit_reason; it scales difficulty, not validity. Keep direct; no change.
+2. Missing inputs a farm always has: days in milk and parity (named in fit_reason), and the AMS's own conductivity /
+   milk temperature. Also the cow's earlier lab fat values (known after the 3-day delay, legitimate under USE-10);
+   cow_id plus the temporal split lets a model learn a cow offset, which covers much of it. Not fixable from the deposit.
+3. Single gross lab error (2.59% milking, 67% of week 7's squared error). In practice I would flag it as a sample
+   mix-up; the source kept it, so keeping it is consistent (CLEAN-11). It makes one window noisy, not the ranking.
+4. Fresh-cow samples kept: right for me. The robot separates colostrum itself; transition milk is exactly what
+   monitoring is for (FPR > 1.4 in 11.9% of them).
+
+**Metric: yes**
+RMSE of fat in % w/w is the source's RMSEP and the quantity I judge an analyser by (ICAR accuracy limits are stated
+on prediction error). MET-18 does not apply: I act on the absolute fat value, not a within-cow ranking, and the cow
+mean (0.575) is far behind the models (~0.10), so condition 3 fails anyway. Mean over windows vs pooled: same ranking
+(tau 0.94, recorded). Bias per window (drift) is what I would watch beside it, but RMSE contains it.
+
+**What an expert would change**
+Nothing that the deposit allows. If a future version of the deposit has DIM/parity, add them.
+
+**Findings**
+None that change the task; the attack on reality found the known reference-density gap only.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Blind review</summary>
+
+**Verdict: would benchmark, changed.** It is a real on-farm sensor calibration task with a sound temporal split, but the absolute timestamp columns should go and it is close to linear-trivial.
+
+**Task.** These are inline NIR transmittance spectra (960-1690 nm, 256 px) taken at each milking by a robot, at KU Leuven's Hooibeekhoeve farm in 2017. There are 41 cows, 1,224 milkings and 8 weekly sessions. The target is lab fat (CombiFoss FT+, ISO 9622, CV <1%). The use case is a farm calibrating the sensor on past lab-analysed milkings and then predicting new ones, so a temporal split fits. CC BY 4.0. Real data: no duplicate rows or spectra, no NaN, and values are plausible (fat 1.54-7.6).
+
+**Concerns, ranked**
+
+1. **Near-linear, high-signal task.** Ridge on log absorbance reaches test RMSE 0.06-0.15 against a test SD of 0.72-0.86 (R² ≈ 0.97-0.99). One band alone (1689 nm) gives |r| = 0.92. LightGBM on raw spectra plus yield/interval is 3x worse (0.27-0.31). The table therefore mostly tests linear spectral regression; it does separate methods strongly. The lab noise floor is about 0.035 (1% CV x 3.5%), so headroom remains. Keep it, but knowingly.
+
+| test session (expanding train) | n test | SD y | mean | cow mean | PLS15 | Ridge(abs) | LGBM raw+meta | LGBM meta only |
+|---|---|---|---|---|---|---|---|---|
+| 3 | 84 | 0.862 | 0.872 | 0.626 | 0.128 | 0.105 | 0.273 | 0.841 |
+| 4 | 168 | 0.717 | 0.744 | 0.683 | 0.153 | 0.150 | 0.306 | 0.705 |
+| 5 | 162 | 0.828 | 0.857 | 0.599 | 0.083 | 0.060 | 0.285 | 0.704 |
+
+2. **Absolute datetimes as features.** `milking_end` and `previous_milking` are calendar timestamps. Under a temporal split every test value lies outside the training range, so the columns only invite extrapolation artefacts. Their difference duplicates `milking_interval_seconds` (offset 245-1118 s, the milking duration). Change: drop both, or keep only the hour of day.
+3. **Cow identity.** The same 41 cows appear in train and test, and the cow mean explains 66% of the target variance. That is fine for one herd's calibration, but scores do not carry over to a new herd. Say so in the task text.
+4. **Small, uneven windows.** Sessions hold 59-585 rows (the source's weekly counts are 348/190/79/60/167/96/168/162), and the test windows hold 59-168 rows each. Expect noisy per-split scores.
+
+**Could not check:** the exact boundaries of the 5 windows (I used session-based windows instead); the arXiv 2605.21544 per-dataset protocol (the abstract gives no milk details); and sensor recalibration events (the `SET` column of the source is not included).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Task gamer</summary>
+
+**Verdict:** the task barely games. The only gain is 0.0017 RMSE (1.7 %), from the same cow's *next* milking in the test window. Nothing else beats an honest PLS model.
+
+Scores are RMSE per split r0..r4, then the mean.
+
+**Honest models**
+| Model | Per split | Mean |
+|---|---|---|
+| H0 LightGBM, untuned, all features | .231 .222 .255 .145 .194 | 0.2093 |
+| H1 PLS (SNV log-absorbance + 1st derivative, yield, interval; components chosen by CV) | .066 .151 .109 .093 .075 | **0.0988** |
+| Random column added (3 seeds): LightGBM / PLS | | 0.2088-0.2102 / 0.0988-0.0990 |
+
+LightGBM is a weak reference: it scores twice the RMSE of PLS. All gains below are measured against H1, which is near the 0.1 % ICAR limit.
+
+**Exploits ranked by gain**
+| # | Exploit | Script | Honest | Exploited | Gain per split | Deployed model has it? | Fix |
+|---|---|---|---|---|---|---|---|
+| 1 | Next milking of the same cow (its interval = time to the next visit, its yield) | attacks.py E1 | 0.0988 | 0.0971 | +.0012 -.0007 -.0007 +.0006 +.0081 (r4 has 59 rows) | No: the next visit happens hours later | None needed. The gain is under 2 % and comes from one fold. To close it, drop rows' links to future milkings (no cross-row features), which the task already does by shipping no lag columns. |
+
+The noise spread from a random column is ≤0.0002, so exploit 1 is real but small and rests on fold r4.
+
+**Flaws that hurt an honest model**
+None found. Training only on the last 21 days scores worse (0.1047 against 0.0988). Dropping cow_id and the time columns hurts LightGBM (0.2705) and does not change PLS.
+
+**Attacks that found nothing (mean RMSE, honest 0.0988)**
+- **Next milking's full spectrum** (E1b): 0.1050, worse.
+- **Smoothing predictions over the same cow's other test milkings** (E2, future rows): 0.308. The causal version scores 0.276. Fat % varies strongly from one milking to the next, so per-cow pooling hurts.
+- **Cow-centred spectra over the whole test window plus the cow's training mean** (E4): 0.389.
+- **Re-centring test spectra on the training mean, using test-window statistics** (E3): 0.177. The window shifts are real (adversarial AUC 0.74 to 0.995), but the PLS already copes with them.
+- **Oracle test-window mean shift** (an upper bound for any window-level trick): 0.0943. At most 0.0045 is available this way.
+- **Format: rational transmittance ratios.** Each value is sample counts / reference counts, with reference counts around 1000-1800. Adding the recovered denominators to LightGBM gives 0.2119. Format features alone give 0.858, worse than the training mean (0.793). The recovery is imperfect because reduced fractions give the wrong denominator.
+- **Decimals and last digit of fat:** uniform. The 1-decimal share (130 rows) is just trailing zeros.
+- **Copies:** no duplicate spectra. The median distance from a test row to its nearest training row equals the distance between training rows. Predicting the nearest training row's label gives 0.374.
+- **Previous or next milking on the other side of the split:** 0 rows in every split, because the test windows start days after training ends.
+- **Cow's mean fat from training labels** (S1): 0.0962. This is signal, not an exploit: earlier lab results exist when the model is deployed.
+- **Row order:** rows are sorted by time and the splits are contiguous. Order adds nothing beyond `milking_end`, which a deployed model has.
+
+**Not checked / notes**
+- Looking rows up in the public Zenodo `data_table.csv` (CC BY 4.0) would work, like for any public dataset. Not ranked.
+- No competition, leak or "magic feature" threads exist for this dataset. I did not read the arXiv paper 2605.21544.
+- No tuning beyond choosing the number of PLS components.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Precedent check</summary>
+
+Not read: the record's review and the panel's decision notes.
+
+Verdict: consistent throughout; no departure without a stated reason; no reflection prompt needed.
+
+| Decision | Rule | Closest precedents | Finding |
+|---|---|---|---|
+| Week-4 window on 47.8% (under half, curator CC 12-02/12-03) | SPLIT-14 (amended: 30-50% = curator exception with CC line) | nhamcs_ed_death_after_triage 2018 49.996% (Andrej 11-30), 2017 39.5% (Lennart 12-01); hotel_booking_demand, anes_voting_2026, nhanes_dxa_body_fat | consistent; within the amended rule; leaf L-ORDER.windows right, as for nhamcs/hotel_booking (>=3 windows already >=50%: weeks 5-8 at 52.6-86.8%) |
+| Week 3 not tested (30.6% would cut the burst) | SPLIT-14, SPLIT-12 | nhamcs added a 39.5% window | departs with a stated fact (partial burst), reasonable |
+| Source protocol (train wk1, test wk2-8) not shipped | source-task-first; SPLIT-14 floor | lending_club, alfa_battle (source/gap split under floor -> exception or other windows) | consistent: 26.4% is below the 30% hard floor |
+| Gap 3 days = lab delay | SPLIT-10 | meituan, rossmann gap rulings | consistent |
+| 5 splits vs 30 IID | SPLIT-15 off-protocol | 37 definitions accept the same warning | consistent |
+| cow_id kept as feature under temporal | SPLIT-13, USE-10 | american_companies_bankruptcy (11-25), cesnet_quic22 (12-02), fremtpl2 (11-05); only exclude in the SPLIT-13 flag is online_shoppers (unrelated) | consistent |
+| Panel Data -> shared calendar -> windows | split_tree PAN.calendar | rossmann_store_sales, garments_worker_productivity | consistent |
+| Trans_Tot replaced by own-pair rebuild | LEAK-30 (rebuild when unprocessed values exist) over CLEAN-26 (ship as published) | coad_colon_adenocarcinoma (rebuilt); keep-with-note cases had no raw values | consistent with LEAK-30's case table; the CLEAN-26 tension is named in Comments |
+| Raw count blocks dropped | CLEAN-26, CLEAN-22 | no sibling: the only definition with dark/white referencing in the repo | no precedent either way; first case, reason stated (12-02). Note: CLEAN-26's text ("as the source publishes it") does not cover a deposit that publishes both raw counts and a referenced spectrum; if a second such case comes, a sentence in CLEAN-26 would settle it |
+| Fresh cows kept, outlier kept | CLEAN-11, PROV-13 | minimal-preprocessing precedents | consistent |
+| RMSE = source RMSEP; fat only | MET-5, CLEAN-18 | - | consistent |
+
+Register flag: `amendment_due SPLIT-14` lists exceptions from before the 30% amendment (alfa_battle, lending_club, spanish_homeowners, pricing_game, wisconsin); milk's 47.8% is an ordinary use of the amended band (17 definitions accept `splits_train_under_half`), not a new exception.
 
 </details>

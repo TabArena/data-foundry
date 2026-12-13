@@ -69,6 +69,14 @@ CC (2026-12-04, Andrej): the declared split (IID, 3 repeats of 3 stratified fold
 
 CC (2026-12-04, Andrej): the declared metric (ROC AUC, the fallback for binary classification) is checked and signed off as declared.
 
+CC (2026-12-12, Andrej): the six comorbidities that can arise in a stay and the 35 medical diagnosis groups of the discharge abstract stay with the note, now extended: the rate test, the one test that can tell a late code from a first recording, finds no late part (the six pooled +0.5 points, z 1.3; the 34 medical groups with a history counterpart +0.03 points, z 0.1), a masked test cannot tell them apart (it takes 94% of the worth of chronic comorbidities too), and the two blocks' worth of 0.023 to 0.024 ROC AUC is an upper bound on their late part (review issue 6, ok, A).
+
+CC (2026-12-12, Andrej): one patient's repeat stays stay on both sides of the random split, the reason of 2026-12-03 restated: not recoverable, as the link is a similarity rule on coarse bands (about 96% precise, about 17% of the rows) and the stays have no order, so the fix for a later stay that carries an earlier stay's label cannot be applied and grouping on the link is barred; the later-stay channel is a potential leak kept on purpose, with its measured gain of +0.0035 ROC AUC (review issue 7, change, B: "Reword to 'not recoverable' and add a potential-leak note.").
+
+CC (2026-12-12, Andrej): pulse and temperature ship as ordered categories with the earlier study's band labels, the order read from the admission types without the target: pulse codes 4, 1, 2, 3, 5 and temperature codes 1, 5, 2, 3, 4 from low to high (review issue 8, change, B: "Order both with the read mapping.").
+
+**Assessment (AI, 2026-12-12):** second round applied. Issue 6 A: the discharge-abstract note now gives the pooled rate tests for the six comorbidities and all 34 medical groups with a history counterpart, the masked test with its chronic calibration (101% against 94%) and the blocks' worth (0.023-0.024) as an upper bound; no data change. Issue 7 B: the repeat-stays note leads with the measured link (16.6% of the rows), says the paper's patient count contradicts itself ("76 957 encounters among 96 590 inpatients"), gives the verdict as not recoverable, and a new potential-leak note gives the later-stay channel (+0.0035, 9 of 9 splits), the purge (0.0015) and the grouping bound (0.005); no data change. Issue 8 B: `pulse_band` (<50 421 stays, 50-65 12,133, 66-80 28,404, 81-100 28,305, >100 7,619, missing 75) and `temperature_band` (<95.0 104, 95.0-97.6 13,437, 97.7-99.5 61,820, 99.5-104.0 1,464, >104.0 9, missing 123) are ordered categories; the AKI rate along the order is J-shaped for pulse (19.0% to 7.7% to 12.3%) and U-shaped for temperature (34.6% to 9.1% to 22.2%), a check only. Text fixes: the full-model ROC AUC as about 0.70 (0.697 on the shipped splits), the pregnancy-by-age shares with CCS 195 and 196 (5.3% in age codes 1-2, 1.35% in code 3, 47 of 33,882 stays in codes 4-5, 6 in code 6), the history cut by date tested on the 167 history groups both files hold, the two-midnight note on the stay-length cut. `dataset check`: 0 errors, 0 warnings (2 info: 150 duplicate rows, 16 with conflicting labels), 76,957 rows, 275 features; the dtype probe flags only the open-ended top and bottom bands of the six ordered columns.
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it: the review panel's changes are made, and the curator's calls are decided (2026-12-03). Admission-day risk of acute kidney
@@ -82,21 +90,23 @@ triggered twice and fixed: `comorbidity_renal_failure` dropped (in part a code o
 procedure-defined APR-DRG groups dropped (clause 2: late for an unknown subset, gain above noise); LEAK-10 clause 2 keep
 of the 35 medical groups and the 26 other comorbidities, the curator's call (issue 1 A; the traced part shows none);
 SPLIT-8 holds (forced IID, no dates and no patient key; issue 4 a); repeat stays of one patient kept on both sides,
-LEAK-42 verdict not recoverable, their correlation natural for a hospital's model without patient ids (issue 5 A;
-grouping by the rebuilt link costs 0.005 ROC AUC).
-Value: the task probes flag nothing; ROC AUC 0.705 with untuned LightGBM on the shipped features (5 folds x 2 seeds); `roc_auc`
+LEAK-42 verdict not recoverable: the link is a similarity rule and the stays have no order (issue 5 A, reason restated in issue 7 B;
+grouping by the rebuilt link costs 0.005 ROC AUC; the later-stay channel, +0.0035, is a potential leak kept on purpose).
+Value: the task probes flag nothing; ROC AUC about 0.70 with untuned LightGBM on the shipped features (0.705 over 5 folds x 2 seeds, 0.697 on the shipped splits); `roc_auc`
 fallback (MET-5).
 Quality: CLEAN-12 fixes made (sex decoded, age labelled with target-free reasons, the lab decoding led by the reference
 ranges, `comorbidity_diabetes_w_ccs_or_none` renamed with a note); BMI, diastolic and systolic bands ordered with the earlier
-study's labels (issue 2 B) and race decoded into its words (issue 3 B), both mappings inferred from the data.
+study's labels (issue 2 B), pulse and temperature too, their order read from the admission types (issue 8 B), and race decoded into its words (issue 3 B), both mappings inferred from the data.
 Weighed: source + (the paper reproduced exactly, CC0), size +, fit approximate -, real EHR data of mixed coded types +.
 For the curator: nothing open; issues 1-5 decided on 2026-12-03 (1 A, 2 B, 3 B, 4 a, 5 A).
+Second round (2026-12-12, Andrej): decided and applied: the discharge-abstract blocks kept with an extended note (issue 6 A), the repeat-stay reason restated as not recoverable with a potential-leak note (issue 7 B), pulse and temperature ordered (issue 8 B). Nothing open.
 
-**Main points:** All calls decided (2026-12-03, Andrej): the 35 medical diagnosis groups and the 26 remaining
+**Main points:** First round decided (2026-12-03, Andrej): the 35 medical diagnosis groups and the 26 remaining
 comorbidities from the discharge abstract stay with a note (issue 1 A); BMI, diastolic and systolic blood pressure are
 ordered bands with the earlier study's labels, pulse and temperature stay codes (issue 2 B); race is decoded into White,
 African American, Asian and Other (issue 3 B); the forced random split stays (issue 4 a); one patient's repeat stays stay
 on both sides, their correlation natural for a hospital's model that stores no patient ids (issue 5 A).
+Second round (2026-12-12, Andrej): the discharge-abstract blocks stay with an extended note (issue 6 A); the repeat stays stay on both sides, not recoverable, the later-stay channel noted as a potential leak (issue 7 B); pulse and temperature are ordered bands too (issue 8 B). Nothing open.
 
 **Record judgment:** valid. The authors' own Dryad deposit (CC0) for a peer-reviewed paper that names the actor, the
 moment and the decision (Perspective #2, risk at admission); the label counts equal the paper's. The screening's
@@ -324,7 +334,183 @@ moment and the decision (Perspective #2, risk at admission); the label counts eq
    [^e44]: **LEAK-44** (Should): a later record of the same unit that holds this record's label in a feature ("a readmission that tells the earlier stay was survived") carries the label forward; methods that read the training rows at prediction time can use it, and once a key and an order exist it is tested against shuffled labels.
    [^u10]: **USE-10** (Must): for a known entity its history is legitimate and the split is temporal; **SPLIT-29** (Must): an IID split is wrong when many rows share an entity "that new data would not have" and the entity carries the label.
 
-**Review panel:** ship after changes (mediator). Tier full: the claim, column and split auditors, the domain
+6. **Keep the six comorbidities that can arise in a stay and the 35 medical groups from the discharge abstract, with the note?**
+
+   * **Problem:**
+     - Hiding the six flags (set to 0) wherever the condition has no record up to the admission day costs 0.0048 ROC AUC on 9 of 9 splits, all of their worth, but the same blanking costs 18 chronic comorbidities, which cannot begin in a stay, 94% of theirs, so this test cannot tell a late code from a first recording.
+     - The rate test, which compares the AKI rate of flagged stays with and without a prior record and can tell them apart, shows no late part: the six pool at +0.5 points of AKI rate (z 1.3), inside the chronic comorbidities' spread, and the 34 medical groups that pair with a history group at +0.03 points (z 0.1), against +12.3 points (z 6.2) for renal failure, which is dropped.
+     - The facts behind the keep hold, so this is a weighing: the two blocks are worth about 0.023 ROC AUC, far above the precedent the keep leans on, and dropping only the six is a stricter reading at a cost of 0.005.
+   * **Reopens:** issue 1, settled by Andrej on 2026-12-03 as option A (keep both blocks with the note).
+   * **Background:**
+     - Both blocks are coded at discharge and the deposit has no present-on-admission flags, so a complication coded during the stay cannot be told apart row by row from a condition known on arrival[^l10].
+     - Blanking sets a flag to 0 wherever the matching history flag (diagnoses up to the admission day) is 0, so the model sees the flag only where the condition was on record by admission. Where a record exists, the history column already carries the information.
+     - The first round tested 19 of the 35 medical groups and compared the six by AKI rates only; its list of 19 groups was not found, so this round mapped all 34 groups that have a history counterpart (rehabilitation has none), with the mediator's own mapping.
+   * **Effect on the task:** where a complication of the stay is coded as a comorbidity or a reason for admission, a model reads what a team at admission does not have and its score is optimistic; the whole-block worth (0.023-0.024) is an upper bound on that, as it also holds the admitting diagnosis and the known problem list.
+   * **Experiments:**
+     - Recorded (first round, 5 folds x 2 seeds) against this round (9 shipped splits), untuned LightGBM, ROC AUC (higher is better); the rate test compares the AKI rate of flagged stays with no prior record against flagged stays with one.
+
+       | Measure | Recorded | Second round | Source |
+       |---|---|---|---|
+       | full model | 0.705 | 0.6973 | mediator |
+       | six dropped | -0.0052 (10 of 10 folds) | -0.0048 (9 of 9) | mediator |
+       | both blocks dropped | -0.024 | -0.024 untuned, -0.0234 tuned (0.020 to 0.027) | devil's advocate; task gamer |
+       | rate test, the six | -2.4 to +1.7 points, z at most 0.9 | pooled +0.5 points, z 1.3, none with z of 2 or more | mediator |
+       | rate test, medical groups | 19 groups, +0.4 points, z 0.8 | 34 groups, pooled +0.03 points, z 0.1; 3 of 34 with z of 2 or more, both ways | mediator |
+
+     - The masked test (mediator, 9 shipped splits, paired against the full model; chronic comorbidities as the calibration):
+
+       | Setup | ROC AUC | vs full (SE) | Folds below full | Share of the block's worth on cells with no prior record |
+       |---|---|---|---|---|
+       | six blanked where no prior record | 0.6925 | -0.0048 (0.0004) | 9 of 9 | 101% |
+       | six dropped | 0.6925 | -0.0048 (0.0007) | 9 of 9 | |
+       | 18 chronic comorbidities blanked | 0.6913 | -0.0059 (0.0009) | 9 of 9 | 94% |
+       | 18 chronic comorbidities dropped | 0.6909 | -0.0063 (0.0007) | 9 of 9 | |
+       | 34 medical groups blanked | 0.6916 | -0.0056 (0.0003) | 9 of 9 | 52% |
+       | 34 medical groups dropped | 0.6864 | -0.0108 (0.0005) | 9 of 9 | |
+       | all 35 medical groups dropped | 0.6861 | -0.0111 (0.0008) | 9 of 9 | |
+
+     - Per flag the six are worth more than the chronic ones (0.0008 against 0.0003); acuity explains that as well as late coding.
+   * **Consistency:**
+     - onlinenewspopularity and medical_facility_operational_data kept late values with a note when the traced part showed none; option A follows them, though medical_facility's whole field was worth about two seed SDs and these blocks about 20 SEs[^prec].
+     - distribution_transformers_at_cauca_department dropped late values whose gain could sit on the late rows.
+   * **Panel:**
+     - Keep (advocate): the only test that separates late from first-recorded flags shows none, which is what the rule asks; the domain practitioner calls the blocks "a defensible approximation" of the working diagnosis and problem list, and the blind reviewer would document them, not drop them.
+     - Drop the six (critic): the blocks are worth about 20 SEs, coagulopathy and fluid disorders arise in a stay as a matter of course, and B is cheap; the task gamer would drop both blocks.
+     - The devil's advocate reran the drops and found the keep standing as a judgement call.
+   * **Reflection:** evidence missing: the masked test and 16 of the medical groups had not been run; with both run, the weighing is the one made on 2026-12-03, and nothing in it has fallen.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep both blocks with the note (implemented) | 275 features; the note adds the whole-block worth (0.023-0.024) as an upper bound and this round's tests; ROC AUC 0.697 | the test that can locate late codes finds none in either block; follows onlinenewspopularity and medical_facility; keeps the reason for admission and the known conditions | the blocks are worth far more than in the precedents; the late part stays unlocated |
+     | B | Drop the six comorbidities that can arise in a stay | 269 features; ROC AUC 0.6925 | removes the flags most likely coded from the stay; cheap | drops flags that behave like chronic ones in the rate test |
+     | C | Drop both blocks | 214 features; ROC AUC about 0.673 | nothing from the discharge abstract stays | loses the reason for admission and the chronic conditions a team mostly knows; no test asks for it |
+
+   * **Recommendation:** A, with the note extended: the test that can tell a late code from a first recording finds no late part, and the masked test's 0.005 cannot count against them, since it takes 94% of the worth of chronic comorbidities that cannot arise in a stay too; B is a reasonable stricter reading at a small cost. **Decision:** A, B or C?
+
+   **Notes for the AI:**
+   - A: extend the `Potential leak, kept on purpose:` bullet on the discharge-abstract blocks in `dataset.py`: the whole-block worth (0.023-0.024 ROC AUC) as an upper bound on the late part, the masked test with the chronic calibration (101% against 94%), the 34 medical groups (+0.03 points, z 0.1) in place of the 19, the full-model AUC as about 0.70; a CC line; re-run `dataset check`.
+   - B: add `comorbidity_fluid_and_electr_disorders`, `comorbidity_coagulopathy`, `comorbidity_weight_loss`, `comorbidity_deficiency_anemias`, `comorbidity_chronic_blood_loss_anemia` and `comorbidity_pulmonary_circulation_disease` to the `drop_columns` call of `_clean`; update `task_summary.known`, `changes`, the counts (269 features) and the leak bullets (moved from kept to dropped, with the cost); re-run `dataset check`, the leak and task probes.
+   - C: drop every `comorbidity_` and `admission_drg_` column; `task_summary.known` and `fit_reason` without them, `changes`, the counts (214 features); the same checks.
+   - The mediator's script maps the medical groups to CCS history groups; its blanking table is the source for the note.
+   - ny_sparcs_inpatient_length_of_stay needs the same reading of its discharge-abstract blocks; raise it in that record's review.
+
+   [^l10]: **LEAK-10** (Must), second clause: a value read later whose late cells cannot be located row by row goes "when they may carry a gain" and "stay[s] with a note only when the part that can be traced shows none"; a case-by-case judgement of the curator.
+   [^prec]: onlinenewspopularity (2026-10-26) was kept on a masked test of its traced cells; medical_facility_operational_data (2026-11-05) on a worth within about two seed SDs; distribution_transformers_at_cauca_department (Lennart, 2026-10-21) dropped, gain 0.701 to 0.639.
+
+   **Andrej (2026-12-12, ok):** As implemented (A).
+
+   **Resolved (2026-12-12, Andrej):** A: both blocks stay with the note (275 features). dataset.py: the discharge-abstract `Potential leak, kept on purpose:` bullet now gives the rate test pooled over the six comorbidities (+0.5 points, z 1.3) and over all 34 medical groups with a history counterpart (+0.03 points, z 0.1) in place of the 19, the masked test with its chronic calibration (101% against 94%), the blocks' worth (0.023-0.024) as an upper bound on their late part, and the full-model ROC AUC as about 0.70. Record: a CC line. `dataset check`: 0 errors, 0 warnings.
+
+7. **Restate the reason for keeping one patient's repeat stays on both sides as "not recoverable", and name the later-stay channel as a potential leak kept on purpose?**
+
+   * **Problem:**
+     - The recorded reason calls the correlation between a returning patient's stays natural, but the notes measure a later stay that carries an earlier stay's kidney injury (the history flag for acute renal failure in 4.8% of linked pairs with an AKI partner against 1.1%, about 65 pairs, z 3.2), and our rules never call such a carried label natural[^e44].
+     - The task gamer, without our notes, used that channel (the likely next stay of the same patient in training, its added codes as features) and gained +0.0035 ROC AUC on 9 of 9 splits, a size the notes never measured.
+     - The split stays in the recommended option: the link is a similarity threshold that finds about 17% of the rows and there is no order, so grouping on it is barred[^s24] and the fix for a carried label cannot be applied; what is open is the wording and a note.
+   * **Reopens:** issue 5, settled by Andrej on 2026-12-03 as option A (random stays, the link not recoverable), against the recommendation B.
+   * **Background:**
+     - Repeats of a unit the data does not record get one of four verdicts: natural (look-alikes that are distinct units), an entity fix, a temporal fix, or not recoverable; the notes name verdict 4 but give verdict 1's reason[^e42].
+     - A later record that holds this record's label carries it forward, which methods reading the training rows can use; the fix tests it once a key and an order exist, and neither exists here[^e44].
+     - Grouping is allowed only on an exact key or a link whose match rule comes from how the data were recorded; the link here ("80% of the history and comorbidity flags alike") is a similarity threshold, and its measured precision does not change that[^s24].
+     - Removing the identified repeats (a purge, cost 0.0015) is not required either: the repeats are identified by the same similarity guess.
+   * **Effect on the task:** a model that finds a patient's later stay in training scores the earlier test stay slightly better than a deployed model, which never sees a future record; the gain is small, and removing the linked partners did not change the order of the models.
+   * **Experiments:**
+
+     | Measure | Recorded | Second round | Source |
+     |---|---|---|---|
+     | rows with a linked partner | 16.6% | 16.6% (reproduced) | devil's advocate |
+     | link against chance | 23x (across sexes) | 25x (same sex, other race), about 96% precision | devil's advocate |
+     | partner AKI if AKI / if not | 23.5% / 8.4% | 23.5% / 8.4%; look-alike pairs 6.9% / 8.8% | devil's advocate |
+     | purge of linked partners | -0.0015 | not rerun | split auditor (first round) |
+     | grouping by link components | -0.005, an upper bound | not rerun | record, 2026-12-01 |
+     | later stay's codes as features | not measured | +0.0035 (0.0010 to 0.0056, 9 of 9; noise about 0.002) | task gamer |
+     | an earlier stay's label as a feature | not measured | +0.0000 | task gamer |
+
+   * **Consistency:** the keep follows fremtpl2 (inferred links, random split kept) and is set apart from santander_transaction_value and frempl_french_motor_personal_line, which grouped on links that are exact or written from the recording[^prec7].
+   * **Panel:**
+     - Reword (advocate, precedent checker, mediator): grouping is barred, and the fact that sets this case apart is the missing key and order, not that the correlation is natural.
+     - The critic first asked for grouping, then conceded it is barred; it holds that the rewording and the note are not optional.
+     - The devil's advocate recommends grouping: the link's precision is measured, and the label travels with real links but not with look-alikes.
+   * **Reflection:** a rule misled: the verdicts were applied with the wording of the natural verdict, and the rule sets no bar for how certain a rebuilt link must be; the decision itself stands.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep as worded (implemented) | random stays; the notes and the CC line call the correlation natural | nothing to change | the reason contradicts the rules' text; a later case may cite "natural" for an exact link |
+     | B | Reword to "not recoverable" and add a potential-leak note | random stays; the reason becomes no exact key and no order; a `Potential leak, kept on purpose:` note gives the later-stay channel (+0.0035), the purge (0.0015) and the grouping bound (0.005) | states the fact that sets the case apart; names the measured exploit; no data change | the channel stays |
+     | C | Group stays by the link's components | the connected components as groups; ROC AUC -0.005 | holds out the detected channel | grouping on a similarity threshold is barred; finds repeats for about 17% of the rows; also holds out legitimate earlier stays |
+
+   * **Recommendation:** B: grouping on a similarity threshold is barred, so the case rests on the missing key and order, which the wording should say (advocate, critic, precedent checker and mediator; the devil's advocate prefers C), and it states why this case differs from santander_transaction_value (an exact shifted-lag link reaching 72-75% of the test rows). **Decision:** A, B or C?
+
+   **Notes for the AI:**
+   - B: in `dataset.py`, rewrite the end of the repeat-stays bullet: "Verdict (LEAK-42): not recoverable: the link is a similarity rule on coarse bands (about 96% precise, about 17% of the rows) and the stays have no order, so LEAK-44's fix cannot be applied, and SPLIT-24 bars grouping on it"; lead the bullet with the measured link and say the paper's patient count is ambiguous (text fix C22); add a `Potential leak, kept on purpose:` bullet with the channel (+0.0035, 9 of 9 splits), the purge (0.0015) and the grouping bound (0.005); add a CC line restating the 2026-12-03 reason; re-run `dataset check`.
+   - C: build the link in `_clean` (same sex and race, age band within one, at least 4 history flags, Jaccard 0.8 on the history and comorbidity flags), its components as a group column not shipped as a feature; grouped splits, `split_leaf` and the time basis `ForcedGroupedFromTemporal`; rewrite `task_summary.split` and the bullets; re-run the checks, the leak and hidden-group probes and the split tests. This needs an exception to SPLIT-24 recorded by the curator.
+
+   [^e42]: **LEAK-42** (Must): four verdicts for repeats of an unrecorded unit (natural, entity fix, temporal fix, not recoverable); a key or an order rebuilt from the features is decided case by case "by how certain the evidence is that it holds".
+   [^e44]: **LEAK-44** (Should): a later record holding this record's label carries it forward; a hit "is never natural"; the test and fix need a key and an order.
+   [^s24]: **SPLIT-24** (Must): group on a true or constructed id, exactly or by a calibrated link whose match rule comes from how the data were recorded; "Never on a similarity-threshold cluster". **SPLIT-25** (Must): never group on a guess.
+   [^prec7]: fremtpl2 (Lennart, 2026-11-04 to 11-08): inferred links, random split kept. santander_transaction_value (Andrej, 2026-11-06): lag columns shifted by k, an exact link with a carried-label hit, customers grouped. frempl_french_motor_personal_line (Andrej, 2026-11-03): a rebuilt key from the recording, grouped.
+
+   **Andrej (2026-12-12, change):** Option B: Reword to "not recoverable" and add a potential-leak note.
+
+   **Resolved (2026-12-12, Andrej):** B: random stays as before, no data change. dataset.py: the repeat-stays bullet leads with the measured link (16.6% of the rows), says the paper's patient count contradicts itself, and ends on the verdict not recoverable (a similarity rule on coarse bands, about 96% precise, about 17% of the rows, and no order, so the carried-label fix cannot be applied and grouping on the link is barred); a new `Potential leak, kept on purpose:` bullet gives the later-stay channel (+0.0035 ROC AUC, 9 of 9 splits), the purge (0.0015) and the grouping bound (0.005); `task_summary.split` no longer calls the repeats natural. Record: a CC line restating the reason of 2026-12-03. `dataset check`: 0 errors, 0 warnings.
+
+8. **Type the pulse and temperature bands as ordered too, with the band order read from the admission types?**
+
+   * **Problem:**
+     - The notes keep pulse and temperature as unordered codes because the counts "contradict the study's order", but they contradict only the code order: the codes are not numbered in band order.
+     - The band order can be read without the target from the admission types (a slow pulse is common in arrhythmia admissions, a fast pulse and a fever in sepsis): pulse codes 4, 1, 2, 3, 5 and temperature codes 1, 5, 2, 3, 4 from low to high.
+     - This is the kind of evidence that ordered the BMI and blood-pressure bands (issue 2, B), though temperature's two extreme codes hold only 0.14% and 0.01% of the rows.
+   * **Background:**
+     - The earlier study bands pulse as <50, 50-65, 66-80, 81-100 and >100 beats per minute, and temperature as <95.0, 95.0-97.6, 97.7-99.5, 99.5-104.0 and >104.0 °F; the deposit gives the codes no words.
+     - The column auditor's evidence, without the target:
+
+       | Column | Code | Share of all stays | Signal | Band read |
+       |---|---|---|---|---|
+       | pulse | 4 | 0.55% | 2.1% of arrhythmia admissions | <50 |
+       | pulse | 1 | 15.8% | 32.5% of arrhythmia admissions, 10.6% of sepsis | 50-65 |
+       | pulse | 2 | not reported | the middle code | 66-80 |
+       | pulse | 3, 5 | not reported | rise in sepsis, pneumonia and pulmonary embolism | 81-100, >100 |
+       | temperature | 1 | 0.14% | the rarest low code | <95.0 |
+       | temperature | 5 | 17.5% | the second most common code | 95.0-97.6 |
+       | temperature | 2 | 80.3% | the normal range | 97.7-99.5 |
+       | temperature | 3 | 1.9% | 3.7% in sepsis | 99.5-104.0 |
+       | temperature | 4 | 0.01% | the rarest high code | >104.0 |
+
+     - As a check only, not as evidence: the AKI rate along the read order, J-shaped for pulse and U-shaped for temperature.
+
+       | Band, low to high | 1st | 2nd | 3rd | 4th | 5th |
+       |---|---|---|---|---|---|
+       | pulse (codes 4, 1, 2, 3, 5) | 19.0% | 7.7% | 8.8% | 9.8% | 12.3% |
+       | temperature (codes 1, 5, 2, 3, 4) | 34.6% | 10.1% | 9.1% | 17.1% | 22.2% |
+   * **Effect on the task:** small for trees, which split the codes either way; an ordered type lets linear and ordinal learners use the order, and a wrong order would mislead them (for BMI and blood pressure, unordered typing costs 0.0014 ROC AUC, devil's advocate).
+   * **Consistency:** issue 2 (Andrej, 2026-12-03) ordered BMI and blood pressure on target-free shares, and the age labels ship on the same kind of evidence; B treats all five vitals alike[^c14].
+   * **Panel:** the column auditor recommends B; the advocate does not oppose ordering pulse and calls the caution on temperature's extremes defensible, then conceded B with a note; the critic accepts B or C.
+   * **Reflection:** evidence misread: the code order was taken for the band order.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave both as codes (implemented) | `pulse_band` and `temperature_band` stay unordered integer codes; the notes' reason becomes "contradict the code order" | no inferred mapping ships for them | loses an order the data supports; treats two vitals unlike the other three |
+     | B | Order both with the read mapping | both become ordered categories with the study's band labels; the note says temperature codes 1 and 4 rest on tiny counts | one standard for all five vitals; readable | temperature's extremes rest on 0.14% and 0.01% of the stays |
+     | C | Order pulse only | pulse ordered, temperature stays codes | the order with the clearer evidence ships | two standards for the vitals |
+
+   * **Recommendation:** B: the evidence is the standard issue 2 accepted, and the advocate and the critic both accept it. **Decision:** A, B or C?
+
+   **Notes for the AI:**
+   - B: in `dataset.py`, add `PULSE_LABELS = {4: "<50", 1: "50-65", 2: "66-80", 3: "81-100", 5: ">100"}` and `TEMPERATURE_LABELS = {1: "<95.0", 5: "95.0-97.6", 2: "97.7-99.5", 3: "99.5-104.0", 4: ">104.0"}` to `ORDERED_VITAL_LABELS`, in band order (the ordinal list is built from the dict's values); empty `CODED_VITALS` and rewrite its comment; rewrite the vitals bullet (the mapping read from admission types, the table above, the tiny counts of temperature codes 1 and 4); re-run `dataset check` and the dtype probes.
+   - C: as B for pulse only; temperature stays in `CODED_VITALS` with the comment "contradict the code order".
+   - A: only the text fix "contradict the code order".
+
+   [^c14]: **CLEAN-14** (Should): an ordinal scale is decided case by case, categorical by default, the order from context and logic, not from the target. **CLEAN-12** (Should): a code with no words stays as shipped; this file departs on stated, checked evidence.
+
+   **Andrej (2026-12-12, change):** Option B: Order both with the read mapping.
+
+   **Resolved (2026-12-12, Andrej):** B: `pulse_band` (codes 4, 1, 2, 3, 5 as <50, 50-65, 66-80, 81-100, >100) and `temperature_band` (codes 1, 5, 2, 3, 4 as <95.0, 95.0-97.6, 97.7-99.5, 99.5-104.0, >104.0) ship as ordered categories, the order read from the admission types; `CODED_VITALS` is empty, the vitals bullet gives the evidence and the tiny counts of temperature's extremes (104 and 9 stays). Record: a CC line. `dataset check`: 0 errors, 0 warnings; the dtype probe flags only the open-ended bands.
+
+**Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: the fresh panel, the devil's advocate and the debate reproduce the recorded numbers; issue 1 is reopened as a weighing, recommended kept (issue 6, A: the masked test cannot locate late codes, the rate test finds none, the blocks are worth about 0.023), issue 5's reason should be restated, with a potential-leak note for the +0.0035 later-stay exploit (issue 7), and pulse and temperature can be ordered (issue 8); the forced random split, the BMI and blood-pressure order, the race words and the drops stand.
+Ship after changes (mediator). Tier full: the claim, column and split auditors, the domain
 practitioner, the blind reviewer, the task gamer and the precedent checker, then the advocate and the critic with one
 rebuttal each, and the mediator, who ran the late-coding test on the comorbidities that can arise in a stay (renal failure, congestive heart failure and the six of issue 1)
 (calibrated on 15 chronic ones) and the paired gain of APR-DRG 443 and the five other procedure groups. Claims: 32
@@ -2214,5 +2400,846 @@ Where we still differ:
 Everything else is agreed: drop renal failure; drop the procedure DRGs; keep the medical DRGs, the chronic
 comorbidities, coagulopathy and fluid/electrolyte with a corrected note; fix the notes and naming.
 ```
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+**Recommendation (judgment record)**
+
+**Ship after changes.** The task is the source's own (admission-day AKI, Perspective #2), the signal is modest (untuned
+LightGBM 0.697 on the shipped splits, tuned 0.702, paper 0.734 with medications), and no column gives the label away.
+The text fixes below are needed. Three issues go to the curator. None is a validity failure that blocks shipping.
+
+**The disputed fact, settled (issue 1)**
+
+The critic asked for the masked-model test: blank the six comorbidities that can arise in a stay wherever no
+prior-history record of the condition exists, and compare with the full model. The 16 untested medical groups were to
+be tested the same way. I added a calibration that neither side ran: the same blanking on 18 chronic comorbidities,
+which cannot begin during a stay. For those, a flag with no prior record is a first recording, not a late code.
+
+Blanking means flag := flag AND history (the flag is visible only where the condition was on record by the admission
+day). Untuned LightGBM (300 trees, lr 0.05, 31 leaves), 9 shipped splits, paired differences against the full model:
+
+| Setup | ROC AUC | vs full | SE | folds below full |
+|---|---|---|---|---|
+| full (275 features) | 0.6973 | | | |
+| six in-stay comorbidities blanked where no prior record | 0.6925 | -0.0048 | 0.0004 | 9/9 |
+| the same, wider history pairing (52+58, 59+60, 103+118) | 0.6927 | -0.0046 | 0.0005 | 9/9 |
+| six dropped | 0.6925 | -0.0048 | 0.0007 | 9/9 |
+| 18 chronic comorbidities blanked (calibration) | 0.6913 | -0.0059 | 0.0009 | 9/9 |
+| 18 chronic comorbidities dropped | 0.6909 | -0.0063 | 0.0007 | 9/9 |
+| 34 medical groups blanked where the diagnosis has no prior record | 0.6916 | -0.0056 | 0.0003 | 9/9 |
+| 34 mapped medical groups dropped | 0.6864 | -0.0108 | 0.0005 | 9/9 |
+| all 35 medical groups dropped | 0.6861 | -0.0111 | 0.0008 | 9/9 |
+| six + 34 groups blanked | 0.6879 | -0.0094 | 0.0010 | 9/9 |
+
+Share of each block's worth that sits on the cells with no prior record: six in-stay comorbidities **101%**, chronic
+comorbidities **94%**, medical groups **52%**.
+
+The AKI rate of flagged stays with no prior record, against flagged stays with one (the recorded R1 test, extended),
+with inverse-variance pooling:
+
+| Block | Flags | Pooled difference | z | Range | \|z\| >= 2 |
+|---|---|---|---|---|---|
+| six in-stay comorbidities | 6 | +0.5 pp | 1.3 | -2.4 to +1.7 | 0 |
+| chronic comorbidities (calibration; `diabetes_w_ccs_or_none` left out, it stores "no comorbidity") | 17 | +0.2 pp | 1.3 | -3.1 to +3.8 | 4 |
+| medical groups with a history counterpart | 34 of 35 (only rehabilitation has none) | +0.03 pp | 0.1 | -8.8 to +6.9 | 3 (hepatic coma +6.9, PE +5.5; back/neck -5.0) |
+
+What this settles:
+- The critic is right that the six are worth 0.005 and that all of it sits on the cells with no prior record. The
+  per-stay rates reproduce the recorded numbers exactly.
+- The advocate is right that this does not trace a late part. The chronic flags, which cannot be late, put 94% of their
+  worth on the same kind of cells. Where a record exists, the history column already carries the information and the
+  flag adds nothing. So the masked-model test cannot tell a late code from a first recording, and the critic's
+  decision rule ("if the loss is not within noise, drop the six") would drop the chronic comorbidities too. Neither
+  side argues for that.
+- The test that can tell them apart is the rate test, and it shows no late signature for the six. The six are inside
+  the chronic null (renal failure, the measured leak, was +12.3 pp, z 6.2). The six are worth more per flag than the
+  chronic ones (0.0008 against 0.0003). Acuity can explain that, and so can late coding, so this is not a verdict.
+- The 16 untested medical groups are now tested. All 34 groups that pair with a history group are flat (pooled
+  +0.03 pp, z 0.1). The three \|z\| >= 2 results are what 34 tests give by chance, and they run both ways. About half of
+  the block's worth sits on stays whose diagnosis was already on record by the admission day.
+
+My group-to-CCS mapping is my own (it is in the script). The first round's list of 19 groups was not found, so this
+round tests all 34 groups that have a counterpart, which covers the 16.
+
+**Per past decision**
+
+| # | Decision | Verdict | One line |
+|---|---|---|---|
+| 1 | Keep the 35 medical groups and 26 comorbidities (A) | **reopen** | Weighing call. Facts above; issue 1 below |
+| 2 | BMI and blood-pressure bands ordered (B) | **stands** | Hypertension rises band by band (systolic 73%, diastolic 64%); unordered typing costs 0.0014 |
+| 3 | Race decoded (B) | **stands** | Shares 76.1/13.5/0.8/9.5 against Cheng 2017's 73.4/15.2/0.9/10.5 reproduced; swapping Asian and Other changes no model |
+| 4 | Forced random split (a) | **stands** | No date or patient key in any of the four files; within-block order AUC 0.511/0.501; the split auditor's walk lands on L-FORCED.random (SPLIT-8) |
+| 5 | Repeat stays on both sides (A, against rec. B) | **stands** on data; the reason is worded against the rules | B would group on an "80% of flags alike" threshold, which SPLIT-24 (Must) forbids, and the critic concedes this. The CC reason "natural" contradicts LEAK-44 ("a hit is never natural"); the verdict is LEAK-42's 4. See issue 2 |
+
+**Task gamer's exploits**
+
+| # | Exploit | Gain | Rule | In the definition? | New or known |
+|---|---|---|---|---|---|
+| 1 | Discharge-coded medical groups + comorbidities, kept vs dropped | +0.0234 tuned (0.020-0.027), +0.024 untuned | LEAK-10 clause 2 | `Potential leak, kept on purpose:` (line 290): 0.705 vs 0.681 = 0.024 | known, same size; the note should state it as the upper bound (issue 1) |
+| 2 | A patient's later stay in training, inferred link, its added codes as features | +0.0035 (0.0010-0.0056, 9/9; noise +/-0.002) | LEAK-42, LEAK-44, SPLIT-29 | line 295: the CCS 157 channel (~65 pairs), purge 0.0015, grouping 0.005 upper bound; not a `Potential leak` note | known channel; the exploit's size was never measured (inside the 0.005 bound). Issue 2 |
+
+Nothing else: row order, copies, missingness, test-row statistics and adversarial validation (0.499) give no gain.
+
+**Issues for the curator (validity first)**
+
+**Issue 1. Keep the six in-stay comorbidities and the 35 medical groups from the discharge abstract?**
+
+Problem:
+- Both blocks are coded at discharge, with no present-on-admission flags. LEAK-10 (Must), clause 2: a field whose late
+  cells cannot be located row by row "stays with a note only when the part that can be traced shows none".
+- Blanking the six where no prior record exists costs 0.0048 (9/9), all of their worth. The same blanking costs the
+  chronic comorbidities 94% of theirs, so the masked test does not locate late cells.
+- The rate test, which can locate them, shows nothing: the six pooled +0.5 pp (z 1.3), inside the chronic null; the 34
+  medical groups +0.03 pp (z 0.1). Renal failure, the one measured late flag, was +12.3 pp and is dropped.
+
+| | Option | Data | Score (untuned, 9 splits) |
+|---|---|---|---|
+| A | Keep both blocks with the note (implemented); add to the note the whole-block worth (0.023-0.024) as an upper bound and this test | as now | 0.697 |
+| B | Drop the six in-stay comorbidities | 269 features | 0.6925 (-0.005) |
+| C | Drop both blocks | 214 features | about 0.673 (-0.024, devil's advocate) |
+
+- Advocate (A): the traced part, measured by the only test that separates late from first-recorded, shows none
+  (LEAK-10 clause 2). The keep follows onlinenewspopularity and medical_facility_operational_data. A domain
+  practitioner calls the blocks "a defensible approximation" of the working diagnosis and problem list.
+- Critic (B): the whole blocks are worth about 20 SEs, far above medical_facility, whose worth was within two seed
+  SDs. The six are worth more per flag than the chronic flags. Coagulopathy and fluid disorders arise in a stay as a
+  matter of course. B is cheap.
+- Recommendation: **A**, with the note extended. The decisive experiment found no late part, and the calibration shows
+  that the 0.005 is what any comorbidity's first recording is worth. B is a reasonable stricter reading at a small
+  cost.
+- Numbers, recorded vs this round: six dropped 0.005 (5x2) vs 0.0048 (9 shipped splits); rates identical; medical
+  groups 19 tested (+0.4 pp, z 0.8) vs 34 tested (+0.03 pp, z 0.1).
+- Reflection: evidence was missing. The 16 groups and the masked-model test had not been run. Now that both are run,
+  the weighing is the same one the first curator made. Nothing in it has fallen.
+
+**Issue 2. Restate the repeat-stay keep as "not recoverable" and accept the later-stay channel as a potential leak?**
+
+Problem:
+- The CC reason calls the correlation between a returning patient's stays "natural". LEAK-44 says a hit "is never
+  natural". The note measures a hit: CCS 157 in a later stay's history, 4.8% vs 1.1%, z 3.2, about 65 pairs.
+- The task gamer exploits that channel blind: +0.0035 AUC (9/9).
+- The link is precise. But it is a similarity
+  threshold with about 17% recall, and there is no order, so LEAK-44's fix cannot be applied. Grouping on the link is
+  barred by SPLIT-24 (Must).
+
+| | Option |
+|---|---|
+| a | Keep the random split (implemented). Reword the reason to LEAK-42 verdict 4: no exact key, no order. Add a `Potential leak, kept on purpose:` note: later-stay channel +0.0035 (task gamer), purge 0.0015, grouping 0.005 upper bound |
+| b | Group by the link's components (-0.005). Barred by SPLIT-24; listed only because the devil's advocate asks for it |
+| c | Keep as worded |
+
+- Recommendation: **a**. Both sides agree on it, and so does the precedent checker. It sets this case apart from
+  santander_transaction_value (an exact shifted-lag link reaching 72-75% of test rows) and follows fremtpl2.
+- Reflection: a rule misled. LEAK-42's verdicts were applied with verdict 1's wording. The decision itself stands.
+- SPLIT-25 ("drop the repeats that can be identified"), which the critic left open: these repeats are identified only
+  by the same similarity guess, so the purge (0.0015) is not required. It is not an issue.
+
+**Issue 3. Order pulse and temperature bands too?**
+
+Problem:
+- The notes leave pulse and temperature as unordered codes because the counts "contradict the study's order". The
+  column auditor shows they contradict only the code order.
+- The band order can be recovered without the target, from admission types:
+  - pulse: order 4 < 1 < 2 < 3 < 5. Code 4 is 2.1% of arrhythmia stays against 0.55% overall; codes 3 and 5 rise in
+    sepsis.
+  - temperature: order 1 < 5 < 2 < 3 < 4. Code 3 doubles in sepsis. Codes 1 and 4 are 0.14% and 0.01% of rows.
+- This is the same standard of evidence that issue 2 B accepted for BMI and blood pressure (CLEAN-14, Should).
+
+| | Option |
+|---|---|
+| A | Leave both as codes (implemented) |
+| B | Order both with the inferred mapping. The note says that temperature codes 1 and 4 rest on tiny counts |
+| C | Order pulse only |
+
+- Recommendation: **B**. The advocate concedes it, and the critic accepts B or C.
+- Effect: small for trees; it matters for linear and ordinal learners.
+- Reflection: the evidence was misread (code order taken for band order).
+
+**Changes to make now (no decision needed)**
+
+None beyond the text fixes.
+
+**Text fixes**
+
+- C22: lead with the measured link (16.6% of rows). Say that the paper's patient count contradicts itself ("76 957
+  encounters among 96 590 inpatients"), so the 44-61% has no firm basis.
+- The untuned AUC 0.705 reproduces as 0.697-0.699 on the shipped dtypes. Say "about 0.70" or rerun.
+- Pregnancy shares by age: name the CCS columns used (CCS 195+196 gives 5.3%, 1.35%, 47 and 6 stays; the order holds).
+- "Removes none" was tested on the 167 of 192 history columns that Perspective #1 shares.
+- "Contradict the study's order" becomes "contradict the code order". This is moot if issue 3 is decided B.
+- Optional (domain practitioner): the stay-length cut is roughly known at admission under the two-midnight rule. The
+  post-hoc part of the selection is the 2+ creatinine requirement.
+
+**Agreed facts**
+
+- 76,957 stays, 7,259 AKI (9.43%), 275 features. Every count in the notes reproduces except C9 and C22.
+- No date and no patient key in any of the four files. The row order carries no signal.
+- Renal failure and the 26 procedure groups are rightly dropped. Duplicates are sparse profiles (median 1 flag). The
+  ROC AUC fallback fits a capacity-limited ranking.
+- The link between repeat stays is real (about 96% precision), has low recall, and is a similarity threshold.
+
+**Consistency with precedent**
+
+- Issue 1 A is consistent with LEAK-10 clause 2 as applied to onlinenewspopularity and medical_facility. The
+  difference in worth is now explained by the calibration rather than ignored. ny_sparcs will need the same reading
+  (precedent checker).
+- Issue 2 a follows fremtpl2 and is set apart from santander and frempl by the exactness of the link.
+- Issue 3 B extends the standard of issue 2 B, so no new precedent is set.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+Scope: issue 5 in depth (the most debated). Issues 1-4 and the choices no issue argued were read, not re-tested.
+
+**Issue 5 (repeat stays kept on both sides, A against rec. B): WEAKENED**
+
+Experiment:
+the cross-sex null cannot share sex-specific codes, so it may make the link look too certain. I added a null kept
+within sex: same sex, age within one band, different race. Rates are links per candidate pair.
+
+| Pair type | Links | Rate per 10^6 candidates | Partner AKI if AKI / if not |
+|---|---|---|---|
+| same sex, same race (the link) | 14,358 (12,795 rows, 16.6%) | 80.3 | 23.5% / 8.4% |
+| same sex, other race (null) | 336 | 3.3 | 6.9% / 8.8% |
+| other sex, same race (null of 12-01) | 415 | 2.4 | 11.3% / 8.3% |
+
+- Recorded numbers reproduce exactly (14,358 pairs, 16.6%, 23.5% vs 8.4%).
+- The fairer null gives 25x over chance (not 23x): about 4% false links, so roughly 96% precision for the detected links.
+- Look-alike pairs (the nulls) carry no label (6.9% vs 8.8%, about the 9.4% base rate). In real links the label does carry over (23.5%). So the label travelling with the link is not explained by shared features (LEAK-43 test 2). Small null: 29 AKI stays.
+
+The case against the recorded reason:
+1. "Calibrated guess, not exact": the link's precision is measured (~96%). Its weakness is recall (16.6% of rows against the 44-61% implied), which limits B but does not refute it.
+2. "Correlation natural": LEAK-42 defines natural as look-alikes that are distinct units. The data say the opposite: these are repeats, and the label is carried (CCS 157 in the later stay, z 3.2). LEAK-44: "A hit is never natural".
+3. "A hospital model holds no patient ids": the source system (HERON) has patient keys; only the public scrub drops them. The leak needs no ids as features. It comes from a later stay in training telling the label of an earlier test stay, which deployment never sees.
+
+What still supports A: the effect is small (0.005 upper bound, LightGBM). About half of the repeats would be legitimate under a dated split. The model order does not change.
+
+Options:
+- A as is, with the reason rewritten as "not recoverable: recall too low", not "natural".
+- B: group by components. Costs 0.005 and holds out the detected leak.
+
+My recommendation: B. If A is kept, fix the wording in  line 295 and in the CC.
+
+Reflection: a rule misled. LEAK-42's "how certain the evidence is" sets no bar, so exactness was judged by feel rather than by the measured precision. The rule should state a precision bar (e.g. the chance rate under a null that keeps the stratum). It should also reserve "natural" for look-alikes.
+
+**Overlooked**
+- The chance rate was measured across sexes only. It should be measured within sex as well (above). The finding strengthens the link.
+
+**Addendum: issues 1-4 and the choices no issue argued (2026-12-12)**
+
+Models: untuned LightGBM (300 trees, learning rate 0.05, 31 leaves) on the 9 shipped splits. Note that the participant kit's row order differs from the raw file, so the raw-file checks use the raw label.
+
+| Decision | Case against it | My test | Recorded | Mine | Verdict |
+|---|---|---|---|---|---|
+| 1. Keep the 35 medical diagnosis groups and 26 comorbidities from the discharge abstract (A) | They are coded at discharge (LEAK-10) | Drop each block, 9 shipped folds | 0.705; 0.694 without groups; 0.693 without comorbidities; 0.681 without both (5x2 CV) | 0.697; -0.011, -0.013 and -0.024 (SE 0.001, 9 of 9 folds each) | stands (a judgement call; the late-coding test is unchanged) |
+| 2. BMI and blood-pressure bands typed as ordered (B) | The mapping from codes to bands is inferred, not documented | Hypertension share by band; obesity and weight loss by BMI band; ordered vs unordered typing | 92% of obesity stays in the top BMI band | Hypertension rises with each band: systolic 36→48→62→73%, diastolic 45→49→55→64%. Obesity in 31% of the top BMI band against ≤1.6% in the others. Weight loss in 36% of the lowest band. Unordered typing scores 0.0014 lower | stands |
+| 3. Race codes decoded to words (B) | Asian and Other are told apart by group size only | Code shares | 76.1/13.5/0.8/9.5% | Same | stands. A swap of the two labels would not change any model |
+| 4. Forced random split (a) | — | No date or patient key in any of the 4 files | — | Confirmed | stands |
+| Renal-failure flag dropped | — | AKI rate of flagged stays with and without a chronic kidney disease history | 28.8% / 16.6% / 9.1% | 28.8% / 16.6% / 9.1% | stands |
+| Duplicates kept | LEAK-18: an exact copy over many features is a collection artefact | How many flags the copies have | 316 rows | Median 1 flag (8 over all rows); 10% have 5 or more | stands: sparse profiles, distinct stays |
+| ROC AUC fallback metric | — | Read the paper's metrics | — | No single deliberate metric in the paper | stands |
+| Procedure groups dropped | — | Not re-run; the AKI rates per group are in the json | — | — | stands as recorded |
+
+Overlooked problems, looked at and found sound:
+- The record says stays after the switch to ICD-10 may have a thinner history. 15% of rows have no history flag. Their AKI rate is 9.0% against 9.5%, and within each comorbidity-count band it is similar. There is no sign of a subgroup with a shifted label.
+- Perspective_scrb_2 and _3 have exactly the same size but different contents, so the wrong file was not picked.
+- The label depends on length of stay and on how often creatinine was measured. The panel covered this (record, "Whole-stay horizon"), and the record carries Selection Bias.
+- No single feature value spells out the label: the highest AKI rate is 34.6%, on 104 stays.
+
+New confirmed problems: none beyond issue 5.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+Position: ship as defined, with two wording fixes (points 1 and 7). Every past decision stands on the evidence the
+fresh panel reproduced. Sources: the fresh panel's reports, the definition's notes, the record's
+CC lines of 2026-12-03/04, `leak_checks.md` and `splits.md` in the worktree.
+
+**1. Issue 5, repeat stays on both sides (A): the rules forbid the alternative; fix only the wording**
+
+- Claim: grouping by the rebuilt link (B) is the option the rules rule out, not the one they ask for.
+- Evidence: the link is "same sex and race, age band within one, at least 4 history flags, 80% of the history and
+  comorbidity flags alike". That is a similarity threshold. Its match rule does not come from
+  how the data were recorded, unlike santander's lags shifted by k or frempl's record that starts the day the other
+  ends. It reaches 16.6% of rows, while the cohort's true repeat share is unknown (claim auditor C22: the paper's
+  patient count contradicts itself). Grouping on it leaves most real repeats ungrouped and holds out legitimate
+  earlier stays. Cost of the exploit: +0.0035 AUC for the task gamer (inferred next stay, 9/9 splits); grouping
+  by components gives 0.005 as an upper bound; the order of the models does not change.
+- Rules: SPLIT-24 (Must): "Never on a similarity-threshold cluster". SPLIT-25 (Must): "never group on a guess".
+  LEAK-42 verdict 4 (not recoverable): the random split stays, with the overlap in the notes. That is what shipped.
+  LEAK-44's fix assumes that "a key and an order exist". Neither does here: no date and no patient id in any of the
+  four files (devil's advocate, split auditor). SPLIT-29 (Must) applies only to an entity "new data would not have",
+  and a hospital meets returning patients (domain practitioner; precedents danish_ed_triage, diabetes_130_us,
+  fremtpl2).
+- Against the devil's advocate: the measured ~96% precision (25x the within-sex null) shows the links are real. It
+  does not turn a similarity threshold into a recording rule, and recall stays low. Santander was grouped on an exact
+  shifted-lag link that reached 72-75% of test rows. That is a different fact pattern (precedent checker).
+- Concede: the CC reason calls the correlation "natural". LEAK-44 says a hit "is never natural", and the verdict
+  given is 4, not 1. Mildest fix: the precedent checker's option a. Restate the reason as "not recoverable: the link is
+  a similarity heuristic on coarse bands and there is no order, so LEAK-44's fix cannot be applied". Name the ~65-pair
+  CCS 157 channel (+0.0035) as accepted. Lead with the measured link, not the paper's 44-61%.
+
+**2. Issue 1, discharge-abstract blocks kept (A): LEAK-10's second clause is met as written**
+
+- Evidence: the part that can be traced shows no late signature. Six comorbidities can arise in a stay; their
+  stays with no prior record have AKI rates from -2.4 to +1.7 points (z <= 0.9). Those rates lie inside the spread of
+  15 chronic comorbidities, which cannot arise in a stay. Renal failure shows +12.3 (z 6.2) and was dropped. 19 medical
+  groups: +0.4 (z 0.8). The parts that showed a signal were dropped: renal failure and the 26 procedure groups. The
+  claim auditor reproduces every rate; the devil's advocate reruns the drops on the 9 shipped folds (-0.011 / -0.013
+  / -0.024, the same as recorded).
+- Rules: LEAK-10, second clause (Must, amended): values that cannot be located row by row "stay with a note only when
+  the part that can be traced shows none". The traced part shows none. "The size of the worth alone never decides".
+  So the task gamer's +0.023 (an upper bound that includes the admitting diagnosis and the known problem list, as the
+  gamer says) is not a verdict. Precedents: onlinenewspopularity and medical_facility_operational_data were kept.
+- The task gamer's comorbidity-only vs history-only rates (14.9 vs 12.1, and others) compare a condition coded in
+  this stay with one that was not coded. That is acuity, not late coding. The recorded test compares like with like:
+  a flagged stay with a prior record against a flagged stay without one.
+- Experts: the domain practitioner calls it "a defensible approximation" of the working diagnosis and problem list.
+  The blind reviewer says "document, no reason to drop".
+- Mildest remedy if the second curator weighs it otherwise: drop only the six comorbidities that can arise in a stay
+  (cost 0.005, 0.700). This is better than dropping both blocks (0.681).
+
+**3. Issue 4, forced random split (a): nothing else is possible**
+
+- Evidence: none of the four files has a date or a patient key (devil's advocate). Row order within each label block
+  carries no signal: 0.511 / 0.501 (claim auditor), position alone 0.504 (task gamer), time probe p 0.95. The split
+  auditor's tree walk lands on L-FORCED.random, the shipped leaf. The time basis declares the optimism (nine years,
+  ICD-9 to ICD-10).
+- Rules: SPLIT-8 (Must). Precedents: danish_ed_triage_30day_mortality, fremtpl2, porto_seguro.
+
+**4. Issue 2, ordered BMI and blood-pressure bands (B): confirmed independently**
+
+- Evidence: the devil's advocate adds a new monotone check. Hypertension rises with every band: systolic
+  36/48/62/73%, diastolic 45/49/55/64%. Obesity is in 31% of the top BMI band and at most 1.6% elsewhere; weight
+  loss is in 36% of the lowest. The claim auditor reproduces 92%, 20.7% and 71.8/19.5/7.1/1.4. The column auditor calls
+  these "fine".
+- Rules: CLEAN-14 (ordered type for ordered bands); the departure from CLEAN-12 rests on a stated, checked reason
+  (precedent checker; cf. CLEAN-21 force_2020).
+- The column auditor's new point: pulse and temperature can be put in order (pulse 4<1<2<3<5 from arrhythmia and
+  sepsis shares; temperature 1<5<2<3<4). This does not weaken issue 2. It is an extension of the same standard, and
+  I do not oppose it for pulse. Temperature's two extreme codes (0.14% and 0.01% of rows) rest on tiny counts, so
+  the earlier caution is defensible there. The notes' phrase "contradict the study's order" should read "contradict
+  the code order" (a text fix).
+
+**5. Issue 3, race decoded (B): stands, and harmless even if wrong**
+
+- Evidence: code shares are 76.1/13.5/0.8/9.5%, against Cheng 2017's 73.4/15.2/0.9/10.5% (reproduced exactly by the
+  claim auditor and the devil's advocate). Asian and Other are told apart by size alone. Swapping the two labels
+  changes no model (devil's advocate).
+- Rule: CLEAN-12 departure with a checked source mapping (precedent checker: "departs with a stated reason").
+
+**6. The choices no issue argued hold**
+
+- Duplicates kept (LEAK-18, Should). 316 rows in 150 groups, median 1 flag set against 8 overall. These are coarse,
+  sparse profiles of distinct stays (devil's advocate; precedent ai4d_lab_tanzania_tourism). The task gamer's
+  leave-one-out copy label gains +0.0000.
+- Metric: fallback roc_auc (MET-5/6/8). The paper ranks its models by AUC and fixes no threshold (claim auditor). The
+  domain practitioner, acting as the AKI stewardship team, confirms a ranking metric for capacity-limited follow-up.
+- Selection Bias marker. The domain practitioner finds the cohort closer to the deployed population than the notes
+  say: the two-midnight rule, and the normal-kidney-function target group. Only the 2+ creatinine cut is post hoc.
+- Cohort, target and the LEAK-6 drops: every count reproduces (claim auditor, 20 of 23 claims exact).
+
+**7. The task is clean and hard to game; concede the stale text**
+
+- Evidence: the task gamer finds nothing in row order, copies, missingness, test-row statistics, single-column
+  leaks (best 0.581) or adversarial validation (0.499). The only cross-split exploit is +0.0035 (point 1). The blind
+  reviewer, with no notes, "would benchmark" (0.703, against the paper's 0.734 with 1,271 medication columns).
+- Text fixes conceded (none changes a decision):
+  - C22: lead with the measured link and say the paper's patient count is ambiguous.
+  - Untuned AUC: 0.705 reproduces as 0.697-0.699; rerun or say "about 0.70".
+  - Pregnancy-by-age shares: name the CCS columns used.
+  - "Removes none" was tested on the 167 of 192 history columns that both files share.
+  - Pulse and temperature: "contradict the code order".
+
+Verdict: ship after the text fixes. Issue 5's reason is reworded to verdict 4 (no data change).
+
+**Rebuttal to the critic (2026-12-12)**
+
+**Critic 1, issue 1: disputed in part, conceded as a reopen.**
+- I dispute that the traced part shows a gain. LEAK-10's second clause tests the late part: stays flagged with no
+  record up to admission, against stays flagged with one. That part is flat (z ≤ 0.9; renal failure +12.3).
+- The 0.005 is the worth of all six columns. Most of that worth sits on stays whose condition was already on record,
+  so it does not measure the late part.
+- The gamer's "comorbidity only vs history only" contrast compares a condition coded in this stay with one that was
+  not coded. That is acuity, not timing.
+- Conceded:
+  - 16 of the 35 medical groups were never tested.
+  - The gap is about 20 SE, well above medical_facility's.
+  - The note should give the whole-block worth (0.023-0.024) as an upper bound on the late part.
+- So issue 1 is a weighing the second curator can reasonably take the other way: A against B (drop the six, -0.005).
+  I keep A.
+
+**Critic 2, issue 5: concede the remedy for A, dispute B.**
+- Conceded:
+  - The reason is reworded to LEAK-42 verdict 4.
+  - The gamer's +0.0035 is added as a `Potential leak, kept on purpose:` note.
+- Disputed: B. The critic does not answer SPLIT-24 (Must), "never on a similarity-threshold cluster". The link is
+  "80% of flags alike". Its 96% precision shows the links are real, but the match rule still does not come from the
+  recording. Recall is about 17%, so B groups on a partial guess (SPLIT-25).
+
+**Critic 3, pulse and temperature: conceded.**
+- Decode both as ordered bands, with a note that temperature codes 1 and 4 rest on tiny counts.
+
+**Critic 4: agreed.** The text fixes match mine.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+Position: **ship after changes.** The task is real: the source built it, the signal is modest (about 0.70 against the
+paper's 0.734 with medications), and no column gives the label away. Two kept decisions rest on readings that the
+evidence of this round weakens. The first is a Must, so it comes first.
+
+**1. Issue 1 (keep the discharge-abstract blocks) is weakened: a gain sits where the late part may be (LEAK-10, Must, second clause)**
+
+- **Problem.** The 35 medical APR-DRG groups and the 26 comorbidities are coded at discharge, and there are no
+  present-on-admission flags. LEAK-10's second clause, as its cases apply it (onlinenewspopularity,
+  medical_facility_operational_data), keeps such a field "only when the traceable part shows no gain; drop when a gain
+  may sit on them".
+- **Evidence.**
+  - The worth of the whole blocks is far above noise. Task gamer: +0.0234 (0.020 to 0.027, 9 of 9 splits, tuned;
+    +0.024 untuned). Devil's advocate: -0.024 when both are dropped, SE 0.001, 9 of 9 folds.
+  - The precedent the keep leans on, medical_facility, was within about two seed SDs. Here the gap is about 20 SEs.
+    The precedent checker says the same: weaker than medical_facility.
+  - The traced part does show a gain. The six comorbidities that can arise during a stay cost 0.005 when dropped, in
+    10 of 10 folds (the recorded note itself). The "no gain" reading rests on a rate comparison with z < 1, not on a
+    masked-model score.
+  - The gamer's independent contrast points the same way. Comorbidity flag without a history flag vs history flag
+    only: coagulopathy 14.9% vs 12.1%, fluid/electrolyte 12.6% vs 11.4%, deficiency anaemias 13.1% vs 11.6% AKI.
+  - 16 of the 35 medical groups were never tested.
+- **Effect.** Participants are rewarded for reading the discharge abstract. The deployed admission-day model does not
+  have it (gamer: "mostly no").
+- **Remedy (mildest first).**
+  - B: drop the six comorbidities that can arise in a stay (cost 0.005).
+  - C: drop both blocks (honest 0.679).
+  - A stays the implemented row. If A is kept, the note must state the whole-block worth (0.023 to 0.024) as an upper
+    bound on the late part, and say that it is above noise.
+  - I ask for B at the least. Part of the blocks is legitimate: the chronic comorbidities and the admitting diagnosis.
+
+**2. Issue 5 (repeat stays on both sides) is weakened: the link is measured, the label travels, and the stated reason contradicts LEAK-44 (LEAK-42 Must, LEAK-44 Should)**
+
+- **Evidence.**
+  - The link is precise. Under the fairer null (same sex, other race) it is 25x over chance, about 96% precision.
+  - The label travels with real links (partner AKI 23.5% vs 8.4%) and not with look-alikes (6.9% vs 8.8%).
+  - The gamer exploited it blind: a later stay in training gives +0.0035 (0.0010 to 0.0056, 9 of 9 positive, noise
+    +/-0.002;  L2). The mirror feature (an earlier stay's label, known legitimately) gives +0.0000, so only
+    the future record helps.
+  - The CC calls the correlation "natural". LEAK-44: a hit "is never natural".
+  - santander_transaction_value and frempl grouped on rebuilt links.
+- **Effect.** The score rewards reading a later stay's discharge codes, which a deployed model never sees. The effect
+  is small.
+- **Remedy.**
+  - B: group by the link's components (cost 0.005, holds out the detected channel).
+  - If A is kept: reword the reason to LEAK-42 verdict 4 ("not recoverable: the link is a heuristic, recall about
+    17%, no order for LEAK-44's fix"), not "natural". Also add the measured +0.0035 as a `Potential leak, kept on
+    purpose:` note. The recorded sizes are 0.0015 (purge) and 0.005 (grouping); a participant's exploit was never
+    measured.
+- **Concession.** The precedent checker recommends rewording only (recall is low, and there is no exact key unlike
+  santander). That is a reasonable weighing. The wording fix, though, is not optional.
+
+**3. Pulse and temperature left as unordered codes for a reason that is wrong (CLEAN-14, Should)**
+
+- **Evidence.**
+  - The notes say the counts "contradict the study's order". The column auditor shows they contradict the code order
+    only.
+  - The band order can be recovered without the target, from admission types:
+    - pulse: code 4 (bradycardia) is 2.1% of arrhythmia stays vs 0.55% overall, and codes 3 and 5 rise in sepsis.
+      Order 4 < 1 < 2 < 3 < 5.
+    - temperature: code 3 doubles in sepsis. Order 1 < 5 < 2 < 3 < 4.
+  - This is the evidence standard that issue 2 B accepted for BMI and blood pressure.
+- **Effect.** Small for trees. It matters for linear and ordinal learners and for the honesty of the definition.
+- **Remedy.** Decode as ordered bands with the inferred mapping, as for BMI and blood pressure, and state the
+  inference. The extremes of temperature (codes 1 and 4: 0.14% and 0.01%) rest on tiny counts, so a note says so.
+  This is a quality point, not an exclusion.
+
+**4. Claims in the notes to correct (text fixes; no decision changes)**
+
+- C22: the "44-61% of kept stays share a patient" figure rests on a self-contradictory sentence in the paper ("76 957
+  encounters among 96 590 inpatients"). Lead with the measured 16.6% link instead (claim auditor).
+- C9: the pregnancy-by-age shares do not reproduce with CCS 195+196 (5.3%, 1.35%, 47, 6 stays). Name the columns used.
+- C18: "removes none" was tested on 167 of 192 history columns.
+- C14/C17: the AUCs reproduce about 0.006 low (dtype handling). Not material.
+
+**Not contested**
+
+- Issue 2 (ordered BMI/BP): stands. Hypertension rises monotonically by band, and unordered typing costs 0.0014.
+- Issue 3 (race words): stands. A swap of Asian and Other changes no model.
+- Issue 4 (forced random split): stands. There is no date and no key, and SPLIT-8 applies. The optimism is inherent and
+  stated.
+- Other choices: the renal-failure flag and procedure DRGs dropped, duplicates kept (median one flag per copy), the
+  ROC AUC fallback, the Selection Bias marker (the domain practitioner agrees: the 2+ creatinine cut is the post-hoc
+  part). No overlooked problem beyond points 1 to 3 was confirmed by any report.
+
+**Rebuttal to the advocate (2026-12-12)**
+
+Rules checked: splits.md (SPLIT-24, SPLIT-25), leak_checks.md (LEAK-10, the clauses at lines 100-113).
+
+**Conceded**
+
+- Advocate 1, against my option B for issue 5: conceded.
+  - The shipped link is "80% of flags alike", a similarity threshold. SPLIT-24 (Must) says "never on a
+    similarity-threshold cluster", and its 96% precision does not turn it into a recorded match rule.
+  - I drop B. What remains is the rewording, which the advocate concedes: the reason becomes LEAK-42 verdict 4, and
+    the +0.0035 later-stay channel becomes an accepted `Potential leak, kept on purpose:` note.
+  - Open for the mediator, not argued here: SPLIT-25 says "drop the repeats that can be identified". The recorded purge
+    of the linked partners costs 0.0015.
+- Advocate 3, 5 and 6: conceded. These are issue 4, issue 3 and the choices no issue argued.
+- Advocate 4: conceded.
+  - The advocate does not oppose ordering pulse. We agree that temperature's codes 1 and 4 rest on 0.14% and 0.01% of
+    rows.
+  - My ask narrows to: pulse ordered; temperature ordered with a note on those two codes, or left coded.
+- Advocate 7, the text fixes: agreed.
+- The gamer's comorbidity-only vs history-only contrast mixes acuity with late coding. Conceded, and I withdraw it as
+  evidence.
+
+**Disputed: advocate 2 (issue 1)**
+
+- LEAK-10 keeps a field "only when the part that can be traced shows none", and drops it "when a gain may sit on" the
+  cells that cannot be located (leak_checks.md, lines 108-112). I found no "the size of the worth alone never decides"
+  in that text. What the rule does say is that a "removing it changes no score" test is no reason to keep.
+- The traced part (the six comorbidities that can arise in a stay) was tested only by a rate comparison with z < 1.
+  Its masked-model worth is 0.005, in 10 of 10 folds.
+- onlinenewspopularity was kept on a masked-model test: masking its traced cells changed R^2 by -0.0004. The kumc
+  keep cites that precedent without the same test.
+- The decisive experiment, for the mediator to run in :
+  - blank the six flags only where no prior history record exists (the possibly late cells), on the 9 shipped
+    splits;
+  - if the loss is within noise (about +/-0.002), A stands;
+  - if not, drop those six (cost 0.005).
+- 16 of the 35 medical groups are still untested.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Claim audit</summary>
+
+Paper checked: Europe PMC full text of PMC6447093.
+
+Verdict: the claims hold. Nothing is refuted on validity. There are three precision points.
+
+| claim | source | test | result | evidence |
+|---|---|---|---|---|
+| 76,957 rows, 7,259 AKI (9.43%), 302 attributes | C1/C4 | raw count | holds | 76,957 / 7,259 |
+| blocks 22+61+27+192; min flag 398 | C3 | column counts | holds | min 398 (head trauma DRG) |
+| 275 shipped features | C1 | kit parquet | holds | 276 cols incl. target |
+| lab code 0 = unknown (ammonia 97%, troponin 72%, platelets 6%) | C7 | shares | holds | 0.973 / 0.723 / 0.061 |
+| code 1 is the majority of measured values in all 14 labs | C7 | shares | holds | min 0.541 (CK) |
+| lab pairs (lipase 30.9 vs 1.4; trop PCI-AMI 95.0 vs 12.7; glucose 87.8 vs 19.1) | C7 | recomputed | holds | identical |
+| code 2 has the higher AKI rate in 12 of 14 labs | C7 | AKI by code | holds | lipase and ammonia are the exceptions |
+| vital-sign counts, unknown 75/123/72/5,111 | C8 | counts | holds | identical |
+| obesity 92% in BMI 4 (37% of all); weight loss 20.7% in BMI 1 (3.3%) | C8 | recomputed | holds | identical |
+| diastolic 71.8/19.5/7.1/1.4 | C8 | recomputed | holds | 71.9/19.6/7.1/1.4 |
+| hypertension: systolic codes 3-4 at 28.9% vs 21.3% | C8 | recomputed | holds | 28.9% vs 21.3% of all stays (14.6% of the non-hypertensive) |
+| pulse code 1 16%, temperature code 2 80% | C8 | counts | holds | 15.8% / 80.3% |
+| age shares 8.8/14.1/16.8/28.1/32.2; counts rise 4,953 to 20,789 | C9 | counts | holds | identical |
+| pregnancy history 4.3% (codes 1-2), 0.9% (code 3), 2 of 33,882 (codes 4-5), none in code 6 | C9 | CCS 195+196 | not reproduced (column set) | 5.3%, 1.35%, 47 stays, 6 stays; the falling order holds |
+| sex: prostate hyperplasia all code 2 (1,553); uterus procedures all code 1 (413) | C10 | recomputed | holds | identical |
+| race shares 76.1/13.5/0.8/9.5 | C11 | recomputed | holds | identical |
+| diabetes w/CCs flag: 14,107 / 11,759 / 99.5% / 2.4 vs 64% / 5.1% AKI | C13 | recomputed (diabetes history = CCS 49+50) | holds in direction | 2.7% vs 74.5% (my CCS set); 55 stays have no comorbidity flag at all |
+| renal failure: 881 at 28.8% vs 899 at 16.6%; 9.1% without the flag | C15 | recomputed | holds | identical |
+| procedure DRG AKI rates (CABG 27%, APR-DRG 710 31.3%, 443 18.9%) | C16 | recomputed | holds | 27.2-27.4 / 31.3 / 18.9 |
+| at most one DRG per stay, 39% none | review | counts | holds | 0 or 1 per stay; 39.2% none |
+| history cut by date: P1 adds 55,819 flags, removes none | C18 | P1 vs P2 aligned | holds on 167 of 192 history columns | label, sex and age are equal row by row; 25 history groups of P2 are not in P1, so they cannot be compared; DRG and comorbidity are equal in P1 |
+| CCS 157 9.1% in AKI vs 5.3% | C18 | recomputed | holds | 0.091 / 0.053 |
+| P3 = P2 features, label cut to 1,611; P4 72,846 rows | C5 | compared | holds | features equal; AKI set nested |
+| duplicates 150 groups / 316 rows / 166 copies / 16 mixed | C20 | hash on shipped | holds | identical |
+| row order unrelated within label blocks (0.52 / 0.50) | C21 | LightGBM first vs second half | holds | 0.511 / 0.501; raw file has AKI first |
+| untuned LightGBM 0.705 shipped (5x2), 0.7234 on raw 302 | C14/C17 | 5-fold x 2 seeds | holds approximately | 0.699 / 0.697; raw 0.719 (dtype handling differs, about 0.006 lower) |
+| metric: paper reports AUC, Se, Sp, precision, F with the threshold set for max F; no primary metric | metric | paper | holds | AUC ranks the models in the results; fallback roc_auc is fine |
+| metric computable | MET-2 | kit splits | holds | 3x3 folds, about 25.65k test rows with about 2,420 positives each |
+| 179,370 stays of 96,590 patients imply that 44-61% of kept stays share a patient | C22 | paper text | weak basis | the paper also writes "76 957 encounters among 96 590 inpatients", which is impossible, so the patient count of the kept cohort is unknown; the feature link (16.6%) and the purge costs do not depend on it |
+
+Ranked points (none changes the verdict)
+1. C22: the 44-61% repeat share rests on a self-contradictory sentence in the paper. Mildest remedy: say the paper's patient count is ambiguous and lead with the measured link.
+2. C17/C14: the AUC numbers reproduce about 0.006 low (0.699 vs 0.705). This is within untuned-model variance and dtype handling. If the notes should be exact, rerun on the shipped dtypes.
+3. C9: the pregnancy-by-age numbers could not be reproduced with CCS 195+196. The order argument holds with my columns. Name the columns used.
+4. C18: "removes none" was tested on the 167 history columns that both files share, not on all 192.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Column audit</summary>
+
+**Files**
+Deposit: Perspective_scrb_1..4, dictionary, two READMEs. _load_raw reads #2 + dictionary; #1, #3, #4 left out
+with reasons (other prediction points). Nothing missing.
+
+**Column table (by block)**
+
+| column(s) | meaning | known at admission day? | dtype / cleaning | verdict | rule |
+|---|---|---|---|---|---|
+| age_band | 6 bands, edges inferred from Cheng 2017 shares | yes | ordered, labels inferred | fine | CLEAN-14 |
+| sex | 1 female, 2 male (sex-specific dx, no exception) | yes | category | fine | CLEAN-12 |
+| race | 4 codes, words inferred from shares | yes | category | fine (Asian/Other by size only, already curator's call) | CLEAN-12 |
+| bmi_band, diastolic_bp_band, systolic_bp_band | study bands, order checked w/o target | yes (last value up to admission) | ordered, 0 -> missing | fine | CLEAN-10/14 |
+| pulse_band | 5 bands, codes undocumented | yes | Int64 unordered category | **cleaning question: order recoverable** (below) | CLEAN-14 |
+| temperature_band | 5 bands, codes undocumented | yes | Int64 unordered category | **cleaning question: order recoverable** (below) | CLEAN-14 |
+| lab_* (14) | normal / abnormal / not done | yes (last value before point) | category, 0 -> missing | fine; decoding well supported (Decisions) | CLEAN-10/12 |
+| admission_drg_* (35 medical) | base APR-DRG of the stay, discharge abstract | not strictly (set at discharge) | 0/1 category | kept on purpose with documented test; fine as documented | LEAK-10 |
+| comorbidity_* (26) | Elixhauser-type flags, discharge abstract, no POA | not strictly | 0/1 category | kept on purpose with documented test; fine as documented | LEAK-10 |
+| comorbidity_diabetes_w_ccs_or_none | mostly "no comorbidity" (only 55 rows have 0 comorbidity flags) | as above | 0/1, renamed | fine (rename says it) | CLEAN |
+| history_ccs* (192) | ICD-9 dx up to admission day, CCS groups | yes (cut by date) | 0/1 category | fine | - |
+| aki_during_stay | KDIGO AKI any day to discharge | target | No/Yes | fine | - |
+
+**Findings, ranked**
+
+1. Pulse and temperature codes can be put in band order from the data without the target (cleaning question,
+   CLEAN-14). Pulse: code 4 is 0.55% overall and 2.1% in arrhythmia admissions (bradycardia, <50); code 1 is 32.5% in
+   arrhythmia vs 15.8% overall and lower in sepsis (10.6%) -> 50-65; codes 3 and 5 rise in sepsis/pneumonia/PE
+   (tachycardia) -> 81-100 and >100. Order 4 < 1 < 2 < 3 < 5. Temperature: code 2 80% (97.7-99.5), code 5 17.5%
+   (95.0-97.6), code 3 1.9% doubled in sepsis (3.7%) -> 99.5-104, codes 1 (0.14%) and 4 (0.01%) the extremes, <95 and
+   >104. Order 1 < 5 < 2 < 3 < 4. Check only: AKI rate along the inferred pulse order 19.0/7.7/8.8/9.8/12.3% (J shape),
+   temperature 34.6/10.1/9.1/17.1/22.2% (U shape). The notes say the counts "contradict the table's order"; they
+   contradict the code order only. Options: A keep unordered codes (now; no harm to trees); B decode to band labels
+   as ordered categories with the inferred mapping, as for BMI/BP (rec.: B, same evidence standard as BMI/BP/age; the
+   temperature 1 vs 4 extremes rest on tiny counts). Curator's call.
+2. Checked, nothing: the kept medical APR-DRG flags imply "no OR procedure in the stay" by DRG hierarchy. Residual is
+   small: kept medical group 27,472 stays 8.5% AKI vs no kept flag 49,485 9.9% (procedure groups alone 10.9%). Covered
+   by the documented potential-leak note.
+3. dtype probe flags open_end on the ordered bands (labels are fine) and numeric_levels on pulse/temperature (see 1).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Split audit</summary>
+
+Verdict: right with notes.
+
+**Tree walk (split_tree.md, SPLIT-36)**
+- Collection: rows arose over Nov 2007 - Dec 2016 (record tags `Samples: Over Time`, `Time: Lost`); use case looks
+  forward (score new admissions on the admission day) -> no windows: the deposit has no date and no patient key -> Forced step.
+- FORCED.test: nothing measurable. No date; raw order is two label blocks, within-block order unrelated to features
+  (definition: AUC 0.52/0.50); time probe frame order p 0.95, size 0.003.
+- FORCED.reason: no person's reason recorded (no StationaryRelation / AssumedStationaryRelation) -> agent answers no.
+- FORCED.risk: no person declines -> agent answers no (the facts for a decline: nine years, ICD-9 -> ICD-10 switch Oct 2015).
+- FORCED.groups: unit = patient (no key; rebuilt link is a likelihood, not an exact key); no periods -> no.
+- Leaf: L-FORCED.random. Matches `split_leaf`, the `ForcedIIDFromTemporal` time basis, and the shipped split
+  (the shipped splits: 3 repeats x 3 folds, 692,613 = 9 x 76,957 row-assignments; regime iid, no groups).
+
+**Checks**
+- Regime: use case = new admissions of known and returning patients at one hospital; a forward stream would be the
+  ideal split, unavailable. Declared forced; correct.
+- Hidden groups probe: 0 candidates; near copies gap +0.002. Duplicates 150 rows (0.2%),
+  check.txt info only.
+- Entity leakage (SPLIT-29, LEAK-42/43/44): already measured in the definition (twin-removal cost 0.0015 AUC; component
+  grouping 0.005 upper bound; CCS 157 carry-forward ~65 pairs, z 3.2) and settled by the curator 2026-12-03 (issue 5).
+  Nothing new found; not re-run.
+- Later-rows probe: skipped (not temporal), as expected.
+
+**Notes (no new finding)**
+1. Inherent to the leaf: the step forward is untested and the score is likely optimistic by an unknown amount
+   (ICD-9 -> ICD-10 within the span). Already stated in time basis and notes; accepted as issue 4. Not re-raised.
+2. Question, not a finding: an ICD-10-era proxy (thin history after Oct 2015) cannot rebuild an order, since a zero
+   history also marks first-time patients; no test would separate the two without a date. Not pursued.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Domain practitioner</summary>
+
+Actor: hospitalist / AKI stewardship team (nephrology consult, pharmacy) scoring every new inpatient on the admission
+day to decide who gets daily creatinine, nephrotoxin review (NSAIDs, vancomycin + pip-tazo, contrast, ACEi/ARB
+holds) and fluid attention. Read: the definition (task_summary, curation_comments, metric), README.md, use_case.md,
+metrics.md; source: He et al. 2019 JAMIA Open (quoted in the notes), KDIGO 2012 AKI criteria (domain knowledge).
+No code run; no claim here rests on a new number.
+
+**Fit: approximate (agree)**
+The source built this exact admission-day hospital-acquired-AKI task (USE-1, USE-3), but the public file lacks the
+admission creatinine and medications, and part of the inputs come from a discharge abstract.
+
+**Gaps, ranked by how much they change the task**
+1. Missing admission creatinine/eGFR (USE-6: I always have it). The cohort is cut to normal values, which limits the
+   loss, but inside 0.6-1.3 mg/dL the baseline still moves the risk of a 0.3 rise; BUN normal/abnormal is the only
+   kidney proxy. Inherent to the public file; already named in the fit.
+2. No medications (home nephrotoxins, admission orders). In practice the strongest modifiable input. Inherent; named.
+3. Discharge-abstract comorbidities and medical APR-DRG (USE-3/USE-4). At admission I have a working diagnosis and the
+   prior problem list, which the history block and medical DRG approximate; procedure DRGs (not known for emergency
+   admissions) and renal failure are rightly dropped. The kept part is a defensible approximation.
+4. Selection (stay >= 2 days, 2+ creatinine, normal 24-h kidney function). Less of a gap than the notes suggest:
+   inpatient status under the two-midnight rule already implies an expected stay of 2+ days at admission, and
+   "normal kidney function on arrival" is exactly the population an hospital-acquired-AKI tool targets (community AKI
+   is handled differently). The 2+ creatinine requirement is the real post-hoc part (monitoring intensity / label
+   ascertainment); Selection Bias marker fits.
+5. Label: KDIGO creatinine-only (no urine output), any time in the stay. Stay length varies, so a late AKI on day 20
+   is weakly predictable at admission; I would rather act on a 7-day window, but the stay-wide label is the source's
+   and is what I would flag on. Not a reason to change the task.
+6. Random split over 2007-2016 (ICD-9 to ICD-10, KDIGO adoption 2012): optimistic against a deployment that trains on
+   the past; forced and documented (SPLIT-8). Repeat patients on both sides are what a hospital model sees anyway.
+
+**Would I use it?**
+As a ranking tool to pick the top few percent for monitoring, yes after local recalibration; I would distrust it
+without creatinine and medications, and its coded (normal/abnormal) labs lose the magnitude I would read.
+
+**Metric: yes (roc_auc, fallback)**
+The decision is ranking admissions for a capacity-limited follow-up with no fixed threshold or k (MET-6, MET-7 not
+met), so a ranking metric scores it (MET-8); 9.4% prevalence alone is no case for AUPRC (MET-9). Log loss would be my
+alternative only if absolute risk is shown to clinicians; not a reason to change.
+
+**What an expert would change**
+Nothing in the shipped definition. Optional note: the two-midnight point in gap 4 (the stay-length cut is roughly
+known at admission; the 2+ creatinine cut is the post-hoc part).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Blind review</summary>
+
+**Verdict: would benchmark, with caveats.** This is a real, usable task with modest signal, no visible leak, and a reported score that our runs reproduce. Its known weaknesses cannot be fixed from the released data.
+
+**Task.** Source: KUMC/HERON EMR, 2007-2016, 76,957 adult inpatient encounters (He et al., JAMIA Open 2019; Dryad qc90qb4). The prediction is made at admission: will this patient develop hospital-acquired AKI (KDIGO serum creatinine criteria) during the stay? A hospital would use it to flag patients for kidney-protective care. Patients with eGFR < 60 or creatinine > 1.3 at admission were excluded. Positive rate is 9.43%, which matches the paper's 7,259 positives.
+
+**Evidence**
+| Feature set | AUC |
+|---|---|
+| all 275 columns | 0.703 |
+| without history_* | 0.690 |
+| demographics + vitals + labs | 0.644 |
+| best single column (lab_albumin) | 0.58 |
+
+The paper reports 0.734 at admission, with 1,271 medication columns that are not in this release. So the signal is real and nothing is trivially separable.
+
+**Concerns (ranked)**
+1. **Repeat patients across folds.** The paper says some patients had several encounters. There is no patient id, so a random row split can put one patient's encounters in both train and test. This cannot be measured or fixed from the release.
+2. **When some columns become known.** APR-DRG and UHC (Vizient) comorbidities are normally coded at discharge; the paper only says they were "presumed to be available at admission". history_ccs157 (acute renal failure) is present in 15.2% of AKI rows vs 9.1% of non-AKI rows. Its effect is small: dropping all history_* columns costs 0.013 AUC. I would document this; I see no reason to drop the columns.
+3. **Coarse preparation.**
+   * Labs are reduced to normal/abnormal/missing.
+   * pulse_band and temperature_band are undocumented integer codes (temperature takes the values 1, 2, 3, 5).
+   * Only 35 of 315 DRG columns are kept.
+   * Ammonia, CK and CK-MB are 93-97% missing.
+4. **Minor duplication.** 316 rows fall into 150 groups with identical features; 16 of those groups have conflicting labels.
+
+**Could not check:** the Dryad README (it needs a login), the exact data window of the release, and the licence. Dryad normally publishes under CC0, but that was not verified.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Task gamer</summary>
+
+**Verdict:** the shipped splits are barely gameable. Row order, formats, copies and test-row statistics give nothing.
+The only cross-split exploit is a patient's later stay in training (+0.0035 AUC). The bigger issue is a column one:
+the APR-DRG and UHC comorbidity flags come from the discharge abstract, are treated as known at admission, and are
+worth about +0.023 AUC.
+
+Data: 76,957 encounters x 275 features (6 demographic/vital bands, 14 lab flags, 35 APR-DRG dummies, 26 UHC
+comorbidities, 192 CCS history flags); AKI 9.4%; 3x3 random folds; every fit on 8 CPUs.
+
+**Honest baselines (mean AUC over 9 splits)**
+
+| Model | Script | AUC | Range |
+|---|---|---|---|
+| Untuned LightGBM, all features |  A0 | 0.6954 | 0.685–0.704 |
+| Tuned LightGBM (lr 0.03, 600 trees, 15 leaves, colsample 0.5) |  B0 | **0.7022** | 0.692–0.712 |
+| Tuned + random column (noise check) | B0r | 0.7018 | gain −0.0018 to +0.0004 |
+| Untuned + random column | A0b | 0.6940 | gain −0.0046 to +0.0008 |
+
+The paper reports 0.734 for this perspective, with 1,271 medication features the kit does not ship.
+
+**Exploits ranked by gain**
+
+| # | Exploit | Script | Honest | Exploited | Gain | Deployed model has it? | Fix |
+|---|---|---|---|---|---|---|---|
+| 1 | Discharge-coded APR-DRG + UHC comorbidity columns (kept vs dropped) |  B1;  C1–C4 | 0.6788 | 0.7022 | +0.0234 (0.020–0.027); untuned +0.024 | Mostly no: final APR-DRG and the stay's secondary diagnoses exist only after discharge coding | Drop both groups, or rebuild from diagnoses dated before admission |
+| 2 | Later stay of the same patient in training |  L2 | 0.7022 | 0.7057 | +0.0035 (0.0010–0.0056, 9/9 positive; noise ±0.002) | No: reads this stay's outcome from a future record | Split by patient (needs the source's patient id) or drop repeats |
+
+Exploit 2: per row, the closest training row with the same race and sex, an equal or older age band, and a history
+that strictly contains this row's history (≤10 added codes) is likely the patient's next stay; its added codes are
+this stay's discharge diagnoses (e.g. ccs157 acute renal failure), used as features.
+
+**1. Discharge-coded columns**
+
+The paper says comorbidities and the "admission diagnosis" (UHC APR-DRG) "were presumed to be available at
+admission", both from UHC/Vizient (discharge abstracts). Evidence of within-stay information — a comorbidity flag
+without the matching prior-history flag carries more AKI risk than a history-only flag:
+
+| Condition | AKI, comorbidity flag only | AKI, history flag only |
+|---|---|---|
+| Coagulopathy | 14.9% | 12.1% |
+| Fluid/electrolyte disorders | 12.6% | 11.4% |
+| Deficiency anemias | 13.1% | 11.6% |
+
+The renal-failure DRG and comorbidity are already removed; what remains is partly knowable at admission (septicemia
+DRG 14.9% AKI, heart-failure DRG 21.5%, fluid/electrolyte). Dropping both groups costs 0.023 (comorbidities 0.012,
+DRG 0.010). Part of the signal is legitimate (admitting diagnosis, known problem list), so 0.023 is an upper bound on
+the leak; the source's present-on-admission flags or admitting-diagnosis field would settle it. Mildest fix: drop
+`admission_drg_*` and `comorbidity_*` (honest 0.679), or keep only comorbidities also in the prior history.
+
+**2. Later stay of the same patient**
+
+History codes accumulate, so a patient's next stay's history strictly contains this one's. Rows whose close later stay
+adds ccs157: 33% AKI when it adds 1–3 codes (204 rows), 20% when 4–8 codes (1,173 rows), vs 9.4% base. As a feature:
++0.0035, positive on all 9 splits. Mirror feature (an earlier stay's AKI label, legitimately known): +0.0000, so only
+the future record helps. Gain small because the link is inferred.
+
+**Attacks that found nothing (vs untuned 0.6954)**
+
+| Attack | Result |
+|---|---|
+| Row order | position alone 0.5036; +position −0.0008; AKI by position decile 9.2–9.7%; next-row label agreement 0.830 vs 0.829 |
+| Exact copies across split | 0.4% of rows, 150 groups (16 mixed); LOO copy label +0.0000 |
+| Patient key (demographics + ≥3 history codes), LOO label | +0.0007 (−0.003 to +0.006); +comorbidities +0.0005 |
+| Missingness / format | missingness flags alone 0.567 (paper treats unmeasured lab as informative); counts +0.0010 |
+| Test-row statistics | key frequency over train+test +0.0010; adversarial train-vs-test AUC 0.499 |
+| History from inside the stay | `history_ccs157_...`=1 only 15% AKI vs 9%: history is prior-only |
+| Single-column leaks | best univariate 0.581 (lab_albumin) |
+| Format oddities | `pulse_band`, `temperature_band` float codes 1–5 unlike string bands; temperature_band=5 13,437 rows at 10.1% AKI, no label signal |
+| Weight / time column | none |
+
+**Could not check**
+
+Dryad needs a login: which DRGs/comorbidities/medications were dropped; whether the source has a patient id or
+present-on-admission flags; whether the history window ends at admission or the stay's start.
+
+Flaws hurting an honest model: none (missing medications lower reachable AUC ~0.70 vs 0.73, no bias).
+
+Sources: He et al. 2018, JAMIA Open, doi:10.1093/jamiaopen/ooy043; Dryad doi:10.5061/dryad.qc90qb4.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Precedent check</summary>
+
+Inputs: the definition's notes, README, record front matter + ## Comments (CC lines 2026-12-03/04), register
+, knowledge files (leak_checks.md, splits.md, cleaning_features.md).
+
+| Decision | Verdict | Precedents |
+|---|---|---|
+| Forced random split (SPLIT-8, L-FORCED.random) | consistent | danish_ed_triage_30day_mortality (2026-11-30, Andrej: forced random, Entities: Recur); fremtpl2, porto_seguro (forced from temporal, no dates) |
+| ROC AUC fallback | consistent | binary fallback, MET-5/6/8 |
+| Duplicates kept (LEAK-18, 316 stays) | consistent | ai4d_lab_tanzania_tourism (natural, coarse profiles) |
+| Renal-failure flag + 26 procedure DRGs dropped | consistent | LEAK-10/LEAK-6 consequence of target; distribution_transformers (drop where gain may sit on late part) |
+| Medical DRGs + 26 comorbidities kept with note | consistent with LEAK-10 2nd clause as written (traced part no gain): onlinenewspopularity, medical_facility_operational_data. Weaker than medical_facility, whose whole-field worth was within ~2 seed SDs; here the six arising comorbidities are worth 0.005 (10/10 folds) and the traced test is a rate comparison, not a masked-model score. Not a departure; note only. ny_sparcs (undecided, AI screening says drop APR-DRG at admission) will need the same reading. |
+| Vital/race/age bands decoded from inferred mappings | departs with a stated reason: CLEAN-12 says a code with no words stays as shipped; here the words come from the authors' earlier study and the mapping is checked on the data (cf. CLEAN-21 force_2020 inferred units checked against a second curve). Race by shares alone is the weakest inference; pulse/temperature left coded where counts contradicted, consistent caution. |
+| Repeat stays on both sides, no rebuilt group | departs in part, reason stated but worded against the rule (below) |
+
+**The one item worth a reflection**
+
+Follows: fremtpl2 (inferred links, not the source's key, IID kept; Lennart 2026-11-04/05/08), liberty_mutual
+(Andrej 2026-11-02: renewals of known risks, random; label does not travel, ROC 0.50-0.52), diabetes_130_us and
+danish_ed (a hospital meets returning patients).
+Departs from: santander_transaction_value (Andrej 2026-11-06: links rebuilt without dates + a LEAK-44 hit -> whole
+customers grouped) and frempl (Andrej 2026-11-03: rebuilt key -> grouped). Distinguishing facts exist in the notes:
+santander's link is exact (lag columns shifted by k, 4,371 target-confirmed vs 85-110 chance) and reaches 72-75% of
+test rows; kumc's link is a similarity heuristic on coarse bands (23x the cross-sex rate) and the LEAK-44 channel is
+~65 pairs, <1% of AKI stays. So no drift in substance. The problem is the wording: the CC reason calls the
+correlation "natural", but LEAK-44 says a hit "is never natural", and the note labels the verdict "not recoverable"
+(LEAK-42 item 4) while arguing as for item 1. LEAK-44's fix needs a key and an order, neither of which exists here,
+which is the reason the rules actually support.
+
+Reflection prompt (issue shape):
+
+**Restate the repeat-stay keep as "not recoverable" (no exact key, no order) rather than "natural"?**
+
+**Problem:**
+- The notes measure a LEAK-44 hit (CCS 157 in a later stay's history, 4.8% vs 1.1%, z 3.2, ~65 pairs); LEAK-44 says such a hit is never natural.
+- The CC reason ("the correlation is natural and part of what the task should learn") is LEAK-42 verdict 1's wording; the note's verdict is 4.
+- santander_transaction_value (Andrej, 2026-11-06) grouped on a rebuilt link with a LEAK-44 hit; frempl (2026-11-03) grouped on a rebuilt key.
+
+| | Option | Pro | Con |
+|---|---|---|---|
+| a | Keep the random split; reword the reason: verdict 4, the link is a heuristic on coarse bands (not exact, unlike santander's shifted lags) and no order exists, so LEAK-44's fix cannot be applied; the ~65-pair channel named as accepted | matches fremtpl2; names the fact that sets it apart from santander; no data change | the channel stays |
+| b | Group by the link's connected components | follows santander/frempl | groups on a guess; also holds out legitimate earlier stays (upper bound 0.005) |
+| c | Keep as worded | nothing to do | reason contradicts LEAK-44's text; a future case may cite "natural" for an exact link |
+
+Recommendation: a.
+
+[^r]: LEAK-42, LEAK-43, LEAK-44, SPLIT-24, SPLIT-29, SPLIT-30, SPLIT-8.
 
 </details>

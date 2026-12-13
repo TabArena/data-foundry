@@ -96,6 +96,14 @@ CC (2026-12-12, Andrej): the application id is declared an order without a calen
 
 CC (2026-12-12, Andrej): the constant-column warning on `pre_loans3060__4` is accepted: its only non-zero application lies in the ids no window trains or tests on, so the column is 0 in every shipped row; it stays as the organiser encoded it (review issue 8, A).
 
+CC (2026-12-12, Andrej): the repeat-client link key leaves out `enc_loans_credit_type`, which the source recoded twice on products of every age, and links histories from 5 products (review issue 10, change, B): 80,271 links join 136,321 applications into 63,836 clients, none in a shuffled control; the training sides leave out 5,696, 4,120 and 3,832 linked applications, newest window first.
+
+CC (2026-12-12, Andrej): the gap is 670,000 applications, the estimate of the default's delay (about 4.7 to 5.7 months): 670,000 and 720,000 both lie inside the ±10% of the conversion from ids to months, and the data place no edge of the delay between them, so the gap is chosen within that range, with the effect that every window trains on half the data or more (67.5%, 58.8% and 50.0%); no floor exception is left to accept (review issue 11, change, B).
+
+CC (2026-12-12, Andrej): the declared split (temporal on the application order `time_index`, three windows of 250,000 applications, test ids 2,100,000-2,849,999, a gap of 670,000 applications, training sides without the applications linked to the window's clients on the key of review issue 10, 67.5%, 58.8% and 50.0% of the 2,850,000) is checked, as changed by review issues 10 and 11.
+
+**Assessment (AI, 2026-12-12):** issues 10 and 11 applied, recounted on the definition's own key and windows: training sides 1,924,304 / 1,675,880 / 1,426,168 applications (67.52% / 58.80% / 50.04%), each test window 250,000 (8,652 / 8,651 / 8,753 defaults); 45 / 47 / 32 test applications have a linked earlier application that defaulted and default at 22.2% / 25.5% / 25.0% (other linked 2.5%, unlinked 3.5%); the returners' delay curve on the new key gives about 3.2% to 3.4% of the newest million training defaults not yet shown at a window's start (2.8% to 2.9% at 720,000); ids 1,930,000-2,099,999 are in no split, so `pre_loans3060__4` (only application 2,004,475) stays constant and its acceptance holds. `dataset check`: 0 errors, 0 warnings (`splits_train_under_half` no longer fires). Text fixes applied: the threshold's reason, the exclusion's reason, the credit-type recodes on the feature side, the SPLIT-15 sentence, the duplicate counts on the 2,850,000 kept (51,804 / 16,423 / 12,408), the `GAP` docstring ("most" defaults, with the curve). The ODS page showed 449 participants on 2026-12-12 (447 when the screening read it).
+
 ## Review
 
 **Outcome:** added as `alfa_bank_credit_history_default_1m`. Alfa-Bank's credit-bureau default task of Data Fest 2022
@@ -103,28 +111,31 @@ CC (2026-12-12, Andrej): the constant-column warning on `pre_loans3060__4` is ac
 application, 417 inputs (416 counts of each code of each of the 59 product fields, as the organisers' boosting baseline
 counts them, and the number of products); the application id `time_index` orders and splits the rows and is no input
 (2026-12-03). Three temporal windows of 250,000 consecutive applications by id, of the oldest 2,850,000 (the id order is stated by the
-organiser), each trained on the applications up to 720,000 before it (about 6 months) without the window's repeat
-clients; a benchmark samples 1M of each training side. ROC AUC, the competition's metric. The competition rules'
+organiser), each trained on the applications up to 670,000 before it (about 5 months, issue 11) without the window's repeat
+clients (linked from 5 products without the credit type, issue 10); a benchmark samples 1M of each training side. ROC AUC, the competition's metric. The competition rules'
 "fictitious" is read as legal wording for anonymised records (2026-12-03).
 Verdict: ship after changes; the definition imports but does not build until the framework has a train sampler for an
 order without a calendar (issue 5).
 Validity: the source is the organiser's files, and the data hold the same clients' reports read again months apart
 (issue 1, resolved); the bank's history runs "up to the moment of the application", so no input is recorded after it;
 no column leaks; the id order is quoted from the organiser's field description; repeat clients are removed from
-training; a gap of about 6 months for the default to show; the newest 150,000 applications, whose default rate falls
-below any earlier period, are cut (issue 8), so the oldest window trains on 48.3%, the curator's exception for the floor.
+training; a gap of 670,000 applications (about 4.7 to 5.7 months), the estimate of the default's delay; the newest 150,000
+applications, whose default rate falls below any earlier period, are cut (issue 8); every window trains on half the data
+or more (67.5%, 58.8%, 50.0%).
 Value: untuned LightGBM 0.725 ROC AUC on the windows of 2026-12-03 (linear 0.678); about 8,650 to 8,750 defaults per test window.
 Quality: the counts lose the order and recency of the products (0.73 here against 0.783 best private on the
 sequences): a note, not a defect. The organiser's interval codes were cut once over the whole release, the
 competition's test most likely included, so no split avoids them (issue 7, kept with the note).
 Weighed: + size, + organiser files with a field description; - the rules forbid passing the data on (in the licence
-field); - recency lost in the aggregation.
+field); - recency lost in the aggregation. Second round (2026-12-12): issues 10 and 11 decided (B, B); nothing open.
 
 **Main points:** Decided 2026-12-03: the horizon (250,000-application windows, a gap of 720,000), issue 1 (keep as
 anonymised records), issues 2 and 6 (`time_index` no input), issue 3 (settled by the horizon), issue 4 (no window under
 half), issue 5 (a sampler for an order without a calendar; built 2026-12-12 as windows in rows with no time unit, the newest 1M applications, a). Decided
 2026-12-04: issue 7 (the organisers' interval codes kept with the note, A), issue 9 (the protocol line for a client's
-later application, B), issue 8 (the newest 150,000 applications cut, B; the oldest window then trains on 48.3%, accepted as the floor exception). Decided 2026-12-12: the `dataset_constant_column` warning on `pre_loans3060__4` accepted (issue 8, A). Nothing open.
+later application, B), issue 8 (the newest 150,000 applications cut, B; the oldest window then trains on 48.3%, accepted as the floor exception). Decided 2026-12-12: the `dataset_constant_column` warning on `pre_loans3060__4` accepted (issue 8, A). Nothing open from the first round.
+Decided 2026-12-12 (second round): issue 10 (the link key without the credit type, from 5 products, B) and issue 11 (a gap
+of 670,000 as the delay estimate, no floor exception, B). Nothing open.
 
 **Record judgment:** valid source (Alfa-Bank's files on the competition's data tab, with a field description and a
 baseline); the record's fields agree with the definition (binary, temporal, finance, 2022). The `Anonymized` marker
@@ -138,7 +149,8 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
 * **Length:** 250,000 applications, about 2 months (0.7 to 0.85 months per 100,000 applications, from the payment
   records of products open in two linked reports); half the competition's test of 500,000.
 * **Gap:** 720,000 applications, about 6 months: the earlier loan's default rate of returning clients falls to 0.54% at
-  6-8 months and 0.10% at 9-12, so almost every default has shown by then.
+  6-8 months and 0.10% at 9-12, so almost every default has shown by then. Since issue 11 (2026-12-12, B): 670,000
+  applications, the delay estimate of about 4.7 to 5.7 months, within the conversion's uncertainty of 720,000.
 * **Time frame:** the 3,000,000 labelled applications in the organiser's id order; the competition's own 500,000 test
   applications have no public labels. Test ids 2,250,000-2,999,999; each train side keeps every application before the
   gap without the window's repeat clients (1,527,649 to 2,025,789, 50.9% to 67.5%), and a benchmark fits on a million
@@ -669,7 +681,114 @@ is set, as on alfa_battle_2_0_task_2: every amount and day count is replaced by 
 
    [^r9-l9]: **LEAK-9** (Should; amended 2026-11-29): the protocol reads only the fold's train side and each test row's own features; a definition where a later row carries the label says so in its notes.
 
-**Review panel:** ship after changes (mediator). The rebuttal round was skipped under the budget rule: the opening
+10. **Take `enc_loans_credit_type` out of the repeat-client link key and link histories from 5 products, so that the filter also catches clients whose earlier report predates a credit-type recode?**
+
+   * **Problem:**
+     - Without credit type in the key and from 5 products, the link finds 7,828 more links between a client's applications, and on these the later application defaults in 64% of the cases where the earlier one did (114 earlier defaults), against a base rate of 3.5%, while a shuffled control finds 0 chance links at 5 or 6 products, with or without credit type.
+     - The shipped key misses them because the source recoded credit type twice on products of every age (code 7 from application 1,306,006, code 6 from about id 2,200,000), so a report from before a recode is no longer the start of the same client's report after it; more than half of the extra links cross a recode.
+     - The key (credit type among the seven linked fields, at least 6 products) was the definition's choice when the dataset was added and never came to you as an issue, and changing it changes the training rows of every window.
+   * **Background:** each training side leaves out the applications linked to a test application of its window, because a client's earlier default flag was often set after the later application, so it carries the later application's own outcome[^r10-s9]. The release has no client id: the definition links two applications when the earlier history, read on seven fields a product keeps from report to report, is the start of the later one, over at least 6 products. Its stated reason for 6 ("shorter ones match by chance too often") is refuted by the 0 chance links. As code 7 appears, code 1 falls from about 9% to 0.5% of all products, and type-7 products sit all through the histories, so old products were relabelled, not new loans of a new type (column and split auditors, devil's advocate); the feature side of the recode is a note, not this issue.
+   * **Effect on the task:** with the shipped key, 26, 24 and 18 more test applications per window than under B have their own client's earlier default in training, a label a bank refitting at the window's start would not hold; no measurable change in ROC AUC either way.
+   * **Experiments:** second-round mediator on all 3,000,000 applications and 26,162,717 products, the keys built as `client_keys` builds them; the shuffled control permutes products within each position across applications:
+
+     | Key | Min. products | Links | Linked applications | Shuffled-control links | P(later default \| earlier default) | P(later default \| no earlier default) | Pairs across id 1,300,000 | Pairs across id 2,250,000 |
+     |---|---|---|---|---|---|---|---|---|
+     | with credit type (implemented) | 6 | 61,961 | 103,519 | 0 | 0.902 | 0.0190 | 14,132 | 15,726 |
+     | with credit type | 5 | 75,178 | 124,553 | 0 | 0.892 | 0.0204 | 18,295 | 19,297 |
+     | without credit type | 6 | 68,432 | 113,576 | 0 | 0.894 | 0.0200 | 17,415 | 17,621 |
+     | without credit type (B) | 5 | 83,006 | 136,321 | 0 | 0.873 | 0.0215 | 22,373 | 21,670 |
+
+     The links that dropping credit type adds (mediator; the record's own agreement at this id distance is about 53%):
+
+     | Min. products | Extra links | P(later default \| earlier default) (earlier defaults) | Across 1,300,000 | Across 2,250,000 | Median id distance |
+     |---|---|---|---|---|---|
+     | 6 | 6,471 | 0.782 (78) | 3,283 | 1,895 | 794,000 |
+     | 5 | 7,828 | 0.640 (114) | 4,078 | 2,373 | 833,000 |
+
+     Per window at the gap of 720,000, recorded (issue 8's resolution, claim auditor reproduced them) against the second round (mediator); ROC AUC of LightGBM (300 trees, learning rate 0.05, 63 leaves) fit on the newest 1M eligible rows of each training side and scored on the whole window, one seed, B against the key with credit type at 5 products (the mediator did not score the shipped key; the claim auditor's run on it gives 0.732 / 0.738 / 0.746):
+
+     | Window (test ids) | Training rows removed, A (recorded) | Training rows removed, B | Test applications whose linked earlier one defaulted, A / with credit type at 5 / B | Train share, A / B | ROC AUC, B / with credit type at 5 |
+     |---|---|---|---|---|---|
+     | 2,600,000-2,849,999 | 3,577 | 5,407 | 19 / 33 / 45 | 65.84% / 65.78% | 0.7330 / 0.7332 |
+     | 2,350,000-2,599,999 | 2,527 | 3,883 | 21 / 36 / 45 | 57.10% / 57.06% | 0.7381 / 0.7375 |
+     | 2,100,000-2,349,999 | 2,184 | 3,561 | 9 / 21 / 27 | 48.34% / 48.30% | 0.7460 / 0.7461 |
+
+   * **Consistency:** the key follows the cases where a client was rebuilt from stable fields, alfa_battle_2_0_task_2 and lending_club's `borrower_key`; neither had a recode inside its range, so dropping a recoded field from a link key is new, not a departure (mediator).
+   * **Panel:** the devil's advocate found both the recode and that links at 5 products are as reliable as at 6; the critic asked to repair the key, as the rule asks for a check that the filter removes the shortcut, and would accept a note alone if the lost links proved negligible; the advocate conceded the threshold but asked for a measurement first, as a looser key could add chance links; the mediator's run found no chance links and real extra links, and rules for the change (listed by the mediator as a change with no decision; it comes to you because it changes the training rows).
+   * **Reflection:** evidence was missing: `dataset check` reported the recode as `splits_feature_rare_rate_shift`, whose hint asks for the date to be found and raised, and neither the review nor the first panel read it; the record's own shuffled control (124,138 pairs at 3 or more products against 369 by chance) already contradicted the threshold's reason.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep the key (implemented) | credit type among the seven linked fields, histories of 6 products or more; 3,577 / 2,527 / 2,184 training rows removed per window | no change to the training rows; its links agree most (0.902) | misses links across both recodes; 19 / 21 / 9 test applications per window caught against 45 / 45 / 27 under B; the threshold's stated reason is refuted |
+     | B | Drop credit type, link from 5 products | `enc_loans_credit_type` leaves `STATIC_FIELDS`, `LINK_MIN_PRODUCTS = 5`; 5,407 / 3,883 / 3,561 training rows removed per window | links across both recodes; 0 chance links in the shuffled control; no measurable ROC AUC change | train share 0.04 to 0.06 points lower (oldest window 48.30%); the extra links agree less (0.64, against a base rate of 0.035) |
+
+     Effort: a constant and a tuple in `dataset.py`, then the split numbers, the notes and `dataset check` again.
+
+   * **Recommendation:** B: the filter exists to remove the own client's earlier default from training whatever it costs, the extra links are real (0.64 against 0.035, none by chance), and they cost 0.04 to 0.06 points of train share and no measurable score. **Decision:** A or B?
+
+   **Notes for the AI:** on B, remove `("enc_loans_credit_type", 3)` from `STATIC_FIELDS` (the packed key drops from 23 to 20 bits) and "type" from its docstring; set `LINK_MIN_PRODUCTS = 5` with the measured reason (0 chance links in a per-position shuffle at 5 and 6 products; P(later default | earlier default) 0.873 at 5 without credit type) in place of "shorter ones match by chance too often"; update the `client_keys` docstring; re-run `dataset check`, the leak and later-rows probes and the split counts; update the "Repeat clients" note and `splits_comment` (links, linked applications and clients, removed rows 5,407 / 3,883 / 3,561, the linked test applications with an earlier default 45 / 45 / 27 and their default rates), the train shares in the task summary, the splits comment and the accepted `splits_train_under_half` reason (oldest window 48.30%), the record's outcome and horizon figures; a CC line. If issue 11 also goes B, apply this key first, as issue 11's figures assume it. On A, a CC line; the refuted reason is replaced anyway by the text fixes of this round.
+
+   [^r10-s9]: **SPLIT-9** (Must; amended 2026-11-05, Lennart): a training row whose label tells a test row's outcome and was not yet known at the prediction point must not be in train; the shortcut is measured and removed, whatever it costs the floor; the link to the row's own entity is measured, not asserted, on a key rebuilt from stable fields where the release has no id; "Check that the filter removes the shortcut". Cases: alfa_battle_2_0_task_2 (the training products of clients with a product in the test window dropped).
+
+   **Andrej (2026-12-12, change):** Option B: Drop credit type, link from 5 products.
+
+   **Resolved (2026-12-12, Andrej):** change, B. `dataset.py`: `enc_loans_credit_type` left `STATIC_FIELDS` (the packed key is 20 bits) with the recodes as the reason, `LINK_MIN_PRODUCTS = 5` with the measured reason (0 links in a per-position shuffle at 5 and 6 products; later default after an earlier one 0.873 over all linked pairs) in place of "shorter ones match by chance too often". The prepared features were rebuilt with the new `client_key`: 80,271 links join 136,321 applications (4.5%) into 63,836 clients (over consecutive linked pairs: later default 89.7% after an earlier default, 2.0% otherwise; the earlier one defaulted in 47.5% of the later defaults). With issue 11's gap of 670,000 the training sides leave out 5,696 / 4,120 / 3,832 linked applications (newest window first), and 45 / 47 / 32 test applications have a linked earlier application that defaulted (default rate 22.2% / 25.5% / 25.0%); at the gap of 720,000 the counts are the issue's 5,407 / 3,883 / 3,561 and 45 / 45 / 27. The "Repeat clients" note (with the exclusion's reason reworded: the flag has no horizon and the granted later loan shows the earlier default had not shown), a new note on the two credit-type recodes on the feature side, the splits comment and the decision table's reason follow. `dataset check`: 0 errors, 0 warnings. The record has the CC line.
+
+11. **Keep the gap of 720,000 applications with the floor exception (the oldest window trains on 48.3%), or shorten the gap to 670,000 so that every window trains on half the data?**
+
+   * **Problem:**
+     - A gap of 670,000 applications keeps all three windows at half the data or more (67.52 / 58.80 / 50.04%), so the oldest window's floor exception taken with issue 8 would not be needed; issue 8's options held the gap fixed and never offered it.
+     - The two gaps are about 4.7-5.7 and 5.0-6.1 months (0.7-0.85 months per 100,000 ids), and the rate at which returning clients' earlier loans defaulted falls smoothly through both, so the data place no edge of the label's delay between them.
+     - ROC AUC does not separate them, and at 670,000 an estimated 3.5% of the training defaults have not shown yet at the window's start, against 3.0% at 720,000.
+   * **Reopens:** Issue 8, settled by Andrej on 2026-12-04 as option B (cut the newest 150,000 applications; the oldest window's 48.3% accepted as the floor exception), and the horizon's gap of 720,000 (H, settled by Andrej on 2026-12-03 as option C).
+   * **Background:** the gap keeps out of training the loans whose default had not yet shown when a model is refit at the window's start. The source states no horizon for `flag`, so the record sized the gap from returning clients (how often the earlier loan defaulted, by id distance) and converted "about 6 months" at 0.7-0.85 months per 100,000 ids. The rules put the gap first: where it breaks the floor of half, later or fewer windows come first, then the curator's exception down to 30%[^r11-s10][^r11-s14]. Later windows do not exist (the newest 150,000 are cut) and fewer than three are not allowed; windows of 200,000 would also keep the floor but change the window length you signed off (precedent checker), so they are not offered. The second round's numbers below use issue 10's key B; with the shipped key a gap of 670,000 gives 67.6 / 58.9 / 50.1% (devil's advocate).
+   * **Effect on the task:** B adds to each training side the 50,000 applications 670,000 to 720,000 before the window (about 4.7 to 6.1 months), so the benchmark trains on slightly more outcomes that a bank refitting at the window's start would not yet know (about 0.5 points more of the training defaults); the score does not move beyond seed noise.
+   * **Experiments:** recorded (H, issue 8) against the second round (mediator: LightGBM, 300 trees, learning rate 0.05, 63 leaves, on the newest 1M eligible rows of each training side, two seeds, scored on the whole window; seed noise up to 0.0010):
+
+     | | Recorded: gap 720,000 (A) | Second round: gap 720,000 (A) | Second round: gap 670,000 (B) |
+     |---|---|---|---|
+     | Months (0.7-0.85 per 100,000 ids) | about 6 | 5.0-6.1 | 4.7-5.7 |
+     | Train share, newest / mid / oldest window | 65.8 / 57.1 / 48.3% | 65.78 / 57.06 / 48.30% | 67.52 / 58.80 / 50.04% |
+     | Floor exception | yes | yes | no |
+     | Returners' earlier default rate, the 50,000 newest training applications (id distance); key with credit type at 5 / key B | not measured | 0.43% / 0.37% (720,000-770,000) | 0.52% / 0.51% (670,000-720,000) |
+     | The same, as a share of the rate under 150,000 ids apart (4.69%) | not measured | about 9% | about 11% |
+     | Estimated share of the training defaults (newest 1M) not yet shown at the window's start | not measured | about 3.0% | about 3.5% |
+     | ROC AUC, newest window (seeds 0, 1) | not measured for this choice | 0.7332, 0.7322 | 0.7339, 0.7321 |
+     | ROC AUC, mid window | not measured | 0.7375, 0.7381 | 0.7379, 0.7377 |
+     | ROC AUC, oldest window | not measured | 0.7461, 0.7452 | 0.7460, 0.7454 |
+
+     Returning clients' earlier default rate by id distance between consecutive linked applications (mediator, key with credit type at 5 products; the record's coarser table: 1.63% at 3-5 months, 0.54% at 6-8, 0.10% at 9-12):
+
+     | Id distance | under 150,000 | 450,000-570,000 | 570,000-620,000 | 620,000-670,000 | 670,000-720,000 | 720,000-770,000 | 770,000-870,000 | 870,000-1,000,000 | 1,000,000-1,300,000 |
+     |---|---|---|---|---|---|---|---|---|---|
+     | Earlier default rate | 4.69% | 1.30% | 0.71% | 0.56% | 0.52% | 0.43% | 0.32% | 0.15% | 0.13% |
+
+     The "not yet shown" row weights this curve by the sampled training rows and assumes the returners' curve holds for every loan.
+   * **Consistency:** A matches floor exceptions at the same level, pricing_game_2016_french_fleet (48.7%) and nhamcs_ed_death_after_triage (49.996%) (precedent checker); none of them had a gap that kept the floor, so B would be the first gap set with the floor in view. alfa_battle_2_0_task_2 and lending_club ship the same kind of default label with no gap, under exceptions taken before the gap was put above the floor.
+   * **Panel:** the advocate (A): a gap shortened until the floor fits is sized by the floor, not by the delay, the 670,000-720,000 band still shows 0.52% earlier defaults, and the exception is the rule's written path; the critic (B): 720,000 is a rounding of "about 6 months", not a measured edge, both gaps are equally the delay on this evidence, and the one that needs no exception is the rule's first step; the devil's advocate found the option; the mediator recommends A, narrowly.
+   * **Reflection:** evidence was missing, and the floor exception is weakened: issue 8's options table held the gap fixed although it was converted from months with about ±10% uncertainty, and nobody asked which gap would just keep the floor.
+   * **Unknown:** a stated performance window for `flag` would settle it; none is published.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Gap 720,000, floor exception (implemented) | training sides end 720,000 applications before each window; oldest window at 48.30% under your exception | the gap is set by the delay alone; floor exceptions at 48.7% and 49.996% elsewhere | an exception the data could avoid at no measurable score cost |
+     | B | Gap 670,000, no exception | `GAP = 670_000`; every window at 50.04% or more | no exception; the same score; 1.7 points more train share per window | about 0.5 points more training defaults not yet shown; the gap is chosen with the floor in view |
+
+   * **Recommendation:** A, narrowly: the gap is sized by the label's delay before the floor is considered[^r11-s10], and B buys back only 1.7 points of train share at about 0.5 points more unshown training defaults; B is defensible, as the evidence cannot place the delay's edge between the two gaps. On A the splits comment names 670,000 and why it was declined. **Decision:** A or B?
+
+   **Notes for the AI:** on A, add to `splits_comment` that a gap of 670,000 would keep every window at half the data and was declined because the gap is sized by the delay, not the floor (with the delay curve above); a CC line. On B, set `GAP = 670_000`; remove `splits_train_under_half` from `accepted_check_warnings` and move `split_leaf` from `L-ORDER.exception` to `L-ORDER.windows`; the training sides then end before ids 1,930,000, 1,680,000 and 1,430,000, and ids 1,930,000-2,099,999 are in no split (application 2,004,475 among them, so the accepted `dataset_constant_column` on `pre_loans3060__4` stays: check it); rewrite the `GAP` docstring, the task summary's split text, `splits_comment`, the repeat-client and row-budget notes and the record's outcome and horizon figures; re-run `dataset check` and the leak and later-rows probes; a CC line.
+
+   [^r11-s10]: **SPLIT-10** (Must; applies SPLIT-9): train as deployed; the gap is the target's delay, "whatever a measurement shows"; "Where the gap breaks SPLIT-14's floor, the gap stays: first try later or fewer windows that keep the floor; where none does, the curator's exception". split_tree.md: "A gap the label's delay needs is never excepted".
+   [^r11-s14]: **SPLIT-14** (Must; amended 2026-11-08 and 2026-11-11, Lennart): at least 3 windows, each trained on at least 50% of the data; a window under 50% is the curator's exception, down to 30%.
+
+   **Andrej (2026-12-12, change):** Option B: Gap 670,000, no exception.
+
+   **Resolved (2026-12-12, Andrej):** change, B: the gap is 670,000 applications as the estimate of the default's delay, about 4.7 to 5.7 months; 670,000 and 720,000 both lie inside the ±10% of the conversion from ids to months and the data place no edge of the delay between them, so 670,000 is chosen within that range, with the effect that every window trains on half the data or more. `dataset.py`: `GAP = 670_000` with its docstring (most defaults shown by then, with the returners' curve on the new key: 4.6% under 150,000 ids apart, 0.47% at 670,000-720,000, 0.34% at 720,000-770,000, 0.13-0.15% past 870,000); `splits_train_under_half` removed from `accepted_check_warnings`; `split_leaf` `L-ORDER.windows`; the task summary's split and fit reason, the splits comment, the row-budget note and the accepted `task_label_time_gap` and `dataset_constant_column` reasons follow. Recounted with issue 10's key: training sides end before ids 1,930,000, 1,680,000 and 1,430,000 and hold 1,924,304 / 1,675,880 / 1,426,168 applications (67.52% / 58.80% / 50.04% of the 2,850,000); ids 1,930,000-2,099,999 are in no split, application 2,004,475 among them, so `pre_loans3060__4` stays constant and its acceptance holds; about 3.2% to 3.4% of the newest million training defaults had not shown at a window's start by the curve (2.8% to 2.9% at 720,000). `dataset check`: 0 errors, 0 warnings. The record has the CC line.
+
+**Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: the fresh panel, the devil's advocate and the debate confirm the recorded decisions (the 61,961 links with 0 chance links, the cut of the newest 150,000, `time_index`, the sampler, the interval codes, the protocol line); credit type was recoded twice (code 7 from application 1,306,006, code 6 from about id 2,200,000), to be noted on the feature side (a text fix), and the repeat-client link key misses real links across the recodes (issue 10: drop credit type from the key and link from 5 products, change recommended); a gap of 670,000 would keep every window at half the data (issue 11: keep 720,000 and the floor exception, A, narrowly); no exploit above noise.
+First round (2026-11-09): ship after changes (mediator). The rebuttal round was skipped under the budget rule: the opening
 briefs converged except on `time_index` as an input and the id-order quote, which the mediator settled from the
 source file (description.xlsx, re-read 2026-11-09). Claim audit: no claim refuted. Column audit: no leak in any
 column. Split audit: right with notes (no gap, now recorded as an exception). Blind review: include with
@@ -1112,5 +1231,894 @@ Position: ship only after the changes below. No point asks for exclusion; points
 5. Row budget missing from the metadata (Should, reproducibility). The custom _make_splits samples by hand, so the container records no splits.row_budget. The blind reviewer read the 2,503,777-row frame against the source's 3,000,000 as "500k rows dropped unexplained". It is in fact the budget sample of ids below 1.5M (gamer: two thirds kept). Remedy: builder option (a), the library change, or at least a README sentence explaining the frame size.
 6. Features are the organisers' baseline counts only (quality, CLEAN-19, Should; not a reason to exclude). Order and recency are lost, and recency is the core of bureau scoring (domain). This caps realism: LightGBM reaches 0.73 against 0.78 private. Remedy: a note in the description saying this is a bag-of-codes aggregation, with no recency features.
 7. Licence (EV-4, note). Rules 6.1.5 and 6.1.9 forbid passing the data on. The CC BY 4.0 copy's uploader is unknown. Remedy: a note in the README, and a citation to the organiser-hosted files, not the HF copy.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+Run on all 3,000,000 applications and 26,162,717 products; the keys built as `client_keys` builds them, with and without `enc_loans_credit_type`. Models: LightGBM with the devil's advocate's parameters (300 trees, lr 0.05, 63 leaves), fit on the newest 1M eligible rows of each training side (the benchmark's sampler) and scored on the full window.
+
+**Recommendation (judgment record)**
+
+Verdict: **ship after changes.**
+Validity: SEL-16/PROV-3 hold (anonymised real records, issue 1). LEAK-10 holds. LEAK-24 is triggered and fixed (newest
+150,000 cut; the second round's evidence is stronger). SPLIT-9 is triggered and fixed, but the key misses real links:
+repair it (below). SPLIT-10 holds with a gap of 720,000. The SPLIT-14 floor exception (48.3%) is reopened as a
+weighing against a 670,000 gap.
+Value: real, modest signal (ROC AUC 0.73-0.75). No exploit above noise.
+Quality: CLEAN-21. Credit type was recoded twice. No mapping is published, so the counts stay with a note.
+For the curator: one issue, the gap against the floor.
+
+**Facts the sides disputed, settled by the experiment**
+
+**(a) The client link across the credit-type recodes**
+
+| Key | Min. products | Links | Linked apps | Shuffled-control links | P(later=1 \| earlier=1) | P(later=1 \| earlier=0) | Pairs across id 1.3M | Pairs across id 2.25M |
+|---|---|---|---|---|---|---|---|---|
+| with credit type (shipped) | 6 | 61,961 | 103,519 | 0 | 0.902 | 0.0190 | 14,132 | 15,726 |
+| with credit type | 5 | 75,178 | 124,553 | 0 | 0.892 | 0.0204 | 18,295 | 19,297 |
+| without credit type | 6 | 68,432 | 113,576 | 0 | 0.894 | 0.0200 | 17,415 | 17,621 |
+| without credit type | 5 | 83,006 | 136,321 | 0 | 0.873 | 0.0215 | 22,373 | 21,670 |
+
+The shuffled control permutes products within each position across applications. It finds no chance link at 5 or 6
+products, with or without credit type.
+
+The links gained by dropping credit type are mostly real:
+
+| Min. products | Extra links | P(later=1 \| earlier=1) of the extra links (n earlier defaults) | Across 1.3M | Across 2.25M | Median id distance |
+|---|---|---|---|---|---|
+| 6 | 6,471 | 0.782 (78) | 3,283 | 1,895 | 794k |
+| 5 | 7,828 | 0.640 (114) | 4,078 | 2,373 | 833k |
+
+The base rate is 0.035. At this distance the record's own long-distance agreement is about 53%. More than half of the
+extra links cross a recode. So the recode does cut real links, and the key misses them.
+
+Per window, at gap 720,000: training rows removed, then test applications whose linked earlier application defaulted.
+
+| Window (test ids) | with ct, 6 (shipped) | with ct, 5 | without ct, 6 | without ct, 5 |
+|---|---|---|---|---|
+| 2,600,000-2,849,999 | 3,577 / 19 | 4,577 / 33 | 4,222 / 20 | 5,407 / 45 |
+| 2,350,000-2,599,999 | 2,527 / 21 | 3,240 / 36 | 3,036 / 24 | 3,883 / 45 |
+| 2,100,000-2,349,999 | 2,184 / 9 | 2,850 / 21 | 2,763 / 10 | 3,561 / 27 |
+
+Train shares, without ct at 5: 65.78 / 57.06 / 48.30%, against 65.84 / 57.10 / 48.34% shipped. ROC AUC with the key
+without ct at 5 against with ct at 5 (seed 0): 0.7330 vs 0.7332, 0.7381 vs 0.7375, 0.7460 vs 0.7461. No measurable cost.
+
+**Ruling:** this is a fact. It sits under a Must (SPLIT-9: "check that the filter removes the shortcut"), and the
+remedy is free. Dropping credit type catches 12, 9 and 6 more test applications per window, on top of the agreed
+threshold of 5, whose earlier default stays in training today. That is 45 / 45 / 27 instead of 33 / 36 / 21. It costs
+at most 0.04 points of train share. It is a change, not an issue. The critic said he would concede the note alone if
+the lost links were negligible. They are small in score but real in kind, and SPLIT-9 removes the shortcut whatever it
+costs.
+
+**(b) Gap 670,000 with no floor exception, against gap 720,000 with the exception**
+
+Both columns use the key without credit type at 5 products, with the 150,000 cut.
+
+| | Gap 720,000 (implemented) | Gap 670,000 |
+|---|---|---|
+| Months (0.7-0.85 per 100k ids) | 5.0-6.1 | 4.7-5.7 |
+| Train shares, newest / mid / oldest | 65.78 / 57.06 / **48.30%** (exception) | 67.52 / 58.80 / **50.04%** (no exception) |
+| Returners' earlier default rate in the last 50k ids before the gap (key ct/5; no-ct/5) | 0.43% / 0.37% (720-770k) | 0.52% / 0.51% (670-720k) |
+| Same rate as a share of the rate at < 150k (4.69%) | ~9% | ~11% |
+| Estimated share of the training defaults (newest 1M) not yet shown at the window's start | ~3.0% | ~3.5% |
+| ROC AUC, newest window (seeds 0, 1) | 0.7332, 0.7322 | 0.7339, 0.7321 |
+| ROC AUC, mid window | 0.7375, 0.7381 | 0.7379, 0.7377 |
+| ROC AUC, oldest window | 0.7461, 0.7452 | 0.7460, 0.7454 |
+
+Delay curve (consecutive linked pairs, key with ct at 5; earlier default rate by id distance): 4.69% (<150k), 3.36%,
+1.98%, 1.30% (450-570k), 0.71% (570-620k), 0.56% (620-670k), 0.52% (670-720k), 0.43% (720-770k), 0.32% (770-870k),
+0.15% (870k-1M), 0.13% (1-1.3M). The curve falls smoothly through both gaps. Neither 670k nor 720k is an edge, and at
+720k about 9% of defaults have still not shown. The "share not yet shown" row is an estimate: it weights the curve by
+the sampled training rows and assumes the returners' curve holds for all loans.
+
+**Ruling:** the score cannot separate the two gaps (differences of -0.0001 to +0.0007, seed noise up to 0.0010). The
+delay evidence separates them only by degree: about 0.5 points more training defaults unshown at 670k. This is a
+weighing of SPLIT-10's gap (Must, "the gap stays") against SPLIT-14's floor (Must, with the curator's exception).
+It goes to the curator as the issue below.
+
+**Per past decision**
+
+| # | Decision | Ruling | One line |
+|---|---|---|---|
+| H | 250k windows, gap 720k | **stands** for the window; the gap value is **reopened** with 8's floor (issue below) | gap cost reproduced at 0.0054-0.0069 (devil's advocate) |
+| 1 | "fictitious" = anonymised, keep | **stands** | 61,961 links reproduced, 0 in shuffled controls; label agreement 0.90 / 0.019 |
+| 2/6 | `time_index` orders, no input | **stands** | +0.0003 / -0.0007 / -0.0007 with it (devil's advocate); task gamer the same |
+| 3 | moot after H | **stands** | — |
+| 4 | moot (superseded by 8) | **stands** | 48.3% reproduced |
+| 5 | newest-1M sampler | **stands** | newest over random 1M +0.0013 to +0.0024 |
+| 7 | interval codes kept with the note | **stands** | 18 of 20 limit codes at 1.0-1.5M products, reproduced |
+| 8 | cut newest 150k | **stands**, stronger | observed/predicted 0.83-0.93 in the dropped blocks against 0.87-1.02 kept; the 25k rate falls steadily |
+| 8 | floor exception 48.3% | **reopen** (weighing) | a 670k gap keeps 50.04%; this option was never offered |
+| 9 | protocol line for a later application | **stands** | text only; P(later=1 \| earlier=1) 0.91 |
+| — | SPLIT-9 key (credit type in `STATIC_FIELDS`, at least 6 products) | **falls** in part | the threshold's reason is refuted (0 chance links), and the recodes cut real links (table a) |
+
+Reflection on the key: evidence was missing. `dataset check` flagged the recode as `splits_feature_rare_rate_shift`,
+and nobody read it. The record's own shuffled control already contradicted the "chance" reason. Reflection on 8's floor:
+the options table held the gap fixed, although the gap was converted from months with ±10% uncertainty. Nobody asked
+which gap would just keep the floor.
+
+**Changes now, no decision needed**
+
+1. `LINK_MIN_PRODUCTS = 5` (agreed by both sides; SPLIT-9 Must).
+2. Take `enc_loans_credit_type` out of `STATIC_FIELDS`; adjust the packing bits and the docstring (SPLIT-9 Must,
+   settled in (a)). The training rows removed per window become 5,407 / 3,883 / 3,561. Re-run `dataset check`, the
+   split numbers in the notes, and the record's repeat-client figures. Note for the main session: this changes the
+   training rows (+830 to +1,377 removed per window against shipped), so it wants a CC line.
+3. Keep the repeat-client exclusion, with the reworded reason (SPLIT-9; text fixes).
+4. Splits comment: the SPLIT-15 sentence (Should; text fixes).
+5. `curation_comments`: the two credit-type recodes on the feature side, plus the smaller shifts (CLEAN-21 Should,
+   note; text fixes).
+
+**Issue for the curator**
+
+**Keep the gap of 720,000 applications and the floor exception (48.3%), or shorten the gap to 670,000 so that every
+window trains on half the data?**
+
+* Problem: the oldest window trains on 48.3% under the curator's floor exception (issue 8, 2026-12-04). A gap of
+  670,000 keeps all three windows at 50.0% or more. Issue 8's options table never offered it, because the gap was held
+  fixed.
+* Reopens: issue 8, the floor exception (Andrej, 2026-12-04), and the horizon's gap value (C, 2026-12-03).
+* Numbers: table (b). Recorded: gap 720k ≈ 6 months; shares 65.8 / 57.1 / 48.3%. Second round: 670k keeps 67.5 / 58.8 /
+  50.0%. ROC AUC is the same within seed noise. Unshown training defaults are about 3.5% at 670k against 3.0% at 720k.
+* Best for 720k (advocate; SPLIT-10 Must, split_tree "a gap the label's delay needs is never excepted"): a gap sized
+  to fit the floor is sized by the floor, not by the delay. The 670-720k band still shows 0.52% earlier defaults. The
+  floor exception is the rule's written path, and it has precedents at the same level (pricing_game_2016_french_fleet
+  48.7%, nhamcs_ed_death_after_triage 49.996%).
+* Best for 670k (critic; SPLIT-14 Must, exception last): 720k is a rounding of "about 6 months", not a measured edge.
+  The delay curve falls smoothly through both, and 720k still leaves about 9% of defaults unshown. On this evidence
+  both gaps are equally "the delay", and the one that needs no exception is the rule's first step. No precedent had
+  this option (precedent checker).
+* Options:
+
+  | | Option | Train shares | Pro | Con |
+  |---|---|---|---|---|
+  | A | Gap 720,000, floor exception (implemented) | 65.8 / 57.1 / 48.3% | the gap is set by the delay alone; precedents at 48.7% and 49.996% | an exception the data could avoid at no measurable cost |
+  | B | Gap 670,000, no exception | 67.5 / 58.8 / 50.0% | no exception; same score | about 0.5 points more unshown training defaults; the gap is chosen with the floor in view |
+
+* Recommendation: **A**, narrowly. SPLIT-10 orders the gap before the floor ("the gap stays"), and B buys back only
+  1.7 points of train share. The splits comment should name 670,000 and why it was declined. B is defensible: the
+  evidence cannot place the delay's edge between the two gaps.
+* What would settle it: a stated performance window for `flag` (none is published).
+
+**Task gamer's exploits, mapped**
+
+| Exploit | Rule | Known? | Measured against the note |
+|---|---|---|---|
+| copies of the feature vector, and their order and label (1-3) | LEAK duplicates / cross-split copies | known (duplicate note: 0.7-0.8% copies across) | ≤ +0.0017, within noise; as recorded |
+| `time_index` as a feature (5) | L-ORDER rule (a rebuilt order is no input), issues 2/6 | known | +0.0005 / -0.0004 / -0.0007; as recorded |
+| neighbouring-id label means, id gaps, rank (4, 6, 7) | L-ORDER rule | known (no labelled neighbours in test) | ≤ 0 |
+| covariate-shift weights (8) | none (a modelling choice) | — | hurts (-0.026 to -0.029) |
+| not tested: a later application of the same client | SPLIT-9 / issue 9 protocol line | known | the line covers it |
+
+Nothing new. No measured size differs from the notes.
+
+**Blind reviewer and domain practitioner**
+
+* The blind reviewer's points do not hold (agreed by both sides). `test_target` holds ids only. The missing ids are
+  the 150k cut and the gap block. The licence is a note (EV-4).
+* Domain practitioner gap 3 (the exclusion reason against the gap reason): a text fix. The exclusion stays.
+
+**Agreed facts**
+
+* The cut of the newest 150k reproduces (2.79%; observed/predicted 0.83-0.93).
+* The 61,961 links reproduce. "Fictitious" reads as anonymised.
+* `time_index`, the sampler and the interval codes reproduce as recorded.
+* Code 7 starts at application 1,306,006, and code 6 from about 2.2M. They relabel old products. The feature cost is
+  -0.0011 to +0.0004.
+* At 5 products the links are as reliable as at 6.
+* The gap costs 0.0054-0.0069 against no gap.
+
+**Consistency with precedent**
+
+* The cut follows LEAK-24, as the precedent checker found.
+* The key follows the SPLIT-9 cases (alfa_battle_2_0_task_2, lending_club `borrower_key`). Neither of those had a
+  recode inside its range, so dropping a recoded field from a link key is new and not a departure.
+* Floor exception at 48.3% (A): in line with 48.7% and 49.996%. B would be the first case where the gap was set
+  against the floor.
+* Cross item, not this record's issue: gap plus floor exception here, against gap 0 plus a SPLIT-10 exception on
+  alfa_battle_2_0_task_2 and lending_club. The precedent checker recommends reopening those in their own reviews.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+All on the full 3,000,000 applications / 26,162,717 products. Models: LightGBM 300 trees, lr 0.05, 63 leaves, colsample 0.5, subsample 0.8, trained on the newest 1M eligible rows of each declared train side (as the benchmark's sampler does), scored on the full 250,000-row window; two seeds differ by at most 0.0001.
+
+**Verdict**
+
+Ship as decided; every decision stands (one is weakened). One problem nobody found: `enc_loans_credit_type` is recoded
+partway through the id range. One gap is smaller: the repeat-client link threshold misses real links.
+
+**Part 1: what nobody found**
+
+**O1. `enc_loans_credit_type` is recoded inside the training range (confirmed; Should, recording change)**
+
+* What I found: code 1 carries 8.6-9.3% of all products in ids 0-749,999. That falls to 6.6, 3.5, 1.9 and 0.7% over
+  ids 750,000-1,749,999, then stays at about 0.5%. Code 7 appears from id 1,250,000 (0 → 2.3%). Code 6 appears only from
+  id 2,250,000 (0.28-0.68%), so it is 0 in every training side and non-zero in the test windows.
+* Why it is recoding and not a change in the product mix: the share of *all* products in a history falls as fast as the
+  share of the *newest* product (9.1 → 0.72% against 5.6 → 0.57%). If only new loans had stopped being type 1, the old
+  type-1 products would stay in clients' histories for years and the all-products share would lag behind. Instead, old
+  products change type in later reports.
+* Effect on the task:
+  * the 8 `enc_loans_credit_type__*` counts mean something different in the old training rows than in the test windows.
+    The oldest window's newest-1M sample (ids about 380k-1.38M) lies mostly before or during the change.
+  * credit type is one of the 7 `STATIC_FIELDS` that link a client's applications, so pairs that span the recoding
+    cannot link. The SPLIT-9 filter is weaker for the oldest window. I did not measure by how much (a question).
+* Why it was missed: `dataset check` reported it as an info (`splits_feature_rare_rate_shift`), and that check's own
+  advice says to find the date and raise it. Neither the review nor the first panel read it.
+* Options:
+  * (a) keep it, with a "change of recording" note in the curation comments giving the id range. Costs nothing.
+    **Recommended.**
+  * (b) merge or drop the credit-type counts. The mapping between codes is unknown.
+  * (c) start the data at id 1,750,000. That breaks the windows.
+
+**O2. The link threshold of 6 products misses real repeat clients (confirmed; SPLIT-9 Must, effect negligible)**
+
+The code says histories shorter than 6 products "match by chance too often". The data say otherwise:
+
+| Min. products | Linked apps | P(later default given earlier default) | Test apps per window whose linked earlier app defaulted (newest / mid / oldest) |
+|---|---|---|---|
+| 6 | 103,519 | 0.902 | 19 / 21 / 9 |
+| 5 | 124,553 | 0.892 | 33 / 36 / 21 |
+| 4 | 149,201 | 0.824 | 64 / 62 / 47 |
+
+At 5 products the links are as reliable as at 6, and at 4 almost as reliable (base rate 0.035). About 12-45 more test
+applications per window keep a defaulted linked application in training. That is under 0.02% of each window, so the
+score barely moves.
+
+* Option: set `LINK_MIN_PRODUCTS` to 5 (or 4). This removes about 1,000-2,300 more training rows per window.
+* Why it was missed: the record's own shuffled control (124,138 pairs at 3+ products against 369 by chance) already
+  contradicted the "chance" reason, but no one stepped the threshold.
+
+**Looked at and found sound**
+
+* LEAK-10 (the history is pulled at application, not at extraction): the reports of linked clients differ in the
+  fields that move over time, so each report was collected at its own application.
+* Licence: the rules forbid passing the data on. Under EV-4 that is a note, never a verdict reason.
+* Number of windows: SPLIT-33 asks for 3 at this size. Met.
+* The interval evenness behind the issue 7 note: reproduced (18 of 20 `pre_loans_credit_limit` codes hold 1.0-1.5M
+  products).
+
+**Part 2: the decisions on trial**
+
+| # | Decision (Andrej) | Case against | My test | Recorded | Mine | Verdict |
+|---|---|---|---|---|---|---|
+| 8 | Cut ids ≥2.85M; floor exception 48.3% | applicants changed, not immature labels; the cut costs the floor | observed/predicted default rate per 50k block (model trained on ids <1.88M); 25k block rates | the model "predicts most of the fall", within the dip at 2.62-2.74M | dropped blocks 0.93/0.84/0.83 against 0.87-1.02 for every kept block; the 25k rate falls steadily (3.34 → 2.44%), as immature labels would | **stands, stronger.** The floor part is **weakened**: an unlisted gap of 670,000 instead of 720,000 keeps every window at ≥50% (67.6/58.9/50.1%). 670k is about 4.7-5.7 months against 5.0-6.1 for 720k, inside the estimate's own uncertainty. SPLIT-10 says "the gap stays", so this is the curator's weighing |
+| 1 | "fictitious" = anonymised; keep | the rules' wording | linked pairs and label agreement reproduced | 61,961 pairs; 89% / 2.0% | 61,961 pairs, 103,519 apps; 0.90 / 0.019 | stands |
+| 7 | keep the interval codes with a note | test pool in the cut | evenness reproduced; no split can avoid it | 18 of 20 | 18 of 20 | stands (untestable beyond this) |
+| 4 | moot (C) | superseded by 8 | shares recomputed | 48.3% | 48.3% (no cut: 50.9%) | stands as superseded; see 8 |
+| H | 250k windows, gap 720k | the gap costs AUC | newest-1M models with and without the gap | 0.002-0.007 | 0.0054 / 0.0069 / 0.0066 | stands (cost real, at the upper end) |
+| 2/6 | `time_index` is no input | the bank holds the id | with `time_index` against without | -0.003 to +0.001 | +0.0003 / -0.0007 / -0.0007 (seed noise 0.0001) | stands |
+| 5 | sampler takes the newest 1M rows | random rows instead | newest 1M against random 1M | +0.0009 to +0.0046 (300k) | +0.0024 / +0.0024 / +0.0013 | stands |
+| 9 | protocol line for a client's later application | not needed | label agreement in linked pairs | 0.96 | P(later=1 given earlier=1) 0.91; P(earlier=1 given later=1) 0.51 | stands (text only; the flag behaves close to a client-level flag) |
+| 3 | moot after H | — | — | — | — | stands |
+
+Choices no issue argued:
+
+* Rows, target, metric and the SPLIT-9 key: sound, apart from O1 and O2.
+* Splits comment: it walks back from the newest windows without the reason SPLIT-15 asks for. The reason is simple
+  (no calendar, so no seasons to choose from) and could be added in one line.
+
+**Reflection on 8 (the floor):** the options table gave only window size and cut. The gap was treated as fixed, though
+it was converted from months with ±10% uncertainty. Nobody asked what gap would just keep the floor.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+**Position**
+
+Ship after two small changes. Every past decision holds on the second round's data. One new fact (credit type
+recoded) is real and wants a note. One stated reason (the link threshold) is wrong and its constant should move.
+Neither changes the task, the split or the verdict.
+
+**Opening brief (strongest first)**
+
+**1. The cut of the newest 150,000 stands, and stands stronger than recorded (issue 8; LEAK-24 Must)**
+
+* Evidence: devil's advocate, model trained on ids < 1.88M, observed/predicted default rate per 50k block: the dropped
+  blocks sit at 0.93 / 0.84 / 0.83, against 0.87-1.02 for every kept block; the 25k-block rate falls steadily
+  (3.34 → 2.44%), the shape of labels still maturing, not of a new applicant pool. Leak probe after the cut: no period
+  out of band (z -1.2; pooled z -2.8, split auditor). Claim 19 (2.79%, 2.61/2.97 against 2.99-4.15%) reproduced
+  exactly (claim auditor).
+* Rule: LEAK-24 (Must) cuts a right-censored newest period; precedent checker: consistent ("cut before the first
+  period out of band").
+* Against the objection "applicants changed, not immature labels": the record called it undecidable and took the safe
+  side; the second round now has the test that tips it toward immature labels. The decision was right on weaker
+  evidence and is right on stronger.
+
+**2. The gap of 720,000 and 250,000-row windows stand; the 48.3% floor exception is the rule's own path (H, 8; SPLIT-10 Must over SPLIT-14's exception)**
+
+* Evidence: the cost of the gap is real and inside the recorded band (devil's advocate 0.0054 / 0.0069 / 0.0066 against
+  recorded 0.002-0.007). Its size rests on data: the earlier loan's default rate of returning clients is 1.63% at 3-5
+  months, 0.54% at 6-8, 0.10% at 9-12 (record H). The domain practitioner calls the gap data-backed and, if anything,
+  short of a bank's 12-month convention.
+* Rule: SPLIT-10 (Must) "the gap is the target's delay ... whatever a measurement shows"; split_tree, Who answers 1:
+  "A gap the label's delay needs is never excepted; where it breaks the floor, later or fewer windows come first."
+  SPLIT-14 (Must) allows the curator's exception down to 30%; 48.3% is 1.7 points under. Precedents at the same level:
+  pricing_game_2016_french_fleet 48.7%, nhamcs_ed_death_after_triage 49.996% and 39.5% (precedent checker).
+* The devil's advocate's 670,000 gap (shares 67.6 / 58.9 / 50.1%): I concede the options table never showed it, so the
+  curator did not see that a 7% shorter gap clears the floor. But 670,000 is 4.7-5.7 months, which reaches back into
+  the 3-5-month band where returning clients' earlier defaults still show at 1.63%; 720,000 (5.0-6.1 months) is already
+  the lower edge of the 6-8-month band. Shortening a Must-sized gap to meet a floor that has a written exception
+  inverts the order split_tree gives (gap first, floor excepted). Mildest remedy: keep 720,000 and the exception; show
+  670,000 as an option row so the curator weighs it knowingly.
+* The precedent checker's cross item (alfa_battle_2_0_task_2 and lending_club ship gap 0): this record follows the
+  current SPLIT-10; the October siblings predate it. That is a question for their reviews (option a of the cross item),
+  not a reason to loosen this one.
+
+**3. Keeping the data as anonymised real records stands (issue 1; SEL-16 / PROV-3)**
+
+* Evidence: devil's advocate reproduced 61,961 linked pairs (103,519 applications) against 0 in shuffled controls and
+  label agreement 0.90 / 0.019; claim auditor confirmed the organiser's quote "Все публикуемые данные тщательно
+  анонимизированы". The isolated blind reviewer and task gamer, who never saw the word "fictitious", both treat the
+  data as a real credit-scoring table (drift, client copies, 0.73-0.75 AUC).
+* Precedent checker: distinguished, not drift: bank_customer_churn, food_delivery_time and tour_travels_churn were
+  untraced uploads with generator evidence; this is a bank-run competition whose reports stay consistent across a
+  client's applications, ages and months. A measurement on the data outranks a page's wording (EV-2).
+
+**4. `time_index` as order only, the newest-1M sampler, the interval codes and the protocol line all reproduce (issues 2/6, 5, 7, 9)**
+
+* Evidence (devil's advocate, full 3M, newest-1M train, seed noise 0.0001):
+  * `time_index` as input: +0.0003 / -0.0007 / -0.0007 (recorded -0.003..+0.001); task gamer +0.0005 / -0.0004 / -0.0007.
+  * newest 1M over random 1M: +0.0024 / +0.0024 / +0.0013 (recorded +0.0009..+0.0046).
+  * interval evenness: 18 of 20 `pre_loans_credit_limit` codes at 1.0-1.5M products, as recorded.
+  * protocol line: P(later=1 | earlier=1) 0.91 (recorded 0.96 on a different reading; the line is text only).
+* Task gamer: ten attacks, none above noise (copies of the full vector at most +0.0017; neighbouring-id label means
+  hurt, -0.0032). The isolated split auditor walks the tree to the leaf the definition names (L-ORDER.exception).
+* Rules: the L-ORDER rule "a rebuilt order orders the split and is no input"; LEAK-10 history at the application
+  (devil's advocate: linked reports differ in time-moving fields, so each was pulled at its own application).
+
+**5. The credit-type recoding is real; the mildest remedy is a note, not a change of features (new; CLEAN-21 Should, P7)**
+
+* I concede the fact, found independently by three reports: code 7 from id 1,306,006 and code 6 from about 2.2M, on
+  products of every age while code 1 falls 9% → 0.5% (devil's advocate, column and split auditors). It was missed
+  although `splits_feature_rare_rate_shift` asked for it to be dated and named.
+* Why it does not reopen the task: the measured cost of dropping all 31 flagged columns, type 7 included, is -0.0011 to
+  +0.0004 ROC AUC (split auditor, below the record's draw-to-draw spread 0.0016. A refit at the bank faces
+  the same reclassification (domain practitioner: "realistic, no change").
+* Rule: CLEAN-21 (Should) puts a column on one scale "with the conversion the source or the measuring body publishes".
+  None is published: merging 7 into 1 would be our own coding, and code 6's source is unknown. Principles step 3: a
+  quality problem without a cheap, safe fix is kept with a note. Remedy: option A of the split auditor (name both
+  changes with their ids and the measured cost in `curation_comments`).
+* What I cannot defend without a number: code 6 was not measured separately (2-6.6% of the two newer windows' test
+  applications), and the effect of `enc_loans_credit_type` in `STATIC_FIELDS` on the repeat-client link across the
+  recode. Both are tests for the mediator, not grounds to change anything yet.
+
+**6. The link threshold: concede the reason, move the constant (SPLIT-9 Must)**
+
+* Fact (devil's advocate): at 5 products the links are as reliable as at 6 (P(later default | earlier default) 0.892 vs
+  0.902; base rate 0.035); 12-24 more test applications per window keep a defaulted linked application in training.
+  The code's reason ("shorter ones match by chance too often") is contradicted by the record's own shuffled control
+  (124,138 pairs at 3+ products against 369 by chance).
+* SPLIT-9 is a Must and says the shortcut "is measured and removed, whatever it costs SPLIT-14's floor"; at 5 it costs
+  about 1,000-2,300 training rows per window (0.1% of a train side, a few hundredths of a point of share). I do not
+  defend 6. Set `LINK_MIN_PRODUCTS = 5`, fix the comment, re-run the split counts. Score effect under 0.02% of a window,
+  so no decision downstream moves. Whether 4 (0.824) is worth it is a weighing the curator can take.
+
+**7. The blind reviewer's and the domain practitioner's changes are answered by facts or are text**
+
+* Blind reviewer 1 (12.4% missing in two blocks): deliberate. Ids 2.85M+ are issue 8's cut; ids 1.88-2.1M are the last
+  gap, used by no window (claim auditor: 2,630,000 ids in windows vs 2,628,867 rows, the difference the client
+  filter).
+* Blind reviewer 2 (unused test set): test_target.csv holds ids 3.0-3.5M with no `flag` (column auditor, HF copy
+  checked). Nothing to add.
+* Blind reviewer 6 (licence): EV-4, a licence is never a verdict reason; noted in the record.
+* Domain practitioner 3 (the exclusion's reason "flags most likely not known" contradicts the gap's reason): wording.
+  Dropping the exclusion would lean on the gap alone while the horizon is unstated; SPLIT-9's measured shortcut
+  (+0.0024..+0.0102 on linked test applications) is removed at 0.1-0.2% of training rows. Reword as caution about the
+  unstated horizon (their option A).
+* Text fixes, no decision: the splits comment's one-line SPLIT-15 reason (no calendar, no seasons to choose from);
+  duplicate counts are over 3M, not the shipped 2.85M (51,804 / 16,423 / 12,408); participants 449 on the page today,
+  not 447; the code comment of `LINK_MIN_PRODUCTS`.
+
+**Judgment record**
+
+Verdict: ship after changes.
+Validity: SEL-16/PROV-3 hold (anonymised real records, issue 1); USE-1 holds (approximate fit); LEAK-24 triggered, fixed
+(newest 150k cut, issue 8); LEAK-10 holds; SPLIT-9 triggered, fixed, threshold to move from 6 to 5; SPLIT-10 holds
+(gap 720k); SPLIT-14 exception at 48.3% (curator's, recorded).
+Value: real modest signal (0.73-0.75), no exploit above noise.
+Quality: CLEAN-21, credit-type recoding kept with a note (no published mapping).
+For the curator: whether to take the 670,000 gap to clear the floor (a weighing: SPLIT-10's delay against SPLIT-14's
+floor; I recommend keeping 720,000).
+
+**Rebuttal to the critic (one round)**
+
+No new experiments: the facts the two briefs dispute are the measurements the critic already names for the mediator.
+
+| Critic's point | Reply | Evidence and rule |
+|---|---|---|
+| 1. Credit type recoded, and the SPLIT-9 link reads it | **Concede the link side as a Must to measure; dispute that anything is shown broken yet.** The recode can break prefixes across id 1.3M and 2.25M, and SPLIT-9 asks that the filter is checked, so the mediator's experiment (`client_keys` with and without `enc_loans_credit_type`, at 6 and 5 products, shuffled control included) is warranted. What is measured so far is a link rate per 1,000 earlier applications (6.3-7.4 against 8.3-8.4 / 11.1-11.7) that population change also moves (the critic says so), and the whole shortcut is small: 9-21 test applications per window with a defaulted linked earlier one. Removing the field from `STATIC_FIELDS` also loosens the key, so the shuffled-control chance links must be re-counted before it ships. The feature side stays a note: no published mapping (CLEAN-21 Should; principles step 3), measured cost -0.0011..+0.0004. On code 6 I concede the "newest items recorded like the newest training rows" premise fails (training ends 370,000 ids before it). That makes the note more needed. It does not give a remedy, because code 6's source type is unknown. | SPLIT-9 Must; CLEAN-21 Should; column auditor 1, split auditor finding 1 |
+| 2. Gap 670k keeps the floor; the floor exception is weakened | **Dispute the recommendation; concede that it is a weighing for the curator (reopen, not falls).** I accept that 670k and 720k are both inside the conversion's ±10%. I still dispute the order. SPLIT-10's first steps when the floor breaks are "later or fewer windows", and split_tree (Who answers 1) says a gap the delay needs "is never excepted". A gap shortened until the floor fits has been sized by the floor, not by the delay. On the recorded curve, 670k (4.7-5.7 months) reaches back toward the 3-5-month bin (1.63%) more than 720k (5.0-6.1) does. The critic's "median 5 months for both" is a median of id-distance pairs, not of the default delay. The floor misses by 1.7 points, in line with the precedents at 48.7% and 49.996%. SPLIT-14 provides the curator's exception for exactly this, and the curator signed it (2026-12-04). Shortening the gap costs a Must-sized horizon to save a written exception. Either choice is defensible. I keep 720k as the recommendation, with 670k shown as the alternative and the reason it was declined written in the splits comment (the critic's second option). | SPLIT-10 Must (gap stays), SPLIT-14 Must with curator exception; record H delay table |
+| 3. Threshold of 6 rests on a refuted reason | **Concede** (as in my point 6). Set 5 and re-measure in the same job as point 1. | SPLIT-9 Must |
+| 4. The exclusion's reason contradicts the gap's | **Concede the text; agree that the exclusion stands.** The critic's reason is the better one (a granted later loan shows the earlier default had not shown; P(earlier=1 given later=1) 0.47-0.51). Replace the wording; dropping the exclusion would be wrong. | SPLIT-9 Must; USE-10 not engaged, since the outcome was not known |
+| 5. No SPLIT-15 reason for the walk back | **Concede**: one sentence (no calendar, no seasons; gap plus floor leave no room). | SPLIT-15 Should |
+| 6. Blind reviewer's source points do not hold | **Agree** (my point 7). | EV-4 for the licence |
+| 7. Text fixes | **Agree**, including the sentence on the smaller level shifts next to the recode note. | — |
+
+Net after the rebuttal: decisions 1, 2/6, 3, 4, 5, 7, 9 and the cut of 8 stand. H/8's gap against the floor is a reopen (a weighing; I recommend 720k plus the exception). The SPLIT-9 key needs the mediator's one link experiment, then threshold 5 and possibly credit type out of `STATIC_FIELDS`. The rest is a note and text. Verdict unchanged: ship after changes.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+**Verdict**
+
+Ship after changes. The task is real and the split is the right kind; no point calls for exclusion. Two Must problems
+sit in the split's repeat-client filter (points 1 and 3). One past decision is weakened: the floor exception of issue 8,
+because a gap the evidence cannot tell apart from 720,000 keeps the floor (point 2). The rest are a note and text.
+
+**Opening brief (most fundamental first)**
+
+**1. `enc_loans_credit_type` is recoded twice, and the client link that SPLIT-9 rests on reads it (Must: SPLIT-9; note: splits.md feature-recording guidance, CLEAN-21 Should)**
+
+* Problem. The bureau, or the organiser, relabelled existing products partway through the id range (column auditor
+  1, split auditor finding 1, devil's advocate O1, three independent runs on the full data):
+  * code 7: 0 before id ~1.25-1.30M (first product in application 1,306,006), then 0.79% → 2.1% of products; code 1
+    falls from ~9% to 0.5% of products. Type-7 products sit all through the histories (mean relative position 0.47,
+    78% three or more products from the newest), and the share of *all* products falls as fast as the share of the
+    newest product: old products were relabelled, not new loans of a new type;
+  * code 6: on 13 applications before id 2.2M, then up to 3,275 per 50k block; 36,705 applications in all. It is 0 in
+    every training side (all end at id ≤ 1,879,999) and non-zero in 2-6.6% of the test applications of the two newer
+    windows. The check's rare-shift info cannot see it (train share ~0).
+* Effect on the task.
+  * (a) The split (Must). `enc_loans_credit_type` is one of the 7 `STATIC_FIELDS` of `client_keys`. A report before the
+    recode cannot be a prefix of one after it when a product changed type. Shares of 6+-product histories with a
+    type-1 product: 52.5-55.8% before id 750k, 3.7-3.9% after 1.75M. Links to an application
+    250k-750k ids later per 1,000 earlier applications: 8.3-8.4 in blocks 0-250k, 6.3-7.4 in blocks 500k-1.0M (whose
+    partners lie across the recode), 11.1-11.7 after 1.25M. So roughly 12-25% of links across the code-7 recode are lost
+    against the pre-recode level (more against the post-recode one; part of the rise is population). Every linked
+    earlier application of the oldest window's test (2.10-2.35M) lies in its training side (≤1.38M), mostly before or
+    at the recode, and type 7 is on 15.1% of that test window's applications against 0.40% of its newest-1M training
+    rows. The code-6 recode cuts links again between the newer windows' tests (from 2.35M) and every training row.
+    The filter removes the own client's earlier default, which the record measures at +0.0024 to +0.0102 ROC AUC on
+    the linked test applications. SPLIT-9: "Check that the filter removes the shortcut"; it is measured only as a whole,
+    never for pairs across the recode (the devil's advocate: "I did not measure by how much").
+  * (b) The features (quality). The 8 credit-type counts mean something else in the old training rows than in the test
+    windows. Measured cost of dropping all 31 flagged columns: -0.0011 to +0.0004 (split auditor); code 6 not measured
+    alone. The rule's own premise for "a fact for the notes" (the newest items are recorded like the newest training
+    items, splits.md (a)) fails for code 6: the newest training row predates it by 370,000 ids.
+* Why it was missed. `dataset check` raised it as an info whose hint says "find the date, name it in
+  `curation_comments` and raise it for the curator"; neither the review nor the first panel read it.
+* Remedy (mildest that works).
+  * Repair the link: read credit type out of `STATIC_FIELDS` (or link on code 1 ∪ 7 and code 6 ∪ its unknown source,
+    which needs the source type, so dropping the field is simpler). Re-measure: links, the shuffled control's chance
+    links, P(later default | earlier default), the training rows removed per window, and the linked-test default rates.
+    **Experiment for the mediator:** `client_keys` with and without `enc_loans_credit_type`, at ≥6 and ≥5 products:
+    linked apps, shuffled-control pairs, P(later=1 | earlier=1) for pairs across id 1.3M and across 2.25M.
+  * Name both recodes in `curation_comments` (ids, codes, relabel of old products, measured cost) and raise the
+    feature side to the curator as options: keep with the note (recommended), or merge 7 into 1 (CLEAN-21; the mapping
+    is inferred, not published).
+
+**2. Issue 8's floor exception is weakened: a 670,000 gap keeps the floor, and the evidence cannot tell it from 720,000 (Must: SPLIT-14, SPLIT-10)**
+
+* Problem. The oldest window trains on 48.3% under the curator's floor exception. SPLIT-10: "Where the gap breaks
+  SPLIT-14's floor, the gap stays: first try later or fewer windows that keep the floor; where none does, the curator's
+  exception". The options table of issue 8 held the gap fixed at 720,000 and tried only window size and cut. A gap of
+  670,000 keeps every window at ≥50% (67.6 / 58.9 / 50.1%, devil's advocate; the largest gap that
+  keeps it is about 672,000 ((2,100,000 − g − ~2,200 linked rows) / 2,850,000 ≥ 0.5).
+* Is 670,000 still the label's delay? The gap's own evidence is coarser than 50,000 ids:
+  * months per id: 0.7-0.85 months per 100,000, so 720k = 5.0-6.1 months and 670k = 4.7-5.7 months; the record's
+    empirical median is 5 months for both (pairs 500k-750k ids apart);
+  * the delay curve has bins 3-5 months (1.63%) and 6-8 months (0.54%); 720k reaches the 6-month bin only at the upper
+    end of the conversion, so "about 6 months" was a round number before it was a measurement. The domain practitioner
+    reads the same table as "mostly within 5 months".
+  So both gaps are equally "the delay" on the recorded evidence. The floor is a Must and the exception is the last
+  resort; a gap inside the delay's uncertainty that avoids the exception is the rule's first step, not a weakened gap.
+* Effect. 50,000 more of the newest training applications, at ~4.7-5.7 months; the recorded gap cost (0.002-0.007 AUC)
+  is the size of the whole gap, so the change moves scores by a fraction of that.
+* Remedy. Option to the curator: gap 670,000 (≈5-5.5 months), no floor exception (recommended); or keep 720,000 and the
+  exception, with the 670,000 alternative and why it was declined in the splits comment. Reflection: evidence present
+  but a gap converted from months with ±10% was treated as exact.
+
+**3. The link threshold of 6 products rests on a reason the data refute (Must: SPLIT-9, "measured, not asserted")**
+
+* Problem. `LINK_MIN_PRODUCTS = 6` with the reason "shorter ones match by chance too often". Devil's advocate O2 on the
+  full data: P(later default | earlier default) 0.902 at ≥6 (103,519 apps), 0.892 at ≥5 (124,553), 0.824 at ≥4
+  (149,201), base rate 0.035. The record's own shuffled control (124,138 pairs at 3+ products against 369 by chance)
+  already contradicted it.
+* Effect. 12-24 more test applications per window keep a defaulted linked earlier application in training (33/36/21
+  at ≥5 against 19/21/9 at ≥6); under 0.02% of a window, so a small score effect; ~1,000-2,300 more training rows
+  removed per window. Small, but SPLIT-9 removes the shortcut "whatever it costs", and the threshold's stated reason is
+  false.
+* Remedy. Set 5 (as reliable as 6) and re-measure together with point 1; or keep 6 and replace the reason with the
+  measured one (a cost/benefit choice, not chance). The mediator's experiment in point 1 covers both.
+
+**4. The repeat-client exclusion's stated reason contradicts the gap's (SPLIT-9 vs SPLIT-10 consistency; text)**
+
+* Problem. The splits comment removes linked earlier applications because "their default flags were most likely not
+  known when the test applications were made". Every such application lies ≥720,000 ids (~6 months) before its test
+  application, the delay at which the gap's docstring says "almost every default of a loan has shown". The domain
+  practitioner (gap 3) reads this as a conflict with USE-10, which calls a known client's history legitimate.
+* Where the exclusion still holds. The bank granted the later loan; "a client whose default shows gets no new loan"
+  (record). So when the earlier application is flagged and the later one was granted, the earlier default had not shown
+  at the later application, gap or not; and P(earlier=1 | later=1) is only 0.47-0.51, so the earlier flag behaves partly
+  like a client-level outcome set after the later application (devil's advocate, issue 9 row). The exclusion stands
+  under SPLIT-9; dropping it (practitioner option B) would be wrong.
+* Remedy. Text: give that reason (no horizon on the flag; a granted later loan shows the earlier default had not shown;
+  the gap covers the typical delay, not the tail) in the splits comment and the `client_keys` note. No decision needed.
+
+**5. The windows walk back from the newest without the reason SPLIT-15 asks (Should for the older windows; text)**
+
+* Problem. SPLIT-15: walking back from the newest "needs its reason too". The splits comment gives none (devil's
+  advocate). The reason exists: no calendar, so no seasons or years to choose, and the gap plus floor leave no room.
+* Remedy. One sentence in the splits comment.
+
+**6. The blind reviewer's source points: checked, none holds (dropped)**
+
+* "The source's labelled later-period test set is unused": refuted. `test_target.csv.gz` on
+  pytorch-lifestream/alfa-scoring-bki has one column, `id`, and 500,000 rows (downloaded and read 2026-12-12; the column
+  auditor read the same). The record already says so (ids 3,000,000-3,499,999, no flag).
+* "12.4% of clients missing, dropped files": the newest 150,000 are the issue-8 cut and the 220,000 ids
+  1.88-2.10M are the gap, both documented; no file is missing (claim auditor: 12 files of 250k).
+* Licence: mllab/alfa_bki's card says CC BY 4.0 (checked 2026-12-12), the competition rules forbid passing the data
+  on; the record carries both and the definition's licence field cites the rules. EV-4: a note, never a reason. Nothing
+  to change.
+
+**7. Text fixes (no decision)**
+
+* Duplicate counts 53,699 / 17,048 / 12,743 are over 3M applications; on the shipped 2.85M frame 51,804 / 16,423 /
+  12,408 (claim auditor).
+* Participants: 447 in the record, 449 on the ODS page today (claim auditor); state the date read.
+* `curation_comments` "Repeat clients": "shorter ones match by chance too often" (point 3) and the exclusion reason
+  (point 4).
+* The smaller level shifts (`pre_since_confirmed` codes 1/3/13, `pre_loans_credit_cost_rate` 0/8/11/13 at ~1.3M and
+  ~1.9M; `n_products` 7.8 → 10.3) in one sentence next to the recode note (column auditor 2).
+
+**Past decisions, my reading**
+
+| # | Decision | My reading |
+|---|---|---|
+| 8 | cut newest 150k; floor exception 48.3% | cut stands (stronger: devil's advocate's observed/predicted 0.83-0.93 in the dropped blocks); **floor exception weakened** (point 2) |
+| H | 250k windows, gap 720k | window stands; gap value reopens with point 2 |
+| 1 | "fictitious" = anonymised, keep | stands (61,961 pairs reproduced; 0 in controls) |
+| 2/6 | `time_index` no input | stands (+0.0003 / -0.0007 / -0.0007) |
+| 5 | newest-1M sampler | stands (+0.0013 to +0.0024) |
+| 7 | interval codes kept with note | stands |
+| 9 | protocol line for a later application | stands |
+| 3, 4 | moot | stand as superseded |
+| choice | SPLIT-9 key (`STATIC_FIELDS`, ≥6 products) | **weakened**: points 1 and 3 |
+
+Cross item, not this record's: the precedent checker's split between this record (gap + floor exception) and
+alfa_battle_2_0_task_2 / lending_club (gap 0 + SPLIT-10 exception) for the same kind of default label. Point 2 narrows
+it here but does not settle it there.
+
+**Rebuttal to the advocate (one round, no new experiment)**
+
+Conceded:
+
+* Advocate 1 (cut of the newest 150k stands, stronger): agreed; I never contested it.
+* Advocate 3 (anonymised real records), 4 (`time_index`, sampler, interval codes, protocol line): agreed, all reproduce.
+* Advocate 6 (threshold): we agree. Set `LINK_MIN_PRODUCTS = 5` and fix the comment (my point 3). Re-run the counts
+  together with the credit-type link test, because both change the same key.
+* Advocate 7 (blind reviewer, practitioner, text fixes): agreed, including option A for the exclusion's reason (my
+  point 4). The reason I give is the stronger one: the bank granted the later loan, so the earlier default had not
+  shown. The advocate's "caution about the unstated horizon" is not enough on its own.
+
+Disputed:
+
+* **Advocate 2 (keep 720,000; 670,000 "reaches back into the 3-5-month band").** The same holds for 720,000. Its range
+  is 5.0-6.1 months, so its lower end also lies at the 3-5-month band's edge. It reaches the 6-8-month band only at the
+  top of the conversion. The record's own id-distance table gives a median of 5 months for both gaps (pairs
+  500k-750k ids apart). The evidence cannot tell 670,000 from 720,000. So 720,000 is a rounding of "about 6 months",
+  not the measured delay. The advocate says shortening the gap "inverts the order split_tree gives". It does not: SPLIT-10
+  says "first try later or fewer windows that keep the floor; where none does, the curator's exception". A gap inside
+  the delay's own uncertainty that keeps the floor is that first step. The floor is a Must too (SPLIT-14), and the
+  exception is the last resort. We agree on the remedy's form: show 670,000 as an option row, because the earlier
+  options table never offered it. We differ on the recommendation: I recommend 670,000 and no exception. The precedents
+  at 48.7% and 49.996% had no such option (the precedent checker found none).
+* **Advocate 5 (credit type: "a note, not a change").** For the features, I concede: keep them with a note. No mapping
+  is published (CLEAN-21), and the measured cost is -0.0011 to +0.0004. That cost covers the features only. The link
+  is a separate question. `enc_loans_credit_type` is in `STATIC_FIELDS`, and SPLIT-9 (Must) asks for the filter to be
+  checked: "check that the filter removes the shortcut". The advocate himself "cannot defend [it] without a number".
+  The column auditor's rates already show links falling for pairs across the code-7 recode (6.3-7.4 per 1,000, against
+  8.3-8.4 before it). Taking the field out of the link key is a repair that changes no feature. Here I keep point 1: the
+  mediator's test (links with and without the field, at 5 and 6 products) decides it. If the lost links turn out to be
+  negligible, I concede the note alone.
+* **"A refit at the bank faces the same reclassification" (advocate 5, from the practitioner).** Not for code 6. A bank
+  refitting at a window's start would hold the new code in its recent applications. Here the gap leaves code 6 out of
+  every training side: the newest training row (id < 1.88M) comes 370,000 ids before the code's first use. That is an
+  artefact of the gap, not something deployment would face. It belongs in the note with its window shares (2-6.6% of
+  the newer windows' test applications). It asks for no further change.
+
+After the rebuttal:
+
+* Floor exception (issue 8): reopen, a weighing call with 670,000 as an option row.
+* Link key: open, pending the mediator's measurement (credit type in the key; threshold 5).
+* Credit-type features: a note.
+* Everything else: stands or a text fix.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Claim audit</summary>
+
+| claim | test | result | evidence |
+|---|---|---|---|
+| 10 target 106,442 / 3.55% | train_target.csv | holds | 106,442, 3.548%; xlsx: "1 – факт ухода в дефолт" |
+| 11 8.7 products (1-58), 59 fields, 419 counts | features parquet | holds | mean 8.721, 1-58, sum 26,162,717, 419 counts, 417 shipped features |
+| 15 id order quote; 12 files of 250,000 consecutive ids | description.xlsx; parquet ids | holds | quote verbatim (sheet deals and features); files 0-11 = blocks of 250k |
+| 16 one-product codes | counts | holds | total_overdue__1 and max_overdue_sum__0 only on 1,447,962; total_overdue__0 != n_products on 1 app |
+| 17 linked 103,519 apps / 48,841 clients | client_key | holds | 103,519 / 48,841 |
+| 19 newest 150k 2.79% (2.61/2.97) vs 2.99-4.15% | 75k blocks | holds | exact |
+| 21-23, 35 windows: removed 3,577/2,527/2,184; shares 65.8/57.1/48.3; defaults 8,652/8,651/8,753; linked-with-earlier-default 19/21/9 at 31.6/33.3/11.1% | recomputed split | holds | exact |
+| 20 duplicates 53,699 / 17,048 / 12,743; 0.7-0.8% copies across | hashed 417 features | holds with a caveat | cross-split 0.71/0.75/0.76%; within-frame counts are over all 3M: on the shipped 2.85M frame 51,804 / 16,423 / 12,408 |
+| 27 pre_loans3060__4 only 2,004,475 | counts | holds | only id 2,004,475 (gap) |
+| 11/37 untuned LightGBM ~0.73, 0.725 | LGBM, newest 1M train per window | holds | default 0.730/0.735/0.744; 300 trees 0.732/0.738/0.746 (newest to oldest) |
+| 28 metric ROC AUC, private test | ODS page | holds | "Метрика соревнования – ROC AUC"; winners on private part; page shows 449 participants (record 447) |
+| 14 "carefully anonymised" quote | ODS page | holds | "Все публикуемые данные тщательно анонимизированы" |
+
+Not tested (cost or not testable cheaply): 9 (23% newest-product share needs the opening-interval order, codes are random), 13 interval evenness, 14a-e realness statistics, 17/18 gain figures (500k windows), 33/34 horizon and drift tables, 21 newest-vs-random gain.
+
+Implied claims: n_products alone AUC 0.51-0.52 (no trivial size shortcut); shipped frame 2,630,000 ids in windows vs probe 2,628,867 rows (1,133 rows dropped in all three train sides by the client filter; consistent).
+
+Refuted: none. Minor text fixes: duplicate counts are over 3M, not the shipped frame; participants 447 vs 449 on the page today.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Column audit</summary>
+
+**Files**
+Release (ODS.ai; HF mirror pytorch-lifestream/alfa-scoring-bki): train_data (12 files), train_target, test_data (2 files),
+test_target, description.xlsx. test_target.csv holds ids 3,000,000-3,499,999 only, no `flag` (checked the HF copy):
+leaving test_data out is justified (no labels). Nothing missing.
+
+**Column table (by family; every column is a count of products carrying one code, uint8, numeric per CLEAN-14)**
+
+| family (codes) | meaning (codebook) | known at application? | dtype / cleaning | verdict |
+|---|---|---|---|---|
+| n_products | products in the bureau report | yes | count | fine |
+| pre_since_opened (20), pre_since_confirmed (18) | days from opening / last confirmation to data collection | yes (collection = application) | random-numbered intervals, counted per code | fine; since_confirmed has mid-history bumps (code 13: 0.21 -> 0.46 -> 0.20 share at ids 1.3-2.0M), population/recording drift, info only |
+| pre_pterm (18), pre_till_pclose (17), pclose_flag (2) | planned term, planned days to close, "planned term undefined" | yes | fine | fine |
+| pre_fterm (17), pre_till_fclose (16), fclose_flag (2) | actual term / days to actual close (closed products) | yes: closure before collection | fine | fine |
+| pre_loans_credit_limit (20), next_pay_summ (7), outstanding (5), credit_cost_rate (14) | amounts, APR | yes | fine; cost_rate shifts ~1.9M (code 0: 0.26 -> 0.38) | fine |
+| pre_loans_total_overdue (dropped), max_overdue_sum (3 left) | current / max overdue | yes | total_overdue carries one product; its 2 counts + max_overdue__0 dropped, correct | fine |
+| pre_loans5/530/3060/6090/90 (13/20/10/5/7) | number of delays by bucket | yes | 30+ codes non-zero in <=50 rows; pre_loans3060__4 zero everywhere (accepted) | fine, noise columns |
+| is_zero_loans* (5x2), is_zero_util/over2limit/maxover2limit (3x2) | flags of the above | yes | no flag equals a single code column exactly; code0+code1 = n_products | fine (59 fields each sum to n_products: one redundant count per field, harmless) |
+| pre_util, pre_over2limit, pre_maxover2limit (20 each) | ratios | yes | fine | fine |
+| enc_paym_0..24 (4 each) | monthly payment status, last 25 months | yes | strongest single columns (AUC <= 0.589) | fine |
+| enc_loans_account_holder_type (7), credit_status (7), account_cur (4) | relation, status, currency | yes | status__4 0.03 -> 0.09 -> 0.05 over ids | fine |
+| enc_loans_credit_type (8) | product type | yes | **two recodes, see 1** | question |
+
+No column is post-outcome; single-column AUC max 0.589 (leak probe 0.569); no exact duplicate columns; no AUC sign
+flips between train and test above 0.01 except pre_loans_credit_cost_rate__2 in the oldest window (0.488 vs 0.516).
+
+**Problems, ranked**
+
+1. **`enc_loans_credit_type` is recoded twice within the history (change of recording).** Code 7 appears from ids
+   ~1.25M and code 6 from ~2.2M, on products of every age, the oldest in the history included (type 7 on the oldest
+   product: 0.000 before 1.25M, 0.020-0.024 after), while code 1 falls from ~9% of products to 0.5% (oldest products
+   too). The bureau (or organiser) reclassified existing products, not a new product type. Consequences:
+   (a) `enc_loans_credit_type__6` is 0 in every training side (all end at id <= 1,879,999) and non-zero in 2-6.6% of
+   the test applications; `__7` is nearly absent from the oldest window's training side (ends 1,379,999) and 14-17%
+   non-zero in its test. Not a leak; the windows test a real recording shift the models cannot learn.
+   (b) `enc_loans_credit_type` is one of the `STATIC_FIELDS` that link a client's reports (`client_keys`), so a report
+   before the recode does not link to one after it: 52-56% of 6+-product histories before id 750k hold a type-1
+   product (3.8% after 1.75M), and applications linked to one 250k-750k ids later fall to 6.3-7.4 per 1,000 for
+   earlier blocks 500k-1.0M against 11.1-11.7 for blocks after 1.25M. The SPLIT-9 repeat-client filter is therefore
+   weaker for clients whose earlier application predates the recode (most of the oldest training sides). Impact on
+   score likely small (the record measures +0.0024 to +0.0102 on linked test applications from the linked rows).
+   Options: A keep, name both recodes in `curation_comments` (mildest); B also drop `enc_loans_credit_type` from
+   `STATIC_FIELDS` (or merge codes 1/7 and 6 with their source) and re-measure the link counts and chance links;
+   C merge the recoded codes in the features too (not recommended: the mapping is not documented, code 6's source
+   is unclear). Recommend A+B-measured.
+2. Smaller level shifts (info, no action): `pre_since_confirmed` codes 1/3/13 and `pre_loans_credit_cost_rate`
+   codes 0/8/11/13 step at ids ~1.3M and ~1.9M; `n_products` rises 7.8 -> 10.3 over the history. Population or
+   bureau-recording drift that the temporal windows test; worth one sentence next to the recode note.
+3. Rare codes: 30+ delay-bucket code columns non-zero in <= 50 of 2.63M rows (`pre_loans5__10`, `pre_loans530__17`,
+   `pre_loans3060__3` in one row each). As published; harmless, no action.
+
+Rule pointers: change of recording mid-history (column-auditor step 4, the `splits_feature_rare_rate_shift`
+guidance); entity link for the split (SPLIT-9); counts kept numeric (CLEAN-14); anonymised codes (`Anonymized`).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Split audit</summary>
+
+**Verdict: right with notes**
+
+**Tree**
+
+Prediction at application, later applications → Order step. ORDER.order: yes (id order stated in description.xlsx,
+checked against the payment-record growth of linked reports, Time: Inferred). ORDER.windows: three windows of the
+use case's size (250,000 ≈ 2 months) exist only with the oldest training side at 48.3% → no. ORDER.exception: the
+curator allowed it (2026-12-04) → **L-ORDER.exception**, the leaf the definition names. Matches.
+
+**The 18-feature `splits_feature_rare_rate_shift` info**
+
+| group | features | per-100k-block pattern | reading |
+|---|---|---|---|
+| credit type code 7 | `enc_loans_credit_type__7` | 0.000% of applications in every block before id 1,300,000, then 5.5%, 9.0%, 11.3% ... 17.3% | step: a code that did not exist before id 1.3M (one-step R² 0.94) |
+| delinquency buckets | `pre_loans5__*`, `pre_loans3060__*`, `pre_loans6090__1`, `pre_loans90__*` (12 cols) | smooth rise 2-4x over 0-2.85M (Spearman with id 0.77-0.96, line R² 0.72-0.93) | gradual population drift (more late-payment history), no recording date |
+| over-limit codes | `pre_over2limit__*` (9 cols) | flat (Spearman 0.26-0.37), a hump around 1.0-1.8M | fire only against the sampler's newest 1M in the newest window; a hump, not a change |
+| others | holder type 2 (falls), holder type 5, status 6 (rise), `pre_since_confirmed__15` (0.03% → 0 from ~500k) | gradual; the last an interval that empties | drift; the last is an aged-out interval code (≤ 2 test rows) |
+
+Effect on scores: LightGBM (400 trees, 63 leaves) on the newest 1M of each training side, all 417 features vs without the
+31 flagged: 0.7452 / 0.7454, 0.7380 / 0.7369, 0.7321 / 0.7325 (oldest to newest window). Within ±0.0011, below the
+draw-to-draw spread of 0.0016 stated in the record.
+
+**Finding 1: credit type 7 appears from id 1,300,000 (a step, not drift)**
+
+* Product-level: 310,217 type-7 products, the first in application 1,306,006, none before. Its share of products goes
+  0 → 0.79% (block 1.3M) → 2.1% (2.0M on). At the same time type 1 falls from 3.97% / 2.90% (blocks 1.0M / 1.2M) to
+  1.91%, 1.30%, 0.49%. Every other type stays flat (type 3 ≈ 30%, type 4 ≈ 57%). Applications with any type-1 product,
+  per 50k block: 18.0% (1.25M) → 14.2 → 10.4 → 9.0 → 7.7% (1.45M). Applications with type 7: 0 → 3.8 → 7.1 → 8.5 → 9.4%.
+* Type-7 products sit all through the histories: mean relative position 0.47 against 0.50 for other types, and 78% are
+  3 or more products from the newest (69% for other types). Newly opened products would sit at the end, so old products
+  were relabelled. The likely cause is a recording change: part of credit type 1 recoded as 7 from about id 1.30M (the
+  source gives no date; at 0.7-0.85 months per 100k, about 11 months into the 2 years).
+* A second new code, outside the check's 31: `enc_loans_credit_type__6` is on 13 applications before id 2.2M, then 52,
+  65, 257, 1,604, 2,101, ... 3,275 per 50k block (2.2M → 2.8M). That is 36,705 applications, defaulting at 4.4% against
+  3.55%. The check cannot see it: its train share is about 0, so it fails the 20-expected-rows condition. In windows 2
+  and 3 (test from 2.35M and 2.6M) it is on about 4-6% of test applications (my block counts) and on about 0 training
+  rows (ids < 1.63M / 1.88M).
+* Which windows it touches: type 7 hits the oldest window. Its training side (newest 1M: ids ≈ 0.38-1.38M) holds type 7
+  on 0.40% of applications and its test on 15.1%. Type 6 hits the two newer windows.
+* Effect measured: dropping all 31 flagged columns (type 7 included) changes ROC AUC by -0.0011 to +0.0004. Type 6 was
+  not measured separately. A tree model has never seen type 6, so it reads its count as 0-like. It can still lose the
+  information in the type-1 count that type 7 took over.
+
+Severity: a recording change that the windows test as if it were drift. Its measured cost is at the noise level. It is
+not in `curation_comments`, and the check's hint asks for it to be named.
+
+Options for the curator:
+
+| option | what | cost |
+|---|---|---|
+| A (recommended) | keep, and name both changes in `curation_comments` (type 7 from id ≈1.306M replacing part of type 1, a relabel of old products; type 6 from ≈2.30M), measured cost ≤ 0.0011 ROC AUC | none |
+| B | harmonise: add `enc_loans_credit_type__7` into `__1` (the falls and rises match). Leave type 6 as is, since its source type is not identified | one line. Is it a fix of recording or the curator's own coding? |
+| C | start the data at 1.31M | breaks the windows and floor; not advisable |
+
+**Other checks (no new finding)**
+
+* Windows: test ids 2.10-2.85M, gap 720,000, train shares 65.8/57.1/48.3% reproduced (train 1,377,816 / 1,627,473 /
+  1,876,423 after the linked-client filter).
+* Newest period: cut at 2,850,000; leak probe flags no period after the cut (z -1.2, pooled 8 z -2.8).
+* Later-rows probe: no unit key among shipped columns; the protocol line covers the client's later application.
+* Sampler (newest 1M of each train side): it also shrinks the drift (type 7: train rate 0.40% / 2.9% / 6.4% under the
+  sampler against 0.29% / 1.8% / 3.4% on the full side), so the check, which reads the whole train side, overstates
+  what the benchmark model sees.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Domain practitioner</summary>
+
+Actor: Alfa-Bank's retail credit-risk analyst who builds and refits the application scorecard.
+
+**Fit: approximate (agree)**
+A bureau-only application score is a real product (bureau sub-scores feed the approval decision), and one row = one
+application decision, tested on the next ~2 months of applications (USE-1, USE-3). Approximate because the label has
+no stated horizon and values are random-numbered bins (USE-5, USE-8), as `fit_reason` says.
+
+**Gaps, ranked by how much they change the task**
+1. Missing inputs the bank always has at application: the requested amount, term and product, and the application form
+   (income, age, employment) plus internal data. The task is the bureau component of the score, not the whole
+   decision. Scope of the source; the use_case text could say "the bureau part of the score" (USE-8 wording only).
+2. Label horizon unstated. A bank would define default as 90+ DPD within a fixed performance window (commonly 12
+   months on book) and refit on applications at least that old. The 6-month gap is shorter than that convention but
+   rests on data (returning clients' earlier default shows mostly within 5 months); the shipped labels are final, so
+   the gap only affects realism, not a leak. The period table shows no gradual decline toward the release end (2,775,000
+   block at 3.89%), so no long immature tail remains after the 150,000 cut. No change.
+3. Repeat-client exclusion vs USE-10: the linked earlier applications removed from training all lie at least 720,000
+   ids (~6 months) before every test application, the delay the gap itself says is enough for a default to show. The
+   bank would know its own earlier loan's outcome then; USE-10 calls a known entity's history legitimate. So the
+   splits_comment reason "their default flags were most likely not known" conflicts with the gap's reason. Impact is
+   negligible (2,184-3,577 of 1.38M-1.88M training rows; 9-21 test applications per window with a defaulted linked
+   earlier one). Options: (A) keep and reword the reason as caution about the unknown horizon; (B) drop the exclusion
+   as unneeded under the gap. Recommend A (cheapest, consistent with an unstated horizon).
+4. Strong product-mix drift (PSI 0.55-0.86 on enc_loans_credit_type__1) is what a refit really faces; realistic, no change.
+5. Labels only for issued loans: the same population a deployed refit trains on; not a gap.
+
+**Would I use it / trust it**
+Yes as a bureau-score benchmark. Distrust only the random bin numbers (no monotonic constraints possible, which a
+regulated scorecard would want).
+
+**Metric: yes**
+ROC AUC (Gini = 2*AUC - 1) is how banks compare application scorecards for an approval cut-off; it is the
+competition's metric (MET-4, MET-1). Pricing and provisioning would also want calibrated PDs (log loss, MET-8), but
+that is a secondary use; no change.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Blind review</summary>
+
+**Verdict: would benchmark, changed.** Real credit-scoring task, modest signal, sound out-of-time split; but 12% of source clients missing and the source's labelled later-period test set unused.
+
+Task: default at application from bureau history (3.6% Yes in sample), ODS Data Fest 2022; ROC AUC. Each client's 1-50 products collapsed to per-bin counts: 417 columns over 58 binned fields; every block sums to n_products.
+
+**Concerns, most serious first**
+
+1. **371,133 clients (12.4%) missing, in two blocks of consecutive ids.** Source train has 3,000,000 (ids 0-2,999,999); task has 2,628,867. Sample gaps: 1,879,985-2,100,023 (220,040 wide; usual max gap ~160) and everything above 2,849,978; together ~370k. Mirror stores train in 12 files (train_data_0..11): looks like dropped files. Since ids run in time order, this leaves a mid-timeline hole and cuts the newest training period. Fix: load all 12 files.
+2. **The source's labelled later-period test set is unused.** pytorch-lifestream/alfa-scoring-bki publishes test_data (ids from 3,000,000) with test_target.csv.gz. Fix: add as the latest period (~3.5M clients).
+3. **time_index is the client id, not a date.** Evidence ids follow time: credit-type code 1 falls 9%→0.5% and code 7 rises 0→2.3% between ids ~0.8M and 1.6M; oldest "since opened" bin share rises 0.014→0.060; mean n_products 7.9→9.4; early vs late half separable at AUC 0.88. Neighbouring ids no more alike than random (L1 489 vs 493), labels uncorrelated (r=0.002).
+
+| Split (LightGBM, trained on first 70% of sample) | AUC |
+|---|---|
+| Later window 1 | 0.716 |
+| Later window 2 | 0.716 |
+| Later window 3 | 0.711 |
+| Random split | 0.739 |
+
+   Fix: keep temporal split, document that time_index is an id assumed to follow application order.
+4. **Counts lose order/recency; modest signal.**
+
+| Model (random split, 200k sample) | AUC |
+|---|---|
+| Logistic regression on log1p counts | 0.748 |
+| LightGBM | 0.739 |
+| Best single column | 0.566 |
+
+   12 columns constant in the sample (e.g. pre_loans5__10, pre_loans6090__0). Fix: drop them; optionally add most-recent-product features.
+5. **430 exact duplicate feature rows (0.2%)**, default rate 9.6% in those groups. Minor.
+6. **Licence unclear.** mllab/alfa_bki says CC BY 4.0; ODS names none (Data Fest rules); lifestream mirror none.
+
+**Could not check**
+Full table; whether missing blocks were absent upstream of preparation; calendar dates; bin meanings; one person under several ids.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Task gamer</summary>
+
+**Verdict:** could not game it. None of ten attacks beat the honest model beyond a random column (noise -0.0006 to +0.0008 AUC). Gaming needs raw per-loan sequences or client identity, not in the kit.
+
+**Setup**
+- Honest baseline (LightGBM lr 0.08, 63 leaves, 600 rounds, all training rows): ROC AUC 0.7314 / 0.7359 / 0.7435.
+- Better honest (lr 0.04, 1500 rounds): 0.7351 / 0.7398 / 0.7460 (+0.0026 to +0.0039).
+- Noise (+ random column): -0.0002 / +0.0008 / -0.0006.
+
+**Exploits (all within noise; gain r0 / r1 / r2)**
+
+| # | Exploit | Gain | Deployed model has it? | Fix |
+|---|---|---|---|---|
+| 1 | Copy count of full feature vector over all rows incl. test | +0.0011 / +0.0014 / -0.0000 | No | none needed |
+| 2 | Copy count and order within own side | +0.0017 / -0.0003 / +0.0009 | No | none needed |
+| 3 | Mean label of exact copies in training (LOO) | +0.0009 / +0.0001 / -0.0005 | Yes | not an exploit |
+| 4 | Rank of n_products within window | +0.0004 / +0.0006 / -0.0003 | No | none needed |
+| 5 | time_index as feature | +0.0005 / -0.0004 / -0.0007 | No | already excluded |
+| 6 | Id gaps / density | -0.0014 / -0.0003 / +0.0005 | No | none needed |
+| 7 | Rolling means over neighbouring ids incl. test | -0.0002 / -0.0011 / -0.0032 | No | hurts |
+| 8 | Covariate-shift weights | -0.029 / -0.028 / -0.026 | Partly | hurts |
+
+**Flaws hurting an honest model**
+None. Most recent 700k rows only: -0.006 / -0.009 / -0.008.
+
+**Mechanisms**
+- Exact copies: 1.76% of rows share their 417-column vector; default 5.5% (2 copies), 8.7% (≥5) vs 3.5%; only 0.7% of test rows have an exact copy in training (4.4% default).
+- Ids: time_index runs 0-2,849,999 and rises with time; next-row label agreement 0.0374 vs base 0.0357; label sum over ±1000 neighbouring ids AUC 0.526 but test windows have no labelled neighbours; position within test window 0.519 / 0.509 / 0.474 (drift).
+- Id gaps from the split gap, not the label: 221,133 ids missing (1.88M-2.1M block + ~1,100 scattered in 1.6M-1.88M); default after a gap 3.36% vs 3.57%; gap features AUC 0.500.
+- Covariate shift: train-vs-test AUC 0.908 (credit-type counts, pre_since_confirmed__17); reweighting loses 0.026-0.029.
+- Best single column enc_paym_15__0 AUC 0.589; all features uint8 counts.
+
+**Web**
+ODS Data Fest 2022 "dl-fintech-bki": out-of-time split (train M months, test following K). No leak thread. HF mllab/alfa_bki allows label lookup by id (any public dataset; not ranked). Kit drops the last 150k ids and the 1.88M-2.1M block.
+
+**Not checked**
+A later application by the same client inside a test window (its bureau history would reveal the earlier outcome): no client id, histograms shift, could not rebuild clients. Sequence-level artefacts (removed by aggregation).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Precedent check</summary>
+
+**Verdict: consistent with the current rules; one pair of sibling cases now decided differently**
+
+| Decision (from the definition) | Standing | Precedents |
+|---|---|---|
+| Gap 720,000 ids (~6 months) for a default with no label dates | consistent with the current SPLIT-10 ("the gap stays"; "a gap the label's delay needs is never excepted", split_tree.md, Who answers 1) | rosbank1 (gap = LABEL_MONTHS). **Opposite outcome:** alfa_battle_2_0_task_2 (same bank and organiser, same kind of default label, no label dates) and lending_club ship gap 0 under SPLIT-10 exceptions (Lennart, 2026-10-21/26; splits.md Cases rows). Those were made before SPLIT-10 put the gap above the floor. The register flags `amendment_due` on SPLIT-10 (11 datasets) and SPLIT-14 (6) |
+| Oldest window at 48.3% training share (L-ORDER.exception) | departs from the 50% floor, with a stated reason, inside the 30% bound | nhamcs_ed_death_after_triage 49.996% and 39.5% (Andrej 11-30, Lennart 12-01), pricing_game_2016_french_fleet 48.7%. The stated reason holds: later or fewer windows are not possible. Windows of 200,000 would keep the floor but would change the signed-off horizon (SPLIT-12) |
+| Newest 150,000 cut (default rate below any earlier period) | consistent | LEAK-24 / probe 13: "cut before the first period out of band" |
+| Leave out linked repeat clients (`client_key`, rebuilt from stable fields) | consistent | SPLIT-9 Cases row for alfa_battle_2_0_task_2; lending_club `borrower_key` |
+| Keep despite "fictitious" in the rules (SEL-16/PROV-3; register `drift` flag: Andrej excluded until 11-06, kept on 12-03) | distinguished, not drift | bank_customer_churn, food_delivery_time and tour_travels_churn were untraced uploads with evidence of a generator. This one is a bank-run competition whose real-data tests read 61,961 linked report pairs against 0 in the shuffled controls |
+| `time_index` orders the rows and is not an input; `Anonymized`; source ROC AUC | consistent | L-ORDER rule "a rebuilt order orders the split and is no input"; alfa_battle_2_0_task_2 (`Anonymized`) |
+
+**Cross item (two datasets or more, not for this record's review)**
+Credit defaults with no label dates are now split two ways: a gap of the label delay plus a floor exception (this record) and gap 0 plus a SPLIT-10 exception (alfa_battle_2_0_task_2, lending_club).
+| Option | Pro | Con |
+|---|---|---|
+| a. Reopen the gap on alfa_battle_2_0_task_2 and lending_club under the current SPLIT-10 | like cases decided alike | their floors fall further (alfa_battle 35-53% at 6 months; lending_club 33-46% at 12 months) |
+| b. Record the October exceptions as grandfathered | no rework | two rulings for the same label |
+| c. Amend SPLIT-10 for the case with no label dates | settles the amendment the register flags as due | a rule change |
+Recommendation: a. That is what the rule says now, and it is a question for those records' reviews.
 
 </details>

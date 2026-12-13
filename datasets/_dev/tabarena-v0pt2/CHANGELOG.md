@@ -32,6 +32,55 @@
   pyarrow's default limit of 100 MB; the loaders now raise the limit) and economic_well_being_prediction_challenge
   (raw files missing; the public copies the definition names match its pinned checksums).
 
+## 2026-12-13, fourteen datasets: second review round (no container built)
+
+A second review of the datasets of this batch, with a fresh panel per dataset; the curator's decisions of 2026-12-12
+and 2026-12-13. Still open: `cns_tumor_methylation_classification` issues 13 to 15, `sarcoma_methylation_classification`
+issues 9 to 12 and `smartshark_release_defect_prediction` issue 10; `sorel_malicious_pe` follows in its own entry.
+
+- `aegis_bronchial_airway_lung_cancer`: each replicate patient keeps its last array, which removes the link between
+  class and scan day (issue 9, B); the two AEGIS-1 windows stay out on the 50% floor, not on their score (10, A).
+- `alfa_bank_credit_history_default_1m`: the repeat-client key drops the twice-recoded credit type and links from 5
+  products (issue 10, B); the gap is 670,000 applications, the label delay's estimate (about 5 months), and every
+  window trains on half the rows or more (67.5 / 58.8 / 50.0%), so the floor exception is gone (11, B).
+- `cesnet_quic22_service_classification_1m`: the packet directions `ppi_dir_02` to `ppi_dir_30` ship as categories in
+  words (issue 9, B); the whole-flow columns stay with the potential-leak note at the shipped-frame gain of 0.013 to
+  0.017 log loss (10, A); the stratify warning on the target is no longer raised (8, A); model figures re-measured on
+  the shipped frame, stale counts corrected.
+- `ember2024_malware_detection_1m`: each train side keeps only files last analysed before its window's start (34,071 /
+  34,004 / 35,039 fewer; train sides 72.3 / 61.3 / 50.3%; issue 5, B); the Capa drop is reasoned as a one-class
+  recording, `Class-dependent Recording` (6, B) and `Selection Bias` (7, B) added; metric, sentinel, time and copy
+  notes corrected.
+- `fpa_fod_wildfire_cause_1m`: each training fire enters only once its cause reached the national record (approval
+  date, else the InFORM record's creation, InFORM snapshot of 2026-12-04), on top of the 3-month gap (issue 11, b);
+  train sides 922,491 / 960,911 / 1,014,087; the short-December warning accepted.
+- `kumc_inpatient_aki_prediction`: pulse and temperature ship as ordered bands, their order read from the admission
+  types (issue 8, B); the reason for keeping repeat stays restated as not recoverable, with a potential-leak note on
+  the later-stay channel (7, B); both blocks kept (6, A).
+- `sarcoma`: the random split over patients kept for a reference centre typing its own patients, with the institution
+  cost stated (+0.09 forest / +0.15 logistic log loss, of which +0.03 / +0.06 beyond the class mix; issue 8, B); the
+  source's preprocessing over all patients accepted with its measurement (9, B); `Class-dependent Recording` added
+  (10, B).
+- `smartshark_release_defect_prediction`: the metric is the mean Popt within release on the source's release filter
+  (at least 100 files and 5 defective; effort in logical lines), with a new library metric `mean_group_popt` and an
+  `effort` metric-input role (issue 8, C); the few-groups warning accepted (11, B); the protocol line names the
+  held-out projects' other releases left in the table and the +0.018 ROC AUC a link to them would gain (9, B).
+- `tcga_pancancer_tumor_type`: the source's quality flags apply per tumour sample (7,846 to 7,840 rows; issue 13, B);
+  site OR (71 adrenocortical carcinomas) trains in every split (12, B); the split basis is rewritten as site-and-study
+  batches, the institution in training for about 80% of test tumours (11, B); TCGA-05-4245's total-RNA scale noted
+  (15, B); no protocol line for the test fold's class mix, which only a method reading other test rows can use (14,
+  A).
+- `treehouse_pediatric_tumor_type`: the patient's age restored in whole years, blanks missing, sex left out (issue 12,
+  A'); `lymphoma` and the supratentorial embryonal class kept with their ICD-O facts (13, a); the ribo-depletion-like
+  rows kept, their shortcut measured on never-scored rows (11, b); stale counts corrected.
+- `uniform_soybean_tests_yield`: stays retired (issue 5, A); the record corrects two grounds of the retirement.
+- `wioa_employment_after_exit`: the use case is the local board's planning at exit, with a note on exit-timing gaming
+  (issue 9, B); PIRL 935 code 1 kept with its distinguishing fact written (7, A); three windows kept (6, A); the
+  occupation and industry codes kept at the public file's detail with a potential-leak note on DOL's disclosure
+  shortening (8, A).
+- Knowledge files: case rows for `sarcoma` (split by institution declined; preprocessing kept with a note) and for
+  `Selection Bias` on the two malware datasets.
+
 ## 2026-12-12, `alfa_bank_credit_history_default_1m`: the train sampler for an order without a calendar; constant-column warning accepted (no container built)
 
 - Framework (Andrej, review issue 5, a, implementing C): a numeric time column without `time_unit` whose windows count

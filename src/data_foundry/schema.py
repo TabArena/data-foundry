@@ -419,7 +419,8 @@ class ScoringColumn:
     column: str
     """The column of the frame."""
     role: str
-    """The role it plays for the metric: a key of :attr:`MetricSpec.inputs` (``group``, ``weight``, ``order``)."""
+    """The role it plays for the metric: a key of :attr:`MetricSpec.inputs` (``group``, ``weight``, ``order``,
+    ``effort``)."""
     used_by: str
     """The name of the metric that uses it, or ``"training"`` (:data:`TRAINING_ONLY`) for a weight that only the fit
     reads: the task's ``sample_weight`` when the metric does not weight the rows by it (MET-16)."""

@@ -18,6 +18,7 @@ tags:
 - 'Entities: Recur'
 - 'Features: Revised Later'
 - Dated Event Log
+- 'Features: Read Later'
 original_source: GOV Website
 year: '2026'
 collection_period: Jan 2022 - Mar 2025
@@ -84,6 +85,16 @@ CC (2026-12-04, Andrej): the gap is twelve months, the outcome's delay (DOL's tw
 
 CC (2026-12-04, Andrej): the declared split (temporal on the exit quarter, windows of 3 months, 3 windows at fixed cutoffs 2024-04-01, 2024-07-01 and 2024-10-01, a 12-month gap, the oldest at 43.6% as the floor exception of review issue 5) is checked and signed off as declared.
 
+CC (2026-12-12, Andrej): the three test windows of April to December 2024 stay, with no January to March 2024 window, as implemented: a fourth window would train on 35.4% and be a second window under half in one dataset (review issue 6, ok, A).
+
+CC (2026-12-12, Andrej): code 1 of `pirl935_accountability_exit_status` ("Invalid or undisclosed SSN") stays a level, as implemented, with the fact that sets it apart from the source's "not recorded" flag that the rule on outcomes partly not recorded drops: an SSN status known at exit, 67.1% of its exits recorded employed against 73.7% of the others, mostly New York's reporting with the state a feature, and the located rows scored near their observed rate, not near 0 (review issue 7, ok, A).
+
+CC (2026-12-12, Andrej): the occupation and industry codes stay at the public file's detail with a potential-leak note on DOL's disclosure shortening, which counts the test exits (+0.0016 / +0.0013 / +0.0002 ROC AUC over a stronger LightGBM); his first mark, B (cut every code to two digits), was answered with a consistency question and changed to b (review issue 8, change, A).
+
+CC (2026-12-12, Andrej): "Option B: Local board's planning at exit." The use case is the local workforce board's planning of follow-up and service capacity at exit, not a case manager's per-person decision; a note names the exit-timing gaming a per-person score at exit invites (review issue 9, change, B).
+
+**Assessment (AI, 2026-12-12):** second-round marks applied in the definition, no row, column or split changed: the LEAK-25 note now states code 1's distinguishing fact (0.671 employed against 0.737; the 303 located test rows scored 0.22 to 0.27 against an observed 0.17 to 0.34; code 1 merged -0.0020 to +0.0003 ROC AUC, located rows dropped -0.0003 to -0.0008); `use_case` and `fit_reason` read the board's planning, with a note on exit-timing gaming; the text fixes of the second round are made (the SEL-1 cost -0.010 / -0.010 / -0.012 to -0.014 under the twelve-month gap, the history feature's null gain also with the PY 2022 Q4 file in the look-back, the pre-entry wages as wage-record matches with a `Features: Read Later` note, the 0.85% of training labels revised in later releases, the PIRL 921 and 3004 steps at the October 2023 file boundary). Issue 8: the shortened codes stay, with a `Potential leak, kept on purpose:` note in `curation_comments` (A, after the consistency question).
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it: the review panel's changes are made. Changed since the panel's draft
@@ -92,24 +103,25 @@ Title I exits only and every row; the test windows moved back one quarter, to Ap
 March 2025 is out (Texas's incomplete wages, and DOL's first-report labels); `previous_known_outcome` added; race,
 Hispanic ethnicity and sex dropped; American Samoa and Palau dropped; the use case lost its cohort-rate clause. The
 dataset: 1,023,443 exits of 2022 to 2024 from WIOA Title I adult, dislocated-worker and Dislocated Worker Grant
-services, 162 features, three quarterly test windows (April to December 2024) behind a 9-month gap, fallback `roc_auc`.
-The task: at a participant's last planned service, will the person be employed in the second quarter after the exit
-quarter, so that a case manager or local board can decide whom to keep in services or offer follow-up. Two calls were
-decided on 2026-12-02: issue 1, age and disability leave with the items that reveal them (A, as implemented); issue 2,
+services, 162 features, three quarterly test windows (April to December 2024) behind a twelve-month gap (issue 5, D),
+fallback `roc_auc`. The task: at a participant's last planned service, will the person be employed in the second
+quarter after the exit quarter, so that the local workforce board can plan its follow-up and service capacity (issue 9,
+B, 2026-12-12). Two calls were decided on 2026-12-02: issue 1, age and disability leave with the items that reveal them (A, as implemented); issue 2,
 the occupation, industry and CIP codes are decoded to "words [code]" (B).
 Verdict: ship after changes (made).
 Validity: SEL-1 triggered: race, Hispanic ethnicity and sex dropped (29 CFR 38.6(b), UIPL 41-94; settled); age and
 disability dropped with pregnancy, limited English and the youth, VR&E and ESL items that reveal a ground (issue 1,
 option A implemented). USE-1 and USE-5 triggered, fixed: Title I exits only, the population whose follow-up WIOA defines
 (20 CFR 678.430(c)), one actor and one decision (the cohort-rate clause removed). USE-10 triggered, fixed:
-`previous_known_outcome` added, built only from exits at least four quarters back (the code raises if a test row reads
+`previous_known_outcome` added, built only from exits at least five quarters back (the code raises if a test row reads
 its gap). LEAK-24 triggered twice (Texas's incomplete 2025Q3 wages, strong; the newest quarter's first-report labels),
 fixed by moving the test windows back one quarter: January to March 2025 leaves the frame and the newest window is at
 its second report. LEAK-39 and LEAK-25 fixed for American Samoa and Palau (dropped); the 1,117 invalid-SSN exits the
 label-free rule locates are a mix (0.21 employed) and stay under LEAK-25's 2026-11-02 amendment, with New York's group
 noted. LEAK-10 holds after the PIRL 304 mask (1410 and 2516 masked too). SPLIT-9 holds; SPLIT-10 met (the gap now rests
-on the state's own wage records, whose one-month reporting lag is an inference, not read in a source); SPLIT-14 holds
-(train sides 53.0%, 61.2% and 68.7% of the frame).
+on the state's own wage records, whose one-month reporting lag is an inference, not read in a source); SPLIT-14: train sides
+43.6%, 52.9% and 61.2% of the frame under the twelve-month gap, the April window under the floor as the curator's
+exception (issue 5).
 Value: TP-2 holds: untuned LightGBM 0.732 ROC AUC (the task probe's model; the mediator's larger model, trained on every
 Title I exit before the gap, scores 0.75 to 0.76 in issue 1) against linear 0.716, random forest 0.712, the best single
 feature 0.652 and the dummy 0.5, better than the dummy on 3 of 3 windows, no task-probe flag; no leak probe flags a
@@ -126,17 +138,10 @@ issues are an ethics reading and the codes).
 For the curator: the bundle check's two warnings were proposed for acceptance; since 2026-12-02 (issue 3)
 `accepted_check_warnings` holds the first, and the second is now an info: `dataset_constant_column`,
 "pirl913_indian_native_american_programs is 1 or blank: the layout has no code for not served, so the blank is the other
-level (217 of 1,023,443 exits)"; `splits_rows_unused`, "By design: the 77,215 exits of January to March 2024 lie in the
-9-month gap of every window (the newest window trains on exits to December 2023) and before the oldest test window."
+level (217 of 1,023,443 exits)"; `splits_rows_unused`: the 153,776 exits of October 2023 to March 2024 lie in the twelve-month gap of
+every window and before the oldest test window.
 
-**Main points:** Issue 1: keep age, disability and the items that reveal them out (decided 2026-12-02: A, as
-implemented). Issue 2: codes, or "words [code]" (decided 2026-12-02: B, decoded). Issue 3 accepted the constant-column
-warning (2026-12-02). Port onto main (2026-12-01, for
-Lennart): the horizon (H).
-Recheck (2026-12-01, for Andrej): issues 3 and 4 (the constant-column warning, a January to March 2024 window).
-Issue 5 (decided 2026-12-04, D): the gap is the outcome's twelve-month delay (DOL's two-quarter lag after the outcome
-quarter); the quarterly windows stay, and April to June 2024 trains on 43.6% of the rows as the curator's exception for
-the floor.
+**Main points:** Decided: issue 1 (age, disability and the items that reveal them stay out, A, 2026-12-02), issue 2 (codes decoded to "words [code]", B, 2026-12-02), issue 3 (constant-column warning accepted, A, 2026-12-02), H and issue 4 (one quarter per window, three windows, A, 2026-12-02), issue 5 (twelve-month gap, the outcome's delay; April to June 2024 trains on 43.6% under your exception, D, 2026-12-04), issue 6 (three windows stay, no January to March 2024 window, A, 2026-12-12), issue 7 (PIRL 935 code 1 kept with the fact that sets it apart written, A, 2026-12-12), issue 8 (the shortened occupation and industry codes kept with a potential-leak note, A, 2026-12-12), issue 9 (the use case is the local board's planning at exit, B, 2026-12-12). Nothing open.
 
 **Record judgment:** valid. The US Department of Labor's own administrative records, with SPRA's record layout, its
 cleaning appendices and DOL's disclaimer; the screening's risks were each met (the post-exit items dropped, the
@@ -148,7 +153,7 @@ year, 1,023,443 over three years.
 
 **Horizon:**
 
-* **Verdict:** keep one calendar quarter of exits per window behind a nine-month gap (medium confidence; the gap is twelve months since issue 5, D): DOL reports
+* **Verdict:** keep one calendar quarter of exits per window behind a twelve-month gap since issue 5 (D, 2026-12-04; nine months when this verdict was written; medium confidence): DOL reports
   and adjusts the employment rate by quarter, and the gap lets the newest training exits' outcome quarter end three
   months before the window, as the state's own wage records need. Written in the port onto main (AI, 2026-12-01), since
   the curator now signs off the horizon of every temporal dataset[^h-s12].
@@ -431,7 +436,7 @@ nine-month gap. Nothing changed.
        the floor and three windows: the frame ends with December 2024 (January to March 2025 left for Texas's
        incomplete wages and DOL's first-report labels), two windows break the three-window minimum, and even with
        January to March 2025 back the oldest of three later quarters trains on 49.4%. Windows of two months, July to
-       December 2024, keep the floor (53.0% at the lowest), but change the signed-off horizon of one quarter.
+       December 2024, keep the floor (52.9% at the lowest), but change the signed-off horizon of one quarter.
      - The person's history feature reads exits at least four quarters back; with the twelve-month delay such an
        exit's outcome is complete only at the end of the row's own exit quarter, and under a twelve-month gap the
        definition's own check raises (a test row would read an exit in its gap). Every twelve-month option moves the
@@ -448,12 +453,12 @@ nine-month gap. Nothing changed.
 
      | layout | gap | windows (cutoffs) | train shares | test exits |
      |---|---|---|---|---|
-     | quarterly, as shipped | 9 months | 2024-04-01, 07-01, 10-01 | 53.0%, 61.2%, 68.7% | 88,374; 79,202; 75,283 |
-     | quarterly | 12 months | 2024-04-01, 07-01, 10-01 | 43.6%, 53.0%, 61.2% | the same |
-     | quarterly (report submitted) | 15 months | 2024-04-01, 07-01, 10-01 | 35.4%, 43.6%, 53.0% | the same |
-     | two months | 12 months | 2024-07-01, 09-01, 11-01 | 53.0%, 58.6%, 63.9% | 53,261; 52,259; 48,965 |
+     | quarterly, as shipped | 9 months | 2024-04-01, 07-01, 10-01 | 52.9%, 61.2%, 68.7% | 88,374; 79,202; 75,283 |
+     | quarterly | 12 months | 2024-04-01, 07-01, 10-01 | 43.6%, 52.9%, 61.2% | the same |
+     | quarterly (report submitted) | 15 months | 2024-04-01, 07-01, 10-01 | 35.4%, 43.6%, 52.9% | the same |
+     | two months | 12 months | 2024-07-01, 09-01, 11-01 | 52.9%, 58.6%, 63.9% | 53,261; 52,259; 48,965 |
      | one month | 12 months | 2024-10-01, 11-01, 12-01 | 61.2%, 63.9%, 66.2% | 26,318; 21,844; 27,121 |
-     | quarterly, two windows | 12 months | 2024-07-01, 10-01 | 53.0%, 61.2% | 79,202; 75,283 |
+     | quarterly, two windows | 12 months | 2024-07-01, 10-01 | 52.9%, 61.2% | 79,202; 75,283 |
      | quarterly, with Jan-Mar 2025 | 12 months | 2024-07-01, 10-01, 2025-01-01 | 49.4%, 57.1%, 64.0% | 79,202; 75,283; 74,707 |
 
    * **Options:**
@@ -461,8 +466,8 @@ nine-month gap. Nothing changed.
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
      | A | Nine-month gap (implemented) | as now: quarterly windows from 2024-04-01, 07-01 and 10-01, each trained on exits up to nine months before | every window above half; signed off on the earlier wording | the newest training quarter's labels are inside DOL's two-quarter lag at the cutoff (11% to 18% of each training side); against the rule as amended |
-     | B | Twelve-month gap, three windows of two months | cutoffs 2024-07-01, 09-01 and 11-01, window 2 months; look-back five quarters | the full delay; floor kept (53.0%, 58.6%, 63.9%) with three windows | changes the signed-off quarter horizon to a span DOL does not report in; April to June 2024 untested |
-     | C | Twelve-month gap, two quarterly windows | cutoffs 2024-07-01 and 10-01; look-back five quarters | the full delay; floor kept (53.0%, 61.2%); the quarter horizon kept | two windows, against SPLIT-14's minimum of three |
+     | B | Twelve-month gap, three windows of two months | cutoffs 2024-07-01, 09-01 and 11-01, window 2 months; look-back five quarters | the full delay; floor kept (52.9%, 58.6%, 63.9%) with three windows | changes the signed-off quarter horizon to a span DOL does not report in; April to June 2024 untested |
+     | C | Twelve-month gap, two quarterly windows | cutoffs 2024-07-01 and 10-01; look-back five quarters | the full delay; floor kept (52.9%, 61.2%); the quarter horizon kept | two windows, against SPLIT-14's minimum of three |
      | D | Twelve-month gap, the quarterly windows as now, your exception for the oldest | cutoffs as now, gap 12; April to June 2024 trains on 43.6% under the exception, with a CC line and the accepted warning `splits_train_under_half`; look-back five quarters | the full delay; the signed-off quarter horizon and three seasons kept | one window under half the rows |
 
    * **Recommendation:** D, in the rule's order: the gap is the full delay (twelve months); no later or fewer quarterly
@@ -509,7 +514,233 @@ nine-month gap. Nothing changed.
      are due "on the 15th day of the second month of the subsequent quarter" (November 15, February 15, May 15,
      August 15). https://www.dol.gov/sites/dolgov/files/ETA/Performance/pdfs/WIOA%20Title%20I%20and%20III%20Performance%20Reporting%20Timelines%20Desk%20Aid_508.pdf
 
-**Review panel:** ship after changes (mediator), as the Title I version without a row budget. Tier full: claim auditor,
+6. **Add January to March 2024 as a fourth test window, now that the April to June 2024 window already takes your exception for a training share under half?**
+
+   * **Problem:**
+     - Issue 4 kept three windows because a January window would need the floor exception and the three did not; issue 5 then took that exception for April to June 2024, so the difference is gone.
+     - Under the twelve-month gap a January to March 2024 window trains on 362,301 of 1,023,443 exits (35.4%), above the 30% bound of the exception.
+     - It would be a second window under half in this dataset, which no dataset with the same kind of split has (each takes one).
+   * **Reopens:** Issue 4, settled by Andrej on 2026-12-02 as option A (the ok mark: as implemented, three windows).
+   * **Background:** the test windows are April to June, July to September and October to December 2024, so the
+     January season (outcome in the third quarter) is the one season no window tests; its 77,215 exits are among the
+     153,776 exits of October 2023 to March 2024 that issue 5 left in no split. The choice of windows prefers other
+     seasons, and a window under half is the curator's exception down to 30%; exceptions so far kept windows that added
+     years, seasons, events or test rows[^r6-w].
+   * **Effect on the task:** a fourth window with its own training side (the exits of 2022), 70.1% employed among its
+     test exits (68.9% to 71.0% in the three windows). Its training side has no readable history (all "Unknown", as the
+     April window's), which now weighs on neither side: the history feature adds nothing measurable in any window, with
+     or without an older file in the look-back (mediator).
+   * **Experiments:** the recorded numbers (issue 4, nine-month gap) against the second round's (twelve-month gap,
+     devil's advocate's count on the shipped frame, not re-run by the mediator):
+
+     | | Recorded (9-month gap) | Second round (12-month gap) |
+     |---|---|---|
+     | Training share of a Jan-Mar 2024 window | 43.6% (445,976) | 35.4% (362,301) |
+     | Test exits | 77,215 | 77,215 |
+     | Employment rate in the test window | 0.701 | 0.701 |
+     | History on its training side | "mostly Unknown" | 100% Unknown (as the April window's) |
+     | Windows of the dataset under half the rows | 0 (three windows) | 1 as shipped (April to June, 43.6%); 2 with B |
+
+   * **Consistency:** issue 5's exception matches the peers of its leaf, each with one window under half:
+     lending_club (45.9%), alfa_bank_credit_history_default_1m (48.3%), maps_router_eta_1m (44.8%) and cooking_time_1m
+     (37.5%) (precedent checker). B would be the first dataset with two.
+   * **Panel:** the devil's advocate and the critic found issue 4's premise fallen; the critic asks for the reopening,
+     calls B legitimate (it adds the missing season and 77,215 test exits) and does not ask for B outright. The
+     advocate concedes the reopening and recommends A: B's training side would be the thinnest of the set, 5.4 points
+     above the bound, and its test rate (0.701) adds no new regime. The mediator rules A.
+   * **Reflection:** a weighing changed under the decision: issue 5's exception removed A's main pro, and issue 4 was
+     not reopened then; the evidence itself did not change.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Three windows, April to December 2024 (implemented) | as now: cutoffs 2024-04-01, 07-01 and 10-01, gap twelve months | one window under half, as each peer of its leaf; the 3 windows targeted for this size are reached | no January to March season tested; 77,215 exits of 2024 unscored |
+     | B | Add January to March 2024 | a fourth cutoff 2024-01-01; that window trains on 35.4% under your exception, with a CC line and the window named in the accepted `splits_train_under_half` | all four seasons of 2024 tested; 77,215 more test exits | two windows under half in one dataset, the second at 35.4%, 5.4 points above the bound; its training side is one year of exits |
+
+   * **Recommendation:** A: two windows under half in one dataset for one added season, the second at 35.4%, with no
+     precedent; B if you want every season of 2024 tested. **Decision:** A or B?
+
+   **Notes for the AI:** on B, add `"2024-01-01"` to the cutoffs of `TemporalSplits` (gap 12); after the curator's CC
+   line, extend the `splits_train_under_half` reason to name both windows (January to March 2024 at 35.4%, April to
+   June at 43.6%); check that the history feature's assertion holds for the new window; rewrite `splits_comment`
+   (four quarters, both shares), `task_summary.split`, the `splits_rows_unused` info (recount the exits in no split)
+   and the record's split and horizon lines; re-run `dataset check` and the task, leak and later-rows probes.
+
+   [^r6-w]: **SPLIT-15** (amended 2026-11-10, Lennart and Andrej): prefer windows in other years, then other seasons,
+     over the windows just before the newest; the number aims at SPLIT-33's count (3 for this size). **SPLIT-14**
+     (Must, amended 2026-11-11, Lennart): at least 3 windows, each trained on at least 50% of the data; a window under
+     50% is the curator's exception, down to 30%; exceptions kept windows that added years, seasons, events or test
+     rows the newest windows lack.
+
+   **Andrej (2026-12-12, ok):** As implemented (A).
+
+   **Resolved (2026-12-12, Andrej):** A, three windows: the cutoffs 2024-04-01, 07-01 and 10-01 stay behind the twelve-month gap, with April to June 2024 the one window under half (43.6%); no January to March 2024 window. Nothing changed in `dataset.py`; a CC line in the record.
+
+7. **Keep code 1 of `pirl935_accountability_exit_status` ("Invalid or undisclosed SSN") as a level, although the rule for outcomes that are partly not recorded drops a source's own "not recorded" flag?**
+
+   * **Problem:**
+     - Code 1 marks 265,653 of 1,023,443 exits (26%), and 67.1% of them are recorded employed (73.7% of the exits coded "None of these"), so it is an SSN status known at exit, not a marker that the outcome went unrecorded.
+     - The rule for "not employed" mixed with "not recorded" keeps such a mix when the recording follows a unit that ships as a feature (here the state), but drops the source's own "not recorded" flag (decided on noaa_storm_events_damage), and the definition keeps code 1 without saying why it is not such a flag.
+     - A keep on a ground the row does not name is the curator's decision[^r7-h].
+   * **Background:** an exit without a usable SSN cannot be matched to wage records, which SPRA (Social Policy Research Associates, the author of the public file's record layout) codes as not
+     employed. The definition locates such rows without the label (code 1 and no pre-entry wage record): 1,117 exits
+     employed at 0.21, kept as a mix because SPRA fills blank pre-entry wages with 0; 263,368 of the 265,653 code-1 exits
+     are New York's, and the state ships as a feature with signal beyond it (ROC AUC within a local board 0.714 to
+     0.722)[^r7-l]. The participant kit already ships the code as words (16 rows blank).
+   * **Effect on the task:** models rank the located rows (303 of the 1,117 fall in the test windows) at the bottom but predict about their observed rate,
+     not 0; neither merging the code nor dropping the located rows moves ROC AUC by more than 0.002 (below).
+   * **Experiments:** mediator, LightGBM (600 trees, learning rate 0.05, 63 leaves, 2 seeds) on the participant kit's
+     shipped splits; the recorded facts are the definition's note on the unmatched exits and the column auditor's rates:
+
+     | Window | located rows (rate) | shipped: mean score | shipped: in lowest 10% | code 1 merged: mean score | code 1 merged: in lowest 10% | ROC AUC all, shipped | without located rows | code 1 merged |
+     |---|---|---|---|---|---|---|---|---|
+     | Apr | 101 (0.337) | 0.26-0.27 | 78-79% | 0.39-0.42 | 70% | 0.7349 | 0.7346 | 0.7340-0.7344 |
+     | Jul | 94 (0.202) | 0.23-0.24 | 83-84% | 0.40-0.43 | 60-61% | 0.7284 | 0.7278 | 0.7281-0.7285 |
+     | Oct | 108 (0.167) | 0.22-0.23 | 88-91% | 0.40-0.41 | 59-60% | 0.7257 | 0.7250 | 0.7237-0.7248 |
+
+     | | Recorded | Second round |
+     |---|---|---|
+     | Employment rate, code 1 / other exits | not in the definition | 0.671 / 0.737 (column auditor; blind reviewer's 200,000-row sample 0.669 / 0.736) |
+     | Located rows (code 1, no pre-entry wage) | 1,117 at 0.21 (definition) | 303 in the test windows at 0.167-0.337 (mediator) |
+     | Change in ROC AUC, located rows dropped | not measured | -0.0003 to -0.0008 |
+     | Change in ROC AUC, code 1 merged into "None of these" | not measured | -0.0020 to +0.0003 |
+
+     With code 1 merged the located rows stay in the lowest 10% for 59-70% of them, carried by "no pre-entry wage
+     record", so code 1 is not what places them.
+   * **Consistency:** noaa_storm_events_damage dropped its offices' blank entries, a flag that marks an unrecorded
+     value; code 1 marks a recorded employment for two thirds of its exits. The other route of the rule, dropping the
+     located rows (caracas_cervical_cancer, account_debt_south_africa), changes nothing measurable here. The precedent
+     checker found every other decision of this dataset consistent.
+   * **Panel:** the precedent checker raised it (no stated reason in the notes); the blind reviewer's first concern
+     was that the target may be measured two ways on these rows. The critic reads code 1 as the source's marker of the
+     unmatched route (New York's exits without a positive pre-entry wage: 0.32 with an invalid SSN, 0.42 with a valid
+     one); the advocate reads it as an SSN status known at exit. Both leaned to A, with C if models scored the located
+     rows near 0; the mediator's run shows they do not, and rules A.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep code 1 (implemented) and write the fact that sets it apart | kept as now (the fact is not written yet); the definition's note on the unmatched exits adds: an SSN status known at exit; 67% of its exits are recorded employed, so it is not a not-recorded marker; mostly New York's reporting, and the state ships | a real exit attribute kept; no measured cost | the letter of the row is departed from, on a written fact |
+     | B | Merge code 1 into "None of these" | the decode maps code 1 to "None of these" | follows the row's letter | loses an exit attribute known at exit; ROC AUC -0.0020 to +0.0003; the located rows stay at the bottom |
+     | C | Keep code 1 and drop the 1,117 located rows | the rule's other route: drop the rows found without reading the label (code 1 and no pre-entry wage record) | removes rows whose outcome may not be recorded | changes nothing measurable (-0.0003 to -0.0008); New York's part stays a mix |
+
+   * **Recommendation:** A: the located rows are scored near their observed rate, not near 0, so the condition both
+     sides set for C does not hold, and code 1 is mostly recorded employment. **Decision:** A, B or C?
+
+   **Notes for the AI:**
+   - A: add the distinguishing fact to the LEAK-25 note in `dataset.py` (code 1 at 0.671 against 0.737, an SSN status
+     known at exit, mostly New York's reporting, the state a feature; the located rows scored 0.22-0.27 against an
+     observed 0.17-0.34) and a CC line in the record.
+   - B: in the PIRL935 decode map, map code 1 to "None of these"; rewrite the LEAK-25 note; re-run `dataset check` and
+     the task and leak probes.
+   - C: drop the exits with PIRL 935 code 1 and no pre-entry wage record (the definition's locating rule) before the
+     splits; update the counts in the notes, `splits_comment` and `splits_rows_unused`; CC line; re-run `dataset check`
+     and the task, leak and later-rows probes.
+
+   [^r7-h]: House rule (panel-settled departures): a keep on a ground the rule does not name is an issue for the
+     curator, not a change that needs no decision.
+   [^r7-l]: **LEAK-25** (Must): "no event" mixed with "not recorded" is a censoring bias. Amended 2026-10-21
+     (Lennart): unrecorded rows located by a rule that does not read the label are dropped and the rest ships.
+     Amended 2026-11-02 (Andrej, noaa_storm_events_damage): not located, the recording following a reporting unit
+     shipped as a feature: kept case by case, the unit's spread and drift in the notes, the source's own "not recorded"
+     flag dropped, only when the task keeps a measured signal beyond the unit, the period and the place.
+
+   **Andrej (2026-12-12, ok):** As implemented (A).
+
+   **Resolved (2026-12-12, Andrej):** A: code 1 stays a level, and the LEAK-25 note in `curation_comments` now writes the fact that sets it apart from the source's "not recorded" flag: an SSN status known at exit, 67.1% of its exits recorded employed against 73.7% of the others, mostly New York's reporting with the state a feature, the located rows scored 0.22 to 0.27 against an observed 0.17 to 0.34, and merging the code or dropping the located rows moving ROC AUC by at most 0.002. No data change; a CC line in the record.
+
+8. **Keep the occupation and industry codes at the detail the public file gives them, with a note that the file's coarsening counts the test exits?**
+
+   * **Problem:**
+     - DOL's public file shortens an occupation or industry code when fewer than three participants of a local area share it in a program year, and that count includes the exits of the test windows.
+     - So how far a code is shortened tells a model a little about the test exits, which a case manager, who sees the full code, does not get.
+     - The definition keeps the codes without a note that says so[^r8-l].
+   * **Effect on the task:** a model that reads the shortening scores slightly better than one deployed on full codes
+     would; the gain is small (below).
+   * **Experiments:** task gamer, participant kit only, the three test windows as the kit numbers them; gain in ROC AUC
+     (higher is better) from features built on the shortening:
+
+     | Model it is added to | Window 1 | Window 2 | Window 3 |
+     |---|---|---|---|
+     | Untuned LightGBM baseline | +0.003 | +0.002 | +0.002 |
+     | Stronger model (service dates as days before exit) | +0.0016 | +0.0013 | +0.0002 |
+
+   * **Panel:** the critic raised it and asked for a note, not a cut; the advocate concedes; the mediator listed the
+     note as a change.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep the codes (implemented) and add the note | codes as now (decoded to "words [code]", issue 2); a `Potential leak, kept on purpose:` note with the gain and why it stays | the detail a case manager sees is kept; the leak is named | a small gain stays open to a participant |
+     | B | Cut every code to its two-digit sector or major group | the shortening no longer varies across exits | removes the leak | drops the detail of every exit; undoes most of issue 2's decode |
+
+   * **Recommendation:** A: the shortening comes from the source's disclosure control, as many real files do, and its
+     gain is at most +0.002 over the stronger model. **Decision:** A or B?
+
+   **Notes for the AI:** on A, add to `curation_comments`: "Potential leak, kept on purpose: DOL shortens SOC and NAICS
+   codes when a local area has fewer than three participants in a program year, a count that includes the test exits;
+   features built on the shortening add +0.0016 / +0.0013 / +0.0002 ROC AUC over a stronger LightGBM (+0.003 / +0.002 /
+   +0.002 over the untuned baseline; task gamer, 2026-12-12). Kept: the source's disclosure control, small gain." CC
+   line in the record. On B, truncate PIRL 403, 404-406, 1306, 1311, 1316 and 1305 to two digits before the decode,
+   rewrite the issue-2 notes, re-run `dataset check` and the task and leak probes.
+
+   [^r8-l]: **LEAK-30** (Must when strong, Should when weak): features the source built from statistics over all rows,
+     test rows included, are a transductive leak; when the unprocessed values are not available, keep the dataset with a
+     `Potential leak, kept on purpose:` note.
+
+   **Andrej (2026-12-12, change):** Option B: Cut every code to its two-digit sector or major group.
+
+   **Answer (AI, 2026-12-12):** a consistency check before applying.
+   * The rule on leaks the source built into the values keeps a weak one with a potential-leak note when the unprocessed values are not available, and disclosure control on a real cohort stays as published with a note. In this round you kept a larger channel that way on `kumc_inpatient_aki_prediction` (issue 7 B, +0.0035 ROC AUC) and left impossible sites as written on `sarcoma_methylation_classification` (issue 12, "like it would also be faced in a real task").
+   * Here the gain is +0.0016 / +0.0013 / +0.0002 ROC AUC over the three windows, and B drops the detail a case manager sees for every exit, not only the shortened codes.
+
+     | | Option | Pro | Con |
+     |---|---|---|---|
+     | a | B as marked, with a fact that sets it apart recorded (none shown so far) | removes the channel | departs from the rule and from kumc 7 B; loses the full codes |
+     | b | A: keep the codes with the potential-leak note (the issue's recommendation) | as kumc 7 B; the case manager's detail stays | a weak channel stays, named |
+
+   * Recommendation: b. Decision: a or b?
+
+   **Andrej (2026-12-12, change):** Reply (b): A: keep the codes with the potential-leak note (the issue's recommendation)
+
+   **Resolved (2026-12-12, Andrej):** b, which is A: the occupation and industry codes stay at the detail the public file gives them, decoded as in issue 2, and `curation_comments` gains a `Potential leak, kept on purpose:` note: DOL's shortening of a code counts the test exits of its local area; features built on it add +0.0016 / +0.0013 / +0.0002 ROC AUC over a stronger LightGBM; kept as the source's disclosure control with a small gain, as `kumc_inpatient_aki_prediction` issue 7 B. No row, column or split changed; a CC line in the record.
+
+9. **Keep the use case as a case manager's per-person follow-up decision, or reword it to the local board's planning of follow-up and service capacity?**
+
+   * **Problem:**
+     - The use case says a case manager or local board decides "whom to keep in services or offer the twelve months of follow-up" from the score.
+     - Follow-up is for participants placed in a job, and placement is not in the file; keeping a person in services because the score is low is the exit-timing practice the literature documents as gaming of this very indicator.
+     - The domain practitioner would use the score to plan a board's follow-up and service capacity at exit, not to decide per person[^r9-u].
+   * **Effect on the task:** none on the rows, the split or the score; the use case and the fit text change.
+   * **Background:** the documented per-person precedent predicts at registration, not at exit (Upjohn's Frontline
+     Decision Support System, a Georgia WIA pilot); gaming of exit timing under JTPA and WIA: Courty and Marschke;
+     Heinrich. Follow-up under 20 CFR 680.150(c) applies to adults and dislocated workers placed in unsubsidized
+     employment.
+   * **Panel:** the domain practitioner raised it (options A to C, recommends B); the critic and the advocate agree on
+     B as a note-level change; the mediator listed it as a change.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Per-person follow-up decision (implemented until 2026-12-12) | `use_case` as now, fit approximate | a concrete per-person decision | names a decision no one makes by a score at exit; invites exit-timing gaming |
+     | B | Local board's planning at exit (implemented) | `use_case` reworded to the board's planning of follow-up and service capacity, with a note on the gaming risk | the use the practitioner would have; no data change | a planning decision is less sharp than a per-person one |
+     | C | B, plus a second task at entry | a new dataset on the entry items only, predicted at registration | the documented per-person use | a new dataset, its own review |
+
+   * **Recommendation:** B: one sentence makes the use case match how the score would be used. **Decision:** A, B or C?
+
+   **Notes for the AI:** on B, rewrite `use_case` and `task_summary` (use case part), add the gaming note to
+   `curation_comments`, CC line; on C, open a record for the entry-point task, not in this dataset.
+
+   [^r9-u]: **USE-1** (Must): a use case is an actor, a moment and a decision, written first, and every column, filter,
+     target and split choice is checked against it.
+
+   **Andrej (2026-12-12, change):** Option B: Local board's planning at exit.
+
+   **Resolved (2026-12-12, Andrej):** B: `task_summary.use_case` now reads a local workforce board that, as its participants' last planned services are given, estimates each exiting participant's chance of employment to plan its follow-up and service capacity; `fit_reason` calls the board's planning from per-person scores ours, and a new note in `curation_comments` says why it is no per-person decision (follow-up is for participants placed in a job, which the file does not record; a per-person score at exit invites the exit-timing gaming documented under JTPA and WIA; the documented per-person use predicts at registration). No row, column, split or metric change; `dataset check` after the text changes of this round: 0 errors, 0 warnings, 4 info (1,023,443 rows, 162 features; 153,776 exits in no split, as stated). A CC line in the record.
+
+**Review panel:** ship after changes (second-round mediator, 2026-12-12).
+ Second round: the fresh panel, the devil's advocate and the debate reproduce the recorded numbers, and no decision is overturned. Issue 4's reason fell when issue 5 took the floor exception, so it is reopened as issue 6 (a January to March 2024 window training on 35.4%; three windows still recommended). PIRL 935 code 1 goes to the curator as issue 7, since the rule drops a source's "not recorded" flag (two thirds of its exits are recorded employed and the located rows are scored near their rate; keep recommended). The shortened occupation and industry codes (issue 8, a note) and the use case's wording (issue 9) come from the task gamer and the domain practitioner. The earlier-outcome feature adds nothing measurable, even with an older file in the look-back. The gap, the decoded codes, the dropped protected grounds and the constant column stand. Text changes still to make in the definition: the earlier-outcome note's numbers, `task_summary.known` (pre-entry wages matched from wage records), training labels revised in later releases in `splits_comment`, and the release-coding bullet.
+Ship after changes (mediator), as the Title I version without a row budget. Tier full: claim auditor,
 column auditor, split auditor, domain practitioner, blind reviewer, task gamer, precedent checker, advocate and critic
 with one rebuttal each, mediator; the reports below were written on the `_1m` version (all programmes, a 2,754,351-row
 frame of 7.37M exits, test windows July 2024 to March 2025). Claim audit: 42 claims tested; 7 refuted (Texas's 2025Q1
@@ -2954,5 +3185,901 @@ Where we still differ, for the mediator:
   Tensions row; the dataset ships either way.
 - The first-report revision outside Texas: an amendment of LEAK-24 is needed to keep it with a note.
 - USE-10: add the feature with "unknown" for the links that fail, or amend the rule.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+Three runs:
+
+* `link.py`: do the PY 2022 Q4 archive's person ids link to the shipped files' ids?
+* `repair.py`: the history feature rebuilt with that archive, refit on the shipped splits.
+* `models.py`: the two-level "Unknown", no history, PIRL 935 code 1 merged, and the scores of the 1,117
+  located rows.
+
+Model: LightGBM, 600 trees, lr 0.05, 63 leaves, 2 seeds, on the participant kit's shipped splits (as the devil's
+advocate). Windows below: Apr = 2024-04 (oldest, 43.6% training), Jul, Oct.
+
+**Recommendation**
+
+**Ship after changes.** No decision falls. The changes are text and notes; none touches the rows, the split or the
+label. Two issues go to the curator: issue 4 reopened (its premise fell; A still recommended), and PIRL 935 code 1
+against the amended LEAK-25 row (keep with the fact written, recommended).
+
+Judgment: validity holds (no outcome leak found by any reviewer; the gap follows SPLIT-10, the floor exception is on
+record); value holds (TP-2: ROC AUC 0.725-0.735 against 0.5 dummy and a 0.65 best single feature); quality needs text
+fixes.
+
+**Facts settled in **
+
+**(b) The history feature: archive repair vs two-level "Unknown"**
+
+**The ids link.** The PY 2022 Q4 file (DOL results archive, `WIOAPerformanceRecords_PY2022Q4_Public_csv.gz`, 12.2M
+exits of 2021Q1-2023Q2, outcomes filled for 2021Q1-2022Q2) shares the 2022 exits with the shipped PY 2023 Q4 file.
+On the 339,734 exits unique on (state, entry date, exit date) in both, the encrypted id is the same for 98.3%. Every
+state is at 97.9% or more except Georgia (41.9%). So the repair is feasible: the archive's ids are the shipped ids.
+(The file's header runs the last two names together, `CALC4041REPORT_QUARTER`; one name added fixes it.)
+
+**The repair gives the training sides real history, and nothing changes.** With the archive in the look-back
+(972,505 of 1,023,443 kit rows mapped one to one; the rebuilt shipped feature matches the kit's on 100% of them):
+
+| Window | Training Yes + No, shipped | Training Yes + No, repaired | ROC AUC all, shipped | repaired | ROC AUC returning, shipped | repaired |
+|---|---|---|---|---|---|---|
+| Apr | 0.0% (100% Unknown) | 3.1% | 0.7349 / 0.7349 | 0.7343 / 0.7337 | 0.7177 / 0.7180 | 0.7182 / 0.7184 |
+| Jul | 0.35% | 3.8% | 0.7284 / 0.7278 | 0.7284 / 0.7279 | 0.7159 / 0.7147 | 0.7153 / 0.7174 |
+| Oct | 0.83% | 4.5% | 0.7257 / 0.7254 | 0.7256 / 0.7256 | 0.7069 / 0.7091 | 0.7083 / 0.7076 |
+
+(two seeds each; "returning" = test rows with a Yes or No under the repair, 7.7-12.4% of the test rows.)
+
+**The two-level "Unknown" changes nothing either** ("Before the files" for exits before April 2023, "Id not linked"
+otherwise):
+
+| Window | shipped (all / returning) | two-level | no history columns |
+|---|---|---|---|
+| Apr | 0.7349 / 0.7175 | 0.7349 / 0.7175 | 0.7349 / 0.7175 |
+| Jul | 0.7284 / 0.7199 | 0.7274 / 0.7189 | 0.7276 / 0.7166 |
+| Oct | 0.7257 / 0.7151 | 0.7254 / 0.7134 | 0.7257 / 0.7150 |
+
+(seed 0; seed 1 within 0.001.) The task gamer's final run agrees: dropping the feature from its stronger model leaves
+0.7346 / 0.7343 / 0.7445 against 0.7343 / 0.7345 / 0.7445.
+
+**Reading.** The feature is inert because the person's earlier outcome adds nothing the other inputs (pre-entry wages,
+employment at entry) do not already hold, not because the file cut starves the training side: with four to six times
+the training history it still adds nothing. The critic's premise ("the inertness is an artefact of the cut") is
+refuted. USE-10 asks that a known entity's history be a legitimate, time-correct feature; it is. Neither repair changes
+a score, so neither needs a decision. **Not an issue.** The USE-10 claim is rewritten with these numbers (text fixes),
+and the archive fact goes into the note so a later curator need not re-test it.
+
+**(c) PIRL 935 code 1 and the 1,117 located rows**
+
+| Window | located rows (rate) | shipped: mean score | percentile, median | in lowest 10% | code 1 merged: mean score | in lowest 10% | ROC AUC all, shipped / without located rows | ROC AUC all, code 1 merged |
+|---|---|---|---|---|---|---|---|---|
+| Apr | 101 (0.337) | 0.26-0.27 | 0.5% | 78-79% | 0.39-0.42 | 70% | 0.7349 / 0.7346 | 0.7340-0.7344 |
+| Jul | 94 (0.202) | 0.23-0.24 | 0.5% | 83-84% | 0.40-0.43 | 60-61% | 0.7284 / 0.7278 | 0.7281-0.7285 |
+| Oct | 108 (0.167) | 0.22-0.23 | 0.8% | 88-91% | 0.40-0.41 | 59-60% | 0.7257 / 0.7250 | 0.7237-0.7248 |
+
+* Models do **not** score the located rows near 0: they predict 0.22-0.27 against observed 0.17-0.34, about
+  calibrated. They rank them at the bottom, which is where their outcome puts them.
+* Dropping them moves ROC AUC by -0.0003 to -0.0008 (the mild LEAK-25 recovery route buys nothing measurable).
+* Merging code 1 into "None of these" moves ROC AUC by -0.0020 to +0.0003; the located rows stay in the lowest 10% for
+  60-70% of them, carried by "no pre-entry wage record". So code 1 is not what places them.
+* Code 1 marks 265,653 exits employed at 0.671 (base 0.719): two thirds of the flagged exits have a recorded
+  employment. It is an SSN status known at exit, not a marker that the outcome is not recorded, which is what the
+  amended LEAK-25 row drops (noaa's blank flag). This is the distinguishing fact; it is not written in the definition.
+* Note: the kit already ships PIRL 935 as words ("Invalid or undisclosed SSN", "Retirement", "None of these"); the
+  column auditor's decode fix is moot (16 rows blank).
+
+**(a) Issue 4**
+
+No dispute on the facts (devil's advocate `da/grounds.py`): a January to March 2024 window under the
+12-month gap trains on 362,301 rows (35.4%), all history "Unknown", tests 77,215 exits at 0.701. Not re-run.
+
+**Per decision**
+
+| # | Decision | Ruling | One line |
+|---|---|---|---|
+| 5 | 12-month gap, quarterly, April window at 43.6% (12-04, D) | **stands** | shares reproduced by three reports; SPLIT-10 Must sets the gap; the exception is on record |
+| 2 | Decode SOC/NAICS/CIP to "title [code]" (12-02, B) | **stands** | 730 and 3,861 "[code]" exits reproduced; the coarsening exploit comes from the source, not the decode |
+| 1 | Age, disability and revealing items out (12-02, A) | **stands** | re-measured: cost -0.010 to -0.014, 55+ in lowest 20% 27-31% vs 19-20%; numbers to update |
+| 3 | Keep pirl913, accept constant warning (12-02, A) | **stands** | 217 of 1,023,443 reproduced |
+| 4 | No Jan-Mar 2024 window (12-02, A, ok mark) | **reopen** | premise "no exception needed" fell with issue 5; B is inside SPLIT-14's bound; A still recommended |
+| H | One quarter per window | **stands** | DOL's reporting quarter; no source against |
+| - | Unargued choices (Title I, Jan-Mar 2025 out, AS/PW out, race/sex out, roc_auc, file stitching) | **stand** | PIRL 923 exclusions 0.7% (devil's advocate); rest read |
+
+**Issues for the curator**
+
+**Issue 6. Add January to March 2024 as a fourth window now that the April window already takes the floor exception? (reopens issue 4)**
+
+* **Problem:** Issue 4 kept three windows on an `ok` mark (2026-12-02) because a January window "would need the
+  exception" and the three did not. Issue 5 (12-04, D) then took the exception for April to June, so that difference
+  is gone. Under the 12-month gap the January window would train on 35.4%, inside SPLIT-14's 30% bound.
+* **Experiments:**
+
+  | | Recorded (9-month gap) | Second round (12-month gap) |
+  |---|---|---|
+  | Training share of a Jan-Mar 2024 window | 43.6% (445,976) | 35.4% (362,301) |
+  | Test rows | 77,215 | 77,215 |
+  | Employment rate in test | 0.701 | 0.701 |
+  | History on its training side | "mostly Unknown" | 100% Unknown (as the April window's) |
+  | Windows under half | 0 | 1 now; 2 with B |
+
+* **Each side:** for A (advocate): the thinnest training side of the set, 5 points above the hard floor; its test
+  rate sits inside the others' range (0.689-0.710); the history adds nothing in any window (above), so the "no
+  history" con is now moot either way. For B (critic): SPLIT-15 prefers other seasons, and the January season (outcome
+  in the third quarter) is the one season no window tests; the SPLIT-14 exceptions kept windows that added seasons.
+* **Reflection:** a rule's weighing changed under the decision (issue 5's exception), and the item was not reopened;
+  the evidence did not change.
+* **Options:** A three windows, April to December 2024 (implemented); B add January to March 2024 (cutoff
+  2024-01-01, a second `splits_train_under_half` exception with a CC line).
+* **Recommendation:** A: two sub-half windows in one dataset for one season, the second at 35.4%; B if the curator
+  wants every season of 2024 tested. Precedent not found for two floor exceptions in one dataset (precedent checker's
+  leaf peers each take one).
+
+**Issue 7. Keep PIRL 935 code 1 "Invalid or undisclosed SSN" as a feature, when the amended LEAK-25 row drops the source's "not recorded" flag?**
+
+* **Problem:** The amended LEAK-25 row (noaa_storm_events_damage) keeps a mix whose recording follows a shipped unit
+  and drops the source's own "not recorded" flag. Code 1 ships in `pirl935_accountability_exit_status` (26% of rows);
+  the definition gives no reason for keeping it (precedent checker). Per the house rule, a keep on a ground the rule
+  does not name goes to the curator.
+* **Experiments:** the (c) table above: located rows scored 0.22-0.27 (observed 0.17-0.34), not near 0; dropping them
+  -0.0003 to -0.0008; merging code 1 -0.0020 to +0.0003; code 1 alone 0.671 vs 0.737 for the others.
+* **Options:** a keep code 1 and write the fact that sets it apart (an SSN status known at exit; 67% of its exits are
+  recorded employed, so it is not a not-recorded marker; mostly New York's reporting, and the state ships); b merge code
+  1 into "None of these" (follows the row's letter; loses an exit attribute, -0.002 to +0.000); c drop the 1,117
+  located rows as well (LEAK-25 2026-10-21 route; changes nothing measurable).
+* **Recommendation:** a. Both sides converged on a, with c conditional on the located rows scoring near 0; they do not.
+
+**Changes now, no decision needed**
+
+| Change | Rule | Source |
+|---|---|---|
+| `Potential leak, kept on purpose:` note for the disclosure coarsening of occupation/industry codes (the coarsening counts test rows): +0.0016 / +0.0013 / +0.0002 ROC AUC over the task gamer's stronger model (+0.003 / +0.002 / +0.002 over its baseline); codes kept | LEAK-30 (weak) | task gamer, new exploit |
+| Reword the use case to the local board's planning of follow-up and service capacity at exit; note that a per-person score at exit invites exit-timing gaming of the indicator (Courty and Marschke; Heinrich) | USE-1 | domain practitioner B; both sides |
+| `task_summary.known`: pre-entry wages and industries are "matched from wage records", not "recorded at entry"; add a `Features: Read Later` note (the agency holds the match before follow-up) | USE-3 | column auditor A; both sides |
+| USE-10 note: replace "+0.002 to +0.007 on the returning persons (9 of 9 runs)" with today's: no measurable gain on any window, with or without the PY 2022 Q4 archive in the look-back (ids link at 98.3%), and the training sides hold 0-0.8% known history | USE-10 | this report |
+| splits_comment: training labels come from releases newer than each cutoff (about 0.85% revised, mostly to employed); the "Target: Revised Later" acceptance | SPLIT-10 (inherent) | split auditor |
+| Release-coding anomaly bullet: PIRL 921 quadruples (mostly Texas) and 3004 rises a third at the October 2023 file boundary | SPLIT-20 | column auditor |
+
+Task gamer's other findings: same-day exit counts +0.001 / +0.000 / +0.001 (noise, no rule), the 12-month gap costs
+0.006-0.010 against training up to the window (the SPLIT-10 Must; known, accepted with issue 5). Neither is an issue.
+
+**Not issues**
+
+* The history feature (above): measured, every variant equal.
+* Retirement exits (1,054 at 0.31): in DOL's own cohort (CALC 4013 not blank), already noted; the blind reviewer's
+  drop adds no fact.
+* Blind reviewer's 109 exact duplicates (200k sample) and 999,915 wage top-code: no test of identity; distinct exits
+  can share all values; not pursued.
+* The 12-month gap's cost and the 43.6% window: issue 5 stands.
+
+**Consistency**
+
+The precedent checker found every decision consistent except the PIRL 935 clause (issue 7). Issue 5 matches the
+L-ORDER.exception peers (lending_club 45.9%, alfa_bank 48.3%, maps_router 44.8%, cooking_time 37.5%), each with one
+sub-half window; issue 6's B would be the first with two. Issue 1 follows bemtpl97 (law bars the actor) and is set
+apart from hsls09.
+
+**Agreed facts**
+
+Shares 445,976 / 541,907 / 626,808 (43.6 / 52.9 / 61.2%), 153,776 rows in no split; SEL-1 cost -0.010 to -0.014;
+decode counts 730 / 3,861; pirl913 217 rows; history 100% Unknown in the April training side; Jan-Mar window 35.4%;
+code-coarsening gain small; stale text listed in `text_fixes.md`.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+Verdict: ship as is on validity; one value finding (history feature nearly inert under the 12-month gap) and stale
+text in the record and README. No decision falls; issue 4 is weakened.
+
+**Part 1: overlooked problems**
+
+**O1. `previous_known_outcome` is near-inert on the shipped splits (value; USE-10)**
+- Evidence (history.py, shipped splits): training sides' levels: April-June 2024 window: 100% Unknown; July-Sept:
+  Yes 0.27%, No 0.08%; Oct-Dec: Yes 0.64%, No 0.19%. Test windows: Yes 5.4-7.2%, No 1.8-2.6%, Unknown 4.2-5.5%.
+  Cause: the 5-quarter look-back plus FIRST_LOOK_BACK 2023-04-01 makes every exit before April 2023 Unknown, and the
+  12-month gap ends training at 2023-04/07/10.
+- Ablation (with vs without the two history columns): all exits +0.0000 to +0.0008; returning persons: April window
+  +0.0000 (identical model), July +0.0018/+0.0033, Oct +0.0001/+0.0018 (2 seeds). Recorded: "+0.002 to +0.007 on the
+  returning persons (9 of 9 runs)", measured under the older 4-quarter look-back and 9-month gap; it no longer holds.
+- Also: "Unknown" means "exit before April 2023" in training but "Texas/Utah" in test, a level whose meaning shifts.
+- Options: (a) keep, rewrite the USE-10 claim with today's numbers (pro: no change, feature works as training
+  history grows; con: the USE-10 Must is met only nominally); (b) add older files (PY2022Q4 etc.) so the look-back
+  reaches back before 2023 (pro: makes the feature learnable; con: another release mixed, SPLIT-20); (c) issue 5 B
+  (two-month windows July-Dec) gives more history rows (still under 1%). Recommendation: (a) now, (b) as an option for
+  the curator. Reflection: a question nobody asked after issue 5 changed the gap; the USE-10 number was carried forward
+  unmeasured.
+
+**O2. Stale numbers in the record and README (quality; record/definition drift)**
+- Record `## Review` summary still says 9-month gap, "SPLIT-14 holds (53.0%, 61.2%, 68.7%)", "built only from exits at
+  least four quarters back", splits_rows_unused "77,215 exits"; the Horizon block's Recommendation still reads A
+  (nine months). The README's SEL-1 bullet gives "ROC AUC -0.009 to -0.011" (now -0.010 to -0.014, below) and the
+  USE-10 bullet O1's stale gain. Fix: rewrite to today's numbers. Reflection: issue 5's apply step updated the split
+  text, not the summary lines and claims measured on the old layout.
+
+**Looked at, sound**
+- Cohort exclusions (PIRL 923, decided after the exit): 2,886 of 399,529 Title I exits Oct 2023-Dec 2024 (0.7%)
+  leave; DOL's own denominator; negligible.
+- The gap counts from the exit date (SPLIT-10, 12-04 wording): exit quarter E complete at end of E+4, so training
+  needs exit < window start - 12 months; the code does exactly this; the history look-back (quarter - 4, strict) is
+  consistent.
+
+**Part 2: decisions**
+
+| # | Decision (who, when) | Case against | Test | Recorded vs mine | Verdict |
+|---|---|---|---|---|---|
+| 1 | Age, disability and revealing items out (Andrej, 12-02, A) | cost grows; a fair model is the actor's job, not the benchmark's | grounds.py, shipped windows, 12-month gap | AUC cost -0.009..-0.011 vs **-0.010/-0.010/-0.012..-0.014** (Apr/Jul/Oct); age 55+ in lowest 20%: 32-35% vs 19-21% recorded, **27-31% with vs 19-20% without** (all 15-17%); top-20% overlap 74-76% vs **84-85%** | stands (SEL-1 / 29 CFR 38.6(b) reading unchanged; numbers to update) |
+| 2 | Decode SOC/NAICS/CIP to "title [code]" (Andrej, 12-02, B) | raw codes keep hierarchy | counted on kit data | 730 and 3,861 "[code]" exits: reproduced exactly | stands |
+| 3 | Keep pirl913, accept constant warning (12-02, A) | 217 rows carry nothing | value counts | 217 of 1,023,443: reproduced | stands |
+| 4 | No Jan-Mar 2024 window (12-02, A) | its premise "no exception needed" fell when issue 5 took the floor exception | grounds.py/history.py | under 12-month gap such a window trains on **362,301 (35.4%)**, all history Unknown, test 77,215 at 0.701 | weakened (A still sound: 35.4% is weak and history-less; B legitimate under SPLIT-14's 30% bound for the missing season) |
+| 5 | Gap 12 months, quarterly, Apr-Jun at 43.6% (12-04, D) | B (two-month Jul-Dec) keeps the floor | shares reproduced | 445,976/541,907/626,808 (43.6/53.0/61.2%) reproduced; under D the oldest window's history is constant (O1) | stands (rule order: full delay, then exception) |
+| H | One quarter per window | none sourced | - | - | stands |
+| - | Unargued: Title I population, Jan-Mar 2025 out (LEAK-24), AS/PW out, race/sex out, roc_auc fallback, file stitching | - | PIRL 923 count above; rest read only | - | stand (not all re-tested) |
+
+Issue 4 reflection: a rule changed the weighing: the recommendation's "without an exception" stopped being a
+difference once issue 5 set the exception; the item was not reopened.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+Position: ship as defined. Four of five decisions reproduce on the shipped data. One (issue 4) lost its premise but
+its outcome still holds. The real findings (history feature nearly inert, stale text, PIRL 935 flag, pre-entry wage
+timing) are fixed by notes and rewording, not by changing the task. Sources: the reports in this folder. I ran no new
+experiment.
+
+**Opening brief (strongest first)**
+
+**1. Issue 5 (12-month gap, quarterly windows, April-June 2024 at 43.6%) stands, and the rules require it.**
+- Evidence: the outcome for exit quarter E is complete only at the end of E+4 (DOL's two-quarter match lag, TEGL 10-16
+  Change 3; the split auditor checked this against the source). Three reports reproduce the training sides
+  445,976 / 541,907 / 626,808 (43.6 / 52.9 / 61.2%): the claim auditor, the split auditor and the devil's
+  advocate. The split auditor found the 12-month gap "exactly tight": 2023Q1 is complete before the first cutoff and
+  2023Q2 is not. The precedent checker calls it consistent, with the same leaf as lending_club, alfa_bank, maps_router
+  and cooking_time.
+- Rules: SPLIT-10 (Must) sets the gap to the target's delay and never excepts it. SPLIT-14 (Must) allows one window
+  down to 30% with the curator's CC line, which is on record. The order is right: first the full delay, then later or
+  fewer windows (two windows break the three-window minimum; six-month windows also give only two), then the exception.
+- Against option B (two-month windows, floor kept): B is legitimate but reaches the same place. D was a weighing the
+  curator made with the layout table in front of him. No new fact tips it, and the devil's advocate rates D "stands".
+
+**2. Issue 1 (age, disability and the items that reveal them stay out) stands, and today's numbers make it stronger.**
+- Evidence: the devil's advocate re-measured it on the shipped windows (grounds.py).
+  - Cost: ROC AUC -0.010 to -0.014 (recorded: -0.009 to -0.011). A small cost.
+  - Harm without the drop: exits aged 55+ are 27-31% of the lowest-scored 20%, against 19-20% when the items are
+    dropped and a population share of 15-17%.
+  - The legal bar is unchanged: 29 CFR 38.6(b) and UIPL 41-94 forbid the actor to use these grounds.
+- Rule: SEL-1 (Must). It outranks a 0.01 AUC cost. Precedent: bemtpl97 dropped sex because a law bars it for the
+  actor. hsls09 kept race because no law bars it there; that distinguishing fact still holds.
+- What follows: replace the README's SEL-1 numbers with today's. A text fix only.
+
+**3. Issues 2 and 3 (decoded SOC/NAICS/CIP codes; keep PIRL 913) stand. Both reproduce exactly.**
+- Issue 2: 730 occupation exits and 3,861 CIP exits keep "[code]". The devil's advocate reproduced both counts. The
+  probes after decoding were unchanged (task 0.732, max single drop 0.004).
+- Issue 3: 217 of 1,023,443 exits hold 1, reproduced. Blank is the "not served" level.
+- Task gamer's top exploit: the source truncates codes for cells under 3 participants, worth +0.002 to +0.003 per
+  window. This comes from the source's disclosure control, not from decoding. Decoding maps a coarsened code to its
+  parent, so it neither creates nor hides the exploit.
+- Mildest remedy: a `Potential leak, kept on purpose:` note with the measured gain. Cutting every code to 2 digits
+  would throw away real signal from all rows to remove an effect that is about the size of seed noise.
+
+**4. Issue 4 (no January-March 2024 window): I concede the premise fell, but the outcome holds.**
+- The decision argued that such a window "would need the exception". Issue 5 then took the exception for April-June
+  anyway, so that difference no longer counts.
+- Evidence for A under today's gap (devil's advocate, grounds.py / history.py):
+  - The window would train on 362,301 rows (35.4%), only 5 points above the hard floor.
+  - All of its training history would be "Unknown".
+  - Its test rate (0.701) sits inside the other windows' range, so it adds no distinct regime.
+- Rule: SPLIT-14 (Must). Its exceptions "kept windows that added years, seasons, events or test rows". A Q1 window
+  adds one season and 77,215 test rows, but no year or event, at the lowest training share of the set.
+- Recommendation: if this is reopened, keep A. Reflection: a rule changed the weighing (issue 5's exception). The
+  evidence did not.
+
+**5. The history feature (`previous_known_outcome`) is right in time and in rule. Fix its claim, not the feature.**
+- Concede the facts:
+  - The devil's advocate (history.py) and the task gamer both find it near-inert in training: 100% Unknown in
+    April-June, and under 1% known in the later windows.
+  - The recorded "+0.002 to +0.007 on returning persons" no longer holds: it is now +0.000 to +0.003.
+  - "Unknown" means something different in training (exits before the look-back) than in test (Texas/Utah).
+- Why it stays:
+  - USE-10 (Must) asks that a known entity's history be a feature. The feature is there and time-correct: the
+    blind reviewer, the column auditor and the split auditor all checked its 5-quarter lag against the gap.
+  - A deployed model refit later would see more history. The benchmark measures that honestly as the windows move.
+  - Dropping it would fail USE-10. Adding older files (devil's advocate option b) mixes another release (SPLIT-20,
+    Should). That is a fair curator option, not a must.
+- Mildest remedy: the devil's advocate's (a). Rewrite the USE-10 claim with today's numbers, and add a note on the
+  shifting meaning of "Unknown".
+
+**6. LEAK-25 and PIRL 935 (precedent checker, blind reviewer). Keep as a mix with a note.**
+- The kept-mix branch of LEAK-25 (Must) fits:
+  - Recording follows a reporting unit that ships as a feature (state; New York holds 263,368 of the 265,653
+    invalid-SSN exits).
+  - Signal is measured beyond that unit: within-board AUC 0.714-0.722 against 0.514-0.545 for state alone.
+  - The fit is approximate.
+- The flag clause ("the source's own 'not recorded' flag is dropped") does not bite directly:
+  - PIRL 935 code 1 is an SSN status known at exit, not a flag for an unrecorded outcome.
+  - Its rate (0.671) is close to the base rate (0.719). It does not single out the unrecorded rows; only the 1,117
+    located rows sit at 0.21.
+- Mildest remedy: the precedent checker's (a), a note naming the fact that sets this case apart. If the mediator's
+  test shows models score the 1,117 located rows near 0, then (c), dropping them, is the amended rule's own recovery
+  route and costs 0.1% of rows.
+- Retirement exits (1,054 at 0.31; the blind reviewer asks to drop them): keep them. They sit in DOL's own
+  second-quarter cohort (CALC 4013 not blank). The benchmark keeps DOL's denominator, as it does for the 0.7% cohort
+  exclusions the devil's advocate checked.
+
+**7. The remaining fresh-panel findings are notes or text. None is a task change.**
+- Pre-entry wages and industry (PIRL 1700-1702, 404-406) come from wage-record matches that arrive late (column
+  auditor). They carry no outcome, and the agency holds them before the follow-up decision. Fix the `known` wording to
+  "matched from wage records" and add a `Features: Read Later` note (the column auditor's A).
+- Training labels come from newer releases (split auditor). This follows from the public files: about 0.85% of labels
+  are revised, mostly to employed. It needs a note, not a new item.
+- PIRL 921 and 3004 step up at the October 2023 file boundary (column auditor). This belongs in the existing anomaly
+  bullet (SPLIT-20 family).
+- PIRL 935 ships as codes 0/1/2. Decode them to the layout's words (CLEAN-12): cosmetic.
+- Use-case wording (domain practitioner B): name follow-up and capacity planning, and name the gaming risk. One
+  sentence. The metric (ROC AUC fallback) holds by the practitioner's own reading.
+- Stale record text (claim auditor, devil's advocate O2): 9-month gap, 53.0/61.2/68.7%, four quarters, 77,215. Update
+  to 12 months, 43.6/52.9/61.2%, five quarters, 153,776.
+
+**Summary per decision**
+| # | Advocate's verdict | Why |
+|---|---|---|
+| 5 | stands | SPLIT-10 Must + SPLIT-14 exception on record; reproduced by 3 reports |
+| 2 | stands | counts and probes reproduced; truncation exploit is the source's, note it |
+| 1 | stands | SEL-1 Must; cost -0.010 to -0.014; age 55+ over-represented without the drop |
+| 3 | stands | 217 rows reproduced |
+| 4 | stands on outcome (premise weakened) | 35.4% train, history all Unknown, no new regime |
+| H | stands | DOL's reporting quarter; no source against |
+
+Ship after text fixes and notes: stale numbers, the USE-10 claim, the README SEL-1 numbers, the PIRL 935 note and
+decode, the Read Later note, the truncation potential-leak note, and the label-vintage and file-boundary notes.
+
+**Rebuttal to the critic (one round)**
+
+The critic argues no decision falls (its "Not argued" list: issues 1, 2, 3 and 5 stand; the gap follows SPLIT-10).
+We agree on the verdict: ship after changes. What remains is which changes need the curator. I ran no new job.
+
+| Critic's point | Concede / dispute | Why |
+|---|---|---|
+| 1. History feature near-inert (USE-10) | **Concede the facts and that it is a curator issue. Dispute that the repair is "mildest".** | Same numbers as my point 5. The repair reads archived files (PY2022 Q4 and earlier) only for the look-back. That needs three things nobody has shown: the person id links across releases (Texas and Utah already do not link), the archives reach back far enough (the April window's training exits run from 2022Q1, so their look-back needs exits from about 2020Q4 on), and the extra release mixes no recoding (SPLIT-20, Should; the definition already leaves older archives out on purpose). Until those three hold, the mildest change that works is the critic's fallback: split "Unknown" into "before the files" and "id not linked", so the level means the same on both sides, and rewrite the USE-10 claim. USE-10 (Must) asks that the history be a legitimate feature; it is, and it is time-correct. How much it gains is not a Must. Option rows for the issue: (a) as is, text fixed; (b) split the Unknown level (recommended now); (c) add the archived look-back, once the id link is verified. |
+| 2. Issue 4 weakened (SPLIT-14) | **Concede: reopen. Dispute B.** | We agree on the facts: 35.4% training share, 77,215 test rows at 0.701, history 100% Unknown. The second curator could reasonably take B, so it meets the bar for an issue. I still recommend A: B's training side would be the thinnest in the set, 5 points above the hard floor and with no history. Its test rate adds no new regime, and the Q1 season it adds is the one gain the SPLIT-14 exception cases name. |
+| 3. Use case invites exit-timing gaming (USE-1) | **Concede** (note-level, as both briefs say) | This is the domain practitioner's option B. Reword the decision to local-board planning of follow-up and service capacity at exit, and add the gaming note. Label and inputs are unchanged, so it goes on the text-fixes list or a light issue, not a task change. |
+| 4. PIRL 935 flag vs the amended LEAK-25 row | **Concede that it is an issue. Dispute "exactly that flag".** | Code 1 records SSN status at exit, known at prediction time. It is not an outcome-not-recorded marker in the sense of noaa's blank flag: its rate is 0.671 against a base of 0.719, so most of these exits are matched (New York uses other routes). The unrecorded rows are the 1,117 the definition already locates (0.21). The critic and I land on the same remedy: (a) write the distinguishing fact, plus (c) drop the 1,117 located rows if the mediator's cheap test shows models score them near 0 (the 2026-10-21 row's own recovery route). (b), the merge, loses a real exit attribute. Decode to words (CLEAN-12) either way. |
+| 5. Disclosure coarsening exploit (LEAK-30) | **Concede** | Same remedy as my point 3: a `Potential leak, kept on purpose:` note with the +0.002 to +0.003 gain, codes kept. Not a decision item. |
+| 6. Pre-entry wages "recorded at entry" (USE-3) | **Concede option A** | Same as my point 7. I would not raise option B (drop 1702 and 404): the use case's actor is the agency, which holds the match before follow-up. Dropping the top features would make the benchmark stricter than deployment (SPLIT-10, train as deployed). |
+| 7. Stale numbers | **Concede** | Text fixes only. Both briefs list the same numbers. |
+
+Net: two issues for the curator. Issue 4 reopened (recommend A). One new issue that bundles the history feature
+(recommend splitting the Unknown level) with the PIRL 935 flag (recommend a plus c), as two items. Everything else
+goes on the text-fixes and notes list. No decision falls.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+Position: ship only after changes. The task is real and time-correct (no reviewer found an outcome leak). But one
+added feature is close to inert under the gap the curator chose. One decision lost its premise when issue 5 changed. The
+use case is written around a decision that invites gaming. A flag the amended LEAK-25 row says to drop ships without a
+reason, and a disclosure-control exploit is not noted. None of these is a reason to exclude the task. Each has a mild
+remedy.
+
+**1. `previous_known_outcome` is "Unknown" for every exit before 2023Q2, so training barely sees it (USE-10, Must)**
+
+- **Problem.** The look-back is five quarters, and `FIRST_LOOK_BACK` is 2023-04-01. So every exit before April 2023
+  is "Unknown". The 12-month gap ends training at 2023-04, 2023-07 and 2023-10. The training sides therefore hold
+  almost no history:
+
+  | Window | History levels on the training side |
+  |---|---|
+  | Apr-Jun 2024 | 100% Unknown |
+  | Jul-Sep 2024 | Yes 0.27%, No 0.08% |
+  | Oct-Dec 2024 | Yes 0.64%, No 0.19% |
+
+  The test windows carry Yes on 5.4-7.2% and No on 1.8-2.6% of rows (devil's advocate, `da/history.py`).
+- **Three reviewers found it independently.**
+  - Devil's advocate (O1).
+  - Blind reviewer (concern 3): "Unknown" on 100% of 2022Q1-2023Q1 exits.
+  - Task gamer ("flaw that hurts an honest model"): in test the feature separates 0.52 from 0.78, but training cannot
+    learn it.
+- **Effect on the task.**
+  - The feature USE-10 makes a Must (the previous outcome of a known entity) is present in name only.
+  - The level "Unknown" means "exit before April 2023" in training but "Texas or Utah" in test, so its meaning shifts
+    across the split.
+  - The shipped claim "+0.002 to +0.007 on the returning persons (9 of 9 runs)" was measured under the 9-month gap and
+    the 4-quarter look-back. It no longer holds:
+
+    | Rows | Recorded gain (old layout) | Gain now (devil's advocate ablation) |
+    |---|---|---|
+    | All exits | nothing measurable | +0.0000 to +0.0008 |
+    | Returning persons | +0.002 to +0.007 | +0.0000 (April, the same model) to +0.0033 |
+- **Why it was missed.** Issue 5 changed the gap on 12-04. Nobody re-measured the feature it starves; the claim was
+  carried forward without a measurement.
+- **Remedy, mildest that works.**
+  - Repair first (P5 over P7; PROV-13): read the older archived quarterly files (PY2022 Q4 and earlier) only for the
+    look-back. They add no rows and no labels to the task, and their outcomes are long complete. The training sides
+    then get real history.
+  - At the least, if the curator declines the repair:
+    - split "Unknown" into "before the files" and "id not linked", so the level means the same in train and test;
+    - rewrite the USE-10 bullet with today's numbers and state that the feature is near-inert in the first window.
+  - I ask the curator to decide (a new issue). A text fix alone leaves USE-10 met only nominally.
+
+**2. Issue 4 (no January-March 2024 window) is weakened: issue 5 changed its premise (SPLIT-14, Must)**
+
+- **What changed.** Issue 4's option A was recommended because a fourth window "would need the exception", while the
+  three-window layout did not. Issue 5 (12-04, D) then took the floor exception for April-June (43.6%), so that
+  difference no longer exists.
+- **The numbers now.**
+
+  | | Recorded (9-month gap) | Now (12-month gap) |
+  |---|---|---|
+  | Training share of a Jan-Mar 2024 window | 43.6% | 35.4% (362,301 rows) |
+  | Test rows | 77,215 | 77,215 |
+  | Employment rate in test | 0.701 | 0.701 |
+  | History on the training side | not stated | 100% Unknown |
+
+  Source: devil's advocate, `da/grounds.py`.
+- **Where it lands.** 35.4% is inside SPLIT-14's 30% bound. The window would also add the missing winter season, so
+  option B is legitimate. Option A stays defensible: 35.4% is a weak training side with no history.
+- **Why it was missed.** A rule's weighing changed under the decision, and the item was not reopened. The decision
+  was an `ok` mark on a premise that has since fallen.
+- **Remedy.** Reopen issue 4 with the 12-month numbers, both options and A as the implemented row. I do not ask for B
+  outright.
+
+**3. The use case names a decision that rewards gaming the exit date (USE-1, Must; domain practitioner)**
+
+- **The wording.** The use case is "decide whom to keep in services or offer the twelve months of follow-up".
+- **"Keep in services"** means delaying the exit of a person the model predicts will not be employed. That is the
+  exit-timing practice the JTPA/WIA literature documents as gaming of this very indicator (Courty and Marschke;
+  Heinrich).
+- **"Follow-up"** under 20 CFR 680.150(c) is for participants placed in employment. The file does not carry
+  placement, so the follow-up list would be drawn mostly from people already employed.
+- **What the practitioner would actually do.** Use the score for local-board planning of follow-up and service
+  capacity at exit, with calibration per board. The documented per-person precedent (Upjohn's Frontline Decision
+  Support System) predicts at intake, not at exit.
+- **Effect.** The label and the inputs stay valid. What is weak is the written decision, which USE-1 says every choice
+  is checked against.
+- **Remedy (note-level).**
+  - Reword the use case to the local board's planning of follow-up and service capacity at exit.
+  - Add a note that a per-person score at exit invites exit-timing gaming of the indicator.
+  - Optional: an entry-point variant, as the practitioner's option C. That is not asked here.
+
+**4. The PIRL 935 invalid-SSN code ships without a reason, against the amended LEAK-25 row (LEAK-25, Must)**
+
+- **The rule.** The amended row (2026-11-02, Andrej, noaa_storm_events_damage) keeps a mix whose recording follows a
+  shipped reporting unit, "the source's own 'not recorded' flag dropped".
+- **What ships here.** PIRL 935 code 1, "Invalid or undisclosed SSN", is exactly that flag: such an exit cannot be
+  wage-matched, and SPRA codes it not employed. It ships as a level of `pirl935_accountability_exit_status` on 26% of
+  the rows (265,653 of 1,023,443; the blind reviewer's sample has 51,827 of 200k, also 26%).
+  - Employment rate: 0.671 with the code against 0.737 without (column auditor).
+  - On the 1,117 rows the definition itself locates (invalid SSN and no pre-entry wage record): 0.21.
+- **The gap.** The definition's LEAK-25 note justifies keeping the rows. It says nothing on keeping the flag.
+  - Precedent checker: "No stated reason in the notes."
+  - Blind reviewer, top concern: the target may be measured two ways on these rows.
+- **What I do not claim.** I do not claim the flag drives the score. Nobody measured it.
+- **Remedy.** An issue for the curator:
+  - (a) keep the code, with the distinguishing fact written: the flag is New York's reporting, known at exit, and
+    sits near the base rate;
+  - (b) merge code 1 into "None of these", as the row says;
+  - (c) drop the 1,117 located rows (LEAK-25, 2026-10-21 row).
+
+  I lean to (c) plus (a), if a quick test shows models score the located rows near 0. Also decode PIRL 935 to words
+  (CLEAN-12, Should; column auditor).
+
+**5. Disclosure coarsening of the occupation and industry codes is a transductive exploit, not noted (LEAK-30, Should when weak)**
+
+- **The mechanism.** The public file coarsens a code when fewer than 3 participants of a local area share it in a
+  program year. That count includes the test rows. So whether a code is coarsened carries information about rows the
+  model should not see, and a deployed model sees the full codes.
+- **The gain.** +0.003, +0.002 and +0.002 ROC AUC per window. That is about twice the noise spread of a random column
+  (task gamer, exploit 1, `05_attacks_fit2.py`).
+- **What the definition says.** It notes the coarsening as an anomaly (PROV-3, kept as published). It has no
+  `Potential leak, kept on purpose:` note, and no reviewer measured the effect before.
+- **Remedy (mildest).**
+  - Keep the codes.
+  - Add the `Potential leak, kept on purpose:` note with the measured +0.002 to 0.003, as LEAK-30 asks for a weak
+    leak whose unprocessed values the source does not publish.
+  - Cutting all codes to two digits removes it but costs real signal. I do not ask for it.
+
+**6. Pre-entry wages and industry are described as "recorded at entry" but come from a later wage-record match (USE-3, Must; column auditor)**
+
+- **The problem.** PIRL 1700-1702 and 404-406 are the top single features (AUC 0.641 and 0.629). The layout says they
+  are UI wage-record matches.
+  - For a quarter just before entry, the match lands 1-2 quarters later.
+  - 31% of exits close within 30 days of entry, so at the last service the match is often not yet in the file.
+- **Not an outcome leak:** they describe quarters before entry. But `task_summary.known` says "recorded at entry",
+  which is wrong.
+- **Remedy (option A).**
+  - Fix the `known` wording.
+  - Add a `Features: Read Later` note: the agency holds the data, and the decision can wait for the match.
+- **Option B**, for the curator only if they want the case manager's strict view: drop 1702 and 404, the nearest
+  quarter.
+
+**7. Stale numbers in the record and README (quality; claim auditor, devil's advocate O2)**
+
+- **Stale text, refuted against the shipped splits.**
+  - The Review summary and Horizon block still say a 9-month gap and "SPLIT-14 holds (53.0/61.2/68.7%)".
+  - They still say the look-back is "four quarters" and splits_rows_unused is "77,215".
+- **The README is stale too.** It still gives the SEL-1 cost as -0.009 to -0.011. Today the cost is -0.010, -0.010
+  and -0.012 to -0.014 (Apr, Jul, Oct). On age 55+ in the lowest-scored 20%, it gives 32-35% with against 19-21%
+  without; today that is 27-31% against 19-20%.
+- **The decision itself.** Issue 1 stands on the 29 CFR 38.6(b) reading; only its numbers move.
+- **Remedy.** A text-fixes list; no decision.
+
+**Not argued**
+
+- Issue 1 stands.
+- Issues 2, 3 and 5 stand: I found no evidence against them.
+- The gap and the floor exception follow SPLIT-10 as amended on 12-04.
+- The retirement exits (1,054 rows at 0.31) are already noted in the definition. The blind reviewer's call to drop
+  them adds no new fact.
+
+**Rebuttal of the advocate (one round)**
+
+I ran no new experiment. The one fact still open, how models score the 1,117 located rows, is the mediator's test.
+
+**Conceded**
+
+- **Advocate 1 (issue 5 stands).**
+  - The gap follows SPLIT-10 (Must), and the exception sits on record under SPLIT-14.
+  - Three reports reproduce it.
+  - I never argued against it.
+- **Advocate 2 (issue 1 stands).**
+  - SEL-1 (Must) and 29 CFR 38.6(b) still bar these grounds.
+  - Today's numbers make the case stronger: 55+ exits are 27-31% of the lowest-scored 20% with the items, against
+    19-20% without.
+  - What remains is a text fix.
+- **Advocate 3 (issues 2 and 3 stand; the truncation exploit gets a note).**
+  - I agree. My point 5 asked for exactly that note under LEAK-30 (Should, weak), not a cut to two digits.
+  - The exploit comes from the source's coarsening, not from decoding.
+- **Advocate 7 (the remaining findings).**
+  - Agreed: the use-case rewording with a gaming note (my point 3), the `known` wording and the Read Later note (my
+    point 6), and the stale text (my point 7).
+  - We do not differ on the remedy. On point 3 I only add that USE-1 (Must) is the rule that makes the rewording
+    required rather than optional.
+- **Retirement exits.** They are in DOL's own cohort (CALC 4013 not blank). I raised no point on them.
+
+**Disputed**
+
+**Advocate 4 (issue 4 "stands on outcome").**
+- We agree on the facts and on recommending A. We differ on who decides.
+  - The decision was an `ok` mark on a premise that has since fallen: "no exception needed".
+  - Under the 12-month gap, option B trains on 35.4%. That is inside the 30% bound SPLIT-14 (Must) allows.
+  - B adds the only missing season (winter) and 77,215 test rows.
+- The advocate's own reading of the SPLIT-14 exceptions ("added years, seasons, events or test rows") puts B within
+  reach. A second curator could reasonably choose it.
+- Under the second-round bar ("an issue only where the second curator could reasonably decide otherwise"), that makes
+  it a reopen with A recommended, not a "stands".
+
+**Advocate 5 (fix the history feature's claim, not the feature).**
+- **What I accept.**
+  - Dropping the feature would fail USE-10; I never asked for that.
+  - Repair is a curator option, not a Must.
+- **What I dispute.**
+  - *That USE-10 is met.* The feature is there, but the April-June window trains on a constant (100% Unknown), so it is
+    the identical model with or without it (devil's advocate, +0.0000). For a third of the test windows, USE-10 is met
+    in name only. The advocate's remedy, a text rewrite plus a note, leaves that untouched.
+  - *"A deployed model refit later would see more history."* The benchmark scores these three windows, not a later
+    refit. The deployed agency holds its own records from before 2022. Only our file cut removes the history, so the
+    inertness is an artefact of the cut, not of the task.
+  - *That reading older files breaks SPLIT-20 (Should).* The older files would feed a look-back only. They add no row
+    and no label to the task, and their outcomes are long complete, so it is not "another release mixed" into the task
+    rows. P5 (repair before cleaning around the damage; PROV-13) ranks above a Should.
+- **Ask.** A curator issue:
+  - (b) repair, from the archive, for the look-back only, recommended;
+  - (a) the claim rewritten, plus "Unknown" split into "before the files" and "id not linked", as the fallback.
+- **Agreed.** At minimum the two "Unknown" levels and the rewritten claim go in now.
+
+**Advocate 6 (PIRL 935 is "an SSN status, not a flag for an unrecorded outcome").**
+- **Disputed.** The definition's own LEAK-25 note says an exit without a usable SSN "cannot be matched to wage
+  records, which SPRA codes as not employed". The code is the source's marker of the route to an unrecorded outcome.
+  That is what the amended LEAK-25 row's flag clause covers.
+- **"Its rate is near the base rate"** does not clear it. Within the reporting unit that holds the code, the gap shows:
+  New York's exits without a positive pre-entry wage are employed at 0.32 with an invalid SSN, against 0.42 with a
+  valid one (dataset.py note).
+- **The distinguishing fact the advocate offers may hold:** the code is known at exit, and it is mostly New York's
+  reporting. Then it must be written into the definition. Today the notes give no reason for keeping the flag
+  (precedent checker).
+- **Converging.** The advocate accepts (a) with the note, and (c) if the 1,117 located rows score near 0.
+  - I accept the same pair.
+  - I add one condition: the issue goes to the curator, because keeping the flag departs from a row of a Must rule on
+    a ground the rule does not name.
+
+**Net**
+
+We agree on every text fix and note. Three items remain for the curator:
+- issue 4, reopened with A recommended;
+- the history feature, with repair (b) against note (a);
+- PIRL 935, (a) with a written reason, against (b) merge, against (c) drop the located rows after the mediator's test.
+
+None is a reason to exclude the task.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Claim audit</summary>
+
+Test: train/test counts per fold from panel/participant_kit/splits.parquet over the 1,023,443 rows of data.parquet.
+Shipped (gap 12, cutoffs 2024-04/07/10): train 445,976 / 541,907 / 626,808 = 43.58 / 52.95 / 61.25%; test 88,374 / 79,202 / 75,283.
+Rows in no split: 1,023,443 - 626,808 - 242,859 = 153,776 (matches splits_comment).
+
+| claim | source | result |
+|---|---|---|
+| gap 12 months, 43.6/52.9/61.2% | dataset.py splits_comment, task_summary.split, accepted warning, CC 12-04, issue 5 Resolved | holds |
+| 9-month gap | record Assessment (AI, 2026-11-09) l.65; Review outcome l.95; Horizon Verdict l.151 | refuted (stale) |
+| train shares 53.0/61.2/68.7% | Assessment l.65; Review Validity l.112 (SPLIT-14) | refuted (stale; now 43.6/52.9/61.2, oldest under the floor as exception) |
+| history feature from exits >= four quarters back | Assessment l.65; Review Validity l.105 | refuted (stale; dataset.py: five quarters) |
+| splits_rows_unused: 77,215 Jan-Mar 2024 exits in the 9-month gap | Review "For the curator" l.129 | refuted (stale; 153,776, Oct 2023-Mar 2024) |
+| issue-5 table "quarterly/12 months 43.6, 53.0, 61.2"; two-month 53.0; two-window 53.0 | Review issue 5 l.452-456 | rounding: 541,907/1,023,443 = 52.949 -> 52.9, not 53.0 (also the old 9-month 53.0 is the same count) |
+
+Remedy (mildest): text-only refresh of the Assessment line, Review summary/Validity/For-the-curator, Horizon Verdict to
+twelve months, 43.6/52.9/61.2, five quarters, 153,776; mark the old numbers as pre-12-04. No data or split change.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Column audit</summary>
+
+Verdict: no leak found; 105 shipped columns are clean on timing. One availability question and two small recording
+notes. Read: dataset.py, README, record front matter + Comments (not ## Review), panel check/probes/context, the
+PY 2025 Q3 record layout (pypdf text). Data: on the prepared parquet, Title I
+population (1,023,443 rows, rate 0.719). Scripts: `column_audit.py`, `column_audit_2.py` in this folder; logs in
+
+**Results**
+
+| check | result |
+|---|---|
+| unmasked date items later than the exit (65 items incl. 1107/1110/1111/1221/1222 federal job, 1308/1313/1318 training end, 1811/1813 credential programme, 1501, 2001, 2414) | 0 rows in every item |
+| masked items (304, 1000, 1409, 1410, 1806-1810, 2516): rows after exit / AUC of the after-exit flag | 9,691 (1000), 20,864 (1810), 6,089 (1809) ...; flag AUC 0.499-0.505: masking costs nothing, hides nothing |
+| PIRL 1004 (last career service) = exit date | 909,684 of 1,020,130: consistent with exit = last service |
+| PIRL 935 exit status | 0: 756,720 at 0.737; 1 invalid SSN: 265,653 at 0.671; 2 retirement: 1,054 at 0.314 (already noted in comments) |
+| PIRL 931 codes (layout 1/0/9; files 1-4) | 1: 5,449 at 0.898; 2: 113; 3: 1,282; 4: 535,969 at 0.751; blank 480,630 at 0.682; same in all three files |
+| missing share moving >= 25 points across exit quarters (any shipped item) | none |
+| PIRL 921 SNAP E&T nonzero share | 0.5% to 2023Q3, 2.0% from 2023Q4 (the PY 2025 Q3 file boundary); +4,264 of the rise is Texas |
+| PIRL 3004 virtual services nonzero share | 10.7% (2023Q3) -> 14.1% (2023Q4), same boundary |
+| pre-entry wage record present / industry 404 present, by days from entry to exit | <=30 d (317,106 exits): 0.964 / 0.626; 30-90 d: 0.956 / 0.657; >365 d: 0.903 / 0.569 |
+
+**Column table (grouped; every column in the definition was checked against these groups)**
+
+| columns | meaning | known at prediction? | dtype / cleaning | verdict |
+|---|---|---|---|---|
+| entry items 300-316, 400-413, 600-604, 800-808, 2413/2414 | status and barriers at entry | yes | decoded; 9 -> missing where only unknown | fine |
+| 1700-1702 wages, 404-406 industry before entry | "total earnings from wage records" for quarters before entry (layout, PIRL 1702) | content pre-outcome; value comes from a UI wage-record match, which for a quarter just before entry lands 1-2 quarters later | float / "title [code]" | question (below) |
+| 900-940 programmes, funding, grants, ids | programme membership | yes | categories, ids as codes | fine |
+| 1000-1222 service dates (last service, referrals, federal job entered) | services up to the last one | yes, none after exit | datetimes | fine |
+| 1300-1333, 1811-1813 training and credential programme | training during participation | yes, none after exit | decoded, CIP/SOC titles | fine |
+| 1806-1810 skill gains, 1409/1410, 2516, 304, 1000 | can be later | masked after exit | datetimes | fine |
+| 1812 school status at exit | at exit | yes | unordered category (CLEAN-14) | fine |
+| 935 accountability exit status | invalid SSN / retirement | SSN yes; retirement maybe later (noted) | raw codes 0/1/2 without words | small cleaning: decode to words (CLEAN-12) |
+| 931 registered apprenticeship | codes 1-4 undocumented | yes | raw codes | as noted; codebook gap |
+| 108A-C, state | local board, state | yes | categories | fine |
+| previous_known_outcome, quarters_since_previous_exit | label of exit >= 5 quarters back | yes (code asserts gap) | category / float | fine |
+| 1301 provider name | text | yes | string | fine |
+
+**Problems, ranked**
+
+1. Question: pre-entry wages and industries (PIRL 1700-1702, 404-406; the top single features, 0.641 / 0.629 AUC)
+   are wage-record matches, not entry answers; `task_summary.known` calls them "recorded at entry". For the 31% of
+   exits within 30 days of entry, the record of the quarter before entry would usually not be in the state's files at
+   exit. Not an outcome leak (they describe quarters before entry). Options: A keep, fix the `known` wording and add
+   a `Features: Read Later` note (recommended: the follow-up decision can wait for the match; the agency holds the
+   data); B drop 1702 and 404 (the nearest quarter) to stay strict on the case manager at the last service.
+2. Recording note (SPLIT-20 family): PIRL 921 quadruples at the October 2023 file boundary, almost all Texas; PIRL 3004
+   steps up by a third there. Remedy: a line in the existing release-coding anomaly bullet; no drop.
+3. Cleaning: PIRL 935 ships as codes 0/1/2; decode to the layout's words (invalid or undisclosed SSN, retirement,
+   none). Cosmetic.
+
+Nothing found against: masking, the person-history feature, the dropped post-exit items, the code-to-missing lists.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Split audit</summary>
+
+Verdict: right with notes.
+
+**Tree**
+Dated Event Log, forward use case (case manager at exit), time key = PIRL 901 exit date. Three quarterly windows with the
+outcome-delay gap cannot all keep >=50% training -> ORDER.exception -> L-ORDER.exception. Matches `split_leaf` and the
+splits_comment (exception accepted by the curator, recorded in accepted_check_warnings).
+
+**Numbers**
+| cutoff | train share | test rows |
+|---|---|---|
+| 2024-04-01 | 0.436 | 88,374 |
+| 2024-07-01 | 0.530 | 79,207 |
+| 2024-10-01 | 0.612 | 75,286 |
+Reproduces the splits_comment (43.6 / 52.9 / 61.2).
+
+Rows per quarter 2023Q1-2024Q4: 83.7k 96.0k 84.9k 76.6k 77.2k 88.4k 79.2k 75.3k; rate 0.734 .. 0.700 0.701 0.710 0.694 0.689.
+Newest quarter complete: no row drop; per state (>=200 rows in 2024Q4) the largest 2024Q4-vs-2024Q3 fall is NH -7.6 pts
+(245 rows), then NC -2.8; no Texas-style wage-record hole.
+
+**Gap / horizon**
+Outcome = wages in E+2, complete after DOL's two-quarter match lag at end of E+4 (TEGL 10-16 Ch.3, source-stated). Exit
+2023Q1 -> complete 2024-03-31 < first cutoff; 2023Q2 not. 12-month gap is exactly tight. Quarter windows = quarterly
+refit and DOL's own reporting quarter (assumption for the refit cadence). 6-month windows would give 2 windows (breaks
+the three-window minimum); no alternative is better. History feature lags 5 quarters, consistent with the gap.
+
+**Notes (ranked)**
+1. Training label vintage: training labels come from releases newer than each cutoff (2022 exits from PY2023Q4, released
+   after 2024-06-30; Jan-Sep 2023 from PY2024Q4). A model refit at 2024-04-01 would have first-report labels; revisions
+   change ~0.85% of labels (mostly to employed, per curation_comments). Inherent to the public files (tag "Target:
+   Revised Later"); accept with a note in splits_comment, no re-split.
+2. Floor exception 43.6% (window 1): already a curator decision; reproduced, nothing new.
+3. Exit date is backdated to the last service (known only after 90 days without service) and batch closures (TX 2022-08-31,
+   PR/AL 30 June / 31 Dec) make the time key nominal for some rows; training-only for TX, small in test. Note only.
+Recurring persons across the split are expected in this known-entity regime; the history feature handles them.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Domain practitioner</summary>
+
+**Fit: approximate (agrees with the record)**
+
+As a Title I case manager or local board analyst: the inputs are what my case file holds at the last planned service,
+minus some things I always have (below). The target is the WIOA primary indicator I am measured on, so I would
+recognise it. But the decision the record names (whom to keep in services or offer follow-up) is not one I make by a
+risk score today, and at the exit point the one use I would actually have for this number is performance management.
+
+**Gaps, ranked by how much they change the task**
+
+1. Use at this prediction point (USE-1, USE-3 kind of question; no test). Follow-up under 20 CFR 680.150(c) is
+   "as appropriate" for adult/DW participants placed in unsubsidized employment: eligibility starts from placement,
+   which the file does not carry, so the follow-up list is drawn mostly from people already employed. The other half of
+   the use case, "keep in services", i.e. delay the exit of a person predicted not employed, is the exit-timing
+   practice the JTPA/WIA performance literature documents as gaming of the indicator (Courty and Marschke; Heinrich).
+   The documented per-person precedent is at intake: Upjohn's Frontline Decision Support System (Eberts and O'Leary,
+   Georgia WIA pilot) predicted employment at registration to guide service referral. This does not break the task (the
+   label is real, the inputs are time-correct), it weakens the use-case story.
+   Options: (A) keep as is, fit approximate (current); (B) reword the use case to the local board's planning of
+   follow-up and service capacity at exit, and name the gaming risk in a note; (C) a second, entry-point task (entry
+   items only, prediction at PIRL 900) as the FDSS-style use. Recommend B: costs a sentence, makes the use case honest.
+2. Missing inputs I would always have: placement / employed at exit (case notes, job-placement record), UI claimant
+   status and weeks claimed, training completion. Already named in fit_reason; their absence lowers the ceiling but is
+   the same for every model. No action.
+3. Label measures UI-covered wages, not employment: self-employment, gig, federal and some out-of-state work read as
+   No unless a state used supplemental sources (45 such rows on PY 2025 Q3 per the record). Varies by state and
+   occupation (e.g. trucking, agriculture). A note-level point; the curation_comments already cover the
+   invalid-SSN/NY variant of it (LEAK-25). Option: add one sentence to the target bullet. Question, not a finding.
+4. Exit date is administrative: it is set 90 days later and dated back; batch closures (Texas, Montana, Puerto Rico,
+   Alabama) already noted. No action.
+
+**Would I use it**
+
+As a ranking of my own caseload for outreach capacity, yes, with per-board calibration. I would distrust it across
+states: state wage-record coverage and SSN validity shift the base rate for non-employment reasons.
+
+**Metric: partly**
+
+ROC AUC scores a ranking, which is what an outreach list needs (MET-1, fallback). My decision is a top-k within my local
+board, so pooled AUC across states mixes base rates I never compare. Record already shows within-board AUC 0.714-0.722
+vs state alone 0.514-0.545, so pooling adds little; ROC AUC is acceptable. If a grouped score existed I would pick
+mean within-local-board AUC (MET-7/MET-8 kind: score at the unit that acts). No change asked.
+
+**Sources**
+
+20 CFR 677.150(c), 680.150(c); TEGL 10-16 Change 3; TEGL 26-15 Att. II; Eberts and O'Leary, Frontline Decision Support
+System (Upjohn Institute, early 2000s); Courty and Marschke on JTPA performance-standard gaming; record and
+dataset.py text. Not re-fetched this round.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Blind review</summary>
+
+Verdict: would benchmark, changed.
+
+Task: WIOA Adult and Dislocated Worker exiters, 2022Q1-2024Q4. Target: employed in the 2nd quarter after exit (71.8% Yes). The prediction is made at exit, for case management or performance adjustment. The task is real.
+
+Leak and signal checks (200k sample, LightGBM; test = 2024Q2/Q3/Q4, trained on earlier rows):
+
+| Features | AUC per window | Mean AUC |
+|---|---|---|
+| All | 0.745 / 0.732 / 0.725 | 0.734 |
+| Without the date columns | | 0.726 |
+| Prior wages + employment status at entry + state | | 0.704 |
+| State only | | 0.602 |
+
+- No date falls after the exit date (0% across 54 date columns).
+- previous_known_outcome is lagged at least 5 quarters, so it is known at exit.
+- I found no leak.
+
+Concerns, ranked:
+1. The target may be measured two ways. 26% of rows (51,827) have "Invalid or undisclosed SSN" (pirl935), so they cannot be wage-matched. Their rate is 0.669, against 0.736 for the other rows. I could not confirm how their outcome is measured, because the record-layout PDF would not extract. Confirm the route, then drop these rows or document them.
+2. Rows outside the performance measure are included. 216 exits are "Retirement" (rate 0.32), and 3 rows have no exit status. Drop both groups.
+3. previous_known_outcome is a window artefact. It is "Unknown" for 100% of exits from 2022Q1 to 2023Q1, and about 5% afterwards. Restrict training to 2023Q2 onward, or document it.
+4. NY is 40% of rows. State rates range from 0.27 to 0.91.
+5. Minor issues:
+   - 109 rows are exact duplicates.
+   - About 10 columns are empty.
+   - Wages reach 999,915, which looks like a top-code.
+   - The target rate drifts down, from 0.743 to 0.687.
+
+Not checked: the full 1M rows; the PDF definitions.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Task gamer</summary>
+
+Saved by the orchestrator from the agent's returned text (writing work/report.md was refused). Scripts: isolated/wioa_employment_after_exit/participant_kit/work/. Job 1538301 (06_final.py) was still running at hand-back.
+
+Verdict: at most +0.002 to +0.003 AUC over an honest model (about twice the random-noise spread); close to clean.
+
+**Honest baseline (untuned LightGBM, 02_baseline.py)**
+
+| Window | Baseline AUC | + service dates as days before exit (signal) |
+|---|---|---|
+| 1 | 0.7276 | 0.7357 |
+| 2 | 0.7300 | 0.7363 |
+| 3 | 0.7365 | 0.7457 |
+
+Random column: -0.001 to +0.000.
+
+**Exploits by gain**
+
+| # | Exploit | Gain per window | Deployed model has it? | Fix |
+|---|---|---|---|---|
+| 1 | Coarseness of occupation/industry codes: the public file truncates codes when a local area has <3 participants in a program year, a count that includes the test rows (05_attacks_fit2.py) | +0.003 / +0.002 / +0.002 | No (sees full codes) | accept, or cut all codes to 2 digits |
+| 2 | Same-day exit counts (04_attacks_fit.py) | +0.001 / +0.000 / +0.001 | mostly known on the day | none (noise) |
+
+**Flaw that hurts an honest model**
+`previous_known_outcome` is "Unknown" for all exits before 2023Q2, so training can't learn it, yet in test it separates 0.52 from 0.78 employment. Fix: build from full history, or drop. The 4-quarter gap costs 0.006-0.010; check against the real label delay.
+
+**Found nothing**
+Row order, cross-split copies, wage and name formats, post-exit dates, window counts, missing-values-only model (0.71-0.72), web leak threads.
+
+**Not checked**
+Whether rows were dropped by label in late windows (needs source files).
+
+**Final update (after, 06_final.py): supersedes the numbers above where they differ**
+
+- Stronger honest model (service dates as days before exit): 0.7343 / 0.7345 / 0.7445.
+- Exploit 1 (code coarsening) over the stronger model: +0.0016 / +0.0013 / +0.0002 (over the baseline +0.003 / +0.002 / +0.002).
+- `previous_known_outcome`: dropping it from the stronger model leaves scores unchanged (0.7346 / 0.7343 / 0.7445); shifting scores by previous Yes/No rates learned on training exits from 2023Q2 adds at most 0.0002.
+- Training gap: training through the start of each test window would score 0.7335 / 0.7351 / 0.7460; the 4-quarter gap costs 0.006-0.010.
+- Found nothing: label vs. position within exit date AUC 0.4997; person-like key matches hit 0.5% of test rows, their training labels predict at 0.47-0.53; wage last digit, provider-name spelling, dates after exit: nothing; train-vs-test AUC 1.0 only via absolute dates.
+- Not checked: whether rows without an available outcome were dropped more in late windows (employment rate 0.747 → 0.689 over time).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Precedent check</summary>
+
+**Per decision**
+
+1. Split, L-ORDER.exception, gap 12 months = outcome delay, oldest window 43.6% (CC 2026-12-04): **consistent.**
+   SPLIT-10 (Must, 2026-12-04: the delay's gap is never excepted; later/fewer windows first, then the floor
+   exception) and SPLIT-14 (down to 30% with a CC line). The comment shows later/fewer layouts tried (49.4% with
+   Jan-Mar 2025 back; two windows break the minimum). Same leaf and reason class as lending_club (45.9%, CC
+   2026-11-20), alfa_bank_credit_history_default_1m (48.3%), maps_router_eta_1m (44.8%), cooking_time_1m (37.5%).
+   Side note (not this dataset): lending_club (12-month gap for a 36-month delay) and alfa_battle_2_0_task_2 (gap 0)
+   still carry the pre-12-04 gap exceptions SPLIT-10 now forbids; wioa follows the new rule, they are the drift.
+2. SEL-1 drop of race/ethnicity/sex, then age/disability and revealing items: **consistent** with bemtpl97
+   (CC 2026-11-05, Lennart: sex dropped because a law bars it for the actor) - here 29 CFR 38.6(b) and UIPL 41-94
+   bar the actor. hsls09 kept race where no bar applies (distinguishing fact holds). Ex-offender kept (no 38 ground):
+   consistent with the same test.
+3. Fallback roc_auc (MET-1/MET-11): consistent; no source metric.
+4. previous_known_outcome (USE-10, Entities: Recur), look-back behind the gap with an assertion: consistent with
+   SPLIT-13/USE-10 (known entities) and SPLIT-9 (no label in the gap).
+5. LEAK-25 (amended 2026-11-02) invalid-SSN exits kept, measured signal beyond the unit (within-board AUC
+   0.714-0.722): follows noaa_storm_events_damage - **except one clause**: that row drops "the source's own 'not
+   recorded' flag"; here PIRL 935 code 1 "Invalid or undisclosed SSN" ships in `pirl935_accountability_exit_status`.
+   No stated reason in the notes. Best-guess distinguishing fact: the flag alone does not mark unrecorded outcomes
+   (invalid SSN 0.671 vs ~0.69 overall; only 1,117 located rows at 0.212), and it is known at exit.
+
+**Reflection prompt (item 5)**
+
+Should code 1 of PIRL 935 ship although LEAK-25's amended row drops the source's "not recorded" flag?
+
+**Problem:**
+- PIRL 935 code 1 (invalid or undisclosed SSN) ships as a level of `pirl935_accountability_exit_status`.
+- An exit without a usable SSN cannot be wage-matched and SPRA codes it not employed; with no pre-entry wage the rows
+  read 0.212 employed (1,117 exits), New York's without positive pre-entry wage 0.324 vs 0.42.
+- noaa_storm_events_damage, the amended row's case, dropped the source's blank flag.
+
+| | Option | Pro | Con |
+|---|---|---|---|
+| a | Keep, note the fact that sets it apart: the flag is mostly New York's reporting and alone sits at the base rate (0.671) | no change; known at exit | a model still reads the unmatched route on the 1,117 rows |
+| b | Merge code 1 into "None of these" | follows the row | loses a real exit attribute |
+| c | Drop the 1,117 located rows (LEAK-25 2026-10-21 row) and keep the code | removes the located unrecorded rows | small loss; NY part stays a mix |
+
+Recommendation: (a) with the note written, or (c) if a quick test shows models score the located rows near 0.
+
+   [^leak25]: LEAK-25 (amended 2026-10-21, 2026-11-02).
 
 </details>

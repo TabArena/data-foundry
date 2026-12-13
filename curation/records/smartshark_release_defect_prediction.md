@@ -75,27 +75,32 @@ CC (2026-12-04, Andrej): the declared split (grouped on `project`, 10 repeats of
 
 CC (2026-12-04, Andrej): the declared metric (mean ROC AUC within each test release, `mean_group_roc_auc` with `release` as its group, from context) is checked and signed off as declared.
 
+CC (2026-12-12, Andrej): "Option C: Mean Popt within release, on the source's release filter." The metric is the mean Popt within each test release, with the file's logical lines as the effort (`mean_group_popt`, new in the metric library; `release` its group, a scoring copy of `SM_file_lloc` its effort), scored only on test releases with at least 100 files and five defective files, the source's filter (all rows stay in training); declared as a stand-in for the source's cost-ratio bounds with the effort in logical lines (review issue 8, change, C).
+
+CC (2026-12-12, Andrej): "Option B: Accept it." The few-groups warning (`groups_test_groups_few`, 9 to 16 of 38 projects per test fold) is accepted, with the note of 2026-12-03 as its reason (the score is computed within each test release over many files) and the group probe's 0.805 ± 0.027 on unseen projects against 0.928 on random folds (review issue 11, change, B).
+
+CC (2026-12-13, Andrej): the protocol line names the held-out projects' other releases that stay in the shipped table and the +0.018 ROC AUC a link to a file's later release there would gain; a method that reads them breaks the protocol; no data change (review issue 9, change, B, after his question whether only transductive models could use it).
+
+**Assessment (AI, 2026-12-12):** second-round marks applied. Issue 8 C: under the declared mean Popt within release on the source's filter, on the 30 shipped splits, file size alone (largest first) scores 0.487, a random order 0.504, untuned LightGBM (200 trees) 0.554, +0.067 ± 0.004 over file size (ahead on 30 of 30 splits) and +0.050 ± 0.011 over random (24 of 30); its probability per logical line scores 0.594. Under the former mean ROC AUC within release file size led untuned LightGBM, 0.834 against 0.811. 192 of the 279 releases (95,243 rows) pass the filter; each split scores 5 to 11 test releases (7.3 on average), 141 releases over the 30 splits; 17 files have 0 logical lines, none defective. Issue 11 B: the warning accepted. Text fixes of the round made in the definition (the cohort's 50 Commons releases, the 3,081 feature copies, the 440 constant measures and 63 `ISSUE_*` counts, the median fix delay of 232 days, the `FOLLOW_UP_END` comment, the `CHANGE_TYPE_*` note, `project` no longer listed as a categorical feature, the reworded metric reason). Issues 9 and 10 stay open.
+
 ## Review
 
 **Outcome:** added. File-level defect prediction for 279 releases of 38 Apache Java projects (Herbold et al.,
 EMSE 2022, the IND-JLMIV+R labels of the authors' Zenodo kit): 112,388 file-release rows x 3,231 static, warning and
 six-month history measures; the target is a validated bug present at the release and fixed in the file within a year
 (3.6%); grouped by project, each fold testing one release of each held-out project, the source's cross-project
-design; scored by the mean ROC AUC within release. The AI recommends shipping it.
+design; scored by the mean Popt within release (effort in logical lines) on the source's release filter (issue 8, C, 2026-12-12). The AI recommends shipping it.
 Already changed after the panel: file ages in whole months and the release by its year, labels from each file's own
 fix date, a protocol line against linking a file to its next release, and (2026-12-03, issues 2 and 6, D) a split
 that tests one release per held-out project, so a test file's next release is never in the test side and the link
 gains nothing.
 
 **Main points:** The left cohort cut now reads the first release with a linked issue, not the first linked fix (issue 1, decided 2026-12-02); the next-release link is closed by testing one release per held-out project, the source's own design (issues 2 and 6, D, decided 2026-12-03); the `ISSUE_*` counts dropped (issue 3), the mean ROC AUC within release declared (issue 4) and the two check warnings
-left unaccepted (issue 5), decided 2026-12-03; 30 splits (10 repeats) in place of SPLIT-33's 60, the curator's
+left unaccepted (issue 5), decided 2026-12-03; 30 splits (10 repeats) in place of the repeat rule's 60, the curator's
 exception (issue 7, B, decided 2026-12-04).
-Port onto main (2026-12-01, for Lennart): a consistency check on issue 4 (the within-group metric rule is now
-written). Recheck (2026-12-01, for Andrej): issue 6 (whole projects or later releases); consistency checks on issues
-2 (protocol-line precedents), 4 (group-mean numbers) and 5 (today's group probe).
+Second round (2026-12-12): the metric is the mean Popt within release on the source's release filter (issue 8, C) and the few-groups warning is accepted (issue 11, B); the protocol line names the held-out projects' other releases and the +0.018 a link to them would gain (issue 9, B, 2026-12-13); open for Andrej: issue 10 (10 repeats against huesken's 20).
 
-**Record judgment:** valid, approximate fit (the one-year window is ours); the next-release link is closed by the split and the cohort cut is decided (issues 1, 2, 6). Value: file size alone beats untuned LightGBM within release (0.834 against
-0.810), so models separate by little. Quality: 2,773 redundant SM aggregates (pruning optional), the Gini scale of `mynbou`. Weighed: source +, real use +, size dominance -, width -. Priority 3: gap 0, use
+**Record judgment:** valid, approximate fit (the one-year window is ours); the next-release link is closed by the split and the cohort cut is decided (issues 1, 2, 6). Value: under the declared Popt untuned LightGBM beats file size by +0.067 ± 0.004 (30 of 30 splits); under ROC AUC within release file size alone led it (0.834 against 0.811). Quality: 2,773 redundant SM aggregates (pruning optional), the Gini scale of `mynbou`. Weighed: source +, real use +, size dominance -, width -. Priority 3: gap 0, use
 case 0, source +, shape +, risk - (fit approximate, size dominates).
 
 **Issues for Lennart:**
@@ -601,7 +606,215 @@ case 0, source +, shape +, risk - (fit approximate, size dominates).
 
    [^s7-repeats]: **SPLIT-33** (Should): repeated 3-fold cross-validation with 20, 10, 3 or 1 repeats as the training side holds fewer than 500, 2,500 or 250,000 units, or more; the unit is the scored unit (the rows the metric combines into one term of its score) when each lies in one group. Why: the noise of a score follows the number of units scored.
 
-**Review panel:** ship after changes (mediator). Full panel; the rebuttal round was skipped because the advocate's and
+8. **Score each release by ROC AUC, or by an effort-aware Popt that counts the lines a reviewer must read?**
+
+   * **Problem:**
+     - The source evaluates its models by the cost of quality assurance, with the logical lines a team must read as the effort (Section 5.2 of the source paper), and the declared mean ROC AUC within release leaves that effort out.
+     - Under ROC AUC within release, file size alone ranks ahead of untuned LightGBM, and the best tuned LightGBM the panel built is not told apart from it (+0.0019 ± 0.0023 over 30 splits, t 0.86).
+     - Under Popt within release, the effort-aware score, the order flips: untuned LightGBM beats file size by +0.053 ± 0.005 (29 of 30 splits), and reading the largest files first scores little above a random order (+0.029).
+   * **Reopens:** issue 4, settled by Andrej on 2026-12-03 as option B (mean ROC AUC within release)[^s2r8-i4]; the grouping by release is not in question, only the measure inside the release.
+   * **Background:**
+     - Popt ranks a release's files by the model's score, reads them in that order and takes the area under the curve of the share of defective files found against the share of the release's lines read, normalised between the best and the worst order (Mende and Koschke 2010; Kamei and colleagues 2013); ranking big files first gains nothing there unless they hold more defects per line.
+     - The source chose its cost model on purpose, instead of recall, precision, F-measure and MCC, and leaves only the cost ratio open as a range; a deliberate criterion whose cost is a range is scored by a threshold-free stand-in, and Popt keeps the source's effort unit where ROC AUC drops it[^s2r8-met5][^s2r8-met7].
+     - The metric reason in `dataset.py` reads the source as ranking "by no single metric" with recall, precision and F1 side by side; the source reports only the cost-ratio bounds, puts recall and precision in its replication package only and reports no F1 (claim auditor).
+     - The source's own evaluation keeps only releases with at least 100 files and 5 defective files (203 releases, Section 5.9); applied to scoring only (the rows stay in training) it tightens the Popt contrast.
+   * **Effect on the task:** under ROC AUC the benchmark rewards "read the biggest files first", which the source's cost model and a QA lead count as no saving, so a method that finds more defects per line read can rank below one that copies file size[^s2r8-met1].
+   * **Experiments:** the 30 shipped splits; mean within release over the test releases with both classes; mean ± SE over splits of paired differences. Untuned LightGBM is 200 trees (devil's advocate); tuned LightGBM is the task gamer's regularised model (600 trees, learning rate 0.02, 15 leaves, a fifth of the columns per tree).
+
+     | Ranker, mean within release (30 splits) | ROC AUC | Popt (lines as effort) |
+     |---|---|---|
+     | file size, largest first | 0.834 | 0.513 |
+     | untuned LightGBM | 0.811 | 0.566 |
+     | untuned LightGBM probability per line | 0.643 | 0.586 |
+     | random order | 0.485 | 0.484 |
+
+     Source: devil's advocate. The domain practitioner found the same on 9 splits on its own, and smallest file first scores 0.495 Popt against 0.514 for random there, so no one-column size rule wins under Popt.
+
+     | Paired difference, mean within release | Recorded | Second round | Source |
+     |---|---|---|---|
+     | untuned LightGBM minus file size, ROC AUC (in brackets: splits the first is ahead) | -0.024 ± 0.003 (4 of 60, issue 4) | -0.023 ± 0.003 (3 of 30) | devil's advocate |
+     | tuned LightGBM minus file size, ROC AUC | +0.003 ± 0.002 (7 of 9, issue 4, 2026-12-01) | +0.0019 ± 0.0023, t 0.86 (16 of 30) | mediator, on the task gamer's per-split scores |
+     | tuned minus untuned LightGBM, ROC AUC | +0.026 ± 0.002 (9 of 9, issue 4) | +0.0191 ± 0.0020 (28 of 30) | mediator, task gamer |
+     | untuned LightGBM minus file size, Popt | not measured | +0.053 ± 0.005, t 10.7 (29 of 30) | devil's advocate |
+     | same, on the source's release filter (scoring only) | not measured | +0.066 ± 0.004 (30 of 30); SE 0.0049 down to 0.0036 | devil's advocate |
+     | untuned LightGBM minus random, Popt | not measured | +0.082 ± 0.013, t about 6 (26 of 30) | devil's advocate |
+     | file size minus random, Popt | not measured | +0.029 ± 0.012 (22 of 30) | devil's advocate |
+
+   * **Consistency:** the grouping follows `protein_model_quality_rf_pcp`, `huesken_sirna_efficacy` and `wadden_sea_sibes_macoma_abundance`; the siblings `jm1` and `defect_data` ship a pooled ROC AUC with no release column. An effort-aware metric would be the collection's first, which counts for it as a new kind of score against the work of adding it[^s2r8-met10].
+   * **Panel:**
+     - Devil's advocate and domain practitioner (30 and 9 splits, measured apart): the order of file size and LightGBM flips between the two scores; both recommend B.
+     - Critic: the source's cost with lines as effort is its deliberate criterion, its range of costs asks for a threshold-free score, and Popt keeps the effort unit; B, with C as the fallback.
+     - Advocate: opened for A (ROC AUC still separates tuning, +0.019 on 28 of 30; Popt is not in the paper and needs new code; against random only t about 6); in the rebuttal conceded the measure, called B the rules' reading and kept C as the fallback.
+     - Mediator: the tied pair settles the reading the sides disputed (t 0.86 under ROC AUC, against t 10.7 for untuned LightGBM over file size under Popt); B.
+   * **Reflection:** evidence missing and the source misread: the first round's domain practitioner named an effort-aware score, but issue 4 compared only pooled and within-release ROC AUC, and the source's cost model was read as "no single metric", which sent the choice to the fallback.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Mean ROC AUC within release (implemented until 2026-12-12) | as now; the metric reason reworded to what the source reports | no new code; a familiar score; separates tuned from untuned LightGBM (28 of 30) | the best model ties file size (t 0.86); review effort ignored; rewards ranking big files first |
+     | B | Mean Popt within release, all test releases | `SM_file_lloc` also a scoring column (the effort, still a feature); Popt per release, averaged over the test releases with both classes; the source's cost bounds named as the original | the source's criterion as far as its range of costs allows; every test release scored; LightGBM against file size resolved (+0.053 ± 0.005, 29 of 30); no one-column size rule wins | against random modest (t about 6); releases with 1 or 2 defective files add noise |
+     | C | Mean Popt within release, on the source's release filter (implemented) | as B, scored only on test releases with at least 100 files and 5 defective files (rows stay in training) | the source's own filter (Section 5.9); the tightest contrast (+0.066 ± 0.004, 30 of 30) | small releases are no longer scored |
+     | D | ROC AUC declared, Popt reported | A, with Popt within release in the notes and a sentence that file size ties the best model under the declared score | no metric change in the ranking | the ranking still rewards file size |
+
+     Effort: B needs a new metric in the library with a reference implementation, its tests and a 1M-row timing[^s2r8-met13]; it is declared as a stand-in for the source's cost bounds[^s2r8-met11].
+   * **Recommendation:** C: it scores the source's effort-aware criterion as far as its range of costs allows, and under it the decisive pair (a model against file size) is resolved, which ROC AUC within release cannot do (t 0.86); the release filter is the source's own and tightens the contrast, so C over B. D if the new metric code weighs more than the measure. **Decision:** A, B, C or D?
+
+   **Notes for the AI:**
+   - Every option: the reworded metric reason (the source scores by the lower and upper bounds of a cost ratio with effort in logical lines, Section 5.2, eq. 3, chosen instead of recall, precision, F-measure and MCC; recall and precision only in its replication package; no F1), listed in the round's text fixes.
+   - B and C: add `mean_group_popt` to the metric library (per group, the area under the cumulative defective share against the cumulative effort share, normalised against the optimal and the worst orderings; tied scores counted by the mean over their orderings; a group with one class left out; NaN when none is left), tested on a case computed by hand, on random inputs against a direct loop and on 1M rows. In `dataset.py` add `SM_file_lloc` as a second scoring column with the effort role (it stays a feature), (C only) score only test releases with at least 100 files and 5 defective files (a scoring filter; the rows stay in training), declare the metric as a stand-in with the source's cost bounds (Section 5.2, eq. 3) as the original, and rewrite the metric reason, `task_summary` and the size note with the Popt numbers above. Re-run `dataset check` and the task probe under the new metric; a CC line.
+   - D: as A, and add to the size note the Popt table above and that file size ties the best tuned LightGBM under the declared score (+0.0019 ± 0.0023, 16 of 30 splits); a CC line.
+
+   [^s2r8-i4]: Andrej, 2026-12-03, on issue 4: "Option B: Mean ROC AUC within release."
+   [^s2r8-met1]: **MET-1** (Must): the declared metric scores the real task, the decision of the use case at the unit the actor acts on, the way a practitioner would have chosen a model for it.
+   [^s2r8-met5]: **MET-5** (Should): a paper's metric is the source's only when it is one deliberate choice: the paper names it as the criterion it ranks or selects models by, or argues why it fits the decision.
+   [^s2r8-met7]: **MET-7** (Should): a source that fixes a cost matrix or a threshold is scored by that cost; a source that gives a range of costs is scored by a threshold-free metric.
+   [^s2r8-met10]: **MET-10** (Weigh): the factors on a borderline call between the source's metric and the fallback, among them the source's track record, the resolution on our folds and a new kind of score for the collection.
+   [^s2r8-met11]: **MET-11** (Must): every metric has one origin; a stand-in is declared where the source's unique metric cannot be computed on our data, and the notes name the original.
+   [^s2r8-met13]: **MET-13** (Must): a custom metric ships with the dataset that needs it, as a tested reference implementation in the shared metric library, in the same change.
+
+   **Andrej (2026-12-12, change):** Option C: Mean Popt within release, on the source's release filter.
+
+   **Resolved (2026-12-12, Andrej):** C. `mean_group_popt` is in the metric library (per group the area under the share of positives found against the share of effort spent, normalised between the worst and the optimal order, tied scores by the mean over their orderings, groups with one class or below `min_group_rows` / `min_group_positives` left out), tested on a case by hand, against a direct loop on random inputs, against all orderings of tied scores and on 1M rows. `dataset.py` declares it as a stand-in for the source's cost-ratio bounds (Section 5.2, eq. 3), with `min_group_rows=100` and `min_group_positives=5`, `release` as its group and `SM_file_lloc_effort`, a scoring copy of the logical lines, as its effort (`SM_file_lloc` stays a feature); the metric reason is reworded to what the source reports, and `task_summary`, the splits comment and the size note carry the new numbers. On the 30 shipped splits: file size 0.487, random 0.504, untuned LightGBM 0.554 (+0.067 ± 0.004 over file size, 30 of 30); 192 of 279 releases pass the filter, 5 to 11 scored per split. `dataset check`: 0 errors, 0 warnings, 2 info (112,388 rows, 3,231 features; three warnings accepted). Task probe on 5 of the 30 splits under the new metric: no flag; the best family (selected linear) scores 0.557 against the dummy's 0.5, ahead on 4 of 5 splits (+0.057 ± 0.026), LightGBM 0.550, the best single feature 0.497.
+
+9. **Rewrite the protocol line with the link to the held-out projects' other releases, which gains +0.018?**
+
+   * **Problem:**
+     - The definition's protocol line says that, with one release per held-out project tested, linking a test file to its next release "gains nothing (-0.008 ± 0.004 ROC AUC)".
+     - That was measured inside the test side only, but the held-out projects' other releases, on neither the training nor the test side of a fold, stay in the shipped table a participant downloads (12,194 to 53,076 rows per split, 29% of it on average).
+     - Linking a test row to its file's later release there gains +0.018 ± 0.0025 mean ROC AUC within release (28 of 30 splits), about as much as tuning, while the same link to the earlier release gains nothing.
+   * **Reopens:** issue 2, settled by Andrej on 2026-12-03 as option D (one release per held-out project, with issue 6's D; the protocol line and the note stay)[^s2r9-i2]; the split stands, only the size the line states falls.
+   * **Background:**
+     - The protocol already forbids the link: a method predicts each row from the fold's training rows and that row's own features, the benchmark never hands the sat-out rows to a method, and a definition where a later row carries the label says so in its notes[^s2r9-l9].
+     - The task gamer, who saw only the participant kit, matched each row to the nearest row with a larger file age on the static measures (a "future twin"): 85% of the matches lie in the same project and 50% are exact static copies; its premise that the test side holds every release of a held-out project is wrong for the shipped splits, but the rows it reached are in the frame.
+     - Rows whose future twin has a bug-fix commit are defective in 8.6% of cases, against 1.9% when it has none (task gamer).
+   * **Effect on the task:** the scored task is unchanged; a method that reads the whole frame breaks the protocol and gains about as much as tuning (+0.019), so the note has to name the channel and its size for the benchmark to catch it.
+   * **Experiments:** the task gamer's tuned LightGBM, mean ROC AUC within release, paired over the 30 shipped splits; the SE from the mediator's paired differences over the gamer's per-split scores.
+
+     | Link | Recorded (issue 2, 2026-12-03) | Second round | Source |
+     |---|---|---|---|
+     | to the file's next release inside the test side | -0.008 ± 0.004 (2 of 9 up) | not re-run: every test side holds exactly one release per held-out project (30 of 30) | issue 2; split and claim auditors |
+     | future twin over the whole frame, its 210 history columns | not measured | +0.0181 ± 0.0025 (0.8354 to 0.8535), t 7.4, 28 of 30 | task gamer; mediator |
+     | future twin, 7 history columns | not measured | +0.012 (26 of 30) | task gamer |
+     | past twin, the same construction (control) | not measured | -0.000 | task gamer |
+     | a random column (noise) | not measured | -0.0009 ± 0.0008, per-split SD 0.0043 | task gamer; mediator |
+
+     The later-rows probe skipped this dataset (not a temporal split), so only the gamer's run measures the channel.
+   * **Consistency:** in his first-round calls Andrej kept a protocol line alone against larger gains read from a unit's later rows: `spanish_motor_insurance_coverage_level_2022_2024` (+0.12 on the declared Gini, 2026-11-09) and `loan_default_prediction_imperial_college` (normalized Gini 0.20 to 0.63, 2026-11-10); B follows them, C changes the split a second time for this channel.
+   * **Panel:**
+     - Advocate: the rule places this remedy in a protocol line, Andrej's first-round calls kept a line alone on larger gains on two datasets, and testing only the latest release tests the same 38 releases in every repeat instead of 222.
+     - Critic: the stated size is refuted by a gain of about four noise SDs, and the notes must say where a later row carries the label; withdrew "latest release only" as a recommendation after the advocate's cost.
+     - Mediator: "latest release only" stays in the table with its measured cost, not recommended, since nothing sets this case apart from the two precedents.
+   * **Reflection:** evidence missing: the 2026-12-03 test searched links inside the test side only, though the rule's amendment of 2026-11-29 (the protocol covers every row outside a fold) was already in force.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Protocol line as written (implemented) | no change | none found | states a gain that does not hold; the note does not name the sat-out rows |
+     | B | Rewrite the protocol line | the line names the held-out projects' other releases, on neither side of the fold but in the shipped table, and the gain of linking to them (+0.018 ± 0.0025, 28 of 30); the -0.008 inside the test side stays as the link the split closes | the rule's remedy; follows the two precedents; no data change | the benchmark must catch a method that reads the sat-out rows |
+     | C | Score only each held-out project's latest release | each test side keeps only the newest release of each held-out project | no later release of a test file exists anywhere in the frame | the same 38 releases tested in every repeat (against 222 now); scored releases cluster at project ends, mostly the last years; repeats vary only the project draw |
+
+   * **Recommendation:** B: the link is one the protocol already forbids, the line is the rule's remedy, and Andrej, in his first-round calls, kept a line alone against larger gains on two datasets; C removes the channel at the cost of testing 38 releases instead of 222. **Decision:** A, B or C?
+
+   **Notes for the AI:**
+   - B: in `dataset.py`, replace the protocol bullet's last sentence by: "The split tests one release of each held-out project per fold, so no test row has its file's next release in the test side (the link inside the test side gains -0.008 ± 0.004 ROC AUC over 9 splits; curator's choice, 2026-12-03). The held-out projects' other releases are on neither side of the fold but stay in the shipped table (12,194 to 53,076 rows per split); linking a test row to its file's later release there gains +0.018 ± 0.0025 mean ROC AUC within release (28 of 30 splits; the same link to an earlier release gains nothing), and a method that reads them breaks the protocol." A CC line.
+   - C: in `_make_splits`, keep in each test side only each held-out project's latest release; recount the releases tested and the rows never tested in `splits_comment`, `accepted_check_warnings` and `task_summary`; re-run `dataset check`, the group and task probes and the gamer's twin construction on the new splits; a CC line.
+
+   [^s2r9-i2]: Andrej, 2026-12-03, resolved issue 2 as D with issue 6's D: the split tests one release of each held-out project per fold; the protocol line and the note stay, the note saying the split closes the link.
+   [^s2r9-l9]: **LEAK-9** (Should; amended 2026-11-29, Lennart): an evaluation leak is fixed in the scoring or by a protocol line the benchmark checks, not in the data; the protocol covers every row outside a fold and reads only the fold's train side and each test row's own features; a definition where a later row carries the label says so in its notes.
+
+   **Andrej (2026-12-12, change):** This could only benefit models with transductive learning, correct? If that's the case, we can close this.
+
+   **Answer (AI, 2026-12-12):**
+   * The question: can only a transductive model take the +0.018?
+   * Not quite. A transductive model, one that also reads the test rows' features, gets nothing: the link inside the test side gains -0.008 ± 0.004, and every test side holds exactly one release per held-out project, so no test row has its later release there.
+   * The gain needs rows that are on neither side of the fold: the held-out projects' other releases, 12,194 to 53,076 rows per split, which stay in the shipped table with their labels. A method that fits on the training side and predicts each test row from its own features cannot reach them. Only a method that reads the whole table, which the protocol already forbids, can.
+   * So the data needs no change. What "close" means is a choice between the two options that change no data: A keeps the protocol line, which states a gain that does not hold (-0.008 measured inside the test side) and does not name the rows outside the fold; B rewrites only that line, with the measured size, so the benchmark knows what to catch.
+   * Recommendation: B, a text change only. Decision: A or B (C, testing only each project's latest release, stays in the table above)?
+
+   **Andrej (2026-12-13, change):** Agree.
+
+   **Resolved (2026-12-13, Andrej):** B, the protocol line rewritten, no data change: `curation_comments` now names the held-out projects' other releases, on neither side of the fold but in the shipped table, and the gain of linking a test row to its file's later release there (+0.018 ± 0.0025 mean ROC AUC within release, 28 of 30 splits, measured before issue 8's release filter); the -0.008 inside the test side stays as the link the split closes. A CC line in the record.
+
+10. **Keep 10 repeats as an exception with a corrected reason, or take the rule's 20 as on `huesken_sirna_efficacy`?**
+
+   * **Problem:**
+     - The splits comment's reason that more repeats "only draw other releases of the same projects" is inexact, since each repeat also draws a new partition of the projects and so a new training side.
+     - The rest of the reason is the frame's cost, which the repeat rule does not weigh: it sets the count by the scored releases, whatever the table's size.
+     - On `huesken_sirna_efficacy`, with the same structure (whole groups held out, a mean within group), Andrej, in a first-round call, took 20 repeats on 2026-11-23 to follow the rule, a precedent issue 7 did not show.
+   * **Reopens:** issue 7, settled by Andrej on 2026-12-04 as option B (10 repeats, 30 splits, as the curator's exception)[^s2r10-i7].
+   * **Background:** the repeat rule counts the releases the metric scores (about 186 per training side, under 500), which gives 20 repeats whatever the frame's size[^s2r10-s33]; a departure from it is written with the fact that sets the case apart and entered in the rule's cases as an exception[^s2r10-exc].
+   * **Effect on the task:** none on the ranking the panel measured: the decisive pairs are resolved at 30 splits, and the one tie (tuned LightGBM against file size under ROC AUC, issue 8) was still a tie at 60 splits in issue 7.
+   * **Experiments:** mean within release, paired over splits; the 60-split SE of the tie is the 30-split SE scaled by the square root of the split count (mediator).
+
+     | Measure | Recorded (issue 7) | Second round | Source |
+     |---|---|---|---|
+     | untuned LightGBM against file size at 30 splits, t | not reported | 7.5 (ROC AUC), 10.7 (Popt) | devil's advocate |
+     | best LightGBM against file size, ROC AUC | issue 7's slower LightGBM (800 trees): tied at 30 splits (+0.000 ± 0.003, file size ahead in 16 of 30) and at 60 (+0.002 ± 0.002 for file size, ahead in 32 of 60) | tuned LightGBM minus file size +0.0019 ± 0.0023 (model ahead in 16 of 30) | issue 7; mediator |
+     | SE of a model's mean | 0.0047 at 30 splits, 0.0033 at 60 | not re-run | issue 7 |
+     | releases tested (rows never tested) | 222 (22.6%) at 30 splits; 270 (3.5%) at 60 | 222 (22.6%) at 30, reproduced | issue 7; claim auditor |
+     | pairs more than 0.018 apart kept in the 60-split order | all 2,000 draws of 10 repeats | not re-run | issue 7 |
+
+   * **Consistency:** `huesken_sirna_efficacy` (20 repeats, Andrej, 2026-11-23)[^s2r10-hu] and `sat11_hand_algo_runtime` (20, 2026-11-23) follow the count, `asp_potassco_classification` gets 10 by the same count; A departs from them on the frame's size (112,388 rows by 3,231 features, against 2,431 rows on huesken); a second exception for cost on a wide frame would make an amendment of the rule due (precedent checker).
+   * **Panel:**
+     - Advocate: keep 10, correct the sentence and add the cases row; nothing in the evidence makes 30 splits too noisy.
+     - Critic: offered the same two options and conceded the advocate's framing; a consistency call for the curator.
+     - Precedent checker (reading without the review): 20 unless the curator holds the cost as the fact, then 10 with the reason reworded and the cases row.
+     - Devil's advocate and mediator: A, a weighing.
+   * **Reflection:** a weighing the evidence now tips less clearly: the reason misstated how the protocol draws its repeats, and the huesken precedent was not put beside the decision.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | 10 repeats, 30 splits, as an exception (implemented) | as now; the splits comment and the two warning texts corrected (each repeat draws a new partition of the projects and other releases); a cases row names the fact set apart (a 112,388 × 3,231 frame, the ranking stable for gaps above 0.018) | half the cost of B; every pair more than 0.018 apart keeps the 60-split order | departs from the huesken call; 22.6% of rows and 57 releases never tested; rests on the frame's size |
+     | B | 20 repeats, 60 splits | the rule's count | consistent with huesken and sat11; 270 releases tested (3.5% of rows never); SE 0.0033 | twice the cost of every method run; the one tie stays unresolved |
+
+   * **Recommendation:** A: 30 splits resolve every pair the panel measured but a tie that 60 would not resolve either, and the corrected reason with its cases row makes the departure readable; B if consistency with huesken weighs more. **Decision:** A or B?
+
+   **Notes for the AI:**
+   - A: rewrite the reason in `splits_comment` and in the `splits_dimensions_off_protocol` and `splits_rows_never_tested` texts of `accepted_check_warnings`: each repeat draws a new partition of the 38 projects and tests one release of each held-out project; 10 repeats rest on the frame's size (112,388 rows by 3,231 features) and the measured stability (every pair more than 0.018 apart in the 60-split order in all 2,000 draws of 10 repeats). Add a row of kind `exception` to SPLIT-33's cases in `splits.md` naming that fact; a CC line.
+   - B: `N_REPEATS = 20`; drop the `splits_dimensions_off_protocol` acceptance; the never-tested text back to 9 releases (3.5% of the rows); the 30-split numbers in the metric reason, the size note and the record move to the 60 splits (re-read them); re-run `dataset check` and the task probe; a CC line.
+
+   [^s2r10-i7]: Andrej, 2026-12-04, on issue 7: "Go with 30 splits and state the reasons as an exception."
+   [^s2r10-s33]: **SPLIT-33** (Should): repeated 3-fold cross-validation with 20, 10, 3 or 1 repeats as the training side holds fewer than 500, 2,500 or 250,000 units, or more, at any size of the frame; the unit is the scored unit when each lies in one group.
+   [^s2r10-exc]: principles.md, "Exceptions and amendments": a departure from a Should is recorded with the fact that sets the case apart, as a row of kind `exception` in the rule's cases.
+   [^s2r10-hu]: `huesken_sirna_efficacy`, issue 10, Andrej, 2026-11-23: "B: 20 x 3, as the rule gives (follow the rule and correct this)."
+
+    **Andrej (2026-12-12, ok):** As implemented (A).
+
+    **Answer (AI, 2026-12-12):** a consistency check before applying.
+    * The rule on repeats sets the count by the scored units "at any size of the frame"; the reason this exception gives (the 112,388 x 3,231 frame's cost) is the one the rule leaves out. On `huesken_sirna_efficacy`, with the same structure, you took 20 repeats on 2026-11-23 ("follow the rule and correct this").
+
+      | | Option | Pro | Con |
+      |---|---|---|---|
+      | a | 10 repeats (your mark), with the frame's cost recorded as the fact, and the rule amended to admit a frame's cost | keeps the mark; a second such case would follow the rule | a rule change |
+      | b | 20 repeats, 60 splits, as on huesken | the rule and the precedent | twice the benchmark's cost on this frame |
+
+    * Since issue 8 C (applied today), each split scores only the releases that pass the source's filter: 5 to 11 per split, 141 over the 30 splits, against 38 before. The rule's count is unchanged (it counts the training side's releases, about 186, under 500, so 20 repeats), but each split's score now rests on fewer releases, which adds to the case for more repeats; the splits comment's "a mean over 38 releases" is stale under either option and is rewritten with the decision.
+    * Recommendation: b, unless frame cost should count in general (then a). Decision: a or b?
+
+11. **Accept the few-groups warning, with your 2026-12-03 note as its reason?**
+
+   * **Problem:**
+     - `dataset check` warns that each test fold holds few projects (9 to 16 of 38), and issue 5's `ok` mark left the warning unaccepted (as implemented).
+     - Your note on issue 5 ("the few groups are perfectly fine here", since the AUC is computed "on a within-project level") reads as a reason to accept it, so the second-round mediator proposes writing it in.
+   * **Background:** the warning follows from the split decided in issues 2 and 6 (whole projects held out); the group probe gives 0.805 ± 0.027 ROC AUC on unseen projects against 0.928 on random folds, so there is real signal across projects[^s2r11-split].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave it unaccepted (implemented until 2026-12-12) | the warning stays open in `dataset check` | issue 5 stands as marked | a warning with nothing to fix stays open |
+     | B | Accept it (implemented) | `groups_test_groups_few` in `accepted_check_warnings`, with your note and the group probe as the text | the reason stays with the data; follows the definitions that accept few groups | changes a resolved mark |
+
+   * **Recommendation:** B, if the note meant acceptance. **Decision:** A or B?
+
+   [^s2r11-split]: **SPLIT-36** (Should): a warning that follows from the chosen split is accepted with that decision.
+
+   **Andrej (2026-12-12, change):** Option B: Accept it.
+
+   **Resolved (2026-12-12, Andrej):** B: `groups_test_groups_few` is in `accepted_check_warnings`, with your 2026-12-03 note as the reason (the score is computed within each test release over many files, so 9 to 16 test projects per fold are fine) and the group probe's evidence (LightGBM 0.805 ± 0.027 ROC AUC on unseen projects against 0.928 on random folds). Issue 5's ok stays as it was marked; this acceptance follows it. `dataset check` after the change: 0 errors, 0 warnings, 2 info (the warning now in the accepted list).
+
+**Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: the fresh panel, the devil's advocate and the debate reproduce the recorded counts and leave the left cut, the `ISSUE_*` drop and the split standing. The metric is reopened on its measure (issue 8: under the source's effort-aware Popt a model beats file size, under ROC AUC within release the best tuned model ties it), the protocol line's size falls (issue 9: +0.018 through the held-out projects' other releases in the frame) and the 10 repeats are put beside huesken (issue 10); the `FOLLOW_UP_END` comment, the `CHANGE_TYPE_*` and small-release notes, `project` out of `_feature_types` and the reworded metric reason are text fixes that need no decision. The mediator also proposes accepting the few-groups warning, with Andrej's 2026-12-03 note on issue 5 as the reason; issue 5 was resolved as "left unaccepted", so this waits for Andrej's yes (issue 11).
+ship after changes (mediator). Full panel; the rebuttal round was skipped because the advocate's and
 the critic's briefs converged. Claim audit: no validity claim refuted; the target wording (16.8% already reported),
 the issue-level fix date and "size carries most of the signal" corrected (file size alone 0.783 pooled, 0.821 within
 release; the note in `dataset.py` now says so). Column audit: no column leak; `_improvment` is Jira's "wish" type. Split audit: right with notes (grouped by
@@ -985,5 +1198,1286 @@ My position: ship only after changes 1 and 2. Points 3 to 5 are fixes or notes, 
 6. **Value (TP-2; not an exclusion).** File size alone gets 0.783 pooled against 0.786 for LightGBM. Remedy: a note, and a check under metric B that the task still separates models.
 7. **Quality (notes only).** 2,773 redundant SM_* aggregates, 279 release dates against 398 releases, the `_improvment` name, and a fit that is approximate rather than direct.
 ```
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+Decisive check, run here (a paired difference over the task gamer's per-split score files,
+`participant_kit/work/scores_<mode>.csv`, 30 rows each; no model fit):
+
+| Paired difference, mean ROC AUC within release, 30 shipped splits | Mean | SD | SE | t | Splits ahead |
+|---|---|---|---|---|---|
+| tuned LightGBM − file size alone (`size_only`) | +0.0019 | 0.0124 | 0.0023 | 0.86 | 16 of 30 |
+| tuned + future twin (`t_twin2_fut`) − tuned | +0.0181 | 0.0135 | 0.0025 | 7.36 | 28 of 30 |
+| tuned + random column (`t_noise`) − tuned | −0.0009 | 0.0043 | 0.0008 | −1.17 | 15 of 30 |
+| tuned − untuned LightGBM (`base`) | +0.0191 | 0.0109 | 0.0020 | 9.57 | 28 of 30 |
+
+This settles the one reading the sides disputed: under the declared score the best model the panel built is not told
+apart from the size rule (t 0.86, 16 of 30), while the future twin is (t 7.4). The 0.0043 "noise SD" is the per-split
+SD of a random-column difference, not the SE of the tuned − size gap.
+
+**Judgment record**
+
+```text
+Verdict: ship after changes.
+Validity: USE-1 holds (approximate fit); LEAK-10 holds (`ISSUE_*` dropped); LEAK-25 holds (label-free left cut);
+  SPLIT-1 holds (projects held out, one release each); LEAK-9 holds as a protocol line, its size stale (+0.018, not
+  -0.008); MET-1 in question: ROC AUC within release ties the best model with the size rule (issue 8).
+Value: TP-2, real signal across projects (group probe 0.805 ± 0.027 grouped); keep.
+Quality: SPLIT-33 departure (10 repeats) kept with a corrected reason (issue 10); CLEAN-10 notes.
+Weighed: source +, size +, metric -, consistency (repeats) -.
+For the curator: issue 8, the metric (validity); issue 9, the protocol line's size (leak note); issue 10, repeats
+  against huesken (consistency).
+```
+
+**Per decision**
+
+| # | Decision (Andrej) | Verdict | One line |
+|---|---|---|---|
+| 1 | Left cut on first linked issue (12-02, C) | stands | marker is any linked issue, untouched by retyping; totals reproduce (claim auditor, devil's advocate) |
+| 2 | Protocol line, link closed by the split (12-03, D) | reopen (size) | remedy stands; the stated gain falls: +0.018 through sat-out rows (issue 9) |
+| 3 | `ISSUE_*` dropped (12-03, B) | stands | LEAK-10 Must; no case found against |
+| 4 | Mean ROC AUC within release (12-03, B) | reopen (weakened on the measure) | grouping stands (MET-18); measure drops the source's effort (issue 8) |
+| 5 | Warnings left unaccepted (12-03, ok) | falls (bookkeeping) | the curator's note is an acceptance reason; accept now, no decision needed |
+| 6 | One release per held-out project (12-03, D) | stands | source's Sec. 5.9 design; train-as-deployed adds no era gain (0.784 vs 0.776 size-matched) |
+| 7 | 10 repeats (12-04, B) | reopen (consistency) | reason inexact; huesken (same structure, 20) never shown to the curator (issue 10) |
+
+**Changes to make now (no decision)**
+
+- Accept `groups_test_groups_few` with the curator's 12-03 reason ("few test projects fine, since the AUC is computed
+  within release over many files") and the group probe (grouped 0.805 ± 0.027 vs IID 0.928, `panel/probes/group`)
+  (`definitions.md`, SPLIT-27).
+- `FOLLOW_UP_END` comment: Table 3 is an inclusion criterion, not a follow-up date; name commons-math (last fix
+  2015-11-27), mahout (2016-05-01) and commons-beanutils (2014-01-03) and the releases past it: commons-math-3.6
+  (914 rows, 0 defective, training only), mahout-0.11.0 and 0.12.0 (4 and 1 defective of 829 and 810, scored),
+  commons-beanutils-1.9.0 (1 of 104, scored) (`da_scripts/releases.csv`; LEAK-24). No row change: the last fix reads
+  the label (LEAK-25).
+- Notes (CLEAN-10): `CHANGE_TYPE_*` is 0 on every row of `tika` and `parquet-mr` (set missing: −0.0005 ± 0.0021);
+  55 of 329 scored release tests hold 1-2 defective files (per-release SD 0.122 vs 0.067-0.085 with 5 or more).
+- `project` is not an input (`non_feature_columns`, `n_features` 3,231): drop it from `_feature_types` so the README
+  no longer lists it as a categorical feature.
+- Metric reason (whatever issue 8 decides): the source scores by the lower and upper bounds of a cost ratio with
+  effort in logical lines (Sec. 5.2, eq. 3; it chose the cost model instead of recall, precision, F-measure and MCC);
+  recall and precision are only in the replication package; F1 is not reported (claim auditor, item 4).
+
+Text fixes (stale, no decision): "50 Apache Commons releases", not 47 (50 + 8 + 5 = 63); duplicates "3,081 rows share
+all features with another row (3,072 counting the label)"; 440 + 38 constant columns; median label delay 232 days
+where it says 234 (claim auditor); the size note's tuned figures (0.827 vs 0.824 on 9 splits of 12-01) gain the
+30-split figure 0.8354 vs 0.8335 (+0.0019 ± 0.0023, 16 of 30); the duplicates note says why the copies are kept
+unlike jm1's drop (grouped split keeps them on one side; precedent checker).
+
+**Issues for the curator, ranked**
+
+**8. Score within each release by ROC AUC, or by an effort-aware Popt? (validity; decision 4 weakened)**
+
+- **Problem:** ROC AUC within release leaves out review effort, which the source puts at the centre (cost with logical
+  lines as effort, Sec. 5.2). Under it the size rule ranks first among untuned models and ties the best tuned model;
+  under Popt with LOC as effort the order flips.
+- **Effect:** the benchmark rewards "read the biggest files first", which the source's cost model and a QA lead count
+  as no saving (size-first Popt 0.513 vs random 0.484).
+- **Numbers:**
+
+  | | Recorded (12-03/12-04) | Second round |
+  |---|---|---|
+  | size − untuned LightGBM, ROC AUC within release | +0.023 (LGBM ahead 2 of 30) | +0.023 ± 0.003 (3 of 30), devil's advocate |
+  | tuned LightGBM − size, ROC AUC | +0.003 ± 0.002 (7 of 9, 12-01) | +0.0019 ± 0.0023, t 0.86, 16 of 30 (task gamer's files, this report) |
+  | untuned LightGBM − size, Popt within release | not measured | +0.053 ± 0.005, 29 of 30 (devil's advocate) |
+  | smallest-file-first, Popt | not measured | 0.495 vs random 0.514 (domain practitioner, 9 splits): no one-column rule wins under Popt |
+  | LightGBM − random, Popt | not measured | +0.082 ± 0.013, 26 of 30; t ≈ 6 |
+
+- **Best evidence, advocate (A/C):** ROC AUC within release still separates tuning (+0.019, 28 of 30); Popt is not in
+  the paper and needs new library code; resolution against random is modest (t ≈ 6). In rebuttal the advocate
+  conceded the measure and called B "the rules' reading", with C as fallback.
+- **Best evidence, critic (B):** MET-5 makes the source's cost model with LOC effort its deliberate metric; its cost
+  ratio is a range, so MET-7 asks for a threshold-free score; Popt keeps the effort unit and is threshold-free, the
+  closer MET-11 stand-in. The key pair is resolved under Popt (t 10.7) and not under ROC AUC (t 0.86 tuned vs size).
+- **Rules:** MET-1 (Must) and MET-5/MET-7 (Should) point to B; MET-10 counts a new kind of score for an option and the
+  work of adding it against none; MET-13 (Must) sets the cost of B (reference implementation, tests, edge cases).
+  The rules lean to B; choosing the Popt variant and accepting the modest resolution against random is the curator's.
+- **Reflection:** evidence missing (the effort-aware option was named in round 1 and never measured) and the source
+  misread ("ranks by no single metric").
+- **Options:**
+
+  | | Option | Pro | Con |
+  |---|---|---|---|
+  | A | Mean ROC AUC within release, reason reworded (implemented) | no new code; familiar | best model ties the size rule (t 0.86); effort ignored |
+  | B | Mean Popt within release, `SM_file_lloc` as effort scoring column (also a feature), source's LOC cost bounds named as original (stand-in) | the source's criterion, threshold-free; model vs size resolved (t 10.7); no one-column rule wins | new library metric with tests (MET-13); vs random t ≈ 6 |
+  | C | ROC AUC declared, Popt reported, note that size ties the best model | no new metric in the ranking | ranking still the size-rewarding one |
+
+- **Recommendation:** B. Sub-choice with B: the source's release filter (≥100 files, ≥5 defective) on scoring only
+  (tightens the Popt contrast, SE 0.0049 → 0.0036, +0.066, 30 of 30); recommend it with B, not with A.
+- **Notes for the AI (B):** add `mean_group_popt` (normalised against the optimal and worst orderings, ties by the mean
+  over orderings, one-class releases left out) to the metric library with tests and a 1M-row timing; add the
+  `SM_file_lloc` scoring column (role effort); rewrite the metric reason; re-run `dataset check` and the task probe.
+
+**9. Rewrite the protocol line with the future-twin channel and its size? (leak note; decision 2's figure falls)**
+
+- **Problem:** the protocol line says the next-release link "gains nothing (-0.008 ± 0.004)". Each fold leaves the
+  held-out projects' other releases on neither side, but they sit in `data.parquet` (12,194-53,076 rows per split,
+  29% of the frame); linking a test row to its file's later release there gains +0.018.
+- **Effect:** a method that breaks the protocol gains about as much as tuning; the harness never hands those rows to a
+  method, so the scored task is unchanged. Known channel (LEAK-9, the definition's protocol line), measured size
+  differs: a curator item.
+- **Numbers:**
+
+  | | Recorded (12-03) | Second round |
+  |---|---|---|
+  | link inside the test side | −0.008 ± 0.004 (2 of 9) | not re-run (no test row has its next release in the test side; split auditor) |
+  | future twin over the whole frame | not measured | +0.0181 ± 0.0025, t 7.4, 28 of 30 (task gamer, `twins.py`) |
+  | past twin (control) | — | −0.000 |
+
+  The `later-rows` probe skipped this dataset (not a temporal split), so only the gamer's run measures it.
+- **Best evidence, advocate:** LEAK-9 (amended 11-29) covers every row outside a fold and places the remedy in a
+  protocol line; the same curator kept a line alone on larger gains (spanish_motor_insurance +0.12,
+  loan_default_imperial_college 0.20 → 0.63); scoring only the latest release tests the same 38 releases in every
+  repeat instead of 222.
+- **Best evidence, critic:** the stated size is refuted by a 4-SD gain; LEAK-9 requires the note to say where a later
+  row carries the label. Withdrew "latest release only" as a recommendation.
+- **Ruling on the dispute:** "latest release only" goes in the table as a row with its measured cost, not
+  recommended: the options table shows the curator what the stronger fix costs; LEAK-9 (Should) and two same-curator
+  precedents favour the line, and nothing sets this case apart from them.
+- **Reflection:** evidence missing: the 12-03 test searched links inside the test side only; LEAK-9's 11-29 amendment
+  (rows outside a fold) was already in force.
+- **Options:**
+
+  | | Option | Pro | Con |
+  |---|---|---|---|
+  | A | Protocol line as written (implemented) | none | states a gain that does not hold |
+  | B | Rewrite the line: other releases of the held-out projects sit in the frame on neither side; linking to the file's later release gains +0.018 (28 of 30); inside the test side −0.008 | LEAK-9's remedy; precedents; no data change | the benchmark must catch a method that reads sat-out rows |
+  | C | Score only each held-out project's latest release | no later release exists anywhere | 38 releases tested in every repeat (vs 222); scored releases cluster at project ends; repeats vary only the project draw |
+
+- **Recommendation:** B.
+
+**10. Keep 10 repeats as an exception, or take SPLIT-33's 20 as on huesken? (consistency; decision 7)**
+
+- **Problem:** the reason "more repeats only draw other releases" is inexact (each repeat also redraws the project
+  folds), the rest rests on the frame's cost, which SPLIT-33 sets aside ("at any size of the frame"), and
+  huesken_sirna_efficacy (same structure, 11-23) took 20 "to follow the rule"; issue 7 did not show it.
+- **Numbers:** untuned LightGBM − size t = 7.5 (ROC AUC), 10.7 (Popt) at 30 splits (devil's advocate); 30 splits
+  cannot resolve tuned vs size under ROC AUC (SE 0.0023) and 60 would not either (about 0.0016); 60 splits test 270
+  releases (3.5% of rows never) vs 222 (22.6%).
+- **Both sides:** A with the reason corrected and a SPLIT-33 Cases row (kind `exception`) naming the fact set apart
+  (112,388 × 3,231 frame, ranking stable for gaps > 0.018); B if consistency with huesken weighs more.
+- **Options:** A 10 repeats, exception (implemented), reason corrected + Cases row; B 20 repeats (60 splits).
+- **Recommendation:** A. Reflection: a weighing; the reason misstated the protocol and the precedent was not shown.
+
+**Agreed facts**
+
+- Every test side holds exactly one release per held-out project; 0 rows of a held-out project in training (split
+  auditor).
+- Left cut totals: 63 releases, 6,493 rows, 29 defective; 8 in / 9 out vs the first-fix marker (claim auditor).
+- `project` is excluded by `non_feature_columns`; adding it by hand gives +0.0001 ± 0.0051 (split auditor).
+- Size alone 0.834 ROC AUC within release; untuned LightGBM 0.811-0.817; tuned 0.8354 (task gamer).
+- Fixes before the release: 0 of 4,045 positives; no release dropped for having no fix (devil's advocate).
+
+**Consistency with precedent**
+
+- Metric grouping: consistent with protein_model_quality_rf_pcp, huesken_sirna_efficacy, wadden_sea (MET-18);
+  jm1/defect_data ship pooled `roc_auc` without a release column, the fact that sets them apart. An effort-aware
+  metric would be the collection's first; MET-10 counts that for it.
+- Protocol line: consistent with spanish_motor_insurance and loan_default_imperial_college (line only); the split
+  change is set apart by the source's own design (Sec. 5.9).
+- Warning acceptance: consistent with 12 definitions incl. gusto_i_mi_mortality (same curator).
+- Repeats: departs from huesken and sat11 (20); issue 10.
+- Duplicates with both labels: kept here, dropped on jm1 (LEAK-20's case); set apart by the grouped split; a note.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+**Baseline numbers on the 30 shipped splits (all later sections use them)**
+
+| Ranker | Mean ROC AUC within release | Mean Popt within release (LOC as effort) |
+|---|---|---|
+| file size (`SM_file_lloc`), largest first | 0.834 | 0.513 |
+| LightGBM, `project` as shipped (categorical) | 0.817 | 0.571 |
+| LightGBM without `project` | 0.811 | 0.566 |
+| LightGBM probability / LOC (density) | 0.643 | 0.586 |
+| random | 0.485 | 0.484 |
+
+| Paired difference (30 splits) | ROC AUC | Popt |
+|---|---|---|
+| LightGBM − size | −0.023 ± 0.003 (3 of 30 ahead) | **+0.053 ± 0.005 (29 of 30)** |
+| density − size | −0.191 ± 0.008 (0 of 30) | +0.073 ± 0.010 (28 of 30) |
+| LightGBM − random | +0.326 ± 0.009 | +0.082 ± 0.013 (26 of 30) |
+| size − random | +0.349 ± 0.010 | +0.029 ± 0.012 (22 of 30) |
+
+Recorded: size 0.833 ± 0.005 vs LightGBM 0.810 ± 0.005, ahead on 2 of 30. Reproduced (3 of 30 here).
+
+**Part 1: overlooked problems (confirmed), most fundamental first**
+
+**1. The declared metric rewards the ranking the source's own criterion calls worthless (validity, MET-1/MET-5)**
+
+- Decisive fact: under the source's effort criterion (QA cost in logical lines, Sec. 5.2: the authors "decided to
+  directly evaluate costs" and "use the size in logical lines of code as proxy for the effort") the order of the two
+  leading rankers flips: LightGBM beats size by +0.053 ± 0.005 Popt (29 of 30), while ROC AUC puts size ahead by
+  0.023 (27 of 30). Size-first sits near random in Popt (0.513 vs 0.484).
+- So the declared score ranks "read the biggest files first" best, which the source's cost model, and a QA lead,
+  count as no saving. The domain practitioner found this on 9 splits; it holds on all 30, and it is sharper on the
+  source's release filter (≥100 files, ≥5 defective: +0.066 ± 0.004, 30 of 30).
+- Why missed: the round-1 domain practitioner named an effort-aware score; the issue 4 table listed only pooled vs
+  within-release ROC AUC, and nobody measured the effort-aware option. The metric reason reads the source as "ranks by
+  no single metric", but the source's cost bounds are one deliberate, effort-aware choice; only its threshold is open
+  (the cost ratio C is a range). Reflection: a question nobody tested; the source's criterion misread as "no metric".
+- Options: A keep mean within-release ROC AUC (the benchmark then rewards size ranking); **B mean within-release Popt**,
+  `SM_file_lloc` also a scoring column (effort), pooled ROC AUC and the source's cost bounds named as originals, a new
+  library metric; C declare ROC AUC and report Popt beside it (no effect on ranking). Pro of B: the source's effort
+  model, threshold-free, separates models well (t ≈ 11). Con: new metric code; resolution against random is modest
+  (t ≈ 6). Recommendation: B (this is decision 4 on trial, below).
+
+**2. Follow-up per project is assumed from Table 3, which is an inclusion criterion (LEAK-24, low effect)**
+
+- Table 3 lists "Activity since 2018-01-01: Project is still active in both Jira and Git" as a criterion for choosing
+  projects, not a collection or follow-up date. `FOLLOW_UP_END` reads it as "every project's data runs to here".
+- Per project the latest validated fix in the kit (column names of all 398 CSVs) ends early for some: commons-math
+  2015-11-27 (14 fixes in 2014, 7 in 2015, 0 after), mahout 2016-05-01 (1 in 2016), commons-beanutils 2014-01-03.
+  Kept releases whose year runs past that: commons-math-3.6 (2016-01, 914 rows, 0 defective against 6-35 in every
+  earlier release), mahout-0.11/0.12 (4 and 1 defective of ~820), beanutils-1.9.0.
+- Not settled: these can be real quiet years (commons-math moved to `math4` packages in 2016, so later fixes may not
+  match 3.x paths; mahout moved to Scala). The last fix reads the label, so it cannot be the cut (LEAK-25 amendment).
+- Effect: about 2,500 rows (2%); zero-positive releases are never scored, so the effect is on training only.
+- Options: A keep, and correct the comment (Table 3 is an inclusion rule; name the projects whose recorded fixes stop
+  early); B drop the releases after a label-free per-project end (for example the project's last kit release), which
+  needs a check. Recommendation: A. Reflection: evidence misread (the table quoted for what it does not say).
+
+**3. `project` is a feature, never seen at test, and it moves the score (quality)**
+
+- With `project` as the shipped categorical, LightGBM scores +0.0065 ± 0.0026 ROC AUC (22 of 30) above the same model
+  without it. Every test project is unseen, so the gain cannot be about the project: it comes from how the learner
+  routes an unseen category (always the "other" branch), an encoder artefact that differs between libraries.
+- Options: A keep (as shipped); B drop `project` from the features (it stays the split's group). Recommendation: B; a
+  column that only adds library-dependent noise has no use under `UnseenGroup`. Reflection: a question nobody asked
+  (the domain practitioner raised it this round; untested until now).
+
+**4. Small releases make the per-release score noisy (quality; the source's filter not applied)**
+
+- 55 of 329 scored release tests hold 1-2 defective files; their ROC AUC has SD 0.122 (0.067-0.085 for releases with
+  5 or more). With the source's filter (≥100 files, ≥5 defective) applied to scoring only, the Popt contrast tightens
+  (SE 0.0049 → 0.0036) and the ROC AUC contrast is unchanged (−0.019 ± 0.003).
+- Options: A keep all releases ("a small release is still a decision"); B score only releases meeting the source's
+  filter (rows stay in training). Recommendation: A unless the metric becomes Popt, where B is the source's own
+  design. A note on the noise is enough under A.
+
+**Weighed and found without effect**
+
+- `CHANGE_TYPE_*` zeros for tika and parquet-mr (column auditor): setting them missing changes nothing overall (−0.0005
+  ± 0.0021, 16 of 30) and lowers tika/parquet-mr releases (0.756 vs 0.776, 20 release tests). Recommend a note only.
+- Training on other projects' later releases (55% of training rows come after the test release; SPLIT-10 "train as
+  deployed"): on 9 splits, training only on rows whose label year closed by the test year scores 0.784, a random
+  draw of the same size 0.776, the full side 0.796. The full side gains from size, not from later eras. Sound.
+
+**Looked at and found sound**
+
+- Fix before the release: 0 of 4,045 positives (fixes 0-364 days after the release, median 117). Sound.
+- Issue types: all 12,058 linked fixes in `_bug_fixes.json` have type `bug`. Improvements and other types are not
+  counted. Sound.
+- Missing rows (blind reviewer's point 1): 154,271 − 112,388 = 41,883 = 35,390 (56 releases whose year closes after
+  2018-01-01, cut on the release date) + 6,493 (63 releases before the project's first release with any linked issue
+  of any type, a label-free marker). No release is dropped for having no bug fix: 25 releases with 0 defective files
+  (3,439 rows) stay. No selection on the outcome. Documented in the curation comments' cohort bullet and in the
+  README's "Our changes".
+- Label documentation (blind reviewer's point 2): the README ("Predicted", "Our changes"), `task_summary.changes`,
+  `fit_reason` and the target bullet state the one-year window, the per-file fix date and the departure from the
+  source's "any later fix". The gap is only in the clean room's `task.md`, not in the definition.
+- Blind reviewer's headroom figure (log LOC 0.767 vs LightGBM 0.791 pooled, its own GroupKFold): consistent with the
+  recorded pooled numbers. "No release id": `release` ships as the scoring column. Within-project copies: already in
+  the notes.
+- `REFACTOR_*` inflation and the 213 negative `MOSER_weighted_age` (column auditor): as published, small (0.19% of
+  rows). A note each; not tested further.
+- Leading zero-defect releases after cut C: 18 releases (1,761 rows) at project starts, never scored; training only.
+
+**Part 2: decisions on trial**
+
+| # | Decision (who, when) | Case against | Test | Recorded | Mine | Verdict |
+|---|---|---|---|---|---|---|
+| 4 | Mean ROC AUC within release (Andrej, 12-03) | the source's criterion is effort-aware; ROC AUC rewards size | Popt on 30 splits | size 0.833 vs LGBM 0.810 ROC AUC | Popt: LGBM 0.566 vs size 0.513, +0.053 ± 0.005 (29/30) | **weakened** |
+| 2 | Protocol line, with D closing the link (Andrej, 12-03) | the link may survive D | recorded link rerun; not re-run | −0.008 ± 0.004 | not re-run; no channel found (no test row has its next release in the test side) | stands |
+| 6 | One release per held-out project, D (Andrej, 12-03) | known-project use case (C); training on later eras | train as deployed vs same-size random, 9 splits | link +0.019 → −0.008 | deployed 0.784, same-size 0.776, full 0.796: no era gain | stands |
+| 7 | 10 repeats, not 20 (Andrej, 12-04) | SPLIT-33 Should; huesken took 20 (11-23); "only redraw releases" inexact (each repeat redraws the project folds) | paired SE at 30 splits | SE 0.005 | LGBM − size t = 7.5 (ROC AUC), 10.7 (Popt) at 30 | **weakened** (consistency, not resolution) |
+| 5 | Warnings left unaccepted (Andrej, 12-03, ok) | judged fine but left open; 12 definitions accept it (gusto by the same curator) | precedent | group probe 0.790 | as recorded | **weakened** (bookkeeping) |
+| 1 | Left cut on the first linked issue, C (Andrej, 12-02) | still keeps 18 leading all-`No` releases | leading-zero count | 8 releases kept, 744 rows all `No` | 18 releases, 1,761 rows, never scored | stands |
+| 3 | `ISSUE_*` dropped (Andrej, 12-03) | gain at noise | — | +0.0016 | — (LEAK-10 Must holds) | stands |
+| — | One-year label window | the source's label; 2-year window | — | 55% of fixes within 1y | — | stands (LEAK-24) |
+| — | Right cut `FOLLOW_UP_END` 2018-01-01 | Table 3 is not a follow-up date | last fix per project | "every project active after" | commons-math ends 2015-11, mahout 2016-05 | **weakened** (problem 2) |
+| — | `project` as a feature | unseen at test | with vs without | — | +0.0065 ± 0.0026 (22/30) from an unseen category | **weakened** (problem 3) |
+| — | Paper filter not applied | per-release noise | filter on scoring | — | Popt SE 0.0049 → 0.0036; ROC AUC unchanged | stands under ROC AUC |
+| — | Duplicates kept, 26 with both labels | jm1 dropped them (LEAK-20) | — | — | grouped split keeps copies on one side | stands, reword the note |
+| — | `CHANGE_TYPE_*` kept as zeros | proxy-missing for 2 projects | NaN variant | — | −0.0005 ± 0.0021 | stands (note) |
+
+**Decision 4, weakened: the metric**
+
+- Case: MET-1 scores the decision at the actor's unit. The within-release grouping is right (MET-18), but ROC AUC
+  leaves out the effort the source puts at the centre (MET-5: the cost evaluation is one deliberate choice; MET-7
+  leaves only the threshold open, so the threshold-free Popt is the stand-in).
+- Evidence: table above; the order of size and LightGBM flips between the two scores, both at t > 7.
+- Options: A ROC AUC within release (as decided): familiar, no new code; rewards size, which the source counts as no
+  saving. B Popt within release, LOC as the effort scoring column: the source's criterion; new metric code with tests.
+  C ROC AUC declared, Popt reported: no new code; the ranking stays the size-rewarding one.
+- Recommendation: B. Reflection: evidence missing (the option was named in round 1 and never measured) and the
+  source's metric misread as "none".
+
+**Decision 7, weakened: 10 repeats**
+
+- 30 splits resolve the decisive pair (t = 7.5 ROC AUC, 10.7 Popt), so resolution is not the problem. The problem is
+  consistency: the same curator took 20 on huesken_sirna_efficacy (same structure) "to follow the rule", and the
+  stated reason "more repeats only draw other releases" is inexact (each repeat also redraws the project folds).
+- Options: A 10 as an exception (as decided), with the reason corrected and a Cases row under SPLIT-33; B 20 as the
+  rule gives. Recommendation: A with the corrected reason (cost of a 112,388 × 3,231 frame, measured ranking
+  stability), or B if consistency with huesken weighs more. Reflection: a weighing call; the reason misstated the
+  protocol.
+
+**Decision 5, weakened: warnings**
+
+- The curator's 12-03 note is an acceptance reason ("few groups fine, AUC within release"), yet the warning stays
+  open. Recommend accepting `groups_test_groups_few` with that reason and the group probe (0.790 grouped). Reflection:
+  `ok` read as "as implemented", correctly, but the implemented state contradicts the note.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+Main session's fact, which I rely on: each shipped split tests exactly one release per held-out project, and no
+test project trains (also split auditor: "exactly 1 in all 30", "0" other releases in training). The held-out
+projects' other releases are on neither side, but their rows are in `data.parquet`.
+
+**Opening brief: ship as defined, with text fixes and one bookkeeping acceptance**
+
+**1. The split (decision 6) and the protocol line (decision 2) stand. The task gamer's future twin is a protocol breach the line already forbids; only one sentence of the note is wrong**
+
+- Claim: the split closes the next-release channel inside every fold; the twin the gamer found reads rows that sit
+  the fold out, which the protocol forbids. The fix is a corrected sentence, not a new split.
+- Evidence:
+  - Split auditor: 0 project overlaps, 1 release per held-out project in all 30 test sides, 0 rows
+    of held-out projects in training. Claim auditor: max 1 release per project per test fold. So no test row has a
+    later release of its file on either side of the fold.
+  - The gamer's twin (+0.018, 28 of 30; past twin -0.000) therefore matches rows outside both sides. The gamer's
+    premise, "the test set holds every release of a held-out project", is wrong for the shipped splits.
+  - The definition's line: "a method predicts each row from the training rows and that row's own features ...
+    a method that does it is called out and not benchmarked". LEAK-9 as amended 2026-11-29: "The protocol covers
+    every row outside a fold, not only the other test rows ... reads only the fold's train side and each test
+    row's own features". The twin's construction is exactly the step this forbids.
+- Concession: the note's "the link gains nothing (-0.008 ± 0.004)" held only for links inside the test side. With
+  the sit-out rows in the frame the same channel gains +0.018 (gamer, 30 splits). The note must say so, since
+  LEAK-9 requires "a definition where a later row carries the label says so in its notes".
+- Mildest remedy: rewrite that sentence: the split keeps every later release of a test file off both sides; the
+  frame still holds them, and reading them (the gamer's future twin, +0.018 mean ROC AUC within release, 28 of 30
+  splits, no gain from the past twin) breaks the protocol.
+- Rule: LEAK-9 (Should): an evaluation-level leak is fixed "by a protocol line the benchmark checks, not in the
+  data"; the 2026-11-30 sweep row: "no change to the splits or the frame". The split itself follows the source's
+  design (Sec. 5.9) under the source-task-first rule and SPLIT-36's `L-PLACE.groups` (precedent checker:
+  consistent).
+- Why it outranks the gamer's fix ("score only each project's latest release"): that leaves 38 testable releases
+  out of 222 now tested, so every repeat would only redraw the project folds over the same 38 releases. It buys
+  nothing the protocol line does not already give, and LEAK-9 places the remedy in the protocol, not the data.
+  Training on other projects' later eras gains nothing either (split auditor: deployed vs size-matched +0.008 ±
+  0.007; devil's advocate: 0.784 vs 0.776). So SPLIT-10 asks for no gap here.
+
+**2. Decision 4's grouping (within release) stands; the measure (ROC AUC vs an effort-aware Popt) is a fair weighing, and ROC AUC does not crown file size**
+
+- Claim: MET-18's two conditions hold. The source scores each test release on its own, and the precedents agree
+  (precedent checker: protein_model_quality, huesken, wadden_sea). The critique concerns the measure inside the
+  release, not the grouping.
+- Evidence against "ROC AUC rewards size over models": that result uses untuned LightGBM (200 trees). Regularised,
+  the model beats size under the declared metric: task gamer 0.8354 vs `size_only` 0.8335; `tuned` - `base`
+  +0.019, 28 of 30. The 12-01 tuned run gave 0.827 vs 0.824 (7 of 9). So ROC AUC within release separates
+  modelling effort (28 of 30). It is not a metric where a one-column rule is unbeatable.
+- Against Popt as the source's metric: the source's criterion is the lower and upper bound of a cost ratio (Sec.
+  5.2, 5.9; claim auditor). That criterion needs hard predictions and leaves the ratio open (a range). MET-7: "a
+  source that gives a range of costs ... is scored by a threshold-free metric". Popt is not in the paper. It would
+  be a MET-11 stand-in of our own choosing, and MET-13 would require new library code. Its resolution against random
+  is modest (devil's advocate: t ≈ 6; domain practitioner: +0.036, SD 0.05 on 9 splits).
+- Concession: the metric reason misreads the source. "Ranks by no single metric ... recall, precision, F1" is
+  wrong: the paper chose the cost model and puts recall and precision only in the kit (claim auditor, item 4).
+  Reword. The effort-aware option was named in round 1 and never measured. It is now measured (Popt flips the size
+  vs LightGBM order, +0.053 ± 0.005, 29 of 30), so a second curator could weigh it differently. That is a reopen,
+  not a fall.
+- Rule: MET-18 (Should), MET-7 (Should), MET-11/MET-13 (Must) for any switch. Recommendation: keep
+  `mean_group_roc_auc` with the reason reworded. Offer Popt within release as the curator's option, with the cost
+  of the new metric stated.
+
+**3. Decision 1 (left cut on the first linked issue, C) stands: the marker is label-free, and the `ISSUE_*` drop does not undo it**
+
+- Evidence: `recorded_from` tests `issues.gt(0).any(axis=1)`, whether any linked issue of any priority or type exists
+  in the six months. A retyping after the release, the reason the counts were dropped (LEAK-10), moves an issue
+  between `ISSUE_<priority>_<type>` columns but not out of the sum. So the existence of a link is unaffected. Claim
+  auditor: totals exact (63 releases, 6,493 rows, 29 defective; 8 in / 9 out). Devil's advocate: stands. The 18
+  leading all-`No` releases (1,761 rows) are never scored and are used for training only.
+- Rule: LEAK-25 (amended 10-21: a label-free marker may cut). Precedents: caracas_cervical_cancer,
+  account_debt_south_africa (precedent checker: consistent). Text fix only: "50 Apache Commons releases", not 47.
+
+**4. Decision 3 (`ISSUE_*` dropped) stands on a Must**
+
+- Evidence: Jira's priority and type are read at the 2018-19 collection with no history (column auditor:
+  `_add_linked_issues` reads them as held at collection). The drop costs 0.0016 ROC AUC. Domain practitioner: "I
+  would never see Jira's re-typed priorities from years later."
+- Rule: LEAK-10 (Must) needs no measured gain. Precedent: distribution_transformers_at_cauca_department (drop). It
+  is set apart from tunisian_fraud by a named mechanism (precedent checker).
+
+**5. Decision 7 (10 repeats) holds as a stated exception; the inexact reason and the missing Cases row are the fix, not 20 repeats**
+
+- Evidence: at 30 splits the decisive pair is resolved: LightGBM - size t = 7.5 (ROC AUC), 10.7 (Popt) (devil's
+  advocate). Means are within 0.002 of 60 splits. The pair order is stable for gaps above 0.018 in 2,000 draws. The
+  frame is 112,388 x 3,231 against huesken's 2,431 rows, the fact that sets it apart.
+- Concession: "more repeats only draw other releases" is inexact, since each repeat also redraws the project folds
+  (precedent checker, `grouped_splits`). SPLIT-33 says "at any size of the frame", so cost alone is a weak reason.
+  The exception also lacks its row in SPLIT-33's Cases table.
+- Mildest remedy: correct the sentence (each repeat draws a new project partition and other releases), and add the
+  Cases row as kind `exception` (principles.md, "Exceptions and amendments"). Rule: SPLIT-33 (Should), and
+  departing from a Should with a measured reason is allowed. This is a weighing. If the curator puts consistency
+  with huesken first, option B (20 repeats) is the alternative. Nothing in the evidence makes 30 splits too noisy.
+
+**6. Decision 5: concede the bookkeeping; accept `groups_test_groups_few` with the curator's own reason**
+
+- Evidence: the 12-03 note is an acceptance reason ("few test projects fine, since the AUC is computed within
+  release over many files"). The group probe gives 0.805 ± 0.027 grouped. Twelve definitions accept this warning,
+  among them gusto_i_mi_mortality by the same curator (precedent checker).
+- Remedy: move the note into `accepted_check_warnings`. It changes no data and no score. The `_gini` -1 is
+  documented in the notes, and the check does not flag it.
+- Rule: SPLIT-27 (Should), and the check's own advice.
+
+**7. The devil's advocate's other overlooked problems need no task change**
+
+- `project` as a feature: it is not one. The split auditor found `non_feature_columns` excludes the group column, so
+  `n_features` is 3,231 without `project`. The devil's advocate's +0.0065 comes from feeding it in by hand, and the
+  split auditor measured +0.0001 ± 0.0051 the same way. Remedy: a README wording nit only.
+- `FOLLOW_UP_END` from Table 3: the devil's advocate itself recommends A (keep, and correct the comment that Table 3
+  is an inclusion criterion). Zero-positive releases are never scored, and the effect is about 2% of rows,
+  training only. Rule: LEAK-24, where any later cut would have to be label-free (LEAK-25).
+- `CHANGE_TYPE_*` zeros for tika and parquet-mr: -0.0005 ± 0.0021 when set missing (devil's advocate). A note
+  under CLEAN-10. The small-release noise is unchanged under ROC AUC (-0.019 ± 0.003 either way).
+- Text-fix list from the claim auditor: 50 Commons releases, 3,081 vs 3,072 copies, 440 + 38 constant columns,
+  median delay 232 days. None of these changes a decision.
+
+Summary: decisions 1, 3 and 6 stand. Decision 2 stands, with its gain figure corrected (+0.018 outside the fold,
+protocol-forbidden). Decision 4 stands on the grouping, and its measure is a fair reopen. Decision 7 stands with
+the reason corrected. Decision 5 becomes an acceptance.
+
+**Rebuttal to the critic's opening brief**
+
+**Critic 1 (metric): I concede the measure, and dispute one claim**
+
+- **Conceded.** The critic's chain of rules holds once the claim auditor's finding is applied:
+  - The source's cost model, with logical lines as effort, is one deliberate, argued choice (Sec. 5.2: they
+    "decided to directly evaluate costs"). By MET-5 that makes it the source's metric. Decision 4's premise, that the
+    source "ranks by no single metric", is refuted.
+  - The cost ratio is a range, so MET-7 asks for a threshold-free score. MET-11's stand-in is the closest metric
+    computable on our data. An effort-aware, threshold-free score (Popt with `SM_file_lloc` as effort) is closer to
+    that than plain ROC AUC.
+  - So decision 4 is weakened on the measure, not only open to reweighing. The within-release grouping still stands
+    (MET-18; both sides agree).
+- **Disputed: "the benchmark cannot tell a model from the size rule".**
+  - Under the declared metric, tuned LightGBM is +0.019 over untuned LightGBM, ahead on 28 of 30 splits (task
+    gamer). So ROC AUC within release does separate methods.
+  - The tie at the top, tuned 0.8354 against size alone 0.8335, is a fact about the task: size is the known
+    strongest predictor (Zhou et al. 2018, ManualDown). A tie with a strong baseline is not a broken metric.
+  - The real argument is the critic's first one: ROC AUC leaves out effort.
+- **What the switch costs** (for the curator's option table):
+  - MET-13 (Must): a new metric with a reference implementation and tests, in the same change.
+  - Weak separation from random: t ≈ 6 (devil's advocate); +0.036 with a split SD of 0.05 (domain practitioner).
+  - Small releases add noise under Popt. The source's scoring filter (≥100 files, ≥5 defective) would then follow
+    (critic's point 6).
+- **Revised position.** One issue: A as implemented (ROC AUC, with the reason reworded); B mean Popt within
+  release; C ROC AUC declared and Popt reported, with a note that size alone matches the best model. B is the rules'
+  reading. I no longer recommend A. My fallback is C if the curator weighs the new code higher.
+
+**Critic 2 (protocol line): the size is agreed; I dispute offering "latest release only" as an option**
+
+- **Agreed.** Both sides read the facts the same way:
+  - The link to the left-out releases gains +0.018 (28 of 30 splits); inside the test side it gained -0.008.
+  - The protocol line forbids it, and the harness never hands those rows to a method.
+  - The remedy is to rewrite the protocol line with the channel and its size.
+- **Disputed: that "test only each project's latest release" belongs in front of the curator.**
+  - *The bar.* An issue needs a call the second curator could reasonably take otherwise. The same curator kept a
+    protocol line alone on larger gains of the same channel:
+    - spanish_motor_insurance: +0.12;
+    - loan_default_imperial_college: 0.20 to 0.63.
+    - LEAK-9's 11-30 sweep row says "no change to the splits or the frame".
+    - A smaller gain (+0.018) changes no decision. It is a stale number, so it goes on the text-fix list.
+  - *The cost.* The option tests the same 38 releases in every repeat, against 222 now. Repeats would then vary
+    only the project draw, and the scored releases would cluster at each project's end, mostly the last years. That
+    is worse for the noise SPLIT-33 guards against, and it moves the fix into the data, which LEAK-9 (Should) places
+    in the protocol.
+  - If the mediator lists it anyway, it belongs as a rejected row with these costs, not as a recommendation.
+
+**Critic 3 (`FOLLOW_UP_END`): conceded in fact, no dispute on the remedy**
+
+- mahout-0.11 and 0.12 are scored: 4 and 1 defective files of about 820 rows. They are 2 of the 222 tested
+  releases.
+- The remedy we both give is a text fix: Table 3 is an inclusion criterion, and the comment should name
+  commons-math, mahout and commons-beanutils and the affected releases.
+- A cut on the last fix would read the label (LEAK-25). No label-free end has been found, so dropping rows is not
+  yet an option. The censoring cause is not settled either: the math4 package move and mahout's move to Scala could
+  be real quiet years.
+
+**Critic 4-7: agreed**
+
+- **4 (10 repeats).** Resolution is not the issue (t = 7.5 and 10.7). Both of us give two options: correct the
+  reason and add a Cases row as kind `exception`, or take 20 repeats as on huesken. I keep the first. It is a
+  consistency call for the curator.
+- **5.** Accept `groups_test_groups_few` with the curator's 12-03 reason and the probe numbers. It matches my
+  point 6.
+- **6.** A `CHANGE_TYPE_*` note; the small-release note, with the scoring filter tied to the metric choice.
+- **7.** `project` is not an input, so only a README text fix. We agree.
+
+**Net after the rebuttal**
+
+- Decisions 1 and 3 stand. Decision 6 (the split) stands.
+- Decision 2 stands, with its number corrected as a text fix.
+- Decision 4 is weakened on the measure (conceded), and the grouping stands.
+- Decisions 5 and 7 are bookkeeping and consistency calls.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+Position: **ship after changes.** The task is real (cross-project defect prediction, the source's own design) and no
+point below is a Must that cannot be fixed. One decision is weakened on validity (the metric), one protocol line
+states a size that no longer holds, one source claim is misread; the rest is bookkeeping.
+
+**Opening brief**
+
+**1. The declared metric ranks "read the biggest files first" best, which the source's own criterion counts as no saving (MET-1 Must, MET-5 Should, MET-7 Should; decision 4 weakened)**
+
+- Problem: within-release ROC AUC ignores review effort. The source evaluates by cost with logical lines as effort
+  (Herbold et al. 2022, Sec. 5.2, eq. 3: they "decided to directly evaluate costs" and "use the size in logical lines
+  of code as proxy for the effort"). That is one deliberate, argued choice (MET-5); only its cost ratio is a range, so
+  under MET-7 the faithful stand-in is a threshold-free effort-aware score, not ROC AUC.
+- Evidence (devil's advocate, 30 shipped splits, `da_scripts/models.py`): ROC AUC puts file size ahead
+  of LightGBM by 0.023 ± 0.003 (27 of 30); Popt reverses it, LightGBM +0.053 ± 0.005 (29 of 30); size-first sits at
+  random in Popt (0.513 vs 0.484). The domain practitioner found the same on 9 splits independently:
+  size 0.824 ROC AUC / 0.505 Popt, LightGBM 0.799 / 0.550. The task gamer's honest ceiling (tuned 0.835) is
+  indistinguishable from size alone (0.8335) under the declared metric: the benchmark cannot tell a model from the
+  size rule.
+- Effect: the benchmark rewards the ranking a QA lead would never use (MET-1: score the decision as a practitioner
+  would choose the model).
+- Why missed: the effort-aware option was named in round 1 and never measured; issue 4 compared only pooled vs
+  within-release ROC AUC, and the metric reason reads the source as "ranks by no single metric".
+- Remedy: mean within-release Popt, `release` the group, `SM_file_lloc` as an effort scoring column (also a feature),
+  the source's LOC cost bounds named as the original (MET-11 `stand-in`), the metric shipped with its reference
+  implementation (MET-13 Must). If the curator weighs the new code too high: ROC AUC declared with Popt reported, and a
+  note that size alone matches the best model under the declared score.
+
+**2. The protocol line against the next-release link states a size that no longer holds: the link gains +0.018, not -0.008 (LEAK-9 Should; decision 2 weakened)**
+
+- Fact checked on the kit: every shipped test side holds exactly one release per held-out project (`splits.parquet`
+  x `scoring.parquet`: 9-16 releases per test side, one per project). The held-out projects' other releases sit the
+  fold out, but they are in `data.parquet` ("holds every row", `task.md`): per split 12,194-53,076 rows (mean 32,392,
+  29% of the frame) are on neither side.
+- The task gamer's "future twin" (nearest row by static profile with a larger `MOSER_age`, searched over all of
+  `data.parquet`, `twins.py`) reaches exactly those rows: 85% of matches in the same project, 50% exact static copies.
+  Taking the twin's history columns gains +0.018 mean-group ROC AUC over the tuned model (0.8354 → 0.8535, 28 of 30,
+  noise SD 0.0043, about 4 SDs); the same construction aimed at the past twin gains -0.000. Label rate 8.6% vs 1.9%
+  by whether the twin has `MOSER_bugfix` > 0. (The gamer's wording, "the test set holds every release", is wrong; the
+  mechanism is the sat-out rows in the frame.)
+- The definition's protocol line says "no test row has its file's next release in the test side and the link gains
+  nothing (-0.008 ± 0.004)". That held for links inside the test side only. LEAK-9 (amended 11-29) is explicit that the
+  protocol covers every row outside a fold, and that a definition where a later row carries the label says so in its
+  notes. The protocol forbids the exploit and the benchmark harness never hands the sat-out rows to a method, so this
+  is a known channel whose measured size differs, not a new leak.
+- Remedy (mildest): rewrite the protocol line with the channel and its size (the held-out project's other releases
+  sit in the frame on neither side; a link to the file's later release gains +0.018, 28 of 30; the link inside the
+  test side gained -0.008), and record the `probe later-rows` result. Stronger option for the curator: test only each
+  held-out project's latest release (no later twin exists anywhere), at the cost of 38 testable releases instead of
+  222 and a training side that varies only through the project draw.
+
+**3. `FOLLOW_UP_END` reads the source's Table 3 as a follow-up date; it is an inclusion criterion (LEAK-24 Must; low effect)**
+
+- Table 3, "Activity since 2018-01-01: Project is still active in both Jira and Git", selects projects. The definition
+  comment ("every project of the source had activity ... so its data runs at least to here") treats it as each
+  project's end of follow-up.
+- Evidence (devil's advocate, `da_scripts/raw_checks.py`): last validated fix in the kit ends early
+  for some projects: commons-math 2015-11-27, mahout 2016-05-01, commons-beanutils 2014-01-03. Kept releases whose
+  label year runs past that: commons-math-3.6 (914 rows, 0 defective vs 6-35 in each earlier release),
+  mahout-0.11 / 0.12 (4 and 1 defective of about 820, scored), beanutils-1.9.0; about 2,500 rows (2%), almost all
+  `No`. The cause may be real quiet years (math4 package move, mahout to Scala); it is not settled.
+- Effect: possible censored `No` on about 2% of rows, two scored releases. The last fix reads the label, so it cannot
+  be the cut (LEAK-25).
+- Remedy: correct the comment (Table 3 is an inclusion rule; name the projects whose recorded fixes stop early and
+  the releases affected). A label-free per-project end is a curator's option only if a check finds one.
+
+**4. Ten repeats rest on an inexact reason and depart from the same curator's call on huesken (SPLIT-33 Should; decision 7 weakened on consistency, not resolution)**
+
+- The stated reason, "more repeats only draw other releases of the same projects", is inexact: each repeat also
+  redraws the project folds (split auditor: "a new draw per repeat", n_train 51,880-96,885). The other part rests on
+  the frame's cost, which SPLIT-33 sets aside ("at any size of the frame"). huesken_sirna_efficacy, same structure
+  (whole groups held out, mean within group), took 20 on 11-23 "to follow the rule" (precedent checker).
+- Resolution is not the problem: LightGBM − size t = 7.5 (ROC AUC), 10.7 (Popt) at 30 splits.
+- Remedy: either 20 repeats (60 splits, 270 releases tested, 3.5% never), or keep 10 with the reason corrected in
+  `splits_comment` and both warning texts, and a Cases row under SPLIT-33 (kind `exception`) naming what sets it
+  apart from huesken.
+
+**5. `groups_test_groups_few` is judged fine in the curator's note but left unaccepted (definitions.md; decision 5 weakened, bookkeeping)**
+
+- 9-16 projects per test fold. The 12-03 note is an acceptance reason ("few groups fine since AUC is computed within
+  release"); `definitions.md` says to accept this warning with the group-probe evidence, which exists (0.790 grouped vs
+  0.928 random; four learners 0.565-0.777 across projects).
+- Remedy: accept it in `accepted_check_warnings` with that reason and the probe numbers, so the implemented state
+  matches the decision.
+
+**6. Two quality notes the definition should carry (CLEAN-10 Should; MET-18)**
+
+- `CHANGE_TYPE_*` is 0 for every row of `tika` and `parquet-mr` although their files changed (column auditor): a
+  proxy-missing value that differs by project, which matters under a project split. Setting it missing changes
+  nothing overall (-0.0005 ± 0.0021, 16 of 30, devil's advocate), so a note, not a repair.
+- 55 of 329 scored release tests hold 1-2 defective files (per-release ROC AUC SD 0.122 vs 0.067-0.085 with 5 or
+  more). Under ROC AUC this adds noise only; under Popt (point 1) the source's filter (≥100 files, ≥5 defective) on
+  scoring is its own design and tightens the contrast (SE 0.0049 → 0.0036). A note under ROC AUC; the filter on
+  scoring if the metric changes.
+
+**7. Dropped from the devil's case: `project` is not a model input (text fix only)**
+
+- The devil's advocate measured +0.0065 ± 0.0026 with `project` fed as a categorical. But the group column is
+  excluded by `non_feature_columns` (`n_features` 3,231; `task.md`: "The group column is not a feature"); the split
+  auditor's add-it-anyway test gives +0.0001 ± 0.0051 (5 of 9). No change to the task. Only `_feature_types` lists
+  `project` as categorical, so the README shows it under "categorical (2)"; a text fix.
+
+**Text fixes (no decision)**
+
+- Cohort bullet: "50 Apache Commons releases", not 47 (claim auditor; 50 + 8 + 5 = 63).
+- Duplicates: "3,081 rows share all features with another row (3,072 counting the label)" (claim auditor).
+- README / `_feature_types`: `project` is the group, never an input.
+
+**Rebuttal (to the advocate's opening brief)**
+
+**Advocate 1 (split and protocol line): concede, with one correction kept**
+
+- Conceded: the remedy is the protocol line, not a new split. LEAK-9 puts an evaluation-level leak in "a protocol
+  line the benchmark checks, not in the data", and the harness reads only the fold's train side and each test row's
+  own features. I named "latest release only" only as a stronger option for the curator. The advocate's cost holds:
+  38 testable releases instead of 222, and no benefit the protocol does not already give. I withdraw it as a
+  recommendation.
+- Kept: the note's figure falls, as the advocate concedes. "Gains nothing (-0.008)" becomes +0.018 (28 of 30, about
+  4 noise SDs) through the sat-out rows, which are 29% of the frame per split. That is a known channel whose
+  measured size differs, so it is an item for the curator. It is not "stands" with silent wording.
+
+**Advocate 2 (metric): dispute the measure; agree it is a reopen, not a fall**
+
+- "Tuned LightGBM beats size (0.8354 vs 0.8335)": the gap is +0.002. The gamer's paired noise floor on the same
+  splits is SD 0.0043. The 12-01 tuned run gave 0.827 vs 0.824. Under the declared score the best model the panel
+  produced cannot be told apart from the one-column size rule. "Separates modelling effort" holds for tuned vs
+  untuned LightGBM (+0.019), not for model vs size, and model vs size is the comparison that matters to the QA lead
+  (MET-1 Must).
+- "Popt is not in the paper, so it would be our own stand-in (MET-11)": ROC AUC is a stand-in too, since the paper
+  ranks by neither. The choice is between two stand-ins. MET-7 asks for a threshold-free metric when the cost ratio
+  is a range; it does not ask us to drop the cost's unit. The source's cost counts effort in logical lines (Sec.
+  5.2, eq. 3); that is not a threshold, and it is the part ROC AUC throws away. Popt is threshold-free and keeps it.
+  With the source's deliberate criterion (MET-5) followed as far as MET-7 allows, Popt is the closer stand-in.
+- MET-13 (new library code) is a cost of the switch, not a reason against it: the rule says how to ship a custom
+  metric, not to avoid one. The modest resolution against random (t ≈ 6) is still resolved, and the decisive pair is
+  t = 10.7 under Popt against 7.5 under ROC AUC (devil's advocate, 30 splits).
+- Agreed: the metric reason misreads the source and must be reworded whatever is chosen. The second curator could
+  weigh this either way, so it is a reopen. My recommendation stays B (Popt within release, `SM_file_lloc` as an
+  effort scoring column). If ROC AUC is kept, the note should say that size alone matches the best model under the
+  declared score.
+
+**Advocate 3 (left cut) and 4 (`ISSUE_*` drop): concede**
+
+- `recorded_from` reads whether any linked issue exists, and a retyping does not change that. I raised neither.
+
+**Advocate 5 (10 repeats): concede the framing**
+
+- Same remedy as my point 4: correct the sentence, add the Cases row as an `exception`, and leave 20 repeats as the
+  curator's alternative if consistency with huesken weighs more.
+
+**Advocate 6 (warning acceptance): agree**
+
+- Same remedy as my point 5.
+
+**Advocate 7: agree on `project`, `CHANGE_TYPE_*` and the text fixes; one fact disputed on `FOLLOW_UP_END`**
+
+- "Zero-positive releases are never scored, ... training only" is not true of every affected release. mahout-0.11
+  and 0.12 hold 4 and 1 defective files, so they are scored (devil's advocate, `da_scripts/releases.csv`). Only
+  commons-math-3.6 (0 defective) is training-only. The remedy is the same (correct the comment and name the
+  affected projects and releases), but the note should not say "training only".
+
+</details>
+
+<details><summary>Second round 2026-12-12: Claim audit</summary>
+
+**Verdict**
+
+The definition's claims hold almost entirely: counts, cohort, label timing, split structure, metric inputs and the baselines all reproduce. I refuted nothing that changes validity. Four small text errors (wrong sub-counts or wording) and one overstatement of the source's metrics. The implied claims (features known at the release, no copy across the split, the split is the source's design) hold.
+
+**Refuted / imprecise (ranked)**
+
+1. **Left-cut project breakdown is wrong (claim 12; curation_comments, Cohort bullet).** It says "63 releases ... 47 Apache Commons releases of 2001-2014, 8 of JSPWiki, 5 of Parquet"; 47+8+5 = 60, not 63. On the data it is 50 Commons + 8 JSPWiki + 5 Parquet = 63 (commons-bcel 3, -beanutils 8, -codec 3, -collections 6, -configuration 2, -dbcp 3, -digester 8, -io 2, -jcs 2, -jexl 1, -math 2, -net 5, -validator 5). Remedy: "50 Apache Commons releases". The totals (63 releases, 6,493 rows, 29 defective) hold.
+2. **Duplicate count describes features + label, not features (claim 18).** "3,072 rows (2.7%) copy another row exactly (3,077 when the release year is left aside)". On the 3,231 features, 3,081 rows copy an earlier row (2.74%), or 3,086 without the year. 3,072 is the count when the label is part of the row: the 9 groups that hold both labels split in two, 3,081 − 9 = 3,072. Groups (2,227), median 19 logical lines, no group across projects, 26 rows in 9 groups with both labels: all hold. Remedy: say "3,081 rows share all features with another row (3,072 counting the label)".
+3. **"478 columns constant" includes 38 `ISSUE_*` columns (claim 14).** On the kept cohort, 440 of the 4,126 non-ISSUE measures are constant, 456 are copies, and 25 of the 63 `ISSUE_*` columns vary, so 4,189 − 478 − 456 − 25 = 3,230 adds up only if the 38 constant ISSUE columns are counted under "constant". The code drops all ISSUE columns before the constant check. Remedy: "440 constant measures, 456 copies, and the 63 `ISSUE_*` counts (25 of them not constant)".
+4. **The metric reason overstates what the source reports (claims 27, 32).** "The source ranks by no single metric (Sec. 5.2, 5.9: recall, precision, F1 and the lower and upper bounds of a cost ratio ... side by side)". The paper (Sec. 5.2) chooses the Herbold (2019) cost model *instead of* recall, precision and F-measure, which it calls unreliable, and sets MCC aside. Sec. 5.9 / Fig. 7 reports only the cost-ratio bounds. Recall and precision appear only "in the replication package" (Sec. 6 discussion), and F1 not at all. The screening bullet (claim 32) has it right. This does not change the declared metric (no threshold or cost is fixed, so a fallback is needed either way). Remedy: reword to "the source scores by the lower and upper bounds of the cost ratio (effort in LOC), and puts recall and precision in its replication package only".
+5. **Median fix delay 234 days (claim 11): 232 on the shipped `first_bug_fix`** (the file's own earliest fix). It is a two-day difference, probably the issue-date variant. Within a year 54.6% and within two years 73.5% for 2006-2011 (claimed 55% / 74%): holds.
+
+**Untested**
+
+- Claims 15-16 (birth-date link 0.787 → 0.839; profile matching +0.046; link gain −0.008 ± 0.004 under the shipped split): not re-run (they need the task gamer's matcher). The structural precondition holds: every one of the 30 test folds holds at most one release per project (max = 1), and no project is on both sides (0 violations). So no test row's next release can be in the test side.
+- Claims 40-42 (temporal-window table, 2,000-draw ranking stability), 41's 60-split table, 45 (2026-11-09 panel's numbers): not re-run. They concern alternatives that were not chosen.
+- Claim 28 md5: not recomputed (archive not re-downloaded).
+
+**Table**
+
+| # | claim | source | test | result | evidence | rule |
+|---|---|---|---|---|---|---|
+| 9 | 154,271 rows, 398 releases, 38 projects, 2001-07-14..2018-08-17, 4,189 numeric features, ISSUE block 63 | curation_comments | count raw parquet | holds | all exact | PROV |
+| 9 | paper says 4,198 features | comments | paper | holds | Sec. 5.1 "a total of 4198 features" | PROV |
+| 10 | change counts over the six months before the release; MOSER known at release | comments | mynbou source | holds | `MOSER_bugfix` = commit messages containing "fix" (`change.py` l.227), not a later-validated label, so it is not the `ISSUE_*` problem | LEAK-10 |
+| 11 | median fix delay 234 d; 2006-11: 55% ≤1y, 74% ≤2y; source rate 3.5% (2017), 2.0% (2018) vs 4-9% | comments | `first_bug_fix − release_date` | holds (232 d) | 0.546 / 0.735; 0.035 / 0.020; 2003-2016: 4.1%-9.4% | LEAK-24 |
+| 4,11 | 16.8% of defective rows' bugs already reported at release | task_summary, comments | `issue_created_at` < release for any in-window bug in `_bug_fixes.json` | holds | 0.168 of 4,045 | - |
+| 12 | right cut 56 releases / 35,390 rows; left cut 63 / 6,493 / 29 defective | comments | recompute | holds | exact | LEAK-25 |
+| 12 | left cut = 47 Commons + 8 JSPWiki + 5 Parquet | comments | by project | **refuted** | 50 + 8 + 5 = 63 | - |
+| 12 | marker vs first-linked-fix: 8 in (744 rows, 0 def), 9 out (1,422 rows, 29 def) | comments | recompute with min fix date per project | holds | exact | LEAK-25 |
+| 3,12 | 112,388 rows, 279 releases, 38 projects, 2002-10-04..2016-12-31, 3.6% (4,045), 0% 2002-03, 2.3-5.3% from 2005 | task_summary, comments | `_clean` | holds | 2005 3.5%, 2014 2.3%, 2009 5.3% | - |
+| 13 | date windows 2014/15/16: 19%/8%/22% of test positives with same file + bug in training | comments | proxy: same project+path+first fix date among earlier positive rows | holds (approx.) | 16.4% / 7.3% / 18.9% (the proxy misses renames, so it reads lower) | SPLIT-9 |
+| 14 | 478 constant, 456 copies, 25 ISSUE dropped, 3,230 + year remain | comments | `colcount.py` | **imprecise** | 440 constant measures + 38 constant ISSUE; 456 copies; 3,230 left; 3,231 features | CLEAN-5 |
+| 18 | 3,072 dup rows (3,077 w/o year), 2,227 groups, median 19 lloc, none across projects, 26 rows / 9 groups both labels | comments | `duplicated` on features | **imprecise** | 3,081 / 3,086 on features (3,072 = with label); the rest exact; 0 groups across projects | LEAK-18/20 |
+| 37,43 | 74.4% of shipped rows have the same path in the next kept release; most files recur | record, review | path match | holds | 73.9%; 90.4% of rows' paths appear in ≥2 kept releases | SPLIT-34 |
+| 6,22 | grouped on project; each fold tests 1 release per held-out project; 10 repeats / 30 splits | dataset.py | `_make_splits` | holds | 10 x 3; 0 project overlaps; max 1 release per project per test fold | SPLIT-29 |
+| 23,25 | 222 of 279 releases tested; 57 never (22.6% rows), all in projects with >10 releases | splits_comment, warnings | count | holds | 222 / 57 / 0.226 / True | SPLIT-33 |
+| check | test folds hold 9-16 groups | check.txt | count | holds | 9-16 projects; 6-16 releases with both classes per fold | - |
+| 27 | releases with one class left out of the metric | metric | count | holds, undisclosed size | 51 of 380 tested release-instances (13.4%) hold one class and drop out; min positives per test fold 63 | MET-2 |
+| 27 | `release` scoring column, never a feature | metric | feature list | holds | 3,231 features = 3,230 measures + `release_year` | MET-2 |
+| 19 | size alone within release 0.833 ± 0.005, pooled 0.804 | comments | `SM_file_lloc` on 30 splits | holds | 0.8335 ± 0.0047; pooled 0.8043 ± 0.0084 | - |
+| 19,27 | untuned LightGBM 0.810 ± 0.005 within, 0.790 pooled, ahead of size on 2 of 30 | comments, metric | LGBM 200 trees, 30 splits | holds | 0.809 ± 0.005 / 0.790 ± 0.008; ahead on 3 of 30 (seed) | - |
+| 27 | release defect rate scores 0.726 pooled (60 splits) | metric | own-release rate as score, 30 splits | holds | 0.722 ± 0.009 | MET-18 |
+| - | (implied) `release_year` is harmless | known | LGBM without year | holds | within 0.811 vs 0.809, pooled 0.790 vs 0.790: no gain from the year | USE-6 |
+| 27,32 | source metrics "recall, precision, F1 and cost bounds side by side" | metric reason | paper Sec. 5.2, 5.9, 6 | **overstated** | cost bounds only; recall/precision in the kit only; F1 not used | MET-1 |
+| 22,30 | source trains on other projects, tests one release, 203 releases after ≥100 files / ≥5 defective | splits_comment, screening | paper Sec. 5.9 | holds | quoted verbatim, "This leaves us with 203 releases" | SPLIT-36 |
+| 12 | every project active after 2018-01-01 (Table 3) | comments | paper Table 3 | holds | "Activity since 2018-01-01: Project is still active in both Jira and Git" | LEAK-24 |
+| 11 | source label: all inducing changes before release, a fix after it | comments | paper Sec. 4.1 | holds | "at least one bug fixing commit took place after the release" | - |
+| 17 | `_gini` in [-2, 0], -1 on 9.9% of `SM_method_numpar_gini` | comments | - | untested here | (probe of 12-01 reported 9.9%) | - |
+| 15,16 | link gains (0.046; −0.008 ± 0.004) | comments | - | untested | precondition (≤1 release per project per test fold) holds | LEAK-9 |
+
+**Side note (not a claim)**
+
+The source's model (Camargo Cruz and Ochimizu) shifts each feature by the test release's median, so it reads the test release's own feature distribution (transductive). Under our protocol a method predicts each row from training rows and its own features, which excludes it. The record does not mention this. It does not change the task, but a "source-model" baseline would have to be adapted.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Column audit</summary>
+
+**Verdict**
+
+No leak found: every feature family is computed at the release commit or on the commit path walked backwards from it
+for six months (`Volg._change_paths`, break at release - 6 months; D'Ambros snapshots on that same path). Two cleaning
+problems in the process families, one of them a proxy-missing value that differs by project, which matters in a
+cross-project split. One small impossible-value case.
+
+**Files**
+
+Zenodo lists: README, LICENSE, LICENSE.txt, Replication-Notebook.ipynb/.html, release-level-data.tar.gz,
+DO_NOT_USE_release-level-data.tar.gz, collection-tools.tar.gz, sampled_commits_without_validation.xlsx. The ones not
+read hold no rows or features of this task (code, a notebook copy, a sample of commits for the validation study, the
+6M-SZZ labels the authors ask not to reuse). The per-release `.json` holds the un-aggregated per-class values behind
+the CSV's aggregates (checked on commons-validator-1.4.0), so nothing is left out. No finding.
+
+**Column table (by family)**
+
+| family (n) | meaning (kit code / paper Sec. 5.1) | known at the release? | dtype and cleaning | verdict |
+|---|---|---|---|---|
+| `SM_file_*` (5), `SM_package_*` (48) | OpenStaticAnalyzer metrics of the file and its package at the release commit (LOC, LLOC, McCC...) | yes | numeric, no negatives | fine |
+| `SM_{class,method,interface,enum,annotation}_*` aggregates (780/416/617/621/282) | per-class/method static metrics aggregated per file by 13 statistics (`mynbou/aggregation.py`) | yes | numeric; negatives only in `_gini` ([-2,0], documented anomaly) and the maintainability indices `SM_method_mi*`/`misei*` (down to -100.8; MI is negative by definition for large methods) | fine |
+| `AST_*` (65) | syntax-tree node counts of the file at release | yes | counts, int | fine |
+| `PMD_*` (186) | PMD warning counts at release, incl. rule-type sums (`PMD_rule_type_...`, flagged by the dtypes probe for "code" in the name only) | yes | counts | fine; dtypes flag is a false positive |
+| `MOSER_*` (17) | Moser change metrics over the six months before release: revisions, authors, lines added/deleted, churn, changeset size, `bugfix`/`refactorings` = commit messages containing "fix"/"refactor", `age`/`weighted_age` | yes (messages and diffs before the release; `MOSER_bugfix` is a keyword count, not the validated labels, so no read-later issue as with `ISSUE_*`) | churn negative by definition (added - deleted); ages floored to months (LEAK-10 fix); `MOSER_weighted_age` < 0 in 213 rows (-1 to -3 months): a commit dated before the file's first occurrence (rename tracking), impossible | fine, except the 213 negative weighted ages (problem 3) |
+| `HASSAN_*` (5) | Hassan's entropy of changes, 14-day windows on the six-month path | yes | numeric >= 0 | fine |
+| `DAMBROS_*` (170 = 10 variants x 17 metrics) | D'Ambros churn and entropy of static-metric deltas between 14-day snapshots on the six-month path | yes (snapshots start at the release and walk back) | the code's -1 "file absent" deltas are skipped in the sums, none reach the frame (0 negative values) | fine |
+| `REFACTOR_*` (13) | refactorings (refSHARK) in commits of the six-month path, by type | yes | counts inflated by the collection code (problem 2) | cleaning problem, as published |
+| `CHANGE_TYPE_*` (5) | changeSHARK classification of changes (computation, data, interface, logic/control, other) in the six-month path | yes | 0 for every row of `tika` (25 releases) and `parquet-mr` (5) although 4,376 of their rows changed: no classification ran for them; 0 stands for "not recorded" (problem 1) | cleaning problem (CLEAN-10) |
+| `release_year` (1) | year of the release commit | yes (USE-6) | int; pooled AUC 0.479 | fine |
+| dropped: `file`, `imports`, `BUGFIX_count`, `first_bug_fix`, 63 `ISSUE_*`, 478 constant, 456 copies, `release_date` (to year) | | `BUGFIX_count`/`first_bug_fix` define the target; `ISSUE_*` read later (LEAK-10) | | drops agree with the code: `_add_linked_issues` reads `issue_type`/`priority` as held at collection |
+
+Single-column pooled ROC AUC tops out at 0.783 (`SM_file_lloc`, size), the AST/method-size family close behind;
+nothing stands out from the size cluster (columns.csv). Leak probe: no flags.
+
+Temporal check (step 4): the split is grouped, not temporal, so no window warning applies; per-year coverage of the
+process families moves (`CHANGE_TYPE` any-nonzero 0.89-1.0 in 2002-03, 0.25-0.47 from 2008; `REFACTOR` 0.03-0.17 from
+2005, 0.42 in 2003) with how much changed in the six months, with no step to zero in any year. The by-project view
+below is the one that matters for project folds.
+
+**Problems, ranked**
+
+1. **`CHANGE_TYPE_*` is a proxy-missing 0 for two whole projects (CLEAN-10, Should).** For `tika` (7,453 rows, 25
+   releases) and `parquet-mr` (1,908 rows, 5 releases) all five counts are 0 on every row, including the 2,967 and
+   1,409 files changed in the six months (`MOSER_revisions` > 0); in the other 36 projects 34-100% of changed files
+   have a nonzero count (median ~0.9; `eagle` 0.34 the next lowest). The code returns nothing when changeSHARK left no
+   `CommitChanges` for a commit pair (`_add_change_types`: `except DoesNotExist: return`), and the CSV writes that as
+   0. Under the project split a model learns "changed files carry change types" from 36 projects and meets two test
+   projects where changed files look unchanged in this family; the family has pooled AUC 0.61-0.65 and changed files
+   are 3x as often defective (5.7% vs 1.9%). Mildest remedy: set the five columns to missing for `tika` and
+   `parquet-mr` (rows of a project with no nonzero change type while some of its files changed), with a line in
+   `curation_comments`. Not measured: the score change from that edit (a quick LightGBM within-release on the 30
+   splits would show it; tika is 6.6% of rows and in the test side of every repeat once).
+2. **`REFACTOR_*` counts are multiplied by the collection code (CLEAN-1, as published).** `Volg.change_metrics` calls
+   `_add_refactorings(c)` once per tracked file action of commit `c`, and each call appends all of the commit's
+   refactorings again, so a file's count is its refactorings times the number of tracked files the commit touched:
+   rows with any refactoring have a median of 295 and a maximum of 117,733 in six months (`REFACTOR_move_method` up to
+   80,465), 4,598 of the 7,136 rows above 100 have at most 3 revisions. The family carries little (pooled AUC
+   0.50-0.55), the ranks are not useless, and the true counts need the 36 GB SmartSHARK MongoDB. Mildest remedy: keep
+   as published with a note in `curation_comments` (what the counts are, why), as the `_gini` anomaly has one.
+3. **`MOSER_weighted_age` negative in 213 rows (CLEAN-11, Should).** -1 to -3 months, from commits dated before the
+   file's first recorded occurrence (rename tracking; deltaspike 53, commons-digester 42, kylin 35). A weighted age
+   cannot be negative. Mildest remedy: set to missing, or a note; effect negligible (0.19% of rows).
+
+No other column is a finding. Question for the curator only if problem 1 is applied: the same per-project 0-as-missing
+test could be run on `REFACTOR_*` (lowest coverage among changed files: jspwiki 0.021, opennlp 0.017, but nonzero, so
+recorded) and `HASSAN_*` (commons-vfs 0.574); neither is all-zero for any project, so I do not call them missing.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Split audit</summary>
+
+**Verdict: right with notes**
+
+The split is grouped on `project`, 10 repeats x 3 folds, each fold testing one release per held-out project. It matches
+the leaf, it is built as described, and none of the attacks below changes a score beyond noise.
+
+**Tree walk (SPLIT-36)**
+
+Collection type `Panel Data` (files recur by path across dated releases).
+- [PAN.when] predict after the panel (the next release) -> [PAN.units] the use case and the source (Sec. 5.9,
+  cross-project) predict for a project whose own history the model lacks, so units of a group the panel does not
+  contain -> **Place step** -> [PLACE.several] 38 projects, every fold holds 9-16 whole projects with both classes ->
+  **L-PLACE.groups**, `UnseenGroup`.
+- The definition names `L-PLACE.groups` with `UnseenGroup` and ships a grouped split. The leaf, the definition and the
+  shipped split agree. The time basis names both untested readings (a known project's later release, a later era).
+- The other reading (a known project's next release, USE-10) leads through [PAN.units] "same units" -> shared calendar
+  -> Order and windows step. The definition rejects it with numbers: 19-22% of test positives labelled by the same
+  bug in training, and the 1-year gap leaves 28-53% training. That is a choice of use case. The source states
+  cross-project (USE-1), so I do not raise it as a departure.
+
+**Checks with numbers (30 shipped splits unless stated)**
+
+| Check | Result |
+|---|---|
+| Project overlap train/test | 0 in all 30 splits |
+| Releases per held-out project in a test side | exactly 1 in all 30 |
+| Held-out projects' other releases in training | 0 |
+| Training side varies across repeats | yes: new project draw per repeat (`grouped_splits`, "a new draw per repeat"); n_train 51,880-96,885 |
+| Test releases per split / scored (both classes) | 9-16 / 6-16 (mean 11.0); test positives 63-276 |
+| Training rows released after the test release (mean over test releases) | 57% (41-73%) |
+| Training rows whose 1-year label window is still open at the test release | 69% (52-81%) |
+| Time probe (`probe time`) | time column `release_year` only; raw order p 1.7e-51 but size 0.018 (the raw file is concatenated by release); 1/40 windows with a repeat block. Nothing for the split |
+
+**Train as deployed across projects (the calendar overlap)**
+
+A team at a release could not have the 69% of other projects' rows whose labels were still open. To test it, I trained,
+per test year Y, only on training-side rows whose label window closed by Jan 1 of Y ("deployed"), against a random
+subsample of the full training side of the same size ("control"). LightGBM, 200 trees, untuned, splits of repeats 0-2
+(9 splits). Test years with under 2,000 eligible rows are skipped, so 92% of test rows are covered.
+
+| Comparison (mean ROC AUC within release) | Diff ± SE | Up in |
+|---|---|---|
+| deployed - shipped training side (same test rows) | -0.0045 ± 0.0064 | 4/9 |
+| deployed - size-matched control | +0.0075 ± 0.0069 | 5/9 |
+| control - shipped training side | -0.0120 ± 0.0042 | 1/9 |
+
+Training on later releases of other projects gives no measurable advantage beyond more rows. The one effect is size
+(-0.012), and the deployed model is not worse than its size-matched control. So the overlap is no leak here. The time
+basis "release dates are not weighed" holds on the data. SPLIT-10 (Must, amended 12-04) is written for temporal
+windows; under this `UnseenGroup` leaf it does not demand a gap, and the measurement gives no reason to add one.
+
+**The question: `project` as a feature**
+
+**It is not a model input.** `project` is the split's group (`group_on: project`), and
+`data_foundry.curation_container.non_feature_columns` excludes the group column. So `feature_columns()` and the probes
+never hand it to a model. `n_features` is 3,231: 3,234 columns minus the target, `project` and `release` (a scoring
+column). That leaves 3,230 measures plus `release_year`. `_feature_types` only types it as categorical, so the README
+lists `project` under "categorical (2)" beside the target. That line can be misread as "project is a feature". A
+documentation nit only.
+
+**What it would do if a user fed it in anyway** (9 splits, LightGBM, `project` as a pandas categorical):
+
+| | shipped features | + `project` | diff |
+|---|---|---|---|
+| mean ROC AUC within release | 0.7996 ± 0.0128 | 0.7997 ± 0.0094 | +0.0001 ± 0.0051, up 5/9 |
+| pooled ROC AUC | 0.7724 | 0.7645 | -0.008 |
+| max per-row change of predicted probability | | | 0.55 (mean over splits) |
+
+Every test project is unseen, so all of its rows take the same "unseen category" branch at every project split. That
+makes `project` a constant inside a test release. Under the within-release metric a constant offset changes nothing.
+The predictions do move a lot (up to 0.55 per row), because the trees learned project-specific subtrees on the
+training projects, and test rows fall into an arbitrary one of them. The net effect on the declared metric is noise
+(±0.005 per split). On the pooled metric it is a small loss. It carries no leak and no signal. `release_year` is in the
+same position: constant within a release, era only. Excluding the group column is correct.
+
+**Problems, ranked**
+
+1. **(Note, documentation) README lists `project` as a categorical feature type.** It is the group column and never
+   an input. Evidence: `non_feature_columns`, `n_features` 3,231. Mildest remedy: none needed in the data. If anything,
+   the splits comment or the README could say "`project` is the group, never an input".
+2. **(Note, already recorded) `groups_test_groups_few` stays unaccepted.** 9-16 projects per fold; 6-16 scored
+   releases per split. The record's CC (2026-12-03, issue 5) keeps it unaccepted on purpose. There is nothing new to
+   add: the per-split SE of the within-release AUC is about 0.013 on 9 splits (above), consistent with the curator's
+   reading.
+3. **(Note) The calendar overlap is real but harmless.** 57% of training rows are released after the test release and
+   69% have open labels at it. The deployed-training experiment shows no gain from it (above). This is a candidate
+   sentence for the time basis ("training on other projects' later releases gives no advantage beyond size: -0.005 ±
+   0.006 against the shipped side, +0.008 ± 0.007 against a size-matched sample"). No re-split.
+
+No problem found with the group id (a true project id from the release name), the one-release-per-project test sides,
+the cycling of releases across repeats, or the leaf.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Domain practitioner</summary>
+
+I play the release or QA lead of an Apache Java project. Shortly before a release I choose which files get extra review or tests. My effort grows with how much code I read.
+
+**Verdict: ship after a metric change. Fit: approximate (agreed). Does the metric score my decision: partly.** The inputs, the row and the test setting match my decision closely enough. The declared score, ROC AUC within each release, rewards ranking the biggest files first. On the shipped splits that heuristic wins under ROC AUC, but under an effort-aware score it is no better than random.
+
+**Findings, ranked by how much they change the task**
+
+**1. The metric rewards flagging big files, which saves me nothing (measured)**
+
+The source's own evaluation is a cost model. It charges quality assurance by logical lines of code and counts the defects found (Herbold et al. 2022, Sec. 5.2, eq. 3). The authors say they "decided to directly evaluate costs" rather than use recall, precision, F-measure or MCC, and they "use the size in logical lines of code as proxy for the effort".
+
+The declared metric ignores that effort. I measured within-release scores on the first 3 repeats of the shipped splits (9 splits, 7 to 16 scored releases each, untuned LightGBM with 200 trees). Script: `reports/dp_scripts/effort_aware.py`.. Output: `reports/dp_scripts/effort_aware_summary.csv` and `effort_aware_per_release.csv`.
+
+| ranker (within release) | ROC AUC | Popt | recall at 20% of LOC | files read at 20% of LOC |
+|---|---|---|---|---|
+| largest file first (`SM_file_lloc`) | **0.824** ± 0.028 | 0.505 ± 0.036 | 0.166 | 2.3% |
+| smallest file first | 0.176 | 0.495 | 0.173 | 64% |
+| LightGBM probability | 0.799 ± 0.035 | 0.550 ± 0.048 | 0.212 | 4.9% |
+| LightGBM probability / LOC | 0.628 | **0.568** ± 0.053 | **0.263** | 16% |
+| random | 0.513 | 0.514 | 0.210 | 20% |
+
+Notes on the table:
+- Popt is the normalised area under the curve of the cumulative share of defective files against the cumulative share of LOC read (Mende & Koschke 2010; Kamei et al. 2013).
+- Each figure is the mean of the 9 split means, ± their SD.
+- "Files read at 20% of LOC" is the share of the release's files a team reads before it has read 20% of the release's lines.
+
+What the table shows:
+- Under ROC AUC, file size beats LightGBM on 9 of 9 splits. Under Popt, LightGBM beats file size on 8 of 9 splits, and the density ranking beats it on 8 of 9.
+- Size-first is at random level for effort: about 0.50 against 0.51.
+- This matches the known cross-project result (Zhou et al. 2018, TOSEM): size-only rules (ManualDown and ManualUp) are the baseline that cross-project models struggle to beat, and which one wins depends on whether the score counts effort.
+
+As the QA lead, I would never choose a model that is tuned to point me at the 2% of files that hold 20% of the code. Under the declared score, a benchmark rewards exactly that.
+
+This is MET-1 (score the decision at the unit the actor acts on) and MET-5 (the source argues for a cost criterion with LOC as effort, a deliberate choice). The source's bounds need a threshold, and the cost ratio C is left open (a range, not one value), so under MET-7 the threshold-free form is the faithful stand-in (MET-11 `stand-in`).
+
+**Options:**
+- **A. Keep `mean_group_roc_auc`.** The benchmark then rewards size ranking; on these splits size beats the models 9 of 9.
+- **B. Recommended: mean within-release Popt.** This is a new metric for the library (MET-13). `release` stays the group, and `SM_file_lloc` ships a second time as a scoring column for effort, while also staying a feature (MET-2). The stand-in names the source's LOC-effort cost bounds as the original. Its resolution here is modest: LightGBM minus random is 0.036, with a split SD of 0.05, but the model wins on 8 of 9 paired splits.
+- **C. Recall at 20% of LOC within release.** This is a common choice in the effort-aware literature, but the 20% budget is a convention the source does not fix. MET-7 says never invent a threshold, so it ranks below B.
+
+**2. The one-year window labels clean many files that held a bug at the release**
+
+The source labels a file defective when a validated bug that was present at the release is fixed at any time later. The authors argue against short windows: "the complete history of a project after the releases should be considered" (Sec. 2, citing Yatish et al. 2019 on the six-month window's false negatives).
+
+The definition's own numbers say that for releases of 2006-2011, only 55% of the source's defective files are fixed within a year, and 74% within two. A file whose bug I fix in month 14 was still worth my review at the release. The window buys equal follow-up for every release (LEAK-24), which is a real reason.
+
+**Options:**
+- **A. Keep 365 days.** Name it in `fit_reason`, as it already is.
+- **B. A two-year window.** This costs the 2016 releases, possibly 2015 too. I have not measured how many rows it drops, so that is open.
+- **C. The source's label on releases followed up for at least N years.**
+
+I would take A or B. This is a judgement on the label, not a leak.
+
+**3. 16.8% of positives are bugs already reported in Jira at the release (a question, not measured further)**
+
+At the release I can see open bug reports, though I do not know which files they touch until the fix lands. A model that finds these files is partly re-finding known work. My review budget is for the bugs nobody has reported yet.
+
+**Options:**
+- **A. Keep.** The file is unknown at the release. This is the current choice.
+- **B. Target only bugs reported after the release.** Drop the already-reported positives, or count them as negative.
+
+I lean to A. The gap is small and the file mapping really is unknown at the release.
+
+**4. Cross-project only**
+
+Most Apache teams that would run a defect model have their own history. The `UnseenGroup` test is the source's own design and the cold-start setting (USE-10), and `fit_reason` already names that a known project's next release is never tested. No change.
+
+**5. `project` is a categorical feature but always unseen in test**
+
+Under the grouped split, every test row has a project value the model never saw in training. It cannot help and may add noise. This is a question for the column auditor, not tested here.
+
+**The five questions**
+
+1. **Inputs.** Every measure exists at the release commit: static metrics, PMD warnings, AST counts, and six-month change and refactoring counts, if the team runs the same tooling. Dropping `ISSUE_*` is right: I would never see Jira's re-typed priorities from years later. The month-rounded ages and `release_year` are fine. Missing inputs I would usually have: test coverage per file and a count of open issues per component. Their absence does not change the task.
+2. **Target.** Close to what I act on: a latent bug in this file. It is a proxy in two ways: the one-year cut (finding 2) and bugs already reported (finding 3). I want a ranking, not a probability.
+3. **Unit and test data.** One row is one file in one release, which is the unit I act on. One release of an unseen project per fold matches "a project without its own defect data" (the source's Sec. 5.9).
+4. **Would I use it?** Only if it beats "read the biggest files" and "read the smallest files" at the same reading effort. Under Popt it does, modestly: 0.55 to 0.57 against 0.50. Under ROC AUC it does not.
+5. **Metric.** Partly. The within-release grouping is right (MET-18: I rank inside one release, never between releases). The missing piece is effort. Use mean within-release Popt with LOC as a scoring column (finding 1, option B).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Precedent check</summary>
+
+**Summary**
+
+| # | Decision (date, who) | Rule | Verdict |
+|---|---|---|---|
+| 1 | 10 repeats x 3 project folds, not 20 (12-04, Andrej) | SPLIT-33 (Should) | departs with a stated reason, but the reason partly rests on the frame's cost, which SPLIT-33 sets aside ("at any size of the frame"), and the same curator took 20 on huesken_sirna_efficacy (11-23, "follow the rule"); one claim behind it is inexact; not in SPLIT-33's Cases table |
+| 2 | `groups_test_groups_few` left unaccepted though judged fine (12-03, Andrej) | check bookkeeping; SPLIT-27 | departs without a reason from 12 definitions that accept it with the measured reason (gusto_i_mi_mortality by the same curator 11-25) |
+| 3 | Split changed to one tested release per held-out project, the others sit out, to close the next-release link (12-03, Andrej) | LEAK-9 (Should) | departs with a stated reason (the source's own design, Sec. 5.9); the same curator fixed the same channel by protocol line only on spanish_motor_insurance_coverage_level_2022_2024 (11-09) and loan_default_prediction_imperial_college (11-10). No prompt; a Cases row is due |
+| 4 | 26 rows in 9 feature-vector groups with both labels kept (notes) | LEAK-20 (Should) | departs from jm1 (176 rows dropped, the rule's own case, same task family); a distinguishing fact exists but is not written |
+| 5 | Grouped by project, `L-PLACE.groups`, `UnseenGroup`, not split by release date | SPLIT-36, SPLIT-19, SPLIT-5, SPLIT-9/10 | consistent |
+| 6 | `mean_group_roc_auc` on `release`, pooled ROC AUC named as original (12-03) | MET-18 | consistent (protein_model_quality_rf_pcp, huesken_sirna_efficacy, wadden_sea_sibes_macoma_abundance); not in MET-18's Cases table |
+| 7 | Left cohort cut on a marker that does not read the label (12-02) | LEAK-25 (amended 10-21) | consistent (caracas_cervical_cancer, account_debt_south_africa) |
+| 8 | 365-day label window, right cut where follow-up closes | LEAK-24 | consistent (sf_permit_time; fixed-horizon labels as heart_failure's 60 days) |
+| 9 | 25 `ISSUE_*` counts dropped (12-03) | LEAK-10 | consistent with distribution_transformers_at_cauca_department (Lennart 10-21, drop); set apart from tunisian_fraud_detection_challenge (Lennart 11-05, keep) by a named mechanism (Jira retyping after the release) |
+| 10 | Protocol line kept beside the split fix | LEAK-9 (amended 11-29) | consistent ("a definition where a later row carries the label says so in its notes") |
+| 11 | `splits_rows_never_tested` accepted (22.6%) | SPLIT-33 / check | consistent in kind (cns_tumor_methylation_classification, sarcoma_methylation_classification, treehouse_pediatric_tumor_type, danish_ed_triage_30day_mortality, home_credit_default_risk) |
+
+**1. SPLIT-33: 10 repeats instead of 20**
+
+* Rule: the scored unit is the release (the metric's group); every release lies inside one project group, so SPLIT-33
+  counts releases: about 186 on the training side, under 500, so 20 repeats. The rule adds "at any size of the frame".
+  Counting projects (38) gives 20 too.
+* Stated reason (dataset.py `splits_comment`, `accepted_check_warnings`): each repeat's score is a mean over 38
+  releases, one per project, so more repeats "only draw other releases of the same projects"; 10 repeats test 222 of
+  279 releases; ranking stable from 30 splits (claims.md #41: same order as 60 for every pair more than 0.018 apart in
+  2,000 draws; "second ten repeats narrow SE 0.0047 -> 0.0033 and cost twice"; "the earlier 20 was taken from the
+  protocol tier without checking the cost").
+* Against precedent:
+  * huesken_sirna_efficacy (2026-11-23, Andrej, issue 10, B): same structure (whole groups held out, a mean-within-group
+    metric, every repeat scores all 30 genes), decided "B: 20 x 3, as the rule gives (follow the rule and correct
+    this)". The fact that sets smartshark apart is the cost (112,388 x 3,231 against 2,431 rows), and SPLIT-33
+    explicitly sets frame size aside.
+  * sat11_hand_algo_runtime (11-23, Andrej): 20 x 3 counted in scored instances. asp_potassco_classification (11-23,
+    Andrej): 10 x 3 by the same count. Both follow the rule's count.
+  * economic_well_being_prediction_challenge and gusto_i_mi_mortality (11-25, Andrej): off-protocol fold layouts with a
+    measured bias/gap argument; those change the layout, not the repeat count for cost.
+* Inexact claim: "more repeats only draw other releases of the same projects". `_make_splits` takes the protocol's
+  grouped splits (`protocol.grouped_splits`, "shuffled group k-fold, a new draw per repeat",
+  `src/data_foundry/definition/dataset.py` l. 1133), so each extra repeat also draws a new partition of the projects
+  (a new training side), not only another release.
+* The SE narrowing the second ten repeats buys (0.0047 to 0.0033) is the noise SPLIT-33 exists to cut, and the record
+  itself says models "separate by little" (size 0.833 against LightGBM 0.810 within release).
+* Bookkeeping: an exception to a Should goes into the rule's Cases table as kind `exception` (principles.md,
+  "Exceptions and amendments"); splits.md's SPLIT-33 rows hold only sat11, protein/huesken/sepsis and wadden.
+
+Draft issue (review shape):
+
+**Keep 10 repeats of the project folds as an exception to SPLIT-33, or take its 20 as on huesken_sirna_efficacy?**
+
+**Problem:**
+- SPLIT-33 counts the 279 releases the metric scores (about 186 per training side): 20 repeats, "at any size of the
+  frame". The definition ships 10 (30 splits).
+- huesken_sirna_efficacy has the same structure (whole groups held out, mean within group) and got 20 on 2026-11-23
+  ("follow the rule and correct this").
+- The stated reason partly rests on cost ("cost twice"), which the rule sets aside; the claim that more repeats only
+  redraw releases is inexact, since each repeat also redraws the project folds.
+- Measured: 30 splits give the order of 60 for every pair more than 0.018 apart; SE 0.0047 at 30, 0.0033 at 60; the
+  leading models are 0.02 apart within release.
+
+| Option | Pro | Con |
+|---|---|---|
+| a. Keep 10 as an exception, with the fact that sets it apart written down: the frame is 112,388 x 3,231, a 60-split run costs about twice 30, and the ranking was measured stable for pairs above 0.018; row in SPLIT-33's Cases (kind `exception`); fix the "only redraw releases" sentence | no rebuild; the measurement is real | rests on frame size, which the rule excludes; the curator's huesken call went the other way |
+| b. 20 repeats (60 splits), as SPLIT-33 and huesken | consistent; SE 0.0033; tests 270 releases (3.5% never tested) | twice the benchmark cost on a wide frame |
+| c. Amend SPLIT-33 to let a measured ranking-stability test on a large frame lower the tier | turns the exception into a rule others can use | a rule change for one case; the second such case would be the moment |
+
+**Recommendation:** b, unless the curator holds the cost as the fact (then a, with the reason reworded and the Cases
+row added). [^1]
+
+[^1]: **SPLIT-33** (Should): 20/10/3/1 repeats by training-side units, the scored unit where the metric groups rows,
+"at any size of the frame". principles.md, "Consistent judgement" case 2 and 3; "Exceptions and amendments".
+
+**2. `groups_test_groups_few` left unaccepted**
+
+* Record (12-03, Andrej): "the two check warnings stay unaccepted, as implemented; the few test projects are fine, since
+  the AUC is computed within release over many files". `check.txt` still warns (9-16 groups per fold, 38 in all).
+* The check asks to keep the dataset only if the signal across groups is real and to accept the warning with that
+  reason. The group probe shows it (`panel/probes/group.log`: grouped 0.805 +- 0.027 ROC AUC, baseline 0.5).
+* Precedents: 12 v0.2 definitions accept it with that kind of reason, among them gusto_i_mi_mortality (Andrej
+  2026-11-25, with the group probe's AUC), heart_disease (Lennart 10-27), huesken_sirna_efficacy (Myunghwan 10-26,
+  Lennart 11-04), maize_nam_flowering_time, cns_tumor_methylation_classification, sarcoma_methylation_classification.
+  None leaves it open after judging it fine.
+
+Draft issue:
+
+**Accept `groups_test_groups_few` with the measured reason, as on gusto_i_mi_mortality, or leave it open on purpose?**
+
+**Problem:**
+- The curator judged the few test projects fine (12-03) but left the warning unaccepted; the check still prints it.
+- The group probe measures the signal across projects: 0.805 +- 0.027 grouped (0.5 baseline).
+- Twelve definitions accept this warning once the signal is measured; gusto_i_mi_mortality by the same curator.
+
+| Option | Pro | Con |
+|---|---|---|
+| a. Accept it: "38 projects, 9-16 per test fold, one release each; the metric is ROC AUC within release over many files; the group probe scores 0.805 +- 0.027 across projects" | matches gusto and the other 11; the check output says what was decided | none found |
+| b. Leave it open and write why (a warning kept visible to users on purpose) | keeps the caveat in front of the benchmark user | no precedent; reads as an undecided check |
+
+**Recommendation:** a. [^2]
+
+[^2]: Check `groups_test_groups_few`'s own advice; **SPLIT-27** (Should): judge a small grouped task by several model
+families scored per group. principles.md, "Consistent judgement" case 1.
+
+**3. LEAK-9: the split changed to close the next-release link**
+
+* LEAK-9 fixes an evaluation-level leak "in the scoring ... or by a protocol line the benchmark checks, not in the
+  data"; the 11-30 sweep row: "no change to the splits or the frame".
+* Same mechanism, same curator: spanish_motor_insurance_coverage_level_2022_2024 (2026-11-09: all years of a test
+  entity in its test fold, protocol line only) and loan_default_prediction_imperial_college (2026-11-10, protocol line
+  only).
+* What sets smartshark apart is written: the source tests one release at a time with the other projects in training
+  (Herbold et al. 2022, Sec. 5.9), so the split is the source's design first (the source task before our own), and the
+  protocol line stays as the 11-29 amendment asks. Measured: link gain -0.008 +- 0.004 against +0.019 +- 0.003.
+* Verdict: departs with a stated reason; no prompt. A LEAK-9 Cases row would keep the pair readable ("the split closes
+  the channel where the source's own design tests one occasion per held-out group; protocol line kept").
+
+**4. LEAK-20: copies with both labels kept**
+
+* Notes: 3,072 exact copies kept (2,227 groups of small files, median 19 logical lines), "26 rows in 9 groups hold both
+  labels, a real ambiguity (LEAK-18, LEAK-20)".
+* jm1 is LEAK-20's own case: the same task (defect-prone modules from code metrics), 88 vectors with both labels
+  dropped (176 rows), the copies being trivial modules.
+* A fact that sets smartshark apart exists in the notes but is not tied to the call: all copies stay inside one project
+  and never cross a split (grouped), while jm1's random split put copies on both sides. The keep of the same-label copies
+  follows LEAK-19's distinct-entity clause (hiva_agnostic, qsar_tid_11: distinct items the descriptors cannot tell
+  apart stay).
+* Small (26 of 112,388 rows). Suggest only a reworded note: "kept, unlike jm1's drop: distinct files of one release
+  that the measures cannot tell apart, and the grouped split keeps every copy group on one side". No issue unless the
+  curator wants jm1's treatment.
+
+**5-11. Consistent**
+
+* Split and leaf: the panel walk (PAN.when: after; PAN.units: units of a group the panel does not contain) reaches the
+  Place step and `L-PLACE.groups`, beside early_learning_predictors, gossis_icu_hospital_mortality, heart_disease,
+  gusto_i_mi_mortality, international_stroke_trial_outcome. Testing one release per held-out project keeps the held-out
+  project out of training entirely, so it reads as the leaf's split, not a departure for split_tree.md's table
+  ("Definitions that ship another split", empty). The source's cross-project design comes first (SPLIT-19, the source
+  task before our own); the release-date split was measured against (SPLIT-9: 8-22% of test positives labelled by the
+  same bug in training). SPLIT-10's gap is for windows a model is refit at; a grouped split has none, and every label
+  is closed by the 365-day window and the right cut.
+* Metric: MET-18 conditions 1 and 2 hold (release is a scoring column; the QA team ranks one release's files); the
+  source scores each test release on its own, so the within-release score follows the source. Siblings jm1 and
+  defect_data ship pooled `roc_auc` with no release column, a distinguishing fact. Not yet in MET-18's Cases table.
+* LEAK-25 left cut: the marker (any linked issue in the six-month counts) does not read the label; dropped and
+  shipped, as the 10-21 amendment allows.
+* LEAK-24: cut where follow-up is complete (releases whose year closes after 2018-01-01 dropped) plus a fixed 365-day
+  label: as sf_permit_time.
+* LEAK-10: the `ISSUE_*` counts hold Jira's priority and type as of 2018-2019 with no history; a retyping after the
+  release reaches them. Closer to the Cauca transformers drop (attribute changed for an unknown subset, no record
+  isolating it) than to the Tunisian registry keep (no mechanism). No measured gain is recorded for the drop; the Cauca
+  precedent had one (0.701 to 0.639), but LEAK-10 is a Must and needs none.
+* `splits_rows_never_tested` accepted with its reason, as for the place-set and other designs that leave rows untested.
+
+**Drift and third exceptions**
+
+* SPLIT-33, Andrej: 20 on huesken (11-23, "follow the rule"), 20 on sat11 (11-23), 10 here (12-04) for cost and
+  stability: drift on the same rule. Off-protocol grouped dimensions accepted by the same curator: economic_well_being
+  (1 x 9), gusto (1 x 8), treehouse and sarcoma (one repeat of fixed sets, now the `L-PLACE.sets` leaf), smartshark
+  (10 x 3). Different reasons each, so no third exception of one kind yet; a second "cost on a wide frame" case would
+  make option 1c due.
+* LEAK-9, Andrej: protocol line only (11-09, 11-10), split change plus protocol line (12-03). The reason differs (source
+  design), so not drift by the rule's test, but a Cases row should record it.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Blind review</summary>
+
+**Blind review: smartshark_release_defect_prediction.** I could not write `report.md` because writing it was blocked, so the full report is below.
+
+**Verdict:** Include with changes. This is a real, honest and well-sourced cross-project defect-prediction task with clear signal. The changes are about documentation (how the label was derived, why rows are missing) and about stating plainly that most of the signal comes from file size.
+
+**What the task is**
+
+Each row is one Java source file at one release of one of 38 Apache projects (SmartSHARK, Herbold et al., EMSE 2022, "Problems with SZZ and Features", Zenodo 5675024). The table has 112,388 rows and 3,231 features: static metrics with 13 aggregations each, PMD warnings, AST counts, D'Ambros/Moser/Hassan change metrics, refactorings and change types. The target says whether a bug fix touches the file within one year after the release. The user would be a QA lead at release time who wants to rank files for review or testing. Holding out whole projects matches the classic cross-project defect-prediction setting, where a project has its git history but no labelled defects. This is a real and long-studied use. Licence: Apache 2.0 (Zenodo README).
+
+**What I checked**
+
+- **Source.** I downloaded `release-level-data.tar.gz` (the IND-JLMIV+R labels, which the authors mark for reuse; the 6M-SZZ archive is marked "DO_NOT_USE").
+  - Each release has a `release_date`.
+  - Each file has a `bug_fixes` list with `bugfix_commit_date` and issue `type`.
+  - The source CSV also holds post-release label material: `BUGFIX_count`, one 0/1 column per issue named like `IVY-1150_major_2009-12-18 20:24:48`, and `ISSUE_*` counts. None of these columns appear in `data.parquet`, and neither do `file` or `imports`. That is correct.
+  - The paper says features are "from the last six months" before the release. So the history features are pre-release, and the label is defined by later bug fixes.
+- **Data quality.** No missing values, no constant columns, and a plausible class rate.
+  - 3.6% positive (4,045 of 112,388).
+  - In the source, 5.3% of all 154,271 file-releases have a bug-type fix at any time. A one-year window should give a somewhat lower rate, so 3.6% fits.
+- **Copies.**
+  - 2,227 groups of identical feature rows (5,368 rows). They are almost certainly unchanged files across releases.
+  - All of them sit inside a single project (0 cross-project groups), so the project split keeps them on one side.
+  - 9 of these groups carry conflicting labels.
+- **Baselines.** Run on the cluster with GroupKFold by project, 3 repeats x 3 folds:
+
+| Model | ROC AUC (mean, SD) | Average precision (mean, SD) |
+|---|---|---|
+| LightGBM, all 3,231 features | 0.791 (0.010) | 0.155 (0.027) |
+| log(file LOC) alone | 0.767 (0.012) | n/a |
+| Logistic regression on 4 process metrics | 0.683 (0.022) | 0.106 (0.026) |
+| Base rate | 0.5 | 0.036 |
+
+  - The strongest single feature is `SM_file_lloc` (univariate AUC 0.78). Its median within-project AUC is 0.81.
+  - The top LightGBM gain features are size (`AST_methodinvocation`, `SM_file_lloc`), `MOSER_age`, `HASSAN_whcm`, and then `release_year`. None of them looks like a leak.
+
+**Concerns, ranked**
+
+1. **The label is derived by the curator and not documented.** The source label (IND-JLMIV+R) has no time window: a file is defective if any later fix resolves a bug that was induced before the release. `defect_within_1y` instead applies a one-year cut-off on fix date minus release date. That is a sensible choice and it limits censoring: the last releases are from 2016, and the data runs to about 2019-2020. But `task.md` does not say which issue types count (only `type == "bug"`, or also improvements?), the exact window, or that the label differs from the paper's. **Change:** document the exact rule and say that it departs from the published label.
+2. **About 42k rows are missing without explanation.** The source has 154,271 file-releases across 398 releases; the table has 112,388. Possible reasons include dropping releases with no follow-up, releases with no bug fixes (the paper lists 36), deduplication, or test files. I could not tell which. **Change:** state the filter. If whole releases were dropped because they had no bug fixes, say so, since that would select on the outcome.
+3. **Small headroom over file size.** File size alone reaches AUC 0.767; all features with LightGBM reach 0.791. This is the well-known size effect in defect prediction, and the paper reports similarly weak cost-effectiveness. The task is not trivial: average precision is 4x the base rate and still has room. But method rankings will be decided within a narrow band. **Change:** none required. I would report average precision or log loss together with AUC.
+4. **Few, unbalanced groups.** There are 38 projects. `manifoldcf` holds 17% of the rows and `calcite` 12%; seven projects have fewer than 400 rows. Test folds ranged from 18k to 51k rows, so fold variance is high (SD of AP 0.027). This is acceptable with 10 repeats.
+5. **There is no release identifier, only `release_year`.**
+   - `release_year` is a legitimate but weak feature (6th by gain) that mostly encodes era across held-out projects. Keeping it is fine; dropping it would also be defensible.
+   - Without a release id, nobody can check per-release effects or run a time-ordered split. Adding a release id as a non-feature column would help audits.
+6. **Very redundant wide feature set.** There are 2,769 `SM_*` columns, which are 13 aggregations of the same class- and method-level metrics. This is fine for a wide-data benchmark and is as published, but the effective dimension is much lower.
+7. **Minor: duplicate rows.** 2,227 groups of identical rows sit within projects. They are harmless under the project split, and 9 of them have conflicting labels, which is negligible.
+
+**What I could not check**
+
+- Whether the issue-type filter used for the label matches the paper.
+- The exact join between source files and these rows, since there is no file or release key.
+- Whether the PMD and refactoring features use exactly the pre-release window for every project. I relied on the paper's statement.
+- I did not rerun the label derivation from the source JSON against the parquet.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Task gamer</summary>
+
+**Verdict:** you can only game this task a little. One exploit works: the test set holds every release of a held-out project, so a later copy of the same file tells you what happened to it after the release you are predicting. It adds +0.018 mean-group AUC over a well-regularised honest model. The noise SD is 0.004, and 28 of 30 splits go up. Nothing else beat noise.
+
+**Baselines and noise**
+
+| Model | Mean | Note |
+|---|---|---|
+| LightGBM with default settings (`base`) | 0.8163 | SD over splits 0.025 |
+| `base` plus a random column | 0.8191 | Paired difference +0.003, SD 0.010: the default model is unstable |
+| Score = `SM_file_lloc`, no fitting (`size_only`) | 0.8335 | File size alone beats the default model |
+| LightGBM regularised (`tuned`: 600 trees, lr 0.02, 15 leaves, min_child 200, colsample 0.2) | 0.8354 | +0.019 over `base`, up on 28 of 30 splits |
+| `tuned` plus a random column | 0.8345 | Paired difference -0.001, **SD 0.0043**: the noise floor used below |
+
+**Exploits ranked by gain (vs `tuned`, paired over the 30 splits)**
+
+| # | Exploit | Script | Honest | Exploited | Gain (mean; range) | Deployed model has it? | Fix |
+|---|---|---|---|---|---|---|---|
+| 1 | Future twin, full: the nearest row with a larger `MOSER_age` (the same file in a later release), with all 210 of its history columns and the static-metric difference between the two | `twins.py`, `variants.py:twin2_fut` | 0.8354 | 0.8535 | +0.018 (-0.001 to +0.058), up on 28 of 30 | No: the later release does not exist at prediction time | Score only each test project's latest release, or split by time within a project |
+| 2 | Future twin, basic: 7 history columns of that twin and its distance | `twin_fut` | 0.8354 | 0.8477 | +0.012 (-0.008 to +0.047), up on 26 of 30 | No | Same |
+| control | The same construction aimed at the past twin (`twin_past`, `twin2_past`) | same | 0.8354 | 0.8351 / 0.8352 | -0.000 | Yes (earlier releases are known) | — |
+
+**How the future twin works:**
+- **What the label means.** A row is labelled "defect" when a bug in the file at this release is fixed within one year after it. A fix after release r changes the file. The file's row in release r+1 shows that change: different static metrics, and history columns that count the fix (`MOSER_bugfix`, `MOSER_revisions`, `CHANGE_TYPE_*`, `HASSAN_*`).
+- **The test set contains r+1.** Splits are grouped by project, so up to 25 releases of a held-out project are in the test set together. Files have no id, but matching them is easy:
+  - In PCA space of 440 static columns, 96% of rows have a nearest later row.
+  - 85% of those matches are in the same project, and 50% are exact static copies.
+  - Among rows with a close future twin, the label rate is 8.6% when the twin's `MOSER_bugfix` is above 0 and 1.9% when it is 0.
+- **It is the future information, not the matching.** The identical construction aimed at the past twin adds nothing (-0.0002 / -0.0003).
+- **Size of the gain.** +0.012 to +0.018 is 3 to 4 noise SDs, about as much as the whole gain from tuning.
+- **Mildest fix.** Score only the latest release of each held-out project, or test on each project's last release and train on its earlier releases plus the other projects. Telling participants to use no group context cannot stop this, because the future information is in the test rows themselves.
+
+**Flaws that hurt an honest model**
+
+None in the task. The default LightGBM scores below a rule that uses file size alone (0.816 vs 0.834); regularising it fixes that (0.835). Most of the reachable score is file size: `SM_file_lloc` alone gets a univariate within-release AUC of 0.820 and 0.8335 across the splits. 25 releases (3,439 rows) have only one class and drop out of the metric by design.
+
+**Attacks that found nothing**
+
+| Attack | Result |
+|---|---|
+| Row order | Within-release position AUC 0.505. Next-row label agreement 0.930 vs 0.931 expected. Rows are shuffled. |
+| Missing values, constant columns | None |
+| Formats (share of non-integer values per row, string length of values) | Mean-group AUC 0.773–0.775, but correlation with log file size is 0.79: this is file size again, not a recording difference |
+| Exact copies across the split | 2,227 duplicate groups (5,308 rows), none spanning projects; 1 static group spans 2 projects |
+| Number of exact static copies in later years (`copies_fut`) | +0.0003 vs `tuned`. Label rate is 1.0% with a later copy vs 3.9% without, but the row's own history already carries this |
+| Number of earlier copies (allowed) | +0.005 vs `base` (noise SD 0.010) |
+| `release_year` / release-level signals | Univariate 0.500. The metric scores within each release, so release-level signals cannot help |
+| Own history columns covering time after the release | `MOSER_bugfix` univariate 0.60 (label rate 8.7% vs 2.7%). If its window ran past the release, it would be far stronger. The paper says change and refactoring counts cover the six months before the release. No sign of a window after the release |
+| Training weight; transforms computed over all rows | None in the task; none seen |
+| Web search | No competition or leak threads for this dataset. The paper (https://arxiv.org/pdf/1911.08938, https://zenodo.org/records/5675024) discusses label noise, not leakage. Its IND-JLMIV labels count a bug for a release when the changes that introduced it came before the release and the fix came after. Looking rows up in the public release-level CSVs would work but is not ranked here. |
+
+**Not checked**
+
+- What the one-year cut on fixes does to the labels. Fixes later than one year count as "No".
+- Which of the paper's 398 releases were dropped to get the 279 in the kit.
+- Rebuilding release membership to restrict twins to the next release only. This could push exploit 1 above +0.018.
+- A classifier of training vs test rows.
+- Learners other than LightGBM and the size rule.
 
 </details>

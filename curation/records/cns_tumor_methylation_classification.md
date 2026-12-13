@@ -90,7 +90,7 @@ CC (2026-12-09, Andrej): age, sex and location leave the frame, as on the held-o
 
 **Outcome:** added. The DKFZ reference set of the CNS tumour methylation classifier (Capper et al. 2018, GEO GSE90496): 2,801 samples, one per patient, 428,799 CpG beta values plus the tissue material, 91 methylation classes, random 3 x 10 folds stratified by class, log loss as the fallback metric. The panel recommends shipping after changes; six text changes are made (the count of subdividing classes (27), the 10-15% chip optimism in the split comment, the `Class-dependent Recording` marker, the note on the 35 arrays shared with sarcoma_methylation_classification, the note on clinical fit, and a protocol line forbidding test-batch rebalancing), and the one Must left is whether the classes drawn only by clustering stay (issue 1, decided together with `sarcoma_methylation_classification`). The 91 classes stay until then. No container is built yet: the build fails because frames this wide exceed a read limit of pyarrow, the library that reads the data files; that fix is a package change, outside this review. The model probes ran on 2,000 to 10,000 high-variance probes, never on all 428,799. The claim auditor did not re-run the material and chip probes. No probe was re-run after the text changes, which change no data. Since 2026-12-07 the split holds out whole tissue sources in three fixed sets (issue 12, b): 885, 884 and 885 tested samples, the 128 samples of the 10 single-source diagnoses never tested. Since 2026-12-09 the protocol line is dropped (issue 7, b) and age, sex and location are left out (issue 11, e).
 
-**Main points:** Decided 2026-12-07: the split holds out three fixed sets of tissue sources (issue 12, b), as the centre is readable from the profile and models gain from it. Decided 2026-12-09: age, sex and location leave the frame, as their blanks carry the diagnosis across sources (issue 11, e, reversing issue 8, b); the protocol line on test-fold rebalancing is dropped (issue 7, b); no family column or score, as the source never weighs its class families against the classes (issue 2, a, re-deciding b1). Nothing is open. Since 2026-12-03 the target is the pathologists' WHO 2016 diagnosis (issue 1, e); the merges and the 19 samples left out are confirmed (issue 9, a, 2026-12-09), the `Outdated` note added (issue 10, 2026-12-04). Before: check each subdividing class against WHO 2021 and merge only those with no outside definition (issue 1)? Add a scoring column for the 0.9 sign-out threshold or for class families (issue 2)? Accept the one check warning (issue 3)? Recheck (2026-12-01, for Andrej): issues 4, 5, 6, 7 and 8 (`Selection Bias` for the reference set, the split's basis now that the source names each centre, keeping the class-tied material, the protocol line on test-fold rebalancing, age, sex and location from the source's table).
+**Main points:** Open: drop the 87 rows the source names as recurrences (issue 14, decided with `sarcoma_methylation_classification`); then search the held-out source sets again on the rows left so that every tested diagnosis keeps 5 training samples (issue 13); keep the 20 named metastases (issue 15). Decided before and standing: the WHO 2016 diagnosis as target (issue 1, e), three held-out sets of tissue sources (issue 12, b), age, sex and location left out as they add nothing beside the profile (issue 11, e), the merges and the floor of 8 (issue 9, a), `Outdated` (issue 10), no family column (issue 2, a), the protocol line dropped (issue 7, b). Second round (2026-12-12, for Andrej): issues 13, 14 and 15 (a training minimum of 5 for the held-out source sets, the 87 named recurrences, the 20 named metastases).
 
 **Record judgment:** valid since the re-target of 2026-12-03 (issue 1, e): the methylation classes were partly drawn by clustering these profiles (SEL-4), the pathologists' WHO 2016 diagnosis is not; the use case (the integrated diagnosis from one array) is a secondary one, so the fit is approximate. The record now carries `Class-dependent Recording` for the material, which is tied to the class (35 classes have one material only) but measured to give no shortcut (material alone: log loss 4.04 against 4.19 for the class shares).
 
@@ -603,7 +603,182 @@ CC (2026-12-09, Andrej): age, sex and location leave the frame, as on the held-o
    | Random forest | 1.420 | 0.921 |
    | LightGBM | 1.508 | |
 
-**Review panel:** ship after changes (mediator). The five text changes are made; the one Must left is the classes drawn by clustering (issue 1), with advocate, critic and precedent checker agreeing on a class-by-class check. Claims: none refuted. Blind review: exclude as prepared, unless cut to the top 5-10k probes or moved to a high-dimensional track; dropped, because width is no reason to drop features and the curator picked this dataset for its width (2026-11-08). Task gamer: only test-batch rebalancing, about 8% log loss, now a protocol line. The rebuttal round was skipped: the advocate's and the critic's opening briefs converged.
+14. **Drop the 87 rows the source names as recurrences, whose diagnosis was on file before the profile was taken?**
+
+   * **Problem:**
+     - The case list's `Disease Stage` names 87 kept rows `recurrence`, and no earlier issue, CC line or panel report looked at the column.
+     - For a recurrence, the diagnosis of the same tumour is on file from the first operation when the new specimen is profiled, and the rules drop a group the source names whose label may already be known when the features are recorded[^sel7_14].
+     - 21 of the 87 are forms that often arise at progression (glioblastoma IDH-mutant 7 of its 28, anaplastic pilocytic astrocytoma 6 of 18, anaplastic astrocytoma IDH-mutant 5 of 53, anaplastic ependymoma 3 of 91), for which the higher grade may have been set on this specimen; the other 66 are entities diagnosed at the first operation.
+   * **Background:**
+     - The stage is named for 885 rows (32%: 778 initial operation, 87 recurrence, 20 metastasis; 1,897 "not available"), 39 of the 87 recurrences from Heidelberg; unnamed recurrences stay under any option, as in `treehouse_pediatric_tumor_type`.
+     - One row per patient, so no primary tumour of these 87 patients is in the data; the processing date of every array is in the case list, so the features are dated per row.
+     - The test for this dataset and `sarcoma_methylation_classification` (its issue 10) alike: was the label set on the later specimen? For the 66 it was not, as the entity was on file from the first operation (the WHO 2016 re-review applies to every row, not to recurrences). For the 21 it was only where the first operation showed a lower grade, which the case list does not record, and these forms also occur at first diagnosis, so for each of them the label "may already be known".
+     - Two diagnoses fall below the source's minimum of 8 cases under a and under c alike, as their recurrences are not progression forms: desmoplastic infantile astrocytoma and ganglioglioma (8 to 7) and diffuse leptomeningeal glioneuronal tumour (8 to 6); they leave with the floor of issue 9.
+   * **Effect on the task:** a recurrence asks the model to confirm a diagnosis the pathologist already holds, which nobody needs predicted; the drop removes the named ones.
+   * **Experiments:** counts from the case list on the 2,782 rows shipped today (mediator, verified); the relation test is logistic regression on 10,000 random probes, per-row log loss of the recurrences against the other rows of their diagnoses (devil's advocate):
+
+     | Option | Recurrences dropped | Rows leaving with the floor of 8 | Rows | Diagnoses |
+     |---|---|---|---|---|
+     | b, keep (implemented) | 0 | 0 | 2,782 | 74 |
+     | a, drop all 87 | 87 | 13 (6 + 7) | 2,682 | 72 |
+     | c, drop the 66 non-progression recurrences | 66 | 13 (6 + 7) | 2,703 | 72 |
+
+     | Folds | Recurrences: log loss (rows) | Same diagnoses' other rows | Difference (SE) |
+     |---|---|---|---|
+     | Random 3-fold | 0.714 (87) | 0.652 | +0.062 (0.104) |
+     | Shipped source sets | 1.255 (84) | 1.003 | +0.252 (0.134) |
+
+     No shifted relation shows under random folds; `treehouse_pediatric_tumor_type` did not accept "no shift" as a reason to keep (its issue 9).
+   * **Consistency:** `treehouse_pediatric_tumor_type` dropped the 228 samples its source names as taken after the diagnosis, recurrences with an unchanged relation included (Andrej, 2026-12-04, its issue 9 d); `pheochromocytoma_paraganglioma_metastasis` dropped its recurrent presentations; `sarcoma_methylation_classification` keeps its 72 recurrences and is decided with this issue (its recommendation: drop all, as its source cannot show any label set on the recurrence specimen)[^sel7cases_14].
+   * **Panel:** the devil's advocate found it and leans to a for consistency with `treehouse_pediatric_tumor_type`; the critic asks for a, or c only with the reading written; the advocate withdrew "keep with a written exception" (the rule must be met, and no higher rule overrides it) and argues c, since for the 21 the new grade was set on this specimen; the mediator recommends a, as the case list cannot tell which of the 21 had a lower grade first.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Drop all 87 | the named recurrences leave before the floor of 8; the two diagnoses that fall below it leave; 2,682 rows, 72 diagnoses | follows the rule's "may already be known" without a per-row assumption the data cannot check; matches `treehouse_pediatric_tumor_type` | 21 rows leave whose grade may have been set on this specimen |
+     | b | Keep all 87 (implemented) | 2,782 rows, 74 diagnoses | no rows lost | a named group whose label was on file stays, against a rule that must be met; departs from `treehouse_pediatric_tumor_type` |
+     | c | Drop the 66 non-progression recurrences, keep the 21 progression forms | the same two diagnoses leave; 2,703 rows, 72 diagnoses | keeps 21 rows on the reading that a higher grade at recurrence is a new label | the case list does not record the first grade; no earlier dataset keeps recurrences on a grade reading; `sarcoma_methylation_classification` must follow the same reading |
+
+   * **Recommendation:** a: the source names the group, the label of each row may already be known, and the drop matches `treehouse_pediatric_tumor_type`; c is a weighing call, to be chosen only with its reading (a higher grade at recurrence is a new label) written and applied to `sarcoma_methylation_classification` too. Decide with that dataset's recurrence issue. **Decision:** a, b or c?
+
+   **Notes for the AI:**
+   - a: read `Disease Stage` from the case list in `_clean` and drop the rows whose value, stripped, is `recurrence` (the file writes `'recurrence '` with a trailing space) before the floor of 8; asserts 2,682 rows and 72 diagnoses; the Rows and changes notes, the task summary's row and changes, the Label origin or a new SEL-7 note (the 87, the 13 rows that leave with the floor, unnamed recurrences remain in the 1,897 "not available"); then re-run the set search of issue 13 on the new rows; `dataset check` and the probes; a CC line; the same reading in `sarcoma_methylation_classification`.
+   - c: as a, but keep the recurrences of glioblastoma IDH-mutant, anaplastic pilocytic astrocytoma, anaplastic astrocytoma IDH-mutant and anaplastic ependymoma; asserts 2,703 rows and 72 diagnoses; write the reading (a higher grade at recurrence is a new label) into the note and the record, and apply it to `sarcoma_methylation_classification`.
+
+   [^sel7_14]: **SEL-7** (Must; amended 2026-11-29, Lennart): a label already known when the features are recorded is
+     predicted by nobody; when the features are dated per row and the source shows that for a group of rows it names
+     the label may already be known (patients who come back with a recurrence), that group is dropped and the rest
+     kept; when the timing is unstated, the rule does not apply.
+   [^sel7cases_14]: SEL-7 Cases: `pheochromocytoma_paraganglioma_metastasis` (2026-11-29, Lennart: the 221 patients
+     who came in with a recurrence or a new tumour dropped); `treehouse_pediatric_tumor_type` issue 9 d (2026-12-04,
+     Andrej).
+
+    **Andrej (2026-12-12, change):** Option a, drop all 87: a, drop all 87.
+
+    **Answer (AI, 2026-12-12):** a consistency check before applying: this mark and issue 15's follow the rule on labels already known as it read before today's specimen-typing sentence.
+    * Under the rule as it reads since today, a later specimen in a task that types a specimen is kept unless the source shows its label was carried from the earlier specimen, or treatment between the two changes what the features measure. That sentence was added at 19:08 on my reading, before your marks were in; your drops of the recurrences (cns 14 a, sarcoma_methylation_classification 10 a) and of cns's 20 metastases (cns 15 b) take the other reading. The three issues need one reading.
+    * Facts: no source shows a carried label for any of these rows; the relation test shows no shift on the recurrences (cns +0.062, SE 0.104; sarcoma_methylation_classification -0.118, SE 0.079). On metastases the precedents keep them: sarcoma_methylation_classification keeps its 59 (issue 10's background), treehouse kept TCGA's metastatic samples (its issue 9); cns 15 drops melanoma as a class with them.
+    * Treehouse's 228 later samples (its issue 9 d) were dropped under the old reading; under the current sentence only its 137 treated leukaemia marrows keep a ground (the treatment clause: log loss 0.118 against 0.036).
+
+      | | Option | Pro | Con |
+      |---|---|---|---|
+      | a | Keep the current sentence: cns 14 and sarcoma_methylation_classification 10 keep their recurrences, cns 15 keeps the metastases; treehouse 9 reopened for its non-leukaemia later samples | one reading, as committed | reverses three of your marks and reopens a settled drop |
+      | b | Keep your three marks: the sentence becomes the strict reading (a later specimen is dropped), dated as your amendment | keeps today's calls and treehouse 9 | cns 15 then departs from sarcoma_methylation_classification's 59 kept metastases and treehouse's TCGA metastases, which need issues of their own |
+      | c | Recurrences dropped (cns 14 a, sarcoma_methylation_classification 10 a as marked), metastases kept (cns 15 to a); the sentence says so: a recurrence's type is on file from the first operation, a metastasis may come without a known primary | one reading across all four tumour-type datasets; keeps melanoma; reverses one mark only | still a rule amendment, dated as yours |
+
+    * Recommendation: c. Decision: a, b or c? Until then nothing of cns 13 to 15 or sarcoma_methylation_classification 10 is applied (cns 13's set search depends on the rows left).
+
+13. **Search the held-out source sets again so that every tested diagnosis keeps at least 5 training samples?**
+
+   * **Problem:**
+     - The three source sets were searched only for one training sample per tested diagnosis, so in 29 diagnosis-set pairs the training side holds 1 to 4 samples of the diagnosis (choroid plexus carcinoma: 1 training sample for 27 tested rows).
+     - Those 342 tested rows (13% of the tested rows) carry 1,039 of the 2,234 log-loss units (46%): a log loss of 3.04 on the shipped sets against about 0.65 for the same rows under random folds.
+     - A deployed classifier trains on the whole reference cohort, so these rows measure a training side starved by the split, not a new centre's sample, and about 57% of the gap the splits comment quotes against random folds is this starvation.
+   * **Reopens:** issue 12, settled by Andrej on 2026-12-07 as option b (three fixed sets of tissue sources); the held-out sources stay, the minimum of training samples per tested diagnosis is the question.
+   * **Background:**
+     - A diagnosis that one source sent almost alone is tested on that source's rows while its training side holds the few rows other sources sent: adamantinomatous craniopharyngioma 24 tested on 1, schwannoma 22 on 1, retinoblastoma 21 on 1 (split auditor).
+     - A minimum of 5 extends the reasoning already accepted for the 10 single-source diagnoses (128 rows never tested): a diagnosis that other sources hold fewer than 5 times is treated like a single-source one, and the accepted count of rows never tested rises from 128 to 393.
+     - With 3 sets the new search reaches the most rows any assignment can test at a minimum of 5 (2,389; the bound is the same with 4 and 5 sets); 18 near-single-source diagnoses are then tested on 1 to 4 rows each, the data's limit, as only that many of their rows come from outside their main source.
+   * **Effect on the task:** under the shipped sets a method that learns a class from one example, or spreads probability onto rare classes, gains on 12% of the rows and nearly half the score; the ranking of models is compressed (random forest against logistic regression 1.16 times the log loss on the starved rows, 2.02 on the rest, devil's advocate).
+   * **Experiments:** logistic regression on 10,000 random probes (second round: C=0.01, standardised, seed 0, the claim auditor's model; recorded: C=0.05 with `material`, issue 12), log loss (lower is better) and accuracy, each variant against stratified random 3-fold out-of-fold predictions on the same rows; all counts on the 2,782 rows shipped today, so they change with issue 14:
+
+     | Split | Tested rows | Rows with 1-4 training samples | Log loss held out / random, same rows | Accuracy held out / random | Source |
+     |---|---|---|---|---|---|
+     | Shipped sets, recorded | 2,654 | not counted | 0.807 / 0.373 | 77.0% / 88.3% | issue 12 |
+     | Shipped sets (a) | 2,654 | 342 | 0.842 / 0.401 | 75.8% / 87.6% | split auditor (claim auditor 0.848 / 75.2%) |
+     | Shipped sets, rows with 5 or more training samples (b) | 2,312 (767 / 744 / 801) | 0 | 0.518 / 0.364 | 83.8% / 88.3% | split auditor |
+     | New search, minimum 5, 3 sets (c) | 2,389 (796 / 796 / 797) | 0 | 0.579 / 0.389 | 82.3% / 87.6% | split auditor; devil's advocate reproduced |
+     | New search, minimum 5, 5 sets | 2,389 (450 to 586) | 0 | 0.545 / 0.389 | 83.7% / 87.6% | split auditor |
+     | New search, minimum 8, 3 sets (54 of 64 testable diagnoses tested) | 2,281 | 0 | 0.529 / 0.342 | 84.3% / 88.9% | split auditor |
+
+     Per-row log loss on the shipped sets by the training samples of the row's diagnosis in its split (split auditor):
+
+     | Training samples of the diagnosis | Rows | Shipped sets | Random 3-fold, same rows | Loss units, shipped |
+     |---|---|---|---|---|
+     | 1 | 186 | 3.49 | 0.50 | 648 |
+     | 2-3 | 130 | 2.54 | 0.72 | 330 |
+     | 4 | 26 | 2.32 | 1.40 | 60 |
+     | 5-10 | 221 | 1.16 | 0.97 | 257 |
+     | 11-30 | 642 | 0.84 | 0.49 | 539 |
+     | more than 30 | 1,449 | 0.28 | 0.22 | 401 |
+
+     The source shift stays once the starved rows go (0.579 against 0.389 on the same rows under c), so holding out sources still earns its place. The record's matched-removal control (0.75 against 0.37) cannot be matched for the starved diagnoses, whose other sources hold 1 to 3 rows.
+   * **Consistency:** `sarcoma_methylation_classification` and `treehouse_pediatric_tumor_type` also hold out fixed sets of places; the minimum per tested class has not been set in either.
+   * **Panel:** the split auditor found it and recommends c; the claim auditor found the same independently (43% of the loss on 1 to 3 samples); the devil's advocate, the advocate and the critic all agree on the new search (the devil's advocate lists it as his option b); the split auditor also offers 5 sets or a minimum of 8 (the source's own class minimum, 10 more diagnoses never tested).
+   * **Reflection:** evidence misread: the loss on the shipped split was read as source shift without splitting it by the training count of the row's diagnosis, and the place-set check ("every tested class keeps training rows from other places") let one sample count[^tp8_13].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Three sets searched for 1 training sample (implemented) | `CENTRE_SETS` as decided; 2,654 tested rows | most rows tested; no change | 342 rows tested on 1 to 4 training samples carry 46% of the loss; the held-out gap overstates the source shift |
+     | b | Keep the sets, test only rows with 5 or more training samples | `CENTRE_SETS` unchanged; a row whose diagnosis has fewer than 5 training samples in its split sits that split out; 2,312 tested | sets unchanged; no starved rows | sets uneven (744 to 801); 77 rows fewer than c |
+     | c | Search the sets again with a minimum of 5 as the first criterion | new `CENTRE_SETS`, the minimum asserted; 2,389 tested (796 / 796 / 797), all 64 testable diagnoses tested, 393 rows never tested | most rows any assignment can test at 5; balanced sets; no starved rows | 28 of 52 sources change set; 18 diagnoses tested on 1 to 4 rows |
+
+     Effort: c needs the set search re-run and a rebuild; b only a filter in `_make_splits`.
+
+   * **Recommendation:** c: it removes the starved rows at the least cost in tested rows, keeps three balanced sets and every testable diagnosis, and extends the reasoning already accepted for the single-source diagnoses. Run the search after issue 14, whose row drop changes the counts above[^split36_13]. **Decision:** a, b or c?
+
+   **Notes for the AI:**
+   - c: after issue 14's rows are settled, re-run the set search of issue 12 (100,000 random assignments, the best 30 improved by single-source moves) ranked first by "every tested diagnosis has 5 or more training samples in its split", then by tested rows, then by the spread of set sizes, no set under 33; a diagnosis whose other sources hold fewer than 5 rows trains in every split that does not hold out its main source and is never tested; replace `CENTRE_SETS`, add `MIN_TRAIN_PER_DX = 5` and assert it in `_make_splits`; update the asserts on single-source diagnoses, the `splits_rows_never_tested` acceptance (393 on today's rows), the splits comment (quote the minimum-5 numbers, 0.579 against 0.389 on today's rows, in place of the 0.81 / 0.37 sentence and the matched-removal control), the task summary's split and the curation notes; `dataset check`, the split, task and leak probes; a CC line.
+   - b: in `_make_splits`, move the rows whose diagnosis has fewer than 5 training samples in the split to the split's unused rows; the same texts and checks.
+   - Either way, the record's issue-12 numbers stay as recorded; the new numbers go into the Resolved line.
+
+   [^tp8_13]: **TP-8** (Must; narrows TP-5): a short class is a question about the class, and `Too Small` applies
+     when the short classes carry a large share of the score. **L-PLACE.sets** (split tree, place step): fixed sets of
+     whole places; every tested class keeps training rows from other places.
+   [^split36_13]: **SPLIT-36** (Should): the split is decided by the tree walked from the collection type; here the
+     place step ends at fixed place sets. **TP-5** (Must): a handful of units of a class per test fold is what makes a
+     class too small; the minimum of 5 mirrors the task probe's few-minority threshold (split auditor).
+
+    **Andrej (2026-12-12, change):** Option c: Search the sets again with a minimum of 5 as the first criterion.
+
+15. **Keep the 20 rows the source names as metastases, though a metastasis is a later specimen of a tumour whose type is usually on file?**
+
+   * **Problem:**
+     - The case list's `Disease Stage` names 20 kept rows `metastasis`: malignant melanoma 12 (all 12 rows of the class), Ewing sarcoma/PNET 4, esthesioneuroblastoma 2, pineoblastoma 1, myxopapillary ependymoma 1; 12 from Heidelberg.
+     - As worded, the rule on labels already known covers them: the source names the group, and the primary's type is usually on file when the metastasis is profiled[^sel7_15]; a brain metastasis of unknown primary, a real use, is not covered, and the source does not mark which these are.
+     - Dropping them removes melanoma as a class (0 rows), whose only form in the brain is a metastasis.
+   * **Background:** the rule names recurrences as its example. With issue 14's a or c, Ewing sarcoma (14 rows: 3 recurrences, 4 metastases) falls to 7 and leaves with the floor of 8; with issue 14's b it stays at 10.
+   * **Effect on the task:** a kept metastasis may ask the model to confirm a primary the clinician already knows; dropped, the task loses the brain metastases of non-CNS tumours as a class.
+   * **Experiments:** rows and diagnoses after the drop, arithmetic on the mediator's counts; the relation test as in issue 14 (devil's advocate; the same-diagnosis rows cover the four diagnoses other than melanoma, which has no other rows):
+
+     | Issue 14 | Keep the 20 (a): rows / diagnoses | Drop the 20 (b): rows / diagnoses |
+     |---|---|---|
+     | a, drop all recurrences | 2,682 / 72 | 2,655 / 70 |
+     | b, keep | 2,782 / 74 | 2,762 / 73 |
+     | c, drop 66 | 2,703 / 72 | 2,676 / 70 |
+
+     | Folds | Metastases: log loss (20 rows) | Same diagnoses' other rows |
+     |---|---|---|
+     | Random 3-fold | 0.253 | 0.206 |
+     | Shipped source sets | 1.951 | 0.397 |
+
+     The gap on the shipped sets is melanoma's: it is a near-single-source diagnosis tested on a starved training side (issue 13), and the same-diagnosis column has no melanoma rows; under random folds the relation is unchanged.
+
+   * **Consistency:** no precedent drops metastases under this rule; `sarcoma_methylation_classification` dropped its `manifestation` column (primary, recurrence or metastasis) for its blanks, not its rows.
+   * **Panel:** neither the advocate nor the critic asks to drop them, and both leave it to the curator's reading of "may already be known"; the devil's advocate found the relation unchanged under random folds.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Keep the 20 (implemented) | rows unchanged | keeps melanoma, a real brain-tumour class; the rule's example is recurrences | a named group whose label may be known stays |
+     | b | Drop the 20 | the metastases leave, and with them the classes that fall below 8 (melanoma; Ewing sarcoma under issue 14 a or c) | reads "may already be known" strictly, as issue 14 a | melanoma leaves as a class; a brain metastasis of unknown primary, a real use, is no longer tested |
+
+   * **Recommendation:** a, with a line in Label origin that the 20 are named metastases whose primary may be known: the rule's example is a recurrence, and dropping them removes a whole class whose only form in the brain is a metastasis; if you read "may already be known" strictly, as for issue 14 a, b drops them for the same reason. **Decision:** a or b?
+
+   **Notes for the AI:**
+   - a: add to the Label origin note: "20 rows are named metastases (malignant melanoma 12, Ewing sarcoma/PNET 4, esthesioneuroblastoma 2, pineoblastoma 1, myxopapillary ependymoma 1); the primary's type may be on file, as for a recurrence; they stay, as the rule names recurrences and melanoma reaches the brain only as a metastasis (review issue 15, a)"; no data change.
+   - b: drop the rows whose `Disease Stage`, stripped, is `metastasis` with issue 14's drop, before the floor of 8; update the asserts (rows, diagnoses) and the notes; re-run the set search of issue 13 after it; a CC line.
+
+   [^sel7_15]: **SEL-7** (Must; amended 2026-11-29, Lennart): when the features are dated per row and the source shows
+     that for a group of rows it names the label may already be known (patients who come back with a recurrence), that
+     group is dropped and the rest kept.
+
+    **Andrej (2026-12-12, change):** Option b: Drop the 20.
+
+    **Answer (AI, 2026-12-12):** the same check as issue 14, whose options decide this issue too (option c there keeps the 20 metastases).
+
+**Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: decisions 1 to 11 stand; the reasons of issues 6 (material) and 11 (clinical fields) are rewritten, as their measured gains came from the starved rows of issue 13, and the fit gets a line on the grade; the three source sets of issue 12 test 342 rows on 1 to 4 training samples of their diagnosis, 46% of the loss (issue 13, a minimum of 5); the 87 named recurrences were never checked against the rule on labels already known (issue 14, decided with `sarcoma_methylation_classification`), the 20 named metastases are a narrower question (issue 15); text fixes otherwise. Task gamer (second round): no exploit beyond using the test rows together (issue 7, b); nothing reopens. ship after changes (mediator). The five text changes are made; the one Must left is the classes drawn by clustering (issue 1), with advocate, critic and precedent checker agreeing on a class-by-class check. Claims: none refuted. Blind review: exclude as prepared, unless cut to the top 5-10k probes or moved to a high-dimensional track; dropped, because width is no reason to drop features and the curator picked this dataset for its width (2026-11-08). Task gamer: only test-batch rebalancing, about 8% log loss, now a protocol line. The rebuttal round was skipped: the advocate's and the critic's opening briefs converged.
 
 <details><summary>Mediator: cns_tumor_methylation_classification</summary>
 
@@ -1041,5 +1216,1334 @@ TP-8 few_minority (12.0% of loss on 5.6% of rows): CONSISTENT with forensic_glas
 MET-5 fallback log_loss, LEAK-30/31 (per-sample betas, all probes, no supervised selection): CONSISTENT.
 Warning acceptance task_stratify_high_cardinality: consistent with class-stratified folds elsewhere.
 No drift; no third exception of one kind yet.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+**Recommendation**
+
+**Ship after changes.** Judgment record: validity holds (no leak, target fit for the use case, the grouped split
+stays); two task changes need the curator (the split's training minimum, the named recurrences); one narrower
+question (the metastases). Everything else is text.
+
+**Per decision**
+
+| # | Decision | Verdict | One line |
+|---|---|---|---|
+| 1 e | WHO 2016 diagnosis as target, 74 classes | stands | grade pairs read 0.72-0.99 AUC against 0.41-0.65 permuted (`da_models.out`); add the `fit_reason` grade line |
+| 2 a | no family column or score | stands | source never weighs levels; unattacked |
+| 3 a | stratification warning (later dropped) | stands | moot since the splits stopped stratifying |
+| 4 b | `Selection Bias` | stands | text fix on the "≥70%" wording only |
+| 5 b | centre basis (superseded by 12) | stands | carried by 12 |
+| 6 a | `material` kept, marker | stands | note re-measured: −0.0011 (SE 0.0003) on non-starved rows, no blanks; rewrite the note |
+| 7 b | protocol line dropped | stands | rebalancing does not pay on held-out sets (0.632 -> 1.773 / 2.182) |
+| 8/11 e | age, sex, location dropped | stands | stated reason falls (blanks +0.0002, SE 0.0005 on k=5 sets) but the outcome holds on "values add nothing" (−0.0008, SE 0.0007); rewrite the note |
+| 9 a | merges, floor of 8 | stands | source's own minimum |
+| 10 b | `Outdated` | stands | unattacked |
+| 12 b | three held-out source sets | reopen (parameter) | the shift is real (k=5: 0.579 vs 0.389), but the "≥1 training sample" search puts 342 starved rows (12% of tested, 46% of the loss) in the score |
+
+**Changes now, no decision needed**
+
+* `fit_reason`: the grade within a type is a slide fact the profile predicts only in part (USE-5; issue 1 stands).
+* Label origin: the source's class notes give the alteration in every case for the five 1:1 diagnoses (366 rows),
+  unlike sarcoma's "frequently" for BCOR/CIC; the source does not say how the marker was tested (SEL-4; precedent
+  checker a). This is the fact that sets cns apart from sarcoma's drop; no departure.
+* Material note and Clinical-fields note rewritten with today's numbers (LEAK-39, LEAK-13; issues 6 and 11 stand).
+* Leaf `L-PLACE.sets` text: "train in every split that trains their place" (SPLIT-36; cross item with sarcoma and
+  treehouse, nothing changes here).
+* Text fixes (P5): the chip sentence (27-39% of held-out rows have their chip in training; column auditor's
+  replacement); the "0.81 / 77% against 0.37 / 88%" sentence restated from the k=5 numbers (0.579 / 0.389), and the
+  matched-removal control (0.75 vs 0.37) not quoted as clean shift evidence, since it cannot be matched for the
+  starved diagnoses; the dead "README's probe" pointer; "≥70% tumour content" -> areas selected at ≥70% by histology
+  (case-list purity median 0.657); the 4 GEO / case-list material mismatches (keep GEO).
+
+**Issues for the curator (ranked)**
+
+**Issue 13. Re-search the held-out source sets so that every tested diagnosis keeps at least 5 training samples?**
+
+* **Problem.** The set search accepted one training sample per tested diagnosis; 342 tested rows (29 diagnosis-set
+  pairs) have 1-4 and carry 1,039 of 2,234 loss units (split auditor `model_compare.out`; claim auditor 43%).
+* **Effect.** About 57% of the recorded held-out gap is starvation, not source shift; a deployed model trains on the
+  whole cohort.
+* **Numbers.** Recorded: LR 0.81 / 77% held out vs 0.37 / 88% random. Second round: starved rows 3.04 vs 0.50 random;
+  k=5 sets 0.579 vs 0.389 (82% vs 88%).
+* **Options.** (implemented) b: three sets searched for ≥1 training sample; c: new search with ≥5 per tested diagnosis
+  as first criterion, asserted (2,389 tested, 796/796/797, all 64 testable diagnoses; `splits_rows_never_tested` 393);
+  b': keep `CENTRE_SETS`, test only rows with ≥5 (2,312, sets 744-801).
+* **Panel.** Advocate and critic agree on c; devil's advocate b'.
+* **Recommendation: c** (TP-5/TP-8, SPLIT-36). Run the search after the row decision of issue 14: the counts above are
+  on 2,782 rows and change with it.
+* **Reflection.** Evidence misread: the loss on the shipped split was read as source shift without splitting it by
+  the training count of the row's diagnosis.
+
+**Issue 14. Drop the 87 rows the source names as recurrences (SEL-7)?**
+
+* **Problem.** The case list's `Disease Stage` names 87 kept rows `recurrence`; no issue, CC line or panel report
+  before this round looked at the column. SEL-7 (Must): when the features are dated per row and the source names a
+  group whose label may already be known ("patients who come back with a recurrence"), the group is dropped.
+* **Background.** 21 of the 87 are forms that often arise at progression (GBM IDH-mutant 7 of 28, anaplastic
+  pilocytic 6 of 18, anaplastic astrocytoma IDH-mutant 5 of 53, anaplastic ependymoma 3 of 91); the other 66 are
+  entities diagnosed at the first operation. Stage is named for 885 rows (32%), 39 of the 87 from Heidelberg; unnamed
+  recurrences remain under any option, as in treehouse. One row per patient, so no primary of these rows is in the data.
+* **Numbers (mediator's count on the case list, verified).** Under a and under c the same two diagnoses fall below the floor of 8:
+  desmoplastic infantile astrocytoma/ganglioglioma 8 -> 7, diffuse leptomeningeal glioneuronal tumour 8 -> 6, **13
+  rows** (6 + 7; the advocate's 14 and its 2,702 are off by one). Their recurrences are not progression forms.
+  a: 2,782 − 87 − 13 = **2,682 rows, 72 diagnoses**; c: 2,782 − 66 − 13 = **2,703 rows, 72 diagnoses**. Relation test:
+  recurrences against their diagnosis's other rows +0.062 (SE 0.104) random, +0.252 (SE 0.134) shipped (devil's
+  advocate); treehouse rejected "no shift" as a reason to keep (issue 9 d).
+* **Options.**
+
+  | | Option | Rows / diagnoses |
+  |---|---|---|
+  | (implemented) | keep all 87, never checked | 2,782 / 74 |
+  | a | drop all 87, as treehouse (issue 9 d); the two diagnoses below 8 leave (issue 9 floor) | 2,682 / 72 |
+  | c | drop the 66 non-progression recurrences, keep the 21 progression forms; the two diagnoses below 8 leave | 2,703 / 72 |
+
+  Option "keep with a written exception" is out: SEL-7 is a Must and neither side names a higher Must (both sides
+  agree in their rebuttals).
+* **The test, decided jointly with sarcoma's recurrences:** was the label set on the later specimen? If yes, the label
+  was not known before the features and SEL-7 does not reach the row; if no, the row is dropped. For the 66 the answer
+  is no (the entity was on file from the first operation; a WHO 2016 re-review applies to every row, not to
+  recurrences). For the 21 it is yes only where the first operation showed a lower grade, which the case list does not
+  record: these forms also occur at first diagnosis (an anaplastic ependymoma can recur as an anaplastic ependymoma),
+  so for each of the 21 the label "may already be known" in the rule's words.
+* **Recommendation: a.** It follows SEL-7's "may already be known" without a per-row assumption the data cannot check,
+  and matches treehouse. c is the curator's weighing call: it keeps 21 rows on the reading that a higher grade at
+  recurrence is a new label; choose it only with that reading written, and apply the same reading to sarcoma.
+* **Consistency.** treehouse issue 9 d (dropped 228 named later samples, unchanged relation included);
+  pheochromocytoma_paraganglioma_metastasis (recurrent presentations dropped). Sarcoma keeps its recurrences today
+  without citing SEL-7; same test there.
+* **Notes for the AI.** a: drop `Disease Stage` = `recurrence ` (trailing space) rows before the floor of 8; c: keep
+  the four progression diagnoses' recurrences. Re-run the set search of issue 13 after this drop.
+
+**Issue 15. Are the 20 rows the source names as metastases in SEL-7's reach?**
+
+* **Problem.** `Disease Stage` = `metastasis` on 20 rows: malignant melanoma 12 (all 12 rows of that class), Ewing
+  sarcoma/PNET 4, esthesioneuroblastoma 2, pineoblastoma 1, myxopapillary ependymoma 1; 12 from Heidelberg (job
+  1538817).
+* **Reach.** By the rule's wording yes: the source names the group, and a metastasis is a later specimen of a tumour
+  whose type is usually on file (the same test: the label was set on the primary, not on this specimen). The exception
+  is a brain metastasis with an unknown primary, a real use the source does not mark.
+* **Effect of dropping.** Melanoma leaves as a class (0 rows), and with issue 14 a, Ewing sarcoma falls to 14 − 3 − 4
+  = 7, below the floor; about 70 diagnoses. Relation test: 0.25 vs 0.21 random (devil's advocate), no shift.
+* **Options.** (implemented) keep; drop all 20 (and the classes that fall below 8).
+* **Panel.** Neither side asks to drop them; both leave it to the curator's reading.
+* **Recommendation: keep**, with a line in Label origin that the 20 are named metastases whose primary may be known.
+  The rule names recurrences as its example; dropping removes a whole class whose only form in the brain is a
+  metastasis. A weighing: if the curator reads "may already be known" strictly, as for issue 14 a, drop them for the
+  same reason.
+
+**Agreed facts**
+
+* 2,782 rows, 74 diagnoses, 428,799 betas; no leak in the columns (probe filter matches the authors' lists; chip and
+  processing date pass the route test).
+* Within-pair grade AUC 0.72-0.99 vs 0.41-0.65 permuted (random folds; centre confounding not excluded).
+* Source shift real once starvation is removed: k=5 sets 0.579 vs 0.389.
+* Clinical values add nothing (−0.0008, SE 0.0007); material −0.0011 (SE 0.0003) on non-starved rows.
+* 87 named recurrences (21 progression forms), 20 named metastases; the floor counts above (mediator's count).
+
+**Consistency with precedent**
+
+* Grouped split: sarcoma 2 d, treehouse 1 D, tcga 3 B all hold out places.
+* SEL-4 1:1 keep vs sarcoma's BCOR/CIC drop: set apart by the class-notes fact, once written.
+* Clinical columns dropped as in treehouse 2 B; material kept as sarcoma's array type (3 a).
+* SEL-7: issue 14 a matches treehouse 9 d; c would be the first recurrence group kept on a grade reading, and sarcoma
+  must follow the same test.
+
+**Task gamer**
+
+Reported after the issues were filed; nothing reopens. No exploit beyond using the test rows together, which a model
+scoring one sample at a time does not do:
+
+| Exploit | Log loss, 3 splits (LR reference 0.444 / 0.784 / 0.647) | Maps to |
+|---|---|---|
+| Average each test row with its 5 nearest test rows | 0.421 / 0.782 / 0.630 | test-batch use, as issue 7 (b, protocol line dropped) |
+| Re-estimate the class prior from the test rows (EM, damped) | 0.404 / 0.820 / 0.614 | issue 7; no setting helps all three splits |
+
+- The 128 rows of single-source diagnoses that are never tested are issue 12 (b). The 19 samples left out are issue 9 (a).
+- `material` changes the LR by 0.000 to 0.002. Copies across the split: no pair above r 0.98. Row order and number formats carry nothing.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+**Verdict**
+
+Ship after changes. Nothing found breaks validity outright, but one fact undercuts several decisions at once: the
+shipped source sets starve 342 tested rows (1 to 4 training samples of their diagnosis), and those rows carry 46% of
+the loss. Measured again with the starved rows taken out (the split auditor's option c), three gains the record
+used as reasons disappear: the clinical blanks (issue 11), the material (issue 6, a gain that appeared only on the
+new split) and half of the "source effect" (issue 12). The decisions themselves mostly survive; their stated reasons
+do not. One rule nobody applied: SEL-7 on the 87 recurrences the case list names, which treehouse dropped.
+
+**Part 1: overlooked problems, most fundamental first**
+
+**O1. The shipped split's starved rows drive the evidence of three decisions (P4; SPLIT; EV-1)**
+
+* **Problem.** The split auditor showed that 342 tested rows (1-4 training samples of their diagnosis) carry 46% of
+  the shipped log loss. Nobody checked what this does to the *other* measurements taken on the same split. I did:
+
+  | Measurement (LR, 10k random probes + material) | Shipped sets, all rows | Shipped, rows with 1-4 train (342) | Shipped, rows with 5+ train (2,312) | k=5 sets (2,389) |
+  |---|---|---|---|---|
+  | Blank flags of age/sex/location vs base | −0.0029 (SE 0.0005) | −0.0167 (SE 0.0035) | −0.0008 (SE 0.0003) | +0.0002 (SE 0.0005) |
+  | Columns as shipped vs values with blanks imputed (the record's "blank effect", −0.0069) | −0.0053 (SE 0.0005) | | | +0.0002 (SE 0.0003) |
+  | Values (blanks imputed) vs base | +0.0044 (SE 0.0008) | +0.0377 | −0.0005 (SE 0.0006) | −0.0008 (SE 0.0007) |
+  | `material` vs betas only | −0.0053 (SE 0.0005) | −0.0341 (82% of the gain) | −0.0011 (SE 0.0003) | not run |
+  | `material` vs betas only, random 3-fold | +0.0000 (SE 0.0002) | | | |
+
+  Sources: `da_clinical.out`, `da_material.out`. The material gain falls on diagnoses a held-out source sent almost
+  alone (adamantinomatous craniopharyngioma −0.082 per row, DLBCL −0.108, retinoblastoma −0.064, gonadotroph adenoma
+  −0.074; Erlangen alone −4.9 of −14.2 summed): with one training sample, the material shifts the prior a little.
+* **Effect.** (1) Issue 11's reason ("the blanks' gain carries across held-out sources, so it is a class-dependent
+  recording, not a source's habit") is an artefact of the starved rows: on the k=5 sets the blanks give nothing. The
+  outcome (drop the columns) still holds, because the values add nothing either (−0.0008, SE 0.0007). (2) Issue 6:
+  on the current target and split the material now pays (−0.0053, SE 0.0005), where the record says it adds
+  nothing; the gain is again starved rows, −0.0011 elsewhere. (3) Issue 12: about 57% of the "0.81 against 0.37"
+  gap quoted in the splits comment is starvation (split auditor; my reproduction 0.842/0.579/0.396). (4) Benchmark
+  value: the starved rows compress model differences. RF minus LR is 0.50 (random), 0.52 (shipped), 0.47 (k=5), but
+  as a ratio RF/LR is 2.27 / 1.62 / 1.81; on the starved rows alone it is 1.16 (LR 3.04, RF 3.52) against 2.02 on the
+  rest. Nearly half the shipped score is near-random one-shot guessing, which dilutes the ranking the benchmark exists for.
+* **Options.** a) keep the split and rewrite the three reasons (splits comment, clinical note, material note) with the
+  decomposition; b) the split auditor's option c (new set search with ≥5 training samples per tested diagnosis,
+  2,389 tested, the most any assignment can test at k=5), the three notes rewritten from the k=5 numbers; c) keep
+  `CENTRE_SETS`, test only rows with ≥5 training samples (2,312, unbalanced sets).
+* **Recommendation: b**, with the notes rewritten: issue 11 stays e ("values and blanks add nothing on held-out
+  sources", +0.0002 / −0.0008); material stays (−0.0011, SE 0.0003 on the k=5-like rows, a legitimate lab input).
+* **Reflection:** evidence misread. Every measurement on the shipped split was read as "source shift" without
+  splitting the loss by the training count of the row's diagnosis; the sets were searched only for "≥1 training
+  sample". The rule that misled is the `L-PLACE.sets` check: "every tested diagnosis keeps training samples from
+  other sources". It should say "keeps enough training samples to be learned (5 or more, as TP-5)".
+
+**O2. SEL-7: 87 recurrences the source names are kept; treehouse dropped its later samples (P2/P3, Must)**
+
+* **Problem.** The case list's `Disease Stage` names 87 kept rows as `recurrence` (and 20 `metastasis`, 12 of them
+  melanoma); no issue, panel report or CC line mentions the column. SEL-7 (amended 2026-11-29): "When the features
+  are dated per row and the source shows that, for a group of rows it names, the label may already be known
+  (patients who come back with a recurrence), that group is dropped". Treehouse (Andrej, 2026-12-04, issue 9 d)
+  dropped 228 later samples on this rule, including solid-tumour recurrences whose relation was unchanged; sarcoma
+  keeps its 78 recurrences (only the `manifestation` column left). Here the array date is per row in the case list.
+* **Test.** Recurrence rows against the same diagnosis's other rows, LR: random OOF +0.062 (SE 0.104), shipped
+  +0.252 (SE 0.134). No shifted relation (as treehouse's solid tumours). 21 of the 87 are higher-grade forms that
+  often arise at progression (GBM IDH-mutant 7, anaplastic astrocytoma 5, anaplastic pilocytic 6 of its 18,
+  anaplastic ependymoma 3), so for part of them the diagnosis was set on the recurrence specimen, not known before.
+  Dropping all 87 pushes two diagnoses below 8 (diffuse leptomeningeal glioneuronal tumour 8→6, desmoplastic infantile
+  astrocytoma/ganglioglioma 8→7). Heidelberg sent 39.
+* **Options.** a) drop the 87 (and the two diagnoses that fall under 8), as treehouse; decide with sarcoma's 78;
+  b) keep, with a written exception: the WHO 2016 diagnosis is made per operated specimen (grade can change at
+  recurrence), which sets it apart from treehouse's first-diagnosis labels; c) drop only recurrences whose diagnosis
+  is not a higher-grade form (66), keeping progression cases.
+* **Recommendation:** b is defensible only if written; otherwise a. I lean **a** for consistency: the rule is a Must,
+  the source names the group, and treehouse dropped samples with an unchanged relation too. Decide with sarcoma.
+* **Reflection:** a question nobody asked. The recheck of 2026-12-01 read Supplementary Table 2 for age, sex,
+  location, centre and dates, but not `Disease Stage`; SEL-7's amendment came two days before and was applied to
+  treehouse, not to the two methylation siblings.
+
+**O3. The splits comment's chip sentence is false (P5, text)**
+
+Confirmed (`da_meta.out`): 240 of 541 multi-sample chips span sources; 27%, 39% and 34% of the held-out rows have
+their chip in training. "The array chip sits inside the source for most chips, so the split holds out chip-mates too"
+overstates it. The column auditor's route test (no pull) makes it no leak. Fix the sentence (column auditor's text).
+Reflection: evidence missing (the sentence was written without counting).
+
+**O4. The grade question (domain practitioner b1): the array carries grade, so b1 is a weighing call, not a fix**
+
+Binary LR within each grade pair, 5-fold (`da_models.out`): diffuse vs anaplastic astrocytoma IDH-mut AUC 0.751,
+anaplastic astro vs GBM IDH-mut 0.794, oligodendroglioma II vs III 0.831, ependymoma II vs III 0.783, meningioma vs
+atypical 0.927, PXA vs anaplastic 0.881, pilocytic vs anaplastic pilocytic 0.986, CPP vs atypical CPP 0.719
+(permuted 0.41-0.54, max 0.65). The profile predicts grade well above chance (partly via subtype, e.g. PF-A vs PF-B
+ependymoma; centre confounding not excluded). Collapsing the five b1 pairs after the fact lowers LR log loss
+0.842→0.691 (shipped), 0.396→0.297 (random); the grade-pair rows carry 27% of the shipped loss.
+Options: a) keep 74 and add to `fit_reason` that grade is a slide fact the profile predicts only in part
+(recommended); b1) merge the five pairs (69 diagnoses). The practitioner's premise "the grade comes from the slide,
+never from the array" does not hold on the data, so the label is not noise and b1 is not required; WHO 2021's
+molecular grade markers (CDKN2A, TERT) point the same way. Reflection: none needed (new question, answered).
+
+**O5. Molecular diagnoses one-to-one with a methylation class (precedent checker, finding 1)**
+
+Confirmed the count logic; the separating fact (the class descriptions say the alteration is present in every case
+of these classes, sarcoma's say "frequently") is real but unwritten. Could the marker have been called from the same
+array (e.g. 1p/19q from the CNV profile)? Untestable here: the case list has no assay column. Recommendation as the
+precedent checker: a) write the fact into Label origin. Question for the mediator: whether 1p/19q status was read from
+the 450k copy-number profile (affects 81 oligodendroglioma rows); I found no source sentence either way.
+
+**Looked at and found sound**
+* The 19 "missing" samples (blind reviewer): the 10 diagnoses below 8 cases, documented in the README (row, changes,
+  Target bullet); task.md alone lacked it. Sound.
+* Material mismatches: 3 GEO frozen / list FFPE, 1 the reverse (2,797 agree): sound, as the column auditor says.
+* Normal tissues as 7 region classes: 2-5% of the loss, collapsing them moves LR 0.842→0.824; under k=5 only 3 normal
+  rows are tested. Held-out normals get P(any normal) 0.25 against 0.84 under random folds, a source effect on few
+  rows. Sound as is; sarcoma keeps its controls likewise.
+* Tumours in the reactive/inflammatory control classes (43 rows: 27 GBM, 8 GG, 6 PA, 2 PXA): the model predicts their
+  diagnosis (random OOF top calls GBM 25, GG 10, PA 8), 2.3% of the loss. Sound.
+* Reference-cohort selection on agreement with the profile (were discordant cases left out?): Methods say only
+  "re-assessed according to the current WHO classification" and "≥70%" areas; a later Heidelberg paper calls the set
+  "unambiguously diagnosed". Covered by `Selection Bias`; not testable further.
+* Metastasis rows (20): same relation under random folds (0.25 vs 0.21). Sound.
+
+**Part 2: the decisions**
+
+| # | Decision (who, when) | Case against | My test | Recorded vs mine | Verdict | Rule |
+|---|---|---|---|---|---|---|
+| 1 | Target = WHO 2016 diagnosis (Andrej, 12-03, e) | the array is used to refine histology, not reproduce it; grade noise | grade separability, b1 collapse | AUC 0.72-0.99 per pair; grade rows 27% of loss | stands (add the grade fact to fit) | SEL-4, USE-5 |
+| 2 | No family column/score (12-09, a) | clinic acts on family | none needed | source never weighs levels | stands | MET-5 |
+| 3 | Stratification warning (12-03 → moot 12-07) | — | — | — | stands (moot) | SPLIT |
+| 4 | `Selection Bias` (12-03, b) | — | claim auditor: purity median 0.657 | "≥70% tumour content" imprecise | stands, text fix | SEL patterns |
+| 5 | Place basis (12-03, b) | superseded by 12 | — | — | superseded | SPLIT-35/36 |
+| 6 | Keep `material` (12-03, ok/a) | it now pays on the split | LR ± material, shipped / random | "no gain" (old target) vs −0.0053 (SE 0.0005) shipped, −0.0011 (SE 0.0003) on 5+ rows, 0.0000 random | weakened (reason outdated; keep stands) | LEAK-13/39 |
+| 7 | Drop the rebalancing protocol line (12-09, b) | prior shift exists under sets | not re-run | 0.632→1.773 / 2.182 | stands | LEAK-9 |
+| 8/11 | Clinical fields added, then dropped (12-09, e) | blanks' gain is starvation | flags/values on shipped and k=5 | −0.0069 blanks vs −0.0053 shipped, +0.0002 on k=5; values +0.0011 vs −0.0008 (SE 0.0007) | outcome stands, reason falls | LEAK-13 |
+| 9 | MB G3/G4 merge, low-content GBM merge, <8 left out (12-09, a) | the 24 low-content GBM profiles show inflammation | per-row loss of control-class tumours | 1.18 shipped, 2.3% of loss | stands | SEL-4, TP-5 |
+| 10 | `Outdated` note (12-04, b) | — | — | — | stands | SEL-18 |
+| 12 | Three fixed source sets (12-07, b) | 342 starved rows, 46% of loss | reproduced; RF beside LR | 0.81 vs 0.37 recorded; 0.842 / 0.579 (k=5) / 0.396 | weakened → option c | SPLIT, TP-5 |
+| — | Recurrences kept (no decision) | SEL-7, treehouse drop | relation shift test | +0.06 (SE 0.10) random | open (O2) | SEL-7 |
+| — | 1:1 molecular diagnoses kept (no decision) | sarcoma dropped BCOR/CIC | — | — | stands if the fact is written (O5) | SEL-4 |
+| — | One repeat × 3 sets | SPLIT-33 | — | — | stands (fixed sets) | SPLIT-33 |
+| — | Log loss fallback | Brier | — | — | stands | MET-5/8 |
+
+**Issue 12 (split), weakened**
+* **Case:** the sets were searched for ≥1 training sample per tested diagnosis; 29 (diagnosis, set) pairs have 1-4,
+  and those 342 rows score like guesses (LR 3.04) while scoring 0.50 under random folds. A deployed model trains on
+  the whole cohort, so these rows measure training starvation, not a new centre.
+* **Evidence:** O1 table; RF/LR ratio 1.16 on starved rows against 2.02 on the rest.
+* **Options:** shipped (2,654 tested, 0.842); c (k=5 search, 2,389, 0.579, bound-reaching); b (shipped sets with a
+  ≥5 filter, 2,312); e (k=8, 54-56 diagnoses tested).
+* **Recommendation:** c. **Reflection:** evidence missing: the loss was never split by training count; the leaf's
+  check ("keeps training samples") let one sample count.
+
+**Issue 6 (material), weakened**
+* **Case:** the "no gain" numbers are from the methylation classes under random folds; on the diagnosis under the
+  shipped split material lowers log loss by 0.0053 (SE 0.0005), about the gain for which issue 11 dropped three
+  columns.
+* **Evidence:** 82% of it on the 342 starved rows; −0.0011 (SE 0.0003) on the rest; 0.0000 under random folds.
+* **Options:** a) keep, update the Material note with today's numbers (recommended: a lab fact, the authors' classifier
+  reads it, the residual gain is tiny); b) drop for parity with issue 11 (removes −0.0011; the betas carry the material
+  at AUC 0.98 anyway).
+* **Reflection:** a rule changed since (target and split changed; the note was not re-measured).
+
+**Issue 11 (clinical fields), reason falls**
+* **Case:** the stated reason, blanks that carry the diagnosis across held-out sources, holds only on the starved rows
+  (−0.0167) and vanishes on the k=5 sets (+0.0002, SE 0.0005). If option c ships, re-adding age, sex and location costs
+  nothing in leakage. They still add nothing to the score (−0.0008, SE 0.0007).
+* **Options:** e) keep dropped, rewrite the reason to "add nothing beside the betas" (recommended; fewer columns, no
+  class-tied blanks to explain); b) re-add under option c as the actor's inputs (domain practitioner: location is on
+  every report), now with no measured blank channel.
+* **Reflection:** evidence misread (O1).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+**Position**
+
+Ship after changes. The panel attacked nine of the twelve decisions and none of them falls. Four have stated reasons
+that need rewriting: issues 6, 11 and 12, and the target's fit text under issue 1. One parameter should change: the
+training minimum per tested diagnosis under issue 12. One question no earlier decision covered is open: SEL-7 on the
+named recurrences. I concede it reaches at least part of them.
+
+**Opening brief (strongest first)**
+
+**1. The target (issue 1 e) stands: the WHO 2016 diagnosis, kept at 74 classes, grades included**
+
+* **Claim.** The diagnosis is the right target, and the grade pairs are real labels the profile partly reads. They
+  are not slide-only noise that has to be merged.
+* **Evidence.**
+  * The blind reviewer reached the same target without our notes. It calls the histology target "legitimate" and
+    the methylation class "partly circular, because those classes were defined by clustering these same profiles".
+  * The devil's advocate tested the domain practitioner's premise that "the grade comes from the slide, never from
+    the array" (`da_models.out`, binary LR within each grade pair, 5-fold). AUC: diffuse vs anaplastic astrocytoma
+    0.751, anaplastic astrocytoma vs GBM IDH-mutant 0.794, oligodendroglioma II vs III 0.831, ependymoma II vs III
+    0.783, meningioma vs atypical 0.927, PXA vs anaplastic 0.881, pilocytic vs anaplastic pilocytic 0.986. With the
+    labels permuted: 0.41-0.54, at most 0.65.
+  * The practitioner's own measure, H(dx | class) = 0.274 nats, uses the clustering class as a proxy for the profile.
+    It is therefore an upper bound on the grade noise, not a measure of it.
+* **Rules.** SEL-4 (Must): no clustering-drawn label. USE-5: the resolution the actor acts on. SEL-18: `Outdated`
+  is already set for the WHO 2016 standard.
+* **Why it outranks b1.** Merging five pairs (69 classes) gives a hybrid of WHO 2016 and WHO 2021 that no
+  pathologist signs, so it leaves the target's stated standard. The data refute b1's premise. On the remedy ladder,
+  "keep with a note" comes before a task change.
+* **Mildest remedy.** The practitioner's and the devil's advocate's option a: add to `fit_reason` that the grade
+  within a type is a slide fact the profile predicts only in part.
+* **The 1:1 molecular diagnoses.** These are H3 K27M, RELA, WNT, SHH and C19MC: 366 rows. Keep them, and write into
+  Label origin the fact the precedent checker found (its finding 1, option a). The source's class descriptions give
+  the alteration "in every case" (for example "all cases of reference cohort" for ETMR). Sarcoma's notes say BCOR and
+  CIC are present only "frequently". That fact separates the two decisions, so this is not a departure from the
+  sarcoma precedent.
+
+**2. Holding out source sets (issue 12 b) stands; concede the training minimum and fix it inside the decision**
+
+* **Claim.** The source shift is real once the training starvation is taken out, so the grouped split stays. The
+  defect is the "≥1 training sample" criterion of the set search, not the choice to hold out sources.
+* **Evidence that the decision holds.**
+  * With the starved rows removed, held-out sources still score worse than random folds on the same rows:
+    * k=5 sets: 0.579 against 0.389 (82% against 88% accuracy);
+    * shipped sets, rows with ≥5 training samples: 0.518 against 0.364.
+  * The record's matched-removal control, as written in issue 12: removing a centre's own training samples costs
+    0.75 against 0.37 when as many samples per diagnosis leave from other centres, higher in 41 of 43 centre-fold
+    pairs.
+  * The centre can be read from the profile: within-diagnosis ROC AUC 0.90 against 0.48 permuted.
+  * The blind reviewer independently chose a split by centre: "a new hospital is the honest deployment test".
+  * All three siblings hold out places: sarcoma issue 2 d, treehouse issue 1 D, tcga issue 3 B.
+* **Concession.** The search counted one training sample as enough. As a result, 342 tested rows have 1-4 training
+  samples of their diagnosis and carry 46% of the loss: LR 3.04 on them, against 0.50 on the same rows under random
+  folds. About 57% of the "0.81 vs 0.37" gap quoted in the splits comment is starvation. A deployed model trains on
+  the whole cohort, so these rows measure nothing in the use case (P4, honest evaluation; TP-5 / TP-8).
+* **Mildest remedy.** The split auditor's option c: a new search with "≥5 training samples per tested diagnosis" as
+  its first criterion, asserted in `_make_splits`.
+  * It tests 2,389 rows, the bound for k=5, in three balanced sets of 796-797.
+  * All 64 testable diagnoses stay tested.
+  * It extends the reasoning the curator already accepted for the 10 single-source diagnoses
+    (`splits_rows_never_tested`), and it keeps the leaf `L-PLACE.sets`.
+  * Option b (keep `CENTRE_SETS` and filter the rows) also works, with unbalanced sets of 744-801.
+* **Text fix.** Restate the splits-comment numbers as the starvation and shift parts of the gap.
+* **Rule text, outside this dataset.** The leaf wording "train in every split" becomes "train in every split that
+  trains their place" (precedent checker finding 2 a; split auditor b). The definition is right and the text is
+  loose.
+
+**3. Dropping age, sex and location (issue 11 e) stands; concede that its stated reason falls**
+
+* **Concession.** On the k=5 sets the blanks give +0.0002 (SE 0.0005), so "the blanks' gain carries across held-out
+  sources" was an artefact of the starved rows (devil's advocate O1).
+* **Why the outcome still holds.**
+  * The values add nothing on every split measured: +0.0011 (SE 0.0011) as recorded; −0.0005 (SE 0.0006) on rows
+    with 5+ training samples; −0.0008 (SE 0.0007) on the k=5 sets.
+  * The blanks (298 age, 56 sex, 429 location) follow the source. That is the case treehouse issue 2 B dropped
+    (age and sex, whose missingness follows the study).
+  * Re-adding the columns buys no score and brings back a source-tied recording channel. That channel is neutral
+    only under one particular set assignment.
+* **Rule.** LEAK-13, class-dependent recording.
+* **Remedy.** Keep e and rewrite the clinical note: "values add nothing beside the betas on held-out sources; blanks
+  follow the sending source".
+* **Weighing call I accept.** The practitioner holds location at sign-out. If the curator weighs that above column
+  economy, re-adding the columns under c is defensible, and I would not fight it.
+
+**4. `material` stays a feature (issue 6 a) with the `Class-dependent Recording` marker; the decision stands, the note is re-measured**
+
+* **Evidence.**
+  * No value nearly equals a class: the largest class share is 11% within FFPE and 20% within frozen (column
+    auditor).
+  * The material is a fact the lab holds, and the authors' classifier reads it.
+  * No single probe reads material above AUC 0.707.
+  * Its gain on rows that are not starved is −0.0011 (SE 0.0003), and 0.0000 under random folds. 82% of the
+    shipped −0.0053 sits on the 342 starved rows, which point 2 removes.
+* **Rules and precedents.** LEAK-39 as amended names tissue material: a route test, and with no measured shortcut
+  the column is kept with the marker. Same as sarcoma's array type (issue 3 a) and tcga's kept routes (issues
+  9 a / 10 a).
+* **Why the parity objection with issue 11 does not hold.** The clinical columns were dropped for adding nothing
+  and carrying source-tied blanks. `material` has no blanks.
+* **Remedy.** Replace the note's old-target numbers (4.04 vs 4.19, 0.728 vs 0.731) with today's diagnosis-target
+  numbers. State the 4 GEO / case-list mismatches (column auditor option a: keep GEO).
+
+**5. SEL-7 on the 87 named recurrences: no earlier decision exists; I concede the rule reaches them, and argue for the narrowest application**
+
+* **Concession.**
+  * SEL-7 is a Must, and the case list names the group (`Disease Stage` = recurrence).
+  * Treehouse issue 9 d dropped named later samples, including solid-tumour recurrences whose relation was
+    unchanged (0.051 against 0.061). So "no shifted relation" does not by itself exempt these rows.
+* **What sets this case partly apart.**
+  * Here the label is the WHO 2016 diagnosis given to the profiled specimen on re-review. The arrays date from
+    2011-2015, before WHO 2016. Treehouse's later samples carry the patient's first diagnosis.
+  * 21 of the 87 are higher-grade forms that typically arise at progression: GBM IDH-mutant 7, anaplastic
+    astrocytoma IDH-mutant 5, anaplastic pilocytic 6, anaplastic ependymoma 3. For these the label was set on this
+    specimen and was not known before.
+  * The relation test shows no shift: +0.062 (SE 0.104) under random folds.
+* **Options, mildest first.**
+  * b) Keep all 87, with the specimen-level re-review written as an exception (principles, Exceptions). This needs
+    the curator's acceptance.
+  * c) Drop the 66 whose diagnosis is not a progression form. Keep the 21, for which the label was not known before
+    the features.
+  * a) Drop all 87, as treehouse did.
+* **Costs.** Under a and c, two diagnoses fall below the source's floor of 8 (6 and 7). They either leave (14 rows)
+  or keep their recurrences.
+* **Caveat.** The stage is named for only 885 rows (32%) and mostly by Heidelberg, Tübingen and Frankfurt. Under any
+  option, unnamed recurrences remain among the 1,897 "not available" rows, as in treehouse.
+* **Sibling.** Decide together with sarcoma's 78 `Manifestation = Recurrence` rows (cross-dataset note).
+
+**6. The decisions nobody attacked stand: issues 2, 4, 7, 9, 10, plus the metric**
+
+* **Issue 2 (no family column or score).** The source never weighs the levels: 4.28% error on classes against 1.14%
+  on families. Consistent with treehouse issue 3 A (MET-5).
+* **Issue 4 (`Selection Bias`).** Consistent with sarcoma 7 b, treehouse 6 b and tcga 5 b. Text fix: the source
+  selected tissue areas of "≥70% tumour cell content by histology"; the case list's estimated purity has a median of
+  0.657 (claim auditor finding 3).
+* **Issue 7 (protocol line dropped).** LEAK-9 as amended makes such a line redundant. On held-out sets, rebalancing
+  does not pay: 0.632 → 1.773 / 2.182.
+* **Issue 9 (merges and the floor of 8).** It is the source's own minimum (TP-5). The low-content GBM rows cost 2.3%
+  of the loss, which the devil's advocate found sound.
+* **Issue 10 (`Outdated`).** SEL-18, with the protein_model_quality precedent.
+* **Metric.** Log loss as the fallback (MET-5, MET-8). The domain practitioner and the claim auditor agree.
+
+**7. Columns and rows are clean; what remains is text**
+
+* **No leak found.**
+  * No non-probe column nearly equals a class.
+  * The probe filter matches the authors' lists exactly: 0 X/Y, 0 SNP-list, 0 ambiguous probes.
+  * The detection p-values are all 0.
+  * The processing date and the chip pass the LEAK-39 route test: no pull toward co-dated classes, mean 0.0101
+    against 0.0093, higher in only 41% of pairs.
+* **The blind reviewer's other concerns are answered.** The 19 missing rows are the documented issue 9 floor. Its
+  width concern was settled earlier on CLEAN-22 / EV-4.
+* **Text fixes, none of which changes a decision.**
+  * The chip sentence: 27-41% of tested samples have chip-mates in training (column auditor's rewrite).
+  * The dead "README's probe" pointer (claim auditor finding 2).
+  * The ≥70% wording (point 6).
+
+**Rebuttal to the critic**
+
+We already agree on the verdict (ship after changes) and on points 2, 4, 5, 6 and 7. Only two points remain in
+dispute: the recurrences (point 1) and the claim that issues 6 and 11 contradict each other (point 3).
+
+**Point 1 (SEL-7, recurrences): I move from b to c; I dispute a for the 21 progression rows**
+
+* **What I concede.**
+  * SEL-7 is a Must. I named no higher-ranked rule that would justify an exception, and treehouse issue 9 d dropped
+    recurrences whose relation did not shift.
+  * My point, that the label is the diagnosis of this specimen re-reviewed under WHO 2016, does not hold for the 66
+    non-progression recurrences. The tumour type was on file from the first operation, so their label "may already be
+    known" in the rule's words.
+  * I withdraw b. The 66 should be dropped.
+* **What I dispute.** Option a also drops the 21 progression forms: GBM IDH-mutant 7, anaplastic astrocytoma
+  IDH-mutant 5, anaplastic pilocytic 6, anaplastic ependymoma 3.
+  * SEL-7 drops a group "whose label may already be known". For these rows the label is the new grade, which was set
+    on this specimen, so it was not known before the array.
+  * The critic grants this fact ("the grade was not known before").
+  * Keeping them therefore needs no exception. It is the rule's own reach, not a departure from it.
+  * Treehouse sets no precedent here. Its later samples carry the first diagnosis (TARGET or TCGA barcodes, St. Jude
+    `_R` and `_A`), so it had no class whose label is set at progression.
+* **Cost of c.**
+  * Same as a for the floor. The recurrences of the two small diagnoses are not progression forms, so diffuse
+    leptomeningeal glioneuronal tumour falls to 6 and desmoplastic infantile astrocytoma/ganglioglioma to 7. Both then
+    leave under the issue 9 floor of 8, as the critic proposes for a: 14 more rows.
+  * Shipped: 2,782 − 66 − 14 = 2,702 rows, 72 diagnoses.
+* **Metastases (20 rows).** I agree they are a separate reading. There is no shift (0.25 against 0.21 under random
+  folds), and a brain metastasis whose primary is unknown is a real use. They should stay unless the curator reads
+  SEL-7 to cover them.
+* **Sibling.** Decide together with sarcoma's 78 recurrences, applying the same test (is the label set on the later
+  specimen?).
+
+**Point 3 (issues 6 and 11 contradict each other): I dispute the contradiction and concede the text**
+
+* **The decisions rest on different grounds, not on the size of a gain.**
+  * Issue 11 dropped the columns because their gain came only through their blanks (298 age, 56 sex, 429 location).
+    Those blanks follow the sending source, a recording artefact (LEAK-13). The values themselves add nothing.
+  * `material` has no blanks. It is a property of the sample that the lab holds and the authors' classifier reads.
+    LEAK-39, as amended, names tissue material and keeps it when the route test finds no shortcut.
+  * Equal gains (−0.0053 for each on the shipped split) do not make the cases alike. Under both rules the question is
+    how the gain arises, not how large it is.
+  * Precedents: sarcoma kept its array type (issue 3 a) and dropped `manifestation` because it was blank for every
+    control (issue 8 b), on the same distinction.
+* **What I concede.** The texts as written read as a contradiction. The Material note cites numbers measured on the
+  old target and split, and the clinical note cites a blank effect that came from the starved rows. Both notes need
+  rewriting with today's numbers, which is the text fix the critic asks for.
+* **Option c.** Under c both gains are close to nil: material −0.0011 (SE 0.0003), blanks +0.0002 (SE 0.0005). The
+  apparent tension then disappears.
+
+**Points 2, 4, 5, 6 and 7: conceded or agreed**
+
+* **Point 2 (split).** Agreed: option c with `MIN_TRAIN_PER_DX = 5`.
+  * I also concede the record's matched-removal control (0.75 against 0.37). The same removal is impossible for the
+    starved diagnoses, so it cannot answer the starvation objection.
+  * Grouping by source still stands on the k=5 numbers (0.579 against 0.389).
+* **Point 4 (1:1 molecular diagnoses).** Agreed: write the class-notes fact into Label origin and state that the assay
+  is unknown.
+  * One correction: 1p/19q concerns the oligodendrogliomas, which are not among the five 1:1 diagnoses. That question
+    belongs with the grade pairs.
+* **Point 5 (grade).** Agreed: option a, a line in `fit_reason`.
+  * I accept the critic's caveat. The within-pair AUCs come from random folds, so the centre can still confound them.
+    That does not weaken option a.
+* **Point 6 (text fixes).** Conceded, all five items.
+* **Point 7 (leaf text).** Agreed: amend the leaf wording in a cross item; nothing changes in this dataset.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+**Opening brief**
+
+Verdict: **ship after changes.** Nothing here calls for exclusion. One Must (SEL-7) was never applied. The split
+(issue 12) measures training starvation as well as source shift, and the reasons for issues 6 and 11 rest on that
+starvation. Several sentences in the definition are false or unsupported.
+
+**1. SEL-7 was never applied: 87 rows the source names as recurrences stay (P2/P3 validity; SEL-7, Must)**
+
+* **Problem.** The case list's `Disease Stage` names 87 kept rows `recurrence` and 20 `metastasis` (12 of the 20 are
+  melanoma). No issue, CC line or panel report before this round mentions the column (`da_meta.out`). SEL-7, as
+  amended on 2026-11-29: when the features are dated per row and the source names a group whose label may already be
+  known ("patients who come back with a recurrence"), that group is dropped. Both conditions hold here. The array date
+  is per row, and the source names the group.
+* **Precedent.** On 2026-12-04 the same curator dropped treehouse's 228 later samples under this rule (issue 9 d). That
+  included glioma recurrences whose relation was unchanged: log loss 0.091 for the later samples against 0.131 at
+  diagnosis. So "no shift" is not a reason the rule accepts for keeping such rows. The devil's advocate found no shift
+  here either (+0.062, SE 0.104, random folds), and by that precedent it does not save the rows. Sarcoma keeps its 78
+  `Recurrence` rows, also without citing SEL-7 (cross_dataset_notes).
+* **Effect.** For a recurrence, the earlier diagnosis of the same tumour is on file when the new specimen is profiled.
+  The task then rewards confirming a known label, which nobody needs predicted.
+* **The other side.** 21 of the 87 are higher-grade forms that often arise at progression (GBM IDH-mutant 7, anaplastic
+  astrocytoma 5, anaplastic pilocytic 6, anaplastic ependymoma 3). For these the WHO 2016 diagnosis was set on the
+  recurrence specimen, and the grade was not known before. `Disease Stage` is `not available` for 1,897 rows (68%;
+  Heidelberg records it for 61% of its rows, most centres for under 10%). So the drop reaches only the recurrences
+  the source names, and 39 of the 87 come from Heidelberg. Treehouse accepted the same partial reach ("the rule does
+  not reach" groups whose timing is unstated).
+* **Remedy, decided together with sarcoma's 78:**
+  * (a) drop the 87, and with them the two diagnoses that then fall below the floor of 8 (diffuse leptomeningeal
+    glioneuronal tumour 8→6, desmoplastic infantile astrocytoma/ganglioglioma 8→7, `da_meta.out`). This follows
+    treehouse.
+  * (c) drop the 66 recurrences whose diagnosis is not a progression form. This only stands if the curator holds that
+    a new grade is a new label.
+  * (b) keep all 87. This needs a written exception, and SEL-7 is a Must: a departure needs a higher-ranked Must, and
+    I see none.
+
+  I ask for (a), or for (c) with the exception written. The 20 metastases are a narrower question, as a brain
+  metastasis with an unknown primary is a real use. Include them only if the curator reads SEL-7 to cover them.
+
+**2. The split scores one-shot learning on 12% of the tested rows, which carry 46% of the loss (P4; SPLIT-35/36, TP-5/TP-8, EV-1)**
+
+* **Problem.** The sets were searched for at least one training sample per tested diagnosis. In 29 (diagnosis, set)
+  pairs that leaves 1 to 4 training samples, and the 342 rows of those pairs carry 1,039 of the 2,234 loss units.
+  Examples: choroid plexus carcinoma, 1 training sample for 27 tested rows; adamantinomatous craniopharyngioma, 1 for
+  24. Under random folds the same rows score 0.50 (1 sample) and 0.72 (2-3 samples), against 3.49 and 2.54 on the
+  shipped sets (split auditor, `model_compare.out`; the claim auditor found the same independently, 43%).
+* **Effect.**
+  * A deployed model trains on the whole cohort. These rows measure starvation, not a new centre.
+  * About 57% of the gap the splits comment quotes ("0.81 against 0.37") is starvation: on the k=5 sets the gap is
+    0.579 against 0.389.
+  * The ranking is compressed. RF/LR is 1.16 on the starved rows against 2.02 on the rest (devil's advocate).
+* **The record's control does not answer this.** "With a source's training samples removed, 0.75 against 0.37 when as
+  many samples per diagnosis leave from other sources." The matched removal is impossible for exactly the starved
+  diagnoses, where other sources hold only 1-3 samples. The record does not say how they were handled, and the claim
+  auditor marks the control untested.
+* **Remedy:** the split auditor's option c. Re-run the set search with at least 5 training samples per tested
+  diagnosis. This tests 2,389 rows (796/796/797), the most any assignment can test at k=5, keeps all 64 testable
+  diagnoses, and asserts `MIN_TRAIN_PER_DX = 5`. It extends the reasoning already accepted for the 128 single-source
+  rows. The accepted `splits_rows_never_tested` count becomes 393. The cost: 18 near-single-source diagnoses are
+  tested on 1-4 rows. That is the limit of the data.
+
+**3. The stated reasons for issues 11 and 6 come from the starved rows (P4; LEAK-13, LEAK-39; EV-1)**
+
+* **Issue 11** (age, sex and location dropped). The reason given is that "the blanks' gain carries across held-out
+  sources". Measured again (devil's advocate, `da_clinical.out`), the blanks gain −0.0167 on the 342 starved rows,
+  −0.0008 on the rest and +0.0002 (SE 0.0005) on the k=5 sets. The reason falls. The outcome stands on another fact:
+  the values add nothing (−0.0008, SE 0.0007).
+* **Issue 6** (material kept). The note says the material "added little", but that was measured on the methylation
+  classes under random folds. On the diagnosis and the shipped split the material pays −0.0053 (SE 0.0005), about the
+  gain for which issue 11 dropped three columns. 82% of that gain sits on the starved rows; on the rest it is −0.0011
+  (SE 0.0003).
+* **Effect.** As written, the two decisions contradict each other: one column is kept with a gain that three columns
+  were dropped for. Under option c both gains are near nil, and they agree.
+* **Remedy:** a text fix, with no data change. Rewrite the Clinical-fields note ("add nothing beside the betas" with
+  the k=5 numbers) and the Material note (today's numbers on the diagnosis and the chosen split). This is the
+  precedent checker's Note A (b), now already measured.
+
+**4. The written reason for keeping the 1:1 molecular diagnoses would also have kept sarcoma's BCOR/CIC (SEL-4, Must; consistency)**
+
+* **Problem.** Five diagnoses equal one methylation class in both directions (H3 K27M 78/78, ETMR C19MC 43/43, RELA
+  70/70, WNT 39/39, SHH class-to-diagnosis 1.00): 366 rows, 13% (precedent checker). Label origin says "either way the
+  label is a fact about the tumour". On the same day, the same curator dropped sarcoma's BCOR/CIC diagnoses because
+  "their diagnosis may follow the class". The written reason covers both cases.
+* **The fact that separates them is real but unwritten.** This source's class notes give the alteration for every case
+  (`ETMR` "all cases of reference cohort", `DMG, K27` "harbor mutations of codon 27"). Sarcoma's say "frequently".
+* **Open question.** Was the marker called from the same array? A RELA fusion via chr11 copy-number shattering, or
+  1p/19q from the 450k copy-number profile (81 oligodendroglioma rows), would make the label follow the profile. No
+  source sentence says either way (devil's advocate O5), and the case list has no assay column.
+* **Remedy:** write the class-notes fact into Label origin as the difference from sarcoma, and state that the assay
+  is unknown (precedent checker a). The rule amendment (d) waits for the next methylation set.
+
+**5. A third of the rows differ only by a grade that the slide sets (USE-5, Weigh): at least a note**
+
+* **Problem.** Seven grade ladders (805 rows, 29%) hold 68% of H(diagnosis | methylation class) (domain practitioner).
+  They carry 27% of the shipped loss (devil's advocate). Collapsing the five b1 pairs after the fact lowers LR loss
+  from 0.842 to 0.691 on the shipped sets.
+* **The practitioner's premise does not hold fully.** Within-pair AUC is 0.72-0.99 against 0.41-0.65 permuted, so the
+  array carries grade in part. CPP against atypical CPP (0.719) and ependymoma II/III (0.783) are weak. These AUCs come
+  from random 5-fold, so centre confounding is not excluded.
+* **Effect.** Part of every model's score is slide-only noise. That is no validity failure, but the README does not
+  say it.
+* **Remedy:** the mildest is option a. Add to `fit_reason` that the grade within a type comes from histology and the
+  array predicts it only in part. The b1 merge (69 diagnoses; WHO 2021 cut there too) is a weighing call for the
+  curator, not something I press as required.
+
+**6. False or unsupported sentences in the definition (P5 faithful text; writing)**
+
+* **Chip sentence (splits comment):** "the array chip sits inside the source for most chips, so the split holds out
+  chip-mates too". This is false. 240 of 541 multi-sample chips span sources, 27-39% of held-out rows have their chip
+  in training, and 2-9% have a same-diagnosis chip-mate there (log loss 0.78 against 1.04). The route test shows no
+  pull, so this is not a leak. Use the column auditor's replacement sentence.
+* **"0.81 / 77% against 0.37 / 88%" read as source shift:** state the starvation share (point 2), or restate it from
+  the k=5 numbers if option c ships.
+* **"(the README's probe gives the scores on the diagnosis)":** there is no such section (claim auditor). Quote the
+  scores or drop the pointer.
+* **"70% tumour content or more" (fit note, `fit_reason`):** the source selected *areas* of at least 70% by histology.
+  The case list's estimated purity has median 0.657, and 75.8% of rows are below 0.70. Reword in both places.
+* **Material note:** "2,797 agree". Add the 4 rows that disagree (column auditor; keep GEO's value).
+
+**7. The leaf text the split cites contradicts what this split does (SPLIT-36; cross item, rule text)**
+
+`L-PLACE.sets` says that single-place rows "train in every split". Here the 128 rows sit out the split that holds out
+their source, as sarcoma's 156 do. The split is right, and training them there would leak the held-out source's
+fingerprint. Remedy: amend the leaf ("train in every split that trains their place"). This is a cross item with
+sarcoma and treehouse, and it changes nothing in this dataset.
+
+**Not raised**
+
+* The normal-tissue classes, the tumours in the control classes, and the reference cohort's selection (already marked
+  `Selection Bias`).
+* The 19 left-out samples, which are documented.
+* Width and the float32 storage, which are no reason (EV-4).
+* The processing-date batch, which passes the route test (LEAK-39, column auditor).
+* The many-class LightGBM divergence from the cesnet notes: not measured here, so no point.
+* The task gamer's findings have not arrived. If they arrive, I will take them up in the rebuttal.
+
+**Rebuttal (to the advocate's opening brief)**
+
+The advocate concedes:
+* option c (at least 5 training samples per tested diagnosis);
+* the rewritten reasons for issues 6, 11 and 12;
+* the SEL-4 class-notes fact;
+* the text fixes;
+* that SEL-7 reaches the recurrences.
+
+What is left in dispute is SEL-7's remedy.
+
+**1. Target, grade and the 1:1 molecular diagnoses: conceded.** The within-pair AUCs (0.72-0.99) do refute the premise
+that the slide alone sets the grade. A `fit_reason` note (option a) is enough, and I do not press b1. One condition on
+the 1:1 fact: Label origin should also say that the source does not state how the marker was tested (a RELA fusion via
+chr11, 1p/19q via copy number from the same array). Otherwise the sentence claims more than the source does.
+
+**2. Split: conceded, and it was never my point that sources should not be held out.** After the starved rows go,
+held-out sources still score 0.579 against 0.389 at random on the same rows, so the shift is real and the grouped split
+stays. One reservation stands. The matched-removal control ("0.75 against 0.37, 41 of 43 pairs") cannot be matched for
+the starved diagnoses, where other sources hold 1-3 samples. It should therefore not be quoted as clean evidence of
+shift. Under option c the splits comment should quote the k=5 numbers (0.579 / 0.389) instead of the control. That is
+a text fix.
+
+**3. Issue 11: conceded.** The outcome rests on the values adding nothing (−0.0008, SE 0.0007), and the rewritten
+reason says so.
+
+**4. Issue 6: conceded.** Today's gain is −0.0011 (SE 0.0003) on rows that are not starved, and `material` has no
+blanks. That separates it from the clinical columns, so I withdraw the parity objection, with the notes rewritten as
+both sides now agree.
+
+**5. SEL-7: I dispute option b. I accept c as the narrowest option that complies with the rule, and a stays my
+preference.**
+
+* **The advocate's ground applies to every row, not to recurrences.** Re-review under WHO 2016 after the arrays ran
+  is true of all 2,782 rows, so it does not mark recurrences out. The question SEL-7 asks is whether the label may
+  already be known when the features are recorded. For the 66 recurrences that are not progression forms, the same
+  entity was diagnosed at the first operation. A WHO 2016 rename does not make it unknown: a recurrent ependymoma
+  was an ependymoma before the array.
+* **A Must is only overridden by a higher Must.** A Must "decides on its own" and is "only overridden by a
+  higher-ranked Must" (principles, Strengths). The advocate cites the Exceptions section but names no higher rule,
+  and I see none. Option b is therefore not open as a written exception the way it would be for a Should.
+* **"No shift" was already rejected as a reason.** The relation test (+0.062, SE 0.104) is the ground treehouse
+  rejected for its glioma and solid-tumour recurrences (0.091 against 0.131; 0.051 against 0.061).
+* **I concede the 21 progression forms.** GBM IDH-mutant, anaplastic astrocytoma, anaplastic pilocytic astrocytoma and
+  anaplastic ependymoma had their label set on this specimen, so for them the label was not known before the
+  features. That makes c compliant with the rule, not an exception to it. Its cost is the same as a's: the same two
+  diagnoses fall below 8.
+* **The choice between a and c is a weighing call for the curator.** c keeps 21 rows. a matches treehouse, which did
+  not split its recurrences by grade.
+* **Decide with sarcoma's 78 recurrences.** Whichever option the curator picks, sarcoma's recurrences should get the
+  same reading.
+
+**6. The trailing space: conceded, and already handled.** `da_meta.out` reports `{}` for "diagnoses that fall below 8"
+because the case list writes `'recurrence '` with a trailing space. My brief used the corrected line at the end of the
+same file (diffuse leptomeningeal glioneuronal tumour 6, desmoplastic infantile astrocytoma/ganglioglioma 7).
+
+* **A count correction to the advocate's brief.** Those two diagnoses then hold 6 + 7 = 13 rows, not 14. Their 3
+  recurrences are not progression forms, so the count is the same under a and c.
+* **Other figures in the devil's advocate's `da_meta.py` carry the same bug.** The recurrence-by-diagnosis crosstab
+  shows metastases only, so do not quote figures from that crosstab.
+
+**7. Undisputed decisions and the clean columns: conceded.** These are issues 2, 4, 7, 9 and 10, the metric, and the
+column and route tests. The text fixes are the same list in both briefs.
+
+**What remains for the mediator:**
+* SEL-7's remedy: a against c. Option b is out on rule strength.
+* Wording: the splits comment should quote the k=5 numbers rather than the matched-removal control.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Claim audit</summary>
+
+**Verdict**
+No claim is refuted on the numbers. One implicit claim is weakened (the source-set split's score is dominated by
+diagnoses with 1 to 3 training samples), and two text claims are unsupported or imprecise.
+
+**Ranked findings (refuted / weakened / unsupported first)**
+
+1. **Weakened (implicit claim: the split measures a new centre's sample; SPLIT, use case).** "Every tested diagnosis
+   keeps training samples from other sources" holds literally, but in 25 diagnosis x set pairs the training side has
+   only 1 to 3 samples (set 0: 8 diagnoses, 118 tested rows; set 1: 11, 119; set 2: 6, 69). 186 tested rows have
+   **one** training sample of their diagnosis (e.g. adamantinomatous craniopharyngioma 1 train / 24 test, choroid plexus
+   carcinoma 1 / 27, schwannoma 1 / 22, retinoblastoma 1 / 21). Under the shipped splits (LR, 10,000 random probes,
+   C=0.01) these 316 rows (12% of tested rows) carry 969 of 2,250 log-loss units (43%); the 186 one-shot rows alone
+   carry 28% (mean loss 3.43 vs 0.28 for diagnoses with >30 training samples). A real new centre would be scored by a
+   model trained on the whole cohort, not one starved to a single sample, so part of the 0.85 vs 0.42 gap is training
+   starvation rather than source shift. The splits comment's control (0.75 vs 0.37 when as many samples per diagnosis
+   leave from other sources) speaks to this but was not reproduced here. Mildest remedy: state the 1-3-sample pairs and
+   their loss share in the splits comment; stronger: add a minimum of training samples per tested diagnosis (e.g. 5)
+   to the set search, leaving the rest untested as the 128 already are.
+2. **Unsupported (curation note "Note: on the methylation classes ... (the README's probe gives the scores on the
+   diagnosis)").** The README has no probe section (headings: In brief ... Data checks, Build); no diagnosis scores are
+   there. Remedy: quote the scores (record claim 47: log loss linear 0.452 / LightGBM 0.644 / RF 0.921 / dummy 3.708,
+   or the source-set numbers) or drop the pointer.
+3. **Imprecise (fit note / task_summary.fit_reason: "selected samples of 70% tumour content or more").** The paper says
+   "Areas with highest tumour cell content (≥70%) were selected for DNA extraction" (a histological estimate of the
+   area). The case list's own estimated purity (TCGA/Ceccarelli) has median 0.657, and 75.8% of the 2,801 samples are
+   below 0.70 (range 0.35-0.87). Remedy: "DNA from areas of ≥70% tumour cell content by histology" in both places.
+4. **Untested on the current target:** the material claims (log loss 4.04 vs 4.19, RF 0.728/0.731, rarer-material
+   0.64/0.65) and the chip notes were measured on the methylation classes before the re-target, as the text says. The
+   material statement "37 of the 74 diagnoses are FFPE only, 634 samples" holds on the diagnosis; whether material is a
+   class cue on the diagnosis target under the source-set split was not re-measured (neither by the record nor here).
+
+**Claim table**
+
+| claim | source | test | result | evidence | rule |
+|---|---|---|---|---|---|
+| 2,782 rows, 74 diagnoses, 8 to 391, GBM IDH-wt largest | task_summary, notes | recompute from case list + series matrix | holds | 2,782 / 74 / 8 / 391 | — |
+| 19 diagnoses <=10 samples, 166 rows | notes 17, task_summary | count | holds | 19 / 166 | TP-5 |
+| 7 normal tissues, 72 samples | task_summary | count | holds | 7 / 72 | USE-8 |
+| merges MB G3 77 + G4 138, low-content GBM 24, tanycytic 1, fetal pituitary 1 | notes 15 | diff written vs shipped | holds | exact | SEL-4 |
+| 10 diagnoses < 8 cases, 19 samples left out | notes 15 | count | holds | list matches (5,3,3,2,6x1) | — |
+| review: central 2,492 (HD 2,022, Bonn 223, Ddf 145, Ms 102), local 290, none 19 | notes 15 | value_counts | holds | exact | — |
+| material agrees with GEO for 2,797 | curation intro | crosstab | holds | 1,877 + 920 | — |
+| 37 diagnoses FFPE only (634), 0 frozen only | material note | crosstab | holds | 37 / 634 | LEAK |
+| 30 of 74 diagnoses span 2+ classes; GBM IDH-wt 15 | label origin | groupby | holds | 30 / 15 | SEL-4 |
+| H3 K27M 78, RELA 70, WNT 39, C19MC 43 one class each | label origin | groupby | holds | each one class | SEL-4 |
+| GG / PA / PXA in reactive-tissue class | label origin | crosstab | holds | 8 / 6 / 2 (+3 GBM) in CONTR, REACT; 24 GBM in CONTR, INFLAM | — |
+| 52 sources, Heidelberg 776, 10 single-source dx (128), 25 dx >=80% one source | centre note | count | holds | exact | — |
+| source alone predicts dx at 30% vs 14% shares | splits comment | majority dx per source | holds (approx.) | 32.5% in-sample, 14.1% shares | — |
+| sets test 885/884/885, train 1,869/1,798/1,897, dx 55/64/54, Heidelberg 685 tested in set 2, 128 never tested | splits comment | recompute from CENTRE_SETS | holds | exact | SPLIT-14 |
+| every tested dx keeps training samples outside the set | splits comment | train count per tested dx | holds literally; weakened in substance | min 1; 25 pairs with 1-3 | finding 1 |
+| LR log loss 0.81 / 77% held-out sets vs 0.37 / 88% random | splits comment | LR C=0.01, 10,000 random probes, same 2,654 tested rows | holds | 0.848 / 75.2% vs 0.423 / 87.4% | SPLIT |
+| no missing value, no constant probe, no duplicate probe | features note | full matrix, hash per probe | holds | 0 / 0 / 0; range 3e-6..0.9997 | — |
+| 428,799 probes, all cg | features note, Methods | assert + paper quote | holds | "In total, 428,799 probes targeting CpG sites were kept" | — |
+| no two profiles equal, closest pair 0.951, two normal cerebellum | rows note | 20,000 random probes, centred corr | holds | 0.951, both normal cerebellum, same centre; 2 pairs > 0.95 | LEAK (dup) |
+| 35 GSMs shared with sarcoma set (SCHW 10, MELAN 8, SFT 7, CHORDM 7, EWS 3) | note | membership in kept rows | holds | exact | PROV-7 |
+| processing dates 2011-06-10 to 2015-12-18, 170 dates | collection_period | parse case list | holds | exact | — |
+| blanks age 298, sex 56, location 429 ("not available") | clinical note | value_counts on kept rows | holds | exact | — |
+| prospective: 127/1,104 no class, 838 concordant, 139 discordant, 129 revised | fit note, Assessment 12-03 | paper | holds | quotes found in PMC text | — |
+| five external centres, 6% to 25% | time_basis | paper | holds | "varied between 6% and 25%" | — |
+| families: error 4.28% classes vs 1.14% families, "without clinical impact" | notes 14 | paper | holds | quotes found | — |
+| 82 classes, 29 category 1, 29 category 2 | label origin | paper | holds | quotes found | SEL-4 |
+| minimum of eight cases per group | MIN_CASES | paper | holds | "(minimum of eight cases per group)" | TP-5 |
+| ">=70% tumour content" cohort | fit note | paper + case-list purity | imprecise | area selection by histology; estimated purity median 0.657 | finding 3 |
+| "README's probe gives the scores on the diagnosis" | note | read README | unsupported | no probe section | finding 2 |
+| material/chip numbers | notes | — | untested (measured on old target) | — | finding 4 |
+| within-dx source AUC 0.90 vs 0.48; removal control 0.75 vs 0.37; blanks -0.0069 | splits comment, clinical note | — | untested (time) | — | — |
+| metric: fallback log_loss; source names misclassification, multiclass AUC, Brier, none as criterion; code reports AUC, misclassification, Brier, log loss side by side | dataset.py metric | paper Methods + CVresults.Rmd | holds | Methods quote verbatim; Rmd table columns "auc","misclassification","brier score","logloss", no primary named | MET-1, MET-5 |
+| metric computable on every fold | MET-2 | every tested class has training rows | holds | 0 untrained tested classes per set; no scoring columns needed | MET-2 |
+| metric meaning: the source's metrics scored the methylation class, not the diagnosis | metric reason | — | holds (as stated) | — | MET-3 |
+| `centre` not a feature | grouping | README feature count | holds | 428,800 features = 428,799 betas + material; centre is group_on | — |
+| features known at prediction point (betas, material) | prediction point | reasoning | holds | material is a lab fact; WHO grade, purity, age/sex/location not shipped | LEAK |
+
+</details>
+
+<details><summary>Second round 2026-12-12: Column audit</summary>
+
+**Files of the release**
+
+GEO GSE90496 has the beta file, `GSE90496_RAW.tar` (IDATs), the class description xlsx and the series matrix. The
+paper adds Supplementary Table 2. Every file is either read or left out with a reason: the IDATs because the beta file
+is their per-sample processing, and the validation set GSE109379 because its classes are classifier calls. Finding:
+none.
+
+**Column table**
+
+| column (family) | meaning | known at prediction? | dtype and cleaning | verdict | rule |
+|---|---|---|---|---|---|
+| 428,799 `cg` probes | beta value at one CpG (minfi `preprocessIllumina`, per sample) | yes, it is the measurement | float64, 0 missing, range [3e-6, 0.9997], none constant or duplicated (claim-auditor `audit_betas.out`). The dtype probe flags 0 of a 10,000-probe sample | fine | CLEAN-1, CLEAN-5 |
+| sex-chromosome probes | X/Y CpGs | n/a | **0 shipped.** The manifest v1.1 has 11,551 cg probes on X/Y; all are on the authors' `xy_11551` list and none is in the beta file | fine | – |
+| `ch.` / `rs` probes | non-CpG and SNP-genotyping probes | n/a | **0 shipped.** All 428,799 IDs start with `cg` | fine | – |
+| authors' exclusion lists | amb 3,965, EPIC-missing 32,260, SNP 7,998, XY 11,551 | n/a | **0 of each in the beta file** (checked against `sarcoma_methylation_classification/filter/`) | fine | – |
+| Chen et al. 2013 cross-reactive (≥47 bp off-target) | probes that also bind elsewhere, including X/Y | yes | **22,270 of 29,233 are shipped.** The authors removed only their 3,965 ambiguous probes. 12 of the 15 autosomal probes that tell sex at AUC > 0.9 are in this list; the best is cg02987832 at 0.984 | fine (patient sex is held by the pathologist; it is a value, not the blank that issue 11 removed) | – |
+| SNP-affected cg (manifest `Probe_SNPs`, `Probe_SNPs_10`) | probes with a dbSNP130 variant in the probe body (52,848) or within 10 bp of the CpG (28,719) | yes (germline) | shipped. As the source did, only the authors' 7,998 were removed. None reaches material or Heidelberg AUC > 0.9 | fine | – |
+| material-route probes | probes that read FFPE vs frozen | – | **no single probe above AUC 0.707** (cg13600149). Material is readable only jointly (the definition's 0.976 from logistic regression) | fine | LEAK-39 |
+| source-route probes | probes that read Heidelberg vs the rest | – | no single probe above AUC 0.677 | fine | – |
+| all-missing probes | – | – | none (0 missing values) | fine | CLEAN-5 |
+| detection p-value (not shipped) | GEO's per-probe signal p | – | **0 for every probe and sample** (`detp.out`: no value > 0.01 in 428,799 × 2,801; the raw file's first lines are all `0`). Dropping it loses nothing, and no failed-probe masking is needed | fine | – |
+| `material` | FFPE or frozen (GEO characteristic) | yes, the lab holds it | categorical, 2 levels (FFPE 1,862, frozen 920). **No value nearly equals a class:** the largest class share within FFPE is 11% and within frozen 20% (both glioblastoma IDH-wt). It is worth 0.171 nats of 3.707. 37 diagnoses (634 samples) are FFPE only and none is frozen only. 4 rows disagree with the case list's `Material type` (3 GEO frozen / list FFPE, 1 the reverse) | fine (already a `Potential leak, kept on purpose` with the `Class-dependent Recording` marker) | LEAK-39 |
+| `diagnosis` (target) | case list "Pathological Diagnosis (WHO 2016)", spaces normalised, `MERGED`, ≥ 8 cases | n/a | string, 74 classes, 8 to 391 samples | fine | CLEAN-17 |
+| `centre` (group) | case list "Tissue source" | n/a, the group | categorical. `task.json` `group_columns`, and `score.py features()` drops it | fine | LEAK-33 |
+
+Case-list columns the frame correctly does not ship: `Reference Group` (the methylation class, about equal to the
+source's own label), `WHO Grade` (part of the diagnosis), `Pan Glioma ... Class` and `Estimated tumour purity`
+(TCGA-derived from the same profiles), `Mode of Histological Review`, age, sex and location (dropped by issue 11), and
+`Array processing date / batch`.
+
+**Pure-separator scan (all 428,799 probes × 74 classes, one-vs-rest AUC from ranks; `per_class_separators.csv`)**
+
+26 diagnoses have at least one probe with AUC ≥ 0.999:
+
+* DLBCL: 3,204 probes
+* plasmacytoma: 823 (single source, never tested)
+* cerebellar liponeurocytoma: 425
+* adamantinomatous craniopharyngioma: 85
+* ETMR C19MC: 76
+* retinoblastoma: 25
+* esthesioneuroblastoma: 19
+* normal corpus callosum: 14 (single source)
+
+These are lineage signals: B-cell and plasma-cell methylation for the two haematological tumours, white matter, and
+the C19MC locus. They are not a recording column. No class is separated by a probe that also reads material or
+Heidelberg (no such probe exceeds 0.71 / 0.68). The 7 normal tissues come from Heidelberg, Frankfurt, BioChain and
+Erlangen. Material for them is all FFPE except cortex and cerebellum (mostly frozen), so it does not single them out
+either.
+
+**Hidden batch: array processing date and chip (case list, not shipped)**
+
+The processing date (170 dates) is worth 2.20 nats on the diagnosis, and 18 diagnoses have ≥ 50% of their samples on
+one date. 135 of the 170 dates span several sources, so the source hold-out does not hold dates out. Across the shipped
+sets, 83-86% of tested samples share a date with training samples. 15-26% have a same-diagnosis training mate on their
+date, against 11-15% with the diagnosis permuted (`batch_meta.out`).
+
+* **Within the diagnosis:** tested samples with a same-date, same-diagnosis training mate score a log loss of 0.667
+  against 1.091 without one. This covers 33 classes, mean difference −0.42 (95% CI −0.64 to −0.24). The model is
+  logistic regression on 10,000 random probes over the shipped sets, overall 0.627 / 1.012 / 0.886
+  (`batch_model.out`).
+* **Route test (LEAK-39):** for wrong classes, a training sample of class c on the tested sample's date does **not**
+  raise p(c). Over 1,846 (true, c) pairs, the mean is 0.0101 against 0.0093, higher in only 41% of pairs, with a mean
+  log ratio of −0.44 (CI −0.51 to −0.37) (`batch_route.out`).
+
+So the date carries sub-cohorts (cases of one series profiled together, which are alike), not an artefact that pulls
+predictions. Under LEAK-39 that is "no measured shortcut": keep, nothing to drop.
+
+Chips: 240 of the 541 chips with ≥ 2 samples (1,143 samples) hold samples from two or more sources. 27% / 41% / 34%
+of tested samples have their chip in training, and 2-9% have a same-diagnosis chip-mate there. Those 170 samples score
+0.775 against 1.044 within their diagnosis (19 classes, CI −0.48 to −0.01).
+
+**Problems, ranked**
+
+1. **Text claim wrong (splits comment, last sentence; curation note on chips):** "The array chip sits inside the source
+   for most chips, so the split holds out chip-mates too." Evidence:
+   * 44% of multi-sample chips span sources.
+   * 27-41% of tested samples share a chip with training samples, and 2-9% with a same-diagnosis chip-mate.
+   * The route test shows no pull, so this is not a leak. The sentence still overstates what the split removes.
+
+   Mildest remedy: rewrite it as "the source hold-out keeps about two thirds of tested samples off their training
+   chips; 2-9% have a same-diagnosis chip-mate in training (log loss 0.78 against 1.04 within the diagnosis); the
+   processing date shows no route pull". Curator: a text fix, no data change.
+2. **Question for the curator (small): material disagrees in 4 rows** between GEO's characteristic and the case list's
+   `Material type`. The frame uses GEO. Options:
+   * (a) keep GEO, as published (recommended: GEO is the series' own field, and 4 rows cannot move a 0.17-nat feature);
+   * (b) use the case list.
+
+   Either way, state the count in the Material note, which already says 2,797 agree.
+3. **Note only, no action: cross-reactive and SNP-affected probes stay** (22,270 Chen probes, 28,719 with a SNP within
+   10 bp). The authors' own filter is applied exactly. Sex is readable from about 15 autosomal probes (AUC up to 0.984),
+   but sex is patient information the pathologist holds, and its blanks, the reason issue 11 dropped the column, cannot
+   come through the probes. Stricter masking (Zhou 2017) would be a departure from the source's preprocessing (CLEAN-1,
+   minimal preprocessing). No remedy proposed.
+
+Nothing else found. In particular, the non-probe feature `material` does not equal or nearly equal any class, and
+`centre` is not a feature.
+
+**Files**
+
+`reports/column-auditor/`:
+
+* scripts: `meta.py`, `meta2.py`, `families.py`, `probes_audit.py`, `detp.py`, `batch_meta.py`, `batch_model.py`,
+  `batch_route.py`
+* outputs: matching `.out` files, `per_class_separators.csv`, `probe_stats.parquet`, `probe_families.parquet`,
+  `batch_*.parquet`, `chips.out`
+* downloads: `dl/`, with the 450k manifest v1.1 from GEO GPL13534 and Chen et al.'s non-specific list from
+  github.com/sirselim/illumina450k_filtering
+
+</details>
+
+<details><summary>Second round 2026-12-12: Split audit</summary>
+
+**Verdict**
+
+**Right with notes.** The leaf and the grouping are right, and holding out sources is still worth it once the
+starved rows go. As shipped, though, the score mostly measures something else: the 342 tested rows whose diagnosis has
+only 1 to 4 training samples in their split carry 1,039 of 2,234 log-loss units (46%). Those rows are one-shot
+learning, which no deployed model faces. A minimum per tested diagnosis is feasible. With k=5 a new search of three
+sets reaches the most rows any assignment can test (2,389 = 85.9%, 796/796/797), keeps all 64 testable diagnoses
+tested, and lowers the shipped log loss from 0.842 to 0.579. The gap to a random split falls from 0.44 to 0.19.
+
+**Tree walk (SPLIT-36)**
+
+Collection type `Experimental Results`, `Samples: No Time Dimension`. EXP.meets: the source runs the classifier as
+an online tool for other centres (five external centres, 6-25% reclassified) → "another laboratory, site" → Place
+step. PLACE.several: 52 tissue sources, but 10 diagnoses (128 rows) come from one source alone, so holding out every
+source leaves those diagnoses out of training → no. PLACE.sets: the remaining sources fill three sets of 884-885
+tested rows → yes → **L-PLACE.sets**. That is the leaf the definition names (`split_leaf = "L-PLACE.sets"`,
+`UnseenGroup`), and it matches the split it ships.
+
+One wording mismatch, kept minor: the leaf text says the rows of single-place classes "train in every split". In the
+definition they train in two splits and sit out the third, because their source is held out there. Keeping them in
+training would put that source on both sides, and the source shows in the profile. The sarcoma sibling does the same
+as this definition. So the definition is right and the leaf's wording is loose. Options: (a) leave as is; (b) reword
+the leaf in `split_tree.md` to "train in every split that does not hold out their place". Recommendation: (b), a
+one-line rule-text fix outside this dataset.
+
+**Findings, ranked**
+
+**1. The shipped score is dominated by diagnoses with 1-4 training samples (P4 honest evaluation; TP-8; SPLIT-23)**
+
+What a prediction is in use: a new centre's sample, scored by a model trained on the whole reference cohort. In the
+shipped sets, though, a diagnosis that one source sent almost alone is tested on that source's samples while
+training holds only the few samples from elsewhere. Examples: choroid plexus carcinoma, 27 tested on 1 training
+sample (25 of its 28 come from one source); adamantinomatous craniopharyngioma, 24 on 1; schwannoma, 22 on 1;
+retinoblastoma, 21 on 1. In total 29 (diagnosis, set) pairs have 1-4 training samples (`set_search.out` lists all 29).
+
+Per-row log loss under the shipped sets, by how many training samples the row's diagnosis has in its split (LR,
+`model_compare.out`):
+
+| training samples of the diagnosis | rows | log loss, shipped sets | log loss, random 3-fold, same rows | loss units (shipped) |
+|---|---|---|---|---|
+| 1 | 186 | 3.49 | 0.50 | 648 |
+| 2-3 | 130 | 2.54 | 0.72 | 330 |
+| 4 | 26 | 2.32 | 1.40 | 60 |
+| 5-10 | 221 | 1.16 | 0.97 | 257 |
+| 11-30 | 642 | 0.84 | 0.49 | 539 |
+| >30 | 1,449 | 0.28 | 0.22 | 401 |
+
+Under a random split the same rows score 0.50 and 0.72, so they are not hard tumours. They are hard only because
+their training side is starved. This confirms the claim auditor's 316 rows and 43% of the loss (here 978 of 2,234
+units, 44%, for 1-3 samples). It also holds for accuracy: 75.8% on all tested rows against 83.8% on the rows with 5
+or more training samples. A method that spreads probability onto rare classes, or that learns from one example, wins
+the benchmark on 12% of the rows, which is not what the use case asks for.
+
+**Is a minimum feasible? Yes.** `set_search.py`, same search design as the definition's (100,000 random assignments,
+the best 30 hill-climbed by moving one source at a time; ranked by tested rows under the rule, then by the spread
+between sets; no set under half the mean or under 33):
+
+| variant | sets | tested rows | per set | diagnoses ever tested | rows with 1-4 training | LR log loss | random 3-fold, same rows | gap | accuracy (random) |
+|---|---|---|---|---|---|---|---|---|---|
+| A. shipped (k=1) | 3 | 2,654 (95.4%) | 885 / 884 / 885 | 64 | 342 | **0.842** | 0.401 | 0.44 | 75.8% (87.6%) |
+| B. shipped sets, rows with ≥5 training kept | 3 | 2,312 (83.1%) | 767 / 744 / 801 | 64 | 0 | 0.518 | 0.364 | 0.15 | 83.8% (88.3%) |
+| C. searched, k=5 | 3 | 2,389 (85.9%) | 796 / 796 / 797 | 64 | 0 | **0.579** | 0.389 | 0.19 | 82.3% (87.6%) |
+| D. searched, k=5 | 5 | 2,389 (85.9%) | 586 / 451 / 450 / 452 / 450 | 64 | 0 | 0.545 | 0.389 | 0.16 | 83.7% (87.6%) |
+| E. searched, k=8 (the source's per-class minimum) | 3 | 2,281 (82.0%) | 659 / 964 / 658 | 54 | 0 | 0.529 | 0.342 | 0.19 | 84.3% (88.9%) |
+| E'. searched, k=8 | 4 | 2,292 (82.4%) | 574 / 574 / 572 / 572 | 56 | 0 | not fitted | | | |
+
+Upper bound on the rows a rule can test (a source alone held out, every other source training): k=1 2,654, k=2
+2,502, k=3 2,459, k=5 2,389, k=8 2,297. With 3, 4 and 5 sets the k=5 search reaches the bound (2,389), so nothing
+better exists at k=5.
+
+What the k=5 rule changes:
+- 265 more rows sit out (393 untested in all, against 128). They are the dominant source's rows of 18
+  near-single-source diagnoses, which go from 8-28 tested rows to 1-4. Choroid plexus carcinoma: 28 → 3 tested.
+  Adamantinomatous craniopharyngioma, schwannoma, retinoblastoma, atypical meningioma, solitary fibrous tumour,
+  DLBCL, melanoma, normal cortex, normal pineal and normal cerebellum: each → 1. Pituitary adenomas (4 subtypes):
+  → 2-4 each. The rows still tested for these diagnoses are the faithful ones, because they come from another
+  source while the dominant source trains. The cost is that for these diagnoses the test now holds 1-3 rows, so a
+  new centre's sample of them is barely measured. That is the data's limit (for such a diagnosis only 1-3 samples
+  exist outside its main source), not the split's.
+- The rule extends the logic the curator already accepted for the 10 single-source diagnoses
+  (`splits_rows_never_tested`): a diagnosis that other sources hold fewer than 5 times is treated like a
+  single-source one. The accepted warning's count changes from 128 to 393.
+- In C the sets change: only 24 of 52 sources keep their set (best relabelling). Heidelberg sits in a set of 7
+  sources. `CENTRE_SETS` would be replaced, and the asserts and splits-comment numbers would be updated with them.
+- Source shift is still measured. On the same rows, held-out sources score 0.58 against 0.39 at random (82% vs 88%
+  accuracy), so grouping by source still earns its place. About 57% of the shipped gap (0.44 → 0.19) was training
+  starvation, not source shift. The splits comment's "0.81 / 77% held out against 0.37 / 88% random" therefore
+  overstates the source effect. The claim auditor reproduced it as 0.848 / 75.2%; I get 0.842 / 75.8%.
+
+Options for the curator:
+
+| option | change | tested rows | log loss (LR) | cost |
+|---|---|---|---|---|
+| a | keep the split; state the 1-4-sample pairs (342 rows, 46% of the loss) and the starved/shift split of the gap in the splits comment | 2,654 | 0.842 | the score keeps rewarding one-shot learning |
+| b | keep `CENTRE_SETS`; in `_make_splits` test only rows whose diagnosis has ≥5 training samples in the split | 2,312 | 0.518 | sets unbalanced (744-801); 77 rows fewer than c |
+| **c (recommended)** | re-run the set search with "≥5 training samples per tested diagnosis" as the first criterion; new `CENTRE_SETS`; `MIN_TRAIN_PER_DX = 5` asserted | 2,389 (bound) | 0.579 | sources reshuffled; 265 more rows sit out; 18 diagnoses tested on 1-4 rows |
+| d | as c with 5 sets (training sides of 2,006-2,332, closer to the whole-cohort model; still one repeat) | 2,389 | 0.545 | 5 smaller test sets (450-586); off SPLIT-33's 3 folds by a further step |
+| e | as c with k=8, tied to `MIN_CASES` (a training side below the source's own class minimum is a class the source would not define) | 2,281-2,292 | 0.529 | 10 more diagnoses never tested (54-56 of 64); with 3 sets the tested rows are unbalanced (658-964), with 4 sets balanced |
+
+Recommendation: **c**. It is the mildest change that removes the starved rows, it reaches the most rows a 5-sample
+minimum allows, it keeps three balanced sets and every testable diagnosis, and it follows the same reasoning the
+curator applied to the single-source diagnoses. Why 5 and not 8: k=5 mirrors the few-minority threshold of the task
+probe (TP-5/TP-8, a class with fewer than 5 rows per test fold), and k=8 costs 10 diagnoses for a further 0.05 of
+log loss. If the curator prefers the source's own minimum, e with 4 sets (E') keeps the sets balanced.
+
+**2. Leaf wording on single-place rows (see Tree walk): rule text, not this dataset**
+
+**Checks that found nothing**
+
+- Time: the case list's array dates (2011-06 to 2015-12, not shipped) spread across all three shipped sets (set
+  medians 2013-06, 2013-12, 2013-12; every set has arrays from each year 2011-2015). No set is a period, and the
+  diagnosis is fixed once made, so `UnseenGroup` with no temporal component holds.
+- Group id: `centre` is the case list's `Tissue source`, a real sending centre, trial or registry (SPLIT-24), not a
+  cluster. It is never a feature (README: 428,800 features = betas + material). One row per patient (the closest
+  profile pair correlates 0.951, two normal cerebellum samples, the claim auditor's job). Chips sit mostly inside a
+  source (the definition's note), so they are held out with it.
+- Regime: a new centre's sample, scored alone (`prediction_unit="row"`, `context="none"`), matches the use case of
+  an online classifier that other centres send profiles to.
+- Floors: every set has far more than 33 tested rows in every variant above. One repeat of fixed sets is the
+  accepted `splits_dimensions_off_protocol`.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Domain practitioner</summary>
+
+**Verdict**
+
+Fit **approximate** (agree with the declared fit): the inputs and the held-out centre are what I meet, but the target
+is the WHO 2016 integrated diagnosis, and about a third of its rows differ only by a histological grade I take from the
+slide, never from the array. Ship; one change worth deciding (finding 1). Metric: **yes**, `log_loss`.
+
+**Findings, ranked by how much they change the task**
+
+1. **The target asks the array for the histological grade (new issue, with options).** WHO 2016 grades diffuse
+   gliomas, ependymomas, meningiomas, PXA and plexus tumours by mitoses, necrosis and vascular proliferation on the
+   slide. The case list's methylation class (`Reference Group abbreviation`, the array's own call) does not separate
+   these grades: oligodendroglioma 30 and anaplastic oligodendroglioma 50 sit in `O_IDH` (1 in `A_IDH_HG`); ependymoma
+   and anaplastic ependymoma share `EPN_PF_A` (34/57), `EPN_PF_B` (30/21), `EPN_YAP` (4/7); atypical meningioma 18 and
+   meningioma 66 are all `MNG`; PXA 23 and anaplastic PXA 10 all `PXA`; diffuse 41 and anaplastic astrocytoma
+   IDH-mutant 33 share `A_IDH`. Measured on the case list (script below, 2,782 kept rows, MERGED and MIN_CASES
+   applied): H(diagnosis | methylation class) = 0.274 nats per row against H(diagnosis) = 3.707; the seven grade
+   ladders (805 rows, 29%) hold 68% of it (ependymoma II/III alone 21%, astrocytoma IDH-mut 14%). This is an
+   in-sample bound with the class as proxy for the profile (the profile may carry some grade, e.g. `A_IDH_HG`), not a
+   model score. What I act on from the array is the type; the grade comes from the slide, which the data does not
+   hold (USE-5, "at the resolution they act on it"). WHO 2021 (CNS5) made exactly this cut: grade is now an attribute
+   within a type ("Astrocytoma, IDH-mutant, CNS WHO grade 2/3/4"), so the change also eases the `Outdated` gap.
+   Options:
+   * (a) keep the 74 diagnoses and add to `fit_reason` that the grade within a type comes from histology the data
+     lacks (labels are true; the grade part is near-irreducible noise every model pays alike).
+   * (b1) **recommended**: merge the grade-only pairs within one WHO 2016 entity: anaplastic into diffuse astrocytoma
+     IDH-mutant, anaplastic into oligodendroglioma, anaplastic ependymoma into ependymoma (RELA stays apart), atypical
+     into meningioma, anaplastic into PXA. 69 diagnoses, smallest still 8, H(dx | class) 0.274 -> 0.173. Keep apart
+     choroid plexus carcinoma (its own type, its own class `PLEX_PED_B` mostly) and anaplastic pilocytic astrocytoma
+     (14 of 18 in `ANA_PA`, a methylation-defined type in WHO 2021).
+   * (b2) as b1 plus glioblastoma IDH-mutant into the astrocytoma (WHO 2021's grade 4 astrocytoma): 68 diagnoses,
+     0.156. Departs further from WHO 2016, the target's stated standard.
+   Cost of b: a task change (rows unchanged, classes merged), README/notes rewrite. Precedent inside the record: the
+   medulloblastoma group 3/4 merge into the WHO entity uses the same reasoning in the other direction (no label the
+   actor would not use).
+2. **Clinical inputs I always have are missing (no change proposed).** Age and, above all, tumour location are part of
+   every methylation report I sign (posterior fossa vs spinal vs supratentorial ependymoma, midline vs cerebellar
+   pilocytic). They were dropped because their blanks follow the source and the diagnosis; their values added
+   +0.0011 (SE 0.0011) beside the betas (curation notes). The Heidelberg classifier also reads only the betas, so the
+   model mirrors the tool, not the full sign-out. Gap named, no action.
+3. **Reference cohort, not routine cases (already marked `Selection Bias`, in `fit_reason`).** High-purity (70%+),
+   re-reviewed, frozen-rich samples; routine input is FFPE biopsies, often small and low purity, and today on
+   EPIC/EPICv2, not 450k. The probe filter already keeps only EPIC probes, so a model transfers in principle. The
+   classifier's real output includes "no match" (score < 0.9 for 127 of 1,104 prospective cases), which the task
+   cannot show. No change.
+4. **Some labels are bins or disagree with the profile (facts, covered by `Outdated`).** "CNS embryonal tumour, NOS"
+   (71) is four molecular entities (`CNS_NB_FOXR2` 38, `HGNET_BCOR` 13, `EFT_CIC` 11, `HGNET_MN1` 8), all named
+   types in WHO 2021; 19 "Ependymoma" cases sit in subependymoma classes. A model can learn the NOS bin (its members
+   are distinct clusters), and the label is what was signed. No change.
+5. **Molecular entities' labels may come from the same array (no finding).** WNT/SHH medulloblastoma, RELA, H3 K27M
+   and C19MC were in 2011-2015 often called at DKFZ from methylation; but they are biological facts with independent
+   tests (beta-catenin/YAP1/GAB1 IHC, fusion PCR, H3 K27M IHC), not clusters. I agree with the notes.
+
+**The five questions**
+
+1. Inputs at the moment: betas and material, yes. Missing but always held: slide (histology, grade), age, location,
+   the CNV profile (needs intensities from the IDATs; not shipped). Nothing shipped that I would not have.
+2. Target: the WHO 2016 integrated diagnosis is what I sign, but from the array I act on the type; the grade is a
+   proxy-free histological fact the array does not carry (finding 1). I want class probabilities with a reject
+   option (the source's 0.9 calibrated cut).
+3. One row = one sample = one sign-out; test = a centre the tool never saw, as the online classifier meets. Matches.
+4. I would use it as the Heidelberg tool is used: second opinion beside the slide. Trust: calibrated scores, the
+   held-out-centre evaluation; distrust: grades predicted from methylation, scores on a curated high-purity cohort.
+5. Metric: yes. `log_loss` is a strictly proper rule (MET-8), the authors' code reports it beside AUC, Brier and the
+   error (MET-5: no single criterion), and the clinical use thresholds calibrated probabilities, so calibration is
+   the decision (a confident wrong call is the harm log loss punishes). The 0.9 cut is a reject threshold, not a
+   class decision or cost matrix, so MET-6/MET-7 do not apply. Alternative I would accept: multiclass Brier (the
+   source's reported proper score, bounded, less driven by single confident misses in 8-sample classes); not a
+   reason to change.
+
+**Sources**
+
+* Capper et al., Nature 555:469 (2018), as quoted in the definition; Supplementary Table 2 (case list, read here).
+* Louis et al., WHO CNS5 summary, Neuro-Oncology 23:1231 (2021): grading within types, new embryonal types
+  (CNS NB-FOXR2, CIC sarcoma, HGNET-BCOR/MN1 reclassified), high-grade astrocytoma with piloid features (domain
+  knowledge; not re-fetched).
+* Script: `domain_practitioner_label_entropy.py` (reads only the case list).
+  Output: H(dx|class) 0.274 overall; ladders 805 rows, 68% of it; b1 69 diagnoses 0.173; b2 68 diagnoses 0.156.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Blind review</summary>
+
+**What the task is**
+
+- **Rows and features:** 2,782 samples. The features are 428,799 Illumina 450k CpG beta values plus `material` (FFPE/Frozen) and `centre` (52 contributing institutions or cohorts).
+  - The beta values are float64, with no NaN, a range of 3e-6 to 0.9997, and no constant probes.
+- **Target:** `diagnosis`, the WHO-2016 histological diagnosis, with 74 classes of 8 to 391 rows each.
+- **Use case:** a neuropathologist sends a new tumour's methylation profile to a reference classifier to support or revise the diagnosis. This is the Heidelberg classifier, now in routine use.
+- **Probe count:** it matches the paper exactly (428,799 after removing sex-chromosome, SNP, non-unique and non-EPIC probes). That filter uses only the array annotation, not the labels, so it does not leak.
+
+**Baselines**
+
+Random forest, 500 trees, on the 10,000 probes with the highest standard deviation. That probe selection used all rows but no labels.
+
+| Split | Fold accuracy | Mean accuracy | Balanced accuracy | Test rows whose class is absent from training |
+|---|---|---|---|---|
+| Grouped by `centre`, 3 folds (my own folds) | 0.588 / 0.817 / 0.754 | 0.720 | 0.52 / 0.67 / 0.65 | 134 / 0 / 28 |
+| Same, scoring only classes seen in training | 0.688 / 0.817 / 0.778 | about 0.76 | | |
+| Stratified random, 3 folds | 0.867 / 0.866 / 0.885 | 0.873 | 0.77 / 0.80 / 0.80 | 0 |
+
+| What the 10,000 probes can predict | 5-fold accuracy | Majority-class rate |
+|---|---|---|
+| `centre` | 0.61 | 0.28 |
+| `material` | 0.98 | 0.67 |
+
+- **Signal:** strong. About 87% accuracy with random folds, so the task is not trivial and better methods have room to gain.
+- **Copies:** none. The highest correlation between two rows on the top probes is 0.986; no pair exceeds 0.99.
+
+**Concerns, most serious first**
+
+1. **Grouping by centre leaves whole classes out of training.**
+   - 10 classes (128 rows) come from a single centre. Examples: Haemangioblastoma 25 of 25, Paraganglioma 19 of 19, Chordoma and four normal-brain control regions all from Heidelberg; Pituitary adenoma TSH and sparsely granulated GH from Erlangen.
+   - Another 13 classes have 88% to 96% of their rows from one centre.
+   - Heidelberg alone holds 776 rows (28%). Whichever fold tests Heidelberg loses those classes from training.
+   - In my folds, 134 of 928 test rows (14%) in that fold were unpredictable, and its accuracy fell to 0.59. Any 3-fold split by centre has this problem, so the score partly measures which classes happen to be missing.
+   - I would keep the grouped design: a new hospital is the honest deployment test, and centre-linked batch is real (centre predicted at 0.61 vs 0.28 majority). But I would do one of these:
+     - drop or merge the classes that come from only one or two centres;
+     - assign groups so every class keeps training rows in every fold;
+     - always keep Heidelberg in training.
+
+     Otherwise, document that test rows of unseen classes cannot be won.
+2. **The target is the histological label, not the source's curated classes.**
+   - GEO gives each sample a `methylation class` (91 classes). The table instead uses the histology diagnosis (74 classes).
+   - The paper's prospective set revised the histology in 12% of cases.
+   - Several classes are grade splits that methylation hardly separates: Ependymoma vs Anaplastic ependymoma, Meningioma vs Atypical meningioma, Pilocytic vs Anaplastic pilocytic astrocytoma, Diffuse vs Anaplastic astrocytoma IDH-mutant.
+   - There is also a catch-all: "CNS embryonal tumour, NOS" (71 rows from 20 centres).
+   - The histology target is still legitimate. The methylation class would be partly circular, because those classes were defined by clustering these same profiles.
+   - I would state in the task description that the label is histology and that label noise sets the ceiling. Merging the grade pairs is an option if a cleaner target is wanted.
+3. **19 samples are missing without explanation.** GEO has 2,801 samples (1,878 FFPE, 923 frozen); the table has 2,782 (1,862 FFPE, 920 frozen). The reason should be documented.
+4. **`material` is tied to centre and to the controls.**
+   - The probes predict material at 0.98. Material is known at prediction time, so it is a fair input.
+   - Some centres are 100% frozen: ICGC, Cambridge, SickKids, INFORM and BioChain.
+   - The normal-brain controls come from a commercial vendor (BioChain, frozen) and from Heidelberg, so a model can spot controls by batch rather than biology.
+   - The GEO beta values are not corrected for FFPE vs frozen, although the paper applied such a correction. Acceptable as raw input, but worth stating.
+5. **Practical size.**
+   - 428,799 float64 columns, 11.6 GB, for 2,782 rows. The benchmark will mostly measure each method's dimensionality reduction.
+   - Storing float32 would halve the size with no loss of precision.
+   - A reduced version could be offered as well, for example the top 10,000 to 32,000 probes by standard deviation, which needs no labels.
+6. **`centre` is in the table.** It is the group column and must be kept out of the features. Under a random split it would leak how samples were collected (Erlangen almost always means pituitary).
+
+No training-weight column is specified.
+
+**What I could not check**
+
+- The task's actual fold assignment; my folds were made with scikit-learn's grouped 3-fold splitter.
+- The paper's supplementary table 2, where `diagnosis` and `centre` come from. I verified neither label against it, and I don't know why the 19 rows were dropped.
+- The licence and terms of use of GSE90496.
+- Whether histology and methylation class disagree on specific rows; I did not join the table to the GEO sample titles.
+
+Sources: GEO GSE90496 series and sample records (text view); Capper et al., Nature 2018, PMC6093218 (methods).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Precedent check</summary>
+
+**Verdict**
+
+Ten of the twelve decisions follow their precedents. Two findings: one pair of similar cases decided the other way
+(the molecularly defined diagnoses, against sarcoma's BCOR/CIC drop), with a stated reason that would cover both
+cases equally. And one cross-dataset text mismatch between the `L-PLACE.sets` leaf and how this dataset and its
+sarcoma sibling handle single-source diagnoses. One consistent decision rests on evidence measured under the old
+target and split: the material route test.
+
+**Per decision**
+
+| # | Decision (CC date) | Rule | Outcome | Closest precedents |
+|---|---|---|---|---|
+| 1 | Target = WHO 2016 diagnosis, not the methylation class (12-03, issue 1 e) | SEL-4 | consistent | sarcoma_methylation_classification issue 1 e (12-03); SEL-4 Cases (brca, glioblastoma, ov 2026-10-12) |
+| 1b | Molecularly defined diagnoses (H3 K27M, RELA, WNT, SHH, C19MC) kept, though each is 1:1 with one methylation class | SEL-4 | **departs: reason stated, but the same reason covers sarcoma's dropped BCOR/CIC diagnoses** | sarcoma issue 1 e (12-03): BCOR/CIC dropped because "their diagnosis may follow the class" |
+| 2 | Stratification warning on the diagnoses accepted (12-03, issue 3) | SPLIT checks | consistent, now moot: the shipped splits do not stratify (`task_stratify_high_cardinality` says so) | sarcoma issue 5 A (12-09) |
+| 3 | `Selection Bias` (12-03, issue 4) | SEL marker | consistent | sarcoma issue 7 b (12-07), treehouse issue 6 b (12-04), tcga issue 5 b (12-02) |
+| 4 | Material stays a feature, `Class-dependent Recording` (12-03, issue 6) | LEAK-39 (as amended: tissue material named), LEAK-13 | consistent with the rule, on evidence measured before the re-target and on random splits (see Note A) | sarcoma issue 3 a (12-09, array type kept), tcga issues 9 a / 10 a (12-09, kept routes); tcga issue 1 B / 7 c (routes models used: dropped) |
+| 5 | Age, sex, location added (12-03, issue 8 b), then dropped (12-09, issue 11 e) | LEAK-13 | consistent; a re-decision on new evidence (blanks -0.0069 on held-out sources, values +0.0011, SE 0.0011), not drift | treehouse issue 2 B (12-03, age/sex dropped: missingness follows the study); sarcoma issue 8 b (12-07, `manifestation` dropped: blank for every control). Sarcoma keeps `site` (87 blanks), measured gain nil: a measured fact sets it apart |
+| 6 | `Outdated` as a note, task stays (12-04, issue 10) | SEL-18 | consistent | protein_model_quality_rf_pcp (Lennart, 2026-11-05). No sibling needs it: sarcoma's diagnoses follow WHO 2020 |
+| 7 | Split: random forced (12-03, issue 5 b), then three fixed sets of tissue sources (12-07, issue 12 b) | SPLIT-35/36, leaf L-PLACE.sets | consistent; the reversal follows new evidence (log loss 0.37 random vs 0.81 held-out sources) and aligns with all three siblings | sarcoma issue 2 d (12-04, five centre sets), treehouse issue 1 D (12-03), tcga issue 3 B (12-03) |
+| 7b | The 128 samples of 10 single-source diagnoses sit out the split that holds their source out | leaf L-PLACE.sets | **text mismatch: the leaf says such rows "train in every split"** (finding 2) | sarcoma does the same (156 tumours "train in four splits and sit out the fifth"); treehouse matches the leaf text (its single-place classes sit in the always-training research studies) |
+| 7c | One repeat of three fixed splits instead of SPLIT-33's 10 x 3 | SPLIT-33 | consistent | sarcoma, treehouse (same accepted warning, same reason) |
+| 8 | MB groups 3 and 4 merged, low-content GBM into GBM IDH-wt, diagnoses under 8 cases dropped (12-09, issue 9 a) | SEL-4, TP-5/TP-8 | consistent | sarcoma: chondrosarcoma subgroups merged (SEL-4 Cases), floor 7 = its source's own minimum; CNS floor 8 = its source's own minimum; treehouse floor 10 measured, as its source has none |
+| 9 | No family column or score (12-09, issue 2 a) | MET-5 | consistent | treehouse issue 3 A (12-02, hierarchy kept as a note, 27 labels scored flat); no dataset ships a hierarchy score |
+| 10 | Protocol line on rebalancing test-fold probabilities dropped (12-09, issue 7 b) | LEAK-9 | consistent | LEAK-9 as amended 2026-11-29: the benchmark's protocol reads only the train side and each test row's own features, so a per-dataset line is redundant; no sibling carries one |
+| 11 | The 35 arrays shared with sarcoma_methylation_classification stay in both | PROV-7 | consistent (no CC line names this decision; the definition and the 11-08 assessment do) | qsar_aquatic_toxicity / qsar_fish_toxicity (Andrej, 2026-11-11: keep both, note the overlap) |
+| 12 | Metric fallback log loss | MET-5 | consistent | sarcoma (same source family, same fallback) |
+
+Register flags: LEAK-13 (12 keep / 4 exclude, 48 pairs) and LEAK-15 (6 / 5, 30 pairs) list this record's material
+keep and clinical-field decisions among many others. Read against the closest cases above. Each pair this record
+takes part in has a measured fact that sets it apart: a route test with no shortcut, or blanks that pay across
+held-out sources. They are not real departures.
+
+**Finding 1: molecular diagnoses 1:1 with a methylation class: kept here, dropped in sarcoma**
+
+**Consistency check (AI, 2026-12-12):** this dataset keeps the diagnoses named by a molecular alteration that match
+one methylation class one to one. Sarcoma_methylation_classification, decided by the same curator on the same day,
+drops such diagnoses (BCOR, CIC) because "their diagnosis may follow the class". What sets this dataset apart?
+
+**Problem:**
+- On the kept rows, five molecularly defined diagnoses equal their methylation class in both directions. Diffuse
+  midline glioma H3 K27M-mutant 78/78 in `DMG, K27` (class to diagnosis 1.00). ETMR C19MC-altered 43/43. Ependymoma
+  RELA fusion-positive 70/70. Medulloblastoma WNT 39/39. Medulloblastoma SHH 136 in two classes, class to diagnosis
+  1.00. Together that is 366 rows (`molecular_dx_vs_class.py`).
+- Sarcoma's dropped case has the same pattern: "the 19 diagnosed with a BCOR or CIC alteration, all 19 of the two BCOR
+  and CIC methylation classes" (sarcoma `curation_comments`, Rows; issue 1 e, 2026-12-03).
+- This dataset's stated reason is "the case list does not say whether their marker was tested apart from the array,
+  but either way the label is a fact about the tumour" (Label origin). That reason would have kept sarcoma's BCOR/CIC
+  tumours too.
+- A fact that does set the two apart is in the source's class descriptions
+  (`GSE90496_methylationclassdescription.xlsx`). This dataset's classes carry their alteration in every case: `DMG,
+  K27` "harbor mutations of codon 27", `ETMR` C19MC amplification "(all cases of reference cohort)", `EPN, RELA`
+  "harbor an oncogenic fusion". Sarcoma's class notes give the alteration as present "most commonly" and
+  "frequently". There, a diagnosis naming the alteration for every class member suggests it was copied from the
+  class. Here, the alteration defines the WHO 2016 entity. This fact is not written in the definition.
+
+| Option | Pro | Con |
+|---|---|---|
+| (a) Keep; write the class-notes fact into Label origin as what sets this case apart from sarcoma's BCOR/CIC drop | the two calls rest on a stated, checkable difference; no rows change | the case list still does not say how the marker was tested; the fact rests on the source's wording |
+| (b) Treat this dataset like sarcoma: drop the 366 rows of the five 1:1 molecular diagnoses | one rule for both datasets | drops 13% of the rows and five WHO 2016 entities whose definition is the alteration; the remaining task loses its most clinically used molecular calls |
+| (c) Reopen sarcoma issue 1 to keep its BCOR/CIC tumours | one rule for both datasets | sarcoma's own class notes say the alteration is not universal, so the label there may well follow the class |
+| (d) Amend SEL-4: a diagnosis named by an alteration that matches one clustering class one to one stays when the source gives the alteration in every case of the class, and leaves when it is only frequent | settles the next case of the kind (a third methylation set is already screened: `cns_tumor_methylation_*_epic*`) | a rule change, for the curator to make on purpose |
+
+Recommendation: (a), with (d) when the next methylation set reaches review.
+
+[^1]: SEL-4 (Must), SEL-3; precedent sarcoma_methylation_classification issue 1 e (Andrej, 2026-12-03).
+
+**Finding 2: the `L-PLACE.sets` leaf says single-place classes always train; two of its three examples sit them out**
+
+A cross item: it concerns this dataset and sarcoma_methylation_classification.
+
+**Consistency check (AI, 2026-12-12):** the leaf this dataset cites says the rows of classes one place holds alone
+"train in every split and are never tested". Here, and in sarcoma, those rows sit out the split that holds their
+place out. Is the leaf text or the splits to change?
+
+**Problem:**
+- split_tree.md, `L-PLACE.sets`: "the rows of classes one place holds alone train in every split and are never
+  tested"; its check: "the places, or the rows, of classes held by one place alone always train".
+- This dataset: the 128 samples of the 10 single-source diagnoses "train in two splits and sit out the third"
+  (`accepted_check_warnings`, splits_comment). Sarcoma: 156 tumours "train in four splits and sit out the fifth".
+- Treehouse matches the text: its single-place classes belong to the research studies, which always train.
+- Training them in every split would put a held-out source's own samples in its training side. The splits comment
+  measures that effect at a log loss of 0.75 against 0.37. So the splits are right and the text is loose.
+
+| Option | Pro | Con |
+|---|---|---|
+| (a) Amend the leaf text: such rows "train in every split that trains their place, and are never tested" | text matches all three examples; no data change | none |
+| (b) Train the single-source rows in every split | matches the current text | leaks a held-out source's fingerprint into its training side, which the split exists to prevent |
+
+Recommendation: (a).
+
+[^2]: split_tree.md `L-PLACE.sets`; SPLIT-35, SPLIT-36.
+
+**Note A (consistent, evidence from an earlier state): the material route test**
+
+The keep of `material` follows LEAK-39 as it reads today. A source batch that follows the classes, "tissue material"
+named, is judged by a route test, and with no measured shortcut it is kept with the marker. Sarcoma's array type
+(12-09) and tcga's single-end and plate routes (12-09) were kept on the same test; tcga's BCGSC types and glioblastomas
+were dropped because models used the route. All the numbers in the definition, though, were measured on the
+methylation classes under random splits before the re-target (log loss 0.728 vs 0.731 with and without the column;
+rarer-material samples 0.64 vs 0.65). The same curator dropped the clinical fields on 12-09 using a test run on the
+held-out source sets. There, the blanks' gain carried across sources. The fact that sets material apart is written
+down: it is a property of the sample that the lab holds and the authors' classifier reads, not a recording convention.
+Options: (a) keep as decided and add a line that the route test predates the re-target; (b) rerun the route test on
+the diagnosis and the three source sets (one cluster run) before shipping. Neither changes the decision unless (b)
+finds a shortcut. Also, the LEAK-39 Cases row for tumour-profile routes lists only tcga. This dataset's material and
+sarcoma's array type are kept cases of the same kind and could join it.
+
+**Aside (another record, no decision here)**
+
+sarcoma_methylation_classification's front matter still says `required_split: Random (IID)` though it ships held-out
+centre sets; this record's `Grouped (NON-IID)` matches its split.
 
 </details>

@@ -82,23 +82,33 @@ CC (2026-12-04, Andrej): the 228 samples the source names as taken after the dia
 
 CC (2026-12-09, Andrej): the class floor of 10 donors stays, with its reason rewritten: on the hospital split the rarer diagnoses would carry 22% to 62% of a linear model's log loss on 4% to 19% of the tested rows and raise the common classes' log loss (review issue 10, A).
 
+CC (2026-12-12, Andrej): the 460 training datasets with a ribo-depletion-like library profile stay, with their shortcut's size in the notes: they sit only on the research side, which always trains, and the score does not improve without them (review issue 11, b, under the rule on routes as amended for shortcuts on rows the split never scores).
+
 **Assessment (AI, 2026-11-08):** distinct from tcga_pancancer_tumor_type (PROV-7): only the paediatric cut ships (3,477 datasets, 366 of them TCGA tumours); the whole compendium would be a version of the TCGA task (PROV-6).
 
 **Assessment (AI, 2026-12-03):** `Class-dependent Recording` added (review issue 8, b). Fixed: the TPM written precision of TCGA and TARGET (every TPM on RSEM's grid) and the age's precision by study, and age and sex, whose missingness marked St. Jude's two classes, are dropped (issue 2). Kept with a note: the study's trace in the expression (within a diagnosis the study separates at median ROC AUC 0.97) and 11 of the 27 classes taken 90% or more from one study; on the expression alone a study's rows of shared classes lean towards its own classes by at most 0.006 (St. Jude), apart from THR11's 12 gliomas (0.11 against 0.014 towards the dysembryoplastic neuroepithelial tumour).
 
 **Assessment (AI, 2026-12-04):** `Selection Bias` added (review issue 6, b). The class floor drops 116 of the 416 partner-hospital datasets (28%, 58 diagnoses, open ones such as `sarcoma` and `acute leukemia` among them) against 95 of the 3,061 research datasets (3%); 2,368 of the 3,256 shipped datasets come from TARGET, St. Jude and TCGA; every label is settled. A linear model's log loss is 0.116 on the research tumours and 0.443 on the partners' under a split by patient; the shipped split scores the partners only (task probe 0.492 to 0.808).
 
+**Assessment (AI, 2026-12-12):** correction to the `Class-dependent Recording` evidence of 2026-12-03 (review issue 11, b). Issue 8's background said every dataset is poly(A) RNA-seq, so no library-protocol route exists. That is wrong: 460 research datasets carry a ribo-depletion-like profile (more than 10% of the TPM on small non-poly(A) RNAs; 357 also with mitochondrial rRNA below 0.3%), mostly TARGET's acute lymphoblastic leukaemias (312) and THR33's and THR20's medulloblastomas (61). Models use it (route test pull 0.051 and 0.155, p < 0.0005), but it reaches 1 of the 300 scored datasets and training without it is no better (+0.0085, SE 0.0059), so it is kept with a note under the rule on routes. Issue 8's keep of the study routes is unchanged.
+
 **Assessment (AI, 2026-11-09):** review panel (full): ship after changes (every TPM rounded alike, LEAK-13; the five THR49 second deposits dropped, SPLIT-24; both applied); disputed: SPLIT-1/SPLIT-23/LEAK-39 (patient vs study split), LEAK-15/USE-6 (age and sex missing by study), USE-5/TP-7 (AMKL beside AML), TP-3/CLEAN-22 (width); for the curator: issues 1-4. Priority 3: gap +, use case 0, source +, shape +, risk - (multiclass is thin; a tumour board's diagnosis, fit approximate; a Scientific Data descriptor with a GEO deposit; 3,256 rows x 54,573 features, grouped; diagnosis entangled with the study).
+
+CC (2026-12-12, Andrej): the patient's age at diagnosis is restored as an input, in whole years with the blanks left missing; the sex stays out, as the expression carries it (review issue 12, change, A′: "Restore age in whole years, blanks as missing, sex left out."). The drop of 2026-12-03 rested on a measurement under the split by patient; on the hospital split that ships, the age lowers the linear log loss of the scored rows with an age by 0.0072 (SE 0.0041) and the St. Jude blank route reaches only 8 of the 300 scored rows, moving them towards their true class; it is kept as a potential leak with a note.
+
+CC (2026-12-12, Andrej): `lymphoma` (ICD-O 9590/3 on all 22 datasets) and `supratentorial embryonal tumor NOS` (9473/3 on all 19) stay as classes: unlike the "not otherwise specified" diagnoses `sarcoma_methylation_classification` drops, which were the residual of that task's own classes, `lymphoma` is a lineage no other class covers and the embryonal tumour a diagnosis the WHO 2016 classification lists (review issue 13, ok, a).
+
+**Assessment (AI, 2026-12-12):** second round applied (issues 12 A′ and 13 a) with the panel's text fixes. Shipped frame: 3,028 datasets of 2,935 patients, 54,564 genes and `age_at_diagnosis` (0 to 32 years, missing for 394; 88% of the acute megakaryoblastic leukaemia and 96% of the choroid plexus carcinoma datasets, 8 of the 300 scored ones), 27 classes. Counts corrected in the definition: 3,664 all-zero and 353 copied genes; 210 datasets (116 partner, 94 research) below the class floor; 537 datasets in the 11 classes 90% or more from one study; acute megakaryoblastic leukaemia 84 donors; 331 TCGA datasets; 45 St. Jude `_R` samples flagged; 65 patients with more than one dataset (these correct the 3,256 datasets, 3,010 patients and "212 with 2 to 8 datasets" of the 2026-11-09 Assessment and the Outcome); about 40% of TCGA's and TARGET's positive TPM values on RSEM's grid (not 0.2%); the TPM sums to 1e6 before the copied genes are dropped. The notes now say that the partners' tumours are largely relapsed, refractory or rare, and that 84 of the 300 scored datasets come from 34 patients with 2 to 6 of them (log loss 0.455 per dataset, 0.438 per patient). They also name acute megakaryoblastic and acute myeloid leukaemia as a study pair, and the splits comment no longer claims that the model families separate more. The metric reason places Comitani et al. 2023 on an earlier version of this compendium (v9). The leaf is `L-PLACE.sets` (issue 7's Resolved line says `L-PLACE.units`). The phrase "without access restrictions" of the 2026-11-08 Assessment is the descriptor's abstract, not the GEO page. `dataset check`: 0 errors, 0 warnings (3 accepted). Task probe on the hospital split (10,000 features drawn at random): linear best, log loss 0.481 against 3.009 for the prior (macro ROC AUC 0.989), LightGBM 0.607, random forest 0.904; the flag few_minority, as before the age was restored (class floor, review issue 10).
 
 ## Review
 
 **Outcome:** added. The paediatric and young-adult cut of the Treehouse Tumor Compendium v25.01 PolyA (Beale et al.
 2025, GEO GSE294351): the diagnosis of a childhood or young-adult tumour (27 classes) from its RNA-seq expression
-(54,571 genes), 3,256 datasets of 3,010 patients; Treehouse's 11 clinical partner hospitals are held out in five test sets (300 datasets), the research studies always train. The AI recommends shipping it. On the held-out hospitals the task probe (10,000 genes drawn at random) gives log loss 0.492 for the best family (a linear model on selected genes, macro ROC AUC 0.982), 0.640 for LightGBM and 0.808 for a random forest, against 3.029 for the prior, so it ranks models (issue 4). Every gene is kept.
+(54,564 genes) and the patient's age, 3,028 datasets of 2,935 patients; Treehouse's 11 clinical partner hospitals are held out in five test sets (300 datasets), the research studies always train. The AI recommends shipping it. On the held-out hospitals the task probe (10,000 genes drawn at random) gives log loss 0.492 for the best family (a linear model on selected genes, macro ROC AUC 0.982), 0.640 for LightGBM and 0.808 for a random forest, against 3.029 for the prior, so it ranks models (issue 4; measured before the age was restored and the later samples dropped). Every gene is kept.
 The panel's two fixes are applied. Every expression value is now rounded the same way. Our first fix had rounded only TCGA's and TARGET's values, which left them with more written decimals than the other studies, a mark of the source study that a model could read. And the five second deposits (THR49) of NCI sarcoma tumours, linked to their first deposit by similarity only, are dropped: 5 of 3,261 datasets, 3,256 remain. The scores
-are no longer optimistic for a new hospital: the partner hospitals are held out (issue 1, D).
+are no longer optimistic for a new hospital: the partner hospitals are held out (issue 1, D). Second round (2026-12-12): issue 11 resolved (the ribo-depletion-like rows kept with a note, under the rule on routes), issues 12 and 13 decided and applied (the age restored in whole years, sex left out; both catch-all classes kept); the shipped frame has 3,028 samples of 2,935 patients, 54,564 genes and the age.
 
-**Main points:** (partner hospitals held out, declared as `UnseenGroup`, age and sex dropped and every gene kept, the `Class-dependent Recording` marker with all 27 classes, typed as experimental results, decided 2026-12-03; `Selection Bias` and the use case's sending hospital, decided 2026-12-04; acute megakaryoblastic leukaemia kept as a class beside acute myeloid leukaemia, decided 2026-12-02). The 228 later samples whose diagnosis was already known are dropped (issue 9, d, decided 2026-12-04). The class floor of 10 donors stays, its reason now measured on the hospital split: lower floors add classes that carry two to five times their share of the log loss (issue 10, A, decided 2026-12-09). Nothing is open.
+**Main points:** Nothing open. Settled: the age restored in whole years, blanks missing, sex left out (issue 12, A′, 2026-12-12); `lymphoma` and `supratentorial embryonal tumor NOS` kept as classes (issue 13, a, 2026-12-12); the 460 ribo-depletion-like training rows kept with their shortcut's size recorded, under the rule on routes for a shortcut on rows the split never scores (issue 11, b, 2026-12-12); partner hospitals held out (issue 1, D, 2026-12-03); age and sex dropped (issue 2, B, 2026-12-03; the age restored by issue 12); acute megakaryoblastic leukaemia kept as a class beside acute myeloid leukaemia (issue 3, A, 2026-12-02); every gene kept (issue 4, A, 2026-12-03); typed as experimental results (issue 5, a, 2026-12-03); `Selection Bias` (issue 6, b, 2026-12-04); declared as `UnseenGroup`, a tumour sent by a hospital the data does not hold (issue 7, c, 2026-12-03); the `Class-dependent Recording` marker with all 27 classes (issue 8, b, 2026-12-03; its "no library-protocol route" background reopened by issue 11); the 228 later samples whose diagnosis was already known dropped (issue 9, d, 2026-12-04); the class floor of 10 donors, its reason measured on the hospital split (issue 10, A, 2026-12-09). Second round (2026-12-12, Andrej): issues 11, 12 and 13 decided and applied.
 
 **Record judgment:** valid. A data descriptor in Scientific Data with a public GEO deposit, consistently processed
 RNA-seq from 37 studies; the paediatric cut is a task of its own beside `tcga_pancancer_tumor_type` (336 TCGA rows of
@@ -676,7 +686,210 @@ tumour board brings. Priority 3: gap +, use case 0, source +, shape +, risk -.
     classes' log loss; Treehouse publishes no floor of its own) instead of the patient split's fold count; the counts
     and the Selection Bias text stay. Record: the recommendation, this note and the CC line.
 
-**Review panel:** ship after changes (mediator). Full panel; the rebuttal round was skipped because the advocate's and the critic's briefs converged. Claim audit: no claim refuted. Column audit: one cleaning fix, the precision mark left by the TPM rounding (applied). After the fix, 98% of the positive values of every study are written with 15 or more decimals (the direct count). The leak probe's format check still scores macro ROC AUC 0.975 (0.978 before), but it counts at most 8 decimals, so it reads which genes are zero, which is expression, not the mark. Split audit: right with notes (patient split, optimism stated). Task gamer: barely gameable (formats about 0.002 log loss). Blind review: include with changes (finds it near-trivial and too wide; issue 4). Applied with no decision: every TPM rounded alike, the five THR49 second deposits dropped, the near pairs checked by id noted, diagnosis from scratch named in the fit, the Comitani et al. metrics re-read (fallback kept). Disputed and handed over: the split (issue 1), age and sex missingness (issue 2), the AMKL class (issue 3), width (issue 4). The panel's reports below predate the drop (3,261 datasets; 3,256 after it).
+11. **Keep the 460 training rows with a ribo-depletion-like library profile, although models take a shortcut from them?**
+
+    * **Problem:**
+      - Issue 8's background says every dataset is poly(A) RNA-seq and that no library-protocol route exists, but 460 research rows put more than 10% of their TPM on small RNAs that carry no poly(A) tail, with histone mRNA about ten times higher and mitochondrial rRNA nearly absent, the marks of a ribosomal-RNA-depletion library (TARGET's acute lymphoblastic leukaemias 312, THR33 40, THR20 21, THR37 13, and a looser kind in St Jude's study THR24).
+      - The route test the rules ask for, never run before, shows that models use the route: this profile's rows of other classes are pulled towards acute lymphoblastic leukaemia and medulloblastoma, the two classes it mostly carries, by a weighted difference of 0.051 (loose profile) and 0.155 (strict profile), p < 0.0005 for both.
+      - The route stays on the training side: 1 of the 300 scored rows has the loose profile and none the strict one, and training without the 460 rows changes the scored log loss by +0.0085 (SE 0.0059), no better.
+    * **Reopens:** issue 8, settled by Andrej on 2026-12-03 as option b (the `Class-dependent Recording` marker, all 27 classes kept); the decision on the study routes stands, its background sentence "no library-protocol route exists" falls.
+    * **Trade-off:** keeping the 460 rows keeps 15% of the rows, 312 of TARGET's 460 acute lymphoblastic leukaemias and 66 of the 118 medulloblastomas, along with a measured shortcut that reaches 1 scored row; dropping them removes the shortcut, and no score gain was measured from doing so.
+    * **Background:**
+      - The descriptor keeps poly(A) and ribo-depleted libraries in separate compendia: some datasets "were ultimately determined to have been generated via a ribosomal RNA depletion library preparation", and "Datasets determined to be in the wrong compendium are removed" (Beale et al. 2025). These rows were not removed.
+      - Loose profile: more than 10% of the TPM on the small non-poly(A) RNA genes (RN7SK, RN7SL, SNORD, RNU and the like): 460 rows, 1 scored (a TH40 synovial sarcoma). Strict profile: the loose one with the mitochondrial rRNA (MT-RNR1 and MT-RNR2) below 0.3% of the TPM: 357 rows, none scored. St. Jude's high rows (small-RNA share 0.11 to 0.20) keep their histone and mitochondrial rRNA levels, so they do not fit the ribo-depletion pattern and the strict profile leaves them out.
+      - The marks inside one study and class (devil's advocate; shares of the TPM, medians):
+
+        | Rows | Small-RNA share | Histone share | Mitochondrial rRNA share |
+        |---|---|---|---|
+        | TARGET acute lymphoblastic leukaemia, high rows (312) | 0.71 | 0.0099 | 0.0007 |
+        | TARGET acute lymphoblastic leukaemia, low rows (148) | 0.007 | 0.0009 | 0.0115 |
+        | THR20 medulloblastoma, high rows (21) | 0.80 | 0.0023 | 0.0002 |
+        | THR20 medulloblastoma, low rows (18) | 0.03 | 0.0004 | 0.0101 |
+
+      - The rows of each profile by class and study (mediator):
+
+        | Class | Loose (460) | Strict (357) |
+        |---|---|---|
+        | acute lymphoblastic leukaemia | 325 (TARGET 312, St. Jude 8, THR08 5) | 282 (TARGET) |
+        | medulloblastoma | 66 (THR33 40, THR20 21, THR18 2, THR32 2, St. Jude 1) | 62 (THR33 39, THR20 21, THR32 2) |
+        | ependymoma | 18 (THR37 13, St. Jude 5) | 8 (THR37) |
+        | glioma | 16 | 2 |
+        | choroid plexus carcinoma, megakaryoblastic leukaemia, embryonal rhabdomyosarcoma (St. Jude) | 22 | 2 |
+        | 7 other classes (osteosarcoma 4, acute myeloid leukaemia 3, thyroid 2, 4 with one row) | 13 | 1 (osteosarcoma) |
+
+      - The task gamer, without our notes, found the same rows from their TPM sums: 379 training rows (310 acute lymphoblastic leukaemia, 69 medulloblastoma) sum to 0.866e6 to 0.995e6 instead of 1e6, as the definition drops copied genes, many of them small-RNA paralogues; every scored row sums to 1e6.
+    * **Effect on the task:** a model learns part of acute lymphoblastic leukaemia and medulloblastoma from the library rather than the tumour, and the route's rows of the other classes are read worse for it; on the scored partner tumours this buys nothing measurable, as only one of them carries the profile.
+    * **Experiments:**
+      - Route test (mediator): logistic regression on the 500 most variable genes of the training side, out of fold over 2 x 5 folds grouped by donor on all 3,028 rows. "Pull" is the probability a row puts on acute lymphoblastic leukaemia and medulloblastoma; the difference compares the route's rows of the other classes with the other rows of the same classes, weighted by the route's rows per class; p is one-sided, from permuting the route label within each class (2,000 draws).
+
+        | Profile | Rows (scored) | Route rows of other classes | Pull, route rows, e.g. | Pull, other rows, same class | Weighted difference | p |
+        |---|---|---|---|---|---|---|
+        | loose | 460 (1) | 69 (ependymoma 18, glioma 16, choroid plexus carcinoma 10, ...) | glioma 0.091, acute myeloid leukaemia 0.147 | 0.005, 0.019 | 0.051 | < 0.0005 |
+        | strict | 357 (0) | 13 (ependymoma 8, glioma 2, ...) | glioma 0.705, ependymoma 0.061 | 0.005, 0.015 | 0.155 | < 0.0005 |
+
+      - Within the two carried classes, the route's rows are far easier (same run, log loss, lower is better):
+
+        | Class | Loose-route rows | Other rows |
+        |---|---|---|
+        | acute lymphoblastic leukaemia | 0.003 (325) | 0.052 (479) |
+        | medulloblastoma | 0.026 (66) | 0.291 (52) |
+
+      - Recorded against second round; the score-side tests are logistic regression on the five shipped splits, log loss of the 300 scored rows, SE clustered by patient:
+
+        | Quantity | Recorded (issue 8, 2026-12-03) | Second round | Source |
+        |---|---|---|---|
+        | Library route | "no library-protocol route exists" | 460 rows (loose), 357 (strict) | devil's advocate, mediator |
+        | Route test | not run | 0.051 (loose), 0.155 (strict), p < 0.0005 | mediator |
+        | Scored rows on the route | not counted | 1 of 300 (loose), 0 (strict) | column auditor, mediator |
+        | Small-RNA genes dropped, TPM renormalised | not run | +0.0016 (0.0025) | devil's advocate |
+        | The 460 rows not trained | not run | +0.0085 (0.0059) | devil's advocate |
+        | The task gamer's 379 low-TPM rows not trained | not run | 0.387 against 0.381 (no gain) | task gamer |
+
+      - The column auditor first measured a gain of 0.02 from dropping the small-RNA genes; it comes from selecting the 500 most variable genes, which the small RNAs then fill: 0.004 to 0.008 with 2,000 genes, none on a fixed gene set (devil's advocate).
+    * **Consistency:** `sarcoma_methylation_classification` kept a smaller lean of its arrays (0.044 against 0.024, a difference of 0.020); `tcga_pancancer_tumor_type` dropped the classes whose route models recognised (its issues 1 B and 7 c), but there the route reached tested rows; issue 8 kept the study routes on a pull of 0.003 or less, below `sarcoma`'s kept lean, and THR11's 0.117 as possibly biology; this route pulls 0.051 (loose) or 0.155 (strict) and comes from the library preparation, so keeping it rests on the scored side alone: 1 of the 300 scored rows has the loose profile, none the strict one[^l39_11][^prec_11].
+    * **Panel:** the devil's advocate found the route and recommends keeping the rows with a note; the advocate agrees, as dropping them follows a source rule the source did not apply and costs a large part of TARGET's acute lymphoblastic leukaemias for no gain; the critic concedes the keep but asked for the route test to be run or its absence stated (now run); the mediator recommends b.
+    * **Reflection:** evidence missing: the background was inferred from the compendium's name, not tested, and the descriptor's "removed when found" was read as "none present".
+    * **Options:**
+
+      | | Option | What it does | Pro | Con |
+      |---|---|---|---|---|
+      | a | No note, background as written (implemented) | 3,028 rows; the marker's evidence and the notes unchanged | no change | the record states a false fact; a measured shortcut goes unrecorded, where the rule asks for its size in the record |
+      | b | Keep the rows with the measured size and the scored-side fact | 3,028 rows; the marker's evidence and the potential-leak note give the route by study and class, the route test, the 1 scored row and the two score-side tests, with the fact that the route never reaches the score | no data change; the shortcut cannot pay on the scored rows; training without the rows is no better | a known shortcut stays in the training data a participant sees |
+      | c | Drop the 357 strict-profile rows | 2,671 rows (TARGET acute lymphoblastic leukaemia 282, THR33 39, THR20 21, THR37 8, 7 others); 27 classes | removes the clearest route; applies the source's own rule ("removed") | 282 of TARGET's 460 acute lymphoblastic leukaemias leave (61%; 282 of the class's 804, 35%); 62 of 118 medulloblastomas leave, THR33's 39 of 40; no score gain measured |
+      | d | Drop the 460 loose-profile rows | 2,568 rows; 27 classes | removes every route row | takes St. Jude rows whose profile is not ribo-depletion; the largest loss; no score gain measured |
+
+    * **Recommendation:** b: the shortcut is real but sits on rows the split does not score (1 of 300 scored rows has the loose profile, none the strict one), and the score-side tests show no gain from removing it. b treats the shortcut as small, which the rule leaves to the curator for each dataset[^l39_11], with its size recorded (0.051 loose, 0.155 strict; 1 of 300 scored rows). Issue 8's keep is no precedent for it: there the study routes pulled 0.003 or less and THR11's 0.117 was read as possibly biology. c is the option that follows the rule's "removed" (and the source's own removal rule). **Decision:** a, b, c or d?
+
+    **Notes for the AI:**
+    - b: record: an Assessment line correcting the library-route background of the `Class-dependent Recording` marker (the two profiles, rows by study and class, the route test, 1 of 300 scored rows, +0.0016 and +0.0085), a CC line. dataset.py: the marker's evidence bullet and a `Potential leak, kept on purpose:` note (the ribo-depletion-like rows, the descriptor's "removed" sentence, the exception's fact: no scored row on the strict profile, 1 on the loose). No row changes; re-run `dataset check`.
+    - c: in `shipped_cut`, after the later-sample drop and before the class floor, compute from the raw TPM each row's share on the small non-poly(A) genes (symbols matching `^(SNOR|SCARNA|RNU|RN7S|Y_RNA|RNY|Metazoa_SRP|RNA5|RNA18|RNA28|RNA45|7SK)`) and on MT-RNR1 + MT-RNR2; drop the rows with a small-RNA share above 0.10 and a mitochondrial rRNA share below 0.003; assert 357 dropped and no class below the floor; update the counts, `changes`, the class shares, the marker evidence and the splits comment; re-run `dataset check`, the task, leak and group probes and the split tests.
+    - d: as c with the small-RNA share alone (assert 460 dropped).
+
+    **Andrej (2026-12-12, chat):** "Something like this shouldn't be an issue at all." Then: "add the sentence and apply treehouse 11" (the sentence for shortcuts on rows the split never scores, in the rule on routes).
+
+    **Resolved (2026-12-12, Andrej):** b, by the rule on routes as amended the same day: a shortcut that sits only on
+    rows the split never scores, and whose removal does not improve the score, is kept with its measured size in the
+    record and needs no call. Both conditions hold: 1 of the 300 scored rows has the loose profile and none the strict
+    one, and training without the 460 rows changes the scored log loss by +0.0085 (SE 0.0059). dataset.py: a
+    `Potential leak, kept on purpose:` bullet in the curation notes gives the two profiles, the rows by study and class,
+    the descriptor's "removed" sentence, the route test (0.051 and 0.155), the scored-side facts and the two score-side
+    tests. No rows, classes or splits change. Record: an Assessment line correcting issue 8's background (a
+    library-protocol route does exist), a CC line, and this line.
+
+    [^l39_11]: **LEAK-39** (Must): "A route that is a batch of the source (a sequencing centre, run or read length,
+      array type, tissue material) and follows the classes is judged by the shortcut models take from it, measured with
+      a route test (the route's rows of the other classes scored out of fold: are they pulled towards the class the
+      route mostly carries?): with no measured shortcut it is kept with the marker; a shortcut models use is removed
+      (the route's rows dropped, or the class when the route carries all of it); a small shortcut is the curator's call
+      for each dataset, with its measured size in the record."
+    [^prec_11]: Precedents: `sarcoma_methylation_classification` issue 3 (lean kept); `tcga_pancancer_tumor_type` issues
+      1 B and 7 c (routes dropped, Andrej, 2026-12-03 and 2026-12-07); this record's issue 8 b (Andrej, 2026-12-03).
+
+12. **Restore the patient's age (whole years, blanks kept as missing, sex left out), now that only the partner hospitals are scored?**
+
+    * **Problem:**
+      - Age and sex were dropped on a measurement under the patient split, where the missing-value flags gave 3% of the linear log loss and 28% of the megakaryoblastic leukaemia's, and the hospital split that replaced that split the same day was never measured.
+      - On the shipped split, age as a value lowers the linear log loss of the 292 scored rows that have an age by 0.0072 (SE 0.0041), and the missing-age flag adds nothing there (+0.0012, SE 0.0022), so the recorded failure does not reproduce.
+      - Sex is carried by the expression for every row (XIST, RPS4Y1) and the recorded sex disagrees with the expressed one on 109 rows, so only age is at stake.
+    * **Reopens:** issue 2, settled by Andrej on 2026-12-03 as option B (age and sex dropped, expression the only input).
+    * **Trade-off:** restoring age gives the input every tumour board holds (−0.0072, SE 0.0041, on the scored rows with an age); keeping the drop removes St. Jude's blank route, which reaches 8 scored rows and moved them towards their true class in this run.
+    * **Background:**
+      - 394 of the 3,028 rows have no age; St. Jude leaves it blank for 88% of the megakaryoblastic leukaemias and 96% of the choroid plexus carcinomas, the two classes it holds almost alone. 8 of the 300 scored rows have no age (5 acute lymphoblastic leukaemia from TH16 and TH27, 3 glioma from TH34 and TH46).
+      - A′ restores the age as the definition had it before issue 2: whole years (which removes the study's decimals), a blank left missing, so a model can still read the blank.
+      - The blanks reach the score only through those 8 rows; there the flag moves them towards their true class, not towards St. Jude's classes, though one TH16 row's probability on the megakaryoblastic leukaemia rises from 0.095 to 0.156.
+    * **Effect on the task:** under the drop a model lacks an input every tumour board has; restored, the St. Jude blank route stays in the training rows and reaches 8 scored rows, which it moves towards their true class on this run.
+    * **Experiments:**
+      - Recorded against second round (linear model: logistic regression, C = 0.05, on the 500 most variable genes of the training side; log loss, lower is better; second round on the five shipped splits, SE clustered by patient):
+
+        | Measure | Split | Recorded (issue 2) | Second round | Source |
+        |---|---|---|---|---|
+        | Share of the linear log loss from the missing flags | patient, 10 x 3 | 3% (28% for the megakaryoblastic leukaemia) | not re-run | issue 2 answer |
+        | Megakaryoblastic leukaemia log loss, every flag set to present at test | patient, 10 x 3 | 0.267 to 0.669 | not re-run (1 scored row on the hospital split) | issue 2 answer |
+        | Genes only (shipped), 300 scored rows | hospital | not run | 0.4555 | mediator |
+        | Age added, blanks imputed at random (no missingness signal) | hospital | not run | 0.4485, −0.0069 (0.0040) | mediator; devil's advocate −0.0069 |
+        | Age and missing flag (A′) | hospital | not run | 0.4459, −0.0096 (0.0052) | mediator |
+        | Age added, the 292 rows with an age | hospital | not run | −0.0072 (0.0041) | mediator |
+        | Flag beyond age, the 292 rows with an age | hospital | not run | +0.0012 (0.0022) | mediator |
+        | Flag beyond age, the 8 rows without one | hospital | not run | 0.805 to 0.661, −0.144 (0.132) | mediator |
+        | LightGBM (the split auditor's untuned configuration, genes only 0.957), age added | hospital | not run | −0.065 (0.057) | devil's advocate |
+
+      - The 8 scored rows without an age, log loss per row (genes only / age imputed / age and flag) and the probability on the megakaryoblastic leukaemia (genes only, then age and flag); one TH16 row carries most of the gain:
+
+        | Hospital | Class | Log loss | Megakaryoblastic leukaemia probability |
+        |---|---|---|---|
+        | TH16 | acute lymphoblastic leukaemia | 5.681 / 5.716 / 4.663 | 0.002 to 0.013 |
+        | TH16 | acute lymphoblastic leukaemia | 0.627 / 0.635 / 0.573 | 0.095 to 0.156 |
+        | TH16 | acute lymphoblastic leukaemia | 0.014 / 0.014 / 0.010 | 0.000 |
+        | TH27 | acute lymphoblastic leukaemia (2 rows) | 0.025 / 0.024 / 0.014 and 0.015 / 0.014 / 0.008 | 0.001 |
+        | TH34 | glioma (2 rows) | 0.025 / 0.023 / 0.013 and 0.014 / 0.013 / 0.008 | 0.000 |
+        | TH46 | glioma | 0.002 / 0.002 / 0.001 | 0.000 |
+
+    * **Consistency:** `cns_tumor_methylation_classification` dropped age, sex and location (its issue 11 e) on the reverse facts: its scored rows carry the blanks (298 of 2,654 tested rows), the flags alone gained −0.0032 (SE 0.0009) on held-out sources and the values nothing (+0.0011, SE 0.0011); here the values carry the gain and the blanks a noise-sized one on 8 rows, so it is no precedent for keeping the drop[^cns_12].
+    * **Panel:** the critic asks for A′, as age is known when the tumour is sequenced and the recorded reason was measured on a split that no longer ships; the advocate and the devil's advocate keep B with the reason rewritten, as the gain is under 2 SE and the blank route stays in training (the advocate feared the 8 scored blanks would be pushed towards the megakaryoblastic leukaemia, which the run does not show); the mediator recommends A′, weakly[^rules_12].
+    * **Reflection:** a split changed since: the decision was right where it was measured (the patient split, which scored St. Jude's rows), and it was not re-measured when the split it rested on was replaced the same day.
+    * **Options:**
+
+      | | Option | What it does | Pro | Con |
+      |---|---|---|---|---|
+      | B | Keep the drop (implemented) | expression only; the dropped-columns note rewritten for the hospital split (a training-side route, the age's gain under 2 SE) | no route of any kind in the inputs | drops an input every board has, on a reason that no longer reproduces |
+      | A′ | Restore age in whole years, blanks as missing, sex left out | one column back; a note on the St. Jude blank route and the 8 scored blanks | the input every board has; −0.0072 (SE 0.0041) on the rows with an age; the blank route measured harmless on the score | a known blank route in the training rows (88% and 96% blank in St. Jude's two classes); gain under 2 SE |
+      | A″ | Restore age with the blanks imputed by us | one column back, no blank | no blank route | an imputation of ours on 394 rows; departs from the published values |
+
+    * **Recommendation:** A′, weakly: the recorded reason does not hold on the hospital split, the measured effects on the score (the values help, the blanks are neutral to helpful on 8 rows) leave the drop no rule to stand on, and age is a legitimate input; B stays a reasonable call on the gain being under 2 SE, and either way the reason is rewritten for the hospital split. **Decision:** A′, A″ or B?
+
+    **Notes for the AI:**
+    - A′: in `_clean`, build `age_at_diagnosis` from `age_at_dx` floored to whole years, `unknown` as missing; sex stays out. Update `known`, `changes`, the prediction point, the features bullet and the dropped-columns note (sex only: carried by the expression, 109 rows disagree), and add a `Potential leak, kept on purpose:` note on the St. Jude blank route (88% and 96%, the 8 scored blanks, the tables above). Record: CC line. Re-run `dataset check`, the task probe and the leak probe (missing-indicator probe).
+    - A″: as A′, with the blanks filled from the training side's ages (as the second-round test drew them at random from the rows with an age) inside the definition, the imputation named in `changes` and the note.
+    - B: rewrite the dropped-columns note and the record's reason for the hospital split (a training-side route; the gain table above; cns set apart by its reverse facts); no data change.
+
+    [^cns_12]: Precedent: `cns_tumor_methylation_classification` issue 11 e (Andrej, 2026-12-09): age, sex and location
+      dropped because their blanks carried the diagnosis across held-out sources.
+    [^rules_12]: **USE-6** (Must): anything known at the prediction point is a legitimate input. **LEAK-15** (Must): an
+      artefact confined to features a practical model would not rely on is fixed or kept with a note; the drop (B) and
+      the note (A′) both meet it, so the rules leave a weighing.
+
+    **Andrej (2026-12-12, change):** Option A′: Restore age in whole years, blanks as missing, sex left out.
+
+    **Resolved (2026-12-12, Andrej):** A′: `_clean` builds `age_at_diagnosis` from `age_at_dx`, rounded down to whole years, with `unknown` as missing (394 of 3,028 datasets, 8 of the 300 scored); the sex stays out. dataset.py: `known`, `changes`, the prediction point and the features bullet name the age; a sex bullet (carried by the expression, 109 datasets disagree) replaces the dropped-columns note; a `Potential leak, kept on purpose:` bullet gives the St. Jude blank route (88% and 96% blank in its two classes, the 8 scored blanks, the gain tables above). Record: a CC line. `dataset check`: 0 errors, 0 warnings.
+
+13. **Keep `lymphoma` and `supratentorial embryonal tumor NOS` as classes, when `sarcoma_methylation_classification` dropped its "not otherwise specified" diagnoses?**
+
+    * **Problem:**
+      - No issue decided the two catch-all classes (issue 3 covered the megakaryoblastic leukaemia only), while `sarcoma_methylation_classification` dropped its 14 cases of three "not otherwise specified" diagnoses because they name no type.
+      - All 22 `lymphoma` rows carry ICD-O 9590/3, "Malignant lymphoma, NOS", and no source column names a type, so the class cannot be re-targeted; it is the only lymphoma class among the 27, so it overlaps no other class.
+      - All 19 `supratentorial embryonal tumor NOS` rows carry ICD-O 9473/3, "CNS embryonal tumor, NOS", a diagnosis the WHO 2016 classification lists; its code, like "Sarcoma NOS", is a not-otherwise-specified one, so the code alone does not set it apart from sarcoma's drop.
+    * **Background:**
+      - `lymphoma` comes from THR09 (14), THR22 (5), THR31 (2) and the partner TH03 (1); the embryonal class from THR32 and THR14. Scored rows: 1 `lymphoma`, 2 embryonal (of 300).
+      - The task's other catch-alls (`sarcoma` 6 donors, `undifferentiated sarcoma NOS` 9, `acute leukemia` 5, `leukemia` 2) already leave with the floor of 10 donors; only these two clear it.
+      - What sets `lymphoma` apart from sarcoma's drop: "Sarcoma NOS" was the residual of that task's own classes and overlapped all of them, while here `lymphoma` is a lineage beside the leukaemia types, brain tumours and sarcomas, with no sibling class.
+    * **Effect on the task:** on the score, 3 of 300 rows; the blind reviewer, scoring research rows on a 5-fold donor split, saw `lymphoma` at recall 0.86 (confused with the two leukaemias) and the embryonal class at 0.53 (6 called glioma).
+    * **Consistency:** departs from `sarcoma_methylation_classification` (`DROPPED_DIAGNOSES`, Andrej, 2026-12-03), with the fact above; nothing changes there[^nos_13].
+    * **Panel:** the precedent checker raised it (keep the embryonal class with its fact; for `lymphoma`, first check whether a source column names a type); the advocate checked `icd_disease` and keeps both; the critic concedes the embryonal class and leans to dropping `lymphoma`, as a board does not treat lymphoma as one disease, calling either a reasonable call; the blind reviewer, without our notes, flags both buckets; the mediator recommends a.
+    * **Options:**
+
+      | | Option | What it does | Pro | Con |
+      |---|---|---|---|---|
+      | a | Keep both (implemented) | 3,028 rows, 27 classes; each class's ICD-O code and the fact that sets it apart from sarcoma written into the notes | no data change; the label is the source's finest; overlaps no class | `lymphoma` mixes types a board treats apart |
+      | b | Keep the embryonal class, drop `lymphoma` | 3,006 rows (1 scored row fewer), 26 classes | follows sarcoma's drop of diagnoses that name no type | loses a lineage no other class covers; the board's first call (lymphoma or not) leaves the task |
+      | c | Drop both | 2,987 rows (3 scored rows fewer), 25 classes | the strictest consistency with sarcoma | drops a diagnosis the WHO 2016 classification lists |
+
+    * **Recommendation:** a, with the facts written down: "names no type" in sarcoma meant the task's own residual, while `lymphoma` here is a distinct lineage with no sibling class; b is a weighing the curator may take. **Decision:** a, b or c?
+
+    **Notes for the AI:**
+    - a: dataset.py: the target bullet of the curation notes names both classes with their ICD-O codes (9590/3 on all 22 `lymphoma` rows, 9473/3 on all 19 embryonal rows) and the fact that sets them apart from `sarcoma_methylation_classification`'s drop. Record: CC line. No data change.
+    - b: in `_clean`, drop `lymphoma` after the class floor (a named list of dropped diagnoses with the reason); assert 3,006 rows and 26 classes; update `predicted`, the counts, the class shares, `fit_reason`, the Selection Bias numbers and the splits comment (one TH03 row leaves the scored side; check the set still holds 33 datasets); re-run `dataset check` and the task probe.
+    - c: as b with `supratentorial embryonal tumor NOS` too; assert 2,987 rows and 25 classes.
+
+    [^nos_13]: **USE-5** (Must): predict what the actor would act on, at the resolution they act on it. **TP-7** (Must):
+      when the definition builds the target itself (merged or dropped classes), use an established convention.
+      Precedent: `sarcoma_methylation_classification` issue 1 e (Andrej, 2026-12-03): "Sarcoma not otherwise specified"
+      (11), "Malignant tumour NOS" (2) and "Undifferentiated epithelioid sarcoma NOS" (1) dropped as naming no type.
+
+    **Andrej (2026-12-12, ok):** As implemented (a).
+
+    **Resolved (2026-12-12, Andrej):** a: both classes stay (3,028 datasets, 27 classes), with no data change. dataset.py: the target note names their ICD-O codes (9590/3 on all 22 `lymphoma` datasets, 9473/3 on all 19 embryonal ones) and what sets them apart from the drop in `sarcoma_methylation_classification`. Record: a CC line.
+
+**Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: issues 1 and 3 to 10 stand; the LightGBM reasons of issues 1 and 10 and the stale counts are text fixes; issue 8's "no library-protocol route" falls on 460 ribo-depletion-like training rows that models use (route test 0.051, p < 0.0005) but 1 scored row carries (issue 11); the age drop's reason does not reproduce on the hospital split (issue 12); the two catch-all classes were never decided against the sarcoma drop (issue 13). With no decision (not yet in `dataset.py`): the fit and the splits comment are to state that the partner tumours are largely relapsed, refractory or rare and that 84 of the 300 scored rows come from 34 patients with 2 to 6 scored samples (their timing unstated, so the later-sample drop does not reach them; scored per row as before); the potential-leak note is to name acute megakaryoblastic and acute myeloid leukaemia as a study pair; the split auditor's floor counted per split is not proposed. Blind review: include with changes (the overlapping and catch-all labels: the megakaryoblastic leukaemia, settled by issue 3, and the two catch-alls, issue 13; the cohort confound, answered by issue 8). Task gamer: barely gameable (best exploit 0.011, within noise). First round: ship after changes (mediator). Full panel; the rebuttal round was skipped because the advocate's and the critic's briefs converged. Claim audit: no claim refuted. Column audit: one cleaning fix, the precision mark left by the TPM rounding (applied). After the fix, 98% of the positive values of every study are written with 15 or more decimals (the direct count). The leak probe's format check still scores macro ROC AUC 0.975 (0.978 before), but it counts at most 8 decimals, so it reads which genes are zero, which is expression, not the mark. Split audit: right with notes (patient split, optimism stated). Task gamer: barely gameable (formats about 0.002 log loss). Blind review: include with changes (finds it near-trivial and too wide; issue 4). Applied with no decision: every TPM rounded alike, the five THR49 second deposits dropped, the near pairs checked by id noted, diagnosis from scratch named in the fit, the Comitani et al. metrics re-read (fallback kept). Disputed and handed over: the split (issue 1), age and sex missingness (issue 2), the AMKL class (issue 3), width (issue 4). The panel's reports below predate the drop (3,261 datasets; 3,256 after it).
 
 <details><summary>Mediator: treehouse_pediatric_tumor_type</summary>
 
@@ -1172,5 +1385,1600 @@ Position: ship only after changes 1 and 2; points 3-5 are notes or curator calls
    still spreads families 0.140-0.385 (paired SE 0.004), so it stays a task. Remedy: none required; at most a note
    that width is part of the task. Metric source (Comitani) read from a snippet only: re-check once (MET-1).
 ```
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+**Judgment record**
+
+```text
+Verdict: ship after changes.
+Validity: SPLIT-1/SPLIT-23 hold (partner hospitals held out; costs the linear model nothing, 0.454-0.456 against
+  0.485-0.490). SEL-7 holds (228 later samples dropped; partner repeats kept with the gap stated). LEAK-39: the study
+  routes stand on decision 8's fact (no scored row from a research study); a second route, a ribo-depletion-like
+  library profile on 460 training rows, shows a measured shortcut (route test 0.051, p < 0.0005) and reaches 1
+  scored row: issue A. LEAK-15/USE-6: the age drop's reason does not reproduce on the shipped split: issue B.
+Value: TP-3, TP-8 hold (log loss 0.38-0.50 against a prior of 3.03; the floor of 10 stands on the linear shares
+  22% to 62%).
+Quality: CLEAN-22 holds (every gene kept). Text stale throughout (counts, a false LightGBM reason): text fixes.
+Weighed: size +, source +, use-case fit approximate (partners largely relapsed/refractory, stated).
+For the curator: issue A (keep the library route's rows, a LEAK-39 exception on the scored-side fact), issue B
+  (age back as A′, or keep the drop), issue C (the two NOS classes against the sarcoma precedent).
+```
+
+**Per decision**
+
+| # | Decision | Ruling | One line |
+|---|---|---|---|
+| 1 | Partner hospitals held out (D) | **stands** | use case and "costs the linear model nothing" reproduce (0.454/0.456 vs 0.485/0.490); the LightGBM "families separate more" reason **falls** (regularised LightGBM gap 0.040 under D, 0.079 under the patient split): text fix |
+| 2 | Age and sex dropped (B) | **reopen** | issue B |
+| 3 | AMKL beside AML | **stands** | 1 scored AMKL row; confusions 4/452 and 7/93; own entity (USE-5) |
+| 4 | Every gene kept | **stands** | CLEAN-22; counts stale only |
+| 5 | Experimental results | **stands** | undisputed |
+| 6 | `Selection Bias` | **stands** | counts 210/94 |
+| 7 | `UnseenGroup`, `L-PLACE.sets` | **stands** | leaf wording is a split-tree cross item |
+| 8 | Marker, 27 classes kept | **stands** for the study routes; its background ("no library-protocol route exists") **falls** | issue A |
+| 9 | 228 later samples dropped | **stands** | SEL-7 Must, pheochromocytoma case; partner repeats noted (below) |
+| 10 | Floor of 10 donors | **stands** | linear shares hold; the LightGBM clause was configuration-bound: text fix; split auditor's option B dropped |
+
+**Changes to make now, no decision needed**
+
+1. Decision 1: delete "the two families separate more (0.44 against 0.18)" from the splits comment, the issue 1
+   text it is quoted in and the CHANGELOG; refresh the splits-comment scores from today's genes-only frame (linear
+   0.454 pooled; per set 0.71 / 0.33 / 0.33 / 0.28 / 0.61). EV-1.
+2. Decision 10: replace the LightGBM clause with "an untuned LightGBM gives near-zero probabilities to thin classes;
+   a regularised one does not"; add the split auditor's note A (hepatoblastoma and synovial sarcoma train on 9 rows
+   when TH03 or TH40 is held out). The split auditor's option B is not proposed (14% of a regularised LightGBM's
+   loss, 8% of the linear model's). TP-8, EV-1.
+3. Partner repeats (SEL-7 "the gap stated in the approximate fit"; inherent to the chosen split, accepted with it):
+   `fit_reason` and the splits comment say the partner tumours are largely relapsed, refractory or rare (Vaske 2019)
+   and that 84 of the 300 scored rows come from 34 patients with 2 to 8 samples, kept because the source gives no
+   sample type; per-row scoring stays (0.455 per row, 0.438 per patient; later samples 0.564, first 0.642).
+4. Cohort pair in the `Potential leak, kept on purpose:` note: AMKL comes 99% from St. Jude; TARGET's AML held out
+   is recognised at 0.931 with 500 genes (0.35 with 100 principal components; give both, or the former); 1 scored
+   AMKL row. LEAK-39 marker evidence.
+5. The text fixes below.
+
+**Issues for the curator (ranked)**
+
+**A. Keep the 460 training rows with a ribo-depletion-like library profile, although models take a shortcut from them? (LEAK-39 Must; decision 8)**
+
+* **Problem:**
+  - Decision 8's background says every dataset is poly(A) and "no library-protocol route exists". False: 460 rows
+    put more than 10% of their TPM on small non-poly(A) RNAs, with histone share up tenfold and MT-RNR down
+    (TARGET ALL 312, THR33 40, THR20 21, THR37 13, St. Jude 41 of a looser kind). The descriptor says such datasets
+    "are removed" from the PolyA compendium; these were not. The task gamer found the same rows blind (379 training
+    rows with TPM sums 0.866e6 to 0.995e6, 310 ALL, 69 medulloblastoma).
+  - The route test LEAK-39 asks for was never run. Run now (`med_route.txt`; linear model on the 500 most variable
+    genes, out of fold over 2 x 5 folds grouped by donor, all 3,028 rows; "pull" = probability on ALL +
+    medulloblastoma, the classes the route carries; permutation of the route label within class, 2,000 draws):
+
+    | Route | Rows (scored) | Route rows of other classes | Pull, route rows | Pull, other rows, same classes | Weighted difference | p |
+    |---|---|---|---|---|---|---|
+    | loose: small RNAs > 10% | 460 (1) | 69 (glioma 16, ependymoma 18, AMKL 7, CPC 10, ...) | e.g. glioma 0.091, AML 0.147 | 0.005, 0.019 | 0.051 | < 0.0005 |
+    | strict: and MT-RNR < 0.3% | 357 (0) | 13 (ependymoma 8, glioma 2, ...) | e.g. glioma 0.705, ependymoma 0.061 | 0.005, 0.015 | 0.155 | < 0.0005 |
+
+    Within the carried classes the route rows are far easier: ALL log loss 0.003 against 0.052, medulloblastoma
+    0.026 against 0.291. So models do use the route, more than `sarcoma`'s kept lean (0.044 vs 0.024).
+* **Effect on the score:** none measured. Only 1 scored row has the loose profile (a TH40 synovial sarcoma), none
+  the strict one. On the shipped split: renormalising after dropping the small-RNA genes +0.0016 (SE 0.0025);
+  training without the 460 rows +0.0085 (SE 0.0059), i.e. no better. The gamer: dropping its 379 rows 0.387
+  against 0.381.
+* **Rule:** LEAK-39 (Must): a source batch that follows the classes is judged by the shortcut; "a shortcut models use
+  is removed (the route's rows dropped ...); a small shortcut is the curator's call ... with its measured size in the
+  record". The measured shortcut lives only on training rows; keeping it is an exception on decision 8's own fact
+  (no scored row comes from a research study), which tcga_pancancer could not claim.
+
+  | | Option | Pro | Con |
+  |---|---|---|---|
+  | a | No note, background as written (implemented) | none | the record states a false fact and omits a measured shortcut |
+  | b | Keep the rows; correct the background; the marker evidence and the `Potential leak` note give the route by study and class, the route test above, the 1 scored row and the two score-side tests; the exception's fact: the route never reaches the score | no data change; the shortcut cannot pay on the test side; training without the rows is no better | a known shortcut stays in the training data a participant sees |
+  | c | Drop the strict-profile rows (357: TARGET ALL 282, THR33 39, THR20 21, THR37 8, ...) | removes the clearest route; the source's own rule ("removed") | 35% of TARGET ALL, 62 of 118 medulloblastoma rows; THR33 leaves entirely; no score gain measured |
+  | d | Drop the loose-profile rows (460) | removes every route row | adds St. Jude rows whose profile is not ribo-depletion (THR24's high rows do not fit the pattern); larger loss; no gain |
+
+* **Recommendation:** b. The shortcut is real (0.051, p < 0.0005) but confined to rows the split never scores,
+  and the score-side tests show no gain from removing it; this is the same fact decision 8 accepted for the study
+  routes. **Decision:** a, b, c or d?
+* **Numbers:** recorded "no library-protocol route"; second round 460 rows, route test 0.051 (loose) / 0.155
+  (strict), 1 scored row, +0.0085 (SE 0.0059) without them.
+* **Reflection:** evidence missing: the background was inferred from the compendium's name, not tested; the
+  descriptor's own "removed when found" was read as "none present".
+
+**B. Restore age (whole years, blanks as missing, sex left out), now that the split scores only partner hospitals? (USE-6 Must against LEAK-15 Must; decision 2, reopen)**
+
+* **Problem:** age and sex were dropped on 12-03 on a measurement under the patient split (missingness 3% of the
+  linear log loss, 28% for AMKL; AMKL 0.267 → 0.669 when every flag is set present at test). Split D replaced that
+  split the same day and the test was not re-run. Sex is carried by the expression for every row (XIST, RPS4Y1) and
+  disagrees with the expressed sex on 109 rows, so only age is at stake.
+* **Facts (both sides' disputed fact settled, `med_age.txt`; linear model, 500 genes, the five shipped splits,
+  patient-clustered SE):**
+
+  | Variant | Log loss | vs genes only |
+  |---|---|---|
+  | genes only (shipped) | 0.4555 | |
+  | + age, blanks imputed at random (no missingness signal) | 0.4485 | −0.0069 (0.0040) |
+  | + age + missing flag (A′) | 0.4459 | −0.0096 (0.0052) |
+  | flag beyond age, 292 scored rows with an age | | +0.0012 (0.0022) |
+  | flag beyond age, 8 scored rows without one (5 ALL, 3 glioma) | 0.805 → 0.661 | −0.144 (0.132) |
+
+  - The age values carry the gain on the 292 rows with an age (−0.0072, SE 0.0041). The flag adds nothing there and
+    does no harm: the recorded failure (rows with an age read worse by a model trained on St. Jude's blanks) does
+    not reproduce on D.
+  - The blanks do reach the score, on 8 rows, contrary to the critic's premise, but they move those rows towards
+    their true class, not towards AMKL as the advocate feared: one TH16 ALL row carries −1.02 of the −1.15 summed
+    gain; its AMKL probability rises 0.095 → 0.156 while its true class still gains. Noise-sized.
+* **The cns precedent (asked):** its scored rows do carry the blanks (the three source sets test 2,654 of 2,782
+  rows; age blank for 298, e.g. every BioChain sample), and there the facts were the reverse: the flags alone gained
+  −0.0032 (SE 0.0009) on held-out sources while the values added nothing (+0.0011, SE 0.0011). cns dropped columns
+  that helped only through their blanks. Here the values carry the gain and the blanks a noise-sized one on 8 rows.
+  So cns is no precedent for B; that fact sets the cases apart.
+* **Rules:** USE-6 (Must): age is known at the prediction point, a legitimate input. LEAK-15 (Must): an artefact
+  confined to one feature is "fixed ... or kept with a note"; both B (the fix) and A′ (kept with a note) satisfy it.
+  So the rules leave it a weighing.
+
+  | | Option | Pro | Con |
+  |---|---|---|---|
+  | A′ | Restore age in whole years, blanks as missing, sex out; note the St. Jude blank route and the 8 scored blanks | the input every board has; −0.0072 (SE 0.0041) on the rows with an age; the blank route measured harmless on the score | a known blank route in the training rows (AMKL 88%, CPC 96% blank); gain under 2 SE |
+  | A″ | Restore age with blanks imputed by us | no blank route | an imputation of ours on 394 rows; departs from the published values |
+  | B | Keep the drop (implemented); rewrite the reason for D: a training-side route, age's gain within 2 SE | no route of any kind in the inputs | drops a legitimate input on a reason that no longer reproduces |
+
+* **Recommendation:** A′, weakly. The recorded reason does not hold on D, and the measured effects on the score
+  (values help, blanks neutral to helpful on 8 rows) give B no Must to stand on; USE-6 is the Must left. The
+  curator's 12-02 concern ("a huge leak") was right under the patient split; on D it measures as none. B remains a
+  reasonable call on the gain being under 2 SE. **Decision:** A′, A″ or B (either way the reason is rewritten for D).
+* **Numbers:** recorded 3% of linear log loss from missingness, AMKL 0.267 → 0.669 (patient split); second round
+  age −0.0069 (SE 0.0040), flag beyond age +0.0012 on 292 rows, −0.144 on 8 rows (D).
+* **Reflection:** a split changed since: the decision was right where it was measured; it was not re-measured when
+  the split it rested on was replaced the same day.
+
+**C. Keep `lymphoma` and `supratentorial embryonal tumor NOS` as classes, when `sarcoma_methylation_classification` dropped its "not otherwise specified" diagnoses? (USE-5 Must, TP-7; precedent departure)**
+
+* **Problem:** no issue decided the catch-alls; issue 3 covered AMKL only. Sarcoma (12-03, inside its re-target,
+  issue 1 e) dropped 14 NOS diagnoses as "names no type".
+* **Facts (advocate's check of the clinical table):**
+  - all 22 `lymphoma` rows are ICD-O 9590/3 "Malignant lymphoma, NOS" (THR09 14, THR22 5, THR31 2, TH03 1): no source
+    column names a type, so re-targeting is impossible. 1 scored row.
+  - all 19 `supratentorial embryonal tumor NOS` rows are ICD-O 9473/3, a coded WHO entity. 2 scored rows.
+  - The fact that sets `lymphoma` apart from sarcoma's NOS: it is the only lymphoma class among the 27, so it
+    overlaps no other class; sarcoma's "Sarcoma NOS" was the residual of its own task's classes and overlapped all of
+    them. Against: a board does not treat lymphoma as one disease (USE-5), and the blind reviewer saw it confused
+    with ALL and AML (research rows scored).
+* **Sides:** both keep the embryonal NOS class with its fact. `lymphoma`: advocate keep (a), critic leans drop (b).
+
+  | | Option | Pro | Con |
+  |---|---|---|---|
+  | a | Keep both (implemented); write each class's ICD-O code and the fact that sets it apart from sarcoma | no data change; the label is the source's finest; overlaps no class | `lymphoma` mixes types a board treats apart |
+  | b | Keep the embryonal NOS class; drop `lymphoma` (22 rows, 1 scored; 26 classes) | one reading of "names no type" with sarcoma | loses a lineage no other class covers; the board's first call (lymphoma or not) leaves the task |
+  | c | Drop both (41 rows, 3 scored; 25 classes) | strictest consistency | drops a WHO entity |
+
+* **Recommendation:** a, with the facts written down. "Names no type" in sarcoma meant the task's own residual;
+  `lymphoma` here is a distinct lineage with no sibling class. A weighing the curator may take otherwise (b).
+  **Decision:** a, b or c?
+
+**Task gamer's exploits, mapped**
+
+| Exploit | Rule | In the definition's notes? | Ruling |
+|---|---|---|---|
+| Upweight training rows that are test rows in other folds (the pool separates at AUC 0.998); mean gain 0.011, per fold −0.044 to +0.076, within the ±0.01 noise | SPLIT-1, SPLIT-23; the accepted `splits_rows_never_tested` (issue 1 D) | known: the partner pool is its own domain by design (a new hospital); no size stated | not an issue; inherent to D, no measured gain beyond noise |
+| Weight training rows by a train-vs-test classifier (needs the test batch) | test-batch use, EV protocol | no protocol line | not an issue (−0.030 to +0.026, noise) |
+| 379 low-TPM training rows (ALL, medulloblastoma) | LEAK-39 | **new**: the library route of issue A; not in the `Potential leak` notes | folded into issue A; the gamer measures no gain from dropping them (0.387 vs 0.381) |
+| Copies, row order, formats, donor id, test-prior re-estimation, batch centring, self-training | LEAK-1/13, SPLIT-24 | known (copies and formats checked in round 1) | nothing found |
+
+**Agreed facts**
+
+* D costs the linear model nothing on the same 300 partner rows (0.454 / 0.456 against 0.485 / 0.490); research
+  rows score far easier (0.126) and are never tested; no partner row has a near copy in training (max 0.917-0.936).
+* The LightGBM reasons of decisions 1 and 10 came from one untuned configuration and do not hold.
+* The library route exists (460 rows; 1 of 300 scored); dropping or renormalising buys nothing on the score.
+* Partner repeats: 84 scored rows from 34 patients, no measured shift (later 0.564, first 0.642).
+* `lymphoma` = ICD-O 9590/3 for all 22 rows; embryonal NOS = 9473/3, a WHO entity.
+* Sex is carried by the expression; only age is at stake in decision 2.
+
+**Consistency with precedent**
+
+* Decision 2 vs cns issue 11 e: set apart by a fact (cns: blanks carry the gain, values none; here the reverse).
+* Issue A vs tcga_pancancer issue 1 B / 7 c (routes dropped): set apart by the scored-side fact decision 8 accepted;
+  `sarcoma` kept a smaller lean (0.020 difference) than this route's 0.051.
+* Issue C vs sarcoma's NOS drop: departure, fact given; the curator's call.
+* Decision 9 follows SEL-7 and the pheochromocytoma case; the siblings' kept recurrences are their departure (cross
+  item B, raised in the cns and sarcoma debates).
+* `L-PLACE.sets` leaf text does not cover a reference of whole research studies (precedent checker C): cross item,
+  rule-text amendment, nothing changes here.
+
+**Text fixes (no decision)**
+
+* Genes 54,571 → 54,564; all-zero genes 3,657 → 3,664 (`known`, Features bullet, issue 4 title); copied genes count
+  re-checked after the 228-sample drop.
+* Record Outcome and the 11-09 Assessment: 3,256 datasets / 3,010 patients → 3,028 / 2,935; "212 with 2 to 8
+  datasets" → 65.
+* Issue 1 Resolved line and CHANGELOG: 2,956 research datasets → 2,728. Issue 7 Resolved line: `L-PLACE.units` →
+  `L-PLACE.sets`.
+* Post-drop counts: 211 → 210 dropped datasets; 95 → 94 research datasets (decision 6); 552 → 537; AMKL 88 → 84
+  donors; TCGA 336 → 331; St. Jude `_R` 43 → 45.
+* TPM grid: "0.2%" of TCGA/TARGET values → about 40%. "Each dataset's TPM sums to 1e6" → "before the copied genes
+  are dropped" (minimum after: 865,897).
+* Comitani: "on other data" → "on an earlier version of this compendium (v9), with St. Jude and GTEx".
+* Splits comment: the "families separate" sentence and the age/sex-frame scores (change 1 above).
+* Cross item (split tree, not this dataset): `L-PLACE.sets` wording.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+**Verdict:** ship. No decision falls on the data, and nothing I found changes a row, class or split. Two reasons the
+record gives do fall, and the text needs fixing:
+
+- **The LightGBM reason.** "The hospital split separates the model families more" depends on how LightGBM is
+  configured. A regularised LightGBM is within 0.04 of the linear model, and the gap is smaller under the hospital
+  split than under a patient split.
+- **"No library route exists"** (issue 8 background). About 460 research rows look like ribo-depleted libraries
+  filed in the PolyA compendium.
+
+Decision 2 (age and sex dropped) is weakened: under the shipped split the "leak" cannot reach the score.
+
+**Part 1: overlooked problems, confirmed**
+
+**1. The record's LightGBM numbers depend on its configuration, and one of issue 1's reasons rests on them (P6, EV-1; text only)**
+
+**What the record says.** Three places rest on LightGBM numbers:
+
+- Issue 1's answer, the splits comment and the recommendation for D: the hospital split "separates the model
+  families more" (linear minus LightGBM: 0.44 under D, 0.18 under the patient split; LightGBM 0.884 against 0.619).
+- Issue 10: LightGBM "log loss up to 34.5 per row", "+0.54 (C′) to 21 (B)".
+- The split auditor's finding 1: 12 hepatoblastoma and synovial sarcoma rows carry 29% of LightGBM's loss.
+
+**The test.** I ran three LightGBM configurations on 1,000 training-side genes. The linear model is logistic
+regression (C = 0.05) on 500 genes. The patient split is 3 folds grouped by donor. All scores are on the same 300
+partner rows.
+
+| LightGBM configuration | Hospital split | Patient split | LightGBM minus linear, hospital | LightGBM minus linear, patient | Share of the loss on the 12 rows with 9 training rows or fewer |
+|---|---|---|---|---|---|
+| library defaults | 0.842 | 0.867 | +0.387 | +0.377 | 12.5% |
+| the split auditor's (300 trees, 15 leaves, 5 rows per leaf) | 0.957 | 0.813 | +0.502 | +0.323 | 28.7% |
+| regularised (800 trees, learning rate 0.03, 7 leaves, 3 rows per leaf, 20% of genes per tree, bagging, λ = 5) | **0.496** | 0.569 | **+0.040** | +0.079 | 14.2% |
+
+The linear model scores 0.4555 on the hospital split and 0.4901 on the patient split.
+
+- The largest single-row log losses reach 29 under the defaults and 17.7 under the auditor's settings. Probabilities
+  near zero on a true class are the divergence the cesnet note describes for many classes.
+- Under the regularised configuration, the hospital split does not separate the families more. The gap is smaller
+  there than under the patient split.
+- The 29% on the 12 thin rows also comes from configuration: 14% when regularised, 8% for the linear model.
+
+**Effect on the task.** None on the data. The split's own reason still stands: the hospital split costs the linear
+model nothing (0.456 against 0.490 here; the claim auditor got 0.454 against 0.485). Only the "separates families"
+reason falls.
+
+**Options.**
+
+| | Option | Pro | Con |
+|---|---|---|---|
+| A | Remove the "families separate more" sentence from issue 1's resolution text, the splits comment and the CHANGELOG. Rewrite issue 10's LightGBM sentence as "an untuned LightGBM gives near-zero probabilities to thin classes; a regularised one does not". Note that LightGBM defaults diverge on these classes. | the text says only what holds | none |
+| B | Leave as written | – | a reason the data does not support |
+
+**Recommendation:** A. It also answers the split auditor's option B (a floor counted on training donors per split):
+the thin classes are not a problem once LightGBM is regularised. The auditor's own note option A stands.
+
+**Reflection:** evidence missing. Every LightGBM number in the review came from one untuned configuration with one
+seed (the issue 1 answer says so). The reason was then read as a property of the split.
+
+**2. About 460 research rows look like ribo-depleted libraries inside the PolyA compendium (P4, LEAK-39 / `Class-dependent Recording`; falsifies issue 8's background)**
+
+**What the record says.** Issue 8's background: "all 3,256 datasets are poly(A) RNA-seq through one pipeline … so no
+library-protocol route exists".
+
+**The source.** The descriptor says ribo-depleted and poly(A) data "are in separate compendia". Some datasets "were
+ultimately determined to have been generated via a ribosomal RNA depletion library preparation", and "Datasets
+determined to be in the wrong compendium are removed."
+
+**The test** (`da_route.txt`). The rows with more than 10% of their TPM on small non-poly(A) RNAs (the column
+auditor's 457 rows; 460 in my count) carry two marks of a ribo-depletion library. Histone mRNAs, which are not
+polyadenylated, run about 10 times higher. Mitochondrial rRNA (MT-RNR1/2), which Ribo-Zero removes, is nearly
+absent.
+
+| Rows | Small-RNA share | Histone share | Mitochondrial rRNA share |
+|---|---|---|---|
+| TARGET ALL, high rows (312) | 0.71 | 0.0099 | 0.0007 |
+| TARGET ALL, low rows (148) | 0.007 | 0.0009 | 0.0115 |
+| THR20 medulloblastoma, high rows (21) | 0.80 | 0.0023 | 0.0002 |
+| THR20 medulloblastoma, low rows (18) | 0.03 | 0.0004 | 0.0101 |
+
+- THR33 (40 rows) and THR37 (13 rows) are entirely high.
+- THR24's high rows (small-RNA share 0.11 to 0.20) keep their histone and mitochondrial rRNA levels, so they are
+  not this route.
+- The column auditor read histone shares as uniform because it took medians by source group. Inside TARGET ALL the
+  difference is tenfold.
+- Partner rows with this profile: 1 of 300.
+
+**Effect on the score.** None measurable.
+
+| Change, same 2,000 non-small genes | Change in log loss (SE) |
+|---|---|
+| renormalise after dropping the small-RNA genes | +0.0016 (0.0025) |
+| leave the high rows out of training | +0.0085 (0.0059) |
+
+The column auditor measured a 0.02 gain, and it is an artefact of the probe:
+
+| Linear model | Gain from dropping the small-RNA genes (SE) |
+|---|---|
+| 500 most variable genes | 0.020 (0.007) |
+| 2,000 most variable genes | 0.004 to 0.008 (0.003 to 0.005) |
+| fixed gene set | none |
+
+With only 500 slots, the "most variable" selection spends them on the small RNAs.
+
+**Options.**
+
+| | Option | Pro | Con |
+|---|---|---|---|
+| A | Keep the rows; name the route in `curation_comments` and in the marker's evidence: probable ribo-depleted libraries, about 460 research rows, mostly TARGET ALL 312, THR33 40, THR20 21, THR37 13; never scored; no measured effect. Correct issue 8's background. | true text; the column auditor's option A | the source's own rule ("removed") is not applied |
+| B | Drop them, following the descriptor's rule | follows the source | loses about 460 training rows, 39% of TARGET ALL and most of medulloblastoma's research rows; no gain measured (+0.0085 when not trained) |
+| C | Drop the small-RNA genes and renormalise (the column auditor's B and C) | – | no gain on a fixed gene set; departs from the published values |
+
+**Recommendation:** A.
+
+**Reflection:** a question nobody asked. The background asserted the library route from the compendium's name, not
+from the data. The column auditor found the small-RNA excess but did not test which library it marks.
+
+**3. Rows whose TPM sums to 0.87e6 come from the copied-gene drop, not the data (the blind reviewer's point 6; text)**
+
+`da_donor.txt` traces the low sums:
+
+| Step | Smallest row sum of TPM |
+|---|---|
+| raw | 999,982 |
+| after `on_tpm_grid` | 999,982 |
+| after dropping the 353 copied genes | 865,897 |
+
+The lowest rows are TARGET ALL and THR20/THR33 medulloblastomas, the small-RNA rows of problem 2. The copied genes
+are mostly identical small-RNA paralogues (for example RNU1-2 and RNU1-27P).
+
+- Harmless: each copy is dropped as a duplicate column, and the gene it copies stays.
+- The Features bullet says "each dataset's TPM sums to 1e6". That holds before the copied genes are dropped.
+- **Recommendation:** add "before the copied genes are dropped".
+
+**Looked at and found sound**
+
+- **Is `donor` an input?** `_feature_types` lists `donor` as categorical, but the participant kit's `task.json`
+  makes it the group column, and `task.md` says "the group column is not a feature". Sound.
+- **Partner later samples (SEL-7 against the scored rows).** For the 34 repeat patients, the first sample scores
+  LR 0.642 and the later samples 0.564. Single-sample patients score 0.401. The repeat patients are harder cases,
+  but their later samples show no shift. So the 28% repeat rows (practitioner, split auditor) need a note, not a
+  drop, and decision 9 is not inconsistent in effect.
+- **Low within-donor correlations (blind reviewer: 0.38).** The lowest pairs are partner patients' S01/S02 samples:
+  TH34_1380 (embryonal rhabdomyosarcoma) 0.38, TH40 neuroblastoma 0.56, TH40 Wilms 0.59. These are different sites
+  or metastases of one Treehouse donor id, not joins by our linking. 11 of 158 pairs fall below 0.7. Sound.
+- **Hidden same patients between partner and research studies** (for example a CBTN or St. Jude child also sent by a
+  partner). The largest correlation of any test row to any training row is 0.917 to 0.924, against 0.958 within
+  donors. Sound.
+- **Partner sources.** All TH* studies have source and accession `unavailable`. No research study is named as the
+  same institution in the clinical table. I cannot identify the hospitals; the descriptor does not name them.
+- **The blind reviewer's AMKL and NOS concerns** are decisions 3 and the precedent checker's item A (below).
+- **Width** (the blind reviewer's 12,001 genes with SD below 0.1). This is decision 4 (CLEAN-22). Nothing new.
+
+**Part 2: the decisions on trial**
+
+| # | Decision (who, when) | Case against | My test | Recorded number | Mine | Verdict | Rule |
+|---|---|---|---|---|---|---|---|
+| 1 | Partner hospitals held out, D (Andrej, 12-03) | a study or patient split; "families separate more" | linear and 3 LightGBM configurations, hospital vs patient split | linear 0.442 vs 0.443; LightGBM gap 0.44 vs 0.18 | linear 0.456 vs 0.490; regularised LightGBM gap 0.04 vs 0.08 | **stands**; the family-separation reason **falls** (problem 1) | SPLIT-1, SPLIT-23, EV-1 |
+| 2 | Age and sex dropped, B (12-03) | under D the scored partners have age (292 of 300) and sex (283), so missingness cannot reach the score; age is a legitimate input | add age (whole years) on D | missingness 3% of log loss (patient split) | LR +age: −0.0069 (SE 0.0040); +flag: −0.0100 (0.0053); LightGBM +age −0.065 to −0.075 (SE 0.057) | **weakened** | USE-6 vs LEAK-15 |
+| 3 | AMKL kept beside AML, A (12-02) | WHO subtype (blind reviewer, critic) | counts on scored rows | 4/452, 7/93 confused | partners hold 1 AMKL of 300; the blind reviewer saw 3 and 2 confusions | **stands** | USE-5, TP-7 |
+| 4 | Every gene kept, A (12-03) | width, near-saturation | none new | log loss spreads families | regularised LightGBM vs LR still 0.04 apart; prior 3.03 | **stands** | CLEAN-22, TP-3 |
+| 5 | Experimental results, a (12-03) | catalogue | – | – | – | **stands** | SPLIT-34 |
+| 6 | `Selection Bias`, b (12-04) | – | counts | 116/416 partner, 95/3,061 research | 116 / 94 research (claim auditor; stale) | **stands** (count to update) | selection pattern |
+| 7 | `UnseenGroup`, c; leaf `L-PLACE.sets` (12-03 / 12-09) | the leaf text names a smaller reference | – | – | research studies held out score 0.13 to 0.21, easier than partners (split auditor) | **stands**; leaf text to amend (precedent C) | SPLIT-36 |
+| 8 | `Class-dependent Recording`, all 27 classes, b (12-03) | a route the record denies | library markers | "no library-protocol route exists" | about 460 probable ribo-depleted rows; no score effect | **stands**; background **falls** (problem 2) | LEAK-39 |
+| 9 | 228 later samples dropped, d (12-04) | the scored partners keep their later samples | partner first vs later samples | research marrows 0.118 vs 0.036 | partner later 0.564 vs first 0.642 | **stands** | SEL-7 |
+| 10 | Floor of 10 donors, A (12-09) | lower floors add the rare partner tumours; the LightGBM figures | regularised LightGBM | LightGBM "+0.54 to 21" | the LightGBM sentence is a configuration artefact | **stands** on the linear measurement; LightGBM sentence **falls** | TP-8, TP-7 |
+| – | NOS classes kept (no issue) | sarcoma dropped its NOS classes | counts | – | `lymphoma` 1 partner row, `supratentorial embryonal tumor NOS` 2 | **stands as a weighing call**; precedent checker A: write the fact | TP-7 |
+| – | Per-row scoring with repeats (no issue) | weight per patient | split auditor | – | 0.455 per row vs 0.438 per patient; no shift in later samples | **stands**, note | SPLIT-33 |
+| – | Metric fallback (no issue) | Comitani trained on Treehouse v9 | claim auditor | "on other data" | wrong phrase; fallback holds | **stands**, text fix | MET-1 |
+
+**Decision 2 (weakened): age and sex dropped**
+
+**The case against.**
+
+- The decision rests on a measurement under the patient split: missing flags inflated the St. Jude classes.
+- It was taken on 12-03, the same day D replaced that split. Under D only partner rows are scored, and they have age
+  for 292 of 300 rows and sex for 283 (`clin.txt`).
+- A model that learns "missing age means AMKL" can no longer gain on the score. With the flag, the linear model's
+  log loss on D falls by a further 0.003 only (0.4485 → 0.4455).
+- Age is known at the prediction point (USE-6, Must), and a board always has it.
+- Sex is carried by the expression anyway (column auditor), so only age matters.
+
+**The evidence.** Age as a value, with missing values imputed at random so that missingness carries no signal:
+
+| Model | Change in log loss (SE) |
+|---|---|
+| linear | −0.0069 (0.0040), 1.5% |
+| LightGBM | −0.065 (0.057), noisy |
+| linear, hepatoblastoma rows | 0.872 → 0.811 |
+| linear, Wilms rows | 1.248 → 1.199 |
+
+**Options.**
+
+| | Option | Pro | Con |
+|---|---|---|---|
+| B | Keep the drop; rewrite its reason for D (the missingness is a training-side route) | no route in training | loses a real input (1.5%, within 2 SE) |
+| A′ | Restore age in whole years, missing kept as missing; leave sex out | a legitimate input; the missingness cannot reach the scored rows | the training rows still carry the St. Jude route; a reviewer sees a known route kept |
+| A″ | Restore age with the 394 missing values imputed (an imputation of ours) | – | departs from the published values |
+
+**Recommendation:** B, with the reason rewritten. The gain is within 2 SE, and the current text argues from the patient
+split, which no longer ships. A′ is a reasonable call if the curator weighs USE-6 higher.
+
+**Reflection:** a weighing the evidence now tips. The decision was right under the split it was measured on. When
+the split changed the same day, nobody re-ran it.
+
+**Decision 1: the family-separation reason (falls)**
+
+See Part 1, problem 1.
+
+- **Options:** keep D and delete the reason (recommended), or keep the text (not supported).
+- **Reflection:** evidence missing; one untuned configuration.
+
+**Decision 8: the background claim (falls)**
+
+See Part 1, problem 2.
+
+- **Options:** a note naming the route (recommended), drop the rows, or drop the genes.
+- **Reflection:** a question nobody asked; the claim was read from the compendium's name.
+
+**Decision 10: the LightGBM sentence (falls; the decision stands)**
+
+- The floor rests on the linear model's loss shares (22% to 62%), which I did not shake.
+- The LightGBM clause should go or be qualified (problem 1).
+- **Reflection:** the same cause as decision 1's reason.
+
+**Text fixes (with the claim auditor's)**
+
+- 54,571 → 54,564 genes; 3,657 → 3,664 all-zero genes.
+- Dropped below the floor: 211 → 210; research datasets 95 → 94.
+- Classes 90% or more from one study: 552 → 537 datasets.
+- AMKL 88 → 84 donors; TCGA 336 → 331.
+- "3,010 donors; 212 with 2 to 8 datasets" → 2,935 donors, 65 with more than one.
+- St. Jude `_R` 43 → 45 flagged.
+- TPM grid "0.2%" → about 40%.
+- Comitani: "on an earlier version of this compendium (v9) with St. Jude and GTEx".
+- Splits-comment scores → genes only, today's frame: linear pooled 0.454, per set 0.71 / 0.33 / 0.33 / 0.28 / 0.61.
+- LightGBM sentences per problem 1.
+- Library route per problem 2.
+- TPM sum "before the copied genes are dropped".
+- Partner repeats and the Vaske 2019 relapsed/refractory note in `fit_reason` (practitioner; split auditor A).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+**Position:** ship as defined. Every decision keeps its outcome. I concede three reasons that do not hold: the
+LightGBM "families separate more" reason (decision 1) with the LightGBM clause of decision 10, the "no
+library-protocol route" background of decision 8, and decision 2's reason, which was measured under the patient
+split. The fix for each is text, the mildest step on the remedy ladder (principles, "How to decide" 5). No row,
+class or split changes.
+
+**1. The partner-hospital split (decisions 1 and 7) stands. It also answers the blind reviewer's "class confounded with source cohort"**
+
+- **Claim.** D tests the use case's own case: a new tumour from a hospital the model has not seen. It costs the
+  linear model nothing against a patient split on the same 300 tumours. The research cohorts, which carry the
+  class-by-cohort confounding, never reach the score.
+- **Evidence.**
+  - Today's frame, genes only, on the same 300 partner rows:
+    - claim auditor: hospital split 0.454 against patient split 0.485;
+    - devil's advocate: 0.456 against 0.490;
+    - recorded on the old frame: 0.442 against 0.443.
+  - Research rows score 0.126 under a patient split, partner rows 0.485 (claim auditor). Holding out research studies
+    instead scores easier still: TARGET 0.214, TCGA 0.129, THR24 0.165 (split auditor). They are not the use case's
+    sender, and scoring them would make the task look easier than the use.
+  - No partner row has a near copy in training: the largest test-to-train correlation is 0.917 to 0.924, against
+    0.958 within a donor.
+  - The split auditor walks the tree to `L-PLACE.sets`, the shipped leaf.
+- **Rules.** SPLIT-1 (Must): the split mirrors the application. SPLIT-23 (Must): the use case decides what is known
+  about a new group. EV-1 (Must): the patient-vs-hospital comparison is a measurement, not an argument.
+- **Concession.** "The model families separate more under D" rests on one untuned LightGBM. With a regularised
+  LightGBM the gap is 0.040 under D and 0.079 under the patient split (devil's advocate). Remove the sentence from
+  the issue 1 resolution, the splits comment and the CHANGELOG. D never needed it: it was the third reason, after
+  the use case and "costs the linear model nothing".
+- **Why it outranks the objection.** The blind reviewer worked on a 5-fold donor split. It could not see that only
+  partner rows are scored. Under that split, the confounding it fears (AMKL, carcinomas and CBTN brain classes each
+  from one cohort) is inside the score. Under D it is not. The precedent checker's leaf-text item C is a rule-text
+  fix (split auditor option A). The dataset does not change.
+
+**2. `Class-dependent Recording`, all 27 classes kept (decision 8): keep it, and add a note for the ribo-depleted rows**
+
+- **Claim.** The class-tied recording routes are real but confined to training rows, so a model gains nothing on
+  the score from them. The about 460 probable ribo-depleted rows are one more such route. They need a note, not a
+  drop.
+- **Evidence.**
+  - No scored row comes from TARGET, St. Jude, TCGA or a `THR*` study. Of the 300 partner rows, 1 carries the
+    small-RNA profile (column auditor; devil's advocate).
+  - Effect on the score:
+    - renormalising after dropping the small-RNA genes: +0.0016 (SE 0.0025);
+    - leaving the high rows out of training: +0.0085 (SE 0.0059), so dropping them is, if anything, worse.
+  - The column auditor's 0.02 gain is an artefact of choosing 500 "most variable" genes. It falls to 0.004 to 0.008
+    at 2,000 genes and to nothing on a fixed gene set.
+  - The route test's leans are 0.0055 or less for TCGA, St. Jude and TARGET. `sarcoma` measured a lean of
+    0.044 vs 0.024 and was kept.
+- **Rules.**
+  - LEAK-39 (Must): drop when models recognise the route. Here they gain nothing where it is scored.
+  - LEAK-14 (Must): drop a class from a separate assay "once the paper confirms it". The descriptor confirms no
+    row here. The ribo-depletion reading comes from our markers (histone up, MT-RNR down). It does not hold for
+    THR24's high rows.
+  - LEAK-15: the artefact is fixed or kept with a note, never undone by a subset.
+- **Concession and remedy.** The background sentence ("no library-protocol route exists") is false. Take the devil's
+  advocate's option A:
+  - name the route in `curation_comments` and in the marker's evidence: about 460 rows (TARGET ALL 312, THR33 40,
+    THR20 21, THR37 13), never scored, no measured effect;
+  - correct issue 8's background.
+- **Why it outranks dropping (option B).** Option B follows a source rule ("wrong compendium … removed") that the
+  source itself did not apply to these rows. It would cost 39% of TARGET ALL and most of the research
+  medulloblastoma rows, for no gain. The ladder takes the note.
+
+**3. Later samples dropped and `Selection Bias` (decisions 9 and 6) stand on a Must**
+
+- **Claim.** SEL-7 (Must) drops a group the source names as taken after the diagnosis. The measured shift shows
+  why.
+- **Evidence.**
+  - TARGET's relapse and post-treatment marrows score 0.118 against 0.036 for matched diagnosis samples (95% CI
+    0.017 to 0.065).
+  - The partners' repeat samples cannot be dropped the same way, because no sample type exists for them. They show
+    no shift: first sample 0.642, later samples 0.564 (devil's advocate). The practitioner and the split auditor
+    agree a note is enough.
+  - The precedent checker finds decision 9 consistent with SEL-7's case (pheochromocytoma). The departure is the
+    siblings' (cns 89, sarcoma 78 recurrences). That is a cross item, not a change here.
+  - Decision 6: all three sibling tumour datasets carry `Selection Bias` for settled reference cases. The counts
+    need updating (94 research, not 95).
+- **Remedy.** Add to `fit_reason` and the splits comment that the partner tumours are largely relapsed, refractory
+  or rare (Vaske 2019) and that 28% are second or later samples. Per-row scoring stays. It costs 0.455 against 0.438
+  weighted by patient, with the model order unchanged. This is an inherent warning of the chosen split and is
+  accepted with it.
+
+**4. The floor of 10 donors (decision 10) stands on its linear measurement; the LightGBM clause goes**
+
+- **Claim.** The floor's reason is the linear model's loss shares, and nobody shook them. Only the LightGBM sentence
+  was configuration-bound.
+- **Evidence.**
+  - At the lower floors, the added classes carry 21.7% (C′), 46.0% (C) and 61.6% (B) of the linear log loss on 4.2%
+    to 18.5% of the tested rows. They also raise the common rows' loss by +0.017 (SE 0.004) to +0.089 (SE 0.014).
+  - Inside the kept classes, the thin hepatoblastoma and synovial sarcoma rows (9 training rows) carry 8.2% of the
+    linear loss and 14% of a regularised LightGBM's. That is about the share mic kept, not the share alvin dropped.
+    The 29% came from the split auditor's untuned configuration.
+- **Rules.** TP-8 (Must): `Too Small` applies when the short classes carry a large share of the score. TP-7 (Must):
+  a class drop is tested. Precedent: ljubljana_primary_tumor kept a floor of our own.
+- **Remedy.** Rewrite issue 10's LightGBM sentence to: "an untuned LightGBM gives near-zero probabilities to thin
+  classes; a regularised one does not". Add the split auditor's note A (hepatoblastoma and synovial sarcoma train on
+  9 rows when TH03 or TH40 is held out). The split auditor's option B (a per-split training floor) is not needed.
+
+**5. Age and sex stay dropped (decision 2); the reason gets rewritten for the hospital split**
+
+- **Claim.** The decision stands. Its reason should move from "inflates the score" to "a study route in the training
+  rows that buys at most a within-noise gain".
+- **Evidence.**
+  - Sex is carried by the expression for all 3,028 rows (XIST, RPS4Y1 and others; column auditor). Dropping the
+    recorded sex loses nothing, and the recorded sex disagrees with the expressed sex in 109 rows.
+  - Age as a value on D:
+    - linear: −0.0069 (SE 0.0040), under 2 SE;
+    - LightGBM: −0.065 (SE 0.057), noise.
+  - Restoring age keeps the St. Jude missingness in training: AMKL 88% and choroid plexus carcinoma 96% missing. A
+    partner row without an age (8 of 300) would be pushed towards those classes, which is the recorded failure
+    (AMKL log loss 0.267 → 0.669 when flags do not match use).
+  - Precedent: cns moved to the same drop on 12-09 for the same reason (precedent checker: drift resolved in this
+    direction).
+- **Rules.** LEAK-15 (Must) is met by a fix: drop the side columns whose missingness follows the study. USE-6 (Must)
+  makes age legitimate, but it does not require shipping an input whose only measurable contribution here is within
+  noise and whose recording is a study route.
+- **Concession.** The text argues from the patient split ("3% of the log loss"), which no longer ships. Rewrite it
+  as the devil's advocate's option B. A′ (age in whole years, sex left out) is the reasonable other call if the
+  curator weighs USE-6 higher. I do not think 1.5% within 2 SE tips it.
+
+**6. The source's labels stay: AMKL beside AML, and the two catch-alls, with the fact written (decision 3, precedent item A)**
+
+- **Claim.** Keeping the harmonised labels builds no target, so TP-7 does not bite (precedent checker). The
+  blind reviewer's overlap concern barely touches the score.
+- **Evidence.**
+  - Partner (scored) rows: AMKL 1, `lymphoma` 1, `supratentorial embryonal tumor NOS` 2, out of 300 (devil's
+    advocate). The overlap is a training-side matter.
+  - AML/AMKL confusions are few: 4 of 452 and 7 of 93 recorded; the blind reviewer saw 3 and 2.
+  - USE-5: AMKL has its own risk group and management (first-round practitioner).
+  - My check (clinical table, pedaya cut, before the floor and the later-sample drop):
+    - every `lymphoma` row carries ICD-O `9590/3 Malignant lymphoma, NOS` (THR09 14, THR22 5, THR31 2, TH03 1), so no
+      source column names a type;
+    - every `supratentorial embryonal tumor NOS` row carries ICD-O `9473/3 CNS embryonal tumor, NOS`, a coded WHO
+      entity.
+- **Remedy.** Take the precedent checker's option a: write the fact that sets this case apart from sarcoma's
+  dropped NOS diagnoses. In a pan-paediatric task whose classes are lineages (leukaemia types, glioma), `lymphoma` is
+  a lineage among lineages. CNS embryonal tumour NOS is ICD-O 9473/3. In a sarcoma-typing task, "sarcoma NOS" names
+  nothing. That turns an unwritten departure into a recorded exception (principles, Should departures need the
+  fact). Dropping the two classes would lose 41 datasets and 3 partner rows for no measured problem.
+- **Why it outranks the objection.** USE-5 asks for the resolution the actor acts on. The source's harmonised
+  labels are that resolution here. Merging AMKL departs from the source and from clinical practice. The objection
+  names a hierarchy, not a measured harm.
+
+**7. Every gene kept and the experimental-results type (decisions 4 and 5) stand; the rest is text**
+
+- **Evidence.**
+  - CLEAN-22 (Must): columns leave for what they are (a leak, an id, a copy), not for width. The 3,664 all-zero and
+    353 copied genes already left.
+  - The task is not near-trivial on the score: log loss 0.45 to 0.50 on D against a prior of 3.03 (TP-3).
+  - All three siblings keep every probe or gene.
+  - Banked specimens without dates are experimental results (SPLIT-34). No report disputes it.
+- **Text fixes**, from the claim auditor and the devil's advocate. None changes a decision:
+  - 54,571 → 54,564 genes; 3,657 → 3,664 all-zero genes;
+  - 211/95 → 210/94; 552 → 537; AMKL 88 → 84 donors; TCGA 336 → 331;
+  - 2,935 donors, 65 with more than one dataset;
+  - `_R` 45;
+  - TPM grid about 40%, not 0.2%;
+  - Comitani "on an earlier version of this compendium (v9) with St. Jude and GTEx";
+  - splits-comment scores from today's frame (0.454; per set 0.71 / 0.33 / 0.33 / 0.28 / 0.61);
+  - "each dataset's TPM sums to 1e6 before the copied genes are dropped" (the 0.87e6 rows the blind reviewer saw);
+  - issue 1's 2,956 → 2,728; issue 7's `L-PLACE.units` → `.sets`.
+
+**Summary for the mediator**
+
+| Decision | My position | What changes |
+|---|---|---|
+| 1 partner hospitals held out | stands | drop the "families separate" reason |
+| 2 age and sex dropped | stands | reason rewritten for D (A′ is the reasonable alternative) |
+| 3 AMKL kept | stands | none |
+| 4 every gene | stands | counts |
+| 5 experimental results | stands | none |
+| 6 `Selection Bias` | stands | counts |
+| 7 `UnseenGroup`, `L-PLACE.sets` | stands | leaf text (cross item) |
+| 8 marker, 27 classes | stands | background corrected; ribo-depleted route noted |
+| 9 later samples dropped | stands | partner-repeat note |
+| 10 floor of 10 | stands | LightGBM clause rewritten; thin-class note |
+| NOS classes (no issue) | keep | write the exception's fact |
+
+**Rebuttal**
+
+The critic and I agree on the verdict (ship, no row, class or split changes now) and on points 4, 5 and 7 entirely.
+`task-gamer.md` had still not arrived. New fact used below: the devil's advocate's `clin.txt` per-hospital blanks.
+
+**Critic 1 (age, decision 2): partly disputed.**
+- The premise "under D the missingness cannot reach the score" is not quite right. 8 scored partner rows have no age
+  (TH16 3, TH27 2, TH34 2, TH46 1) and 17 no sex (TH03 14), per `clin.txt`. Under A′ a model trained with St. Jude's
+  blanks (AMKL 88%, choroid plexus 96% missing) reads those 8 rows through the route. That is the recorded failure
+  (AMKL 0.267 → 0.669 when blanks do not follow use), small in rows but on the score. So LEAK-15 still applies to the
+  scored side, not only to training.
+- The critic's reading of LEAK-15 ("retires an artefact only when it carries the score") is not the rule's text. It
+  fixes or notes an artefact; dropping the side column is a fix.
+- The gain from age is −0.0069 (SE 0.0040): under 2 SE. USE-6 makes age legitimate; it does not make dropping a
+  within-noise input a violation when the input carries a route.
+- Conceded: this is a weighing call the second curator could take otherwise. I accept "reopen" with B as the
+  implemented row, A′ as the alternative, and the reason rewritten for D either way. Conceded: I cited cns without
+  checking that its scored rows carry the blanks; the mediator should check before citing it.
+
+**Critic 2 (library route, decision 8): conceded, with the lighter of its two remedies.** State in the marker's
+evidence that the scored side carries the route on 1 of 300 rows, with the rows by study and class. A route test on
+the training side cannot move a score that 1 row carries (LEAK-39 asks whether models gain from the route where it
+is scored). Keep the rows. Dropping them stays the curator's alternative, at 39% of TARGET ALL and no measured gain.
+
+**Critic 3 (catch-all classes): conceded that it needs an issue. My check settles the lymphoma question.** All 22
+`lymphoma` rows carry ICD-O `9590/3 Malignant lymphoma, NOS` (THR09 14, THR22 5, THR31 2, TH03 1), so `icd_disease`
+names no type and re-targeting is impossible. The 19 NOS embryonal rows carry `9473/3 CNS embryonal tumor, NOS`.
+Recommend (a) for both, with these facts written as the exception to the sarcoma drop (TP-7 builds no target here;
+USE-5 resolution: lineage-level classes). Disputed: the blind reviewer's recall 0.53 was measured with research rows
+scored; on D the two classes are 3 of the 300 scored rows.
+
+**Critic 4 (LightGBM reasons): agreed.** Delete the "families separate" reason; qualify issue 10's clause; split
+auditor note A, not option B.
+
+**Critic 5 (scored repeats): agreed.** One `fit_reason` and splits-comment line (Vaske 2019; 84 rows of 34 patients;
+per-row scoring kept), proposed with the split as an inherent warning, not a new item.
+
+**Critic 6 (cohort confound in the text): conceded as a note.** Add AML/AMKL as a cohort pair and the library route
+to the marker's evidence, with the 1 scored AMKL row. One correction: TARGET's AML at 0.35 when held out came from
+100 principal components; with 500 genes it is 0.931 (record, issue 1 answer), so the note should give both or the
+latter.
+
+**Critic 7 (text): agreed**, same list as my point 7, plus the Outcome line (3,028 of 2,935) and the 11-09
+Assessment.
+
+**Now conceded in total:** the LightGBM reasons (decisions 1, 10); issue 8's background; decision 2's reason, and
+that decision 2 is a reopen-grade weighing call; an issue for the two catch-all classes; the notes for the cohort
+pair, the library route and the scored repeats. **Still disputed:** that the age route cannot reach the score
+(8 scored rows lack age), and that A′ should be recommended.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+**Position: ship after changes.** The task is real and the hospital split stands. But two reasons the record gives have
+fallen (the LightGBM reason for the split, and "no library-protocol route"). One Must input was dropped on a
+measurement from a split that no longer ships. Two catch-all classes were never decided. The text is stale throughout.
+None of these points is a reason to exclude the dataset.
+
+**1. Age was dropped on a reason that no longer applies (USE-6 Must against LEAK-15 Must; decision 2)**
+
+- **Problem.** Issue 2 dropped age and sex because missing values "mark the two classes St. Jude holds almost alone".
+  That was measured under the patient split. Missingness made up 3% of the linear log loss and 28% of AMKL's. On
+  12-03, the same day, split D replaced the patient split and nobody re-ran the test.
+- **Effect.** Under D only partner rows are scored. 292 of the 300 have an age and 283 have a sex (devil's advocate,
+  `clin.txt`). A model that learns "missing age means AMKL" cannot gain on the score from it: adding the missing flag
+  lowers the linear log loss by only 0.003 (0.4485 to 0.4455). Meanwhile a real input is lost. Age as a value lowers
+  the linear log loss by 0.0069 (SE 0.0040, 1.5%), and by 0.872 to 0.811 on the hepatoblastoma rows. A board always has
+  the age (practitioner, gap 5).
+- **Rule.** USE-6 (Must) says anything known at the prediction point is a legitimate input. LEAK-15 (Must) retires an
+  artefact only when it carries the score, and under D this one cannot reach the score.
+- **Remedy (mildest).** Reopen issue 2 with A′: restore age in whole years, keep missing values as missing, leave sex out.
+  The column auditor shows sex is carried by the Y and XIST genes for all 3,028 rows, and the recorded sex disagrees with
+  the expressed sex on 109 rows. If the curator keeps B, rewrite the reason for D: "a training-side route, gain within
+  2 SE". The cns precedent (12-09, age and sex dropped) is only a precedent if its scored rows also carry the blanks. The
+  mediator should check that before citing it.
+
+**2. "No library-protocol route exists" is false: about 460 ribo-depleted rows, tied to two classes (LEAK-39 Must; decision 8 background)**
+
+- **Evidence.** The descriptor says datasets later found to be ribo-depleted "are removed" from the PolyA compendium.
+  Some were not:
+  - 460 research rows put more than 10% of their TPM on small non-poly(A) RNAs.
+  - They show the two marks of a ribo-depletion library: histone share about 10 times higher (0.0099 against 0.0009
+    inside TARGET ALL) and mitochondrial rRNA almost absent (0.0007 against 0.0115).
+  - By study: TARGET ALL 312, THR33 40 (all of it), THR20 21, THR37 13 (devil's advocate, `da_route.txt`).
+  - By class: 324 of 804 ALL and 66 of 118 medulloblastoma (column auditor). THR20 and THR33 hold medulloblastoma only.
+- **Effect.** This is a recording route that follows the classes, which is exactly what LEAK-39 governs. The route test
+  LEAK-39 asks for was never run on it: are this route's rows of other classes (ependymoma 18, glioma 15) pulled towards
+  ALL or medulloblastoma? On the score the effect is nil. Only 1 of the 300 partner rows has the profile. On a fixed
+  gene set, renormalising after dropping the small RNAs changes log loss by +0.0016 (SE 0.0025). Leaving the rows out
+  of training changes it by +0.0085 (SE 0.0059). The column auditor's 0.02 gain is an artefact of selecting the 500
+  most variable genes.
+- **Remedy.** Correct issue 8's background. Name the route in `curation_comments` and in the `Class-dependent
+  Recording` evidence: rows by study and by class, the 1 scored row, the numbers above. Run the LEAK-39 route test for
+  the record, or state that the scored side carries the route on 1 row. Keep the rows (devil's advocate option A).
+  Dropping them (option B, the source's own rule) is a reasonable alternative for the curator. It would cost 39% of
+  TARGET ALL with no measured gain.
+
+**3. Two catch-all classes were never decided, and the class list was decided only for AMKL (USE-5 Must, TP-7; precedent sarcoma)**
+
+- **Problem.**
+  - Issue 3 covered AMKL against AML only. Its resolution was an `ok` mark with no curator words, and it says the
+    definition "names … the catch-all classes in its notes".
+  - No issue ever asked whether `lymphoma` (22 rows, 14 of them THR09) and `supratentorial embryonal tumor NOS` (19)
+    should ship. `glioma` mixes grades.
+  - The sarcoma dataset, under the same curator on 12-03, dropped its "not otherwise specified" diagnoses because they
+    "name no type" (precedent checker, issue A). This one keeps them with no written reason.
+  - The blind reviewer, without our notes, ranks this as its first concern. `lymphoma` is confused with AML and ALL, and
+    `supratentorial embryonal tumor NOS` has recall 0.53, with 6 of its rows predicted as glioma.
+- **SEL-4 is not engaged.** These are harmonised diagnoses, not clustering labels, so the rule that applies is USE-5's
+  resolution question.
+- **AMKL stands on the record's facts.** It is a distinct entity with its own management (practitioner). Only 1 of the
+  300 scored rows is AMKL. Confusion is 3 and 2 rows in the blind review, and 4/452 and 7/93 in the record.
+- **Effect on the score.** Small. Partners hold 1 `lymphoma` row and 2 `supratentorial embryonal tumor NOS` rows.
+- **Remedy.** Open the precedent checker's issue A:
+  - `supratentorial embryonal tumor NOS`: keep under (a) with its fact written down (a WHO 2016 entity at this task's
+    level).
+  - `lymphoma`: first check whether `icd_disease` names a type for its 22 rows (read only to decide, never shipped).
+    If it does, re-target. If not, choose between (a) with the fact and (b) dropping it.
+
+**4. The split's LightGBM reason and the split auditor's option B rest on one untuned configuration (EV-1 Must; decisions 1 and 10)**
+
+- **Problem.** The record and the splits comment say D "separates the model families more" (0.44 against 0.18), based
+  on LightGBM at 0.884. A regularised LightGBM scores 0.496 under D and 0.569 under the patient split. Its gap to the
+  linear model is 0.040 under D and 0.079 under the patient split, so the claim is reversed. The issue 10 sentence
+  ("log loss up to 34.5 per row", "+0.54 to 21") comes from the same configuration.
+- **Effect.** Decision 1 still stands on its own reason. The split costs the linear model nothing (0.456 against 0.490;
+  the claim auditor gets 0.454 against 0.485), and it tests the use case's sender. But one of its three stated reasons
+  is false.
+- **The split auditor's option B** (a floor counted on training donors per split, dropping hepatoblastoma and synovial
+  sarcoma) rests on their 12 rows carrying 29% of the loss. That share falls to 14% with the regularised LightGBM and is
+  8% for the linear model. So option B has no case, and the floor of 10 donors stands on the linear measurement (22%
+  to 62%).
+- **Remedy.** Delete "the families separate more" from issue 1's resolution text, the splits comment (line 301) and
+  the CHANGELOG. Qualify the LightGBM clause in issue 10: "an untuned LightGBM gives near-zero probabilities to thin
+  classes; a regularised one does not". Take the split auditor's note option A (state that hepatoblastoma and synovial
+  sarcoma train on 9 rows when TH03 or TH40 is held out) and reject option B.
+
+**5. The scored rows include the kind of samples SEL-7 removed elsewhere; the definition does not say so (SEL-7 Must with USE-8, SPLIT-33 scored unit)**
+
+- **Evidence.**
+  - 84 of the 300 scored partner rows come from 34 patients who each have 2 to 8 samples (66 rows have suffixes S02 to
+    S08). Osteosarcoma accounts for 28 of them.
+  - Vaske et al. 2019 describe the partner samples as relapsed, refractory or rare "difficult-to-treat" cases
+    (practitioner).
+  - The definition drops 228 research later samples under SEL-7 but keeps these because "they carry no sample type".
+  - Repeat-patient rows make up 28% of the tested rows and carry 37% of the linear log loss.
+  - The per-patient score is 0.438 against 0.455 per row. With TH03 held out, one patient is 11% of the test set.
+- **Rule.** SEL-7: when the source leaves the label's timing unstated, the dataset ships with the gap stated in the
+  approximate fit. Keeping the rows is therefore correct, but the definition must state the gap.
+- **Effect.** No measured shift: later samples score 0.564 and first samples 0.642 (devil's advocate). The problem is
+  the unstated gap, not a leak.
+- **Remedy.** Add to `fit_reason` and the splits comment: the partner tumours are largely relapsed or refractory (Vaske
+  2019), and 28% of scored rows are second or later samples of a patient, kept because the source gives no sample type.
+  Keep scoring per row (split auditor A). This follows from the chosen split, so propose it with the decision rather
+  than as a separate item.
+
+**6. The source-cohort confound was answered for the score, not in the text the blind reviewer would read (LEAK-39 Must; decision 8)**
+
+- **What was answered.** The blind reviewer's second concern (class confounded with source cohort) was answered by
+  issue 8 (b, route test). Research cohorts are never scored under D, and the partners' log loss is unchanged by
+  holding out the study (0.442 against 0.443). I concede the substance.
+- **What remains.**
+  - St. Jude's lean is 0.0055 (SE 0.0014, p 0.0005) and THR11's gliomas lean 0.094 towards DNT.
+  - The AML/AMKL pair is itself a cohort split. AMKL comes 99% from St. Jude, and when TARGET is held out only 35% of
+    its AML is recognised (definition line 289).
+  - The `Class-dependent Recording` evidence names neither the library route (point 2) nor AML/AMKL as a cohort pair.
+- **Remedy.** A note only. Add both to the marker's evidence, with the fact that the partner side holds 1 AMKL row.
+  Nothing changes for rows, classes or the split.
+
+**7. Stale and wrong text (no decision; the text-fix list)**
+
+- **Gene counts.** 54,571 should be 54,564 genes, and 3,657 should be 3,664 all-zero genes (`known`, the Features
+  bullet, issue 4's title). The README already prints 54,564.
+- **Row and donor counts.**
+  - Record Outcome and the 11-09 Assessment: 3,256 datasets of 3,010 patients should be 3,028 of 2,935.
+  - "212 with 2 to 8 datasets" should be 65.
+  - Issue 1's Resolved line and CC: 2,956 research datasets should be 2,728.
+- **Leaf.** Issue 7's Resolved line names `L-PLACE.units`; it should be `L-PLACE.sets`, the leaf the 12-09 CC line
+  gives.
+- **Post-drop counts.** 211 should be 210 (dropped datasets). 95 should be 94 (research datasets). 552 should be 537.
+  AMKL 88 donors should be 84. TCGA 336 should be 331. St. Jude `_R` 43 should be 45 flagged.
+- **TPM grid.** "0.2%" of TCGA/TARGET values on the grid: measured about 40%.
+- **TPM sums.** "Each dataset's TPM sums to 1e6" holds only before the 353 copied genes are dropped. After the drop the
+  minimum is 865,897. Add "before the copied genes are dropped".
+- **Comitani.** "On other data" should read: on an earlier version of this compendium (v9), with St. Jude and GTEx.
+- **Splits-comment scores.** These are from the age/sex frame. Today's genes-only frame gives linear 0.454 pooled, and
+  0.71 / 0.33 / 0.33 / 0.28 / 0.61 per set.
+- **Leaf text in `split_tree.md`.** Cross item C: it should also cover a reference of whole research studies the use
+  case never sends. This is for the split tree, not this dataset.
+
+**Rebuttal (to the advocate's brief)**
+
+`task-gamer.md` was still absent, so the evidence below comes from the same reports as before plus the advocate's ICD-O
+check.
+
+**Contested**
+
+**A. Age (advocate point 5; my point 1). Reopen, not "stands".**
+- The advocate rests on a harm that no measurement on split D shows. It says that with age restored, a partner row
+  without an age (8 of 300) would be pushed towards AMKL, citing AMKL 0.267 → 0.669. That figure was measured under the
+  patient split, where St. Jude rows were scored.
+- On the shipped split, the devil's advocate's measurements point the other way:
+  - age with its missing flag lowers log loss by 0.0100 (SE 0.0053);
+  - age alone lowers it by 0.0069 (SE 0.0040).
+  - The flag therefore adds a gain on the 300 scored rows, not a loss. The St. Jude route sits in the training rows but
+    does not hurt the scored ones.
+- "Within 2 SE" is not the test USE-6 (Must) sets. Age is known at the prediction point, so it is a legitimate input.
+  Dropping it needs a reason, and LEAK-15 gives none once the artefact cannot carry the score. The advocate concedes
+  that the recorded reason was measured on the wrong split. That leaves the drop with no measured reason, only a
+  weighing.
+- The cns precedent is a consistency point only if cns's scored rows also carry the blanks. Neither side has shown that.
+- This is a curator's weighing call, so I ask for reopen, not falls. Options: A′ (restore age in whole years, missing
+  kept as missing, sex left out) or B (keep the drop, reason rewritten). Recommendation: A′.
+
+**B. `lymphoma` (advocate point 6; my point 3). Contested; `supratentorial embryonal tumor NOS` conceded.**
+- The advocate's own check settles the fact against keeping `lymphoma` by AI default. Every one of its rows is ICD-O
+  9590/3 "Malignant lymphoma, NOS". No source column names a type, which is exactly the "names no type" ground on which
+  sarcoma dropped its NOS diagnoses (12-03).
+- "A lineage among lineages" is a new reason, written by the panel, not by a curator:
+  - The same task's other catch-alls at lineage level (`leukemia` 2, `acute leukemia` 5) left only because of the floor.
+  - Its other blood classes are types, not lineages (ALL, AML, AMKL).
+  - USE-5 (Must) asks for the resolution the actor acts on, and a board does not treat "lymphoma" as one disease.
+- Under our house rule, a keep resting on a ground the rule does not name goes to the curator as an issue. It is not
+  written in as a settled exception.
+- Remedy: open precedent issue A for `lymphoma` only, with these options:
+  - (a) keep, with the 9590/3 fact and the lineage reason;
+  - (b) drop its 22 rows (1 of them scored).
+  I lean to (b) for consistency with sarcoma, but either is a reasonable call.
+- I concede `supratentorial embryonal tumor NOS`. ICD-O 9473/3 is a coded WHO 2016 entity, so it names a type. Write
+  that fact and keep the class.
+
+**C. The library route (advocate point 2; my point 2). The outcome is conceded; one framing point is disputed.**
+- I concede the remedy: keep the rows with a note. The +0.0085 (SE 0.0059) from not training on them shows that
+  dropping them buys nothing.
+- I dispute the LEAK-14 framing that the ribo-depletion reading is "ours" alone:
+  - The descriptor itself says ribo-depleted datasets were misfiled in this compendium and are removed when found.
+  - Our markers show two independent signs inside the same study, tenfold apart: histone up and MT-RNR down.
+  - The advocate is right that THR24's high rows do not fit the pattern, and the note should say so.
+- LEAK-39 asks for the route test whenever a route follows the classes. This one follows ALL and medulloblastoma, and
+  the test was not run. The note should say either that the test was run, or that it was not and why: 1 scored row
+  carries the route, and the effect on the score is nil. A note without that line repeats the gap the old background
+  had.
+
+**Conceded**
+
+- **Decision 1 and the cohort confound.** The split stands, and the cohort confound stays out of the score. The
+  blind reviewer's concern is answered by D. Only the "families separate" sentence goes.
+- **Decision 10.** The floor stands on the linear measurement (22% to 62%). The LightGBM clause is rewritten as the
+  advocate words it. The split auditor's note A is taken and its option B dropped.
+- **Decisions 9 and 6.** They stand, with the partner-repeat and Vaske 2019 note in `fit_reason` and the splits comment.
+  Per-row scoring stays, as an inherent warning of the chosen split.
+- **Decision 3.** AMKL beside AML stands: 1 scored row, own management.
+- **Decisions 4, 5 and 7.** They stand. The leaf wording is a split-tree cross item.
+- **Text fixes.** The advocate's list matches mine.
+
+**Net position:** ship after the text fixes and the route note, with two curator issues: decision 2 reopened (A′
+against B) and `lymphoma` (keep with its fact, or drop).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Claim audit</summary>
+
+**Verdict**
+
+No validity claim is refuted. The split, the group, the rows, the classes and the metric hold on the data. The failures are
+**stale numbers**: the 228 later samples were dropped on 12-04, but several counts in `known`, `curation_comments`, the
+`Selection Bias`/`Class-dependent Recording` text and the splits comment were never recomputed. Two attribution and wording errors
+also need fixing (Comitani "on other data", the TPM-grid share).
+
+**Table**
+
+| # | Claim (source) | Test | Result | Evidence |
+|---|---|---|---|---|
+| 5, 19 | 54,571 genes; 3,657 all-zero genes and 353 copies removed (task_summary.known, Features bullet) | rebuild the frame and count | **refuted (stale)** | 3,664 all-zero, 353 duplicates, **54,564 genes**. The README header (`n_features: 54564`) and the check (3,028 x 54,566) agree with 54,564, so the definition contradicts its own README |
+| 3 | 3,028 datasets, 2,935 patients, 37 studies, ages 0-32 | clinical table + definition functions | holds | 3,028 / 2,935 / 37; ages 0-32 |
+| 4 | 27 classes; ALL 27%, AML 13%, glioma 10% | value counts | holds | 26.6 / 12.6 / 10.2% |
+| 6, 23 | 300 scored; sets 79/74/54/57/36; 2,728 research rows; 11 partners; 24 THR studies | rebuild the splits | holds | exact; patients per set 66/59/37/53/35 |
+| 30 | test sets hold 19/13/15/9/12 classes, 23 in all; four never tested | same | holds | untested: breast, cervical, DNT, melanoma |
+| 24 | no test donor has a dataset outside its hospital; no copy across the split | max correlation of each test row to any training row (5,000 most variable genes) | holds | max 0.917-0.924 per set; no pair of different donors above 0.99 anywhere (max 0.9807) |
+| 7, 16 | 84 diagnoses dropped with 211 datasets; 116 partner (28% of 416), 95 research (3%) | floor on the shipped cut | **inconsistent (stale)** | on today's cut: 84 diagnoses, **210** datasets, 116 partner, **94** research. 211/95 are the pre-12-04 counts. The README's own decision table prints 210, so it contradicts the text |
+| 15, 43 | 228 later samples: TARGET 150, TCGA 5, St. Jude `_R` 43, `_A` 30; one more below the floor | `later_sample` on the cut | total holds, **breakdown off** | the function flags 230: TARGET 150, TCGA 5, `_R` **45**, `_A` 30. 1 `_R` belongs to the two-diagnosis donor and 1 flagged row falls below the floor. 44 `_R` rows sit in kept classes, so one of the other three counts is not as written. The total 228 is right |
+| 13 | "3,010 donors remain; 212 have 2 to 8 datasets" | donor counts per step | **stale** | true only before the later-sample drop (3,256 rows). Shipped: 2,935 donors, **65** with more than one dataset (max 8). The donor grouping now affects far fewer rows than the text implies |
+| 11 | 366 TCGA in the cut (336 after the floor), 1,337 TARGET, TARGET without donor id 529 | counts | holds as written (pre-drop); shipped TCGA **331** | |
+| 17, 36 | AMKL 88 donors, 99% St. Jude | counts | **stale** | 84 donors, 86 datasets, share 0.99 |
+| 22, 45 | 11 of 27 classes 90%+ from one study, **552** datasets; of the 16 with 30+ donors, 5 | counts | classes hold, datasets **stale** | 11 classes, **537** datasets, 4 single-study, 5 of 16 |
+| 21 | age/sex missing: THR24 282 of 695 / 200; 505 rows; AMKL 89%, CPC 96% | counts on shipped rows | **stale, moot** (both columns are dropped) | shipped: THR24 269 of 626 / 181; about 480 rows; AMKL 0.88, CPC 0.96; THR37 also never gives sex (13), not mentioned |
+| 19 | each dataset's TPM sums to 1e6 within 0.002% (LEAK-30) | sum of 2^x - 1 | holds | max relative deviation 1.8e-5 |
+| 20 | RSEM grid: 0.2% of TCGA/TARGET positive TPMs on the 0.01 grid, the other studies on it | share of TPM > 0.005 with TPM*100 an integer (tolerance 1e-6) on the raw values | **not reproduced** | TCGA/TARGET **39.8%**, others 99.7%. The direction holds (TCGA/TARGET are off the grid far more often), the 0.2% does not. Moot for the shipped data because `on_tpm_grid` rounds every value. Fix the number or state how it was counted |
+| 25, 46 | partner tumours harder: log loss 0.443 vs 0.116 under a patient split | genes only, LR C=0.05 on 500 most variable, 3 x 3 StratifiedGroupKFold by donor | holds (direction and size) | partner **0.485**, research **0.126** |
+| 26, 22 | hospital split: linear 0.442 pooled, per set 0.69/0.33/0.33/0.30/0.52; "loses nothing" against a patient split | same model on the shipped five splits, genes only (the shipped inputs) | holds in substance; **numbers are from the pre-drop frame with age/sex** (the comment says so) | pooled **0.454** (acc 0.910); per set 0.712 / 0.330 / 0.325 / 0.284 / **0.605**; prior 3.22/2.90/3.41/2.67/2.85. The hospital split is not worse than the patient split on the same 300 rows (0.454 vs 0.485 at 3x3) |
+| 32 | metric fallback `log_loss`: descriptor trains no classifier; Comitani reports accuracy, precision, recall, AUPRC, hierarchical similarity, tunes on micro-F1, selects on macro-F1 | read PMC12222803 and PMC10033451 | metric holds; **one phrase refuted** | the descriptor reports no classifier metric (confirmed). Comitani's metrics, micro-F1 tuning and macro-F1 selection are confirmed. But Comitani do **not** work "on other data": OTTER is trained on the **Treehouse compendium v9** (TCGA, TARGET and contributors) plus St. Jude and GTEx, the same source in an earlier version. log_loss is computable on every fold, because every class trains in every split |
+| 10, 34 | descriptor quotes: "to infer molecular diagnosis", Table 5 "Provide diagnostic classification for individuals", "pedaya, age <= 30", "diseases are harmonized", "without access restrictions", replicates / "same tumor that might have different biology" | PMC12222803 | holds | all found verbatim. "Without access restrictions" is in the descriptor's abstract, not on the GEO page (the record's 11-08 assessment attributes it to GEO; the definition attributes it correctly). No data licence is stated |
+| 9 | 13,359 datasets, 42 studies | clinical table | holds | 13,359 rows, 42 `study_id`; pedaya 3,477 / 9,621 / 261 |
+| 14 | two donors with two diagnoses (5 datasets) | `paediatric_cut` | holds | SJLGG065 (THR24 glioma / THR11 DNT); THR30_0863 / THR49_4774 (2 datasets) |
+| 12 | TARGET donor joins: 15 patients, 2 St. Jude | README decision table | holds as computed by the definition | |
+| 49 | Assessment 11-09 "3,256 x 54,573" | | stale (record history, dated) | |
+
+Not tested: claims 27/28 (leaf, basis: rule-level, not data), 35-42 (decisions, not facts), the study-lean numbers of claim 22
+(0.009 vs 0.004 etc.; would need the 10x3 out-of-fold replication), and the 2,668-dataset study-out tables of the review answers
+(those were computed on the pre-drop frame with age/sex, so they are not today's frame anyway).
+
+**Refuted or unsupported, ranked (validity first)**
+
+1. **Comitani "on other data"** (metric reason, `Metric.fallback`): wrong. OTTER was trained on an earlier Treehouse compendium,
+   so it is the source's own classification lineage. The fallback still holds, because no single metric is named. Mildest remedy:
+   "on an earlier version of this compendium (v9) with St. Jude and GTEx". Optionally say that macro-F1 was their selection score.
+2. **Gene count 54,571 / 3,657 all-zero** (`known`, Features bullet): 54,564 / 3,664 on today's frame. Remedy: update both numbers.
+3. **Stale post-drop counts** (211→210 dropped datasets, 95→94 research, 552→537 datasets of the 90% classes, AMKL 88→84 donors,
+   TCGA 336→331, "3,010 donors; 212 with 2-8 datasets" → 2,935 donors, 65 multi-dataset, age/sex missingness counts). Remedy:
+   recompute from the shipped frame, or label each as "before the later samples were dropped".
+4. **TPM grid "0.2%"**: not reproduced (39.8% of TCGA/TARGET positive TPMs on the grid by my count, 99.7% for the others). It
+   changes nothing shipped. Remedy: restate how it was counted, or give the measured share.
+5. **Later-sample breakdown** (`_R` 43): the definition flags 45 `_R`, 44 of them in kept classes. The total 228 holds. Remedy:
+   recount the per-source split.
+6. **Splits-comment scores** are from the age/sex frame (labelled as such). Genes-only today: pooled 0.454, set 5 0.605 (not 0.52).
+   Remedy: replace with today's numbers. The conclusion ("hospital split costs the linear model nothing") holds.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Column audit</summary>
+
+**Verdict**
+
+No leak found. No column equals or nearly equals a class or a study: the frame's only non-gene columns are the
+hashed donor (the group) and the target. The TPM-grid fix works: after `on_tpm_grid` every group's positive values are
+100.000% on the 0.01 grid, with the same smallest value and the same written precision. One cleaning question for the
+curator: the small non-polyadenylated RNA family (7SK, 7SL/SRP, snoRNA, RNU, 5.8S rRNA) takes 10% to 78% of the TPM
+in 457 research rows, by library route and by class, which the record does not name. Two text counts are stale.
+
+**Files of the release**
+
+GEO GSE294351 holds three files (FTP listing, 2026-12-12): the clinical table and the log2(TPM+1) matrix, both read,
+and the RSEM expected counts over 60,498 Ensembl genes, left out with a reason (`download_description`: "not needed";
+the counts are the same quantification, not more rows or features). Fine.
+
+**Column table (by family; 54,564 genes + 2 non-gene columns)**
+
+| Column(s) | Meaning | Known at prediction? | dtype and cleaning | Verdict | Rule |
+|---|---|---|---|---|---|
+| `diagnosis` | the source's harmonised `disease` | target | text classes, 27 | fine (target) | - |
+| `donor` | hashed patient (union of TARGET USI, TCGA barcode, TH donor, study donor id, St. Jude id, `SAME_TUMOUR`) | group, not a feature | 12-hex blake2b; 2,935 donors, 1 class each, 2 span two studies; leading hex character carries no class (19 to 26 classes per character) | fine | CLEAN-4 |
+| 54,564 genes | log2(TPM+1) per dataset, TOIL/RSEM, GENCODE 23 HUGO names | yes: measured on the sequenced tumour | float64; TPM recomputed on RSEM's 0.01 grid for every value | fine | LEAK-13, LEAK-30 |
+| sex-chromosome genes (XIST, RPS4Y1, DDX3Y, KDM5D, UTY, EIF1AY, USP9Y, ZFY) | the patient's sex, read from the tumour | yes (a board knows the sex) | as published | fine: carries sex for all 3,028 rows, so dropping the recorded sex removed only its study-driven missingness, not the information. Breast and cervical carcinoma 0% expression-male, testicular germ cell 97%: biology | LEAK-15 |
+| mitochondrial (37 `MT-`) | mitochondrial transcripts | yes | as published | fine: median share 0.10 to 0.17 by group (TH02 0.30, THR11 0.29); within a diagnosis it separates a study from the rest at median AUC 0.63 | - |
+| ribosomal protein (704 `RPL`/`RPS` incl. pseudogenes) | ribosomal protein transcripts | yes | as published | fine: median within-diagnosis study AUC 0.70 | - |
+| histone genes (110) | replication-dependent histones (non-polyA) | yes | as published | fine: share 0.1% to 0.25% in every group (no ribo-depleted study among them); median AUC 0.66 | - |
+| small non-polyA RNAs (2,823: RN7SK, Metazoa_SRP, RN7SL*, SNORD/SNORA, RNU*, RNA5-8S*) | structural and small nuclear RNAs, not polyadenylated | yes | as published | **question**: library-route marker tied to classes, below | CLEAN-1, `Class-dependent Recording` |
+| route-signature genes (31) | genes detected in >= 90% of one group's rows of a class and <= 10% of another's | yes | as published | fine: 31 of 54,564 (24 clone-named lncRNAs/pseudogenes, e.g. RP11-638I2.6 St. Jude vs others); the largest set is AML St. Jude vs TARGET, 12 genes | - |
+| all-zero genes (3,664) | not expressed in any kept row | - | dropped | fine | CLEAN-5 |
+| copied genes (353) | values equal to an earlier gene | - | dropped | fine | CLEAN-5 |
+| dropped clinical columns: `icd_disease`, ids, `study_id`, `source_name`, `organism`, `pedaya`, `age_at_dx`, `sex` | as `curation_comments` gives them | - | dropped | fine: ICD-O encodes the target, the study names the batch, two constants, age/sex missing by study (and sex is in the genes anyway) | LEAK-15, CLEAN-3, CLEAN-5 |
+
+No gene is a near copy of a class or a source group: the best single gene per class reaches one-vs-rest AUC 0.93 to
+1.000, the top ones markers of the tissue (CHGA for pheochromocytoma 1.000, NKX2-1-AS1 thyroid 0.9998, STAR
+adrenocortical 0.9996, PHOX2B neuroblastoma 0.995, DNTT ALL 0.981); the best gene per source group 0.82 (other THR) to
+0.989 (TCGA, RP11-40C6.2, confounded with TCGA's adult-type classes). Within a class no gene separates a study
+perfectly: TARGET vs rest within ALL best 0.991 (1 gene >= 0.99), St. Jude within ALL 0.992 (2), TARGET within AML
+0.991 (2), TARGET within neuroblastoma 0.956, partners within glioma 0.918 (`families.txt`). The study's trace is spread
+over many genes, as the record already states (within-diagnosis study separation at median ROC AUC 0.97).
+
+dtypes: every gene is float64 (a measured quantity), the target is text, the donor a hashed id; there is no code,
+count or ordinal column to check.
+
+**Problems, ranked**
+
+**1. Question (cleaning, CLEAN-1; a further instance of `Class-dependent Recording`): small non-polyA RNAs take up to 78% of the TPM in 457 research rows**
+
+Evidence (`smallrna.txt`): in a compendium of poly(A) libraries, 457 rows put more than 10% of their TPM on the 2,823
+small non-polyadenylated RNA genes (largest: RN7SK, Metazoa_SRP, RN7SL1, RNA5-8S5, SNORD3A), and 320 more than 50%.
+They are 315 TARGET rows, 49 St. Jude, all 40 THR33 rows (share 0.59 to 0.76), 21 of 39 THR20 rows, 13 THR37; by class
+324 acute lymphoblastic leukaemia (of 804) and 66 medulloblastoma (of 118; THR20 and THR33 hold medulloblastoma
+only), then ependymoma 18, glioma 15. Among the 300 scored partner rows only 1 does. Because TPM sums to 1e6, every
+other gene of these rows sits lower: in THR33 by a median of 1.93 log2 units against a TPM renormalised without the
+family. So a preparation property of the research studies separates two classes in training and is absent from the
+test hospitals: not a leak into the score (the scored rows lack it), but a recording difference by class that the
+record's `Class-dependent Recording` note does not name (it names the TPM grid and age/sex).
+
+Measured (claim auditor's linear model, logistic regression C = 0.05 on the 500 most variable training genes, the five
+shipped hospital splits, 300 scored rows; one run each, no SE):
+
+| variant | log loss | accuracy |
+|---|---|---|
+| as shipped | 0.454 | 0.910 |
+| small-RNA genes removed, not renormalised | 0.434 | 0.913 |
+| small-RNA genes removed, TPM renormalised to 1e6 | 0.435 | 0.917 |
+| as shipped, the 457 rows not trained | 0.432 | 0.917 |
+
+The 4 partner medulloblastomas score log loss 1.2 to 1.3 in every variant, so the gain does not come from them. A gain
+of about 0.02 on 300 rows is within the noise of one run; LightGBM not tested.
+
+Options:
+* A. Keep as published and add a note to `curation_comments` (the family, the 457 rows by study and class, the 1 scored
+  row, the numbers above), and to the `Class-dependent Recording` evidence.
+* B. Drop the 2,823 small-RNA genes and renormalise each row's TPM to 1e6 before `on_tpm_grid` (a per-row step, no
+  statistic over rows, LEAK-30 holds); the remaining genes then carry the same scale whatever the library route.
+* C. Drop the family without renormalising (removes the direct marker, leaves the depressed scale).
+
+Recommendation: A, with B as the alternative if the curator wants the scale fixed. The data's other genes are as
+published, the measured gain is within one run's noise, and the scored partners barely carry the trait; B is a
+departure from the published values that the evidence does not yet require. (Before choosing B, a LightGBM run and a
+second linear configuration would show whether the 0.02 holds.)
+
+**2. Text: stale counts in the definition**
+
+* `task_summary.known` and the Features bullet say 54,571 genes after dropping 3,657 all-zero genes; the shipped frame
+  has 54,564 genes after 3,664 all-zero ones (353 copies as stated). The leak probe's log also counts 54,564 feature
+  columns. The counts predate the drop of the 228 later samples (the claim auditor's job finds the same).
+* `on_tpm_grid` docstring and the Features bullet say 0.2% of TCGA's and TARGET's positive values were on the grid
+  before rounding; measured on the shipped rows: TCGA 0.00%, TARGET 51%, the other studies 99.6% to 99.7%. The fix
+  stands either way (after rounding all groups are at 100%).
+
+Remedy: correct the numbers in the text; nothing in the data changes.
+
+**3. Note, no action: recorded sex disagrees with the expressed sex in 109 rows**
+
+Recorded `female` with a male Y-gene profile 21, recorded `male` without one 88 (60 of them other THR studies, 27
+TARGET); a loss of Y in a tumour explains some. Sex is not shipped, so nothing follows for the frame; it only says the
+recorded sex was the noisier of the two and that the drop lost nothing the genes do not carry.
+
+**Not checked**
+
+* Partial missingness by period (step 4 of the role): no time axis in this task.
+* The dtypes and later-rows probes of the prep job had not run when this report was written; the dtype answer above is
+  from the frame.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Split audit</summary>
+
+Verdict: **right with notes.** The hospital-set split matches the leaf the tree reaches, holds whole donors, has no
+near copy across the split, and tests every class with at least 9 training rows. Two notes for the curator. First,
+hepatoblastoma and synovial sarcoma come mostly from partner hospitals, so holding out a hospital leaves them 9 to 12
+training rows, and their 12 tested rows carry 29% of LightGBM's log loss. Second, the leaf's question names a smaller
+fixed reference than the definition uses.
+
+**Tree walk**
+
+- Collection type `Experimental Results` (banked specimens, no dates).
+- `[EXP.meets]`: the use case meets "a tumour sent by a hospital the model has not seen", which is another site, so
+  the walk goes to the **Place step**.
+- `[PLACE.several]`: the data holds 37 studies and 11 partner hospitals. The enough-groups check fails, because 11 of
+  the 27 classes come 90% or more from one study and test folds cannot hold every class. The answer is **no**.
+- `[PLACE.sets]`: the answer is **yes**. The partner hospitals fill five fixed sets of 36 to 79 datasets. Every tested
+  class keeps training rows from other places in every split (measured: at least 9 rows from 7 donors).
+- Leaf: **`L-PLACE.sets`**. This matches `split_leaf`, the `UnseenGroup` time basis and the shipped split.
+
+There is no time column (`collection_period: Unknown`), so there is no time probe, no window, no gap and no floor to
+check. SPLIT-14's 33-unit floor is met: the smallest set holds 36 rows.
+
+**Findings, ranked**
+
+**1. Two partner-borne classes train on 9 to 12 rows when their hospital is held out, and dominate a tree model's log loss (TP-8 / TP-7, the reasoning behind the class floor)**
+
+You asked me to check, as found for cns, how many tested rows have a class with only 1-3 training rows.
+
+- **None.** No tested row has 0 to 3 training rows of its class. The minimum is 9 rows (7 donors).
+- 12 tested rows (4.0%) have 4 to 9 training rows:
+  - hepatoblastoma in TH03: 8 rows, 9 training rows from 7 donors;
+  - synovial sarcoma in TH40: 4 rows, 9 training rows from 8 donors.
+- 19 more rows (6.3%) have 10 to 29 training rows.
+
+| tested rows by training rows of their class | rows | LR mean ll | LR share of ll | LGBM mean ll | LGBM share of ll |
+|---|---|---|---|---|---|
+| 4-9 | 12 (4.0%) | 0.939 | 8.2% | 6.157 | 29.0% |
+| 10-29 | 19 (6.3%) | 1.048 | 14.6% | 2.375 | 17.7% |
+| 30+ | 269 (89.7%) | 0.392 | 77.2% | 0.506 | 53.3% |
+| all 300 | 300 | 0.455 | 100% | 0.850 | 100% |
+
+Why this happens: hepatoblastoma is the reverse of the case the fixed reference was built for. 11 of its 12 donors are
+at partner hospitals (TH03 5, TH27 3, TH40 2, TH34 1) and only 1 is in a research study (THR31; clinical table).
+Synovial sarcoma's research rows are TCGA's 5, beside 6 partner donors.
+
+- The class floor counts 10 donors over the whole data, not training donors per split.
+- On the declared metric, LightGBM puts 29% of its log loss on these 12 rows. That is the 22% to 62% on 4% to 19% of
+  rows that the floor's own reason gives for dropping rarer classes.
+- LR, the model the floor was measured with, puts only 8.2% on them.
+- LGBM's set 2 (TH03) scores 1.252, against 0.328 for LR.
+
+This is a real cold start of a rare class, not a leak. It is listed because it is the floor's own argument, appearing
+inside the kept classes.
+
+Options:
+
+- **A. Keep, with a note (recommended).** State in `fit_reason` / `splits_comment` that hepatoblastoma and synovial
+  sarcoma train on 9 rows when TH03 or TH40 is held out, and that a tree model's log loss is driven by them. The
+  linear model shows the signal is there (mean ll 0.94).
+- **B. Floor on training donors per split.** Ship a class only where it keeps 10 training donors in every split that
+  tests it. This drops hepatoblastoma (12 donors) and probably synovial sarcoma (11): about 17 + 11 rows, and the
+  12 + 3 + 4 rows tested in sets 0 to 3.
+- **C. Score hepatoblastoma and synovial sarcoma in training only.** Rejected: it hides partner rows by class.
+
+**2. Repeat samples of partner patients: the practitioner's count is confirmed, and the effect on the score is small (SPLIT-33's scored unit; inherent to the grouped split)**
+
+- 84 of the 300 partner datasets come from 34 patients: 24 patients with 2 samples, 8 with 3, 2 with 6.
+- Suffixes S02 to S08 cover 66 rows; 234 rows are S01, from 250 patients.
+- Classes: osteosarcoma 28, embryonal rhabdomyosarcoma 13, Wilms tumour 9, hepatoblastoma 8, the rest 2 to 5 each.
+- No patient crosses the split. The definition asserts it in `_make_splits`, and the job re-derives it.
+
+| set | rows | patients | patients >1 row | their rows | largest patient |
+|---|---|---|---|---|---|
+| TH40 | 79 | 66 | 10 | 23 | 3 (3.8%) |
+| TH27 | 74 | 59 | 8 | 23 | 6 (8.1%) |
+| TH03 | 54 | 37 | 11 | 28 | 6 (11.1%) |
+| TH02+TH34 | 57 | 53 | 4 | 8 | 2 |
+| six hospitals | 36 | 35 | 1 | 2 | 2 |
+
+| score on the 300 | LR | LGBM |
+|---|---|---|
+| per row (shipped) | 0.455 | 0.850 |
+| each patient weighted once | 0.438 | 0.789 |
+| first sample (S01) only | 0.434 | 0.815 |
+| repeat-patient rows / single-sample rows | 0.596 / 0.401 | 1.202 / 0.713 |
+
+- The repeat rows are 28% of the tested rows and carry 37% (LR) and 40% (LGBM) of the log loss.
+- Their errors are mostly not shared within a patient. Of 34 repeat patients, 11 (LR) and 10 (LGBM) have a row with
+  ll > ln 2, and only 3 and 4 of those patients have every row wrong.
+- Weighting by patient moves the scores by 0.02 to 0.06 and does not change the order of the two models.
+- With TH03 held out, a single patient is 11% of the test set.
+
+Options:
+
+- **A. Keep per-row scoring and state the repeats in the splits comment (recommended).** A sample is diagnosed alone,
+  as the `grouping` says. This is a warning that follows from the chosen split.
+- **B. Score S01 only.** The six-hospital set falls to 35 rows, still at least 33.
+- **C. Weight each patient once.** That needs a scoring column.
+
+**3. The leaf's question names a smaller fixed reference than the definition uses (split tree text)**
+
+- The leaf's question `[PLACE.sets]` reads: "the places, or the rows, of classes held by one place alone always train;
+  the other places are grouped into fixed sets".
+- The definition keeps **every** research programme as the reference: TARGET, St. Jude, TCGA and the THR studies,
+  2,728 of 3,028 rows (90%), never tested. That includes the shared-class rows of TARGET (997), TCGA (96) and THR24
+  (458).
+- The leaf title ("a fixed reference trains") and the definition's reason (the use case is a new **hospital's**
+  tumour, and the research programmes are not senders) cover this. The question text does not.
+
+Measured: holding out each research study on the classes others also hold gives LR log loss TARGET 0.214, TCGA 0.129
+and THR24 0.165. All are below the partners' 0.455, so testing them would make the task easier and less like the use
+case.
+
+Options:
+
+- **A. Leave the split; amend the leaf's question in `split_tree.md` (recommended).** Add "or a reference of places the
+  use case does not meet (research programmes)", so the three place-set datasets read the same.
+- **B. Add research-study test sets.** Rejected: they are not the use case's sender, and they score easier.
+
+**Checks that found nothing**
+
+- **Near copies across the split.** The claim auditor's `expr_checks.txt` gives a largest correlation of 0.917 to
+  0.924 between a test row and any training row, over the 5,000 most variable genes. No pair of different donors
+  exceeds 0.99 anywhere (largest 0.981). There is no hidden group across the split.
+- **Donor groups stay whole.** The `touches == inside` assertion holds for all five sets.
+- **Every class trains in every split.** 23 of the 27 classes are tested.
+- **The hospital split scores like a patient split on the partners.** LR gives 0.455 against 0.485 (claim auditor,
+  3 x 3 by patient). The partners' trace in the expression gives nothing, as the definition says.
+- **SPLIT-33 (one repeat of five fixed sets instead of 10 x 3).** Already accepted
+  (`splits_dimensions_off_protocol`). Per-set LR log loss runs from 0.29 to 0.71 and LGBM's from 0.25 to 1.25, so a
+  single set's score is noisy, as `fit_reason` says.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Domain practitioner</summary>
+
+Role: a paediatric molecular pathologist on a tumour board who receives a child's tumour RNA-seq from a partner
+hospital and checks whether the diagnosis on the requisition holds.
+
+**Verdict**
+
+Fit: approximate, as declared, and the stated reasons hold. Diagnosis from expression is a real second-opinion
+use (USE-1: in the descriptor the compendium is used "to infer molecular diagnosis", and Comitani 2023 built such a
+classifier). But on the partner side Treehouse acts on druggable outliers (CARE), not on the diagnosis, and its
+partner tumours are mostly difficult-to-treat cases whose diagnosis is already settled. Metric: the declared
+log loss is what I would choose (MET-8). Nothing I found breaks the task. Two facts are not written in the
+definition and should be (gaps 1 and 2).
+
+**Gaps, ranked by how much they change the task**
+
+1. **The test tumours are mostly relapsed, refractory or rare cases with a settled diagnosis, and their later samples stay in.** Vaske et al.
+   2019 (JAMA Netw Open) describe the partner sites' samples as coming from "difficult-to-treat" patients in
+   precision-medicine studies (relapsed, refractory or rare), sent for comparative analysis to find treatment
+   targets. In the shipped test side, 84 of the 300 partner datasets (28%) come from 34 patients with 2 to 8 samples
+   (suffixes S02 to S08: 66 datasets). Osteosarcoma alone has 28 of them, mostly metastases or relapses, as I would
+   expect. The definition drops 228 research samples it can identify as relapse, post-treatment or autopsy (SEL-7).
+   It keeps the partners' samples because "they carry no sample type". So the scored rows are the kind that SEL-7
+   removed elsewhere. On a measured count, keeping the research later samples changed the partner log loss by
+   -0.004 (SE 0.006), so I do not expect a large effect. But `fit_reason` and the splits comment should say that the
+   held-out hospitals send mostly treated or recurrent tumours of a known diagnosis. That is also the setting where
+   the board would actually re-check a diagnosis (a relapse that looks different), so for the use case this is
+   closer to direct than the research rows. Options: (a) write it into `fit_reason` and keep the rows (my
+   recommendation); (b) score only each partner patient's first sample (S01, 234 rows of 250 patients, close to the
+   33-per-set floor for the six-hospital set); (c) weight each partner patient once (gap 4).
+2. **Who acts on this prediction.** At Treehouse's partner sites, the report acts on outlier genes for treatment. The
+   diagnosis comes from histology, immunohistochemistry, flow cytometry and fusion panels, and it is on the
+   requisition before the RNA-seq. An expression classifier is a second opinion. It changes a diagnosis only in
+   the rare discordant case (USE-1's cross-check line). The labels here come from a separate work-up, not from these
+   counts, so under USE-1's amendment they are ground truth, not a cross-check of the same specimen. I agree with
+   approximate, not None. The use case would read truer if it named the actual moment: "an expression-based second
+   opinion beside the pathology diagnosis, as methylation classifiers are used for CNS tumours and sarcomas".
+3. **Class resolution (USE-5).** I would never need a model to tell acute lymphoblastic leukaemia from AML or a
+   glioma from a thyroid carcinoma. Flow cytometry and the site settle that. RNA-seq classifiers for leukaemia work
+   on subtypes (Ph-like, DUX4, KMT2A and so on), and `glioma` merges low and high grade, which a board treats
+   differently. On the test side this matters less than in training. Leukaemias are 45% of the research rows but
+   only 12% of the partner rows. The partners' rows are 20% osteosarcoma, 19% glioma, 12% neuroblastoma, 7%
+   embryonal RMS, 6% Ewing and 5% hepatoblastoma, close to the sarcoma/embryonal-tumour mix where a second opinion
+   helps. The score still contains many easy tissue-level calls, and it gives no credit for the grade or the
+   molecular subtype a board acts on. No fix is possible from this table, which has no subtype column. Note it in
+   `fit_reason` as a coarser label than the one acted on.
+4. **The unit.** I diagnose a patient once, not each sample. The partner test side has 300 datasets of 250
+   patients. Osteosarcoma patients with several samples weigh up to 8 times one sample. A per-patient weight on
+   the metric (scoring only, as `dementia_prediction` and `pancreatic_cancer_mouse_detection` did, MET-17) would
+   score my decision. The effect is likely small (1.2 datasets per patient on average). Option, not a demand.
+5. **Inputs.** At the moment of prediction I always have the age, sex, tumour site and the provisional
+   histology. The dataset gives none of them. Dropping age and sex is justified by their study-wise missingness
+   (LEAK-15), and the definition states that a board always has them. The missing site (bone, brain, kidney, liver)
+   is the bigger loss for me, as it would settle most of the coarse calls in gap 3. The source does not provide
+   it, so it can only be named in `fit_reason`, as the provisional diagnosis already is. No input in the table is one
+   I would lack at that moment: log2(TPM+1) per sample is what a sequencing core hands over.
+6. **The closed set.** The 27-class floor drops 28% of the partner tumours, the rare and unspecified ones that a
+   second opinion is mostly for. A practitioner's classifier abstains ("no match" below a calibrated score, as the
+   DKFZ methylation classifier does at 0.9). This task cannot score that. This is already named in `fit_reason` and
+   carried by `Selection Bias`. I have nothing to add except that it is the largest distance from practice after
+   gap 2.
+
+Checked and fine for the actor: the hospital hold-out is exactly my "new hospital's tumour" (USE-10, a cold start
+of the site). Every test class trains in every split, and the thinnest are synovial sarcoma (4 test, 9 train, TH40)
+and hepatoblastoma (8 test, 9 train, TH03; 16 of the 17 hepatoblastomas are partner datasets). The per-sample
+log2(TPM+1) means a new sample needs no cohort rescaling, which is how I would receive it.
+
+**Metric**
+
+Scores the decision: **yes, partly**. As a second opinion I want a calibrated probability per diagnosis and act
+when one dominates. Log loss, a strictly proper rule (MET-8), is what I would pick. No source fixes a threshold or a
+cost (MET-6, MET-7): Comitani 2023 reports several metrics and picks none. The fallback is right (MET-1, MET-11).
+"Partly" for two reasons. The unit is the sample, not the patient (gap 4). And no metric over a closed label set
+scores the abstention that real use needs (gap 6). I would keep `log_loss`, optionally weighted 1 per partner patient.
+
+**What an expert would change**
+
+* State in `fit_reason` / splits comment that the held-out partner tumours are largely relapsed, refractory or rare
+  (Vaske 2019) and 28% are second or later samples of a patient, kept because the source gives no sample type.
+* Say in the use case that the model is a second opinion beside a settled pathology diagnosis, and name the missing
+  tumour site with the missing provisional diagnosis.
+* Optionally weight the metric per patient.
+
+**Sources**
+
+* Beale et al. 2025, Scientific Data 12:1134 (descriptor, as quoted in the definition).
+* Vaske et al. 2019, JAMA Netw Open, doi 10.1001/jamanetworkopen.2019.13968 (https://pmc.ncbi.nlm.nih.gov/articles/PMC6822083):
+  144 samples of 128 difficult-to-treat patients from 4 partner sites (BCCH, LPCH, CHOC, PNOC), analysed for outliers (CARE).
+* Treehouse resources page: https://treehousegenomics.soe.ucsc.edu/p/vaske-2019-comparative-tumor-RNA
+* Comitani et al. 2023, Nat Med 29:656 (as cited in the definition).
+* Own counts: `reports/domain_practitioner_mix.py` / `.txt` (clinical table, shipped cut rebuilt with the definition's functions).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Blind review</summary>
+
+**Verdict**
+
+**Include with changes.** This is a real, well-processed tumour-type task from RNA-seq. The donor grouping is honest, it has clear signal and some room above the baselines. Before shipping, fix the overlapping and catch-all labels (AML vs acute megakaryoblastic leukemia, "supratentorial embryonal tumor NOS", "lymphoma"). Optionally, drop dead or near-constant genes to cut the width. 
+
+**What the task is**
+
+- **Rows:** 3,028 tumour samples from 2,935 donors in the UCSC Treehouse polyA tumour compendium (GSE294351, Sci Data 2025).
+  - Most diseases are paediatric (TARGET, St. Jude, CBTN).
+  - It also holds adult-type carcinomas: breast, cervix, thyroid, liver cancer (HCC) and melanoma. These most likely come from TCGA patients in the paper's under-30 group (pediatric, adolescent and young adult, "pedaya", age <= 30).
+- **Features:** 54,564 gene columns in log2(TPM+1), processed with Toil/RSEM on GENCODE 23. A hashed `donor` column is used only for grouping.
+- **Target:** `diagnosis`, one of 27 classes. The smallest class has 10 rows.
+- **Split:** 5-fold cross-validation, grouped by donor.
+- **Use case:** the paper names diagnostic classification and comparing one patient's tumour against the compendium. In practice the task confirms or revises a histological diagnosis.
+
+**What I checked**
+
+| Check | Result |
+|---|---|
+| Missing values / exact duplicate rows | 0 / 0 |
+| Value range | 0 to 18.93 |
+| Row sum of 2^x-1 (TPM) | median 999,877; minimum 865,897 |
+| Genes with zero variance / with SD < 0.1 | 0 / 12,001 |
+| Donors with more than one sample | 65 (52 with 2, 9 with 3, 4 with 6 to 8) |
+| Donors with more than one diagnosis | 0 |
+| Correlation between samples of the same donor (top 5,000 genes) | min 0.38, median 0.91, max 0.976 |
+| Pairs of different donors with r > 0.99 / r > 0.98 | 0 / 1 (same diagnosis) |
+| Correlation between different donors, 99.99th percentile | 0.952 |
+| Grouped folds | about 600 test rows each; 3 of 5 folds miss one class; smallest class in a test fold has 1 row |
+
+Baselines, 5-fold grouped by donor (StratifiedGroupKFold), with gene selection done inside each fold:
+
+| Model | Accuracy | Balanced accuracy | Log loss |
+|---|---|---|---|
+| Class prior | 0.266 | 0.037 | 2.631 |
+| 1-NN by correlation, leave-one-out, same donor excluded | 0.948 | – | – |
+| Logistic regression on top 2,000 variance genes | 0.967 | 0.916 | 0.131 |
+| PCA(100) + LightGBM | 0.943 | 0.836 | 0.339 |
+| Logistic regression on top 10 ANOVA genes | 0.695 | 0.465 | 0.882 |
+| Logistic regression on top 50 ANOVA genes | 0.898 | 0.806 | 0.341 |
+
+Weakest classes under the 2,000-gene logistic regression:
+
+| Class | Rows | Recall | Mostly predicted as |
+|---|---|---|---|
+| dysembryoplastic neuroepithelial tumor | 12 | 0.50 | glioma (6) |
+| supratentorial embryonal tumor NOS | 19 | 0.53 | glioma (6) |
+| hepatoblastoma | 17 | 0.71 | hepatocellular carcinoma (4) |
+| hepatocellular carcinoma | 17 | 0.82 | hepatoblastoma (3) |
+| lymphoma | 22 | 0.86 | AML / ALL |
+| ependymoma | 89 | 0.87 | glioma (6), supratentorial embryonal NOS (4) |
+| alveolar rhabdomyosarcoma | 68 | 0.91 | embryonal rhabdomyosarcoma (5) |
+
+Six classes have recall 1.00: breast, cervical, thyroid, adrenocortical, pheochromocytoma/paraganglioma and synovial sarcoma.
+
+**Concerns, ranked**
+
+1. **Overlapping and catch-all labels.**
+   - Acute megakaryoblastic leukemia (86 rows) is a subtype of AML (FAB M7), yet it is a sibling class of acute myeloid leukemia (381 rows). The model swaps them both ways: 3 AML rows are predicted as AMKL and 2 AMKL rows as AML.
+   - "Supratentorial embryonal tumor NOS" (19) and "lymphoma" (22) are not-otherwise-specified buckets. "Glioma" (310) likely mixes low- and high-grade tumours.
+   - **Change:** merge AMKL into AML, or document the hierarchy. Consider dropping or merging the NOS class.
+2. **Classes are confounded with the source cohort.**
+   - The carcinoma classes are almost certainly TCGA-only. AMKL most likely comes from one St. Jude/TARGET study, and the brain classes from CBTN.
+   - The paper says "we assume some batch effects are present" and applies no correction.
+   - For carcinomas the tissue signal dominates anyway. For AMKL vs AML and DNET/embryonal vs glioma, the lab that produced the sample may be helping the model.
+   - **Change:** not blocking. If source metadata can be joined, check whether each class mixes across sources. Never use source as a feature.
+3. **The table is very wide and partly dead.**
+   - 54,564 columns make a 435 MB file. 12,001 genes have SD < 0.1, and hundreds are constant within training folds.
+   - **Optional change:** drop genes expressed (TPM > 1) in fewer than about 1% of rows, or keep only protein-coding and lncRNA genes. That roughly halves the width; 50 marker genes already reach 0.90 accuracy.
+4. **Small classes make fold scores noisy.**
+   - Seven classes have 10 to 19 rows, and a test fold can hold just one row of a class, so balanced and macro metrics will swing between folds.
+   - **Change:** prefer log loss or accuracy as the metric, or raise the class-size floor. Raising it would remove some of the most interesting hard pairs, so the metric is the better lever.
+5. **The task is near the easy end.** Logistic regression reaches 96.7% accuracy and 1-NN 94.8%. There is still room in log loss (0.13) and balanced accuracy (0.92), concentrated in real biological hard pairs: DNET vs glioma, hepatoblastoma vs HCC, alveolar vs embryonal rhabdomyosarcoma.
+6. **TPM does not always sum to 10^6.** The minimum row sum is 0.866e6, so some expression sits in genes that were not shipped or were collapsed. This is not a leak, but the preparation step should be documented.
+
+**What looks fine**
+
+- Grouping by donor is right: no donor has two diagnoses, and no two donors have near-identical profiles.
+- No feature is measured after the outcome; all features come from the diagnostic specimen.
+- Values are plausible: the sex genes XIST and RPS4Y1 behave as expected, and haemoglobin genes are high in the leukaemias.
+- The data are open: released on GEO "without access restrictions", and the paper is CC BY 4.0.
+
+**What I could not check**
+
+- **The GEO page:** it was behind a captcha, so I could not read per-sample age, source study or primary/relapse status.
+- **Patients present under two donor ids:** I could not confirm whether any TARGET and St. Jude patients appear twice. The paper only says highly correlated "nominally unrelated samples … are investigated as potential duplicates"; my scan found no cross-donor pair above r = 0.98.
+- **Row selection:** I could not see how rows were chosen (age cutoff, class-size threshold).
+- **A low same-donor correlation:** I could not tell why one donor's samples correlate at only 0.38 (relapse or a mislabel).
+- **Source batch:** without source labels I could not measure how much of each class's accuracy comes from the source batch.
+
+Sources: [Sci Data paper (PMC12222803)](https://pmc.ncbi.nlm.nih.gov/articles/PMC12222803/), [GEO GSE294351](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE294351) (blocked), [Treehouse public data](https://treehousegenomics.soe.ucsc.edu/public-data).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Task gamer</summary>
+
+**Verdict:** I could not game this task meaningfully. The best exploit gains about 0.011 log loss on average, which is inside the noise of refitting (±0.01 on the mean, ±0.05 on a single fold). That exploit upweights training rows that are test rows in other folds, a fact read from `splits.parquet`. There are no copies across the split, no format or order signal, and every way of using the test fold as a batch made the score worse.
+
+**Setup and baselines**
+
+All scores are log loss on the shipped 5 splits, computed with `score.py`.
+
+- **Data:** 3,028 rows, 54,564 log2(TPM+1) genes, 27 classes, 2,935 donors. No donor is on both sides of any fold (checked).
+- **Test sides:** only 300 rows in total (79, 74, 54, 57, 36 per fold). The other 2,728 rows are never tested.
+- **Gene selection:** every fitted model uses the 5,000 genes with the highest variance on that fold's training rows.
+
+| Model (script) | f0 | f1 | f2 | f3 | f4 | mean |
+|---|---|---|---|---|---|---|
+| LightGBM, untuned (`baseline.py`) | 1.162 | 0.633 | 0.110 | 0.222 | 1.074 | 0.640 |
+| LightGBM + random column (noise) | 1.160 | 0.595 | 0.110 | 0.240 | 1.114 | 0.644 |
+| Logistic regression, standardised, C=0.01 (`baseline.py`) | 0.631 | 0.314 | 0.247 | 0.218 | 0.498 | **0.381** |
+| LR, 90% subsample seed 1 (noise) | 0.629 | 0.312 | 0.300 | 0.228 | 0.485 | 0.391 |
+| LR, 90% subsample seed 2 (noise) | 0.620 | 0.312 | 0.254 | 0.224 | 0.510 | 0.384 |
+| LR on per-row gene ranks (`honest.py`; uses only the row itself) | 0.620 | 0.323 | 0.235 | 0.200 | 0.479 | 0.371 |
+| Class prior only | 3.22 | 2.90 | 3.41 | 2.67 | 2.85 | 3.03 |
+
+- **Noise:** about ±0.01 on the mean and up to ±0.05 on one fold for LR (two subsample seeds). For LightGBM it is up to ±0.04 on one fold (random column).
+- **Honest reference:** the LR at 0.381. The per-row-rank LR (0.371) is a fair honest variant, but its gain is within noise.
+
+**Exploits ranked by gain**
+
+| # | Exploit | Script | Honest score | Exploited score | Gain per split (range) | A deployed model has it? | Fix |
+|---|---|---|---|---|---|---|---|
+| 1 | Upweight training rows that are test rows in other folds (weight 3 or 10) | `pool.py`, `honest.py` | 0.381 (LR); 0.371 (row-rank LR) | 0.369 (w3), 0.370 (w10); 0.360 (row-rank, w3) | mean +0.011 to +0.012; per fold −0.044 to +0.076 (f2 gains, f0 loses) | Partly. It would not know the benchmark's test pool, but could know which training sources are small clinical sites like the new hospital. | None needed: within noise. To remove it, hide which rows are ever tested (test every row, or draw test pools that look like the rest). |
+| 2 | Weight training rows by a classifier fitted to tell this fold's training rows from its test rows | `exploit.py` | 0.381 | 0.370 | −0.030 to +0.026 | No: it needs the test batch | None (within noise) |
+
+**1. Test-pool upweighting.**
+- **The pool is its own domain.** The 300 ever-tested rows separate from the 2,728 never-tested rows with AUC 0.998. Within single classes (osteosarcoma, neuroblastoma, glioma, ALL) the AUC is still 0.98 to 1.0.
+- **Each fold is mostly its own source.** Within the pool, the fold a row belongs to is predictable: 82% accuracy against 26% chance, and 71% against 42% within osteosarcoma alone. That matches the held-out-hospital design the task describes.
+- **Training still holds pool rows.** Each fold's training side includes the other folds' pool rows (7.5–8.8% of training). A test row's nearest training neighbour is a pool row 12–46% of the time, against that 7.5–8.8% base rate.
+- **The gain is unstable.** Giving those rows more weight helps a little on average, but not on every fold, and the gain sits within noise.
+
+**2. Weighting by train-versus-test similarity.**
+- It picks up the same signal as exploit 1, learned from the test rows themselves, and its gain is also noise-sized.
+- Test folds separate almost perfectly from their training sides (AUC 0.963–0.999). That confirms the test sources are new to the model.
+
+**Flaws that hurt an honest model**
+
+I found none that a change to the task would fix.
+
+- **Low-TPM training rows.** 379 training rows (310 ALL, 69 medulloblastoma, all never tested) have TPM sums of 0.866e6 to 0.995e6 instead of about 1e6. Some genes are missing from their quantification, a source artefact. Every test row sums to 1e6 (SD 343). Dropping these rows scores 0.387 vs 0.381, so there is no gain.
+- **Classes thin in training.**
+  - Hepatoblastoma has 17 rows and 16 of them are in test pools, so a fold trains on 9–16 of them. Synovial sarcoma has 8 of its 13 rows tested.
+  - Hepatoblastoma adds 14.6 to the ~114 total LR loss summed over the 300 test rows, and 5 of its 16 test rows are called hepatocellular carcinoma. That is a hard, thin class, not a split error.
+  - The largest single source of loss is neuroblastoma (21.9, though 92% are classified correctly): overconfident errors under the shift between sources.
+- **Shift between sources.** It is real and intended by the prediction point. It explains why untuned LightGBM (0.640) is far worse than LR (0.381).
+
+**Attacks that found nothing**
+
+| Attack | Result |
+|---|---|
+| Copies across the split (correlation on the 8,000 highest-variance genes, `explore.py`) | Max train–test correlation 0.929–0.936 per fold; no pair above 0.98 across the split. The only near-copies (corr 0.98–0.985) are 3 cross-donor pairs with both rows in training (2 ALL pairs, 1 cervical pair). 1-NN label accuracy 0.83–0.92: biology, not copies. |
+| Row order | Adjacent-row label agreement 0.111 vs 0.116 expected by chance. Test positions are spread over 19–3008. |
+| Formats | No NaNs or negatives. The smallest nonzero value is the same in every row (0.014355). A format-only LightGBM on nonzero-gene count and TPM sum scores 4.8–5.5, worse than the class prior (3.0). |
+| Donor id | Hashed, not a feature; no donor spans a split. |
+| Test-set class prior re-estimated on the test fold (EM, `exploit.py`) | LR 0.381 → 0.662. It helps only on f3, a fold that is 40/57 glioma (0.218 → 0.119), and hurts every other fold. |
+| Prior taken from the other folds' pool labels (`pool.py`) | 0.381 → 0.427 |
+| Test-batch centring: shift the test genes to the training mean (`exploit.py`) | 0.381 → 0.565 |
+| Self-training on confident test predictions (`exploit.py`) | 0.381 → 0.388 |
+| Honest tuning (`honest.py`) | C=0.001: 0.457; C=0.1: 0.424; per-row centring: 0.376; correlation 10-NN: 0.450 |
+
+**Web**
+
+- **Source:** the Treehouse compendium paper, Sci Data 2025 (PMC12222803). Expression is Toil/RSEM log2(TPM+1) on GENCODE 23, and polyA and ribo-depleted libraries are kept in separate compendia. Sources include TCGA, St. Jude, TARGET, CBTN and clinical collaborators.
+- **Row lookup:** the public compendium could be matched row by row to recover labels. Not ranked, as with any public data.
+- **Leak threads:** none exist for this data.
+
+**Not checked**
+
+- **GEO GSE294351:** the page was behind a captcha.
+- **Source per row:** not in the kit, so "each fold is one source" is inferred from the fold classifier, not verified.
+- **Bigger models:** I did not run LightGBM on all 54k genes (only the top 5,000 by training variance) or any deeper models.
+- **Same patient under two donor ids:** checked across the split only through the correlation scan above.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Precedent check</summary>
+
+**Verdict**
+
+Most decisions follow their precedents. Two departures have no written fact that sets them apart, and one leaf text
+does not match how this dataset uses it:
+
+1. **Catch-all labels:** `lymphoma` and `supratentorial embryonal tumor NOS` ship as classes. The sarcoma dataset
+   dropped its "not otherwise specified" diagnoses as "no label" (same curator, 2026-12-03).
+2. **Later samples (SEL-7):** this dataset drops 228 relapse, post-treatment and autopsy samples, which follows the
+   rule and the pheochromocytoma precedent. The CNS and sarcoma siblings keep the rows their sources name as recurrences
+   (89 and 78) and never weighed the rule. The departure is theirs. This is a cross item.
+3. **Place-set leaf wording:** the leaf `L-PLACE.sets` says the rows of classes one place holds alone are never tested.
+   Here every research study is never tested, including about 22 `THR*` studies that hold no class alone (about 570
+   datasets). The reason is stated (the use case is the partner hospitals; accepted on 2026-12-03). The leaf text was
+   written on 2026-12-09 with this dataset as one of its examples, so the text needs a fix, not the dataset.
+
+**Decision by decision**
+
+| Decision (date) | Rules | Closest precedents | Result |
+|---|---|---|---|
+| AMKL kept beside AML, source labels as written (12-02) | TP-7, USE-5 | tcga_pancancer colon+rectum kept merged (12-02, the source's convention); cns merges only clustering-defined groups and a sample-quality class (12-09, SEL-4) | consistent. Keeping labels as written builds no target, so TP-7 does not apply. The register's TP-7 drift flag pairs this with regensburg_pediatric_appendicitis (11-06), which was excluded for a rule-like label: a different mechanism, no real pair |
+| Catch-all labels kept: `lymphoma` (22 datasets), `supratentorial embryonal tumor NOS` (19), `glioma` across grades (12-02 note) | TP-7, USE-5 | sarcoma_methylation_classification (12-03, Andrej): "Sarcoma not otherwise specified" (11), "Malignant tumour NOS" (2) and "Undifferentiated epithelioid sarcoma NOS" (1) dropped as "names no type" (`DROPPED_DIAGNOSES`) | **departs without a written reason**: issue A below |
+| Age and sex dropped for study-driven missingness (12-03) | LEAK-15, USE-6 | cns (12-09, issue 11 e): age, sex and location dropped because their blanks carry the diagnosis across sources; sarcoma (12-07): `manifestation` dropped, blank for every control; tcga_pancancer ships no clinical field | consistent. The CNS dataset first kept them (12-03) and then moved to this call (12-09), so the drift has resolved in this direction |
+| All 54,571 genes kept (12-03) | CLEAN-22, TP-3 | cns, sarcoma and tcga_pancancer keep every probe or gene | consistent. TP-3 opposite-outcomes flag: regensburg, obesity_estimation and early_stage_diabetes were excluded for rule-like or trivial labels; on this split the log loss runs 0.49 to 0.81 against a prior of 3.03, so it is no pair |
+| Partner hospitals held out in 5 fixed sets, one repeat, research studies never tested (12-03); `UnseenGroup` (12-03); leaf `L-PLACE.sets` (12-09) | SPLIT-1, SPLIT-14, SPLIT-33, SPLIT-34/36 | sarcoma (12-04): centres in 5 fixed sets, one repeat, only the 156 tumours of single-centre diagnoses never tested; cns (12-07): 3 source sets, only the 128 samples of single-source diagnoses never tested; tcga_pancancer (12-03): whole hospital sites held out | same leaf, basis and repeat count as the siblings (consistent). The share never tested differs: here 2,728 of 3,028 datasets, in the siblings only the single-place classes. The reason is stated and was accepted. The leaf text does not cover it: issue C |
+| `Class-dependent Recording` marker; all 27 classes kept, including 11 that one study holds at 90% or more (12-03) | LEAK-39, LEAK-13/14/15 | tcga_pancancer issue 1 B (12-03) and issue 7 c (12-07): classes whose every tumour came by one route were dropped once models recognised the route across classes, and issue 7 called the "route's rows pulled towards the class" test too lenient; the LEAK-39 Cases row for pooled tumour profiles | **departs with a stated fact**: no test row comes from TARGET, St. Jude, TCGA or a `THR*` study, so a model gains nothing on the score by recognising them. The routes that carry the single-study classes are therefore never scored, which tcga_pancancer's site split could not achieve (the route there was the sequencing centre, which tested rows shared). With its hospital held out, the partners' log loss stays at 0.442 against 0.443. A reasonable exception. Note only: the cross-class "recognised by its route" test of tcga issue 7 was not run here, and the THR11 gliomas' lean to DNET (0.11 against 0.014) is a measured small shortcut, recorded as LEAK-39 asks. The register's LEAK-39 pairs (mic, polish_companies_bankruptcy, both excluded) are other mechanisms: a blank history, a duplicate dataset |
+| `Selection Bias` added (12-04) | TP-7, TP-11, USE-1 | cns (12-03), sarcoma (12-07), tcga_pancancer (12-02): all three carry it for settled reference cases | consistent |
+| Typed as Experimental Results (12-03) | SPLIT-34/36/37 | all three siblings | consistent |
+| 228 later samples dropped (12-04) | SEL-7 (Must) | pheochromocytoma_paraganglioma_metastasis (11-29, Lennart: recurrent presentations dropped); against: cns keeps 89 rows of `Disease Stage` = recurrence, sarcoma keeps 78 of `Manifestation` = Recurrence | consistent with the rule and its case. The siblings depart: issue B |
+| Class floor of 10 donors, a measured reason, no source floor (12-09) | TP-7, TP-8, TP-5 | ljubljana_primary_tumor: our own floor of 10 rows, kept; cns 8 and sarcoma 7, the sources' own floors; TP-8 measures the loss share (alvin, mic) | consistent. A floor of our own has a precedent, and the reason is measured the TP-8 way |
+| Metric: the multiclass fallback (log loss) | EV | all three siblings use `Metric.fallback` | consistent |
+| TPM grid rounding (LEAK-13); THR49 second deposits dropped (SPLIT-24); paediatric cut only (PROV-6/7, 11-08, Lennart) | LEAK-13, SPLIT-24, PROV-7 | LEAK-39/15 Cases row lung_cancer (rounded to the shared grid); SPLIT-24 copies found without an id | consistent |
+
+No third exception of one kind was found. Drift: only the age-and-sex call moved over time (cns 12-03 keep, then
+12-09 drop), and it now matches this dataset.
+
+**Issues for the curator**
+
+**A. Keep `lymphoma` and `supratentorial embryonal tumor NOS` as classes, when the sarcoma dataset dropped its "not otherwise specified" diagnoses?**
+
+**Consistency check (AI, 2026-12-12):** your call here (the source's labels kept as written, including two catch-alls)
+differs from `sarcoma_methylation_classification` (2026-12-03: the 14 "not otherwise specified" diagnoses dropped
+because they "name no type"). What sets this case apart?
+
+* **Problem:**
+  - `lymphoma` (22 datasets, 14 of them from THR09) names no lymphoma type. `supratentorial embryonal tumor NOS` (19
+    datasets, from THR32 and THR14) names one only by site and lineage. Both ship as classes. The definition calls them
+    "not specified further" and keeps them as written.
+  - The sarcoma dataset dropped "Sarcoma not otherwise specified" (11), "Malignant tumour not otherwise specified" (2)
+    and "Undifferentiated epithelioid sarcoma not otherwise specified" (1) as "no label".
+  - Fewer than 10 donors already drop most of the catch-alls here (`sarcoma` 6, `undifferentiated sarcoma NOS` 9,
+    `acute leukemia` 5, `leukemia` 2). Only these two clear the floor.
+* **Options:**
+
+  | | Option | Pro | Con |
+  |---|---|---|---|
+  | a | Exception with its fact: at this task's level (pan-paediatric, glioma, leukaemia types) `lymphoma` is a lineage among lineages, and CNS embryonal tumour NOS is a WHO 2016 entity, while "sarcoma NOS" in a sarcoma-typing task names nothing | no data change; the fact is checkable | `lymphoma` still mixes Hodgkin, Burkitt and others, which the task might otherwise separate |
+  | b | Treat like sarcoma: drop the two classes (41 datasets, 25 classes) | one rule for catch-alls across the three tumour-typing datasets | loses two classes; the CNS embryonal NOS is a real WHO 2016 diagnosis |
+  | c | Reopen sarcoma: keep its "Sarcoma NOS" (11) | keeps rows | a class that names no type in a typing task |
+  | d | Amend TP-7 / USE-5: a catch-all ships when it is a type at the task's level and is dropped when it is the task's own "unknown" | settles the next case | a rule change for two datasets |
+
+* **Recommendation:** a for `supratentorial embryonal tumor NOS`. For `lymphoma`, check first whether its 22 datasets
+  name a type in another source column (study or `icd_disease`). If none does, take a with the fact written down.
+
+[^a1]: TP-7, USE-5; precedent `sarcoma_methylation_classification` `DROPPED_DIAGNOSES` (2026-12-03, issue 1 e).
+
+**B. (cross item, three datasets) Drop the recurrence samples in the CNS and sarcoma datasets as this one drops its later samples?**
+
+**Consistency check (AI, 2026-12-12):** this dataset drops 228 samples the source names as taken after the diagnosis
+(SEL-7, 2026-12-04). `cns_tumor_methylation_classification` and `sarcoma_methylation_classification`, decided in the same
+week, keep the rows their sources name as recurrences, and neither record cites SEL-7. What sets them apart?
+
+* **Problem:**
+  - SEL-7 (Must): when the source names a group of rows whose label may already be known (patients who come back with a
+    recurrence), that group is dropped. The cases are pheochromocytoma_paraganglioma_metastasis, with its recurrent
+    presentations dropped, and this dataset.
+  - cns: the case list's `Disease Stage` is recurrence for 89 of the 2,801 reference cases and metastasis for 20,
+    counted before the class floor. The INFORM registry for relapsed malignancies is one tissue source (12 cases). The
+    definition does not mention recurrences, so they ship.
+  - sarcoma: `Manifestation` gives Recurrence for 78 and Metastasis for 67 of 1,077. The column was dropped as a feature
+    (12-07), but the rows stay.
+  - Here, a model trained on diagnosis samples reads TARGET's later marrows at log loss 0.118 against 0.036 for matched
+    diagnosis samples: the relation shifts.
+* **Options:**
+
+  | | Option | Pro | Con |
+  |---|---|---|---|
+  | a | Exception for the siblings, with the fact that a recurrence is re-typed by central review (cns "Mode of Histological Review"), so its label is set again from the recurrence tissue | keeps 89 + 78 rows | the diagnosis was still known before the recurrence was profiled, which is what SEL-7 names |
+  | b | Treat the siblings like this dataset: drop the named recurrences (metastases stay, their timing unstated, as here) | one reading of a Must across three tumour-typing datasets, as the pheochromocytoma case | rows lost; their class counts and floors need a re-check |
+  | c | Reopen this dataset: keep its later samples | no rows lost | breaks SEL-7 and its case; the measured shift |
+  | d | Amend SEL-7: tumour typing at recurrence is a use of its own | makes the siblings' rows legitimate | the use cases of all three are set at diagnosis |
+
+* **Recommendation:** b. It belongs in the siblings' reviews. Nothing changes for this dataset.
+
+[^b1]: SEL-7, USE-8; precedent pheochromocytoma_paraganglioma_metastasis (2026-11-29, Lennart).
+
+**C. (cross item, split tree) Make the `L-PLACE.sets` leaf text cover a reference of whole studies that always trains?**
+
+* **Problem:**
+  - The leaf says: "the rows of classes one place holds alone train in every split and are never tested". The check
+    reads "the places, or the rows, of classes held by one place alone always train; the other places are grouped into
+    fixed sets".
+  - Here 2,728 of 3,028 datasets are never tested. TARGET, St. Jude and TCGA each hold a class at 90% or more, so whole
+    places fits them. About 22 `THR*` research studies hold no class at 90% or more (about 570 datasets, a rough
+    count on the clinical table with a proxy floor). They are never tested either, by the use case's reasoning (the
+    tumour comes from a partner hospital; partner tumours are harder, 0.443 against 0.116), accepted on 2026-12-03.
+  - cns and sarcoma use the rows reading: only the single-place classes are never tested.
+* **Options:**
+
+  | | Option | Pro | Con |
+  |---|---|---|---|
+  | a | Record a written exception for this dataset: the research cohorts are a kind of place the use case does not send | no rule change | the leaf names this dataset as its example while departing from it |
+  | b | Amend the leaf text: the fixed reference is either the places or rows of single-place classes, or a kind of place the use case never sends (research cohorts against clinical partners), named in the time basis | text and examples agree | widens the leaf |
+  | c | Test the `THR*` studies with no single-study class too, as more sets | follows the siblings | changes the decided split; their tumours are of another kind than the use case's |
+
+* **Recommendation:** b. The leaf was added for this design on 2026-12-09, so its text should say what it covers.
+
+[^c1]: SPLIT-1, SPLIT-14, SPLIT-33; split tree `L-PLACE.sets`; precedents cns (12-07), sarcoma (12-04).
 
 </details>

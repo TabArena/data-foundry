@@ -12,7 +12,6 @@ import pandas as pd
 from data_foundry.definition import (
     AbstractCuratedDataset,
     Decision,
-    FeatureTypes,
     Grouping,
     Metric,
     ScoringColumn,
@@ -29,12 +28,18 @@ LABEL_HORIZON_DAYS = 365
 # A file's age in days, with the release day, dates the file's birth to the day and so links a file to itself in the
 # next release (the review panel's task gamer); ages are kept in whole months and the release by its year.
 DAYS_PER_MONTH = 30.4375
-# Every project of the source had activity in Jira and Git after this date (the paper's Table 3), so its data runs at
-# least to here and a release whose label window closes by then is fully followed up.
+# The source's inclusion criterion: every project was "still active in both Jira and Git since 2018-01-01" (the
+# paper's Table 3), so its data runs at least to here and a release whose label window closes by then counts as
+# followed up. It is an inclusion criterion, not a follow-up date: commons-math's last validated fix is of 2015-11-27,
+# mahout's of 2016-05-01 and commons-beanutils's of 2014-01-03, so commons-math-3.6 (914 rows, none defective),
+# mahout-0.11.0 and 0.12.0 (4 and 1 defective of 829 and 810) and commons-beanutils-1.9.0 (1 of 104) have windows past
+# their project's last fix. They stay: a cut on the last fix would read the label (LEAK-25).
 FOLLOW_UP_END = pd.Timestamp("2018-01-01")
 DATA_DIR = "release-level-data"
 # Repeats of the 3 project folds: 10, against SPLIT-33's 20 (curator's exception; see the splits comment).
 N_REPEATS = 10
+# The metric's effort: a scoring copy of the file's logical lines, so `SM_file_lloc` stays a feature (MET-2).
+EFFORT_COLUMN = "SM_file_lloc_effort"
 
 
 def recorded_from(release_date: pd.Series, project: pd.Series, issues: pd.DataFrame) -> pd.Series:
@@ -80,7 +85,7 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
             "We count only bugs fixed within a year of the release, keep the releases whose year closed by 2018 and "
             "not before the project's first release with a linked issue, drop the linked-issue counts (their issue "
             "types and priorities are as Jira held them years later) and constant and duplicated measures, and score "
-            "each release's files on their own."
+            "each larger release on its own by the defective files found per line of code read."
         ),
         fit="approximate",
         fit_reason=(
@@ -126,15 +131,16 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
         We start with the 398 files `<project>-<version>_aggregated.csv` of release-level-data.tar.gz (the authors' replication kit, IND-JLMIV+R labels), each release dated from its `<project>-<version>.json`: 154,271 file-release rows of 38 projects, 2001-07-14 to 2018-08-17, 4,189 numeric features (the paper says 4,198; the ISSUE block has 63 columns, not 72).
 
         - Prediction point: the release commit. Static measures are taken on it, change and refactoring counts on the six months before it (Sec. 5.1; the kit's `mynbou` walks back from the release commit), so every feature exists at the release. The kit's issue counts are dropped (below): their issue types and priorities are read years after the release.
-        - Target: the source calls a file defective when a bug whose inducing changes all precede the release is fixed after it, however much later (Sec. 4.1). Fixes come late (median 234 days; for releases of 2006-2011, 55% of defective files fixed within a year, 74% within two), so the releases before the 2018-2019 collection lost bugs not yet fixed: 3.5% defective in 2017 and 2.0% in 2018 against 4-9% before (LEAK-24). We count a bug when its fix in the file (the file's own fixing commit from `<release>_bug_fixes.json`; the date in the issue column's name, the issue's last fixing commit, where the JSON has none) falls within 365 days of the release, so every release has the same follow-up. The file's own commit labels 31 more rows defective than the issue's date would (4,074 against 4,043 on the 280 releases of the cohort before 2026-12-02). The label is a bug present at the release and fixed within the year, not one found after it: 16.8% of the defective rows' bugs were already reported in Jira at the release.
-        - Cohort: dropped are 56 releases whose year closes after 2018-01-01 (35,390 rows; every project was active after that date, Table 3) and 63 whose year closed before their project's first release with a linked issue, any `ISSUE_*` count above 0 over its files (6,493 rows, 29 defective; 47 Apache Commons releases of 2001-2014, 8 of JSPWiki of 2001-2006, 5 of Parquet of 2013-2014): before issues were linked to commits, no fix of theirs could be linked (LEAK-25). The marker reads the issue counts, not the label (curator's choice, 2026-12-02; the counts are dropped as features after the cut); the first linked fix, the earlier marker, read the label. The two agree on all but 17 releases: 8 kept now were cut before (744 rows, none defective: their year closed before the project's first linked fix, in `commons-lang`, `commons-jexl`, `commons-jcs`, `commons-digester` and `giraph`), 9 cut now were kept (1,422 rows, 29 defective, `commons-io`, `commons-validator`, `parquet-mr`, where linked issues appear in the six-month counts up to 9 years after the first linked fix). Left: 112,388 rows, 279 releases of 38 projects, 2002-10-04 to 2016-12-31, 3.6% defective (0% in the 2002-2003 releases, 2.3% to 5.3% by year from 2005).
+        - Target: the source calls a file defective when a bug whose inducing changes all precede the release is fixed after it, however much later (Sec. 4.1). Fixes come late (median 232 days; for releases of 2006-2011, 55% of defective files fixed within a year, 74% within two), so the releases before the 2018-2019 collection lost bugs not yet fixed: 3.5% defective in 2017 and 2.0% in 2018 against 4-9% before (LEAK-24). We count a bug when its fix in the file (the file's own fixing commit from `<release>_bug_fixes.json`; the date in the issue column's name, the issue's last fixing commit, where the JSON has none) falls within 365 days of the release, so every release has the same follow-up. The file's own commit labels 31 more rows defective than the issue's date would (4,074 against 4,043 on the 280 releases of the cohort before 2026-12-02). The label is a bug present at the release and fixed within the year, not one found after it: 16.8% of the defective rows' bugs were already reported in Jira at the release.
+        - Cohort: dropped are 56 releases whose year closes after 2018-01-01 (35,390 rows; every project was active after that date, Table 3) and 63 whose year closed before their project's first release with a linked issue, any `ISSUE_*` count above 0 over its files (6,493 rows, 29 defective; 50 Apache Commons releases of 2001-2014, 8 of JSPWiki of 2001-2006, 5 of Parquet of 2013-2014): before issues were linked to commits, no fix of theirs could be linked (LEAK-25). The marker reads the issue counts, not the label (curator's choice, 2026-12-02; the counts are dropped as features after the cut); the first linked fix, the earlier marker, read the label. The two agree on all but 17 releases: 8 kept now were cut before (744 rows, none defective: their year closed before the project's first linked fix, in `commons-lang`, `commons-jexl`, `commons-jcs`, `commons-digester` and `giraph`), 9 cut now were kept (1,422 rows, 29 defective, `commons-io`, `commons-validator`, `parquet-mr`, where linked issues appear in the six-month counts up to 9 years after the first linked fix). Left: 112,388 rows, 279 releases of 38 projects, 2002-10-04 to 2016-12-31, 3.6% defective (0% in the 2002-2003 releases, 2.3% to 5.3% by year from 2005).
         - Not split by release date: a bug labels a file in every release from its inducing change to its fix, so 2014, 2015 and 2016 windows trained on all earlier releases give 19%, 8% and 22% of their test positives the same file labelled by the same bug in training (SPLIT-9); the one-year gap that removes it leaves 28%, 36% and 53% of the rows for training (SPLIT-14). The split is by project, the source's cross-project design.
-        - Dropped: `file` (the path), the release name, `imports` (imported classes, dropped by the source's notebook too; it names the project's own packages), 478 columns constant on the kept rows and 456 exact copies of an earlier column (annotation, enum and interface aggregates that coincide when a file has at most one such member), and the 25 non-constant `ISSUE_<priority>_<type>` counts (linked issues of the six months before the release, by priority and type): they sort the issues by the priority and type Jira held at the 2018-2019 collection, not at the release, and the kit keeps no history, so a retyping after the release reaches them (LEAK-10; curator's choice, 2026-12-03: "This is a leak, so we need to drop them"). 3,230 measures and the release year remain; the year is known at the release (USE-6), though the source does not use it.
+        - Dropped: `file` (the path), the release name, `imports` (imported classes, dropped by the source's notebook too; it names the project's own packages), 440 measures constant on the kept rows and 456 exact copies of an earlier column (annotation, enum and interface aggregates that coincide when a file has at most one such member), and the 63 `ISSUE_<priority>_<type>` counts (25 of them not constant on the kept rows) (linked issues of the six months before the release, by priority and type): they sort the issues by the priority and type Jira held at the 2018-2019 collection, not at the release, and the kit keeps no history, so a retyping after the release reaches them (LEAK-10; curator's choice, 2026-12-03: "This is a leak, so we need to drop them"). 3,230 measures and the release year remain; the year is known at the release (USE-6), though the source does not use it.
         - Ages rounded: `MOSER_age` and `MOSER_weighted_age` (days since the file's first and weighted commit) are kept in whole months and the release date by its year (`release_year`). Release day minus age in days dates each file's birth to the day, which links 81% of rows to the same file in the project's next release, whose change counts fall inside the label window: ROC AUC 0.787 to 0.839, up in 9 of 9 splits (review panel's task gamer, LEAK-10). The rounding does not stop the link: matching on the file's syntax-tree and size profile within the project, with the birth month and a later year, still finds a next-release row for 77% of rows and gains 0.046 (0.788 to 0.834, up in 9 of 9 splits; noise 0.002), since unchanged files keep their profile.
-        - Protocol (LEAK-9): a method predicts each row from the training rows and that row's own features. Linking a test row to the same file in a later release of its project (whose change and bug-fix counts cover the months after the release, inside the label window) is no feature step: it gained 0.046 ROC AUC when a fold tested all releases of its held-out projects, and a method that does it is called out and not benchmarked. The split now tests one release of each held-out project per fold, so no test row has its file's next release in the test side and the link gains nothing (-0.008 ± 0.004 ROC AUC over the 9 splits, against +0.019 ± 0.003 with all releases tested; curator's choice, 2026-12-03).
+        - Protocol (LEAK-9): a method predicts each row from the training rows and that row's own features. Linking a test row to the same file in a later release of its project (whose change and bug-fix counts cover the months after the release, inside the label window) is no feature step: it gained 0.046 ROC AUC when a fold tested all releases of its held-out projects, and a method that does it is called out and not benchmarked. The split tests one release of each held-out project per fold, so no test row has its file's next release in the test side (the link inside the test side gains -0.008 ± 0.004 ROC AUC over 9 splits; curator's choice, 2026-12-03). The held-out projects' other releases are on neither side of the fold but stay in the shipped table (12,194 to 53,076 rows per split before the source's release filter); linking a test row to its file's later release there gained +0.018 ± 0.0025 mean ROC AUC within release (28 of 30 splits, measured before that filter; the same link to an earlier release gains nothing), and a method that reads them breaks the protocol (curator's choice, 2026-12-13).
         - Anomaly: the `_gini` aggregates lie in [-2, 0], `mynbou`'s formula (aggregation.py) without the usual scale: -2 for one value, -1 for two values one of them 0 (`SM_method_numpar_gini`, 9.9% of rows). Kept as published.
-        - Duplicate rows kept: 3,072 (2.7%) copy another row exactly, 3,077 when the release year is left aside (2,227 groups of small files, median 19 logical lines: distinct files of one release, or one file unchanged between releases of a year); all copies stay within a project, none crosses a split. 26 rows in 9 groups hold both labels, a real ambiguity (LEAK-18, LEAK-20).
-        - Note: size carries most of the signal, as in the defect literature: on the 30 shipped splits file size alone (`SM_file_lloc`, logical lines) scores the declared mean ROC AUC within release 0.833 ± 0.005 against 0.810 ± 0.005 for untuned LightGBM (ahead of size on 2 of 30 splits), and 0.804 against 0.790 pooled. LightGBM tuned on the training projects matched size within release (0.827 against 0.824, 7 of 9 splits ahead) on the 9 splits of 2026-12-01.
+        - Duplicate rows kept: 3,081 rows (2.7%) share all features with an earlier row (3,072 counting the label; 3,086 when the release year is left aside), in 2,227 groups of small files, median 19 logical lines: distinct files of one release, or one file unchanged between releases of a year; all copies stay within a project, none crosses a split. 26 rows in 9 groups hold both labels, a real ambiguity (LEAK-18, LEAK-20); unlike `jm1`, which drops its conflicting copies, they stay: they are distinct files of one release that the measures cannot tell apart, and the grouped split keeps every copy group on one side.
+        - Note: size carries most of the signal under ROC AUC, as in the defect literature, and none under the declared Popt. On the 30 shipped splits file size alone (`SM_file_lloc`, largest first) scores a mean ROC AUC within release of 0.834 against 0.811 for untuned LightGBM (200 trees; ahead of size on 3 of 30 splits), and LightGBM tuned on the training projects only ties it (0.8354 against 0.8335, +0.0019 ± 0.0023, ahead on 16 of 30; 0.827 against 0.824 on the 9 splits of 2026-12-01). Under the declared mean Popt within release on the source's release filter, file size scores 0.487, a random order 0.504, untuned LightGBM 0.554 (+0.067 ± 0.004 over file size, ahead on 30 of 30 splits; +0.050 ± 0.011 over a random order, 24 of 30) and its probability per logical line 0.594 (+0.040 ± 0.006 over the probability, 27 of 30), since Popt rewards defects found per line read. On all test releases with both classes the same rankers score 0.513, 0.500, 0.566 and 0.586 (untuned LightGBM over file size +0.053 ± 0.005, 29 of 30). 192 of the 279 releases (95,243 rows) pass the filter; a split scores 5 to 11 of its test releases (7.3 on average), 141 releases over the 30 splits. Of the 329 release tests of all releases, 55 held one or two defective files, whose ROC AUC within release spreads with SD 0.122 against 0.067 to 0.085 with five or more; the filter leaves them unscored.
+        - Note (CLEAN-10): `CHANGE_TYPE_*` is 0 on every row of `tika` and `parquet-mr` although their files changed, so 0 there means not collected; kept, since setting them missing moves untuned LightGBM by -0.0005 ± 0.0021 mean ROC AUC within release (ahead on 16 of 30 splits).
         - Note: 278 release dates for 279 releases, against 398 releases in the kit: the cohort drops 119 releases (56 at the right end, 63 at the left), and `santuario-java-1.0.0` and `santuario-java-1.2` share one release commit date (2010-09-11).
         - Note: better data for `jm1` (NASA MDP, 21 static measures of one C program, 2004), which keeps its verdict; `eclipse_bug_data_zimmermann` is kept for later. SmartSHARK's later database releases cover more projects, but release-level files exist only for these 398 releases.
     """
@@ -142,31 +148,48 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
     # Task
     target = "defect_within_1y"
     problem_type = "binary_classification"
-    metric = Metric.from_context(
-        "mean_group_roc_auc",
-        reason=(
-            "The quality-assurance team ranks the files of one release and never chooses between releases, and the "
-            "release is a column of the table, so the score is ROC AUC within each test release, averaged (MET-18; "
-            "releases with one class left out). The source ranks by no single metric (Sec. 5.2, 5.9: recall, "
-            "precision, F1 and the lower and upper bounds of a cost ratio between quality assurance and defects, "
-            "with the effort in logical lines of code, side by side; F1, precision and recall need a threshold it "
-            "does not fix), but it scores each test release on its own. The original is ROC AUC pooled over a "
-            "fold's test files, the fallback declared until 2026-12-03 (Andrej). Releases hold 2.4% of the target's "
-            "variance (projects 0.9%), yet each test release's own defect rate alone scores 0.726 pooled on the 60 "
-            "splits of 2026-12-03, against 0.790 for untuned LightGBM (200 trees, nothing chosen on the training side) and "
-            "0.807 for file size alone (`SM_file_lloc`); within release they score 0.5, 0.810 and 0.834. LightGBM "
-            "tuned on the training projects (six settings, chosen on a hold-out of them) scored 0.796 pooled and "
-            "0.827 within release on the 9 splits of 2026-12-01, when every release of a held-out project was tested"
+    metric = Metric.stand_in(
+        "mean_group_popt",
+        original=(
+            "the lower and upper bounds of the cost ratio between quality assurance and defects at which a model "
+            "saves cost, with the effort in logical lines of code (Herbold et al. 2022, Sec. 5.2, eq. 3), on the test "
+            "releases with at least 100 files and five defective files (Sec. 5.9)"
         ),
+        reason=(
+            "The source scores its models by a cost model with the logical lines a team must read as the effort, "
+            "chosen instead of recall, precision, F-measure and MCC (Sec. 5.2); it leaves the cost ratio open as a "
+            "range, so no threshold or single cost can be fixed, and its bounds need the file-by-issue matrix. Popt "
+            "keeps the source's effort unit and needs no threshold: per test release, the files read by the model's "
+            "score, the area under the share of defective files found against the share of the release's logical "
+            "lines read, normalised between the best and the worst order (Mende and Koschke 2010; Kamei et al. "
+            "2013); averaged over the test releases. As the source, only releases with at least 100 files and five "
+            "defective files are scored (all rows stay in training). The quality-assurance team ranks the files of "
+            "one release, so the score is taken within each release (MET-18). Recall and precision are only in the "
+            "source's replication package, and it reports no F1. Until 2026-12-12 the declared metric was the mean "
+            "ROC AUC within release, under which file size alone (largest first) ranks ahead of untuned LightGBM and "
+            "ties tuned LightGBM; under Popt untuned LightGBM beats file size on every one of the 30 splits (curator's "
+            "choice, 2026-12-12; measured figures in the size note)"
+        ),
+        reference="https://doi.org/10.1007/s10664-021-10092-4",
+        params={"min_group_rows": 100, "min_group_positives": 5},
     )
     scoring_columns = (
         ScoringColumn(
             column="release",
             role="group",
-            used_by="mean_group_roc_auc",
+            used_by="mean_group_popt",
             description=(
-                "the release, `<project>-<version>` as the kit names it (279 releases): the metric computes ROC AUC "
+                "the release, `<project>-<version>` as the kit names it (279 releases): the metric computes Popt "
                 "within each test release and averages them; never a feature (the project is the split's group)"
+            ),
+        ),
+        ScoringColumn(
+            column=EFFORT_COLUMN,
+            role="effort",
+            used_by="mean_group_popt",
+            description=(
+                "a copy of `SM_file_lloc`, the file's logical lines of code: the effort of reading the file, which "
+                "Popt counts on its x-axis (the source's effort unit); `SM_file_lloc` stays a feature"
             ),
         ),
     )
@@ -190,7 +213,7 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
         """,
     )
     splits_comment = """
-        Grouped splits on the project, as the source's cross-project experiment (one release tested, all releases of the other projects in training): each fold trains on every release of its training projects and tests one release of each held-out project, chosen per repeat from a fixed shuffle of the project's releases (10 repeats, 30 splits; a project with fewer releases cycles through them); the held-out projects' other releases sit the fold out. Testing all releases of a held-out project together would put each file's next release beside it in the test side, whose change counts fall in the label window. The paper's filter (releases with at least 100 files and five defective files) is not applied, since a small release is still a decision.
+        Grouped splits on the project, as the source's cross-project experiment (one release tested, all releases of the other projects in training): each fold trains on every release of its training projects and tests one release of each held-out project, chosen per repeat from a fixed shuffle of the project's releases (10 repeats, 30 splits; a project with fewer releases cycles through them); the held-out projects' other releases sit the fold out. Testing all releases of a held-out project together would put each file's next release beside it in the test side, whose change counts fall in the label window. The paper's filter (releases with at least 100 files and five defective files) is applied to scoring only (curator's choice, 2026-12-12): every release stays in the training sides, and the metric leaves the test releases below it out of the mean, as the source scores only those releases.
         Fewer splits than SPLIT-33 gives (curator's exception, 2026-12-04): the protocol's 20 repeats (60 splits) count the 279 releases the metric scores, but each repeat's score is a mean over 38 releases, one per project, so every repeat weighs each project equally and more repeats only draw other releases of the same projects. Ten repeats test 222 of the 279 releases and every release of each project with up to 10 releases (the median project has 5); 20 add 48 releases, nearly all from the few projects with more than 10, and re-test the small projects' releases up to 20 times; testing all 279 takes 25 repeats, the largest project's release count. The ranking of methods is stable from 30 splits on.
     """
     accepted_check_warnings = {
@@ -200,6 +223,12 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
             "release in the test side (curator's choice, 2026-12-03). The 10 repeats test up to 10 releases of each "
             "project, a project with fewer cycling through its releases; 57 of the 279 releases (22.6% of the rows) "
             "are never tested, all in projects with more than 10 releases."
+        ),
+        "groups_test_groups_few": (
+            "A test fold holds 9 to 16 of the 38 projects, as the source's cross-project design holds out whole "
+            "projects; the score is computed within each test release over many files, so few test projects are "
+            "fine here (the curator, 2026-12-03, accepted 2026-12-12), and the signal across projects is real: the "
+            "group probe gives LightGBM 0.805 ± 0.027 ROC AUC on unseen projects against 0.928 on random folds."
         ),
         "splits_dimensions_off_protocol": (
             "30 splits (10 repeats) against SPLIT-33's 60 for the 279 releases (curator's exception, 2026-12-04): "
@@ -280,6 +309,9 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
         seen: dict[bytes, str] = {}
         copies = [c for c in kept if seen.setdefault(values[c], c) != c]
         df = df.drop(columns=constant + copies)
+        # 6. The metric's effort, a copy of the logical lines made after the copy check above (which would drop it).
+        df[EFFORT_COLUMN] = df["SM_file_lloc"]
+        df["project"] = df["project"].astype("category")
         return decode(df, {self.target: {0: "No", 1: "Yes"}})
 
     def _make_splits(self, df: pd.DataFrame) -> SplitPlan:
@@ -297,9 +329,6 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
             tested = np.isin(release, [order[repeat % len(order)] for order in shuffled.values()])
             out[repeat] = {fold: (train, [i for i in test if tested[i]]) for fold, (train, test) in folds.items()}
         return SplitPlan(splits=out, df=df)
-
-    def _feature_types(self, df: pd.DataFrame) -> FeatureTypes:
-        return FeatureTypes(categorical=["project"])
 
     def _decisions(self, raw: pd.DataFrame, df: pd.DataFrame) -> list[Decision]:
         # The source's label (any later fix) against the one-year label, by release year, and what the cohort keeps.

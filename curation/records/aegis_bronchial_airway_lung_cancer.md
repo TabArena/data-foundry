@@ -85,6 +85,14 @@ CC (2026-12-03, Andrej): the declared metric (ROC AUC of the predicted probabili
 
 CC (2026-12-04, Andrej): the five windows on the scan order ship with no gap: the order is the processing order of two completed trials, not the time a patient is seen, and the labels are those of cohorts whose follow-up had closed (review issue 8, A as implemented).
 
+CC (2026-12-12, Andrej): each of the 23 patients with repeated arrays keeps the last array, not the first (review issue 9, change, B: "Last array."). The first arrays put 15 of the 23, nearly all benign, on one pilot scan day, which tied the class to the scan day (p 3e-5 by day). With the last arrays that link is gone (p 0.089). The same 639 patients, windows and cutoffs ship. The `Class-dependent Recording` marker stays, its note rewritten for the re-hybridisation that follows the class.
+
+CC (2026-12-12, Andrej): the five windows stay; the two AEGIS-1 windows (trained on 37.4% and 31.0% of the patients) are left out on the 50% training floor, which keeps one exception (2013-11-20, 46.6%), not on their near-chance scores, which stay in the notes as facts (review issue 10, ok, A).
+
+CC (2026-12-12, Andrej): the declared split (temporal on `scan_date`, five forward windows of whole scan days at the cutoffs 2013-12-10, 2013-12-04, 2013-11-27, 2013-11-26 and 2013-11-20, all testing AEGIS-2 patients, no gap) is checked, its ground for five windows now the 50% training floor with one exception at 46.6% (review issue 10, A).
+
+**Assessment (AI, 2026-12-12):** second round applied (issues 9 B and 10 A). On the shipped rows (639 patients, 152 benign, 32,641 clusters and sex) the benign share runs from 3.6% (2011-02-24) to 36.6% (2013-01-17) by scan day, days of 10 or more arrays (chi-square p 0.089). By scan period it is 20.0%, 24.4%, 28.5% and 21.7% (p 0.42), and the scan day alone, target-encoded on random 5 x 5 folds, scores ROC AUC 0.546. L2 logistic regression on standardised inputs scores 0.848, 0.846, 0.813, 0.832 and 0.693 on the five windows, newest first (mean 0.806; 0.813 at C = 0.01; with first arrays 0.796 and the mediator's last-array run 0.809). `dataset check`: 0 errors, 0 warnings (2 accepted). Task probe: linear best (ROC AUC 0.822 on a 10,000-cluster sample, dummy 0.500, ahead on 5 of 5 splits), no flag. Leak probe: no exact copies, nearest-neighbour distance alone 0.521, number format 0.446. Its target-by-period check now puts the newest quarter (2013Q4, all AEGIS-2) out of band for rows per day (z +3.5, a rise; the benign rate is in band, z -0.8). That is the dense AEGIS-2 scan batch, which the last arrays no longer dilute in the older periods: by the probe's own reading it is drift, not right-censoring. The text fixes of the second round are applied too: the splits comment calls the scan date a processing order (patient number against scan time, Spearman 0.06 within AEGIS-2, 0.36 within AEGIS-1), and a line says why the intronic normgene clusters stay.
+
 ## Review
 
 **Outcome:** added. Bronchial-airway gene expression of 639 smokers with a suspicious lung lesion from the AEGIS-1
@@ -94,7 +102,7 @@ fRMA, built per array from the CEL files (issue 2), and the split is forward on 
 whole scan days of AEGIS-2 patients (issue 3; five since 2026-12-03, issues 6 and 7), which test the later-scanned trial
 on a later array batch, not later-enrolled patients (the trials enrolled over overlapping years). The AI recommends shipping it: valid (no leak, copy or exploit found; the scan batches are a
 class-dependent recording, issue 5, that the forward windows keep from the score), worth benchmarking (logistic
-regression 0.793 against a dummy at 0.500 over the five windows, 0.673 to 0.850; the two AEGIS-1 windows tried in issue 6 scored near chance and are dropped, issue 7), clean (no missing values). Weighed: a strong source; 639 rows; only two cohorts, too few groups
+regression 0.806 against a dummy at 0.500 over the five windows, 0.693 to 0.848, with each replicate patient's last array (issue 9); the two AEGIS-1 windows tried in issue 6 train under the 50% floor and are left out, issues 7 and 10), clean (no missing values). Weighed: a strong source; 639 rows; only two cohorts, too few groups
 for a cohort split. Decided 2026-12-02: the use-case fit (issue 1, approximate with the population gap named) and the normalisation (issue 2, rebuilt with fRMA). Changed after
 the review: the 102 control clusters (lab spike-ins, which carry the scan batch, and background probes) are dropped.
 Together with the 554 clusters that copy another cluster (3 of the 557 copies were control clusters), 32,641 of the
@@ -102,7 +110,7 @@ Together with the 554 clusters that copy another cluster (3 of the 557 copies we
 cannot be tested as a group.
 
 **Main points:** How to state the use-case fit (implemented: approximate, with the population gap named), and whether to keep the source's per-cohort normalised values as an exception although the raw files exist
-(implemented until 2026-12-02: kept; now rebuilt with fRMA, issue 2 B). Port onto main (2026-12-01): issue 3 (a forward split on the arrays' scan order). Recheck (2026-12-01, for Andrej): issues 4 and 5 (scan periods as on the sibling, the recording marker). Round 3 (2026-12-02): issues 1, 2, 3 and 5 decided and applied; issue 6 (more windows through training shares under 50%) is new. Round 4 (2026-12-03): issue 4 resolved as the forward windows (the earlier random recommendation withdrawn), issue 6 C (seven windows) applied. Issue 7 (the two AEGIS-1 windows score near chance) raised and decided: b, five windows. Round 5 (2026-12-04): issue 8 (the diagnosis's delay as a gap) resolved as implemented: no gap, since the scan order is the processing order of two completed trials, not the time a patient is seen.
+(implemented until 2026-12-02: kept; now rebuilt with fRMA, issue 2 B). Port onto main (2026-12-01): issue 3 (a forward split on the arrays' scan order). Recheck (2026-12-01, for Andrej): issues 4 and 5 (scan periods as on the sibling, the recording marker). Round 3 (2026-12-02): issues 1, 2, 3 and 5 decided and applied; issue 6 (more windows through training shares under 50%) is new. Round 4 (2026-12-03): issue 4 resolved as the forward windows (the earlier random recommendation withdrawn), issue 6 C (seven windows) applied. Issue 7 (the two AEGIS-1 windows score near chance) raised and decided: b, five windows. Round 5 (2026-12-04): issue 8 (the diagnosis's delay as a gap) resolved as implemented: no gap, since the scan order is the processing order of two completed trials, not the time a patient is seen. Second round (2026-12-12, Andrej): each replicate patient keeps its last array, which removes most of the link between class and scan day (issue 9 B); the five windows stay, the two AEGIS-1 windows left out on the 50% floor, not on their score (issue 10 A). Nothing open.
 
 **Record judgment:** valid. Two prospective multicentre trials (NEJM 2015) on GEO; the sibling
 `lung_cancer_epithelial_genexp` is another cohort and stays its own dataset. Priority 3: gap 0, use case 0, source +, shape 0, risk -.
@@ -525,7 +533,119 @@ cannot be tested as a group.
    [^d1]: **SPLIT-10** (Must, as amended): "A model refit at a window's start learns only from rows whose target is known by then. The gap is the target's delay"; it holds "when the release ships final labels and whatever a measurement shows". Where the source gives no delay, it is inferred from how the target is made. Where the gap breaks SPLIT-14's floor, the rule first tries later or fewer windows that keep the floor, then the curator's exception for the floor.
    [^d2]: **SPLIT-8** (Must): "When a task is temporal in nature or by its use case but the release cannot give the windows SPLIT-14 asks for, it ships in the closest regime that keeps the rows, tagged as forced from temporal"; whole periods held out (`ForcedGroupedFromTemporal`, "scan periods") is the form it names for data with an order. **SPLIT-14** (Must): at least 3 windows, each on at least 50% (the curator's exception down to 30%), and "windows that share one train side test one model on several test periods, which is one evaluation, not several".
 
-**Review panel:** ship after changes (mediator). Full panel; the rebuttal round was skipped because the advocate's and the critic's briefs converged, so the mediator ran no experiment. The final task probe: linear 0.750, no flag, on 5 of 60 splits. Claim audit: no claim refuted. Column audit: the 57 spike-in control clusters carry the scan batch (ROC AUC 0.621 alone; dropped). Split audit: IID right; the 28 centres untestable. Task gamer: no exploit (best 0.583 against an honest 0.731). The leak probe on the final definition finished late with no flag: 0.0% exact copies over 60 splits, nearest-neighbour distance alone ROC AUC 0.534. Blind review: would benchmark; asked for clinical covariates, which the release does not have (closed). Applied with no decision: the 102 control clusters (spike-ins, background) dropped (32,641 clusters and sex now ship; the reports below give 32,740, the count before this drop), notes on the 227 untyped clusters and the 28 centres, the record's source and metric fixed. Disputed and handed over: the use-case fit (issue 1), the LEAK-30 exception (issue 2).
+9. **Keep each replicate patient's last array instead of the first?**
+
+   * **Problem:**
+     - 23 patients have 2 to 4 arrays of one specimen, 22 of them benign, and keeping each one's first array puts 15 of them on one pilot day (2010-12-06, 17 of its 26 kept arrays benign), so the benign share moves with the scan day (chi-square p 3e-5) and the scan period (p 4.5e-8).
+     - With each patient's last array the share is flat (p 0.089 by day, 0.42 by period), on the same 639 patients, windows and cutoffs.
+     - The choice reaches the score through the training side: the first-array set lies outside the range of ten random array choices on 4 of the 5 windows, and the last arrays raise the mean ROC AUC over the five windows by +0.013 to +0.024, depending on the regularisation.
+   * **Background:**
+     - GEO holds 680 arrays for 639 patients. All 23 replicate patients are AEGIS-1; their first arrays were scanned on 2010-11-23 (4), 2010-11-24 (1), 2010-12-06 (15), 2011-02-24 (2) and 2011-06-21 (1), their later arrays from 2011-02-24 to 2011-08-19 (devil's advocate).
+     - Re-hybridisation itself follows the class: 22 of the 23 replicate patients are benign, against 130 of the 616 others (Fisher p 1e-13). So no choice is neutral; the last arrays spread the 22 over days that hold many arrays (2011-06-21, 06-22, 08-19), the first arrays concentrate them on one day.
+     - Quality does not pick an array: correlation to the cohort median 0.989 for first arrays, 0.987 for later ones, 0.989 for patients with one array; 3 first and 7 later arrays lie below the single arrays' 5th percentile (devil's advocate).
+     - Every test row is AEGIS-2 and no AEGIS-2 patient has a replicate, so the choice changes values of training rows only, never which patient sits on which side.
+     - The `Class-dependent Recording` marker (issue 5) cites the scan-day share, which is mostly this choice. With last arrays the marker stays, its note rewritten for the re-hybridisation: a source route that follows the class is kept with the marker when no shortcut from it is measured[^r9b], and the kept last arrays are not recognisable within class (among the benign arrays of the days the last arrays fall on, centred per day, the 22 re-hybridised against the 8 others: ROC AUC 0.517). With first arrays it stays as it is, with its numbers corrected.
+   * **Effect on the task:** every window trains on all of AEGIS-1, so with first arrays every training side holds a pilot day that reads as "benign"; random CV inside the 2010-11 to 2011-08 AEGIS-1 arrays, where the batch spans both sides, scores about 0.1 higher with first arrays than with last arrays (table). On the forward windows the effect is moderate and on the training side, not a test-side leak.
+   * **Experiments:** fRMA values of the shipped build; L2 logistic regression on standardised inputs at C=1 and C=0.01; paired bootstrap of the test patients (2,000 draws per window, stratified by class).
+
+     | Reading | Recorded | First array (shipped) | Last array | Source |
+     |---|---|---|---|---|
+     | benign share by scan day, days of 10+ arrays | 6% to 65% | 5.6% (2011-06-21) to 65.4% (2010-12-06) | 3.6% (2011-02-24) to 36.6% (2013-01-17) | notes; mediator |
+     | chi-square by scan day: all / AEGIS-1 / AEGIS-2 | - | 3.0e-5 / 1.9e-5 / 0.33 | 0.089 / 0.105 / 0.33 | devil's advocate; mediator |
+     | benign share by scan period (2010-11/12, 2011-02/08, 2013-01, 2013-11/12) | 58% to 8% (factor 7.2) | 57.5%, 11.2%, 28.5%, 21.7% | 20.0%, 24.4%, 28.5%, 21.7% | issue 4; mediator |
+     | chi-square by scan period (4 periods) | p 4e-7 | 4.5e-8 | 0.42 | issue 5; mediator |
+     | scan day alone, target-encoded, random 5x5 folds (ROC AUC) | - | 0.624 | 0.558 | mediator |
+     | random CV inside the 2010-11 to 2011-08 AEGIS-1 arrays (ROC AUC) | - | 0.807 | 0.702 | devil's advocate |
+
+     The five shipped windows, ROC AUC (higher is better); the difference is last minus first, with its bootstrap SD and the share of draws at or below zero (mediator):
+
+     | Window (test patients, benign) | C=1: first / last / replicates out of training | C=1: last - first (SD, P) | C=0.01: last - first (SD, P) | 10 random array draws, C=1: mean (min-max) |
+     |---|---|---|---|---|
+     | 2013-12-10 (70, 14) | 0.807 / 0.855 / 0.827 | +0.048 (0.028, 0.03) | +0.064 (0.024, 0.002) | 0.846 (0.833-0.856) |
+     | 2013-12-04, 12-06 (44, 11) | 0.857 / 0.860 / 0.846 | +0.003 (0.025, 0.49) | +0.014 (0.032, 0.37) | 0.855 (0.826-0.876) |
+     | 2013-11-27 (109, 18) | 0.777 / 0.820 / 0.801 | +0.043 (0.035, 0.09) | +0.031 (0.035, 0.18) | 0.815 (0.793-0.828) |
+     | 2013-11-26 (38, 10) | 0.871 / 0.814 / 0.846 | -0.057 (0.040, 0.95) | -0.018 (0.027, 0.79) | 0.854 (0.832-0.864) |
+     | 2013-11-20, 11-21 (80, 21) | 0.667 / 0.697 / 0.743 | +0.030 (0.039, 0.21) | +0.029 (0.036, 0.20) | 0.692 (0.678-0.709) |
+     | mean of the five | 0.796 / 0.809 / 0.813 | +0.013 (0.015, 0.17) | +0.024 (0.014, 0.03) | 0.812 |
+
+   * **Consistency:** no earlier dataset decided which of a patient's repeated arrays to keep. breast_cancer_prediction keeps each woman's earliest exam because screening assesses her at the first exam, a use-case reason; here both arrays are one test of one specimen, so the use case picks neither[^r9a].
+   * **Panel:** the devil's advocate found it and recommends the last array; the advocate and the critic agree on the last array; the critic argued the marker should go with the day-level evidence, the advocate that it stays with a new note, and the mediator ruled it stays, with a new note, by the rule for a class-linked route; the blind reviewer flagged the repeated arrays as undocumented.
+   * **Reflection:** evidence missing. The one-row-per-patient rule settled how many arrays a patient keeps, not which; the replicate list and the benign-by-day table were both in the notes, but no one crossed them, so the marker (issue 5) and the scan-period evidence (issue 4) were measured on a share the row choice made.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | First array (implemented) | each replicate patient's earliest scan; the marker note kept, its numbers corrected | as signed off; quality equal | builds a benign-heavy pilot day into every training side; the marker's evidence rests on it; scores outside the range of other array choices on 4 of 5 windows |
+     | B | Last array | each replicate patient's latest scan; same 639 rows, windows and cutoffs; the marker kept, its note rewritten for the re-hybridisation | class and scan day no longer linked (p 0.089 by day, 0.42 by period); mean ROC AUC +0.013 to +0.024 | later arrays have slightly more quality outliers (7 against 3); the 22 re-hybridised benign specimens still sit on a few later days |
+     | C | Drop the 23 patients | 616 patients, 130 benign | no replicate at all | loses 22 of the 152 benign (AEGIS-1 benign 78 to 56); by scan day still p 0.034 |
+
+     Effort: B and C rewrite the patients note, the marker note and the split note, and rerun the check, the probes and the window table.
+
+   * **Recommendation:** B, with the marker kept and its note rewritten for the re-hybridisation: same patients, windows and cutoffs, and the class no longer moves with the scan day the training sides span. **Decision:** A, B or C?
+
+   **Notes for the AI:**
+   - A: keep the selection; rewrite the marker bullet's numbers ("5.6% to 65.4% by scan day, days of 10+ arrays, p 3e-5; 57.5% (2010-11/12) to 11.2% (2011-02/08) by scan period, p 4.5e-8") and replace "under the forward windows nothing of it reaches the score" with the sizes above; a CC line.
+   - B: in `_load_raw`/`_clean` keep the array with the highest array number per patient (in place of the lowest); rewrite the patients bullet (why the last array), the marker bullet (the re-hybridisation route: 22 benign and 1 cancer specimen hybridised 2 to 4 times, the first arrays concentrated on 2010-12-06; by day p 3e-5 first against 0.089 last, scan day alone 0.624 against 0.558, kept last arrays not recognisable within class 0.517; last array kept) and the split note; rerun `dataset check`, the leak and task probes and the five-window table, the new numbers going into the notes, not into the closed issues; a CC line.
+   - C: drop the 23 patients' rows in `_clean`; update the counts (616 patients, 130 benign), the patients and marker bullets and the split note; rerun the check, the probes and the window table; a CC line.
+
+   [^r9a]: **LEAK-17** (Must): repeated entities leak across the split; "keep one row per entity when the use case is that row (USE-11), or group". **USE-11** (Must): "Take one row per entity only when the use case is that row"; its case breast_cancer_prediction keeps the earliest exam. Neither says which of two equal rows to keep.
+   [^r9b]: **LEAK-39** (Must): a route that is a batch of the source and follows the classes "is judged by the shortcut models take from it ... with no measured shortcut it is kept with the marker". **LEAK-13** (Must): a recording convention that dates the row, where "the date tells the class", is fixed; "first measure how much the fix removes".
+
+   **Andrej (2026-12-12, change):** Option B: Last array.
+
+   **Resolved (2026-12-12, Andrej):** B: each of the 23 replicate patients keeps its last array; the same 639 patients, five windows and cutoffs. dataset.py: `_clean` keeps the highest array number per patient; `task_summary.changes`, the patients bullet (why the last array), the marker bullet (rewritten for the re-hybridisation route: 22 benign and 1 cancer specimen hybridised 2 to 4 times, first arrays concentrated on 2010-12-06; the class/day link and the array choice's effect on the score as sizes) rewritten. The `Class-dependent Recording` marker stays. On the shipped rows: benign share 3.6% to 36.6% by scan day (p 0.089), 20.0% to 28.5% by scan period (p 0.42), the scan day alone 0.546; L2 logistic regression 0.848, 0.846, 0.813, 0.832 and 0.693 on the five windows (mean 0.806). Record: a CC line. `dataset check`: 0 errors, 0 warnings.
+
+10. **Drop the two AEGIS-1 windows on the 50% floor, or restore them?**
+
+   * **Problem:**
+     - Issue 7 dropped the windows of 2013-01-17 and 2013-01-22/23 because every model scored them near chance, while the rules choose test windows on statistics of the data, never on a model's score[^r10a].
+     - The cause it gave ("the earlier AEGIS-1 patients do not carry to them") is not settled: random CV inside the 2013-01 AEGIS-1 arrays scores low, yet a model trained on AEGIS-2 reads the same patients well, and a model trained on that batch reads AEGIS-2 well (table below).
+     - Both windows train under the 50% floor (37.4% and 31.0%), a ground the curator can give for the drop, but the record does not give it.
+   * **Reopens:** issue 7, settled by Andrej on 2026-12-03 as option b (five windows), after issue 6 C (seven windows, the same day) had granted the two exceptions.
+   * **Background:**
+     - The five shipped windows test AEGIS-2 patients scanned within 20 days (2013-11-20 to 2013-12-10); the two AEGIS-1 windows are the only test windows in another trial and scan period, and the rules prefer windows spread over periods[^r10a].
+     - Issue 7's Resolved line, the splits comment and the reason of the accepted under-half warning all give the score as the ground.
+     - Keeping the last arrays (issue 9 B) does not raise the two windows (table).
+   * **Effect on the task:** with five windows every test patient comes from 20 days of one trial and no AEGIS-1 patient is tested; with seven, two windows of 14 and 15 benign patients score near chance for every model tried and lower each model's mean by about 0.08 (issue 7, logistic regression: 0.719 over the seven windows against 0.803 over the four AEGIS-2 windows above the floor).
+   * **Experiments:** ROC AUC of L2 logistic regression on standardised inputs (C=1 in the second round), the two AEGIS-1 windows as 2013-01-22/23 / 2013-01-17:
+
+     | Reading | Recorded (2026-12-03) | Second round | Source |
+     |---|---|---|---|
+     | forward, first arrays (shipped rows) | 0.492 / 0.577 | 0.486 / 0.577 | issue 6; mediator |
+     | forward, last arrays | - | 0.497 / 0.597 | mediator |
+     | forward, 10 random array draws: mean (min-max) | - | 0.485 (0.467-0.514) / 0.602 (0.562-0.638) | mediator |
+     | forward, replicate patients out of training | - | 0.487 / 0.562 | devil's advocate |
+     | the two merged, one window | 0.504 | - | issue 7 |
+     | random CV inside the 2013-01 AEGIS-1 arrays (151 patients, 3 folds) | - | 0.569 | devil's advocate |
+     | trained on all 341 AEGIS-2 patients, scored on the two windows (backward, a diagnosis only) | 0.705 / 0.772 | - | issue 7 |
+     | trained on the 2013-01 AEGIS-1 arrays, scored on all AEGIS-2 patients | - | 0.714 | devil's advocate |
+
+   * **Consistency:** no case of the window rules drops a window for its score; the sibling lung_cancer_epithelial_genexp met the same fact (its oldest window below chance whatever trains) and read it as evidence about the order, not as a reason to drop the window. One window under the floor beside others above it, as option A keeps, follows nhamcs_ed_death_after_triage (39.5%), wisconsin_local_government_property_insurance_fund (40.6%) and ashrae_great_energy_predictor_iii_1m (49.47%)[^r10b]. The floor's exceptions exist for windows like these two: test periods the newest windows lack[^r10b].
+   * **Panel:** the precedent checker found the drop to be the one departure without a ground in the rules and recommends A with the floor as the ground; the devil's advocate: the outcome stands, its cause misread; the advocate keeps the five windows on the floor, as a text fix; the critic accepts the floor if the curator names it, rejects "a window no model can score adds noise" as the score again, and keeps restoring the windows open.
+   * **Reflection:** evidence misread and a rule not applied: the score was taken as the reason, and the cause it suggested was not tested, and the second round leaves it open.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Five windows, on the floor (implemented) | the windows as shipped; issue 6 C's two exceptions (37.4%, 31.0%) are withdrawn, so 2013-11-20 (46.6%) stays the only window under 50%; the CC line, the splits comment and the accepted warning name the 50% floor as the ground, the scores and the in-batch 0.569 as a note | the floor's default; five windows meet the minimum; the score is no longer the reason | every test window in 20 days of one trial |
+     | B | Seven windows, issue 6 C restored | adds 2013-01-22/23 (37.4%) and 2013-01-17 (31.0%) | windows in the other trial and period; no window chosen by its score | two more exceptions; two small windows (14 and 15 benign) of a batch low in signal score near chance |
+     | C | Six windows, the two merged | adds 2013-01-17 to 01-23 as one window of 100 patients, 29 benign (31.0%) | one window, less noise than two | one exception at 31.0%; measured near chance too (0.504) |
+
+   * **Recommendation:** A, with a CC line naming the floor as the ground and the scores as a note: it keeps one exception, at 46.6%, and no longer rests the choice on a score; B if you want the other trial and scan period tested, which is what the floor's exceptions are for. **Decision:** A, B or C?
+
+   **Notes for the AI:**
+   - A: nothing changes in the windows; rewrite the splits comment, the reason of the accepted `splits_train_under_half` warning and the split note: the ground is the 50% floor with one exception (2013-11-20, 46.6%); the near-chance scores and the in-batch 0.569 stay as facts; drop "the earlier AEGIS-1 patients do not carry to them"; a CC line.
+   - B: restore the cutoffs 2013-01-22 and 2013-01-17 of issue 6 C in `temporal`, accept `splits_train_under_half` for the three windows under 50% with the CC line, set `splits_dimensions_off_protocol`'s reason to 7 of 60, rewrite `splits_comment`, `task_summary.split` and the split note; rerun `dataset check` and the leak and task probes.
+   - C: as B with the cutoff 2013-01-17 alone (one window of 100 patients, 29 benign, 31.0%), 6 of 60.
+
+   [^r10a]: **SPLIT-15** (Must for the newest window, Should for the others): the other windows are the curator's choice, argued from the use case; "The evidence is statistics of the data, never a model's score"; it prefers windows in other periods.
+   [^r10b]: **SPLIT-14** (Must): at least 3 windows, every window on at least 50% of the data; a window under 50% is the curator's exception down to 30%, with the record's CC line. Its cases list wisconsin (40.6%), ashrae (49.47%) and nhamcs (39.5%). Its reason for the exceptions: they "kept windows that added years, seasons, events or test rows the newest windows lack".
+
+   **Andrej (2026-12-12, ok):** As implemented (A).
+
+   **Resolved (2026-12-12, Andrej):** A: the five windows stay; the ground for leaving out the two AEGIS-1 windows (37.4% and 31.0%) is now the 50% training floor, which keeps one exception (2013-11-20, 46.6%). dataset.py: the split note, `splits_comment` and the reasons of the accepted `splits_train_under_half` and `splits_dimensions_off_protocol` warnings name the floor; the near-chance scores (0.492 and 0.577, 0.497 and 0.597 with last arrays) and the in-batch 0.569 stay as facts; "the earlier AEGIS-1 patients do not carry to them" is gone. The splits comment also calls the scan order a processing order, an arrival order only at the cohort step. Record: a CC line. `dataset check`: 0 errors, 0 warnings.
+
+**Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: decisions 1 to 6 and 8 stand (issue 5's marker on another ground, the re-hybridisation route, if issue 9 B is taken); the first-array choice made most of the class/scan-day link (issue 9, new); the AEGIS-1 windows were dropped on their score, reopened (issue 10); text fixes only otherwise (marker numbers, the splits comment's order sentence, a line on the intronic controls); no task-gamer exploit established. ship after changes (mediator). Full panel; the rebuttal round was skipped because the advocate's and the critic's briefs converged, so the mediator ran no experiment. The final task probe: linear 0.750, no flag, on 5 of 60 splits. Claim audit: no claim refuted. Column audit: the 57 spike-in control clusters carry the scan batch (ROC AUC 0.621 alone; dropped). Split audit: IID right; the 28 centres untestable. Task gamer: no exploit (best 0.583 against an honest 0.731). The leak probe on the final definition finished late with no flag: 0.0% exact copies over 60 splits, nearest-neighbour distance alone ROC AUC 0.534. Blind review: would benchmark; asked for clinical covariates, which the release does not have (closed). Applied with no decision: the 102 control clusters (spike-ins, background) dropped (32,641 clusters and sex now ship; the reports below give 32,740, the count before this drop), notes on the 227 untyped clusters and the 28 centres, the record's source and metric fixed. Disputed and handed over: the use-case fit (issue 1), the LEAK-30 exception (issue 2).
 
 <details><summary>Mediator: aegis_bronchial_airway_lung_cancer</summary>
 
@@ -953,5 +1073,823 @@ Critic, aegis_bronchial_airway_lung_cancer (2026-11-09). Opening brief: ship onl
 
 Not argued: split (IID right, all alternatives within 0.03), first array (USE-11 precedent), metric, both siblings.
 ```
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+Read: principles.md, LEAK-13/17/39 and the marker clause (leak_checks.md), SPLIT-14/15 (splits.md), ORDER.order and
+the forced step (split_tree.md), the record's full `## Review` (issues 1-8), `dataset.py` (notes, splits comment),
+the first round's decisions and debate, the panel context, every report of this round (claim, column, split
+auditors, domain practitioner, precedent checker, blind reviewer, task gamer, devil's advocate, advocate and critic
+with rebuttals).
+
+Decisive experiment: fRMA values of the warehouse build, rows matched to the shipped data, the shipped five windows plus the two AEGIS-1 windows of issue 6; L2 logistic regression on standardised inputs at C=1 (the devil's advocate's) and C=0.01 (the task gamer's); paired bootstrap of the test patients (2,000 draws per window, 1,000 for the mean, stratified by class).
+
+**Judgment record**
+
+```text
+Verdict: ship after changes.
+Validity: USE-1/USE-8 hold (fit approximate, gaps named; issue 1 stands). LEAK-17/USE-11 hold (one array per
+  patient), but which array is open: the first-array choice turns a class-linked re-hybridisation (22 of 23 replicate
+  patients benign) into a benign-heavy scan day (LEAK-13, LEAK-39), new issue 9. LEAK-30 triggered, fixed by the
+  fRMA rebuild (issue 2 stands). SPLIT-16/SPLIT-36: forward windows on the scan order stand (issues 3, 4, 8);
+  SPLIT-15 "evidence is statistics of the data, never a model's score": the AEGIS-1 windows were dropped on their
+  score, new issue 10 (reopens 7). No task-gamer exploit established.
+Value: TP probes no flag (linear 0.794 vs dummy 0.500, 5 of 5 windows); ROC AUC the source's (MET-5).
+Quality: CLEAN-22: intronic controls kept, one line of reason missing (text fix).
+Weighed: source +, size 0 (639 patients, 152 benign; 10-21 benign per test window), population gap - (all
+  bronchoscopy patients, no age/smoking).
+For the curator: issue 9, keep the last array per replicate patient (a task change, agreed by both sides);
+  issue 10, the ground for dropping the AEGIS-1 windows (floor, or restore them).
+```
+
+**Facts first**
+
+Agreed by every report (no dispute): 23 replicate patients, 22 benign, all AEGIS-1; their first arrays put 15 of
+2010-12-06's 26 arrays (17 benign) on one pilot day; QC does not prefer first or later arrays (correlation to the
+cohort median 0.989 vs 0.987; 3 first and 7 later arrays below the singles' 5th percentile); all test rows are AEGIS-2
+and no AEGIS-2 patient has a replicate, so the array choice changes training rows only; within AEGIS-2 the patient
+number does not follow scan time (Spearman 0.059, p 0.28; AEGIS-1 0.358); random CV inside the 2013-01 AEGIS-1 arrays
+scores 0.569.
+
+Settled by my run (the points the sides disputed):
+
+| Reading | First array (shipped) | Last array |
+|---|---|---|
+| benign share by scan day, days of 10+ arrays | 5.6% (2011-06-21) to 65.4% (2010-12-06) | 3.6% (2011-02-24) to 36.6% (2013-01-17) |
+| chi-square by day: all / AEGIS-1 / AEGIS-2 / days of 10+ | 3.0e-5 / 1.9e-5 / 0.33 / 1.2e-5 | 0.089 / 0.105 / 0.33 / 0.071 |
+| benign share by scan period (2010-11/12, 2011-02/08, 2013-01, 2013-11/12) | 57.5%, 11.2%, 28.5%, 21.7% | 20.0%, 24.4%, 28.5%, 21.7% |
+| chi-square by period: 4 periods / 3 AEGIS-1 periods | 4.5e-8 / 6.4e-8 | 0.42 / 0.60 |
+| scan day alone, target-encoded, random 5x5 folds | 0.624 | 0.558 |
+
+* Re-hybridisation is class-linked: 22 of 23 replicate patients benign against 130 of 616 others (Fisher p 1e-13).
+  Its kept arrays leave no trace the expression shows: among benign arrays of the days holding the last arrays
+  (2011-06-21/22, 08-19), day-centred, re-hybridised against not scores ROC AUC 0.517 (22 against 8; small). The
+  class-centred version on all 97 arrays of those days reads 0.105 against a within-day-and-class permutation null
+  of 0.110 (95th percentile 0.165): at the null.
+* Whether the array choice reaches the forward scores (point c):
+
+| Window (test n, benign) | C=1 first / last / replicates out of training | last - first (bootstrap SD, P(diff <= 0)) | C=0.01 last - first (SD, P) | 10 random array draws, C=1: mean (min-max) |
+|---|---|---|---|---|
+| 2013-12-10 (70, 14) | 0.807 / 0.855 / 0.827 | +0.048 (0.028, 0.03) | +0.064 (0.024, 0.002) | 0.846 (0.833-0.856) |
+| 2013-12-04/06 (44, 11) | 0.857 / 0.860 / 0.846 | +0.003 (0.025, 0.49) | +0.014 (0.032, 0.37) | 0.855 (0.826-0.876) |
+| 2013-11-27 (109, 18) | 0.777 / 0.820 / 0.801 | +0.043 (0.035, 0.09) | +0.031 (0.035, 0.18) | 0.815 (0.793-0.828) |
+| 2013-11-26 (38, 10) | 0.871 / 0.814 / 0.846 | -0.057 (0.040, 0.95) | -0.018 (0.027, 0.79) | 0.854 (0.832-0.864) |
+| 2013-11-20/21 (80, 21) | 0.667 / 0.697 / 0.743 | +0.030 (0.039, 0.21) | +0.029 (0.036, 0.20) | 0.692 (0.678-0.709) |
+| mean of the five | 0.796 / 0.809 / 0.813 | +0.013 (0.015, 0.17) | +0.024 (0.014, 0.03) | 0.812 |
+| AEGIS-1 2013-01-22/23 (59, 14), dropped | 0.486 / 0.497 / 0.487 | +0.011 | -0.032 | 0.485 (0.467-0.514) |
+| AEGIS-1 2013-01-17 (41, 15), dropped | 0.577 / 0.597 / 0.562 | +0.020 | +0.049 | 0.602 (0.562-0.638) |
+
+  Read: the critic is right on the fact. The shipped first-array set lies outside the range of ten random array
+  choices on three of five windows (below on 12-10, 11-27 and 11-20, above on 11-26); the mean moves +0.013 to
+  +0.024, about one to two bootstrap SDs, and single windows by up to 0.06. So "under the forward windows nothing of
+  it reaches the score" is false as a statement about the data as shipped: it was measured on the scan date and the
+  batch clusters, never on the row choice. It is a training-side effect of moderate size, not a test-side leak.
+* Last arrays do not rescue the AEGIS-1 windows (0.497 / 0.597 at C=1).
+
+**Past decisions**
+
+| # | Decision (Andrej) | Ruling | One line |
+|---|---|---|---|
+| 1 | fit approximate (12-02) | **stands** | DA, practitioner, both sides: gaps named in fit_reason; nothing in the release allows the triage subset. |
+| 2 | fRMA per array (12-02) | **stands** | LEAK-30 repair from the CEL files; cost reproduced (0.796 vs 0.818 on the five windows); precedent coad; both sides agree. |
+| 3 | forward windows on scan order (12-02) | **stands** | Tested: forward 0.786-0.796 vs all-other-days 0.809-0.812 and random 0.761; rests on the tree walk, SPLIT-16 and the in-class scan signature (0.84-1.00), which survive the row change. |
+| 4 | scan periods held out, not random (12-03) | **stands** | Its cited share (8% to 58%, p 4e-7) is the first-array artefact (last arrays: 20% to 28.5%, p 0.42), but the forward windows (issue 3) decide it and the batch signature stands; text fix only. |
+| 5 | `Class-dependent Recording` (12-02) | **stands, on another ground** | Its scan-day evidence falls with last arrays (p 0.089 by day, 0.42 by period); the marker stays under LEAK-39 for the re-hybridisation route (22 of 23 benign; no measured shortcut on last arrays, 0.517: "kept with the marker"). Handled inside issue 9, not a separate issue: dropping the marker is not open under LEAK-39. |
+| 6 | under-half windows (12-03) | **stands** (superseded by 7) | - |
+| 7 | drop the two AEGIS-1 windows (12-03) | **reopen** (issue 10) | Stated ground is the score, which SPLIT-15 excludes; its stated cause is refuted (in-batch CV 0.569). |
+| 8 | no gap (12-04) | **stands** | Curator words on file; issue 8 offered E (forced, periods) and A was chosen knowing the order is a processing order; rho 0.059 vs recorded 0.00 changes nothing. |
+
+**The disputed points**
+
+**(a) The marker after the switch to last arrays: settled by rule, not a weighing**
+
+* Critic: with last arrays no grouping carries the target (by day p 0.089, within AEGIS-2 0.33), so the premise
+  fails; reopen with keep-renamed or plain batch note. Advocate: keep it, renamed for the re-hybridisation.
+* Facts (my run): by period the share is flat with last arrays (p 0.42; AEGIS-1 0.60) and the scan day alone falls to
+  0.558. So the critic is right that the day/period share no longer supports the marker. But re-hybridisation is a
+  route of the source that follows the class (22 of 23 benign, Fisher p 1e-13), and LEAK-39 (Must) says such a route
+  "is judged by the shortcut models take from it ... with no measured shortcut it is kept with the marker". The
+  route test proper cannot run (one cancer patient on the route); the within-class recognisability of the kept last
+  arrays is at chance (0.517). The marker clause covers an artefact "fixed, kept with a note or still open".
+* Ruling: keep the marker, its note rewritten to name the re-hybridisation route (what: 22 benign and 1 cancer
+  specimen hybridised 2-4 times, the first arrays concentrated on 2010-12-06; how much: by day 3e-5 first vs 0.089
+  last, scan day alone 0.624 vs 0.558, kept last arrays not recognisable within class 0.517; what was done: last
+  array kept, issue 9) and the scan batch stated as a batch with a weak class link. The "plain batch note" option is
+  not a reasonable alternative under LEAK-39, so no curator item beyond issue 9. If issue 9 keeps the first array,
+  the marker stands as is with the numbers corrected (text fixes).
+
+**(b) The leaf and tag, given the AEGIS-2 scan order is a batch order: stands, text fix**
+
+* Split auditor, DA, critic: ORDER.order wants an arrival order checked against something independent; the trial
+  periods contradict scan order as arrival order and within AEGIS-2 it is a batch order (rho 0.059). Advocate: the
+  cohort step is real (AEGIS-1 all before AEGIS-2; rho 0.358 inside AEGIS-1), the walk was confirmed "right with notes".
+* Ruling: not an issue. Issue 8 offered the forced leaf (E, whole scan periods) with the same fact on file
+  ("patient number gives no enrolment order ... 0.00 in AEGIS-2"; splits comment "not later-enrolled patients") and the
+  curator chose A in his own words ("not the classic temporal dataset"). The second round adds no fact that bears on
+  the choice (0.059 vs 0.00); relabelling to `L-FORCED.periods` would ship the same folds, which that leaf does not
+  even describe (it trains on later periods too). Text fix: the splits comment's first sentence says the scan order
+  "stands in for the order in which the patients came", which its own later sentence contradicts; say it is a
+  processing order, an arrival order only at the cohort step and a batch order within AEGIS-2 (rho 0.06, p 0.28).
+
+**(c) "Nothing reaches the score": the critic is right on the fact**
+
+See the table above. The scan-day tests behind the sentence (date alone 0.47-0.57; batch clusters out -0.011 to
++0.005; stationary gap inconclusive) still hold for the batch. The row choice moves the mean by +0.013 (C=1, SD 0.015)
+to +0.024 (C=0.01, SD 0.014) and single windows by -0.06 to +0.06. It goes into issue 9's numbers and the notes say it
+with sizes, not "nothing".
+
+**AEGIS-1 window drop: a reopen, not a text fix (issue 10)**
+
+Both sides now accept "five windows, ground = the floor", but the critic asks for the curator's word and the advocate
+calls it a text fix. It is a reopen: the curator granted the two exceptions in issue 6 C (seven windows) on the
+window statistics, then withdrew them in issue 7 b after seeing the scores; the Resolved line, the splits comment and
+the accepted warning all give the score as the reason ("fit the 30% limit but were dropped ... every model scored them
+near chance"). Writing "the floor" in its place is a reason the curator never gave, for a choice SPLIT-15 forbids to
+rest on a score, with a live alternative (restore them; SPLIT-15 prefers windows in other periods, and these are the
+only test windows outside AEGIS-2's 20 days). The stated cause is also refuted (in-batch CV 0.569).
+
+**Issues for the curator (ranked)**
+
+**Issue 9 (new): Keep each replicate patient's last array instead of the first?**
+
+* **Problem:** 23 patients have 2-4 arrays, 22 of them benign; keeping each first array puts 15 of them on one pilot
+  day (2010-12-06, 17 of 26 benign), which makes the benign share move with the scan day (p 3e-5) and period (p 4.5e-8).
+  With the last arrays the share is flat (p 0.089 by day, 0.42 by period), on the same 639 patients and windows.
+* **Effect on the task:** training side only (all replicates are AEGIS-1, all test rows AEGIS-2). The first-array
+  set lies outside ten random array choices on 3 of 5 windows; mean ROC AUC +0.013 (C=1) to +0.024 (C=0.01) with
+  last arrays, single windows -0.06 to +0.06.
+* **Experiments:** the two tables above (Facts first); the DA's random CV inside the 2010-11..2011-08 arrays 0.807
+  first vs 0.702 last (the 0.10 is the batch read as "benign" when it spans both sides).
+* **Consistency:** no precedent on which replicate to keep; lung_cancer (LEAK-39 case) repaired to one array per
+  specimen. Remedy ladder: fix the definition.
+* **Panel:** found by the DA (O1); advocate and critic agree on B; the blind reviewer flagged the undocumented repeats.
+* **Reflection:** evidence missing: LEAK-17/USE-11 settled how many rows per patient, not which; nobody crossed the
+  replicate list with the benign-by-day table, though both were in the notes.
+
+| | Option | Pro | Con |
+|---|---|---|---|
+| A | First array (implemented) | as signed off; QC equal | builds a benign-heavy pilot day into every training side; the marker rests on it; scores off the range of other choices on 3 of 5 windows |
+| B | Last array | same rows, windows, cutoffs; class/day link gone (p 0.089 day, 0.42 period); mean +0.013 to +0.024 | later arrays have slightly more QC outliers (7 vs 3 below the singles' 5th percentile); notes, marker note and issue 4/5/7 numbers rewritten |
+| C | Drop the 23 patients | no replicate at all | loses 22 of 152 benign (AEGIS-1 benign 78 to 56); by day still p 0.034 |
+
+**Recommendation:** B, with the marker kept and renamed for the re-hybridisation (LEAK-39). **Notes for the AI:** on
+B, select `arr == max` per patient in `_load_raw`/`_clean`, rewrite the patients bullet (why last), the marker bullet
+(re-hybridisation route, numbers above), the split note; rerun `dataset check`, the leak and task probes and the
+window table of issue 7's Resolved block (as new numbers in the notes, not in the closed issue).
+
+**Issue 10 (reopens 7, b, Andrej 2026-12-03): Drop the two AEGIS-1 windows on the 50% floor, or restore them?**
+
+* **Problem:** issue 7 dropped the windows of 2013-01-17 and 2013-01-22/23 because every model scored them near
+  chance; SPLIT-15 bases window choice on statistics of the data, never a model's score, and the stated cause ("the
+  earlier AEGIS-1 patients do not carry to them") is refuted: random CV inside the 2013-01 arrays scores 0.569.
+* **Experiments:**
+
+| Reading (L2 LR) | Recorded (12-03) | Second round |
+|---|---|---|
+| forward, 01-22/23 / 01-17 | 0.492 / 0.577 | 0.486 / 0.577 (first), 0.497 / 0.597 (last array) |
+| merged, one window | 0.504 | - |
+| replicates out of training | - | 0.487 / 0.562 |
+| random CV inside the 2013-01 AEGIS-1 arrays | - | 0.569 |
+
+* **Consistency:** no SPLIT-14/15 case drops a window by its score; the sibling lung_cancer_epithelial_genexp read
+  the same fact as evidence about the order; floor exceptions elsewhere stand at 31.5-49.5% (mercedes, ieee, nhamcs).
+* **Reflection:** misread and a rule not applied: the score was taken as the reason, and the cause given was not
+  tested inside the batch.
+
+| | Option | Pro | Con |
+|---|---|---|---|
+| a | Five windows, ground = the floor: no exception beyond 46.6% (implemented outcome, reason reworded) | SPLIT-14's default; five windows meet the minimum; the score stays a note | all test windows in 20 days of one trial |
+| b | Seven windows, issue 6 C restored (37.4%, 31.0%) | SPLIT-15's spread: the only windows in another trial and period; no selection by score | two more exceptions; two noisy windows (14-15 benign) that a batch low in signal makes near chance |
+| c | Six windows, the two merged (31.0%) | one window, less noise | one exception at 31.0%; measured near chance too (0.504) |
+
+**Recommendation:** a, with a CC line that names the floor as the ground and the scores as a note; b if the curator
+wants the other trial tested. **Notes for the AI:** on a, rewrite the splits comment, the accepted warning's reason
+and the split note (ground: the floor; scores and in-batch 0.569 as facts); on b/c, restore the cutoffs of issue 6 C
+(or 2013-01-17 alone), accept `splits_train_under_half` for each window with the CC line, rerun check and probes.
+
+**Not issues**
+
+* Task gamer exploit 1 (smoothing predictions over ±5 neighbours in file order, +0.015 best of 8 settings, shuffled
+  controls 0.754-0.780 vs 0.777): row order, leak probe 10 (leak_checks.md); new, not in a `Potential leak, kept on
+  purpose:` note, not established, no gain beyond noise. Exploits 2-4 (transductive PCA, test-window z-scoring,
+  centring) no gain. Nothing to decide.
+* Intronic controls (column auditor, critic): keep (A), agreed; one line of reason (text fix).
+* Population, missing age/smoking, few benign per window (practitioner, blind reviewer): known, in fit_reason; issue 1
+  stands.
+
+**Consistency with precedent**
+
+Precedent checker: consistent on fRMA (coad; sibling kept RMA only without CEL files), the marker (sibling, gallstone),
+the 46.6% exception (nhamcs 39.5%, wisconsin 40.6%, ashrae 49.47%), no gap (SPLIT-10 written on this case; the second
+processing-order split will be the real test). Departures: forward windows vs the sibling's periods (fact that sets
+it apart: 639 patients and windows of 33+ whole-day patients, SPLIT-16 ranks temporal first; stands); the AEGIS-1
+drop by score (no fact sets it apart: issue 10).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+fRMA values from the warehouse build; L2 logistic regression (C=1, standardised), on the shipped five windows (rows matched by value).
+
+Verdict: ship stands, but one unargued definition choice (first array per patient) manufactures most of the
+class-dependent batch that issues 3, 4, 5 and 7 rest on.
+
+**Overlooked problems (confirmed)**
+
+**O1. The "first array" choice creates the benign-heavy scan batch (validity, LEAK-13 / LEAK-17)**
+- The 23 multi-array patients (22 benign) have their first arrays on 2010-11-23 (4), 2010-11-24 (1), **2010-12-06
+  (15 of that day's 26 kept arrays)**, 2011-02-24 (2), 2011-06-21 (1); their later arrays on 2011-02-24..2011-08-19.
+  The 65%-benign day of the marker (17 benign of 26) is 15 replicate patients.
+- Benign share by scan day, chi-square: as shipped p 3e-5 (19 days; recorded 4e-7 on periods); without the 23 patients
+  p 0.034; keeping each patient's **last** array instead p 0.089 (within AEGIS-1 0.105). Within AEGIS-2 (all test
+  rows) p 0.33 as shipped.
+- Effect: random CV within the 2010-11..2011-08 AEGIS-1 arrays scores 0.807 with first arrays, 0.702 with last arrays:
+  0.10 of that AUC is the early batch read as "benign". Forward windows: first arrays 0.796 (0.807/0.857/0.777/0.871/
+  0.667), last arrays 0.809 (0.855/0.860/0.820/0.814/0.697), replicate patients removed from training 0.813
+  (2013-11-20 window 0.667 -> 0.743).
+- QC does not decide between first and later: correlation to the cohort median 0.989 (first) vs 0.987 (later),
+  singles 0.989; 3 first and 7 later arrays below the singles' 5th percentile.
+- Options: (a) keep first array (as is): con, trains every window on a benign-labelled pilot batch; (b) keep the
+  last array: removes most of the class/day association, +0.013 mean AUC, same rows; (c) drop the 23 patients: loses
+  22 of 152 benign; (d) keep first array, name it. Recommendation: (b), then re-run the issue-5 numbers.
+- Reflection: a question nobody asked. LEAK-17/USE-11 settled *which row per patient* on the use case ("one test per
+  specimen") and nobody crossed the replicate list with the scan-day benign table, though both were in the notes.
+
+**O2. The order inside AEGIS-2 is not a time (SPLIT-36 leaf)**
+- AEGIS-2 patient number vs scan time: Spearman 0.059 (p 0.28; recorded 0.00); every AEGIS-2 day spans patients
+  ~300-639. All test windows are AEGIS-2. So the five "forward" windows are batch hold-outs of one trial plus a
+  cohort transfer; the README already says "not later-enrolled patients". Same test windows trained on all other
+  patients (later days included): 0.812 vs forward 0.796. Effect small; the tag `Non-IID (Temporal)` overstates it.
+  Option: ship as is with the wording (fine), or E of issue 8 (forced grouped by scan day). Question for mediator, not a
+  validity fault.
+
+**Looked and found sound**
+- fRMA vectors (hugene.1.0.st.v1frmavecs 1.1.0) predate the GEO release (2015): no self-inclusion.
+- Rows align: shipped data = first arrays, labels/scan dates match series matrix + CEL headers.
+
+**Decisions**
+
+| # | Decision (Andrej) | Case against | Test | Recorded | Mine | Verdict |
+|---|---|---|---|---|---|---|
+| 1 | fit approximate (12-02) | reword to triage | none possible (no bronchoscopy result) | - | - | stands |
+| 2 | fRMA per array (12-02) | keep RMA, no measured gain | 5 windows LR | 0.803 vs 0.820 (4 win) | 0.796 vs 0.818 | stands (repair over exception, cost 0.02) |
+| 3 | forward windows on scan order (12-02) | random patients | random 3x3 / windows trained on all others | random 0.764 | 0.761 / 0.812 | weakened: the batch-label link it cites is mostly O1; within AEGIS-2 none (p 0.33) |
+| 4 | hold out scan periods, not random (12-03) | random | as 3 | benign 8-58% by period | without replicate first arrays p 0.034, last-array 0.089 | weakened (same cause) |
+| 5 | Class-dependent Recording (12-02) | no marker | chi-sq by day | p 4e-7, 6%-65% | 3e-5; 0.089 with last arrays | weakened: the marker's 65% day is an artefact of a curation choice |
+| 6 | under-half windows (12-03) | - | superseded by 7 | - | - | stands (superseded) |
+| 7 | drop 2 AEGIS-1 windows (12-03) | keep (a) | forward / within-batch CV | 0.492/0.577 | 0.486/0.577; random CV inside the 2013-01 AEGIS-1 arrays only 0.569 | stands, reason misread: the 2013-01 batch is low-signal in itself, not "earlier patients don't carry"; replicate removal does not rescue it (0.487/0.562) |
+| 8 | no gap (12-04) | E forced grouped | patient no. vs scan | rho 0.00 | 0.059 | stands; O2 supports reading the windows as batch hold-outs |
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+Read: dataset.py and README, the first round's decisions, all reports in this folder (devil's advocate, fresh panel,
+blind reviewer, task gamer), principles.md, LEAK-13/17/30, USE-8/11, SPLIT-14/16/29/36, the marker's entry in
+selection.md. One check of my own on the devil's advocate's table of all 680 arrays: benign share by
+scan day with each patient's first vs last array (table under point 2).
+
+Position: ship. Every past decision stands or survives with a reworded reason. The devil's advocate's O1 is real and
+I concede it, but its remedy is a one-line definition fix that changes no window, no test row and no decision.
+
+**1. The test side does not move under O1, so the split decisions (3, 4) stand**
+
+- Claim: whichever array a replicate patient keeps, every test row and every training set is the same patient set.
+- Evidence: all 23 replicate patients are AEGIS-1, all five test windows are AEGIS-2 (task gamer, DA). Every window
+  trains on all of AEGIS-1, so first vs last array changes values of training rows only, not which patients sit on
+  which side. Within AEGIS-2 the benign share by day is flat (DA: p 0.33). Forward mean AUC: first arrays 0.796, last
+  arrays 0.809 (DA), a shift of 0.013 against a spread of 0.667-0.871 between windows.
+- The forward split never rested on the 65% day alone. It rests on the tree walk (SPLIT-36 Should; Clinical Study ->
+  rebuilt order -> L-ORDER.windows; the split auditor confirms "right with notes") and on the scan signature within
+  class, AUC 0.84-1.00 (a batch effect that exists whatever the label share; column auditor: every cluster group
+  tells the cohort at 0.999-1.000). SPLIT-16 (Must) ranks a measured order before grouping or IID, and the domain
+  practitioner calls the design ("locked on AEGIS-1, applied to new samples in a central lab") closer to practice
+  than IID.
+- It is not lenient: forward is 0.017 below "all other days" at equal size (split auditor), and the task gamer found
+  no exploit beyond noise (0.789 honest; best exploit +0.015, not established).
+- Outranks: DA's "weakened" verdict on 3 and 4 by "independent failures are not conflicts" in reverse: one weakened
+  piece of evidence does not undo a decision that has two independent grounds left.
+
+**2. O1 conceded; mildest remedy is "fix the definition": keep the last array (DA option b)**
+
+- Concede: first vs last array is not decided by the use case. Both are hybridisations of the same specimen, so
+  USE-11/LEAK-17 (Must) require one row per patient but do not pick which; QC does not pick either (corr to median
+  0.989 vs 0.987, DA). The first-array choice concentrated 15 replicate benign patients on 2010-12-06, which is a
+  curation-made share by day, the kind LEAK-13 (Must) asks us to remove when a recording dates the row and the date
+  tells the class.
+- My check of the effect (days with >= 10 kept arrays, benign share):
+
+  | choice | AEGIS-1 days | AEGIS-2 days |
+  |---|---|---|
+  | first array (shipped) | 6% (2011-06-21) to 65% (2010-12-06) | 17% to 32% |
+  | last array | 4% (2011-02-24, n 28) to 37% (2013-01-17) | 17% to 32% (same) |
+
+- Remedy (principles, remedy ladder: fix the definition before a note or exclusion): switch to the last array, same
+  639 rows, same windows and cutoffs, +0.013 mean AUC; then re-run the marker's numbers. Option (d) (keep first,
+  name it) is acceptable too but leaves a curation-made concentration in every window's training side for no gain.
+- This is a new issue for the curator (the DA's O1), not a fall of any recorded decision.
+
+**3. The `Class-dependent Recording` marker (5) stands; its numbers need rewriting**
+
+- Claim: the marker's two questions (selection.md: does the recording vary within the group, and is the group scored
+  across or within) are still answered yes / across after O1 is fixed.
+- Evidence: the recording varies by scan day within class (AUC 0.84-1.00; spike-ins track the batch); with last
+  arrays the benign share still runs 4% to 37% across AEGIS-1 days and 17% vs 26% between the cohorts' test days, and
+  the windows score across days. The sibling lung_cancer_epithelial_genexp ships with the same marker on the same
+  mechanism (precedent checker, consistent).
+- Concede: the 65% day and p 4e-7 are partly the first-array artefact (last arrays: p 0.089 by day). The note must
+  also unmix by-day and by-period figures (claim auditor: "factor 7.2" is 57.5%/8.0% by period, not 65/6 by day).
+  Text fix, not a decision change: the marker is a warning to the reader and costs nothing if mild.
+
+**4. fRMA per array (2) stands**
+
+- Evidence: LEAK-30 (Must when strong) says rebuild from unprocessed values when the source has them; the CEL files
+  exist. Per-cohort RMA co-normalised every AEGIS-2 test array with the AEGIS-2 arrays that train it (numpy RMA MAD
+  0.036 per cohort vs 0.143 pooled). Precedent: coad rebuilt; the sibling kept RMA only for lack of CEL files.
+  DA reproduced the cost (0.796 vs 0.818) and judged it "stands (repair over exception)". The column auditor found no
+  value depending on another row; the domain practitioner: fRMA "matches how a clinical assay processes one specimen
+  at a time".
+- Outranks the objection "no measured gain": the remedy ladder puts repair from the origin first, and a normalisation
+  per cohort cannot be measured as harmless because it also removes the cohort offset (recorded).
+
+**5. Dropping the two AEGIS-1 windows (7) stands, on a corrected reason**
+
+- Concede: the recorded reason ("the earlier AEGIS-1 patients do not carry to them") is misread. DA: random CV inside
+  the 2013-01 AEGIS-1 arrays scores only 0.569, so that batch is low-signal in itself; replicate removal does not
+  rescue the windows (0.487 / 0.562).
+- Defend the outcome: both windows train on 31.0% and 37.4%, under SPLIT-14's (Must) half-data floor, while the
+  kept five are 46.6%-89.0% with one signed exception. A window no model can score even with in-batch training adds
+  noise, not a measurement. Precedent checker's option (a): keep the drop, state the floor as the ground and the
+  near-chance score as a note, so it does not read as selection by score. Text fix.
+
+**6. No gap (8) and O2 (AEGIS-2 order is a batch order) stand with one sentence**
+
+- Evidence: DA and split auditor both find no time order within AEGIS-2 (rho 0.059, p 0.28); both recommend keeping
+  the split. The README already says "not later-enrolled patients"; follow-up is closed in completed trials, so no
+  label arrives after a window start (SPLIT-10 as reworded on this case). Split auditor option (a): add to
+  splits_comment that the order holds at cohort level and is a processing-batch order inside AEGIS-2. Relabelling to
+  ForcedGroupedFromTemporal (b) would ship the same folds under another tag; nothing measurable changes.
+- The blind reviewer's first concern ("describe the split honestly") is met by that sentence.
+
+**7. Fit approximate (1) and columns stand**
+
+- Fit: DA "stands", domain practitioner "agree with the definition": the gaps (all bronchoscopy patients, not the
+  nondiagnostic subgroup; no age/smoking) are named in fit_reason as USE-8 (Must) requires; nothing in the release
+  allows the reword's subset.
+- Columns: column auditor finds no leak or cleaning problem; for the 2,904 intronic controls it recommends keep (A),
+  since the batch sits in every cluster group (main 1.000) and the split, not a column drop, handles it. ROC AUC is
+  the source's metric (MET-5) and kept by the practitioner.
+
+**Summary for the mediator**
+
+| Decision | Advocate |
+|---|---|
+| 1 fit approximate | stands |
+| 2 fRMA | stands |
+| 3 forward windows | stands (two independent grounds left after O1) |
+| 4 hold out scan periods | stands (same) |
+| 5 marker | stands, numbers rewritten after O1 fix |
+| 6 under-half windows | superseded by 7 |
+| 7 drop AEGIS-1 windows | stands, reason reworded to the floor |
+| 8 no gap | stands, one sentence on O2 |
+| O1 first array | conceded: new issue, recommend last array (b) |
+
+**Rebuttal to the critic**
+
+No new experiments; the numbers are from the reports and my first-vs-last table above (point 2).
+
+| Critic | Answer | Why |
+|---|---|---|
+| 1 first array makes most of the batch label signal | concede | Same remedy as my point 2: keep the last array (LEAK-17/USE-11 Must need one row per patient but do not pick which; LEAK-13 Must). Same rows and windows, +0.013. Then re-run the issue-4/5 numbers. |
+| 2 marker and period evidence weakened | concede the numbers; dispute dropping the marker | By the critic's own fact, re-hybridisation went to 22 benign patients and 1 cancer patient: a lab process tied to the class. The marker's definition covers exactly that ("a class ... was measured ... differently", selection.md, LEAK-13/LEAK-39). With last arrays, the benign share by day still runs 4% to 37% on AEGIS-1 days with 10 or more arrays. So the marker stays, renamed to that reason (the critic's own fallback). I concede that "nothing of it reaches the score" must be re-measured (0.013 mean; oldest window up to +0.076 with replicates removed). Decision 4 stands, as the critic agrees, on the split tree and SPLIT-16. |
+| 3 AEGIS-1 windows dropped by score (SPLIT-15) | concede the reason, keep the outcome | Same as my point 5: precedent checker option (a), ground = SPLIT-14 floor (31.0%, 37.4%) with no exception beyond 46.6%; the score and the in-batch 0.569 stay as a note. Against restoring them (b): two more floor exceptions on a batch that scores 0.569 even in random CV inside it. That adds noise to the per-window scores, not spread. |
+| 4 batch order inside AEGIS-2; reconsider the leaf | concede the comment; dispute the relabel | The order is real at the cohort step: all AEGIS-1 arrays come before all AEGIS-2 arrays, and inside AEGIS-1 the patient number rises with scan time (Spearman 0.358). Every window trains on AEGIS-1 and tests later batches, which is deployment as the practitioner describes it. The relabel (b) ships the same folds under another tag, and SPLIT-36 is a Should that the walk the split auditor confirmed ("right with notes") already satisfies. Split auditor option (a): a sentence in the splits comment. |
+| 5 7.2 / p mis-paired | concede | Text fix after the row change; name the grouping with every p. |
+| 6 intronic controls | concede the one line | Keep (column auditor A), with the line saying intronic probes measure the sample's RNA (CLEAN-22). |
+| 7 fit | agree | Stands. |
+
+Net: we agree on ship after changes and on the same changes. We differ on two points. On the marker, I say keep it renamed; the critic says keep it only if a re-test supports it. On the leaf, I say add the comment only; the critic says also reconsider the leaf and tag. Decisions 1, 2, 6 and 8 stand on both sides. Decisions 3 and 4 stand. Decisions 5 and 7 stand after rewording.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+Read: dataset.py and its curation notes, the first round's decisions, the panel context, every report of this round (devil's
+advocate, split, column, claim auditors, domain practitioner, precedent checker, blind reviewer,
+task gamer), the rules in knowledge-curation (LEAK-13, LEAK-17, USE-11, SPLIT-10, SPLIT-14, SPLIT-15, ORDER.order,
+CLEAN-22). No new experiments: every number below is from the reports named.
+
+Position: ship only after changes. The task is real (domain practitioner, blind reviewer, task gamer agree, no exploit
+beyond noise). But one unargued row choice manufactures most of the class/batch link that three decisions (3, 4, 5)
+cite, and one decision (7) rests on a ground SPLIT-15 forbids.
+
+**1. Keeping each replicate patient's FIRST array creates most of the scan-batch label signal (LEAK-17 / USE-11 Must; LEAK-13 Must)**
+
+- Problem: 23 patients have 2-4 arrays, 22 of them benign. Their first arrays sit on 2010-11-23 (4), 2010-11-24 (1),
+  **2010-12-06 (15)**, 2011-02-24 (2), 2011-06-21 (1). The marker's 65%-benign day (2010-12-06, 17 benign of 26) is
+  15 of these replicate patients. (devil's advocate O1.)
+- Benign share by scan day, chi-square: as shipped p 3e-5; keeping each patient's **last** array p 0.089 (within
+  AEGIS-1 0.105); dropping the 23 patients p 0.034; within AEGIS-2 (all test rows) p 0.33 as shipped.
+- Effect on the task: every forward window trains on this benign-heavy pilot batch. Forward-window mean ROC AUC (L2 LR)
+  0.796 with first arrays, 0.809 with last arrays (same rows); the oldest window (2013-11-20, trained on AEGIS-1 alone)
+  0.667 -> 0.697 (last) / 0.743 (replicates left out of training). Random CV inside the 2010-11..2011-08 AEGIS-1
+  arrays: 0.807 first vs 0.702 last: 0.10 of AUC is the early batch read as "benign" whenever it spans train and test.
+- Why it was missed: LEAK-17/USE-11 settled *how many* rows per patient ("one test per specimen"), not *which*. Both
+  arrays are one test of one specimen; USE-11 does not prefer the first. QC does not prefer it either (correlation to
+  the cohort median 0.989 first vs 0.987 later; 3 first and 7 later arrays below the singles' 5th percentile). Nobody
+  crossed the replicate list with the scan-day benign table, though both are in the notes.
+- Note that no choice is neutral: re-hybridisation itself was given almost only to benign patients (22 of 23), a
+  class-linked lab process. Any row choice places 22 benign patients on some days; the last arrays spread them over
+  days that already hold many arrays (2011-06-21, 2011-08-19), the first arrays concentrate them on one pilot day.
+- Remedy (mildest that works): keep the last array per patient (DA option b: same 639 rows, removes most of the
+  class/day association, +0.013 mean AUC), state the reason in the row note, then re-run the issue-5 and issue-4
+  numbers. Fallback: keep first arrays, but name the choice and its measured cost in the curation notes (DA option d).
+
+**2. The marker and the scan-period evidence for decisions 4 and 5 are weakened by point 1 (LEAK-13 Must; "markers name the reason")**
+
+- Decision 5 (`Class-dependent Recording`) cites "6% to 65% by scan day, factor 7.2 between scan periods, p 4e-7".
+  The 65% is point 1's artefact; with last arrays the class/day link is not significant (p 0.089); inside the test
+  cohort it never was (p 0.33). The in-class day signature (AUC 0.84-1.00) and the spike-ins (0.621) show a *batch*
+  exists, not that it is *class-dependent*.
+- Decision 4 (hold out periods, not random) cites the same "benign 8-58% between periods". The decision itself still
+  follows from the split tree (forward windows, SPLIT-16 ranks temporal before IID) and from the batch alone, so I do
+  not ask to reverse it; its stated evidence must be redone.
+- Remedy: after point 1, re-test the class/day association. Keep the marker only if it survives, and then name what is
+  class-linked (the re-hybridisation of benign specimens, point 1), not a day-level benign share. Otherwise replace it
+  with a plain batch-effect note. Also re-measure "under the forward windows nothing of it reaches the score": point 1
+  shows 0.013 mean and 0.03-0.08 on the oldest window does reach it.
+
+**3. Two AEGIS-1 windows dropped because of their score (SPLIT-15 Must: "the evidence is statistics of the data, never a model's score")**
+
+- Decision 7 dropped the 2013-01-17 and 2013-01-22/23 windows because "every model scored them near chance" (LR 0.492 /
+  0.577), with the stated cause "the earlier AEGIS-1 patients do not carry to them".
+- That cause is refuted: random CV *inside* the 2013-01 AEGIS-1 arrays scores only 0.569 (DA decision 7): the batch is
+  low-signal in itself, not a failure to carry. Leaving the replicate patients out does not rescue it (0.487 / 0.562).
+- Precedent: no SPLIT-14/15 case drops a window by its score; the sibling lung_cancer_epithelial_genexp met the same
+  fact (oldest window below chance) and read it as evidence about the order, not as a reason to drop a window
+  (precedent checker). SPLIT-15 also prefers windows in other years/periods; the two AEGIS-1 windows are the only test
+  windows outside a 20-day span of one trial.
+- Remedy (curator's choice, needs a CC line): (a) keep the drop but on a rule ground: both windows sit under the 50%
+  floor (31.0%, 37.4%) and the curator grants no exception beyond the one at 46.6%, with the near-chance score and the
+  within-batch 0.569 as a note only (precedent checker's a); or (b) restore them (7 windows, two exceptions), which
+  SPLIT-15's spread preference favours. Either way the current reason text goes.
+
+**4. Scan order is a batch order inside AEGIS-2, not an arrival order (ORDER.order; SPLIT-36 Should; SPLIT-10's processing-order clause)**
+
+- AEGIS-2 deposit patient number vs scan time: Spearman 0.059 (p 0.28); every AEGIS-2 scan day spans ids ~300-639
+  (split auditor, DA O2). AEGIS-1 0.358. All five test windows are AEGIS-2, within 20 days.
+- So the "forward" windows are batch hold-outs of one trial plus one cohort step. Trained on all other days instead of
+  only earlier ones: 0.812 (DA) / 0.809 (split auditor) vs forward 0.796 / 0.786; the cost sits in the oldest window,
+  trained on AEGIS-1 alone. ORDER.order asks for a rebuilt order checked against something independent; the only
+  independent dates (ClinicalTrials.gov periods) contradict it as arrival order, as the definition itself says.
+- Remedy (mildest): keep the folds; the splits comment states that the order is checked at cohort level only and is a
+  processing-batch order within AEGIS-2, and the `Non-IID (Temporal)` tag/leaf is reconsidered against
+  L-FORCED.periods (`ForcedGroupedFromTemporal`), the sibling's leaf (split auditor option a or b). No score change.
+
+**5. A mis-paired number in the marker note (claim audit; writing: claims must match their unit)**
+
+- "6% (2011-06-21) to 65% (2010-12-06) by scan day, a factor of 7.2 between scan periods (chi-square p 4e-7)": 65/6 =
+  11.8; 7.2 is 57.5%/8.0% by period (Nov-Dec 2010 vs Feb-Jun 2011). p 4e-7 was not reproduced under any stated
+  grouping (by period 1.4e-7 / 2.6e-7, by day 3.0e-5, by month 2.8e-6).
+- Remedy: text fix, but only after point 1/2, since the numbers change with the row choice; name the grouping with
+  every p value.
+
+**6. Intronic controls kept while other controls left (CLEAN-22 Must: columns leave for what they are)**
+
+- 2,904 `normgene->intron` clusters (background level, median 5.5) carry little target signal (0.605, about the dropped
+  spike-ins' 0.621) and batch perfectly like every group (column auditor). The control clusters left because they
+  "measure the processing run, not the patient"; the antigenomic background clusters left at 0.487.
+- I do not claim a leak: the batch is in every group, the main genes included (cohort AUC 1.000), so dropping them
+  fixes nothing about the batch. The question is consistency of the stated reason: intronic probes do measure the
+  sample's (pre-)RNA. Remedy: keep (column auditor's A) and add one line saying why intronic controls stay while the
+  antigenomic background leaves; drop only if the curator reads them as process measures.
+
+**7. Known and accepted, raised only so the weighing is explicit (USE-8 Must, fit approximate)**
+
+- Population is all bronchoscopy patients (76% cancer), not the nondiagnostic intermediate-risk subgroup the test is
+  for; no age/pack-years (the source's classifier used age); 10-21 benign per test window (domain practitioner, blind
+  reviewer). Decision 1 (approximate fit) stands; nothing is cuttable from the release. No change asked; with point 1
+  the small benign counts are one more reason the oldest window's 0.03-0.08 swing matters.
+
+**Summary of what I ask**
+
+| # | Decision touched | Ask |
+|---|---|---|
+| 1 | row choice (no issue argued) | last array per patient (or name the first-array choice and its cost); re-run 4/5 numbers |
+| 2 | 4, 5 weakened | re-test class/day link; marker only if it survives, naming the re-hybridisation |
+| 3 | 7 | reason by floor/no-exception, or restore; current reason refuted |
+| 4 | 3, 8 | splits comment: batch order within AEGIS-2; reconsider leaf/tag |
+| 5 | 5 text | fix 7.2 pairing and p grouping after 1 |
+| 6 | controls (no decision) | keep intronic, state why |
+| 7 | 1 | stands; no change |
+
+Stands in my reading: 1 (fit), 2 (fRMA; cost 0.02, repair over exception), 6 (superseded), 8 (no gap, consistent with
+SPLIT-10's processing-order clause).
+
+**Rebuttal to the advocate (one round)**
+
+No new experiments; numbers from the reports and the advocate's own table. Marker definition read in selection.md.
+
+| Advocate point | Reply |
+|---|---|
+| 1. Test side unchanged; 3, 4 stand on the tree walk and the in-class batch | **Concede the outcome**: the split does not change, and I asked for no reversal (my point 2). **Dispute one sentence**: "changes values of training rows only" is not "no effect". The training side is where the effect sits: oldest window 0.667 -> 0.697 (last) / 0.743 (replicates out), mean +0.013. So the curation note "under the forward windows nothing of it reaches the score" is wrong as written and must go (LEAK-13: "first measure how much the fix removes"). Decision 4's recorded evidence (benign 8-58% by period, p 4e-7) still has to be replaced. |
+| 2. O1 conceded, last array | Agreed: last array (DA b), same rows and windows; a new issue for the curator, not a fall of a recorded decision. |
+| 3. Marker stands, text only | **Dispute.** The marker requires "a class, or a grouping that carries the target" (selection.md). With last arrays the grouping barely carries it: by day p 0.089, within AEGIS-1 0.105, within AEGIS-2 0.33; the cohorts are 74% vs 78% cancer. The advocate's 4%-37% range across AEGIS-1 days is a range of small binomial counts that the chi-square reads as compatible with no difference. The in-class signature (0.84-1.00) and the spike-ins show a batch, which answers the marker's first question (the recording varies) but not its premise (the grouping carries the target). The only class-linked recording left is the re-hybridisation of 22 benign specimens, which the last-array row choice moves but does not remove. So: **reopen**, not text fix. Options for the curator: keep the marker, naming re-hybridisation and a weak day trend (p ~0.09); or drop it for a plain batch note. The sibling precedent had a clear 6% -> 81% trend along scan order; aegis would no longer match it. |
+| 4. fRMA stands | Concede (my brief agreed). |
+| 5. Drop of AEGIS-1 windows stands, reason moved to the floor | **Partly concede.** Option (a) is acceptable if the CC line names the floor and the curator's refusal of a second exception as the ground. **Dispute the added argument** "a window no model can score adds noise, not a measurement": that is the model's score again, the ground SPLIT-15 (Must) excludes, and the sibling read the same fact as information about the order. SPLIT-14 allows 30-50% as the curator's call and SPLIT-15 prefers windows in other periods, so (b) restore stays a live option. This is a curator decision to reopen, not a text fix. |
+| 6. No gap stands; O2 gets one sentence | Concede no gap (SPLIT-10's processing-order clause). Concede the splits-comment sentence (split auditor a) as the remedy. Keep one note: the `Non-IID (Temporal)` tag overstates what is a cohort step plus batch hold-outs (ORDER.order asks for an arrival order checked against something independent, and none exists inside AEGIS-2). Low stakes, the folds don't change; I leave the tag to the curator. |
+| 7. Fit and columns stand | Concede fit (1) and intronic keep (A), with one line saying why they stay (my point 6). |
+
+Net after rebuttal: agreed between us: last array (new issue), fRMA, fit, no gap, splits-comment sentence, text fixes
+(7.2 pairing, p grouping). Still disputed: whether the marker survives the last-array fix (reopen), and the ground for
+dropping the AEGIS-1 windows (reopen; floor-with-CC acceptable, score not).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Claim audit</summary>
+
+Data: the shipped table (639 kept arrays, lung_cancer and scan_date).
+
+| claim | source | result |
+|---|---|---|
+| benign 6% (2011-06-21, 18) to 65% (2010-12-06, 26) by scan day | dataset.py curation note (Class-dependent recording), claims.md 20 | holds for days with >=10 arrays (1/18 = 5.6%, 17/26 = 65.4%); days of 1-2 arrays run 0-100% |
+| "a factor of 7.2 between scan periods" | same sentence | refuted as written: 65/6 = 11.8. 7.2 = 57.5%/8.0%, i.e. the scan-period figures |
+| benign 8% to 58% between scan periods, factor 7.2 | review answer (claims.md 41) | holds for periods Nov-Dec 2010 (23/40 = 57.5%) vs Feb-Jun 2011 (4/50 = 8.0%); ratio 7.19 |
+| chi-square p 4e-7 | both | by period near (1.4e-7 with 5 periods, 2.6e-7 with 6); by scan day p 3.0e-5, by month 2.8e-6. Not reproduced exactly; grouping never stated |
+
+Verdict: no contradiction in the data, a mixed sentence. Both ranges are true for their unit, but the dataset.py sentence pairs the by-day range with the by-period factor and p. Mildest remedy: in the curation note write "6% to 65% by scan day (days of 10 or more arrays); 8% (Feb-Jun 2011) to 58% (Nov-Dec 2010) by scan period, a factor of 7.2 (chi-square p ~1e-7)", naming the periods. Nothing changes for the split or the marker.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Column audit</summary>
+
+Verdict: columns fine; no leak, no cleaning problem. One question for the curator.
+
+Files: the GEO release has the series matrix and GSE66499_RAW.tar only; both are read (the matrix's RMA table is left out, with a reason: LEAK-30).
+Series-matrix sample fields: 35 lines, only title, gsm, supplementary file (per array), gender, cancer_yes_no vary; tissue and everything else are constant (checked on the file).
+
+| column | meaning | known at prediction? | dtype and cleaning | verdict |
+|---|---|---|---|---|
+| sex | GEO `gender` | yes | categorical Male 408 / Female 231, no missing | fine |
+| scan_date | CEL header scan day | lab date; not a feature (temporal `on`) | timestamp | fine (order only) |
+| lung_cancer | target, Y/N decoded to Yes/No | target | 487 Yes / 152 No | fine |
+| 28,326 `main` clusters | gene-level fRMA, per array | yes (brushing) | float, 0 NaN, 0 constant, 0 exact duplicates | fine |
+| 1,195 `normgene->exon` | housekeeping exon controls | yes | float | fine |
+| 2,904 `normgene->intron` | intronic background controls (median level 5.5) | yes | float | question (below) |
+| 216 untyped (IDs 8180192-8180418) | unknown (no type in pd.hugene 3.14.1) | yes | float, median level 8.0 | fine; record says 227 untyped on the platform, 11 of them leave as copies |
+
+Preprocessing: fRMA per array with frozen vectors from other studies, no value depends on another row of the release; no selection by the target; controls (affx, antigenomic bgp) and probe-identical copies dropped by annotation only.
+Strongest single cluster: |AUC-0.5|+0.5 = 0.689 (7989501); nothing near-perfect.
+
+Per group, L2 LR, random 3-fold, orientation only:
+
+| group | n | target AUC | cohort (AEGIS-1 vs 2) AUC | median univariate within-class cohort AUC |
+|---|---|---|---|---|
+| main | 28,326 | 0.758 | 1.000 | 0.572 |
+| normgene->exon | 1,195 | 0.666 | 1.000 | 0.610 |
+| normgene->intron | 2,904 | 0.605 | 1.000 | 0.585 |
+| untyped | 216 | 0.674 | 0.999 | 0.569 |
+
+Every group, the main genes included, tells the scan batch perfectly, so dropping the control clusters removed no batch signal; the split (whole scan days, forward) is what keeps it out, as the record says.
+
+Question (curator): the 2,904 intronic controls are background-level probes that carry little target signal (0.605, about the dropped spike-ins' 0.621) and batch like everything else. Options: A keep (they measure the sample's RNA, like the exon controls; current state; recommended, since the batch is in every group and the split handles it); B drop them with the controls for consistency of the "measures the process" reason.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Split audit</summary>
+
+Verdict: **right with notes**. The holdout itself (whole scan days, tested on AEGIS-2, trained on what was scanned
+before) is sound; the leaf's premise, an arrival order, holds only at the cohort step.
+
+**Tree walk**
+Clinical Study -> CLI.meets: later patients examined the same way (the use case is the commercial test at any centre;
+no centre id, so the Place step cannot run) -> CLI.dated: no -> ORDER.order: rebuilt order = CEL scan date. The
+definition names L-ORDER.windows. ORDER.order asks for an *arrival* order checked against something independent.
+The only independent dated facts (ClinicalTrials.gov periods: AEGIS-1 2009-2013, AEGIS-2 2010-2015) contradict
+scan order as arrival order, and the definition says so itself ("not later-enrolled patients").
+
+**Finding 1: within AEGIS-2 the scan order is a batch order**
+Deposit patient number (title) against scan time, first arrays only:
+| cohort | n | Spearman pid~scan | p |
+|---|---|---|---|
+| AEGIS-1 | 298 | 0.358 | 1.9e-10 |
+| AEGIS-2 | 341 | 0.059 | 0.28 |
+Every AEGIS-2 scan day spans nearly the whole id range (299-639).
+Caveat: the id is a deposit index (AEGIS-2 continues at 299), not proven enrolment order, so this is weak evidence;
+but nothing supports a time order inside AEGIS-2. Under ORDER.order = no the walk reaches FORCED.test (not flat:
+benign share 6%-65% by day) -> L-FORCED.periods (ForcedGroupedFromTemporal), the leaf of the sibling
+lung_cancer_epithelial_genexp, which also orders by scan.
+Options: (a) keep L-ORDER.windows, write in splits_comment that the order is checked at cohort level only and is a
+processing-batch order within AEGIS-2 (recommended: the split is unchanged and stricter than periods); (b) relabel
+L-FORCED.periods with a ForcedGroupedFromTemporal time basis, same folds; (c) (b) plus more folds of whole days,
+training on later days too.
+
+**Finding 2: forward vs any other days (L2 LR C=0.001, standardised)**
+| window (test n) | forward | all other days | other days, forward's train size |
+|---|---|---|---|
+| 12-10 (70) | 0.810 | 0.810 | 0.810 |
+| 12-04/06 (44) | 0.815 | 0.829 | 0.829 |
+| 11-27 (109) | 0.780 | 0.820 | 0.769 |
+| 11-26 (38) | 0.846 | 0.829 | 0.814 |
+| 11-20/21 (80) | 0.680 | 0.759 | 0.794 |
+| mean | 0.786 | 0.809 | 0.803 |
+The forward order costs 0.017 at equal size, almost all in the oldest window, trained on AEGIS-1 alone (a cross-cohort
+test). Information, not a problem: it shows what the "temporal" label measures here is the cohort/batch step.
+
+**Checked, nothing new**
+5 windows of a 60 target, the 46.6% floor exception, no gap (completed trials, closed follow-up), whole days per side,
+scan_date no input, splits.parquet matches the cutoffs. One row per patient (first array) removes the recurring units.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Domain practitioner</summary>
+
+Actor: the interventional pulmonologist who has just done a bronchoscopy on a smoker with a suspicious lesion and
+must decide, if the bronchoscopy is nondiagnostic, between CT surveillance and a further invasive test (TTNA,
+surgical biopsy). Read: dataset.py, README, record front matter and ## Comments (not ## Review), the panel context,
+use_case.md (USE-1, 3, 5, 6, 8, 9, 10, 11), metrics.md (MET-1, 5-9). No experiments run (none needed for these
+questions). Domain knowledge: Silvestri et al. 2015 NEJM; Whitney et al. 2015 BMC Med Genomics; the later Percepta
+practice (CLIA single-sample assay, now RNA-seq "Percepta GSC"), from my own knowledge, not re-fetched.
+
+**Fit: approximate (agree with the definition)**
+The brushing, the moment and the label are real; the gap is the population and the missing clinical inputs, both
+already named in `fit_reason`.
+
+**The five questions, as the pulmonologist**
+1. Inputs. I have the brushing (taken during the procedure, before any result) and sex: legitimate (USE-3, USE-6).
+   I would always also have age, pack-years, current/former status, lesion size and location, and a pretest
+   probability (Mayo/VA model); none ship. The source's classifier used age as its one clinical input, and the
+   Percepta report is read against the pretest risk (it is indicated only at intermediate risk, roughly 10-60%).
+   So a model here cannot reproduce the actual decision input set; it is a "genomics alone" task. Ranked gap 2.
+   The scan date is correctly no input (a lab date I never hold).
+2. Target. Cancer within the bronchoscopy or 12 months of follow-up is what I act on (USE-5). A probability is what
+   I want; the clinical product turns it into "low risk" (downgrade to surveillance) at a high-NPV threshold.
+3. Row and test data. One patient, one first array, one decision: right (USE-11). The real decision happens only in
+   the nondiagnostic subgroup (about 4 in 10 AEGIS patients per Silvestri 2015, recalled), where cancer prevalence is
+   lower than the 76% shipped; the subgroup cannot be cut (no bronchoscopy result released). Ranked gap 1: the score
+   is on a broader, more cancer-heavy population (USE-8 "selection the setting does not share"). Test on a later
+   trial and later array batch, trained on the earlier one, is what deployment looks like (locked on AEGIS-1,
+   applied to new samples in a central lab); arguably closer to practice than IID.
+4. Would I use it. fRMA per array matches how a clinical assay processes one specimen at a time with frozen
+   references: a good choice, it removes the "normalised with the test cohort" artefact. I would distrust any model
+   whose score rides on the scan-day batch (the Class-dependent Recording marker): with only one or a few scan days
+   per window, part of the score difference between models may be batch robustness rather than biology. That is
+   real-world relevant (lab drift), not a defect. Minor: the platform (HuGene 1.0 ST microarray) is superseded by
+   RNA-seq in the current product; the biology (airway field of injury) carries over, the feature space does not.
+5. Metric: partly. ROC AUC is the source's deliberate criterion (MET-5: Whitney build by cross-validated AUC,
+   Silvestri report it per cohort) and threshold-free (MET-8), so it is defensible. My decision, though, lives at
+   the high-sensitivity end (rule-out: sensitivity ~88-89%, NPV ~91%, specificity ~47% in Silvestri). The source
+   fixes the locked classifier's cut-off, but as a score of that classifier, not as a probability or cost a new
+   model could reuse, so MET-7 does not license a threshold metric; partial AUC or specificity at 90% sensitivity
+   would score my decision more closely but is not the source's and would be noisy on test windows of 38-109
+   patients with 10-21 benign. Keep `roc_auc`; log loss would additionally reward calibration, which I need for a
+   risk number but which the shifted prevalence (gap 1) would distort anyway.
+
+**Gaps ranked by how much they change the task**
+1. Population: all bronchoscopy patients, not the nondiagnostic intermediate-risk subgroup (prevalence 76% vs lower).
+2. No age / smoking / lesion size / pretest risk: the real decision combines them; the source's model used age.
+3. Small benign test counts per window (10-21) make the AUC per window coarse; scan-batch effects ride on it.
+4. Obsolete platform (microarray vs today's RNA-seq assay): small, the task is unchanged.
+
+**What an expert would change**
+Nothing cuttable from this release: the bronchoscopy result and clinical covariates are not deposited. If a later
+release with age/pack-years exists (none found in this round, not searched further), prefer it. Keep fRMA, keep the
+forward-on-scan-order split, keep ROC AUC.
+
+**Verdict**
+Real use case (a commercial rule-out test, Percepta, used in practice as a lab-developed test), fit approximate, metric partly scores the decision
+(ROC AUC kept; specificity at fixed high sensitivity would be closer but is not fixed by the source). Ship.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Blind review</summary>
+
+**Verdict: would benchmark changed.** Real, clean data; moderate signal matching the paper; a good wide clinical task.
+But the "temporal" split is effectively a lab-batch split, and it tests on few negatives.
+
+**The task:** current/former smokers undergoing bronchoscopy for a suspicious lesion; normal-appearing mainstem
+airway brushings on Affymetrix HuGene 1.0 ST (32,641 gene columns, RMA log2 1.5–14.6, no missing). Target: lung
+cancer diagnosis within 12 months, 487 Yes / 152 No. Only other input `sex`. The 639 rows are the paper's validation
+patients (298 AEGIS-1 validation, 341 AEGIS-2); the classifier's training set is not included. Use case: after a
+non-diagnostic bronchoscopy, decide on invasive work-up.
+
+**Concerns (ranked)**
+
+1. **`scan_date` is the array scan date, not a patient or label date.** 19 distinct days, up to 109 arrays/day; two
+   blocks: late 2010–mid 2011 + early 2013 = 298 rows (AEGIS-1); 2013-11-20 to 2013-12-10 = 341 rows (AEGIS-2). Date
+   order = lab processing order ≈ cohort membership. With date-ordered expanding windows (reconstruction: last 5 of 10
+   chunks) all 5 test windows fall within three weeks of AEGIS-2 scanning, and some AEGIS-2 arrays are in training.
+   Batch effects are strong: expression separates early vs late scan half with AUC 0.99. Change: describe the split
+   honestly; better, train AEGIS-1 → test AEGIS-2 as the paper did, or group by scan batch.
+2. **Few negatives per test window:** ~64 rows, 12–19 negatives each; logistic-regression AUC per window 0.70–0.87, a
+   spread of about one SE; 152 negatives in total.
+3. **Class rate shifts by scan batch:** 0.43 late 2010, 0.91–0.94 first half 2011, 0.72–0.78 in 2013. Scan date alone
+   AUC 0.675 in test window 1 (0.55 overall). No batch of ≥5 arrays is all one class, so mild.
+4. **Not the classifier's decision population:** the decision concerns the 272 patients with a non-diagnostic
+   bronchoscopy, not identifiable here; the published classifier also uses age, absent (GEO has gender and cancer
+   status only). Still valid as a pure-expression task.
+5. **Repeat arrays undocumented:** GEO has 680 array files for 639 patients; one row per patient kept; no exact or
+   near-duplicate rows found.
+
+**Checks that passed**
+
+| Check | Result |
+|---|---|
+| `sex` vs expression | 408 M / 231 F; top sex genes cluster perfectly with `sex` |
+| Random 5-fold AUC | logistic regression 0.77, LightGBM 0.72 |
+| Paper's reported AUC | 0.78 (AEGIS-1), 0.74 (AEGIS-2) |
+| Columns known only after prediction | none: expression measured at bronchoscopy, before the 12-month label |
+
+**Could not check**
+
+Which repeat array was kept or whether repeats were averaged; how the benchmark builds its 5 windows (assumed equal
+date-ordered chunks); whether RMA was normalised jointly across cohorts (the source says only "RMA normalization").
+
+</details>
+
+<details><summary>Second round 2026-12-12: Task gamer</summary>
+
+Verdict: no exploit beats the honest model beyond noise.
+
+Kit: 639 rows (152 No / 487 Yes), 32,641 gene columns + sex, 19 scan days. Test windows are 1-2 scan days in late 2013; the last fold (r4) trains on exactly the first 298 rows (= AEGIS-1 count); all test rows are AEGIS-2.
+
+**Honest baselines (ROC AUC)**
+
+| Model | r0 | r1 | r2 | r3 | r4 | Mean |
+|---|---|---|---|---|---|---|
+| LightGBM default | 0.770 | 0.749 | 0.626 | 0.714 | 0.559 | 0.684 |
+| L2 logistic (C=0.01, standardised on train) | 0.810 | 0.829 | 0.781 | 0.839 | 0.684 | 0.789 |
+
+Random-column noise: LightGBM 0.674-0.684, logistic 0.789-0.790.
+
+**Exploits vs. 0.789**
+
+| # | Exploit | Honest | Exploited | Gain per split | Deployed model has it? | Fix |
+|---|---|---|---|---|---|---|
+| 1 | Smooth predicted rank with ±5 file-order neighbours (w 0.5) | 0.789 | 0.804 | 0 to +0.027 | No | Shuffle rows within scan day |
+| 2 | PCA(100) on train+test | 0.742 | 0.751 | -0.038 to +0.044 | No | none (below 0.789) |
+| 3 | Z-score test window by its own stats | 0.792 | 0.791 | ±0.009 | No | none |
+| 4 | Centre test window | 0.792 | 0.792 | 0 | No | none |
+
+Exploit 1 is not established: label runs in file order only on the last two scan days (runs-test z -1.67, -1.73; other 13 days |z|<0.7); +0.015 is the best of 8 settings chosen after scoring; shuffled-order controls 0.754-0.780 vs 0.777 on real order for the same setting.
+
+Batch effect is strong (train vs test separable at AUC 0.95-1.00), but each test window is one scan batch and AUC is within it, so batch shifts cancel.
+
+**Flaws that hurt an honest model**
+None. Dropping AEGIS-1 rows from training lowers the score (0.731 vs 0.789). Per-sample normalisation 0.786; centring each training scan day 0.792.
+
+**Attacks that found nothing**
+Row position 0.467/0.533; scan date 0.452; format-only features 0.525 (5 decimals, no NaN, no sentinels); max cross-split row correlation 0.82 (one pair); kNN label k=1/5/15: 0.547/0.637/0.626; test-side expression smoothing 0.766; sex alone 0.545; no weights; scan_date excluded from features.
+
+Not ranked: GEO GSE66499 lists cancer status per sample, so expression matching would return labels (lookup, not a task flaw). GEO has 680 arrays for 639 patients; repeats are all AEGIS-1 patients, so stay in training.
+
+**Could not check**
+Whether GEO RMA was run across all 680 files jointly (test rows influencing training values); why rows are ordered as they are within a scan day.
+
+Sources: GEO GSE66499; Silvestri et al., NEJM 2015, doi:10.1056/NEJMoa1504601.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Precedent check</summary>
+
+Inputs: dataset.py, README.md, record front matter + `## Comments` (CC lines 2026-12-02..04), the panel context,
+the decision register (2026-12-12). Not read: `## Review`, decisions.md, debated.json.
+Register flags naming aegis: only the broad SPLIT-14 / SPLIT-8 opposite_outcomes groups (85/2 and 65/4 keeps);
+no aegis-specific drift or third-exception flag.
+
+| Decision (CC) | Verdict | Closest precedents |
+|---|---|---|
+| fRMA per array in place of per-cohort RMA (12-02, issue 2 B) | consistent | LEAK-30 table: rebuild from unprocessed values when the source has them (coad); lung_cancer_epithelial_genexp kept RMA (Lennart 10-19) only because GSE4115 has no CEL files, "revisit if raw arrays appear" |
+| `Class-dependent Recording` for scan batches, shipped (12-02, issue 5 B) | consistent | lung_cancer_epithelial_genexp (same research line, cancer share 6%->81% along scan order, same marker, ships); gallstone (marker, keep) |
+| Temporal forward windows on scan order, not random (12-03, issue 4 C) | departs from sibling, with a stated reason | sibling ships grouped by scan period (ForcedGroupedFromTemporal, 11-12) because 187 arrays cannot score forward windows; aegis has 639 patients and windows of >=33 patients. SPLIT-16 order (temporal before grouped) favours aegis. |
+| Floor exception: 2013-11-20 window on 46.6% (12-03) | consistent | SPLIT-14 amendments: nhamcs_ed_death_after_triage 39.5%, wisconsin 40.6%, ashrae 49.47% (all one window under the floor beside others above) |
+| No gap on the scan order (12-04, issue 8 A) | consistent (self-precedent) | SPLIT-10 wording of 2026-12-04 (9643656e) was written on this case; the SPLIT-10 cases table lists aegis as the case. No independent precedent yet: the second dataset with a processing-order split will be the real test. |
+| Drop the two AEGIS-1 windows because every model scored them near chance (12-03, issue 7 b) | departs, reason stated but score-based | SPLIT-14 window choice: windows follow use case, length, gap, floor, and prefer spread over walking back from the newest; no rule or case drops a window for its score. The sibling met the same fact (oldest window "below chance whatever trains") and took it as a reason the forward design fails, not to drop the window. Remaining five windows lie within 20 scan days, all AEGIS-2. |
+
+**Reflection prompt (the one departure without a rule-backed reason)**
+
+Should the AEGIS-1 windows be dropped because models score them near chance?
+
+**Problem:**
+* The five shipped windows (2013-11-20..12-10) all test AEGIS-2 arrays scanned within 20 days; the two AEGIS-1
+  windows (37.4%, 31.0% train) were removed after every model scored them near chance.
+* SPLIT-14 picks windows by use case, length, gap and floor, and prefers spread windows; no case drops a window by its
+  score. A window that no model can score is either a valid finding (the relation shifts between batches) or a
+  sign the order is not a usable time axis.
+* lung_cancer_epithelial_genexp read the same fact (oldest window below chance) as evidence against forward windows
+  and went to grouped scan periods.
+
+| Option | Pro | Con |
+|---|---|---|
+| a. Keep as decided; the distinguishing fact: the AEGIS-1 windows train on 31-37% (below the 30%-exception band's comfort) and test the other trial's batch, so their failure is the floor, not the score | five scorable windows, already signed off | reason in the record is the score, not the floor; reword needed |
+| b. Restore the AEGIS-1 windows (7 windows) | windows spread over both trials; no selection by score | two windows near chance add noise; both under the floor |
+| c. Grouped by scan period, as the sibling | consistent with the sibling's design | discards a working forward order on 639 patients (SPLIT-16 ranks temporal first) |
+
+Recommendation: a, with the splits comment stating the floor (31.0%, 37.4%) as the ground and the near-chance score
+only as a note, so the drop does not read as a choice by score.
+
+Rules: SPLIT-14 (window choice, floor), SPLIT-16, SPLIT-10, LEAK-30, principles.md "Consistent judgement".
 
 </details>

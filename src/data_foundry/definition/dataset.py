@@ -140,7 +140,7 @@ AUTO: Any = _Auto()
 REGIME_TAGS = ("IID", "Non-IID", "Temporal", "Grouped", "GroupedTemporal")
 """The split-regime tags the build derives from the task; a definition never lists them."""
 
-METRIC_INPUT_ROLES = ("weight", "group", "order")
+METRIC_INPUT_ROLES = ("weight", "group", "order", "effort")
 """The roles of a scoring column that are inputs of the metric (:attr:`~data_foundry.schema.MetricSpec.inputs`)."""
 
 

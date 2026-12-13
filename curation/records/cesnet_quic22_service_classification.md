@@ -73,24 +73,32 @@ CC (2026-12-03, Andrej): the declared split (temporal on `time_first`, windows o
 
 CC (2026-12-03, Andrej): the declared metric (plain log loss on the release's class mix, the fallback for multiclass classification) is checked and signed off as declared.
 
+CC (2026-12-12, Andrej): the check warning `task_stratify_high_cardinality` on the target is accepted in substance (review issue 8, change, A), superseding the 2026-12-02 line on issue 4; the check no longer raises it since it stopped warning when the stratification column is the target, so nothing goes into `accepted_check_warnings`.
+
+CC (2026-12-12, Andrej): `ppi_dir_02` to `ppi_dir_30` ship as categories in words, `client to server` and `server to client`, instead of +1 / -1 numbers (review issue 9, change, B: "Make them categories"); no exception to the rule that a code is a category remains.
+
+CC (2026-12-12, Andrej): the whole-flow columns (the flow's counters, `flow_end_reason`, the packet histograms) stay at the export point (review issue 10, ok, as implemented A): "We had very specific and clear reasons for this decision. Both options are valid and are slightly different tasks:  We go with the visibility on exported flow records task. It matches what the source's models actually do, even though it does not match the use case the source names as its motivation." The potential-leak note gives their gain on the shipped frame, 0.013-0.017 log loss per window (about 15% of the score).
+
+**Assessment (AI, 2026-12-12):** second round applied. `dataset check`: 0 errors, 135,926,482 rows x 135 columns, no stratify warning (the check skips the target); its one warning (task summary fields over 70 words, from this round's text) fixed and the definition check clean. Task probe with the directions as categories: random forest 0.614 (macro ROC AUC 0.962), class shares 3.537, the linear model and the default LightGBM collapse (24.9, 22.5) as before the change; leak probe stopped after three hours (all features 0.504, unchanged). Text fixes in `dataset.py` from the second-round panel: model figures on the shipped frame with a random 1M training draw (stabilised LightGBM 0.078 / 0.104 / 0.074, without the address 0.253 / 0.294 / 0.235, address lookup 0.81-0.87, unseen addresses 0.17-0.29% against the 1M draw), the LightGBM default collapse and its fix, the closed world's size (one QUIC flow in seven) and the Encrypted Client Hello caveat in the fit, the gap as a refit lag, two weekend-like windows, the capture end, the test-side reason for the whole release and its memory cost, and the stale counts (1,304 negative gaps, 9 services, 112 flows, 135.9M rows shipped, copies only through the start time, Apple's network).
+
 ## Review
 
-**Outcome:** added as `cesnet_quic22_service_classification_1m`. QUIC flow records of four weeks on the CESNET2 backbone (31 October to 27 November 2022), labelled with one of 102 web services from the server name, which is not an input; every flow of the release (140.47M of the 102 services), tested on three one-day windows (Thursday 17 November, a public holiday; Tuesday 22 November; Sunday 27 November; 500k flows each) after a one-day gap, with every flow before the gap on each train side (a benchmark fits on a random million); the AI recommends shipping it after the panel's changes, which are made.
+**Outcome:** added as `cesnet_quic22_service_classification_1m`. QUIC flow records of four weeks on the CESNET2 backbone (31 October to 27 November 2022), labelled with one of 102 web services from the server name, which is not an input; every flow of the release (140.47M of the 102 services), tested on three one-day windows (Thursday 17 November, a public holiday; Tuesday 22 November; Sunday 27 November; 500k flows each) after a one-day gap, with every flow before the gap on each train side (a benchmark fits on a random million); the AI recommends shipping it after the panel's changes, which are made. Second round (2026-12-12): all three issues decided and applied; nothing open.
 
 ```text
 Verdict: ship after changes (made).
-Validity: the prediction point is the exported flow record, so the whole-flow counters and histograms are legitimate inputs; the use case now says "label exported flow records" (reporting, accounting, audit), and the notes give the score if the model had only the first 30 packets (log loss 0.260 against 0.220 with whole-flow inputs). The server name and user agent are dropped (the label is mapped from the server name). The closed world of 102 services is named in the fit note. Each split trains on 60-96% of the flows, all before a one-day gap that covers the record's export (up to about 6 minutes after the first packet) and a nightly refit.
-Value: real backbone traffic with headroom: LightGBM log loss 0.20, a lookup of the server address 0.84-0.88, the class shares 3.54.
-Quality: negative inter-packet gaps (1,304 cells) and the reserved network number 65535 (30 flows) are now missing; the packet directions stay +1/-1 numbers as a named exception; the release ships whole, without a sample before the split (2026-12-02).
+Validity: the prediction point is the exported flow record, so the whole-flow counters and histograms are legitimate inputs; the use case now says "label exported flow records" (reporting, accounting, audit), and the notes give the score if the model had only the first 30 packets (log loss 0.092 / 0.122 / 0.087 against 0.078 / 0.104 / 0.074 with whole-flow inputs on the shipped windows, a random 1M training flows; kept by the curator, 2026-12-12, issue 10). The server name and user agent are dropped (the label is mapped from the server name). The closed world of 102 services is named in the fit note. Each split trains on 60-96% of the flows, all before a one-day gap that covers the record's export (up to about 6 minutes after the first packet) and a nightly refit.
+Value: real backbone traffic with headroom: a stabilised LightGBM log loss 0.074-0.104 (class-balanced 0.20-0.25; the library defaults collapse), random forest 0.614 (the linear model collapses), a lookup of the server address 0.81-0.87, the class shares 3.54 (the shipped windows, a random 1M training flows).
+Quality: negative inter-packet gaps (1,304 cells) and the reserved network number 65535 (30 flows) are now missing; the packet directions ship as categories in words (issue 9, B, 2026-12-12); the release ships whole, without a sample before the split (2026-12-02).
 Weighed: source +, size +, headroom +, the 2022 view of server addresses before Encrypted Client Hello -.
 Changed (no decision needed): the use case reworded to labelling exported flow records, with the first-30-packets score in the notes; the closed world named in the fit note; the record corrected to 102 classes and 140.47M service flows (the source's 105 and 153M kept as the source's figures); the metric reason notes that the class mix comes from the source's per-service sampling; the 1-in-20 sample recorded as a departure (replaced on 2026-12-02 by the whole release, issue 6); split notes on the 31 Oct-1 Nov capture break and the 17-18 Nov holiday and bridge day; negative gaps and dst_asn 65535 set to missing; ppi_dir kept numeric as a named exception; feature count 132 (134 on the whole release, both smallest size bins shipped, 2026-12-02) and the 0xfaceb00x versions named as Meta's.
 Probes on the full release (2026-12-02, the three one-day windows of 17, 22 and 27 November, 134 features), on the row budget's sampled rows: each train side is the benchmark's draw of 1M rows, each test side as stored (500,000); 2,913,884 of the 135,926,482 rows probed (the frame no longer holds 26 November, which no window trains or tests on). Task probe (3 windows), log loss: the class shares 3.536, random forest 0.588 (macro ROC AUC 0.984; skill +0.84, +0.82, +0.84 per window), linear model 0.657 (0.987), the untuned LightGBM 23.5 (it diverges on every frame so far); flag few_minority (livescore 1 and bitdefender-nimbus 2 flows in the probe's random 200k of a window's test flows; the stored 500k of 17 November hold about 8 and 6). Leak probe (3 splits, 133 features): the all-features fit diverges like the task probe's LightGBM (0.508); each feature alone, macro ROC AUC: dst_ip 0.982, dst_asn 0.834, psize_bin3_rev 0.729, ppi_size_01 0.722, ppi_ipt_02 0.675; missing indicators at most 0.586; number format 0.502; no test flow has an exact copy in its train side (1,500,000 test rows checked against the full train sides); 1-NN label agreement 0.789 on the closest tenth, 0.613 on all (chance 0.041). Target by period flags 27 November: its row count (500,000) is the test-side cap, as no window trains on it, and its YouTube share (6.7%, z +4.3) is the Sunday level. Neither is right-censoring.
-For the curator: nothing open; 1 to 7 and H decided (2026-12-02): plain log loss (3), the whole-flow columns kept (7), three one-day windows after a one-day gap (H).
+For the curator: nothing open; 1 to 7 and H decided (2026-12-02): plain log loss (3), the whole-flow columns kept (7), three one-day windows after a one-day gap (H). Second round decided 2026-12-12: the stratify warning accepted in substance, no longer raised on the target (8), the packet directions as categories in words (9), the whole-flow columns kept at their re-measured gain of 0.013-0.017 log loss (10).
 ```
 
 The smallest size bins of both histograms, once dropped as constant with `ember2024_malware_detection`'s issue 3, ship since 2026-12-02 (issue 5, B): on the full release `psize_bin1_rev` is non-zero in 79 flows and `psize_bin1` in 16.
 
-**Main points:** Keep the server's address and network as inputs or drop them as the source's models do; keep the closed world of 102 services or add an "other" class; score plain or class-weighted log loss; accept the stratify warning. Since the port onto main (2026-12-01): sign off the test windows (H), and keep or drop the smallest server-side size bin (5). Recheck (2026-12-01, for Andrej): issues 6, 7 (the 1-in-20 sample taken before the windows, the whole-flow columns kept as a potential leak). Since the marks of 2026-12-02: the whole release ships (6); plain log loss (3) and the whole-flow columns (7) stay as implemented; the test windows are three one-day windows after a one-day gap (H, the curator's choice), on 17, 22 and 27 November.
+**Main points:** Decided 2026-12-02/03: issues 1 to 7 and H (the server's address and network kept, the closed world of 102 services, plain log loss, the stratify warning left open, both smallest size bins shipped, the whole release shipped, the whole-flow columns kept, three one-day test windows after a one-day gap on 17, 22 and 27 November). Second round decided 2026-12-12: the stratify warning on the target accepted in substance and no longer raised (8, A), `ppi_dir_02` to `ppi_dir_30` shipped as categories in words (9, B), the whole-flow columns kept for the task of visibility on exported flow records (10, A). Nothing is open.
 
 **Horizon:**
 
@@ -386,6 +394,8 @@ comment and the Decision table, and re-run `dataset check`.
 
    **Notes for the AI:** on A, reword the "Departure:" bullet of `curation_comments`: the row budget's rule (definitions guide, "Larger than the row budget": every train side keeps all earlier rows) instead of the removed "a temporal frame is not sampled" sentence; re-run `dataset check`. On B, set `SAMPLE_ONE_IN = 10`, re-run `_prepare_raw_files` (the whole zip is read again), update every count in `curation_comments`, the splits comment and the Horizon block, re-run `dataset check` and the task and leak probes.
 
+   **Note (AI, 2026-12-12):** the Consistency line's "no other v0.2 definition samples before its windows" no longer holds: sorel_malicious_pe keeps a sample by SHA-256 prefix (two sixteenths of its release since 2026-12-12) before its split. The decision above does not rest on it.
+
 7. **Keep the whole-flow columns, which exist only once the flow ends?**
 
    * **Raised (AI, 2026-12-01):** in a recheck against main's rules: every input the definition keeps under a "Potential leak, kept on purpose" note gets its own curator issue; this one was settled by the panel's use-case rewording, with no curator words.
@@ -430,7 +440,119 @@ comment and the Decision table, and re-run `dataset check`.
 
    [^c7-use3]: **USE-3** (Must): name the prediction point; a value that did not exist at that point is a leak (with **LEAK-10**, Must: a feature holds only what existed at the prediction point).
 
-**Review panel:** ship after changes (mediator). Tier full: claim auditor, column auditor, split auditor, domain practitioner, blind reviewer, task gamer, precedent checker, advocate, critic, mediator; the rebuttal round was skipped, as the advocate's and the critic's briefs converged on ship after changes. The mediator ran no new experiment. Final leak-stability run: did not finish; its first lines match the builder's run (all features 0.984). Claim audit: no claim that bears on validity refuted; negative gaps, the QUIC version attribution and the feature count corrected. Blind review: would benchmark; main concern the server address. Task gamer: the whole-flow columns gain 0.034-0.045 log loss over a first-30-packets point (the use case reworded to exported records, the number in the notes). Debate: agreed on the split, the dropped server name and the export point; disputed: the address (issue 1), the closed world (issue 2), class weighting (issue 3).
+8. **Accept the stratify warning on `service`, the target?**
+
+   * **Problem:**
+     - `dataset check` warns `task_stratify_high_cardinality` because the split stratifies on `service` (102 values), which is the target itself; the check never compares the stratify column with the target, and its own hint says "usually you want the target column".
+     - Issue 4 found no effect on the task and recommended accepting, but the 2026-12-02 mark "ok, as implemented" kept B (not accepted) with no fact that sets this dataset apart.
+     - The same curator accepted the same warning on the target on cns_tumor_methylation_classification and sarcoma_methylation_classification a week later.
+   * **Reopens:** issue 4, settled by Andrej on 2026-12-02 as option B (the warning stays unaccepted).
+   * **Background:** the time windows fix the splits by day; stratifying on the service only shapes the random 500k draw inside each test day, so that every service stays in every window (each test day holds all 102 services)[^r8c].
+   * **Effect on the task:** none; the rows, windows and scores are the same either way, only the warning's state on the dataset changes.
+   * **Experiments:** the rarest service in each stratified 500k test window, counted on the kit's splits (split auditor); the recorded figure came from the earlier 1-in-20 sample:
+
+     | Count | Recorded (issue 4, 1-in-20 sample) | Second round (shipped frame; 17 / 22 / 27 Nov) | Source |
+     |---|---|---|---|
+     | test flows of the rarest service | 15-24 | 6 / 18 / 9 | split auditor |
+     | services in each test window | 102 | 102 / 102 / 102 | split auditor, claim auditor |
+
+   * **Consistency:** cns_tumor_methylation_classification (74 diagnoses) and sarcoma_methylation_classification (59 diagnoses) accepted the warning on the target; their accepted texts give as the reason that their fixed source or centre sets ignore the stratification[^r8d]. Here the stratification does shape something: the 500k draw inside each test day, which is the purpose of stratifying on the target. Either way the warning is a false positive. No other definition has it, and leaving it open here departs from both[^r8a][^r8b].
+   * **Panel:** the devil's advocate and the critic find decision 4 falls (a known false positive left open); the precedent checker calls it a departure without a stated reason; the advocate concedes it; the mediator rules it falls and recommends A.
+   * **Reflection:** the issue misled. Issue 4 marked "Do not accept" as the implemented row while it recommended A, so the `ok` mark (as implemented) took B, with no reason given. A warning that follows from the chosen split should have reached the curator already accepted, together with that split[^r8e].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Accept (implemented: the check no longer raises it) | the warning goes into the accepted warnings with the text below; the README lists it as accepted on purpose | the warning is answered with its reason; matches the two methylation datasets | none found |
+     | B | Leave open (implemented until 2026-12-12) | the warning stays open on the dataset | the 2026-12-02 call | a known false positive stays open; no fact sets the case apart from the two acceptances |
+
+   * **Recommendation:** A: the warning fires on the target, which its own hint recommends, the split is fixed by day, and the same warning was accepted on two later many-class datasets. **Decision:** A or B?
+
+   **Notes for the AI:** on A, write `accepted_check_warnings = {"task_stratify_high_cardinality": "service is the target (102 classes); the time windows fix the splits, and stratifying on the service only shapes the 500k draw inside each test day, which keeps every service in every window"}` in `dataset.py` (replacing any older wording), re-run `dataset check`, and add a CC line to the record (review issue 8, A) that supersedes the 2026-12-02 one on issue 4. On B, nothing changes; a CC line gives the fact that sets the case apart from cns_tumor_methylation_classification and sarcoma_methylation_classification. Outside this record: the check could skip itself when the stratify column is the target (a change to the check for every many-class dataset, for a GitHub issue).
+
+   **Andrej (2026-12-12, change):** Option A: Accept.
+
+   **Resolved (2026-12-12, Andrej):** A: the warning is accepted in substance and no longer raised, since the check stopped warning when the stratification column is the target (changed for every dataset on 2026-12-12), so nothing goes into `accepted_check_warnings`. This supersedes the 2026-12-02 decision on issue 4. `dataset.py` unchanged for it; the record has the CC line. `dataset check` (2026-12-12, after issues 9 and 10): 0 errors, no `task_stratify_high_cardinality`; its one warning, the task summary's row and fit fields over 70 words, came from this round's text fixes and is fixed (the definition check is clean).
+
+   [^r8a]: definitions.md, "Bundle checks": a warning that is correct for the dataset goes into `accepted_check_warnings` with its reason.
+   [^r8b]: principles.md, "Consistent judgement": a precedent decided the other way, and the same curator on the same rule, ask for the fact that sets the case apart.
+   [^r8c]: **TP-8**: rare classes stay; the cut keeps every class in each window.
+   [^r8d]: cns_tumor_methylation_classification, the accepted warning in `dataset.py` (its split set by review issue 12, Andrej, 2026-12-07): "the shipped splits are the three fixed source sets of `_make_splits`, which do not stratify"; sarcoma_methylation_classification, the accepted warning in `dataset.py` (review issue 5, Andrej, 2026-12-09): "the centre sets fix the folds, so the stratification does not shape them".
+   [^r8e]: review practice: a warning that follows from the chosen split is proposed for acceptance with the split decision, not as an item of its own.
+
+9. **Sign off the packet directions `ppi_dir_02` to `ppi_dir_30` as numbers, an exception to the rule that a code is a category?**
+
+   * **Problem:**
+     - `ppi_dir_02` to `ppi_dir_30` hold only +1 (client to server), -1 (server to client) or missing, a two-valued code that the cleaning rule types as a category[^r9a], yet the definition keeps them as numbers and calls this "a named exception".
+     - The exception comes from the AI assessment of 2026-11-09: no curator CC line covers it, and the rule's cases table has no row of kind `exception` for this dataset[^r9b].
+     - An exception to a rule needs the curator's sign-off.
+   * **Background:**
+     - The fact the definition gives: the field's packet-sequence models multiply each packet's size by its direction's sign, so the number carries the meaning, and +1 / -1 as numbers lose nothing.
+     - The column auditor found only +1, -1 or missing in the 29 columns (no other value), missing exactly past the flow's packet count `ppi_len`; `ppi_dir_01` is always +1 and is dropped as constant.
+     - The library has no special-feature kind for a packet sequence yet; the definition says to revisit when one lands.
+   * **Effect on the task:** none on the information; as numbers or as two-level categories the columns hold the same information, and only how a model reads them changes (a sign it can multiply, or 29 categorical columns).
+   * **Consistency:** the one exception to this rule so far kept codes as numbers for a different fact: credit_card_clients_default's undefined repayment codes stay on the one delay scale because they are each column's most common values[^r9c]. No packet-sequence dataset has been decided under the rule (tls_os_fingerprinting_masaryk_1m has no packet sequence).
+   * **Panel:** the precedent checker found the departure with its fact named but no sign-off and recommends confirming it; the critic asks for the sign-off and the cases row; the domain practitioner, as the operator, confirms the field encodes directions as +1 / -1 numbers; the advocate concedes the missing sign-off; the mediator recommends A.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Sign off the exception (implemented until 2026-12-12) | the columns stay numbers; a CC line and a cases row of kind `exception` record the fact; revisit when a packet-sequence feature kind lands | the encoding the field uses; lossless; no data change | one more exception to the rule |
+     | B | Make them categories (implemented) | `ppi_dir_02` to `ppi_dir_30` typed as two-level categories, the exception sentence removed | the rule as written | loses the arithmetic sign the field's models use; 29 more categorical columns |
+
+   * **Recommendation:** A: the values are a sign, not a label of a state, the numbers are lossless, and the field's models use them as numbers. **Decision:** A or B?
+
+   **Notes for the AI:** on A, add a CC line to the record (review issue 9, A: `ppi_dir_02` to `ppi_dir_30` stay numbers, +1 / -1, an exception to CLEAN-14 because the field's sequence models multiply the sizes by the sign and the numbers are lossless; revisit when a packet-sequence feature kind lands) and a CLEAN-14 row of kind `exception` in `knowledge-curation/references/cleaning_features.md` with that fact, the date and the curator; `dataset.py` stays as it is. On B, type the 29 columns as `category` in `_feature_types`, drop the exception sentence from the packet-sequence note, re-run `dataset check` and the task and leak probes.
+
+   **Andrej (2026-12-12, change):** Option B: Make them categories.
+
+   **Resolved (2026-12-12, Andrej):** B: `ppi_dir_02` to `ppi_dir_30` ship as categories in words, `client to server` (+1) and `server to client` (-1), missing past the flow's packet count; `_clean` raises on any other value, `_feature_types` lists the 29 columns as categorical, and the packet-sequence note no longer names an exception to the rule that a code is a category (a model can rebuild the sign from the category). No cases row is added (no exception remains). `dataset check` (2026-12-12): 0 errors, 135,926,482 rows; the stratify warning of issue 8 is gone. Task probe (3 windows, the directions as categories): random forest log loss 0.614 (macro ROC AUC 0.962), class shares 3.537; the linear model (24.9) and the default LightGBM (22.5) collapse as they did before the change (24.5 and 21.8 in the second round's probe). Leak probe: stopped after three hours with its first lines only (all features 0.504, shallow trees 0.656 / 0.672, against 0.508 and 0.654 / 0.673 before the change); the single-feature rows were not reached.
+
+   [^r9a]: **CLEAN-14** (Should): a fixed, finite set of values is typed as a category, by meaning.
+   [^r9b]: principles.md, "Exceptions and amendments": an exception names its fact and the higher principle it serves, and goes in as a row of kind `exception` in the rule's cases table.
+   [^r9c]: CLEAN-14 cases table, credit_card_clients_default, kind `exception` (Andrej, 2026-11-04).
+
+10. **Keep the whole-flow columns, now that their gain measured on the shipped frame is 0.013-0.017 log loss, not 0.034-0.045?**
+
+   * **Problem:**
+     - The definition's `Potential leak, kept on purpose:` note gives the whole-flow columns' size as mean log loss 0.260 without them against 0.220 with them (a gain of 0.034-0.045 per window), measured on the earlier 1-in-20 sample with 100k training flows.
+     - On the frame that ships, with the benchmark's random 1M training flows and the stored 500k test windows, the gain is 0.013-0.017 per window (devil's advocate).
+     - A potential leak kept on purpose is the curator's call, so a changed size goes back to the curator[^r10b]; A keeps the columns with the note restated, B drops them.
+   * **Reopens:** issue 7, settled by Andrej on 2026-12-02 as option A (the columns stay at the export point).
+   * **Background:**
+     - The whole-flow columns are the flow's counters (`duration`, bytes and packets each way), `flow_end_reason` and the 32 packet-histogram columns: they exist only once the flow record is exported (idle for 65 s, or after 5 minutes), which is the use case's prediction point.
+     - The comparison point is "right after the first 30 packets": the same model without these columns and without `time_first`.
+     - The frame changed on 2026-12-02 (the full release and one-day windows) after the first-round measurement.
+   * **Effect on the task:** with the columns, a model scores 0.013-0.017 lower log loss than at the first-30-packets point. The gain is smaller in log loss because the 1M fit scores lower overall. As a share of the score it has not moved: the first-30-packets point costs about 15% of the log loss on every frame (table).
+   * **Experiments:** LightGBM log loss (lower is better), with all shipped features and at the first-30-packets point. The second-round rows are on the three shipped windows (17 / 22 / 27 Nov). The recorded row is on the earlier three four-day windows. The second-round runs use 200 rounds, learning rate 0.1 and `max_delta_step` 2 (the claim auditor 31 leaves; the devil's advocate 63 leaves, L2 1, `min_sum_hessian_in_leaf` 10). The share is the gain divided by the first-30-packets score:
+
+     | Frame and training size | All features | First-30-packets point | Gain per window | Gain as share of the score | Source |
+     |---|---|---|---|---|---|
+     | 1-in-20 sample, 100k training flows (recorded) | 0.220 (mean of 3 windows) | 0.260 (mean) | 0.034-0.045 | 15% (of the means) | first-round task gamer; the definition's note, issue 7 |
+     | 1-in-20 sample, 150k training / 100k test flows per shipped window | 0.133 / 0.179 / 0.136 | 0.164 / 0.213 / 0.164 | 0.028-0.035 | 19% / 16% / 17% | second-round claim auditor |
+     | shipped frame, a random 1M training flows, the stored 500k test flows | 0.078 / 0.104 / 0.074 | 0.092 / 0.122 / 0.087 | 0.013-0.017 | 16% / 14% / 15% | second-round devil's advocate |
+
+   * **Consistency:** tls_os_fingerprinting_masaryk_1m has the same export point and keeps its flow duration; the precedent checker finds issue 7 consistent with it[^r10a].
+   * **Panel:** the devil's advocate measured the smaller gain and finds decision 7 stands with the alternative cheaper than recorded; the advocate: the smaller gain makes the choice matter less, not a reason to change it; the critic: issue 7 was a weighing whose cost the curator saw inflated; the mediator: decision 7 stands, it rests on the export point. The second round's task gamer had not reported when this was written; a known exploit becomes an issue only if its measured gain differs from the restated note.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep the columns, restate the note (implemented) | the whole-flow columns stay at the export point; the note gives 0.013-0.017 per window on the shipped frame with the 1M draw, labelled with frame and training size | the operator's flow record as exported; the source's models read the same columns; the note matches what ships | not the inline decision the source names first |
+     | B | Drop the whole-flow columns | the 38 columns leave (96 features), the prediction point moves to right after the first 30 packets, the use case returns to the inline decision | fits QoS prioritization and policy enforcement, the source's named uses | departs from the paper's input set; the reporting use case loses what its record holds; reverses issue 7 |
+
+   * **Recommendation:** A. Issue 7 kept the columns because of the export point, not because of the gain's size. On the shipped frame the gain is smaller in log loss but the same share of the score (about 15%), so the weighing has not moved. The note should give the size that holds for what ships. **Decision:** A or B?
+
+   **Notes for the AI:** on A, rewrite the `Potential leak, kept on purpose:` sentence in `curation_comments`: "at a point right after the first 30 packets, without these whole-flow columns and `time_first`, a LightGBM scores 0.092 / 0.122 / 0.087 log loss against 0.078 / 0.104 / 0.074 with the shipped features (17 / 22 / 27 November; trained on a random 1M flows of each train side, tested on the stored 500k; a gain of 0.013-0.017 per window)"; re-run `dataset check`; a CC line (review issue 10, A). On B, follow issue 7's notes for B: drop the 38 whole-flow columns in `_clean` and `_feature_types` (keep `ppi_len`, `ppi_duration`, `ppi_roundtrips`), rewrite the use case, `known`, the prediction-point bullet and the histogram bullet, re-run `dataset check` and the task and leak probes, decide `time_first` on its own, and add a CC line that supersedes issue 7's.
+
+   **Andrej (2026-12-12, ok):** We had very specific and clear reasons for this decision. Both options are valid and are slightly different tasks:  We go with the visibility on exported flow records task. It matches what the source's models actually do, even though it does not match the use case the source names as its motivation.
+
+   **Resolved (2026-12-12, Andrej):** as implemented (A): the whole-flow columns stay at the export point. The `Potential leak, kept on purpose:` note in `dataset.py` now gives the size on the shipped frame (0.092 / 0.122 / 0.087 log loss at the first-30-packets point against 0.078 / 0.104 / 0.074 with the shipped features, 17 / 22 / 27 November, a random 1M training flows, the stored 500k test flows: a gain of 0.013-0.017 per window, about 15% of the score) and the curator's reason: the task is the visibility on exported flow records, which is what the source's models do, not the inline use the source names as its motivation. The use case (labelling exported flow records for reporting, accounting and audit) and the fit note already say the same; the record has the CC line.
+
+   [^r10a]: **USE-3** (Must): name the prediction point; a value that did not exist at that point is a leak (with **LEAK-10**, Must: a feature holds only what existed at the prediction point).
+   [^r10b]: review practice: every `Potential leak, kept on purpose:` note gets its own curator issue; one whose measured size changes goes back to the curator.
+
+**Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: decisions 1, 2, 3, 5, 7 and H stand, 6 on another reason (one-day test windows from a 1-in-20 sample would hold 1 to 3 flows of the rarest service); decision 4 falls (issue 8, the stratify warning on the target); the `ppi_dir` exception was never signed off (issue 9); the whole-flow columns' potential-leak note quotes a size measured on the earlier frame (issue 10); text fixes that need no decision, still to be made in `dataset.py` (model figures re-measured on the shipped frame with the 1M draw, the LightGBM default collapse, the 15% of the network's QUIC flows outside the 102 services and the ECH caveat in the fit, the gap as a refit lag). Second-round task gamer (reported after the issues were written; nothing reopens): no exploit within the benchmark's protocol. Its gains (up to 0.029 log loss against the honest model) all train on labelled rows outside a split's training side (the test day's other flows, the gap day, the labels of neighbouring flows at the same `dst_ip`), which the protocol does not allow. Training on the most recent rows of the training side instead of a random draw scores 0.010-0.017 better, a participant's choice. ship after changes (mediator). Tier full: claim auditor, column auditor, split auditor, domain practitioner, blind reviewer, task gamer, precedent checker, advocate, critic, mediator; the rebuttal round was skipped, as the advocate's and the critic's briefs converged on ship after changes. The mediator ran no new experiment. Final leak-stability run: did not finish; its first lines match the builder's run (all features 0.984). Claim audit: no claim that bears on validity refuted; negative gaps, the QUIC version attribution and the feature count corrected. Blind review: would benchmark; main concern the server address. Task gamer: the whole-flow columns gain 0.034-0.045 log loss over a first-30-packets point (the use case reworded to exported records, the number in the notes). Debate: agreed on the split, the dropped server name and the export point; disputed: the address (issue 1), the closed world (issue 2), class weighting (issue 3).
 
 <details><summary>Mediator: cesnet_quic22_service_classification</summary>
 
@@ -1663,5 +1785,1116 @@ signal and headroom (log loss 0.20 vs 3.54 dummy), and every phase-A agent ends 
    CLEAN-14: ppi_dir +-1 typed numeric, record as a named exception; builder's "133 numeric features" is 132 mixed
    (column auditor). Remedy: repair in the definition.
 ```
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+**Judgment record**
+
+```text
+Verdict: ship after changes.
+Validity: USE-6 / USE-10 hold (address kept, 3x gap on the shipped frame); USE-3 / LEAK-10 hold (export point);
+  USE-5 holds, USE-8 holds once fit_reason gives the 15% closed-world share and the ECH caveat; SPLIT-10 / -14 / -15
+  hold (gap reworded as a refit lag); TP-8 holds (full release keeps every service in every test day).
+Value: TP-4 headroom smaller than recorded (LightGBM 0.074-0.104, not 0.20), still real (class-balanced LL 0.20-0.25,
+  random forest 0.588).
+Quality: CLEAN-14 departure (ppi_dir numeric) kept, never signed off; CLEAN-11 repairs hold.
+Weighed: size +, source +, closed world -, one network -.
+For the curator: issue 8 (accept the stratify warning), issue 9 (sign off the ppi_dir exception).
+```
+
+**Per decision**
+
+| Decision | Ruling | What was tried |
+|---|---|---|
+| 1 Address and network kept (A) | stands | re-run on the shipped windows, 1M draw: 0.074-0.104 with, 0.235-0.294 without (recorded 0.19 vs 0.51-0.54); lookup 0.81-0.87; unseen address 0.17-0.29% of test flows; ugr16 set apart by its address-based labels (devil's advocate, precedent checker) |
+| 2 Closed world of 102 (A) | stands | the cited 8.3% is the release after 1-in-15 background sampling; the network's share is 15% (84.2-85.1% service flows every day, `stats-*.json`, domain practitioner). Both sides keep A (the source's task, USE-5); the 15% goes into `fit_reason` (USE-8). No reasonable case for B was made: an `other` class would score a sampling artefact |
+| 3 Plain log loss (A) | stands | re-run on the shipped frame: unweighted beats balanced weights on plain LL by 0.011-0.017 and on network-mix LL by 0.024-0.032, loses on class-balanced LL by 0.054-0.057; same signs and sizes as recorded |
+| 4 Stratify warning not accepted (B) | **falls** | the warning fires on the target; `_check_stratify` never compares with the target; the issue found "effect: none" and recommended A; the same curator accepted it on cns_tumor_methylation (12-03/07) and sarcoma_methylation (12-09) |
+| 5 Smallest size bins ship (B) | stands | non-constant (79 and 16 flows); "11 services" is 9 (claim auditor) |
+| 6 Full release (C) | stands, on another reason | the recorded reason (the row budget does the rest) is weak: a uniform hash gives the 1M draw the same distribution. The test side decides: a 1-in-20 sample leaves 123k-395k flows per test day and 1.4 / 2.6 expected flows of the rarest service on 17 / 27 Nov (TP-8, devil's advocate `mix_shift.out`) |
+| 7 Whole-flow columns kept (A) | stands | gain on the shipped frame 0.013-0.017 (recorded 0.034-0.045); the decision rests on the actor's export point (USE-3), not the gain's size; a smaller gain makes the choice matter less |
+| H Three one-day windows, one-day gap (F) | stands | split auditor "right with notes"; 59.7 / 71.2 / 96.4% train; 261-440 training flows exported after the snapshot, none after the window start |
+
+**Issues for the curator (ranked)**
+
+**Issue 8. Accept the stratify warning on `service`, the target? (decision 4 falls)**
+
+* **Problem:** `task_stratify_high_cardinality` fires because the split stratifies on `service` (102 values), which
+  is the target; the check never compares the stratify column with the target, and its own hint says "usually you
+  want the target column". Issue 4 recommended accepting; the 12-02 "ok, as implemented" left it open (B) with no
+  fact that sets cesnet apart.
+* **Effect on the task:** none; the windows are fixed by day, and stratifying only shapes the 500k draw in each test
+  day so that every service stays in every window (TP-8).
+* **Numbers:** rarest service per test window 15-24 flows (recorded, old sample) vs 6-18 (split auditor, shipped
+  frame).
+* **Consistency:** cns_tumor_methylation (accepted 12-03/07) and sarcoma_methylation (12-09) accepted the same
+  warning on the target.
+* **Options:** A accept, with the text "`service` is the target (102 classes); the time windows fix the splits, and
+  stratifying on the service only shapes the 500k draw inside each test day, which keeps every service in every
+  window"; B leave open (implemented).
+* **Recommendation:** A. Separately, a tooling item for the check: skip it when `stratify_on` is the target.
+* **Reflection:** a rule that misled, read literally: the `ok` mark means "as implemented", and the implemented row
+  was B while the recommendation was A; the mark did not carry a reason. Under the house rule, a warning that follows
+  from the chosen split is proposed for acceptance with the decision.
+
+**Issue 9. Sign off `ppi_dir_02..30` as numeric, an exception to CLEAN-14?**
+
+* **Problem:** the definition calls the numeric typing of the packet directions "a named exception to CLEAN-14", but
+  the exception came from the AI assessment of 2026-11-09; no CC line covers it and cleaning_features.md has no cesnet
+  `exception` row (precedent checker C). An exception needs the curator's sign-off.
+* **Effect on the task:** small; the values are only +1 / -1 or missing (column auditor), numeric is lossless, and
+  the field's sequence models multiply sizes by the sign (domain practitioner).
+* **Options:** A sign off (CC line + CLEAN-14 Cases row of kind `exception`; revisit when a packet-sequence kind
+  lands), implemented in the definition; B make them categories (CLEAN-14's default).
+* **Recommendation:** A.
+
+**Changes that need no decision (text fixes)**
+
+1. Model figures (EV-8): replace the 1-in-20 / 100k figures in the Value line, the shortcut and TP-4 notes, issues
+   1/3/7's evidence and the `Potential leak, kept on purpose:` note (0.260 vs 0.220) with the shipped-frame 1M
+   numbers above, labelled with frame and train size.
+2. LightGBM library defaults collapse (log loss 29.7-31.4, also without the address); `min_sum_hessian_in_leaf` 10 and
+   `max_delta_step` 2 fix it. Replace "the untuned LightGBM diverges (23.5)" with that; flag to the benchmark
+   maintainers (cross note: cns, treehouse, tcga).
+3. `fit_reason` (USE-8): one QUIC flow in seven on the network belongs to no listed service (84-85% service flows
+   every day, release stats); labels and test flows come from flows with a readable server name, and ECH-hidden flows
+   sit behind shared CDN addresses where the address says less.
+4. Splits comment (SPLIT-10, SPLIT-15, LEAK-24): the gap is a refit lag in which every training label is known before
+   the window starts (not "the snapshot of a nightly refit"); two of three windows are weekend-like (17 Nov holiday,
+   27 Nov Sunday); the capture end drops about 0.12% of 27 Nov's longest flows.
+5. Row-budget note (decision 6): write the test-side reason; drop "no other v0.2 definition samples before its
+   windows" (sorel does).
+6. Counts: `_clean` 4b 61 -> 1,304 negative gaps; `psize_bin1` 11 -> 9 services; Apple 36183 not single-service on the
+   full release; task summary 140.5M vs 135.9M shipped; duration overrun 133 vs 112; span starts 30 Oct 23:54; lookup
+   range 0.81-0.87; 878 near-duplicate pairs without `time_first`; `duration` units (seconds); 21-service ratio drift
+   (about 1.7x the network's weekday drift) in the sampling sentence.
+
+Not issues: `dst_asn` reading back as int64 in the kits (kit-builder bug, cross note); the memory cost of a re-check
+(about 450 GB; probe job killed twice), a known limit to record.
+
+**Task gamer**
+
+Reported after the issues were filed; nothing reopens. No format, order, copy or time artefact moves the score past
+noise (about ±0.003 per window). The honest LightGBM (1M training rows, `min_child_weight=1`, `max_delta_step=1`)
+scores 0.100 / 0.135 / 0.103 log loss. Every gain found trains on labelled rows outside the split's training side,
+which the protocol does not allow:
+
+| Exploit | Gain vs the honest model (r1 / r2; r0 not possible) | Maps to |
+|---|---|---|
+| Train on the test day's other labelled rows | 0.029 / 0.026 | fit on the training side only |
+| Train on the gap day | 0.023 / 0.015; 0.006 / 0.000 against a model on the newest training rows | fit on the training side only; the gap is H |
+| Neighbouring rows' labels at the same `dst_ip` | 0.009 / 0.004; worse on r0 | fit on the training side only |
+
+- Training on the newest 10M training rows instead of a random draw gains 0.010-0.017 on every window. This is the
+  participant's choice that the first round recorded under the training-side notes.
+- `time_first` dropped or reduced to the hour: within noise. `dst_asn` as a number or a category: within noise.
+- The codes of the `dst_ip` categories follow first appearance over all rows, test rows included. A model reading
+  the codes as numbers learns how new an address is; as categories they carry nothing. Not measured.
+
+**Agreed facts**
+
+Every number in the tables above; no fact is disputed between advocate and critic.
+
+**Consistency with precedent**
+
+Decision 1 consistent (ugr16 set apart by address-based labels; masaryk by the SNI next to the address); decision 7
+consistent with masaryk's export point; H consistent with SPLIT-14/-15/-19/-33; issue 8 follows cns and sarcoma;
+decision 2 follows sarcoma's closed set with an approximate fit.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+Evidence (all in `reports/devils-advocate_scripts/`):
+
+* `mix_shift.py` → `mix_shift.out` (login node, KB-sized JSON): train-side vs test-day class mix, in the release and
+  on the network; what a 1-in-20 sample leaves in the one-day test windows.
+* `window_models.py`, `window_models2.py` → `window_*.json/.out`, `window2_*.json/.out`, `results_table.txt`: six
+  runs (16 CPUs, 110G), one per shipped window, on the
+  participant kit. Per window: train = a random 1M of the train side (every flow before the one-day gap; seed 0; all
+  102 services drawn, rarest 33-98 flows); test = the stored 500k of the window (`splits.parquet`, side `test`). Time
+  as hour and weekday. Models: LightGBM with library defaults; "stabilised" = 200 rounds, learning rate 0.1, 63
+  leaves, L2 1, `max_delta_step` 2, `min_sum_hessian_in_leaf` 10 (the earlier answer's setting, 200 not 300 rounds).
+  Scores: plain log loss, class-balanced log loss (mean of per-service mean), network-mix log loss (each test flow
+  weighted by its service's seen/saved ratio of that day, from `stats-*.json`), accuracy, macro recall.
+
+**Results (the shipped frame, the benchmark's 1M train draw, the stored 500k test windows)**
+
+| Model | 17 Nov | 22 Nov | 27 Nov | Record's figure (frame, train size) |
+|---|---|---|---|---|
+| LightGBM stabilised, all features: plain LL | 0.078 | 0.104 | 0.074 | 0.195 / 0.192 (1-in-20, 100k); "Value: LightGBM 0.20" |
+| accuracy / macro recall | 97.5% / 93.6% | 96.6% / 93.0% | 97.6% / 94.8% | 86.1-94.4% / 60.0-81.5% |
+| same, no `dst_ip`/`dst_asn` | 0.253 | 0.294 | 0.235 | 0.507 / 0.544 |
+| same, first-30-packets point (no whole-flow columns, no time) | 0.092 | 0.122 | 0.087 | 0.260 vs 0.220 (gain 0.034-0.045) |
+| same, balanced class weights: plain / class-balanced / network-mix LL | 0.089 / 0.198 / 0.096 | 0.121 / 0.196 / 0.128 | 0.086 / 0.142 / 0.090 | 0.108 / 0.179 / 0.113 |
+| unweighted: class-balanced / network-mix LL | 0.252 / 0.072 | 0.253 / 0.096 | 0.199 / 0.066 | 0.247 / 0.087 |
+| LightGBM library defaults, all features | 31.1 (acc 9.8%) | 29.7 (14.0%) | 31.4 (9.1%) | "diverges (23.5)" |
+| LightGBM library defaults, no address/network | 32.6 (5.6%) | 31.2 (9.7%) | 30.7 (11.0%) | not run |
+| Address lookup from the 1M draw / from the full train side | 0.822 / 0.811 | 0.861 / 0.849 | 0.866 / 0.856 | 0.84-0.88 (record), 0.83-0.86 (definition) |
+| Test flows to an address unseen in the 1M draw / in the full train side | 0.29% / 0.08% | 0.18% / 0.01% | 0.17% / 0.004% | 0.004-0.10% (full side) |
+
+**Part 1: overlooked problems**
+
+**O1. The record's model numbers come from a frame and training size that no longer ship (quality of the evidence; Should)**
+
+* **Problem.** Every model figure behind issues 1, 3 and 7 and the Value line was measured on the old 1-in-20 sample
+  with 100k training flows and 4-day windows (decisions.md flags this only for issue 3). On the shipped frame with the
+  benchmark's 1M draw, LightGBM scores 0.074-0.104 log loss (97% accuracy), not 0.20; without the address 0.235-0.294,
+  not 0.51-0.54; the whole-flow columns gain 0.013-0.017, not 0.034-0.045.
+* **Effect.** No decision flips (see Part 2): the address gap is still about 3x, the whole-flow gain gets smaller, and
+  plain log loss still ranks like the network's mix. But the record and README overstate how far a strong model is
+  from the ceiling ("headroom: LightGBM 0.20") and overstate the cost of option B on issue 7 by about 2.5x. Headroom
+  remains: random forest 0.588 and linear 0.657 (task probe), class-balanced LL 0.20-0.25 for the best model.
+* **Options.** A: replace the figures in the curation notes, the Value line and the issue texts with the 1M numbers
+  above (pro: claims on the shipped data; con: a text pass). B: leave them, marked "earlier frame, 100k" (pro: no work;
+  con: a reader takes 0.20 as the benchmark's level).
+* **Recommendation:** A.
+* **Reflection:** evidence missing. The frame changed on 2026-12-02 (full release, one-day windows) after the
+  experiments; only issue 3 carries a staleness note. Rule: the house rule that page and record facts are counted on
+  the shipped data. A re-run on the new frame was due when the frame changed.
+
+**O2. LightGBM with library defaults collapses on this task, with or without the address (value; question nobody asked)**
+
+* **Problem.** The notes record "the untuned LightGBM diverges (23.5)" as a fact; nobody asked why or whether a column
+  causes it. Measured: library defaults give log loss 29.7-31.4 and 9-14% accuracy; without `dst_ip`/`dst_asn` the
+  same (30.7-32.6, 6-11%). A hessian floor and a leaf-output clamp fix it (0.074-0.104).
+* **Effect.** Not a data defect: no column causes it (the address, the 19k-level category, is ruled out). It is the
+  learner's multiclass instability on 102 classes with rare ones. But a benchmark run whose GBM configurations lack
+  such a floor will score garbage here, so the dataset can rank numerical stability rather than modelling.
+* **Options.** A: a sentence in the notes (the default collapses; with `min_sum_hessian_in_leaf` 10 and
+  `max_delta_step` 2 it trains; not caused by the address), for the benchmark maintainers to check their configs.
+  B: nothing.
+* **Recommendation:** A (information, no data change).
+* **Reflection:** a question nobody asked. The probe output was read as "model diverges" and moved past.
+
+**Gaps looked at and found sound**
+
+* Address on the 1M draw: the "99.9% seen" fact was counted against the full train side; against the benchmark's 1M
+  draw 0.17-0.29% of test flows meet an unseen address, and a lookup built from 1M scores within 0.01 of one built
+  from the full side. Decision 1's facts carry over to what the model sees.
+* Label shift from the per-service sampling (the domain practitioner's 21 services with changing ratios): the excess
+  cross-entropy of the train-side mix on the test day is 0.057 / 0.007 / 0.037 nats in the release against 0.032 /
+  0.004 / 0.022 on the network; re-sampling the train side at the test day's ratios changes it by at most 0.005. The
+  ratio changes add almost nothing; the softened mix amplifies the real weekday drift by about 1.7x. Small; a note at most.
+* No leak beyond the disclosed ones (column auditor, claim auditor; I found nothing to add).
+
+**Part 2: the decisions**
+
+| # | Decision (who, when) | Case against | My test | Recorded vs mine | Verdict | Rule |
+|---|---|---|---|---|---|---|
+| 3 | Plain log loss, not class-weighted (Andrej, 12-02; signed off 12-03) | the mix is a sampling artefact; the source judges by macro recall; class weights win the class-balanced score | stabilised LightGBM unweighted vs balanced weights on the shipped windows, 1M train | unweighted minus balanced: plain -0.012 / network-mix -0.026 / class-balanced +0.068 (recorded) vs -0.011 to -0.017 / -0.024 to -0.032 / +0.054 to +0.057 (mine) | **stands** | MET-5, MET-16 |
+| 7 | Whole-flow columns kept at the export point (Andrej, 12-02) | the source's first-named uses are inline (QoS, policy); the use case was reworded to fit the columns | first-30-packets variant on 1M | gain 0.034-0.045 (recorded, 100k) vs 0.013-0.017 (mine, 1M) | **stands** (cost of the alternative smaller than recorded) | USE-3, LEAK-10 |
+| 1 | `dst_ip`, `dst_asn` stay inputs (Andrej, 12-02) | much of the score is a lookup; the source's models leave it out; ugr16 dropped addresses | no-address variant and lookup on 1M; unseen share vs 1M draw | with/without 0.19 / 0.51-0.54 (recorded) vs 0.074-0.104 / 0.235-0.294 (mine); lookup 0.84-0.88 vs 0.81-0.87; unseen 0.004-0.10% vs 0.17-0.29% (1M draw) | **stands** | USE-6, USE-10 |
+| 6 | Full release, no 1-in-20 sample (Andrej, 12-02) | the 1M fit is the same from a uniform 1-in-20 sample; the full frame costs ~450 GB and killed the panel's probe job twice (OUT_OF_MEMORY at 440G) | what 1-in-20 leaves in one-day test days (`stats-*.json`) | train 76.5M-135.4M (recorded) vs a 1-in-20 test day of 123k / 395k / 139k flows, rarest service 1.4 / 14 / 2.6 expected flows, 2 services under 5 on 17 and 27 Nov (mine) | **stands**, on a reason the record does not give: one-day windows need the full release to keep the rare services in test | TP-8, the row budget |
+| 2 | Closed world of 102 services (Andrej, 12-02) | USE-5: the operator meets unknown services; 15% of the network's QUIC flows are of no listed service (domain practitioner, `stats-*.json`) | none beyond the count; an open-world task was not built | "not measured", 8.3% of the release (recorded) vs 84.2-85.1% service flows per day on the network | **stands** (the source's task, the fit names the gap); the fit text should give the 15% | USE-5, USE-8 |
+| 4 | Stratify warning left unaccepted (Andrej, 12-02) | the warning fires on the target itself, which its own hint recommends ("usually you want the target column"); the same curator accepted it on cns_tumor (12-03/12-07) and sarcoma (12-09) | read `bundle.py`: the check counts distinct values and never compares with `target` | — | **falls** | definitions.md "Bundle checks"; consistent judgement |
+| 5 | Smallest size bins ship (Andrej, 12-02) | 95 non-zero cells in 140M flows; noise columns | none needed | 16 / 79 flows (holds); "11 services" is 9 (claim auditor) | **stands** | CLEAN-5 |
+| H | Three one-day windows, 17/22/27 Nov, one-day gap (Andrej, 12-02/03) | the gap is called a nightly snapshot but training labels are not bounded by it (precedent checker: 261-440 flows); three of twelve candidate days | class-mix shift per window (above); per-window scores | train 59.7/71.2/96.4% (holds); scores vary by window (22 Nov hardest: 0.104 vs 0.074-0.078) | **stands**; the snapshot wording is the precedent checker's point | SPLIT-10, -14, -15 |
+
+**Decision 4 (falls): the stratify warning**
+
+* **Case.** `task_stratify_high_cardinality` warns that a 102-value stratification column makes near-deterministic
+  splits and "usually you want the target column". The column is the target (`stratify_on='service'`, target
+  `service`); the check (`bundle.py`, `_check_stratify`) never compares the two, so it fires on exactly the setting it
+  recommends. Leaving a known false positive open is inconsistent with the same curator's acceptance on
+  cns_tumor_methylation_classification and sarcoma_methylation_classification a week later.
+* **Options.** A: accept with "service is the target (102 classes); stratified on purpose so every one-day test window
+  keeps all services (TP-8)" (pro: matches the two later acceptances; con: none). B: keep it open (the 12-02 call; con:
+  no fact sets the case apart). C: fix the check to skip `stratify_on == target` (pro: removes the false positive for
+  every many-class dataset; con: a code change outside this dataset, its own PR).
+* **Recommendation:** A now; C as a separate tooling item.
+* **Reflection:** a weighing call with no reason recorded ("ok, as implemented B"), taken before the two precedents;
+  the check's hint misled no one but was not read against the target.
+
+**Decision 6 (stands, with a different reason)**
+
+The record rests the full release on the row budget's rule (train sides keep every earlier row). That reason alone is
+weak: the benchmark fits on a random 1M, which a uniform 1-in-20 hash gives with the same distribution. The decisive
+fact is the test side: one-day windows from a 1-in-20 sample would hold 123k-395k flows and about 1.4 and 2.6
+bitdefender-nimbus flows on 17 and 27 November. Suggest writing that reason into the notes. The cost is real: the
+prepared probe job was killed twice for memory at 440G, so the frame's size limits review.
+
+**Ranked summary**
+
+1. O1: model figures predate the shipped frame; at the benchmark's 1M: 0.074-0.104 LL (not 0.20), 0.235-0.294 without the address (not 0.51-0.54), whole-flow gain 0.013-0.017 (not 0.034-0.045). Text only.
+2. Decision 4 falls: the stratify warning fires on the target; accept it as on cns_tumor and sarcoma.
+3. O2: LightGBM library defaults collapse (LL ~30, acc 6-14%), with or without the address; a note for the benchmark.
+4. Decisions 1, 2, 3, 5, 6, 7, H stand; 6 on the test-side reason (1-in-20 days keep 1-3 flows of the rarest service).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+**Position: ship after text fixes.** Six of the seven decisions hold on the frame that now ships, several more
+strongly than recorded. I concede decision 4 (the stratify warning) and the stale model figures.
+
+**Opening brief**
+
+**1. The server's address and network stay inputs (issue 1). Holds, and the margin holds on the shipped frame.**
+
+* **Evidence.** The devil's advocate re-ran it on the shipped windows with the benchmark's 1M draw. LightGBM scores
+  0.074 / 0.104 / 0.074 log loss with the address and 0.253 / 0.294 / 0.235 without it. That is still about a 3x gap,
+  as recorded (0.19 against 0.51-0.54 on the old frame). A lookup of the address alone scores 0.81-0.87, so the model
+  adds a lot beyond the lookup. The blind reviewer, without our notes, finds the same: about 10 points of accuracy over
+  an IP lookup, and it kept both columns. 0.17-0.29% of test flows meet an address unseen in the 1M draw. The column
+  auditor finds no leak. The domain practitioner confirms the operator holds the address and the ASN at export.
+* **Rule.** USE-6 (Must): what is known at the prediction point is an input. USE-10 (Must): the use case predicts for
+  known servers. The source left the address out to study the encrypted features on their own, which is an analysis
+  choice and not a use-case constraint.
+* **Against the objection.** The ugr16 precedent dropped addresses because its labels were assigned on the addresses.
+  Here they come from the SNI (precedent checker: consistent, the Cases row sets the two apart). masaryk drops `dst_ip`
+  because there the address adds nothing next to the SNI and belongs to a peer, not to the predicted server.
+  The domain practitioner's point on ECH is that hidden flows sit behind shared CDN addresses. That is a fit statement
+  for `fit_reason` (USE-8, mildest remedy), not a reason to drop an input (USE-12: a weak spot in the features is no
+  reason to change a real task).
+
+**2. Plain log loss on the release's mix (issue 3). Holds, reproduced on the new frame.**
+
+* **Evidence.** The recorded experiment predates the full release, so the devil's advocate re-ran it on the shipped
+  windows (`devils-advocate.md`, results table). Unweighted training still beats balanced class weights on plain log
+  loss (by 0.011-0.017) and on the network-mix log loss (by 0.024-0.032). It loses only on the class-balanced score
+  (by 0.054-0.057). These are the same signs and sizes as recorded (-0.012 / -0.026 / +0.068). So plain log loss ranks
+  models the way the network's own mix would. The domain practitioner, acting as the operator, would pick plain log
+  loss: he sums probabilities into volumes and needs calibrated per-flow probabilities (MET-8).
+* **Rule.** MET-5 (Should): the paper reports four metrics side by side, so the fallback applies. MET-16 (Should): the
+  score is unweighted, since a design weight applies only to a population estimate, which this task is not. MET-6:
+  accuracy, macro F1 and macro recall need a threshold the source does not fix.
+* **Against the objection.** The blind reviewer prefers macro recall because of the paper's footnote 2. The footnote
+  explains why recall is not affected by sampling. It does not choose recall as the criterion (MET-5), and a
+  hard-label metric fails MET-6/MET-8. The class-balanced log loss can sit in the notes as information.
+
+**3. The whole-flow columns stay at the export point (issue 7). Holds, and the alternative now costs less than recorded.**
+
+* **Evidence.** The column auditor finds every shipped column held by the monitor at export, with no leak. The domain
+  practitioner, as operator, holds them all at export (idle 65 s / active 5 min). On the shipped frame the whole-flow
+  columns gain 0.013-0.017 log loss (devil's advocate; recorded: 0.034-0.045). The source's own LightGBM reads the same
+  FLOWSTATS. The precedent masaryk has the same export point and keeps its duration (precedent checker: consistent).
+* **Rule.** USE-3 (Must): the prediction point is the exported flow record. LEAK-10 (Must): a feature holds only what
+  existed then, and these columns did.
+* **Against the objection.** The source names inline uses (QoS) first. But the export point is the actor's real
+  decision point for labelling and accounting. The register's LEAK-10 "exclude" cases are about columns that may
+  postdate their prediction point, which these do not. The smaller gain makes the choice matter less either way. It is
+  not a reason to change it. The 12-01 writing rule adds a `**Trade-off:**` line to the issue format. That is text
+  for the notes, not a change to the decision.
+
+**4. Three one-day windows, 17 / 22 / 27 Nov, after a one-day gap (H). Holds; I concede two wording points.**
+
+* **Evidence.** Split auditor: "right with notes". The tree reaches L-ORDER.windows. Train shares are 59.7 / 71.2 /
+  96.4%, above the 50% floor. The gap (one day) is far longer than the export delay of about 6 minutes. The newest
+  day is a window and is complete except for its last minutes. The precedent checker finds the design consistent with
+  SPLIT-14, -15, -19 and -33.
+* **Rule.** SPLIT-14 (Must): at least 3 windows above the floor. SPLIT-15 (Must for the newest window, Should for the
+  others): the newest day is tested, and the other days are picked for diversity (a holiday and a working day), not
+  for their scores. SPLIT-10 (Must): train as deployed.
+* **Concessions (text only).** (a) "Snapshot of a nightly refit" claims a label bound that the definition does not
+  apply. 261-440 training flows were exported after the snapshot but before the window start, which is 2-5 flows
+  after the 1M draw. Mildest remedy: the precedent checker's option (a), rewording the gap as a refit lag in which
+  every label is known before the window starts. (b) Two of the three windows are weekend-like, and the end of
+  capture drops about 0.12% of 27 Nov's longest flows (LEAK-24, split auditor). Disclose both in the splits comment.
+  Neither changes a window.
+
+**5. The full release, no 1-in-20 sample (issue 6). Holds, on a stronger reason than the one recorded.**
+
+* **Evidence.** The devil's advocate counted what a 1-in-20 sample would leave in the one-day test windows: 123k-395k
+  flows per day, with about 1.4 and 2.6 expected flows of the rarest service on 17 and 27 Nov, and 2 services under 5
+  flows. The full release keeps every service in every 500k test window (the issue 4 text gives 15-24 test flows of
+  the rarest).
+* **Rule.** TP-8 (Must): a short class is a question about that class, and a test window with 1-3 of its flows cannot
+  answer it. The row budget's rule (train sides keep every earlier row; the benchmark draws its 1M at fit time) is
+  met without a departure.
+* **Against the objection.** The cost (a build of about 450 GB; the panel's probe job ran out of memory twice) is an
+  engineering cost and outranks no rule. sorel samples 1 in 16 before its split, but that is sorel's departure, to
+  be judged in sorel's debate (cross notes). It is not a reason to reopen this one. Remedy: write the test-side
+  reason into the notes.
+
+**6. Closed world of 102 services (issue 2) and the smallest size bins (issue 5). Both hold.**
+
+* **Closed world.** The source's task is the 102 services (TMA Table I), and the blind reviewer's own reading is the
+  same. The fit is declared approximate and names the closed world. Precedent: sarcoma's closed set with an
+  approximate fit (precedent checker). The only new fact is the size of the gap: 15% of the network's QUIC flows
+  belong to no listed service on every one of the 28 days (domain practitioner, `stats-*.json`). Mildest remedy: put
+  that number into `fit_reason` (domain practitioner option A). Adding an `other` class would bring back a 1-in-15
+  sampled share, a design artefact, and depart from the source. Rules: USE-5 and USE-8 (Must): the fit states the gap,
+  and the actor acts on the listed services.
+* **Size bins.** The columns are not constant (79 and 16 non-zero flows), so CLEAN-5 (Should) does not drop them.
+  Fix the text "11 services" to 9 (claim auditor).
+
+**7. What I concede, each with the mildest remedy that keeps the dataset**
+
+* **Decision 4 falls.** The warning fires on the target itself, and the check never compares the stratify column with
+  the target (`bundle.py`). The issue's own text found "Effect on the task: none" and recommended accepting. The same
+  curator accepted the same warning on cns_tumor (12-03/12-07) and sarcoma (12-09). Rule: definitions.md "Bundle
+  checks" and principles.md "Consistent judgement". Remedy: accept the warning with the reason that the windows are
+  fixed by day, and stratifying on the 102 services only shapes the 500k draw so that every service stays in every
+  window (TP-8). Separately, a tooling fix: skip the warning when `stratify_on == target`.
+* **Stale model figures (devil's advocate O1).** "LightGBM 0.20" in the Value line and the issue figures come from
+  the 1-in-20 sample with 100k training flows. Replace them with the shipped-frame numbers (0.074-0.104; without the
+  address 0.235-0.294; whole-flow gain 0.013-0.017). No decision flips.
+* **The `ppi_dir` numeric typing** needs a CC line and a CLEAN-14 exception row in the Cases table (precedent checker
+  C, option a). The fact behind it holds: the field multiplies sizes by the +1/-1 sign, and the domain practitioner
+  confirms this.
+* **Notes for the record.** The LightGBM library defaults collapse (log loss ~30) with or without the address
+  (devil's advocate O2, blind reviewer). This comes from the learner, not the data, and is a note for the benchmark
+  maintainers. The text fixes from the claim and column auditors: the 30 Oct start, 1,304 negative gaps rather than
+  61, units for `duration`, the 878 near-duplicate pairs once `time_first` is left out, and the lookup range
+  0.83-0.86 against 0.84-0.88.
+* **Not the dataset's problem.** `dst_asn` lost its category dtype in the kit parquet, a kit-builder bug. The
+  container restores the categories. The blind reviewer was told and treated `dst_asn` as categorical.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+**Position: ship after changes.** No Must fails beyond repair, no leak, and I do not ask to exclude. One past decision
+falls (4), one stands on a reason the record does not give (6), the fit statement leaves out the size of its main gap,
+and the figures behind three decisions describe a frame that no longer ships.
+
+**Opening brief (most fundamental first)**
+
+**1. The fit names the closed world but not its size, nor the population the labels come from (USE-8 Must; USE-5)**
+
+* **Problem.** `fit_reason` says flows of other services "are left out". On the network, 84.2%-85.1% of QUIC flows on
+  every one of the 28 days belong to a listed service (release `stats-*.json`, 1.128 of 1.330 billion; domain
+  practitioner `stats.py`), so a deployed labeller forces about one flow in seven into a wrong class. Issue 2 was
+  decided on "effect: not measured" and "8.3% of the release"; the 8.3% is the release after 1-in-15 sampling of the
+  background, not what the operator meets. Second gap: labels and test flows are flows whose server name was readable;
+  the flows the use case targets (SNI hidden, e.g. ECH behind a shared CDN front) sit where the address says least,
+  while here 15,484 of 19,046 addresses serve one service and the address alone gives macro AUC 0.982 (domain
+  practitioner, gap 2). Third: the class mix is sampled with ratios that themselves move day to day (21 of 102
+  services, e.g. discord 4.0 to 6.0), which amplifies the real weekday drift about 1.7x, small in size (excess
+  cross-entropy 0.057/0.007/0.037 nats release vs 0.032/0.004/0.022 network; devil's advocate `mix_shift.out`).
+* **Effect.** A reader takes the score for a labeller's error on the network; it is the error on the known-service,
+  SNI-readable 85%, with the address at its most informative.
+* **Remedy (mildest).** Keep decision 2 (the source's 102-class task, USE-5); add to `fit_reason`: "one QUIC flow in
+  seven on the network belongs to no listed service (84-85% service flows every day, release stats)" and "labels and
+  test flows come from flows with a readable server name; flows hidden by ECH sit behind shared CDN addresses, where
+  the address says less"; add the 21-service ratio fact to the splits comment's sampling-drift sentence. If the second
+  curator, seeing 15% instead of 8.3%, wants the open world tested, option B (an `other` class) is the row to reopen;
+  I do not press it, since the background mix is itself a 1-in-15 sampling artefact.
+
+**2. The splits comment states three things the data does not bear out (SPLIT-10 Must; SPLIT-15; LEAK-24)**
+
+* **Snapshot wording (SPLIT-10).** The comment calls the one-day gap "the snapshot of a nightly refit". SPLIT-10: a
+  snapshot gap bounds the labels by the end of training (`label_known_by="train_end"`; meituan, fugaku). The
+  definition filters only on `time_first`: 261/382/440 training flows (27/22/17 Nov) start before the snapshot and are
+  exported after it (precedent checker); none reaches the window start (split auditor: latest train
+  export 00:04:42-00:04:59 on the gap day). Remedy: reword the gap as a refit lag, with every training label known
+  before the window starts (precedent checker option a). No data change.
+* **Newest window truncated at capture end (LEAK-24, minor).** The capture ends on export time: 27 Nov 23:50-24:00
+  holds 24,404 flows vs 27,730-27,940 on earlier Sundays (-12%), long flows missing; about 3,400 flows, 0.12% of the
+  day, ~600 of the stored 500k (split auditor note 1). Remedy: one sentence in the splits comment.
+* **Two of three windows are weekend-like (SPLIT-15).** 17 Nov's mix is a Sunday's (TV distance 0.13 to the previous
+  Thursday; YouTube 6.35%), so the mean weights weekend-like traffic 2/3 against 15.5% of the release (split auditor
+  note 2). The choice follows SPLIT-15 (holidays are periods to test); the weighting is unstated. Remedy: a sentence.
+
+**3. Decision 4 (stratify warning left unaccepted) falls (definitions.md "Bundle checks"; principles.md "Consistent judgement", cases 2 and 3)**
+
+* **Evidence.** `task_stratify_high_cardinality` fires on `stratify_on='service'`, which is the target; the check
+  (`bundle.py`, `_check_stratify`) never compares the column with the target, and its own hint says "usually you want
+  the target column" (devil's advocate). The same curator accepted the same warning on cns_tumor_methylation
+  (2026-12-03/07) and sarcoma_methylation (2026-12-09) (precedent checker). The 12-02 "ok, as implemented B" gives no
+  fact that sets cesnet apart; the AI's own recommendation then was A. definitions.md: a warning that is correct for
+  the dataset goes into `accepted_check_warnings` with its reason.
+* **Remedy.** Accept with: "service is the target (102 classes); the time windows fix the splits, and stratifying on
+  the service only shapes the 500k draw inside each test day, which keeps every service in every window (TP-8)". The
+  issue-4 text's "15-24 test flows of the rarest" is the old sample's; today it is 6-18 (split auditor). Separately, a
+  tooling item: skip the check when `stratify_on` is the target.
+
+**4. Decision 6 (full release) stands only on a reason nobody wrote (TP-8 Must; the row budget)**
+
+* **Evidence.** The record rests C on "the common row budget and sampler do the rest". That reason is weak: the
+  benchmark fits a random 1M of each train side, which a uniform 1-in-20 hash gives with the same distribution
+  (issue 6's own chi-square p 0.35-0.99). The decisive fact is the test side: a 1-in-20 sample leaves one-day test
+  days of 123k/395k/139k flows and 1.4 and 2.6 expected flows of the rarest service on 17 and 27 Nov, two services
+  under 5 (devil's advocate, `stats-*.json`). The cost is real: about 450 GB to build; the panel's probe job was
+  killed for memory twice at 440G, so task and leak claims 28-29 could not be re-checked this round (claim auditor
+  item 8). The cross-dataset note shows sorel samples before its windows, contradicting issue 6's "no other v0.2
+  definition samples before its windows".
+* **Remedy.** Write the test-side reason into the row-budget note (one-day windows need the full release to keep
+  every service in test, TP-8), drop the false "no other definition samples" claim, and record the memory cost
+  as a known limit for re-checks.
+
+**5. The model numbers behind decisions 1, 3, 7 and the Value line come from a frame that no longer ships (EV-8 Should)**
+
+* **Evidence.** On the shipped frame, the benchmark's 1M draw and the stored 500k windows (devil's advocate, six
+  runs): stabilised LightGBM 0.078/0.104/0.074 log loss, 96.6-97.6% accuracy, not "0.20"/"0.195/0.192"; without
+  the address 0.235-0.294, not 0.507-0.544; first-30-packets 0.092/0.122/0.087, a gain of 0.013-0.017 for the
+  whole-flow columns, not 0.034-0.045 (issue 7's option B was priced 2.5x too high). Issue 3's experiment was flagged
+  stale in decisions.md only; re-run, the ordering holds (unweighted minus balanced: plain -0.011 to -0.017,
+  network-mix -0.024 to -0.032, class-balanced +0.054 to +0.057). No decision flips on these, but issue 7 is a
+  weighing call whose cost the curator saw inflated.
+* **Remedy.** Replace the figures in the shortcut note, the TP-4 note, the Value line and issues 1/3/7's evidence with
+  the 1M numbers, labelled with frame and train size. Same pass, the stale counts: `_clean` 4b "61 cells" -> 1,304;
+  `psize_bin1` "11 services" -> 9; Apple 36183 "single service" is false on the full release (7 of 1.6M other);
+  task_summary "all 140.5M flows" vs 135.9M shipped; duration-overrun 133 vs 112; span starts 30 Oct 23:54 (1,799
+  flows); lookup 0.84-0.88 (Cases row) vs 0.83-0.86 (definition) vs 0.81-0.87 measured; "no exact copies" holds only
+  with `time_first` (878 pairs without it, 35 with different services); units of `duration`/`ppi_duration` (seconds)
+  unstated. (claim auditor, column auditor, precedent checker.)
+
+**6. LightGBM with library defaults collapses here, and the notes read it as a data fact (evidence.md "probe flags", force_2020; EV-3)**
+
+* **Evidence.** Library-default LightGBM: log loss 29.7-31.4, accuracy 9-14%; without the address the same
+  (30.7-32.6) (devil's advocate). With `min_sum_hessian_in_leaf` 10 and `max_delta_step` 2: 0.074-0.104. The blind
+  reviewer hit the same (lr 0.1, 63 leaves: ~6% accuracy) without our notes. The notes' "the untuned LightGBM diverges
+  (23.5), as on every frame so far" and the leak-probe line "the all-features fit diverges like the untuned LightGBM
+  (0.508)" report the learner, not the data; evidence.md (force_2020) says a diverged probe model is no reading of the
+  data.
+* **Effect.** A benchmark whose GBM configurations lack a hessian floor ranks numerical stability on this dataset,
+  not modelling; it is also a cross-dataset concern for the other many-class sets (cns, treehouse, tcga).
+* **Remedy.** A note: the default diverges on 102 classes with rare ones, the address is not the cause, and the two
+  settings that fix it; flag to the benchmark maintainers. No data change.
+
+**7. `ppi_dir_02..30` kept numeric as "a named exception to CLEAN-14" without a curator's sign-off or a Cases row (CLEAN-14 Should; principles.md "Exceptions and amendments")**
+
+* **Evidence.** The exception comes from the AI assessment of 2026-11-09; no CC line covers it and
+  cleaning_features.md has no cesnet row of kind `exception` (precedent checker C). Values are only +1/-1 or missing
+  (column auditor). The fact is sound (the field's models multiply size by sign; lossless).
+* **Remedy.** The curator confirms the exception and a CLEAN-14 Cases row is added (precedent checker option a).
+
+**Not pressed**
+
+* Decision 1 (address kept): stands on the 1M re-run (3x gap still; unseen-address share 0.17-0.29% vs the 1M draw);
+  only its figures are stale (point 5). The ECH caveat goes into the fit (point 1).
+* Decision 3 (plain log loss): the blind reviewer would score macro recall (TMA footnote 2), but the source names no
+  criterion (MET-5), recall scores hard labels (MET-6), and plain log loss ranks like the network's mix on the re-run;
+  MET-16's default holds.
+* Decisions 5, 7, H: stand. The 26 Nov capture gap is already out of every split; the blind reviewer's "27 Nov ~20
+  rows/h" is its 200k sample of a day cut to 500k, not a capture fault. `dst_asn` reading back as int64 in the kits is
+  a kit-builder bug, not the dataset's.
+* Task gamer: pending; I will take its findings into the rebuttal.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Claim audit</summary>
+
+Verdict: the definition's claims hold on the data. No validity claim is refuted. I found six small factual slips
+(a stale code comment, two counts that are off, a purity claim that is false on the full release, a row description
+that overstates what ships, and a start date that is one day late). The model-based claims replicate on an
+independent draw.
+
+Inputs read: `dataset.py`, `README.md`, the record's front matter and `## Comments`, `panel/claims.md`,
+`panel/context.md` and `panel/check.txt` (0 errors; the 1 warning is `task_stratify_high_cardinality`). The record's
+`## Review`, `decisions.md` and `debated.json` were not read. The probes produced nothing: `cq_probes` was killed
+twice with exit 137, so `probes/*.log` are empty and `cq_probes2` was still pending. My own tests replace them.
+
+**Evidence (all in `reports/claim_auditor/`)**
+
+* `audit_full.py` → `audit_full.out`: a run (16 CPUs) that reads the whole typed release,
+  `flows_all.parquet` (153,226,273 flows, 140,473,648 of them service flows). It computes counts, constants, repairs,
+  address facts, unseen addresses per shipped window, and row hashes over the shipped columns (exact copies, and
+  cross-split copies without `time_first`).
+* `audit_models.py` → `audit_models.out`: LightGBM on the old 1-in-20 sample (`flows_sample.parquet`, 7,026,437
+  service flows). For each shipped window, training is a random 150k flows before the gap and testing is a random
+  100k flows of the window. Settings: 200 rounds, learning rate 0.1, 31 leaves, `max_delta_step` 2. Variants: all
+  shipped features, without address and network, and without the whole-flow columns and the time. Alongside them,
+  an exact-match address lookup (the paper's IP baseline).
+* `flow_counts.parquet` read on the login node (144 KB): per-day counts, window and train sizes, class shares.
+* `tma2023_text.txt`: the text of the TMA 2023 paper. I also read the Zenodo API for record 10728760 and v1 7409924,
+  and the Data in Brief article on PMC (PMC9851865).
+
+**Claim table**
+
+| # | Claim (where) | Test | Result | Evidence | Rule |
+|---|---|---|---|---|---|
+| 3 | "all 140.5M flows of the release's 102 services" (task_summary.row) | shipped frame vs. service flows | **Refuted (wording)**. 140,473,648 service flows exist, but 135,926,482 ship (README n_rows). 26 Nov (2,265,310) is in no split, and 27 Nov keeps 500k of 2,781,856 | README L9/L175; flow_counts | writing |
+| 3 | "31 October to 27 November 2022" | min `time_first` | Holds approximately. 1,799 service flows start on 30 Oct, 23:54-23:59 Prague time (train_start 2022-10-30 23:54:23) | flow_counts; README split table | – |
+| 10, 12 | 153,226,273 flows, no ID repeats, parquet 15.9 GB | count, n_unique(ID) | Holds: 153,226,273 / 153,226,273; file is 15,927,249,948 B | audit_full.out | – |
+| download | Zenodo 10728760 of 2024-02-29; zip 20,952,008,298 B, md5 2d52ad44…, same as v1 of 2022-12-07; servicemap md5 89b5080… | Zenodo API, local md5 | Holds | Zenodo API | PROV |
+| 13 | 140,473,648 service flows; train sides 83.8M to 135.4M; test days 2.47M to 7.89M | counts | Holds: 83,836,541 / 100,009,968 / 135,426,482; 2,468,405 / 7,893,883 / 2,781,856 | flow_counts | – |
+| 14 | 3 background classes are 8.3% of the release and sampled 1:15; kept "for open-world scenarios" (Sect. 3.1); the paper's 102 outputs | counts, article, paper App. A | Holds: 8.32%. The article says background is 1:15 (3.4) and "open-world" (3.1). Paper: `Linear(600, 102)` | flow_counts; PMC; tma txt L970 | USE-8 |
+| 15 | 197,513 SNI names, each mapped to one class; user agent in 0.23% of flows | group_by | Holds: 197,513, none with more than one service; UA 0.225% | audit_full.out | LEAK-10 |
+| 16 | TIME_LAST = start + DURATION within 30 µs | max deviation | Holds: 30.0 µs | audit_full.out | CLEAN-3 |
+| 17 | Constants: PROTOCOL 17, DST_PORT 443, ppi_dir_01 +1, ppi_ipt_01 0 | n_unique | Holds (all are single-valued) | audit_full.out | CLEAN-5 |
+| 17 | `psize_bin1` non-zero in 16 flows "(1, once 5; 11 services)"; `psize_bin1_rev` in 79 flows (1 to 3; all apple-privaterelay) | count | 16 flows and max 5 hold, but they span **9 services**, not 11. The `_rev` part holds: 79 flows, max 3, all apple-privaterelay | audit_full.out | – |
+| 18 | ppi_len runs 2 to 30; 59.3% of flows have fewer than 30 packets | min/max/share | Holds: 2, 30, 59.34% | audit_full.out | – |
+| 19 | "a direction's size bins sum to its packet count" | sum of psize_bin1..8 vs PACKETS, per direction | Holds: 0 mismatches either way | audit_full.out | – |
+| 20 | End reasons: idle 99.5%, active 0.46%, other 0.04%; exactly one flag per flow | shares | Holds: 99.50 / 0.456 / 0.044; 0 flows break the exactly-one rule | audit_full.out | CLEAN-12 |
+| 20 | QUIC versions: 0x1 90.0%, 0xfaceb002 6.6%, 0xff00001d 3.4%; 0xfaceb001 and 0xfaceb00e rare | shares | Holds: 89.97 / 6.60 / 3.42 / 0.02 / 101 flows | audit_full.out | CLEAN-14 |
+| 21 | 19,046 addresses; 14.2% IPv6 carrying 3.4% of flows; 1,250 ASNs; 18.7% of addresses serve several services and carry 64.4% of flows; 15,484 serve one service | group_by | Holds: 19,046; 2,705 (14.2%); 3.45%; 1,250; 3,562 (18.7%) carrying 64.37%; 15,484 | audit_full.out | USE-6 |
+| 21 | 99.9% or more of a window's flows go to an address seen before its gap (0.004% to 0.10% unseen) | first-seen day per address | Holds for the shipped days: 0.079% (17 Nov), 0.014% (22 Nov), 0.004% (27 Nov) | audit_full.out | – |
+| 21, 28 | The address carries most of the score; the lookup scores about 68.5-70.3% accuracy (paper 68.68%); without the address LightGBM is much worse | replication on an independent draw (1-in-20 sample, 150k train / 100k test per window) | Holds in direction and size. All features: log loss 0.133 / 0.179 / 0.136 (17 / 22 / 27 Nov). Without address and network: 0.424 / 0.483 / 0.406. Lookup: accuracy 70.7 / 67.9 / 69.0%, log loss 0.84 to 0.90 | audit_models.out | USE-6 |
+| 11, 56 | Whole-flow columns gain about 0.04 log loss (0.220 vs 0.260 at the first-30-packets point) | variant without the whole-flow columns and the time | Holds: +0.031 / +0.035 / +0.028 log loss (0.164 / 0.213 / 0.164 against 0.133 / 0.179 / 0.136) | audit_models.out | LEAK-1, USE-3 |
+| 22 | The release's times are UTC; each daily file starts at 23:00 UTC of the day before (local midnight); flows peak at 9-12 UTC; Prague time is UTC+1 for every flow | per-file time range; hourly profile | Holds. Every file spans about 22:54 UTC of the day before to 22:58:5x UTC (the first minutes are flows exported after the boundary). The hourly peak is 9-11 UTC at 7.7%. The first flow is at 30 Oct 22:54 UTC, after the switch from summer time | audit_full.out; flow_counts | – |
+| 24, 31 | 31 Oct and 1 Nov have about half the flows (3.3M against 7.4-7.9M); Instagram about 10% against about 4.5% | per-day counts | Holds: 3.30M and 3.27M; Instagram 9.7% and 10.4%, then 4.1-5.3% | flow_counts | SPLIT-20 |
+| 25 | 1,304 flows, one cell each, with a negative inter-packet gap, minimum -153 ms | count of flows and cells | Holds: 1,304 flows, 1,304 cells, minimum -153. **The `_clean` comment step 4b says "61 cells": stale** | audit_full.out; dataset.py `_clean` 4b | CLEAN-11 |
+| 25 | `dst_asn` 65535 in 30 flows | count | Holds: 30 | audit_full.out | CLEAN-11 |
+| 26 | 600,867 flows (0.43%) last more than 300 s, up to 364 s | count, max | Holds: 600,867; 363.6 s | audit_full.out | – |
+| 26 | 133 flows have a packet-sequence duration more than 1 ms above the flow's | PPI_DURATION (seconds, per Zenodo) > DURATION + 0.001 | **112** on the service flows, not 133 (133 may count all flows including background; not run). No flow is off if PPI_DURATION were milliseconds | audit_full.out | – |
+| 27 | Every test window holds all 102 services; rarest: bitdefender-nimbus 29 of 2.47M (17 Nov), 51 of 2.78M (27 Nov), uber 287 of 7.89M (22 Nov); about 6 to 18 in the stratified 500k | per-day counts | Holds: 102 services in every window, with exactly those counts. 29 × 500k / 2.47M ≈ 5.9 | flow_counts | TP-8 |
+| 27 | No exact copies over the shipped columns | row hash over the 134 shipped columns plus the target | Holds, but only because `time_first` has microseconds: 140,473,648 distinct rows. Without `time_first`: 878 duplicate pairs, 35 of them with different services. Test flows with a no-time copy in their train side: 20 / 64 / 30 (≤ 0.001%; mostly microsoft-outlook and gmail) | audit_full.out | LEAK |
+| 27 | Pure values: Instagram 157.240.30.63, Spotify 35.186.224.25, 8.8.8.8 / 8.8.4.4 → dns-doh, network 36183 → apple-privaterelay | group_by | The four addresses are single-service on the full release (4.6M, 4.1M, 2.08M, 2.09M flows). **Network 36183 is not pure on the full release**: apple-privaterelay 1,598,587, dns-doh 6, youtube 1 (the claim was made on the 1-in-20 frame) | audit_full.out | – |
+| 30 | 17 Nov is a Thursday public holiday; 22 Nov a Tuesday; 27 Nov a Sunday | calendar | Holds. 17 Nov is the Day of Struggle for Freedom and Democracy | – | – |
+| 30 | Train shares 59.7% / 71.2% / 96.4%; a 15 Nov window would train on 49.2% | counts | Holds: 0.5968 / 0.7119 / 0.9641; 15 Nov 0.4918 | flow_counts | SPLIT-14 |
+| 30, 45 | YouTube 6.7% (27 Nov), 6.4% (17 Nov), 4.8% (22 Nov); weekends 6.5-7.0%; working days from 2 Nov 4.5-5.1% | per-day shares | Holds: 6.70 / 6.35 / 4.78; weekends 6.49-6.96; working days 4.52-5.07 | flow_counts | SPLIT-15 |
+| 30 | The one-day gap covers the export delay (label known at export, at most about 6 minutes after the first packet) | max duration plus the 65 s idle timeout | Holds: the longest flow lasts 363.6 s, so export is at most about 7 min after start, far less than the 1-day gap | audit_full.out | SPLIT-10 |
+| 30 | The paper trains on week 1 and tests on weeks 2-4; "substantial data drift can develop within a single week" (Sect. VI); Google certificate change | paper text | Holds: Sect. IV for the protocol, Sect. VI line 722 for the quote, Sect. V-A for the certificate change | tma txt | – |
+| 18 | The paper's LightGBM reads "each packet position in PSTATS as a separate feature" (Sect. IV-B) | paper text | Holds (verbatim) | tma txt L433 | – |
+| 21 | The IP baseline is 68.68% (Table I); an ensemble with it is future work (Sect. VII) | paper text | Holds | tma txt L311, L818 | – |
+| 14 | Unknown classes are named as a limitation (Sect. VI) | paper text | Holds ("standard closed-world classification", Sect. VI) | tma txt L780 | USE-8 |
+| 33 | Metric: the paper reports four hard-label metrics with none primary (MET-5, MET-6); footnote 2 says accuracy and F1 depend on the sampling and recall does not; the data article and Zenodo name no metric | paper text; Zenodo; PMC | Holds. Table I and II report Acc, Prov. acc, F1 and Recall side by side with no criterion named, and footnote 2 is quoted correctly. Fallback log loss is computable: each test window has all 102 classes (rarest about 6 in 500k), and no scoring column is needed | tma txt L260-311 | MET-5, MET-6, MET-2 |
+| 33 | Unweighted on the release's mix (MET-16); the per-service sampling is the article's Sect. 3.4 (top 5% 1:15, 35% 1:2-1:9, bottom 60% unsampled) | article | Holds as a fact. Whether to weight is a decision, not tested here | PMC | MET-16 |
+| 35 | Weekly counts 32.6M / 42.6M / 33.7M / 44.1M | counts by ISO week | Holds: 32.67M (+1,959 in week 43) / 42.60M / 33.77M / 44.18M | flow_counts | – |
+| 37, 56 | Passive TAPs; exporter timeouts 5 min active and 65 s idle; server addresses not anonymised; client addresses by Crypto-PAn | article | Holds | PMC | USE-6 |
+| README | 134 features | 148 typed columns − 14 dropped + `flow_end_reason` − target | Holds | – | – |
+| – | Implied: every feature is known at the export point | timing of each column | Holds for the export point. All the whole-flow columns exist at export; the address, network, port and QUIC version are in the clear. `time_first` is known | – | LEAK-1 |
+| 28, 29 | Probe numbers (random forest 0.588, linear 0.657, class shares 3.536; untuned LightGBM diverges at 23.5; single-feature AUCs) | rerun the probes | **Untested**. Both runs of the prepared probes were killed for memory (exit 137); the third run was still pending. My LightGBM replication covers the address and whole-flow claims, not these figures | logs/cq_probes_1538157.out | TP-4 |
+
+**Refuted and untested claims, ranked**
+
+None touches validity: no leak, no shift in the prediction point, no split error, no metric error. Each item below
+is wording or a count.
+
+1. **The row description overstates what ships** (task_summary.row: "all 140.5M flows of the release's 102
+   services"). The container holds 135,926,482 rows: 26 Nov trains no window and 27 Nov keeps 500k of 2.78M. A
+   reader of the README sees "140.5M" next to `n_rows: 135926482`.
+   * What it changes: the reader's picture of the frame, not the task.
+   * Mildest remedy: "of the release's 140.5M flows of the 102 services, 135.9M ship: every flow up to 25 November
+     and 500k of 27 November (26 November is in no split)".
+2. **The `_clean` comment is stale** (step 4b: "negative inter-packet gaps (61 cells, ...)"). The data and the
+   curation note both give 1,304 cells.
+   * What it changes: nothing in the data.
+   * Mildest remedy: change "61 cells" to "1,304 cells".
+3. **One purity claim is false on the full release**: "Apple's network 36183 for `apple-privaterelay`" as a value
+   held by a single service. On the full release that network also has 6 dns-doh flows and 1 youtube flow. The claim
+   came from the 1-in-20 frame.
+   * Mildest remedy: "almost only apple-privaterelay (7 of 1.6M flows are other services)", or drop the example.
+4. **`psize_bin1` covers 9 services, not 11** (16 flows; the count and the maximum are right).
+   * Mildest remedy: change "11 services" to "9 services".
+5. **The packet-sequence duration overrun is 112 service flows, not 133.** It may be 133 over all flows including
+   background; I did not run that.
+   * Mildest remedy: recount on the task rows, or say which rows the 133 counts.
+6. **The span starts on 30 October, not 31 October**: 1,799 service flows start on 30 October, 23:54-23:59 Prague
+   time, as the README's own train_start shows. This is negligible.
+   * Mildest remedy: none needed, or "(from the last minutes of 30 October)".
+7. **"No exact copies" holds only through the microsecond start time.** Without `time_first`, 878 pairs of flows are
+   identical and 35 of those pairs carry different services. 20 to 64 test flows per window have a copy in their
+   train side (at most 0.001%).
+   * What it changes: nothing measurable. These are tiny, common flows (Outlook, Gmail).
+   * Mildest remedy: optionally add "without the start time, 878 pairs repeat (0.001%)" so the claim is not read as a
+     strong one.
+8. **Untested**: the task and leak probe figures (claims 28 and 29) could not be re-run here because the prepared
+   probes were killed for memory.
+   * Remedy: rerun them in `cq_probes2` if the panel needs those exact figures. The direction is confirmed above.
+
+Not a claim but worth a line: the capture ends at 22:58:53 UTC on 27 November, so flows of the newest window that
+started in its last few minutes and were still open at the end are missing. That is about 0.4% of the day. I did not
+measure the effect and expect it to be immaterial.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Column audit</summary>
+
+**Verdict: no leak and no cleaning error in the shipped columns.** Every column is something the flow monitor holds
+when it exports the record, the stated prediction point. Every cleaning step checks out on the full frame. Two small
+text fixes, one note to add, and one tooling note for the panel (not the dataset).
+
+**Evidence base**
+
+* Full frame: the participant kit's `data.parquet`. It has 135,926,482 rows and 135 columns: the shipped frame
+  without 26 November, and with each test day cut to its 500k rows. A run on 16 CPUs
+  ran `reports/column-auditor_scripts/audit.py`.
+  It reports, for each column, the missing share, the minimum and the maximum. It also gives per-day missing shares
+  and means (`reports/column-auditor_scripts/perday.parquet`), consistency checks, row order, and the raw
+  negative-gap counts from `flows_all.parquet` (the 102 services, before `_clean`).
+* Sample: the clean room's 200,000 random rows (seed 0). Script `reports/column-auditor_scripts/sample_checks.py`,
+  output in `sample_checks.out`. It checks how the packet sequence, the histograms and the derived fields relate.
+* The probe logs `panel/probes/{dtypes,leak,task}.log` were empty when I read them. `cq_probes2` was still pending on
+  `cpuhighmem96`, so I answered the dtype questions by hand (below).
+
+**Files of the release**
+
+On Zenodo, record 10728760 has two files: `cesnet-quic22.zip` and `servicemap.csv`. Both are downloaded. The zip
+holds:
+
+* 28 daily `flows-*.csv.gz` files. `_prepare_raw_files` reads all 28 (it matches the regex and checks each header).
+* A `stats-*.json` file per day and a `stats-week.json` per week: flow counts before and after the per-service
+  sampling.
+* `dataset-statistics/`: the version, ASN, app, category and user-agent counts, and a PDF.
+* `README.md`, which is the codebook.
+
+None of the files left out holds rows or features: they are counts and documentation. Nothing is missing.
+
+**Column table**
+
+The prediction point is the export of the flow record (65 s idle or the 5-minute active timeout). At that moment
+the monitor holds the whole record except the decrypted handshake fields.
+
+| column | meaning (codebook: release README.md) | known at prediction? | dtype and cleaning | verdict |
+|---|---|---|---|---|
+| `service` (target) | web service, mapped from the SNI by `servicemap.csv`; 102 classes after the 3 background classes leave | target | category | fine |
+| `dst_ip` | server address; 18,859 in the kit frame, IPv4 and IPv6 as text | yes, clear header (USE-6) | category, no missing | fine. Stays a category of about 19k levels; CLEAN-14's "string for high-cardinality" would make it free text, which is worse for a repeated server id. Disclosed shortcut, kept by decision; no label construction |
+| `dst_asn` | server's autonomous system, looked up by the exporter | yes | category (Int64 codes); 65535 becomes missing (30 raw flows, confirmed); no 0 | fine |
+| `src_port` | client's UDP port (1% quantile 5,034, median 54,761) | yes | int32, numeric | fine (ranges carry the client stack; same as the precedent in `tls_os_fingerprinting_masaryk_1m`) |
+| `quic_version` | version in the long header of the Initial, written in hex | yes, cleartext | category; 5 levels (`0x1` 90.1%, `0xfaceb002` 6.6%, `0xff00001d` 3.3%, `0xfaceb001`, `0xfaceb00e`) | fine |
+| `time_first` | time of the first packet, UTC turned into Prague time | yes | datetime, sorted ascending over the whole frame (CLEAN-23 for a temporal task: holds) | fine. 1,799 rows fall on 30 Oct Prague time (see P3) |
+| `duration` | flow duration in **seconds** (0 to 363.6) | at export, yes | float64 | fine. 0.43% above 300 s, as the record notes |
+| `bytes`, `bytes_rev` | UDP payload bytes plus 28 bytes per packet (IP+UDP headers) each way; median gap to the PPI payload is exactly 28 per packet | at export | int64; no zeros | fine |
+| `packets`, `packets_rev` | packets each way | at export | int32; minimum 1 | fine |
+| `ppi_len` | packets in the sequence | yes | int8, 2 to 30. Equals min(30, packets+packets_rev) on every row (0 mismatches) | fine (derived, redundant) |
+| `ppi_duration` | duration of the sequence in **seconds** = sum of `ppi_ipt`/1000 (100% of the sample within 2 ms) | yes | float64 | fine. The seconds unit is not written anywhere in the notes (P2) |
+| `ppi_roundtrips` | number of client-to-server then server-to-client transitions in `ppi_dir` (100% match on the sample; equals ceil(direction changes/2)) | yes | int8, 0 to 15 | fine (derived, redundant) |
+| `ppi_ipt_02`..`_30` (29) | gap before packet k, in ms, 0 to 64,999 (bounded by the 65 s idle timeout) | yes | float32. Missing beyond `ppi_len`; 1,304 negative cells set to missing (CLEAN-11) | fine. `_clean`'s comment says "61 cells" (P1) |
+| `ppi_dir_02`..`_30` (29) | direction ±1 | yes | float32, only ±1 or missing (0 other values); missing exactly beyond `ppi_len` | fine (the CLEAN-14 exception is named) |
+| `ppi_size_01`..`_30` (30) | UDP payload size of packet k | yes | float32. `ppi_size_01` is 1,200 to 1,357 on every row (the padded Initial); others 12 to 1,472 | fine |
+| `psize_bin1..8`, `psize_bin1_rev..8_rev` (16) | histogram of packet sizes over the whole flow, per direction | at export | int32. Sum equals `packets` / `packets_rev` on every row (0 mismatches); on flows fully inside the PPI, binning the payload sizes reproduces the histogram (99.96% / 99.97%) | fine; same unit as `ppi_size` (payload) |
+| `ipt_bin1..8`, `ipt_bin1_rev..8_rev` (16) | histogram of inter-packet gaps over the whole flow, per direction | at export | int32. Sum is `packets` − 1 or − 2 | fine |
+| `flow_end_reason` | why the record ended: idle 99.50%, active 0.45%, other 0.05% | at export | category from three exclusive flags (asserted) | fine. 94% of active-timeout records last ≥ 300 s |
+
+Columns dropped, and why they stay out: `QUIC_SNI` and `QUIC_USERAGENT` (they come from the decrypted Initial; the
+SNI defines the label), `CATEGORY` (a function of the label), `ID`, `SRC_IP` (anonymised client), and `TIME_LAST`
+(start plus duration). Also the constants `PROTOCOL`, `DST_PORT`, `ppi_dir_01` and `ppi_ipt_01`: in the raw 102-service
+flows, `ppi_ipt_01` ≠ 0 and `ppi_dir_01` ≠ 1 occur 0 times each. All drops are correct.
+
+**Leak and timing checks (SPLIT-32 patterns)**
+
+* **Post-outcome values.** None. The label comes from the SNI of the connection's first packet. Every whole-flow
+  column (counters, duration, histograms, end reason) exists at export, which is the stated prediction point. Their
+  timing is a use-case choice, already disclosed under "Potential leak, kept on purpose" with the first-30-packets
+  comparison (0.260 against 0.220). Nothing new to add.
+* **Continuation records.** None. A connection cut by the active timeout would continue in a new record without an
+  Initial. Every row has `ppi_size_01` ≥ 1200, the size of a padded Initial, and `ppi_dir_01` = +1. So every row is
+  the first record of its connection, and no continuation record (unlabelled, or labelled from its sibling) is in the
+  frame.
+* **Values looked up later or fitted over the release.** `dst_asn` is the exporter's enrichment at capture time.
+  Nothing is fitted over the release.
+* **An id or a row order that encodes the label.** The frame is sorted by `time_first`. Two adjacent rows share their
+  service 4.96% of the time, against 4.02% by chance. Inside a test window, 4.47% to 4.57% against 4.19% to 4.32% by
+  chance (the per-service mean position rank varies by sd 0.055 to 0.061). That is the small clustering of concurrent
+  connections from the same session in time, not a storage order. No exploitable order.
+* **Columns that stop or start being recorded.** No column changes its missing share in steps. In the sequence
+  columns the daily missing shares vary by up to 8 points, following the weekday/weekend cycle of `ppi_len`. Daily
+  means move with the same cycle (for example `ppi_ipt_09` 11.6 to 28.7 ms, `ppi_size_02` 630 to 720). Two capture
+  days differ in level (31 Oct and 1 Nov: mvfst 13% to 14% against about 6% later; IPv6 6% to 8% against about 3%),
+  which the record already notes as a capture break. None of this would make `splits_feature_missing_in_test` fire.
+
+**Problems, ranked**
+
+No Must or Should problem. In order:
+
+**P1. Stale code comment (text, trivial).** `_clean` step 4b says "negative inter-packet gaps (61 cells ...)". The
+raw 102-service flows hold **1,304** negative cells in 1,304 flows (column auditor's full audit), which matches the
+`curation_comments` repair note. The 61 is likely the count from the old 1-in-20 sample. Remedy: change the comment
+to 1,304.
+
+**P2. Units not stated for `duration` and `ppi_duration` (text, trivial).** Both are in seconds; the gaps
+`ppi_ipt_*` are in milliseconds, and the notes give that unit. Remedy: add "in seconds" to the `known` field or to
+the packet-sequence note. CLEAN-21 holds, since each column has one unit.
+
+**P3. 1,799 flows start on 30 October, Prague time (note, train-only).** These rows have `time_first` before the
+release's first local midnight. They are flows already running when the capture began, so they are length-biased:
+mean duration 22.4 s against about 9 s, active timeout 2.3% against 0.4%. The curation note "each daily file runs
+from 23:00 UTC of the day before" is true for the start of the files, not for every flow's `time_first`. They are
+training history only and their effect is negligible. Mildest remedy: one clause in the "Anomaly" note. Dropping
+them is not needed.
+
+* **Option A (recommended).** Add the clause.
+* **Option B.** Leave as is.
+
+The mirror effect at the end of 27 November is too small to see: flows starting in the last minutes and outliving
+the capture are missing. On that day the share of flows longer than 300 s is 0.48%, against 0.49% to 0.53% on the
+other Sundays.
+
+**Note for the panel (tooling, not the dataset)**
+
+`dst_asn` reads back as **int64**, not as a category, from both the participant kit's and the clean room's
+`data.parquet`. Their pandas metadata says categorical, but pyarrow drops the integer dictionary on the round trip.
+A toy reproduces it: `pd.Series(..., dtype="Int64").astype("category").to_parquet()` reads back as float64 or
+int64. The container is not affected: `restore_categories` in `curation_container.py` re-applies the categories
+from `categories.json`. But the task gamer's and the blind reviewer's numbers treat the network number as numeric.
+Their results that involve `dst_asn` slightly understate a categorical encoding. The same applies to any dataset
+with integer-coded categories in a kit (`clean_room.py` writes `data.df.to_parquet` without the categories file).
+
+**Scripts and outputs**
+
+All in the column auditor's scripts folder:
+
+* `audit.py`, `perday.parquet`
+* `sample_checks.py`, `sample_checks.out`
+
+</details>
+
+<details><summary>Second round 2026-12-12: Split audit</summary>
+
+Second round of PR #185, fresh panel. Read: `dataset.py`, the record's front matter and `## Comments` (not `## Review`,
+not `decisions.md` / `debated.json`), `panel/check.txt`, `panel/context.md`, the participant kit's `task.md` /
+`task.json`, `split_tree.md`, `splits.md` (SPLIT-10, -12, -14, -15, -32, -33).
+
+**Verdict: right with notes.** The tree reaches the leaf the definition names, the windows, gap and floor hold on the
+kit's own splits, the gap covers the label's export delay with room to spare, and the newest day is complete except for
+its last minutes. Two notes, neither a defect of the split's design.
+
+**Evidence (scripts and jobs)**
+
+* `reports/split-auditor_scripts/counts.py` (login node, the 144 KB `flow_counts.parquet`): service flows per Prague
+  day and hour, YouTube share, cumulative train share, class-mix distance (total variation) to the same weekday a week
+  earlier.
+* `reports/split-auditor_scripts/kit_splits.py` (16 CPUs, 60 GB peak, 40 s): the kit's
+  `splits.parquet` joined to `data.parquet` (`time_first`, `duration`, `service`; all 135,926,482 rows), and
+  `flows_all.parquet` (all 153.2M release flows) for the full test days and the end of capture.
+
+**The tree (SPLIT-36)**
+
+Record type `Dated Event Log` (one flow record per row, dated by its first packet).
+
+* LOG.meets (use case): the operator labels flows of its own network after the data (later flows, the same servers
+  and clients). Not a new place or network, not a fill-in of gaps → **Order and windows step**, time key the arrival
+  date (`time_first`).
+* ORDER.order: yes, recorded to the microsecond.
+* ORDER.windows: yes; with one-day windows and a one-day gap, 12 candidate days (16 to 27 November) each train on at
+  least half the rows.
+* ORDER.small: no (a training side of 84M to 135M rows).
+* Leaf **L-ORDER.windows** (`Temporal · windows on the time key`). Same as `split_leaf = "L-ORDER.windows"` and the
+  shipped `temporal` declaration. No forced leaf, no exception.
+
+Regime: known-entity stream. 99.9% or more of each window's flows go to a server address seen before the gap (the
+definition's figure, consistent with the use case: the operator's own network). `Entities: Recur` (servers, clients)
+is the regime here, not a reason to group: the client address is dropped and the use case does not meet new servers by
+design. Collection facts (`Samples: Over Time`, `Time: Dated`, no Target tag) match the source: the label (server
+name) exists with the first packet, and features and label reach the monitor together at export.
+
+**The shipped windows (kit `splits.parquet`)**
+
+| Fold | Test day | Test rows (of the day) | Train rows | Train share (of 140.47M) | Train `time_first` max | Latest train export (`time_first` + `duration`) | Classes in test |
+|---|---|---|---|---|---|---|---|
+| r0f0 | Sun 27 Nov | 500,000 (2,781,856) | 135,426,482 | 96.4% | 25 Nov 23:59:59.98 | 26 Nov 00:04:42 | 102 |
+| r1f0 | Tue 22 Nov | 500,000 (7,893,883) | 100,009,968 | 71.2% | 20 Nov 23:59:59.97 | 21 Nov 00:04:50 | 102 |
+| r2f0 | Thu 17 Nov (holiday) | 500,000 (2,468,405) | 83,836,541 | 59.7% | 15 Nov 23:59:59.96 | 16 Nov 00:04:59 | 102 |
+
+* Each test day is exactly one Prague day; each train side ends at the start of the gap day (16, 21, 26 Nov); every
+  kit row is in at least one split (26 Nov and the unsampled rows of 27 Nov are not in the frame, as the CHANGELOG says).
+* Floor (SPLIT-14): all three above 50%; no exception needed. Least test window: 500,000 scored rows (≥ 33).
+* Count (SPLIT-15): an IID split of 140M rows would get 3 splits (SPLIT-33, ≥ 250,000 units: 1 repeat of 3 folds);
+  3 windows ship, each with its own training side. Target met.
+* Stratification: within each test day, every service's sampling rate is the same up to rounding (17 Nov 0.195 to
+  0.207, 22 Nov 0.0627 to 0.0640, 27 Nov 0.176 to 0.185): a stratified draw. Services under 33 test flows: 4, 1 and 5
+  per window (rarest 6, 18, 9 flows); the definition's TP-8 note covers this.
+* Newest window is the newest day (SPLIT-15 Must). The other two: a working day in the newest week and the national
+  holiday of the third week; earlier weeks are blocked by the floor (15 Nov trains on 49.2%, as the definition says;
+  re-computed: through 13 Nov is 0.4918 of the service flows).
+
+**Gap and label delay (SPLIT-10, SPLIT-12)**
+
+* Label delay measured: the longest flow lasts 363.6 s (99.99th percentile 322 s); a record leaves the monitor at most
+  about 65 s after its last packet. The latest export of any training flow is 00:04:42 to 00:04:59 into the gap day,
+  so with the one-day gap no training label is in flight at any window's start; the 1,783 to 3,915 flows the
+  definition counts for a gapless design are real but need only a ~6-minute gap.
+* So the one-day gap is mostly the refit snapshot, not the label delay: our assumption ("for example with a model
+  refit every night": train during day D-1 on flows up to midnight, label day D). The source states no refit cadence
+  and uses no gap (TMA 2023: train on week 1, test weeks 2-4 with one model). SPLIT-10 allows a snapshot gap.
+* Options weighed (shares from `counts.py`):
+
+| Option | Window / gap | Candidates above 50% | Train shares of 17 / 22 / 27 Nov | Test rows each | Note |
+|---|---|---|---|---|---|
+| A (implemented) | 1 day / 1 day | 16-27 Nov (12) | 59.7% / 71.2% / 96.4% | 500k | nightly refit with a training day |
+| B | 1 day / export cut (train only on flows exported before the window, ~6 min) | 15-27 Nov (13) | 64.0% / 76.6% / 98.0% | 500k | continuous refit; the strictest label rule with nothing more |
+| C | 7 days / 0 (the paper's test weeks) | only 21-27 Nov (71.2%); 14-20 Nov trains on 49.2% | n/a | 500k | fewer than 3 windows above the floor; fails SPLIT-14 without an exception |
+
+  Recommendation: A. B changes little (one more candidate, a few points of train share) and drops the refit's
+  training time; C cannot give three windows. A rests on an assumed cadence, which the splits comment already says.
+
+**Newest period complete**
+
+* 27 Nov holds 2,781,856 service flows, more than the earlier Sundays (2,711,636 / 2,705,675 / 2,484,914); YouTube
+  6.70% against 6.90% to 6.96%; class mix distance to 20 Nov 0.020 (other Sunday pairs 0.021 to 0.023). Hour 23 holds
+  186,698 flows against 188,335 to 190,300. No download or scrape cut at the day level (LEAK-24 not triggered).
+
+**Notes (ranked)**
+
+1. **The capture ends on export time, so the newest window's last minutes lose their longer flows (LEAK-24, minor).**
+   The release's daily files are cut by when a record left the monitor: the first file holds 1,799 flows that started
+   on 30 Oct 23:54 to 24:00 Prague, before the stated start (8.3% of them lasting over 65 s), and at the other end no
+   27 Nov flow starts after 23:58:52.7. Flows starting 23:50 to 24:00 on 27 Nov: 24,404, against 27,730 to 27,940 on
+   the three earlier Sundays (-12%), with 1.99% lasting over 65 s against 2.39% to 2.58% and the longest 320 s against
+   338 to 359 s. About 3,400 flows (0.12% of the day, ~600 of the stored 500k test flows) are missing, biased to long
+   flows. Measured: the shortfall; not measured: its effect on a score (it will be small). Mildest remedy: end the
+   newest window at the last minute whose flows were all exported (a filter dropping 27 Nov flows that start after
+   about 23:53, `time_first` + 365 s + 65 s ≤ capture end), or one sentence in the splits comment. The 1,799 early
+   flows sit in training only and need at most a correction of "31 October to 27 November" (they are 30 Oct 23:54 on).
+   Option A: disclose only. Option B: the filter. Recommendation: A (0.12% of one window).
+2. **Two of three windows are weekend-like days.** 17 Nov's class mix is a Sunday's (distance 0.13 to the Thursday a
+   week earlier, YouTube 6.35% against 4.5% to 5.1% on working days), so the mean of three windows puts 2/3 of its
+   weight on weekend-like traffic, which is 15.5% of the release's service flows (Saturdays, Sundays and 17 Nov: 21.7M
+   of 140.5M). SPLIT-15 names holidays as periods a deployed model must handle and asks for diverse days, so the
+   choice follows the rule; the weighting is a consequence the splits comment does not state. Option A: keep, add the
+   sentence. Option B: replace 17 Nov with a working day of the third week (16 Nov, a holiday eve with 6.04M flows, is
+   the only Mon-Thu candidate before 21 Nov; 18 Nov is a bridge day with 3.31M). Option C: four windows, adding 16 Nov
+   (trains on the flows through 14 Nov, 54.4%). Recommendation: A; this is a note, not an issue for a decision unless
+   the curator wants the score to stand for the operator's flow-weighted mix.
+
+**Checked, nothing found**
+
+* Time column = prediction moment (USE-3): `time_first` precedes the export (the prediction point) by at most ~6 min,
+  inside the one-day gap; no creation-before-launch effect.
+* No input issued ahead of the time column (no forecast or quote).
+* No time on risk / training weight.
+* No same-session or same-day adjacency between train and test (one full day between them).
+* Windows chosen without model scores (the definition cites class-mix statistics and the floor).
+* The `time_first` input: the operator holds it at the export point (time-column actor test); not a split problem.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Domain practitioner</summary>
+
+**Verdict**
+
+Fit **approximate** (agree with the declared fit): the flow records, the inputs and the SNI-derived labels are exactly
+what an ipfixprobe-based monitor exports and how such operators build training labels, but the task is a closed world
+that misses one QUIC flow in seven the monitor actually meets, and its class mix is the release's sampling, not the
+network's. Ship as is; one wording addition to `fit_reason` (gap 1 below) and one to the notes (gap 3) are worth
+making. Metric: **yes, mostly** (plain log loss is what I would pick; see the metric section).
+
+**The five questions, as the operator**
+
+1. **Inputs at the prediction point.** At export (idle 65 s / active 5 min) I hold every shipped column: the PPI
+   sequence, counters, histograms, end reason, QUIC version (clear long header), ports, server address and ASN
+   (ASN from my own BGP/GeoIP enrichment), start time. Nothing shipped is unavailable to me (USE-3, USE-6). What I
+   would always have but is not here: the client's address/subnet (dropped, CLEAN-3; for me it is the institution
+   behind the flow, a real input, but privacy and the Crypto-PAn anonymisation make dropping it reasonable), and
+   the reverse-DNS / prior-SNI cache per server address, which is what the `dst_ip` lookup stands in for. The SNI
+   itself I also hold for nearly every flow of 2022 (the QUIC Initial is protected only with keys derived from the
+   public connection ID); the use case rightly frames the model as the fallback when SNI is hidden or untrusted.
+2. **Target.** The service from SNI via the authors' domain map is what I report on; for accounting it is the
+   decision I act on, not a proxy. I want a probability per service (to aggregate expected volumes per service and
+   to flag low-confidence flows for audit), not just a hard class.
+3. **Row and test data.** One flow record = one labelling decision: matches. Test = the next day after a nightly
+   refit: realistic (operators retrain daily to weekly; the source's paper shows drift within a week). The one-day
+   gap is more than the label delay (minutes), harmless.
+4. **Would I use it.** Yes as a labeller for reporting; I would distrust it on flows the training never covered
+   (gaps 1 and 2) and I would want its calibration checked on the network's mix before summing probabilities into
+   volumes (gap 3).
+5. **Metric.** See below.
+
+**Gaps between the dataset and the real decision (ranked by how much they change the task)**
+
+1. **Closed world: 15% of the QUIC flows the monitor sees are of no listed service.** From the release's
+   `stats-*.json` (`total-services / total-received`): 84.2% to 85.1% on every one of the 28 days (1.128 of 1.330
+   billion flows over the month; script `domain-practitioner_scripts/stats.py`). In deployment every one of those
+   flows is forced into one of the 102 services. The record names the closed world in `fit_reason` and in the notes
+   (background classes, open world as the source's limitation) but not its size. Options: **A** (recommended) keep
+   the closed world (the source's task, already decided) and add the number to `fit_reason`: "one QUIC flow in seven
+   on the network belongs to no listed service (release stats, every day 84-85% service flows)"; **B** add an
+   `other` class from `default-background` (sampled 1 in 15 per the record, so its share would again be a design
+   artefact; and it departs from the paper's 102-way task). A changes no data.
+2. **The test flows are ones whose server name was readable; the flows the use case targets are not.** In Nov 2022
+   practically no QUIC flow used Encrypted Client Hello. Under ECH as deployed today (Cloudflare: one shared outer
+   name `cloudflare-ech.com`, on by default for free zones; Cloudflare ECH docs), the hidden flows concentrate on
+   shared CDN fronts, where the server address carries far less of the service than on this data (here 15,484 of
+   19,046 addresses serve one service, and the address alone is worth macro AUC 0.982). So the benchmark measures
+   the classifier on the population where the address lookup is strongest. This is inherent to every SNI-labelled
+   traffic dataset and no reason to change the task (USE-12; the address is a legitimate input, USE-6); it belongs in
+   `fit_reason` beside the closed world: "labels and test flows come from flows with a readable server name; flows
+   hidden by ECH sit behind shared CDN addresses, where the address says less".
+3. **Class mix is the release's sampling; the ratios are published.** The release's README says the per-day
+   `seen`/`saved` counts "can be used ... to resample the dataset back to the original service distribution". Ratios
+   run from 1 (25 services kept whole) to 15 (youtube, google-play, google-ads, google-gstatic); class entropy is
+   3.55 nats as shipped against 2.95 on the network (google-ads 7.1% shipped vs 13.3% seen); 21 of the 102 services
+   change ratio across days (e.g. discord 4.0 to 6.0, facebook-rupload 1.9 to 2.8), which shows as drift in the
+   windows (script `domain-practitioner_scripts/ratios.py`). The record notes the sampling and that the "counts
+   before sampling ship with the release", but not that the ratios themselves move from day to day. Suggest adding
+   the 21-service fact to the split notes' sentence on sampling drift (a note, no data change).
+4. **One network, four weeks, autumn 2022.** QUIC versions (draft-29 at 3.4%, Meta's mvfst codes) and Google's
+   certificate change are of their time; a model would not transfer as is. Already in `fit_reason`; fine.
+5. **Client address dropped.** For an NREN the institution is a strong prior (a university's mix differs from a
+   hospital's). Dropping it is correct for privacy (CLEAN-3) and is the source's choice; mention only.
+
+**What a domain expert would change**
+
+Nothing in the data. Two text additions (gaps 1 and 2 in `fit_reason`, gap 3 in the notes). An expert would also
+expect the per-packet columns to be read as a sequence (the field uses 1D CNNs on PPI); the record already says the
+library has no packet-sequence feature kind and to revisit when it lands, which is right. The directions as +1/-1
+numbers match how the field encodes them (sizes multiplied by the sign).
+
+**Does the metric score the decision?**
+
+**Yes, mostly.** For labelling flows to report and account per service I sum probabilities into expected flow counts
+and audit low-confidence flows: I need calibrated per-flow probabilities, which a strictly proper rule rewards
+(MET-8); the paper reports accuracy, macro F1, macro recall and provider accuracy side by side with no criterion
+(MET-5) and fixes no threshold or cost (MET-6, MET-7), so the fallback `log_loss` is correct, at the unit I act on
+(a flow, MET-1). Two partial mismatches, neither worth a change on its own:
+* Calibration on the release's mix is not calibration on my network's mix (gap 3). Because train and test share the
+  same sampled mix the benchmark is internally consistent, and the use case is per-flow labelling, not a population
+  estimate, so MET-16 says unweighted. Option B, weighting the score by each service's seen/saved ratio of the day
+  (a label-dependent scoring column, never a feature), would score the network's mix and push the score towards the
+  four Google services at ratio 15; I would not take it: it rewards one mix over another without changing which
+  model is better calibrated per flow. Keep A.
+* For volume accounting, bytes matter more than flow counts (a YouTube flow carries far more than a google-ads flow);
+  a byte-weighted log loss would score that, but no source uses it and inventing one breaks MET-7's "never invent a
+  cost". Mention only.
+
+**Checks I ran**
+
+* Release `stats-*.json`, 28 days + dataset total (login node, KB-sized JSON from the zip): service share of all
+  received QUIC flows 84.2%-85.1% per day; sampling ratio 1 to 15; 25 services unsampled; 21 services with changing
+  ratios; class entropy 3.551 shipped vs 2.952 seen nats (matches the probe's class-share log loss 3.536).
+  Scripts: `reports/domain-practitioner_scripts/stats.py`, `ratios.py`. No model fitted (none needed).
+
+**Sources**
+
+* Release README in `cesnet-quic22.zip` (Zenodo 10.5281/zenodo.7409923), its `stats-*.json` files.
+* `dataset.py` notes quoting the TMA 2023 paper (Luxemburk, Hynek, Čejka) and the Data in Brief 2023 article.
+* [Cloudflare ECH protocol docs](https://developers.cloudflare.com/ssl/edge-certificates/ech),
+  [Cloudflare: announcing Encrypted Client Hello](https://blog.cloudflare.com/announcing-encrypted-client-hello/),
+  [RFC 9849 (TLS ECH)](https://datatracker.ietf.org/doc/rfc9849/notprepped/): shared outer name, default on free zones.
+* Rules: USE-1, USE-3, USE-6, USE-8, USE-12, CLEAN-3, MET-1, MET-5 to MET-8, MET-16.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Blind review</summary>
+
+Saved by the orchestrator from the agent's returned text (write blocked). Scripts baseline.py, baseline2.py; logs job_1538416.log, job_1538438.log in isolated/cesnet_quic22_service_classification/clean_room/. It read one file outside the clean room: the web-fetched copy of the public TMA 2023 paper PDF. Worked on the 200k-row sample; was told dst_asn is categorical (kit dtype fault).
+
+**Verdict: include with changes.** Real, documented task (operator labels encrypted QUIC flows by service); CESNET2 backbone, CC BY 4.0, temporal split matches the authors' protocol. Settle: closed world, class sampling rates, dst_ip treatment.
+
+Task: one QUIC flow, 31 Oct-27 Nov 2022; inputs = first-30-packet sizes/directions/times, flow stats, histograms, dst IP/ASN, QUIC version; label = service from SNI via fixed map (SNI absent). Source (TMA 2023): train week 1, test weeks 2-4; LightGBM / CNN ~87-88% accuracy; IP lookup ~69% (98% provider level).
+
+**Numbers (train ISO week 44, 44k rows; test weeks 45-47, ~50k each)**
+
+| Model | Wk45 acc | Wk46 acc | Wk47 acc | Wk45 macro-recall |
+|---|---|---|---|---|
+| Majority class | 0.077 | | | |
+| IP lookup (most frequent service per dst_ip in train) | 0.683 | 0.684 | 0.666 | |
+| RF 300 trees, flow features only | 0.764 | 0.731 | 0.722 | 0.487 |
+| RF + dst_asn | 0.766 | 0.734 | 0.726 | 0.501 |
+| RF + dst_asn + dst_ip codes | 0.808 | 0.778 | 0.768 | 0.554 |
+| LightGBM lr 0.03, 400 rounds, flow only | 0.427 | 0.423 | 0.414 | 0.229 |
+| LightGBM lr 0.1, 63 leaves | ~0.06 (diverged) | | | |
+
+dst_asn never used as raw int64 (categorical in LightGBM, category codes in RF); dst_ip as category codes. Signal clear; model beats IP lookup by ~10 points; accuracy falls week 45→47 (authors: Google TLS certificate change). Untuned LightGBM unstable on 102 classes with tiny classes (baseline issue, not data).
+
+**Concerns**
+1. **Closed world:** full release 153M flows incl. three background classes (Google, Facebook, other; 1:15 sampled); table 135.9M rows, 102 classes. State "known services only", or keep background as a class.
+2. **Class distribution set by the authors' sampling:** paper: class imbalances differ from the true distribution; recommends recall ("not affected by subsampling"). Sample: largest class 15,062 vs uber 4. Score with macro-recall or macro-F1, not accuracy or log loss.
+3. **dst_ip / dst_asn inputs vs the source treating IP as a separate baseline:** both visible on the wire (no leak); dst_ip 2,072 values in 200k; 98% of test-week IPs seen in week 44; +~4 points; fails for Cloudflare-hosted (IPs changed). Keep both and say so, or drop dst_ip to match the source; store dst_asn categorical.
+4. **Drift within the test period:** later windows harder; don't average windows as equal draws.
+5. **Capture gap:** no rows on 2022-11-26; 11-27 starts ~20 rows/h vs ~190/h on 11-25 evening; 10-30 4 rows (start boundary).
+6. **Minor:** src_port mostly noise; time_first should be split column only; ppi_ipt_01 / ppi_dir_01 absent (constant); packet columns NaN-padded; whole-flow totals known only at flow end (fits finished-flow records, not mid-flow); 37 exact duplicates in 200k ignoring time/port.
+
+**Not checked**
+Full table; window definitions (assumed ISO weeks 45-47); that the 17M missing rows are exactly the background classes; servicemap accuracy; a tuned GBDT.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Precedent check</summary>
+
+Script: `reports/precedent-checker_scripts/snapshot_count.py` (6 s).
+
+**Verdict**
+
+The main decisions (address kept, closed world, plain log loss, whole-flow columns, three diverse one-day windows)
+follow their precedents or name the fact that sets them apart. Two departures have no stated reason: the stratify
+warning left unaccepted while the same curator accepted the same warning on two later many-class datasets, and the
+CLEAN-14 exception for `ppi_dir_*` has no curator CC line and no row in the Cases table. A third is small: the gap
+is called a nightly snapshot, but the definition has no `label_known_by="train_end"` bound. I measured that one: it
+touches 261 to 440 training flows.
+
+**Register flags touching the dataset**
+
+All four are `opposite_outcomes` flags over many pairs. None is a real pair once the cases are read:
+
+| Flag | Opposite case | Why it is no pair |
+|---|---|---|
+| LEAK-10 (65 keep / 4 exclude) | wild_type_attr_cardiac_amyloidosis (2026-11-26, codes written during the work-up dropped); meituan (2026-11-09, forecasts with unverified recording times) | Those columns may postdate the prediction point. cesnet's whole-flow columns exist at the export point by the use case's definition (the masaryk sibling has the same export point and keeps its duration) |
+| USE-3 (24 / 3) | mic (2026-11-26, blank histories dropped), the two above | Other mechanisms (outcome-dependent blanks, timing) |
+| USE-6 (25 / 1) | meituan | Same as above |
+| SPLIT-13 (13 / 1) | online_shoppers (2026-11-26, retired for a session-cut record) | A recurring entity was not the question there |
+
+**Per decision**
+
+| # | Decision (date) | Result | Closest precedents |
+|---|---|---|---|
+| 1 | `dst_ip` and `dst_asn` kept as inputs (2026-12-02, issue 1) | consistent, reason stated | use_case.md Cases row USE-6/USE-10 for this dataset (set apart from ugr16, whose label was assigned on the addresses). tls_os_fingerprinting_masaryk_1m (PR #67, AI only) drops its `dst_ip`, but there the target is the client's OS, the address adds -0.002 to +0.002 log loss next to the SNI, and 79k of its 139k values are one session's peers. Here the address belongs to the predicted server. SPLIT-13: the use case predicts for known servers (99.9% seen before the gap) |
+| 2 | Closed world of 102 services, background classes dropped (2026-12-02, issue 2) | consistent | sarcoma (USE-8 Cases: a closed set of confirmed types with an approximate fit). cesnet's `fit_reason` names the closed world and the fit is approximate. The source's own task scores the 102 classes (SPLIT-19/USE-5) |
+| 3 | Plain log loss on the release's per-service-sampled mix (2026-12-02, issue 3; signed off 12-03) | consistent | MET-16 default: no weighting unless the task is a population estimate. A training-only design weight is a "may", and no definition with class-rate sampling declares one (only cns_tumor/sarcoma declare `used_by="training"`, for other reasons). No `Selection Bias` marker is consistent with selection.md's "No marker when: one class was oversampled … changes only the class shares" (credit_g, churn_telco_south_asia) |
+| 4 | Check warning `task_stratify_high_cardinality` left unaccepted (2026-12-02, issue 4, "as implemented B") | **departs without a stated reason (drift)** | cns_tumor_methylation_classification (accepted 2026-12-03 and 2026-12-07, 74 diagnoses) and sarcoma_methylation_classification (accepted 2026-12-09, 59 diagnoses: "the centre sets fix the folds, so the stratification does not shape them"). Same curator, same check, opposite outcome a week later. No other definition has the warning. Reflection prompt A below |
+| 5 | Whole-flow columns kept at the export point (2026-12-02, issue 7) | consistent | tls_os_fingerprinting_masaryk_1m: the same export point, flow duration as an input. The first-30-packets score is in the notes (0.260 vs 0.220) |
+| 6 | Three one-day windows, 27/22/17 Nov, one-day gap (2026-12-02 change F; signed off 12-03) | consistent with SPLIT-14/15/33/19 | SPLIT-33: more than 250k units gives 1 x 3, so 3 windows is the target. SPLIT-15: the newest day is a window; the others are spread and picked on class-mix statistics, not on scores. SPLIT-14: all train shares are 59.7% or more. SPLIT-19: the paper's single training week shares one train side, so it is one split, and the reason is written down, as in masaryk. The gap is longer than the about-6-minute export delay: precedent ga_merchandise_store_sessions (a one-day refit gap where the label needs none) |
+| 6b | The gap is framed as "the snapshot of a nightly refit", but the definition has no `label_known_on` / `label_known_by="train_end"` | **departs from SPLIT-10's letter, no reason stated; tiny** | SPLIT-10: "A gap that is a data snapshot … bounds the labels as well … (`Temporal(label_known_by="train_end")`; meituan_food_delivery_time's 21:00 snapshot)". fugaku_hpc_job_failure_1m also pairs its one-day gap with a label filter. Measured (all service flows): 261 / 382 / 440 training flows (0.0002% to 0.0005%) start before the snapshot and are exported after it (27 / 22 / 17 Nov). None is exported after the window start. Reflection prompt B below |
+| 7 | `ppi_dir_02`-`ppi_dir_30` (+1/-1) kept numeric, "a named exception to CLEAN-14" (AI assessment 2026-11-09) | **departs, fact named, but no curator sign-off recorded and no Cases row** | principles.md, "Exceptions and amendments": an exception names its fact and the higher principle it serves, and goes in as a row of kind `exception` in the rule's Cases table. cleaning_features.md has no cesnet row, and no CC line covers it. Closest exception: credit_card_clients_default (codes kept on one numeric scale, fact recorded). If a curator turn in `## Review` settles it, only the Cases row is missing. Reflection prompt C below |
+| 8 | `src_port` numeric, `dst_asn`/`dst_ip`/`quic_version` categorical, `flow_end_reason` merged (CLEAN-12/14) | consistent | masaryk: `src_port` numeric. zillow `census_tract`: 3,030 levels, categorical. `dst_ip` at 19,046 levels sits near CLEAN-14's "string for high-cardinality" line, but no case sets a threshold; not flagged |
+| 9 | 31 Oct / 1 Nov capture break kept as training history | consistent in outcome; wording leans on a score | SPLIT-11 (expanding train side) carries the keep. The comment's "dropping them gained 0.007 to 0.012 … near noise, so they stay" reads as a history decided from a comparison over a few test windows (SPLIT-21, aeolus). Rewording suggestion only: keep the number as information and rest the keep on SPLIT-11 and the participant's choice |
+| 10 | SEL-5 (a label mapped from the server name by a fixed table: the name and the category are dropped, a real task remains) | consistent | selection.md Cases row for this dataset |
+
+Small fact drift: the USE-6/USE-10 Cases row gives the address lookup as log loss 0.84-0.88, while the definition
+and README give 0.83-0.86. One of them should be aligned.
+
+Cross note (not cesnet's departure): masaryk (PR #67, no curator split decision yet) ships half-day windows with no
+gap and keeps flows still open at a cutoff. That is the same export mechanism cesnet handles with a gap. When masaryk
+is reviewed, cesnet (2026-12-02/03) is its precedent.
+
+No third exception of one kind and no amendment due.
+
+**Reflection prompts**
+
+**A. Accept the stratify warning, as on the two methylation datasets?**
+
+**Problem:**
+* cesnet leaves `task_stratify_high_cardinality` (102 services) unaccepted (2026-12-02, issue 4, B), and the CC line
+  gives no reason.
+* The same curator accepted the same warning on cns_tumor_methylation_classification (2026-12-03/12-07) and
+  sarcoma_methylation_classification (2026-12-09). Sarcoma's reason: the fixed folds mean the stratification does not
+  shape them.
+* Here the time windows fix the splits too. The stratification only shapes the random 500k draw inside each test day
+  (v2 split protocol), and every day holds all 102 services.
+
+| Option | Pro | Con |
+|---|---|---|
+| (a) Accept the warning with "the windows are fixed by day; stratifying by the 102 services only shapes the 500k draw within each day, which keeps every service in every window (TP-8)" | Matches cns/sarcoma; the README lists it under "Accepted on purpose" | Needs a re-check of the definition |
+| (b) Keep it unaccepted, and record the fact that sets cesnet apart from the methylation datasets | Keeps the 12-02 call | No such fact is evident |
+| (c) Reopen the two methylation acceptances to match cesnet | Consistent | Undoes two later, reasoned calls |
+
+**Recommendation:** (a).
+
+Rules: (note 1) (note 2)
+
+Note 1: definitions.md, "Bundle checks": a warning that is correct for the dataset goes into `accepted_check_warnings` with its reason.
+Note 2: principles.md, "Consistent judgement", cases 2 and 3 (a precedent decided the other way; the same curator drifting on the same rule).
+
+**B. Bound the training labels by the nightly snapshot the gap stands for?**
+
+**Problem:**
+* The splits comment calls the one-day gap "the snapshot of a nightly refit". SPLIT-10 then requires a training row's
+  label to be known by the end of training (`label_known_by="train_end"`), as meituan_food_delivery_time and
+  fugaku_hpc_job_failure_1m do.
+* cesnet filters training rows only on `time_first`. 261 / 382 / 440 training flows (27 / 22 / 17 Nov windows)
+  started before the snapshot and were exported after it. None reaches the window start. Source: the precedent checker's count over
+  all 140.47M service flows.
+* After the 1M training draw this is 2 to 5 flows per window: the score cannot move.
+
+| Option | Pro | Con |
+|---|---|---|
+| (a) Reword: the gap is a refit lag (build and roll-out), and every training label is known before the window starts (SPLIT-10's `window_start` reading; ga_merchandise_store_sessions) | No data change; true to the measured facts | Drops the snapshot story the use case tells |
+| (b) Declare `label_known_on` = `time_first` + `duration` (the export time) with `label_known_by="train_end"` | Follows the letter of SPLIT-10 and the meituan/fugaku precedents | Adds a non-feature column; removes 261 to 440 rows to no measurable effect |
+| (c) Leave as is | No work | The comment claims a snapshot the definition does not apply |
+
+**Recommendation:** (a): the facts say no training label arrives after the window starts, and the comment should
+say that instead of a snapshot.
+
+Rules: (note 3)
+
+Note 3: SPLIT-10 (Must): train as deployed; a gap that is a data snapshot bounds the labels by the end of training.
+
+**C. Record the `ppi_dir` numeric typing as the curator's exception to CLEAN-14?**
+
+**Problem:**
+* `ppi_dir_02` to `ppi_dir_30` hold only +1 / -1, a two-valued direction code. CLEAN-14 types such a code as a
+  category.
+* The definition calls it "a named exception to CLEAN-14": sequence models multiply the sizes by the sign, and the
+  number is lossless. That fact comes from the AI assessment of 2026-11-09. No CC line covers it, and
+  cleaning_features.md has no exception row for it.
+
+| Option | Pro | Con |
+|---|---|---|
+| (a) Confirm the exception. The fact: a packet's direction is a sign that the field's models multiply into the size, so the number carries the meaning (serves P3, the use case's models). Add a CLEAN-14 Cases row of kind `exception` | Matches the exception process; the typing stays | One CC line and one table row |
+| (b) Type them categorical, as CLEAN-14 says | The rule as written | Loses the arithmetic sign the field uses; 29 extra categorical columns |
+| (c) Amend CLEAN-14: a signed direction (+1/-1) is a number | Settles future packet-sequence datasets (masaryk has no PPI; the CESNET siblings would) | A rule change for one case so far |
+
+**Recommendation:** (a).
+
+Rules: (note 4) (note 5)
+
+Note 4: CLEAN-14 (Should): categorical for a fixed, finite set of values, by meaning.
+Note 5: principles.md, "Exceptions and amendments": an exception names its fact and the higher principle, and goes into the rule's Cases table.
 
 </details>
