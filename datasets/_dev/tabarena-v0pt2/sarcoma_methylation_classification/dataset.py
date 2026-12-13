@@ -59,42 +59,55 @@ MIN_CASES = 7
 SD1_FILE = "41467_2020_20603_MOESM4_ESM.xlsx"
 """Supplementary Data 1: one row per reference case, with its diagnosis, methylation class and referring centre."""
 
+MIN_TRAIN_PER_DX = 5
+"""Training tumours a diagnosis needs in a split before its tumours are scored there (curator decision of
+2026-12-13, review issue 9, following `cns_tumor_methylation_classification`): with fewer, a test tumour measures a
+training side the split starved rather than a tumour from an unseen centre. The sets below were searched under it."""
+
 CENTRE_SETS = (
+    ("Jena Pathology", "PTT2.0", "Tübingen Neuropathology"),
+    (
+        "Barcelona IDIBELL",
+        "Cologne Pathology",
+        "Gera Pathology",
+        "Göttingen Neuropathology",
+        "Kiel Pathology",
+        "Luxembourg National Center of Pathology",
+    ),
     (
         "Bamberg Pathology",
-        "Friedrichshafen Dermatopathology",
+        "Essen Dermatology",
+        "Freiburg Neuropathology",
+        "Heidelberg Neuropathology",
         "Heidelberg Radiation Oncology",
-        "INFORM",
+        "Würzburg Department of Developmental Biochemistry",
+    ),
+    (
+        "Basel Pathology",
+        "MNP2.0",
         "München LMU Pathology",
         "Münster Neuropathology",
         "Münster Pathology",
-        "Rotterdam Pathology",
-    ),
-    ("Hannover Neuropathology", "Heidelberg Neuropathology", "PTT2.0", "Singapore Pathology"),
-    ("Gera Pathology", "Heidelberg Pathology", "Kiel Pathology", "Tübingen Neuropathology"),
-    (
-        "Cologne Pathology",
-        "Göttingen Neuropathology",
-        "Hamburg Neurology",
-        "Jena Pathology",
-        "Luxembourg National Center of Pathology",
-        "MNP2.0",
-    ),
-    (
-        "Barcelona IDIBELL",
-        "Basel Pathology",
-        "Essen Dermatology",
-        "Freiburg Neuropathology",
         "New York NYU Langone Pathology",
         "Nijmegen Pathology",
-        "Würzburg Department of Developmental Biochemistry",
+        "Rotterdam Pathology",
+        "Singapore Pathology",
+    ),
+    (
+        "Friedrichshafen Dermatopathology",
+        "Hamburg Neurology",
+        "Hannover Neuropathology",
+        "Heidelberg Pathology",
+        "INFORM",
     ),
 )
 """The test sides of the split: the 29 referring centres and studies (`Supplier`) of the kept cases in five sets.
 
-The sets were searched so that every diagnosis tested in a set keeps a training tumour from a centre outside it, with
-164 to 178 tested tumours per set. The tumours of the 17 diagnoses that one centre sent alone are never tested: while
-their centre is held out they sit the split out, and they train in the other four.
+Searched (400,000 random assignments, the best 30 improved by moving one centre at a time) first for the tumours a
+split can score under `MIN_TRAIN_PER_DX`, then for sets of the same size, with no set scoring fewer than 33 tumours:
+711 tumours of 42 diagnoses are scored, 141 to 145 per set. The other 308 train in the four splits that do not hold
+out their centre and are never tested: 156 of the 17 diagnoses one centre sent alone, and 152 whose diagnosis keeps
+fewer than five training tumours while their centre is held out.
 """
 
 SITE_TYPOS = {
@@ -105,9 +118,27 @@ SITE_TYPOS = {
 }
 """Misspelt parts of Supplementary Data 1's `Site` (2, 3, 2 and 1 cases), each the same place as its spelt form."""
 
+SITE_SYNONYMS = {
+    "Soft tissue, trunk, back, subcutaneous": "Soft tissue, trunk, back, subcutis",
+    "Soft tissue, trunk, pelvis, genital site": "Soft tissue, trunk, pelvis, genital",
+}
+"""Two places written twice (6 and 1 cases), each joined to the spelling the other centres use (CLEAN-14)."""
+
+IMPOSSIBLE_SITES = ("Bone, limbs, upper limbs, femur", "Soft tissue, limbs, upper limbs, thigh")
+"""Places that cannot be: 4 femurs and 1 thigh listed under the upper limbs. The site is set to missing, not read as
+a lower limb (CLEAN-11; curator decision of 2026-12-13, review issue 12): the sender's slip is not resolved for them,
+and the level, which each comes from one centre, no longer marks that centre. `site_tissue` (bone, soft tissue) is
+possible and stays."""
+
+BLOOD_CONTROL = "Control (blood)"
+"""The blood controls' diagnosis. `site` and `site_tissue` read `Blood` for those 10 cases and for no other, so the
+columns name the class; both are set to missing for them, the reason the definition gives for dropping `DNA`
+(LEAK-13; curator decision of 2026-12-13, review issue 11)."""
+
 
 def clean_site(site: pd.Series) -> pd.Series:
-    """`Site` with its parts stripped and joined by ", ", the typos fixed and "lower, limbs" read as "lower limbs".
+    """`Site` with its parts stripped and joined by ", ", the typos fixed, "lower, limbs" read as "lower limbs" and
+    the two places written twice joined (`SITE_SYNONYMS`).
 
     Trailing spaces and missing separators split one place into two levels; no two distinct places merge.
     """
@@ -116,7 +147,7 @@ def clean_site(site: pd.Series) -> pd.Series:
         parts = [part.strip() for part in value.split(",")]
         parts = [SITE_TYPOS.get(part, part) for part in parts if part]
         text = ", ".join(parts).replace("lower, limbs", "lower limbs")
-        return text
+        return SITE_SYNONYMS.get(text, text)
 
     return site.map(one, na_action="ignore")
 
@@ -158,8 +189,8 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
         ),
         row=(
             "One tumour of the source's reference set: 1,019 of its 1,077 cases, one per patient, the dated ones "
-            "profiled from 2013 to 2019 on two array types and sent by 29 centres and studies, 28 of them non-tumour "
-            "control tissue."
+            "profiled from 2013 to 2019 on two array types and sent by 29 centres and studies; 28 rows are non-tumour "
+            "controls (blood, muscle, reactive tissue)."
         ),
         predicted=(
             "Its diagnosis, one of 59: 56 tumour types (conventional chondrosarcoma the largest with 60 cases, nine "
@@ -170,9 +201,9 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
             "bone, soft tissue, skin, viscera, intracranial)."
         ),
         split=(
-            "Whole referring centres are held out, in five fixed sets of centres, so the test data stands for a "
-            "centre the model has not seen; every tested diagnosis keeps a training tumour from another centre, and "
-            "the 156 tumours of the 17 diagnoses one centre sent alone train but are never tested."
+            "Whole referring centres are held out, in five fixed sets, so the test data stands for an unseen centre; "
+            "a tumour is scored only where its diagnosis keeps at least five training tumours once its centre is "
+            "held out, which leaves 711 scored tumours of 42 diagnoses, while the other 308 only train."
         ),
         changes=(
             "The target is the source's diagnosis instead of its methylation class, which is a cluster of these same "
@@ -183,10 +214,9 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
         fit="approximate",
         fit_reason=(
             "The inputs are what the classifier sees at diagnosis, but the reference cases are resolved, prototypical "
-            "diagnoses chosen to define the classes (a "
-            "quarter of the later validation cases reached no class, and 'no match' cannot be scored here), the 17 "
-            "diagnoses one centre sent alone are not tested on a new centre, and the array type follows the "
-            "diagnosis (33 of 59 diagnoses on one type only)."
+            "diagnoses chosen to define the classes, a 'no match' answer cannot be scored here, 308 of the 1,019 "
+            "tumours are never tested on a new centre, and the array type follows the diagnosis (33 of 59 diagnoses "
+            "on one type only)."
         ),
     )
 
@@ -228,7 +258,8 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
         receives them, so the split holds out whole referring centres in five fixed sets and trains on the others; the
         diagnosis of a profiled tumour does not change once it is made, so when it was profiled (2013 to 2019, an
         array date the definition drops) plays no role. It cannot test the 17 diagnoses that one centre sent alone,
-        nor a tumour profiled on a later array.
+        nor the tumours whose diagnosis keeps fewer than five training tumours once their centre is held out, nor a
+        tumour profiled on a later array.
         """,
     )
     download_description = """
@@ -253,22 +284,22 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
 
         - Prediction point: a bone or soft-tissue tumour has been profiled on a methylation array at diagnosis, and the model assigns its diagnosis from the profile and the site. The methylation class is not an input.
         - Rows: 1,019 of the 1,077 reference cases (458 on 450k, 561 on EPIC), one per patient ("All samples of the reference and validation set are from individual/different patients", Methods); GEO's sample names are Supplementary Data 1's `ID` for all 1,077. Dropped: the 14 diagnosed "not otherwise specified", which name no type; the 19 diagnosed with a BCOR or CIC alteration, all 19 of the two BCOR and CIC methylation classes, although their histology was round cell or Ewing-like sarcoma and the class notes give the alteration as present "most commonly" and "frequently", so their diagnosis may follow the class; and the 25 of the 8 diagnoses with fewer than seven cases, the source's own floor for a class. GEO's 428 validation cases are left out: their labels are institutional diagnoses and the classifier's own calls (Supplementary Data 3), on too few cases per diagnosis.
-        - Target: the diagnosis (Supplementary Data 1's `Diagnosis`), not the methylation class. Every methylation class is a cluster of these same profiles: "methylation data were analysed by unsupervised hierarchical clustering and t-Distributed Stochastic Neighbour Embedding (t-SNE) thereby identifying groups of tumours sharing methylation patterns (methylation classes)", on "the 20,000 most variably methylated CpG sites across the dataset", and "Unsupervised clustering, respecting the minimal number of seven cases per group, led to the designation of 62 tumour methylation classes" (Methods, Results; SEL-4). The diagnosis is that of the "comprehensively pre-characterized cases", from histology and, "whenever possible", tumour-specific molecular tests. For 62 of the 65 classes it matches Supplementary Data 2's histological diagnoses with the same counts; the 8 dedifferentiated chordomas are kept, as their diagnosis follows INI-1 loss shown for every case. Synonyms are joined (`Embryonal rhabdomyosarcoma` and `Rhabdomyosarcoma (embryonal)`, the two spellings of mesenchymal chondrosarcoma, `Epithelioid sarcoma, classic`, atypical lipomatous tumour into well-differentiated liposarcoma, the misspelt gastrointestinal stromal tumour) and the acute accent of Ewing's is an apostrophe. Against the methylation class, the diagnosis joins the four conventional-chondrosarcoma subgroups (60), malignant peripheral nerve sheath tumour and the MPNST-like sarcomas (33), and undifferentiated pleomorphic sarcoma from two classes (14); it splits the classes that combine entities where 7 or more remain (angioleiomyoma 9, myopericytoma 7, pleomorphic dermal sarcoma 9, myxofibrosarcoma 7). 59 diagnoses (56 tumour types, 3 controls); the nine of 7 cases (2 or 3 per test fold) are 6.2% of the rows, and the 23 of 9 cases or fewer 18% (TP-8; their share of the loss is not re-measured on the diagnosis).
-        - Controls: the three classes of non-tumour tissue (blood 10, skeletal muscle 8, reactive tissue 10) stay, as the classifier has them for samples with too little tumour; the blood controls are EDTA blood, not tissue. The source leaves `manifestation` blank for all 28 controls, as a control is no tumour, while a sample sent for typing arrives with it entered; with the controls' six sites the blank flagged the 28 and 1 tumour, and every reactive-tissue control was a blank with site `Soft tissue, trunk, paraspinal` (10 of 10). The column is dropped (curator decision of 2026-12-07; LEAK-13): it is filled in for the tumour classes only. Dropping it alone moved a logistic regression's log loss by +0.0002 (SE 0.0001) on the methylation class, inside the noise, as the betas recognise the controls too.
+        - Target: the diagnosis (Supplementary Data 1's `Diagnosis`), not the methylation class. Every methylation class is a cluster of these same profiles: "methylation data were analysed by unsupervised hierarchical clustering and t-Distributed Stochastic Neighbour Embedding (t-SNE) thereby identifying groups of tumours sharing methylation patterns (methylation classes)", on "the 20,000 most variably methylated CpG sites across the dataset", and "Unsupervised clustering, respecting the minimal number of seven cases per group, led to the designation of 62 tumour methylation classes" (Methods, Results; SEL-4). The diagnosis is that of the "comprehensively pre-characterized cases", from histology and, "whenever possible", tumour-specific molecular tests. For 62 of the 65 classes it gives the diagnosis names Supplementary Data 2 lists as the class's histology, with the counts differing by one case in four of them (malignant peripheral nerve sheath tumour, solitary fibrous tumour, mesenchymal chondrosarcoma, myxofibrosarcoma); the 8 dedifferentiated chordomas are kept, as their diagnosis follows INI-1 loss shown for every case. Dropping the BCOR and CIC round cell sarcomas takes Ewing sarcoma's closest mimics out of the task. Synonyms are joined (`Embryonal rhabdomyosarcoma` and `Rhabdomyosarcoma (embryonal)`, the two spellings of mesenchymal chondrosarcoma, `Epithelioid sarcoma, classic`, atypical lipomatous tumour into well-differentiated liposarcoma, the misspelt gastrointestinal stromal tumour) and the acute accent of Ewing's is an apostrophe. Against the methylation class, the diagnosis joins the four conventional-chondrosarcoma subgroups (60), malignant peripheral nerve sheath tumour and the MPNST-like sarcomas (33), and undifferentiated pleomorphic sarcoma from two classes (14); it splits the classes that combine entities where 7 or more remain (angioleiomyoma 9, myopericytoma 7, pleomorphic dermal sarcoma 9, myxofibrosarcoma 7). 59 diagnoses (56 tumour types, 3 controls); the nine of 7 cases are 6.2% of the rows, and the 23 of 9 cases or fewer 18%. On the centre sets the 13 such diagnoses that are scored carry 40.4% of the best model family's log loss on 11.9% of the scored tumours, more than the share TP-8's kept cases reach, and training without them lowers the other diagnoses' log loss (selected linear 0.212 to 0.162). They stay all the same, with the floor the source sets for a class: a rare entity is what the use case sends to such a classifier, and getting it right is part of the task (curator decision of 2026-12-13, review issue 9; an exception to TP-8, recorded on that fact).
+        - Controls: the three classes of non-tumour tissue (blood 10, skeletal muscle 8, reactive tissue 10) stay, as the classifier has them for samples with too little tumour; the blood controls are EDTA blood, not tissue. The source leaves `manifestation` blank for all 28 controls, as a control is no tumour, while a sample sent for typing arrives with it entered; with the controls' six sites the blank flagged the 28 and 1 tumour, and every reactive-tissue control was a blank with site `Soft tissue, trunk, paraspinal` (10 of 10). The column is dropped (curator decision of 2026-12-07; LEAK-13): it is filled in for the tumour classes only. Dropping it alone moved a logistic regression's log loss by +0.0002 (SE 0.0001) on the methylation class, inside the noise, as the betas recognise the controls too. For the same reason `site` and `site_tissue` are set to missing for the 10 blood controls: their `Blood` level is the class and no other case has it, while 87 tumours are missing a site anyway, so the blank flags nothing (curator decision of 2026-12-13, review issue 11; `site_tissue` lowered a logistic regression's log loss by 0.0103 (SE 0.0019) with the level in, and its blank flag by +0.0005 (SE 0.0006)).
         - Features: GEO's beta values, processed per sample (minfi `preprocessIllumina`); the paper's later correction for array and material over all samples (limma `removeBatchEffect`) is not in them, so no value depends on another case's (LEAK-30 does not apply). GEO holds the same 408,768 CpG probes for both arrays, none on X or Y, against the paper's 428,230; we drop the 2,926 on the paper's filter lists (1,681 near a common SNP, a germline genotype; 1,283 that do not map uniquely; 38 on both), which leaves 405,842. No probe is constant or a copy of another, no two tumours are identical, and the closest pairs (Pearson 0.98 to 0.99) are blood controls. Stored as float32 (7 significant digits; the arrays measure about 3).
-        - Missing and exact values (counted on the 1,077 cases): 18,544 betas in 7,255 probes are missing (at most 232 in a tumour), mostly on one array type, and stay missing; their pattern alone scores macro ROC AUC 0.81 against 0.996 for the betas. Exact betas of 0 and 1 (0.47%, where background correction sets a channel to zero) are more frequent on 450k and frozen samples, and their pattern alone scores 0.75 to 0.84 (the leak probes' number format). Every case went through the same processing, so both follow the array, the material and the value, not a recording by class (LEAK-13); kept.
-        - Clinical columns: `site` and `site_tissue` ship as categories, known when the tumour is sent. `site` is Supplementary Data 1's site with its parts stripped of spaces and joined by ", " and four misspellings fixed (`Soft tisse`, `abomen`, `thracic wall`, `pevic girdle`), which leaves 186 places for the 197 spellings of the 1,077 cases, 87 of the kept tumours missing; `Blood` is the 10 blood controls. Four femurs are listed under upper limbs (`Bone, limbs, upper limbs, femur`) and stay as written. `site_tissue` is its first part (bone, soft tissue, skin, visceral, intracranial, lymph node, blood). Dropped: `Manifestation` (primary, recurrence or metastasis; missing for the 28 controls and 23 tumours, see Controls), `Methylation Class Name` (the source's clusters of these profiles; the target is the diagnosis), `Batch` (the array date), `DNA` (its `EDTA blood` is the blood control class, and it disagrees with GEO's material for 51 cases), the tumour cell content (estimated from the profile by a model), `IDAT` and `Colour`. `Supplier` (29 centres and studies in the kept rows; 20 diagnoses take 90% or more from one) ships as `centre`, the group column of the split, never a feature.
-        - Potential leak, kept on purpose: the betas give the array type away (ROC AUC 1.00), and 33 of the 59 diagnoses are on one array type only (320 cases). On the five centre sets (logistic regression, 10,000 random probes, the tested tumours of the 26 two-array diagnoses), EPIC tumours put 0.126 of their probability on EPIC-only diagnoses, 450k tumours 0.039 (within-diagnosis gap 0.099, SE 0.038); 450k tumours put 0.066 on 450k-only diagnoses, EPIC tumours 0.018 (under random folds 0.042 against 0.012). The held-out centre sets differ from their training sides in array mix, so a model leaning on the array pays for it in the score. No harmonisation within a tumour removes the route: dropping the probes with a missing value, ranking each tumour's betas (log loss 0.632 to 0.590, a modelling gain) or the array as a feature leave it as it is; the source's correction over all samples (limma `removeBatchEffect`) would make each value depend on other cases, test cases included. Both arrays ship with no extra preprocessing. The record carries `Class-dependent Recording` for it.
+        - Missing and exact values (counted on the 1,077 cases): 18,544 betas in 7,255 probes are missing (at most 232 in a tumour), scattered over the probes and more numerous per tumour on EPIC, and stay missing; their pattern alone scores macro ROC AUC 0.81 against 0.996 for the betas. Exact betas of 0 and 1 (0.47%, where background correction sets a channel to zero) are more frequent on 450k and frozen samples, and their pattern alone scores 0.75 to 0.84 (the leak probes' number format). Every case went through the same processing, so both follow the array, the material and the value, not a recording by class (LEAK-13); kept.
+        - Clinical columns: `site` and `site_tissue` ship as categories, known when the tumour is sent. `site` is Supplementary Data 1's site with its parts stripped of spaces and joined by ", " and four misspellings fixed (`Soft tisse`, `abomen`, `thracic wall`, `pevic girdle`), which leaves 186 places for the 197 spellings of the 1,077 cases, 87 of the kept tumours missing. Set to missing: the 4 femurs and 1 thigh listed under the upper limbs (`Bone, limbs, upper limbs, femur`, `Soft tissue, limbs, upper limbs, thigh`), places that cannot be, which are not read as lower limbs either, as the sender's slip is not resolved (CLEAN-11, curator decision of 2026-12-13); and the site of the 10 blood controls, whose `Blood` is their class (see Controls). `site_tissue` is the site's first part (bone, soft tissue, skin, visceral, intracranial), missing where the site is and for the blood controls. Dropped: `Manifestation` (primary, recurrence or metastasis; missing for the 28 controls and 23 tumours, see Controls), `Methylation Class Name` (the source's clusters of these profiles; the target is the diagnosis), `Batch` (the array date), `DNA` (its `EDTA blood` is the blood control class, and it disagrees with GEO's material for 51 cases), the tumour cell content (estimated from the profile by a model), `IDAT` and `Colour`. `Supplier` (29 centres and studies in the kept rows; 20 diagnoses take 90% or more from one) ships as `centre`, the group column of the split, never a feature.
+        - Potential leak, kept on purpose: the betas give the array type away (ROC AUC 1.00), and 33 of the 59 diagnoses are on one array type only (320 cases). On the five centre sets (logistic regression, 10,000 random probes, the scored tumours of the 26 two-array diagnoses), EPIC tumours put 0.112 of their probability on EPIC-only diagnoses, 450k tumours 0.025; 450k tumours put 0.051 on 450k-only diagnoses, EPIC tumours 0.019 (under random folds 0.042 against 0.012). The within-diagnosis gap is 0.09 to 0.15 by probe draw (SE 0.03 to 0.05; 0.094, SE 0.028, on the sets of 2026-12-13). The held-out centre sets differ from their training sides in array mix, so a model leaning on the array pays for it in the score. No harmonisation within a tumour removes the route: dropping the probes with a missing value, ranking each tumour's betas (log loss 0.632 to 0.590, a modelling gain) or the array as a feature leave it as it is; the source's correction over all samples (limma `removeBatchEffect`) would make each value depend on other cases, test cases included. Both arrays ship with no extra preprocessing. The record carries `Class-dependent Recording` for it.
         - Anomaly: Supplementary Data 2's group sizes differ by one case from Supplementary Data 1's counts for three classes (malignant peripheral nerve sheath tumour 27 against 26, solitary fibrous tumour 27 against 26, mesenchymal chondrosarcoma 9 against 8); the counts here are Supplementary Data 1's.
         - Note: 40 arrays (35 + 5) are also in the Heidelberg CNS tumour series (cns_tumor_methylation_classification), with the same Sentrix IDs: 35 in GSE90496 (`REFERENCE_SAMPLE` 717, 721, 722, 725, 727, 729, 730, 731, 741, 744, 748, 755, 756, 759, 788, 798, 800 to 807, 811, 814, 820, 971, 973, 976, 977, 979 to 982) and 5 in GSE109379 (580, 600, 750, 939, 972): 10 schwannomas, 9 solitary fibrous tumours, 8 chordomas, 9 melanomas and 4 Ewing sarcomas, all from Heidelberg and Tübingen neuropathology. The tasks differ (PROV-7); dropping them here would cut melanoma from 12 cases to 3.
     """
 
     splits_comment = """
-        Referring centres held out (curator decision of 2026-12-04): one repeat of five splits. The test side of each split is a set of referring centres and studies (`Supplier`, 29 in the kept rows, `CENTRE_SETS`), with 164, 175, 175, 178 and 171 tested tumours (863 in all, 19 to 30 of the 59 diagnoses per set); every other centre trains. The sets were searched so that every diagnosis tested in a set keeps a training tumour from a centre outside it. The 156 tumours of the 17 diagnoses one centre sent alone are never tested: while their centre is held out they sit the split out, and they train in the other four (accepted `splits_rows_never_tested`).
+        Referring centres held out (curator decisions of 2026-12-04 and 2026-12-13): one repeat of five splits. The test side of each split is a set of referring centres and studies (`Supplier`, 29 in the kept rows, `CENTRE_SETS`; INFORM, PTT2.0 and MNP2.0 are multi-hospital trial cohorts, the others single institutes), and every other centre trains. A tumour is scored only where its diagnosis keeps at least five training tumours in that split (`MIN_TRAIN_PER_DX`), and the sets were searched for the tumours a split can score under that minimum: 711 of the 1,019 are scored, 141 to 145 per set, 24, 21, 23, 19 and 24 of the 59 diagnoses; no assignment of the centres can score more under that minimum, with five sets or any other number, as only 711 tumours have five tumours of their diagnosis from centres other than their own. The other 308 train in the four splits that do not hold out their centre and are never tested: the 156 of the 17 diagnoses one centre sent alone, and 152 whose diagnosis keeps fewer than five training tumours while their centre is out (accepted `splits_rows_never_tested`). The sets shipped until 2026-12-13 asked for one training tumour per tested diagnosis and scored 863 tumours, 163 of them (79 on a single training tumour) below five; a logistic regression scored 0.649 log loss on those 863, against 0.317 on the 711 that stay.
 
-        Why: the centre goes with the diagnosis (Cramér's V 0.63; the centre alone predicts the diagnosis at 31% accuracy against 6% from the shares) and shows in the profile: within one diagnosis, a logistic regression on 10,000 random probes tells one centre's tumours from the others' at a median ROC AUC of 0.92 (46 diagnosis-centre pairs, 21 diagnoses) against 0.47 with the centres permuted, and 0.82 within one diagnosis and array type (31 pairs) against 0.44. Models use it: on the same 863 tumours, the logistic regression scores log loss 0.63 and 84% accuracy with the centre held out, against 0.12 and 98% under random folds. A plain grouped split by centre (`StratifiedGroupKFold`) would leave about 43 test tumours per fold whose diagnosis has no training tumour, or about 5 with the single-centre diagnoses kept in training, and folds of 44 to 385 tumours, as Heidelberg Neuropathology (174) and Jena Pathology (161) are single groups.
+        Why: the centre goes with the diagnosis (Cramér's V 0.63; the centre alone predicts the diagnosis at 31% accuracy against 6% from the shares) and shows in the profile: within one diagnosis, a logistic regression on 10,000 random probes tells one centre's tumours from the others' at a median ROC AUC of 0.92 (46 diagnosis-centre pairs, 21 diagnoses) against 0.47 with the centres permuted, and 0.82 within one diagnosis and array type (31 pairs) against 0.44. Models use it: on the 711 scored tumours the logistic regression scores log loss 0.307 and 94.7% accuracy with the centre held out, against 0.094 and 98.5% under random folds (10,000 random probes, C=0.05, three seeds for the random folds); the sets of 2026-12-04 gave 0.317 on the same rows, so the minimum of five costs the design none of the shift it measures. A plain grouped split by centre (`StratifiedGroupKFold`) would leave about 43 test tumours per fold whose diagnosis has no training tumour, or about 5 with the single-centre diagnoses kept in training, and folds of 44 to 385 tumours, as Heidelberg Neuropathology (174) and Jena Pathology (161) are single groups.
 
-        Not tested: the 17 single-centre diagnoses on a new centre. One repeat of five fixed splits instead of SPLIT-33's 10 x 3: the sets are fixed, so a repeat would copy them (accepted `splits_dimensions_off_protocol`). The array slide sits inside the centre, so the centre split holds out slide mates too.
+        Not tested: the 17 diagnoses one centre sent alone, on a new centre, and the tumours of 19 more whose diagnosis keeps fewer than five training tumours while their centre is out; Essen Dermatology, Friedrichshafen Dermatopathology and Würzburg Department of Developmental Biochemistry score no tumour in any split. The never-tested tumours are the harder ones (the 156 of 2026-12-04 scored 0.46 log loss under random folds against 0.25 for the rest). One repeat of five fixed splits instead of SPLIT-33's 10 x 3: the sets are fixed, so a repeat would copy them (accepted `splits_dimensions_off_protocol`). Slides and array dates mostly sit inside a centre: 30 of 403 slides (131 tumours) and 56 of 166 dates cross one, and a tumour's slide mates of its own diagnosis tell it no better than as many random tumours of that diagnosis (median difference 0.03 log loss; conventional chondrosarcoma 0.009 against 0.009, osteosarcoma 0.052 against 0.050, chordoma 0.174 against 0.115), so the sets are not drawn on the slide.
     """
 
     # Task
@@ -293,29 +324,29 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
             One group is one referring centre or study (Supplementary Data 1's `Supplier`, 29 in the kept rows): the
             centre that sent the tumour for profiling. The classifier is used by centres whose tumours it was not built
             from, and the centre shows in the profile within a diagnosis, so whole centres are held out (in five fixed
-            sets, `CENTRE_SETS`); each tumour is scored, as a sample is diagnosed alone.
+            sets, `CENTRE_SETS`); each tumour is scored alone, as a sample is diagnosed alone, where its diagnosis
+            keeps at least five training tumours in that split (`MIN_TRAIN_PER_DX`).
         """,
     )
 
     accepted_check_warnings = {
         "splits_rows_never_tested": (
-            "The 156 tumours of the 17 diagnoses one centre sent alone train in four splits and sit out the fifth: "
-            "with their centre held out their diagnosis would have no training tumour (Andrej, 2026-12-04)."
+            "308 tumours train in the four splits that do not hold out their centre and are never tested: the 156 of "
+            "the 17 diagnoses one centre sent alone, and 152 whose diagnosis keeps fewer than five training tumours "
+            "while their centre is held out, which would measure a starved training side rather than an unseen "
+            "centre (Andrej, 2026-12-04 and 2026-12-13, review issue 9)."
         ),
         "splits_class_missing": (
-            "Each test set is a few centres with their case mix: the five sets hold 25, 25, 30, 29 and 19 of the 59 "
-            "diagnoses, and every tested diagnosis has training tumours from other centres (Andrej, 2026-12-04)."
+            "Each test set is a few centres with their case mix: the five sets score 24, 21, 23, 19 and 24 of the 59 "
+            "diagnoses, each with five or more training tumours from other centres (Andrej, 2026-12-04 and "
+            "2026-12-13)."
         ),
         "splits_dimensions_off_protocol": (
             "One repeat of five fixed centre sets instead of 10 x 3: the sets are fixed, so a repeat would copy them "
             "(Andrej, 2026-12-04)."
         ),
-        "task_stratify_high_cardinality": (
-            "59 diagnoses of 7 to 60 tumours; the centre sets fix the folds, so the stratification does not shape "
-            "them (Andrej, 2026-12-09, review issue 5)."
-        ),
         "groups_test_groups_few": (
-            "Each test side holds 4 to 7 of the 29 referring centres, as five sets are what keeps every tested "
+            "Each test side holds 3 to 9 of the 29 referring centres, as five sets are what keeps every tested "
             "diagnosis in training; the five folds average the per-centre noise (Andrej, 2026-12-09, review issue 5)."
         ),
     }
@@ -387,6 +418,11 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
         clinical = labels.loc[features.index, ["Site"]].rename(columns=str.lower)
         clinical["site"] = clean_site(clinical["site"])
         clinical.insert(1, "site_tissue", clinical["site"].str.split(", ").str[0])
+        # The 5 impossible places become missing; the tissue they name is possible and stays (CLEAN-11).
+        clinical.loc[clinical["site"].isin(IMPOSSIBLE_SITES), "site"] = np.nan
+        # `Blood` is the blood controls' class, as the dropped `DNA` was (LEAK-13).
+        blood = labels.loc[features.index, "diagnosis"].eq(BLOOD_CONTROL).to_numpy()
+        clinical.loc[blood, ["site", "site_tissue"]] = np.nan
         # 5. The target: the diagnosis from pathology and molecular tests, not the methylation class, which the source
         #    drew by clustering these profiles.
         target = labels.loc[features.index, "diagnosis"].rename(self.target)
@@ -400,14 +436,18 @@ class SarcomaMethylationClassification(AbstractCuratedDataset):
         listed = [c for centres in CENTRE_SETS for c in centres]
         assert len(listed) == len(set(listed)), "a centre is in two sets"
         assert set(listed) == set(centre), "the sets do not cover the centres"
-        centres_per_dx = pd.Series(centre).groupby(diagnosis).nunique()
-        single = np.isin(diagnosis, centres_per_dx.index[centres_per_dx == 1])
         folds = {}
         for k, centres in enumerate(CENTRE_SETS):
             held = np.isin(centre, centres)
-            # A held-out centre's tumours of a single-centre diagnosis sit this split out: no training tumour.
-            train, test = np.flatnonzero(~held), np.flatnonzero(held & ~single)
-            assert set(diagnosis[test]) <= set(diagnosis[train]), f"set {k}: a tested diagnosis has no training tumour"
+            train = np.flatnonzero(~held)
+            trained = pd.Series(diagnosis[train]).value_counts()
+            enough = trained.index[trained >= MIN_TRAIN_PER_DX]
+            # A tumour whose diagnosis keeps fewer than MIN_TRAIN_PER_DX training tumours sits this split out: it
+            # would measure a starved training side, not an unseen centre (the 17 single-centre diagnoses included).
+            test = np.flatnonzero(held & np.isin(diagnosis, enough))
+            assert (trained.reindex(sorted(set(diagnosis[test]))) >= MIN_TRAIN_PER_DX).all(), (
+                f"set {k}: a tested diagnosis keeps fewer than {MIN_TRAIN_PER_DX} training tumours"
+            )
             folds[k] = (train.tolist(), test.tolist())
         return SplitPlan(splits={0: folds})
 

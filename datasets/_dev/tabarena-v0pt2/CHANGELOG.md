@@ -36,7 +36,7 @@
 
 A second review of the datasets of this batch, with a fresh panel per dataset; the curator's decisions of 2026-12-12
 and 2026-12-13. Still open: `cns_tumor_methylation_classification` issues 13 to 15, `sarcoma_methylation_classification`
-issues 9 to 12 and `smartshark_release_defect_prediction` issue 10; `sorel_malicious_pe` follows in its own entry.
+issue 10 and `smartshark_release_defect_prediction` issue 10; `sorel_malicious_pe` follows in its own entry.
 
 - `aegis_bronchial_airway_lung_cancer`: each replicate patient keeps its last array, which removes the link between
   class and scan day (issue 9, B); the two AEGIS-1 windows stay out on the 50% floor, not on their score (10, A).
@@ -61,6 +61,12 @@ issues 9 to 12 and `smartshark_release_defect_prediction` issue 10; `sorel_malic
   cost stated (+0.09 forest / +0.15 logistic log loss, of which +0.03 / +0.06 beyond the class mix; issue 8, B); the
   source's preprocessing over all patients accepted with its measurement (9, B); `Class-dependent Recording` added
   (10, B).
+- `sarcoma_methylation_classification`: the floor of seven tumours a diagnosis stays, the source's own floor for a
+  class, recorded as an exception to the short-class rule (issue 9, reply a), and the held-out centre sets are
+  searched again so that a tumour is scored only where its diagnosis keeps five training tumours in that split: 711
+  scored of 1,019 (141 to 145 per set), against 863 with 163 below five; `site` and `site_tissue` are missing for the
+  10 blood controls, whose `Blood` level is their class (11, b), and the 4 femurs and the thigh listed under the
+  upper limbs are missing rather than read as lower limbs, with two site synonyms merged (12, reply b).
 - `smartshark_release_defect_prediction`: the metric is the mean Popt within release on the source's release filter
   (at least 100 files and 5 defective; effort in logical lines), with a new library metric `mean_group_popt` and an
   `effort` metric-input role (issue 8, C); the few-groups warning accepted (11, B); the protocol line names the

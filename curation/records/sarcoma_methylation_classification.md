@@ -22,7 +22,7 @@ year: '2020'
 collection_period: Jul 2013 - Jan 2019
 domain: medical & healthcare
 required_split:
-- Random (IID)
+- Grouped (NON-IID)
 problem_type: Multiclass Classification
 source_links:
 - https://doi.org/10.1038/s41467-020-20603-4
@@ -86,15 +86,21 @@ CC (2026-12-09, Andrej): shipped as is with no deferred re-check, as the model f
 
 CC (2026-12-09, Andrej): the two check warnings on the 59 stratified diagnoses and the 4 to 7 centres per test side are accepted with their reasons (review issue 5, A).
 
+CC (2026-12-13, Andrej): the floor of seven tumours a diagnosis keeps the source's own floor for a class, recorded as an exception to the rule on short classes (the scored diagnoses of 7 to 9 tumours carry 40.4% of the log loss on 11.9% of the scored tumours), as a rare entity is what the use case sends; with it, the held-out centre sets are searched again so that a tumour is scored only where its diagnosis keeps five training tumours in that split: 711 scored of 1,019 (141 to 145 per set, 308 never tested), against 863 with 163 below five before (review issue 9, reply a).
+
+CC (2026-12-13, Andrej): `site` and `site_tissue` are missing for the 10 blood controls, whose `Blood` level is their class and no other case's, the reason the definition gives for dropping `DNA` (review issue 11, change, b).
+
+CC (2026-12-13, Andrej): the 4 femurs and the thigh listed under the upper limbs are missing, not read as lower limbs, as the cleaning rule asks for an impossible value and the sender's slip is not resolved; the two site synonyms are merged with them (review issue 12, reply b).
+
 ## Review
 
-**Outcome:** added. The DKFZ reference set of the sarcoma methylation classifier (Koelsche et al. 2021, GEO GSE140686): 1,019 of its 1,077 tumours, one per patient, 405,842 CpG beta values plus the site and its tissue (`manifestation` dropped, issue 8, b); the target is the diagnosis (59: 56 tumour types and 3 control tissues), not the methylation class (issue 1, e); referring centres held out in five fixed sets, one repeat of five splits (issue 2, d), log loss as the fallback metric. The panel's changes are made (`site` cleaned and `site_tissue` added, the Ewing's apostrophe, the `Class-dependent Recording` marker, the referring centre named in the task summary and the split notes, the notes on controls, dates, abstention, small classes and shared arrays). No container is built yet: very wide frames hit pyarrow's read limit, a build blocker, fixed in the package before the build. Kept as in the CNS sibling, with no issue: the 40 arrays shared with `cns_tumor_methylation_classification`, the three control classes, and `site` as an input. `dataset check` on the centre split: 0 errors and 0 warnings; `task_stratify_high_cardinality` (59 values, nine of 7 cases) and `groups_test_groups_few` (4 to 7 centres per test fold) are accepted (issue 5, A). The array route is kept and measured on the centre sets (issue 3, a); the value ships with no re-check (issue 4, b). Two more checks, duplicates and pure feature values, were skipped for width (`dataset_duplicates_skipped`, `dataset_pure_feature_value_skipped`) and run by hand on the 1,077 cases with nothing found. `Bone, limbs, upper limbs, femur` (4 rows) is kept as in the source and noted.
+**Outcome:** added. The DKFZ reference set of the sarcoma methylation classifier (Koelsche et al. 2021, GEO GSE140686): 1,019 of its 1,077 tumours, one per patient, 405,842 CpG beta values plus the site and its tissue (`manifestation` dropped, issue 8, b); the target is the diagnosis (59: 56 tumour types and 3 control tissues), not the methylation class (issue 1, e); referring centres held out in five fixed sets, one repeat of five splits (issue 2, d), searched again on 2026-12-13 so that a tumour is scored only where its diagnosis keeps five training tumours in that split (issue 9, a: 711 of the 1,019 scored), log loss as the fallback metric. The panel's changes are made (`site` cleaned and `site_tissue` added, the Ewing's apostrophe, the `Class-dependent Recording` marker, the referring centre named in the task summary and the split notes, the notes on controls, dates, abstention, small classes and shared arrays). No container is built yet: very wide frames hit pyarrow's read limit, a build blocker, fixed in the package before the build. Kept as in the CNS sibling, with no issue: the 40 arrays shared with `cns_tumor_methylation_classification`, the three control classes, and `site` as an input. `dataset check` on the centre split: 0 errors and 0 warnings; `groups_test_groups_few` (3 to 9 centres per test fold since the sets of 2026-12-13) is accepted (issue 5, A), and `task_stratify_high_cardinality`, which the check no longer raises when the stratification column is the target, lost its acceptance. The array route is kept and measured on the centre sets (issue 3, a); the value ships with no re-check (issue 4, b). Two more checks, duplicates and pure feature values, were skipped for width (`dataset_duplicates_skipped`, `dataset_pure_feature_value_skipped`) and run by hand on the 1,077 cases with nothing found. The places that cannot be (`Bone, limbs, upper limbs, femur`, 4 rows, and `Soft tissue, limbs, upper limbs, thigh`, 1) and the blood controls' `Blood` site are missing (issues 12 and 11); two site synonyms are merged.
 
-**Main points:** Issues 1 to 8 are resolved (2026-12-03 to 2026-12-09): the diagnosis as target (1 e), five fixed sets of referring centres held out (2 d, with 6 c), both arrays kept with the marker (3 a), shipped with no re-check (4 b), the two check warnings accepted (5 A), `Selection Bias` (7 b), `manifestation` dropped (8 b). Second round (2026-12-12, for Andrej): issues 10, 11, 9 and 12 (the 72 recurrences with cns, the blood controls' site, the class floor, the femur and thigh sites).
+**Main points:** Issues 1 to 8 are resolved (2026-12-03 to 2026-12-09): the diagnosis as target (1 e), five fixed sets of referring centres held out (2 d, with 6 c), both arrays kept with the marker (3 a), shipped with no re-check (4 b), the two check warnings accepted (5 A), `Selection Bias` (7 b), `manifestation` dropped (8 b). Second round (2026-12-13): the floor of seven kept as the source's own, with the centre sets searched again for five training tumours per tested diagnosis (9, reply a), the blood controls' site (11, b) and the five impossible sites (12, reply b) set to missing. Open: the 72 recurrences (issue 10), answered on 2026-12-13 (no test information reaches training; the decision is whether they stay).
 
-**Record judgment:** valid. A diagnostic classifier in routine use, from a Nature Communications paper and its GEO deposit; one tumour per patient, a label not drawn from the features (since 2026-12-03), and since 2026-12-04 a split that holds out the referring centre, which shows in the profile within a diagnosis. Open on validity: the 72 recurrences (issue 10) and the blood controls' site (issue 11). The record carries `Class-dependent Recording` for the array type, which follows the diagnosis (33 of 59 on one array) but gave a small shortcut under random folds.
+**Record judgment:** valid. A diagnostic classifier in routine use, from a Nature Communications paper and its GEO deposit; one tumour per patient, a label not drawn from the features (since 2026-12-03), and since 2026-12-04 a split that holds out the referring centre, which shows in the profile within a diagnosis. Open on validity: the 72 recurrences (issue 10). The record carries `Class-dependent Recording` for the array type, which follows the diagnosis (33 of 59 on one array) but gave a small shortcut under random folds.
 
-**Value and quality:** on the centre split (task probe, 10,000 probes, 5 splits, log loss) the model families spread widely: selected linear 0.310, linear 0.654, LightGBM 1.039, random forest 1.582, dummy 4.291 (under random folds: 0.108, 0.127, 0.334, 0.976, 3.834). The best family still reaches 93% of the possible skill (issue 4). `site` is cleaned to the expert state. Weighed: source +, gap + (very wide multiclass omics), risk − (array tied to the diagnosis, 156 tumours never tested, reference cases resolved by work-up).
+**Value and quality:** on the centre sets of 2026-12-13 (task probe, 10,000 probes, 5 splits, 711 scored tumours, log loss) the model families spread widely: selected linear 0.126, linear 0.282, LightGBM 0.351, random forest 1.255, dummy 3.986; the best against the random forest +0.282 skill (paired SE 0.025), as wide a spread as the sets of 2026-12-04 gave on their 863 (0.310 to 1.582, +0.292, paired SE 0.023), and wider than random folds (0.108, 0.127, 0.334, 0.976, 3.834). The best family reaches 97% of the possible skill, against 93% on the earlier sets: the tumours no longer scored are those whose diagnosis had one to four training tumours left, which were the hard ones (issue 4). `site` is cleaned to the expert state. Weighed: source +, gap + (very wide multiclass omics), risk − (array tied to the diagnosis, 156 tumours never tested, reference cases resolved by work-up).
 
 **Issues for the curator:**
 
@@ -328,6 +334,8 @@ CC (2026-12-09, Andrej): the two check warnings on the 59 stratified diagnoses a
 
    **Note (AI, 2026-12-09):** after `manifestation` was dropped (issue 8, b) the best family reaches 0.313 (was 0.310); the other rows of the table are from before the drop.
 
+   **Note (AI, 2026-12-13):** on the centre sets searched again for issue 9 the table reads selected linear 0.126, linear 0.282, LightGBM 0.351, random forest 1.255, dummy 3.986 over the 711 scored tumours, the best against the random forest +0.282 skill (paired SE 0.025). The spread stays as wide as the one b was decided on, and the probe still flags the task as solved, so b holds; the score sits nearer the ceiling because the tumours left unscored are those whose diagnosis kept one to four training tumours.
+
    **Notes for the AI:** after the build, compare the tuned methods' log loss with their standard errors; if they tie, raise it again. (Not needed since b, 2026-12-09: no deferred re-check.)
 
    **Andrej (2026-12-09, chat):** all as suggested (b).
@@ -368,6 +376,8 @@ CC (2026-12-09, Andrej): the two check warnings on the 59 stratified diagnoses a
    referring centres". `dataset check`: 0 errors, 0 warnings, 2 info (the width skips). Record: Decision, the
    (implemented) mark, Main points, Outcome, a CC line.
 
+   **Note (2026-12-13):** `task_stratify_high_cardinality` no longer fires at all: the check stopped warning about many values when the stratification column is the target. Its entry therefore left `accepted_check_warnings`, which the check reports as an acceptance that never applies. `groups_test_groups_few` stays, now worded "3 to 9" centres per test side, as the sets of 2026-12-13 give. The check reads 0 errors, 0 warnings, 2 info (the two width skips).
+
 6. **Declare the split's basis as a new patient's tumour, or as a tumour from a centre the data does not hold?**
 
    * **Raised (AI, 2026-12-01):** in the port of the definition onto main's split decision tree; neither option changes the split or the scores, only its declared basis and the README's time-basis line.
@@ -389,6 +399,8 @@ CC (2026-12-09, Andrej): the two check warnings on the 59 stratified diagnoses a
    **Notes for the AI:** on b, set `split_leaf = "L-PLACE.random"`, keep the `Timeless` time basis and add `group_basis = GroupBasis(...)` (imported from `data_foundry.definition`) naming the referring centre (`Supplier`, 29 centres and studies), why it cannot be held out (about 43 test tumours per fold whose diagnosis has no training tumour) and the overlap left; re-run the split tests.
 
    **Resolved (2026-12-04, Andrej):** c, following issue 2's d. dataset.py: `TimeBasis("UnseenGroup", ...)` names a tumour from a centre the classifier was not built from as the use, the held-out centre sets as its test, and what stays untested (the 17 single-centre diagnoses on a new centre, a later array); `split_leaf = "L-PLACE.random"`: the 29 centres fail the enough-groups check (17 diagnoses come from one centre) and each patient has one tumour, so the walk ends at a random split forced from the centre; the shipped split is listed in the split tree's table of definitions that ship another split. The use case names a centre whose tumours the classifier was not built from, as the source's upload service receives them.
+
+   **Note (2026-12-13):** the leaf named in that line was replaced on 2026-12-09 by the split tree's place-set leaf (`L-PLACE.sets`), which the definition carries; the departure row is gone with it.
 
    **Updated (AI, 2026-12-09):** `split_leaf = "L-PLACE.sets"`, the leaf the split tree now has for held-out place sets with a fixed reference (Andrej, 2026-12-09); the departure row is removed, nothing else changes.
 
@@ -561,11 +573,24 @@ CC (2026-12-09, Andrej): the two check warnings on the 59 stratified diagnoses a
 
      | | Option | Pro | Con |
      |---|---|---|---|
-     | a | Floor 7 as yours (the source's floor, recorded as an exception with that fact), and cns 13 c's criterion: the centre sets searched again so every tested diagnosis keeps 5 training tumours | your reason and your cns call, together | a set search and rebuild; more rows never tested |
+     | a | Floor 7 as yours (the source's floor, recorded as an exception with that fact), and cns 13 c's criterion: the centre sets searched again so every tested diagnosis keeps 5 training tumours (implemented) | your reason and your cns call, together | a set search and rebuild; more rows never tested |
      | b | Floor 7 as marked, recorded as an exception with the source's floor | no data change | 40% of the score on 12% of the rows; cns and this dataset differ on the training minimum |
      | c | Train all, score only the diagnoses of 10 or more (the issue's recommendation) | the concentration leaves the score | departs from the source's floor |
 
    * Recommendation: a. Decision: a, b or c?
+
+   **Resolved (2026-12-13, Andrej):** reply a. The floor of seven tumours a diagnosis stays, the source's own floor for a class ("at least seven cases were required for defining a methylation class"), recorded in the target note as an exception to the rule on short classes together with the fact that carries it: a rare entity is what the use case sends to such a classifier, and that it is harder to get right is part of the use case. The measurement stands as the issue states it (the 13 scored diagnoses of 7 to 9 tumours carried 40.4% of the log loss on 11.9% of the scored tumours).
+
+   The centre sets are searched again under `cns_tumor_methylation_classification` issue 13 c's criterion: `MIN_TRAIN_PER_DX = 5` in dataset.py, and `_make_splits` scores a tumour only where its diagnosis keeps five or more training tumours in that split, which it asserts. The search (400,000 random assignments of the 29 centres to five sets, the best 30 improved by moving one centre at a time, ranked by scored tumours, then by equal set sizes, no set under 33) gives the `CENTRE_SETS` that ship: 711 scored tumours (145, 142, 142, 141 and 141; 24, 21, 23, 19 and 24 of the 59 diagnoses), the most any assignment can score under the minimum, whatever the number of sets (a tumour is scorable only where its diagnosis has five tumours from centres other than its own: 711 do), the same 42 diagnoses scored as before, and 308 never tested (the 156 of the 17 diagnoses one centre sent alone, and 152 whose diagnosis keeps fewer than five training tumours while their centre is out), accepted in `splits_rows_never_tested`. The sets shipped until today scored 863 tumours, 163 of them below the minimum and 79 on a single training tumour.
+
+   | Split | Scored tumours | Log loss | Accuracy |
+   |---|---|---|---|
+   | Sets of 2026-12-04 | 863 | 0.649 | 83.2% |
+   | Sets of 2026-12-04, on the 711 the new sets score | 711 | 0.317 | 94.5% |
+   | New sets (minimum 5) | 711 | 0.307 | 94.7% |
+   | Random folds, 3 seeds, on the same 711 | 711 | 0.094 | 98.5% |
+
+   Logistic regression, C=0.05, 10,000 random probes. What the old sets measured beyond the new ones was the starved training sides, not the centre: on the tumours both score the two give 0.317 and 0.307, while the centre shift stays (0.307 against 0.094 under random folds). The splits comment, the task summary, the accepted warnings, the time basis and the array-route numbers are rewritten on the new sets. A later drop of the 72 recurrences (issue 10) would send the sets back to the search.
 
 10. **Drop the 72 tumours the source names as recurrences, decided together with `cns_tumor_methylation_classification`?**
 
@@ -619,6 +644,15 @@ CC (2026-12-09, Andrej): the two check warnings on the 59 stratified diagnoses a
 
     **Answer (AI, 2026-12-12):** a consistency check before applying: the rule's specimen-typing sentence of today reads the other way. The question and its options are in `cns_tumor_methylation_classification`'s issue 14 (one reading for both datasets); recommendation there: c, which keeps your drop of the 72 recurrences.
 
+    **Andrej (2026-12-13, change):** Is this a leak pf test information into train? If not, we keep, otherwise drop
+
+    **Answer (AI, 2026-12-13):** no, keeping them lets no test information into training.
+    * Every row is a different patient: "All samples of the reference and validation set are from individual/different patients" (Methods), so no recurrence has its own primary in the data, and the 72 are 72 patients.
+    * The arrays agree. On 20,000 random probes the 25 closest pairs of the 1,019 tumours are all pairs of controls (blood 0.992 to 0.996 Pearson, muscle 0.993); the closest pair that holds a recurrence is 0.979 (two dedifferentiated liposarcomas, Heidelberg and Cologne), the band same-diagnosis tumours reach, and no recurrence has a partner at 0.99 or above in another centre set.
+    * Only a pair split across the sets could carry anything anyway: both specimens of one patient reach the data through one referring centre, and a centre is held out whole, so they would train together or be scored together.
+    * The rule's question is the other one, whether the label was already known when the array was run. Its specimen-typing sentence keeps a later specimen unless the source shows that its label was carried from the earlier one, or that treatment between the two changes what the features measure. The source shows neither, and the recurrences score like the primaries of their diagnosis (−0.118, SE 0.079, selected linear), so no treatment effect shows in the betas.
+    * So on your test the 72 stay, which is also what the rule as written now says; dropping them would need the rule's amendment (option d) or a reason outside it. **Decision:** keep (b), or drop (a)? A drop also sends issue 9's centre sets back to the search, as six diagnoses shrink.
+
 11. **Blank `site` and `site_tissue` for the 10 blood controls, whose `Blood` level is the class?**
 
     * **Problem:**
@@ -633,13 +667,15 @@ CC (2026-12-09, Andrej): the two check warnings on the 59 stratified diagnoses a
 
       | | Option | What it does | Pro | Con |
       |---|---|---|---|---|
-      | a | Keep `Blood` (implemented) | as shipped | no change | a column that names one class ships, against the reason given for `DNA` |
-      | b | Blank `site` and `site_tissue` for the 10 blood controls | 10 values set to missing; no row lost | the same reason as the `DNA` drop applied to the column that carries the same fact | none measured |
+      | a | Keep `Blood` (implemented until 2026-12-13) | as shipped | no change | a column that names one class ships, against the reason given for `DNA` |
+      | b | Blank `site` and `site_tissue` for the 10 blood controls (implemented) | 10 values set to missing; no row lost | the same reason as the `DNA` drop applied to the column that carries the same fact | none measured |
       | c | Drop the 10 blood controls | 1,009 tumours, 58 diagnoses | no blood draw in a sarcoma task | departs from the CNS sibling, which keeps its controls; the classifier has the controls for samples with little tumour |
 
     * **Recommendation:** b: it applies the reason the definition already gives for `DNA` and costs no row. **Decision:** a, b or c?
 
     **Notes for the AI:** on b, set `site` and `site_tissue` to missing where the diagnosis is the blood control in `_clean`, add a sentence beside the `DNA` reason in the Controls and Clinical columns notes, re-run `dataset check` and the leak probe; a CC line. On c, drop the class in `_clean` and recount.
+
+    **Resolved (2026-12-13, Andrej):** change, b. `site` and `site_tissue` are missing for the 10 blood controls (`BLOOD_CONTROL` in `_clean`): their `Blood` level is the class and no other case carries it, the same reason the definition gives for dropping `DNA`, and 87 tumours have no site anyway, so the blank flags nothing. The Controls note says so beside the `DNA` reason, with the measured gain of the column (`site_tissue` −0.0103, SE 0.0019; its blank flag +0.0005, SE 0.0006). No row, class or split changes.
 
     [^leak13_11]: **LEAK-13** (Must): class-specific recording conventions are harmonised, and a column only one class
       has, or one filled in for one class only, is dropped, after measuring how much the fix removes.
@@ -657,7 +693,7 @@ CC (2026-12-09, Andrej): the two check warnings on the 59 stratified diagnoses a
 
       | | Option | What it does | Pro | Con |
       |---|---|---|---|---|
-      | a | Keep as in the source (implemented) | 5 values as written | no guess at what the sender meant | an impossible level that marks one centre |
+      | a | Keep as in the source (implemented until 2026-12-13) | 5 values as written | no guess at what the sender meant | an impossible level that marks one centre |
       | b | Map them to the lower limbs | 5 values change; no row lost | the anatomy as it must be; the centre mark goes | assumes the slip is in "upper limbs", not in "femur" or "thigh" |
 
     * **Recommendation:** b: a femur and a thigh are lower-limb places whatever the sender wrote first, and the fix removes a centre mark from a column the split relies on not carrying one. **Decision:** a or b?
@@ -674,9 +710,11 @@ CC (2026-12-09, Andrej): the two check warnings on the 59 stratified diagnoses a
       | | Option | Pro | Con |
       |---|---|---|---|
       | a | Keep as written (your mark), recorded as an exception: the sender's free-text site, kept as written | as a real task meets it | an impossible level ships, marking one centre (held out whole) |
-      | b | Set the 5 sites to missing | the rule's default; no assumption | 5 values lost |
+      | b | Set the 5 sites to missing (implemented) | the rule's default; no assumption | 5 values lost |
 
     * Recommendation: a, as marked, with the exception written; the harm is small since the centre is held out whole. Decision: a or b?
+
+    **Resolved (2026-12-13, Andrej):** reply b. The 4 femurs and the thigh listed under the upper limbs are missing (`IMPOSSIBLE_SITES` in `_clean`), the cleaning rule's default: the places cannot be, and which part of the spelling is the sender's slip is not decided for them, so they are not read as lower limbs either. 5 values go; `site_tissue` (bone, soft tissue) is possible and stays, and the level that marked one centre is gone. The Clinical columns note says so in place of "stay as written", and so does the Outcome. The two site synonyms the issue called pure cleaning are merged with it (`Soft tissue, trunk, back, subcutaneous` into `... subcutis`, 6 cases; `Soft tissue, trunk, pelvis, genital site` into `... genital`, 1).
 
 **Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: decisions 1 to 8 stand (issue 1's chordoma class to be renamed, issue 2's sentence on slides inside the centre refuted with no leak shown, issue 3's gap restated as 0.10 to 0.15 by probe draw); the floor of 7 falls on the share of the log loss its diagnoses carry (issue 9); the 72 recurrences, which no issue asked about, are raised with cns (issue 10); the blood controls' site carries the class as `DNA` did (issue 11); no task-gamer exploit beats a tuned model; the move of the femur and thigh sites to the lower limbs goes to the curator (issue 12); changes without a decision, not yet made: the slide sentence in the split notes, the chordoma class renamed to poorly differentiated (INI-1 deficient), the array gap as 0.10 to 0.15, issue 6's leaf, `required_split` and two site synonyms merged. ship after changes (mediator). The rebuttal round was skipped, as the advocate's and the critic's briefs converged. Claims: all hold but one recording claim on the controls (refuted in scope, note reworded). Columns: no leak; `site` cleaning fixed. Split: IID right, optimism understated (referring centre; fixed in the notes). Blind review: would exclude for width and the ceiling (answered, issue 4). Task gamer: no exploit beat the noise. Agreed: the drops, the split regime, the controls. Agreed, left to the curator: the referring centre (issue 2), the array route (issue 3). Disputed: clustering-drawn classes (issue 1, the critic wants it decided with cns first), the value near the ceiling (issue 4, the blind reviewer would exclude).
 
