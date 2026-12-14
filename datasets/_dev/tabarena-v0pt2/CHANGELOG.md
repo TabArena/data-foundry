@@ -1,5 +1,19 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-14, every definition rebuilt from main for the dev registry rc6 (186 containers built)
+
+- All 193 definitions built with `build_all.py` at main `6f5006b8` (pandas 2.3.3, scikit-learn 1.7.2, pyarrow 20.0.0):
+  186 containers, each reloaded against its checksum; `compare_builds.py` finds no new warning against the committed
+  READMEs. The READMEs are the reports of these builds. The containers are on the Hub as
+  `TabArena/TabArena-v0.2-dev@2026.12.0-rc6` and the dev collections pin them.
+- Against rc5 (45 datasets): 141 added, 42 cosmetic, 3 refit (aeolus_rebuilt_1m, heart_disease, mortgage).
+- Not built: bcsc_risk_estimation (registration form), danish_ed_triage_30day_mortality (Dryad login),
+  geoai_ground_level_no2_estimation_challenge (Zindi login), ga_merchandise_store_sessions (a BigQuery query under a
+  Cloud project), sdss_dr17_star_galaxy_quasar_1m (SkyServer did not answer during the build),
+  gse40279_methylation_age (its container did not load back: the 109 MB schema in the parquet footer is above
+  pyarrow's default limit of 100 MB; the loaders now raise the limit) and economic_well_being_prediction_challenge
+  (raw files missing; the public copies the definition names match its pinned checksums).
+
 ## 2026-12-06, predict_students_dropout_and_academic_success: the year column states its unit (container rebuilt)
 
 - `Temporal(..., time_unit="years")`: one step of `enrolment_year` is a year, so the horizon and the gap have a
