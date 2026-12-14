@@ -2,9 +2,15 @@
 
 ## 2026-12-14, three datasets: the second round's last decisions (no container built)
 
-The curator's decisions of 2026-12-14. Still open: `cns_tumor_methylation_classification` issue 14 and
-`sarcoma_methylation_classification` issue 10, the two to be decided together.
+The curator's decisions of 2026-12-14.
 
+- `cns_tumor_methylation_classification` and `sarcoma_methylation_classification`: the rows the sources name as
+  recurrences stay (87 and 72), with cns's 20 named metastases, under the test "drop if there is a leak and keep if
+  otherwise". No leak shows: each source gives one row per patient, the closest pair of rows holding a recurrence
+  stays inside the band same-type tumours reach (0.9907 against a 99th percentile of 0.9925; 0.979 against 0.992 to
+  0.996 for the control pairs), almost every close pair sits inside one held-out place set, and neither source records
+  a carried-over diagnosis or treatment between two specimens. The findings and the reason go into the label and row
+  notes; no row, feature or split changes, so the place sets of both stand.
 - `cns_tumor_methylation_classification`: a sample is tested only where its diagnosis keeps five or more training
   samples once its tissue source is held out (`MIN_TRAIN_PER_DX`), and the three held-out source sets are searched
   again under that floor (issue 13, c): 2,389 of the 2,782 samples are tested (796 / 796 / 797, 64 diagnoses) against
