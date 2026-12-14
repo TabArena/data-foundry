@@ -165,9 +165,8 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
           and motorbike, Hillel et al. 2018, 2.1.1), `purpose`,
           `fueltype`, `faretype`, and `car_ownership` as an ordered scale. `female` and `driving_license` are 0/1 flags
           (categorical); `bus_scale` stays a number (the share of the full bus fare paid: 0, 0.5, 1).
-        - Potential leak, kept on purpose (LEAK-10, read after the outcome; kept under its clause for values a service
-          computes later from inputs fixed at the prediction point, the curator's call of 2026-12-09, review issue 3
-          D): the level-of-service columns (`dur_*`,
+        - Potential leak, kept on purpose (LEAK-10, read after the outcome; kept as an exception to LEAK-10 that
+          serves the use case, the curator's call of 2026-12-14): the level-of-service columns (`dur_*`,
           `pt_interchanges`, `cost_*`, `driving_traffic_percent`) are not observed: Google's directions API was
           queried for each trip's weekday and start time "two weeks after the request" (Hillel et al. 2018, 2.1.4),
           so they describe the network and timetables of the query date (the paper does not date the queries; it was
@@ -175,7 +174,7 @@ class LondonPassengerModeChoice(AbstractCuratedDataset):
           June 2014: the congestion charge is 10.5 GBP, the Auto Pay rate from 16 June 2014, on every charged trip,
           the 6,102 charged trips before that date included, and the full single bus fare is 1.50 on all 27,754
           single full-fare bus trips. So one later tariff and network stand for all three years; the data does not
-          show that they did not change. The clause's three tests: (1) every input of the query is known before the
+          show that they did not change. What sets the case apart: (1) every input of the query is known before the
           trip: origin, destination, weekday and start time (Hillel et al. 2018, 2.1.4), none recorded after it; (2)
           the service holds no record of the trip, the traveller or the household, so no row's own mode can reach the
           value; (3) the only path from outcomes to the later network and tariff is aggregate (routes and fares

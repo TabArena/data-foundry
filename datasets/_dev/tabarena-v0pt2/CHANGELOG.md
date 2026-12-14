@@ -2,11 +2,18 @@
 
 ## 2026-12-14, third review of three gap datasets; kepler_dr24_tce_vetting retired (no container built)
 
+Two rule amendments of 2026-12-12 are withdrawn: LEAK-10's clause for service queries (london_passenger_mode_choice
+keeps the columns as an exception instead) and TP-10's sentence on settling the metric before the naive-forecast leg
+(the metrics rule already asks for a metric decided on its own grounds).
+
 - kepler_dr24_tce_vetting (Andrej, issue 17 B): retired with `No Good Target / Scientific Discovery`; the folder is
   removed and the record's `v2_path` cleared. The label is the vetters' decision, and the drops for labels a rule set,
   that cannot be told apart from rule-set ones or that no KOI backs came to 10,749 of the source's 15,737 (68%); the
   source task carries them all. Issues 13 to 16 (window count, the 44 ephemeris-match, 103 centroid-flagged and 30
   early-unbacked false positives) are closed as moot. The label rule's Cases row names the retirement.
+- london_passenger_mode_choice (Andrej): the level-of-service columns stay as an exception to LEAK-10 that serves the
+  use case, no longer under a general clause for values a service computes later (the clause is withdrawn from the
+  rule); the potential-leak note says so. Rows, features and splits unchanged.
 - hsls09_postsecondary_enrollment (third review, no issue): the rows note limits the late answer to the 726 students
   with a credential; the 146 without one may be right (dual enrolment), and putting them back moves ROC AUC from 0.913
   to 0.914. Rows, features and splits unchanged; `dataset check` 0 errors, 0 warnings.
