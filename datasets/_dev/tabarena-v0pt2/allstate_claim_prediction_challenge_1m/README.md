@@ -4,12 +4,12 @@ unique_name: allstate_claim_prediction_challenge_1m
 container_format: 2
 checksum: v2:38fa57f21076188927e89e0e754e4e75255cb11673fb4c49d07f2a2be38bee52
 build:
-  uuid: 01a217fc-515a-7603-8861-c6e6af0efe8c
+  uuid: 01a2727e-8958-7fad-b27b-401200aeee7d
   checksum: v2:38fa57f21076188927e89e0e754e4e75255cb11673fb4c49d07f2a2be38bee52
-  built_at: '2026-11-26T13:12:59+00:00'
-  path: allstate_claim_prediction_challenge_1m/01a217fc-515a-7603-8861-c6e6af0efe8c
+  built_at: '2026-12-14T03:00:58+00:00'
+  path: allstate_claim_prediction_challenge_1m/01a2727e-8958-7fad-b27b-401200aeee7d
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -118,7 +118,7 @@ decisions:
 
 Regression of `log1p_claim_amount`, scored with `normalized_gini` on grouped splits by `Household_ID`. 2,754,936 rows and 31 features. Source: Kaggle (2011).
 
-Built as `01a217fc-515a-7603-8861-c6e6af0efe8c` on 2026-11-26. See [Build](#build).
+Built as `01a2727e-8958-7fad-b27b-401200aeee7d` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -273,6 +273,8 @@ Default splits, grouped by household (Household_ID): 3 folds over the 2.75M rows
 
 1 repeat(s) x 3 fold(s) with seed 4267; train 2,254,936 rows, test 500,000 rows. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from at random, as whole groups.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 2254936 | 500000 |
@@ -344,7 +346,7 @@ The source removed the records with a missing value from its test file and asked
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 90,912,888 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `groups_not_clustered`: Rows are no closer to their own group than chance (0.0% of nearest neighbours vs 0.0%), and the group explains no more of the label than shuffled groups (0.71 vs 0.71). (hint: The grouping may not be needed: compare IID and grouped scores with `data-foundry probe group`.)
@@ -510,10 +512,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217fc-515a-7603-8861-c6e6af0efe8c |
+| uuid | 01a2727e-8958-7fad-b27b-401200aeee7d |
 | checksum | v2:38fa57f21076188927e89e0e754e4e75255cb11673fb4c49d07f2a2be38bee52 |
-| built_at | 2026-11-26T13:12:59+00:00 |
-| path | allstate_claim_prediction_challenge_1m/01a217fc-515a-7603-8861-c6e6af0efe8c |
+| built_at | 2026-12-14T03:00:58+00:00 |
+| path | allstate_claim_prediction_challenge_1m/01a2727e-8958-7fad-b27b-401200aeee7d |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

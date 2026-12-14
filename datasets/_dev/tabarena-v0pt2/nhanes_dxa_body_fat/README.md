@@ -2,8 +2,21 @@
 report_format: data-foundry-report-v2
 unique_name: nhanes_dxa_body_fat
 container_format: 2
-checksum: v2:4364cca3df0a596b50d0b4ebc5659d43e0bc6007a25695d0c2749509c0aa0caa
-build: null
+checksum: v2:f9800431b8f4b946504b4481caf561e2676476bc87f4de8078ca1fbfe44e5b01
+build:
+  uuid: 01a27284-25fc-7588-8e00-5daf476953b0
+  checksum: v2:f9800431b8f4b946504b4481caf561e2676476bc87f4de8078ca1fbfe44e5b01
+  built_at: '2026-12-14T03:06:33+00:00'
+  path: nhanes_dxa_body_fat/01a27284-25fc-7588-8e00-5daf476953b0
+  data_foundry_version: 0.0.5
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 raw_files:
   DXX.xpt: 9567c94c4a2efd3bb67817f051bec4e778c648c9a2dd222a894fe0ca78598d37
@@ -53,15 +66,83 @@ task:
   group_time_on: null
   grouping: null
 splits:
-  n_repeats: 4
+  n_repeats: 5
   n_folds: 1
   random_state: 4267
   time_horizon: 2
   time_horizon_unit: years
   time_gap: null
   time_gap_unit: null
+  reason: 'Leaf L-ORDER.windows: a body-fat equation is fitted on the people examined
+    so far and used on people met later
+
+    (the relative fat mass was developed on NHANES 1999-2004 and validated on 2005-2006,
+    Woolcott and Bergman 2018),
+
+    and the survey cycle orders the people. Each test window is one two-year cycle;
+    the windows are the five newest
+
+    cycles, newest first: 2017-2018 (3,294 people), 2015-2016 (4,357), 2013-2014 (4,908),
+    2011-2012 (4,381) and
+
+    2005-2006 (4,875), training on every earlier cycle: 35,414, 31,057, 26,149, 21,768
+    and 16,893 people (91.5%,
+
+    80.2%, 67.6%, 56.2% and 43.6%). The four newest windows test on the Discovery
+    A scanner of 2011-2018. The first
+
+    three train on both eras; the 2011-2012 window trains on the old scanner''s cycles
+    alone and so tests across the
+
+    change of scanner and of sampling (the largest feature drift of the candidate
+    windows, by the window
+
+    statistics), a change in data collection that a deployed equation meets; there
+    the "Non-Hispanic Asian" level
+
+    (13.9% of the test people) has no training row, since 1999-2006 do not code it.
+    The 2005-2006 window lies
+
+    inside the older scanner''s era and is the source''s own forward validation: the
+    equation fitted on 1999-2004,
+
+    tested on 2005-2006. It trains on 43.6% of the people, under the floor of half
+    the data, as the curator''s
+
+    exception (2026-11-29): it is the split the source used, and the only window with
+    test people aged 60-69 (428
+
+    of its 4,875; DXA was offered at 8-69 in 2005-2006, at 8-59 from 2011). Five windows
+    against the nine a random
+
+    split of 38,708 people would get: only eight cycles exist, and a sixth window,
+    2003-2004, would train on 28.7%,
+
+    under the 30% minimum. No gap: the scan and the measures are taken at the same
+    examination, so a person''s label
+
+    exists when they are examined. The 2011-2018 values as released are CDC''s re-analysis
+    with the Apex software
+
+    (every 2011-2018 DXX file: "First Published: March 2020"); the gap rests on the
+    same-day scan, not on release
+
+    dates. The 70-85-year-olds of 1999-2004 train only. The stationary-relation test
+    (2026-11-26, five seeds, a forward model on the earlier cycles against a
+
+    contemporaneous one on as many rows) reads the relation flat on the three newest
+    cycles for LightGBM and
+
+    TabPFN v3.5: pooled gaps of +0.018 and +0.016 RMSE points against floors of about
+    0.05, under 1% of the RMSE.
+
+    It reads not flat across the change of scanner: the 2011-2012 window costs +0.077
+    (LightGBM) and +0.104
+
+    (TabPFN v3.5) against floors of 0.053 and 0.054, the shift that window is kept
+    to test.'
   n_train:
-    min: 21768
+    min: 16893
     max: 35414
   n_test:
     min: 3294
@@ -72,11 +153,16 @@ bundle_checks:
   warnings: []
   infos:
   - dataset_conflicting_duplicate_rows
-  - meta_time_horizon_unit
   accepted:
-    splits_below_target: 'Four of the nine windows an IID split of 38,708 people would
-      get (SPLIT-33): the release holds eight cycles, and a fifth window, 2005-2006,
-      would train on 43.6% of the people, below the half-the-data floor (splits comment).'
+    splits_dimensions_off_protocol: 'Five of the nine windows an IID split of 38,708
+      people would get (SPLIT-33): the release holds eight cycles, and a sixth window,
+      2003-2004, would train on 28.7% of the people, under the 30% minimum (splits
+      comment).'
+    splits_train_under_half: 'Accepted (Lennart, 2026-11-29): the 2005-2006 window
+      trains on 43.6% of the people (16,893 of 38,708, 1999-2004), the curator''s
+      exception under the half-the-data floor: it is the source''s own validation
+      cycle (relative fat mass fitted on 1999-2004, validated on 2005-2006) and the
+      only window that tests people aged 60-69 (428 of its 4,875 test people).'
     task_time_on_few_unique: 'Accepted (Andrej, 2026-11-26): eight two-year survey
       cycles, the release''s only time key (no exam dates are public); the cycle is
       the time step, and each window tests one whole cycle.'
@@ -89,13 +175,13 @@ decisions: []
 
 Regression of `percent_body_fat`, scored with `rmse` on temporal splits by `survey_cycle` (one step is a year). 38,708 rows and 11 features. Source: GOV Website (2008).
 
-Not built yet. The current definition gives checksum `v2:4364cca3df0a596b50d0b4ebc5659d43e0bc6007a25695d0c2749509c0aa0caa`.
+Built as `01a27284-25fc-7588-8e00-5daf476953b0` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
 **Question.** What is a person's whole-body fat percentage, as a DXA scan measures it, judging from sex, age, ethnicity and a tape and a scale?
 
-**Use case.** A clinician, a screening programme or a gym estimates body fat, and so body-fat obesity, from weight, height and a few tape measures instead of a DXA scan, as the relative fat mass equation built on these files does (Woolcott and Bergman 2018). The tested population is aged 8-59: no one older was scanned after 2010.
+**Use case.** A clinician, a screening programme or a gym estimates body fat, and so body-fat obesity, from weight, height and a few tape measures instead of a DXA scan, as the relative fat mass equation built on these files does (Woolcott and Bergman 2018). The tested people are aged 8-69 in 2005-2006 and 8-59 from 2011, the ages DXA was offered at.
 
 **One row.** One person aged 8 or over examined by the US National Health and Nutrition Examination Survey in one of the eight two-year cycles with whole-body DXA (1999-2006, 2011-2018), whose whole-body percent fat CDC measured, not imputed, on a scan with every body region valid.
 
@@ -103,7 +189,7 @@ Not built yet. The current definition gives checksum `v2:4364cca3df0a596b50d0b4e
 
 **Known at prediction time.** The survey cycle, sex, age, race and ethnicity, weight, height, body-mass index, waist and upper-arm circumference, and upper-leg and upper-arm length.
 
-**What the test data stands for.** Each of the four newest cycles (2011-2012, 2013-2014, 2015-2016, 2017-2018) is the test data once, with every earlier cycle for training, so the test people stand for people met after the equation was fitted.
+**What the test data stands for.** Each of the five newest cycles (2005-2006, 2011-2012, 2013-2014, 2015-2016, 2017-2018) is the test data once, with every earlier cycle for training, so the test people stand for people met after the equation was fitted; 2005-2006 is the cycle the relative fat mass equation was validated on after being fitted on 1999-2004.
 
 **Our changes to the source.** We keep only measured scans with every body region valid, the rule CDC's analysts apply to both eras, not CDC's imputed ones, and only the measures taken in every cycle (skinfolds, thigh, calf, sagittal diameter and hip were each taken in some cycles only); from 2011 non-Hispanic Asians get their own ethnicity level.
 
@@ -290,7 +376,7 @@ measures (BMX) and demographics (DEMO) of the same cycle, for the eight cycles w
   waist circumference), sex, age in years, race and ethnicity and the cycle's first year. BMI is weight over
   height squared as CDC computes it, kept as released.
 - Left out, each because it was taken in some cycles only: thigh and calf circumference and the triceps and
-  subscapular skinfolds (1999-2006 only: missing in every test row of every window), hip circumference
+  subscapular skinfolds (1999-2006 only: missing in every test row of the four newest windows), hip circumference
   (2017-2018 only: missing in every training row) and the sagittal abdominal diameter (`BMDAVSAD`, 2011-2016
   only). The diameter is the one such measure some windows hold on both sides (2013-2014 and 2015-2016, where
   it gains 0.004 and 0.012 RMSE points), but every 2017-2018 test row lacks it while 38% of that window's
@@ -313,7 +399,8 @@ measures (BMX) and demographics (DEMO) of the same cycle, for the eight cycles w
   The break is the scanner and software: a Hologic QDR-4500A in 1999-2006 (software 8.26, then Discovery 12.4
   from 2005), Hologic Discovery A with Apex in 2011-2018.
 - Ages: DXA was offered at 8-85 in 1999-2004, 8-69 in 2005-2006 and 8-59 in 2011-2018 (the documentation of each
-  cycle), so the test cycles hold ages 8-59 and the older people are in training only. Children and
+  cycle), so the 2005-2006 test window holds ages 8-69 (428 of its 4,875 people are aged 60-69), the four newer
+  ones ages 8-59, and the 70-85-year-olds of 1999-2004 are in training only. Children and
   adolescents are kept: the paediatric relative fat mass was built on these files (Woolcott and Bergman 2019).
 - Note: this task replaces body_density_prediction's (252 men of 1985, body density by underwater weighing) with
   another reference method for the same use case; the two scores are not comparable.
@@ -322,28 +409,35 @@ measures (BMX) and demographics (DEMO) of the same cycle, for the eight cycles w
 
 ## Splits
 
+Expanding-window temporal splits: 5 test window(s) of 1 time value, walking back from the newest data, newest first; train is all earlier data. The test windows by `survey_cycle`, as listed: 2017 (3,294 test, 35,414 train rows); 2015 (4,357 test, 31,057 train rows); 2013 (4,908 test, 26,149 train rows); 2011 (4,381 test, 21,768 train rows); 2005 (4,875 test, 16,893 train rows).
+
 Leaf L-ORDER.windows: a body-fat equation is fitted on the people examined so far and used on people met later
 (the relative fat mass was developed on NHANES 1999-2004 and validated on 2005-2006, Woolcott and Bergman 2018),
-and the survey cycle orders the people. Each test window is one two-year cycle; the windows are the four newest
-cycles, newest first: 2017-2018 (3,294 people), 2015-2016 (4,357), 2013-2014 (4,908) and 2011-2012 (4,381),
-training on every earlier cycle: 35,414, 31,057, 26,149 and 21,768 people (91.5%, 80.2%, 67.6% and 56.2%).
-Every window tests on the Discovery A scanner of 2011-2018. The first three train on both eras; the 2011-2012
-window trains on the old scanner's cycles alone and so tests across the change of scanner and of sampling (the
-largest feature drift of the candidate windows, by the window statistics), a change in data collection that a
-deployed equation meets; there the "Non-Hispanic Asian" level (13.9% of the test people) has no training row,
-since 1999-2006 do not code it. Four
-windows against the nine a random split of 38,708 people would get: only eight cycles exist, and a fifth
-window, 2005-2006, would train on 43.6% of the people, below the floor of half the data. No gap: the scan and the measures are taken at the same examination, so a person's label exists when
-they are examined. The 2011-2018 values as released are CDC's re-analysis with the Apex software (every
-2011-2018 DXX file: "First Published: March 2020"); the gap rests on the same-day scan, not on release dates.
-The test cycles hold ages 8-59 only (DXA eligibility from 2011); the 60-85-year-olds of 1999-2006 train only.
-The stationary-relation test (2026-11-26, five seeds, a forward model on the earlier cycles against a
+and the survey cycle orders the people. Each test window is one two-year cycle; the windows are the five newest
+cycles, newest first: 2017-2018 (3,294 people), 2015-2016 (4,357), 2013-2014 (4,908), 2011-2012 (4,381) and
+2005-2006 (4,875), training on every earlier cycle: 35,414, 31,057, 26,149, 21,768 and 16,893 people (91.5%,
+80.2%, 67.6%, 56.2% and 43.6%). The four newest windows test on the Discovery A scanner of 2011-2018. The first
+three train on both eras; the 2011-2012 window trains on the old scanner's cycles alone and so tests across the
+change of scanner and of sampling (the largest feature drift of the candidate windows, by the window
+statistics), a change in data collection that a deployed equation meets; there the "Non-Hispanic Asian" level
+(13.9% of the test people) has no training row, since 1999-2006 do not code it. The 2005-2006 window lies
+inside the older scanner's era and is the source's own forward validation: the equation fitted on 1999-2004,
+tested on 2005-2006. It trains on 43.6% of the people, under the floor of half the data, as the curator's
+exception (2026-11-29): it is the split the source used, and the only window with test people aged 60-69 (428
+of its 4,875; DXA was offered at 8-69 in 2005-2006, at 8-59 from 2011). Five windows against the nine a random
+split of 38,708 people would get: only eight cycles exist, and a sixth window, 2003-2004, would train on 28.7%,
+under the 30% minimum. No gap: the scan and the measures are taken at the same examination, so a person's label
+exists when they are examined. The 2011-2018 values as released are CDC's re-analysis with the Apex software
+(every 2011-2018 DXX file: "First Published: March 2020"); the gap rests on the same-day scan, not on release
+dates. The 70-85-year-olds of 1999-2004 train only. The stationary-relation test (2026-11-26, five seeds, a forward model on the earlier cycles against a
 contemporaneous one on as many rows) reads the relation flat on the three newest cycles for LightGBM and
 TabPFN v3.5: pooled gaps of +0.018 and +0.016 RMSE points against floors of about 0.05, under 1% of the RMSE.
 It reads not flat across the change of scanner: the 2011-2012 window costs +0.077 (LightGBM) and +0.104
 (TabPFN v3.5) against floors of 0.053 and 0.054, the shift that window is kept to test.
 
-4 repeat(s) x 1 fold(s) with seed 4267; train 21,768 to 35,414 rows, test 3,294 to 4,908 rows. Prediction horizon: 2 years.
+5 repeat(s) x 1 fold(s) with seed 4267; train 16,893 to 35,414 rows, test 3,294 to 4,908 rows. Prediction horizon: 2 years.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
@@ -351,11 +445,12 @@ It reads not flat across the change of scanner: the 2011-2012 window costs +0.07
 | 1 | 0 | 31057 | 4357 | 1999 | 2013 | 2015 | 2015 |
 | 2 | 0 | 26149 | 4908 | 1999 | 2011 | 2013 | 2013 |
 | 3 | 0 | 21768 | 4381 | 1999 | 2005 | 2011 | 2011 |
+| 4 | 0 | 16893 | 4875 | 1999 | 2003 | 2005 | 2005 |
 
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows nhanes_dxa_body_fat`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows nhanes_dxa_body_fat`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -363,17 +458,18 @@ Each test window against its train side, by statistics of the data, never of a m
 | 1 | 2015 - 2015 (years) | 4357 | 0.802 | mean 31.65, median 31.3, p10 20, p90 43.1 | mean 31.4, median 31.1, p10 19.5, p90 43.5 | 0.786 | age_years (0.79), race_ethnicity (0.20), upper_leg_length_cm (0.08) | 0 |
 | 2 | 2013 - 2013 (years) | 4908 | 0.676 | mean 32, median 31.7, p10 20.8, p90 43.5 | mean 31.24, median 30.8, p10 19.2, p90 43.6 | 0.791 | age_years (0.79), race_ethnicity (0.22), upper_leg_length_cm (0.05) | 0 |
 | 3 | 2011 - 2011 (years) | 4381 | 0.562 | mean 31.13, median 30.7, p10 19.4, p90 43 | mean 31.29, median 30.9, p10 19.1, p90 43.6 | 1.168 | race_ethnicity (1.17), age_years (0.83), upper_leg_length_cm (0.10) | 0.1386 |
+| 4 | 2005 - 2005 (years) | 4875 | 0.436 | mean 30.94, median 30.4, p10 19.2, p90 43.1 | mean 31.39, median 31.1, p10 19.1, p90 43.8 | 0.761 | age_years (0.76), upper_leg_length_cm (0.09), bmi (0.01) | 0 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_conflicting_duplicate_rows`: 2 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
-- **info** `meta_time_horizon_unit`: `time_horizon_unit='years'` implies calendar time, but `time_on='survey_cycle'` has dtype int64, so the horizon cannot be cross-checked. (hint: Fine when the numeric values themselves are calendar units (e.g. a year column); otherwise use `time_horizon_unit='steps'` for a plain numeric time index.)
 
 Accepted on purpose:
 
-- `splits_below_target`: Four of the nine windows an IID split of 38,708 people would get (SPLIT-33): the release holds eight cycles, and a fifth window, 2005-2006, would train on 43.6% of the people, below the half-the-data floor (splits comment).
+- `splits_dimensions_off_protocol`: Five of the nine windows an IID split of 38,708 people would get (SPLIT-33): the release holds eight cycles, and a sixth window, 2003-2004, would train on 28.7% of the people, under the 30% minimum (splits comment).
+- `splits_train_under_half`: Accepted (Lennart, 2026-11-29): the 2005-2006 window trains on 43.6% of the people (16,893 of 38,708, 1999-2004), the curator's exception under the half-the-data floor: it is the source's own validation cycle (relative fat mass fitted on 1999-2004, validated on 2005-2006) and the only window that tests people aged 60-69 (428 of its 4,875 test people).
 - `task_time_on_few_unique`: Accepted (Andrej, 2026-11-26): eight two-year survey cycles, the release's only time key (no exam dates are public); the cycle is the time step, and each window tests one whole cycle.
 
 ## Data checks
@@ -435,4 +531,12 @@ Accepted on purpose:
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a27284-25fc-7588-8e00-5daf476953b0 |
+| checksum | v2:f9800431b8f4b946504b4481caf561e2676476bc87f4de8078ca1fbfe44e5b01 |
+| built_at | 2026-12-14T03:06:33+00:00 |
+| path | nhanes_dxa_body_fat/01a27284-25fc-7588-8e00-5daf476953b0 |
+| data_foundry_version | 0.0.5 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

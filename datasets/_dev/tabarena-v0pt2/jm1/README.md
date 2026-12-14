@@ -4,12 +4,12 @@ unique_name: jm1
 container_format: 2
 checksum: v2:b2c49cbb58ea8e38e1fc0a3515fe8975f5e3337ec9fe059d942ab0dfb370d41c
 build:
-  uuid: 01a21800-df0a-782b-812f-501ae120a131
+  uuid: 01a27281-cc32-7f5c-9b1d-7c132391fefa
   checksum: v2:b2c49cbb58ea8e38e1fc0a3515fe8975f5e3337ec9fe059d942ab0dfb370d41c
-  built_at: '2026-11-26T13:17:20+00:00'
-  path: jm1/01a21800-df0a-782b-812f-501ae120a131
+  built_at: '2026-12-14T03:03:58+00:00'
+  path: jm1/01a27281-cc32-7f5c-9b1d-7c132391fefa
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -69,7 +69,7 @@ decisions: []
 
 Binary classification of `defects`, scored with `roc_auc` on IID splits. 8,736 rows and 21 features. Source: Other (2004).
 
-Built as `01a21800-df0a-782b-812f-501ae120a131` on 2026-11-26. See [Build](#build).
+Built as `01a27281-cc32-7f5c-9b1d-7c132391fefa` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -212,6 +212,8 @@ Repeated 3-fold cross-validation over the rows, stratified on `defects`: 3 repea
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 5,824 rows, test 2,912 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 5824 | 2912 |
@@ -226,7 +228,7 @@ Repeated 3-fold cross-validation over the rows, stratified on `defects`: 3 repea
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -312,10 +314,10 @@ Repeated 3-fold cross-validation over the rows, stratified on `defects`: 3 repea
 
 | field | value |
 |---|---|
-| uuid | 01a21800-df0a-782b-812f-501ae120a131 |
+| uuid | 01a27281-cc32-7f5c-9b1d-7c132391fefa |
 | checksum | v2:b2c49cbb58ea8e38e1fc0a3515fe8975f5e3337ec9fe059d942ab0dfb370d41c |
-| built_at | 2026-11-26T13:17:20+00:00 |
-| path | jm1/01a21800-df0a-782b-812f-501ae120a131 |
+| built_at | 2026-12-14T03:03:58+00:00 |
+| path | jm1/01a27281-cc32-7f5c-9b1d-7c132391fefa |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

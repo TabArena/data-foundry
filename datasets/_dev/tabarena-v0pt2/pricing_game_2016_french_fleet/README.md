@@ -4,12 +4,12 @@ unique_name: pricing_game_2016_french_fleet
 container_format: 2
 checksum: v2:72b12552f4f674b1c6203345264a03f3b9610aebb60ae7fe7bba44166ff2ba91
 build:
-  uuid: 01a21800-9b46-78fa-9d68-310df124bbe6
+  uuid: 01a27284-f322-747e-b971-ace1fcbed99f
   checksum: v2:72b12552f4f674b1c6203345264a03f3b9610aebb60ae7fe7bba44166ff2ba91
-  built_at: '2026-11-26T13:17:03+00:00'
-  path: pricing_game_2016_french_fleet/01a21800-9b46-78fa-9d68-310df124bbe6
+  built_at: '2026-12-14T03:07:26+00:00'
+  path: pricing_game_2016_french_fleet/01a27284-f322-747e-b971-ace1fcbed99f
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -218,7 +218,7 @@ decisions:
 
 Regression of `claim_charge_per_vehicle_year`, scored with `rescaled_mean_tweedie_deviance` on grouped splits by `fleet_group`. 87,228 rows and 16 features. Source: Other (2016).
 
-Built as `01a21800-9b46-78fa-9d68-310df124bbe6` on 2026-11-26. See [Build](#build).
+Built as `01a27284-f322-747e-b971-ace1fcbed99f` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -453,6 +453,8 @@ and grouped folds score alike (the notes). A vehicle keeps its group, so a test 
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 57,711 to 58,603 rows, test 28,625 to 29,517 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 58603 | 28625 |
@@ -535,7 +537,7 @@ The target is the period's claim charges summed, per vehicle-year. Claims under 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -659,10 +661,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-9b46-78fa-9d68-310df124bbe6 |
+| uuid | 01a27284-f322-747e-b971-ace1fcbed99f |
 | checksum | v2:72b12552f4f674b1c6203345264a03f3b9610aebb60ae7fe7bba44166ff2ba91 |
-| built_at | 2026-11-26T13:17:03+00:00 |
-| path | pricing_game_2016_french_fleet/01a21800-9b46-78fa-9d68-310df124bbe6 |
+| built_at | 2026-12-14T03:07:26+00:00 |
+| path | pricing_game_2016_french_fleet/01a27284-f322-747e-b971-ace1fcbed99f |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

@@ -4,12 +4,12 @@ unique_name: fremtpl2
 container_format: 2
 checksum: v2:f24fc5f06954b6a12cc6abc6849534b336131dc829dabe528697fc2c772bc826
 build:
-  uuid: 01a217ff-2459-7f5a-826b-f258d60038dc
+  uuid: 01a272b4-6f1c-7cc2-8ffa-91cafca51756
   checksum: v2:f24fc5f06954b6a12cc6abc6849534b336131dc829dabe528697fc2c772bc826
-  built_at: '2026-11-26T13:15:43+00:00'
-  path: fremtpl2/01a217ff-2459-7f5a-826b-f258d60038dc
+  built_at: '2026-12-14T03:59:25+00:00'
+  path: fremtpl2/01a272b4-6f1c-7cc2-8ffa-91cafca51756
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -139,7 +139,7 @@ decisions:
 
 Regression of `claim_frequency`, scored with `mean_poisson_deviance` on temporal splits by `idpol_block`. 677,991 rows and 9 features. Source: Other (2014).
 
-Built as `01a217ff-2459-7f5a-826b-f258d60038dc` on 2026-11-26. See [Build](#build).
+Built as `01a272b4-6f1c-7cc2-8ffa-91cafca51756` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -334,6 +334,8 @@ only train.
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 488,801 to 640,557 rows, test 37,434 to 109,197 rows. Prediction horizon: 1 steps. The time column `idpol_block` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 640557 | 37434 | 0 | 5 | 6 | 6 |
@@ -343,7 +345,7 @@ only train.
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows fremtpl2`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows fremtpl2`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -369,7 +371,7 @@ The release has no dates. IDpol runs in seven blocks; in blocks 1, 3, 5 and 6 a 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -454,10 +456,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217ff-2459-7f5a-826b-f258d60038dc |
+| uuid | 01a272b4-6f1c-7cc2-8ffa-91cafca51756 |
 | checksum | v2:f24fc5f06954b6a12cc6abc6849534b336131dc829dabe528697fc2c772bc826 |
-| built_at | 2026-11-26T13:15:43+00:00 |
-| path | fremtpl2/01a217ff-2459-7f5a-826b-f258d60038dc |
+| built_at | 2026-12-14T03:59:25+00:00 |
+| path | fremtpl2/01a272b4-6f1c-7cc2-8ffa-91cafca51756 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

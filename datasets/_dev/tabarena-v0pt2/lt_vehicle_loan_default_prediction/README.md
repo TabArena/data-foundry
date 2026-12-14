@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: lt_vehicle_loan_default_prediction
 container_format: 2
-checksum: v2:a8cec0a5a7e8c1093c0f9a1a99396083ea8bcdac9524fbeba638146426632527
+checksum: v2:c20f493abb452e7af0c20fe95ab58c25d6be377f51546526660b05eef78018af
 build:
-  uuid: 01a21800-0995-7161-b904-e12e32e02085
-  checksum: v2:a8cec0a5a7e8c1093c0f9a1a99396083ea8bcdac9524fbeba638146426632527
-  built_at: '2026-11-26T13:16:29+00:00'
-  path: lt_vehicle_loan_default_prediction/01a21800-0995-7161-b904-e12e32e02085
+  uuid: 01a27282-d821-7894-8e68-160b48868a97
+  checksum: v2:c20f493abb452e7af0c20fe95ab58c25d6be377f51546526660b05eef78018af
+  built_at: '2026-12-14T03:05:11+00:00'
+  path: lt_vehicle_loan_default_prediction/01a27282-d821-7894-8e68-160b48868a97
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -41,53 +41,78 @@ task:
   group_time_on: null
   grouping: null
 splits:
-  n_repeats: 9
+  n_repeats: 5
   n_folds: 1
   random_state: 4267
-  time_horizon: 4
+  time_horizon: 7
   time_horizon_unit: days
   time_gap: null
   time_gap_unit: null
-  reason: 'The oldest train holds 117,490 of 233,154 rows (50.39%); five-day windows
-    allow only seven windows above that
+  reason: 'Five adjacent seven-day test windows of issued loans, newest first, from
+    2018-09-27 through 2018-10-31
 
-    floor. The source''s November test is unlabeled. The four-day width follows the
-    coverage, not the first
+    (exclusive final boundary 2018-11-01), each trained on every loan disbursed before
+    its start, without a gap
 
-    instalment''s due date, which the release does not give. Inferred from the monthly
-    instalment, it falls due at
+    (Andrej, 2026-11-27). The source gives no horizon (its November test is unlabeled),
+    so the window is the refit
 
-    least about a month after disbursement, so 40-60% of each training side holds
-    outcomes a refit at the
+    cadence we assume: a week, which holds each weekday once (volume varies 2.71 times
+    and the default rate two
 
-    window''s start would not yet know. Measured, they add little, a small part of
-    it through recent default rates
+    points by weekday) and has a reason that does not follow the window count. Seven
+    days leave 5 windows above the
 
-    of the dealer, branch, staff and postcode codes, with no row-level link (curation
-    notes, "Zero gap"). A 30-day
+    50% training floor, against the 9 splits an IID split of this size gets (SPLIT-15
+    accepts fewer); ten days
 
-    gap would leave 20-53% of the rows for training on these windows; three two-day
-    windows would meet the floor
+    leave 3, fourteen days 2 (4 with a floor exception) and the source''s calendar
+    month 1. The oldest train holds
 
-    but give up six of the nine. Every test window starts the day after the newest
-    training labels, and 55% of
+    120,604 of 233,154 rows (51.73%) and the newest 195,642 (83.91%); the test windows
+    hold 112,550 rows in all
 
-    the test rows fall in the 20-31 October month-end and festive surge, where defaults
-    run 1.19-1.36 times what
+    (11,466 to 37,512 per window, 2,550 to 9,860 defaults). The first instalment''s
+    due date is not given.
 
-    a model fitted on August-September predicts. The newest cohorts stay untrimmed.'
+    Inferred from the monthly instalment, it falls due at least about a month after
+    disbursement, so 41.6-59.3% of
+
+    each training side (the loans of its last 30 days) holds outcomes a refit at the
+    window''s start would not yet
+
+    know. Measured on the earlier nine four-day windows (2026-11-05), they add little,
+    a small part of it through
+
+    recent default rates of the dealer, branch, staff and postcode codes, with no
+    row-level link (curation notes,
+
+    "Zero gap"). A 30-day gap would leave 21-49% of the rows for training on these
+    windows. Every test window
+
+    starts the day after the newest training labels, and 56.7% of the test rows (63,762)
+    fall in the 20-31 October
+
+    month-end and festive surge, where defaults run above the earlier months. The
+    newest cohorts stay untrimmed.'
   n_train:
-    min: 117490
-    max: 212074
+    min: 120604
+    max: 195642
   n_test:
-    min: 4402
-    max: 23133
+    min: 11466
+    max: 37512
 bundle_checks:
   ok: true
   errors: []
   warnings: []
-  infos: []
-  accepted: {}
+  infos:
+  - splits_feature_rare_rate_shift
+  accepted:
+    splits_dimensions_off_protocol: 'Signed off (Andrej, 2026-11-27): 5 weekly windows
+      against the 9 an IID split gets. The source gives no horizon and a week is the
+      length with a reason that does not follow the count; seven-day windows keep
+      5 above the 50% floor (oldest train 51.73%), ten days 3, fourteen days 2 and
+      a calendar month 1.'
 decisions:
 - Zero gap, newest cohorts kept
 ---
@@ -98,7 +123,7 @@ decisions:
 
 Binary classification of `loan_default`, scored with `roc_auc` on temporal splits by `DisbursalDate`. 233,154 rows and 38 features. Source: Other (2019).
 
-Built as `01a21800-0995-7161-b904-e12e32e02085` on 2026-11-26. See [Build](#build).
+Built as `01a27282-d821-7894-8e68-160b48868a97` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -112,9 +137,9 @@ Built as `01a21800-0995-7161-b904-e12e32e02085` on 2026-11-26. See [Build](#buil
 
 **Known at prediction time.** The release supplies loan terms/channel, borrower profile, document flags and bureau score/history. The dictionary dates certain account aggregates to disbursement; other bureau freeze dates and account scope remain unverified (D2), with no demonstrated leakage.
 
-**What the test data stands for.** Nine four-day windows of later issued loans, September 26-October 31, 2018, each trained on all earlier disbursals with no gap. The outcomes of at least the last month's training loans were not yet known at a window's start; measured, they add little, a small part through recent default rates of the same dealer, branch, employee or postcode.
+**What the test data stands for.** Five seven-day windows of later issued loans, September 27-October 31, 2018, each trained on all earlier disbursals with no gap. The outcomes of at least the last month's training loans were not yet known at a window's start; measured, they add little, a small part through recent default rates of the same dealer, branch, employee or postcode.
 
-**Our changes to the source.** Exclude the forbidden customer identifier and constant mobile flag; repair birth-date chronology, numeric history durations and missing bureau scores. The previously inspected supplied November test is unlabeled. The generated four-day prediction-horizon label means evaluation-window width here, not a supplied due-date lag.
+**Our changes to the source.** Exclude the forbidden customer identifier and constant mobile flag; repair birth-date chronology, numeric history durations and missing bureau scores. The previously inspected supplied November test is unlabeled. The generated seven-day prediction-horizon label means evaluation-window width here, not a supplied due-date lag.
 
 > **Use case fit: approximate (a stand-in with a known gap).** The rows are issued loans only: the model is trained and scored on the loans L&T approved, not every applicant. The label, a missed first EMI on its due date (21.7%), is an early-delinquency proxy for credit loss. The training side holds outcomes of at least the last month, which a refit at the window's start would not yet know. Some bureau freeze dates remain unverified, with no demonstrated leakage.
 
@@ -236,9 +261,9 @@ We start with train.csv and Data Dictionary.xlsx from the original organizer's t
 - The dictionary dates PRI/SEC account counts, balances and sanctioned/disbursed totals to disbursement, and NEW.ACCTS.IN.LAST.SIX.MONTHS to the preceding six months. The freeze dates and account scope of weakly anchored score, instalment, delinquency, inquiry and duration fields remain unverified (D2). No later-populated predictor or leakage is demonstrated; names and correlations cannot establish timing. The bureau record does not count this loan: all 116,950 rows without bureau history are 0 on every PRI field and 94.1% of them have no enquiries, and the overdue and delinquency fields score flat by disbursal month.
 - Curator decision (2026-10-26, Myunghwan): retain the currently supplied bureau predictors, including fields with unverified snapshot timing/account scope. Retention is not verification of prediction-time availability. Reopen only for new concrete source or actual-data evidence demonstrating incompatible field timing or a leakage mechanism.
 - No exact feature duplicates or conflicting feature-vector labels occur in the labeled source. UniqueID does not recur; this does not prove distinct real borrowers. No guessed customer grouping is introduced.
-- Temporal evaluation: nine four-day windows, the widest whole-day equal windows fitting the recommended nine above the 50% train floor. Length follows coverage, not scores or an assumed due-date lag. Full-table constant detection approximates the pipeline at each refit.
-- The generated "Prediction horizon: 4 days" denotes only evaluation-cohort width here; the first-instalment due-date lag is not supplied.
-- Zero gap (an application of SPLIT-10 as amended 2026-11-04 and reworded 2026-11-05, Lennart): the release gives no due date. Inferred from "monthly instalment", the first instalment falls due at least about a month after disbursement (1-2 months under fixed EMI dates), so a refit at a window's start would not yet know the outcomes of the loans disbursed in the 30 days before it, 40-60% of each training side. Measured on the nine windows: no gap scores 0.007-0.017 ROC AUC above a 30-day gap, depending on the learner (untuned LightGBM, three seeds: 0.0167, 0.009-0.033 per window). A random draw of the no-gap side at the gap side's size keeps 0.0018 to 0.0051 of it across four learners, 11-44% of the gap's cost; the rest is training size. A small part runs through recent labels of the same supplier, branch, employee or postcode: at equal pool size their last-30-day default rates add 0.0026 ROC AUC (0.0005-0.0051, positive in 9 of 9 windows) beyond the older rates on top of a gap model, at most about 0.005 in other encodings; it does not grow in the newest windows, and no borrower recurs. Not through the higher default level of late October: ROC AUC is per window, the true daily default rate ranks a window's loans at only 0.503-0.530, and without the codes and the disbursal-date features the equal-size gain is 0.0019. On these nine windows a 30-day gap would leave 20-53% of the rows for training (SPLIT-14); three two-day windows from 26 October would meet the 50% floor (50.39-56.27%) with three windows instead of nine (SPLIT-15), all in the month-end surge, and at a 45-day lag no three-window design meets it (best 38.8%). Gap 0 widens the margin between learners (gradient boosting over logistic 0.0035 with a 30-day gap, 0.0079 without; the sign changes in 3 of 9 windows); the mean order holds.
+- Temporal evaluation (Andrej, 2026-11-27): five whole-week windows of seven days, 27 September to 31 October 2018, 112,550 test rows (11,466 to 37,512 per window, 2,550 to 9,860 defaults), each trained on every earlier loan (51.73% to 83.91% of the 233,154 rows). A week is the only length with a reason that does not follow the window count: it holds each weekday once, where volume varies 2.71 times and the default rate two points by weekday, and it is a cadence a lender can refit on. The source gives no horizon (its November test is unlabeled and the first instalment's due date is not given). Until 2026-11-27 the windows were nine of four days, the widest equal windows that fitted the nine; the count followed the length there, which the rule on window length no longer allows. Full-table constant detection approximates the pipeline at each refit.
+- The generated "Prediction horizon: 7 days" denotes only evaluation-cohort width here; the first-instalment due-date lag is not supplied.
+- Zero gap (the figures below were measured on the earlier nine four-day windows, 2026-11-05, and not measured again on the weekly windows of 2026-11-27; an application of SPLIT-10 as amended 2026-11-04 and reworded 2026-11-05, Lennart): the release gives no due date. Inferred from "monthly instalment", the first instalment falls due at least about a month after disbursement (1-2 months under fixed EMI dates), so a refit at a window's start would not yet know the outcomes of the loans disbursed in the 30 days before it, 40-60% of each training side. Measured on the nine windows: no gap scores 0.007-0.017 ROC AUC above a 30-day gap, depending on the learner (untuned LightGBM, three seeds: 0.0167, 0.009-0.033 per window). A random draw of the no-gap side at the gap side's size keeps 0.0018 to 0.0051 of it across four learners, 11-44% of the gap's cost; the rest is training size. A small part runs through recent labels of the same supplier, branch, employee or postcode: at equal pool size their last-30-day default rates add 0.0026 ROC AUC (0.0005-0.0051, positive in 9 of 9 windows) beyond the older rates on top of a gap model, at most about 0.005 in other encodings; it does not grow in the newest windows, and no borrower recurs. Not through the higher default level of late October: ROC AUC is per window, the true daily default rate ranks a window's loans at only 0.503-0.530, and without the codes and the disbursal-date features the equal-size gain is 0.0019. On these nine windows a 30-day gap would leave 20-53% of the rows for training (SPLIT-14); three two-day windows from 26 October would meet the 50% floor (50.39-56.27%) with three windows instead of nine (SPLIT-15), all in the month-end surge, and at a 45-day lag no three-window design meets it (best 38.8%). Gap 0 widens the margin between learners (gradient boosting over logistic 0.0035 with a 30-day gap, 0.0079 without; the sign changes in 3 of 9 windows); the mean order holds.
 - CC (2026-11-05, Lennart): the recent default rates of the supplier, branch, employee and postcode codes are not a shortcut, and gap 0 stays with the nine windows (SPLIT-9 as amended 2026-11-05). They add +0.0026 ROC AUC at equal pool size (up to +0.0057 in other encodings), the size of the effect alfa_battle_2_0_task_2 removed, but by another mechanism: each code is shared by many borrowers and no borrower recurs, so no test row is linked to its own client's earlier label, and the effect does not grow at the release end. The scores sit 0.007-0.017 above an operational refit with a 30-day gap.
 - CC (2026-11-05, Lennart): gap 0 is an application of SPLIT-10, not an exception (SPLIT-10 as reworded 2026-11-05). The single due date and the labels final at release remove the selection by the outcome, not the delay: the newest training labels were unknown at a window's start, and the "Zero gap" note gives what they add. Myunghwan's "Exception to SPLIT-10" of 2026-10-23 in the record is history.
 - CC (2026-11-05, Lennart): `Current_pincode_ID` ships as a number (CLEAN-14's zip-prefix clause): the masking kept the geographic order (consecutive IDs share their most common state in 99.2% of cases, 10.3% shuffled). On the 9 windows, untuned LightGBM scores ROC AUC 0.6436 with the number against 0.6387 as a category (+0.0049, ahead 9 of 9); a label-free region from the code order (53 runs, about the states) or a second column added nothing. One column, not two (CLEAN-22).
@@ -247,49 +272,49 @@ We start with train.csv and Data Dictionary.xlsx from the original organizer's t
 
 ## Splits
 
-Expanding-window temporal splits: 9 test window(s) of 4 days, walking back from the newest data, newest first; train is all earlier data. The test windows by `DisbursalDate`, as listed: 2018-10-28 to 2018-10-31 (21,080 test, 212,074 train rows); 2018-10-24 to 2018-10-27 (23,133 test, 188,941 train rows); 2018-10-20 to 2018-10-23 (19,549 test, 169,392 train rows); 2018-10-16 to 2018-10-19 (8,289 test, 161,103 train rows); 2018-10-12 to 2018-10-15 (10,303 test, 150,800 train rows); 2018-10-08 to 2018-10-11 (9,507 test, 141,293 train rows); 2018-10-04 to 2018-10-06 (4,402 test, 136,891 train rows); 2018-09-30 to 2018-10-03 (5,702 test, 131,189 train rows); 2018-09-26 to 2018-09-29 (13,699 test, 117,490 train rows).
+Expanding-window temporal splits: 5 test window(s) of 7 days, walking back from the newest data, newest first; train is all earlier data. The test windows by `DisbursalDate`, as listed: 2018-10-25 to 2018-10-31 (37,512 test, 195,642 train rows); 2018-10-18 to 2018-10-24 (29,625 test, 166,017 train rows); 2018-10-11 to 2018-10-17 (17,660 test, 148,357 train rows); 2018-10-04 to 2018-10-10 (11,466 test, 136,891 train rows); 2018-09-27 to 2018-10-03 (16,287 test, 120,604 train rows).
 
-The oldest train holds 117,490 of 233,154 rows (50.39%); five-day windows allow only seven windows above that
-floor. The source's November test is unlabeled. The four-day width follows the coverage, not the first
-instalment's due date, which the release does not give. Inferred from the monthly instalment, it falls due at
-least about a month after disbursement, so 40-60% of each training side holds outcomes a refit at the
-window's start would not yet know. Measured, they add little, a small part of it through recent default rates
-of the dealer, branch, staff and postcode codes, with no row-level link (curation notes, "Zero gap"). A 30-day
-gap would leave 20-53% of the rows for training on these windows; three two-day windows would meet the floor
-but give up six of the nine. Every test window starts the day after the newest training labels, and 55% of
-the test rows fall in the 20-31 October month-end and festive surge, where defaults run 1.19-1.36 times what
-a model fitted on August-September predicts. The newest cohorts stay untrimmed.
+Five adjacent seven-day test windows of issued loans, newest first, from 2018-09-27 through 2018-10-31
+(exclusive final boundary 2018-11-01), each trained on every loan disbursed before its start, without a gap
+(Andrej, 2026-11-27). The source gives no horizon (its November test is unlabeled), so the window is the refit
+cadence we assume: a week, which holds each weekday once (volume varies 2.71 times and the default rate two
+points by weekday) and has a reason that does not follow the window count. Seven days leave 5 windows above the
+50% training floor, against the 9 splits an IID split of this size gets (SPLIT-15 accepts fewer); ten days
+leave 3, fourteen days 2 (4 with a floor exception) and the source's calendar month 1. The oldest train holds
+120,604 of 233,154 rows (51.73%) and the newest 195,642 (83.91%); the test windows hold 112,550 rows in all
+(11,466 to 37,512 per window, 2,550 to 9,860 defaults). The first instalment's due date is not given.
+Inferred from the monthly instalment, it falls due at least about a month after disbursement, so 41.6-59.3% of
+each training side (the loans of its last 30 days) holds outcomes a refit at the window's start would not yet
+know. Measured on the earlier nine four-day windows (2026-11-05), they add little, a small part of it through
+recent default rates of the dealer, branch, staff and postcode codes, with no row-level link (curation notes,
+"Zero gap"). A 30-day gap would leave 21-49% of the rows for training on these windows. Every test window
+starts the day after the newest training labels, and 56.7% of the test rows (63,762) fall in the 20-31 October
+month-end and festive surge, where defaults run above the earlier months. The newest cohorts stay untrimmed.
 
-9 repeat(s) x 1 fold(s) with seed 4267; train 117,490 to 212,074 rows, test 4,402 to 23,133 rows. Prediction horizon: 4 days.
+5 repeat(s) x 1 fold(s) with seed 4267; train 120,604 to 195,642 rows, test 11,466 to 37,512 rows. Prediction horizon: 7 days.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
-| 0 | 0 | 212074 | 21080 | 2018-08-01 00:00:00 | 2018-10-27 00:00:00 | 2018-10-28 00:00:00 | 2018-10-31 00:00:00 |
-| 1 | 0 | 188941 | 23133 | 2018-08-01 00:00:00 | 2018-10-23 00:00:00 | 2018-10-24 00:00:00 | 2018-10-27 00:00:00 |
-| 2 | 0 | 169392 | 19549 | 2018-08-01 00:00:00 | 2018-10-19 00:00:00 | 2018-10-20 00:00:00 | 2018-10-23 00:00:00 |
-| 3 | 0 | 161103 | 8289 | 2018-08-01 00:00:00 | 2018-10-15 00:00:00 | 2018-10-16 00:00:00 | 2018-10-19 00:00:00 |
-| 4 | 0 | 150800 | 10303 | 2018-08-01 00:00:00 | 2018-10-11 00:00:00 | 2018-10-12 00:00:00 | 2018-10-15 00:00:00 |
-| 5 | 0 | 141293 | 9507 | 2018-08-01 00:00:00 | 2018-10-06 00:00:00 | 2018-10-08 00:00:00 | 2018-10-11 00:00:00 |
-| 6 | 0 | 136891 | 4402 | 2018-08-01 00:00:00 | 2018-10-03 00:00:00 | 2018-10-04 00:00:00 | 2018-10-06 00:00:00 |
-| 7 | 0 | 131189 | 5702 | 2018-08-01 00:00:00 | 2018-09-29 00:00:00 | 2018-09-30 00:00:00 | 2018-10-03 00:00:00 |
-| 8 | 0 | 117490 | 13699 | 2018-08-01 00:00:00 | 2018-09-25 00:00:00 | 2018-09-26 00:00:00 | 2018-09-29 00:00:00 |
+| 0 | 0 | 195642 | 37512 | 2018-08-01 00:00:00 | 2018-10-24 00:00:00 | 2018-10-25 00:00:00 | 2018-10-31 00:00:00 |
+| 1 | 0 | 166017 | 29625 | 2018-08-01 00:00:00 | 2018-10-17 00:00:00 | 2018-10-18 00:00:00 | 2018-10-24 00:00:00 |
+| 2 | 0 | 148357 | 17660 | 2018-08-01 00:00:00 | 2018-10-10 00:00:00 | 2018-10-11 00:00:00 | 2018-10-17 00:00:00 |
+| 3 | 0 | 136891 | 11466 | 2018-08-01 00:00:00 | 2018-10-03 00:00:00 | 2018-10-04 00:00:00 | 2018-10-10 00:00:00 |
+| 4 | 0 | 120604 | 16287 | 2018-08-01 00:00:00 | 2018-09-26 00:00:00 | 2018-09-27 00:00:00 | 2018-10-03 00:00:00 |
 
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows lt_vehicle_loan_default_prediction`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows lt_vehicle_loan_default_prediction`.
 
-| window | period | weekdays | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|---|
-| 0 | Oct 2018 | Mon, Tue, Wed, Sun | 21080 | 0.91 | Yes 27.0% (about 5,700) | Yes 21.1% (about 44,716) | 0.112 | asset_cost (0.11), branch_id (0.08), State_ID (0.06) | 0.003 |
-| 1 | Oct 2018 | Wed, Thu, Fri, Sat | 23133 | 0.81 | Yes 24.6% (about 5,697) | Yes 20.9% (about 39,451) | 0.175 | asset_cost (0.17), branch_id (0.11), State_ID (0.08) | 0.0068 |
-| 2 | Oct 2018 | Mon, Tue, Sat, Sun | 19549 | 0.727 | Yes 22.0% (about 4,296) | Yes 20.7% (about 35,073) | 0.137 | branch_id (0.14), asset_cost (0.12), State_ID (0.12) | 0.0083 |
-| 3 | Oct 2018 | Tue, Wed, Thu, Fri | 8289 | 0.691 | Yes 21.3% (about 1,762) | Yes 20.4% (about 32,946) | 0.258 | branch_id (0.26), State_ID (0.20), asset_cost (0.14) | 0.0099 |
-| 4 | Oct 2018 | Mon, Fri, Sat, Sun | 10303 | 0.647 | Yes 21.9% (about 2,260) | Yes 20.9% (about 31,570) | 0.264 | asset_cost (0.26), branch_id (0.10), State_ID (0.08) | 0.0099 |
-| 5 | Oct 2018 | Mon, Tue, Wed, Thu | 9507 | 0.606 | Yes 21.3% (about 2,026) | Yes 20.0% (about 28,280) | 0.426 | asset_cost (0.43), branch_id (0.20), State_ID (0.19) | 0.0077 |
-| 6 | Oct 2018 | Thu, Fri, Sat | 4402 | 0.587 | Yes 21.8% (about 961) | Yes 20.2% (about 27,707) | 0.358 | asset_cost (0.36), branch_id (0.27), State_ID (0.24) | 0.0039 |
-| 7 | Sep 2018 - Oct 2018 | Tue, Wed, Sun | 5702 | 0.563 | Yes 21.2% (about 1,209) | Yes 21.0% (about 27,543) | 0.236 | asset_cost (0.24), branch_id (0.13), State_ID (0.10) | 0.0086 |
-| 8 | Sep 2018 | Wed, Thu, Fri, Sat | 13699 | 0.504 | Yes 20.6% (about 2,824) | Yes 20.3% (about 23,833) | 0.202 | asset_cost (0.20), branch_id (0.07), disbursed_amount (0.06) | 0.0059 |
+| window | period | weekdays | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | Oct 2018 |  | 37512 | 0.839 | Yes 26.1% (about 9,800) | Yes 20.6% (about 40,214) | 0.142 | asset_cost (0.14), branch_id (0.09), State_ID (0.06) | 8: SEC.NO.OF.ACCTS, SEC.ACTIVE.ACCTS, SEC.OVERDUE.ACCTS, ... | 0.0045 |
+| 1 | Oct 2018 |  | 29625 | 0.712 | Yes 22.2% (about 6,578) | Yes 20.2% (about 33,569) | 0.144 | asset_cost (0.14), branch_id (0.12), State_ID (0.09) | 8: SEC.NO.OF.ACCTS, SEC.ACTIVE.ACCTS, SEC.OVERDUE.ACCTS, ... | 0.0106 |
+| 2 | Oct 2018 |  | 17660 | 0.636 | Yes 21.1% (about 3,731) | Yes 20.4% (about 30,198) | 0.253 | asset_cost (0.25), branch_id (0.09), disbursed_amount (0.08) | 8: SEC.NO.OF.ACCTS, SEC.ACTIVE.ACCTS, SEC.OVERDUE.ACCTS, ... | 0.0126 |
+| 3 | Oct 2018 | Mon, Tue, Wed, Thu, Fri, Sat | 11466 | 0.587 | Yes 22.2% (about 2,550) | Yes 20.1% (about 27,529) | 0.41 | asset_cost (0.41), branch_id (0.23), State_ID (0.22) | 8: SEC.NO.OF.ACCTS, SEC.ACTIVE.ACCTS, SEC.OVERDUE.ACCTS, ... | 0.0066 |
+| 4 | Sep 2018 - Oct 2018 | Tue, Wed, Thu, Fri, Sat, Sun | 16287 | 0.517 | Yes 21.0% (about 3,428) | Yes 20.3% (about 24,507) | 0.226 | asset_cost (0.23), branch_id (0.09), State_ID (0.09) | 8: SEC.NO.OF.ACCTS, SEC.ACTIVE.ACCTS, SEC.OVERDUE.ACCTS, ... | 0.0083 |
 
 ## Decisions
 
@@ -305,8 +330,13 @@ Each window trains on every earlier disbursal; the outcomes of its last month's 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
+- **info** `splits_feature_rare_rate_shift`: 8 feature(s) mostly one value whose other values become much rarer or more common in a test window: `SEC.NO.OF.ACCTS` (r0f0 2.81% of the train rows other than 0.0, 1.09% of the test rows); `SEC.ACTIVE.ACCTS` (r0f0 1.82% of the train rows other than 0.0, 0.66% of the test rows); `SEC.OVERDUE.ACCTS` (r0f0 0.62% of the train rows other than 0.0, 0.26% of the test rows); `SEC.CURRENT.BALANCE` (r0f0 1.60% of the train rows other than 0.0, 0.59% of the test rows); `SEC.SANCTIONED.AMOUNT` (r0f0 1.78% of the train rows other than 0.0, 0.65% of the test rows); and 3 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
+
+Accepted on purpose:
+
+- `splits_dimensions_off_protocol`: Signed off (Andrej, 2026-11-27): 5 weekly windows against the 9 an IID split gets. The source gives no horizon and a week is the length with a reason that does not follow the count; seven-day windows keep 5 above the 50% floor (oldest train 51.73%), ten days 3, fourteen days 2 and a calendar month 1.
 
 ## Data checks
 
@@ -469,10 +499,10 @@ Each window trains on every earlier disbursal; the outcomes of its last month's 
 
 | field | value |
 |---|---|
-| uuid | 01a21800-0995-7161-b904-e12e32e02085 |
-| checksum | v2:a8cec0a5a7e8c1093c0f9a1a99396083ea8bcdac9524fbeba638146426632527 |
-| built_at | 2026-11-26T13:16:29+00:00 |
-| path | lt_vehicle_loan_default_prediction/01a21800-0995-7161-b904-e12e32e02085 |
+| uuid | 01a27282-d821-7894-8e68-160b48868a97 |
+| checksum | v2:c20f493abb452e7af0c20fe95ab58c25d6be377f51546526660b05eef78018af |
+| built_at | 2026-12-14T03:05:11+00:00 |
+| path | lt_vehicle_loan_default_prediction/01a27282-d821-7894-8e68-160b48868a97 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

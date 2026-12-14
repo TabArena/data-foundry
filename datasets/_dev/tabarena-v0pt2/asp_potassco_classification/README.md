@@ -4,12 +4,12 @@ unique_name: asp_potassco_classification
 container_format: 2
 checksum: v2:3d24d53d6dd3f00352b74ea35c69825d06bb70a1798630cd456ee90b4b324721
 build:
-  uuid: 01a21800-880d-7d30-b1b7-e477259637b7
+  uuid: 01a2727d-abb1-7504-b29e-ec31eb1a3dc3
   checksum: v2:3d24d53d6dd3f00352b74ea35c69825d06bb70a1798630cd456ee90b4b324721
-  built_at: '2026-11-26T13:16:59+00:00'
-  path: asp_potassco_classification/01a21800-880d-7d30-b1b7-e477259637b7
+  built_at: '2026-12-14T02:59:29+00:00'
+  path: asp_potassco_classification/01a2727d-abb1-7504-b29e-ec31eb1a3dc3
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -79,7 +79,7 @@ decisions: []
 
 Regression of `runtime`, scored with `par_k` on grouped splits by `problem_family`. 13,332 rows and 137 features. Source: ASlib (2014).
 
-Built as `01a21800-880d-7d30-b1b7-e477259637b7` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-abb1-7504-b29e-ec31eb1a3dc3` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -240,6 +240,8 @@ Repeated 3-fold cross-validation keeping each group of `problem_family` whole (s
 
 10 repeat(s) x 3 fold(s) with seed 4267; train 6,446 to 10,956 rows, test 2,376 to 6,886 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 30 splits</summary>
 
@@ -297,14 +299,14 @@ One group is a problem family of the Potassco ASP benchmark set: the instances o
 | largest group | 11.1% of the rows |
 | test groups per fold | 25 |
 | groups of two or more rows with a single label | 0.0% |
-| nearest neighbour in the same group | 98.7% of the rows (chance: 3.8%) |
+| nearest neighbour in the same group | 98.6% of the rows (chance: 3.8%) |
 | label variance explained by the group | 0.58 (shuffled groups: 0.00) |
 
 The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Bundle checks
 
-0 error(s), 2 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 2 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `dataset_constant_column`: 2 constant column(s) (1 distinct non-null value): ['Removed_Nogoods-1', 'Removed_Nogoods-2']. (hint: Drop them unless the constant is meaningful for the task.)
 - **warning** `dataset_conflicting_duplicate_rows`: 227 row(s) (1.7%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
@@ -494,10 +496,10 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | field | value |
 |---|---|
-| uuid | 01a21800-880d-7d30-b1b7-e477259637b7 |
+| uuid | 01a2727d-abb1-7504-b29e-ec31eb1a3dc3 |
 | checksum | v2:3d24d53d6dd3f00352b74ea35c69825d06bb70a1798630cd456ee90b4b324721 |
-| built_at | 2026-11-26T13:16:59+00:00 |
-| path | asp_potassco_classification/01a21800-880d-7d30-b1b7-e477259637b7 |
+| built_at | 2026-12-14T02:59:29+00:00 |
+| path | asp_potassco_classification/01a2727d-abb1-7504-b29e-ec31eb1a3dc3 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

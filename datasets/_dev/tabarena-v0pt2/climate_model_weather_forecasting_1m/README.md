@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: climate_model_weather_forecasting_1m
 container_format: 2
-checksum: v2:4cc99a86fa5cdd7094413b7abd2f74f60e07c1c4107b30273db2f4999b6eda2a
+checksum: v2:e0c05807955c13665bf31c9e1a598cb5af6e0e56e21856bb03ea56fc7ce00cef
 build:
-  uuid: 01a217f5-85a5-7a90-9926-13708d132fb0
-  checksum: v2:4cc99a86fa5cdd7094413b7abd2f74f60e07c1c4107b30273db2f4999b6eda2a
-  built_at: '2026-11-26T13:07:49+00:00'
-  path: climate_model_weather_forecasting_1m/01a217f5-85a5-7a90-9926-13708d132fb0
+  uuid: 01a2727e-fbfb-7163-baff-33b7fecf01a6
+  checksum: v2:e0c05807955c13665bf31c9e1a598cb5af6e0e56e21856bb03ea56fc7ce00cef
+  built_at: '2026-12-14T03:04:09+00:00'
+  path: climate_model_weather_forecasting_1m/01a2727e-fbfb-7163-baff-33b7fecf01a6
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -95,6 +95,7 @@ bundle_checks:
   warnings: []
   infos:
   - dataset_duplicates_skipped
+  - splits_feature_rare_rate_shift
   accepted: {}
 decisions: []
 ---
@@ -105,7 +106,7 @@ decisions: []
 
 Regression of `fact_temperature`, scored with `rmse` on temporal splits by `fact_time`. 16,807,722 rows and 99 features. Source: Kaggle (2024).
 
-Built as `01a217f5-85a5-7a90-9926-13708d132fb0` on 2026-11-26. See [Build](#build).
+Built as `01a2727e-fbfb-7163-baff-33b7fecf01a6` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -113,7 +114,7 @@ Built as `01a217f5-85a5-7a90-9926-13708d132fb0` on 2026-11-26. See [Build](#buil
 
 **Use case.** For example, a weather service corrects the raw forecasts of global weather models at each station, to publish a more accurate local temperature forecast (Yandex station data, released with the TabReD benchmark).
 
-**One row.** One temperature measurement at one of 1,864 weather stations, July 2022 to July 2023, as filtered and sub-sampled by TabReD.
+**One row.** One forecast of the temperature at one of 1,948 weather stations, July 2022 to July 2023, as filtered and sub-sampled by TabReD; one measurement carries up to 16 forecasts issued at different times.
 
 **Predicted.** The temperature measured at the station; the unit is not stated.
 
@@ -226,6 +227,7 @@ We start with data from TabRed, which already comes preprocessed.
 - Note: TabReD states no unit for the target ("the true temperature"). Its values, mostly whole numbers with median 27, fit degrees Celsius, the unit of Shifts.
 - We drop duplicated columns `cmc_0_1_66_0` , `cmc_0_1_67_0`, `cmc_0_1_68_0`, and `cmc_0_1_11_0`, which is like them 0.0 or missing in every row.
 - We set -9999 to missing in `gfs_soil_temperature` (31% of rows), `cmc_0_0_0_2_grad` (1.9%) and `gfs_temperature_sea_grad` (0.3%): it is a fill value, as the other values of these columns lie between about -21 and 52, and every row with -9999 in `gfs_temperature_sea_grad` also has it in `gfs_soil_temperature`.
+- Repeated measurements: a row is one forecast, and 95.7% of the rows share their station and measurement time with another row (5,141,583 measurements behind 16,951,828 rows, up to 16 forecasts each, one target value in all but 63 of the 4,412,203 repeated groups). The windows cut on the measurement time, so no measurement spans a train side and a window; the scored windows hold 98,285, 94,935 and 90,882 measurements. A benchmark cuts its inner validation folds by the time column, which keeps a measurement together.
 - The row budget: Each test window keeps at most 500k of its rows (v2 split protocol; all of them here, 271k to 386k), and each train side holds every row up to three days before its window, so the container holds every row a split uses (the three days before the newest window lie in no split). The container records the 1M train budget, and a benchmark sub-samples each train side to 1M rows before a fit (`subsample_train`; by default a random 1M of the newest year before the window). The data start in July 2022, so the newest year leaves out only part of July 2022 and the default is close to the random sub-sampling of TabReD, which keeps data from all periods of the history.
 
 ## Splits
@@ -236,6 +238,8 @@ Each test window is one week (the horizon checked, CC 2026-11-11). TabReD tests 
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 8,739,284 to 16,429,730 rows, test 270,717 to 385,508 rows. Prediction horizon: 7 days. Gap between train and test: 3 days. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 16429730 | 377992 | 2022-07-01 00:00:00 | 2023-07-20 23:57:00 | 2023-07-24 00:00:00 | 2023-07-30 20:56:00 |
@@ -245,19 +249,20 @@ Each test window is one week (the horizon checked, CC 2026-11-11). TabReD tests 
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows climate_model_weather_forecasting_1m`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows climate_model_weather_forecasting_1m`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Jul 2023 | 377992 | 0.978 | mean 27.26, median 27.5, p10 22, p90 32 | mean 26.86, median 27, p10 22, p90 32 | 8.282 | apply_time_rl (8.28), gfs_temperature_7000 (1.75), gfs_temperature_15000 (0.74) | 0 |
-| 1 | May 2023 | 385508 | 0.698 | mean 28.05, median 28, p10 23, p90 33 | mean 26.53, median 27, p10 22, p90 31 | 8.283 | apply_time_rl (8.28), cmc_0_3_5_500 (0.73), gfs_temperature_7000 (0.69) | 0.001 |
-| 2 | Feb 2023 | 270717 | 0.52 | mean 26.17, median 26, p10 21, p90 31 | mean 26.31, median 26, p10 22, p90 31 | 8.281 | apply_time_rl (8.28), gfs_temperature_5000 (2.63), gfs_temperature_7000 (2.62) | 0 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Jul 2023 | 377992 | 0.978 | mean 27.26, median 27.5, p10 22, p90 32 | mean 26.86, median 27, p10 22, p90 32 | 8.282 | apply_time_rl (8.28), gfs_temperature_7000 (1.75), gfs_temperature_15000 (0.74) | 1: gfs_clouds_sea | 0 |
+| 1 | May 2023 | 385508 | 0.698 | mean 28.05, median 28, p10 23, p90 33 | mean 26.53, median 27, p10 22, p90 31 | 8.283 | apply_time_rl (8.28), cmc_0_3_5_500 (0.73), gfs_temperature_7000 (0.69) | 1: gfs_clouds_sea | 0.001 |
+| 2 | Feb 2023 | 270717 | 0.52 | mean 26.17, median 26, p10 21, p90 31 | mean 26.31, median 26, p10 22, p90 31 | 8.281 | apply_time_rl (8.28), gfs_temperature_5000 (2.63), gfs_temperature_7000 (2.62) | 1: gfs_clouds_sea | 0 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 1,680,772,200 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
+- **info** `splits_feature_rare_rate_shift`: 2 feature(s) mostly one value whose other values become much rarer or more common in a test window: `cmc_available` (r0f0 2.02% of the train rows other than 1, 0.00% of the test rows); `gfs_available` (r0f0 0.31% of the train rows other than 1, 0.00% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 
@@ -441,10 +446,10 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | field | value |
 |---|---|
-| uuid | 01a217f5-85a5-7a90-9926-13708d132fb0 |
-| checksum | v2:4cc99a86fa5cdd7094413b7abd2f74f60e07c1c4107b30273db2f4999b6eda2a |
-| built_at | 2026-11-26T13:07:49+00:00 |
-| path | climate_model_weather_forecasting_1m/01a217f5-85a5-7a90-9926-13708d132fb0 |
+| uuid | 01a2727e-fbfb-7163-baff-33b7fecf01a6 |
+| checksum | v2:e0c05807955c13665bf31c9e1a598cb5af6e0e56e21856bb03ea56fc7ce00cef |
+| built_at | 2026-12-14T03:04:09+00:00 |
+| path | climate_model_weather_forecasting_1m/01a2727e-fbfb-7163-baff-33b7fecf01a6 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

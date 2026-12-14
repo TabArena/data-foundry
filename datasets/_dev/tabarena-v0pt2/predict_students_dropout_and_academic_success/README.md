@@ -4,19 +4,19 @@ unique_name: predict_students_dropout_and_academic_success
 container_format: 2
 checksum: v2:4a38aa2ac0bc248838942e900058af8406a3ae916a1f0ed5af60f9d8da63f1f6
 build:
-  uuid: 01a24b30-39b5-7d74-9c37-5f3ed9ad7211
+  uuid: 01a27284-cd53-7d59-961a-d46334f5a7ce
   checksum: v2:4a38aa2ac0bc248838942e900058af8406a3ae916a1f0ed5af60f9d8da63f1f6
-  built_at: '2026-12-06T11:49:42+00:00'
-  path: predict_students_dropout_and_academic_success/01a24b30-39b5-7d74-9c37-5f3ed9ad7211
+  built_at: '2026-12-14T03:07:16+00:00'
+  path: predict_students_dropout_and_academic_success/01a27284-cd53-7d59-961a-d46334f5a7ce
   data_foundry_version: 0.0.5
-  git_sha: 3a691af2e06bf0ec00ae19e1b9696c2bb8ce4874
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
-    numpy: 2.5.5
-    pyarrow: 24.0.0
+    numpy: 2.1.3
+    pyarrow: 20.0.0
     scikit-learn: 1.7.2
-    polars: 2.2.0
+    polars: 1.41.1
 build_stale: false
 data:
   n_rows: 4424
@@ -95,7 +95,7 @@ decisions: []
 
 Multiclass classification of `AcademicOutcome`, scored with `log_loss` on temporal splits by `enrolment_year` (one step is a year). 4,424 rows and 35 features. Source: UCI (2021).
 
-Built as `01a24b30-39b5-7d74-9c37-5f3ed9ad7211` on 2026-12-06. See [Build](#build).
+Built as `01a27284-cd53-7d59-961a-d46334f5a7ce` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -444,10 +444,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a24b30-39b5-7d74-9c37-5f3ed9ad7211 |
+| uuid | 01a27284-cd53-7d59-961a-d46334f5a7ce |
 | checksum | v2:4a38aa2ac0bc248838942e900058af8406a3ae916a1f0ed5af60f9d8da63f1f6 |
-| built_at | 2026-12-06T11:49:42+00:00 |
-| path | predict_students_dropout_and_academic_success/01a24b30-39b5-7d74-9c37-5f3ed9ad7211 |
+| built_at | 2026-12-14T03:07:16+00:00 |
+| path | predict_students_dropout_and_academic_success/01a27284-cd53-7d59-961a-d46334f5a7ce |
 | data_foundry_version | 0.0.5 |
-| git_sha | 3a691af2e06bf0ec00ae19e1b9696c2bb8ce4874 |
-| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.5.5', 'pyarrow': '24.0.0', 'scikit-learn': '1.7.2', 'polars': '2.2.0'} |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

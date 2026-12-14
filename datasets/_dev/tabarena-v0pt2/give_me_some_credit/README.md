@@ -4,12 +4,12 @@ unique_name: give_me_some_credit
 container_format: 2
 checksum: v2:23a49911b3c8f78797464e515917492a8e9d75a5f36a8edefdb41e788707acca
 build:
-  uuid: 01a21800-911c-77e4-8535-273068cbf434
+  uuid: 01a2727f-ca2d-7a23-a5df-5c46979e512c
   checksum: v2:23a49911b3c8f78797464e515917492a8e9d75a5f36a8edefdb41e788707acca
-  built_at: '2026-11-26T13:17:01+00:00'
-  path: give_me_some_credit/01a21800-911c-77e4-8535-273068cbf434
+  built_at: '2026-12-14T03:01:48+00:00'
+  path: give_me_some_credit/01a2727f-ca2d-7a23-a5df-5c46979e512c
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -71,7 +71,7 @@ decisions: []
 
 Binary classification of `FinancialDistressNextTwoYears`, scored with `roc_auc` on IID splits. 150,000 rows and 10 features. Source: Kaggle (2011).
 
-Built as `01a21800-911c-77e4-8535-273068cbf434` on 2026-11-26. See [Build](#build).
+Built as `01a2727f-ca2d-7a23-a5df-5c46979e512c` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -202,6 +202,8 @@ Repeated 3-fold cross-validation over the rows, stratified on `FinancialDistress
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 100,000 rows, test 50,000 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 100000 | 50000 |
@@ -216,7 +218,7 @@ Repeated 3-fold cross-validation over the rows, stratified on `FinancialDistress
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 609 exact duplicate row(s) (0.4% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 38 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
@@ -277,10 +279,10 @@ Repeated 3-fold cross-validation over the rows, stratified on `FinancialDistress
 
 | field | value |
 |---|---|
-| uuid | 01a21800-911c-77e4-8535-273068cbf434 |
+| uuid | 01a2727f-ca2d-7a23-a5df-5c46979e512c |
 | checksum | v2:23a49911b3c8f78797464e515917492a8e9d75a5f36a8edefdb41e788707acca |
-| built_at | 2026-11-26T13:17:01+00:00 |
-| path | give_me_some_credit/01a21800-911c-77e4-8535-273068cbf434 |
+| built_at | 2026-12-14T03:01:48+00:00 |
+| path | give_me_some_credit/01a2727f-ca2d-7a23-a5df-5c46979e512c |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

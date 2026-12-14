@@ -2,8 +2,21 @@
 report_format: data-foundry-report-v2
 unique_name: nyc_taxi_trip_duration_1m
 container_format: 2
-checksum: v2:93d7ae662eb860d638fd8e5395daaff059e07a92de03712da12999f273c47209
-build: null
+checksum: v2:41f61c64fe2a6cacdb1790410e7edfe3f1cb7d1450aa1ed62d3e06f6f146d0f1
+build:
+  uuid: 01a272fd-9d81-7377-8c2a-97cb007ba9c1
+  checksum: v2:41f61c64fe2a6cacdb1790410e7edfe3f1cb7d1450aa1ed62d3e06f6f146d0f1
+  built_at: '2026-12-14T05:20:52+00:00'
+  path: nyc_taxi_trip_duration_1m/01a272fd-9d81-7377-8c2a-97cb007ba9c1
+  data_foundry_version: 0.0.5
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 raw_files:
   open_data/2016-04-21.csv: 6b2cc1ec14939e0290aeaa6c3032120484b58e87b2265b0bf6efdfe9f709d95b
@@ -106,6 +119,26 @@ splits:
   time_horizon_unit: days
   time_gap: 1
   time_gap_unit: days
+  reason: 'The competition gives no horizon: its test set is a random 30% of the same
+    days (curation_comments), so a random split is optimistic here. An ETA service
+    refits often; a week is the shortest window that holds each weekday once, and
+    no source speaks for a calendar month. The trips cover 21 April to 30 June 2016
+    (CC 2026-11-27): the last day with coordinates, and the first day that leaves
+    the Memorial Day window half of the trips for training. Another year, the winter
+    and the spring weeks chosen before (8-14 April, on the Kaggle sample) cannot be
+    tested. We test three weeks (Friday to Thursday), newest first: 24-30 June, the
+    newest; 27 May to 2 June, the week of Memorial Day (Monday 30 May), the one public
+    holiday of the period (336,662 recorded trips a day against 387,542 and 383,395
+    in the weeks before and after); and 10-16 June, a week between the two. The features
+    do not drift in any window (largest population stability index 0.006, by the README''s
+    window table), so the choice rests on the calendar. The gap of one day is part
+    of the task: a weekly refit is not instantaneous (the week''s trips are collected,
+    the model fit, checked and deployed), so the model that serves a week was trained
+    on the trips up to a day before it. The label delay alone needs less: a trip lasts
+    up to 3 hours, and without a gap 4,588, 4,936 and 5,393 train trips would end
+    after the window start, with a gap of 3 hours none. The 379,839 trips of 23 June,
+    the gap day before the newest window, lie in no split, so the frame leaves them
+    out.'
   n_train:
     min: 13347080
     max: 23284905
@@ -142,7 +175,7 @@ decisions:
 
 Regression of `log1p_trip_duration`, scored with `rmsle` on temporal splits by `pickup_datetime`. 23,784,905 rows and 8 features. Source: GOV Website (2016).
 
-Not built yet. The current definition gives checksum `v2:93d7ae662eb860d638fd8e5395daaff059e07a92de03712da12999f273c47209`.
+Built as `01a272fd-9d81-7377-8c2a-97cb007ba9c1` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -369,9 +402,13 @@ We start with NYC Open Data's "2016 Yellow Taxi Trip Data", the TLC's yellow-cab
 
 ## Splits
 
-The competition gives no horizon: its test set is a random 30% of the same days (curation_comments), so a random split is optimistic here. An ETA service refits often; a week is the shortest window that holds each weekday once, and no source speaks for a calendar month. The trips cover 21 April to 30 June 2016 (CC 2026-11-27): the last day with coordinates, and the first day that leaves the Memorial Day window half of the trips for training. Another year, the winter and the spring weeks chosen before (8-14 April, on the Kaggle sample) cannot be tested. We test three weeks (Friday to Thursday), newest first: 24-30 June, the newest; 27 May to 2 June, the week of Memorial Day (Monday 30 May), the one public holiday of the period (336,662 recorded trips a day against 387,542 and 383,395 in the weeks before and after); and 10-16 June, a week between the two. The features do not drift in any window (largest population stability index 0.006, by the README's window table), so the choice rests on the calendar. The windows hold 2,466,561, 2,297,366 and 2,538,396 trips, of which each keeps a random 500,000; the train sides hold every trip picked up at least one day before the window: 23,284,905, 13,347,080 and 18,255,106 trips (90.4%, 51.8% and 70.9% of the 25,751,466 trips a split uses; of the container's rows, with the test windows sampled, 97.9%, 56.1% and 76.8%). A benchmark fits on a random 1M of each train side. The gap of one day is part of the task: a weekly refit is not instantaneous (the week's trips are collected, the model fit, checked and deployed), so the model that serves a week was trained on the trips up to a day before it. The label delay alone needs less: a trip lasts up to 3 hours, and without a gap 4,588, 4,936 and 5,393 train trips would end after the window start, with a gap of 3 hours none. The 379,839 trips of 23 June, the gap day before the newest window, lie in no split, so the frame leaves them out.
+Expanding-window temporal splits: 3 test window(s) of 7 days, starting at 2016-06-24, 2016-06-10, 2016-05-27, newest first; train is all earlier data up to a gap of 1 days. The test windows by `pickup_datetime`, as listed: 2016-06-24 to 2016-06-30 (500,000 test, 23,284,905 train rows); 2016-06-10 to 2016-06-16 (500,000 test, 18,255,106 train rows); 2016-05-27 to 2016-06-02 (500,000 test, 13,347,080 train rows). Each test window keeps at most 500k of its rows, drawn at random; each train side holds every earlier row, and a benchmark sub-samples it to 1M rows (by default rows drawn at random from the newest year before each window, extended back in time until it holds that many rows, `subsample_train`).
+
+The competition gives no horizon: its test set is a random 30% of the same days (curation_comments), so a random split is optimistic here. An ETA service refits often; a week is the shortest window that holds each weekday once, and no source speaks for a calendar month. The trips cover 21 April to 30 June 2016 (CC 2026-11-27): the last day with coordinates, and the first day that leaves the Memorial Day window half of the trips for training. Another year, the winter and the spring weeks chosen before (8-14 April, on the Kaggle sample) cannot be tested. We test three weeks (Friday to Thursday), newest first: 24-30 June, the newest; 27 May to 2 June, the week of Memorial Day (Monday 30 May), the one public holiday of the period (336,662 recorded trips a day against 387,542 and 383,395 in the weeks before and after); and 10-16 June, a week between the two. The features do not drift in any window (largest population stability index 0.006, by the README's window table), so the choice rests on the calendar. The gap of one day is part of the task: a weekly refit is not instantaneous (the week's trips are collected, the model fit, checked and deployed), so the model that serves a week was trained on the trips up to a day before it. The label delay alone needs less: a trip lasts up to 3 hours, and without a gap 4,588, 4,936 and 5,393 train trips would end after the window start, with a gap of 3 hours none. The 379,839 trips of 23 June, the gap day before the newest window, lie in no split, so the frame leaves them out.
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 13,347,080 to 23,284,905 rows, test 500,000 rows. Prediction horizon: 7 days. Gap between train and test: 1 days. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
@@ -382,7 +419,7 @@ The competition gives no horizon: its test set is a random 30% of the same days 
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows nyc_taxi_trip_duration_1m`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows nyc_taxi_trip_duration_1m`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -447,9 +484,9 @@ The TLC records the rate code in effect at the end of the trip. The codes other 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
-- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 214,064,145 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force them, or rely on `dataset_checks.run_all_checks`.)
+- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 214,064,145 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 
 Accepted on purpose:
 
@@ -475,7 +512,7 @@ Accepted on purpose:
 
 | index | y_missing_count | non_positive_pct | skew_y | skew_log | var_y | var_log | log_used | aic_exponential | aic_lognormal | dist_hint |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 0 | 0 | -0.164 | -0.548 | 0.557 | 0.014 | log | 1.54109e+07 | 3.33653e+17 | exponential |
+| 0 | 0 | 0 | -0.164 | -0.548 | 0.557 | 0.014 | log | 1.54109e+07 | 4.75916e+17 | exponential |
 
 ### Numeric features
 
@@ -512,4 +549,12 @@ Accepted on purpose:
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a272fd-9d81-7377-8c2a-97cb007ba9c1 |
+| checksum | v2:41f61c64fe2a6cacdb1790410e7edfe3f1cb7d1450aa1ed62d3e06f6f146d0f1 |
+| built_at | 2026-12-14T05:20:52+00:00 |
+| path | nyc_taxi_trip_duration_1m/01a272fd-9d81-7377-8c2a-97cb007ba9c1 |
+| data_foundry_version | 0.0.5 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

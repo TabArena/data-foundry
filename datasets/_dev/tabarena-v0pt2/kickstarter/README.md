@@ -4,12 +4,12 @@ unique_name: kickstarter
 container_format: 2
 checksum: v2:2c426c3b5a69cfbed8a5486320ba43a1ddf629f04e809e67a592b15cc7b26094
 build:
-  uuid: 01a217fd-ebcb-7497-bdc0-8cf2804499ac
+  uuid: 01a27282-8511-77e7-b5c9-16d99740d403
   checksum: v2:2c426c3b5a69cfbed8a5486320ba43a1ddf629f04e809e67a592b15cc7b26094
-  built_at: '2026-11-26T13:14:13+00:00'
-  path: kickstarter/01a217fd-ebcb-7497-bdc0-8cf2804499ac
+  built_at: '2026-12-14T03:05:00+00:00'
+  path: kickstarter/01a27282-8511-77e7-b5c9-16d99740d403
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -96,7 +96,8 @@ bundle_checks:
   ok: true
   errors: []
   warnings: []
-  infos: []
+  infos:
+  - splits_feature_rare_rate_shift
   accepted:
     meta_license_unknown: Web Robots publishes its Kickstarter scrapes without a licence;
       its terms and conditions cover its scraping service, not the datasets (checked
@@ -110,7 +111,7 @@ decisions: []
 
 Binary classification of `state`, scored with `roc_auc` on temporal splits by `launched_at`. 185,444 rows and 12 features. Source: Other (2026).
 
-Built as `01a217fd-ebcb-7497-bdc0-8cf2804499ac` on 2026-11-26. See [Build](#build).
+Built as `01a27282-8511-77e7-b5c9-16d99740d403` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -271,6 +272,8 @@ The nine test windows are half-years of launches, every fourth of the twelve fro
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 98,615 to 170,517 rows, test 4,495 to 12,530 rows. Prediction horizon: 6 months. Gap between train and test: 60 days.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 170517 | 10566 | 2009-04-28 11:55:41 | 2025-05-01 23:25:05 | 2025-07-01 00:00:02 | 2025-11-13 10:45:44 |
@@ -286,7 +289,7 @@ The nine test windows are half-years of launches, every fourth of the twelve fro
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows kickstarter`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows kickstarter`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -302,8 +305,9 @@ Each test window against its train side, by statistics of the data, never of a m
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
+- **info** `splits_feature_rare_rate_shift`: 1 feature(s) mostly one value whose other values become much rarer or more common in a test window: `prelaunch_activated` (r5f0 7.42% of the train rows other than False, 46.73% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -415,10 +419,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217fd-ebcb-7497-bdc0-8cf2804499ac |
+| uuid | 01a27282-8511-77e7-b5c9-16d99740d403 |
 | checksum | v2:2c426c3b5a69cfbed8a5486320ba43a1ddf629f04e809e67a592b15cc7b26094 |
-| built_at | 2026-11-26T13:14:13+00:00 |
-| path | kickstarter/01a217fd-ebcb-7497-bdc0-8cf2804499ac |
+| built_at | 2026-12-14T03:05:00+00:00 |
+| path | kickstarter/01a27282-8511-77e7-b5c9-16d99740d403 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

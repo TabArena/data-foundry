@@ -4,12 +4,12 @@ unique_name: taiwanese_bankruptcy_prediction
 container_format: 2
 checksum: v2:4089e73ab81b884fab0b43be489c204c8b4280c6f81f2bb2f556729f8a65eff8
 build:
-  uuid: 01a21800-a4ba-7ec6-9e85-e5a56d7b5db9
+  uuid: 01a27286-84ee-743e-8698-82ba1cfe34e2
   checksum: v2:4089e73ab81b884fab0b43be489c204c8b4280c6f81f2bb2f556729f8a65eff8
-  built_at: '2026-11-26T13:17:05+00:00'
-  path: taiwanese_bankruptcy_prediction/01a21800-a4ba-7ec6-9e85-e5a56d7b5db9
+  built_at: '2026-12-14T03:09:08+00:00'
+  path: taiwanese_bankruptcy_prediction/01a27286-84ee-743e-8698-82ba1cfe34e2
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -68,7 +68,7 @@ decisions: []
 
 Binary classification of `Bankrupt`, scored with `roc_auc` on IID splits. 6,819 rows and 92 features. Source: UCI (2020).
 
-Built as `01a21800-a4ba-7ec6-9e85-e5a56d7b5db9` on 2026-11-26. See [Build](#build).
+Built as `01a27286-84ee-743e-8698-82ba1cfe34e2` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -220,6 +220,8 @@ Repeated 3-fold cross-validation over the rows, stratified on `Bankrupt`: 3 repe
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 4,546 rows, test 2,273 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 4546 | 2273 |
@@ -234,7 +236,7 @@ Repeated 3-fold cross-validation over the rows, stratified on `Bankrupt`: 3 repe
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -403,10 +405,10 @@ Repeated 3-fold cross-validation over the rows, stratified on `Bankrupt`: 3 repe
 
 | field | value |
 |---|---|
-| uuid | 01a21800-a4ba-7ec6-9e85-e5a56d7b5db9 |
+| uuid | 01a27286-84ee-743e-8698-82ba1cfe34e2 |
 | checksum | v2:4089e73ab81b884fab0b43be489c204c8b4280c6f81f2bb2f556729f8a65eff8 |
-| built_at | 2026-11-26T13:17:05+00:00 |
-| path | taiwanese_bankruptcy_prediction/01a21800-a4ba-7ec6-9e85-e5a56d7b5db9 |
+| built_at | 2026-12-14T03:09:08+00:00 |
+| path | taiwanese_bankruptcy_prediction/01a27286-84ee-743e-8698-82ba1cfe34e2 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

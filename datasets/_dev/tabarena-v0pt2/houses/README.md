@@ -4,12 +4,12 @@ unique_name: houses
 container_format: 2
 checksum: v2:c5dc63069b2869d85fc264ebe79dd6ad4b89b9945444e66f7facef7af6ec063a
 build:
-  uuid: 01a21800-d45f-72d2-a058-0ec815c48170
+  uuid: 01a27280-9947-7fe5-a0ee-b55988a5ae04
   checksum: v2:c5dc63069b2869d85fc264ebe79dd6ad4b89b9945444e66f7facef7af6ec063a
-  built_at: '2026-11-26T13:17:17+00:00'
-  path: houses/01a21800-d45f-72d2-a058-0ec815c48170
+  built_at: '2026-12-14T03:02:40+00:00'
+  path: houses/01a27280-9947-7fe5-a0ee-b55988a5ae04
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -67,7 +67,7 @@ decisions: []
 
 Regression of `LnMedianHouseValue`, scored with `rmsle` on IID splits. 19,675 rows and 8 features. Source: Other (1999).
 
-Built as `01a21800-d45f-72d2-a058-0ec815c48170` on 2026-11-26. See [Build](#build).
+Built as `01a27280-9947-7fe5-a0ee-b55988a5ae04` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -196,6 +196,8 @@ Repeated 3-fold cross-validation over the rows: 3 repeat(s) x 3 folds, 9 splits,
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 13,116 to 13,117 rows, test 6,558 to 6,559 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 13116 | 6559 |
@@ -210,7 +212,7 @@ Repeated 3-fold cross-validation over the rows: 3 repeat(s) x 3 folds, 9 splits,
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -257,10 +259,10 @@ No categorical/object features to summarize.
 
 | field | value |
 |---|---|
-| uuid | 01a21800-d45f-72d2-a058-0ec815c48170 |
+| uuid | 01a27280-9947-7fe5-a0ee-b55988a5ae04 |
 | checksum | v2:c5dc63069b2869d85fc264ebe79dd6ad4b89b9945444e66f7facef7af6ec063a |
-| built_at | 2026-11-26T13:17:17+00:00 |
-| path | houses/01a21800-d45f-72d2-a058-0ec815c48170 |
+| built_at | 2026-12-14T03:02:40+00:00 |
+| path | houses/01a27280-9947-7fe5-a0ee-b55988a5ae04 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

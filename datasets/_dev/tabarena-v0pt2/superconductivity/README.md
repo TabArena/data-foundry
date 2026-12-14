@@ -4,12 +4,12 @@ unique_name: superconductivity
 container_format: 2
 checksum: v2:d220a341a4f952448a6fffc2dae750703a089975b57fe7ab07318f53716d31f3
 build:
-  uuid: 01a21800-1b4e-730f-b5f2-a42c1fcf509f
+  uuid: 01a27286-993d-7c8d-9857-b7d5b58138ac
   checksum: v2:d220a341a4f952448a6fffc2dae750703a089975b57fe7ab07318f53716d31f3
-  built_at: '2026-11-26T13:16:31+00:00'
-  path: superconductivity/01a21800-1b4e-730f-b5f2-a42c1fcf509f
+  built_at: '2026-12-14T03:09:15+00:00'
+  path: superconductivity/01a27286-993d-7c8d-9857-b7d5b58138ac
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -86,7 +86,7 @@ decisions:
 
 Regression of `critical_temp`, scored with `rmse` on grouped splits by `composition`. 21,263 rows and 81 features. Source: UCI (2018).
 
-Built as `01a21800-1b4e-730f-b5f2-a42c1fcf509f` on 2026-11-26. See [Build](#build).
+Built as `01a27286-993d-7c8d-9857-b7d5b58138ac` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -231,6 +231,8 @@ Grouped splits on the composition: every SuperCon entry of a composition stays o
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 14,016 to 14,333 rows, test 6,930 to 7,247 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 14244 | 7019 |
@@ -285,7 +287,7 @@ The features come from the composition alone, so the entries of one composition 
 
 ## Bundle checks
 
-0 error(s), 1 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 1 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `dataset_conflicting_duplicate_rows`: 6,027 row(s) (28.3%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
 - **info** `dataset_duplicate_rows`: 66 exact duplicate row(s) (0.3% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
@@ -456,10 +458,10 @@ The features come from the composition alone, so the entries of one composition 
 
 | field | value |
 |---|---|
-| uuid | 01a21800-1b4e-730f-b5f2-a42c1fcf509f |
+| uuid | 01a27286-993d-7c8d-9857-b7d5b58138ac |
 | checksum | v2:d220a341a4f952448a6fffc2dae750703a089975b57fe7ab07318f53716d31f3 |
-| built_at | 2026-11-26T13:16:31+00:00 |
-| path | superconductivity/01a21800-1b4e-730f-b5f2-a42c1fcf509f |
+| built_at | 2026-12-14T03:09:15+00:00 |
+| path | superconductivity/01a27286-993d-7c8d-9857-b7d5b58138ac |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

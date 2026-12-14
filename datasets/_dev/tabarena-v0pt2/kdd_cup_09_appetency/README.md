@@ -4,12 +4,12 @@ unique_name: kdd_cup_09_appetency
 container_format: 2
 checksum: v2:34bf24eafebb37e384d0de25113ce825572743b20fee7d6174dbe16c6c4c4711
 build:
-  uuid: 01a21802-688e-7e6e-8e85-d8f7e668ae55
+  uuid: 01a27283-35b8-7995-ae13-e79a24eea3b1
   checksum: v2:34bf24eafebb37e384d0de25113ce825572743b20fee7d6174dbe16c6c4c4711
-  built_at: '2026-11-26T13:19:25+00:00'
-  path: kdd_cup_09_appetency/01a21802-688e-7e6e-8e85-d8f7e668ae55
+  built_at: '2026-12-14T03:06:02+00:00'
+  path: kdd_cup_09_appetency/01a27283-35b8-7995-ae13-e79a24eea3b1
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -75,7 +75,7 @@ decisions: []
 
 Binary classification of `Appetency`, scored with `roc_auc` on IID splits. 50,000 rows and 12,887 features. Source: Other (2009).
 
-Built as `01a21802-688e-7e6e-8e85-d8f7e668ae55` on 2026-11-26. See [Build](#build).
+Built as `01a27283-35b8-7995-ae13-e79a24eea3b1` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -223,6 +223,8 @@ Repeated 3-fold cross-validation over the rows, stratified on `Appetency`: 3 rep
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 33,333 to 33,334 rows, test 16,666 to 16,667 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 33333 | 16667 |
@@ -237,7 +239,7 @@ Repeated 3-fold cross-validation over the rows, stratified on `Appetency`: 3 rep
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 3 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 644,400,000 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 644,400,000 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
@@ -477,10 +479,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21802-688e-7e6e-8e85-d8f7e668ae55 |
+| uuid | 01a27283-35b8-7995-ae13-e79a24eea3b1 |
 | checksum | v2:34bf24eafebb37e384d0de25113ce825572743b20fee7d6174dbe16c6c4c4711 |
-| built_at | 2026-11-26T13:19:25+00:00 |
-| path | kdd_cup_09_appetency/01a21802-688e-7e6e-8e85-d8f7e668ae55 |
+| built_at | 2026-12-14T03:06:02+00:00 |
+| path | kdd_cup_09_appetency/01a27283-35b8-7995-ae13-e79a24eea3b1 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

@@ -4,12 +4,12 @@ unique_name: open_soil_spectral_library
 container_format: 2
 checksum: v2:197bbc95ef83de3deeeeb056e9e544dd79ff9874f7d28ad4b383d4ab95a54987
 build:
-  uuid: 01a217fd-d89b-75e6-b08c-abb1e8423f24
+  uuid: 01a27284-d2e1-74ce-8497-c5eb80e0c641
   checksum: v2:197bbc95ef83de3deeeeb056e9e544dd79ff9874f7d28ad4b383d4ab95a54987
-  built_at: '2026-11-26T13:14:14+00:00'
-  path: open_soil_spectral_library/01a217fd-d89b-75e6-b08c-abb1e8423f24
+  built_at: '2026-12-14T03:07:33+00:00'
+  path: open_soil_spectral_library/01a27284-d2e1-74ce-8497-c5eb80e0c641
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -95,7 +95,7 @@ decisions:
 
 Regression of `log1p_organic_carbon_weight_percent`, scored with `rmsle` on grouped splits by `survey_project`. 75,929 rows and 1,700 features. Source: Other (2023).
 
-Built as `01a217fd-d89b-75e6-b08c-abb1e8423f24` on 2026-11-26. See [Build](#build).
+Built as `01a27284-d2e1-74ce-8497-c5eb80e0c641` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -282,6 +282,8 @@ Whole KSSL survey projects held out (Andrej, 2026-11-12), three repeats of three
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 48,266 to 53,057 rows, test 22,872 to 27,663 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 50205 | 25724 |
@@ -353,7 +355,7 @@ Organic carbon in weight percent ships as log1p, the scale the source fits and t
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 129,231,158 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 
@@ -523,10 +525,10 @@ Organic carbon in weight percent ships as log1p, the scale the source fits and t
 
 | field | value |
 |---|---|
-| uuid | 01a217fd-d89b-75e6-b08c-abb1e8423f24 |
+| uuid | 01a27284-d2e1-74ce-8497-c5eb80e0c641 |
 | checksum | v2:197bbc95ef83de3deeeeb056e9e544dd79ff9874f7d28ad4b383d4ab95a54987 |
-| built_at | 2026-11-26T13:14:14+00:00 |
-| path | open_soil_spectral_library/01a217fd-d89b-75e6-b08c-abb1e8423f24 |
+| built_at | 2026-12-14T03:07:33+00:00 |
+| path | open_soil_spectral_library/01a27284-d2e1-74ce-8497-c5eb80e0c641 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

@@ -3,7 +3,20 @@ report_format: data-foundry-report-v2
 unique_name: international_stroke_trial_outcome
 container_format: 2
 checksum: v2:2c529a1d8ae3699b98f40f933b2bfff17616bc59be2f6436a1ffc2694f4136f7
-build: null
+build:
+  uuid: 01a272c1-2819-7e64-add9-a7083489399c
+  checksum: v2:2c529a1d8ae3699b98f40f933b2bfff17616bc59be2f6436a1ffc2694f4136f7
+  built_at: '2026-12-14T04:13:11+00:00'
+  path: international_stroke_trial_outcome/01a272c1-2819-7e64-add9-a7083489399c
+  data_foundry_version: 0.0.5
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 raw_files:
   IST_corrected.csv: a350aed2329bbcde23c05caaa96b9275b44b017adecc2fd02231d590454695d5
@@ -68,7 +81,7 @@ decisions:
 
 Multiclass classification of `six_month_outcome`, scored with `log_loss` on grouped splits by `hospital`. 19,285 rows and 27 features. Source: Other (2011).
 
-Not built yet. The current definition gives checksum `v2:2c529a1d8ae3699b98f40f933b2bfff17616bc59be2f6436a1ffc2694f4136f7`.
+Built as `01a272c1-2819-7e64-add9-a7083489399c` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -416,4 +429,12 @@ The codebook codes RVISINF Y/N only, and the patients without a CT before random
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a272c1-2819-7e64-add9-a7083489399c |
+| checksum | v2:2c529a1d8ae3699b98f40f933b2bfff17616bc59be2f6436a1ffc2694f4136f7 |
+| built_at | 2026-12-14T04:13:11+00:00 |
+| path | international_stroke_trial_outcome/01a272c1-2819-7e64-add9-a7083489399c |
+| data_foundry_version | 0.0.5 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

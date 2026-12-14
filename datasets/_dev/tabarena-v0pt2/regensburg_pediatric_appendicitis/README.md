@@ -4,12 +4,12 @@ unique_name: regensburg_pediatric_appendicitis
 container_format: 2
 checksum: v2:9c8080bfe7382618c8a2da9fec4e8596e1629a21f901472c325b5c45eb4959bd
 build:
-  uuid: 01a21800-ee4e-7311-8de2-4a6a9eb36d3c
+  uuid: 01a27285-7ff0-7380-a983-a33c127aa4af
   checksum: v2:9c8080bfe7382618c8a2da9fec4e8596e1629a21f901472c325b5c45eb4959bd
-  built_at: '2026-11-26T13:17:24+00:00'
-  path: regensburg_pediatric_appendicitis/01a21800-ee4e-7311-8de2-4a6a9eb36d3c
+  built_at: '2026-12-14T03:08:01+00:00'
+  path: regensburg_pediatric_appendicitis/01a27285-7ff0-7380-a983-a33c127aa4af
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -106,7 +106,7 @@ decisions: []
 
 Binary classification of `Severity`, scored with `roc_auc` on IID splits. 763 rows and 47 features. Source: Other (2023).
 
-Built as `01a21800-ee4e-7311-8de2-4a6a9eb36d3c` on 2026-11-26. See [Build](#build).
+Built as `01a27285-7ff0-7380-a983-a33c127aa4af` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -329,6 +329,8 @@ release has them.
 
 10 repeat(s) x 3 fold(s) with seed 4267; train 508 to 509 rows, test 254 to 255 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 30 splits</summary>
 
@@ -369,7 +371,7 @@ release has them.
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -541,10 +543,10 @@ release has them.
 
 | field | value |
 |---|---|
-| uuid | 01a21800-ee4e-7311-8de2-4a6a9eb36d3c |
+| uuid | 01a27285-7ff0-7380-a983-a33c127aa4af |
 | checksum | v2:9c8080bfe7382618c8a2da9fec4e8596e1629a21f901472c325b5c45eb4959bd |
-| built_at | 2026-11-26T13:17:24+00:00 |
-| path | regensburg_pediatric_appendicitis/01a21800-ee4e-7311-8de2-4a6a9eb36d3c |
+| built_at | 2026-12-14T03:08:01+00:00 |
+| path | regensburg_pediatric_appendicitis/01a27285-7ff0-7380-a983-a33c127aa4af |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

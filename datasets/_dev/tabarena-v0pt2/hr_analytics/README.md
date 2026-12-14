@@ -4,12 +4,12 @@ unique_name: hr_analytics
 container_format: 2
 checksum: v2:9eab6750c9c5bd9036f1f88f7adb131580c4644c3e039d13c206243e604bf24a
 build:
-  uuid: 01a21800-d4ac-7cb9-b506-6133d6abcdcb
+  uuid: 01a27280-9922-72ee-bc45-d95b4b001c33
   checksum: v2:9eab6750c9c5bd9036f1f88f7adb131580c4644c3e039d13c206243e604bf24a
-  built_at: '2026-11-26T13:17:17+00:00'
-  path: hr_analytics/01a21800-d4ac-7cb9-b506-6133d6abcdcb
+  built_at: '2026-12-14T03:02:40+00:00'
+  path: hr_analytics/01a27280-9922-72ee-bc45-d95b4b001c33
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -76,7 +76,7 @@ decisions: []
 
 Binary classification of `LookingForJobChange`, scored with `roc_auc` on IID splits. 18,359 rows and 11 features. Source: Other (2018).
 
-Built as `01a21800-d4ac-7cb9-b506-6133d6abcdcb` on 2026-11-26. See [Build](#build).
+Built as `01a27280-9922-72ee-bc45-d95b4b001c33` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -238,6 +238,8 @@ Repeated 3-fold cross-validation over the rows, stratified on `LookingForJobChan
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 12,239 to 12,240 rows, test 6,119 to 6,120 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 12239 | 6120 |
@@ -252,7 +254,7 @@ Repeated 3-fold cross-validation over the rows, stratified on `LookingForJobChan
 
 ## Bundle checks
 
-0 error(s), 2 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 2 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `dataset_duplicate_rows`: 1,988 exact duplicate row(s) (10.8% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **warning** `dataset_conflicting_duplicate_rows`: 319 row(s) (1.7%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
@@ -359,10 +361,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-d4ac-7cb9-b506-6133d6abcdcb |
+| uuid | 01a27280-9922-72ee-bc45-d95b4b001c33 |
 | checksum | v2:9eab6750c9c5bd9036f1f88f7adb131580c4644c3e039d13c206243e604bf24a |
-| built_at | 2026-11-26T13:17:17+00:00 |
-| path | hr_analytics/01a21800-d4ac-7cb9-b506-6133d6abcdcb |
+| built_at | 2026-12-14T03:02:40+00:00 |
+| path | hr_analytics/01a27280-9922-72ee-bc45-d95b4b001c33 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

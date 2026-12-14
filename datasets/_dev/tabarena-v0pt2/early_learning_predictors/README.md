@@ -4,12 +4,12 @@ unique_name: early_learning_predictors
 container_format: 2
 checksum: v2:5d6480237f6aa928eeb658d5a679d7980243db088a7d3718b63adb56f6aaf0b9
 build:
-  uuid: 01a21800-0874-76d2-89e6-12f37f7cbb38
+  uuid: 01a2727e-5cbf-7f81-a8e0-f651ef4f40d9
   checksum: v2:5d6480237f6aa928eeb658d5a679d7980243db088a7d3718b63adb56f6aaf0b9
-  built_at: '2026-11-26T13:16:29+00:00'
-  path: early_learning_predictors/01a21800-0874-76d2-89e6-12f37f7cbb38
+  built_at: '2026-12-14T03:00:18+00:00'
+  path: early_learning_predictors/01a2727e-5cbf-7f81-a8e0-f651ef4f40d9
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -81,7 +81,7 @@ decisions: []
 
 Regression of `child_total_elom`, scored with `rmse` on grouped splits by `id_facility`. 18,874 rows and 735 features. Source: Other (2024).
 
-Built as `01a21800-0874-76d2-89e6-12f37f7cbb38` on 2026-11-26. See [Build](#build).
+Built as `01a2727e-5cbf-7f81-a8e0-f651ef4f40d9` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -325,6 +325,8 @@ Repeated 3-fold cross-validation keeping each group of `id_facility` whole (shuf
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 12,438 to 12,839 rows, test 6,035 to 6,436 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 12839 | 6035 |
@@ -356,14 +358,14 @@ One group is an early learning facility; its rows are the children assessed ther
 | largest group | 0.3% of the rows |
 | test groups per fold | 847 |
 | groups of two or more rows with a single label | 0.0% |
-| nearest neighbour in the same group | 58.9% of the rows (chance: 0.1%) |
+| nearest neighbour in the same group | 58.8% of the rows (chance: 0.1%) |
 | label variance explained by the group | 0.40 (shuffled groups: 0.13) |
 
 The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Bundle checks
 
-0 error(s), 1 warning(s), 3 info (28 checks run, plus the dataset's own checks).
+0 error(s), 1 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `task_feature_looks_like_exposure`: Feature(s) ['programme_exposure'] look like an amount at risk (time insured, area swept). A realized one is cut by the outcome and never a feature; it is the rate's denominator and the weight (LEAK-41, MET-15). (hint: Say in the notes what the column is (planned or realized) and accept the warning, or ship the rate with the column as its weight scoring column, `fit=True`.)
 - **info** `dataset_duplicate_rows`: 3 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
@@ -598,10 +600,10 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | field | value |
 |---|---|
-| uuid | 01a21800-0874-76d2-89e6-12f37f7cbb38 |
+| uuid | 01a2727e-5cbf-7f81-a8e0-f651ef4f40d9 |
 | checksum | v2:5d6480237f6aa928eeb658d5a679d7980243db088a7d3718b63adb56f6aaf0b9 |
-| built_at | 2026-11-26T13:16:29+00:00 |
-| path | early_learning_predictors/01a21800-0874-76d2-89e6-12f37f7cbb38 |
+| built_at | 2026-12-14T03:00:18+00:00 |
+| path | early_learning_predictors/01a2727e-5cbf-7f81-a8e0-f651ef4f40d9 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

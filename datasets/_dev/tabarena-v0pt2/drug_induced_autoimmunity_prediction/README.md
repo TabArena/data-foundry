@@ -4,12 +4,12 @@ unique_name: drug_induced_autoimmunity_prediction
 container_format: 2
 checksum: v2:aea265253377d4fc7e6ceda536453fc53fc91f6f3cc51c3bccb56ae3562a938d
 build:
-  uuid: 01a21800-93a9-7702-8b4e-2dd5f6089bcb
+  uuid: 01a2727e-4c0e-7bde-a39c-430f3060ab63
   checksum: v2:aea265253377d4fc7e6ceda536453fc53fc91f6f3cc51c3bccb56ae3562a938d
-  built_at: '2026-11-26T13:17:01+00:00'
-  path: drug_induced_autoimmunity_prediction/01a21800-93a9-7702-8b4e-2dd5f6089bcb
+  built_at: '2026-12-14T03:00:09+00:00'
+  path: drug_induced_autoimmunity_prediction/01a2727e-4c0e-7bde-a39c-430f3060ab63
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -84,7 +84,7 @@ decisions:
 
 Binary classification of `Label`, scored with `roc_auc` on grouped splits by `scaffold`. 587 rows and 1 features. Source: UCI (2025).
 
-Built as `01a21800-93a9-7702-8b4e-2dd5f6089bcb` on 2026-11-26. See [Build](#build).
+Built as `01a2727e-4c0e-7bde-a39c-430f3060ab63` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -256,6 +256,8 @@ Grouped splits on the Bemis-Murcko scaffold: all drugs with one ring skeleton st
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 350 to 432 rows, test 155 to 237 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -376,7 +378,7 @@ A 2D encoding carries no stereochemistry, so each pair differs only in the stere
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -426,10 +428,10 @@ No numeric features to summarize.
 
 | field | value |
 |---|---|
-| uuid | 01a21800-93a9-7702-8b4e-2dd5f6089bcb |
+| uuid | 01a2727e-4c0e-7bde-a39c-430f3060ab63 |
 | checksum | v2:aea265253377d4fc7e6ceda536453fc53fc91f6f3cc51c3bccb56ae3562a938d |
-| built_at | 2026-11-26T13:17:01+00:00 |
-| path | drug_induced_autoimmunity_prediction/01a21800-93a9-7702-8b4e-2dd5f6089bcb |
+| built_at | 2026-12-14T03:00:09+00:00 |
+| path | drug_induced_autoimmunity_prediction/01a2727e-4c0e-7bde-a39c-430f3060ab63 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: african_credit_scoring_challenge
 container_format: 2
-checksum: v2:d49b2c4678697db5426eb1a4b3500217421371683cfef9cdd9e5341271a73102
+checksum: v2:3e363864a215181707be6b8a5b748055cb12499fad30463b2e50c40a9b064547
 build:
-  uuid: 01a21800-7bb1-7187-9a2f-49cb040fc3f6
-  checksum: v2:d49b2c4678697db5426eb1a4b3500217421371683cfef9cdd9e5341271a73102
-  built_at: '2026-11-26T13:16:56+00:00'
-  path: african_credit_scoring_challenge/01a21800-7bb1-7187-9a2f-49cb040fc3f6
+  uuid: 01a2727d-9362-727a-9820-e795e314efd9
+  checksum: v2:3e363864a215181707be6b8a5b748055cb12499fad30463b2e50c40a9b064547
+  built_at: '2026-12-14T02:59:24+00:00'
+  path: african_credit_scoring_challenge/01a2727d-9362-727a-9820-e795e314efd9
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -95,7 +95,7 @@ decisions:
 
 Binary classification of `default`, scored with `roc_auc` on temporal splits by `disbursement_date`. 52,826 rows and 8 features. Source: Zindi (2024).
 
-Built as `01a21800-7bb1-7187-9a2f-49cb040fc3f6` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-9362-727a-9820-e795e314efd9` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -243,6 +243,7 @@ We start with Train.csv of the Zindi African Credit Scoring Challenge, from a Ka
 - Potential leak, kept on purpose: Amount_Funded_By_Lender and Lender_portion_Funded are values at the data pull, and lenders can buy each other out (host). On the Type_1 rows they show no link to the outcome (ROC AUC 0.46 and 0.49 alone). Kept like kick's unverified host fields; revisit if the host documents when shares are recorded.
 - Metric (Lennart, CC 2026-10-26, under MET-4's overrule clause): ROC AUC instead of Zindi's leaderboard F1. Zindi asked for a model that "accurately predicts the probability of loan default" and had its top 10 build a "credit scoring function, using their model's outputs and probabilities ... binning model outputs into risk categories", so the lender's decision is a risk grade, not one hard label; the leaderboard's F1 was gamed by a hand-written rule worth +0.07-0.10; and on our windows, with about 20 defaults each, one more caught default moves F1 by about 0.05 (untuned LightGBM F1 0.00-0.16 per window).
 - Licence: the Zindi rules call the data "private property of the client"; the Kaggle copy is a participant's upload.
+- Potential leak, kept on purpose (an evaluation channel, LEAK-9; the later-rows probe, 2026-11-30): a customer who defaults rarely gets another loan, so a test loan's later loans of the same customer in the shipped frame say it was repaid. 77.2% of the 13,104 test loans have a later loan of their customer in the frame (34% in the newest window, 73-93% in the five older ones; 30% in the same window); 9 of their 10,113 loans default (0.09%), against 113 of the 2,991 without one (3.8%), and the number of later loans ranks default at ROC AUC 0.87 (the number of earlier loans: 0.71). A model fit on a split's two sides and given each test row alone cannot read it, so the score is honest; a per-customer count built over the whole frame, or a method that reads another test row of the same customer, reads it. Protocol: each test row is predicted from the training rows and its own features only; no feature or model step may read other test rows or rows outside the split's two sides.
 
 ## Splits
 
@@ -251,6 +252,8 @@ Custom temporal splits (`_make_splits`): 6 test window(s), each with its own tra
 A lender scores each loan when it is disbursed and refits on the loans whose outcome it knows, at least once a month; the six windows hold about a week of loans each (6-11 days, the declared horizon 7 days). A loan's label counts as known 30 days after its due date, so each training side holds the loans whose due date lies more than 30 days before the window starts; the loans of the five weeks before a window are not in its training side. Six windows of about equal numbers of rows cover the end of the product's lending, newest first, from the first day by which half of the rows have a settled label to the last Type_1 loan on 2022-12-01; they hold 18-22 default rows each. Six of the nine windows an IID split of this size would get: a label settles 37 days after disbursement, so only the loans from 15 October 2022 have half the rows settled before them, and those 48 days hold six windows of about a week (Andrej, 2026-11-19). The 2022 windows leave out the 8-18% of the rows of their dates whose lender funds less than one unit (curation comments).
 
 6 repeat(s) x 1 fold(s) with seed 4267; train 26,490 to 39,722 rows, test 1,821 to 2,446 rows. Prediction horizon: 7 days.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
@@ -264,7 +267,7 @@ A lender scores each loan when it is disbursed and refits on the loans whose out
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows african_credit_scoring_challenge`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows african_credit_scoring_challenge`.
 
 | window | period | weekdays | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|---|
@@ -331,7 +334,7 @@ Six windows of about equal numbers of rows run from the first day by which half 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 267 exact duplicate row(s) (0.5% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 1 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
@@ -405,10 +408,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-7bb1-7187-9a2f-49cb040fc3f6 |
-| checksum | v2:d49b2c4678697db5426eb1a4b3500217421371683cfef9cdd9e5341271a73102 |
-| built_at | 2026-11-26T13:16:56+00:00 |
-| path | african_credit_scoring_challenge/01a21800-7bb1-7187-9a2f-49cb040fc3f6 |
+| uuid | 01a2727d-9362-727a-9820-e795e314efd9 |
+| checksum | v2:3e363864a215181707be6b8a5b748055cb12499fad30463b2e50c40a9b064547 |
+| built_at | 2026-12-14T02:59:24+00:00 |
+| path | african_credit_scoring_challenge/01a2727d-9362-727a-9820-e795e314efd9 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

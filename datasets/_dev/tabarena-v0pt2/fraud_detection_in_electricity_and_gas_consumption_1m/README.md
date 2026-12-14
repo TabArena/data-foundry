@@ -4,12 +4,12 @@ unique_name: fraud_detection_in_electricity_and_gas_consumption_1m
 container_format: 2
 checksum: v2:5eba1732ad5cbbc1d5b1054f25da5425a7026b0ea3af172b224d9433fe3c6b7d
 build:
-  uuid: 01a217fc-80cd-7034-8db0-51bcf73e5920
+  uuid: 01a2727f-b948-7cfe-80e2-d410a1fdeaf3
   checksum: v2:5eba1732ad5cbbc1d5b1054f25da5425a7026b0ea3af172b224d9433fe3c6b7d
-  built_at: '2026-11-26T13:13:14+00:00'
-  path: fraud_detection_in_electricity_and_gas_consumption_1m/01a217fc-80cd-7034-8db0-51bcf73e5920
+  built_at: '2026-12-14T03:02:29+00:00'
+  path: fraud_detection_in_electricity_and_gas_consumption_1m/01a2727f-b948-7cfe-80e2-d410a1fdeaf3
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -95,7 +95,7 @@ decisions:
 
 Binary classification of `fraud`, scored with `roc_auc` on grouped splits by `client_id`, one prediction per group (mean). 1,862,650 rows and 17 features. Source: Zindi (2019).
 
-Built as `01a217fc-80cd-7034-8db0-51bcf73e5920` on 2026-11-26. See [Build](#build).
+Built as `01a2727f-b948-7cfe-80e2-d410a1fdeaf3` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -300,6 +300,8 @@ and train and test clients share the same years, as in the challenge.
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 1,362,650 rows, test 500,000 rows. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from at random, as whole groups.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 1362650 | 500000 |
@@ -434,7 +436,7 @@ The challenge scores one probability per client; the mean, the largest and the l
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 61 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 
@@ -553,10 +555,10 @@ The challenge scores one probability per client; the mean, the largest and the l
 
 | field | value |
 |---|---|
-| uuid | 01a217fc-80cd-7034-8db0-51bcf73e5920 |
+| uuid | 01a2727f-b948-7cfe-80e2-d410a1fdeaf3 |
 | checksum | v2:5eba1732ad5cbbc1d5b1054f25da5425a7026b0ea3af172b224d9433fe3c6b7d |
-| built_at | 2026-11-26T13:13:14+00:00 |
-| path | fraud_detection_in_electricity_and_gas_consumption_1m/01a217fc-80cd-7034-8db0-51bcf73e5920 |
+| built_at | 2026-12-14T03:02:29+00:00 |
+| path | fraud_detection_in_electricity_and_gas_consumption_1m/01a2727f-b948-7cfe-80e2-d410a1fdeaf3 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

@@ -43,17 +43,17 @@ from data_foundry.schema import DATA_FOUNDRY_WAREHOUSE_ENV
 from data_foundry.task import BENCHMARK_TASK_FILE
 from tests.helpers import make_v2_container
 
-CREDIT_G = "credit_g/01a21800-c626-70de-a7b1-e0c9ba2df788"
+CREDIT_G = "credit_g/01a2727e-0d53-7cca-8bd0-a741625d6c4c"
 SHA = "a" * 40
 """The commit the fake hub snapshots are at."""
 
 
 # --- pinning ---
-def test_dev_collections_pin_sixteen_and_forty_five_containers():
+def test_dev_collections_pin_sixteen_and_one_hundred_eighty_six_containers():
     assert len(TABARENA_V0PT2_DEV_TINY) == 16
-    assert len(TABARENA_V0PT2_DEV) == 45
+    assert len(TABARENA_V0PT2_DEV) == 186
     assert set(TABARENA_V0PT2_DEV_TINY.relative_paths) <= set(TABARENA_V0PT2_DEV.relative_paths)
-    assert len(set(TABARENA_V0PT2_DEV.uuids)) == 45
+    assert len(set(TABARENA_V0PT2_DEV.uuids)) == 186
     assert set(TABARENA_V0PT2_DEV.dataset_names) >= TABARENA_V0PT2_DEV_LOCAL_ONLY
     assert CREDIT_G in [p.as_posix() for p in TABARENA_V0PT2_DEV_TINY.relative_paths]
     for coll in (TABARENA_V0PT2_DEV_TINY, TABARENA_V0PT2_DEV):

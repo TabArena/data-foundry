@@ -4,12 +4,12 @@ unique_name: labour_inspection_compliance
 container_format: 2
 checksum: v2:1140161e4ebfc172087046ee17093bf739c7cc3c60ff20e9e8c25782f2383596
 build:
-  uuid: 01a217ff-00e1-750f-9837-8821a1b937e8
+  uuid: 01a27282-3b68-7daf-ae20-33eb954642c2
   checksum: v2:1140161e4ebfc172087046ee17093bf739c7cc3c60ff20e9e8c25782f2383596
-  built_at: '2026-11-26T13:15:40+00:00'
-  path: labour_inspection_compliance/01a217ff-00e1-750f-9837-8821a1b937e8
+  built_at: '2026-12-14T03:04:41+00:00'
+  path: labour_inspection_compliance/01a27282-3b68-7daf-ae20-33eb954642c2
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -82,7 +82,8 @@ bundle_checks:
   errors: []
   warnings:
   - dataset_constant_column
-  infos: []
+  infos:
+  - splits_feature_rare_rate_shift
   accepted:
     splits_dimensions_off_protocol: 'Three of the nine windows an IID split of this
       size would get: the order resolves time to about 10,000 rows, so windows are
@@ -97,7 +98,7 @@ decisions: []
 
 Binary classification of `NonCompliance`, scored with `precision_at_k` on temporal splits by `file_row`. 63,634 rows and 376 features. Source: Other (2022).
 
-Built as `01a217ff-00e1-750f-9837-8821a1b937e8` on 2026-11-26. See [Build](#build).
+Built as `01a27282-3b68-7daf-ae20-33eb954642c2` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -261,6 +262,8 @@ leaves room for three (Andrej, 2026-11-20).
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 31,819 to 53,029 rows, test 10,605 rows. Prediction horizon: 10605 steps. The time column `file_row` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 53029 | 10605 | 0 | 53028 | 53029 | 63633 |
@@ -270,19 +273,20 @@ leaves room for three (Andrej, 2026-11-20).
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows labour_inspection_compliance`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows labour_inspection_compliance`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | 53029 - 63633 | 10605 | 0.833 | Yes 72.4% (about 7,676) | Yes 74.6% (about 39,573) | 0.127 | Industry Code (0.13), Company capital (0.04), Total invested equity (0.04) | 0.0001 |
-| 1 | 42424 - 53028 | 10605 | 0.667 | Yes 72.9% (about 7,733) | Yes 74.9% (about 31,765) | 0.158 | Industry Code (0.16), Company capital (0.06), Total invested equity (0.06) | 0 |
-| 2 | 31819 - 42423 | 10605 | 0.5 | Yes 72.3% (about 7,668) | Yes 76.2% (about 24,259) | 0.373 | Industry Code (0.37), Company capital (0.13), Total invested equity (0.12) | 0 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 53029 - 63633 | 10605 | 0.833 | Yes 72.4% (about 7,676) | Yes 74.6% (about 39,573) | 0.127 | Industry Code (0.13), Company capital (0.04), Total invested equity (0.04) | 15: result of extraordinary records, Credit losses on certificates, bonds and o… | 0.0001 |
+| 1 | 42424 - 53028 | 10605 | 0.667 | Yes 72.9% (about 7,733) | Yes 74.9% (about 31,765) | 0.158 | Industry Code (0.16), Company capital (0.06), Total invested equity (0.06) | 11: result of extraordinary records, Credit losses on certificates, bonds and o… | 0 |
+| 2 | 31819 - 42423 | 10605 | 0.5 | Yes 72.3% (about 7,668) | Yes 76.2% (about 24,259) | 0.373 | Industry Code (0.37), Company capital (0.13), Total invested equity (0.12) | 9: result of extraordinary records, Credit losses on certificates, bonds and ot… | 0 |
 
 ## Bundle checks
 
-0 error(s), 1 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 1 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `dataset_constant_column`: 3 constant column(s) (1 distinct non-null value): ['Credit losses on certificates, bonds and other interest-bearing securities', 'Holdings of own shares/equity certificates', 'Extraordinary costs']. (hint: Drop them unless the constant is meaningful for the task.)
+- **info** `splits_feature_rare_rate_shift`: 2 feature(s) mostly one value whose other values become much rarer or more common in a test window: `Fiscal accounting type` (r0f0 0.54% of the train rows other than STORE, 0.10% of the test rows); `Currency code` (r2f0 0.72% of the train rows other than NOK, 0.27% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -498,10 +502,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217ff-00e1-750f-9837-8821a1b937e8 |
+| uuid | 01a27282-3b68-7daf-ae20-33eb954642c2 |
 | checksum | v2:1140161e4ebfc172087046ee17093bf739c7cc3c60ff20e9e8c25782f2383596 |
-| built_at | 2026-11-26T13:15:40+00:00 |
-| path | labour_inspection_compliance/01a217ff-00e1-750f-9837-8821a1b937e8 |
+| built_at | 2026-12-14T03:04:41+00:00 |
+| path | labour_inspection_compliance/01a27282-3b68-7daf-ae20-33eb954642c2 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

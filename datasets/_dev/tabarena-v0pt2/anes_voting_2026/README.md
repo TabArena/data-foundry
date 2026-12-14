@@ -4,12 +4,12 @@ unique_name: anes_voting_2026
 container_format: 2
 checksum: v2:b5754d75e115aa96408cb1a617246c87179956df2f8ae9d2a3a21d2dd29fd01e
 build:
-  uuid: 01a217fe-fbb5-733d-a918-c81016d24d26
+  uuid: 01a2727d-d2fa-7a83-868a-544a3616e688
   checksum: v2:b5754d75e115aa96408cb1a617246c87179956df2f8ae9d2a3a21d2dd29fd01e
-  built_at: '2026-11-26T13:15:23+00:00'
-  path: anes_voting_2026/01a217fe-fbb5-733d-a918-c81016d24d26
+  built_at: '2026-12-14T02:59:48+00:00'
+  path: anes_voting_2026/01a2727d-d2fa-7a83-868a-544a3616e688
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -88,6 +88,7 @@ bundle_checks:
   infos:
   - dataset_duplicate_rows
   - dataset_conflicting_duplicate_rows
+  - splits_feature_rare_rate_shift
   accepted:
     splits_train_under_half: 'Signed off (Lennart, 2026-11-11): the four oldest elections
       train on 49.2%, 46.4%, 43.2% and 40.0% of the respondents, beside five on 51.4%
@@ -105,7 +106,7 @@ decisions: []
 
 Binary classification of `VCF0702`, scored with `roc_auc` on temporal splits by `VCF0004` (one step is a year). 48,587 rows and 261 features. Source: Other (2026).
 
-Built as `01a217fe-fbb5-733d-a918-c81016d24d26` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-d2fa-7a83-868a-544a3616e688` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -286,6 +287,8 @@ Each test window is one study, that is one election: a pollster builds a likely-
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 19,455 to 43,633 rows, test 1,066 to 7,442 rows. Prediction horizon: 1 years.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 43633 | 4954 | 1948 | 2020 | 2024 | 2024 |
@@ -301,7 +304,7 @@ Each test window is one study, that is one election: a pollster builds a likely-
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows anes_voting_2026`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows anes_voting_2026`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -317,10 +320,11 @@ Each test window against its train side, by statistics of the data, never of a m
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 156 exact duplicate row(s) (0.3% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 30 row(s) (0.1%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
+- **info** `splits_feature_rare_rate_shift`: 3 feature(s) mostly one value whose other values become much rarer or more common in a test window: `VCF9279` (r0f0 5.31% of the train rows other than heterosexual or straight, 8.39% of the test rows); `VCF0107` (r3f0 8.97% of the train rows other than no, not Hispanic, 16.70% of the test rows); `VCF0108` (r3f0 8.97% of the train rows other than no, not Hispanic, 16.70% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -541,10 +545,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217fe-fbb5-733d-a918-c81016d24d26 |
+| uuid | 01a2727d-d2fa-7a83-868a-544a3616e688 |
 | checksum | v2:b5754d75e115aa96408cb1a617246c87179956df2f8ae9d2a3a21d2dd29fd01e |
-| built_at | 2026-11-26T13:15:23+00:00 |
-| path | anes_voting_2026/01a217fe-fbb5-733d-a918-c81016d24d26 |
+| built_at | 2026-12-14T02:59:48+00:00 |
+| path | anes_voting_2026/01a2727d-d2fa-7a83-868a-544a3616e688 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

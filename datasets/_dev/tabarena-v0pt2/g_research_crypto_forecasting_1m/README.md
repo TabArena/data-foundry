@@ -4,12 +4,12 @@ unique_name: g_research_crypto_forecasting_1m
 container_format: 2
 checksum: v2:2ed9741894f7fd1ec6fdd1716fc62bb3ec0ea922ecbc947c9506a428388bc42d
 build:
-  uuid: 01a217f5-dcae-71fb-b705-cf84808b184a
+  uuid: 01a27281-4cbf-7741-be02-ecb388030153
   checksum: v2:2ed9741894f7fd1ec6fdd1716fc62bb3ec0ea922ecbc947c9506a428388bc42d
-  built_at: '2026-11-26T13:14:35+00:00'
-  path: g_research_crypto_forecasting_1m/01a217f5-dcae-71fb-b705-cf84808b184a
+  built_at: '2026-12-14T03:12:40+00:00'
+  path: g_research_crypto_forecasting_1m/01a27281-4cbf-7741-be02-ecb388030153
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -125,7 +125,7 @@ decisions:
 
 Regression of `Target`, scored with `weighted_pearsonr` on temporal splits by `timestamp`. 24,670,766 rows and 27 features. Source: Kaggle (2021).
 
-Built as `01a217f5-dcae-71fb-b705-cf84808b184a` on 2026-11-26. See [Build](#build).
+Built as `01a27281-4cbf-7741-be02-ecb388030153` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -282,6 +282,8 @@ The competition scored every submitted model, frozen after training, on the 3 mo
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 12,545,715 to 24,170,779 rows, test 499,987 to 499,996 rows. Prediction horizon: 91 days. Gap between train and test: 15 minutes. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as whole time values.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 24170779 | 499987 | 2018-01-01 00:01:00 | 2021-10-24 23:44:00 | 2021-10-25 00:02:00 | 2022-01-23 23:44:00 |
@@ -291,7 +293,7 @@ The competition scored every submitted model, frozen after training, on the 3 mo
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows g_research_crypto_forecasting_1m`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows g_research_crypto_forecasting_1m`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -356,7 +358,7 @@ The bar of one minute says little about the next 15 minutes; the asset's recent 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 715,452,214 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 
@@ -468,10 +470,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217f5-dcae-71fb-b705-cf84808b184a |
+| uuid | 01a27281-4cbf-7741-be02-ecb388030153 |
 | checksum | v2:2ed9741894f7fd1ec6fdd1716fc62bb3ec0ea922ecbc947c9506a428388bc42d |
-| built_at | 2026-11-26T13:14:35+00:00 |
-| path | g_research_crypto_forecasting_1m/01a217f5-dcae-71fb-b705-cf84808b184a |
+| built_at | 2026-12-14T03:12:40+00:00 |
+| path | g_research_crypto_forecasting_1m/01a27281-4cbf-7741-be02-ecb388030153 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

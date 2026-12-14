@@ -4,12 +4,12 @@ unique_name: tunisian_fraud_detection_challenge
 container_format: 2
 checksum: v2:37e97a4a071fa604b62487505c62a5847a9f7fb52ff53e0ae03843b5f9d10711
 build:
-  uuid: 01a21800-a3cc-75dc-9a59-e533cd889f79
+  uuid: 01a27286-8578-7d0a-983f-5b0966104df5
   checksum: v2:37e97a4a071fa604b62487505c62a5847a9f7fb52ff53e0ae03843b5f9d10711
-  built_at: '2026-11-26T13:17:06+00:00'
-  path: tunisian_fraud_detection_challenge/01a21800-a3cc-75dc-9a59-e533cd889f79
+  built_at: '2026-12-14T03:09:10+00:00'
+  path: tunisian_fraud_detection_challenge/01a27286-8578-7d0a-983f-5b0966104df5
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -106,6 +106,7 @@ bundle_checks:
   infos:
   - dataset_duplicate_rows
   - dataset_conflicting_duplicate_rows
+  - splits_feature_rare_rate_shift
   accepted:
     splits_dimensions_off_protocol: 'Three windows, against the 9 an IID split of
       20,930 taxpayer-years would get: the release has five fiscal years after the
@@ -126,7 +127,7 @@ decisions: []
 
 Regression of `target`, scored with `rmse` on temporal splits by `fiscal_year`. 20,930 rows and 100 features. Source: Zindi (2019).
 
-Built as `01a21800-a3cc-75dc-9a59-e533cd889f79` on 2026-11-26. See [Build](#build).
+Built as `01a27286-8578-7d0a-983f-5b0966104df5` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -287,6 +288,8 @@ would train on 2013 alone, 29.0% of the rows, under the 30% floor (Andrej, 2026-
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 11,833 to 19,301 rows, test 1,629 to 4,368 rows. Prediction horizon: 1 years.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 19301 | 1629 | 2013-01-01 00:00:00 | 2016-01-01 00:00:00 | 2017-01-01 00:00:00 | 2017-01-01 00:00:00 |
@@ -296,20 +299,21 @@ would train on 2013 alone, 29.0% of the rows, under the 30% floor (Andrej, 2026-
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows tunisian_fraud_detection_challenge`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows tunisian_fraud_detection_challenge`.
 
-| window | period | weekdays | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|---|
-| 0 | Jan 2017 | Sun | 1629 | 0.922 | mean 11.84, median 14.98, p10 0, p90 18.01 | mean 11.8, median 15, p10 0, p90 17.93 | 0.632 | years_since_previous_target (0.63), previous_target (0.56), TVA_CHAF12 (0.13) | 0.0018 |
-| 1 | Jan 2016 | Fri | 3100 | 0.774 | mean 12.07, median 15.1, p10 0, p90 18.02 | mean 11.75, median 14.98, p10 0, p90 17.91 | 0.784 | years_since_previous_target (0.78), previous_target (0.64), AX5_MNTMAR (0.10) | 0.0023 |
-| 2 | Jan 2015 | Thu | 4368 | 0.565 | mean 11.78, median 15.04, p10 0, p90 17.97 | mean 11.74, median 14.96, p10 0, p90 17.89 | 0.805 | previous_target (0.80), years_since_previous_target (0.80), TVA_CHAF22 (0.18) | 0.0025 |
+| window | period | weekdays | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | Jan 2017 | Sun | 1629 | 0.922 | mean 11.84, median 14.98, p10 0, p90 18.01 | mean 11.8, median 15, p10 0, p90 17.93 | 0.632 | years_since_previous_target (0.63), previous_target (0.56), TVA_CHAF12 (0.13) | 37: TVA_CHAFF7, TVA_CHAF10, TVA_CHAF15, ... | 0.0018 |
+| 1 | Jan 2016 | Fri | 3100 | 0.774 | mean 12.07, median 15.1, p10 0, p90 18.02 | mean 11.75, median 14.98, p10 0, p90 17.91 | 0.784 | years_since_previous_target (0.78), previous_target (0.64), AX5_MNTMAR (0.10) | 37: TVA_CHAFF7, TVA_CHAF10, TVA_CHAF15, ... | 0.0023 |
+| 2 | Jan 2015 | Thu | 4368 | 0.565 | mean 11.78, median 15.04, p10 0, p90 17.97 | mean 11.74, median 14.96, p10 0, p90 17.89 | 0.805 | previous_target (0.80), TVA_CHAF22 (0.18), AX5_MNTMAR (0.15) | 37: TVA_CHAFF7, TVA_CHAF10, TVA_CHAF15, ... | 0.0025 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 5 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 11 row(s) (0.1%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
+- **info** `splits_feature_rare_rate_shift`: 11 feature(s) mostly one value whose other values become much rarer or more common in a test window: `CTR_OBLTFP` (r0f0 4.87% of the train rows other than 2, 7.80% of the test rows); `CTR_OBLTVA` (r0f0 3.71% of the train rows other than 2, 6.26% of the test rows); `TVA_CHAF22` (r0f0 6.40% of the train rows other than 0.0, 0.00% of the test rows); `TVA_MACHN` (r0f0 3.08% of the train rows other than 0.0, 0.26% of the test rows); `TVA_MCESQ` (r0f0 4.39% of the train rows other than 0.0, 0.97% of the test rows); and 6 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -545,10 +549,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-a3cc-75dc-9a59-e533cd889f79 |
+| uuid | 01a27286-8578-7d0a-983f-5b0966104df5 |
 | checksum | v2:37e97a4a071fa604b62487505c62a5847a9f7fb52ff53e0ae03843b5f9d10711 |
-| built_at | 2026-11-26T13:17:06+00:00 |
-| path | tunisian_fraud_detection_challenge/01a21800-a3cc-75dc-9a59-e533cd889f79 |
+| built_at | 2026-12-14T03:09:10+00:00 |
+| path | tunisian_fraud_detection_challenge/01a27286-8578-7d0a-983f-5b0966104df5 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

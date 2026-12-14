@@ -3,7 +3,20 @@ report_format: data-foundry-report-v2
 unique_name: ed_uti_urine_culture_prediction
 container_format: 2
 checksum: v2:5717c2dba89e949454ce57458bec2a9baad60ea3ad0c08bf5854e0d8b369c7f5
-build: null
+build:
+  uuid: 01a272c1-1ecd-7a1c-8ee7-43f2b2d7e5a3
+  checksum: v2:5717c2dba89e949454ce57458bec2a9baad60ea3ad0c08bf5854e0d8b369c7f5
+  built_at: '2026-12-14T04:13:14+00:00'
+  path: ed_uti_urine_culture_prediction/01a272c1-1ecd-7a1c-8ee7-43f2b2d7e5a3
+  data_foundry_version: 0.0.5
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 data:
   n_rows: 57861
@@ -129,7 +142,7 @@ decisions: []
 
 Binary classification of `UCX_abnormal`, scored with `roc_auc` on temporal splits by `visit_order`. 57,861 rows and 177 features. Source: Other (2018).
 
-Not built yet. The current definition gives checksum `v2:5717c2dba89e949454ce57458bec2a9baad60ea3ad0c08bf5854e0d8b369c7f5`.
+Built as `01a272c1-1ecd-7a1c-8ee7-43f2b2d7e5a3` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -618,4 +631,12 @@ Each test window against its train side, by statistics of the data, never of a m
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a272c1-1ecd-7a1c-8ee7-43f2b2d7e5a3 |
+| checksum | v2:5717c2dba89e949454ce57458bec2a9baad60ea3ad0c08bf5854e0d8b369c7f5 |
+| built_at | 2026-12-14T04:13:14+00:00 |
+| path | ed_uti_urine_culture_prediction/01a272c1-1ecd-7a1c-8ee7-43f2b2d7e5a3 |
+| data_foundry_version | 0.0.5 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

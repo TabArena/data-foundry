@@ -4,12 +4,12 @@ unique_name: heart_failure_followup_survival
 container_format: 2
 checksum: v2:d26a5dde3a98a83ade94c7d3b95957d5b264b95234c4e87e299ddd8849ee9158
 build:
-  uuid: 01a21800-d303-78fe-b4b0-3ebc05a5e5b3
+  uuid: 01a2727f-e511-7a6a-b171-6ff909e6e03b
   checksum: v2:d26a5dde3a98a83ade94c7d3b95957d5b264b95234c4e87e299ddd8849ee9158
-  built_at: '2026-11-26T13:17:17+00:00'
-  path: heart_failure_followup_survival/01a21800-d303-78fe-b4b0-3ebc05a5e5b3
+  built_at: '2026-12-14T03:01:54+00:00'
+  path: heart_failure_followup_survival/01a2727f-e511-7a6a-b171-6ff909e6e03b
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -71,7 +71,7 @@ decisions:
 
 Binary classification of `death_within_60_days`, scored with `roc_auc` on IID splits. 291 rows and 11 features. Source: Other (2017).
 
-Built as `01a21800-d303-78fe-b4b0-3ebc05a5e5b3` on 2026-11-26. See [Build](#build).
+Built as `01a2727f-e511-7a6a-b171-6ff909e6e03b` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -211,6 +211,8 @@ Repeated 3-fold cross-validation over the rows, stratified on `death_within_60_d
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 194 rows, test 97 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -304,7 +306,7 @@ The source filled missing values with a mean without saying so; for serum creati
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -375,10 +377,10 @@ The source filled missing values with a mean without saying so; for serum creati
 
 | field | value |
 |---|---|
-| uuid | 01a21800-d303-78fe-b4b0-3ebc05a5e5b3 |
+| uuid | 01a2727f-e511-7a6a-b171-6ff909e6e03b |
 | checksum | v2:d26a5dde3a98a83ade94c7d3b95957d5b264b95234c4e87e299ddd8849ee9158 |
-| built_at | 2026-11-26T13:17:17+00:00 |
-| path | heart_failure_followup_survival/01a21800-d303-78fe-b4b0-3ebc05a5e5b3 |
+| built_at | 2026-12-14T03:01:54+00:00 |
+| path | heart_failure_followup_survival/01a2727f-e511-7a6a-b171-6ff909e6e03b |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

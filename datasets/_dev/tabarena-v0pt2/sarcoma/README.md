@@ -4,12 +4,12 @@ unique_name: sarcoma
 container_format: 2
 checksum: v2:4decabb52ac2e14525d8bbea96599c828fd61affb158fabcb310ebcf4997a904
 build:
-  uuid: 01a217fd-fc29-721c-bd8f-e375ca6a489d
+  uuid: 01a27285-f4c3-7a38-95f8-897368f45be3
   checksum: v2:4decabb52ac2e14525d8bbea96599c828fd61affb158fabcb310ebcf4997a904
-  built_at: '2026-11-26T13:14:40+00:00'
-  path: sarcoma/01a217fd-fc29-721c-bd8f-e375ca6a489d
+  built_at: '2026-12-14T03:09:00+00:00'
+  path: sarcoma/01a27285-f4c3-7a38-95f8-897368f45be3
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -77,7 +77,7 @@ decisions:
 
 Multiclass classification of `histological_type`, scored with `log_loss` on IID splits. 201 rows and 25,910 features. Source: Other (2018).
 
-Built as `01a217fd-fc29-721c-bd8f-e375ca6a489d` on 2026-11-26. See [Build](#build).
+Built as `01a27285-f4c3-7a38-95f8-897368f45be3` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -236,6 +236,8 @@ IID over patients, stratified on the type: each patient is one row, and a lab ty
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 134 rows, test 67 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -353,7 +355,7 @@ The `rs` probes of the methylation array measure the patient's germline genotype
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -524,10 +526,10 @@ The `rs` probes of the methylation array measure the patient's germline genotype
 
 | field | value |
 |---|---|
-| uuid | 01a217fd-fc29-721c-bd8f-e375ca6a489d |
+| uuid | 01a27285-f4c3-7a38-95f8-897368f45be3 |
 | checksum | v2:4decabb52ac2e14525d8bbea96599c828fd61affb158fabcb310ebcf4997a904 |
-| built_at | 2026-11-26T13:14:40+00:00 |
-| path | sarcoma/01a217fd-fc29-721c-bd8f-e375ca6a489d |
+| built_at | 2026-12-14T03:09:00+00:00 |
+| path | sarcoma/01a27285-f4c3-7a38-95f8-897368f45be3 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

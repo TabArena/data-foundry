@@ -4,12 +4,12 @@ unique_name: in_vehicle_coupon_recommendation
 container_format: 2
 checksum: v2:f1663102abf9d155efe9caf3844f98f5dff54b30337db8b354779d75914c73e2
 build:
-  uuid: 01a21800-db47-7a72-8a32-24a5a80ec818
+  uuid: 01a27281-9f19-7432-987d-8b9c52d2276d
   checksum: v2:f1663102abf9d155efe9caf3844f98f5dff54b30337db8b354779d75914c73e2
-  built_at: '2026-11-26T13:17:19+00:00'
-  path: in_vehicle_coupon_recommendation/01a21800-db47-7a72-8a32-24a5a80ec818
+  built_at: '2026-12-14T03:03:47+00:00'
+  path: in_vehicle_coupon_recommendation/01a27281-9f19-7432-987d-8b9c52d2276d
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -81,7 +81,7 @@ decisions: []
 
 Binary classification of `AcceptCoupon`, scored with `roc_auc` on grouped splits by `respondent`. 12,684 rows and 23 features. Source: Other (2017).
 
-Built as `01a21800-db47-7a72-8a32-24a5a80ec818` on 2026-11-26. See [Build](#build).
+Built as `01a27281-9f19-7432-987d-8b9c52d2276d` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -232,6 +232,8 @@ model that predicts a new person's response from their profile, stated habits an
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 8,390 to 8,503 rows, test 4,181 to 4,294 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 8503 | 4181 |
@@ -270,7 +272,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 43 exact duplicate row(s) (0.3% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 10 row(s) (0.1%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
@@ -402,10 +404,10 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | field | value |
 |---|---|
-| uuid | 01a21800-db47-7a72-8a32-24a5a80ec818 |
+| uuid | 01a27281-9f19-7432-987d-8b9c52d2276d |
 | checksum | v2:f1663102abf9d155efe9caf3844f98f5dff54b30337db8b354779d75914c73e2 |
-| built_at | 2026-11-26T13:17:19+00:00 |
-| path | in_vehicle_coupon_recommendation/01a21800-db47-7a72-8a32-24a5a80ec818 |
+| built_at | 2026-12-14T03:03:47+00:00 |
+| path | in_vehicle_coupon_recommendation/01a27281-9f19-7432-987d-8b9c52d2276d |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

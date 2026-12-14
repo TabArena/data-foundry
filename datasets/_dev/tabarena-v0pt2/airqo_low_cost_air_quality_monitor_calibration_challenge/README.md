@@ -4,12 +4,12 @@ unique_name: airqo_low_cost_air_quality_monitor_calibration_challenge
 container_format: 2
 checksum: v2:a6df0030463bd95255b326c4b74397d51feed953b9b28c676e30d68da4a29ca2
 build:
-  uuid: 01a21800-ad9e-73d9-a085-fce439694fdb
+  uuid: 01a2727d-9325-7610-92ca-d4ec19168e64
   checksum: v2:a6df0030463bd95255b326c4b74397d51feed953b9b28c676e30d68da4a29ca2
-  built_at: '2026-11-26T13:17:08+00:00'
-  path: airqo_low_cost_air_quality_monitor_calibration_challenge/01a21800-ad9e-73d9-a085-fce439694fdb
+  built_at: '2026-12-14T02:59:24+00:00'
+  path: airqo_low_cost_air_quality_monitor_calibration_challenge/01a2727d-9325-7610-92ca-d4ec19168e64
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -126,7 +126,8 @@ bundle_checks:
   ok: true
   errors: []
   warnings: []
-  infos: []
+  infos:
+  - splits_feature_rare_rate_shift
   accepted:
     splits_train_under_half: 'Signed off (Lennart, 2026-11-11): August 2020 trains
       on 47.7% of the hours, beside the five months from October 2020 to February
@@ -148,7 +149,7 @@ decisions:
 
 Regression of `ref_pm2_5`, scored with `rmse` on temporal splits by `created_at`. 10,828 rows and 16 features. Source: Zindi (2021).
 
-Built as `01a21800-ad9e-73d9-a085-fce439694fdb` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-9325-7610-92ca-d4ec19168e64` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -419,6 +420,8 @@ on under 47.7% of the hours, July scoring Makerere's first hours (Andrej, 2026-1
 
 6 repeat(s) x 1 fold(s) with seed 4267; train 5,166 to 9,994 rows, test 576 to 1,310 rows. Prediction horizon: 1 months.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 9994 | 834 | 2019-07-25 09:00:00+03:00 | 2021-01-31 22:00:00+03:00 | 2021-02-01 00:00:00+03:00 | 2021-02-28 23:00:00+03:00 |
@@ -431,16 +434,16 @@ on under 47.7% of the hours, July scoring Makerere's first hours (Andrej, 2026-1
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows airqo_low_cost_air_quality_monitor_calibration_challenge`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows airqo_low_cost_air_quality_monitor_calibration_challenge`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Feb 2021 | 834 | 0.923 | mean 74.21, median 59.05, p10 23.59, p90 154.7 | mean 51.55, median 43, p10 21, p90 94 | 1.235 | site (1.24), lat (1.24), long (1.24) | 0 |
-| 1 | Jan 2021 | 1048 | 0.826 | mean 49.48, median 41.85, p10 15.3, p90 93.73 | mean 51.79, median 43, p10 21.8, p90 94 | 2.157 | lat (2.16), altitude (2.16), greenness (2.16) | 0 |
-| 2 | Dec 2020 | 836 | 0.749 | mean 44.81, median 35.55, p10 16.2, p90 84 | mean 52.51, median 44, p10 22.9, p90 95 | 6.837 | site (6.84), lat (6.84), long (6.84) | 0 |
-| 3 | Nov 2020 | 596 | 0.694 | mean 40.47, median 34.95, p10 13.3, p90 74.95 | mean 53.47, median 44.5, p10 23.7, p90 97 | 0.945 | site (0.94), altitude (0.94), landform_270m (0.94) | 0 |
-| 4 | Oct 2020 | 1310 | 0.573 | mean 42.31, median 36.55, p10 15.89, p90 76.11 | mean 55.82, median 46, p10 25.23, p90 100 | 2.025 | site (2.02), altitude (2.02), landform_270m (2.02) | 0 |
-| 5 | Aug 2020 | 576 | 0.477 | mean 41.42, median 35.05, p10 20.3, p90 70.25 | mean 58.75, median 49, p10 27, p90 104 | 11.265 | site (11.27), long (11.27), s2_pm2_5 (1.50) | 0 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Feb 2021 | 834 | 0.923 | mean 74.21, median 59.05, p10 23.59, p90 154.7 | mean 51.55, median 43, p10 21, p90 94 | 1.235 | site (1.24), lat (1.24), long (1.24) |  | 0 |
+| 1 | Jan 2021 | 1048 | 0.826 | mean 49.48, median 41.85, p10 15.3, p90 93.73 | mean 51.79, median 43, p10 21.8, p90 94 | 2.157 | lat (2.16), altitude (2.16), greenness (2.16) |  | 0 |
+| 2 | Dec 2020 | 836 | 0.749 | mean 44.81, median 35.55, p10 16.2, p90 84 | mean 52.51, median 44, p10 22.9, p90 95 | 6.837 | site (6.84), lat (6.84), long (6.84) |  | 0 |
+| 3 | Nov 2020 | 596 | 0.694 | mean 40.47, median 34.95, p10 13.3, p90 74.95 | mean 53.47, median 44.5, p10 23.7, p90 97 | 0.945 | site (0.94), altitude (0.94), landform_270m (0.94) |  | 0 |
+| 4 | Oct 2020 | 1310 | 0.573 | mean 42.31, median 36.55, p10 15.89, p90 76.11 | mean 55.82, median 46, p10 25.23, p90 100 | 2.025 | site (2.02), altitude (2.02), landform_270m (2.02) |  | 0 |
+| 5 | Aug 2020 | 576 | 0.477 | mean 41.42, median 35.05, p10 20.3, p90 70.25 | mean 58.75, median 49, p10 27, p90 104 | 11.265 | site (11.27), s2_pm2_5 (1.50), s2_pm10 (1.49) | 7: lat, long, altitude, ... | 0 |
 
 ## Decisions
 
@@ -496,8 +499,9 @@ From 2020-11-10 to 2020-11-23, 92 Nakawa hours have the reference below 0.3 time
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
+- **info** `splits_feature_rare_rate_shift`: 9 feature(s) mostly one value whose other values become much rarer or more common in a test window: `landform_90m` (r3f0 7.99% of the train rows other than Upper slope (warm), 43.29% of the test rows); `site` (r5f0 5.92% of the train rows other than USEmbassy, 100.00% of the test rows); `lat` (r5f0 5.92% of the train rows other than 0.29925466, 100.00% of the test rows); `long` (r5f0 5.92% of the train rows other than 32.592686, 100.00% of the test rows); `altitude` (r5f0 5.92% of the train rows other than 1199.0, 100.00% of the test rows); and 4 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -582,10 +586,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-ad9e-73d9-a085-fce439694fdb |
+| uuid | 01a2727d-9325-7610-92ca-d4ec19168e64 |
 | checksum | v2:a6df0030463bd95255b326c4b74397d51feed953b9b28c676e30d68da4a29ca2 |
-| built_at | 2026-11-26T13:17:08+00:00 |
-| path | airqo_low_cost_air_quality_monitor_calibration_challenge/01a21800-ad9e-73d9-a085-fce439694fdb |
+| built_at | 2026-12-14T02:59:24+00:00 |
+| path | airqo_low_cost_air_quality_monitor_calibration_challenge/01a2727d-9325-7610-92ca-d4ec19168e64 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

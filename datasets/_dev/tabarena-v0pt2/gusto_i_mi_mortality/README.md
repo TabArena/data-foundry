@@ -2,8 +2,21 @@
 report_format: data-foundry-report-v2
 unique_name: gusto_i_mi_mortality
 container_format: 2
-checksum: v2:5624482ae2dba37a71c98302844ab81aad9d6df5e97c150345ef93a8d34e3a82
-build: null
+checksum: v2:05684e575c0a407118f2484a118ec7349914b4ee3d03f13dcf9cd1e9da51a472
+build:
+  uuid: 01a272c1-27cb-713c-9129-2308ae441750
+  checksum: v2:05684e575c0a407118f2484a118ec7349914b4ee3d03f13dcf9cd1e9da51a472
+  built_at: '2026-12-14T04:13:11+00:00'
+  path: gusto_i_mi_mortality/01a272c1-27cb-713c-9129-2308ae441750
+  data_foundry_version: 0.0.5
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 raw_files:
   gusto.csv: 5a96c74ab43305fcaabd94a645e02c8b901c40321112e196295a64867a9b4b20
@@ -43,6 +56,25 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: 'Whole regions in 8 folds, one repeat (leaf L-PLACE.groups; Andrej, 2026-11-25):
+    each of the 16 regions is held out once, two regions per test fold, US and non-US
+    mixed, assigned by the framework''s grouped k-fold stratified by the outcome with
+    shuffled regions and its fixed seed; each split trains on the other 14 regions.
+    The test folds hold 4,161 to 7,789 patients and 256 to 554 deaths. One repeat
+    of 8 folds was chosen over the protocol''s 3 repeats of 3 folds, as for economic_well_being_prediction_challenge:
+    folds of 5 or 6 regions train on 10 or 11 regions, and the repeats share most
+    of their training regions. Measured (2026-11-25, `height` dropped, 6 draws of
+    each design, mean ROC AUC over the folds; reference: each region held out alone):
+    the reference gives logistic regression 0.8189, logistic regression with splines
+    0.8248 and lightly tuned LightGBM 0.8256, a gap of 0.0067 between LightGBM and
+    logistic regression; 1 x 8 keeps that gap (0.0067, SD of the design''s mean over
+    draws 0.0010), 3 x 3 shrinks it to 0.0056 (SD 0.0003) and swaps the two best models
+    by 0.0002. The file records no hospital; its finer codes (`grpl`, `grps`) are
+    groups of hospitals cut to a minimum number of deaths for validation studies and
+    are not used. The case study''s own split (US against non-US) is two groups, too
+    few for repeated folds; its transfer scores 0.815 to 0.820 ROC AUC (LightGBM and
+    logistic regression, both directions), inside the range of the region folds, so
+    the mixed folds lose nothing the source tested.'
   n_train:
     min: 33037
     max: 36665
@@ -82,7 +114,7 @@ decisions:
 
 Binary classification of `death_by_day_30`, scored with `log_loss` on grouped splits by `region`. 40,826 rows and 22 features. Source: Other (1995).
 
-Not built yet. The current definition gives checksum `v2:5624482ae2dba37a71c98302844ab81aad9d6df5e97c150345ef93a8d34e3a82`.
+Built as `01a272c1-27cb-713c-9129-2308ae441750` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -246,9 +278,13 @@ We start with gusto.rda, the GUSTO-I patient file of the Vanderbilt Department o
 
 ## Splits
 
+Custom splits (`_make_splits`): 1 repeat(s) x 8 folds, 8 splits.
+
 Whole regions in 8 folds, one repeat (leaf L-PLACE.groups; Andrej, 2026-11-25): each of the 16 regions is held out once, two regions per test fold, US and non-US mixed, assigned by the framework's grouped k-fold stratified by the outcome with shuffled regions and its fixed seed; each split trains on the other 14 regions. The test folds hold 4,161 to 7,789 patients and 256 to 554 deaths. One repeat of 8 folds was chosen over the protocol's 3 repeats of 3 folds, as for economic_well_being_prediction_challenge: folds of 5 or 6 regions train on 10 or 11 regions, and the repeats share most of their training regions. Measured (2026-11-25, `height` dropped, 6 draws of each design, mean ROC AUC over the folds; reference: each region held out alone): the reference gives logistic regression 0.8189, logistic regression with splines 0.8248 and lightly tuned LightGBM 0.8256, a gap of 0.0067 between LightGBM and logistic regression; 1 x 8 keeps that gap (0.0067, SD of the design's mean over draws 0.0010), 3 x 3 shrinks it to 0.0056 (SD 0.0003) and swaps the two best models by 0.0002. The file records no hospital; its finer codes (`grpl`, `grps`) are groups of hospitals cut to a minimum number of deaths for validation studies and are not used. The case study's own split (US against non-US) is two groups, too few for repeated folds; its transfer scores 0.815 to 0.820 ROC AUC (LightGBM and logistic regression, both directions), inside the range of the region folds, so the mixed folds lose nothing the source tested.
 
 1 repeat(s) x 8 fold(s) with seed 4267; train 33,037 to 36,665 rows, test 4,161 to 7,789 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
@@ -283,7 +319,7 @@ One group is one of the file's 16 regions (8 in the US, 8 in the other countries
 | nearest neighbour in the same group | 7.5% of the rows (chance: 6.8%) |
 | label variance explained by the group | 0.00 (shuffled groups: 0.00) |
 
-The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `.claude/skills/knowledge-data-foundry/scripts/group_probes.py`.
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Decisions
 
@@ -312,11 +348,11 @@ The source filled missing predictor values by a single imputation. Heights that 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 3 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 8 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 2 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
-- **info** `groups_not_clustered`: Rows are no closer to their own group than chance (7.5% of nearest neighbours vs 6.8%), and the group explains no more of the label than shuffled groups (0.00 vs 0.00). (hint: The grouping may not be needed: compare IID and grouped scores with `.claude/skills/knowledge-data-foundry/scripts/group_probes.py`.)
+- **info** `groups_not_clustered`: Rows are no closer to their own group than chance (7.5% of nearest neighbours vs 6.8%), and the group explains no more of the label than shuffled groups (0.00 vs 0.00). (hint: The grouping may not be needed: compare IID and grouped scores with `data-foundry probe group`.)
 
 Accepted on purpose:
 
@@ -434,4 +470,12 @@ Accepted on purpose:
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a272c1-27cb-713c-9129-2308ae441750 |
+| checksum | v2:05684e575c0a407118f2484a118ec7349914b4ee3d03f13dcf9cd1e9da51a472 |
+| built_at | 2026-12-14T04:13:11+00:00 |
+| path | gusto_i_mi_mortality/01a272c1-27cb-713c-9129-2308ae441750 |
+| data_foundry_version | 0.0.5 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

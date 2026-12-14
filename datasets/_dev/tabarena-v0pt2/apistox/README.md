@@ -4,12 +4,12 @@ unique_name: apistox
 container_format: 2
 checksum: v2:22a042201f5c7e32ba6009c38b0c1f45244addda035ca16cf543a4de3c535794
 build:
-  uuid: 01a218c5-c27b-78af-8eb4-451066234ff7
+  uuid: 01a2727d-a635-702e-a33e-033a550a2dcf
   checksum: v2:22a042201f5c7e32ba6009c38b0c1f45244addda035ca16cf543a4de3c535794
-  built_at: '2026-11-26T16:52:24+00:00'
-  path: apistox/01a218c5-c27b-78af-8eb4-451066234ff7
+  built_at: '2026-12-14T02:59:28+00:00'
+  path: apistox/01a2727d-a635-702e-a33e-033a550a2dcf
   data_foundry_version: 0.0.5
-  git_sha: 0d939f6d218cce0b083c3474f78e93095b5804d0-dirty
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -86,7 +86,7 @@ decisions:
 
 Binary classification of `toxic_to_bees`, scored with `roc_auc` on temporal splits by `first_publication_year` (one step is a year). 1,035 rows and 5 features. Source: Other (2024).
 
-Built as `01a218c5-c27b-78af-8eb4-451066234ff7` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-a635-702e-a33e-033a550a2dcf` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -236,6 +236,8 @@ The windows hold 54, 106, 118 and 173 compounds (12, 22, 19 and 33 toxic), and t
 
 4 repeat(s) x 1 fold(s) with seed 4267; train 584 to 981 rows, test 54 to 173 rows. Prediction horizon: 10 years. The time column `first_publication_year` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 981 | 54 | 1832 | 2013 | 2014 | 2023 |
@@ -246,7 +248,7 @@ The windows hold 54, 106, 118 and 173 compounds (12, 22, 19 and 33 toxic), and t
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows apistox`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows apistox`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -286,7 +288,7 @@ New compounds are few in recent years, so ten years is the shortest window that 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -353,10 +355,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a218c5-c27b-78af-8eb4-451066234ff7 |
+| uuid | 01a2727d-a635-702e-a33e-033a550a2dcf |
 | checksum | v2:22a042201f5c7e32ba6009c38b0c1f45244addda035ca16cf543a4de3c535794 |
-| built_at | 2026-11-26T16:52:24+00:00 |
-| path | apistox/01a218c5-c27b-78af-8eb4-451066234ff7 |
+| built_at | 2026-12-14T02:59:28+00:00 |
+| path | apistox/01a2727d-a635-702e-a33e-033a550a2dcf |
 | data_foundry_version | 0.0.5 |
-| git_sha | 0d939f6d218cce0b083c3474f78e93095b5804d0-dirty |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

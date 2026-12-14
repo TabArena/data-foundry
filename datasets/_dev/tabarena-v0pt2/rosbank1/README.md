@@ -4,12 +4,12 @@ unique_name: rosbank1
 container_format: 2
 checksum: v2:3578a8d6d237017f8a1711e4f02035aafe0c79b199931f32bb05f481a6ffa309
 build:
-  uuid: 01a217fd-b6a7-7f62-95bc-bb660168a36c
+  uuid: 01a27286-5a1f-7ab0-be24-4a95189958b6
   checksum: v2:3578a8d6d237017f8a1711e4f02035aafe0c79b199931f32bb05f481a6ffa309
-  built_at: '2026-11-26T13:13:57+00:00'
-  path: rosbank1/01a217fd-b6a7-7f62-95bc-bb660168a36c
+  built_at: '2026-12-14T03:09:02+00:00'
+  path: rosbank1/01a27286-5a1f-7ab0-be24-4a95189958b6
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -81,6 +81,7 @@ bundle_checks:
   infos:
   - dataset_duplicate_rows
   - splits_rows_unused
+  - splits_feature_rare_rate_shift
   accepted:
     splits_dimensions_off_protocol: 'Three windows, against the 9 an IID split of
       4,791 clients would get: with one-month windows and the three-month label gap,
@@ -106,7 +107,7 @@ decisions:
 
 Binary classification of `churn`, scored with `roc_auc` on temporal splits by `period_end`. 4,791 rows and 695 features. Source: Other (2018).
 
-Built as `01a217fd-b6a7-7f62-95bc-bb660168a36c` on 2026-11-26. See [Build](#build).
+Built as `01a27286-5a1f-7ab0-be24-4a95189958b6` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -260,6 +261,8 @@ A churn model is refit, for example every month, and scores the clients whose gr
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 2,559 to 3,566 rows, test 63 to 515 rows. Prediction horizon: 1 months. Gap between train and test: 3 months.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 3566 | 63 | 2017-01-07 00:00:00 | 2017-08-31 00:00:00 | 2017-12-01 00:00:00 | 2017-12-30 00:00:00 |
@@ -269,13 +272,13 @@ A churn model is refit, for example every month, and scores the clients whose gr
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows rosbank1`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows rosbank1`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Dec 2017 | 63 | 0.744 | Yes 36.5% (about 23) | Yes 47.6% (about 1,698) | 8.281 | time_out_median (8.28), time_pos_lastmonth_mean (8.28), time_all_lastmonth_mean… | 0 |
-| 1 | Nov 2017 | 123 | 0.642 | Yes 39.8% (about 49) | Yes 48.4% (about 1,489) | 8.419 | time_all_last_quarter (8.42), time_out_last_quarter (8.40), time_pos_last_quart… | 0 |
-| 2 | Oct 2017 | 515 | 0.534 | Yes 34.8% (about 179) | Yes 49.7% (about 1,273) | 8.282 | time_pos_lastmonth_mean (8.28), time_pos_mean (8.28), time_all_mean (8.28) | 0 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Dec 2017 | 63 | 0.744 | Yes 36.5% (about 23) | Yes 47.6% (about 1,698) | 8.281 | time_out_median (8.28), time_pos_lastmonth_mean (8.28), time_all_lastmonth_mean… | 77: count_trx_CAT, count_trx_CASH_ADV, count_currency_840, ... | 0 |
+| 1 | Nov 2017 | 123 | 0.642 | Yes 39.8% (about 49) | Yes 48.4% (about 1,489) | 8.419 | time_all_last_quarter (8.42), time_out_last_quarter (8.40), time_pos_last_quart… | 68: count_trx_CAT, count_trx_CASH_ADV, count_currency_840, ... | 0 |
+| 2 | Oct 2017 | 515 | 0.534 | Yes 34.8% (about 179) | Yes 49.7% (about 1,273) | 8.282 | time_pos_lastmonth_mean (8.28), time_pos_mean (8.28), time_all_mean (8.28) | 68: count_trx_CAT, count_trx_CASH_ADV, count_currency_978, ... | 0 |
 
 ## Decisions
 
@@ -390,10 +393,11 @@ currency holds ISO 4217 numeric codes (810 and 643 are rubles): converted at the
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 2 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `splits_rows_unused`: 524 row(s) (10.9%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
+- **info** `splits_feature_rare_rate_shift`: 3 feature(s) mostly one value whose other values become much rarer or more common in a test window: `count_mcc_7523` (r2f0 5.08% of the train rows other than 0.0, 8.93% of the test rows); `count_mcc_9399` (r2f0 4.69% of the train rows other than 0.0, 9.51% of the test rows); `count_mcc_5309` (r2f0 4.38% of the train rows other than 0.0, 7.96% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -589,10 +593,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217fd-b6a7-7f62-95bc-bb660168a36c |
+| uuid | 01a27286-5a1f-7ab0-be24-4a95189958b6 |
 | checksum | v2:3578a8d6d237017f8a1711e4f02035aafe0c79b199931f32bb05f481a6ffa309 |
-| built_at | 2026-11-26T13:13:57+00:00 |
-| path | rosbank1/01a217fd-b6a7-7f62-95bc-bb660168a36c |
+| built_at | 2026-12-14T03:09:02+00:00 |
+| path | rosbank1/01a27286-5a1f-7ab0-be24-4a95189958b6 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

@@ -4,12 +4,12 @@ unique_name: force_2020_well_well_log_and_lithofacies_dataset_for_machine_learni
 container_format: 2
 checksum: v2:3eb05dcd927f860e6694508cc92f23e27eb0ef52f3e5037222eb23840e0963ab
 build:
-  uuid: 01a217fd-6088-7be3-a8e7-353ab211807e
+  uuid: 01a2727e-b86e-7cef-a1b0-8e5ebfb0d52b
   checksum: v2:3eb05dcd927f860e6694508cc92f23e27eb0ef52f3e5037222eb23840e0963ab
-  built_at: '2026-11-26T13:14:11+00:00'
-  path: force_2020_well_well_log_and_lithofacies_dataset_for_machine_learning_competition/01a217fd-6088-7be3-a8e7-353ab211807e
+  built_at: '2026-12-14T03:01:20+00:00'
+  path: force_2020_well_well_log_and_lithofacies_dataset_for_machine_learning_competition/01a2727e-b86e-7cef-a1b0-8e5ebfb0d52b
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -99,7 +99,7 @@ decisions:
 
 Multiclass classification of `lithology`, scored with `cost_matrix` on grouped splits by `WELL`. 1,429,591 rows and 26 features. Source: GitHub (2020).
 
-Built as `01a217fd-6088-7be3-a8e7-353ab211807e` on 2026-11-26. See [Build](#build).
+Built as `01a2727e-b86e-7cef-a1b0-8e5ebfb0d52b` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -271,6 +271,8 @@ Grouped 3-fold cross-validation by well over all 118 wells (37 to 41 whole wells
 
 1 repeat(s) x 3 fold(s) with seed 4267; train 931,093 to 973,462 rows, test 456,129 to 498,498 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 973462 | 456129 |
@@ -350,7 +352,7 @@ Values below -900 are the LAS null values -999.0, -999.25 and -999.9 (stored as 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -486,10 +488,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217fd-6088-7be3-a8e7-353ab211807e |
+| uuid | 01a2727e-b86e-7cef-a1b0-8e5ebfb0d52b |
 | checksum | v2:3eb05dcd927f860e6694508cc92f23e27eb0ef52f3e5037222eb23840e0963ab |
-| built_at | 2026-11-26T13:14:11+00:00 |
-| path | force_2020_well_well_log_and_lithofacies_dataset_for_machine_learning_competition/01a217fd-6088-7be3-a8e7-353ab211807e |
+| built_at | 2026-12-14T03:01:20+00:00 |
+| path | force_2020_well_well_log_and_lithofacies_dataset_for_machine_learning_competition/01a2727e-b86e-7cef-a1b0-8e5ebfb0d52b |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

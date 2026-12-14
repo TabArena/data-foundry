@@ -4,12 +4,12 @@ unique_name: alfa_battle_2_0_task_2
 container_format: 2
 checksum: v2:5b54eb7102e2255ab66c2947e99e204f655c2a60bfbfe235aca930a4b1b65e8d
 build:
-  uuid: 01a217f4-e366-76e3-a61b-dfc7b0537646
+  uuid: 01a2727d-c950-7f90-938a-b436f5718240
   checksum: v2:5b54eb7102e2255ab66c2947e99e204f655c2a60bfbfe235aca930a4b1b65e8d
-  built_at: '2026-11-26T13:05:18+00:00'
-  path: alfa_battle_2_0_task_2/01a217f4-e366-76e3-a61b-dfc7b0537646
+  built_at: '2026-12-14T03:00:50+00:00'
+  path: alfa_battle_2_0_task_2/01a2727d-c950-7f90-938a-b436f5718240
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -98,6 +98,7 @@ bundle_checks:
   - dataset_duplicates_skipped
   - dataset_pure_feature_value_skipped
   - splits_rows_unused
+  - splits_feature_rare_rate_shift
   accepted: {}
 decisions:
 - Issue month reconstructed from the week codes of the transactions
@@ -110,7 +111,7 @@ decisions:
 
 Binary classification of `default`, scored with `roc_auc` on temporal splits by `issue_month` (one step is a month). 963,811 rows and 510 features. Source: Other (2020).
 
-Built as `01a217f4-e366-76e3-a61b-dfc7b0537646` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-c950-7f90-938a-b436f5718240` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -256,6 +257,8 @@ Exception to SPLIT-10 (2026-10-21, Lennart): the data has no label dates and a d
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 581,221 to 804,162 rows, test 107,844 to 121,390 rows. Prediction horizon: 2 months.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 804162 | 120428 | 0 | 21 | 22 | 23 |
@@ -265,13 +268,13 @@ Exception to SPLIT-10 (2026-10-21, Lennart): the data has no label dates and a d
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows alfa_battle_2_0_task_2`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows alfa_battle_2_0_task_2`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | 22 - 23 (months) | 120428 | 0.834 | Yes 2.8% (about 3,408) | Yes 2.9% (about 23,723) | 2.244 | share_payment_system_3 (2.24), amount_share_payment_system_3 (1.80), amount_sha… | 0.0001 |
-| 1 | 20 - 21 (months) | 107844 | 0.729 | Yes 3.4% (about 3,710) | Yes 2.7% (about 18,972) | 1.795 | share_payment_system_3 (1.79), amount_share_payment_system_3 (1.42), amount_sha… | 0.0001 |
-| 2 | 18 - 19 (months) | 121390 | 0.603 | Yes 3.2% (about 3,927) | Yes 2.6% (about 14,996) | 1.136 | share_payment_system_3 (1.14), amount_share_payment_system_3 (0.93), amount_sha… | 0.0031 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 22 - 23 (months) | 120428 | 0.834 | Yes 2.8% (about 3,408) | Yes 2.9% (about 23,723) | 2.244 | share_payment_system_3 (2.24), amount_share_payment_system_3 (1.80), amount_sha… | 55: amount_share_operation_kind_6, share_operation_type_12, share_operation_typ… | 0.0001 |
+| 1 | 20 - 21 (months) | 107844 | 0.729 | Yes 3.4% (about 3,710) | Yes 2.7% (about 18,972) | 1.795 | share_payment_system_3 (1.79), amount_share_payment_system_3 (1.42), amount_sha… | 56: amount_share_operation_kind_6, share_operation_type_12, share_operation_typ… | 0.0001 |
+| 2 | 18 - 19 (months) | 121390 | 0.603 | Yes 3.2% (about 3,927) | Yes 2.6% (about 14,996) | 1.136 | share_payment_system_3 (1.14), amount_share_payment_system_3 (0.93), amount_sha… | 55: amount_share_operation_kind_6, share_operation_type_12, share_operation_typ… | 0.0031 |
 
 ## Decisions
 
@@ -318,11 +321,12 @@ A product is linked to the client's other products by identical transactions: 30
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 3 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 4 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 492,507,421 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 492,507,421 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
 - **info** `splits_rows_unused`: 219 row(s) (0.0%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
+- **info** `splits_feature_rare_rate_shift`: 14 feature(s) mostly one value whose other values become much rarer or more common in a test window: `share_operation_type_12` (r0f0 1.01% of the train rows other than 0.0, 1.92% of the test rows); `amount_share_operation_type_12` (r0f0 0.94% of the train rows other than 0.0, 1.76% of the test rows); `amount_share_operation_type_group_3` (r0f0 0.05% of the train rows other than 0.0, 0.18% of the test rows); `share_payment_system_5` (r0f0 0.89% of the train rows other than 0.0, 2.03% of the test rows); `amount_share_payment_system_5` (r0f0 0.77% of the train rows other than 0.0, 1.78% of the test rows); and 9 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 
@@ -553,10 +557,10 @@ A product is linked to the client's other products by identical transactions: 30
 
 | field | value |
 |---|---|
-| uuid | 01a217f4-e366-76e3-a61b-dfc7b0537646 |
+| uuid | 01a2727d-c950-7f90-938a-b436f5718240 |
 | checksum | v2:5b54eb7102e2255ab66c2947e99e204f655c2a60bfbfe235aca930a4b1b65e8d |
-| built_at | 2026-11-26T13:05:18+00:00 |
-| path | alfa_battle_2_0_task_2/01a217f4-e366-76e3-a61b-dfc7b0537646 |
+| built_at | 2026-12-14T03:00:50+00:00 |
+| path | alfa_battle_2_0_task_2/01a2727d-c950-7f90-938a-b436f5718240 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

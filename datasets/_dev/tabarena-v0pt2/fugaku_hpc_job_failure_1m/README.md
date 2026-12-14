@@ -2,24 +2,24 @@
 report_format: data-foundry-report-v2
 unique_name: fugaku_hpc_job_failure_1m
 container_format: 2
-checksum: v2:f90a1cab1bd4961106784e31b70ea5431d6ec090d20a2899eaf6975ef543d54a
+checksum: v2:c244d5cb35e1a5f5620a019b616d39beb5c349630f54032506598cde3a4ce308
 build:
-  uuid: 01a1e3af-55a4-7df0-bd28-5009e8991055
-  checksum: v2:4cfcfaad3da1a6271ad90e17ac9589a303bd8573baf5fe23acdd52e508f09f8d
-  built_at: '2026-11-16T09:29:09+00:00'
-  path: fugaku_hpc_job_failure/01a1e3af-55a4-7df0-bd28-5009e8991055
+  uuid: 01a2728f-7762-7cb7-a934-e35aee6d4319
+  checksum: v2:c244d5cb35e1a5f5620a019b616d39beb5c349630f54032506598cde3a4ce308
+  built_at: '2026-12-14T03:30:48+00:00'
+  path: fugaku_hpc_job_failure_1m/01a2728f-7762-7cb7-a934-e35aee6d4319
   data_foundry_version: 0.0.5
-  git_sha: a6a4ac56259a656b235696d1e74d0a8c36f68f68
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
-    pandas: 3.1.0
-    numpy: 2.5.4
-    pyarrow: 26.0.0
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
     scikit-learn: 1.7.2
-    polars: 2.0.0
-build_stale: true
+    polars: 1.41.1
+build_stale: false
 data:
-  n_rows: 24025345
+  n_rows: 24025363
   n_features: 393
   dtypes:
     category: 5
@@ -50,6 +50,76 @@ splits:
   time_horizon_unit: months
   time_gap: 1
   time_gap_unit: days
+  reason: 'The end time is the observed proxy for label availability; any later reporting
+    delay is unreleased. The test
+
+    draw is class-proportional (stratified on the label), not balanced.
+
+    Each test row is predicted from the training rows and its own features only; no
+    feature or model step may
+
+    use other test rows, so no user history is built across the test window (LEAK-9).
+
+    Source identities recur: this tests future jobs on the same system, not unseen
+    users. Equal submission
+
+    times retain publisher filename and row order. The end time is read only by the
+    split and removed before
+
+    models. The windows cover the paper''s eleven-month holdout plus May 2023; unlike
+    its
+
+    fixed training period, each window refits on earlier observed labels.
+
+    Horizon (checked, Andrej, 2026-11-23): length four months and step four months
+    (the windows adjoin), both the
+
+    benchmark''s refit judgment, since the source states no refit cadence (its paper
+    tests one fixed holdout and
+
+    notes that models updated frequently with recent data are more accurate); gap
+    one day (Andrej, 2026-11-24): a
+
+    job trains when it was submitted at least one day before the window and its end
+    was recorded before it; time
+
+    unit the calendar month of the submission time in Japan time, the unit of the
+    source''s monthly files. Leaf:
+
+    L-ORDER.windows (Temporal · windows on the time key, here the submission time;
+    the gap by the gap rules: one
+
+    day, with the label filter). The window count meets the target of 3 that SPLIT-15
+    takes from SPLIT-33.
+
+    Training history: all earlier labelled history, as the source''s authors also
+    trained on all earlier months.
+
+    Gap (SPLIT-10, Andrej, 2026-11-24, replacing the exception of 2026-11-03): one
+    day between the newest training
+
+    submission and the window, for the label''s delay: 90% of the label delays (end
+    minus submission) are within
+
+    33 hours, so a job trains when its end was recorded before the window starts.
+    It is not a data snapshot (the
+
+    source describes no refit pipeline; Lennart, 2026-11-30, #170): bounding the labels
+    at the end of training
+
+    too would drop 2,383-11,783 training rows and keep only 43-86% of the newest training
+    day''s jobs, a lean
+
+    toward fast jobs the gap is there to avoid. At the May and January cutoffs the
+    newest training day keeps 99%
+
+    of its jobs at the overall failure rate; at the September cutoff long failing
+    jobs of late August 2023 stay
+
+    under-represented at every gap up to seven days (kept 2.2% failed against 6.6%),
+    a limitation, not a cut.
+
+    Unavailable labels still leave under SPLIT-9.'
   n_train:
     min: 16880049
     max: 23517106
@@ -70,6 +140,7 @@ bundle_checks:
   infos:
   - dataset_duplicates_skipped
   - dataset_pure_feature_value_skipped
+  - splits_feature_rare_rate_shift
   accepted: {}
 decisions:
 - Full-source terminal-label availability and the test-window cap
@@ -79,9 +150,9 @@ decisions:
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Binary classification of `exit state`, scored with `roc_auc` on temporal splits by `adt`. 24,025,345 rows and 393 features. Source: Other (2024).
+Binary classification of `exit state`, scored with `roc_auc` on temporal splits by `adt`. 24,025,363 rows and 393 features. Source: Other (2024).
 
-Built as `01a1e3af-55a4-7df0-bd28-5009e8991055` on 2026-11-16, but `dataset.py` has changed since: it now gives checksum `v2:f90a1cab1bd4961106784e31b70ea5431d6ec090d20a2899eaf6975ef543d54a`, so the build is stale. See [Build](#build).
+Built as `01a2728f-7762-7cb7-a934-e35aee6d4319` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -167,10 +238,10 @@ Preparation reads all source rows' submission/end times and labels, checks the o
 and expands the 384-value source vectors of every source row, in submission-time order. source_metadata.parquet
 keeps the local lineage; selection.json records full-source monthly counts, cutoff exclusions and class support
 per side. These are reproducible intermediates, not additional upstream releases and not model inputs. The
-preparation code and constants participate in the framework's prepared-input cache hash. _make_splits draws the
-windows on the full-source metadata, caps each test window at the collection's 500,000 test rows (every
-training row stays), checks the source positions, and keeps the rows the splits use without the lineage
-columns. No container is built by dataset check.
+preparation code and constants participate in the framework's prepared-input cache hash. The prepared frame
+holds every source row with its end time `edt`, which only the declared split reads (`label_known_on`) and
+which is dropped before models; the build draws the windows and caps each test window at the collection's
+500,000 test rows (every training row stays). No container is built by dataset check.
 ```
 
 On first use, `_prepare_raw_files` writes `prepared_source_representations.parquet`, `selection.json`, `source_metadata.parquet` into the same folder.
@@ -194,7 +265,7 @@ Only curators run `build`, when the dataset ships.
 | license | CC BY 4.0 |
 | data_tags | Non-IID, Temporal, Anonymized |
 | reference | Antici2024FData |
-| rows x columns | 24,025,345 x 394 |
+| rows x columns | 24,025,363 x 394 |
 | task.target | exit state |
 | task.problem_type | binary_classification |
 | task.metric | roc_auc |
@@ -239,15 +310,15 @@ Only curators run `build`, when the dataset ships.
 
 ## Sample rows
 
-The first 5 of 24,025,345 rows of the final frame (the oldest rows: the frame is sorted by `adt`); 12 of 394 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 24,025,363 rows of the final frame (the oldest rows: the frame is sorted by `adt`); 12 of 394 columns, the target first. Cells are cut at 40 characters.
 
 | exit state | usr | jnam | jobenv_req | nnumr | cnumr | freq_req | mszl | mszl_unlimited | embedding_000 | embedding_001 | embedding_002 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| completed | usr_195 | jnam_36208 | jobenv_req_0 | 1 | 48 | 2000 | nan | 1 | 0.0183393 | -0.0319794 | -0.0887759 |
-| completed | usr_195 | jnam_36220 | jobenv_req_0 | 1 | 48 | 2000 | nan | 1 | 0.0343249 | -0.0311781 | -0.0919015 |
-| completed | usr_195 | jnam_36360 | jobenv_req_0 | 1 | 48 | 2000 | nan | 1 | 0.0355374 | -0.0345894 | -0.084488 |
 | completed | usr_195 | jnam_36473 | jobenv_req_0 | 1 | 48 | 2000 | nan | 1 | 0.0222108 | -0.041198 | -0.091809 |
+| completed | usr_195 | jnam_36220 | jobenv_req_0 | 1 | 48 | 2000 | nan | 1 | 0.0343249 | -0.0311781 | -0.0919015 |
 | completed | usr_195 | jnam_36509 | jobenv_req_0 | 1 | 48 | 2000 | nan | 1 | 0.0318812 | -0.0389236 | -0.0873182 |
+| completed | usr_195 | jnam_36208 | jobenv_req_0 | 1 | 48 | 2000 | nan | 1 | 0.0183393 | -0.0319794 | -0.0887759 |
+| completed | usr_195 | jnam_36360 | jobenv_req_0 | 1 | 48 | 2000 | nan | 1 | 0.0355374 | -0.0345894 | -0.084488 |
 
 ## Curation notes
 
@@ -267,35 +338,44 @@ We start with all 38 publisher Parquets from F-DATA v1.0 (Zenodo 11467483), chec
         - Live outcome history (measured 2026-11-21, before the requested resources were added): an operator sees each user's outcomes as jobs finish. An untrained failure rate over the user's last 100 finished jobs, shrunk to the static rate, scores ROC AUC 0.915 / 0.902 / 0.921 (May-Aug 2023 / Sep-Dec 2023 / Jan-Apr 2024), against 0.797 / 0.829 / 0.878 for LightGBM on the identity and time inputs (3-seed means). All of that gain comes from labels inside the test window: adding each user's last training label and training failure rate to LightGBM scores 0.819 / 0.733 / 0.862, below the model without them. A test row may not use other test rows' labels (the evaluation protocol below), so this history stays out and the fit reason names the gap.
         - Curator decisions (2026-11-03, Myunghwan): accepts this measured future exit-state task and retains it with the first-tuned-benchmark recheck. The gap choice was accepted subject to completion/maturity checks, which passed the recorded-label boundary on the full source and exact shipped train sides; recent outcome selection and reporting-latency sensitivity remain documented. No target or submission-time input rule is changed.
         - Maturity qualification (2026-11-03): the full 25,866,900-row interval audit and all three exact training sides pass recorded completion strictly before refit; 10,387/48,375/28,118 source outcomes are excluded at May/Sep/Jan cutoffs. Completion is a proxy for label arrival, not a verified ingestion timestamp. Near-cutoff class selection is real: before September, late-ending last-day jobs fail at 18.53% versus 0.292% among already completed jobs. A hypothetical 24h reporting delay removes 0.1049–0.1111% of each training side (measured on the 1M training draws of 2026-11-03). Fixed-parameter paired diagnostics change AUC by about -0.010 for that lag and -0.0166/+0.0044/-0.0458 for a seven-day submission embargo, newest first. The one-day gap (Andrej, 2026-11-24) follows the label's delay and was not chosen from these held-out scores; these are bounded single-family checks, not full-budget resampling or full HPO. Keep reporting-latency and maturity sensitivity in the first-tuned-benchmark recheck. Test labels are eventual exit states; completion after a four-month submission window is legitimate, and all recorded source ends precede release publication.
-        - Sampling (Andrej, 2026-11-24): the `_1m` version of the row-budget protocol, as the other sets over the budget. After each cutoff's training-label availability filter, every earlier labelled row stays on the training side; each test window keeps at most 500k rows, a class-proportional random draw on the full-source metadata (native sample_temporal_splits, seed 4267), without balancing classes. A benchmark sub-samples each training side to 1M rows, by default at random from the newest year before the window. This replaces the fixed class-proportional 1M training draw from all history approved on 2026-11-03. Metadata source positions map the selected vectors exactly; _make_splits recomputes membership and removes all lineage columns before models.
+        - Sampling (Andrej, 2026-11-24): the `_1m` version of the row-budget protocol, as the other sets over the budget. After each cutoff's training-label availability filter, every earlier labelled row stays on the training side; each test window keeps at most 500k rows, a class-proportional random draw on the full-source metadata (native sample_temporal_splits, seed 4267), without balancing classes. A benchmark sub-samples each training side to 1M rows, by default at random from the newest year before the window. This replaces the fixed class-proportional 1M training draw from all history approved on 2026-11-03. The windows, the label filter and the test cap are declared (`Temporal(label_known_on="edt")` on `TemporalSplits`, 2026-11-30, Lennart) and drawn by the build on the full frame; the end time is read only by the split and dropped before models.
         - Split walk (the split decision tree, SPLIT-36, from the record's collection type Dated Event Log): [LOG.meets] the model scores jobs submitted after the data, cases after the data → Order and windows step → [ORDER.order] the submission time is recorded: yes → [ORDER.windows] three four-month test windows, the oldest training on 65.3% of the rows: yes → leaf L-ORDER.windows, Temporal · windows on the time key, the split the definition ships (`split_leaf`). The gap follows the gap rules: one day, training only on jobs submitted at least a day before each window and ended before it.
 
-Each test window keeps up to 500k rows, class-stratified with the default seed 4267; each training side keeps every earlier labelled row. Only the rows the splits use have their embeddings materialized; _make_splits redoes the selection on full-source metadata and verifies membership.
+Each test window keeps up to 500k rows, class-stratified with the default seed 4267; each training side keeps every earlier labelled row.
 
 ## Splits
 
-Three four-month test windows walk backward from the latest source month; training is the earlier history,
-with at least 50% of full-source rows before the oldest window. End time must precede each window's start
-as the observed proxy for label availability; any later reporting delay is unreleased. Each test window keeps at
-most 500k rows, a class-proportional random draw (native sample_temporal_splits, default seed 4267) that does
-not balance the classes; each train side keeps every earlier labelled row, and a benchmark sub-samples it to 1M
-rows.
+Expanding-window temporal splits: 3 test window(s) of 4 months, walking back from the newest data, newest first; train is all earlier data up to a gap of 1 days. Each train side keeps only the rows whose label was known (by `edt`) before its window starts. The test windows by `adt`, as listed: 2024-01-01 to 2024-04-30 (500,000 test, 23,517,106 train rows); 2023-09-01 to 2023-12-31 (500,000 test, 20,767,864 train rows); 2023-05-01 to 2023-08-31 (500,000 test, 16,880,049 train rows). Each test window keeps at most 500k of its rows, drawn at random; each train side holds every earlier row, and a benchmark sub-samples it to 1M rows (by default rows drawn at random from the newest year before each window, extended back in time until it holds that many rows, `subsample_train`).
+
+The end time is the observed proxy for label availability; any later reporting delay is unreleased. The test
+draw is class-proportional (stratified on the label), not balanced.
 Each test row is predicted from the training rows and its own features only; no feature or model step may
 use other test rows, so no user history is built across the test window (LEAK-9).
 Source identities recur: this tests future jobs on the same system, not unseen users. Equal submission
-times retain publisher filename and row order. Source positions and label-availability times are lineage
-metadata, removed before models. Windows are May–August 2023, September–December 2023 and January–April 2024, newest first. These cover the paper's eleven-month holdout plus May 2023; unlike its fixed training period, each window refits on earlier observed labels. Four months is the disclosed benchmark refit judgment, not a source-established production cadence.
+times retain publisher filename and row order. The end time is read only by the split and removed before
+models. The windows cover the paper's eleven-month holdout plus May 2023; unlike its
+fixed training period, each window refits on earlier observed labels.
 Horizon (checked, Andrej, 2026-11-23): length four months and step four months (the windows adjoin), both the
 benchmark's refit judgment, since the source states no refit cadence (its paper tests one fixed holdout and
 notes that models updated frequently with recent data are more accurate); gap one day (Andrej, 2026-11-24): a
-job trains when it was submitted at least one day before the window and its end was recorded before it; time unit the calendar month of the submission time in
-Japan time, the unit of the source's monthly files. Leaf: L-ORDER.windows (Temporal · windows on the time key,
-here the submission time; the gap by the gap rules: one day, with the label filter).
-Windows: 3, against the target of 3 that SPLIT-15 takes from SPLIT-33. Training history: all earlier labelled
-history, as the source's authors also trained on all earlier months.
-Gap (SPLIT-10, Andrej, 2026-11-24, replacing the exception of 2026-11-03): one day between the newest training submission and the window, the lag between building a model and applying it; 90% of the label delays (end minus submission) are within 33 hours. At the May and January cutoffs the newest training day then keeps 99% of its jobs at the overall failure rate; at the September cutoff long failing jobs of late August 2023 stay under-represented at every gap up to seven days (kept 2.2% failed against 6.6%), a limitation, not a cut. Unavailable labels still leave under SPLIT-9.
+job trains when it was submitted at least one day before the window and its end was recorded before it; time
+unit the calendar month of the submission time in Japan time, the unit of the source's monthly files. Leaf:
+L-ORDER.windows (Temporal · windows on the time key, here the submission time; the gap by the gap rules: one
+day, with the label filter). The window count meets the target of 3 that SPLIT-15 takes from SPLIT-33.
+Training history: all earlier labelled history, as the source's authors also trained on all earlier months.
+Gap (SPLIT-10, Andrej, 2026-11-24, replacing the exception of 2026-11-03): one day between the newest training
+submission and the window, for the label's delay: 90% of the label delays (end minus submission) are within
+33 hours, so a job trains when its end was recorded before the window starts. It is not a data snapshot (the
+source describes no refit pipeline; Lennart, 2026-11-30, #170): bounding the labels at the end of training
+too would drop 2,383-11,783 training rows and keep only 43-86% of the newest training day's jobs, a lean
+toward fast jobs the gap is there to avoid. At the May and January cutoffs the newest training day keeps 99%
+of its jobs at the overall failure rate; at the September cutoff long failing jobs of late August 2023 stay
+under-represented at every gap up to seven days (kept 2.2% failed against 6.6%), a limitation, not a cut.
+Unavailable labels still leave under SPLIT-9.
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 16,880,049 to 23,517,106 rows, test 500,000 rows. Prediction horizon: 4 months. Gap between train and test: 1 days. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
@@ -306,32 +386,33 @@ Gap (SPLIT-10, Andrej, 2026-11-24, replacing the exception of 2026-11-03): one d
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows fugaku_hpc_job_failure_1m`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows fugaku_hpc_job_failure_1m`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Jan 2024 - Apr 2024 | 500000 | 0.979 | failed 11.3% (about 56,325) | failed 9.6% (about 2,252,939) | 2.519 | usr (2.52), jnam (1.47), jobenv_req (1.16) | 0.4793 |
-| 1 | Sep 2023 - Dec 2023 | 500000 | 0.864 | failed 14.9% (about 74,625) | failed 9.3% (about 1,941,795) | 2.704 | usr (2.70), jnam (1.57), embedding_085 (0.47) | 0.4783 |
-| 2 | May 2023 - Aug 2023 | 500000 | 0.703 | failed 11.5% (about 57,250) | failed 8.7% (about 1,471,940) | 3.076 | usr (3.08), jnam (1.64), embedding_009 (0.70) | 0.4973 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Jan 2024 - Apr 2024 | 500000 | 0.979 | failed 11.8% (about 58,775) | failed 9.7% (about 2,290,566) | 2.547 | usr (2.55), jnam (1.48), jobenv_req (1.10) |  | 0.4791 |
+| 1 | Sep 2023 - Dec 2023 | 500000 | 0.864 | failed 15.1% (about 75,425) | failed 9.1% (about 1,898,183) | 2.727 | usr (2.73), jnam (1.58), embedding_273 (0.47) | 1: mszl_unlimited | 0.4786 |
+| 2 | May 2023 - Aug 2023 | 500000 | 0.703 | failed 11.3% (about 56,750) | failed 8.6% (about 1,455,904) | 3.069 | usr (3.07), jnam (1.62), embedding_009 (0.65) |  | 0.4968 |
 
 ## Decisions
 
 ### 1. Full-source terminal-label availability and the test-window cap
 
-Training labels end strictly before each refit. Source positions and availability dates are never model inputs.
+A job trains when submitted at least a day before the window and ended before it. The end time is read only by the split, never by a model.
 
 | repeat | cutoff | train_before_maturity | train_after_maturity | excluded_late_labels | test_before_cap | test_failed_before_cap | train | test | train_failed | test_failed |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 2024-01-01 00:00:00 | 23562890 | 23517106 | 45784 | 2304010 | 273041 | 23517106 | 500000 | 2283422 | 59253 |
-| 1 | 2023-09-01 00:00:00 | 20825832 | 20767864 | 57968 | 2737058 | 408425 | 20767864 | 500000 | 1869321 | 74610 |
-| 2 | 2023-05-01 00:00:00 | 16907178 | 16880049 | 27129 | 3918654 | 447783 | 16880049 | 500000 | 1426978 | 57135 |
+| 0 | 2024-01-01 00:00:00 | 23540345 | 23517106 | 23239 | 2304010 | 273041 | 23517106 | 500000 | 2283422 | 59253 |
+| 1 | 2023-09-01 00:00:00 | 20806811 | 20767864 | 38947 | 2737058 | 408425 | 20767864 | 500000 | 1869321 | 74610 |
+| 2 | 2023-05-01 00:00:00 | 16881803 | 16880049 | 1754 | 3918654 | 447783 | 16880049 | 500000 | 1426978 | 57135 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
-- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 9,465,985,930 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force them, or rely on `dataset_checks.run_all_checks`.)
-- **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 9,465,985,930 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
+- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 9,465,993,022 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
+- **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 9,465,993,022 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
+- **info** `splits_feature_rare_rate_shift`: 2 feature(s) mostly one value whose other values become much rarer or more common in a test window: `mszl_unlimited` (r0f0 9.96% of the train rows other than 1.0, 25.53% of the test rows); `jobenv_req` (r2f0 0.03% of the train rows other than jobenv_req_0, 0.07% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 
@@ -342,66 +423,66 @@ Training labels end strictly before each refit. Source positions and availabilit
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
-| usr | category | 0 | 0 | 3417 | usr_1898, usr_1122, usr_1365, usr_1912, usr_2111, usr_1586, usr_1214, usr_341, … |
-| jnam | category | 0 | 0 | 2.05944e+06 | jnam_47, jnam_796198, jnam_296120, jnam_108, jnam_985, jnam_1570714, jnam_38245… |
+| usr | category | 0 | 0 | 3416 | usr_1898, usr_1122, usr_1365, usr_1912, usr_2111, usr_1586, usr_1214, usr_341, … |
+| jnam | category | 0 | 0 | 2.05961e+06 | jnam_47, jnam_796198, jnam_296120, jnam_108, jnam_985, jnam_1570714, jnam_38245… |
 | jobenv_req | category | 0 | 0 | 5 | jobenv_req_0, jobenv_req_1, jobenv_req_8, jobenv_req_2, jobenv_req_6 |
 | freq_req | category | 0 | 0 | 3 | 2000, 2200, 1600 |
 | exit state | category | 0 | 0 | 2 | completed, failed |
 | adt | datetime64\[ns\] | 0 | 0 | 1.08999e+07 | 2021-07-01 11:39:20, 2021-07-01 17:43:40, 2021-11-15 18:51:08, 2021-07-01 16:45… |
-| embedding_000 | float32 | 0 | 0 | 2.09283e+06 | 0.0258, -0.0508, 0.0258, 0.0072, 0.0055, -0.041, -0.0224, -0.0735, -0.0391, -0.… |
-| embedding_001 | float32 | 0 | 0 | 2.09703e+06 | -0.0542, -0.0843, -0.0933, -0.036, -0.0436, -0.0884, -0.0129, -0.0237, -0.0199,… |
-| embedding_002 | float32 | 0 | 0 | 2.04464e+06 | -0.0112, -0.117, -0.0842, -0.1201, -0.1013, -0.1201, -0.0462, -0.023, -0.0286, … |
-| embedding_003 | float32 | 0 | 0 | 2.04643e+06 | -0.0914, 0.0193, -0.0557, -0.1302, -0.0284, 0.027, -0.0768, -0.0347, -0.0069, -… |
-| embedding_004 | float32 | 0 | 0 | 2.02819e+06 | 0.113, 0.0436, 0.0491, 0.0015, 0.0451, 0.0438, 0.0798, 0.0763, 0.0237, 0.0584 |
-| embedding_005 | float32 | 0 | 0 | 2.03711e+06 | -0.0586, -0.0175, -0.0712, -0.0042, -0.116, -0.0161, -0.0709, -0.0402, -0.0624,… |
-| embedding_006 | float32 | 0 | 0 | 2.10392e+06 | -0.0532, -0.0343, -0.0095, -0.0784, -0.0266, -0.032, -0.0573, 0.005, -0.0581, -… |
-| embedding_007 | float32 | 0 | 0 | 2.07677e+06 | 0.0776, 0.0524, 0.0534, 0.0327, 0.0565, 0.05, 0.0493, 0.088, 0.0643, 0.1477 |
-| embedding_008 | float32 | 0 | 0 | 2.07221e+06 | -0.0734, 0.0011, -0.08, -0.0194, -0.0922, -0.0114, -0.0084, 0.0175, 0.0265, -0.… |
-| embedding_009 | float32 | 0 | 0 | 2.06677e+06 | -0.0615, 0.0394, -0.0743, -0.0593, -0.08, 0.0445, -0.0174, 0.0446, 0.0078, 0.00… |
-| embedding_010 | float32 | 0 | 0 | 2.02326e+06 | 0.0569, 0.0228, 0.0463, -0.0354, 0.0859, 0.0232, 0.0338, 0.0629, 0.0174, 0.0543 |
-| embedding_011 | float32 | 0 | 0 | 2.08453e+06 | -0.0709, -0.0147, -0.0235, -0.002, -0.0445, -0.0252, -0.0347, -0.0496, -0.0145,… |
-| embedding_012 | float32 | 0 | 0 | 2.0254e+06 | -0.0624, -0.0715, -0.0436, -0.1075, -0.0587, -0.0728, -0.0853, -0.0642, -0.0511… |
-| embedding_013 | float32 | 0 | 0 | 2.11336e+06 | 0.0082, -0.0188, -0.0406, -0.0326, -0.0294, -0.0056, -0.0373, -0.0212, -0.0279,… |
-| embedding_014 | float32 | 0 | 0 | 2.0652e+06 | -0.0427, -0.0191, 0.0322, -0.0802, -0.0438, -0.0187, -0.0032, -0.0218, -0.0275,… |
-| embedding_015 | float32 | 0 | 0 | 2.11857e+06 | 0.0178, 0.0553, -0.0088, -0.0307, -0.0312, 0.0562, -0.0066, 0.0101, 0.0149, -0.… |
-| embedding_016 | float32 | 0 | 0 | 2.11146e+06 | 0.0558, -0.0878, 0.0381, 0.0699, 0.0292, -0.0697, 0.0061, -0.0141, -0.0017, -0.… |
-| embedding_017 | float32 | 0 | 0 | 2.03584e+06 | -0.0356, -0.0997, -0.0805, -0.0185, -0.0834, -0.102, -0.0501, -0.0625, -0.0595,… |
-| embedding_018 | float32 | 0 | 0 | 2.0492e+06 | 0.0274, 0.0787, -0.0154, 0.0194, 0.0501, 0.0905, 0.0668, 0.0862, 0.0886, 0.0054 |
-| embedding_019 | float32 | 0 | 0 | 2.11984e+06 | 0.0589, -0.0274, -0.0177, -0.0064, 0.0371, -0.0392, 0.075, -0.009, 0.0178, -0.0… |
-| embedding_020 | float32 | 0 | 0 | 2.11918e+06 | -0.0049, -0.0986, -0.0578, -0.0452, 0.034, -0.099, -0.0105, 0.0088, -0.034, -0.… |
-| embedding_021 | float32 | 0 | 0 | 2.1102e+06 | 0.021, 0.0249, -0.0265, -0.1125, 0.0045, 0.0107, 0.0427, 0.0588, 0.026, 0.0111 |
-| embedding_022 | float32 | 0 | 0 | 2.09475e+06 | 0.0234, 0.0339, -0.0708, 0.0295, -0.0345, 0.044, -0.0203, 0.0051, -0.0054, 0.02… |
-| embedding_023 | float32 | 0 | 0 | 2.08354e+06 | 0.023, -0.042, -0.0613, -0.0854, -0.0268, -0.0343, -0.0521, -0.0503, -0.041, -0… |
-| embedding_024 | float32 | 0 | 0 | 2.07928e+06 | 0.0141, -0.0289, 0.0079, 0.0121, 0.028, -0.0352, 0.0263, 0.0344, 0.0079, 0.0097 |
-| embedding_025 | float32 | 0 | 0 | 2.05298e+06 | -0.0318, -0.0716, -0.0523, -0.0153, -0.0631, -0.0212, -0.0649, -0.0878, -0.055,… |
-| embedding_026 | float32 | 0 | 0 | 2.10483e+06 | -0.025, -0.0155, 0.0069, 0.0285, 0.0353, -0.0172, 0.0238, 0.0088, 0.0179, 0.0329 |
-| embedding_027 | float32 | 0 | 0 | 2.04682e+06 | 0.0274, 0.0946, 0.0701, 0.0765, 0.0624, 0.1006, -0.0064, 0.0217, 0.0163, 0.0388 |
-| embedding_028 | float32 | 0 | 0 | 2.11937e+06 | 0.0351, -0.0318, 0.0266, -0.0144, 0.0337, -0.0374, -0.0553, -0.0698, -0.095, -0… |
-| embedding_029 | float32 | 0 | 0 | 2.01324e+06 | -0.0652, -0.0755, -0.0893, -0.1032, -0.0883, -0.0851, -0.0944, -0.1066, -0.0951… |
-| embedding_030 | float32 | 0 | 0 | 2.00737e+06 | 0.0967, 0.0884, 0.0407, 0.0618, 0.1152, 0.0663, 0.1044, 0.106, 0.0733, 0.1247 |
-| embedding_031 | float32 | 0 | 0 | 2.11405e+06 | 0.041, 0.0229, 0.0023, -0.0308, -0.0101, 0.0104, -0.0281, -0.0143, -0.0132, -0.… |
-| embedding_032 | float32 | 0 | 0 | 2.10867e+06 | 0.0466, 0.0145, -0.0134, -0.0212, -0.0194, 0.0181, -0.015, 0.0073, -0.03, 0.0041 |
-| embedding_033 | float32 | 0 | 0 | 2.11773e+06 | -0.0082, 0.0067, 0.0011, 0.0026, -0.011, 0.0014, -0.0328, -0.0604, -0.0182, -0.… |
-| embedding_034 | float32 | 0 | 0 | 2.04814e+06 | -0.0363, 0.1575, 0.0112, -0.02, 0.0695, 0.1443, 0.0653, 0.0562, 0.0661, 0.1192 |
-| embedding_035 | float32 | 0 | 0 | 2.05079e+06 | 0.0772, 0.1025, -0.0021, 0.0499, 0.0617, 0.0935, 0.1315, 0.1486, 0.1233, 0.1646 |
-| embedding_036 | float32 | 0 | 0 | 2.08334e+06 | 0.0121, 0.0933, 0.0286, 0.0199, 0.0821, 0.0892, 0.1156, 0.1377, 0.0938, 0.0755 |
-| embedding_037 | float32 | 0 | 0 | 2.00613e+06 | -0.1259, -0.0797, -0.1025, -0.1193, -0.1376, -0.0907, -0.1237, -0.081, -0.1032,… |
-| embedding_038 | float32 | 0 | 0 | 2.05102e+06 | -0.0703, -0.0858, -0.1151, -0.102, -0.1012, -0.0872, -0.1351, -0.1105, -0.0995,… |
-| embedding_039 | float32 | 0 | 0 | 2.06791e+06 | 0.0161, -0.013, -0.0486, -0.0227, -0.0323, -0.0099, 0.0039, 0.0305, 0.0022, -0.… |
-| embedding_040 | float32 | 0 | 0 | 2.11086e+06 | -0.0291, 0.0361, -0.0175, -0.0394, -0.0115, 0.0303, 0.032, 0.0374, 0.0492, -0.0… |
-| embedding_041 | float32 | 0 | 0 | 2.12294e+06 | -0.0103, 0.0184, -0.0202, 0.008, -0.0568, 0.013, 0.0271, 0.0459, 0.0062, 0.0397 |
-| embedding_042 | float32 | 0 | 0 | 2.08594e+06 | -0.0088, -0.0318, 0.0468, -0.0002, 0.0446, -0.0289, 0.0309, 0.0089, 0.0172, -0.… |
-| embedding_043 | float32 | 0 | 0 | 2.08709e+06 | 0.0446, 0.0688, 0.0619, 0.1549, 0.0813, 0.0632, -0.001, -0.0304, 0.0077, -0.0244 |
-| embedding_044 | float32 | 0 | 0 | 2.11987e+06 | -0.0395, -0.0364, 0.0265, 0.0606, 0.0531, -0.0443, 0.0051, -0.017, -0.0131, -0.… |
-| embedding_045 | float32 | 0 | 0 | 2.03369e+06 | 0.0504, 0.0998, 0.0536, 0.0614, 0.0655, 0.0961, 0.0759, 0.0311, 0.0632, 0.0153 |
-| embedding_046 | float32 | 0 | 0 | 2.12137e+06 | 0.0435, -0.0518, 0.001, -0.0515, 0.0122, -0.0469, -0.0181, -0.0349, -0.0327, 0.… |
-| embedding_047 | float32 | 0 | 0 | 2.07116e+06 | -0.0109, 0.0378, 0.0399, 0.0183, 0.0946, 0.0237, 0.0294, -0.0137, -0.0382, -0.0… |
-| embedding_048 | float32 | 0 | 0 | 2.08404e+06 | 0.0241, -0.0244, 0.0346, 0.042, 0.021, -0.0225, 0.051, 0.0297, -0.0001, 0.0387 |
-| embedding_049 | float32 | 0 | 0 | 2.10975e+06 | 0.0168, 0.0288, -0.0064, 0.02, 0.0231, 0.0253, 0.0402, 0.0561, 0.0292, -0.0727 |
-| embedding_050 | float32 | 0 | 0 | 2.12054e+06 | -0.0267, -0.0159, -0.0408, -0.0584, 0.0075, -0.0238, 0.0253, -0.0084, -0.0075, … |
-| embedding_051 | float32 | 0 | 0 | 2.05493e+06 | 0.0957, 0.0652, 0.078, 0.0121, 0.0974, 0.0614, 0.0821, 0.0484, 0.041, 0.0854 |
-| embedding_052 | float32 | 0 | 0 | 2.08345e+06 | 0.0553, -0.0215, 0.0339, 0.0594, 0.0567, -0.0224, 0.0727, 0.0676, 0.0483, 0.0153 |
-| embedding_053 | float32 | 0 | 0 | 2.12008e+06 | -0.0911, -0.0608, 0.0371, -0.0232, -0.0114, -0.0617, -0.0607, -0.0015, -0.1158,… |
+| embedding_000 | float32 | 0 | 0 | 2.09301e+06 | 0.0258, -0.0508, 0.0258, 0.0072, 0.0055, -0.041, -0.0224, -0.0735, -0.0391, -0.… |
+| embedding_001 | float32 | 0 | 0 | 2.09724e+06 | -0.0542, -0.0843, -0.0933, -0.036, -0.0436, -0.0884, -0.0129, -0.0237, -0.0199,… |
+| embedding_002 | float32 | 0 | 0 | 2.04485e+06 | -0.0112, -0.117, -0.0842, -0.1201, -0.1013, -0.1201, -0.0462, -0.023, -0.0286, … |
+| embedding_003 | float32 | 0 | 0 | 2.04661e+06 | -0.0914, 0.0193, -0.0557, -0.1302, -0.0284, 0.027, -0.0768, -0.0347, -0.0069, -… |
+| embedding_004 | float32 | 0 | 0 | 2.02837e+06 | 0.113, 0.0436, 0.0491, 0.0015, 0.0451, 0.0438, 0.0798, 0.0763, 0.0237, 0.0584 |
+| embedding_005 | float32 | 0 | 0 | 2.03726e+06 | -0.0586, -0.0175, -0.0712, -0.0042, -0.116, -0.0161, -0.0709, -0.0402, -0.0624,… |
+| embedding_006 | float32 | 0 | 0 | 2.10415e+06 | -0.0532, -0.0343, -0.0095, -0.0784, -0.0266, -0.032, -0.0573, 0.005, -0.0581, -… |
+| embedding_007 | float32 | 0 | 0 | 2.07695e+06 | 0.0776, 0.0524, 0.0534, 0.0327, 0.0565, 0.05, 0.0493, 0.088, 0.0643, 0.1477 |
+| embedding_008 | float32 | 0 | 0 | 2.0724e+06 | -0.0734, 0.0011, -0.08, -0.0194, -0.0922, -0.0114, -0.0084, 0.0175, 0.0265, -0.… |
+| embedding_009 | float32 | 0 | 0 | 2.06695e+06 | -0.0615, 0.0394, -0.0743, -0.0593, -0.08, 0.0445, -0.0174, 0.0446, 0.0078, 0.00… |
+| embedding_010 | float32 | 0 | 0 | 2.02346e+06 | 0.0569, 0.0228, 0.0463, -0.0354, 0.0859, 0.0232, 0.0338, 0.0629, 0.0174, 0.0543 |
+| embedding_011 | float32 | 0 | 0 | 2.08475e+06 | -0.0709, -0.0147, -0.0235, -0.002, -0.0445, -0.0252, -0.0347, -0.0496, -0.0145,… |
+| embedding_012 | float32 | 0 | 0 | 2.02562e+06 | -0.0624, -0.0715, -0.0436, -0.1075, -0.0587, -0.0728, -0.0853, -0.0642, -0.0511… |
+| embedding_013 | float32 | 0 | 0 | 2.11355e+06 | 0.0082, -0.0188, -0.0406, -0.0326, -0.0294, -0.0056, -0.0373, -0.0212, -0.0279,… |
+| embedding_014 | float32 | 0 | 0 | 2.06539e+06 | -0.0427, -0.0191, 0.0322, -0.0802, -0.0438, -0.0187, -0.0032, -0.0218, -0.0275,… |
+| embedding_015 | float32 | 0 | 0 | 2.11876e+06 | 0.0178, 0.0553, -0.0088, -0.0307, -0.0312, 0.0562, -0.0066, 0.0101, 0.0149, -0.… |
+| embedding_016 | float32 | 0 | 0 | 2.11166e+06 | 0.0558, -0.0878, 0.0381, 0.0699, 0.0292, -0.0697, 0.0061, -0.0141, -0.0017, -0.… |
+| embedding_017 | float32 | 0 | 0 | 2.036e+06 | -0.0356, -0.0997, -0.0805, -0.0185, -0.0834, -0.102, -0.0501, -0.0625, -0.0595,… |
+| embedding_018 | float32 | 0 | 0 | 2.04936e+06 | 0.0274, 0.0787, -0.0154, 0.0194, 0.0501, 0.0905, 0.0668, 0.0862, 0.0886, 0.0054 |
+| embedding_019 | float32 | 0 | 0 | 2.12006e+06 | 0.0589, -0.0274, -0.0177, -0.0064, 0.0371, -0.0392, 0.075, -0.009, 0.0178, -0.0… |
+| embedding_020 | float32 | 0 | 0 | 2.11938e+06 | -0.0049, -0.0986, -0.0578, -0.0452, 0.034, -0.099, -0.0105, 0.0088, -0.034, -0.… |
+| embedding_021 | float32 | 0 | 0 | 2.11039e+06 | 0.021, 0.0249, -0.0265, -0.1125, 0.0045, 0.0107, 0.0427, 0.0588, 0.026, 0.0111 |
+| embedding_022 | float32 | 0 | 0 | 2.09492e+06 | 0.0234, 0.0339, -0.0708, 0.0295, -0.0345, 0.044, -0.0203, 0.0051, -0.0054, 0.02… |
+| embedding_023 | float32 | 0 | 0 | 2.08373e+06 | 0.023, -0.042, -0.0613, -0.0854, -0.0268, -0.0343, -0.0521, -0.0503, -0.041, -0… |
+| embedding_024 | float32 | 0 | 0 | 2.07945e+06 | 0.0141, -0.0289, 0.0079, 0.0121, 0.028, -0.0352, 0.0263, 0.0344, 0.0079, 0.0097 |
+| embedding_025 | float32 | 0 | 0 | 2.05318e+06 | -0.0318, -0.0716, -0.0523, -0.0153, -0.0631, -0.0212, -0.0649, -0.0878, -0.055,… |
+| embedding_026 | float32 | 0 | 0 | 2.105e+06 | -0.025, -0.0155, 0.0069, 0.0285, 0.0353, -0.0172, 0.0238, 0.0088, 0.0179, 0.0329 |
+| embedding_027 | float32 | 0 | 0 | 2.04704e+06 | 0.0274, 0.0946, 0.0701, 0.0765, 0.0624, 0.1006, -0.0064, 0.0217, 0.0163, 0.0388 |
+| embedding_028 | float32 | 0 | 0 | 2.11957e+06 | 0.0351, -0.0318, 0.0266, -0.0144, 0.0337, -0.0374, -0.0553, -0.0698, -0.095, -0… |
+| embedding_029 | float32 | 0 | 0 | 2.01338e+06 | -0.0652, -0.0755, -0.0893, -0.1032, -0.0883, -0.0851, -0.0944, -0.1066, -0.0951… |
+| embedding_030 | float32 | 0 | 0 | 2.00752e+06 | 0.0967, 0.0884, 0.0407, 0.0618, 0.1152, 0.0663, 0.1044, 0.106, 0.0733, 0.1247 |
+| embedding_031 | float32 | 0 | 0 | 2.11425e+06 | 0.041, 0.0229, 0.0023, -0.0308, -0.0101, 0.0104, -0.0281, -0.0143, -0.0132, -0.… |
+| embedding_032 | float32 | 0 | 0 | 2.10887e+06 | 0.0466, 0.0145, -0.0134, -0.0212, -0.0194, 0.0181, -0.015, 0.0073, -0.03, 0.0041 |
+| embedding_033 | float32 | 0 | 0 | 2.11793e+06 | -0.0082, 0.0067, 0.0011, 0.0026, -0.011, 0.0014, -0.0328, -0.0604, -0.0182, -0.… |
+| embedding_034 | float32 | 0 | 0 | 2.04828e+06 | -0.0363, 0.1575, 0.0112, -0.02, 0.0695, 0.1443, 0.0653, 0.0562, 0.0661, 0.1192 |
+| embedding_035 | float32 | 0 | 0 | 2.05094e+06 | 0.0772, 0.1025, -0.0021, 0.0499, 0.0617, 0.0935, 0.1315, 0.1486, 0.1233, 0.1646 |
+| embedding_036 | float32 | 0 | 0 | 2.08358e+06 | 0.0121, 0.0933, 0.0286, 0.0199, 0.0821, 0.0892, 0.1156, 0.1377, 0.0938, 0.0755 |
+| embedding_037 | float32 | 0 | 0 | 2.00628e+06 | -0.1259, -0.0797, -0.1025, -0.1193, -0.1376, -0.0907, -0.1237, -0.081, -0.1032,… |
+| embedding_038 | float32 | 0 | 0 | 2.05119e+06 | -0.0703, -0.0858, -0.1151, -0.102, -0.1012, -0.0872, -0.1351, -0.1105, -0.0995,… |
+| embedding_039 | float32 | 0 | 0 | 2.06813e+06 | 0.0161, -0.013, -0.0486, -0.0227, -0.0323, -0.0099, 0.0039, 0.0305, 0.0022, -0.… |
+| embedding_040 | float32 | 0 | 0 | 2.11109e+06 | -0.0291, 0.0361, -0.0175, -0.0394, -0.0115, 0.0303, 0.032, 0.0374, 0.0492, -0.0… |
+| embedding_041 | float32 | 0 | 0 | 2.12315e+06 | -0.0103, 0.0184, -0.0202, 0.008, -0.0568, 0.013, 0.0271, 0.0459, 0.0062, 0.0397 |
+| embedding_042 | float32 | 0 | 0 | 2.08616e+06 | -0.0088, -0.0318, 0.0468, -0.0002, 0.0446, -0.0289, 0.0309, 0.0089, 0.0172, -0.… |
+| embedding_043 | float32 | 0 | 0 | 2.08729e+06 | 0.0446, 0.0688, 0.0619, 0.1549, 0.0813, 0.0632, -0.001, -0.0304, 0.0077, -0.0244 |
+| embedding_044 | float32 | 0 | 0 | 2.12008e+06 | -0.0395, -0.0364, 0.0265, 0.0606, 0.0531, -0.0443, 0.0051, -0.017, -0.0131, -0.… |
+| embedding_045 | float32 | 0 | 0 | 2.03381e+06 | 0.0504, 0.0998, 0.0536, 0.0614, 0.0655, 0.0961, 0.0759, 0.0311, 0.0632, 0.0153 |
+| embedding_046 | float32 | 0 | 0 | 2.12157e+06 | 0.0435, -0.0518, 0.001, -0.0515, 0.0122, -0.0469, -0.0181, -0.0349, -0.0327, 0.… |
+| embedding_047 | float32 | 0 | 0 | 2.07135e+06 | -0.0109, 0.0378, 0.0399, 0.0183, 0.0946, 0.0237, 0.0294, -0.0137, -0.0382, -0.0… |
+| embedding_048 | float32 | 0 | 0 | 2.08424e+06 | 0.0241, -0.0244, 0.0346, 0.042, 0.021, -0.0225, 0.051, 0.0297, -0.0001, 0.0387 |
+| embedding_049 | float32 | 0 | 0 | 2.10998e+06 | 0.0168, 0.0288, -0.0064, 0.02, 0.0231, 0.0253, 0.0402, 0.0561, 0.0292, -0.0727 |
+| embedding_050 | float32 | 0 | 0 | 2.12075e+06 | -0.0267, -0.0159, -0.0408, -0.0584, 0.0075, -0.0238, 0.0253, -0.0084, -0.0075, … |
+| embedding_051 | float32 | 0 | 0 | 2.0551e+06 | 0.0957, 0.0652, 0.078, 0.0121, 0.0974, 0.0614, 0.0821, 0.0484, 0.041, 0.0854 |
+| embedding_052 | float32 | 0 | 0 | 2.08368e+06 | 0.0553, -0.0215, 0.0339, 0.0594, 0.0567, -0.0224, 0.0727, 0.0676, 0.0483, 0.0153 |
+| embedding_053 | float32 | 0 | 0 | 2.12028e+06 | -0.0911, -0.0608, 0.0371, -0.0232, -0.0114, -0.0617, -0.0607, -0.0015, -0.1158,… |
 
 (334 more rows not shown)
 
@@ -411,8 +492,8 @@ Training labels end strictly before each refit. Source positions and availabilit
 
 | exit state | count | pct |
 |---|---|---|
-| completed | 21682318 | 90.25 |
-| failed | 2343027 | 9.75 |
+| completed | 21682340 | 90.25 |
+| failed | 2343023 | 9.75 |
 
 ### Numeric features
 
@@ -421,66 +502,66 @@ Training labels end strictly before each refit. Source positions and availabilit
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
-| nnumr | 2.40253e+06 | 39.4843 | 708.843 | 1 | 158976 |
-| cnumr | 2.40253e+06 | 1895.25 | 34024.4 | 48 | 7.63085e+06 |
-| mszl | 249117 | 2.38277e+10 | 1.01898e+10 | 6.29146e+08 | 3.06016e+10 |
-| mszl_unlimited | 2.40253e+06 | 0.896311 | 0.304857 | 0 | 1 |
-| embedding_000 | 2.40253e+06 | -0.028326 | 0.0376377 | -0.180876 | 0.11201 |
-| embedding_001 | 2.40253e+06 | -0.0370075 | 0.0353586 | -0.170656 | 0.113702 |
-| embedding_002 | 2.40253e+06 | -0.0688388 | 0.0353262 | -0.208607 | 0.0993139 |
-| embedding_003 | 2.40253e+06 | -0.0521164 | 0.0370679 | -0.183782 | 0.103022 |
-| embedding_004 | 2.40253e+06 | 0.0631557 | 0.0345966 | -0.14886 | 0.197575 |
-| embedding_005 | 2.40253e+06 | -0.0548582 | 0.0322861 | -0.185101 | 0.0847356 |
-| embedding_006 | 2.40253e+06 | -0.0315894 | 0.0306023 | -0.153767 | 0.106279 |
-| embedding_007 | 2.40253e+06 | 0.047866 | 0.0336079 | -0.102457 | 0.20717 |
-| embedding_008 | 2.40253e+06 | -0.0440753 | 0.0369533 | -0.182498 | 0.0998717 |
-| embedding_009 | 2.40253e+06 | -0.0409777 | 0.0419344 | -0.191844 | 0.110905 |
-| embedding_010 | 2.40253e+06 | 0.0553216 | 0.0344216 | -0.072472 | 0.212721 |
-| embedding_011 | 2.40253e+06 | -0.0355667 | 0.0331913 | -0.177128 | 0.118812 |
-| embedding_012 | 2.40253e+06 | -0.0686575 | 0.0327 | -0.211565 | 0.0826581 |
-| embedding_013 | 2.40253e+06 | -0.0211445 | 0.0265202 | -0.153642 | 0.115138 |
-| embedding_014 | 2.40253e+06 | -0.0253758 | 0.031315 | -0.169447 | 0.0952337 |
-| embedding_015 | 2.40253e+06 | -0.00226391 | 0.0350129 | -0.160394 | 0.176537 |
-| embedding_016 | 2.40253e+06 | -0.00701781 | 0.0421361 | -0.174232 | 0.146805 |
-| embedding_017 | 2.40253e+06 | -0.0642499 | 0.0313509 | -0.192067 | 0.0868925 |
-| embedding_018 | 2.40253e+06 | 0.05085 | 0.035573 | -0.105959 | 0.20577 |
-| embedding_019 | 2.40253e+06 | -0.0096054 | 0.0384222 | -0.157842 | 0.175351 |
-| embedding_020 | 2.40253e+06 | -0.00651032 | 0.038441 | -0.178486 | 0.143252 |
-| embedding_021 | 2.40253e+06 | 0.0156507 | 0.0387176 | -0.134086 | 0.157573 |
-| embedding_022 | 2.40253e+06 | -0.0109034 | 0.0379453 | -0.139315 | 0.155046 |
-| embedding_023 | 2.40253e+06 | -0.0347043 | 0.0289907 | -0.158285 | 0.108543 |
-| embedding_024 | 2.40253e+06 | 0.0206238 | 0.0281559 | -0.102507 | 0.152581 |
-| embedding_025 | 2.40253e+06 | -0.052138 | 0.0313699 | -0.174278 | 0.109607 |
-| embedding_026 | 2.40253e+06 | 0.0144594 | 0.038684 | -0.136536 | 0.178871 |
-| embedding_027 | 2.40253e+06 | 0.0523365 | 0.0370482 | -0.0888224 | 0.200541 |
-| embedding_028 | 2.40253e+06 | -0.00325488 | 0.0421723 | -0.172834 | 0.150074 |
-| embedding_029 | 2.40253e+06 | -0.0891397 | 0.0312789 | -0.229273 | 0.0850638 |
-| embedding_030 | 2.40253e+06 | 0.0750207 | 0.0313404 | -0.0933073 | 0.217167 |
-| embedding_031 | 2.40253e+06 | 0.00870022 | 0.0322949 | -0.127574 | 0.169204 |
-| embedding_032 | 2.40253e+06 | -0.0153722 | 0.0346283 | -0.184006 | 0.137836 |
-| embedding_033 | 2.40253e+06 | -0.0228588 | 0.0305303 | -0.16352 | 0.126067 |
-| embedding_034 | 2.40253e+06 | 0.0535242 | 0.0472684 | -0.0876282 | 0.21492 |
-| embedding_035 | 2.40253e+06 | 0.0716599 | 0.0450432 | -0.0892579 | 0.242067 |
-| embedding_036 | 2.40253e+06 | 0.0547247 | 0.0404058 | -0.137421 | 0.190332 |
-| embedding_037 | 2.40253e+06 | -0.0931106 | 0.0344702 | -0.249015 | 0.0709566 |
-| embedding_038 | 2.40253e+06 | -0.0784558 | 0.0337427 | -0.214031 | 0.108565 |
-| embedding_039 | 2.40253e+06 | -0.0258916 | 0.0335118 | -0.168124 | 0.110138 |
-| embedding_040 | 2.40253e+06 | 0.00669178 | 0.0385002 | -0.132588 | 0.180046 |
-| embedding_041 | 2.40253e+06 | -0.00941669 | 0.0295162 | -0.131995 | 0.131386 |
-| embedding_042 | 2.40253e+06 | 0.0188006 | 0.0334954 | -0.119248 | 0.200029 |
-| embedding_043 | 2.40253e+06 | 0.0438554 | 0.0414213 | -0.12001 | 0.200236 |
-| embedding_044 | 2.40253e+06 | 0.0100983 | 0.0351556 | -0.125231 | 0.164251 |
-| embedding_045 | 2.40253e+06 | 0.0598562 | 0.0301164 | -0.0992578 | 0.184798 |
-| embedding_046 | 2.40253e+06 | -0.00546854 | 0.0362653 | -0.172069 | 0.135079 |
-| embedding_047 | 2.40253e+06 | 0.0278367 | 0.0326271 | -0.115413 | 0.160293 |
-| embedding_048 | 2.40253e+06 | 0.0243516 | 0.0281095 | -0.101076 | 0.156967 |
-| embedding_049 | 2.40253e+06 | 0.0136234 | 0.0313091 | -0.169778 | 0.147709 |
-| embedding_050 | 2.40253e+06 | -0.00985604 | 0.0315385 | -0.164542 | 0.121743 |
-| embedding_051 | 2.40253e+06 | 0.060642 | 0.0351273 | -0.111925 | 0.236099 |
-| embedding_052 | 2.40253e+06 | 0.0417938 | 0.0310897 | -0.114739 | 0.156289 |
-| embedding_053 | 2.40253e+06 | -0.0255269 | 0.0403509 | -0.185422 | 0.125154 |
-| embedding_054 | 2.40253e+06 | 0.05197 | 0.0351192 | -0.133268 | 0.182516 |
-| embedding_055 | 2.40253e+06 | -0.0315341 | 0.0312349 | -0.194375 | 0.101905 |
+| nnumr | 2.40254e+06 | 39.4386 | 705.315 | 1 | 158976 |
+| cnumr | 2.40254e+06 | 1893.05 | 33855.1 | 48 | 7.63085e+06 |
+| mszl | 248899 | 2.37735e+10 | 1.02003e+10 | 6.29146e+08 | 3.06016e+10 |
+| mszl_unlimited | 2.40254e+06 | 0.896402 | 0.304739 | 0 | 1 |
+| embedding_000 | 2.40254e+06 | -0.0283146 | 0.0376388 | -0.180876 | 0.11201 |
+| embedding_001 | 2.40254e+06 | -0.0370009 | 0.0353382 | -0.168149 | 0.12837 |
+| embedding_002 | 2.40254e+06 | -0.0688285 | 0.0353593 | -0.209191 | 0.0993139 |
+| embedding_003 | 2.40254e+06 | -0.0521127 | 0.0370647 | -0.18924 | 0.135861 |
+| embedding_004 | 2.40254e+06 | 0.0631674 | 0.0346011 | -0.14886 | 0.194625 |
+| embedding_005 | 2.40254e+06 | -0.0548855 | 0.0322745 | -0.185101 | 0.0881033 |
+| embedding_006 | 2.40254e+06 | -0.0315883 | 0.0306005 | -0.153767 | 0.0980119 |
+| embedding_007 | 2.40254e+06 | 0.0478996 | 0.0336333 | -0.102457 | 0.200451 |
+| embedding_008 | 2.40254e+06 | -0.0440868 | 0.0369628 | -0.173722 | 0.0998717 |
+| embedding_009 | 2.40254e+06 | -0.0409864 | 0.0419221 | -0.194629 | 0.10966 |
+| embedding_010 | 2.40254e+06 | 0.0553502 | 0.0344322 | -0.072472 | 0.213741 |
+| embedding_011 | 2.40254e+06 | -0.0355708 | 0.033207 | -0.180768 | 0.122139 |
+| embedding_012 | 2.40254e+06 | -0.0686987 | 0.0327176 | -0.211565 | 0.0893482 |
+| embedding_013 | 2.40254e+06 | -0.0211234 | 0.0264968 | -0.153642 | 0.115594 |
+| embedding_014 | 2.40254e+06 | -0.0253801 | 0.0313241 | -0.169411 | 0.0984938 |
+| embedding_015 | 2.40254e+06 | -0.00225586 | 0.0350081 | -0.150584 | 0.176537 |
+| embedding_016 | 2.40254e+06 | -0.00695238 | 0.0421415 | -0.175363 | 0.146805 |
+| embedding_017 | 2.40254e+06 | -0.0642289 | 0.0313639 | -0.192898 | 0.0868925 |
+| embedding_018 | 2.40254e+06 | 0.0508592 | 0.0355832 | -0.118815 | 0.20577 |
+| embedding_019 | 2.40254e+06 | -0.00960142 | 0.0384191 | -0.157842 | 0.180768 |
+| embedding_020 | 2.40254e+06 | -0.00647937 | 0.0384128 | -0.178486 | 0.143252 |
+| embedding_021 | 2.40254e+06 | 0.0156469 | 0.0386918 | -0.134158 | 0.157573 |
+| embedding_022 | 2.40254e+06 | -0.0108827 | 0.037948 | -0.139315 | 0.155046 |
+| embedding_023 | 2.40254e+06 | -0.0346959 | 0.0289994 | -0.169637 | 0.112397 |
+| embedding_024 | 2.40254e+06 | 0.020633 | 0.0281426 | -0.107885 | 0.161171 |
+| embedding_025 | 2.40254e+06 | -0.0521194 | 0.0313493 | -0.186153 | 0.114168 |
+| embedding_026 | 2.40254e+06 | 0.0144746 | 0.038644 | -0.136536 | 0.177234 |
+| embedding_027 | 2.40254e+06 | 0.0523293 | 0.037041 | -0.0882381 | 0.200541 |
+| embedding_028 | 2.40254e+06 | -0.00320522 | 0.0421784 | -0.172834 | 0.150074 |
+| embedding_029 | 2.40254e+06 | -0.089138 | 0.0312785 | -0.229273 | 0.0802298 |
+| embedding_030 | 2.40254e+06 | 0.0750107 | 0.0313516 | -0.0933073 | 0.217167 |
+| embedding_031 | 2.40254e+06 | 0.00867728 | 0.0322934 | -0.127574 | 0.169204 |
+| embedding_032 | 2.40254e+06 | -0.0153509 | 0.0346205 | -0.186898 | 0.135392 |
+| embedding_033 | 2.40254e+06 | -0.0228936 | 0.0305299 | -0.161481 | 0.126067 |
+| embedding_034 | 2.40254e+06 | 0.0534972 | 0.0472733 | -0.0876282 | 0.223506 |
+| embedding_035 | 2.40254e+06 | 0.0716429 | 0.0450819 | -0.0892579 | 0.242067 |
+| embedding_036 | 2.40254e+06 | 0.0546959 | 0.0403847 | -0.137421 | 0.185481 |
+| embedding_037 | 2.40254e+06 | -0.0931174 | 0.034474 | -0.249015 | 0.0791941 |
+| embedding_038 | 2.40254e+06 | -0.0784618 | 0.0337195 | -0.19432 | 0.0899836 |
+| embedding_039 | 2.40254e+06 | -0.0258639 | 0.0335071 | -0.168124 | 0.100627 |
+| embedding_040 | 2.40254e+06 | 0.00669435 | 0.0385229 | -0.132588 | 0.176854 |
+| embedding_041 | 2.40254e+06 | -0.00943194 | 0.0295197 | -0.13218 | 0.131386 |
+| embedding_042 | 2.40254e+06 | 0.0188149 | 0.0334994 | -0.107692 | 0.200029 |
+| embedding_043 | 2.40254e+06 | 0.0438528 | 0.0413762 | -0.12001 | 0.198977 |
+| embedding_044 | 2.40254e+06 | 0.0100921 | 0.0351509 | -0.128651 | 0.164251 |
+| embedding_045 | 2.40254e+06 | 0.059856 | 0.0301111 | -0.0992578 | 0.184798 |
+| embedding_046 | 2.40254e+06 | -0.0054545 | 0.0362492 | -0.153073 | 0.13162 |
+| embedding_047 | 2.40254e+06 | 0.0278375 | 0.0326532 | -0.115413 | 0.164094 |
+| embedding_048 | 2.40254e+06 | 0.024358 | 0.0281111 | -0.101076 | 0.156446 |
+| embedding_049 | 2.40254e+06 | 0.0136176 | 0.031316 | -0.173358 | 0.147641 |
+| embedding_050 | 2.40254e+06 | -0.00980809 | 0.0315408 | -0.164542 | 0.121743 |
+| embedding_051 | 2.40254e+06 | 0.0606622 | 0.0351255 | -0.111925 | 0.189294 |
+| embedding_052 | 2.40254e+06 | 0.0417922 | 0.0310773 | -0.114739 | 0.156289 |
+| embedding_053 | 2.40254e+06 | -0.0255371 | 0.0403831 | -0.185422 | 0.127121 |
+| embedding_054 | 2.40254e+06 | 0.0519446 | 0.0351521 | -0.133268 | 0.207095 |
+| embedding_055 | 2.40254e+06 | -0.0315503 | 0.0312285 | -0.194375 | 0.101905 |
 
 (328 more rows not shown)
 
@@ -495,29 +576,29 @@ Training labels end strictly before each refit. Source positions and availabilit
 |---|---|---|---|---|
 | adt | 1 | 2021-07-01 11:39:20 | 1456 | 0.06 |
 | adt | 2 | 2021-07-01 17:43:40 | 1407 | 0.06 |
-| adt | 3 | 2021-11-15 18:51:08 | 1399 | 0.06 |
+| adt | 3 | 2021-11-15 18:51:08 | 1379 | 0.06 |
 | adt | 4 | 2021-07-01 16:45:30 | 1367 | 0.06 |
-| adt | 5 | 2023-08-19 21:29:00 | 1333 | 0.06 |
-| exit state | 1 | completed | 2168413 | 90.26 |
-| exit state | 2 | failed | 234121 | 9.74 |
-| freq_req | 1 | 2000 | 2014786 | 83.86 |
-| freq_req | 2 | 2200 | 387747 | 16.14 |
-| freq_req | 3 | 1600 | 1 | 0 |
-| jnam | 1 | jnam_47 | 125020 | 5.2 |
-| jnam | 2 | jnam_796198 | 113257 | 4.71 |
-| jnam | 3 | jnam_296120 | 106268 | 4.42 |
-| jnam | 4 | jnam_108 | 76298 | 3.18 |
-| jnam | 5 | jnam_985 | 45730 | 1.9 |
-| jobenv_req | 1 | jobenv_req_0 | 2392892 | 99.6 |
-| jobenv_req | 2 | jobenv_req_1 | 9633 | 0.4 |
-| jobenv_req | 3 | jobenv_req_8 | 9 | 0 |
+| adt | 5 | 2023-08-19 21:29:00 | 1307 | 0.05 |
+| exit state | 1 | completed | 2168969 | 90.28 |
+| exit state | 2 | failed | 233567 | 9.72 |
+| freq_req | 1 | 2000 | 2014676 | 83.86 |
+| freq_req | 2 | 2200 | 387860 | 16.14 |
+| freq_req | 3 | 1600 | 0 | 0 |
+| jnam | 1 | jnam_47 | 124777 | 5.19 |
+| jnam | 2 | jnam_796198 | 113627 | 4.73 |
+| jnam | 3 | jnam_296120 | 106251 | 4.42 |
+| jnam | 4 | jnam_108 | 76418 | 3.18 |
+| jnam | 5 | jnam_985 | 46507 | 1.94 |
+| jobenv_req | 1 | jobenv_req_0 | 2392777 | 99.59 |
+| jobenv_req | 2 | jobenv_req_1 | 9756 | 0.41 |
+| jobenv_req | 3 | jobenv_req_8 | 3 | 0 |
 | jobenv_req | 4 | jobenv_req_2 | 0 | 0 |
 | jobenv_req | 5 | jobenv_req_6 | 0 | 0 |
-| usr | 1 | usr_1898 | 124502 | 5.18 |
-| usr | 2 | usr_1122 | 79513 | 3.31 |
-| usr | 3 | usr_1365 | 77166 | 3.21 |
-| usr | 4 | usr_1912 | 75768 | 3.15 |
-| usr | 5 | usr_2111 | 67714 | 2.82 |
+| usr | 1 | usr_1898 | 124751 | 5.19 |
+| usr | 2 | usr_1122 | 79682 | 3.32 |
+| usr | 3 | usr_1365 | 76973 | 3.2 |
+| usr | 4 | usr_1912 | 76020 | 3.16 |
+| usr | 5 | usr_2111 | 67154 | 2.8 |
 
 </details>
 
@@ -525,11 +606,10 @@ Training labels end strictly before each refit. Source positions and availabilit
 
 | field | value |
 |---|---|
-| uuid | 01a1e3af-55a4-7df0-bd28-5009e8991055 |
-| checksum | v2:4cfcfaad3da1a6271ad90e17ac9589a303bd8573baf5fe23acdd52e508f09f8d |
-| built_at | 2026-11-16T09:29:09+00:00 |
-| path | fugaku_hpc_job_failure/01a1e3af-55a4-7df0-bd28-5009e8991055 |
+| uuid | 01a2728f-7762-7cb7-a934-e35aee6d4319 |
+| checksum | v2:c244d5cb35e1a5f5620a019b616d39beb5c349630f54032506598cde3a4ce308 |
+| built_at | 2026-12-14T03:30:48+00:00 |
+| path | fugaku_hpc_job_failure_1m/01a2728f-7762-7cb7-a934-e35aee6d4319 |
 | data_foundry_version | 0.0.5 |
-| git_sha | a6a4ac56259a656b235696d1e74d0a8c36f68f68 |
-| libraries | {'python': '3.12.3', 'pandas': '3.1.0', 'numpy': '2.5.4', 'pyarrow': '26.0.0', 'scikit-learn': '1.7.2', 'polars': '2.0.0'} |
-| stale | yes: the definition now gives checksum `v2:f90a1cab1bd4961106784e31b70ea5431d6ec090d20a2899eaf6975ef543d54a` |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

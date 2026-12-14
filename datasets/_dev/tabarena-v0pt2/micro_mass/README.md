@@ -4,12 +4,12 @@ unique_name: micro_mass
 container_format: 2
 checksum: v2:782ecf60d7eecefe70d47605337557222048719612c751cf763857806d990d87
 build:
-  uuid: 01a21800-7c41-79fe-97c6-799b7666cbf8
+  uuid: 01a27283-eb81-76ea-864f-b9c5af46d60b
   checksum: v2:782ecf60d7eecefe70d47605337557222048719612c751cf763857806d990d87
-  built_at: '2026-11-26T13:16:56+00:00'
-  path: micro_mass/01a21800-7c41-79fe-97c6-799b7666cbf8
+  built_at: '2026-12-14T03:06:20+00:00'
+  path: micro_mass/01a27283-eb81-76ea-864f-b9c5af46d60b
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -79,7 +79,7 @@ decisions: []
 
 Multiclass classification of `Species`, scored with `hierarchical_balanced_accuracy` on grouped splits by `Strain`. 571 rows and 1,082 features. Source: UCI (2013).
 
-Built as `01a21800-7c41-79fe-97c6-799b7666cbf8` on 2026-11-26. See [Build](#build).
+Built as `01a27283-eb81-76ea-864f-b9c5af46d60b` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -213,6 +213,8 @@ Repeated 3-fold cross-validation over the groups of `Strain` (one label each), s
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 366 to 401 rows, test 170 to 205 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -307,7 +309,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `task_metric_input_is_model_input`: The metric reads the task's group or time column(s) ['Strain'] where they are; they are not scoring columns.
 
@@ -506,10 +508,10 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | field | value |
 |---|---|
-| uuid | 01a21800-7c41-79fe-97c6-799b7666cbf8 |
+| uuid | 01a27283-eb81-76ea-864f-b9c5af46d60b |
 | checksum | v2:782ecf60d7eecefe70d47605337557222048719612c751cf763857806d990d87 |
-| built_at | 2026-11-26T13:16:56+00:00 |
-| path | micro_mass/01a21800-7c41-79fe-97c6-799b7666cbf8 |
+| built_at | 2026-12-14T03:06:20+00:00 |
+| path | micro_mass/01a27283-eb81-76ea-864f-b9c5af46d60b |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

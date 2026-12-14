@@ -4,12 +4,12 @@ unique_name: immoscout_german_house_prices
 container_format: 2
 checksum: v2:3674ad310ab0f7bc46084518389f8bde9784c49f58ef70bd619894cd4165433e
 build:
-  uuid: 01a21800-d916-7fe5-8864-85e446414bc8
+  uuid: 01a27281-9086-7822-9b0f-967e366e16bf
   checksum: v2:3674ad310ab0f7bc46084518389f8bde9784c49f58ef70bd619894cd4165433e
-  built_at: '2026-11-26T13:17:18+00:00'
-  path: immoscout_german_house_prices/01a21800-d916-7fe5-8864-85e446414bc8
+  built_at: '2026-12-14T03:03:43+00:00'
+  path: immoscout_german_house_prices/01a27281-9086-7822-9b0f-967e366e16bf
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -71,7 +71,7 @@ decisions: []
 
 Regression of `LogPrice`, scored with `rmsle` on IID splits. 10,203 rows and 23 features. Source: Kaggle (2020).
 
-Built as `01a21800-d916-7fe5-8864-85e446414bc8` on 2026-11-26. See [Build](#build).
+Built as `01a27281-9086-7822-9b0f-967e366e16bf` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -242,6 +242,8 @@ Repeated 3-fold cross-validation over the rows: 3 repeat(s) x 3 folds, 9 splits,
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 6,802 rows, test 3,401 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 6802 | 3401 |
@@ -256,7 +258,7 @@ Repeated 3-fold cross-validation over the rows: 3 repeat(s) x 3 folds, 9 splits,
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -398,10 +400,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-d916-7fe5-8864-85e446414bc8 |
+| uuid | 01a27281-9086-7822-9b0f-967e366e16bf |
 | checksum | v2:3674ad310ab0f7bc46084518389f8bde9784c49f58ef70bd619894cd4165433e |
-| built_at | 2026-11-26T13:17:18+00:00 |
-| path | immoscout_german_house_prices/01a21800-d916-7fe5-8864-85e446414bc8 |
+| built_at | 2026-12-14T03:03:43+00:00 |
+| path | immoscout_german_house_prices/01a27281-9086-7822-9b0f-967e366e16bf |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

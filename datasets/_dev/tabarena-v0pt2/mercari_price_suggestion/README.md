@@ -4,12 +4,12 @@ unique_name: mercari_price_suggestion
 container_format: 2
 checksum: v2:6390f12c383e305e6ef6564c309b896935a9b5ae79d4fd72384bb4b743d03d59
 build:
-  uuid: 01a217fe-09ee-74ba-b5cf-afc3f2619e27
+  uuid: 01a27283-f239-76d0-84f7-68ae5c33cc28
   checksum: v2:6390f12c383e305e6ef6564c309b896935a9b5ae79d4fd72384bb4b743d03d59
-  built_at: '2026-11-26T13:14:27+00:00'
-  path: mercari_price_suggestion/01a217fe-09ee-74ba-b5cf-afc3f2619e27
+  built_at: '2026-12-14T03:06:33+00:00'
+  path: mercari_price_suggestion/01a27283-f239-76d0-84f7-68ae5c33cc28
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -70,7 +70,7 @@ decisions: []
 
 Regression of `price`, scored with `rmsle` on IID splits. 1,481,612 rows and 6 features. Source: Kaggle (2017).
 
-Built as `01a217fe-09ee-74ba-b5cf-afc3f2619e27` on 2026-11-26. See [Build](#build).
+Built as `01a27283-f239-76d0-84f7-68ae5c33cc28` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -214,6 +214,8 @@ Repeated 3-fold cross-validation over the rows: 1 repeat(s) x 3 folds, 3 splits,
 
 1 repeat(s) x 3 fold(s) with seed 4267; train 987,741 to 987,742 rows, test 493,870 to 493,871 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 987741 | 493871 |
@@ -222,7 +224,7 @@ Repeated 3-fold cross-validation over the rows: 1 repeat(s) x 3 folds, 3 splits,
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_conflicting_duplicate_rows`: 94 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
 
@@ -293,10 +295,10 @@ Repeated 3-fold cross-validation over the rows: 1 repeat(s) x 3 folds, 3 splits,
 
 | field | value |
 |---|---|
-| uuid | 01a217fe-09ee-74ba-b5cf-afc3f2619e27 |
+| uuid | 01a27283-f239-76d0-84f7-68ae5c33cc28 |
 | checksum | v2:6390f12c383e305e6ef6564c309b896935a9b5ae79d4fd72384bb4b743d03d59 |
-| built_at | 2026-11-26T13:14:27+00:00 |
-| path | mercari_price_suggestion/01a217fe-09ee-74ba-b5cf-afc3f2619e27 |
+| built_at | 2026-12-14T03:06:33+00:00 |
+| path | mercari_price_suggestion/01a27283-f239-76d0-84f7-68ae5c33cc28 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

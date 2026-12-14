@@ -4,12 +4,12 @@ unique_name: hepatitis_survival_prediction
 container_format: 2
 checksum: v2:4e5aee49ac3f65e00941c91c350d0109519a27f57178057e73326f39f0c8cd99
 build:
-  uuid: 01a21801-0090-7569-8ee7-d9b65ae58e22
+  uuid: 01a2727f-f8cc-75aa-8e04-d6eb5f065ff1
   checksum: v2:4e5aee49ac3f65e00941c91c350d0109519a27f57178057e73326f39f0c8cd99
-  built_at: '2026-11-26T13:17:28+00:00'
-  path: hepatitis_survival_prediction/01a21801-0090-7569-8ee7-d9b65ae58e22
+  built_at: '2026-12-14T03:01:59+00:00'
+  path: hepatitis_survival_prediction/01a2727f-f8cc-75aa-8e04-d6eb5f065ff1
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -68,7 +68,7 @@ decisions: []
 
 Binary classification of `class`, scored with `roc_auc` on IID splits. 155 rows and 19 features. Source: UCI (1988).
 
-Built as `01a21801-0090-7569-8ee7-d9b65ae58e22` on 2026-11-26. See [Build](#build).
+Built as `01a2727f-f8cc-75aa-8e04-d6eb5f065ff1` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -202,6 +202,8 @@ Repeated 3-fold cross-validation over the rows, stratified on `class`: 20 repeat
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 103 to 104 rows, test 51 to 52 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -272,7 +274,7 @@ Repeated 3-fold cross-validation over the rows, stratified on `class`: 20 repeat
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -377,10 +379,10 @@ Repeated 3-fold cross-validation over the rows, stratified on `class`: 20 repeat
 
 | field | value |
 |---|---|
-| uuid | 01a21801-0090-7569-8ee7-d9b65ae58e22 |
+| uuid | 01a2727f-f8cc-75aa-8e04-d6eb5f065ff1 |
 | checksum | v2:4e5aee49ac3f65e00941c91c350d0109519a27f57178057e73326f39f0c8cd99 |
-| built_at | 2026-11-26T13:17:28+00:00 |
-| path | hepatitis_survival_prediction/01a21801-0090-7569-8ee7-d9b65ae58e22 |
+| built_at | 2026-12-14T03:01:59+00:00 |
+| path | hepatitis_survival_prediction/01a2727f-f8cc-75aa-8e04-d6eb5f065ff1 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

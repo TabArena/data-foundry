@@ -4,12 +4,12 @@ unique_name: noaa_storm_events_damage
 container_format: 2
 checksum: v2:55060b71525e7c87789de87f9a587edd95fab8523cf2a8ad6cd03142c9cb90eb
 build:
-  uuid: 01a217fe-b6f1-79fb-86bc-bc159766aac2
+  uuid: 01a27284-8cf8-77dc-b5e9-0190021b986f
   checksum: v2:55060b71525e7c87789de87f9a587edd95fab8523cf2a8ad6cd03142c9cb90eb
-  built_at: '2026-11-26T13:15:05+00:00'
-  path: noaa_storm_events_damage/01a217fe-b6f1-79fb-86bc-bc159766aac2
+  built_at: '2026-12-14T03:07:09+00:00'
+  path: noaa_storm_events_damage/01a27284-8cf8-77dc-b5e9-0190021b986f
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -109,7 +109,7 @@ decisions:
 
 Regression of `property_damage_usd`, scored with `mean_tweedie_deviance` on temporal splits by `begin_time`. 843,144 rows and 13 features. Source: GOV Website (2026).
 
-Built as `01a217fe-b6f1-79fb-86bc-bc159766aac2` on 2026-11-26. See [Build](#build).
+Built as `01a27284-8cf8-77dc-b5e9-0190021b986f` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -297,6 +297,8 @@ A model refit at the start of each year estimates the damage of that year's even
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 451,520 to 793,017 rows, test 39,249 to 45,870 rows. Prediction horizon: 1 years. Gap between train and test: 3 months.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 793017 | 45870 | 2007-01-01 00:00:00 | 2024-09-30 22:30:00 | 2025-01-01 00:00:00 | 2025-12-31 23:40:00 |
@@ -306,7 +308,7 @@ A model refit at the start of each year estimates the damage of that year's even
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows noaa_storm_events_damage`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows noaa_storm_events_damage`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -350,7 +352,7 @@ Offices differ widely in how often they enter $0 for the same event type, and th
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 3 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 5,402 exact duplicate row(s) (0.6% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 621 row(s) (0.1%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
@@ -462,10 +464,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217fe-b6f1-79fb-86bc-bc159766aac2 |
+| uuid | 01a27284-8cf8-77dc-b5e9-0190021b986f |
 | checksum | v2:55060b71525e7c87789de87f9a587edd95fab8523cf2a8ad6cd03142c9cb90eb |
-| built_at | 2026-11-26T13:15:05+00:00 |
-| path | noaa_storm_events_damage/01a217fe-b6f1-79fb-86bc-bc159766aac2 |
+| built_at | 2026-12-14T03:07:09+00:00 |
+| path | noaa_storm_events_damage/01a27284-8cf8-77dc-b5e9-0190021b986f |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

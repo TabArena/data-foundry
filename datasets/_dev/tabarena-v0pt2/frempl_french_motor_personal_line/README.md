@@ -4,12 +4,12 @@ unique_name: frempl_french_motor_personal_line
 container_format: 2
 checksum: v2:76f4c4869e29a3b55ecc1b7e6bab895f0464e8bca8d533d2e32ea34eea2fafea
 build:
-  uuid: 01a217fe-fd6a-7d6d-ae49-7d4cd2cc7728
+  uuid: 01a2727f-9aba-7aaf-aafe-7353ca500147
   checksum: v2:76f4c4869e29a3b55ecc1b7e6bab895f0464e8bca8d533d2e32ea34eea2fafea
-  built_at: '2026-11-26T13:15:31+00:00'
-  path: frempl_french_motor_personal_line/01a217fe-fd6a-7d6d-ae49-7d4cd2cc7728
+  built_at: '2026-12-14T03:01:50+00:00'
+  path: frempl_french_motor_personal_line/01a2727f-9aba-7aaf-aafe-7353ca500147
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -209,7 +209,7 @@ decisions:
 
 Regression of `claim_amount_per_year`, scored with `normalized_weighted_gini` on grouped splits by `policy_component`. 115,155 rows and 15 features. Source: Other (2014).
 
-Built as `01a217fe-fd6a-7d6d-ae49-7d4cd2cc7728` on 2026-11-26. See [Build](#build).
+Built as `01a2727f-9aba-7aaf-aafe-7353ca500147` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -446,6 +446,8 @@ and their start and claim counters give its realized length and its claim (LEAK-
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 76,290 to 77,036 rows, test 38,119 to 38,865 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 76598 | 38557 |
@@ -525,7 +527,7 @@ A record continues another, in the next row of its file or in another file, when
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 3 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 10 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 4 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
@@ -622,10 +624,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217fe-fd6a-7d6d-ae49-7d4cd2cc7728 |
+| uuid | 01a2727f-9aba-7aaf-aafe-7353ca500147 |
 | checksum | v2:76f4c4869e29a3b55ecc1b7e6bab895f0464e8bca8d533d2e32ea34eea2fafea |
-| built_at | 2026-11-26T13:15:31+00:00 |
-| path | frempl_french_motor_personal_line/01a217fe-fd6a-7d6d-ae49-7d4cd2cc7728 |
+| built_at | 2026-12-14T03:01:50+00:00 |
+| path | frempl_french_motor_personal_line/01a2727f-9aba-7aaf-aafe-7353ca500147 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

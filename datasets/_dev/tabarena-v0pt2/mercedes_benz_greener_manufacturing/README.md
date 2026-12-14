@@ -4,12 +4,12 @@ unique_name: mercedes_benz_greener_manufacturing
 container_format: 2
 checksum: v2:b8629e3d00921aba00d5e2c984318cbea4a19a968f5956ac364f4bbc3d67d244
 build:
-  uuid: 01a21800-41be-73a4-9ad1-3eab14ef72b3
+  uuid: 01a27283-bea3-718f-af98-f82c4085893c
   checksum: v2:b8629e3d00921aba00d5e2c984318cbea4a19a968f5956ac364f4bbc3d67d244
-  built_at: '2026-11-26T13:16:42+00:00'
-  path: mercedes_benz_greener_manufacturing/01a21800-41be-73a4-9ad1-3eab14ef72b3
+  built_at: '2026-12-14T03:06:10+00:00'
+  path: mercedes_benz_greener_manufacturing/01a27283-bea3-718f-af98-f82c4085893c
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -80,7 +80,8 @@ bundle_checks:
   warnings:
   - dataset_constant_column
   - dataset_duplicate_columns
-  infos: []
+  infos:
+  - splits_feature_rare_rate_shift
   accepted: {}
 decisions: []
 ---
@@ -91,7 +92,7 @@ decisions: []
 
 Regression of `y`, scored with `r2` on temporal splits by `time_index`. 4,204 rows and 374 features. Source: Kaggle (2017).
 
-Built as `01a21800-41be-73a4-9ad1-3eab14ef72b3` on 2026-11-26. See [Build](#build).
+Built as `01a27283-bea3-718f-af98-f82c4085893c` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -227,6 +228,8 @@ How the data arrives (Andrej, 2026-11-06): the bench time is known when the car 
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 2,107 to 3,971 rows, test 233 rows. Prediction horizon: 233 steps.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 3971 | 233 | 0 | 7972 | 7973 | 8417 |
@@ -242,7 +245,7 @@ How the data arrives (Andrej, 2026-11-06): the bench time is known when the car 
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows mercedes_benz_greener_manufacturing`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows mercedes_benz_greener_manufacturing`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -258,10 +261,11 @@ Each test window against its train side, by statistics of the data, never of a m
 
 ## Bundle checks
 
-0 error(s), 2 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 2 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `dataset_constant_column`: 11 constant column(s) (1 distinct non-null value): ['X93', 'X107', 'X233', 'X235', 'X268']. (hint: Drop them unless the constant is meaningful for the task.)
 - **warning** `dataset_duplicate_columns`: 45 duplicated column pair(s): [('X31', 'X35'), ('X31', 'X37'), ('X33', 'X39'), ('X54', 'X76'), ('X71', 'X84')]. (hint: Keep one column of each pair.)
+- **info** `splits_feature_rare_rate_shift`: 10 feature(s) mostly one value whose other values become much rarer or more common in a test window: `X181` (r0f0 9.67% of the train rows other than 0, 4.72% of the test rows); `X265` (r0f0 9.17% of the train rows other than 1, 14.16% of the test rows); `X22` (r3f0 9.72% of the train rows other than 0, 3.43% of the test rows); `X139` (r3f0 9.75% of the train rows other than 0, 3.86% of the test rows); `X71` (r4f0 9.71% of the train rows other than 0, 16.31% of the test rows); and 5 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 
@@ -426,10 +430,10 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | field | value |
 |---|---|
-| uuid | 01a21800-41be-73a4-9ad1-3eab14ef72b3 |
+| uuid | 01a27283-bea3-718f-af98-f82c4085893c |
 | checksum | v2:b8629e3d00921aba00d5e2c984318cbea4a19a968f5956ac364f4bbc3d67d244 |
-| built_at | 2026-11-26T13:16:42+00:00 |
-| path | mercedes_benz_greener_manufacturing/01a21800-41be-73a4-9ad1-3eab14ef72b3 |
+| built_at | 2026-12-14T03:06:10+00:00 |
+| path | mercedes_benz_greener_manufacturing/01a27283-bea3-718f-af98-f82c4085893c |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

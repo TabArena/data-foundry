@@ -4,12 +4,12 @@ unique_name: qsar_tid_11
 container_format: 2
 checksum: v2:d8f4bdc85d092edb8e945cd344153b637d017bde8fe191c01af1c4100e15c935
 build:
-  uuid: 01a21800-40de-72d6-845e-135b7f3af693
+  uuid: 01a27285-58f9-7210-913b-1392c3b3025a
   checksum: v2:d8f4bdc85d092edb8e945cd344153b637d017bde8fe191c01af1c4100e15c935
-  built_at: '2026-11-26T13:16:41+00:00'
-  path: qsar_tid_11/01a21800-40de-72d6-845e-135b7f3af693
+  built_at: '2026-12-14T03:07:52+00:00'
+  path: qsar_tid_11/01a27285-58f9-7210-913b-1392c3b3025a
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -86,7 +86,7 @@ decisions: []
 
 Regression of `MEDIAN_PXC50`, scored with `rmse` on temporal splits by `first_year`. 5,704 rows and 1 features. Source: OpenML (2015).
 
-Built as `01a21800-40de-72d6-845e-135b7f3af693` on 2026-11-26. See [Build](#build).
+Built as `01a27285-58f9-7210-913b-1392c3b3025a` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -355,6 +355,8 @@ Expanding-window temporal splits on the year a compound first appears in ChEMBL 
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 3,660 to 5,655 rows, test 49 to 638 rows. Prediction horizon: 1 years. The time column `first_year` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 5655 | 49 | 1992 | 2012 | 2013 | 2013 |
@@ -370,7 +372,7 @@ Expanding-window temporal splits on the year a compound first appears in ChEMBL 
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows qsar_tid_11`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows qsar_tid_11`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -386,7 +388,7 @@ Each test window against its train side, by statistics of the data, never of a m
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `meta_time_horizon_unit`: `time_horizon_unit='years'` implies calendar time, but `time_on='first_year'` has dtype int64, so the horizon cannot be cross-checked. (hint: Declare what one step of the time column counts, `Temporal(..., time_unit=...)`, so the horizon can be cross-checked.)
 
@@ -427,10 +429,10 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | field | value |
 |---|---|
-| uuid | 01a21800-40de-72d6-845e-135b7f3af693 |
+| uuid | 01a27285-58f9-7210-913b-1392c3b3025a |
 | checksum | v2:d8f4bdc85d092edb8e945cd344153b637d017bde8fe191c01af1c4100e15c935 |
-| built_at | 2026-11-26T13:16:41+00:00 |
-| path | qsar_tid_11/01a21800-40de-72d6-845e-135b7f3af693 |
+| built_at | 2026-12-14T03:07:52+00:00 |
+| path | qsar_tid_11/01a27285-58f9-7210-913b-1392c3b3025a |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |
