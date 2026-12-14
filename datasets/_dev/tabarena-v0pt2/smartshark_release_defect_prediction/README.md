@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: smartshark_release_defect_prediction
 container_format: 2
-checksum: v2:a042e8e534e9e156069f5d86fb26d39e382d9345573f8587927fff402653408c
+checksum: v2:f2267a432fb421f935231225c579ea3ec395acfed76f45dd8bc7067d9d05ba3b
 build: null
 build_stale: false
 data:
@@ -10,17 +10,18 @@ data:
   n_features: 3231
   dtypes:
     category: 3
-    float64: 2948
+    float64: 2949
     int32: 1
     int64: 282
   n_test_dataset_rows: null
 task:
   target: defect_within_1y
   problem_type: binary_classification
-  metric: mean_group_roc_auc
-  metric_origin: context
+  metric: mean_group_popt
+  metric_origin: stand_in
   scoring_columns:
   - release
+  - SM_file_lloc_effort
   split_regime: grouped_non_iid
   stratify_on: defect_within_1y
   time_on: null
@@ -51,18 +52,25 @@ splits:
     held-out projects'' other releases sit the fold out. Testing all releases of a
     held-out project together would put each file''s next release beside it in the
     test side, whose change counts fall in the label window. The paper''s filter (releases
-    with at least 100 files and five defective files) is not applied, since a small
-    release is still a decision.
+    with at least 100 files and five defective files) is applied to scoring only (curator''s
+    choice, 2026-12-12): every release stays in the training sides, and the metric
+    leaves the test releases below it out of the mean, as the source scores only those
+    releases.
 
-    Fewer splits than SPLIT-33 gives (curator''s exception, 2026-12-04): the protocol''s
-    20 repeats (60 splits) count the 279 releases the metric scores, but each repeat''s
-    score is a mean over 38 releases, one per project, so every repeat weighs each
-    project equally and more repeats only draw other releases of the same projects.
-    Ten repeats test 222 of the 279 releases and every release of each project with
-    up to 10 releases (the median project has 5); 20 add 48 releases, nearly all from
-    the few projects with more than 10, and re-test the small projects'' releases
-    up to 20 times; testing all 279 takes 25 repeats, the largest project''s release
-    count. The ranking of methods is stable from 30 splits on.'
+    Fewer splits than the repeats rule gives (curator''s exception, 2026-12-04, confirmed
+    2026-12-14): the rule asks for 20 repeats (60 splits) at this number of scored
+    units, at any size of the frame. Each repeat draws a new partition of the 38 projects
+    and tests one release of each held-out project, so a repeat varies the projects
+    held out as well as the releases tested; under the source''s release filter a
+    split scores 5 to 11 releases, 141 over the 30 splits. The fact that sets this
+    case apart is the frame''s cost (112,388 rows by 3,231 features) together with
+    a measured stability: in 2,000 draws of 10 repeats every pair of methods more
+    than 0.018 apart keeps the order it has over the 60 splits. Ten repeats test 222
+    of the 279 releases and every release of each project with up to 10 releases (the
+    median project has 5); 20 add 48 releases, nearly all from the few projects with
+    more than 10, and re-test the small projects'' releases up to 20 times; testing
+    all 279 takes 25 repeats, the largest project''s release count. The ranking of
+    methods is stable from 30 splits on.'
   n_train:
     min: 51880
     max: 96885
@@ -72,8 +80,7 @@ splits:
 bundle_checks:
   ok: true
   errors: []
-  warnings:
-  - groups_test_groups_few
+  warnings: []
   infos:
   - dataset_duplicates_skipped
   - dataset_pure_feature_value_skipped
@@ -85,13 +92,21 @@ bundle_checks:
       releases of each project, a project with fewer cycling through its releases;
       57 of the 279 releases (22.6% of the rows) are never tested, all in projects
       with more than 10 releases.'
-    splits_dimensions_off_protocol: '30 splits (10 repeats) against SPLIT-33''s 60
-      for the 279 releases (curator''s exception, 2026-12-04): each repeat''s score
-      is a mean over 38 releases, one per project, so more repeats only draw other
-      releases of the same projects. Ten test 222 releases and every release of each
-      project with up to 10; 20 add 48 releases of the few larger projects and re-test
-      the small ones'' up to 20 times. The ranking of methods is stable from 30 splits
-      on.'
+    groups_test_groups_few: 'A test fold holds 9 to 16 of the 38 projects, as the
+      source''s cross-project design holds out whole projects; the score is computed
+      within each test release over many files, so few test projects are fine here
+      (the curator, 2026-12-03, accepted 2026-12-12), and the signal across projects
+      is real: the group probe gives LightGBM 0.805 ± 0.027 ROC AUC on unseen projects
+      against 0.928 on random folds.'
+    splits_dimensions_off_protocol: '30 splits (10 repeats) against the repeats rule''s
+      60 for this number of scored units (curator''s exception, 2026-12-04, confirmed
+      2026-12-14). Each repeat draws a new partition of the 38 projects and tests
+      one release of each held-out project; ten test 222 releases and every release
+      of each project with up to 10, while 20 add 48 releases of the few larger projects
+      and re-test the small ones'' up to 20 times. The fact that sets this case apart
+      is the frame''s cost (112,388 rows by 3,231 features) with a measured stability:
+      in 2,000 draws of 10 repeats every pair of methods more than 0.018 apart keeps
+      the order it has over the 60 splits.'
 decisions:
 - A one-year label window, and the releases followed up for it
 ---
@@ -100,9 +115,9 @@ decisions:
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Binary classification of `defect_within_1y`, scored with `mean_group_roc_auc` on grouped splits by `project`. 112,388 rows and 3,231 features. Source: Other (2021).
+Binary classification of `defect_within_1y`, scored with `mean_group_popt` on grouped splits by `project`. 112,388 rows and 3,231 features. Source: Other (2021).
 
-Not built yet. The current definition gives checksum `v2:a042e8e534e9e156069f5d86fb26d39e382d9345573f8587927fff402653408c`.
+Not built yet. The current definition gives checksum `v2:f2267a432fb421f935231225c579ea3ec395acfed76f45dd8bc7067d9d05ba3b`.
 
 ## In brief
 
@@ -118,7 +133,7 @@ Not built yet. The current definition gives checksum `v2:a042e8e534e9e156069f5d8
 
 **What the test data stands for.** Whole projects are held out and each fold tests one release of each held-out project, the project's other releases left out of that fold, so the test data stands for a project whose defect history the model has never seen, as in the source's own experiment (one release tested at a time).
 
-**Our changes to the source.** We count only bugs fixed within a year of the release, keep the releases whose year closed by 2018 and not before the project's first release with a linked issue, drop the linked-issue counts (their issue types and priorities are as Jira held them years later) and constant and duplicated measures, and score each release's files on their own.
+**Our changes to the source.** We count only bugs fixed within a year of the release, keep the releases whose year closed by 2018 and not before the project's first release with a linked issue, drop the linked-issue counts (their issue types and priorities are as Jira held them years later) and constant and duplicated measures, and score each larger release on its own by the defective files found per line of code read.
 
 > **Use case fit: approximate (a stand-in with a known gap).** The features are what the project has at the release and the label a validated bug present at it, but the one-year window is ours and the test projects are always unseen ones.
 
@@ -168,10 +183,10 @@ Only curators run `build`, when the dataset ships.
 | license | Apache-2.0 |
 | data_tags | Non-IID, Grouped, UnseenGroup |
 | reference | herbold2022problems |
-| rows x columns | 112,388 x 3,234 |
+| rows x columns | 112,388 x 3,235 |
 | task.target | defect_within_1y |
 | task.problem_type | binary_classification |
-| task.metric | mean_group_roc_auc |
+| task.metric | mean_group_popt |
 | task.split_regime | grouped_non_iid |
 | task.stratify_on | defect_within_1y |
 | task.group_on | project |
@@ -181,11 +196,14 @@ Only curators run `build`, when the dataset ships.
 
 | field | value |
 |---|---|
-| name | `mean_group_roc_auc` (custom; takes proba; higher is better) |
-| origin | context: obvious from the task: the source defines no metric |
-| definition | mean over groups of the ROC AUC within the group; groups whose rows hold one class are left out |
-| reason | The quality-assurance team ranks the files of one release and never chooses between releases, and the release is a column of the table, so the score is ROC AUC within each test release, averaged (MET-18; releases with one class left out). The source ranks by no single metric (Sec. 5.2, 5.9: recall, precision, F1 and the lower and upper bounds of a cost ratio between quality assurance and defects, with the effort in logical lines of code, side by side; F1, precision and recall need a threshold it does not fix), but it scores each test release on its own. The original is ROC AUC pooled over a fold's test files, the fallback declared until 2026-12-03 (Andrej). Releases hold 2.4% of the target's variance (projects 0.9%), yet each test release's own defect rate alone scores 0.726 pooled on the 60 splits of 2026-12-03, against 0.790 for untuned LightGBM (200 trees, nothing chosen on the training side) and 0.807 for file size alone (`SM_file_lloc`); within release they score 0.5, 0.810 and 0.834. LightGBM tuned on the training projects (six settings, chosen on a hold-out of them) scored 0.796 pooled and 0.827 within release on the 9 splits of 2026-12-01, when every release of a held-out project was tested |
-| inputs | group: `release` |
+| name | `mean_group_popt` (custom; takes proba; higher is better) |
+| origin | stand_in: a stand-in for the source's metric, which cannot be computed |
+| original | the lower and upper bounds of the cost ratio between quality assurance and defects at which a model saves cost, with the effort in logical lines of code (Herbold et al. 2022, Sec. 5.2, eq. 3), on the test releases with at least 100 files and five defective files (Sec. 5.9) |
+| reference | https://doi.org/10.1007/s10664-021-10092-4 |
+| definition | mean over groups of Popt = (A_model - A_worst) / (A_optimal - A_worst), A the area under the share of the group's positives found against the share of its effort spent, rows read by the score (ties by the mean over their orderings), by positives per effort (optimal) or by its reverse (worst); groups with one class, no effort, or fewer than min_group_rows rows or min_group_positives positives are left out |
+| reason | The source scores its models by a cost model with the logical lines a team must read as the effort, chosen instead of recall, precision, F-measure and MCC (Sec. 5.2); it leaves the cost ratio open as a range, so no threshold or single cost can be fixed, and its bounds need the file-by-issue matrix. Popt keeps the source's effort unit and needs no threshold: per test release, the files read by the model's score, the area under the share of defective files found against the share of the release's logical lines read, normalised between the best and the worst order (Mende and Koschke 2010; Kamei et al. 2013); averaged over the test releases. As the source, only releases with at least 100 files and five defective files are scored (all rows stay in training). The quality-assurance team ranks the files of one release, so the score is taken within each release (MET-18). Recall and precision are only in the source's replication package, and it reports no F1. Until 2026-12-12 the declared metric was the mean ROC AUC within release, under which file size alone (largest first) ranks ahead of untuned LightGBM and ties tuned LightGBM; under Popt untuned LightGBM beats file size on every one of the 30 splits (curator's choice, 2026-12-12; measured figures in the size note) |
+| params | {'min_group_rows': 100, 'min_group_positives': 5} |
+| inputs | group: `release`, effort: `SM_file_lloc_effort` |
 
 **Scoring columns**
 
@@ -193,12 +211,13 @@ Kept in the frame for the metric; do not use them as features. Drop them from th
 
 | column | role | how the metric uses it | model input |
 |---|---|---|---|
-| `release` | group | mean_group_roc_auc: the release, `<project>-<version>` as the kit names it (279 releases): the metric computes ROC AUC within each test release and averages them; never a feature (the project is the split's group) | never a feature |
+| `release` | group | mean_group_popt: the release, `<project>-<version>` as the kit names it (279 releases): the metric computes Popt within each test release and averages them; never a feature (the project is the split's group) | never a feature |
+| `SM_file_lloc_effort` | effort | mean_group_popt: a copy of `SM_file_lloc`, the file's logical lines of code: the effort of reading the file, which Popt counts on its x-axis (the source's effort unit); `SM_file_lloc` stays a feature | never a feature |
 
 <details>
-<summary>Feature types: 2 categorical, 0 string, 0 datetime</summary>
+<summary>Feature types: 1 categorical, 0 string, 0 datetime</summary>
 
-- categorical (2): `project`, `defect_within_1y`
+- categorical (1): `defect_within_1y`
 - string (0): none
 - datetime (0): none
 
@@ -224,30 +243,31 @@ Kept in the frame for the metric; do not use them as features. Drop them from th
 
 ## Sample rows
 
-The first 5 of 112,388 rows of the final frame (random rows: the frame is shuffled); 12 of 3,234 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 112,388 rows of the final frame (random rows: the frame is shuffled); 12 of 3,235 columns, the target first. Cells are cut at 40 characters.
 
 | defect_within_1y | release | release_year | AST_annotation | AST_annotationdeclaration | AST_annotationmethod | AST_arraycreator | AST_arrayinitializer | AST_arrayselector | AST_assertstatement | AST_assignment | AST_basictype |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| No | manifoldcf-1.2 | 2013 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| No | calcite-1.7.0 | 2016 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 2 |
-| No | knox-0.3.0 | 2013 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| No | nutch-1.12 | 2016 | 0 | 0 | 0 | 1 | 0 | 5 | 0 | 3 | 15 |
-| No | nutch-1.12 | 2016 | 0 | 0 | 0 | 1 | 1 | 6 | 0 | 6 | 21 |
+| No | commons-math-3.6 | 2016 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 1 |
+| No | gora-0.4 | 2014 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 2 |
+| No | parquet-mr-1.6.0 | 2015 | 45 | 0 | 0 | 4 | 1 | 6 | 0 | 47 | 31 |
+| No | tika-1.14 | 2016 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 3 |
+| No | manifoldcf-2.0 | 2014 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 ## Curation notes
 
 We start with the 398 files `<project>-<version>_aggregated.csv` of release-level-data.tar.gz (the authors' replication kit, IND-JLMIV+R labels), each release dated from its `<project>-<version>.json`: 154,271 file-release rows of 38 projects, 2001-07-14 to 2018-08-17, 4,189 numeric features (the paper says 4,198; the ISSUE block has 63 columns, not 72).
 
 - Prediction point: the release commit. Static measures are taken on it, change and refactoring counts on the six months before it (Sec. 5.1; the kit's `mynbou` walks back from the release commit), so every feature exists at the release. The kit's issue counts are dropped (below): their issue types and priorities are read years after the release.
-- Target: the source calls a file defective when a bug whose inducing changes all precede the release is fixed after it, however much later (Sec. 4.1). Fixes come late (median 234 days; for releases of 2006-2011, 55% of defective files fixed within a year, 74% within two), so the releases before the 2018-2019 collection lost bugs not yet fixed: 3.5% defective in 2017 and 2.0% in 2018 against 4-9% before (LEAK-24). We count a bug when its fix in the file (the file's own fixing commit from `<release>_bug_fixes.json`; the date in the issue column's name, the issue's last fixing commit, where the JSON has none) falls within 365 days of the release, so every release has the same follow-up. The file's own commit labels 31 more rows defective than the issue's date would (4,074 against 4,043 on the 280 releases of the cohort before 2026-12-02). The label is a bug present at the release and fixed within the year, not one found after it: 16.8% of the defective rows' bugs were already reported in Jira at the release.
-- Cohort: dropped are 56 releases whose year closes after 2018-01-01 (35,390 rows; every project was active after that date, Table 3) and 63 whose year closed before their project's first release with a linked issue, any `ISSUE_*` count above 0 over its files (6,493 rows, 29 defective; 47 Apache Commons releases of 2001-2014, 8 of JSPWiki of 2001-2006, 5 of Parquet of 2013-2014): before issues were linked to commits, no fix of theirs could be linked (LEAK-25). The marker reads the issue counts, not the label (curator's choice, 2026-12-02; the counts are dropped as features after the cut); the first linked fix, the earlier marker, read the label. The two agree on all but 17 releases: 8 kept now were cut before (744 rows, none defective: their year closed before the project's first linked fix, in `commons-lang`, `commons-jexl`, `commons-jcs`, `commons-digester` and `giraph`), 9 cut now were kept (1,422 rows, 29 defective, `commons-io`, `commons-validator`, `parquet-mr`, where linked issues appear in the six-month counts up to 9 years after the first linked fix). Left: 112,388 rows, 279 releases of 38 projects, 2002-10-04 to 2016-12-31, 3.6% defective (0% in the 2002-2003 releases, 2.3% to 5.3% by year from 2005).
+- Target: the source calls a file defective when a bug whose inducing changes all precede the release is fixed after it, however much later (Sec. 4.1). Fixes come late (median 232 days; for releases of 2006-2011, 55% of defective files fixed within a year, 74% within two), so the releases before the 2018-2019 collection lost bugs not yet fixed: 3.5% defective in 2017 and 2.0% in 2018 against 4-9% before (LEAK-24). We count a bug when its fix in the file (the file's own fixing commit from `<release>_bug_fixes.json`; the date in the issue column's name, the issue's last fixing commit, where the JSON has none) falls within 365 days of the release, so every release has the same follow-up. The file's own commit labels 31 more rows defective than the issue's date would (4,074 against 4,043 on the 280 releases of the cohort before 2026-12-02). The label is a bug present at the release and fixed within the year, not one found after it: 16.8% of the defective rows' bugs were already reported in Jira at the release.
+- Cohort: dropped are 56 releases whose year closes after 2018-01-01 (35,390 rows; every project was active after that date, Table 3) and 63 whose year closed before their project's first release with a linked issue, any `ISSUE_*` count above 0 over its files (6,493 rows, 29 defective; 50 Apache Commons releases of 2001-2014, 8 of JSPWiki of 2001-2006, 5 of Parquet of 2013-2014): before issues were linked to commits, no fix of theirs could be linked (LEAK-25). The marker reads the issue counts, not the label (curator's choice, 2026-12-02; the counts are dropped as features after the cut); the first linked fix, the earlier marker, read the label. The two agree on all but 17 releases: 8 kept now were cut before (744 rows, none defective: their year closed before the project's first linked fix, in `commons-lang`, `commons-jexl`, `commons-jcs`, `commons-digester` and `giraph`), 9 cut now were kept (1,422 rows, 29 defective, `commons-io`, `commons-validator`, `parquet-mr`, where linked issues appear in the six-month counts up to 9 years after the first linked fix). Left: 112,388 rows, 279 releases of 38 projects, 2002-10-04 to 2016-12-31, 3.6% defective (0% in the 2002-2003 releases, 2.3% to 5.3% by year from 2005).
 - Not split by release date: a bug labels a file in every release from its inducing change to its fix, so 2014, 2015 and 2016 windows trained on all earlier releases give 19%, 8% and 22% of their test positives the same file labelled by the same bug in training (SPLIT-9); the one-year gap that removes it leaves 28%, 36% and 53% of the rows for training (SPLIT-14). The split is by project, the source's cross-project design.
-- Dropped: `file` (the path), the release name, `imports` (imported classes, dropped by the source's notebook too; it names the project's own packages), 478 columns constant on the kept rows and 456 exact copies of an earlier column (annotation, enum and interface aggregates that coincide when a file has at most one such member), and the 25 non-constant `ISSUE_<priority>_<type>` counts (linked issues of the six months before the release, by priority and type): they sort the issues by the priority and type Jira held at the 2018-2019 collection, not at the release, and the kit keeps no history, so a retyping after the release reaches them (LEAK-10; curator's choice, 2026-12-03: "This is a leak, so we need to drop them"). 3,230 measures and the release year remain; the year is known at the release (USE-6), though the source does not use it.
+- Dropped: `file` (the path), the release name, `imports` (imported classes, dropped by the source's notebook too; it names the project's own packages), 440 measures constant on the kept rows and 456 exact copies of an earlier column (annotation, enum and interface aggregates that coincide when a file has at most one such member), and the 63 `ISSUE_<priority>_<type>` counts (25 of them not constant on the kept rows) (linked issues of the six months before the release, by priority and type): they sort the issues by the priority and type Jira held at the 2018-2019 collection, not at the release, and the kit keeps no history, so a retyping after the release reaches them (LEAK-10; curator's choice, 2026-12-03: "This is a leak, so we need to drop them"). 3,230 measures and the release year remain; the year is known at the release (USE-6), though the source does not use it.
 - Ages rounded: `MOSER_age` and `MOSER_weighted_age` (days since the file's first and weighted commit) are kept in whole months and the release date by its year (`release_year`). Release day minus age in days dates each file's birth to the day, which links 81% of rows to the same file in the project's next release, whose change counts fall inside the label window: ROC AUC 0.787 to 0.839, up in 9 of 9 splits (review panel's task gamer, LEAK-10). The rounding does not stop the link: matching on the file's syntax-tree and size profile within the project, with the birth month and a later year, still finds a next-release row for 77% of rows and gains 0.046 (0.788 to 0.834, up in 9 of 9 splits; noise 0.002), since unchanged files keep their profile.
-- Protocol (LEAK-9): a method predicts each row from the training rows and that row's own features. Linking a test row to the same file in a later release of its project (whose change and bug-fix counts cover the months after the release, inside the label window) is no feature step: it gained 0.046 ROC AUC when a fold tested all releases of its held-out projects, and a method that does it is called out and not benchmarked. The split now tests one release of each held-out project per fold, so no test row has its file's next release in the test side and the link gains nothing (-0.008 ± 0.004 ROC AUC over the 9 splits, against +0.019 ± 0.003 with all releases tested; curator's choice, 2026-12-03).
+- Protocol (LEAK-9): a method predicts each row from the training rows and that row's own features. Linking a test row to the same file in a later release of its project (whose change and bug-fix counts cover the months after the release, inside the label window) is no feature step: it gained 0.046 ROC AUC when a fold tested all releases of its held-out projects, and a method that does it is called out and not benchmarked. The split tests one release of each held-out project per fold, so no test row has its file's next release in the test side (the link inside the test side gains -0.008 ± 0.004 ROC AUC over 9 splits; curator's choice, 2026-12-03). The held-out projects' other releases are on neither side of the fold but stay in the shipped table (12,194 to 53,076 rows per split before the source's release filter); linking a test row to its file's later release there gained +0.018 ± 0.0025 mean ROC AUC within release (28 of 30 splits, measured before that filter; the same link to an earlier release gains nothing), and a method that reads them breaks the protocol (curator's choice, 2026-12-13).
 - Anomaly: the `_gini` aggregates lie in [-2, 0], `mynbou`'s formula (aggregation.py) without the usual scale: -2 for one value, -1 for two values one of them 0 (`SM_method_numpar_gini`, 9.9% of rows). Kept as published.
-- Duplicate rows kept: 3,072 (2.7%) copy another row exactly, 3,077 when the release year is left aside (2,227 groups of small files, median 19 logical lines: distinct files of one release, or one file unchanged between releases of a year); all copies stay within a project, none crosses a split. 26 rows in 9 groups hold both labels, a real ambiguity (LEAK-18, LEAK-20).
-- Note: size carries most of the signal, as in the defect literature: on the 30 shipped splits file size alone (`SM_file_lloc`, logical lines) scores the declared mean ROC AUC within release 0.833 ± 0.005 against 0.810 ± 0.005 for untuned LightGBM (ahead of size on 2 of 30 splits), and 0.804 against 0.790 pooled. LightGBM tuned on the training projects matched size within release (0.827 against 0.824, 7 of 9 splits ahead) on the 9 splits of 2026-12-01.
+- Duplicate rows kept: 3,081 rows (2.7%) share all features with an earlier row (3,072 counting the label; 3,086 when the release year is left aside), in 2,227 groups of small files, median 19 logical lines: distinct files of one release, or one file unchanged between releases of a year; all copies stay within a project, none crosses a split. 26 rows in 9 groups hold both labels, a real ambiguity (LEAK-18, LEAK-20); unlike `jm1`, which drops its conflicting copies, they stay: they are distinct files of one release that the measures cannot tell apart, and the grouped split keeps every copy group on one side.
+- Note: size carries most of the signal under ROC AUC, as in the defect literature, and none under the declared Popt. On the 30 shipped splits file size alone (`SM_file_lloc`, largest first) scores a mean ROC AUC within release of 0.834 against 0.811 for untuned LightGBM (200 trees; ahead of size on 3 of 30 splits), and LightGBM tuned on the training projects only ties it (0.8354 against 0.8335, +0.0019 ± 0.0023, ahead on 16 of 30; 0.827 against 0.824 on the 9 splits of 2026-12-01). Under the declared mean Popt within release on the source's release filter, file size scores 0.487, a random order 0.504, untuned LightGBM 0.554 (+0.067 ± 0.004 over file size, ahead on 30 of 30 splits; +0.050 ± 0.011 over a random order, 24 of 30) and its probability per logical line 0.594 (+0.040 ± 0.006 over the probability, 27 of 30), since Popt rewards defects found per line read. On all test releases with both classes the same rankers score 0.513, 0.500, 0.566 and 0.586 (untuned LightGBM over file size +0.053 ± 0.005, 29 of 30). 192 of the 279 releases (95,243 rows) pass the filter; a split scores 5 to 11 of its test releases (7.3 on average), 141 releases over the 30 splits. Of the 329 release tests of all releases, 55 held one or two defective files, whose ROC AUC within release spreads with SD 0.122 against 0.067 to 0.085 with five or more; the filter leaves them unscored.
+- Note (CLEAN-10): `CHANGE_TYPE_*` is 0 on every row of `tika` and `parquet-mr` although their files changed, so 0 there means not collected; kept, since setting them missing moves untuned LightGBM by -0.0005 ± 0.0021 mean ROC AUC within release (ahead on 16 of 30 splits).
 - Note: 278 release dates for 279 releases, against 398 releases in the kit: the cohort drops 119 releases (56 at the right end, 63 at the left), and `santuario-java-1.0.0` and `santuario-java-1.2` share one release commit date (2010-09-11).
 - Note: better data for `jm1` (NASA MDP, 21 static measures of one C program, 2004), which keeps its verdict; `eclipse_bug_data_zimmermann` is kept for later. SmartSHARK's later database releases cover more projects, but release-level files exist only for these 398 releases.
 - Time basis: UnseenGroup: the source's experiment is cross-project: a team without defect data of its own predicts its release from the releases of other projects (Herbold et al. 2022, Sec. 5.9), so whole projects are held out, one release of each tested per fold, and the release dates are not weighed. It cannot test a later release of a project the model knows, nor a later era of all projects.
@@ -256,8 +276,8 @@ We start with the 398 files `<project>-<version>_aggregated.csv` of release-leve
 
 Custom splits (`_make_splits`): 10 repeat(s) x 3 folds, 30 splits.
 
-Grouped splits on the project, as the source's cross-project experiment (one release tested, all releases of the other projects in training): each fold trains on every release of its training projects and tests one release of each held-out project, chosen per repeat from a fixed shuffle of the project's releases (10 repeats, 30 splits; a project with fewer releases cycles through them); the held-out projects' other releases sit the fold out. Testing all releases of a held-out project together would put each file's next release beside it in the test side, whose change counts fall in the label window. The paper's filter (releases with at least 100 files and five defective files) is not applied, since a small release is still a decision.
-Fewer splits than SPLIT-33 gives (curator's exception, 2026-12-04): the protocol's 20 repeats (60 splits) count the 279 releases the metric scores, but each repeat's score is a mean over 38 releases, one per project, so every repeat weighs each project equally and more repeats only draw other releases of the same projects. Ten repeats test 222 of the 279 releases and every release of each project with up to 10 releases (the median project has 5); 20 add 48 releases, nearly all from the few projects with more than 10, and re-test the small projects' releases up to 20 times; testing all 279 takes 25 repeats, the largest project's release count. The ranking of methods is stable from 30 splits on.
+Grouped splits on the project, as the source's cross-project experiment (one release tested, all releases of the other projects in training): each fold trains on every release of its training projects and tests one release of each held-out project, chosen per repeat from a fixed shuffle of the project's releases (10 repeats, 30 splits; a project with fewer releases cycles through them); the held-out projects' other releases sit the fold out. Testing all releases of a held-out project together would put each file's next release beside it in the test side, whose change counts fall in the label window. The paper's filter (releases with at least 100 files and five defective files) is applied to scoring only (curator's choice, 2026-12-12): every release stays in the training sides, and the metric leaves the test releases below it out of the mean, as the source scores only those releases.
+Fewer splits than the repeats rule gives (curator's exception, 2026-12-04, confirmed 2026-12-14): the rule asks for 20 repeats (60 splits) at this number of scored units, at any size of the frame. Each repeat draws a new partition of the 38 projects and tests one release of each held-out project, so a repeat varies the projects held out as well as the releases tested; under the source's release filter a split scores 5 to 11 releases, 141 over the 30 splits. The fact that sets this case apart is the frame's cost (112,388 rows by 3,231 features) together with a measured stability: in 2,000 draws of 10 repeats every pair of methods more than 0.018 apart keeps the order it has over the 60 splits. Ten repeats test 222 of the 279 releases and every release of each project with up to 10 releases (the median project has 5); 20 add 48 releases, nearly all from the few projects with more than 10, and re-test the small projects' releases up to 20 times; testing all 279 takes 25 repeats, the largest project's release count. The ranking of methods is stable from 30 splits on.
 
 10 repeat(s) x 3 fold(s) with seed 4267; train 51,880 to 96,885 rows, test 2,332 to 8,626 rows.
 
@@ -320,7 +340,7 @@ One group is an Apache project with all its releases. The source's experiment is
 | largest group | 17.0% of the rows |
 | test groups per fold | 9 to 16 |
 | groups of two or more rows with a single label | 0.0% |
-| nearest neighbour in the same group | 79.0% of the rows (chance: 7.3%) |
+| nearest neighbour in the same group | 79.2% of the rows (chance: 7.2%) |
 | label variance explained by the group | 0.01 (shuffled groups: 0.00) |
 
 The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
@@ -354,44 +374,44 @@ The source counts a bug however long after the release it was fixed, so the rele
 
 ## Bundle checks
 
-0 error(s), 1 warning(s), 2 info (29 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
-- **warning** `groups_test_groups_few`: A test fold holds 9 groups (9-16 per fold, 38 groups in all): a score per group rests on few independent units, and a score per row on not many more. (hint: Few groups make a grouped split coarse and its scores vary. Keep the dataset only if its signal across groups is real (`data-foundry probe group`), and accept the warning with that reason.)
-- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 363,462,792 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
-- **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 363,462,792 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
+- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 363,575,180 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
+- **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 363,575,180 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
 
 Accepted on purpose:
 
 - `splits_rows_never_tested`: Each fold tests one release of each held-out project, as the source tests one release at a time, and leaves the project's other releases out of that fold: testing them together would put a file's next release in the test side (curator's choice, 2026-12-03). The 10 repeats test up to 10 releases of each project, a project with fewer cycling through its releases; 57 of the 279 releases (22.6% of the rows) are never tested, all in projects with more than 10 releases.
-- `splits_dimensions_off_protocol`: 30 splits (10 repeats) against SPLIT-33's 60 for the 279 releases (curator's exception, 2026-12-04): each repeat's score is a mean over 38 releases, one per project, so more repeats only draw other releases of the same projects. Ten test 222 releases and every release of each project with up to 10; 20 add 48 releases of the few larger projects and re-test the small ones' up to 20 times. The ranking of methods is stable from 30 splits on.
+- `groups_test_groups_few`: A test fold holds 9 to 16 of the 38 projects, as the source's cross-project design holds out whole projects; the score is computed within each test release over many files, so few test projects are fine here (the curator, 2026-12-03, accepted 2026-12-12), and the signal across projects is real: the group probe gives LightGBM 0.805 ± 0.027 ROC AUC on unseen projects against 0.928 on random folds.
+- `splits_dimensions_off_protocol`: 30 splits (10 repeats) against the repeats rule's 60 for this number of scored units (curator's exception, 2026-12-04, confirmed 2026-12-14). Each repeat draws a new partition of the 38 projects and tests one release of each held-out project; ten test 222 releases and every release of each project with up to 10, while 20 add 48 releases of the few larger projects and re-test the small ones' up to 20 times. The fact that sets this case apart is the frame's cost (112,388 rows by 3,231 features) with a measured stability: in 2,000 draws of 10 repeats every pair of methods more than 0.018 apart keeps the order it has over the 60 splits.
 
 ## Data checks
 
 ### Feature summary
 
 <details>
-<summary>Show the table (3,234 rows)</summary>
+<summary>Show the table (3,235 rows)</summary>
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
 | release | category | 0 | 0 | 279 | cayenne-3.0.0, cayenne-3.1.0, calcite-1.9.0, calcite-1.10.0, calcite-1.8.0, cal… |
 | project | category | 0 | 0 | 38 | manifoldcf, calcite, mahout, deltaspike, tika, commons-math, nutch, knox, kylin… |
 | defect_within_1y | category | 0 | 0 | 2 | No, Yes |
-| DAMBROS_edhh_cbo | float64 | 0 | 0 | 1810 | 0.0, 0.0159, 0.8706, 0.0061, 0.9669, 0.018, 0.3605, 0.043, 0.118, 0.6727 |
+| DAMBROS_edhh_cbo | float64 | 0 | 0 | 1810 | 0.0, 0.0159, 0.8706, 0.0061, 0.9669, 0.018, 0.3605, 0.118, 0.043, 0.3138 |
 | DAMBROS_edhh_dit | float64 | 0 | 0 | 369 | 0.0, 0.1342, 0.0494, 0.025, 0.0001, 1.3335, 1.0, 0.0181, 0.0183, 0.0498 |
-| DAMBROS_edhh_lcom5 | float64 | 0 | 0 | 762 | 0.0, 0.0145, 0.8253, 0.0498, 0.8062, 0.1009, 0.3034, 1.0, 0.0235, 0.2971 |
+| DAMBROS_edhh_lcom5 | float64 | 0 | 0 | 762 | 0.0, 0.0145, 0.0498, 0.8253, 0.8062, 0.1009, 0.3034, 1.0, 0.2971, 0.0235 |
 | DAMBROS_edhh_nii | float64 | 0 | 0 | 3556 | 0.0, 0.7453, 0.0203, 0.1038, 0.8635, 0.8926, 0.2763, 0.2775, 0.8703, 0.3298 |
-| DAMBROS_edhh_noc | float64 | 0 | 0 | 426 | 0.0, 0.8481, 0.0498, 0.8262, 1.0, 0.8776, 0.0165, 0.3679, 0.0439, 0.0471 |
+| DAMBROS_edhh_noc | float64 | 0 | 0 | 426 | 0.0, 0.8481, 0.0498, 0.8262, 1.0, 0.8776, 0.0471, 0.0439, 0.3679, 0.0165 |
 | DAMBROS_edhh_noi | float64 | 0 | 0 | 2130 | 0.0, 0.0151, 0.8209, 0.006, 0.117, 0.0426, 0.2947, 0.0211, 0.0062, 0.1263 |
 | DAMBROS_edhh_rfc | float64 | 0 | 0 | 2669 | 0.0, 0.015, 0.823, 0.006, 0.0211, 0.1191, 0.3017, 0.0436, 0.0997, 0.0159 |
 | DAMBROS_edhh_tloc | float64 | 0 | 0 | 3802 | 0.0, 0.8928, 0.7345, 0.0457, 0.7638, 0.4153, 0.0138, 0.7884, 0.095, 0.873 |
-| DAMBROS_edhh_tna | float64 | 0 | 0 | 1656 | 0.0, 0.0175, 0.3594, 0.0066, 0.0063, 0.0486, 0.049, 0.0171, 0.0232, 0.0168 |
-| DAMBROS_edhh_tna-tnla | float64 | 0 | 0 | 652 | 0.0, 0.0181, 0.0066, 0.3613, 0.0484, 0.0492, 0.0176, 0.0183, 0.9837, 0.9435 |
-| DAMBROS_edhh_tna-tnpa | float64 | 0 | 0 | 1477 | 0.0, 0.049, 0.0483, 0.006, 0.0175, 0.0233, 1.0, 0.9404, 0.1336, 0.0183 |
-| DAMBROS_edhh_tnlpm | float64 | 0 | 0 | 1548 | 0.0, 0.0064, 0.36, 0.0154, 0.8624, 0.1196, 0.3263, 0.8033, 0.3239, 0.0162 |
+| DAMBROS_edhh_tna | float64 | 0 | 0 | 1656 | 0.0, 0.0175, 0.3594, 0.0066, 0.0063, 0.0486, 0.049, 0.0171, 0.0232, 0.1049 |
+| DAMBROS_edhh_tna-tnla | float64 | 0 | 0 | 652 | 0.0, 0.0181, 0.0066, 0.3613, 0.0484, 0.0492, 0.0176, 0.0183, 0.9837, 0.1844 |
+| DAMBROS_edhh_tna-tnpa | float64 | 0 | 0 | 1477 | 0.0, 0.049, 0.0483, 0.006, 0.0175, 0.0233, 0.9404, 1.0, 0.1336, 0.0183 |
+| DAMBROS_edhh_tnlpm | float64 | 0 | 0 | 1548 | 0.0, 0.0064, 0.36, 0.8624, 0.0154, 0.1196, 0.3263, 0.8033, 0.3239, 0.0162 |
 | DAMBROS_edhh_tnm | float64 | 0 | 0 | 2267 | 0.0, 0.9291, 0.0169, 0.91, 0.3075, 0.3274, 0.0061, 0.3482, 0.3588, 0.131 |
 | DAMBROS_edhh_tnm-tnlm | float64 | 0 | 0 | 1046 | 0.0, 0.9438, 0.0169, 0.3505, 0.0065, 0.9321, 0.3483, 0.3505, 0.3588, 0.1331 |
-| DAMBROS_edhh_tnm-tnpm | float64 | 0 | 0 | 1473 | 0.0, 0.3583, 0.0486, 0.0169, 0.8894, 0.0158, 0.3497, 0.0242, 0.0493, 0.1278 |
+| DAMBROS_edhh_tnm-tnpm | float64 | 0 | 0 | 1473 | 0.0, 0.3583, 0.0486, 0.0169, 0.8894, 0.0158, 0.3497, 0.0493, 0.0242, 0.1278 |
 | DAMBROS_edhh_tnpa | float64 | 0 | 0 | 578 | 0.0, 0.0175, 0.0066, 0.3602, 0.1784, 0.9619, 0.1305, 0.0163, 0.1353, 0.0724 |
 | DAMBROS_edhh_wmc | float64 | 0 | 0 | 2841 | 0.0, 0.9208, 0.8058, 0.0147, 0.0061, 0.8833, 0.0874, 0.0219, 0.3182, 0.8251 |
 | DAMBROS_edpchu_cbo | float64 | 0 | 0 | 1742 | 0.0, 0.3716, 1.01, 0.0503, 0.0185, 0.1367, 0.0005, 0.0068, 0.0253, 0.187 |
@@ -399,8 +419,8 @@ Accepted on purpose:
 | DAMBROS_edpchu_lcom5 | float64 | 0 | 0 | 813 | 0.0, 1.01, 0.3716, 0.1367, 0.0503, 0.0185, 0.0253, 0.136, 0.0068, 0.3697 |
 | DAMBROS_edpchu_nii | float64 | 0 | 0 | 3306 | 0.0, 1.01, 0.3716, 0.1367, 0.0503, 0.0185, 0.0253, 0.187, 1.02, 0.3752 |
 | DAMBROS_edpchu_noc | float64 | 0 | 0 | 454 | 0.0, 1.01, 0.3716, 0.0503, 0.1367, 0.0185, 0.0002, 1.02, 0.0034, 0.187 |
-| DAMBROS_edpchu_noi | float64 | 0 | 0 | 2111 | 0.0, 0.3716, 1.01, 0.1367, 0.0185, 0.0503, 0.0253, 0.187, 0.0068, 1.02 |
-| DAMBROS_edpchu_rfc | float64 | 0 | 0 | 2647 | 0.0, 0.1367, 1.01, 0.3716, 0.0185, 0.0503, 1.02, 0.3752, 0.0068, 0.0508 |
+| DAMBROS_edpchu_noi | float64 | 0 | 0 | 2111 | 0.0, 0.3716, 1.01, 0.1367, 0.0185, 0.0503, 0.0253, 0.187, 1.02, 0.0068 |
+| DAMBROS_edpchu_rfc | float64 | 0 | 0 | 2647 | 0.0, 0.1367, 1.01, 0.3716, 0.0185, 0.0503, 1.02, 0.3752, 0.0508, 0.0068 |
 | DAMBROS_edpchu_tloc | float64 | 0 | 0 | 5532 | 0.0, 1.01, 0.3716, 1.02, 0.0503, 0.1367, 0.0185, 1.3816, 1.03, 0.3752 |
 | DAMBROS_edpchu_tna | float64 | 0 | 0 | 1538 | 0.0, 1.01, 0.3716, 0.0185, 0.0503, 0.1367, 0.0068, 0.187, 1.3816, 0.0253 |
 | DAMBROS_edpchu_tna-tnla | float64 | 0 | 0 | 809 | 0.0, 0.0185, 0.3716, 1.01, 0.0503, 0.0068, 0.1367, 0.187, 1.3816, 0.0756 |
@@ -415,27 +435,27 @@ Accepted on purpose:
 | DAMBROS_hh_dit | float64 | 0 | 0 | 325 | 0.0, 0.9913, 0.9914, 1.9965, 1.0, 1.9932, 3.0, 1.9497, 1.0, 2.0 |
 | DAMBROS_hh_lcom5 | float64 | 0 | 0 | 669 | 0.0, 1.0, 0.7908, 2.0, 0.8253, 0.9183, 0.8062, 0.7452, 0.8246, 3.0 |
 | DAMBROS_hh_nii | float64 | 0 | 0 | 3319 | 0.0, 0.7453, 1.6242, 0.7667, 1.0, 0.8635, 2.0, 0.8926, 0.7511, 0.8703 |
-| DAMBROS_hh_noc | float64 | 0 | 0 | 350 | 0.0, 1.0, 0.8481, 2.0, 0.9183, 0.8262, 0.8776, 0.8824, 0.9455, 2.7549 |
+| DAMBROS_hh_noc | float64 | 0 | 0 | 350 | 0.0, 1.0, 0.8481, 2.0, 0.9183, 0.8262, 0.8776, 2.7549, 0.8824, 0.9455 |
 | DAMBROS_hh_noi | float64 | 0 | 0 | 1962 | 0.0, 0.8254, 0.8209, 0.8896, 1.0, 0.8645, 0.856, 0.801, 1.6814, 0.918 |
-| DAMBROS_hh_rfc | float64 | 0 | 0 | 2520 | 0.0, 0.8171, 0.823, 0.8974, 1.683, 0.8202, 0.8803, 0.875, 0.7369, 1.0 |
+| DAMBROS_hh_rfc | float64 | 0 | 0 | 2520 | 0.0, 0.823, 0.8171, 0.8974, 1.683, 0.8202, 0.8803, 0.875, 0.7369, 1.0 |
 | DAMBROS_hh_tloc | float64 | 0 | 0 | 3650 | 0.0, 0.8928, 0.7345, 0.9179, 0.7638, 0.4153, 0.7559, 0.7884, 0.702, 0.873 |
 | DAMBROS_hh_tna | float64 | 0 | 0 | 1505 | 0.0, 0.9546, 1.0, 0.9769, 0.982, 0.9277, 0.9753, 0.9843, 0.9334, 1.8485 |
 | DAMBROS_hh_tna-tnla | float64 | 0 | 0 | 578 | 0.0, 0.9865, 1.0, 0.9851, 0.982, 0.9728, 0.9877, 2.0, 0.9635, 0.9837 |
-| DAMBROS_hh_tna-tnpa | float64 | 0 | 0 | 1337 | 0.0, 1.0, 0.984, 0.9711, 0.8904, 0.9578, 1.8603, 0.9404, 1.0, 0.9873 |
+| DAMBROS_hh_tna-tnpa | float64 | 0 | 0 | 1337 | 0.0, 1.0, 0.984, 0.9711, 0.8904, 0.9578, 1.8603, 1.0, 0.9404, 0.9873 |
 | DAMBROS_hh_tnlpm | float64 | 0 | 0 | 1419 | 0.0, 1.0, 0.9787, 0.9442, 0.8424, 0.8624, 2.0, 0.884, 0.8871, 0.8033 |
-| DAMBROS_hh_tnm | float64 | 0 | 0 | 2118 | 0.0, 0.9291, 0.9204, 0.91, 0.8358, 0.8899, 0.911, 0.9465, 0.9683, 0.9754 |
-| DAMBROS_hh_tnm-tnlm | float64 | 0 | 0 | 958 | 0.0, 0.9438, 0.9253, 1.0, 0.9527, 0.9583, 0.9321, 0.9469, 0.9527, 0.9754 |
-| DAMBROS_hh_tnm-tnpm | float64 | 0 | 0 | 1339 | 0.0, 0.9739, 0.976, 0.9238, 1.0, 0.8894, 0.8618, 0.9505, 1.9308, 0.9899 |
+| DAMBROS_hh_tnm | float64 | 0 | 0 | 2118 | 0.0, 0.9291, 0.9204, 0.91, 0.8358, 0.8899, 0.911, 0.9465, 0.9754, 0.9683 |
+| DAMBROS_hh_tnm-tnlm | float64 | 0 | 0 | 958 | 0.0, 0.9438, 0.9253, 1.0, 0.9527, 0.9583, 0.9321, 0.9469, 0.9527, 0.9837 |
+| DAMBROS_hh_tnm-tnpm | float64 | 0 | 0 | 1339 | 0.0, 0.9739, 0.976, 0.9238, 1.0, 0.8894, 0.8618, 0.9505, 0.9899, 1.9308 |
 | DAMBROS_hh_tnpa | float64 | 0 | 0 | 510 | 0.0, 0.9571, 0.9868, 0.9791, 1.0, 1.9261, 0.9619, 0.9645, 0.8892, 0.9031 |
 | DAMBROS_hh_wmc | float64 | 0 | 0 | 2698 | 0.0, 0.9208, 0.8058, 0.8001, 0.9024, 0.8833, 0.6459, 1.749, 0.865, 0.8251 |
 | DAMBROS_hwh_cbo | float64 | 0 | 0 | 3739 | 0.0, 0.0053, 0.005, 0.0173, 0.0152, 0.0223, 0.0037, 0.3333, 0.5, 0.0084 |
 | DAMBROS_hwh_dit | float64 | 0 | 0 | 629 | 0.0, 0.01, 0.0382, 0.0181, 0.0532, 0.0435, 0.046, 0.0476, 0.0714, 0.072 |
-| DAMBROS_hwh_lcom5 | float64 | 0 | 0 | 1313 | 0.0, 0.5, 1.0, 0.3333, 0.0242, 0.0237, 0.6122, 0.25, 0.1628, 0.3061 |
-| DAMBROS_hwh_nii | float64 | 0 | 0 | 6882 | 0.0, 0.0002, 1.0, 0.0055, 0.0005, 0.0097, 0.0051, 0.0269, 0.3333, 0.0028 |
-| DAMBROS_hwh_noc | float64 | 0 | 0 | 571 | 0.0, 0.5, 0.3333, 0.0053, 0.0105, 1.0, 0.6122, 0.0772, 1.5, 0.1794 |
-| DAMBROS_hwh_noi | float64 | 0 | 0 | 4453 | 0.0, 0.5, 0.0042, 0.0024, 0.004, 0.003, 0.0079, 0.0076, 1.0, 0.0241 |
+| DAMBROS_hwh_lcom5 | float64 | 0 | 0 | 1313 | 0.0, 0.5, 1.0, 0.3333, 0.0242, 0.0237, 0.6122, 0.25, 0.1111, 0.1628 |
+| DAMBROS_hwh_nii | float64 | 0 | 0 | 6882 | 0.0, 0.0002, 0.0055, 1.0, 0.0005, 0.0097, 0.0051, 0.0269, 0.0028, 0.0108 |
+| DAMBROS_hwh_noc | float64 | 0 | 0 | 571 | 0.0, 0.5, 0.3333, 0.0053, 0.0105, 1.0, 0.6122, 0.0772, 1.5, 0.9183 |
+| DAMBROS_hwh_noi | float64 | 0 | 0 | 4453 | 0.0, 0.5, 0.0042, 0.0024, 0.004, 0.003, 0.0076, 0.0079, 1.0, 0.0241 |
 
-(3,174 more rows not shown)
+(3,175 more rows not shown)
 
 </details>
 
@@ -449,7 +469,7 @@ Accepted on purpose:
 ### Numeric features
 
 <details>
-<summary>Show the table (3,231 rows)</summary>
+<summary>Show the table (3,232 rows)</summary>
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
@@ -514,7 +534,7 @@ Accepted on purpose:
 | AST_tryresource | 112388 | 0.00956508 | 0.339119 | 0 | 64 |
 | AST_trystatement | 112388 | 1.00305 | 4.20253 | 0 | 188 |
 
-(3,171 more rows not shown)
+(3,172 more rows not shown)
 
 </details>
 
