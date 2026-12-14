@@ -592,66 +592,61 @@ CC (2026-12-13, Andrej): the 4 femurs and the thigh listed under the upper limbs
 
    Logistic regression, C=0.05, 10,000 random probes. What the old sets measured beyond the new ones was the starved training sides, not the centre: on the tumours both score the two give 0.317 and 0.307, while the centre shift stays (0.307 against 0.094 under random folds). The splits comment, the task summary, the accepted warnings, the time basis and the array-route numbers are rewritten on the new sets. A later drop of the 72 recurrences (issue 10) would send the sets back to the search.
 
-10. **Drop the 72 tumours the source names as recurrences, decided together with `cns_tumor_methylation_classification`?**
+10. **Keep or drop the 72 tumours the source names as recurrences?**
 
     * **Problem:**
-      - Supplementary Data 1 names 72 kept tumours as recurrences (70 of them scored) and dates the arrays (64 of the 1,077 have no date), and the rule on labels known before the features drops a group the source names whose label may already be known, with patients who come back with a recurrence as its own example[^sel7_10].
-      - Nothing in the source shows that any of the 72 labels was set on the recurrence specimen rather than carried from the primary: no column links a recurrence to its primary or says the diagnosis changed at relapse.
-      - No issue asked this; `cns_tumor_methylation_classification` has the same question for its 87 recurrences (its issue 14), with the same test (was the label set on the later specimen?), so the two are decided together.
-    * **Background:**
-      - Supplementary Data 1's columns are ID, Batch, Manifestation, Site, Diagnosis, Methylation Class Name, DNA, Supplier, tumour cell content, IDAT and Colour; `Manifestation` reads Recurrence for 78 of the 1,077 cases, 72 of them kept.
-      - 38 of the 72 come from the INFORM (28 of its 68 tumours) and PTT2.0 (10 of 25) trials; 28 are rhabdomyosarcomas.
-      - The only candidates by biology for a label set at relapse are the 5 dedifferentiated liposarcomas (dedifferentiation can appear when a well-differentiated one recurs); that is unverified, and most arise de novo.
-      - The 59 kept metastases are not part of this question: the source does not say whether their primary's type was on file, so the rule does not reach them, as treehouse kept its metastases; `cns_tumor_methylation_classification` asks the same of its 20 metastases (its issue 15, recommendation keep), and a drop there would need an item here.
-      - The source's validation series is "mostly representing relapsed and refractory" tumours from the same trials, and 29 of its 59 discrepant diagnoses were revised; that series is not in the task, so it shows that the use case types relapses, not that these 72 labels were open.
-    * **Effect on the task:** 70 scored tumours may carry a diagnosis known from the primary before their array was run, which no pathologist uploading a relapse would need predicted; measured, they score like primaries, so the change moves the score little either way.
-    * **Experiments:** log loss, lower is better; models as in issue 9, on the five shipped centre sets (devil's advocate):
+      - Supplementary Data 1 marks 72 of the 1,019 shipped tumours (70 of them scored) as `Manifestation` = Recurrence: the specimen was taken when the disease came back, not at the first operation.
+      - Two questions were mixed in this issue before, and both are answered below: whether these rows carry test information into training, and whether the diagnosis was already known when the array was run, which is what the rule on labels known in advance asks[^sel7_10].
+      - No column links a recurrence to an earlier specimen, and the source names no patient twice.
+    * **Does keeping them let test information into training? No.**
+      - The source says every row is a different patient: "All samples of the reference and validation set are from individual/different patients" (Methods). So a recurrence's own primary is not in the data.
+      - Measured on the shipped arrays (20,000 random probes, all pairs of the 1,019 tumours): the 25 closest pairs are all pairs of controls (blood 0.992 to 0.996 Pearson, muscle 0.993). The closest pair holding a recurrence is 0.979, two dedifferentiated liposarcomas from different centres, which is the band same-diagnosis tumours reach. No recurrence has a partner at 0.99 or above in another centre set.
+      - Both specimens of one patient would in any case reach the data through one referring centre, and a centre is held out whole, so such a pair would train together or be scored together.
+    * **Was the diagnosis already known when the array was run? The source does not show it.**
+      - The rule drops a named group when the source shows that its label may already be known, and its specimen-typing sentence keeps a later specimen unless the source shows that the label was carried from the earlier specimen, or that treatment between the two changes what the features measure.
+      - Supplementary Data 1 records no earlier diagnosis and no treatment, and the recurrences score like the primaries of their diagnosis (-0.118 log loss, SE 0.079, selected linear), so no treatment effect shows in the features.
+      - What the source does show points the other way: its own validation series is "mostly representing relapsed and refractory" tumours, and 29 of the 59 discrepant diagnoses there were revised, so typing a relapse is a use the source makes of such specimens.
+    * **Effect on the task:** keeping them leaves 70 scored tumours whose diagnosis a pathologist may have had on file. Dropping them removes 72 rows, shrinks six diagnoses, takes three of them under the floor of 7, and sends issue 9's centre sets back to the search; the other tumours then score 0.013 to 0.020 log loss worse.
+    * **Experiments:**
 
-      | Measurement | Recorded | Second round |
+      | Measurement | Value | Source |
       |---|---|---|
-      | Recurrences against the primaries of their diagnosis (54 compared), trained without recurrences, selected linear | not measured | −0.118 (SE 0.079) |
-      | Same, LR | not measured | −0.004 (SE 0.088) |
-      | The other test tumours when the recurrences leave training, selected linear | not measured | +0.013 (SE 0.009) |
-      | Same, LR | not measured | +0.020 (SE 0.007) |
+      | Closest pair of tumours holding a recurrence (20,000 probes, Pearson) | 0.979, two centres, same diagnosis | this round |
+      | Closest pairs overall | controls only, 0.992 to 0.996 | this round |
+      | Recurrences with a partner at 0.99 or above in another centre set | 0 | this round |
+      | Recurrences against the primaries of their diagnosis, selected linear | -0.118 (SE 0.079) | devil's advocate |
+      | The other test tumours when the recurrences leave training, selected linear / LR | +0.013 (SE 0.009) / +0.020 (SE 0.007) | devil's advocate |
 
-      Neither number answers the rule's question (was the label known?), and a gain for the other rows is no reason to keep rows the rule drops.
-    * **Consistency:** `treehouse_pediatric_tumor_type` dropped its 228 later samples, and pheochromocytoma_paraganglioma_metastasis its 221 recurrent patients[^th_10]; on `cns_tumor_methylation_classification` the options are a (drop all 87) and c (drop the 66 recurrences whose diagnosis was on file from the first operation, keep the 21 whose higher grade may have been set at recurrence). Applied here, cns's c keeps no row on the source's facts, so it equals a and is not a row of its own; a keep under a written exception was withdrawn on cns, as no higher rule was named.
-    * **Panel:** the devil's advocate and the advocate would keep them with an amendment of the rule (the source's own use is typing relapses), the advocate "would not resist" a drop if the rule is read by its letter; the critic would drop them unless the rule is amended; all agree that a keep without a reason is no option and that cns decides the same way; the mediator recommends a.
-    * **Reflection:** a question nobody asked: the rule's recurrence clause, amended on 2026-11-29, was applied to treehouse the same week but never checked against `Manifestation` here; issue 8 weighed the column only as a feature.
+    * **Consistency:** `treehouse_pediatric_tumor_type` dropped 228 later samples and pheochromocytoma_paraganglioma_metastasis 221 recurrent patients; in both the source dates the specimens of one patient, which this source does not[^th_10]. `cns_tumor_methylation_classification` asks the same of its 87 recurrences (its issue 14) and keeps its 20 metastases (its issue 15, your decision of 2026-12-14, "no leak ... re-checked").
     * **Options:**
 
       | | Option | What it does | Pro | Con |
       |---|---|---|---|---|
-      | b | Keep all 72, never checked (implemented) | as shipped | no rows lost | the rule is departed from without a reason |
-      | a | Drop all 72 | 947 tumours; six diagnoses shrink and the floor is recounted (issue 9) | the rule as written; as treehouse, pheochromocytoma and cns a | the other tumours score +0.013 to +0.020 worse; three diagnoses fall under 7 |
-      | d | Keep all 72 and amend the rule: the recurrence clause does not apply when the use case is typing the relapse and the source revises relapse diagnoses | as shipped, with the amendment in the rule | the source's deployment is typing relapses | a rule change that reopens treehouse, pheochromocytoma and cns; no row here is shown to have had an open label |
+      | b | Keep all 72 (implemented), with the two findings written into the notes | rows unchanged; the notes record that every row is a different patient, that no close pair crosses the centre sets, and that the source leaves the label's timing unstated | no test information reaches training; the rule as written keeps them; the source itself types relapses | a specimen whose diagnosis a pathologist may have had on file is scored |
+      | a | Drop all 72 | 947 tumours; six diagnoses shrink, three fall under 7; the centre sets are searched again | reads "may already be known" strictly | the other tumours score 0.013 to 0.020 worse; no row is shown to have had a known label |
 
-      Effort: d needs the amendment drafted and the decision register checked on the rule.
+    * **Recommendation:** b. Your test was "drop if there is a leak, keep otherwise", and there is none: different patients, no close pair across the sets, and a centre held out whole. The rule's own question is not answered against the rows either. **Decision:** b or a?
 
-    * **Recommendation:** a, the same stance as cns (where c keeps rows, here it keeps none): no row is shown to carry a label set on the recurrence, and the rule drops the named group; d only as a deliberate rule change for all three methylation and relapse datasets. Dropping shrinks six diagnoses, so the floor of issue 9 is recounted after both issues are decided. **Decision:** a, b or d?
-
-    **Notes for the AI:** on a, drop the rows whose Supplementary Data 1 `Manifestation` starts with "Recurr" in `_clean`, before the floor; recount the diagnoses and the test coverage of `CENTRE_SETS` (every tested diagnosis keeps a training tumour), the task summary and the notes; re-run `dataset check`, the task probe and issue 9's counts; a CC line naming cns. On d, draft the amendment in the rule's knowledge file for the curator and check the decision register on it; a `Potential leak, kept on purpose:` bullet for the 72 in the notes.
+    **Notes for the AI:** on b, add to the label note of `curation_comments`: the 72 recurrences stay, every row is a different patient (the Methods line), the closest pair holding a recurrence is 0.979 against 0.992 to 0.996 for the control pairs, and the source leaves the label's timing unstated; a CC line; no data change. On a, drop the rows whose `Manifestation` starts with "Recurr" in `_clean` before the floor, re-run issue 9's set search, recount the diagnoses and the notes, rebuild and re-run `dataset check` and the probes.
 
     [^sel7_10]: **SEL-7** (Must; narrows SEL-3; amended 2026-11-29, Lennart): a label already known when the features are
       recorded is predicted by nobody; when the features are dated per row and the source shows that, for a group of rows
       it names, the label may already be known (patients who come back with a recurrence), that group is dropped and the
-      rest kept; when the source leaves the label's timing unstated, the rule does not apply.
+      rest kept; when the source leaves the label's timing unstated, the rule does not apply. Its specimen-typing
+      sentence: in a task that names the type of a specimen from its own measurement, a later specimen of the same
+      patient is not such a group by itself, since the type is set again on the specimen profiled.
     [^th_10]: `treehouse_pediatric_tumor_type`, issue 9 d (2026-12-04): the 228 named later samples dropped.
       pheochromocytoma_paraganglioma_metastasis (2026-11-29, Lennart): the 221 patients who came in with a recurrence or
       a new tumour dropped.
 
     **Andrej (2026-12-12, change):** Option a: Drop all 72.
 
-    **Answer (AI, 2026-12-12):** a consistency check before applying: the rule's specimen-typing sentence of today reads the other way. The question and its options are in `cns_tumor_methylation_classification`'s issue 14 (one reading for both datasets); recommendation there: c, which keeps your drop of the 72 recurrences.
-
     **Andrej (2026-12-13, change):** Is this a leak pf test information into train? If not, we keep, otherwise drop
 
-    **Answer (AI, 2026-12-13):** no, keeping them lets no test information into training.
-    * Every row is a different patient: "All samples of the reference and validation set are from individual/different patients" (Methods), so no recurrence has its own primary in the data, and the 72 are 72 patients.
-    * The arrays agree. On 20,000 random probes the 25 closest pairs of the 1,019 tumours are all pairs of controls (blood 0.992 to 0.996 Pearson, muscle 0.993); the closest pair that holds a recurrence is 0.979 (two dedifferentiated liposarcomas, Heidelberg and Cologne), the band same-diagnosis tumours reach, and no recurrence has a partner at 0.99 or above in another centre set.
-    * Only a pair split across the sets could carry anything anyway: both specimens of one patient reach the data through one referring centre, and a centre is held out whole, so they would train together or be scored together.
-    * The rule's question is the other one, whether the label was already known when the array was run. Its specimen-typing sentence keeps a later specimen unless the source shows that its label was carried from the earlier one, or that treatment between the two changes what the features measure. The source shows neither, and the recurrences score like the primaries of their diagnosis (−0.118, SE 0.079, selected linear), so no treatment effect shows in the betas.
-    * So on your test the 72 stay, which is also what the rule as written now says; dropping them would need the rule's amendment (option d) or a reason outside it. **Decision:** keep (b), or drop (a)? A drop also sends issue 9's centre sets back to the search, as six diagnoses shrink.
+    **Andrej (2026-12-14, change):** I am completely confused. Rewrite the issue from scratch under the given rules.
+
+    **Answer (AI, 2026-12-14):** rewritten above, from the rules and the measurements: the two questions are separated, the options are b (keep) and a (drop), and the recommendation is b. Your earlier marks stay above as they were made.
+
 
 11. **Blank `site` and `site_tissue` for the 10 blood controls, whose `Blood` level is the class?**
 

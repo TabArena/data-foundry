@@ -214,7 +214,7 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
     )
     splits_comment = """
         Grouped splits on the project, as the source's cross-project experiment (one release tested, all releases of the other projects in training): each fold trains on every release of its training projects and tests one release of each held-out project, chosen per repeat from a fixed shuffle of the project's releases (10 repeats, 30 splits; a project with fewer releases cycles through them); the held-out projects' other releases sit the fold out. Testing all releases of a held-out project together would put each file's next release beside it in the test side, whose change counts fall in the label window. The paper's filter (releases with at least 100 files and five defective files) is applied to scoring only (curator's choice, 2026-12-12): every release stays in the training sides, and the metric leaves the test releases below it out of the mean, as the source scores only those releases.
-        Fewer splits than SPLIT-33 gives (curator's exception, 2026-12-04): the protocol's 20 repeats (60 splits) count the 279 releases the metric scores, but each repeat's score is a mean over 38 releases, one per project, so every repeat weighs each project equally and more repeats only draw other releases of the same projects. Ten repeats test 222 of the 279 releases and every release of each project with up to 10 releases (the median project has 5); 20 add 48 releases, nearly all from the few projects with more than 10, and re-test the small projects' releases up to 20 times; testing all 279 takes 25 repeats, the largest project's release count. The ranking of methods is stable from 30 splits on.
+        Fewer splits than the repeats rule gives (curator's exception, 2026-12-04, confirmed 2026-12-14): the rule asks for 20 repeats (60 splits) at this number of scored units, at any size of the frame. Each repeat draws a new partition of the 38 projects and tests one release of each held-out project, so a repeat varies the projects held out as well as the releases tested; under the source's release filter a split scores 5 to 11 releases, 141 over the 30 splits. The fact that sets this case apart is the frame's cost (112,388 rows by 3,231 features) together with a measured stability: in 2,000 draws of 10 repeats every pair of methods more than 0.018 apart keeps the order it has over the 60 splits. Ten repeats test 222 of the 279 releases and every release of each project with up to 10 releases (the median project has 5); 20 add 48 releases, nearly all from the few projects with more than 10, and re-test the small projects' releases up to 20 times; testing all 279 takes 25 repeats, the largest project's release count. The ranking of methods is stable from 30 splits on.
     """
     accepted_check_warnings = {
         "splits_rows_never_tested": (
@@ -231,11 +231,13 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
             "group probe gives LightGBM 0.805 ± 0.027 ROC AUC on unseen projects against 0.928 on random folds."
         ),
         "splits_dimensions_off_protocol": (
-            "30 splits (10 repeats) against SPLIT-33's 60 for the 279 releases (curator's exception, 2026-12-04): "
-            "each repeat's score is a mean over 38 releases, one per project, so more repeats only draw other "
-            "releases of the same projects. Ten test 222 releases and every release of each project with up to 10; "
-            "20 add 48 releases of the few larger projects and re-test the small ones' up to 20 times. The ranking "
-            "of methods is stable from 30 splits on."
+            "30 splits (10 repeats) against the repeats rule's 60 for this number of scored units (curator's "
+            "exception, 2026-12-04, confirmed 2026-12-14). Each repeat draws a new partition of the 38 projects "
+            "and tests one release of each held-out project; ten test 222 releases and every release of each "
+            "project with up to 10, while 20 add 48 releases of the few larger projects and re-test the small "
+            "ones' up to 20 times. The fact that sets this case apart is the frame's cost (112,388 rows by 3,231 "
+            "features) with a measured stability: in 2,000 draws of 10 repeats every pair of methods more than "
+            "0.018 apart keeps the order it has over the 60 splits."
         ),
     }
     prepared_raw_files = ("release_level_files.parquet",)
@@ -324,7 +326,7 @@ class SmartsharkReleaseDefectPrediction(AbstractCuratedDataset):
         rng = np.random.default_rng(self.SPLIT_RANDOM_STATE)
         shuffled = {p: rng.permutation(np.unique(release[project == p])) for p in sorted(set(project))}
         out = {}
-        # 10 repeats, not SPLIT-33's 20: a repeat weighs each project equally, more only redraw its releases.
+        # 10 repeats, not the rule's 20: the curator's exception on the frame's cost and the ranking's stability.
         for repeat, folds in list(splits.items())[:N_REPEATS]:
             tested = np.isin(release, [order[repeat % len(order)] for order in shuffled.values()])
             out[repeat] = {fold: (train, [i for i in test if tested[i]]) for fold, (train, test) in folds.items()}

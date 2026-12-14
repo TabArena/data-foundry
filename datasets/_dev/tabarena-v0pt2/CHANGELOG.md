@@ -1,5 +1,24 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-14, three datasets: the second round's last decisions (no container built)
+
+The curator's decisions of 2026-12-14. Still open: `cns_tumor_methylation_classification` issue 14 and
+`sarcoma_methylation_classification` issue 10, the two to be decided together.
+
+- `cns_tumor_methylation_classification`: a sample is tested only where its diagnosis keeps five or more training
+  samples once its tissue source is held out (`MIN_TRAIN_PER_DX`), and the three held-out source sets are searched
+  again under that floor (issue 13, c): 2,389 of the 2,782 samples are tested (796 / 796 / 797, 64 diagnoses) against
+  training sides of 1,832 / 1,937 / 1,795, and 393 are never tested (the 128 of the 10 diagnoses one source sent
+  alone, and 265 below the floor). 2,389 is the most any assignment can test under the floor. What the earlier sets
+  measured beyond these was the starved training sides, not the source: on the samples both test they give a log loss
+  of 0.581 against 0.579, while the source shift stays (0.579 against 0.389 under random folds). The splits comment,
+  the task summary, the group definition, the accepted warnings and the material and clinical-field notes are
+  rewritten on the new sets. The 20 rows named metastases stay, with the reason in the label-origin note (15, a). No
+  row and no feature changes; `dataset check` 0 errors, 0 warnings.
+- `smartshark_release_defect_prediction`: the 10 repeats and 30 splits stay (issue 10, A), with the reason restated:
+  each repeat draws a new partition of the 38 projects and scores 5 to 11 releases per split, 141 over the 30, and in
+  2,000 draws of 10 repeats every pair of methods more than 0.018 apart keeps the order it has over 60 splits, against
+  a frame of 112,388 rows by 3,231 features. Definition text only.
 ## 2026-12-14, the last four containers for the dev registry rc8 (193 containers built)
 
 - Built with the same setup from their manual downloads, each file at the checksum its definition states:

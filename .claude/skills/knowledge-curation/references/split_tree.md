@@ -344,8 +344,9 @@ hospital, region, site, laboratory or network column; the enough-groups check)_
   other places are grouped into fixed sets of at least 33 scored rows each, and every tested class keeps
   training rows from other places; the fewer places, the fewer sets)_
   - yes → **Grouped · `UnseenGroup` (place sets; a fixed reference trains)** [L-PLACE.sets]. Fixed sets of whole places
-    held out, one split per set; the rows of classes one place holds alone are never tested: they train in every split,
-    or sit out the split that holds their place out, and the splits comment names them and says which. Examples:
+    held out, one split per set; the rows a split would leave without enough training rows of their class are never
+    tested there (the classes one place holds alone among them): they train in the splits that do not hold their place
+    out, and the splits comment names them, says which, and gives the minimum it tests under. Examples:
     cns_tumor_methylation_classification, sarcoma_methylation_classification, treehouse_pediatric_tumor_type.
   - no: one place or group →
     **Does a unit have several rows, and does the use case meet new units?** [PLACE.units] _(data and documentation;
