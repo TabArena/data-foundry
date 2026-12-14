@@ -1,5 +1,56 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-14, `sorel_malicious_pe_1m`: third review round (one name list changed, no container built)
+
+A third panel on the definition as it stands. No validity failure: every feature comes from the file's bytes at the
+first sighting, the three windows reproduce row for row with no training file first seen at or after its window, and
+no attack from the participant kit beat the refit noise inside a fold. Nothing in the data, the split, the target or
+the metric changes. One name list does change, which renames two levels of a decoded column, so the container has to
+be rebuilt before it ships; everything else is text, and the README is regenerated from it.
+
+- The near-copy share is re-measured on the shipped sample, by the bullet's own recipe, against both training pools:
+  14.2%, 15.0% and 13.6% of the test files (newest window first) have a look-alike within distance 0.5 in the million
+  a benchmark fits on, and 17.6%, 18.7% and 16.3% in the whole train side, with the same label in 99.6 to 99.9% of
+  cases. The figures the bullet carried were measured on an earlier, four times smaller sample; the with/without
+  scores of the same bullet stay and are labelled as that sample's.
+- The splits comment gets the protocol line for the rows the split withholds, with what reading them is worth:
+  training on the gap rows at equal training size is +0.0315, +0.0165 and +0.0147 partial ROC AUC (newest window
+  first) and the rows after the window another +0.0171 and +0.0236, against a refit-noise range of 0.0041 and 0.026
+  between the best and second-best model family.
+- The train sampler is described as it ships: a million of each side, drawn at random from the newest year before the
+  window and stratified on the target, not "a random million". The oldest window's newest year holds about 1.95M
+  files at about 62% malicious, against 65.9% for the whole side.
+- Four counts are corrected to the shipped build: 4,876,749 files are prepared, of which 4,465,222 are rows; the
+  table is 51.72% malicious (2,309,301) against 50.83% of the sampled files, because the gap months that fall out of
+  every split are the benign-heavy ones; the files in the gap are in no split and in no table; and the exact copies
+  across the split are 6, 15 and 4 test files (newest first, 25 of 1,052,185 test rows), where the text said none.
+- The gap's cost and the first sighting's worth are restated at the shipped size: no gap at all is +0.0215, +0.0254
+  and +0.0374 partial ROC AUC and a 30-day gap +0.0152, +0.0197 and +0.0230; dropping the first sighting costs
+  0.0068, 0.0042 and 0.0176 (oldest window first), against the same refit noise of 0.0041.
+- The metric reason says what each number is measured on: the 0.942 to 0.979 spread is the earlier sample's, the
+  three windows that ship give 0.923, 0.897 and 0.563 against ROC AUC 0.996, 0.993 and 0.974, and no bootstrap of any
+  kind has been run on the shipped windows.
+- The window length's two bounds are written down: 30 days is the longest length that gives three windows above the
+  training floor (45-day windows leave 64.8%, 53.0% and 41.2%) and the shortest that keeps a few hundred false
+  positives in each window's scored region (14-day windows halve them).
+- `header_coff_machine`'s name list becomes the parser's own: `ARM64` is dropped, as the parser's version has no such
+  name and 321,885 rows (7.2%) read "AMD64 / ARM64" because of it, and `RISCV128` is added, so the 243 files in that
+  bin read "R4000 / RISCV128". This is the change that needs the rebuild.
+- Smaller text: Berlin and Saxe (2016), the paper the source cites for its time split, is quoted for the gap's length
+  ("several months (e.g. 100 days)"); the `Selection Bias` bullet contrasts the two malware sets' benign sides (one
+  vendor flag here against zero detections after a 30-day rescan); the download description documents the
+  `baselines/` folder and the two data-directory fields whose names do not say what they hold; the repair bullet
+  states that the five yes/no flags of the 489 unparsed files read "No" for the same reason as the rest of those
+  rows' 1,701 parse-dependent values, which stay as the authors wrote them; the label delay reads "about 20 months
+  after the newest file was first seen and longer for every other file"; the volume and intake anomaly is restated on
+  the shipped sample; and the limit on the sample's size is stated as a property of the build, without naming the
+  machine it was measured on.
+
+Open for the curator: a fourth test window from 13 December 2018 under an exception to the training floor (issue 10),
+the resolution the metric reason states and the unit it is measured on (11), and the ten hashed columns that are one
+PE flag each (12). The container is not rebuilt here: the machine name list and whatever the curator decides on
+issues 10 and 12 belong in one rebuild.
+
 ## 2026-12-14, `smartshark_release_defect_prediction`: third review round (no container built)
 
 A third panel on the definition as it stands. No validity failure: the features are all pre-release, the cohort cut

@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: sorel_malicious_pe_1m
 container_format: 2
-checksum: v2:1a0282c1c3916fde15f7dd7adac739ee53eac79d68bbc70175afb848c4e0e7a2
+checksum: v2:4e2ec134663007a67faba58e706f4a395a8160ba7f59de1733391c10d5a358df
 build: null
 build_stale: false
 data:
@@ -41,37 +41,63 @@ splits:
     starts (to 13 December, 13 November and 14 October 2018). The length: the release
     has one test set of 88 days after a validation set of 43 days and names no refit
     cadence; 30-day windows are a monthly refit of the detector, and three windows
-    are the fewest the protocol takes. The gap: a file''s label rests on antivirus
-    detections that come in over weeks to months after its first sighting, so a detector
-    refit at a window''s start does not yet hold the labels of the newest files. The
-    release gives no label date and no delay (meta.db holds only the first-seen time;
-    the paper and README say only that the labels combine internal information with
-    static rules, and the detection count is "at the time of collection"), so the
-    delay is inferred: a vendor study cited by Miller et al. (2016) found 66% of malware
-    detected within a day, 72% within a week and 93% within a month, so 7% of it is
-    still undetected after 30 days; many studies wait four weeks for VirusTotal labels
-    to settle (Zhu et al., 2020, who find flips beyond that); here a malicious label
-    needs five or more vendors, which takes longer than the first detection; and EMBER2024,
-    the same task with the same five-engine rule, labels a file from detections pulled
-    90 days or more after its first submission (ember2024_malware_detection uses a
-    13-week gap for it). With 90 days every window still trains on more than half
-    of the files: the train sides hold 2,598,196, 2,994,046 and 3,413,037 files (53.3%,
-    61.4% and 70.0% of 4,876,749); a 120-day gap would leave the oldest 43.9%, and
-    so would any earlier 30-day window at a 90-day gap (the windows cannot walk back
-    further). The gap is the task''s largest lever under the declared metric: training
-    up to the window''s start scores 0.016 to 0.033 partial ROC AUC higher than the
-    90-day gap, and a 30-day gap 0.010 to 0.013 higher (LightGBM, measured on the
-    sixteenth of prefix 0), more than the 0.008 that separates model families; it
-    stays 90 days because the gap is set by the label''s delay, not by its cost (the
-    curator, 2026-12-04 and 2026-12-12). Every label is final in the release (December
-    2020), which does not make it known at a window''s start. The files of the 90
-    days before each window (1,113,212 to 1,227,071) are in no train side of that
-    window; the oldest window''s are the autumn months of the fivefold rise in volume,
-    so its train side is 65.9% malicious against 55.9% without the gap (the newest
-    57.7%). Each test window keeps all of its 305,132 to 396,553 sampled files (under
-    the 500k test budget); each train side keeps all of its files and is above the
-    1M train budget, so the dataset ships as a `_1m` version and a benchmark sub-samples
-    each train side to 1M before a fit.'
+    are the fewest the protocol takes. Measured, 30 days is also the longest length
+    that gives three windows above the training floor (45-day windows leave 64.8%,
+    53.0% and 41.2%) and the shortest that keeps a few hundred false positives in
+    each window''s scored region (14-day windows halve them). The gap: a file''s label
+    rests on antivirus detections that come in over weeks to months after its first
+    sighting, so a detector refit at a window''s start does not yet hold the labels
+    of the newest files. The release gives no label date and no delay (meta.db holds
+    only the first-seen time; the paper and README say only that the labels combine
+    internal information with static rules, and the detection count is "at the time
+    of collection"), so the delay is inferred: a vendor study cited by Miller et al.
+    (2016) found 66% of malware detected within a day, 72% within a week and 93% within
+    a month, so 7% of it is still undetected after 30 days; many studies wait four
+    weeks for VirusTotal labels to settle (Zhu et al., 2020, who find flips beyond
+    that); here a malicious label needs five or more vendors, which takes longer than
+    the first detection; and EMBER2024, the same task with the same five-engine rule,
+    labels a file from detections pulled 90 days or more after its first submission
+    (ember2024_malware_detection uses a 13-week gap for it). Berlin and Saxe (2016),
+    the paper the release cites for its recommended time split, proposes a delay of
+    the same order and turns the inference into the source''s own cited convention:
+    it isolates the detector "for several months (e.g. 100 days)" before the test
+    files are collected, for two reasons that are ours, that the vendors used to generate
+    the labels may not have caught up with the new samples and that large vendors
+    see new malware long before it appears publicly. With 90 days every window still
+    trains on more than half of the files: the train sides hold 2,598,196, 2,994,046
+    and 3,413,037 files (53.3%, 61.4% and 70.0% of 4,876,749); a 120-day gap would
+    leave the oldest 43.9%, and so would any earlier 30-day window at a 90-day gap
+    (the windows cannot walk back further). The gap is the task''s largest lever under
+    the declared metric, measured at the shipped size with every fit on exactly 1,000,000
+    rows (LightGBM, 300 trees, one seed; newest window first): no gap scores +0.0215,
+    +0.0254 and +0.0374 partial ROC AUC above the 90-day gap, and a 30-day gap +0.0152,
+    +0.0197 and +0.0230, against the 0.026 between this round''s best and second-best
+    model family (LightGBM 0.9226, random forest 0.8970). On 200,000 training rows
+    a window the same comparison gives +0.0179, +0.0168 and +0.0168 (oldest window
+    first) for no gap but +0.0190, +0.0038 and -0.0043 for the 30-day gap, so the
+    30-day figure depends on the training size. At the shipped size every fit sees
+    the same 1,000,000 rows, so what the gap costs is the age of the training data,
+    not a loss of rows. It stays 90 days because the gap is set by the label''s delay,
+    not by its cost (the curator, 2026-12-04 and 2026-12-12). Every label is final
+    in the release (December 2020), which does not make it known at a window''s start.
+    The files of the 90 days before each window (1,113,212 to 1,227,071) are in no
+    train side of that window; the oldest window''s are the autumn months of the fivefold
+    rise in volume, so its train side is 65.9% malicious against 55.9% without the
+    gap (the newest 57.7%). Protocol: each test row is predicted from the training
+    rows of its own fold and its own features only; no feature or model step may read
+    rows outside the split''s two sides, such as the files first seen in the window''s
+    90-day gap or after it, which are other folds'' rows. That is the strongest channel
+    measured here: at equal training size, training on the gap rows is worth +0.0315,
+    +0.0165 and +0.0147 partial ROC AUC (newest window first) and the rows after the
+    window another +0.0171 and +0.0236 in the two windows that have them (600,000,
+    526,280 and 456,775 training rows, scored on the full test windows), against a
+    refit-noise range of 0.0041 and the 0.026 between this round''s best and second-best
+    model family. Each test window keeps all of its 305,132 to 396,553 sampled files
+    (under the 500k test budget); each train side keeps all of its files and is above
+    the 1M train budget, so the dataset ships as a `_1m` version and a benchmark sub-samples
+    each train side to 1M before a fit, drawn at random from the newest year before
+    the window. The pool matters here: the oldest window''s newest year holds about
+    1.95M files at about 62% malicious, against 65.9% for the whole side.'
   n_train:
     min: 2598196
     max: 3413037
@@ -110,7 +136,7 @@ decisions:
 
 Binary classification of `is_malicious`, scored with `partial_roc_auc` on temporal splits by `first_seen`. 4,465,222 rows and 2,322 features. Source: Other (2020).
 
-Not built yet. The current definition gives checksum `v2:1a0282c1c3916fde15f7dd7adac739ee53eac79d68bbc70175afb848c4e0e7a2`.
+Not built yet. The current definition gives checksum `v2:4e2ec134663007a67faba58e706f4a395a8160ba7f59de1733391c10d5a358df`.
 
 ## In brief
 
@@ -118,13 +144,13 @@ Not built yet. The current definition gives checksum `v2:1a0282c1c3916fde15f7dd7
 
 **Use case.** A security vendor's static detector scores each Windows program the first time it meets it, without running it, and blocks or quarantines the ones it calls malicious at a low false-alarm rate; the model is refit on newer files as malware changes (SOREL-20M, Sec. 1), for example every month.
 
-**One row.** One Windows program file (PE) first seen in ReversingLabs' telemetry between 1 January 2017 and 11 April 2019, from the SOREL-20M release of Sophos and ReversingLabs: four fixed sixteenths of its files, those whose SHA-256 begins with 0, 3, 8 or a.
+**One row.** One Windows program file (PE) first seen in ReversingLabs' telemetry between 1 January 2017 and 11 April 2019, from the SOREL-20M release of Sophos and ReversingLabs: four fixed sixteenths of its files, those whose SHA-256 begins with 0, 3, 8 or a (4,876,749 files prepared, of which 4,465,222 are rows).
 
-**Predicted.** Whether Sophos labels the file malicious. In the release every malicious file has five or more antivirus detections and every benign one at most one, so files with two to four were left out; the labels were final at the release in December 2020, 20 months or more after each file was first seen.
+**Predicted.** Whether Sophos labels the file malicious. In the release every malicious file has five or more antivirus detections and every benign one at most one, so files with two to four were left out; the labels were final at the release in December 2020, about 20 months after the newest file was first seen and longer for every other file.
 
 **Known at prediction time.** The EMBER (version 2) features computed from the file's bytes: byte and byte-entropy histograms, string statistics, file and header fields, sections, imported and exported names folded into hashed bins, data directories; and the time it was first seen.
 
-**What the test data stands for.** Each test window is 30 days of the release's test period (12 January to 11 April 2019), and each trains on the files first seen 90 days or more before the window starts, whose labels a detector refit then would hold: about the time antivirus detections take to settle (2,598,196 to 3,413,037 files, 53% to 70%); a benchmark fits on a random million of each.
+**What the test data stands for.** Each test window is 30 days of the release's test period (12 January to 11 April 2019), and each trains on the files first seen 90 days or more before the window starts, whose labels a detector refit then would hold (2,598,196 to 3,413,037 files, 53% to 70%); a benchmark fits on a million of each, drawn at random from the newest year before the window.
 
 **Our changes to the source.** We use four fixed sixteenths of the files and test on three 30-day windows that together are the release's test set, each training on the files first seen 90 days or more before it (the release's split has no gap); the hashed machine, subsystem and PE type are turned back into their names.
 
@@ -146,7 +172,7 @@ Not built yet. The current definition gives checksum `v2:1a0282c1c3916fde15f7dd7
 `dataset.py` reads its raw files from `local-data-warehouse/sorel_malicious_pe/`. To get them:
 
 ```text
-We download the release's index `meta.db` (3.8 GB) and the EMBER feature LMDB `ember_features/data.mdb` (76.9 GB) from Sophos's public S3 bucket; no credentials are needed. The LMDB is downloaded whole: its pages lie in the order the entries were written, so the vectors of a sample are spread over the whole file. Not needed: the 515 GB `pe_metadata` LMDB (nested per-file pefile dumps with name lists of varying length, which no detector reads as columns; the EMBER vector is the release's tabular form of the same headers), the 8 TB of malware binaries and the 172 GB `lightGBM-features` arrays (the same values without the SHA-256 or the time). `_prepare_raw_files` then reads the sampled vectors of the four prefixes (about 45 minutes from a network disk).
+We download the release's index `meta.db` (3.8 GB) and the EMBER feature LMDB `ember_features/data.mdb` (76.9 GB) from Sophos's public S3 bucket; no credentials are needed. The LMDB is downloaded whole: its pages lie in the order the entries were written, so the vectors of a sample are spread over the whole file. Not needed: the 515 GB `pe_metadata` LMDB (nested per-file pefile dumps with name lists of varying length, which no detector reads as columns; the EMBER vector is the release's tabular form of the same headers), the 8 TB of malware binaries, the 172 GB `lightGBM-features` arrays (the same values without the SHA-256 or the time) and `baselines/`, the authors' model checkpoints and result files, which the build does not read (one of its checkpoints reproduces their published score in the notes below). `_prepare_raw_files` then reads the sampled vectors of the four prefixes (about 45 minutes from a network disk).
 
 D=local-data-warehouse/sorel_malicious_pe && mkdir -p $D/ember_features && cd $D
 aws s3 cp --no-sign-request s3://sorel-20m/09-DEC-2020/processed-data/meta.db .
@@ -191,7 +217,7 @@ Only curators run `build`, when the dataset ships.
 | name | `partial_roc_auc` (standard; takes proba; higher is better) |
 | origin | context: obvious from the task: the source defines no metric |
 | definition | area under the ROC curve up to the false positive rate max_fpr, standardised by McClish (1989): 0.5 * (1 + (A - A_min) / (A_max - A_min)), A the partial area, A_min = max_fpr^2 / 2 (the diagonal) and A_max = max_fpr (a perfect ranking) |
-| reason | A detector is judged where it operates, at very low false positive rates: the paper names the dataset's purpose as performance 'at lower false positive rates (1 in 1000 or below)', which its size 'now allows us to evaluate with confidence' (arXiv 2012.07634, Sec. 1), so the score is the ROC AUC up to a 0.1% false positive rate, the end of that range (MET-7: a range of thresholds is scored threshold-free), in McClish's standardised form (a random ranking 0.5, a perfect one 1; `roc_auc_score(max_fpr=1e-3)`). The paper shows ROC curves of its baselines (Figs. 4 to 6; the release's plot.py labels each with its mean ROC AUC and reads the true positive rate at false positive rates of 1e-5 to 1e-1), several criteria side by side, none named as the one that decides (MET-5), so the metric is declared from context. Under the full ROC AUC four non-linear families score 0.997 to 0.999 and are ranked on the third decimal; up to 0.1% they spread from 0.942 to 0.979 (linear 0.571; mean of the 3 windows, 2026-12-01), and the low-rate region is scored by no other metric of the collection at this bound (MET-10). The paper ties that confidence to its size ('validation sizes on the order of 3 to 4 million examples'), which a window here does not have: about 214 to 254 false positives bound the region in each window; on the sixteenth of prefix 0 (54 to 65) the bootstrap SE was about 0.003 per family and pairs within about 0.006 were not reliably ordered (curator's choice, 2026-12-04; four sixteenths since 2026-12-13). 77-97% of the benign files above the threshold at 0.1% have one vendor detection (tree families). |
+| reason | A detector is judged where it operates, at very low false positive rates: the paper names the dataset's purpose as performance 'at lower false positive rates (1 in 1000 or below)', which its size 'now allows us to evaluate with confidence' (arXiv 2012.07634, Sec. 1), so the score is the ROC AUC up to a 0.1% false positive rate, the end of that range (MET-7: a range of thresholds is scored threshold-free), in McClish's standardised form (a random ranking 0.5, a perfect one 1; `roc_auc_score(max_fpr=1e-3)`). The paper shows ROC curves of its baselines (Figs. 4 to 6; the release's plot.py labels each with its mean ROC AUC and reads the true positive rate at false positive rates of 1e-5 to 1e-1), several criteria side by side, none named as the one that decides (MET-5), so the metric is declared from context. Under the full ROC AUC four non-linear families score 0.997 to 0.999 and are ranked on the third decimal; up to 0.1% they spread from 0.942 to 0.979 (linear 0.571; mean of the 3 windows, 2026-12-01, measured on the sixteenth of prefix 0). On the shipped windows the same holds more strongly: LightGBM 0.923, random forest 0.897 and a linear model 0.563, where their ROC AUC is 0.996, 0.993 and 0.974. The low-rate region is scored by no other metric of the collection at this bound (MET-10). The paper ties that confidence to its size ('validation sizes on the order of 3 to 4 million examples'), which a window here does not have: about 214 to 254 false positives bound the region in each window; on the sixteenth of prefix 0 (54 to 65) the bootstrap SE was about 0.003 per family and pairs within about 0.006 were not reliably ordered (curator's choice, 2026-12-04; four sixteenths since 2026-12-13). No bootstrap has been run on the three windows that ship. 77-97% of the benign files above the threshold at 0.1% have one vendor detection (tree families). |
 | params | {'max_fpr': 0.001} |
 
 <details>
@@ -237,24 +263,24 @@ We start with `meta.db` (per file: the SHA-256, the label `is_malware`, the firs
 
 - The prediction point is the file's first sighting in ReversingLabs' telemetry (`rl_fs_t`, UTC, to the minute), standing for the moment a detector first meets the file. Every feature is computed from the file's bytes, which exist then; the label comes from antivirus detections and Sophos's rules later.
 - Rows: four fixed sixteenths of the release, the files whose SHA-256 begins with 0, 3, 8 or a (the sample, below). Files without a feature vector (335,120 of the release's 19,724,997, 3.0% of the benign and 0.4% of the malicious files; EMBER could not process them, the repository's `shas_missing_ember_features.json`) are not in the LMDB and not rows: no task row without the input (USE-7), as in the authors' splits, whose Table 1 counts (12,699,013 / 2,495,801 / 4,195,063 files) we match exactly. The paper's text gives 2,495,822 and 4,195,042, 21 files apart; its table adds up to our counts.
-- The sample: before the split, `_prepare_raw_files` keeps four fixed sixteenths of the release: the files whose SHA-256 (the hash of the file's bytes) begins with 0, 3, 8 or a, 4,876,749 of the 19,389,877 files with a feature vector (1,251,351, 1,211,395, 1,208,707 and 1,205,296). The size is the curator's (2026-12-13, replacing the two sixteenths of 2026-12-12): the largest sample that builds on our hardware with its checks and probes. Measured, preparing the vectors peaks at 94 GiB, the dataset check at 180 GiB and the leak and task probes at 611 GiB, against 739 GB on the largest node; the whole release (four times these rows) would not fit with the probes. A sample before the windows is an exception to the row-budget protocol, which would keep every train row. What the sample costs is the test windows' resolution, not training rows: about 214 to 254 false positives bound the scored region in each window (214,198 to 253,863 benign test files); on the sixteenth of prefix 0 (54 to 65) the bootstrap SE of the partial ROC AUC was 0.0024 to 0.0063 per tree family, on 5/16 of the release 0.0010 to 0.0029, and this sample is close to the latter (not measured). The hash is independent of the file, but the release's benign files of July-August 2017 and June-July 2018 came in batches favouring low SHA-256 values, so prefix 0 holds about 40,000 more benign training files than the average prefix (up to 4.2 times the median prefix's benign files in a month); prefixes 3, 8 and a stay in band with the release every month (benign and malicious files a month 0.93 to 1.14 times the median prefix's; 3 and a are the two closest to it, prefix 8 was taken first), and prefix 1, which shares prefix 0's batches (up to 1.40 times), is not taken. The shipped files are 50.83% malicious (prefix 0 49.46%, 3 51.18%, 8 51.33%, a 51.38%) against 51.16% for the release's files with a vector. The test windows are unaffected (benign ratio of prefix 0 to the other prefixes 1.00 to 1.08). The 2,381 float32 values per file take 46 GB in memory. With the 90-day gap (splits comment) every train side (2,598,196 to 3,413,037 files) is over the 1M row budget, so the dataset ships as this `_1m` version: each train side keeps every file and a benchmark sub-samples it to 1M before a fit; every test window (305,132 to 396,553 files) is under the 500k test budget and kept whole. The files first seen from 13 December 2018 to 12 January 2019 (411,527) fall in the gap of every window and are in no split.
+- The sample: before the split, `_prepare_raw_files` keeps four fixed sixteenths of the release: the files whose SHA-256 (the hash of the file's bytes) begins with 0, 3, 8 or a, 4,876,749 of the 19,389,877 files with a feature vector (1,251,351, 1,211,395, 1,208,707 and 1,205,296), of which 4,465,222 are rows. The size is the curator's (2026-12-13, replacing the two sixteenths of 2026-12-12): the largest sample whose build, checks and probes fit in the memory available. Known limit: preparing the vectors peaks at 94 GiB, the dataset check at 180 GiB and the leak and task probes at 611 GiB, which a re-check needs too; the whole release (four times these rows) would not fit with the probes. A sample before the windows is an exception to the row-budget protocol, which would keep every train row. What the sample costs is the test windows' resolution, not training rows: about 214 to 254 false positives bound the scored region in each window (214,198 to 253,863 benign test files); on the sixteenth of prefix 0 (54 to 65) the bootstrap SE of the partial ROC AUC was 0.0024 to 0.0063 per tree family and on 5/16 of the release 0.0010 to 0.0029, while no bootstrap of any kind has been run on the three windows that ship. The hash is independent of the file, but the release's benign files of July-August 2017 and June-July 2018 came in batches favouring low SHA-256 values, so prefix 0 holds about 40,000 more benign training files than the average prefix (up to 4.2 times the median prefix's benign files in a month); prefixes 3, 8 and a stay in band with the release every month (benign and malicious files a month 0.93 to 1.14 times the median prefix's; 3 and a are the two closest to it, prefix 8 was taken first), and prefix 1, which shares prefix 0's batches (up to 1.40 times), is not taken. The sampled files are 50.83% malicious (prefix 0 49.46%, 3 51.18%, 8 51.33%, a 51.38%) against 51.16% for the release's files with a vector; the shipped table is 51.72% malicious (2,309,301 of 4,465,222), as the gap months that fall out of every split are the benign-heavy ones. The test windows are unaffected (benign ratio of prefix 0 to the other prefixes 1.00 to 1.08). The 2,381 float32 values per file take 46 GB in memory. With the 90-day gap (splits comment) every train side (2,598,196 to 3,413,037 files) is over the 1M row budget, so the dataset ships as this `_1m` version: each train side keeps every file and a benchmark sub-samples it to 1M before a fit, drawn at random from the newest year before the window; every test window (305,132 to 396,553 files) is under the 500k test budget and kept whole. The files first seen from 13 December 2018 to 12 January 2019 (411,527) fall in the gap of every window: they are in no split and in no table.
 - Out, as known only after the first sighting or taken from the label (LEAK-10): `rl_ls_const_positives`, the number of antivirus vendors detecting the file in ReversingLabs' telemetry ("at the time of collection", abstract), and the 11 behaviour tags (token counts parsed from the vendors' detection names). The count splits the labels without overlap: benign 0 or 1, malicious 5 or more, no file with 2 to 4 (decision below). Out too: `sha256` (an identifier, CLEAN-3) and `rl_fs_t` (now the date `first_seen`).
-- Repair (CLEAN-12): EMBER v2 hashes the machine, the subsystem and the PE type (magic) into 10 bins each, one entry of +1 or -1 per file. We turn each back into the names that hash to the file's bin and sign: the names LIEF 0.9.0 gives these fields (LIEF is the parser of EMBER v2), with ARM64 and "unnamed" for a code LIEF does not name, joined by " / " where names share one ("AMD64 / ARM64", "WINDOWS_GUI / XBOX"); missing for the 489 files LIEF could not parse (142 benign, 347 malicious, 0.01% of the rows; all three fields hashed the empty string). These files hold 0 in every other header, section and import value, EMBER's value for a file it cannot parse: a proxy for missing (CLEAN-10), kept as the authors' vector holds it. The 30 hashed columns leave.
-- Note: the other hashed blocks (the header and DLL characteristics, the section sizes, entropies and virtual sizes by section name, the entry section's name and properties, the imported libraries and functions, the exports) and the byte, byte-entropy and character histograms ship as plain numeric columns, as the authors vectorise them. Only the malicious binaries are released ("Benign files are excluded due to potential intellectual property concerns", Sec. 5, footnote 3), so this vector is the only representation of every file, and the field's detectors (the authors' LightGBM and neural network) read it as columns. They are no spectrum (CLEAN-26): no axis of a physical measurement and no field default to process them by. ember2024_malware_detection ships its version 3 vector the same way.
+- Repair (CLEAN-12): EMBER v2 hashes the machine, the subsystem and the PE type (magic) into 10 bins each, one entry of +1 or -1 per file. We turn each back into the names that hash to the file's bin and sign: exactly the names LIEF 0.9.0 gives these fields (LIEF is the parser of EMBER v2; ARM64 is not among them, RISCV128 is), with "unnamed" for a code LIEF does not name, joined by " / " where names share one ("R4000 / RISCV128", "WINDOWS_GUI / XBOX"); missing for the 489 files LIEF could not parse (142 benign, 347 malicious, 0.01% of the rows; all three fields hashed the empty string). A level is a hash bucket's name list, not a parsed name: every name it holds is a possible reading of the file's field. These files hold 0 in every other header, section and import value, EMBER's value for a file it cannot parse: a proxy for missing (CLEAN-10), kept as the authors' vector holds it; the five yes/no flags are categories, so there they read "No" for the same reason, where EMBER simply wrote 0 into all 1,701 parse-dependent values of those rows. The zeros stay as the authors' vector holds them, as `ember2024_malware_detection` keeps its 910. The 30 hashed columns leave.
+- Note: the other hashed blocks (the header and DLL characteristics, the section sizes, entropies and virtual sizes by section name, the entry section's name and properties, the imported libraries and functions, the exports) and the byte, byte-entropy and character histograms ship as plain numeric columns, as the authors vectorise them. Only the malicious binaries are released ("Benign files are excluded due to potential intellectual property concerns", Sec. 5, footnote 3), so this vector is the only representation of every file, and the field's detectors (the authors' LightGBM and neural network) read it as columns. They are no spectrum (CLEAN-26): no axis of a physical measurement and no field default to process them by. ember2024_malware_detection ships its version 3 vector the same way. Two data-directory names do not say what they hold: `datadir_security_*` is the certificate table (the Authenticode signature) and `datadir_copyright_*` the reserved Architecture directory.
 - Dtypes (CLEAN-14): categorical for the decoded machine, subsystem and PE type and for the five yes/no flags (`general_has_debug`, `_relocations`, `_resources`, `_signature`, `_tls`; 0 or 1 only); the first sighting a date; numbers for the rest, float32 as the authors' vector (integers above 2^24, such as sizes, are rounded there). `header_coff_timestamp` stays a number: the compile time the file states, which a file can fake. Its 0 (1.90% of the files) and its dates after the first sighting (2.64%) are what the file states and stay as they are.
 - We drop 33 hashed bins that are 0 in every sampled file (CLEAN-5): no name of these files hashes into them (one of the header characteristics, three of the DLL characteristics, six of the entry section's name and 23 of its properties).
-- Note: `first_seen` stays a feature, as in ember2024_malware_detection: the time of arrival is known when the file arrives. Its hour and weekday alone separate the classes at ROC AUC 0.57 to 0.63 out of time (malicious and benign files reach the telemetry at different hours); with the vector they change the partial ROC AUC by -0.0055 to +0.011 (one seed, untuned LightGBM, 3 windows) and by at most +0.004 in a second run (measured on the sixteenth of prefix 0).
-- Exact copies of the vector are kept: 1,110 files (0.025%) share 411 vectors, none with both labels, and 6, 16 and 4 test files of the three windows (newest first) have a copy in their train side. They are distinct files the vector cannot tell apart (LEAK-19, as hiva_agnostic and ember2024_malware_detection), too few to matter.
-- Near copies across the windows are natural look-alikes and kept (LEAK-42, SPLIT-13; the shares and scores below were measured on the sixteenth of prefix 0, 2026-12-04): malware comes in families of near-identical variants the release does not label, and a detector refit on earlier files meets new variants of families it was trained on, which the temporal split tests. A near copy is a test file whose nearest file in the window's training side lies within distance 0.5 (standardised vector, the 8 categoricals one-hot, the first sighting left out; below 0.5 the nearest file's label agrees in 99.8% of cases in every window, beyond that less, against a typical nearest distance of 5.2 to 5.5). 20.0%, 20.8% and 21.3% of the test files of the three windows (newest first) have one (18.3-18.6% of the benign, 23.8-26.3% of the malicious files), with the same label in 99.8% of cases. Untuned LightGBM scores 0.9968, 0.9971 and 0.9974 ROC AUC on all test files and 0.9961, 0.9966 and 0.9968 without them; the partial ROC AUC up to 0.1% moves from 0.933, 0.942 and 0.950 to 0.934, 0.938 and 0.943. The other families lose 0.0003 to 0.0015 ROC AUC and 0.005 to 0.018 partial ROC AUC, and the order of five families is the same with and without them in every window under both metrics. At a looser distance of 3 (agreement 99.2-99.4%) the share is 40%. The share counts look-alikes in the training sample only; the near-copy distance is ours, as the release has no family label or similarity hash. Cf. ember2024_malware_detection (near copies kept with their share) and naticusdroid_android_permissions_dataset (retired: siblings on both sides of a random split).
-- Anomaly: the share of malicious files follows the release's collection, not what a detector meets: 74-93% of the files a month from March 2017 to May 2018 (23-29% in January and February 2017), 55% in June and July 2018 and 26-40% from September 2018 on, when the weekly count rose from about 80,000 to 400,000 files (counted on the sixteenth of prefix 0). The paper does not say how the files were selected. January and February 2017 look like a different intake (0.7% of the files, 24-30% malicious, median 8 and 13 detections), too few to move a score.
-- Anomaly: how the labels were set is not published ("a combination of non-public, internal information as well as a number of static rules and analyses", README FAQ). On the data they agree with a threshold on the detection count, and the files of two to four detections are missing, as in EMBER and EMBER2024 (USE-5: kept, fit approximate): `Selection Bias` (the curator, 2026-12-12, with ember2024_malware_detection). The excluded files have a true class and reach a deployed detector, unlike rows that have no outcome (adware, potentially unwanted programs, fresh droppers). The malicious test files are clear cases (5 or more detections), but the benign side keeps the files one vendor flags, and they are most of the benign files the low false positive rates read: 77-97% of the benign files above the threshold at a 0.1% false positive rate have one detection for the tree families (59-66% for an MLP), against 43-46% of all benign test files; leaving them out raises the partial ROC AUC by 0.003 to 0.016 (trees) and 0.03 to 0.07 (MLP) and changes no family's place (five families, 3 windows, one seed, measured on the sixteenth of prefix 0).
+- Note: `first_seen` stays a feature, as in ember2024_malware_detection: the time of arrival is known when the file arrives. Its hour and weekday alone separate the classes at ROC AUC 0.57 to 0.63 out of time (0.605 to 0.629 for the hour on the shipped sample; malicious and benign files reach the telemetry at different hours). With the vector it is worth more than the sixteenth's figures said: dropping the first sighting costs 0.0068, 0.0042 and 0.0176 partial ROC AUC (oldest window first; 200,000 training rows a window, untuned LightGBM, one seed) and 0.0051, 0.0034 and 0.0059 in a second setup whose refit noise spans 0.0041, while the plain ROC AUC moves by 0.0002, so the whole effect sits in the scored region.
+- Exact copies of the vector are kept: 1,110 files (0.025%) share 411 vectors, none with both labels, and 6, 15 and 4 test files of the three windows (newest first; 25 of 1,052,185 test rows) have a copy in their train side. They are distinct files the vector cannot tell apart (LEAK-19, as hiva_agnostic and ember2024_malware_detection), too few to matter.
+- Near copies across the windows are natural look-alikes and kept (LEAK-42, SPLIT-13; the shares are the shipped windows', the with/without scores below were measured on the sixteenth of prefix 0, 2026-12-04): malware comes in families of near-identical variants the release does not label, and a detector refit on earlier files meets new variants of families it was trained on, which the temporal split tests. A near copy is a test file whose nearest file in the window's training side lies within distance 0.5 (standardised vector, the 8 categoricals one-hot, the first sighting left out; below 0.5 the nearest file's label agrees in 99.6% of cases or more in every window, beyond that less, against a median nearest distance of 5.5 to 6.3 against the whole train side and 7.0 to 7.4 against the million a benchmark fits on). On the shipped windows, 14.2%, 15.0% and 13.6% of the test files (newest first, 10,000 sampled a window) have one in the million a benchmark fits on: 13.3%, 13.1% and 11.5% of the benign and 16.7%, 19.4% and 17.0% of the malicious files, with the same label in 99.8 to 99.9% of cases. Against the whole train side the shares are 17.6%, 18.7% and 16.3% (17.3%, 17.6% and 15.0% of the benign, 18.3%, 21.4% and 18.3% of the malicious files, same label in 99.6 to 99.8% of cases), so the share grows with the training pool: a benchmark that fits on the million sees about a fifth fewer look-alikes than one that trains on the whole side. Untuned LightGBM scores 0.9968, 0.9971 and 0.9974 ROC AUC on all test files and 0.9961, 0.9966 and 0.9968 without them; the partial ROC AUC up to 0.1% moves from 0.933, 0.942 and 0.950 to 0.934, 0.938 and 0.943. The other families lose 0.0003 to 0.0015 ROC AUC and 0.005 to 0.018 partial ROC AUC, and the order of five families is the same with and without them in every window under both metrics. At a looser distance of 3 (agreement 98.8 to 99.4%) the share is 31 to 33% of the million and 35 to 39% of the whole train side. The share counts look-alikes in the training pool only; the near-copy distance is ours, as the release has no family label or similarity hash. Cf. ember2024_malware_detection (near copies kept with their share) and naticusdroid_android_permissions_dataset (retired: siblings on both sides of a random split).
+- Anomaly: the share of malicious files follows the release's collection, not what a detector meets. On the shipped sample 74-93% of the files a month from March 2017 to May 2018 are malicious (22-29% in January and February 2017), 55% in June and July 2018 and 26-40% from September 2018 on, when the weekly count of the release rose from about 80,000 to 400,000 files (61,793 to 98,317 a week in August 2018, 346,028 to 431,176 in January 2019; the shipped sample peaks at 119,141). The paper does not say how the files were selected. January and February 2017 look like a different intake (0.7% of the files, 22-29% malicious, median 8 and 13 detections), too few to move a score, and mostly .NET assemblies: 61% and 67% of those files carry a COM descriptor directory, against 4-22% in every later month.
+- Anomaly: how the labels were set is not published ("a combination of non-public, internal information as well as a number of static rules and analyses", README FAQ). On the data they agree with a threshold on the detection count, and the files of two to four detections are missing, as in EMBER and EMBER2024 (USE-5: kept, fit approximate): `Selection Bias` (the curator, 2026-12-12, with ember2024_malware_detection). The excluded files have a true class and reach a deployed detector, unlike rows that have no outcome (adware, potentially unwanted programs, fresh droppers). The malicious test files are clear cases (5 or more detections), but the benign side keeps the files one vendor flags, and they are most of the benign files the low false positive rates read: 77-97% of the benign files above the threshold at a 0.1% false positive rate have one detection for the tree families (59-66% for an MLP), against 43-46% of all benign test files; leaving them out raises the partial ROC AUC by 0.003 to 0.016 (trees) and 0.03 to 0.07 (MLP) and changes no family's place (five families, 3 windows, one seed, measured on the sixteenth of prefix 0). The two malware datasets' low-false-positive scores are not interchangeable for this reason: SOREL counts a file one vendor flags as benign, while `ember2024_malware_detection` requires zero detections after a rescan at least 30 days out, so the two regions are measured on differently grey clean populations.
 - Note: `ember2024_malware_detection` is the same task (static detection of Windows PE files) from another source, and no duplicate (PROV-4, PROV-7): VirusTotal files of 2023-2024 labelled by public engine counts, balanced per week, with the EMBER version 3 vector (2,568 values); here Sophos and ReversingLabs telemetry files of 2017-2019, labelled by Sophos, with the version 2 vector (2,381 values). The task's conventions are shared: the target `is_malicious` (No/Yes), the first sighting as the prediction point and the time column, and three monthly test windows after a gap of about the label delay (13 weeks there, the authors' 90-day label pull; 90 days here). They differ where the curator chose for EMBER2024 (2026-12-02): its windows are spread over August to December 2024 and it is scored by the partial ROC AUC up to a 0.5% false positive rate; here the windows are the release's test set and the metric the partial ROC AUC up to a 0.1% false positive rate, the end of the range the SOREL-20M paper names. Both enter (principles.md, Tensions: same task, another source; Lennart, 2026-11-08).
 
 ## Splits
 
 Expanding-window temporal splits: 3 test window(s) of 30 days, starting at 2019-03-13 07:54:00, 2019-02-11 07:54:00, 2019-01-12 07:54:00, newest first; train is all earlier data up to a gap of 90 days. The test windows by `first_seen`, as listed: 2019-03-13 to 2019-04-11 (350,500 test, 3,413,037 train rows); 2019-02-11 to 2019-03-13 (305,132 test, 2,994,046 train rows); 2019-01-12 to 2019-02-11 (396,553 test, 2,598,196 train rows). Each test window keeps at most 500k of its rows, drawn at random; each train side holds every earlier row, and a benchmark sub-samples it to 1M rows (by default rows drawn at random from the newest year before each window, extended back in time until it holds that many rows, `subsample_train`).
 
-We test on three 30-day windows that together are the release's test set (files first seen from 12 January 2019, 07:54 UTC, the split time of the release's config.py, to 11 April 2019), newest first: from 13 March, 11 February and 12 January, each training on every file first seen 90 days or more before the window starts (to 13 December, 13 November and 14 October 2018). The length: the release has one test set of 88 days after a validation set of 43 days and names no refit cadence; 30-day windows are a monthly refit of the detector, and three windows are the fewest the protocol takes. The gap: a file's label rests on antivirus detections that come in over weeks to months after its first sighting, so a detector refit at a window's start does not yet hold the labels of the newest files. The release gives no label date and no delay (meta.db holds only the first-seen time; the paper and README say only that the labels combine internal information with static rules, and the detection count is "at the time of collection"), so the delay is inferred: a vendor study cited by Miller et al. (2016) found 66% of malware detected within a day, 72% within a week and 93% within a month, so 7% of it is still undetected after 30 days; many studies wait four weeks for VirusTotal labels to settle (Zhu et al., 2020, who find flips beyond that); here a malicious label needs five or more vendors, which takes longer than the first detection; and EMBER2024, the same task with the same five-engine rule, labels a file from detections pulled 90 days or more after its first submission (ember2024_malware_detection uses a 13-week gap for it). With 90 days every window still trains on more than half of the files: the train sides hold 2,598,196, 2,994,046 and 3,413,037 files (53.3%, 61.4% and 70.0% of 4,876,749); a 120-day gap would leave the oldest 43.9%, and so would any earlier 30-day window at a 90-day gap (the windows cannot walk back further). The gap is the task's largest lever under the declared metric: training up to the window's start scores 0.016 to 0.033 partial ROC AUC higher than the 90-day gap, and a 30-day gap 0.010 to 0.013 higher (LightGBM, measured on the sixteenth of prefix 0), more than the 0.008 that separates model families; it stays 90 days because the gap is set by the label's delay, not by its cost (the curator, 2026-12-04 and 2026-12-12). Every label is final in the release (December 2020), which does not make it known at a window's start. The files of the 90 days before each window (1,113,212 to 1,227,071) are in no train side of that window; the oldest window's are the autumn months of the fivefold rise in volume, so its train side is 65.9% malicious against 55.9% without the gap (the newest 57.7%). Each test window keeps all of its 305,132 to 396,553 sampled files (under the 500k test budget); each train side keeps all of its files and is above the 1M train budget, so the dataset ships as a `_1m` version and a benchmark sub-samples each train side to 1M before a fit.
+We test on three 30-day windows that together are the release's test set (files first seen from 12 January 2019, 07:54 UTC, the split time of the release's config.py, to 11 April 2019), newest first: from 13 March, 11 February and 12 January, each training on every file first seen 90 days or more before the window starts (to 13 December, 13 November and 14 October 2018). The length: the release has one test set of 88 days after a validation set of 43 days and names no refit cadence; 30-day windows are a monthly refit of the detector, and three windows are the fewest the protocol takes. Measured, 30 days is also the longest length that gives three windows above the training floor (45-day windows leave 64.8%, 53.0% and 41.2%) and the shortest that keeps a few hundred false positives in each window's scored region (14-day windows halve them). The gap: a file's label rests on antivirus detections that come in over weeks to months after its first sighting, so a detector refit at a window's start does not yet hold the labels of the newest files. The release gives no label date and no delay (meta.db holds only the first-seen time; the paper and README say only that the labels combine internal information with static rules, and the detection count is "at the time of collection"), so the delay is inferred: a vendor study cited by Miller et al. (2016) found 66% of malware detected within a day, 72% within a week and 93% within a month, so 7% of it is still undetected after 30 days; many studies wait four weeks for VirusTotal labels to settle (Zhu et al., 2020, who find flips beyond that); here a malicious label needs five or more vendors, which takes longer than the first detection; and EMBER2024, the same task with the same five-engine rule, labels a file from detections pulled 90 days or more after its first submission (ember2024_malware_detection uses a 13-week gap for it). Berlin and Saxe (2016), the paper the release cites for its recommended time split, proposes a delay of the same order and turns the inference into the source's own cited convention: it isolates the detector "for several months (e.g. 100 days)" before the test files are collected, for two reasons that are ours, that the vendors used to generate the labels may not have caught up with the new samples and that large vendors see new malware long before it appears publicly. With 90 days every window still trains on more than half of the files: the train sides hold 2,598,196, 2,994,046 and 3,413,037 files (53.3%, 61.4% and 70.0% of 4,876,749); a 120-day gap would leave the oldest 43.9%, and so would any earlier 30-day window at a 90-day gap (the windows cannot walk back further). The gap is the task's largest lever under the declared metric, measured at the shipped size with every fit on exactly 1,000,000 rows (LightGBM, 300 trees, one seed; newest window first): no gap scores +0.0215, +0.0254 and +0.0374 partial ROC AUC above the 90-day gap, and a 30-day gap +0.0152, +0.0197 and +0.0230, against the 0.026 between this round's best and second-best model family (LightGBM 0.9226, random forest 0.8970). On 200,000 training rows a window the same comparison gives +0.0179, +0.0168 and +0.0168 (oldest window first) for no gap but +0.0190, +0.0038 and -0.0043 for the 30-day gap, so the 30-day figure depends on the training size. At the shipped size every fit sees the same 1,000,000 rows, so what the gap costs is the age of the training data, not a loss of rows. It stays 90 days because the gap is set by the label's delay, not by its cost (the curator, 2026-12-04 and 2026-12-12). Every label is final in the release (December 2020), which does not make it known at a window's start. The files of the 90 days before each window (1,113,212 to 1,227,071) are in no train side of that window; the oldest window's are the autumn months of the fivefold rise in volume, so its train side is 65.9% malicious against 55.9% without the gap (the newest 57.7%). Protocol: each test row is predicted from the training rows of its own fold and its own features only; no feature or model step may read rows outside the split's two sides, such as the files first seen in the window's 90-day gap or after it, which are other folds' rows. That is the strongest channel measured here: at equal training size, training on the gap rows is worth +0.0315, +0.0165 and +0.0147 partial ROC AUC (newest window first) and the rows after the window another +0.0171 and +0.0236 in the two windows that have them (600,000, 526,280 and 456,775 training rows, scored on the full test windows), against a refit-noise range of 0.0041 and the 0.026 between this round's best and second-best model family. Each test window keeps all of its 305,132 to 396,553 sampled files (under the 500k test budget); each train side keeps all of its files and is above the 1M train budget, so the dataset ships as a `_1m` version and a benchmark sub-samples each train side to 1M before a fit, drawn at random from the newest year before the window. The pool matters here: the oldest window's newest year holds about 1.95M files at about 62% malicious, against 65.9% for the whole side.
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 2,598,196 to 3,413,037 rows, test 305,132 to 396,553 rows. Prediction horizon: 30 days. Gap between train and test: 90 days. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows.
 
@@ -273,9 +299,9 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | Mar 2019 - Apr 2019 | 350500 | 0.764 | Yes 27.3% (about 95,634) | Yes 57.2% (about 1,953,793) | 0.623 | header_coff_timestamp (0.62), header_characteristics_hash_0 (0.20), header_opti… | 1353: general_n_symbols, header_characteristics_hash_2, header_characteristics_… | 0 |
-| 1 | Feb 2019 - Mar 2019 | 305132 | 0.671 | Yes 30.0% (about 91,570) | Yes 61.0% (about 1,825,769) | 0.553 | header_coff_timestamp (0.55), header_optional_major_linker_version (0.16), head… | 1353: general_n_symbols, header_characteristics_hash_2, header_characteristics_… | 0 |
-| 2 | Jan 2019 - Feb 2019 | 396553 | 0.582 | Yes 38.1% (about 151,245) | Yes 65.9% (about 1,712,861) | 0.492 | header_coff_timestamp (0.49), header_optional_major_linker_version (0.20), data… | 1357: general_n_symbols, header_characteristics_hash_2, header_characteristics_… | 0 |
+| 0 | Mar 2019 - Apr 2019 | 350500 | 0.764 | Yes 27.4% (about 96,002) | Yes 57.2% (about 1,953,110) | 0.647 | header_coff_timestamp (0.65), header_characteristics_hash_0 (0.20), header_opti… | 1353: general_n_symbols, header_characteristics_hash_2, header_characteristics_… | 0 |
+| 1 | Feb 2019 - Mar 2019 | 305132 | 0.671 | Yes 30.2% (about 92,241) | Yes 61.0% (about 1,826,069) | 0.553 | header_coff_timestamp (0.55), header_optional_major_linker_version (0.15), head… | 1351: general_n_symbols, header_characteristics_hash_2, header_characteristics_… | 0 |
+| 2 | Jan 2019 - Feb 2019 | 396553 | 0.582 | Yes 38.1% (about 151,087) | Yes 65.9% (about 1,712,731) | 0.477 | header_coff_timestamp (0.48), header_optional_major_linker_version (0.21), data… | 1355: general_n_symbols, header_characteristics_hash_2, header_characteristics_… | 0 |
 
 ## Decisions
 
@@ -294,18 +320,18 @@ Each test window against its train side, by statistics of the data, never of a m
 
 ### 2. The hashed machine, subsystem and PE type decoded into names
 
-EMBER v2 hashes each of the three one-name header fields into 10 bins with one entry of +1 or -1 per file; the names that give the file's bin and sign (LIEF 0.9.0's, with ARM64 and 'unnamed') replace the 30 columns, joined by ' / ' where names share one. Counts in the shipped frame.
+EMBER v2 hashes each of the three one-name header fields into 10 bins with one entry of +1 or -1 per file; the names that give the file's bin and sign (LIEF 0.9.0's, with 'unnamed' for a code it does not name) replace the 30 columns, joined by ' / ' where names share one. A level is a hash bucket's name list, not a parsed name. Counts in the shipped frame.
 
 | column | name | files |
 |---|---|---|
 | header_coff_machine | I386 | 4133586 |
-| header_coff_machine | AMD64 / ARM64 | 321885 |
+| header_coff_machine | AMD64 | 321885 |
 | header_coff_machine | ARMNT | 3754 |
 | header_coff_machine | ARM / unnamed | 1947 |
 | header_coff_machine | IA64 | 1870 |
 | header_coff_machine | M32R / RISCV32 / THUMB | 1257 |
 | header_coff_machine | (no PE header parsed) | 489 |
-| header_coff_machine | R4000 | 243 |
+| header_coff_machine | R4000 / RISCV128 | 243 |
 | header_coff_machine | MIPSFPU16 / SH3 | 117 |
 | header_coff_machine | UNKNOWN / POWERPC | 46 |
 | header_coff_machine | MIPSFPU / SH4 / SH5 | 27 |
@@ -332,7 +358,7 @@ EMBER v2 hashes each of the three one-name header fields into 10 bins with one e
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 10,372,710,706 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 10,372,710,706 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
-- **info** `splits_feature_rare_rate_shift`: 652 feature(s) mostly one value whose other values become much rarer or more common in a test window: `header_characteristics_hash_2` (r0f0 9.95% of the train rows other than -1.0, 18.83% of the test rows); `header_characteristics_hash_8` (r0f0 0.45% of the train rows other than 0.0, 0.77% of the test rows); `header_characteristics_hash_9` (r0f0 0.44% of the train rows other than 0.0, 0.74% of the test rows); `header_dll_characteristics_hash_0` (r0f0 1.41% of the train rows other than 0.0, 3.80% of the test rows); `header_dll_characteristics_hash_4` (r0f0 0.14% of the train rows other than 0.0, 0.23% of the test rows); and 647 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
+- **info** `splits_feature_rare_rate_shift`: 655 feature(s) mostly one value whose other values become much rarer or more common in a test window: `header_characteristics_hash_2` (r0f0 9.88% of the train rows other than -1.0, 18.74% of the test rows); `header_characteristics_hash_8` (r0f0 0.47% of the train rows other than 0.0, 0.80% of the test rows); `header_characteristics_hash_9` (r0f0 0.47% of the train rows other than 0.0, 0.77% of the test rows); `header_dll_characteristics_hash_0` (r0f0 1.42% of the train rows other than 0.0, 3.82% of the test rows); `header_dll_characteristics_hash_4` (r0f0 0.13% of the train rows other than 0.0, 0.23% of the test rows); and 650 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -347,7 +373,7 @@ Accepted on purpose:
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
-| header_coff_machine | category | 489 | 0.01 | 11 | I386, AMD64 / ARM64, ARMNT, IA64, ARM / unnamed, M32R / RISCV32 / THUMB, R4000,… |
+| header_coff_machine | category | 489 | 0.01 | 11 | I386, AMD64, ARMNT, IA64, ARM / unnamed, M32R / RISCV32 / THUMB, R4000 / RISCV1… |
 | header_optional_subsystem | category | 489 | 0.01 | 10 | WINDOWS_GUI / XBOX, WINDOWS_CUI, NATIVE, EFI_BOOT_SERVICE_DRIVER, UNKNOWN, POSI… |
 | header_optional_magic | category | 489 | 0.01 | 3 | PE32, PE32_PLUS, unnamed |
 | is_malicious | category | 0 | 0 | 2 | Yes, No |
@@ -357,55 +383,55 @@ Accepted on purpose:
 | general_has_signature | category | 0 | 0 | 2 | 0.0, 1.0 |
 | general_has_tls | category | 0 | 0 | 2 | 0.0, 1.0 |
 | first_seen | datetime64\[ns\] | 0 | 0 | 757997 | 2018-08-18 23:59:00, 2018-05-18 10:26:00, 2018-05-18 10:33:00, 2018-10-05 14:17… |
-| byte_histogram_000 | float32 | 0 | 0 | 3.08573e+06 | 0.404, 0.4636, 0.1885, 0.3137, 0.1798, 0.4321, 0.4509, 0.4647, 0.134, 0.3126 |
-| byte_histogram_001 | float32 | 0 | 0 | 2.72455e+06 | 0.0054, 0.0228, 0.0161, 0.0128, 0.0166, 0.0164, 0.0128, 0.0188, 0.0047, 0.0048 |
-| byte_histogram_002 | float32 | 0 | 0 | 2.63684e+06 | 0.0055, 0.0146, 0.0112, 0.0039, 0.0085, 0.0195, 0.0039, 0.0206, 0.0177, 0.0085 |
-| byte_histogram_003 | float32 | 0 | 0 | 2.55184e+06 | 0.0036, 0.0128, 0.002, 0.0078, 0.0056, 0.0039, 0.0055, 0.0071, 0.0055, 0.0078 |
-| byte_histogram_004 | float32 | 0 | 0 | 2.64721e+06 | 0.0032, 0.0102, 0.011, 0.0081, 0.0117, 0.0039, 0.0042, 0.0105, 0.0078, 0.0111 |
-| byte_histogram_005 | float32 | 0 | 0 | 2.48546e+06 | 0.002, 0.0029, 0.002, 0.0039, 0.003, 0.0036, 0.001, 0.0087, 0.0018, 0.0037 |
-| byte_histogram_006 | float32 | 0 | 0 | 2.55626e+06 | 0.0015, 0.0059, 0.002, 0.0031, 0.0087, 0.0092, 0.0039, 0.0095, 0.0037, 0.0087 |
+| byte_histogram_000 | float32 | 0 | 0 | 3.08573e+06 | 0.404, 0.4636, 0.1885, 0.3137, 0.4321, 0.4509, 0.1798, 0.4647, 0.134, 0.3126 |
+| byte_histogram_001 | float32 | 0 | 0 | 2.72455e+06 | 0.0054, 0.0228, 0.0161, 0.0128, 0.0166, 0.0188, 0.0128, 0.0048, 0.0047, 0.0164 |
+| byte_histogram_002 | float32 | 0 | 0 | 2.63684e+06 | 0.0055, 0.0146, 0.0112, 0.0039, 0.0085, 0.0195, 0.0039, 0.0206, 0.0085, 0.0114 |
+| byte_histogram_003 | float32 | 0 | 0 | 2.55184e+06 | 0.0036, 0.0128, 0.002, 0.0078, 0.0056, 0.0039, 0.0055, 0.0055, 0.0071, 0.0036 |
+| byte_histogram_004 | float32 | 0 | 0 | 2.64721e+06 | 0.0032, 0.0102, 0.011, 0.0081, 0.0117, 0.0039, 0.0042, 0.0105, 0.0078, 0.0063 |
+| byte_histogram_005 | float32 | 0 | 0 | 2.48546e+06 | 0.002, 0.0029, 0.002, 0.0039, 0.003, 0.001, 0.0036, 0.0087, 0.0018, 0.0047 |
+| byte_histogram_006 | float32 | 0 | 0 | 2.55626e+06 | 0.0015, 0.0059, 0.002, 0.0031, 0.0087, 0.0092, 0.0039, 0.0013, 0.0095, 0.0087 |
 | byte_histogram_007 | float32 | 0 | 0 | 2.47348e+06 | 0.0, 0.002, 0.0012, 0.001, 0.0025, 0.0051, 0.005, 0.0058, 0.0011, 0.0056 |
-| byte_histogram_008 | float32 | 0 | 0 | 2.58921e+06 | 0.0039, 0.005, 0.0039, 0.0033, 0.0092, 0.002, 0.0077, 0.0042, 0.004, 0.0119 |
-| byte_histogram_009 | float32 | 0 | 0 | 2.46352e+06 | 0.002, 0.0008, 0.0037, 0.001, 0.0015, 0.002, 0.0029, 0.0013, 0.0029, 0.0013 |
-| byte_histogram_010 | float32 | 0 | 0 | 2.56459e+06 | 0.0017, 0.0065, 0.002, 0.0023, 0.001, 0.0134, 0.0023, 0.004, 0.0135, 0.004 |
+| byte_histogram_008 | float32 | 0 | 0 | 2.58921e+06 | 0.0039, 0.005, 0.0039, 0.0033, 0.0092, 0.002, 0.0042, 0.0077, 0.004, 0.0064 |
+| byte_histogram_009 | float32 | 0 | 0 | 2.46352e+06 | 0.002, 0.0008, 0.0037, 0.001, 0.0015, 0.002, 0.0029, 0.0029, 0.0013, 0.0011 |
+| byte_histogram_010 | float32 | 0 | 0 | 2.56459e+06 | 0.0017, 0.0065, 0.002, 0.001, 0.0023, 0.0134, 0.0023, 0.004, 0.0135, 0.004 |
 | byte_histogram_011 | float32 | 0 | 0 | 2.44858e+06 | 0.001, 0.0009, 0.0006, 0.002, 0.0011, 0.0013, 0.0012, 0.0018, 0.0014, 0.0007 |
-| byte_histogram_012 | float32 | 0 | 0 | 2.47745e+06 | 0.002, 0.0033, 0.0012, 0.0015, 0.0134, 0.0039, 0.0011, 0.0032, 0.0033, 0.0048 |
-| byte_histogram_013 | float32 | 0 | 0 | 2.44384e+06 | 0.002, 0.0026, 0.0011, 0.0022, 0.0024, 0.0023, 0.0023, 0.001, 0.0021, 0.0011 |
-| byte_histogram_014 | float32 | 0 | 0 | 2.45146e+06 | 0.0007, 0.002, 0.003, 0.001, 0.0046, 0.0011, 0.0026, 0.0014, 0.0049, 0.0015 |
+| byte_histogram_012 | float32 | 0 | 0 | 2.47745e+06 | 0.002, 0.0033, 0.0012, 0.0015, 0.0134, 0.0011, 0.0039, 0.0032, 0.001, 0.0032 |
+| byte_histogram_013 | float32 | 0 | 0 | 2.44384e+06 | 0.002, 0.0026, 0.0011, 0.0022, 0.0023, 0.0024, 0.001, 0.0023, 0.0021, 0.0011 |
+| byte_histogram_014 | float32 | 0 | 0 | 2.45146e+06 | 0.0007, 0.002, 0.003, 0.001, 0.0011, 0.0046, 0.0026, 0.0014, 0.0015, 0.0049 |
 | byte_histogram_015 | float32 | 0 | 0 | 2.53368e+06 | 0.0, 0.0021, 0.0005, 0.0003, 0.0007, 0.001, 0.0115, 0.002, 0.0008, 0.0011 |
 | byte_histogram_016 | float32 | 0 | 0 | 2.58036e+06 | 0.0264, 0.0041, 0.0029, 0.0039, 0.0146, 0.0032, 0.0048, 0.002, 0.0036, 0.0041 |
 | byte_histogram_017 | float32 | 0 | 0 | 2.50345e+06 | 0.0, 0.008, 0.001, 0.0027, 0.0012, 0.0032, 0.002, 0.004, 0.0033, 0.0003 |
-| byte_histogram_018 | float32 | 0 | 0 | 2.49141e+06 | 0.0, 0.0005, 0.001, 0.0056, 0.001, 0.0071, 0.0068, 0.0036, 0.0019, 0.0007 |
-| byte_histogram_019 | float32 | 0 | 0 | 2.48192e+06 | 0.0, 0.0005, 0.002, 0.0017, 0.0026, 0.0005, 0.001, 0.0007, 0.0013, 0.0035 |
-| byte_histogram_020 | float32 | 0 | 0 | 2.43376e+06 | 0.0024, 0.0012, 0.002, 0.0, 0.0005, 0.001, 0.0017, 0.0037, 0.0016, 0.004 |
-| byte_histogram_021 | float32 | 0 | 0 | 2.49054e+06 | 0.0, 0.0079, 0.001, 0.0012, 0.002, 0.004, 0.0038, 0.0017, 0.002, 0.0038 |
-| byte_histogram_022 | float32 | 0 | 0 | 2.45473e+06 | 0.0, 0.0005, 0.002, 0.001, 0.0017, 0.0007, 0.0006, 0.0011, 0.0057, 0.0015 |
+| byte_histogram_018 | float32 | 0 | 0 | 2.49141e+06 | 0.0, 0.0005, 0.001, 0.0056, 0.001, 0.0071, 0.0068, 0.0036, 0.0019, 0.0036 |
+| byte_histogram_019 | float32 | 0 | 0 | 2.48192e+06 | 0.0, 0.002, 0.0005, 0.0017, 0.0026, 0.0005, 0.001, 0.0007, 0.0013, 0.0003 |
+| byte_histogram_020 | float32 | 0 | 0 | 2.43376e+06 | 0.0024, 0.0012, 0.0, 0.002, 0.0005, 0.001, 0.0017, 0.0037, 0.0016, 0.004 |
+| byte_histogram_021 | float32 | 0 | 0 | 2.49054e+06 | 0.0, 0.0079, 0.001, 0.0012, 0.002, 0.004, 0.0038, 0.0017, 0.002, 0.0024 |
+| byte_histogram_022 | float32 | 0 | 0 | 2.45473e+06 | 0.0, 0.0005, 0.002, 0.001, 0.0017, 0.0007, 0.0006, 0.0011, 0.0015, 0.0057 |
 | byte_histogram_023 | float32 | 0 | 0 | 2.43812e+06 | 0.0, 0.001, 0.0007, 0.0011, 0.002, 0.001, 0.0005, 0.0014, 0.0018, 0.0016 |
-| byte_histogram_024 | float32 | 0 | 0 | 2.41437e+06 | 0.0021, 0.002, 0.0015, 0.0017, 0.0013, 0.001, 0.0016, 0.0007, 0.0, 0.0026 |
+| byte_histogram_024 | float32 | 0 | 0 | 2.41437e+06 | 0.0021, 0.002, 0.0015, 0.0017, 0.0013, 0.001, 0.0016, 0.0, 0.0007, 0.0026 |
 | byte_histogram_025 | float32 | 0 | 0 | 2.4206e+06 | 0.0, 0.001, 0.0012, 0.0009, 0.0005, 0.0007, 0.002, 0.0006, 0.0011, 0.0003 |
-| byte_histogram_026 | float32 | 0 | 0 | 2.41045e+06 | 0.0, 0.0007, 0.001, 0.0005, 0.0007, 0.0003, 0.0004, 0.0009, 0.0003, 0.0002 |
-| byte_histogram_027 | float32 | 0 | 0 | 2.40796e+06 | 0.0, 0.0005, 0.001, 0.0005, 0.0003, 0.002, 0.0007, 0.0009, 0.0007, 0.0015 |
-| byte_histogram_028 | float32 | 0 | 0 | 2.42566e+06 | 0.0, 0.002, 0.0011, 0.001, 0.0017, 0.003, 0.0022, 0.0016, 0.0038, 0.0017 |
+| byte_histogram_026 | float32 | 0 | 0 | 2.41045e+06 | 0.0, 0.0007, 0.001, 0.0005, 0.0007, 0.0003, 0.0004, 0.0003, 0.0009, 0.0032 |
+| byte_histogram_027 | float32 | 0 | 0 | 2.40796e+06 | 0.0, 0.0005, 0.001, 0.0005, 0.0003, 0.0007, 0.002, 0.0009, 0.0007, 0.0003 |
+| byte_histogram_028 | float32 | 0 | 0 | 2.42566e+06 | 0.0, 0.0011, 0.002, 0.001, 0.0017, 0.003, 0.0022, 0.0016, 0.0038, 0.0017 |
 | byte_histogram_029 | float32 | 0 | 0 | 2.42092e+06 | 0.0, 0.001, 0.0007, 0.0012, 0.0026, 0.0005, 0.0007, 0.0009, 0.0003, 0.0007 |
-| byte_histogram_030 | float32 | 0 | 0 | 2.41629e+06 | 0.0, 0.0005, 0.0005, 0.0011, 0.0009, 0.0007, 0.001, 0.002, 0.0008, 0.0013 |
-| byte_histogram_031 | float32 | 0 | 0 | 2.45416e+06 | 0.0005, 0.0004, 0.0006, 0.001, 0.002, 0.0007, 0.0004, 0.0, 0.0003, 0.001 |
-| byte_histogram_032 | float32 | 0 | 0 | 2.6454e+06 | 0.0041, 0.0087, 0.007, 0.0117, 0.0085, 0.0072, 0.0045, 0.0073, 0.0071, 0.0073 |
-| byte_histogram_033 | float32 | 0 | 0 | 2.43897e+06 | 0.002, 0.001, 0.0009, 0.003, 0.0005, 0.0018, 0.0007, 0.0009, 0.0017, 0.0035 |
-| byte_histogram_034 | float32 | 0 | 0 | 2.44496e+06 | 0.0, 0.001, 0.0003, 0.0003, 0.0005, 0.0028, 0.002, 0.0009, 0.0007, 0.0032 |
-| byte_histogram_035 | float32 | 0 | 0 | 2.43285e+06 | 0.0, 0.001, 0.0003, 0.0014, 0.002, 0.0013, 0.0005, 0.0007, 0.0027, 0.0004 |
-| byte_histogram_036 | float32 | 0 | 0 | 2.58992e+06 | 0.0051, 0.0006, 0.0008, 0.0013, 0.001, 0.0007, 0.0005, 0.0023, 0.002, 0.0046 |
+| byte_histogram_030 | float32 | 0 | 0 | 2.41629e+06 | 0.0, 0.0005, 0.0005, 0.0011, 0.0009, 0.0007, 0.001, 0.002, 0.0008, 0.0008 |
+| byte_histogram_031 | float32 | 0 | 0 | 2.45416e+06 | 0.0005, 0.0004, 0.0006, 0.002, 0.001, 0.0007, 0.0004, 0.0, 0.0003, 0.001 |
+| byte_histogram_032 | float32 | 0 | 0 | 2.6454e+06 | 0.0041, 0.0087, 0.007, 0.0117, 0.0085, 0.0072, 0.0073, 0.0045, 0.0071, 0.0073 |
+| byte_histogram_033 | float32 | 0 | 0 | 2.43897e+06 | 0.002, 0.001, 0.0009, 0.003, 0.0005, 0.0018, 0.0007, 0.0009, 0.0017, 0.0007 |
+| byte_histogram_034 | float32 | 0 | 0 | 2.44496e+06 | 0.0, 0.001, 0.0003, 0.0005, 0.0003, 0.0028, 0.002, 0.0009, 0.0007, 0.0032 |
+| byte_histogram_035 | float32 | 0 | 0 | 2.43285e+06 | 0.0, 0.001, 0.0003, 0.0014, 0.002, 0.0005, 0.0013, 0.0007, 0.0027, 0.0004 |
+| byte_histogram_036 | float32 | 0 | 0 | 2.58992e+06 | 0.0051, 0.0006, 0.0008, 0.001, 0.0013, 0.0007, 0.0005, 0.0023, 0.002, 0.0046 |
 | byte_histogram_037 | float32 | 0 | 0 | 2.4384e+06 | 0.0, 0.0021, 0.0007, 0.0011, 0.002, 0.0006, 0.001, 0.0005, 0.0039, 0.0034 |
-| byte_histogram_038 | float32 | 0 | 0 | 2.40893e+06 | 0.0, 0.0005, 0.0009, 0.0005, 0.001, 0.0012, 0.002, 0.0007, 0.0003, 0.0004 |
-| byte_histogram_039 | float32 | 0 | 0 | 2.39672e+06 | 0.0, 0.0004, 0.001, 0.0005, 0.0004, 0.0003, 0.0004, 0.0002, 0.0003, 0.0007 |
+| byte_histogram_038 | float32 | 0 | 0 | 2.40893e+06 | 0.0, 0.0005, 0.0009, 0.0005, 0.001, 0.0012, 0.0003, 0.0007, 0.002, 0.0004 |
+| byte_histogram_039 | float32 | 0 | 0 | 2.39672e+06 | 0.0, 0.0004, 0.001, 0.0005, 0.0004, 0.0003, 0.0002, 0.0004, 0.0003, 0.0007 |
 | byte_histogram_040 | float32 | 0 | 0 | 2.50642e+06 | 0.0017, 0.0029, 0.002, 0.0, 0.0073, 0.0016, 0.001, 0.004, 0.0049, 0.0026 |
-| byte_histogram_041 | float32 | 0 | 0 | 2.40639e+06 | 0.0, 0.0005, 0.0004, 0.0008, 0.0004, 0.001, 0.0007, 0.002, 0.0002, 0.0003 |
-| byte_histogram_042 | float32 | 0 | 0 | 2.46532e+06 | 0.0, 0.0006, 0.0026, 0.0005, 0.002, 0.0002, 0.0005, 0.0007, 0.004, 0.0042 |
-| byte_histogram_043 | float32 | 0 | 0 | 2.44458e+06 | 0.0, 0.001, 0.0015, 0.0006, 0.002, 0.0005, 0.0008, 0.0009, 0.0039, 0.0029 |
+| byte_histogram_041 | float32 | 0 | 0 | 2.40639e+06 | 0.0, 0.0005, 0.0004, 0.0008, 0.001, 0.0004, 0.0007, 0.002, 0.0002, 0.0003 |
+| byte_histogram_042 | float32 | 0 | 0 | 2.46532e+06 | 0.0, 0.0006, 0.0026, 0.0005, 0.002, 0.0002, 0.0005, 0.0007, 0.004, 0.001 |
+| byte_histogram_043 | float32 | 0 | 0 | 2.44458e+06 | 0.0, 0.001, 0.0015, 0.0006, 0.002, 0.0005, 0.0008, 0.0009, 0.0039, 0.0007 |
 | byte_histogram_044 | float32 | 0 | 0 | 2.44019e+06 | 0.001, 0.0, 0.0023, 0.0015, 0.002, 0.0005, 0.0016, 0.0007, 0.0013, 0.0013 |
 | byte_histogram_045 | float32 | 0 | 0 | 2.44386e+06 | 0.0, 0.0011, 0.002, 0.0005, 0.001, 0.0005, 0.0013, 0.0033, 0.0007, 0.0028 |
-| byte_histogram_046 | float32 | 0 | 0 | 2.49552e+06 | 0.0016, 0.0104, 0.0071, 0.0014, 0.0046, 0.0039, 0.0072, 0.002, 0.0081, 0.0032 |
-| byte_histogram_047 | float32 | 0 | 0 | 2.44429e+06 | 0.0, 0.002, 0.0009, 0.0003, 0.001, 0.0005, 0.0003, 0.0026, 0.0002, 0.0013 |
-| byte_histogram_048 | float32 | 0 | 0 | 2.64838e+06 | 0.0039, 0.0033, 0.0072, 0.0036, 0.0035, 0.0038, 0.002, 0.0057, 0.0059, 0.0052 |
+| byte_histogram_046 | float32 | 0 | 0 | 2.49552e+06 | 0.0016, 0.0104, 0.0071, 0.0014, 0.0046, 0.002, 0.0039, 0.0072, 0.0081, 0.0029 |
+| byte_histogram_047 | float32 | 0 | 0 | 2.44429e+06 | 0.0, 0.002, 0.0009, 0.0003, 0.001, 0.0005, 0.0003, 0.0026, 0.0013, 0.0002 |
+| byte_histogram_048 | float32 | 0 | 0 | 2.64838e+06 | 0.0039, 0.0033, 0.0072, 0.0036, 0.0035, 0.0038, 0.0057, 0.0059, 0.002, 0.0036 |
 | byte_histogram_049 | float32 | 0 | 0 | 2.60917e+06 | 0.0, 0.002, 0.0024, 0.0049, 0.0011, 0.0029, 0.0044, 0.0011, 0.0026, 0.001 |
 
 (2,263 more rows not shown)
@@ -426,66 +452,66 @@ Accepted on purpose:
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
-| byte_histogram_000 | 446522 | 0.219718 | 0.176021 | 7.27756e-06 | 0.999892 |
-| byte_histogram_001 | 446522 | 0.0119782 | 0.01166 | 3.17828e-07 | 0.778153 |
-| byte_histogram_002 | 446522 | 0.0076427 | 0.00798005 | 0 | 0.703585 |
-| byte_histogram_003 | 446522 | 0.00600411 | 0.00707899 | 0 | 0.470421 |
-| byte_histogram_004 | 446522 | 0.00808664 | 0.00728207 | 0 | 0.62722 |
-| byte_histogram_005 | 446522 | 0.00419291 | 0.00429161 | 0 | 0.731354 |
-| byte_histogram_006 | 446522 | 0.00487469 | 0.00544225 | 0 | 0.385679 |
-| byte_histogram_007 | 446522 | 0.00361113 | 0.00380304 | 0 | 0.629741 |
-| byte_histogram_008 | 446522 | 0.00673813 | 0.00493185 | 0 | 0.333039 |
-| byte_histogram_009 | 446522 | 0.00298883 | 0.00336595 | 0 | 0.73004 |
-| byte_histogram_010 | 446522 | 0.00492121 | 0.00637133 | 0 | 0.43622 |
-| byte_histogram_011 | 446522 | 0.00265666 | 0.00244865 | 8.30688e-08 | 0.214129 |
-| byte_histogram_012 | 446522 | 0.00436487 | 0.00301755 | 0 | 0.463109 |
-| byte_histogram_013 | 446522 | 0.0030127 | 0.00511994 | 0 | 0.978463 |
-| byte_histogram_014 | 446522 | 0.00249022 | 0.00316671 | 0 | 0.589186 |
-| byte_histogram_015 | 446522 | 0.00486544 | 0.00591351 | 0 | 0.929688 |
-| byte_histogram_016 | 446522 | 0.00618171 | 0.00654113 | 2.00779e-07 | 0.647209 |
-| byte_histogram_017 | 446522 | 0.00303369 | 0.00355431 | 0 | 0.35977 |
-| byte_histogram_018 | 446522 | 0.00254679 | 0.00324089 | 0 | 0.844755 |
-| byte_histogram_019 | 446522 | 0.00241032 | 0.00292466 | 0 | 0.36769 |
-| byte_histogram_020 | 446522 | 0.00312598 | 0.00335026 | 0 | 0.564159 |
-| byte_histogram_021 | 446522 | 0.00336824 | 0.00338057 | 0 | 0.432678 |
-| byte_histogram_022 | 446522 | 0.00225435 | 0.00299286 | 0 | 0.992658 |
-| byte_histogram_023 | 446522 | 0.00206143 | 0.00247869 | 0 | 0.316287 |
-| byte_histogram_024 | 446522 | 0.00286765 | 0.00220212 | 0 | 0.30824 |
-| byte_histogram_025 | 446522 | 0.00194231 | 0.00238319 | 0 | 0.448789 |
-| byte_histogram_026 | 446522 | 0.00181026 | 0.0024155 | 0 | 0.307192 |
-| byte_histogram_027 | 446522 | 0.00194202 | 0.00285461 | 0 | 0.527509 |
-| byte_histogram_028 | 446522 | 0.00247758 | 0.00217514 | 0 | 0.290119 |
-| byte_histogram_029 | 446522 | 0.00189433 | 0.00203261 | 0 | 0.293467 |
-| byte_histogram_030 | 446522 | 0.00186961 | 0.00250742 | 0 | 0.446227 |
-| byte_histogram_031 | 446522 | 0.00207962 | 0.0025304 | 0 | 0.537508 |
-| byte_histogram_032 | 446522 | 0.00890115 | 0.0161525 | 0 | 0.687759 |
-| byte_histogram_033 | 446522 | 0.0020013 | 0.00259084 | 0 | 0.379337 |
-| byte_histogram_034 | 446522 | 0.00222889 | 0.00319515 | 0 | 0.408766 |
-| byte_histogram_035 | 446522 | 0.00198456 | 0.00285034 | 0 | 0.610925 |
-| byte_histogram_036 | 446522 | 0.0060878 | 0.00799755 | 0 | 0.920466 |
-| byte_histogram_037 | 446522 | 0.00228869 | 0.00276972 | 0 | 0.55725 |
-| byte_histogram_038 | 446522 | 0.00178942 | 0.0023199 | 0 | 0.462661 |
-| byte_histogram_039 | 446522 | 0.00173152 | 0.00236349 | 0 | 0.216173 |
-| byte_histogram_040 | 446522 | 0.00327965 | 0.00350344 | 0 | 0.379497 |
-| byte_histogram_041 | 446522 | 0.00182523 | 0.00230013 | 0 | 0.525443 |
-| byte_histogram_042 | 446522 | 0.00210689 | 0.00247132 | 0 | 0.495963 |
-| byte_histogram_043 | 446522 | 0.00238466 | 0.00263237 | 0 | 0.371781 |
-| byte_histogram_044 | 446522 | 0.00244054 | 0.00257873 | 0 | 0.212677 |
-| byte_histogram_045 | 446522 | 0.0021799 | 0.00322337 | 0 | 0.861398 |
-| byte_histogram_046 | 446522 | 0.0039419 | 0.0250057 | 0 | 0.996989 |
-| byte_histogram_047 | 446522 | 0.00207894 | 0.00408154 | 0 | 0.626295 |
-| byte_histogram_048 | 446522 | 0.00576413 | 0.0123952 | 0 | 0.934421 |
-| byte_histogram_049 | 446522 | 0.00333001 | 0.00385036 | 0 | 0.444564 |
-| byte_histogram_050 | 446522 | 0.00314968 | 0.00515695 | 0 | 0.545883 |
-| byte_histogram_051 | 446522 | 0.00453578 | 0.0044565 | 0 | 0.528728 |
-| byte_histogram_052 | 446522 | 0.00319777 | 0.00488266 | 0 | 0.654641 |
-| byte_histogram_053 | 446522 | 0.00276637 | 0.00322246 | 0 | 0.381094 |
-| byte_histogram_054 | 446522 | 0.00272079 | 0.0047978 | 0 | 0.198928 |
-| byte_histogram_055 | 446522 | 0.00247569 | 0.00340659 | 0 | 0.468074 |
-| byte_histogram_056 | 446522 | 0.00337148 | 0.00522608 | 0 | 0.466703 |
-| byte_histogram_057 | 446522 | 0.00293268 | 0.00298541 | 0 | 0.276657 |
-| byte_histogram_058 | 446522 | 0.00238533 | 0.00237516 | 0 | 0.306184 |
-| byte_histogram_059 | 446522 | 0.00287195 | 0.00237678 | 0 | 0.526658 |
+| byte_histogram_000 | 446522 | 0.219833 | 0.175967 | 7.27756e-06 | 0.999892 |
+| byte_histogram_001 | 446522 | 0.0119781 | 0.011631 | 3.17828e-07 | 0.778153 |
+| byte_histogram_002 | 446522 | 0.00764548 | 0.00790837 | 0 | 0.613329 |
+| byte_histogram_003 | 446522 | 0.00601098 | 0.00711848 | 0 | 0.470421 |
+| byte_histogram_004 | 446522 | 0.00808675 | 0.0072788 | 0 | 0.62722 |
+| byte_histogram_005 | 446522 | 0.00419035 | 0.00404557 | 0 | 0.731354 |
+| byte_histogram_006 | 446522 | 0.00487859 | 0.00554905 | 0 | 0.706778 |
+| byte_histogram_007 | 446522 | 0.00360829 | 0.00376191 | 0 | 0.629741 |
+| byte_histogram_008 | 446522 | 0.0067385 | 0.00490648 | 0 | 0.333012 |
+| byte_histogram_009 | 446522 | 0.00299229 | 0.00333305 | 0 | 0.654599 |
+| byte_histogram_010 | 446522 | 0.00492307 | 0.00638647 | 0 | 0.43622 |
+| byte_histogram_011 | 446522 | 0.00265779 | 0.00249114 | 8.30688e-08 | 0.214129 |
+| byte_histogram_012 | 446522 | 0.00436477 | 0.00296943 | 0 | 0.463109 |
+| byte_histogram_013 | 446522 | 0.00301002 | 0.00509489 | 0 | 0.978463 |
+| byte_histogram_014 | 446522 | 0.00248986 | 0.00314386 | 0 | 0.589186 |
+| byte_histogram_015 | 446522 | 0.00485356 | 0.00590154 | 0 | 0.929688 |
+| byte_histogram_016 | 446522 | 0.00617821 | 0.00656837 | 4.74886e-07 | 0.647209 |
+| byte_histogram_017 | 446522 | 0.00303345 | 0.00355421 | 0 | 0.35977 |
+| byte_histogram_018 | 446522 | 0.00254603 | 0.00331644 | 0 | 0.844755 |
+| byte_histogram_019 | 446522 | 0.00240972 | 0.00290516 | 0 | 0.36769 |
+| byte_histogram_020 | 446522 | 0.00312586 | 0.00328198 | 0 | 0.564159 |
+| byte_histogram_021 | 446522 | 0.00336609 | 0.00334046 | 0 | 0.309118 |
+| byte_histogram_022 | 446522 | 0.00225324 | 0.00297835 | 0 | 0.992658 |
+| byte_histogram_023 | 446522 | 0.00206004 | 0.00241193 | 0 | 0.299536 |
+| byte_histogram_024 | 446522 | 0.00286763 | 0.00218966 | 0 | 0.30824 |
+| byte_histogram_025 | 446522 | 0.001942 | 0.00233499 | 0 | 0.448789 |
+| byte_histogram_026 | 446522 | 0.0018093 | 0.00242873 | 0 | 0.282966 |
+| byte_histogram_027 | 446522 | 0.00194047 | 0.0027693 | 0 | 0.502672 |
+| byte_histogram_028 | 446522 | 0.00247901 | 0.00219571 | 0 | 0.290119 |
+| byte_histogram_029 | 446522 | 0.00189362 | 0.00202821 | 0 | 0.293467 |
+| byte_histogram_030 | 446522 | 0.00186838 | 0.00252076 | 0 | 0.446227 |
+| byte_histogram_031 | 446522 | 0.00207862 | 0.00251855 | 0 | 0.537508 |
+| byte_histogram_032 | 446522 | 0.00888213 | 0.0160788 | 0 | 0.953958 |
+| byte_histogram_033 | 446522 | 0.0020028 | 0.0026217 | 0 | 0.379337 |
+| byte_histogram_034 | 446522 | 0.00223083 | 0.00315867 | 0 | 0.329602 |
+| byte_histogram_035 | 446522 | 0.00198479 | 0.0029156 | 0 | 0.610925 |
+| byte_histogram_036 | 446522 | 0.00607749 | 0.00798008 | 0 | 0.920466 |
+| byte_histogram_037 | 446522 | 0.00228983 | 0.00277824 | 0 | 0.55725 |
+| byte_histogram_038 | 446522 | 0.00178884 | 0.0022148 | 0 | 0.462661 |
+| byte_histogram_039 | 446522 | 0.00173261 | 0.00234734 | 0 | 0.216173 |
+| byte_histogram_040 | 446522 | 0.00327807 | 0.0034877 | 0 | 0.379497 |
+| byte_histogram_041 | 446522 | 0.00182264 | 0.00204852 | 0 | 0.249477 |
+| byte_histogram_042 | 446522 | 0.0021085 | 0.0024972 | 0 | 0.495963 |
+| byte_histogram_043 | 446522 | 0.00238413 | 0.00257017 | 0 | 0.371781 |
+| byte_histogram_044 | 446522 | 0.00244293 | 0.00259958 | 0 | 0.212677 |
+| byte_histogram_045 | 446522 | 0.00218144 | 0.00364171 | 0 | 0.999476 |
+| byte_histogram_046 | 446522 | 0.00391825 | 0.0245775 | 0 | 0.996989 |
+| byte_histogram_047 | 446522 | 0.00207239 | 0.00378565 | 0 | 0.626295 |
+| byte_histogram_048 | 446522 | 0.00577772 | 0.012555 | 0 | 0.934421 |
+| byte_histogram_049 | 446522 | 0.00332993 | 0.00391862 | 0 | 0.476166 |
+| byte_histogram_050 | 446522 | 0.00314849 | 0.00521526 | 0 | 0.545883 |
+| byte_histogram_051 | 446522 | 0.00453569 | 0.00455718 | 0 | 0.546087 |
+| byte_histogram_052 | 446522 | 0.00319992 | 0.00487586 | 0 | 0.654641 |
+| byte_histogram_053 | 446522 | 0.00276545 | 0.00316224 | 0 | 0.196328 |
+| byte_histogram_054 | 446522 | 0.00272154 | 0.0048349 | 0 | 0.262295 |
+| byte_histogram_055 | 446522 | 0.00247519 | 0.00341672 | 0 | 0.468074 |
+| byte_histogram_056 | 446522 | 0.00336974 | 0.00519807 | 0 | 0.466703 |
+| byte_histogram_057 | 446522 | 0.00293336 | 0.00299444 | 0 | 0.276657 |
+| byte_histogram_058 | 446522 | 0.00238686 | 0.00239051 | 0 | 0.388381 |
+| byte_histogram_059 | 446522 | 0.00287326 | 0.0023829 | 0 | 0.526658 |
 
 (2,253 more rows not shown)
 
@@ -503,32 +529,32 @@ Accepted on purpose:
 | first_seen | 3 | 2018-05-18 10:33:00 | 41 | 0.01 |
 | first_seen | 4 | 2018-10-05 14:17:00 | 40 | 0.01 |
 | first_seen | 5 | 2018-08-18 23:58:00 | 38 | 0.01 |
-| general_has_debug | 1 | 0.0 | 294578 | 65.97 |
-| general_has_debug | 2 | 1.0 | 151944 | 34.03 |
-| general_has_relocations | 1 | 0.0 | 227678 | 50.99 |
-| general_has_relocations | 2 | 1.0 | 218844 | 49.01 |
-| general_has_resources | 1 | 1.0 | 378101 | 84.68 |
-| general_has_resources | 2 | 0.0 | 68421 | 15.32 |
-| general_has_signature | 1 | 0.0 | 362154 | 81.11 |
-| general_has_signature | 2 | 1.0 | 84368 | 18.89 |
-| general_has_tls | 1 | 0.0 | 368737 | 82.58 |
-| general_has_tls | 2 | 1.0 | 77785 | 17.42 |
-| header_coff_machine | 1 | I386 | 413073 | 92.51 |
-| header_coff_machine | 2 | AMD64 / ARM64 | 32499 | 7.28 |
-| header_coff_machine | 3 | ARMNT | 332 | 0.07 |
-| header_coff_machine | 4 | IA64 | 207 | 0.05 |
-| header_coff_machine | 5 | ARM / unnamed | 186 | 0.04 |
-| header_optional_magic | 1 | PE32 | 413691 | 92.65 |
-| header_optional_magic | 2 | PE32_PLUS | 32769 | 7.34 |
-| header_optional_magic | 3 | &lt;NA> | 62 | 0.01 |
+| general_has_debug | 1 | 0.0 | 294499 | 65.95 |
+| general_has_debug | 2 | 1.0 | 152023 | 34.05 |
+| general_has_relocations | 1 | 0.0 | 227547 | 50.96 |
+| general_has_relocations | 2 | 1.0 | 218975 | 49.04 |
+| general_has_resources | 1 | 1.0 | 378016 | 84.66 |
+| general_has_resources | 2 | 0.0 | 68506 | 15.34 |
+| general_has_signature | 1 | 0.0 | 362386 | 81.16 |
+| general_has_signature | 2 | 1.0 | 84136 | 18.84 |
+| general_has_tls | 1 | 0.0 | 368795 | 82.59 |
+| general_has_tls | 2 | 1.0 | 77727 | 17.41 |
+| header_coff_machine | 1 | I386 | 413345 | 92.57 |
+| header_coff_machine | 2 | AMD64 | 32227 | 7.22 |
+| header_coff_machine | 3 | ARMNT | 336 | 0.08 |
+| header_coff_machine | 4 | IA64 | 211 | 0.05 |
+| header_coff_machine | 5 | ARM / unnamed | 180 | 0.04 |
+| header_optional_magic | 1 | PE32 | 413970 | 92.71 |
+| header_optional_magic | 2 | PE32_PLUS | 32494 | 7.28 |
+| header_optional_magic | 3 | &lt;NA> | 58 | 0.01 |
 | header_optional_magic | 4 | unnamed | 0 | 0 |
-| header_optional_subsystem | 1 | WINDOWS_GUI / XBOX | 368765 | 82.59 |
-| header_optional_subsystem | 2 | WINDOWS_CUI | 70941 | 15.89 |
-| header_optional_subsystem | 3 | NATIVE | 2931 | 0.66 |
-| header_optional_subsystem | 4 | EFI_BOOT_SERVICE_DRIVER | 2162 | 0.48 |
-| header_optional_subsystem | 5 | UNKNOWN | 1110 | 0.25 |
-| is_malicious | 1 | Yes | 231128 | 51.76 |
-| is_malicious | 2 | No | 215394 | 48.24 |
+| header_optional_subsystem | 1 | WINDOWS_GUI / XBOX | 368873 | 82.61 |
+| header_optional_subsystem | 2 | WINDOWS_CUI | 70919 | 15.88 |
+| header_optional_subsystem | 3 | NATIVE | 2860 | 0.64 |
+| header_optional_subsystem | 4 | EFI_BOOT_SERVICE_DRIVER | 2176 | 0.49 |
+| header_optional_subsystem | 5 | UNKNOWN | 1074 | 0.24 |
+| is_malicious | 1 | Yes | 231277 | 51.8 |
+| is_malicious | 2 | No | 215245 | 48.2 |
 
 </details>
 
