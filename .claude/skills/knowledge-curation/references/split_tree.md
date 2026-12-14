@@ -341,7 +341,10 @@ hospital, region, site, laboratory or network column; the enough-groups check)_
     closest split; the step to another place stays untested, as the time basis says. No v0.2 definition reaches it
     yet.
   - no → **Random · `ForcedIIDFromGrouped` (one place, the transfer untested)** [L-PLACE.random]. Random; the transfer
-    to another place stays untested, as the group basis says. Examples: deafness_gene_carrier_hearing_loss,
+    to another place stays untested, as the group basis says. The time basis beside it is `ForcedIIDFromTemporal`
+    where the samples arise over time, dated or not: the later time stays untested, and where the rows are dated the
+    time basis gives the stationary-relation reading; it is `Timeless` where time cannot affect the target. (The
+    fill-in step's no-key leaf keeps `RetrospectiveFillIn`.) Examples: deafness_gene_carrier_hearing_loss,
     pheochromocytoma_paraganglioma_metastasis, pips2_clinician_survival_predictions.
 
 ## Fill-in step

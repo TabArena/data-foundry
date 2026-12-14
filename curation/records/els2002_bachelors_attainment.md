@@ -4,7 +4,9 @@ name: Education Longitudinal Study of 2002 (ELS:2002), base year to third follow
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
-suggestion: TBD -> Yes
+data_foundry_status:
+- 'DF: Yes'
+suggestion: 'Yes'
 priority: 3
 tags:
 - AI-Filled (Verify)
@@ -22,6 +24,7 @@ source_links:
 - https://doi.org/10.1177/23328584241258741
 - https://arxiv.org/abs/2301.03784
 - https://nces.ed.gov/datalab/onlinecodebook
+v2_path: datasets/_dev/tabarena-v0pt2/els2002_bachelors_attainment/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -58,6 +61,20 @@ CC (2026-11-30, Andrej): the declared split (grouped on `high_school`, the base-
 
 **Assessment (AI, 2026-11-30):** on the public file, `F3PS2BA` is -3 for every student without a bachelor's and set (33 to 100 months, none imputed) for every student with one; the new label keeps 6,357 students (entry 2003 105, 2004 5,960, 2005 292), 3,899 Yes (61.3%; by entry year 41%, 63%, 26%); 353 of the 4,252 degree holders by 2012 on these rows finished after 72 months. `dataset check`: 0 errors, 0 warnings, 40 features, 9 grouped splits. Group probe (LightGBM, 3 x 3 folds): ROC AUC 0.740 random and 0.740 grouped by high school, gap 0.000; task probe: random forest 0.751, linear 0.748, LightGBM 0.740, best single feature (`hs_gpa_band`) 0.705, dummy 0.5; leak probe: no feature alone above 0.705, missingness at most 0.519, no shared high school across a split, no gain of an entry year's own training rows. Race (issue 3) stays open after a consistency check.
 
+**Assessment (AI, 2026-12-01):** race and ethnicity (review issue 3) stay in the definition; the curator's change mark of 2026-11-30 (drop) waits on the consistency check, which the HSLS sibling's issue 4 now answers: kept there on 2026-12-01 because no law forbids it and the predictions decide who gets advising and aid help, where considering sensitive features may make it fairer. The same reasons hold for a college's advising model after entry, so A keeps the two siblings alike; the curator's confirmation is asked in the issue.
+
+CC (2026-12-01, Andrej): issue 3: race and ethnicity stay as a feature (A): "Agree." with the AI's answer of 2026-12-01, for the reasons given on the HSLS sibling (no law bars it for advising after entry, and the model decides who gets advising and student-success help); the drop marked on 2026-11-30 is withdrawn, so no exception to the rule on a factor the actor may no longer use is needed.
+
+**Assessment (AI, 2026-12-01):** `race_ethnicity` (`F1RACE`) was never removed, so no code changed; the race bullet of `curation_comments` now records the decision in place of "Dropping it is a decision for the curator." `dataset check`: 0 errors, 0 warnings, 1 info (`groups_not_clustered`); 6,357 rows, 40 features, 9 splits grouped by high school (3 x 3 folds).
+
+CC (2026-12-01, Andrej): verdict ship; every review issue is resolved, the definition stays as built (bachelor's within 72 months, 6,357 students, 40 features, whole high schools held out).
+
+CC (2026-12-12, Andrej): the gaps of `college_out_of_state` (`F2PS1OUT`, mostly 2006 nonresponse or no college recorded in 2006) are filled from `F3PS1OUT`, with a note (review issue 4, B: "Fill the gaps from F3PS1OUT, with a note.").
+
+**Assessment (AI, 2026-12-12):** issue 4 B applied: `F3PS1OUT` is read with the row columns and fills `college_out_of_state` where `F2PS1OUT` holds a reserve code; 346 rows filled, 16 missing (was 362), 4,667 in state and 1,674 out of state; the missing flag alone scores ROC AUC 0.500. `dataset check`: 0 errors, 1 warning (`definition_summary_long`: `fit_reason` 117 words, not changed by this issue), 0 info; 6,357 rows, 3,899 Yes (61.3%), 40 features, 9 splits grouped by high school. Leak probe (3 grouped splits): all features 0.739 ROC AUC, best single feature the GPA band 0.705, no missing indicator above 0.519 (`college_out_of_state` not among the top five), no exact copies, no period or shared-school leak across the forced split.
+
+CC (2026-12-12, Andrej): the declared metric (ROC AUC, the fallback: Gándara et al. fix no threshold or cost for a decision, and NCES defines no task) is checked.
+
 ## Review
 
 **Outcome:** added. The AI recommends shipping it after the panel's changes, which are made. The data is the public
@@ -65,7 +82,7 @@ student file of NCES's Education Longitudinal Study of 2002: 6,357 students whos
 institution, entered 2003 to 2005 (94% in 2004), with 40 features known at college entry (the 2002 and 2004 waves, the
 high-school record, the entry facts). Since 2026-11-30 the target is a bachelor's degree within 72 months of entry
 (61.3% Yes; issue 1, B) and whole high schools are held out, as in the HSLS sibling (issue 2, B); the score is ROC
-AUC. Race as a feature (issue 3) is open.
+AUC. Race and ethnicity stay as a feature (issue 3, A, 2026-12-01), as in the HSLS sibling.
 
 Validity: the source is public, de-identified federal data and the use case (a four-year college's student-success
 model at entry) fits approximately, as the source names it. No leak: the best single feature, the GPA band, reaches
@@ -85,13 +102,15 @@ Quality: the panel found three wrong counts in the notes, a misquoted metric rea
 response; all are fixed. After the changes `dataset check` passes and the leak and task probes flag nothing (probe run on 5 of the 9 default splits: random forest 0.757, LightGBM 0.749, best single feature 0.706; the out-of-state column's new missingness scores 0.526 alone).
 
 Weighed: size and source for it, no gap (education is not thin among the accepted definitions); the narrow feature scope against the sibling
-`hsls09_postsecondary_enrollment` stays open (issue 2).
+`hsls09_postsecondary_enrollment` was decided on 2026-11-30 (issue 2, B: each keeps its input policy).
 
-For the curator: race as a feature (issue 3). Decided 2026-11-30: the 72-month label (issue 1, B) and the split by
-high school with the inputs as built (issue 2, B); on the new rows LightGBM scores 0.740 grouped and random alike.
+Decided 2026-11-30: the 72-month label (issue 1, B) and the split by high school with the inputs as built (issue 2,
+B); on the new rows LightGBM scores 0.740 grouped and random alike. Decided 2026-12-01: race and ethnicity stay
+(issue 3, A).
 
-**Main points:** Keep race and ethnicity as a feature, or drop it as an exception or an amendment of the rule on a
-factor the actor may no longer use (issue 3, open after a consistency check).
+**Main points:** Decided: the 72-month label (1, B), the split by high school with the inputs as built (2, B), and
+race and ethnicity kept as a feature, as in the HSLS sibling (3, A). Decided 2026-12-12: the gaps of `college_out_of_state` are filled from `F3PS1OUT`, with a note (4, B). Nothing is
+open.
 
 **Record judgment:** valid. The record's fields agree with the definition (the source year 2015, `GOV Website`,
 `Binary Classification`, education). The screening's reading that Gándara et al.'s n = 15,244 matches the four-year
@@ -332,7 +351,94 @@ Appendix C variable list was not found.
    [^r-a1]: principles.md, "Tensions", the row on a rating factor known at the prediction point against a factor the
      actor may no longer use (USE-1, USE-6; amended 2026-11-09, Andrej).
 
-**Review panel:** ship after changes (mediator). Claim audit: 30 claims, 26 hold (two with a wording fix), 3 refuted or partly refuted (minor, fixed), 1 untested. Blind review: include with changes; main concern the cohort filter, answered by the code (first institution four-year). Task gamer: no exploit. Debate: agreed on the split, the metric, no leak and the nine fixes; disputed: the target horizon (issue 1) and the feature scope (issue 2); race (issue 3) left to the curator.
+   **Answer (AI, 2026-12-01):** the consistency question above is answered by your decision on the HSLS sibling.
+   - **The sibling:** `hsls09_postsecondary_enrollment` issue 4 (the same drop of race and ethnicity) was decided keep
+     on 2026-12-01 (A), with your reasons: "Since no law forbids it, we keep it. Also, the predictions would be used to
+     decide who to choose for advising, application and financial-aid help, where considering sensitive features may
+     even lead to more fairness."
+   - **Why they hold here:** both reasons apply to this use case too. No law bars race in a college's advising model
+     after entry (the 2025 guidance was vacated and "admissions" left the use case), and the model decides who gets
+     advising and student-success help, the same kind of help as in the sibling. That is option A of the table above,
+     and it keeps the two NCES siblings alike, as your note on the sibling's issue 1 asked.
+   - **What would set this case apart:** B1 still needs a fact that holds for ELS and not for HSLS. The candidate is
+     colleges' own practice (Texas A&M removed race from its vendor's risk score in 2021; the domain practitioner reads
+     Title VI as a risk for colleges); HSLS's actor is a district or college-access programme, not a college. Taking
+     B1 here would make the siblings differ on race.
+   - **The definition is unchanged:** `race_ethnicity` (`F1RACE`) still ships; nothing was applied from the mark of
+     2026-11-30.
+   - **Recommendation:** A, for the reasons you gave on the sibling. **Decision:** confirm A here, or B1 (drop as an
+     exception for colleges' practice) with the fact above as what sets ELS apart?
+
+   **Andrej (2026-12-01, change):** Agree.
+
+   **Resolved (2026-12-01, Andrej):** A: race and ethnicity (`race_ethnicity`, `F1RACE`) stay as a feature, as in the
+   HSLS sibling, for the reasons given there; the drop marked on 2026-11-30 is withdrawn, so no exception to the rule
+   on a factor the actor may no longer use is needed, and the siblings stay alike. No code changed (race was never
+   removed); the race bullet of `curation_comments` now records the decision. `dataset check`: 0 errors, 0 warnings,
+   1 info; 6,357 rows, 40 features, 9 splits grouped by high school. The record has the CC line.
+
+4. **`college_out_of_state`: fill its gaps from the 2012 variable, keep it with a note, or drop it?**
+
+   * **Problem:**
+     - Whether `college_out_of_state` (`F2PS1OUT`) is missing records the 2006 interview, after the prediction point: 231 of its 362 missing values are students who did not answer that interview and 92 are students for whom it recorded no college, and these rows finish less often than the rest (48% Yes against 62%).
+     - The first round switched the column from `F3PS1OUT` (2012 address) to `F2PS1OUT` (2004 address) as a panel fix, with no curator words, and no note names the missingness[^o-leak1][^o-leak10].
+     - The measured effect is nil (the missing flag alone scores ROC AUC 0.516), but a null score gap does not clear a shown mechanism, so the remedy is yours to choose.
+   * **Background:**
+     - `F2PS1OUT` says whether the first college is in another state than the student's 2004 address (2002 where the 2004 one is missing); the codebook defines `F3PS1OUT` against the address at the 2012 interview (`F3RESZIP`, not on the public file).
+     - Where both exist they agree on all 5,978 kept rows, including all 1,583 out-of-state and all 4,395 in-state students; a comparison with an address eight years later would flip some of them (students who settled in their college's state, or moved away), and none flips.
+     - Filling the gaps of `F2PS1OUT` from `F3PS1OUT` fills 346 rows and leaves 16 missing (not 33, which is `F3PS1OUT`'s own count); every kept row answered the 2012 interview, so the filled column's missingness no longer marks the 2006 interview.
+   * **Effect on the task:** a college knows at entry whether each of its students comes from out of state, so in practice the column is never missing; here a missing value tells the model, slightly, that the student skipped the 2006 interview or reported no college by then, which is information from after entry.
+   * **Experiments:** Yes share by the column's state on the 6,357 shipped rows (column auditor, devil's advocate, claim auditor, same counts):
+
+     | `college_out_of_state` | Rows | Yes share |
+     |---|---|---|
+     | value present | 5,995 | 62% |
+     | missing: no 2006 interview (-4) | 231 | 52% |
+     | missing: no college recorded in 2006 (-3) | 92 | 38% |
+     | all missing | 362 | 48% |
+
+     Recorded (first round) against the second round; LightGBM ROC AUC (higher is better) on the 9 shipped splits (3 repeats x 3 folds, grouped by high school), one standard error about 0.003 (devil's advocate):
+
+     | Measure | Recorded | Second round | Source of the second-round number |
+     |---|---|---|---|
+     | Missing flag alone | 0.526 (leak probe, 5 of 9 splits) | 0.516 | column auditor, devil's advocate |
+     | Column alone | 0.54 (first-round claim audit) | 0.556 | column auditor |
+     | Model, column as shipped (A) | 0.7610 either variable (41 columns, label by 2012) | 0.7552 | devil's advocate |
+     | Model, gaps filled from `F3PS1OUT` (B) | not run | 0.7552 | devil's advocate |
+     | Model, column dropped (D) | not run | 0.7554 | devil's advocate |
+     | Model, plus an explicit 2006-nonresponse flag | not run | 0.7566 | devil's advocate |
+     | Missing after filling | 33 | 16 (346 filled) | column auditor |
+
+   * **Consistency:** the HSLS sibling has the same question for its six grade columns, read from transcripts collected in 2013-14 (its issue 7, missing flag alone ROC AUC 0.582; decided B on 2026-12-12, the repair plus a note on the rest), so the two are decided alike; the panel notes that `F2PS1FTP` and the first-year aid columns, if ever added, come from the same 2006 interview and would need the same treatment.
+   * **Panel:** the column auditor and the advocate fill from `F3PS1OUT` (a repair from the origin, which ranks above a note[^o-ladder]); the critic and the claim auditor prefer a note, the critic because `F3PS1OUT` is defined against the 2012 address, so filled rows could trade one post-entry trace for another; the devil's advocate found nothing usable leaking; the mediator takes the fill, since the 5,978-row agreement shows no trace of the 2012 address, and calls the note equally valid if the data should stay unchanged.
+   * **Reflection:** a question nobody asked: the first round compared the values of the two variables, not the reasons the values are missing.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | `F2PS1OUT` as is, no note | 362 missing; ROC AUC 0.7552 | no change | a post-entry mechanism ships unstated |
+     | B | Fill the gaps from `F3PS1OUT`, with a note (implemented) | 16 missing, 346 filled; ROC AUC 0.7552 | removes the 2006 trace; repair from the origin | the filled rows use a variable the codebook defines on the 2012 address |
+     | C | Keep, with a `Potential leak, kept on purpose:` note | 362 missing; ROC AUC 0.7552 | data unchanged; the mechanism and its 0.516 stated | the trace stays in the data |
+     | D | Drop the column | 39 features; ROC AUC 0.7554 | no trace at all | loses an entry fact a college holds (alone 0.556) |
+
+   * **Recommendation:** B: it removes the mechanism instead of naming it, and the two variables agree on every row where both exist, so no trace of the 2012 address is measurable; C is equally valid if you want the data unchanged. **Decision:** A, B, C or D?
+
+   **Notes for the AI:** on B, add `"F3PS1OUT"` to `ROW_COLUMNS`, fill `college_out_of_state` from it where `F2PS1OUT` is a reserve code (same 0/1 codes, reserve codes as in `RESERVE_CODES`), and rewrite the prediction-point sentence of the notes: "Gaps of `F2PS1OUT` (mostly 2006 nonresponse or no college recorded in 2006, a post-entry fact) are filled from `F3PS1OUT`, which the codebook defines on the 2012 address but which agrees on all 5,978 kept rows where both exist; 346 filled, 16 missing (review issue 4, B)". On C, add to the notes: "Potential leak, kept on purpose: `college_out_of_state` is missing for 231 students who skipped the 2006 interview (52% Yes) and 92 with no college recorded in 2006 (38% Yes), against 62% Yes with a value; the flag alone scores ROC AUC 0.516 and the model scores the same with the column filled or dropped (review issue 4, C)". On D, remove `F2PS1OUT` from `NAMES` and `FLAGS` and the sentence from the notes. On every option, re-run `dataset check` and the leak probe; record the CC line.
+
+   **Andrej (2026-12-12, change):** Option B: Fill the gaps from F3PS1OUT, with a note.
+
+   **Resolved (2026-12-12, Andrej):** B. `F3PS1OUT` is read with the row columns, and `college_out_of_state` takes its
+   value where `F2PS1OUT` holds a reserve code (same 0/1 codes): 346 rows filled, 16 missing (was 362); the
+   prediction-point bullet of the notes says so. The missing flag now scores ROC AUC 0.500 alone. `dataset check`: 0
+   errors, 1 warning (`definition_summary_long` on `fit_reason`, 117 words, a field this issue did not touch); 6,357
+   rows, 3,899 Yes, 40 features, 9 splits grouped by high school. Leak probe: all features 0.739, no missing
+   indicator above 0.519, `college_out_of_state` not among the top five, no copies, no leak across the forced split.
+
+   [^o-leak1]: **LEAK-1** (Must): write down the prediction point and the use case first; every feature is judged against it.
+   [^o-leak10]: **LEAK-10** (Must): a feature holds only what existed at the prediction point and never gives the target away.
+   [^o-ladder]: principles.md, "The remedy ladder": repair from the origin; fix the definition; keep it with a documented note; exclude the dataset.
+
+**Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: issues 1 to 3 stand on recounts and reruns; one new issue (4, the missingness of `college_out_of_state`); the rest are text fixes (wording and stale counts in the definition's notes); task gamer and blind reviewer found no leak. First round: ship after changes (mediator). Claim audit: 30 claims, 26 hold (two with a wording fix), 3 refuted or partly refuted (minor, fixed), 1 untested. Blind review: include with changes; main concern the cohort filter, answered by the code (first institution four-year). Task gamer: no exploit. Debate: agreed on the split, the metric, no leak and the nine fixes; disputed: the target horizon (issue 1) and the feature scope (issue 2); race (issue 3) left to the curator.
 
 <details><summary>Mediator</summary>
 
@@ -1243,5 +1349,925 @@ The disputed point left is the target label, A against D. It is a weighing call 
   * Wide scope: they stay, along with the rest of the waves.
   * Keeping the narrow list with these two in it fits neither rule.
 * This is a consistency fix (principles, "Consistent judgement"), not a validity failure. I do not ask to hold the task for it.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+**Recommendation**
+
+**Ship after changes.** The rows, label, split and metric stand. The changes are text, plus one small column repair
+that is the curator's call (issue A).
+
+**Past decisions**
+
+| Decision | Verdict | What was tried |
+|---|---|---|
+| Issue 1 B: bachelor's within 72 months of entry | **stands** | Recounted by two auditors and the devil's advocate: 6,357 rows, 3,899 Yes (61.3%), 353 of 4,252 after month 72, 41/63/26% by entry year. Every kept entrant is past month 72 before 2012. The imputed-date residue and the month-73 pooling affect about 25 to 30 rows; they need notes (text fixes). |
+| Issue 2 B: grouped by high school, inputs kept | **stands** | Grouped vs random 0.7552 vs 0.7586 (DA) and 0.7576 vs 0.7603 (claim auditor), both about 1 SE. No school on both sides of any fold. Dropping the survey-only items costs 0.002. The leaf reading (survey cluster) and the difference from HSLS's `L-PLACE.groups` need writing down (text fixes). |
+| Issue 3 A: race kept | **stands** | On the 72-month label: 0.7576 with vs 0.7588 without (claim auditor), 0.7552 vs 0.7543 (DA). No new law. Same as HSLS issue 4 A. |
+
+**The disputed point: `college_out_of_state` remedy**
+
+**Facts checked**
+
+- **The mechanism is agreed.** 362 of 6,357 values of `F2PS1OUT` are missing. These include 231 who did not answer
+  the 2006 interview (-4, 52% Yes) and 92 for whom the 2006 interview recorded no "real" institution (-3, 38% Yes).
+  Rows with a value are 62% Yes. The missing flag alone scores 0.516. The model scores 0.7552 as shipped, 0.7552
+  filled and 0.7554 dropped (DA). This is a mechanism after the prediction point (LEAK-1, LEAK-10), and
+  no `Potential leak, kept on purpose:` note names it.
+- **The critic's fact holds on the codebook.** `Codebook_ELS_02_12.txt`, `F3PS1OUT`: "out of state with respect to
+  their permanent address as of the third follow-up interview ... comparing ... F3RESZIP with ... F3ISTATE".
+  `F2PS1OUT` compares with `F1RESZIP` (2004), or `BYRESZIP` (2002) where the 2004 zip is missing. `F3RESZIP` is not on
+  the public file, so the address cannot be checked directly.
+- **The data show no trace of the 2012 address.** Where both variables exist they agree on 5,978 of 5,978 rows. That
+  includes all 1,583 out-of-state and all 4,395 in-state students (column auditor). Comparing against an
+  address 8 years later would flip some of these: students who settled in their college's state, and in-state
+  students who moved away. None flips. So either NCES carried the earlier comparison forward, or the effect is nil on
+  these rows. On the filled rows themselves it cannot be checked.
+- **The count of filled rows is 346, not 329.** Filling fills 346 rows (24 from -8, 227 from -4, 92 from -3, 3 from
+  -9) and leaves 16 missing, not 33. The 33 is `F3PS1OUT`'s own missing count. The filled column's missingness then
+  depends on the 2012 interview, which every kept row already answered (the row filter). So filling removes the 2006
+  mechanism.
+
+**Ruling**
+
+Both sides accept either remedy. The remedy ladder puts repair above a note (principles, remedy ladder; P5). The
+critic's objection rests on the codebook's wording, which the 5,978-row agreement does not bear out. The original
+choice of `F2PS1OUT` was a first-round panel fix, with no curator words. That makes it an issue under the bar ("a
+decision that matters was closed with no curator words"; memory: every potential leak gets a curator issue).
+
+**Issues for the curator**
+
+**A. `college_out_of_state`: its missingness marks the 2006 interview. Fill it, note it, or drop it? (LEAK-1, LEAK-10 Must)**
+
+| Option | Rows / missing | Score | Note |
+|---|---|---|---|
+| Implemented: `F2PS1OUT` as is, no note | 362 missing | 0.7552 | The mechanism goes unstated. |
+| A: fill the gaps from `F3PS1OUT` and note it | 16 missing, 346 filled | 0.7552 | Removes the 2006 trace. The note gives the codebook's 2012-address definition and the 5,978/5,978 agreement. |
+| B: keep, with a `Potential leak, kept on purpose:` note | 362 missing | 0.7552 | Names the -4/-3 counts, the 0.516 and the null effect. |
+| C: drop the column | n/a | 0.7554 | Loses an entry fact (single-feature AUC 0.556). |
+
+- **Recommendation: A.** It is a repair from the origin, it removes the mechanism instead of naming it, and there is
+  no measured trace of the 2012 address. B is the critic's preference and is equally valid if the curator wants the
+  data unchanged.
+- **Numbers:** recorded "362 vs 33" and "agree on 5,978". Second round: 362 to 16 missing on filling; 0.516 flag; 0.7552
+  / 0.7552 / 0.7554.
+- **Reflection:** a question nobody asked. The first round compared the values of the two variables and not the reason
+  the values are missing.
+
+**Not issues**
+
+- **Critic 1** (the degree may come from any college; 26% of Yes left their first college). USE-8 asks for a fit text
+  that names this gap. Both sides chose A1, a text fix. The USE-9 rephrase is not proposed.
+- **Critic 3** (survey items are not held by a college). Dropping them costs 0.002. Both sides want a wording fix only.
+- **Critic 4** (adding `F2PS1FTP` and first-year aid). +0.006 at SD 0.013, and nobody proposes it. Only the false
+  `fit_reason` sentence is fixed.
+- **Critic 5** (TP-11). The check passes: accuracy 0.719 against the field's 77% on a longer label. Text fix.
+- **Critic 6** (leaf tag vs HSLS). The fact that sets the cases apart is the actor: a college's own campus here, a
+  programme going to new schools at HSLS. Folds unchanged. Text fix.
+- **Task gamer:**
+  - missing flags +0.002: LEAK-10. This is the same nonresponse signal as issue A, within noise, and has no note yet;
+    issue A covers the 2006 part.
+  - rows per school +0.001 and school-combination +0.001: SPLIT-8, within noise.
+  - The 72-month window is per student, which answers its "not checkable" point.
+  - Nothing new above noise.
+- **Blind reviewer:** LR ties LightGBM, which is not a validity issue. The undocumented target and sample are answered
+  in the definition's notes. `birth_month` is an ordered category on purpose (pooled ends).
+
+**Consistency**
+
+- **HSLS:** race kept (issue 4 A) and the grouped split are consistent. Imputed labels are dropped in both, and issue
+  A has its HSLS counterpart in HSLS issue 7 (grade columns read from 2013-14 transcripts).
+- **Precedent checker:** no drift, apart from the unrecorded TP-11 (text fix).
+
+**Text fixes (no decision needed)**
+
+1. "none is imputed" (target note): the codebook says `F3PS2BA` is imputed when missing, and the flag `F3PS2BAIM` is
+   suppressed (-5), so imputed months cannot be removed.
+2. The target note: `F3PS2BA` is coarsened (at least 27 per value). Month 73 is pooled into 72 or 74, so the cut is
+   exact to about a month (about 25 to 30 rows).
+3. `fit_reason`:
+   - full-time status (`F2PS1FTP`) and first-year aid (`F2PS1AID`, `GRT`, `LN`) are on the file but unused; only the
+     Pell amounts and selectivity are suppressed;
+   - add that the label counts a bachelor's from any college: 1,021 of 3,899 Yes (26%) left the first college;
+   - call the expectation, plans, activities and work-hours items survey stand-ins, not record a college holds. Make
+     the same change in the features note.
+4. Time basis:
+   - the high school is ELS's sampling cluster, and it differs from HSLS's `L-PLACE.groups` because of the actor;
+   - the 2005 forward reading: 0.713 ± 0.052 vs 0.739 ± 0.038 contemporaneous, inconclusive;
+   - answer `groups_not_clustered`.
+5. Notes: record TP-11 (grouped accuracy 0.719, majority 0.613, vs Gándara et al. 77% accuracy and 75% weighted F1 on
+   another label and sample). Name F1 in the metric reason.
+6. The race note: restate the scores on the 72-month label (0.7576 / 0.7588), replacing "0.758 ... before the
+   72-month label".
+7. "128 students" on the `hs_attendance_pattern` recode: 5 kept rows take that branch.
+8. "99.7%" school agreement: of the 5,727 students with a 2004 school (89.8% of rows).
+9. If issue A goes to A, rewrite the out-of-state note: "346 filled, 16 missing", not "362 instead of 33".
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+Verdict: the three decisions stand. No validity problem found. Two quality problems the first round missed are confirmed. Both concern how the 72-month label is built from `F3PS2BA`, and both are small.
+
+**Part 1: overlooked problems (confirmed)**
+
+**1. "None imputed" on the label's source column is unverifiable on the public file (P5 and writing.md, notes match code; Should)**
+
+- **Problem.** The codebook entry for `F3PS2BA` says it "is imputed when missing for third follow-up respondents (use F3PS2BAIM to identify imputed F3PS2BA values)". `F3PS2BAIM` is -5 (suppressed) for all 16,197 students (devil's advocate counts). So the notes' claim "none is imputed" and the Resolved line of issue 1 ("none imputed") have no evidence behind them. The visible absence of -9 values is exactly what imputation produces.
+- **Inconsistency.** The definition drops the 47 rows with an imputed attainment (`F3ATTAINMENTIM` = 1) because "an imputed label is no observation" (the HSLS precedent). The 72-month label now also depends on a possibly imputed BA date, and those rows cannot be identified.
+- **Effect.** An imputed date changes the label only when it crosses month 72, and only among the 4,252 degree holders. The size is unknown, probably small.
+- **Options.**
+  - A: rewrite the notes. "`F3PS2BA` is imputed by NCES when the BA date is missing; the imputation flag is suppressed on the public file, so imputed dates cannot be removed." Pro: true and cheap. Con: a residue of imputed labels stays.
+  - B: keep as is. Con: the notes claim a fact that is not true as stated.
+- **Recommendation:** A.
+- **Reflection:** evidence misread. "No -9 left" was read as "none imputed", and the codebook's imputation sentence was not read.
+
+**2. The public file coarsens `F3PS2BA`, so the 72-month cut is approximate (P7, writing.md)**
+
+- **Problem.** The codebook says the variable "has been coarsened ... such that each value has a frequency of 27 or more". It also bottom-codes at 33 and top-codes at 100. Among the kept rows, the values near the cut are 69 (158 rows), 70 (24), 71 (17), 72 (25) and 74 (30). Month 73 does not appear, so it was pooled into 72 or 74. Roughly 25 to 30 borderline students may sit on the wrong side of the cut.
+- **Effect.** Below 0.5% of rows. It changes neither the task nor the decision.
+- **Recommendation:** one clause in the target bullet: "coarsened on the public file (months pooled to at least 27 students); month 73 is pooled with a neighbour, so the cut is exact to about a month."
+- **Reflection:** a question nobody asked. The panel read `F3PS2BA`'s range (33 to 100) but not its disclosure note.
+
+**Looked at and found sound (one line each)**
+
+- **`college_out_of_state` from `F2PS1OUT`.** Its 362 missing values partly mark 2006 nonresponse (-4: 231 rows, 52% Yes) or a 2006 "no attendance" skip (-3: 92 rows, 38% Yes), so the missingness carries post-entry information.
+  - Missing indicator alone: AUC 0.516.
+  - Model with the column as shipped: 0.7552. Filled from `F3PS1OUT`: 0.7552. Dropped: 0.7554. With an explicit 2006-nonresponse flag added: 0.7566 (+0.0014, under 1 SE of about 0.003).
+  - Sound: nothing usable leaks.
+- **The 44 early starters** (entry 2003, high-school credential 2004 or later). 52.3% Yes, against 63% for 2004 entrants: their clock starts at dual enrolment. 44 rows; the note already names them. Sound as a note.
+- **Counts reproduced:** 6,357 rows, 3,899 Yes (61.33%), 353 of 4,252 degree holders after 72 months; by entry year 2003 41%, 2004 63%, 2005 26%; `F2PS1OUT` and `F3PS1OUT` agree on 5,978 of 5,978; 362 missing. All match the notes.
+- **The 72-month window is fully observed for 2005 entrants.** Even a December 2005 entrant reaches month 72 in December 2011, before the 2012 interview. Sound.
+- **Duplicates.** No other record uses ELS:2002. HSLS:09 is a different cohort and outcome (PROV-7). Sound.
+- **TP-11 (score against what the field reports; rule added 2026-11-29, after the panel).**
+  - Gándara et al. report accuracy on another label (by 2012) and another sample (n = 15,244, which no filter on this file reproduces).
+  - Their PDF could not be text-extracted here, so their numbers were not read.
+  - A question for the mediator, not a finding. It is not decisive either way, since the label and population differ.
+
+**Part 2: decisions on trial**
+
+| Decision | Who, when | Case against | My test | Recorded vs mine | Verdict | Rule |
+|---|---|---|---|---|---|---|
+| Issue 3: race kept (A) | Andrej, 2026-12-01 | Practitioner: colleges stopped using race (Texas A&M, EAB); Title VI risk; costs nothing to drop | LightGBM grouped, with and without race | 0.758 both (old label) vs 0.7552 / 0.7543 (new label) | **stands** | Tensions row on a factor the actor may no longer use: drop only when today's law bars it. Unchanged since; no new law found; the sibling HSLS issue 4 was decided alike |
+| Issue 1: bachelor's within 72 months of entry (B) | Andrej, 2026-11-30 | A is the source's label. B is our construction, and its date column is possibly imputed (finding 1) and coarsened at the cut (finding 2) | Recounted; read the codebook | 6,357 / 61.3% / 353 vs the same | **stands** (notes need findings 1 and 2) | SEL-6, LEAK-23 (Must). The residue is far smaller than the 6-to-9-year mix it removes |
+| Issue 2: grouped by high school, inputs kept (B) | Andrej, 2026-11-30 | The split auditor's walk answered [FORCED.groups] no: a college's next class comes mostly from the same feeder schools, so `L-FORCED.random`. The check reports `groups_not_clustered` | Grouped vs random | 0.740 / 0.740 vs 0.7552 / 0.7586 (gap 0.003, about 1 SE) | **stands** | split_tree [FORCED.groups]. Holding schools out costs almost nothing and keeps the NCES siblings alike. The time basis gives a reason: new feeder schools in the next class |
+| Undebated: 2-year-first students excluded | Definition | Two-year-first students who later transfer are part of a four-year college's intake | Not tested | n/a | stands | The prediction point would be the transfer, which this file does not record |
+| Undebated: the two expectation scales kept | Mediator, 2026-11-27 | Critic: they fail the definition's own actor test | Not run | n/a | stands as a weighing call | USE-3. Entering-student surveys (CIRP) ask degree goals. Issue 2 B kept the input policy |
+| Undebated: 47 imputed attainments dropped | Definition | Inconsistent with keeping possibly imputed BA dates | Codebook | n/a | stands; the notes need finding 1 | CLEAN-15, HSLS precedent |
+| Undebated: weights unused; `roc_auc` fallback | Definition | none found | n/a | n/a | stands | MET-16, MET-6, MET-8 |
+| Undebated: `college_out_of_state` from 2006 | Panel fix | Its missingness marks 2006 nonresponse | Fill and drop variants | 0.7552 / 0.7552 / 0.7554 | stands | LEAK-1. Nothing measurable |
+
+No decision is weakened or falls. The only changes I recommend are the two notes fixes in Part 1.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+Position: ship as defined. The three decisions on trial stand. The fresh panel's findings are text fixes plus
+one small repair, none of which changes rows, label, split or metric.
+
+**Opening brief**
+
+**1. Issue 1 B (bachelor's within 72 months of entry) stands, and every number behind it reproduces**
+
+- Evidence: the source label (degree by the 2012 interview) gave 2003/2004/2005 entrants about 9/8/7 years of
+  follow-up, a window that varies with an input (entry year). That is what SEL-6 forbids. Two auditors reproduced
+  every count independently: 6,357 rows, 3,899 Yes (61.33%), 353 of 4,252 degree holders after 72 months, and
+  41/63/26% Yes by entry year (claim-auditor rows 17 and 19c, devil's advocate counts). The split auditor found
+  every kept entrant past month 72 before the 2012 interview, so no label is still open.
+- Rules: SEL-6 (Must), LEAK-23/24 (Must), USE-5 (Must; 72 months is the federal 150% window the actor reports).
+  Precedent: cirrhosis_patient_survival_prediction. The precedent checker finds it consistent, and HSLS keeps one
+  shared date legitimately because it has one prediction point.
+- Against the new objections: `F3PS2BA` may hold imputed months (its flag `F3PS2BAIM` is suppressed) and is
+  coarsened on the public file (month 73 is pooled into 72 or 74). Both are real but small. Only degree holders
+  near month 72 can flip, about 25 to 30 rows (under 0.5%). The 6-to-9-year mix that B removes touches every row.
+  Under the remedy ladder ("keep with a note") the fix is two note sentences, which is what the devil's advocate
+  and the claim auditor recommend. I concede the wording: "none is imputed" (the target note) must become
+  "the imputation flag is suppressed on the public file, so imputed months cannot be removed".
+
+**2. Issue 3 A (race and ethnicity kept) stands on the rule and on the data**
+
+- Rule: the Tensions row "a factor the actor may no longer use" (USE-1, USE-6). The factor leaves only when
+  today's law bars it for the actor. The actor advises students after they enrol. Admissions, where SFFA 2023 bars
+  race, is not the use. The 2025 guidance that went further was vacated (AFT v. U.S. Dept. of Education, D. Md.,
+  2025-08-14). No panel member found a new law.
+- Data: the score is the same with and without race (0.7576 vs 0.7588 for the claim auditor, 0.7552 vs 0.7543 for
+  the devil's advocate, both on the shipped 72-month label). Keeping race does not make the task easier.
+- Consistency: HSLS sibling issue 4 A (2026-12-01) and the US clinical definitions (diabetes_130_us,
+  gossis_icu_hospital_mortality) keep race. The precedent checker finds no drift. The earlier drop mark was
+  withdrawn after a consistency check, not on a whim.
+- Why it outranks the objection: the domain practitioner's 2021 vendor practice (Texas A&M, EAB) is a business
+  choice, not law. A consistent rule beats a one-off preference.
+
+**3. Issue 2 B (grouped by high school, aligned with HSLS) stands; only its reasoning needs to be written down**
+
+- Evidence: grouping costs nothing. The scores are 0.759 ± 0.010 on the shipped folds, 0.760 grouped vs 0.761
+  random over 3x10 (split auditor), and 0.7576 vs 0.7603 (claim auditor), all within 1 SD. No school appears on
+  both sides of any of the 9 folds. Each test fold keeps 237 to 252 schools and at least 782 negatives (MET-2).
+- Rules: SPLIT-8 (Must; a forced split groups first by the unit the use case meets new). The unit check names "a
+  survey cluster" as a unit, and ELS sampled schools first. Tensions row "the right split against the score": the
+  split follows the application (forest_fires). Also SPLIT-33: about 4,200 training students means 3 repeats,
+  which is what ships.
+- Against the objections: the split auditor's strict reading reaches `L-FORCED.random`, and the precedent checker
+  notes a leaf tag that differs from HSLS (`L-PLACE.groups`). Neither changes a fold or a score. The mildest
+  remedy is the precedent checker's option a: one sentence in the time basis saying the high school is the
+  survey's sampling cluster, met new by the next class, while HSLS's actor goes to new places. I accept that text.
+
+**4. The input policy (40 columns by the actor test) stands; the fit text needs a correction, not new columns**
+
+- Evidence: the survey-only items a college does not hold cost 0.002 when dropped (0.7533 vs 0.7555, domain
+  practitioner), so the task does not depend on them. The early_learning-style "all columns" option was weighed in
+  issue 2 and not chosen for a stated reason (USE-3, actor test). The precedent checker finds this consistent with
+  hsls09 issue 1 B and open_soil_spectral_library.
+- Concession: the `fit_reason` sentence "full-time status and aid at entry, which the file lacks" is wrong.
+  `F2PS1FTP`, `F2PS1AID`, `F2PS1GRT` and `F2PS1LN` are on the public file (domain practitioner, gap 3). The fix is
+  text (practitioner's option B1): full-time status and first-year aid offers are on the file but not used, while
+  Pell amounts and selectivity are suppressed.
+- Against adding them (B2): the gain is +0.006 AUC with all five columns, sd 0.013. All of them come from the 2006
+  interview, the same source whose missingness is the `college_out_of_state` problem in point 6 (`F2PS1FTP` has a
+  value on 6,006 of 6,357 rows). Adding them would import more post-entry missingness for a gain inside the noise.
+  That is a task change and would need its own item. My recommendation is no.
+
+**5. "Degree from any college" keeps the approximate fit; it does not fail USE-5**
+
+- Fact (domain practitioner): 1,021 of 3,899 Yes (26%) earned the degree after leaving their first college. A
+  same-college label scores 0.683, against 0.756 for the shipped label.
+- Why the fit holds: the label is the one the source and Gándara et al. use. It is the quantity a student-success
+  office's advising aims at (does this student finish), even if the IPEDS rate credits only its own completers. The
+  definition already ships `fit="approximate"` with the gaps named (USE-5 allows this when the gap is noted;
+  USE-8). The exact college label cannot be built: `F3PS1RETAIN` does not separate a bachelor's from other
+  credentials, and the practitioner rejects that option (A3) himself.
+- Mildest remedy: the practitioner's option A1, one sentence in `fit_reason` and the notes giving the 26%.
+  Rephrasing the actor (A2) runs into the "use case rephrased only to excuse a gap" factor (USE-9, minus). I
+  recommend A1.
+
+**6. `college_out_of_state`: concede the mechanism and repair it from the origin**
+
+- Fact (column and claim auditors, devil's advocate): 323 of the 362 missing values mark the 2006 interview: 231
+  nonrespondents and 92 who reported no college by 2006 (38% Yes). Measured effect: the missing flag alone scores
+  0.516; the model scores 0.7552 as shipped, 0.7552 filled and 0.7554 dropped. Nothing measurable leaks.
+- A mechanism after the prediction point is still shown, and a null gap does not clear it. So I do not argue
+  "harmless" (LEAK-1). The top rung of the remedy ladder is a repair from the origin: fill from `F3PS1OUT`, which
+  agrees on 5,978 of 5,978 rows where both exist and leaves 16 to 33 missing (column auditor option A). If the
+  curator prefers no code change, a `Potential leak, kept on purpose:` note with the 0.516 figure is the fallback.
+  Either keeps the column and the decision.
+
+**7. The task is sound, not gameable and not above the field**
+
+- Task gamer: "Not gameable". No attack beat the honest model by more than the noise of adding a random column
+  (gains of +0.001 to +0.002). Nearest-neighbour label AUC 0.591, and no copies across schools.
+- Blind reviewer, with none of our notes: "include with small changes". It found no leak (grouped 0.759 vs random
+  0.760) and every feature known at entry. Its small changes are documentation, and the README already holds them.
+- TP-11 (Must): our grouped accuracy is 0.719 (majority 0.613), against the field's 77% on an easier, longer label
+  (claim auditor). We are not above the field.
+- Metric: the ROC AUC fallback holds (MET-6 → MET-8). The paper's support-weighted F1 is another threshold metric
+  with no cost. Its reason should name F1 (text only).
+- Blind finding 1: logistic regression ties LightGBM (0.759). That says the task separates methods weakly. It is
+  not a validity problem and is no ground to retire under any rule I know.
+
+**Text fixes I accept (no decision needed)**
+
+- "none is imputed" → the imputation flag is suppressed (point 1).
+- `F3PS2BA` coarsened: month 73 pooled, so the cut is exact to about a month (point 1).
+- `fit_reason`: full-time status and aid are on the file but unused; 26% of degrees earned elsewhere (points 4, 5).
+- "128 students" on the 2006 recode of `hs_attendance_pattern`: 5 kept rows take that branch (claim auditor).
+- "99.7%" of the school key: of the 5,727 students with a 2004 school.
+- Metric reason: name the paper's F1.
+- Time basis: the survey-cluster reading and the difference from the HSLS leaf; the 2005 forward vs
+  contemporaneous scores (0.713 vs 0.739, inconclusive).
+- Record TP-11: 0.719 vs 77%, another label and sample.
+
+**Rebuttal to the critic**
+
+The critic and I agree on the verdict: ship after text changes, with issues 1, 2 and 3 standing. What is left
+between us is wording and one choice of remedy.
+
+| Critic's point | My answer | Why |
+|---|---|---|
+| 1. The "degree from any college" gap is missing from `fit_reason` | **Concede** | My point 5, option A1. USE-8 asks an approximate fit to name its known gap. Add the 26% (1,021 of 3,899). The USE-9 rephrase stays an option I advise against ("use case rephrased only to excuse a gap"). |
+| 2. `college_out_of_state` missingness | **Concede the problem; I dispute only the remedy order** | The remedy ladder puts "repair from the origin" above "keep with a note". `F3PS1OUT` agrees on 5,978 of 5,978 rows. The critic's worry, the 2012 address on the filled rows, has nothing measured behind it: filled 0.7552 vs shipped 0.7552. A note is an acceptable fallback, and the curator can take either. I agree that any added `F2PS1*` column carries the same caveat. |
+| 3. Survey items fail the actor test | **Concede the wording only** | The task depends on them by 0.002 to 0.003 (domain practitioner). Issue 2 kept the input policy, and the first-round mediator settled the expectation scales under USE-3. So the fix is to call them stand-ins in the features note and `fit_reason`, not "held by a college". The critic asks for no drop either. |
+| 4. `fit_reason` falsely says full-time status and aid are missing | **Concede** | Same as my point 4. Fix the text. Adding the columns is a task change; I advise against it (+0.006 at SD 0.013, plus 2006 missingness). |
+| 5. TP-11 never recorded | **Concede** | The check passes: 0.719 vs 77%. Add one line and name F1 in the metric reason. |
+| 6. Split tags rest on an unwritten reading | **Concede** | Two time-basis sentences: the survey-cluster reading and the HSLS difference, plus the 2005 forward reading (0.713 vs 0.739, inconclusive). The `groups_not_clustered` info is answered by the "right split against the score" tension row. Folds and scores are unchanged. |
+| 7. "None imputed", coarsening, stale counts | **Concede** | All are in my list of text fixes, including the race figures restated on the 72-month label. |
+
+New facts: none. No point of mine is withdrawn.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+Position: **ship after changes.** None of the three decided issues falls on the evidence: the devil's advocate
+recounts issue 1 (6,357 / 61.3% / 353), the score gap behind issue 2 (0.003, about 1 SE) and the race result behind
+issue 3 (0.7552 / 0.7543). My case is the problems those decisions left in place. The fit text names the wrong gaps
+and leaves out the largest one. One column's missingness carries a post-entry fact. Two notes state facts the public
+file cannot support. Nothing here is a Must that can't be fixed, so I ask for no exclusion.
+
+**1. The label counts a bachelor's from any college, but `fit_reason` does not name that gap (USE-5 Must, USE-8 Must; USE-9 Should)**
+
+- **Problem.** `F3PS2BA` counts the first bachelor's at any institution. The actor is a four-year college's
+  student-success office, which is judged on completion at its own college (IPEDS GR counts transfers-out
+  separately). On the shipped rows, 1,021 of the 3,899 Yes (26%) left their first college without a credential from
+  it (`F3PS1RETAIN` 4, plus 3 in code 3; domain practitioner).
+- **Effect.** The shipped task is easier than the college's own. The 40 features score ROC AUC 0.756 on the shipped
+  label and 0.683 on the approximate same-college label (45.3% Yes). Part of the signal is "finishes somewhere",
+  which is not what this actor acts on.
+- **What the first round did.** Issue 1's Background names this ("neither A nor B is the office's own number ...
+  44.8%") and leaves the same-college label out because code 4 also covers concurrent enrolment. That reason holds
+  for not retargeting (practitioner A3). It does not excuse leaving the gap out of the fit text: USE-8 requires an
+  approximate fit to name its known gap. `fit_reason` names suppressed SAT/ACT, mixed colleges and the cohort's age,
+  not this.
+- **Remedy (mildest).** One clause in `fit_reason` and the target note: the label counts a bachelor's from any
+  college, 26% of Yes earned it after leaving the first college, and a college's own 150% rate counts only its
+  completers. **Option for the curator:** USE-9, an actor the label fits directly (a college-access or scholarship
+  programme that follows its students to any college, as in the "completion anywhere" view). Weigh it against the
+  factor "use case rephrased only to excuse a gap". I recommend the text fix.
+
+**2. `college_out_of_state` missingness records a 2006 fact tied to persistence (LEAK-10 Must, LEAK-1 Must)**
+
+- **Problem.** The value of `F2PS1OUT` is an entry fact. Whether it is missing is not:
+  - 231 of the 362 missing are 2006 interview nonrespondents (-4, 52% Yes);
+  - 92 are -3, a 2006 legitimate skip because no "real" postsecondary institution was recorded by 2006 (38% Yes);
+  - rows with a value are 62% Yes.
+
+  Claim auditor, column auditor and devil's advocate agree on these counts.
+- **Effect.** It is not measurable: the missing flag alone scores 0.516, and the model scores 0.7552 as shipped,
+  0.7552 filled and 0.7554 dropped (devil's advocate). The mechanism is still shown, and a null score
+  gap does not clear a shown mechanism. No `Potential leak, kept on purpose:` note names it. The definition's
+  reason for `F2PS1OUT` mentions only the address, not the missingness.
+- **Remedy (mildest).** A `Potential leak, kept on purpose:` note with the counts and the null effect. **Alternative:**
+  fill the gaps from `F3PS1OUT`. It agrees on all 5,978 rows where both exist and leaves 33 missing. It brings back
+  the 2012 address the first round removed, but only on the 329 filled rows. I'd take the note. Filling is fine if
+  the curator prefers no trace. If `F2PS1FTP` is ever added (point 4), it carries the same mechanism and needs the
+  same treatment.
+
+**3. The input list does not pass the definition's own actor test for a few survey items (USE-3 Must)**
+
+- **Problem.** The features note says the 40 columns are "the record a four-year college holds at admission or can
+  obtain then, by the actor test". The practitioner lists items a college never holds: the grade-10 educational
+  expectation, the grade-12 expectation, plans after high school, grade-10 activities, athletics and work hours,
+  siblings at home and generational status. Common App and FAFSA carry neither the expectation scales nor the
+  plans. The first-round critic raised the expectation scales and the mediator settled it for the advocate; issue
+  2 B kept "the input policies" without arguing these items.
+- **Effect.** It is small but the text claims something untrue. Dropping all 8 costs 0.002 (0.7533 vs 0.7555), and
+  dropping the 3 expectation and plan items costs 0.003.
+- **Remedy (mildest).** Say in the features note and `fit_reason` that these items are survey stand-ins for what an
+  application or entering-student survey (CIRP asks degree goals) holds, not columns a college holds. Dropping
+  them is a task change for the curator. I do not ask for it.
+
+**4. `fit_reason` states something false: the file has full-time status and first-year aid (USE-8 Must; writing: notes match the data)**
+
+- **Problem.** `fit_reason`: "it holds financial aid (Pell) and full-time status at entry, which the file lacks". The
+  public file has:
+  - `F2PS1FTP`, enrolment intensity at the first college: 6,006 shipped rows, 5,727 full-time;
+  - `F2PS1AID`, `F2PS1GRT` and `F2PS1LN`, first-year aid, grant and loan: 4,800 or more rows;
+  - `F2PS1EEX`, the exam score against the college's average: 5,359 rows.
+
+  All come from the same 2006 interview as the shipped `F2PS1OUT`. Only the Pell amounts (`F3PELL0405`) and
+  selectivity are suppressed (-5). The sentence came from a first-round note (practitioner, "name aid and
+  enrollment intensity as missing") that nobody checked against the file.
+- **Effect.** A reviewer reads a wrong reason for the approximate fit. The data has a gain on the table: all five
+  together add +0.006 AUC (0.7612 vs 0.7555, SD 0.013), and full-time status alone adds +0.004. Every
+  student-success model holds full-time status at entry, so by the same reasoning that admits `F2PS1OUT` it passes
+  the actor test.
+- **Remedy (mildest).** Correct `fit_reason`: full-time status and first-year aid are on the file and not used; Pell
+  amounts and selectivity are suppressed. Adding `F2PS1FTP` (and `F2PS1EEX`) is a task change for the curator, and
+  point 2's caveat applies.
+
+**5. TP-11 was in force before the ship verdict and was never recorded (TP-11 Must)**
+
+- **Problem.** TP-11 went onto main on 2026-11-29, and the curator gave the ship verdict on 2026-12-01. The record
+  does not compare our score with Gándara et al. 2024 (precedent-checker).
+- **Evidence.** The claim auditor ran the check now. Our grouped LightGBM accuracy is 0.719 (majority 0.613). The
+  paper reports 77% accuracy and a weighted F1 of 75%, on another label (bachelor's by 2012) and another sample (n =
+  15,244, more than all 13,250 third-follow-up respondents). Our score is not above the field, so the check passes.
+- **Remedy.** One line in the notes with that comparison. The metric reason should also name the paper's F1, since
+  it now names accuracy only. The MET-6 to MET-8 conclusion does not change.
+
+**6. The split's tags are right only on a reading the definition does not write down (SPLIT-8 Must, SPLIT-32 Should)**
+
+- **Problem.**
+  - `L-FORCED.groups` holds only if the base-year school counts as the survey's sampling cluster under the unit
+    check. On a strict reading the student is the unit and the leaf is `L-FORCED.random` (split-auditor).
+  - The HSLS sibling ships `L-PLACE.groups` / `UnseenGroup` on the same design, and neither record says why
+    (precedent-checker item 1). ELS's own time basis argues from feeder schools the college "has not admitted
+    from", which reads as the place step.
+  - The time basis also says "Not tested: a later entering class" but reports none of what the data can show: 2005
+    entrants forward, size-matched, 0.713 ± 0.052 against contemporaneous 0.739 ± 0.038 (inconclusive); a 2004 to
+    2005 proxy at 0.806; class shares 41/63/26% from delayed entry.
+  - The check's `groups_not_clustered` info is not addressed.
+- **Effect.** The folds, the scores (grouped vs random gap 0.001 to 0.003) and the task do not change. A reviewer
+  cannot see why the leaf is forced-grouped or why it differs from the sibling's.
+- **Remedy.** Two sentences in the time basis. First: the school is ELS's sampling cluster, a unit the next class
+  partly meets new, and the actor's place of use is its own campus, unlike HSLS's programme that goes to new
+  schools (precedent-checker option a). Second: the 2005 forward reading, which is inconclusive. No re-split.
+
+**7. Two notes on the label claim facts the public file cannot support, and a few counts are stale (P5 / writing: notes match data; CLEAN-15 Must by analogy)**
+
+- **"None is imputed".** The codebook says `F3PS2BA` "is imputed when missing for third follow-up respondents", and
+  its flag `F3PS2BAIM` is -5 (suppressed) on all 6,357 rows. The claim has no evidence behind it. It also sits badly
+  with dropping the 47 imputed attainments because "an imputed label is no observation": the 72-month label now
+  rests on a date that may be imputed and can't be identified. Remedy: say so in the target note.
+- **The 72-month cut is approximate.** The public file coarsens `F3PS2BA` so that each value holds at least 27
+  students. Month 73 does not appear and is pooled into 72 (25 rows) or 74 (30 rows), so at most about 30 labels
+  sit on an uncertain side of the cut. Remedy: one clause.
+- **Stale counts:**
+  - "128 students" for the 2006 recode of `hs_attendance_pattern`: only 5 kept rows take that branch (claim
+    auditor);
+  - "99.7%" school agreement holds for the 5,727 students with a 2004 school only, 89.8% of all rows;
+  - the race note's "0.758 with and without, measured before the 72-month label": on the shipped label it is
+    0.7576 / 0.7588 (claim auditor) or 0.7552 / 0.7543 (devil's advocate).
+
+  These are text fixes and change no decision.
+
+**Not argued**
+
+- Issue 1 (72-month window), issue 2 (grouped by school, inputs kept) and issue 3 (race kept) stand. I found no new
+  fact against them.
+- The task gamer found nothing: no attack beat the honest model by more than noise.
+- The blind reviewer's point that the target's construction is undocumented in its task description is answered by the
+  definition's target note; points 1 and 7 sharpen that note.
+- The weights stay unused (MET-16, consistent with HSLS and ANES).
+
+**Rebuttal to the advocate**
+
+The advocate concedes my points 1 and 4 to 7, and my point 3 on wording only. We agree the verdict is ship after
+text changes, with issues 1, 2 and 3 standing. One remedy choice is still open.
+
+| Advocate's point | My answer | Why |
+|---|---|---|
+| 1. Issue 1 B stands; reword "none imputed", note the coarsening | **Concede** | Same as my points 7 and "Not argued". |
+| 2. Race kept | **Concede** | I did not contest it. The race note's figures must be restated on the 72-month label (my point 7). |
+| 3. Grouped split stands; write down the survey-cluster reading | **Concede** | Same remedy as my point 6. The advocate leaves out the 2005 forward reading in point 3 but lists it in the text fixes. Both sentences are needed (SPLIT-32). |
+| 4. 40 inputs stand; fix `fit_reason`; don't add `F2PS1FTP` etc. | **Concede** | I asked for no new columns. The features note must also stop calling the survey items "held by a college" (my point 3, USE-3). The advocate accepts this in the rebuttal. |
+| 5. Any-college label is approximate, not a USE-5 failure; A1 | **Concede** | My remedy was A1 too. |
+| 6. Fill `college_out_of_state` from `F3PS1OUT` rather than add a note | **Partly dispute: both are acceptable, but the order is not one-sided** | Filling does not "repair from the origin". `F3PS1OUT` is a different variable, measured against the **2012** address, which the first round moved away from as a post-entry fact (LEAK-10 Must). Filled rows would trade one post-entry trace for another, so the mechanism is not removed. The null score (0.7552 both ways) cannot settle this, because a null gap clears neither. A `Potential leak, kept on purpose:` note leaves the shipped data unchanged and states the mechanism with its 0.516. I prefer the note but accept filling if it is noted the same way. This is the curator's choice. |
+| 7. Not gameable, not above the field, metric holds | **Concede** | Matches my points 5 and "Not argued". |
+
+No new facts. No point withdrawn.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Claim audit</summary>
+
+**Verdict:** the definition stands. Every count and model number I could test holds on the shipped data. I found no leak with a measurable effect and no wrong metric. What I refuted or could not verify is note wording and one small post-entry signal carried by a missingness code. Nothing blocks shipping.
+
+**Table**
+
+| # | claim (source) | test | result | evidence | rule |
+|---|---|---|---|---|---|
+| 12 | 16,197 students, 4,012 columns (comments) | read raw | holds | 16,197 x 4,012 | PROV |
+| 15 | F3PS1LVL=1: 6,820 | count | holds | 6,820 | SEL |
+| 16 | 47 imputed attainment dropped | F3ATTAINMENTIM=1 among them | holds | 47 | CLEAN |
+| 17 | 80 of 2006, 300 of 2007-12, 36 no year dropped; 6,357, 3,899 (61.3%); 94% 2004 | counts | holds | 80; 47+60+58+58+52+25=300; 36; 6,357; 3,899 (61.33%); 93.8% | SEL |
+| 18 | 44 entered 2003 before 2004 HS credential | F3PS1START=2003 & F3HSCPDR=2004 | holds | 44 (56 had HS credential 2003, 4 in 2002, 1 missing) | USE-3 |
+| 19a | F3PS2BA = -3 for every non-BA; every BA holder valued 33-100 | value counts | holds | 2,105 non-BA all -3; 4,252 BA all 33-100 | LEAK-23 |
+| 19b | "none imputed" (F3PS2BA) | F3PS2BAIM on kept rows | **refuted as evidence / untestable** | F3PS2BAIM is -5 (suppressed) on all 6,357 rows; the codebook says F3PS2BA "is imputed when missing". The public file cannot show whether any months are imputed | EV, CLEAN |
+| 19c | 353 of 4,252 after 72 months (8.3%); by year 41/63/26% | counts | holds | 353 (8.30%); 0.410 / 0.634 / 0.257 | — |
+| 19d | 72-month cut on F3PS2BA (implied: exact months) | value list | **partly refuted** | the codebook says F3PS2BA "has been coarsened on the public-use file such that each value has a frequency of 27 or more". Only 36 distinct values remain (…69, 70, 71, 72, 74, 76…), so 73 is pooled into 72 or 74, and 33/100 are coded ends. Where 73 lands is unknown: at most a few dozen labels at the boundary (72 holds 25, 74 holds 30) | LEAK-23 (label definition) |
+| 14 | F2PS1OUT vs F3PS1OUT agree on all 5,978 rows where both exist; 362 vs 33 missing | crosstab | holds | 5,978/5,978; 362 vs 33 | LEAK-1 |
+| 13/43 (implied) | every feature known at entry | codebook + missingness by code | **partly refuted (small)** | `college_out_of_state` missing = F2PS1OUT -4 for the 231 who did not respond to the 2006 interview (all F2QSTAT=0) and -3 for 92 who responded in 2006 but listed no postsecondary attendance. The second group's degree rate is 38%, against 62% when the value is present (48% over all 362 missing). That missingness is a 2006 (post-entry) fact. Effect measured: missing flag alone ROC AUC 0.516 (0.484 raw direction); LightGBM 0.7576 with vs 0.7576 without the column | LEAK-1, LEAK-10 |
+| 24 | hs_attendance_pattern uses a 2006 recode for 128 students | F1QSTAT=0 & F2SP04DO 1-4 on kept rows (the SAS branch that reads F2SP04DO) | **count refuted** | 5 kept rows go through the 2006 branch; 449 have F1QSTAT 0/4. 128 is not reproduced (maybe a whole-file or other count). Dropping the column: 0.7580 vs 0.7576 | LEAK-1 (no effect) |
+| 22 | F3HS2PS1 dropped: 0 "partly encodes the outcome" | Yes rate at 0 | holds as a drop; mechanism not visible | 100 kept rows at 0, Yes 40% vs 62% elsewhere (opposite of a positive leak). The drop is harmless either way | LEAK-1 |
+| 20/21 | IEP flag out; F1RGP, SAT/ACT, F3PS1SLC suppressed | columns / values | holds | BYIEPFLG not a feature; F1RGP and F3PS1SLC = -5 on all rows | — |
+| 23 | 53.5% miss a feature; siblings 17%, work hours 16%, enrollment 14% | frame | holds | 53.5%; 16.9 / 16.4 / 14.3% | CLEAN-10 |
+| 24b | birth year without month: 5 | F1DOB_P 1984/85/86 00 | holds | 5 (25 missing in all) | CLEAN-14 |
+| 27/31 | 733 schools, 1-40, median 7; group = first 4 digits of the 6-digit id | count | holds | 733; 1 / 7 / 40; all ids 6 digits | SPLIT |
+| 31b | HS agrees with F1SCH_ID for 99.7% | compare | holds only on rows with a 2004 school | 99.7% of 5,727 with F1SCH_ID>0; 89.8% of all 6,357 (630 have no F1SCH_ID) | — |
+| 28 | degree share drifts along file order | deciles in raw order | holds | 0.49-0.70 by decile | — |
+| 29 | 283 no 2002 questionnaire, 51 lack 2002 tests | BYTXSTAT | consistent | BYTXSTAT -4: 232, -8: 51 (232+51=283); not traced further | — |
+| 25/53 | race: LightGBM 0.758 with and without (old label) | rerun on the shipped 72-month label | holds | 0.7576 with, 0.7588 without | USE |
+| 27/30/44 | holding schools out costs nothing | grouped (shipped) vs stratified random 3x3 | holds | 0.7576 vs 0.7603 (gap 0.003, within SD 0.01) | SPLIT-36 |
+| 39/45 | task probe: RF 0.751, best single (GPA band) 0.705, dummy 0.5 | probe JSON + own RF | holds | probe as quoted; own RF 0.755, LightGBM 0.758 | TP-1..4 |
+| 56 | 513 non-2004 entrants (8%) on the old rows; 8.1% of 2003/2004 degrees after 72 months | counts | holds | 6,473-5,960=513; 8.08% | — |
+| 10 | 2003/2005 under 400 students; a later class untested | counts; proxy | holds | 105 / 292. Proxy (not the use case): train on 2004, test on the 292 entrants of 2005 without the entry year: ROC AUC 0.806 | SPLIT |
+| 9 | metric fallback roc_auc: Gándara et al. report accuracy and fairness gaps, no threshold or cost | read the paper's Analysis Methods/Results | **holds, reason incomplete** | they "report the average and variance of the accuracy" and fairness notions, and also give a support-weighted **F1-score (75%)** besides 77% accuracy. Both are threshold metrics at a default cut, with no cost, so MET-6 → MET-8 still holds. The reason omits F1 | MET-5, MET-6, MET-8 |
+| MET-2 | roc_auc computable in every fold | positives/negatives per test fold | holds | test folds 1,930-2,354 rows, positives ≥1,148, negatives ≥782; 237-252 schools; no school shared across a split | MET-2 |
+| TP-11 (implied, never checked in record) | score in line with the field | our accuracy vs the paper's | holds (not above the field) | our grouped LightGBM accuracy 0.719 (majority 0.613) vs their 77% accuracy on a different label (bachelor's by 2012) and sample. No score above the field | TP-11 |
+| 34 | Gándara n=15,244 does not match the four-year filter | file counts | holds, stronger | 15,244 exceeds all third follow-up respondents (13,250) and everyone who attended any postsecondary institution (11,301): their n cannot be the four-year filtered set they describe | PROV |
+| 57 | HSLS 1,981 columns; all-columns 0.771 vs 0.758 (old label) | — | untested | needs the HSLS sibling and the old label; out of scope | — |
+| 42/49 | panel outcomes (task gamer 0.7513, etc.) | — | untested | reports of the first round, not re-run | — |
+
+**Refuted or untested, ranked (principles: validity first, Must first)**
+
+1. **Post-entry missingness in `college_out_of_state`** (LEAK-1/LEAK-10, validity, measured effect nil). The 362 missing values are mostly 2006 facts: 231 nonrespondents to the 2006 interview, and 92 who said in 2006 they had attended no college (degree rate 38%). Score effect 0.000 (with/without the column), missing flag alone 0.516.
+   - Option A (mildest): add a note accepting it as a known post-entry trace with the measured zero effect.
+   - Option B: fill the missing values from `F3PS1OUT`, which agrees on 5,978/5,978 rows (it uses the 2012 address). This leaves 33 missing.
+   - Option C: drop the column.
+   - Recommendation: A, since nothing is measurable. B also clears it at no cost.
+2. **Label boundary blurred by public-file coarsening** (label definition, LEAK-23 family). F3PS2BA values are pooled to ≥27 per value, so "within 72 months" is exact only up to the pooled bin around 72/74 (≤~30 rows).
+   - Remedy: a note sentence ("the public file pools F3PS2BA values; 73 months falls in the 72 or 74 bin"). No code change.
+3. **"None imputed" cannot be shown**. F3PS2BAIM is suppressed (-5) on the public file, and the codebook says F3PS2BA is imputed when missing.
+   - Remedy: reword to "the public file suppresses F3PS2BAIM, so imputed months cannot be identified; F3ATTAINMENTIM=1 rows are dropped".
+4. **Count "128 students" for the 2006 recode of `hs_attendance_pattern` not reproduced**: 5 kept rows take the F2SP04DO branch.
+   - Remedy: correct the count. Column effect 0.000.
+5. **Grouping definition "99.7%"** holds only for the 5,727 students with a 2004 school (89.8% of all).
+   - Remedy: add "of the 5,727 with a 2004 school".
+6. **Metric reason omits the paper's weighted F1 (75%)**. The conclusion is unchanged (also a threshold metric with no fixed cost).
+   - Remedy: name F1 in the reason.
+7. **TP-11 never recorded**. Checked here: accuracy 0.719 against the paper's 77% (other label and sample), so not above the field.
+   - Remedy: one line in the notes if wanted.
+
+Untested: claims 42, 49 and 57 (first-round panel and HSLS numbers on the old label).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Column audit</summary>
+
+Verdict: **fine, no leak that needs a change.** 40 columns audited against the codebook (`Codebook_ELS_02_12.txt`),
+the definition at head f2a715f2, and the cleaned frame (6,357 rows, 61.3% Yes). One minor point on
+`college_out_of_state` missingness is open for the curator, with options. Nothing else.
+
+**Files of the release**
+The DataLab download has two data zips: Student (`els_02_12_byf3pststu_v1_0.csv` only) and Other (`byf1sch`,
+`f2inst`, `f3inst`). The definition reads the student file. The notes give a reason for leaving out each of the other
+three, and for the BRR replicate-weight file, which is not in either zip. No file is left out without a reason.
+
+**Column table**
+Timing: BY = spring 2002 (10th grade), F1 = spring 2004 (12th grade), HST = high-school transcript (collected 2005,
+covers grades 9-12). The prediction point is entry into the first four-year college (2003-2005, 94% in 2004).
+"miss" is the missing share. "Yes|miss" is the Yes rate among missing rows, against 0.613 overall.
+
+| column | meaning (codebook) | known at prediction? | dtype and cleaning | verdict | rule |
+|---|---|---|---|---|---|
+| sex | F1SEX, BY value, F1 supplement for new members, imputed | yes | nominal, 0% miss | fine | - |
+| race_ethnicity | F1RACE, public 7-level composite, imputed | yes | nominal; probe flag `ordinal_like` is wrong, the codes have no order | fine (curator kept it on 12-01) | - |
+| native_language | F1HOMLNG | yes | nominal, 1.2% miss (-9/-8) | fine | CLEAN-10 |
+| generational_status | BYGNSTAT, parent questionnaire | yes (2002) | ordinal, 3 levels in codebook order; 11.9% miss (-4 parent nonresponse 666) | fine | CLEAN-14 |
+| birth_month | F1DOB_P YYYYMM, ends pooled (198300, 198700) | yes | ordinal of 62 levels; 5 year-only values missing | fine | CLEAN-14 |
+| parents_highest_education, mother_education, father_education | F1PARED/MOTHED/FATHED, BY value or F1 supplement, imputed | yes | ordinal, codebook order 1-8 ascends; 0% miss | fine | CLEAN-14 |
+| mother_occupation, father_occupation | F1OCCUM/F1OCCUF, 17 codes | yes | nominal, 0% miss | fine | CLEAN-12 |
+| family_income_2001 | BYINCOME, parent report or imputed | yes | ordinal of 13 bands, open top band; 0% miss | fine | CLEAN-14 |
+| ses_composite | F1SES1, standardized composite, range -2.12 to 1.87 | yes | numeric; only -4/-8/-9 are codes (2 rows at -8); the 7 values of exactly -1.0 are kept as values, which is right (two-decimal continuous scale, 231 rows <= -1) | fine | CLEAN-10 |
+| family_composition | F1FCOMP (BY parent report, F1 for new members) | yes | nominal; probe `ordinal_like` is wrong (household types have no order) | fine | - |
+| siblings_at_home | BYSIBHOM, top-coded at 7 | yes (2002) | ordinal, open end; 16.9% miss (parent nonresponse), Yes|miss 0.56 | fine | CLEAN-14 |
+| hs_gpa_band | F1RGPP2, transcript GPA grades 9-12 in 7 bands (F1RGP is -5 suppressed on every row) | yes; final transcript arrives before fall entry | ordinal; 7.1% miss (-4 transcript nonresponse), Yes|miss 0.60 | fine | - |
+| hs_curriculum_concentration | F1RTRCC, transcript | yes | nominal ("Other" is not a scale point); 7.1% miss | fine | - |
+| highest_math_course | F1HIMATH, F1 self-report | yes | ordinal, codebook order; 3.3% miss | fine | - |
+| math_score_grade10, reading_score_grade10 | BYTXMSTD/BYTXRSTD, T scores | yes | numeric, -8 -> missing (51) | fine | - |
+| math_score_grade12 | F1TXMSTD, T score, not imputed for dropouts, early graduates, homeschoolers | yes | numeric; 4.8% miss (55% of 2003 entrants), Yes|miss 0.43. Missingness comes from the 2004 school status, which is before entry | fine | - |
+| ever_dropped_out | F1EVERDO, dropout evidence up to spring 2004 (F1DOSTAT) | yes | 0/1 categorical (shipped int64, declared categorical) | fine | CLEAN-14 |
+| expected_education_grade10 | BYSTEXP | yes | ordinal; "Don't know" (-1, 305 rows) -> missing | fine | CLEAN-10, CLEAN-14 |
+| expected_education_grade12 | F1STEXP | yes | ordinal of 8 levels in codebook order; "Don't know" (9) -> missing | fine | CLEAN-14 |
+| plans_after_high_school | F1PSEPLN | yes | nominal, which is right: code 2 "Don't know or unspecified" and code 6 "Early grad attending" are not scale points | fine | - |
+| school_activities_grade10 / grade12 | BYXTRACU (9 activities) / F1XTRACU (11 activities, not asked of dropouts) | yes | ordinal, open end | fine | - |
+| athletics_level_grade10 | BYHISPOR | yes | ordinal; 99 "no sports programme" -> missing (277 rows at -9 too) | fine; see note 3 | CLEAN-14 |
+| work_hours_grade10 / grade12 | BYWRKHRS / F1WRKHRS bands | yes | ordinal; 16.4% / 3.8% miss | fine | - |
+| hs_control, hs_urbanicity, hs_region | sampling frame CCD/PSS 1999-2000 | yes | nominal, 0% miss | fine | - |
+| hs_free_lunch_percent, hs_grade10_enrollment, hs_total_enrollment | school file values copied to each student | yes (2001-02) | ordinal bands; 7.8% / 0% / 14.3% miss | fine | - |
+| hs_attendance_pattern | F1CTLPTN, BY to F1 school control, transfer, dropout, early graduate, homeschool | yes. Its source list includes the F2 interview: the 2006 recode of the 2004 status for 128 students (notes) | nominal, 11 levels, 0% miss | fine (it describes 2004 status) | - |
+| college_sector | F3PS1SEC from IPEDS for the first institution | yes (entry fact) | nominal, 3 four-year sectors; 3 missing | fine | - |
+| college_out_of_state | F2PS1OUT: first "real" institution against the F1/BY address | the value yes; **the missingness no** (see 1) | 0/1 categorical (shipped float64 with NaN); 5.7% miss | question for the curator | LEAK (missingness after the prediction point) |
+| college_entry_timing | F3PSTIMING: entry against HS completion date | yes | nominal, 2 levels (code 1 "no enrolment" never occurs); 1.5% miss, 92 of those 96 are 2003 entrants | fine; see note 2 | - |
+| college_entry_year | F3PS1START, year only on the public file (2003/2004/2005) | yes | int64 numeric, 3 values | fine | - |
+| high_school (group) | first 4 digits of STU_ID, anonymised | n/a, ships only as the group | categorical, not a feature | fine | - |
+
+The dtype probe flags 12 columns. Ten are `open_end`: these are correctly ordered categories whose top band is open
+(">= 7 siblings", "Over 40 hours"), which CLEAN-14 asks for. The two `ordinal_like` flags on `race_ethnicity` and
+`family_composition` are false: both are nominal. No count or measured quantity is typed as a category without a
+band, and no numeric column holds a code. Every raw value of every coded column is either in the label map, a reserve
+code, or one of the declared off-scale codes (no uncoded value in any of the 40 columns).
+
+The target was checked: `F3PS2BA` runs 33-72 among Yes and is never 0-32, so the window cut is clean. The dropped
+`F3HS2PS1` (months from high school to college, whose 0 partly encodes the outcome) appears nowhere in the shipped
+columns.
+
+**Problems ranked**
+
+1. **`college_out_of_state`: whether the value is missing depends on the 2006 second follow-up, which comes after
+   the prediction point.**
+   - What makes it missing: the 362 missing rows are mostly 2006 nonresponse (-4: 231, F2QSTAT = 0: 256) and the
+     2006 interview's "legitimate skip" (-3: 92), where the F2 interview recorded no "real" postsecondary
+     institution by 2006. The value itself, out of state against the 2004 address, is an entry fact.
+   - Link to the label: Yes rates are 0.48 when missing against 0.62 when present, 0.38 for -3 and 0.52 for -4
+     (column auditor). This is a mechanism after the prediction point that is tied to persistence in college.
+   - Size: the missing flag alone scores ROC AUC 0.516 (0.484 in the raw direction) and F2 nonresponse 0.509. The
+     leak probe's missingness value is 0.516. The effect is small but real, and the memory rule "mechanism over null
+     gap" says a small score does not clear it.
+   - Options:
+     - A (my recommendation): fill the missing F2 values from `F3PS1OUT`. Where both exist, the two agree on all
+       5,978 rows (0 disagreements in the crosstab). Filling leaves 16 missing, and Yes rates become 0.58
+       in-state, 0.70 out-of-state and 0.56 missing. F3PS1OUT compares with the 2012 address, so it may carry a
+       later move on the 346 filled rows. Given 100% agreement elsewhere, that risk is smaller than the known
+       missingness mechanism.
+     - B: keep the column as is and add a note that the missing value partly marks 2006 nonresponse or no
+       enrolment reported by 2006 (AUC 0.516).
+     - C: drop the column. Its single-feature AUC is 0.556, and the other entry facts stay.
+
+2. **`college_entry_timing` is missing for 92 of the 105 entrants of 2003 (-9), and only 13 of them are "Immediate".**
+   - The Yes rate among the missing 2003 rows is 0.42, close to the 0.41 of all 2003 entrants, so the outcome does
+     not set the missingness. The missing value just repeats entry year 2003, and nothing needs to change.
+   - The notes speak of "44 students first attended ... in 2003, before their 2004 high-school credential". That
+     count comes from F3HS2PS1 and cannot be checked from this column. The claim auditor may want to tie the 44 to
+     the 92 missing timings.
+
+3. **Minor, no action: `athletics_level_grade10`.** "No sports programme at school" (99) is set to missing. That is a
+   school state rather than an unknown answer (CLEAN-14 lets such a state stay a level). It sits with the -9 missing
+   values (277 rows), the column's single AUC is 0.555, and the choice is defensible either way. I raise it only for
+   completeness, not as a finding.
+
+Nothing else: no post-entry wave variable is a feature, and every F2/F3 column read is an entry fact. The
+imputed composites (sex, race, parents' education, occupations, income) use only BY and F1 inputs. No identifier ships
+as a feature.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Split audit</summary>
+
+**Verdict: right with notes**
+
+The shipped split holds out whole base-year high schools, 3 repeats x 3 folds. It is sound. It agrees with the HSLS sibling, and grouping costs nothing against random students. It matches the leaf I reach (`L-FORCED.groups`), but only if the school counts as the survey's sampling cluster under the unit check. The time basis leaves out the stationary-relation reading the data allows. That is a note, not a re-split.
+
+**The tree walk (SPLIT-36)**
+
+* Type `Survey`. **[SUR.meets]**: the use case is a college scoring its next entering class. That is the surveyed population at a later point → **Order and windows step**, on the time key `college_entry_year`.
+* **[ORDER.order]**: an order is recorded (entry years 2003/2004/2005). As the time basis says, the years are subpopulations of one cohort (early, on-time and delayed entrants), not successive classes. Either reading leads on.
+* **[ORDER.windows]**: no. The years hold 105 / 5,960 / 292 rows. Testing 2004 trains on 105 rows (1.7%, under the 30% exception floor), and 2003 has no earlier rows. Only the 2005 window is valid. **[ORDER.exception]**: an agent answers no → **Forced step**.
+* **[FORCED.test]**: there are two periods or more, so the test applies. My reading on 2005, the only forward period: LightGBM forward (trained on 2003-04, size-matched to 195 rows) scores 0.713 ± 0.052. Contemporaneous (3-fold inside 2005, 20 repeats) scores 0.739 ± 0.038. The difference is within one SD. The full forward model (6,065 rows) scores 0.806. Dropping the two entry columns changes nothing (0.715 / 0.740 / 0.808). The class share moves sharply: 2003 41%, 2004 63%, 2005 26%. That follows from delayed entry, which is a feature, not drift. With one forward period of 292 rows, this is **inconclusive**, not flat → no person's reason (**[FORCED.reason]** no) → **[FORCED.risk]**: an agent answers no.
+* **[FORCED.groups]**: each student is one row. Whole periods are too few: 3 periods, and 4 are needed for 3 repeats (SPLIT-8). So the leaf depends on the unit check, whose examples include "a survey cluster". ELS sampled schools and then students within them. The base-year school is that cluster, and a college's next class does bring students from high schools it has not seen. Read that way → **`L-FORCED.groups`**, which is what the definition names and ships. Read strictly (the student is the unit, the school is neither unit nor period) → `L-FORCED.random`. The scores are the same either way (below).
+* Another walk: the HSLS sibling takes **[SUR.meets]** → Place step → `L-PLACE.groups` / `UnseenGroup`. That fits its actor (a district screening students at unsampled schools). It does not fit this actor (a college meeting a later class). So the two leaves differ but ship the same split; that is consistent.
+
+**Numbers**
+
+| Check | Result |
+|---|---|
+| Rows, schools, Yes share | 6,357; 733 schools (1-40 students, median 7, 24 singletons); 61.3% |
+| Shipped folds | train 4,003-4,427 (63-70%), test 1,930-2,354; Yes share 0.595-0.633; school overlap train/test 0 in all 9 |
+| Entry years per test fold | 2003: 30-39, 2005: 86-114 in every fold |
+| SPLIT-33 tier | train side ~4,200 students (2,500-250,000) → 3 repeats; ships 3x3. Correct |
+| LightGBM ROC AUC, shipped splits | 0.759 ± 0.010 |
+| Random students 3x10 vs grouped 3x10 | 0.761 ± 0.008 vs 0.760 ± 0.008, gap +0.001 (probe: 0.000) |
+| School as a feature (leave-one-out school Yes share) | AUC 0.589 |
+| School fingerprint from the 6 hs_* columns | 549 combinations; 423 schools have a unique one. No harm under the grouped split |
+| School key check (raw) | STU_ID//100 = F1SCH_ID for 5,708 of the 5,727 students with a 2004 school (99.7%; 630 missing). `SCH_ID` has one value on the public file. `PSU` is 2 pseudo-PSUs per stratum (361 strata), coarser than a school, so it is no better key |
+| Raw order drift (time probe, p 1.8e-18) | The STU_ID order is stratum then school, which is sample design, not time. The split shuffles |
+| Label closure | Every kept entrant (2003-2005) passes 72 months before the 2012 interview; 2006+ dropped. No label in flight |
+
+**Problems, ranked**
+
+1. **The time basis leaves out the stationary-relation reading** (SPLIT-32, SPLIT-8: a forced split's time basis gives the reading where the data holds periods). It says the entry years are not successive classes and are too few for windows. That is true, but it does not report what can be measured: 2005 forward 0.713 vs contemporaneous 0.739 (SD ~0.05, inconclusive), and the class share 41/63/26% by entry year, from delayed entry. Mildest remedy: one sentence in the `TimeBasis` text. No re-split.
+2. **The leaf rests on reading the school as a survey cluster.** `L-FORCED.groups` needs a unit the use case meets new, or whole periods. Here the unit is the school as ELS's sampling cluster. A strict reader would reach `L-FORCED.random`. Mildest remedy: name the cluster reading in `splits_comment` or the time basis ("the school is the survey's sampling cluster, a unit the next class partly meets new"), so a reviewer sees why the forced leaf is grouped. The score is the same either way (gap 0.001), so the choice is about wording and sibling consistency, not about the score.
+3. **Inherent: a later entering class is untested.** This follows from one cohort and is stated in the time basis and `split`. Propose accepting it with the decision; it is not a new item.
+
+No problems with fold balance, group integrity, repeats, hidden groups, near copies or label timing. The `groups_not_clustered` info from `dataset check` matches my numbers (school-mean AUC 0.589, grouped = random). It argues neither for nor against the grouping, since the grouping comes from the use case and the sibling.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Domain practitioner</summary>
+
+Role: the director of student success and retention at a US four-year college (the actor in `task_summary.use_case`),
+who decides at entry which incoming students to assign to proactive advising and retention support.
+
+Model: LightGBM (300 trees, lr 0.03,
+15 leaves), GroupKFold by `high_school`, 3 folds x 3 seeds.
+
+**Verdict**
+
+Fit: **approximate. The declared fit holds, but `fit_reason` names the wrong gaps and leaves out the largest one.**
+The label counts a bachelor's earned at any college. A college acts on students who finish at the college itself.
+26% of the positives earned their degree somewhere else. Two of the stated gaps (full-time status and aid at entry)
+are not gaps, because the public file holds both.
+
+Metric: **partly.** ROC AUC scores the ranking I use to fill a fixed number of advising slots (MET-8). For budgeting
+(the expected number of graduates) I would want calibrated probabilities. I would accept the fallback and not raise
+the metric.
+
+**Gaps between the dataset and the real decision, ranked**
+
+**1. The target counts a bachelor's from any college, but the college acts on graduation from itself (USE-5)**
+
+`F3PS2BA` counts months to the first bachelor's at any institution (codebook). The IPEDS Graduation Rates component,
+the federal 150% window the record cites, follows the college's own first-time cohort. It reports students who
+"transferred to other institutions" as a separate count, not as completers (NCES IPEDS GR page). My retention office
+is judged on that rate. A student who leaves me and graduates elsewhere is a loss to my college.
+
+On the 6,357 shipped rows (`F3PS1RETAIN`, status relative to the first college):
+
+| F3PS1RETAIN | No | Yes |
+|---|---|---|
+| 1 credential from PS1, PS1 last | 21 | 95 |
+| 2 credential from PS1 | 307 | 2,783 |
+| 3 still at PS1, no credential | 128 | 3 |
+| 4 left PS1, attended another | 1,588 | 1,018 |
+| 5 left PS1, attended no other | 414 | 0 |
+
+- 1,021 of the 3,899 Yes (26%) left their first college without a credential from it (code 4, plus 3 in code 3).
+- The same-college target (Yes and a credential from the first college) has 45.3% positives. The shipped 40
+  features score ROC AUC 0.683 on it, against 0.756 on the shipped label.
+- The shipped task is easier than the one I face. Part of its signal is "will this student finish somewhere",
+  which helps a counsellor or a funder, not my college.
+- Caveat: code 4 does not always mean a transfer (concurrent enrolment, codebook). Codes 1 and 2 say only that the
+  first college gave a credential, not that it was the bachelor's. The same-college label is therefore an
+  approximation.
+
+**2. The population mixes colleges, and the college's selectivity is suppressed (USE-8)**
+
+- My model is fitted on my own entering students. Here the rows span every four-year college (public, private,
+  for-profit), and the base rate varies by college.
+- Selectivity is the strongest institution-level predictor of graduation. It is suppressed on the public file:
+  `F2PS1SLC` and `F3PS1SLC` are -5 on all 6,357 rows.
+- The record names this gap correctly.
+- `F2PS1EEX` partly stands in for my admission view of a student. It is the student's entrance-exam score relative
+  to the college's average, which every admissions office knows. Its gain is shown in gap 3.
+
+**3. "Full-time status and aid at entry, which the file lacks" is wrong (claim 8, the `fit_reason` text)**
+
+The public file holds them, from the same 2006 interview as `F2PS1OUT`, which already ships:
+
+| Variable | Content | Shipped rows with a value |
+|---|---|---|
+| `F2PS1FTP` | enrollment intensity at the first college | 6,006 (5,727 full-time) |
+| `F2PS1AID`, `F2PS1GRT`, `F2PS1LN` | aid, grant and loan offered for the first year | 4,800+ |
+| `F2PS1EEX` | exam scores relative to the college's average | 5,359 |
+
+Pell amounts (`F3PELL0405`) are suppressed (-5), so only the Pell part of the claim holds.
+
+Added to the shipped 40 (same CV):
+
+| Feature set | ROC AUC | Log loss |
+|---|---|---|
+| Shipped 40 | 0.7555 | 0.5653 |
+| + `F2PS1FTP` | 0.7599 | 0.5607 |
+| + `F2PS1EEX` | 0.7589 | 0.5620 |
+| + the three aid flags | 0.7568 | 0.5648 |
+| + all five | 0.7612 | 0.5590 |
+
+The gains are small (+0.006 AUC with all five, sd 0.013 across folds). Every college's student-success model holds
+full-time status at entry, so it passes the actor test (`time_column`/actor reasoning as for `F2PS1OUT`).
+
+**4. Some inputs come from the survey, not from what a college holds (USE-3, inputs)**
+
+- Grade-10 expectations, activities, athletics and work hours, siblings at home, generational status, and the
+  plans after high school come from the study's questionnaire. A college holds none of them (Common App and FAFSA
+  hold activities, work and parents' education and occupation, but not these items).
+- Dropping these 8 items costs 0.002 AUC (0.7533 against 0.7555). Dropping only the 3 expectation and plan items
+  costs 0.003. The dependence is minor and needs no change; the fit text already names the stand-in tests.
+
+**5. The test data stands in weakly for the next class (USE-8)**
+
+- Holding out high schools fits the fact that a new class brings new feeder schools.
+- The real test is next year's class at my college. A 2004 cohort, 20 years old, before the Pell, test-optional
+  and COVID shifts, is the "next class untested" gap the record names. This is correct as stated.
+
+**6. One row is one student, one decision (USE-11)**
+
+This fits: an entering student is scored once at entry.
+
+**Would I use this model?**
+
+As a first-week risk screen, yes, but it is weak. Real vendor models (EAB Navigate, Civitas) re-score after the
+first term with term GPA and credits, which dominate entry data. At entry I would trust a model fitted on my own past
+cohorts more than one fitted on a national survey. The task is legitimate but generic.
+
+**Options for the curator (each its own decision)**
+
+**Issue A: the label is a degree from any college**
+
+- **A1 (recommended).** Text only: keep the college actor. Add to `fit_reason` and the notes that the label counts a
+  bachelor's from any college, that 26% of Yes (1,021 of 3,899) earned it after leaving the first college, and that a
+  college's own 150% rate counts only its completers.
+- **A2.** Re-phrase the actor (USE-9) as one the label fits directly. Candidates are a college-access or scholarship
+  programme (e.g. a state or foundation programme that follows its students to any college), or a high-school
+  counsellor's office. Such an actor tracks completion anywhere (the National Student Clearinghouse "completion
+  anywhere" view), meets a mixed-college population, and holds the survey-like items. The fit stays approximate for
+  the cohort's age. Weigh it against the "use case rephrased only to excuse a gap" factor.
+- **A3 (not recommended).** Retarget to a bachelor's from the first college. The codes do not tell the bachelor's
+  apart from another credential, and the change rests on a 2012 recode.
+
+**Issue B: the fit text says full-time status and aid are missing**
+
+- **B1 (recommended).** Correct `fit_reason`: full-time status and first-year aid offers are on the file and not
+  used; Pell amounts and selectivity are suppressed.
+- **B2.** Also add `F2PS1FTP` (and possibly `F2PS1EEX`) as entry facts read like `F2PS1OUT`. The gain is +0.004 AUC.
+  This is a task change and needs its own decision. The case for it is weak on signal and good on realism.
+
+**Metric**
+
+No change proposed. ROC AUC fits a ranking for a fixed advising capacity (MET-8). Log loss would serve budgeting.
+No source fixes a threshold or a k (MET-6, MET-7).
+
+**Sources**
+
+- ELS:2002 codebook in the warehouse: `F3PS2BA`, `F3PS1RETAIN`, `F2PS1SLC`, `F2PS1FTP`, `F2PS1EEX`, `F3PELL0405`
+  ("Variable suppressed with -5 values on the public use file").
+- NCES IPEDS Graduation Rates component page (https://nces.ed.gov/ipeds/survey-components/9/graduation-rates):
+  cohort of first-time full-time students, completions within 150%, transfers counted separately.
+- Gándara et al. 2024 (AERA Open), as quoted in the record's screening; not re-read.
+- Domain knowledge: student-success vendor practice (EAB, Civitas; term-by-term re-scoring), Common App and FAFSA
+  fields. Not fetched, so treat these as background.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Blind review</summary>
+
+**Verdict: include with small changes.** A real task (does a 4-year entrant finish a BA within 72 months), honest
+timing, clear signal (AUC 0.76 with the high-school split).
+
+Findings, ranked:
+1. Methods will barely separate: logistic regression 0.759 = LightGBM 0.759; 5 features already reach 0.740.
+2. The target's source is undocumented: no public ELS variable "BA within 72 months" found; the cited paper uses
+   highest degree by 2012. the task description should name the source variables and how the window was computed. Censoring fine
+   (last entry 2005; 2005 + 72 months is before the 2012 follow-up).
+3. The sample is undocumented: 6,357 rows vs the paper's 15,244; looks limited to entrants by 2005 who answered the
+   2012 follow-up; the task description should say so.
+4. Unweighted survey sample (Asian and private-school students oversampled); fine for this use, a note is enough.
+5. Encodings: `birth_month` 56 levels stored as category (should be numeric); ordinal bands as unordered categories.
+6. No leak: grouped vs random 0.759 vs 0.760; every feature known at college entry; no duplicate rows.
+
+Not checked: exact recode of the target, licence, whether `high_school` is the public school ID.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Task gamer</summary>
+
+**Not gameable.** Nothing beat the honest model by more than the noise of adding a random column (about ±0.001 on
+the mean, up to ±0.005 per split). Honest baseline: default LightGBM ROC AUC 0.7442 over the 9 splits; a smaller
+LightGBM 0.7543 (ordinary tuning).
+
+| # | Attack | Score | Gain | Deployed model has it? |
+|---|---|---|---|---|
+| 1 | Missing-value flags and count | 0.7462 | +0.002 | Yes: grade-12 and follow-up items missing about twice as often for "No"; non-response signal, not an exploit |
+| 2 | Rows per school (group column) | 0.7453 | +0.001 | No, within noise |
+| 3 | Rows sharing the school-column combination, over all rows | 0.7454 | +0.001 | Within noise |
+
+Nothing found: last digits of scores; row position, next-row label, school id hash; exact or family-level copies
+across schools (chance only); nearest training row's label (AUC 0.591); within-school peer means, target encoding;
+single columns; dropping each college-entry column (≤ 0.001).
+
+Not checkable: if "72 months" counts from a fixed date rather than each student's entry, late entrants are partly
+censored (2005 entrants graduate at 26%). Dropping the entry-year and entry-timing columns costs about 0.001.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Precedents</summary>
+
+**Verdict**
+
+Consistent with its precedents on every decision. One tag-only point between the two NCES siblings is worth one
+sentence in the time basis (item 1 below); nothing changes the folds, the rows, the label or the columns.
+
+**Register flags naming this dataset**
+
+All three are `opposite_outcomes` (USE-1, USE-3, USE-6). The ELS decisions in them are keeps (race stays; inputs and
+split aligned with HSLS); the "opposite" sides are dataset exclusions on unrelated grounds (eucalyptus, `No Good
+Target`; meituan_food_delivery_time, unverified recording times). No real pair: false positives of the rule-ID match.
+
+**Decisions checked**
+
+| Decision | Closest precedents | Finding |
+|---|---|---|
+| Label: bachelor's within 72 months of first entry (F3PS2BA 0-72), not the source's "BA by the 2012 interview" | SEL-6 / LEAK-23 (fixed time after each row; cirrhosis_patient_survival_prediction); USE-5 tension "predict what the actor acts on" (corporate_issuer_credit_rating); college_scorecard (150% completion rate, six years for a four-year degree) | Consistent. The departure from the source task has its fact: the 2012 date gave 2003/2004/2005 entrants about 9/8/7 years, a window correlated with an input (entry year); 72 months is the federal window the actor reports. HSLS keeps one shared date legitimately: one prediction point for all its students, so a date = a fixed delay. |
+| Rows: entrants 2003-2005 only (2006+ and 36 without year dropped) | LEAK-23/24 (cut where follow-up is complete) | Consistent: follows from the fixed window. |
+| 47 imputed outcomes dropped | hsls09_postsecondary_enrollment ("an imputed label is no observation", `X4EVRATNDCLG`) | Consistent. |
+| 44 early (dual-enrolment) starters kept with a note | hsls09 issue 2 A (2026-11-30): 263 early starters kept with a note | Consistent. |
+| Survey weights not used | hsls09 (weights dropped), anes_voting_2026 (weights dropped) | Consistent. |
+| Inputs: 40 columns by the actor test (what a college holds at entry), narrower than HSLS | hsls09 issue 1 B (2026-11-30, both records): inputs differ for a stated reason (the actor); open_soil_spectral_library (inputs the lab has, Lennart 2026-11-05); ofsted_school_inspection_outcomes (2026-12-01); early_learning_predictors issue 7 A (all columns) was offered as option D and not chosen | Consistent; the departure from early_learning is decided with its fact (a college does not hold questionnaire scales). Not a CLEAN-22 breach: columns leave for what they are (unavailable to the actor), not for their number. |
+| Race and ethnicity kept | Tension "factor the actor may no longer use" (bemtpl97 dropped by law; australian_vehicle_insurance kept where law allows); hsls09 issue 4 A (2026-12-01); clinical US definitions keep race (diabetes_130_us, gossis_icu_hospital_mortality) | Consistent. The curator's earlier drop mark (2026-11-30) was withdrawn on 2026-12-01 after the consistency check, so no drift remains. The use case is advising after entry, not admissions (where SFFA 2023 would bar it): the record says so. |
+| `F3HS2PS1` dropped as an outcome-coded leak | LEAK-10 tension row (fix the leak, keep the task: kickstarter `staff_pick`) | Consistent. |
+| Split grouped by base-year high school, kept although the group probe gap is 0.000 and the check says `groups_not_clustered` | Tension "the right split against the score" (forest_fires); hsls09 grouped at a 0.003 gap; unit check lists "a survey cluster" as a unit | Consistent. |
+| Repeats: 3 x 3 folds | SPLIT-33: unit = row (per-sample labels, every row in one group), train side about 4,240 students, 2,500-250,000 band = 3 repeats | Consistent. |
+| Metric: fallback ROC AUC | Tension row on metrics: accuracy-only or multi-metric papers go to the fallback (ljubljana_breast_cancer, gallstone_disease); hsls09, predict_students_dropout_and_academic_success, ofsted also fallback | Consistent. |
+| Leaf `L-FORCED.groups`, `ForcedGroupedFromTemporal` | the nine `L-FORCED.groups` definitions; HSLS sibling `L-PLACE.groups` / `UnseenGroup`; split_tree line 25 | Consistent with SPLIT-8 and the unit check; differs from the sibling's tag on the same folds; see item 1. |
+
+Notes, not issues:
+* ELS is the only `L-FORCED.groups` definition grouped on a sampling cluster of one-row units (the other eight group
+  an entity with several rows: household, truck, poster, policy component, respondent, client, customer). The unit
+  check names "a survey cluster" as a unit, so this is within the rule, not a departure.
+* TP-11 (Must, on main 2026-11-29, before the ship verdict of 2026-12-01) asks to compare our score with what the field
+  reports. The record does not record the comparison with Gándara et al. 2024. It only fires when our score is clearly
+  above theirs; with ROC AUC 0.74-0.75 that looks unlikely, but the comparison is for the claim auditor to write down.
+  Other datasets shipped after 2026-11-29 were not checked for whether they record it.
+
+**Item 1: consistency check on the leaf (tag only)**
+
+**Consistency check (AI, 2026-12-12): name what sets the ELS leaf (`L-FORCED.groups`) apart from the HSLS sibling's
+(`L-PLACE.groups`) on the same design?**
+
+**Problem:**
+* Same design: one NCES cohort, students sampled in schools, one row per student, a forward use case, whole schools
+  held out with identical fold logic. HSLS ships `UnseenGroup` (place step); ELS ships `ForcedGroupedFromTemporal`
+  (forced step).
+* The tree sends "a use case that meets both another place and a later time" to the place step (split_tree,
+  conventions). ELS's own time basis argues the grouping with "an entering class brings students of high schools the
+  college has not admitted from", which reads like meeting another place.
+* HSLS issue 1 (resolved 2026-11-30, B) aligned the regime and noted the leaf disagreement as tag-only; neither record
+  says why the tags differ.
+* Folds, scores and the shipped task are the same under either tag.
+
+| | Option | Pro | Con |
+|---|---|---|---|
+| a | Keep both; add one sentence to the ELS time basis: the college uses the model at its own campus, so the high schools are the students' sampling clusters met new (the unit check), not a place of use; HSLS's programme goes to new schools (a place) | records the distinguishing fact; no code or fold change | relies on reading "place" as the place of use |
+| b | Retag ELS `L-PLACE.groups` / `UnseenGroup`, as HSLS | one tag for one design | the later class becomes a note only; the college's campus is not in the data either, so the place reading is shaky |
+| c | Retag HSLS `L-FORCED.groups` / `ForcedGroupedFromTemporal` | both say "forward use case, one cohort" (SPLIT-8, 2026-11-16 amendment) | reopens a resolved HSLS item for a tag |
+
+**Recommendation:** a: the fact exists (the actor's place of use differs), it is only not written down. (note tree) (note s8)
+
+Note (tree): the split tree's conventions: a use case that meets both another place and a later time takes the place step;
+  unit check (USE-10, SPLIT-24): "a survey cluster" is a unit.
+Note (s8): **SPLIT-8** (Must): a one-moment release with a forward use case is forced; groups first by the unit the use
+  case meets new. hsls09_postsecondary_enrollment issue 1 B (Andrej, 2026-11-30).
 
 </details>

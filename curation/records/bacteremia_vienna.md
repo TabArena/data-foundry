@@ -4,18 +4,20 @@ name: 'Bacteremia: blood-culture cohort of Vienna General Hospital'
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
-suggestion: TBD -> Yes
+data_foundry_status:
+- 'DF: Yes'
+suggestion: 'Yes'
 priority: 4
 tags:
 - AI-Filled (Verify)
 - Clinical Study
 - 'Samples: Over Time'
-- 'Time: Lost'
+- 'Time: Inferred'
 - 'Target: Varying Delay'
 collection_period: Jan 2006 - Jul 2010
 domain: medical & healthcare
 required_split:
-- Random (IID)
+- Temporal (NON-IID)
 problem_type: Binary Classification
 original_data_state: One Table
 source_links:
@@ -24,6 +26,7 @@ source_links:
 - https://hbiostat.org/data/repo/Cbacteremia.html
 - https://hbiostat.org/data/repo/cbacteremia
 - https://doi.org/10.3390/ijerph18084259
+v2_path: datasets/_dev/tabarena-v0pt2/bacteremia_vienna/dataset.py
 needs_review:
 - ai_unverified
 type_adapter_id: curation-record-v1
@@ -60,14 +63,37 @@ CC (2026-11-30, Andrej): issue 3: the question to the owner is not sent (as impl
 
 **Assessment (AI, 2026-11-30):** `fit` set to approximate with the label gap named in `fit_reason` and the one-row-per-patient note; `dataset check` 0 errors, 0 warnings (14,691 rows, 51 features, random 3 x 3 folds). For issue 1, the stationary-relation test on the ID rank (LightGBM, 5 seeds, ROC AUC) reads flat on tenths (newest three gaps -0.001, -0.005, -0.005, floor 0.003) and not flat on fifths (newest fifth: forward 0.778 against contemporaneous 0.787, gap +0.009 ± 0.004); a model trained on the first half of the rank scores the second half as random training of the same size does (0.783 both); the label rate is flat by fifths (p 0.17). At the curator's request, issue 4 opens the question whether to take the ID order as time at all.
 
+CC (2026-12-01, Andrej): issue 4: the ID order is taken as time (option B): "Option B: Taken as time." A judgement call checked against the paper's dated Table 2; row dates or the owner's account of the IDs would overturn it. Record tag `Time: Lost` becomes `Time: Inferred`.
+
+CC (2026-12-01, Andrej): issue 1: the declared split (temporal on the ID's rank, 5 expanding windows on the newest half) is checked: "Option B: 5 windows on the ID rank." The ID stays out of the features; its rank is the time key, no input.
+
+**Assessment (AI, 2026-12-01):** five windows of 1,469 rows with the 60-row gap would train the oldest on 7,286 rows (49.6%), under half, so the definition ships five windows of 1,457 rows (test ranks 7,407 to 14,691; train 50.0% to 89.7%; 107, 103, 124, 98 and 150 Yes, newest last) and the horizon block asks for the sign-off. `dataset check`: 0 errors, 2 warnings not accepted (a gap on a time column marked as dating the label; 5 windows against the 9 an IID split would get); 14,691 rows, 51 features. LightGBM, 3 seeds, ROC AUC per window 0.792, 0.787, 0.814, 0.765, 0.782 (oldest to newest; mean 0.788). Leak probe: no leak (all features 0.762, best single feature 0.682); the newest fortieth of the rank has 13.9% Yes (z +3.4), a rise, so drift rather than censoring. Time probe: the raw order carries drift (p 0.004), the ID is dropped. Later-rows probe: no unit recurs.
+
+CC (2026-12-01, Andrej): the declared horizon (windows of 1,457 rows on the ID rank, a 60-row gap, the newest 5 windows) is checked, as implemented (A): the five windows and the gap of issue 1 B, 12 rows shorter than the 1,469 chosen so that the oldest trains on half the rows (50.0%) and not 49.6%; the label-gap warning (the rank orders the requests, the gap stands for the culture result's one to five days) and the five-of-nine warning (the curator's five windows, the paper's five-month validation) are accepted.
+
+**Assessment (AI, 2026-12-01):** horizon A signed off: `accepted_check_warnings` gains `task_label_time_gap` and `splits_dimensions_off_protocol` with the CC date, and the splits comment says the windows are signed off. `dataset check`: 0 errors, 0 warnings (the two accepted), 14,691 rows, 51 features, 5 windows of 1,457 test rows (train 7,346 to 13,174 rows, 50.0% to 89.7%; 107, 103, 124, 98 and 150 Yes, oldest first).
+
+CC (2026-12-01, Andrej): verdict ship; every review issue and the horizon are resolved, the definition stays as built (five windows of 1,457 patients on the ID rank, 14,691 rows, 51 features).
+
+**Assessment (AI, 2026-12-12):** second review round corrections to earlier lines: the newest fortieth of the ID order has 13.9% Yes at z +4.1 (not +3.4); it is an unexplained shift at the end of the order that the features do not carry, not a drift, and it changes the newest window's ROC AUC by 0.006; the rate is steady by fifths (p 0.17) but moves by tenths (p 0.004). The lab values settle the sex coding as the dictionary gives it (code 1 = male), so it is no longer an open owner question.
+
+CC (2026-12-12, Andrej): the declared metric (`roc_auc`, the paper's ROC-AUC) is checked.
+
+CC (2026-12-12, Andrej): the declared split (temporal on the ID's rank, five expanding windows of 1,457 patients over the newest half with a 60-row gap, each trained on every earlier patient, 50.0% to 89.7% of the rows) is checked.
+
+CC (2026-12-12, Andrej): verdict ship; every review issue and the horizon are resolved, the definition stays as built (bacteremia No / Yes from the blood culture scored by ROC AUC, 14,691 patients, 51 features, five windows on the ID rank).
+
+**Assessment (AI, 2026-12-12):** metric, split and verdict signed off; nothing open. `fit_reason` shortened to 69 words for the summary-length check (same content). `dataset check`: 0 errors, 0 warnings (`task_label_time_gap` and `splits_dimensions_off_protocol` accepted as before), 14,691 rows, 51 features, 5 windows of 1,457 test rows; no probe re-run (no row or feature changed).
+
 ## Review
 
 **Outcome:** added. The public version (Zenodo 10.5281/zenodo.7554815, version S2, CC BY 4.0, 2023) of the Vienna
 General Hospital blood-culture cohort of Ratzinger et al. (2014): 14,691 adults with a culture request (January 2006 to
 July 2010, the study's derivation set; the later validation patients are not public), age, sex and 49 routine
 laboratory values, and whether the culture grew a bacterial pathogen (1,180 Yes, 8.0%), scored by ROC AUC, the paper's
-metric. The ID is dropped, because the gaps between IDs carry the label. The AI recommends shipping it; the panel's
-text fixes are made, and the fit is approximate (decided 2026-11-30); the split is left to the curator.
+metric. The ID is dropped, because the gaps between IDs carry the label. The panel's text fixes are made, the fit is
+approximate (2026-11-30), and the ID order is taken as time with five windows of 1,457 rows on the ID's rank and a
+60-row gap (2026-12-01, horizon signed off as implemented).
 
 ```text
 Verdict: ship after changes (made).
@@ -77,20 +103,82 @@ triggered, fixed (ID dropped, rows reordered; the ID gap adds +0.012 ROC AUC whe
 (missingness = ordering, number format = the value 0); LEAK-42 holds (no hidden repeat patients); SPLIT-22 premise
 refuted and removed from the time basis, leaf a judgement call (issue 1); PROV-3 holds with a note (privacy noise
 measured, the same in both classes).
-Value: TP holds (models 0.753-0.778 against the best single feature 0.663-0.686, dummy 0.500; 393 positives per
-test fold); MET-5/MET-6 hold (ROC AUC, the paper's; no fixed cut-off).
+Value: TP holds (on the random folds before 2026-12-01: models 0.753-0.778 against the best single feature
+0.663-0.686, dummy 0.500, 393 positives per test fold; on the windows: LightGBM 0.765-0.814, 98 to 150 positives per
+window); MET-5/MET-6 hold (ROC AUC, the paper's; no fixed cut-off).
 Quality: text errors fixed (25 impossible values, not 27; 24 haematocrit, not 26; MCHC, not "normal haemoglobin";
 runs of 2 or 3; the lab-timing sentence); sex coding contested by the paper (noted); basophil share lost its signal
 (noted).
 Weighed: source + (owner DOI, CC BY 4.0, paper reproduced: 0.767), gap + (lab-only bacteremia rule-out),
 documentation - (privacy change and row rule undocumented).
-For the curator: issue 1, the split (A random as implemented / B windows on the ID rank / C a person's stationary
-relation, with the stationary-relation test's answer); issue 4, whether the ID order is taken as time.
+Decided: the ID order is taken as time (issue 4, B) and the split is five windows on its rank (issue 1, B).
+Decided: the horizon (block H, A): 1,457-row windows with a 60-row gap, since 1,469 rows with the gap train the
+oldest window on 49.6%.
 ```
 
-**Main points:** Decided: the fit is approximate (2), no question to the owner (3). Open: accept the ID order as time
-and split into five windows on it, or keep the random split (1, the stationary-relation test reads flat on tenths and
-not flat on fifths of the ID rank); whether to take the ID order as time at all (4).
+**Main points:** Decided: the ID order is taken as time (4) and split into five windows on its rank (1), the fit is
+approximate (2), no question to the owner (3), and the horizon of five 1,457-row windows with a 60-row gap (H, A).
+Second round (2026-12-12): no issue reopened, text fixes only; the declared metric (ROC AUC) and split (five
+windows of 1,457 patients on the ID rank, gap 60) are signed off; verdict ship. Nothing is open.
+
+**Horizon:**
+
+* **Verdict:** change to the length the curator chose only with a sign-off (medium confidence): five windows of 1,469
+  rows with the 60-row gap train the oldest on 49.6%, so 1,457-row windows ship until H is signed off.
+* **Length:** 1,457 patients per test window, about five and a half months at the file's 267 patients a month, close
+  to the paper's five-month validation period (August to December 2010); the source names no refit cadence, so the
+  step equals the window. Our estimate: the rank has no calendar, so a month is the average of 55 months.
+* **Gap:** 60 rows, about one week: the culture result arrives one to five days after the request (10 to 45 rows).
+  The check warns on it because the time key is marked as dating the label (`time_of="label"`), which keeps the rank
+  out of the features; the rank orders the requests, the prediction point, so the gap for the label's delay holds.
+* **Time frame:** the newest half of the ID rank, inside January 2006 to July 2010 (the public derivation period);
+  training grows from 50.0% to 89.7%. Five windows against the nine an IID split would get[^h1]: the curator chose
+  five (issue 1, B), and the paper's five-month validation is the horizon that stops more.
+* **Experiments:** the options' windows (train share of the oldest and Yes per window, oldest first); LightGBM, 3
+  seeds, ROC AUC on A: 0.792, 0.787, 0.814, 0.765, 0.782 (mean 0.788).
+
+  | Windows | Oldest window trains on | Yes per test window |
+  |---|---|---|
+  | A: 5 x 1,457, gap 60 | 7,346 (50.0%) | 107, 103, 124, 98, 150 |
+  | B: 5 x 1,469, gap 60 | 7,286 (49.6%) | 108, 106, 123, 99, 151 |
+  | C: 5 x 1,469, no gap | 7,346 (50.0%) | 108, 106, 123, 99, 151 |
+  | D: 3 x 2,429, gap 60 | 7,344 (50.0%) | 170, 205, 207 |
+  | E: 9 x 809, gap 60 | 7,350 (50.0%) | 76, 39, 55, 66, 72, 67, 50, 71, 86 |
+
+* **Options:**
+
+  | | Option | What it does | Test windows | Pro | Con |
+  |---|---|---|---|---|---|
+  | A | 1,457-row windows, gap 60 (implemented) | `TemporalSplits(window=1457, unit="rows", n_windows=5, gap=60)`; accept the label-gap warning (the rank orders the request, the culture result takes up to five days) and the 5-of-9 warning (the paper's five-month validation) | 5 of 1,457 | the five windows and the gap of issue 1 B; every window trains on half or more | 12 rows shorter than the length chosen; two warnings to accept |
+  | B | 1,469-row windows, gap 60 | the length and gap of issue 1 B; the oldest window under half, accepted as your exception with the CC date | 5 of 1,469 | exactly issue 1 B | the oldest window trains on 49.6%, an exception to the half-data floor[^h2] |
+  | C | 1,469-row windows, no gap | `gap=0`; the label-gap warning is gone | 5 of 1,469 | the length chosen; one warning fewer | a test window's first patients train on earlier cultures whose results were still pending (10 to 45 rows) |
+  | D | 3 windows of 2,429 rows, gap 60 | about nine months each | 3 of 2,429 | larger windows (170 to 207 Yes) | 3 of 9; a horizon longer than the paper's validation |
+  | E | 9 windows of 809 rows, gap 60 | about three months each | 9 of 809 | reaches SPLIT-15's nine; no count warning | not the five chosen; 39 Yes in one window; a horizon shorter than the paper's |
+
+* **Recommendation:** A: it keeps the five windows and the gap you chose and stays above half; C if you prefer the
+  exact length over the gap. **Decision:** A, B, C, D or E?
+
+**Notes for the AI:** on A, add to `accepted_check_warnings` `task_label_time_gap` (the rank orders the requests; the
+gap stands for the culture result's one to five days) and `splits_dimensions_off_protocol` (5 of 9: the curator's five
+windows, the paper's five-month validation as the horizon), with the CC date. On B, `WINDOW_ROWS = 1469` and accept
+`splits_train_under_half` (window 4 on 49.6%) with the CC date. On C, `WINDOW_ROWS = 1469`, `GAP_ROWS = 0`, and
+accept only the count warning. On D or E, set `n_windows` and `WINDOW_ROWS` to the row's numbers and rewrite the
+splits comment's table. Each needs `dataset check` again and the splits comment's table and text.
+
+[^h1]: **SPLIT-15** (Should): aim at the number of splits an IID split of the data would get; fewer when the use
+  case's horizon, the gap, the training floor or the least test window stops more, named in the splits comment.
+[^h2]: **SPLIT-14** (Must): at least 3 windows, each training on at least 50% of the data; a window under half is the
+  curator's exception, never under 30%.
+
+**Andrej (2026-12-01, ok):** As implemented (A).
+
+**Resolved (2026-12-01, Andrej):** A: five test windows of 1,457 rows on the ID rank with a 60-row gap, the oldest
+training on 7,346 rows (50.0%), the newest on 13,174 (89.7%). `accepted_check_warnings` gains `task_label_time_gap`
+(the rank orders the requests; the gap stands for the culture result's one to five days) and
+`splits_dimensions_off_protocol` (five of nine: the curator's five windows, the paper's five-month validation), both
+with the CC date; the splits comment and the `WINDOW_ROWS` note say the windows are signed off. `dataset check`: 0
+errors, 0 warnings (the two accepted), 14,691 rows, 51 features, 5 windows (107, 103, 124, 98 and 150 Yes, oldest
+first). The record has the CC line.
 
 **Issues for Andrej:**
 
@@ -250,6 +338,18 @@ not flat on fifths of the ID rank); whether to take the ID order as time at all 
      and the relation is not flat when one period or the pooled gap is not flat for one model.
    [^8]: **SPLIT-32** (Should): "Where the windows can be built, the split is temporal however flat the relation, and
      the measurement goes in the notes as what the windows cost" (amended 2026-11-17, Andrej).
+
+   **Andrej (2026-12-01, change):** Option B: 5 windows on the ID rank.
+
+   **Resolved (2026-12-01, Andrej):** B, with issue 4 B: the split is five expanding windows on the ID's rank.
+   `dataset.py`: `split_leaf = "L-ORDER.windows"`; `temporal = Temporal(on="id_rank", TemporalSplits(window=1457,
+   unit="rows", n_windows=5, gap=60), time_of="label")`, the rank built in `_clean` before the ID is dropped and no
+   input; the `ForcedIIDFromTemporal` time basis replaced by the order's reasoning in `splits_comment` and the
+   curation notes; `task_summary.split` and `fit_reason` rewritten. The windows are 1,457 rows, not 1,469: with the
+   60-row gap the oldest 1,469-row window trains on 49.6%, under half, which the horizon block (H) puts to you. Record:
+   `Time: Inferred`, `required_split` Temporal, the CC line. `dataset check`: 0 errors, 2 warnings left for H (the
+   gap on a time marked as dating the label; 5 of 9 windows); 14,691 rows, 51 features, test ranks 7,407 to 14,691,
+   train 50.0% to 89.7%, 98 to 150 Yes per window; LightGBM ROC AUC 0.765 to 0.814 per window (mean 0.788).
 
 2. **Keep the fit `direct`, or make it `approximate` until the owner says which request and culture make a row (depends on issue 1)?**
 
@@ -411,7 +511,22 @@ not flat on fifths of the ID rank); whether to take the ID order as time at all 
    [^req4]: The curator asked for this issue (Andrej, 2026-11-30): "Regarding your decisions: ID order is not used as
      time: Open an issue for that where you weigh the pros and cons of using it or not."
 
-**Review panel:** ship after changes (mediator). Claim audit: 36 claims; the task's claims hold; refuted and fixed:
+   **Andrej (2026-12-01, change):** Option B: Taken as time.
+
+   **Resolved (2026-12-01, Andrej):** B: the ID order is taken as time, a judgement call. `dataset.py`: the decision
+   "ID order is not used as time" is now "ID order taken as time", and the curation notes give the Table 2 check (7 of
+   7 missing-share shifts and 3 of 3 medians agree, sign test p about 0.008), the cholinesterase step, the evidence
+   against (undocumented IDs whose gaps go with the label) and what would overturn it (row dates, the owner's account
+   of the IDs); the split follows issue 1 B. Record: `Time: Lost` to `Time: Inferred`, the CC line. Time probe: the raw
+   order carries drift (p 0.004); later-rows probe: no unit recurs.
+
+**Review panel:** ship after text fixes (second-round mediator, 2026-12-12). Second round: no issue reopened;
+issues 1, 2, 3, 4 and H stand (on the shipped windows, training on all earlier rows scores ROC AUC 0.788 and random
+training of the same size 0.787; a gap of 60 or 0 rows changes a window by at most 0.004); the labs settle the sex
+coding as the dictionary has it (code 1 male); the newest 367 rows (a fortieth of the ID rank) have 13.9% Yes (z
++4.1), an unexplained shift that the features do not carry, not drift; no exploit beats the noise floor; the rest are
+text fixes. First round: ship after changes (mediator). Claim audit: 36 claims; the task's claims hold; refuted and
+fixed:
 the impossible-value count and wording and the runs of positives; contested and noted: the sex coding; one stale date
 in the 2026-10-31 assessment (corrected by a new line). Blind review: include; its main concern is the undocumented
 timing of the labs. Task gamer: nothing above noise. Debate: agreed on the text fixes and that no leak reaches a model;
@@ -1626,5 +1741,1025 @@ I concede the advocate's points 1, 3, 4, 6 and 7. I dispute two: the fit (point 
 | Text fixes (our 3, 4, 5, 6, 7) | fix | fix | agreed |
 | Fit | `approximate` until the owner answers | `direct` with an exception; `approximate` as fallback | the owner's answer on which request supplies a row (USE-8) |
 | Split leaf | `L-ORDER.windows` (B); C over A if the order is rejected | keep A; B acceptable | the curator accepting or rejecting the ID order as time |
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+**Mediator: bacteremia_vienna (second round, 2026-12-12)**
+
+**Recommendation: ship after text fixes. Zero issues for the curator.**
+
+**Facts first: "prevalence flat over deciles" against "overdispersed fortieths"**
+
+There is no conflict of data, only of reading.
+
+| Cut | Rates | Test | Source |
+|---|---|---|---|
+| Fifths | 7.3% to 8.8% | chi2 p 0.17 | record 11-30, claim auditor (holds) |
+| Tenths (1,469 rows) | 6.7% to 10.3% | chi2 p 0.004 | record 11-30 (review, issue 1 evidence) |
+| Task gamer's deciles | 6.7% to 10.3% | none; read as "flat" | task gamer |
+| Fortieths (367 rows) | newest 13.9% (z +4.1), 40th no. 7 13.1% | chi2 81.8 on 39 df, p 0.0001 | split auditor, DA |
+
+* The task gamer's decile range is the record's tenths range to the decimal; the same numbers test non-uniform
+  (p 0.004). "Flat" was an eyeball reading with no test. The binomial SD of a tenth at 8% is 0.71 points, so 10.3% is
+  +3.2 SD.
+* The finer the cut, the stronger the excess: fifths average it away, tenths show it, fortieths locate it. The newest
+  tenth (10.3%) is the newest window (150 Yes of 1,457) and owes most of its excess to its last fortieth.
+* Lag-1 adjacency of positives (P(both Yes)/p^2 3.29 at lag 1, below 1 at lags 2-3) inflates block variance by only
+  about a quarter; the 50-row block shuffle that keeps it still gives P(max fortieth) 0.003 (DA). So the
+  overdispersion is real at the scale of weeks, not an artefact of neighbour runs.
+* Consequence for the gamer's conclusion "nothing in the data shows id_rank is chronological": a flat (or non-flat)
+  label rate tests neither way; the order's evidence is in the features (Table 2 7/7, cholinesterase and lipase
+  one-place steps, missing-pattern decay with lag, blind reviewer early-vs-late AUC 0.72 from assay columns). The
+  gamer's practical point holds: forward equals random on every shipped window (+0.0015 mean, split auditor).
+
+**Rulings on the past decisions**
+
+| Decision | Ruling | One line |
+|---|---|---|
+| #1 B: five windows on the ID rank | **stands** | Tried: forward vs random training of the same size on the shipped windows (0.788 vs 0.787), random 5-fold 0.788, tree walk lands on `L-ORDER.windows`; every agent including the DA says stands. |
+| #4 B: ID order taken as time | **stands** | Tried: rank as ward/batch blocks (no neighbour feature similarity, DA), new one-place steps (cholinesterase decimals at rank ~5,150, lipase at ~5,900-6,600), blind early-vs-late 0.72; the end jump does not argue against it (below). |
+| #2 B: fit approximate | **stands** | Tried: the paper's Methods (silent on the index request), DA's runs of consecutive IDs ending in positives; the round-1 dissenter (domain practitioner) now agrees. `fit_reason` lacks the time axis: text fix. |
+| #3 A: owner question not sent | **stands** | Tried: what each answer could move. See below; not an issue under the bar. |
+| H A: 5 x 1,457, gap 60, newest half | **stands** | Tried: gap 60 vs 0 on every window (within 0.004, mean 0.788 vs 0.787); floor exactly 50.0%; five contiguous windows are the only choice; ed_uti's no-gap differs on delay (1-5 days vs 24-48 h). |
+| Choices no issue argued (all rows kept incl. minors and the newest 367; ID dropped, rank no input; 51 features; ROC AUC; impossible-value thresholds; missing kept) | **stand** | Column auditor, task gamer, domain practitioner (paper's 1% cut-off reproduced: 10.6-18.3% flagged, 0-3 missed per window; threshold metric decided by 2-3 positives, MET-10). |
+
+**Issue 3 (owner question): not an issue**
+
+* The earlier curator weighed exactly this (A against the recommendation B, 2026-11-30) on three facts: row rule, ID
+  assignment, sex coding. Since then the case for sending got weaker, not stronger: the sex coding is settled by the
+  data (code 1 has the male values on creatinine, uric acid, haemoglobin, CK, GGT; three agents independently), and
+  the fresh panel shows the ID-assignment answer cannot move a score (forward = random, +0.0015).
+* The only new fact, the end jump, moves the newest window's ROC AUC by 0.006 (0.784 vs 0.778) and no decision field
+  (both sides keep the rows, no re-split). A reply on the row rule could move `fit` back to `direct`, but that was
+  already on the table when A was chosen.
+* So the reopen rests on the same decision-bearing facts with a smaller question set: a decision that stands, not a
+  weighing the evidence now tips. The advocate calls A "not wrong"; the critic's own remedy ships meanwhile either way.
+  Raising it again would be a repeated flag without new decision-bearing evidence.
+* What does change is text: the definition and the record list the sex coding as open. Drop it there (text fix 1).
+  If Andrej ever sends the message, the draft in issue 3 should drop question (3) and add the end jump; that is a note
+  for the draft, not a decision.
+
+**Where the end jump goes (SPLIT-22)**
+
+* SPLIT-22 is a **Should**. Its statement requirement is "a judgement call written into `splits_comment` with what
+  would overturn it"; the definition has both. It does not demand an "against it" list; the definition volunteers one.
+* The end jump is not evidence against the order being time. A six-week block of raised label rate that the features
+  (expected 26.7 Yes, observed 51) and the ID gaps (gap-adjusted log-odds +0.62) do not carry is what a real period
+  event or a selection at the derivation cut would give; a numbering unrelated to time would scatter it. The same
+  excursion occurs mid-order (fortieth 7, 13.1%), so it is not specific to the end. The next dated period's 8.2%
+  says it did not persist, not that the order is wrong.
+* Ruling: the jump goes into the time-order bullet as an **open fact about the source** (cause unknown; the owner's
+  account could explain it), not into "Against it". What is wrong and must change is the user-facing claim that "the
+  bacteremia rate does not" drift (text fix 3). Text fix, not an issue.
+
+**Overlooked problems and new findings**
+
+| Finding | Source | Call |
+|---|---|---|
+| Newest fortieth 13.9% read as "drift" (record 12-01); z +4.1 not +3.4 | DA 1, split auditor 1, claim auditor 2 | change now without a decision (text fixes 3, 4, 6) |
+| Drop the newest 367 rows (DA option B) | DA | not an issue: no mechanism shown, ROC AUC 0.784 vs 0.778, both sides keep them (minimal preprocessing) |
+| Sex coding 1 = male confirmed | claim, column, precedent | change now (text fix 1) |
+| `fit_reason` omits the inferred time axis | precedent checker C | change now (text fix 2) |
+| Gap 60 vs ed_uti no gap | precedent checker A | not an issue: delay differs, measured null; write it down (text fix 7) |
+| Rank keeps lag-1 label adjacency (0.264 vs 0.064) | DA 2 | change now, optional note (text fix 9); rank is no input |
+| Rebuilt shares distorted at low counts (473 rows; 46 lymphocyte shares of 100) | column auditor 2 | change now, optional note (text fix 9); data as published |
+| Lipase step at rank ~5,900-6,600 | column auditor 3 | change now, one clause (text fix 4) |
+| Potassium 11.3-14.6 kept (3 rows) | column auditor 4 | not an issue (CLEAN-11 either way, no score effect) |
+| Rare-species exclusion, Selection Bias marker | precedent checker D, domain practitioner 5 | not an issue (label-quality exclusion, ed_uti precedent, fit already approximate) |
+| Windows "cost at most about 0.01" measured on tenths/fifths, not shipped windows | DA, split auditor | change now (text fix 8): shipped windows +0.0015 |
+
+**Task gamer's exploits**
+
+| Probe | Mean gain | Rule | Definition note | New / known |
+|---|---|---|---|---|
+| `id_rank` as a feature | +0.002 (null, floor ~0.004) | SPLIT time key as input; LEAK (ID gaps) | "Potential leak, removed: we drop ID"; rank is `time_of="label"`, no input | known; the removed ID-gap leak (0.778 to 0.790) is not reachable through the rank |
+| 5-NN training labels (repeat patients) | -0.001 | LEAK-42 | one row per patient, leak probe 0.0 copies | known, null |
+| Missing indicators + count | 0.000 | legitimate (order set) | missing kept as missing | legitimate, null |
+| Reported minus recomputed leukocyte shares | +0.001 | CLEAN-1 | shares rebuilt by the owner, kept | legitimate, null |
+
+No exploit beats the noise floor; no new `Potential leak, kept on purpose:` note and no accepted warning changes size.
+
+**Issues for the writer**
+
+None. (Issue 3 considered above and ruled not an issue; if the curator raises it himself, the options are A not sent
+(implemented) and B send two short questions plus the end jump, ship meanwhile; recommendation A, since no answer moves
+a score.)
+
+**Text fixes**
+
+1. `SEX` docstring and the sex curation bullet: the labs confirm the dictionary (code 1: creatinine 1.08 vs 0.88
+   mg/dl, uric acid 5.4 vs 4.5); the paper's "58.06% female" is the mislabelled side; drop "Contested". Remove sex
+   from the open owner facts in the definition and close the record's open sex item.
+2. `fit_reason`: add that the windows follow the ID order, taken as the order of requests, not dated.
+3. Decision "ID order taken as time": replace "while the bacteremia rate does not" with the rate steady by fifths
+   (p 0.17) but moving by tenths (6.7% to 10.3%, p 0.004).
+4. Time-order bullet: cholinesterase "last digit 0" becomes "fewer decimals after the second fifth (mean 1.72, 1.78,
+   then 1.89)"; add the lipase step (median 26-28 to 19-22 U/L at rank ~5,900-6,600) and missing-pattern decay with
+   lag; add, as an open fact about the source, the overdispersed label rate (fortieths chi2 81.8 on 39 df) and the
+   newest fortieth (51/367, 13.9%, z +4.1, not carried by the features or the ID gaps, not a file-end cut, not
+   continued by the validation period's 8.2%; cause unknown).
+5. Same bullet: fifths p 0.17 stays, tenths p 0.004 added (part of 3/4).
+6. Record: a new Assessment line correcting 12-01's "a rise, so drift rather than censoring" (an unexplained prior
+   shift) and z +3.4 to +4.1; leave the old line as history.
+7. `splits_comment`: gap 60 measured (forward with and without within 0.004 per window, mean 0.788 vs 0.787) and why
+   it differs from ed_uti (culture final in 1-5 days vs 24-48 h; a rank without calendar); one sentence on the newest
+   window's 150 Yes (10.3%), mostly from its last fortieth.
+8. Stationary-relation bullet: add the shipped-window measurement (forward 0.788 vs random training of the same size
+   0.787, +0.0015), replacing "cost at most about 0.01 ... not on the shipped windows".
+9. Optional: "a rank keeps the order and loses the gaps" adds "and keeps neighbours; neighbouring positives cluster
+   (P(Yes | previous Yes) 0.264 vs 0.064); the rank is no input"; shares bullet adds the low-count distortion
+   (473 rows with counts summing under 2 G/L, 46 lymphocyte shares of exactly 100).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+**Devil's advocate: bacteremia_vienna (second round, 2026-12-12)**
+
+Data: the raw `Bacteremia_public_S2.csv` (md5 as in the definition), sorted by ID, with the definition's two impossible-value fixes. LightGBM: 300 trees, lr 0.03, 15 leaves, 3 seeds.
+
+**Verdict:** the dataset ships. No decision falls. One overlooked problem confirmed: the record reads the newest
+fortieth's high Yes rate as drift, and that reading does not hold. It changes no score much, so the fix is a
+corrected note, not a change to the task. Issue 3 (the owner question not sent) is weakened by it.
+
+**Part 1: overlooked problems**
+
+**1. The newest fortieth of the ID rank: a jump in the Yes rate that the features do not explain (not drift)**
+
+* **What the record says** (Assessment 2026-12-01): "the newest fortieth of the rank has 13.9% Yes (z +3.4), a
+  rise, so drift rather than censoring". The leak probe's reading gives the rule: "a rise, or a shift the history
+  also shows, is drift".
+* **Tests (ID order and windows):**
+
+| Test | Result |
+|---|---|
+| Yes rate, ranks 14,325-14,691 (367 rows) vs the other 39 fortieths | 13.9% vs 4.4% to 13.1% (mean 8.0%) |
+| Chance of any fortieth this high, label shuffle / 50-row block shuffle | p 0.002 / 0.003 |
+| Explained by the ID gaps (gap goes with the label)? | No: higher inside every gap stratum (gap 1: 8.6% vs 5.0%; gap 2: 19.1% vs 7.9%; gap 3: 19.6% vs 10.5%; gap 4+: 17.6% vs 13.4%) |
+| Explained by the features? LightGBM trained on ranks 1-13,174 | observed 51 Yes, expected 26.7 (Poisson p < 1e-4); mean prediction 0.073 there and 0.074 in the rest of the window |
+| Do the extra positives look different? | Yes rows of the newest fortieth vs other Yes rows: adversarial AUC 0.597; all rows of the newest fortieth vs ranks 1-12,867: 0.607 (shuffled 0.532) |
+| Does the paper's later period continue it? | No: validation set (Aug-Dec 2010) 8.2% Yes (paper, Results) |
+| Seasonal? (rank mapped to a uniform calendar, Jan 2006-Jul 2010) | no month effect (chi2 p 0.40); assumed Jun-Jul 2006-2009: 9.2%, 6.5%, 8.1%, 7.5%; 2010: 11.6% |
+| Within the fortieth | the last 50 rows 6.0%; the excess sits in ranks about 14,325-14,640 |
+
+* **Reading:** a prior jump at the very end of the order, about twice the base rate, that the features, the gaps and
+  the season do not explain and that the dated period right after does not continue. "Drift" (a change in the
+  patients the tool will meet) does not fit; an artefact of how the derivation set was cut at 1 August 2010 (which
+  row of a patient with several requests is kept, how a stay crossing the cut is assigned) or of how the end of the
+  ID numbering was made fits, but cannot be tested without the owner. It is not right-censoring (that lowers a rate).
+* **Effect on the task:** small for the declared metric. The newest window (ranks 13,235-14,691, 10.3% Yes) scores
+  0.784 with the fortieth and 0.778 without; ranking inside the fortieth is normal (AUC 0.802). The newest window's
+  prevalence and any calibration or threshold read on it carry the jump (the record states the window's 150 Yes
+  without this context).
+* **Options:**
+  * A. Keep the rows, correct the record's reading (not drift: an unexplained label-rate jump at the end of the order,
+    not continued by the paper's validation period, 8.2%) and add it to the open owner facts. Pro: no rows lost, the
+    score barely moves; con: the newest window carries a prior shift of unknown cause.
+  * B. Drop the newest 367 rows (or end the windows before rank 14,325). Pro: removes a selection effect if it is
+    one; con: the mechanism is unproven, costs 367 rows and the newest data, changes a signed-off horizon.
+  * C. Keep and send the owner question (issue 3) with this fact added.
+* **Recommendation:** A, and C if the curator is willing to write once to the owner.
+* **Reflection:** evidence misread through a rule that misled. The probe's reading treats any rise as drift; the
+  record took it over without testing it against the features or the next dated period. The reading should say: "a
+  rise the features do not explain and the next period does not continue is a selection question for the source,
+  not drift; test it with a model trained on the earlier rows (observed against expected positives)".
+
+**2. The rank still carries the label at lag 1 (minor, tested; no leak in the shipped task)**
+
+* The definition says "a rank keeps the order and loses the gaps". The gaps go, but the adjacency stays: along the
+  rank, P(Yes | previous Yes) 0.264 against 0.064 (phi 0.20 at lag 1, slightly negative at lags 2-5, about 0 from
+  lag 20). Rank neighbours share nothing else (missing-pattern Hamming 0.148 lag 1 vs 0.151 random; Spearman of
+  age, CRP, WBC, neutrophil share, creatinine at lag 1 all <= 0.05; same sex 0.507 vs 0.518): not ward or batch
+  blocks, so no hidden group. Positives also sit at the end of runs of consecutive IDs (run of 3: 1.8%, 3.3%, 5.8%
+  by position), which fits IDs numbering requests or culture sets before exclusions.
+* Shipped effect: `id_rank` is `time_of="label"`, out of the features; the 60-row gap covers lag 1, so no training
+  label sits next to a test row. A participant who read `id_rank` at test time and smoothed predictions with the rank
+  neighbours gains +0.000 to +0.007 per window, with the weight tuned on the test labels (an upper bound).
+* Recommendation: no change to the task; a half-sentence in the notes ("the rank keeps which rows are neighbours,
+  and neighbouring positives cluster; it is no model input"). Reflection: a question nobody asked of the shipped
+  time key; the first round measured the adjacency on the ID only.
+
+**Looked at, sound**
+
+* ID order as blocks of wards rather than time: no feature similarity between rank neighbours (above), so no.
+* Missingness drift along the rank: smooth (missing share 0.117 -> 0.082 over the fortieths), consistent with the
+  Table 2 check.
+* Shipped windows reproduce: 0.784, 0.769, 0.818, 0.795, 0.792 newest to oldest (mean 0.792) against the recorded
+  0.782, 0.765, 0.814, 0.787, 0.792 (mean 0.788, read newest-first from the record's oldest-first list); other
+  hyperparameters, same picture.
+* Sex coding: a label of a binary column; no model is affected; the conflict is documented.
+
+**Part 2: decisions on trial**
+
+| Decision | Who, when | Case against | My test | Recorded vs mine | Verdict | Rule |
+|---|---|---|---|---|---|---|
+| #1 / #4 ID order taken as time, five windows on the rank | Andrej, 12-01 | the numbering is label-dependent (gaps, runs, the end jump), so "time" is unproven; force random or the stationary relation (C) | end-of-order check against the paper's next period; neighbour similarity; windows rerun | Table 2 7/7 kept; end jump 13.9% vs validation 8.2% (new); windows mean 0.788 vs 0.792 | **stands** (with finding 1 as a caveat: the order's last stretch is not like the dated period after it, but the period aggregates still agree and windows cost about 0.01 against random) | SPLIT-22, SPLIT-8 |
+| #2 fit approximate | Andrej, 11-30 | direct: the inputs are the request's tests | positives at the end of consecutive-ID runs and after gaps fit "IDs number requests before the one-row rule": which request makes the row is indeed unknown | gap table reproduced (gap 1 5.1%, 2+ higher) | **stands** | USE-8 |
+| #3 owner question not sent | Andrej, 12-01 | the open facts (row rule, ID assignment, sex coding) settle fit, split and a column; now a fourth (the end jump) | finding 1 | 3 facts -> 4 | **weakened**: one message would settle the split's basis and the newest window's prior; the curator could reasonably send it | evidence (ask the source) |
+| H horizon: 5 x 1,457, gap 60 | Andrej, 12-01 | 3 windows or no gap | lag-1 label adjacency fully covered by a 60-row gap; windows rerun | 0.788 vs 0.792 | **stands** | SPLIT-10, the 50% floor |
+| ID dropped, rank no input | builder/panel, 11-27 | rank as a feature | rank carries lag-1 label only through neighbours, which a row-wise model cannot use | n/a | **stands** (note text, finding 2) | LEAK rules |
+| All 14,691 rows kept | builder | drop the newest 367 (finding 1) | newest window AUC 0.784 vs 0.778 without | n/a | **stands**, option B above is open | |
+| roc_auc, no threshold metric | builder | threshold metric (1% post-test probability) | not rerun | n/a | **stands** (the paper's operating point is fit per model) | MET-5, MET-6 |
+| 25 impossible values to missing; other extremes kept | builder | | not rerun | n/a | **stands** (nothing tried beyond reading) | CLEAN rules |
+| Accepted warnings (label-time gap; five of nine windows) | Andrej, 12-01 | | follow from the chosen split | n/a | **stands** | |
+
+**Issue 3 (weakened): the owner question**
+
+* Case: four facts only the owner holds now bear on the task: which request makes the row (fit), how IDs were
+  assigned (the split's time basis), the sex coding, and why the last ~1.4 months of the order have twice the Yes
+  rate while the next dated period has 8.2%.
+* Options: A (as decided) not sent: no cost, the notes carry the caveats. B send one short message with the four
+  facts: a reply could turn the fit back to direct and confirm or overturn the split. Con: the owner may not answer.
+* Recommendation: B, low cost; ship meanwhile as is.
+* Reflection: a weighing call that the new evidence (finding 1) tips a little further.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+**Advocate: bacteremia_vienna (second round, 2026-12-12)**
+
+Side: the earlier curator's decisions (issues 1 B, 2 B, 3 A, 4 B, horizon A) and the builder's choices. Sources: the
+fresh panel's reports and the definition. No new computation: every number below comes from a panel
+report.
+
+**Position: ship as built. Every decision stands. Two text corrections (points 6 and 7), one of them a concession.**
+
+**1. The ID order as time (issues 4 B and 1 B) now has more support than when it was decided (SPLIT-22, Should)**
+
+* SPLIT-22 asks for a check "against something dated independent of the order ... else against evidence only a time
+  order explains", written as a judgement call with what would overturn it. The definition has both: the paper's dated
+  Table 2 (7 of 7 missing-share shifts agree, sign test p about 0.008; 3 of 3 medians) and a one-place reporting step
+  (cholinesterase), plus "Row dates, or the owner's account ... would overturn it".
+* The fresh panel, without reading the past decisions, found two more one-place steps a time order gives and a
+  numbering unrelated to time does not: cholinesterase decimals step at rank about 5,150 (split auditor; claim auditor
+  1.72, 1.78, 1.89, 1.89, 1.88 by fifth), lipase median 26-28 to 19-22 U/L at rank about 5,900-6,600 (column auditor,
+  finding 3). The blind reviewer, who had none of our notes, tells early from late rank at AUC 0.72 "mostly from
+  calcium, aPTT, lipase, pancreatic amylase and MCV (assay drift)". Missing-pattern agreement falls slowly with lag
+  (0.171 at lag 20-2,000, 0.166 at 7,000, 0.163 random; split auditor).
+* The task gamer's "nothing in the data shows id_rank is chronological" rests on a flat prevalence and flat neighbour
+  similarity; neither is a test of time order (bacteremia's rate need not drift), and the blind reviewer's 0.72 answers
+  it. The devil's advocate tested the alternative (rank as ward or batch blocks): no feature similarity between rank
+  neighbours, so no.
+* Verdicts: devil's advocate "stands", split auditor "right with notes", precedent checker "consistent" (stronger
+  anchor than wine_quality, weaker than diabetes_130_us and ed_uti; all three accepted).
+
+**2. The windows cost nothing measurable, so the split is honest even if the order were not time (SPLIT-8, SPLIT-36)**
+
+* Forward against random training of the same size on the five shipped windows: 0.788 vs 0.787 (split auditor, mean
+  +0.0015), 0.788 vs 0.788 (claim auditor); random 5-fold 0.788. The first half scores the second half as random
+  training does (0.783 both).
+* The tree walk lands on `L-ORDER.windows`, the leaf the definition names (split auditor, SPLIT-36); no departure.
+* So the remaining doubt about the time basis changes a label (`Time: Inferred`) and a split count (5 vs 9), not a
+  score. Forcing random (`L-FORCED.random`) would trade a documented, checked order for nothing the models can see;
+  the remedy ladder does not reach that step.
+* TP-11: the windows give 0.765-0.814 (mean 0.788) against the paper's 0.767 (derivation CV) and 0.800 (later
+  validation): in line.
+
+**3. The horizon and the 60-row gap (H, A) stand; the gap's effect is now measured (SPLIT-10, SPLIT-12, SPLIT-14, SPLIT-15)**
+
+* 5 x 1,457 rows is about 5.5 months at 267 patients a month, the paper's own 5-month validation period (SPLIT-12,
+  the source's test window); the oldest window trains on 50.0% (SPLIT-14 floor). With the floor at exactly half, five
+  contiguous windows are the only choice (split auditor). Five against nine is the accepted, CC-signed warning;
+  SPLIT-15 never shortens a source-given window to reach the count.
+* The precedent checker's item A (ed_uti_urine_culture_prediction ships no gap on a measurement; ours "was not
+  measured") is answered by the fresh panel: forward with and without the gap is within 0.004 on every window (0.788
+  vs 0.787 mean; split auditor), and the gap covers the only short-range label structure, lag-1 adjacency (devil's
+  advocate, finding 2). SPLIT-10 lets the measurement decide; it shows neither choice is a shortcut, and the gap
+  follows the documented 1-5 day culture delay, longer than ed_uti's 24-48 h. The pending SPLIT-10 Must (a draft rule change)
+  ("gap = the target's delay") points the same way.
+* Mildest remedy (precedent checker option a): add the measured 0-vs-60 effect to `splits_comment`, as ed_uti's
+  carries its own. No rebuild.
+
+**4. Fit `approximate` (issue 2 B) stands (USE-8, USE-5)**
+
+* Which request of a patient gives the row, and whether the label is that request's culture or the stay's, is
+  unknown (claim auditor: not in the paper's Methods). USE-8 calls an unverified label definition an approximate gap.
+* The devil's advocate's new evidence supports it: positives sit at the end of runs of consecutive IDs (run of 3:
+  1.8%, 3.3%, 5.8% by position), which fits IDs numbering requests before the one-row-per-patient rule. The domain
+  practitioner, who argued for direct in round one, now agrees with approximate. Precedents diabetes_3,
+  differentiated_thyroid_cancer_recurrence.
+* Text fix (precedent checker item C): `fit_reason` should also name the inferred time axis, as every other
+  `L-ORDER` definition does; it strengthens the decision, does not reopen it.
+
+**5. Owner question not sent (issue 3 A): the case for it shrank by one fact; no decision waits on a reply**
+
+* Of the three owner facts, the sex coding is settled by the data: code 1 has the male values on every sex-dependent
+  analyte (creatinine 1.08 vs 0.88 mg/dl, uric acid 5.4 vs 4.5, CK 96 vs 63, haemoglobin 12.8 vs 11.7 at ages 18-50;
+  claim, column and precedent auditors independently). The decoding as built is right (CLEAN-12); "Contested" becomes
+  a finding.
+* The remaining two (row rule, ID assignment) are already priced in: the fit is approximate, the order is a
+  judgement call with what would overturn it, and point 2 shows the split's score does not depend on it.
+* Concession in part: the devil's advocate's end-of-order jump (point 6) adds a fourth fact only the owner can explain,
+  and a message is cheap. Sending it is a reasonable second-curator choice; but no decision of this definition would
+  change on any likely answer before shipping, so "not sent" is not wrong and the dataset ships meanwhile either way.
+
+**6. The newest fortieth: concede the "drift" reading, keep the rows (minimal preprocessing; CLEAN-1 "kept with a note")**
+
+* Conceded: the record's Assessment (2026-12-01) reads the newest fortieth's 13.9% Yes as "a rise, so drift". The
+  devil's advocate and split auditor show the features do not carry it (a forward model expects 26.7 positives,
+  observes 51; mean prediction 7.3-7.5% there as elsewhere), the ID gaps do not explain it (log-odds +0.62 after
+  adjusting), and the paper's next dated period has 8.2%. It is an unexplained prior shift, not drift. The z is 4.1,
+  not 3.4 (claim auditor).
+* Keep the rows (devil's advocate option A, split auditor's mildest remedy): the newest window scores 0.784 with the
+  fortieth and 0.778 without; ranking inside it is normal (AUC 0.802-0.808); the series is overdispersed throughout
+  (chi2 81.8 on 39 df; fortieth 7 has 13.1%), so this is one extreme of a noisy series, with no mechanism shown.
+  Dropping 367 newest rows on an unproven cause would cost deployment-period data and reopen a signed horizon.
+* Fix: correct the Assessment's reading and add one sentence to `splits_comment` on why the newest window has 150 Yes
+  (10.3%).
+
+**7. Metric, columns and leaks stand (MET-5, MET-6, MET-10, LEAK rules, CLEAN-11)**
+
+* The domain practitioner rebuilt the paper's decision on the shipped windows: at a 1% post-test cut-off LightGBM
+  flags 10.6-18.3% (mean 12.8%) with 0-3 missed positives per window, against the paper's "12-16%". A threshold
+  metric is decided by 2-3 positives per window and would mostly measure noise (MET-10); the paper compares models by
+  ROC AUC (MET-5) and fits its cut-off per model (MET-6). ROC AUC stays.
+* No leak: column auditor (51 inputs, all labs of the request draw, age and sex; `id_rank` not a feature), task gamer
+  "not gameable" (`id_rank` as a feature +0.002, 5-NN labels -0.001, both under its noise floor of ~0.004 mean).
+* Column auditor's notes are text: the rebuilt shares are distorted at low counts (473 rows; data as published, same
+  arithmetic in both classes); potassium 11.3-14.6 in 3 rows is defensible as kept or as missing (CLEAN-11), no score
+  effect. The rare-species exclusion needs no `Selection Bias` marker on the ed_uti precedent (culture selection is
+  how the label exists); the fit is already approximate for it.
+
+**Text fixes I accept (no decision)**
+
+`SEX` docstring and curation bullet (data confirm 1 = male); `fit_reason` names the inferred time axis; Assessment's
+"drift" and z +3.4; cholinesterase "last digit 0" becomes "fewer decimals after the second fifth"; optional clauses:
+the lipase step beside the cholinesterase step, low-count share distortion, measured gap effect, the newest window's
+rate, rank-neighbour positives cluster (rank is no input).
+
+**Rebuttal to the critic's opening brief**
+
+The critic and I agree on every decision except one weighing: #1, #2, #4 and H stand. What is left is issue 3 and how
+much weight the end jump carries.
+
+* **Point 1 (newest fortieth): conceded, with two corrections.** The definition's Decision text "the bacteremia rate
+  does not [drift]" and the time-order bullet that cites only fifths (p 0.17) both need correcting. They should add
+  tenths (p 0.004) and the fortieth, as the critic says. I dispute two parts of the framing:
+  (a) SPLIT-22 is a Should, not "a Must for the statement".
+  (b) The jump is weak evidence "against a clean order-to-calendar mapping". The series is overdispersed along the
+  whole rank (chi2 81.8 on 39 df), and fortieth 7, in the middle of the order, has 13.1% (split auditor). So an
+  unexplained label excursion is not specific to the end of the order, and it does not argue against reading the rank
+  as time. It belongs in the notes as an open fact about the source (a possible selection at the derivation cut), not
+  as an argument against the order. The remedy is the same for both of us: correct the text, keep the rows, no
+  re-split.
+* **Point 2 (issue 3): narrow disagreement; I accept B as a reasonable choice, not a correction.** We agree the sex
+  fact is gone and the end jump joins the list. I dispute that a reply would "move a decision field" on any likely
+  answer:
+  * The ID assignment cannot change the score: forward equals random on every window, +0.0015 mean.
+  * A row-rule answer that turns `fit` back to `direct` is unlikely, since the paper counts patients and says nothing
+    of the index request.
+  * The end jump changes the newest window's ROC AUC by 0.006.
+  So "not sent" (A) is not wrong. B costs one e-mail and ships as is meanwhile, so I would not oppose B. This is the
+  curator's weighing, with A kept as the implemented row.
+* **Point 3 (sex coding): conceded.** It is a text fix (CLEAN-12), and it closes the record's open sex item.
+* **Point 4 (`fit_reason`): conceded.** It is a text fix and supports #2.
+* **Point 5 (gap): agreed.** Keep the gap and write down the measured effect and why it differs from ed_uti. As both
+  of us say, this is not an issue.
+* **Point 6 (notes): conceded.** These are all text fixes: rank-neighbour adjacency (lag 1, no model input),
+  low-count share distortion, cholinesterase decimals, the lipase step, z +4.1.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+**Critic: bacteremia_vienna (second round, 2026-12-12)**
+
+**Position: ship after changes.** No Must is broken and no leak reaches a model, so I do not argue against shipping.
+The changes are one corrected reading (point 1), one reopened weighing (point 2) and text fixes the panel found
+(points 3-6). Decisions: #1 stands, #4 stands, #2 stands, H stands, #3 weakened.
+
+**1. The newest fortieth's label jump is recorded as "drift"; it is not, and the definition says the rate does not move**
+
+* **Problem.** The record (Assessment 12-01) reads the newest fortieth's 13.9% Yes as "a rise, so drift rather than
+  censoring". The definition's Decision "ID order taken as time" says "the missing share of some tests drifts while
+  the bacteremia rate does not", and the time-order bullet cites only fifths (p 0.17), leaving out tenths (p 0.004,
+  recorded 11-30).
+* **Evidence.**
+
+| Test | Result | Report |
+|---|---|---|
+| Newest fortieth (ranks 14,325-14,691) | 51/367 Yes, 13.9%; binomial z +4.1 (record: +3.4) | DA, split, claim |
+| P(max of 40 fortieths this high), label / 50-row block shuffle | 0.0025 / 0.003 | split, DA |
+| Whole series over fortieths | overdispersed: chi2 81.8 on 39 df, p 0.0001 | split |
+| Explained by the ID gaps? | no: higher in every gap stratum; gap-adjusted log-odds +0.62, p 0.0001 | DA, split |
+| Explained by the features? (forward LightGBM) | expected 26.7 Yes, observed 51 (p < 1e-4); mean prediction 7.3-7.5% there and elsewhere | DA, split |
+| Continued by the next dated period? | no: the paper's validation (Aug-Dec 2010) 8.2% | DA |
+| File-end cut? | no: the last 50 rows 6.0%; the excess sits about 6 weeks before the end | DA, split |
+| Effect on the newest window | 10.3% Yes (others 6.7-8.5%); ROC AUC 0.784 with, 0.778 without the fortieth | DA, split |
+
+* **Effect.** ROC AUC is barely touched, but the newest window carries a prior shift of unknown cause, and the text
+  shown to users states the opposite of the data ("the rate does not drift"). A prior jump the features do not carry
+  and the next dated period does not continue is evidence against a clean order-to-calendar mapping at the end of the
+  order (or a selection at the derivation cut), and belongs with the "against it" list SPLIT-22 asks for.
+* **Rule.** SPLIT-22 (an inferred order states the evidence for and against; Must for the statement); the leak
+  probe's "a rise is drift" reading, which misled (a reflection, not a rule change).
+* **Remedy (mildest).** Correct the record's Assessment reading and the Decision text; one sentence in
+  `splits_comment` (the newest window's 150 Yes come largely from its last fortieth, a label shift the features and
+  gaps do not carry, not continued by the 8.2% validation period); add tenths p 0.004 and the fortieth to the
+  time-order bullet's "against it". No re-split: dropping 367 rows (DA option B) would cut the newest data for an
+  unproven mechanism and changes no score.
+
+**2. Issue 3 (owner question not sent) is weakened: the facts it would settle changed**
+
+* **Problem.** "Not sent" was decided on three owner facts: row rule, ID assignment, sex coding. The sex coding is now
+  settled by the data (point 3), but a new fact joins: why the last ~6 weeks of the order carry twice the Yes rate
+  that the next dated period does not show (point 1).
+* **What a reply would change.** The row rule decides `fit` (`approximate` back to `direct`, per the definition's own
+  note); the ID assignment decides the split's time basis (`Time: Inferred`, the leaf L-ORDER.windows vs a forced
+  random split); the end jump decides whether the newest 367 rows are a selection artefact. Three answers, each moving
+  a decision field, for one message.
+* **Rule.** Evidence before judgement (principles: ask the source when it holds the fact); SPLIT-22 ("the owner's
+  account of the IDs would overturn it", the definition's own words).
+* **Options.** A (implemented) not sent, caveats in the notes. B send one short message (row rule, ID assignment, end
+  jump); ship as is meanwhile. **Recommendation B.** Reflection: a weighing the new evidence tips; the cost is one
+  e-mail and the owner may not answer.
+
+**3. The sex coding is no longer "contested" (text fix; it also shrinks issue 3)**
+
+* Three agents independently: code 1 has the male values on every sex-dependent lab (creatinine 1.08 vs 0.88 mg/dl,
+  uric acid 5.4 vs 4.5, haemoglobin 12.8 vs 11.7 g/dl at ages 18-50, CK 96 vs 63, GGT 57 vs 40). The dictionary
+  (1 = male) is right; the paper's Table 1 "58.06% female" is the mislabelled side.
+* Rule CLEAN-12 (right labels). Remedy: rewrite the `SEX` docstring and the sex bullet ("the labs confirm the
+  dictionary"), drop "Contested", and close the record's open sex-coding item. No score effect (sex alone 0.501).
+
+**4. `fit_reason` omits the inferred time axis (text fix)**
+
+* USE-8 lists a reconstructed time axis as an approximate gap. Every other L-ORDER definition on a rebuilt order names
+  it in `fit_reason` (ed_uti_urine_culture_prediction, california, fremtpl2, seismic_bumps,
+  labour_inspection_compliance; even the direct wine_quality, diabetes_130_us). Here `fit_reason` names only the label
+  gap (precedent checker, item C). Remedy: add "the windows follow the ID order, taken as the order of requests, not
+  dated". Supports decision #2; nothing to reopen.
+
+**5. The 60-row gap was never measured; now it is, and it should be written down (H stands)**
+
+* The gap is the only reason the curator's 1,469-row windows shrank to 1,457 (record H, option C). Its sibling
+  ed_uti_urine_culture_prediction (culture label, same curator, 11-30) ships without a gap on a measurement (-0.0003).
+* Now measured on the shipped windows (split auditor): forward with gap 60 vs no gap 0.783/0.780, 0.765/0.767,
+  0.812/0.814, 0.793/0.791, 0.789/0.785; mean 0.788 vs 0.787. The gap also covers the rank's lag-1 label adjacency
+  (DA finding 2).
+* Rule SPLIT-10 (Should today; a draft rule change makes "gap = target delay" a Must, which favours this gap and not ed_uti's).
+  Remedy: keep the gap; add the measured effect and the reason it differs from ed_uti (up to 5 days vs 48 h, a rank
+  without calendar) to `splits_comment`. Not an issue.
+
+**6. Notes the record misses or gets slightly wrong (text fixes)**
+
+* The rank keeps the label adjacency the ID had: P(Yes | previous Yes) 0.264 vs 0.064, phi 0.20 at lag 1; rank
+  neighbours share no features (not ward blocks). "A rank keeps the order and loses the gaps" should add "and keeps
+  which rows are neighbours; neighbouring positives cluster; it is no model input" (DA finding 2; LEAK rules).
+* Rebuilt differential shares are distorted at low counts: 473 rows with counts summing under 2 G/L (11.4% Yes),
+  46 lymphocyte shares of exactly 100 (column auditor finding 2). One sentence in the shares bullet (CLEAN-1, data as
+  published).
+* Cholinesterase: the CSV drops trailing zeros, so no value "ends in 0"; what steps is the mean number of decimals
+  (1.72, 1.78, then 1.89) (claim auditor). Lipase steps down once at rank about 5,900-6,600 (column auditor): further
+  one-place evidence for the time order, worth one clause.
+* The newest-fortieth z: +4.1, not +3.4 (claim auditor).
+
+**Looked at and conceded**
+
+* **#1 / #4 ID order as time, five windows (stand).** The new evidence strengthens the reading: one-place steps
+  (cholinesterase decimals, lipase level), slow decay of missing-pattern agreement with lag (0.191 at lag 1, 0.171 at
+  20-2,000, 0.163 random), early-vs-late adversarial AUC 0.72 from assay columns (blind reviewer). The task gamer's
+  "nothing shows id_rank is chronological" rests on flat prevalence and flat similarity, which a time order does not
+  need. Forward equals random on every window (+0.0015 mean), so the choice moves the label and the split count (5 vs
+  9), not the score; the 5-of-9 warning is accepted with its reason (the paper's five-month validation). Point 1 goes
+  into the "against it" list, not against the decision.
+* **#2 approximate (stands)**, with point 4 added.
+* **ROC AUC (stands).** Domain practitioner: the paper's 1% post-test cut-off reproduced on the shipped windows
+  (10.6-18.3% flagged, 0-3 missed per window, paper 12-16%); a threshold metric is decided by 2-3 positives (MET-10).
+* **Rare-species exclusion / Selection Bias marker:** not measurable from the release; contaminants and unspeciated
+  isolates are label-quality exclusions; the fit is already approximate. No ask.
+* **Potassium 11.3-14.6 kept (3 rows):** CLEAN-11 either way, no score effect. No ask.
+* **Task gamer:** no exploit beats the noise floor (id_rank as feature +0.002, 5-NN labels -0.001). Nothing to add.
+
+**Rebuttal (to the advocate's opening brief)**
+
+The two briefs agree on every decision except one weighing (issue 3) and on the scope of one text fix (point 6).
+
+| Advocate point | Reply |
+|---|---|
+| 1. ID order as time stands (SPLIT-22) | **Concede.** Same evidence as my "conceded" list (cholinesterase and lipase one-place steps, missing-pattern decay, blind reviewer 0.72). |
+| 2. Windows cost nothing; honest even if the order is not time | **Concede.** Forward vs random +0.0015 mean; the doubt moves `Time: Inferred` and 5 vs 9, not a score. |
+| 3. Horizon and 60-row gap stand; write the measured effect | **Concede.** That is my point 5's remedy, word for word (precedent checker option a). |
+| 4. Fit approximate stands; `fit_reason` names the time axis | **Concede.** Matches my point 4. |
+| 5. Owner question: "no decision of this definition would change on any likely answer before shipping" | **Dispute, narrowly.** Both of us ship meanwhile, so the question is whether to send, not whether to ship. A reply changes decision fields after shipping: the definition itself says the fit "goes back to direct if the owner confirms the index request and its culture", and SPLIT-22's "the owner's account of the IDs would overturn it" names the split's basis. The end jump is now a third open fact, and with the sex coding gone the message is three short questions. "Already priced in" means the caveats are written down, not that the facts are settled. The advocate concedes that sending is a reasonable second-curator choice. So this is a reopen with A (not sent) as the implemented option and B (send, ship meanwhile) as my recommendation. Rule: evidence first (ask the source that holds the fact); SPLIT-22. |
+| 6. Concede "drift", keep the rows | **Agree on both** (I never asked for the rows to go). **Add to the fix:** the advocate corrects only the record's Assessment and `splits_comment`. The definition's Decision "ID order taken as time" also says "the bacteremia rate does not [drift]", and the time-order bullet cites fifths (p 0.17) but not tenths (p 0.004) or the overdispersed fortieths (chi2 81.8 on 39 df). These are user-facing and contradict the data. The new facts belong in SPLIT-22's "against it" list: an end-of-order prior shift that the next dated period (8.2%) does not continue. This stays a text fix, not a decision. |
+| 7. Metric, columns, leaks stand | **Concede.** Includes the shares note, potassium kept, and no Selection Bias marker. |
+
+Net: ship after the text fixes both sides accept. One curator item: issue 3, send the owner question (B, recommended) or
+not (A, implemented).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Claim audit</summary>
+
+**Claim audit: bacteremia_vienna (second round, fresh panel)**
+
+Verdict: **ship as built.** Every claim I could test holds, numbers included. One claim marked "contested" can be settled from the data: the sex coding. Three small text inaccuracies. Nothing refuted bears on validity.
+
+Evidence: the built container, and the raw file for the sex check. Paper and Zenodo text came from a web fetch of the PLoS ONE article page (Tables 1 and 2 are images and did not come through) and of Zenodo record 7554815. The Table 1 values come from the data dictionary's `From.paper` column.
+
+**Findings, ranked**
+
+1. **The sex coding (claims 17 and 49, "contested") can be settled from the data: code 1 is male, as the owner's dictionary says.** In the raw file, by SEX code (1 / 2), the medians of the labs that differ by sex all fall the male way for code 1: creatinine 1.08 / 0.88 mg/dl, uric acid 5.4 / 4.5, haemoglobin 11.7 / 11.2, haematocrit 34.9 / 33.7, RBC 4.0 / 3.9. The decoding as built is therefore right. The "paper reads code 1 as female" note rests on the 58.06% of Table 1, which looks like a label slip in the paper or in our reading of it. The Table 1 cell is an image and I could not read it; the dictionary's copy of that row says only "Female: Male". Mildest remedy: rewrite the `SEX` docstring and the curation bullet from "contested" to "the paper's 58.06% female matches code 1's share, but the labs that differ by sex (creatinine, uric acid, haemoglobin) show code 1 is male; the dictionary holds". The record's open "sex coding" item can close on this evidence.
+2. **Claim 43: z +3.4 for the newest fortieth.** I get 13.9% Yes (holds) but z = +4.11 with the binomial SE of a 1/40 slice. The other test was not stated. It is a stronger rise, so the conclusion stands. Remedy: none needed; drop the z or state how it was computed.
+3. **Claim 14: "cholinesterase last-digit-0 pattern".** The CSV drops trailing zeros, so no CHE value ends in 0. What changes is the mean number of decimals by ID fifth (1.72, 1.78, 1.89, 1.89, 1.88): one step after the second fifth. The substance holds, the wording does not quite. Remedy: say "trailing zero dropped (fewer decimals) less often after the second fifth".
+4. **The paper's own numbers are inconsistent where we quote them:**
+   * Validation size: the Abstract gives 1,286 (and derivation "14.699"); the Results give 1,294 at 8.2%. We use the Results' figures, which is correct.
+   * Neutrophil share AUC: 0.694 in the text, 0.696 in Table 1 per the dictionary column. Claim 11's "0.696 in the paper" is the Table 1 value.
+   * No change needed beyond perhaps citing "Results" for 1,294.
+
+**Claim table**
+
+| # | Claim (short) | Test | Result | Evidence |
+|---|---|---|---|---|
+| 3,4,11 | 14,691 rows, 1,180 Yes (8.0%) | raw count | holds | 14,691 / 1,180 / 0.0803 |
+| 11 | 15,985 of 23,765; derivation Jan 2006-Jul 2010; validation Aug-Dec 2010 1,294 | paper text | holds (Abstract says 1,286, Results 1,294) | web fetch |
+| 11 | 29 aged 16-17; IDs 1-62,455 with gaps | raw | holds | 29 rows, ages 16/17; ID max 62,455, unique, sorted |
+| 11 | RBC off identity by median 0.075; WBC off sum of counts by median 0.12 | raw | holds | 0.0745; 0.12 |
+| 11,18 | Neutrophil share AUC 0.696; basophil share 0.531 vs 0.606; others within 0.015 | single AUC (non-missing rows) | holds | NEUR 0.696, BASOR 0.531, EOSR 0.627 (paper 0.626), LYMR 0.674 (0.674), MONOR 0.633 (0.645), all within 0.012 |
+| 17 | Code 1 = 58.1% of rows | raw | holds | 0.581 |
+| 17 | Paper contests 1 = male | labs that differ by sex | **refuted as a live conflict** (finding 1) | raw labs by sex code |
+| 18,30 | Shares sum to 100 on complete rows, = count / sum of counts | raw | holds | 13,959 / 13,959; max error 7e-14 |
+| 18 | BASOR = 0 in 83.5% of rows | raw | holds | 83.5% of all rows (87.9% of the non-missing ones) |
+| 19,33 | 24 HCT 0-0.2% (3 Yes, RBC missing in all, MCHC normal), one K 36.62; K 11-15 in 3 rows; WBC to 604, LYM to 578 | raw, built | holds; none left in the built container | next HCT 9.7 (a clean break); K 11-20: 3 rows; 604.47 / 578.1 |
+| 20,32 | Missing-indicator LR AUC 0.609; glucose missing 29.5/18.1%, sodium 9.2/3.1% | 5-fold LR | holds | 0.609; 0.295/0.181; 0.092/0.031 |
+| 21 | No duplicate rows or predictor duplicates | raw | holds | 0 / 0 |
+| 13 | Gap 1 -> 5.1% Yes, 6+ -> 14-15%; gap AUC 0.62; 67% next positive after a positive at gap 1; runs 105 x2 and 4 x3; neighbours not the same patients | raw | holds | 0.051; (5,10] 0.147, >10 0.124; 0.618; 0.669 (n 169); {2: 105, 3: 4}; same sex 0.510 vs 0.513 at random, age within 1 year 0.050 vs 0.046 |
+| 13 | Gap feature lifts LightGBM 0.778 -> 0.790 | 5-fold x 3 | holds | 0.779 -> 0.791 (± 0.005) |
+| 14,31,52 | Yes rate by fifths 7.3-8.8% (p 0.17), by tenths p 0.004; sodium missing 6.4 -> 11.4%, CK 17.0 -> 12.4%; CRP / neutrophil share / phosphate medians move | raw | holds | p 0.173 / 0.0037; same values; PHOS 1.03 -> 0.96, NEUR 78.0 -> 78.8, CRP 8.6 -> 9.1 |
+| 14 | Paper Table 2 sodium 8.8 -> 12.4, CK 14.2 -> 11.0 | paper | **untested** (Table 2 is an image; the text gives only CK about 14%) | web fetch |
+| 14 | CHE pattern changes once after the second fifth | decimals by fifth | holds in substance, wording off (finding 3) | |
+| 43 | Newest fortieth 13.9% Yes, z +3.4 | raw | 13.9% holds; z is +4.1 (finding 2) | |
+| 25,44 | Window table (test ranks, train 13,174 ... 7,346, 89.7 ... 50.0%, Yes 150/98/124/103/107), gap 60 | built container splits | holds exactly | built container splits |
+| 15 | `id_rank` is not a model input; ID dropped | `feature_cols` | holds | 51 features, no `id_rank`, no `ID` |
+| 43 | LightGBM 3 seeds per window 0.792, 0.787, 0.814, 0.765, 0.782 | refit on shipped splits | holds exactly | §H |
+| 16 | Windows cost at most about 0.01 AUC vs random training | same-size random-train control per window | holds on average (forward mean 0.788 vs random 0.788). One window differs by -0.018 (ranks 8,864-10,320), within the noise of 103 positives | §I |
+| 16,51 | First half scores the second half like random training of the same size (0.783 both) | forward vs random mix | holds | 0.802 vs 0.797 on a random half of the second half |
+| 23 | Format alone AUC 0.617 from eosinophils; a 0 without decimals is the value | raw text | holds | EOS: 6,994 of 7,016 integer-written values are 0; EOS == 0 AUC 0.612; probe `format_alone` 0.638 this round, same columns |
+| 26 | 267 patients/month; 1,457 rows about 5.5 months | arithmetic | holds | 14,691 / 55 months = 267.1 |
+| 27,28 | 60 rows about one week | arithmetic | holds as an estimate | 8.9/day, so 6.7 days |
+| 24,34 | ROC AUC is the paper's; DeLong / Hanley-McNeil / paired t; cut-off at 1% post-test probability | paper Statistical Analysis | holds (quoted verbatim) | web fetch |
+| 24 | Dummy AUC 0.5 on every window; at least 98 positives per fold (MET-2) | scorer | holds | |
+| 37 | A2DE 0.767 / 0.800; LR close | paper | holds (LR 0.751 on derivation, Fig. S2) | |
+| 10,47 | Inclusion "requested ... blood sampled for haematology and biochemistry"; the 72 h lag is a contrast to another study; no window stated | paper | holds | |
+| 22,8 | Paper does not say which request supplies the labs | paper | holds (not found in Methods) | |
+| 35,9 | Data statement "some access restrictions apply"; Zenodo S2 CC BY 4.0, "slightly modified", DC 2019-0054 | web | holds; Zenodo says Jan 2006-Dec 2010 for its 14,691 rows, which the 11-27 correction explains | |
+| 11 | Paper numbered patients consecutively | paper | **untested** (not in the fetched text) | |
+| 47 | TP: models 0.753-0.778 vs best single 0.663-0.686 | task probe this round | holds | linear 0.768, LightGBM 0.765, single 0.663, dummy 0.500 |
+
+**Implicit claims**
+
+* Features known at the prediction point: the labs are drawn with the request (paper's inclusion criteria), and missingness is the order set. No later-row or ID channel reaches the model: ID dropped, rank not an input. Holds.
+* No row is a copy across the split: no duplicate predictor vectors, and ID neighbours are not the same patients. Holds.
+* The target is the real-world target: culture growth, contaminants excluded. The fit is correctly marked approximate.
+* The split is the one the use case needs: holds given the ID-order judgement. The order is consistent with the dated drift shown above, but nothing settles it: the Table 2 values are unverified here.
+
+No repository file was edited.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Column audit</summary>
+
+**Column audit: bacteremia_vienna (second round, fresh panel)**
+
+Probes: dtypes 0 of 51 flagged; leak: no flag, best linear skill +0.537 on the task probe. Runs on the full public file (14,691 rows) and on the cleaned frame.
+
+**Verdict: fine to ship as built.** No column is a leak; the cleaning is at the expert state except two small notes.
+One finding resolves an open question of the record (sex coding) in favour of what is implemented.
+
+**Files**
+
+Zenodo record 7554815 (version S2, the only version) holds two files: `Bacteremia_public_S2.csv` (3,561,029 bytes) and
+`bacteremia-DataDictionary.csv` (6,370 bytes). `_load_raw` reads the first; the dictionary is read for codes only, as
+the curation notes say. Nothing left out.
+
+**Findings, ranked**
+
+1. **Sex coding: the lab values settle the "contested" decoding for the dictionary (1 = male).** Code 1 has the
+   male-typical values on every sex-dependent analyte: haemoglobin 12.8 against 11.7 g/dl at ages 18-50 (11.7 against
+   11.2 overall), creatinine 1.08 against 0.88 mg/dl, uric acid 5.4 against 4.5 mg/dl, CK 96 against 63 U/L, GGT 57
+   against 40 U/L, haematocrit 34.9 against 33.7%. So the paper's Table 1 "58.06% female" is the
+   mislabelled side, not the dictionary. The definition's `SEX` docstring and curation bullet call it "Contested" and
+   the record keeps it as an open owner question. No score effect (sex alone ROC AUC 0.501; code 1 is 58.1% in both
+   classes). Mildest remedy: a sentence in the sex bullet (the lab values confirm the dictionary), and drop "Contested";
+   a text change only, for the curator's decision.
+2. **Rebuilt differential shares are distorted where the counts are small (as published).** The owner rebuilt the five
+   `*_pct` columns from counts rounded to 0.1 G/L. Where the five counts sum to under 2 G/L (473 rows, 11.4% Yes; under
+   1 G/L: 261 rows, 12.3% Yes) a share can be off by several points (rounding error up to 10 points at the 99th
+   percentile of rows); 46 rows have a lymphocyte share of 100, 20 a neutrophil share of 100 and 3 a monocyte share of
+   100 (e.g. counts 0.0/0.0/0.3/0.0/0.0 against WBC 0.48), artefacts of the rounding, not a differential an analyser
+   reports. The 4 rows whose counts sum to 0 have all shares missing (correct). The curation notes already say the shares
+   are rebuilt and the basophil share lost its signal, but not this distortion at low counts. The rows are real
+   leukopenic patients and over-represented among Yes, so masking them would change the task; remedy: keep, add one
+   sentence to the shares bullet (CLEAN-1 "kept with a note", data as published). No leak: the distortion is the same
+   arithmetic in both classes.
+3. **Lipase steps down once along the ID rank, before the test windows (information).** Lipase median 26-28 U/L in the
+   first eight twentieths of the rank, 19-22 U/L from the ninth on (25th percentile 17-19 to 10-12; the step falls at
+   rank about 5,900-6,600), the pattern of an assay or calibration change; pancreatic amylase and CK move less. The step
+   lies before the oldest test window (rank 7,407), so every test window is on the new level and every training side
+   mixes both. Lipase is weak (single ROC AUC 0.527; 0.473 and 0.471 in the two halves of the rank, so its relation to
+   the label does not change). It also supports the ID order as time (a one-time step, like the cholinesterase digit
+   pattern the notes cite). Remedy: none needed; optionally one clause beside the cholinesterase step in the time-order
+   bullet.
+4. **Three potassium values of 11.3 to 14.6 mmol/L (question, minor).** Kept as "haemolysed samples". Values over about
+   10 mmol/L are not compatible with a living patient; they are sample artefacts (pseudohyperkalaemia). Keeping them is
+   defensible (a deployed tool reads what the laboratory reported), and setting them to missing (CLEAN-11) is equally
+   defensible; 3 rows, no effect on any score. Options: A keep as built (rec.), B to missing with the 36.62 value. Not
+   worth an issue unless the curator wants CLEAN-11 read strictly.
+
+Checked and found fine (no finding):
+
+* **No column is a leak.** All 51 inputs are laboratory values of the sample drawn with the culture request, age and
+  sex; none is post-outcome. The time key `id_rank` is no feature (verified on the cleaned frame: 51 feature columns,
+  `id_rank` not among them, `time_of="label"`); `ID` and `BloodCulture` are dropped.
+* **Missingness by class** (glucose missing 29.5% No / 18.1% Yes, sodium 9.2% / 3.1%, LDH, CK, PDW, MPV 3-5 points
+  more missing in Yes): test ordering at the request, and for MPV/PDW the analyser not computing platelet indices at low
+  platelet counts; both are the patient's state at the prediction point. No class-dependent recording found (number
+  formats: no column's share of integer-valued entries moves by more than 0.1 across rank tenths).
+* **Missing share along time:** no column stops or starts being recorded; the largest train/test shift in any shipped
+  window is 7.5 points (pancreatic amylase); sodium missing rises 6.4% to 11.8% by tenths, LDH missing falls 15.9% to
+  9.4%, gradual. Nothing near the 95%/50% pattern.
+* **Impossible values:** the 24 haematocrit values 0-0.2% have RBC missing in all 24 and HGB/MCHC implying 20-38%:
+  correctly set to missing. Haematocrit 9.7-14.9% in 18 rows agrees with HGB/MCHC within 0.4 points: real severe
+  anaemia, correctly kept. Zero values (WBC 1 row with all counts 0; platelets 2 rows; lipase, ALAT, CRP 1 each) are
+  few and possible or below detection; keep.
+* **Units:** MCV in fl (median 88.3), MCH in pg (29.7), GGT in U/L (49), haemoglobin in g/dl (11.4): the definition's
+  renaming is right. The eosinophil count (median 0.1 G/L) and share (0.68%) are the right way round; the paper's
+  Table 1 (as quoted in the dictionary's `From.paper` column) has the eosinophil G/L and % rows swapped, not the data.
+* **Ages 16-17** (29 rows, 3.4% Yes): the privacy modification; kept, noted in the definition.
+* **Dtypes:** sex categorical (female/male), age int64, 49 float64; the dtype probe flags none. No ordinal scales, no
+  codes typed numeric, no proxy missing values.
+* **Shares are exact functions of the counts** (max deviation 7e-14 from 100 x count / sum of counts): redundant but
+  not a copy (CLEAN-5 does not apply); keeping them is the paper's practice.
+
+**Column table**
+
+| column (cleaned name) | meaning (dictionary) | known at prediction? | dtype and cleaning | verdict | rule |
+|---|---|---|---|---|---|
+| sex | patient sex, 1 = male, 2 = female | yes | category; decoding confirmed by labs (finding 1) | fine; text note | CLEAN-12 |
+| age | years | yes | int; 29 aged 16-17 (privacy noise) | fine | - |
+| mean_corpuscular_volume_fl | MCV (dictionary unit pg, values fl) | yes, same draw | float, renamed to fl | fine | CLEAN-1 |
+| haemoglobin_g_dl | HGB (dictionary G/L, values g/dl) | yes | float | fine | - |
+| haematocrit_pct | HCT | yes | 24 values < 1% to missing (verified) | fine | CLEAN-11 |
+| platelets_g_l | PLT | yes | float; 2 zeros kept | fine | - |
+| mean_corpuscular_haemoglobin_pg | MCH (dictionary fl, values pg) | yes | float | fine | - |
+| mean_corpuscular_haemoglobin_concentration_g_dl | MCHC | yes | float | fine | - |
+| red_cell_distribution_width_pct | RDW | yes | float | fine | - |
+| mean_platelet_volume_fl | MPV | yes | missing more in Yes (low platelets) | fine | LEAK-13 checked |
+| lymphocytes_g_l, monocytes_g_l, eosinophils_g_l, basophils_g_l, neutrophils_g_l | differential counts, 0.1 G/L | yes | float; up to 578 G/L (leukaemia) kept | fine | - |
+| basophils_pct, eosinophils_pct, lymphocytes_pct, monocytes_pct, neutrophils_pct | shares rebuilt by the owner from the counts | yes | float; distorted at low counts (finding 2) | fine; text note | CLEAN-1 |
+| white_blood_cells_g_l | WBC | yes | float; one 0 | fine | - |
+| red_blood_cells_t_l | RBC | yes | float, privacy noise | fine | - |
+| platelet_distribution_width_pct | PDW | yes | missing more in Yes (low platelets) | fine | - |
+| normotest_pct | Normotest (thromboplastin time) | yes | float | fine | - |
+| aptt_sec | aPTT | yes | float | fine | - |
+| fibrinogen_mg_dl | fibrinogen | yes | float | fine | - |
+| sodium_mmol_l | sodium | yes | missing 9.2% No / 3.1% Yes (ordering) | fine | LEAK-13 checked |
+| potassium_mmol_l | potassium | yes | 36.62 to missing; 11.3-14.6 kept (finding 4) | fine / question | CLEAN-11 |
+| calcium_mmol_l, phosphate_mmol_l, magnesium_mmol_l | electrolytes | yes | float | fine | - |
+| creatinine_mg_dl, blood_urea_nitrogen_mg_dl, uric_acid_mg_dl | kidney values (HS = Harnsaeure) | yes | float | fine | - |
+| bilirubin_mg_dl, total_protein_g_l, albumin_g_l | liver / protein | yes | float | fine | - |
+| amylase_u_l, pancreatic_amylase_u_l | amylase, pancreatic amylase | yes | float; PAMY 48% missing | fine | - |
+| lipase_u_l | lipase | yes | float; level step before test windows (finding 3) | fine; information | - |
+| cholinesterase_ku_l | CHE | yes | float; reporting-digit step (noted) | fine | - |
+| alkaline_phosphatase_u_l, asat_u_l, alat_u_l, ggt_u_l, ldh_u_l, creatine_kinase_u_l | enzymes (GGT dictionary G/L, values U/L) | yes | float | fine | - |
+| glucose_mg_dl | glucose | yes | missing 29.5% No / 18.1% Yes (ordering) | fine | LEAK-13 checked |
+| triglycerides_mg_dl, cholesterol_mg_dl | lipids | yes | float, ~34% missing | fine | - |
+| crp_mg_dl | C-reactive protein | yes | float | fine | - |
+| id_rank (time key) | rank of the undocumented ID | not an input | int, `time_of="label"` | fine | SPLIT-22 |
+| ID (dropped) | identifier whose gaps carry the label | - | dropped | fine | CLEAN-3, LEAK |
+| bacteremia (target) | BloodCulture no / yes | outcome | No / Yes | fine | CLEAN-25 |
+
+</details>
+
+<details><summary>Second round 2026-12-12: Split audit</summary>
+
+**Split auditor: bacteremia_vienna (second round, fresh panel)**
+
+Runs on the raw file sorted by ID; models LightGBM, 3 seeds (case mix vs label shift, shipped windows forward vs random of the same size, no gap).
+
+**Verdict: right with notes**
+
+The shipped split (temporal, 5 expanding windows of 1,457 rows on `id_rank`, 60-row gap, leaf `L-ORDER.windows`) is
+what the tree gives, and on this data it scores the same as random training (forward minus random of the same size:
++0.0015 ROC AUC averaged over the five windows). The ID order carries time at the scale of months on evidence I
+reproduced independently of the Table 2 check; at the scale of a few rows it carries something else (label runs). The
+newest-40th rise is a label-rate shift no feature and no ID gap explains; it does not bend ROC AUC and needs a note,
+not a re-split.
+
+**Tree walk (SPLIT-36)**
+
+Collection facts: `Clinical Study`, `Samples: Over Time`, `Time: Inferred`, `Target: Varying Delay`. Use case: a
+tool at the culture request for later patients (the paper validated on a later period) -> order and windows step.
+
+* `[ORDER.order]`: no date; an order rebuilt from the ID (SPLIT-22), checked against something dated independent of it
+  (the paper's Table 2 period aggregates) plus evidence only a time order explains (a one-place reporting step, below)
+  -> yes, a judgement call, `Time: Inferred`.
+* `[ORDER.windows]`: windows of the use case's size (the paper's 5-month validation ~ 1,457 rows at 267 a month): 5 fit
+  in the newest half -> yes.
+* `[ORDER.small]`: 5 windows, 14,691 rows -> no.
+* Leaf **L-ORDER.windows**, the one the definition names (`split_leaf`) and ships. No mismatch.
+
+**1. Does the ID order carry time? Yes at months, not at rows**
+
+| Test | Result | Reads as |
+|---|---|---|
+| ID against rank | linear, R2 0.9975, 4.28 IDs per row; mean gap to the previous ID 2.8-4.5 in the first 27 40ths, 4.3-5.8 after | a dense numbering of something larger than the cohort; density shifts once |
+| Cholinesterase reporting (share of values ending in 0 / integer; mean decimals) per 20th | 2.1-3.8% and 1.69-1.80 in 20ths 1-7, 0.5-1.5% and 1.87-1.91 from the 8th (rank ~5,150) on | one step at one place: what a reporting or instrument change on a date gives; a numbering unrelated to time would not put it at one place |
+| Missing-pattern agreement (Jaccard) of rows k apart | lag 20-2,000: 0.171; lag 7,000: 0.166; random pairs: 0.163 (lag 1: 0.191) | slow drift in ordering habits along the rank, as time gives |
+| Label pairs by lag, P(both Yes)/p^2 | lag 1: 3.29; lag 2: 0.79; lag 3: 0.30; lag 10: 1.48; lag 50: 0.88 | a local, non-temporal structure of the numbering tied to the label (the ID gap leak the definition removes); age does not follow it (mean |diff| 20.5 at lag 1, 20.7 random) |
+| Pseudo-calendar (rank or ID mapped linearly onto Jan 2006-Jul 2010), Jun-Sep vs rest | 8.4% vs 7.9%, p 0.32; no year-on-year summer pattern | no seasonal check possible; neither for nor against |
+
+Together with the definition's Table 2 check (7 of 7 dated shifts agree in direction; not re-run here) the order is
+credible as time at the scale of months, which is the scale the split uses (windows of ~5.5 months, a 1-week gap). The
+local structure (positives in adjacent IDs) stays inside a window or is cut by the 60-row gap at a window's start; the
+rank is no input. What would overturn it is what the splits comment already names (row dates, the owner's account).
+
+Does the split use the time it has? Shipped windows (LightGBM, 3 seeds, ROC AUC):
+
+| Test window (rank) | Train | Yes | Forward, gap 60 | Forward, no gap | Random training, same size, all other rows |
+|---|---|---|---|---|---|
+| 13,235-14,691 | 13,174 | 150 | 0.783 | 0.780 | 0.782 |
+| 11,778-13,234 | 11,717 | 98 | 0.765 | 0.767 | 0.771 |
+| 10,321-11,777 | 10,260 | 124 | 0.812 | 0.814 | 0.805 |
+| 8,864-10,320 | 8,803 | 103 | 0.793 | 0.791 | 0.792 |
+| 7,407-8,863 | 7,346 | 107 | 0.789 | 0.785 | 0.785 |
+| mean | | | 0.788 | 0.787 | 0.787 |
+
+Random 5-fold on all rows: 0.788. The step forward costs nothing measurable, the gap changes nothing. So the choice
+between these windows and a forced random split does not move the score; it moves the label (`Time: Inferred`) and the
+split count (5 vs 9). If the order were not time, the windows would still be an honest (if mislabelled) split.
+
+**2. The newest-40th rise (prep point; leak probe z +3.4)**
+
+| | Value |
+|---|---|
+| Newest 40th (ranks 14,325-14,691) | 51/367 Yes, 13.9% (file 8.0%); binomial z 4.1 |
+| Under random order (2,000 permutations) | P(this 40th >= observed) < 0.0005; P(max of 40 >= observed) 0.0025 |
+| But the series is overdispersed everywhere | chi2 over 40ths 81.8 on 39 df (p 0.0001; permutation p < 0.0005); 40th 7 (ranks 2,205-2,571) has 13.1% |
+| Adjusted for the nearest-ID gap (the known label link) | log-odds +0.62, p 0.0001: not the gaps (the last 40th's gaps are ordinary, mean 4.8) |
+| Case mix | out-of-fold mean prediction 7.3% in the last 40th vs 7.5% elsewhere; a forward model (train to rank 14,264) predicts 7.5% there, observes 13.9%, ranks it at ROC AUC 0.808 |
+| At the file's very end | newest 50 rows 6.0%, newest 100 14.0%, newest 200 13.0%: not an edge cut |
+| Rows per period | not checkable (no dates; equal-count periods) |
+
+Reading: a rise of the label rate the features do not carry (a prior shift), over about six weeks before the file's
+end, not at its last rows. It is not the right-censoring signature (a fall), and a pending-culture cut would span days
+(~60 rows), not 300; the derivation end (July 2010) was not the extract's end (validation ran to December), so an
+extraction cut is unlikely. Seasonality does not explain it (above). Cause unknown; it is one of the extremes of a
+series that is overdispersed throughout. Effect: ROC AUC ignores prevalence and the newest window scores as random
+training does (0.783 vs 0.782); but it lifts the newest window to 10.3% Yes against 6.7-8.5% in the other four, and
+the splits comment's table shows the 150 without saying why.
+
+Mildest remedy: a sentence in the `splits_comment` (or the curation notes' time-order bullet): the newest window's
+rate comes from its last fortieth (13.9%), a shift of the label the features do not carry (mean prediction 7.5%), not
+the ID gaps and not a cut at the file's end. No re-split: dropping the 40th would remove deployment-period rows for an
+unexplained but genuine-looking shift, and no score depends on it.
+
+**3. Other checks (no finding)**
+
+* Floor (SPLIT-14): train 50.0% (7,346) to 89.7%; no window under half. Test windows 98-150 Yes, far over 33 units.
+* Count (SPLIT-15): IID target 9 (two thirds of 14,691 rows), reached 5; stops more: the 5-month horizon (the paper's
+  validation period, a source-given test window under SPLIT-12) and the 50% floor (5 x 1,457 = the newest half
+  exactly). The warning is accepted with a CC line. Options SPLIT-15 names for reaching the target, for the curator to
+  weigh only if the horizon is reopened: 9 windows of ~809 rows (~3 months, ~65 Yes each) if the horizon is taken as
+  a refit cadence the source does not state; or overlapping windows. Since forward equals random on every window, the
+  gain would be variance only. Not a finding; the curator signed the horizon.
+* Newest window chosen (SPLIT-15 Must): yes. The five walk back contiguously over the whole newest half; with the floor
+  at exactly half there is no other choice of five windows of this length.
+* Gap (SPLIT-10): 60 rows ~ one week at 267 a month for a culture final in 1-5 days; source-based, and measured as
+  harmless (forward with and without gap within 0.004 on every window). `time_of="label"` keeps the rank out of the
+  features; the accepted `task_label_time_gap` warning is coherent with that.
+* Time column = prediction moment (USE-3): the rank stands for the request, the prediction point; unverifiable which
+  request of a patient with several (the fit is already approximate for that).
+* Inputs issued ahead of the time column: none (labs at the request).
+* Recurring entities: one row per patient, no person key; no exact copies across windows (leak probe 0.0).
+* Training rows whose label is unknown at the prediction point: covered by the gap.
+
+**Findings, ranked**
+
+1. (Note) The newest window's higher positive rate (10.3%; its last 40th 13.9%) is a label shift not carried by the
+   features or the ID gaps, not a file-end cut; harmless to ROC AUC. Remedy: one sentence in the splits comment.
+2. (Note) The ID order is credible as time at months (a single cholinesterase reporting step at rank ~5,150, slow
+   drift in missing patterns, the Table 2 check) but carries a local label structure at a few rows (adjacent positives
+   3.3x, lag 3 0.3x). The split's window and gap scale makes the local structure harmless; `Time: Inferred` and the
+   splits comment's "what would overturn it" stand. Could add the reporting-step location as further evidence.
+3. (Info) Forward equals random training on every shipped window (mean +0.0015), so the temporal reading changes no
+   score; it fixes the label and costs 4 splits against the IID count of 9.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Domain practitioner</summary>
+
+**Domain practitioner: bacteremia_vienna (second round, fresh panel)**
+
+Role: the infectious-disease physician or clinical microbiologist who would run a lab-IT rule-out flag on blood culture requests at Vienna General Hospital.
+
+**Verdict**
+
+Fit: **approximate**, and I agree with that label. The inputs are the routine labs drawn with the culture request and the label is the culture's result. That is the paper's own automated lab-only tool (USE-1, USE-3). Two gaps keep it from direct: the label definition is unverified (which request of a patient gives the row, and whether the label covers the stay; USE-5, USE-8), and the cohort excludes results the tool would meet. **Ship as built.**
+
+Metric: **partly** scores my decision. I would still keep `roc_auc` (reasons under 5).
+
+**Findings, ranked by how much they change the task**
+
+1. **The shipped task reproduces the paper's clinical result (new evidence).** I fit the paper's cut-off rule on the training side's 5-fold out-of-fold predictions: flag a patient as low risk while the cumulative bacteremia rate among the flagged stays at or below 1%. I then applied that cut-off to each shipped test window. LightGBM flags 10.6% to 18.3% of patients (mean 12.8%), with 0 to 3 missed positives per window and a low-risk bacteremia rate of 0 to 1.2%. The paper says its tool would "safely reduce 12-16% of blood culture sampling" (validation: 16% flagged with 2 false negatives, 12% with 3). On the decision I act on, the task as shipped behaves like the published one.
+
+2. **The decision-level score is too coarse to rank models; ROC AUC is the workable choice.** Per window, the number of missed positives is 0 to 3 out of 98 to 150 positives. The flagged share swings for the same model class: regularised logistic regression on all features flags 11.1%, 10.8%, 10.0%, 6.8% and then 0.07% (1 patient) in the newest window. Specificity at 98% sensitivity is decided by 2 or 3 positives. The model that is best on the decision (most flagged at ≤1%) matches the best by ROC AUC in 2 of 5 windows, and the disagreement is driven by how well the cut-off transfers, not by ranking quality. Under MET-10 (resolution on our folds), a threshold or top-tail metric would mostly measure noise. The paper chose its models by ROC AUC (DeLong and Hanley-McNeil tests; MET-5), and its 1% post-test cut-off is an operating point refit per model, not a fixed threshold (MET-6, MET-7 do not apply). ROC AUC ranks the whole range while I act only in the low-score tail, which is why the answer is "partly" (MET-1). There is no better metric at this size. A secondary `log_loss` would reward the calibration that a probability cut-off needs, but I do not propose it as a change.
+
+| model (mean of 5 windows) | ROC AUC | flagged share at ≤1% | missed positives per window | spec. at 98% sens. | Brier |
+|---|---|---|---|---|---|
+| LightGBM | 0.787 | 12.8% | 1.4 | 0.212 | 0.0650 |
+| logistic regression, all features + missing indicators | 0.778 | 7.7% | 0.6 | 0.178 | 0.0659 |
+| logistic regression, 8 markers | 0.732 | 0.6% | 0.2 | 0.110 | 0.0692 |
+
+3. **Inputs: what I would have and what is missing (USE-3, USE-6).** At the request I have every shipped lab, and the missing pattern of the order set is part of my request, so keeping it as missing values is right. I would always also have temperature and vital signs, prior antibiotics, a suspected source, central lines, immunosuppression, and in many hospitals procalcitonin. None of these ship. The paper left them out on purpose ("more standardised" lab-only inputs for an automated tool). The task therefore matches the stated tool, not the bedside decision, and the use case says so. This is not a gap against the stated use case, but a clinician would not trust the flag without the clinical picture.
+
+4. **Timing of the action (USE-3).** Blood cultures and routine labs are usually drawn at the same venipuncture, and the labs result about an hour later. A lab-only flag therefore can rarely stop the sampling, which is the paper's wording. It can stop or deprioritise the processing (incubation, work-up). The task_summary's "the culture or its processing may be omitted" covers this. No change needed.
+
+5. **Exclusions by culture result (USE-5, USE-8).** 512 of about 16,500 eligible patients (3.1%) were dropped for contamination, fungi, missing species identification or rare isolates. The deployed tool meets all of them. Clinically, a contaminant counts as a negative for my rule-out, so excluding it shifts the base rate a little. Fungaemia is a true positive the tool would miss, and the data cannot show how often. This is small and already named in `fit_reason`.
+
+6. **One row per patient against one decision per request (USE-11).** I decide per request, and follow-up cultures after a positive one (for example the S. aureus clearance cultures) are a different decision that a rule-out tool should not touch. A first-request row per patient would therefore be the right unit. The ID-gap pattern (fewer kept IDs right after positives) fits dropped repeat requests around bacteremic patients. That is clinically plausible and mildly supports reading the IDs as requests in time order. Which request was kept stays unverifiable, which is the existing reason for the approximate fit.
+
+7. **Test data is what I would face.** The test windows are later patients of the same hospital with an expanding history. That matches a tool deployed after derivation, as in the paper's later-period validation. No objection.
+
+8. **Sex coding cannot be settled clinically, and it does not matter for the task.** The label rate is 8.01% for code "female" and 8.05% for "male". The usual male excess in bacteremia does not show here, so no clinical prior decides which code is which. With no signal in the column, the contested decoding affects only how the column is read, not any model.
+
+**What an expert would change**
+
+Nothing in the definition. Options for the record, not demands: name the missing clinical inputs (vitals, prior antibiotics, procalcitonin) in `known` or the curation notes as a stated scope of the lab-only tool. This is optional, since the use case already says "routine blood tests".
+
+**Sources**
+
+Ratzinger F. et al. 2014, PLoS ONE 9(9):e106765 (inclusion, Figure 1 exclusions, cut-off "set to yield 1% post-test probability", validation low-risk 16%/12% with 2/3 false negatives, "safely reduce 12-16%", ROC AUC with DeLong and Hanley-McNeil). Zenodo 10.5281/zenodo.7554815 (as cited in dataset.py). Rules: use_case.md USE-1, USE-3, USE-5, USE-6, USE-8, USE-11; metrics.md MET-1, MET-5, MET-6, MET-7, MET-10.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Blind review</summary>
+
+**Blind review: bacteremia (Vienna General Hospital, Ratzinger et al. 2014)**
+
+Verdict: include, with documentation fixes. The task is real and the label is sound. The data match the public Zenodo/hbiostat release. No leak found. Difficulty is moderate (AUC about 0.78).
+
+Results (HGB = gradient boosting, LR = logistic on log1p labs; single = one-feature AUC):
+
+| split | HGB AUC | LR AUC | HGB AP | neutrophil % | CRP |
+|---|---|---|---|---|---|
+| temporal, 5 windows x 1,469 (expanding; first one trains on 50%) | 0.783 | 0.789 | 0.280 | 0.691 | 0.613 |
+| random 5-fold | 0.775 | 0.775 | 0.265 | 0.686 | 0.596 |
+| paper, derivation CV (A2DE) | 0.767 | | | 0.694 | |
+
+- Per window: HGB 0.765-0.811, about 100-150 positives per window. Prevalence 8.0%.
+- Telling early from late id_rank: AUC 0.72, mostly from calcium, aPTT, lipase, pancreatic amylase and MCV (assay drift).
+
+</details>
+
+<details><summary>Second round 2026-12-12: Task gamer</summary>
+
+**Task gamer: bacteremia_vienna**
+
+**Verdict: not gameable.** No exploit beat the noise floor on any split; no leak in row order, ids, duplicates, repeat patients, recording artefacts or missingness.
+
+**Setup:** 14,691 rows, 8.0% positive; 5 temporal windows of 1,457 test rows, ~60-row gap; the kit's scorer.
+
+**Baseline:** default LightGBM mean AUC 0.769 (0.750–0.786); regularised (400 trees, lr 0.02, 15 leaves, min_child 50, subsampling, L2 5) mean **0.788** (0.786, 0.766, 0.813, 0.793, 0.783) = reference.
+
+**Noise floor:** seeds −0.007..+0.009 per split (−0.003..+0.002 mean); random column −0.005..+0.010 per split (+0.002..+0.004 mean). Gains < ~0.01 per split / 0.004 mean are noise.
+
+| Probe | r0 | r1 | r2 | r3 | r4 | mean | Kind |
+|---|---|---|---|---|---|---|---|
+| `id_rank` as feature | +.001 | −.005 | −.002 | +.004 | +.010 | +.002 | would-be exploit; null |
+| Missing indicators + count | −.004 | +.006 | −.002 | −.004 | +.004 | .000 | legitimate; null |
+| Reported % minus recomputed % (5 leukocytes) + sum | −.002 | +.002 | −.001 | −.001 | +.004 | +.001 | legitimate; null |
+| 5-NN training labels (repeat patients) | −.004 | −.009 | +.004 | .000 | +.005 | −.001 | would-be exploit; null |
+| Nearest training neighbour's label alone | −.30 | −.31 | −.33 | −.34 | −.30 | −.31 | no signal |
+| LR, 9 lab features (log) | −.07 | −.04 | −.12 | −.07 | −.07 | −.07 | weaker legitimate |
+
+**Other checks:** id_rank = row position; prevalence flat across deciles (6.7–10.3%); adjacent rows match sex+age in 2.7% (chance). No duplicate feature rows; closest 1% NN pairs ~3,900 rows apart, none positive–positive. Decimal precision: no class difference. Glucose present 9.2% vs 8.0% (adds nothing). Leukocyte % residuals from source, no signal.
+
+**Owner changes:** none for leaks. Seed spread ±0.01 per window (~115 positives): compare methods on the 5-window mean. Nothing in the data shows id_rank is chronological (prevalence and similarity flat) → the temporal split may behave like random; say so if the ID is not a time order.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Precedents</summary>
+
+**Precedent check: bacteremia_vienna (second round, fresh panel)**
+
+Decision register: 7,314 decisions, 108 flags, **no flag names bacteremia_vienna** (17 entries for it: 4 issues, 6 CC lines, 7 assessments).
+
+**Verdict**
+
+The decisions follow their precedents. No decision departs from a rule without a stated reason, and none breaks a
+Must. Three things are worth the curator's attention, most important first:
+
+1. **The gap (60 rows) and its sibling ed_uti_urine_culture_prediction (no gap).** The same curator decided these two
+   culture-result labels differently on 2026-11-30/12-01. Both choices are defensible under SPLIT-10 (a Should), but
+   only ed_uti's rests on a measurement. Item A below.
+2. **The sex coding can be settled from the data.** The dictionary is right: code 1 = male. The "contested" note can
+   become a finding. Item B below.
+3. **`fit_reason` leaves out the inferred time axis.** Every other `Time: Inferred` definition under L-ORDER names it.
+   This is a text fix. Item C below.
+
+A smaller open question (no recommendation to change): whether excluding positives with rare species is a selection
+that calls for the `Selection Bias` marker. Item D.
+
+**Per decision**
+
+| Decision (date, who) | Rule(s) | Closest precedents | Reading |
+|---|---|---|---|
+| ID dropped; its gaps carry the label (builder, 11-27) | LEAK-22 | the many row-id drops; california (the index rebuilt when it follows another key) | consistent |
+| ID order taken as time, a judgement call (12-01, Andrej, issue 4 B) | SPLIT-22, ORDER.order | diabetes_130_us (encounter number checked against dated outside facts), ed_uti_urine_culture_prediction (visit order rebuilt, ICD-10 switch at the same relative place in both blocks, "agrees ... without proving it", accepted 11-30), wine_quality (judgement call, nothing dated) | consistent. The check uses the paper's dated Table 2, period aggregates (7 of 7 shifts in the same direction, sign test p about 0.008). That is weaker than diabetes_130_us's anchors and ed_uti's ICD switch, and stronger than wine_quality's. The definition calls it a judgement call and says what would overturn it, as SPLIT-22 requires. `Time: Inferred` as ORDER.order requires. |
+| Five windows of 1,457 on the newest half (12-01, Andrej, issue 1 B, horizon A) | SPLIT-12, SPLIT-14, SPLIT-15 | ed_uti (9 windows of 5-7 weeks, refit cadence assumed); diabetes_130_us, california (9) | departs from the IID count (9) with a stated reason. The window equals the paper's 5-month validation period (SPLIT-12 names "the competition's own test window"), and SPLIT-15 never shortens the window to reach the count. With a 50% floor, 5 is the most that fit. Shrinking from 1,469 to 1,457 keeps 50.0% (SPLIT-14). The windows tile the whole newest half, so SPLIT-15's preference for spread-out windows has no other option. The warning is accepted with a CC line. |
+| Gap 60 rows (~1 week) for the culture result (12-01, Andrej) | SPLIT-10 (Should) | ed_uti: no gap (delay about 130 visits, under 5% of a window; a 200-visit gap measured -0.0003 ROC AUC; pending cultures accepted, dropping the last 150 rows -0.0004) | **pair decided differently; reason partly stated**. See item A. |
+| Rank as time key, `time_of="label"` | SPLIT-22, definitions | wine_quality, seismic_bumps, labour_inspection_compliance, fremtpl2, california, ed_uti (all `time_of="label"` on a rebuilt order) | consistent |
+| Fit approximate (11-30, Andrej, issue 2 B) | USE-5, USE-8 | diabetes_3, differentiated_thyroid_cancer_recurrence (label definition unverified → approximate) | consistent. However, `fit_reason` names only the label gap, not the reconstructed time axis. See item C. |
+| Owner question not sent (11-30, Andrej, issue 3 A) | — | same pattern in the CHANGELOG (college starters, l.294) | consistent. Its sex-coding part is now answered by the data (item B). |
+| Sex decoded per dictionary (1 = male) despite the paper's Table 1 | CLEAN-12 | credit_g ("we want the right labels in all cases", Lennart 2026-10-31) | consistent in outcome. The data confirms the dictionary (item B). |
+| Missing labs kept as missing (ordering known at the request) | LEAK-13 | LEAK-13 is about class-specific recording conventions. Ordering is a clinical act at the prediction point, not a convention. | consistent |
+| Privacy-perturbed values kept with a note | PROV-3 | framingham_heart_study_fhs | consistent |
+| 25 impossible values to missing; other extremes kept | CLEAN (impossible values) | usual practice | consistent |
+| Shares kept as the owner rebuilt them | CLEAN, minimal preprocessing | — | consistent. The basophil share's lost signal is noted. |
+| Metric ROC AUC from the source | MET-5, MET-6, MET-8 | danish_ed_triage_30day_mortality (log loss from context: triage acts on absolute risk bands, 11-30 Andrej); heart_disease, gusto_i_mi_mortality (log loss where the source scores calibration) | consistent, with a reason that sets it apart. The paper compares models by AUC deliberately (DeLong, paired t-tests) and fits its 1% post-test cut-off per model on the derivation folds. A ranking therefore serves the decision, and no calibration criterion is in the source. |
+| No `Selection Bias` marker for the cultured cohort | selection.md "No marker when" | ed_uti (Lennart 12-01: the culture selection is how the label exists → no marker) | consistent for the cohort itself. The rare-species exclusion is a separate question (item D). |
+| Verdict ship (12-01, Andrej) | — | ed_uti ship (12-01) | consistent |
+
+Rules changed since the decisions: 78f67f23 (`label_known_by="train_end"`) applies to snapshot gaps,
+not to a label delay, so it does not apply here. 1a3823cb (SPLIT-28) concerns regression with unseen groups, so it
+does not apply either. TP-11: the paper reports 0.767 (derivation CV) and 0.800 (validation); the windows give
+0.765-0.814 (mean 0.788), in line.
+
+**A. One delay, two gaps (bacteremia_vienna and ed_uti_urine_culture_prediction)**
+
+Should the 60-row gap stay, given that its closest sibling, a culture result decided by the same curator a day
+earlier, ships without a gap on a measurement?
+
+**Problem:**
+- Both labels are a culture result that returns after the prediction point: bacteremia in 1-5 days, ed_uti in 24-48
+  h. Both splits use windows on a rebuilt order counted in rows.
+- ed_uti (splits_comment): "No gap: ... about 130 visits, under 5% of a window, and the outcome horizon is fixed
+  (SPLIT-10); a 200-visit gap ... changes the ROC AUC by -0.0003". bacteremia: a gap of 60 rows (4.1% of a 1,457-row
+  window). The definition estimates the delay at 10 to 45 rows, so 60 sits above the range it gives itself. The effect
+  of the gap was not measured.
+- SPLIT-10 (Should): "the measurements decide, also where the source or the context documents late labels". "No gap
+  is needed where ... a fixed outcome horizon ... removes the selection by the outcome". A culture is read to a fixed
+  incubation end, so it has a fixed horizon like ed_uti's.
+- The gap has a cost. It is the reason the windows shrank from the chosen 1,469 rows (tenths of the rank) to 1,457.
+- Context, not on main: a draft rule change amends SPLIT-10 to a Must ("train as deployed: gap = the target's delay"). If
+  that lands, bacteremia's gap fits the rule and ed_uti's does not.
+
+| Option | Pro | Con |
+|---|---|---|
+| a. Keep the 60-row gap; write the fact that sets it apart (a longer delay: up to 5 days against 48 h, and a rank with no calendar, so the gap is padded) and the measured effect of 0 vs 60 rows | follows the documented delay; matches the pending SPLIT-10 amendment; no rebuild | the pair stays split on a Should |
+| b. Drop the gap as ed_uti did, if a measurement shows no shortcut (as ed_uti's -0.0003); windows back to 1,469 | like cases decided alike under today's SPLIT-10; the curator's first choice of tenths | rebuild; reversed if the draft Must lands |
+| c. Leave both as they are and decide the pair together when the draft SPLIT-10 lands | one decision for both | the inconsistency ships in the meantime |
+
+Recommendation: (a). It is the cheapest, it agrees with the direction SPLIT-10 is moving, and the longer delay is a
+real difference. The note should carry the measured effect, as ed_uti's does.
+Rules: SPLIT-10, SPLIT-12, SPLIT-14.
+
+**B. The sex coding is settled by the data**
+
+Raw file, medians by code:
+
+| Lab | code 1 | code 2 |
+|---|---|---|
+| creatinine mg/dl | 1.08 | 0.88 |
+| uric acid mg/dl | 5.4 | 4.5 |
+| haemoglobin g/dl | 11.7 | 11.2 |
+| haematocrit % | 34.9 | 33.7 |
+| creatine kinase U/L | 96 | 63 |
+| GGT U/L | 57 | 40 |
+
+Every sex-dimorphic marker is higher in code 1. Code 1 is therefore male, as the owner's dictionary says. The paper's
+Table 1 (58.06% female, the share of code 1) would then label the sexes the other way round. The decoding stands.
+Under CLEAN-12 and the credit_g precedent ("the right labels in all cases"), the note "Contested ... we keep the owner's
+dictionary" can say that the labs confirm the dictionary. The owner question then has only the row rule and the ID
+numbering left.
+
+**C. `fit_reason` omits the inferred time axis**
+
+USE-8 lists "a reconstructed time axis" as an approximate gap. Every other L-ORDER definition on a rebuilt order names
+it in `fit_reason`: ed_uti ("The visit order is rebuilt, not dated"), california, fremtpl2, seismic_bumps,
+labour_inspection_compliance, and even the direct ones (wine_quality: "the time order is inferred from the file, not
+dated"; diabetes_130_us). bacteremia's `fit_reason` names only the label gap. The notes and `split` carry the inference,
+so this is a text fix: add "the windows follow the ID order, taken as the order of requests, not dated". There is no
+decision to reopen.
+
+**D. Rare-species exclusion (question, no departure shown)**
+
+The paper excluded contaminated cultures, fungi, isolates without a species and species under 0.15% frequency, about 3%
+of patients by their culture result (`fit_reason`). Dropping contaminants and unspeciated isolates resembles
+sdss_dr17_star_galaxy_quasar (USE-5: the source drops labels it marks unreliable; kept). Dropping true positives with a
+rare pathogen resembles "only typical or confirmed cases" (sarcoma, `Selection Bias`). The fit is already approximate,
+so only the marker is at stake. The release does not show how many of the 3% are rare-species positives, so it cannot
+be measured. I recommend no change unless the curator reads the rare-species part as a typical-cases selection, in
+which case the marker is added with the fit unchanged. Rules: selection.md (Selection bias), USE-5, USE-8.
+
+**Not found**
+
+No drift within the curator's own decisions (the register shows no flag). No third exception of a kind that would
+call for an amendment. No departure from a Must.
 
 </details>
