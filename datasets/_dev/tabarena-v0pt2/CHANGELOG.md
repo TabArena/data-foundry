@@ -1,5 +1,52 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-14, `smartshark_release_defect_prediction`: third review round (no container built)
+
+A third panel on the definition as it stands. No validity failure: the features are all pre-release, the cohort cut
+is label-free, the split is the source's cross-project design and reproduces row for row, and no attack from the
+participant kit found a channel a deployed model would lack. Nothing in the data, the split, the target or the
+metric changes; everything below is text, and the README is regenerated from it.
+
+- The protocol bullet states the sat-out releases' channel in the declared metric: matching a test row to a later
+  release of its project on a 66-column syntax-tree and size profile and adding that row's label gains
+  +0.073 ± 0.018 Popt (8 of 9 splits) on the 40% of test rows that find a match, where the bullet named
+  +0.018 ROC AUC, measured under the retired metric, before the release filter and on the mildest form of the
+  exploit.
+- The repeats exception is restated in the declared metric, in the splits comment, in both accepted warnings and in
+  the repeats rule's cases row: in 2,000 draws of 10 of the 20 repeats no pair of rankers more than 0.019 Popt apart
+  changed its 60-split order (the largest gap that flipped is 0.0128, a random order against file size, in 0.4% of
+  draws), and the 30 shipped splits give the 60-split order for every pair measured. The record's exception line
+  says half the compute (19 minutes against 37), not a third.
+- The splits comment and the never-tested warning give the coverage in the metric's own unit: the 30 splits score
+  141 of the 192 releases the filter admits (183 of them at 60 splits), each 1.55 times on average, and
+  six projects hold no release that passes it, so they are tested but never scored.
+- Two facts of the 2026-12-12 scoring choice are written down: the filter is the source's rule read on our label,
+  so 192 of 279 releases pass against 213 on the source's, and a mean 26.8% of a split's test rows lie in releases
+  the filter scores nothing on.
+- The metric reason no longer claims the source reports recall and precision but no F1: all three are computed only
+  in the replication package.
+- Four numbers corrected: the median fix delay in the record (232 days), the median project (5.5 releases), the
+  defect rate before 2017 ("4-9% from 2003 on"), and the group probe in the few-groups acceptance
+  (0.801 ± 0.031). The record judgment counts 2,769 `SM_*` columns, 2,716 of them aggregates.
+- The size note names the baselines that win under the declared key: file size falls below a random order, while
+  `MOSER_revisions` (0.565) and `MOSER_authors` (0.558) rank at or above untuned LightGBM (0.554). It also says
+  what these splits separate: model families from the simple orders, and not tuning (600 trees against 200 is
+  +0.0000 ± 0.0021 Popt over 60 splits, where the same pair is +0.0230 ± 0.0014 ROC AUC within release).
+- The anomaly bullet covers all four dispersion families, not `_gini` alone: `_shannon_entropy` (171 columns) sums
+  `p^2 ln p`, `_generalized_entropy` (214) and `_theil` (205) divide by the floored mean (202 generalized-entropy
+  columns hold negative values), and one `_hoover` column leaves [0, 1] on the signed maintainability index. The
+  values stay as published, and the bullet says that 0 is also these statistics' undefined return.
+- The two notes the second round decided and never wrote are in: the `REFACTOR_*` counts are the commit's whole
+  refactoring list counted once per tracked file, and `MOSER_weighted_age` is -1 to -3 months in 213 rows.
+- The time basis names where the label still moves with time: 0% defective in the 2002-2003 releases against 2.3%
+  to 5.3% from 2005, and the cohort's two cuts are recording cuts.
+
+Open for the curator: whether the metric ranks by the model's probability or by its probability per logical line
+(issue 12; the same model gains +0.040 ± 0.006 Popt by dividing, the key orders model families almost independently
+of how well they predict, and a training-side-selected single column matches the fitted methods under it), and
+whether the restated protocol line is remedy enough for a channel now measured at +0.073 Popt or the test sides
+should keep only each held-out project's latest release (issue 13).
+
 ## 2026-12-14, three datasets: the second round's last decisions (no container built)
 
 The curator's decisions of 2026-12-14.
