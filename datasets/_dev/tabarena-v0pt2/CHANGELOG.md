@@ -32,6 +32,26 @@
   pyarrow's default limit of 100 MB; the loaders now raise the limit) and economic_well_being_prediction_challenge
   (raw files missing; the public copies the definition names match its pinned checksums).
 
+## 2026-12-13, `sorel_malicious_pe_1m`: four sixteenths of the release (no container built)
+
+- Sample (Andrej, review issue 9, b): the sample grows from one to four sixteenths of SOREL-20M, the files whose
+  SHA-256 starts with 0, 3, 8 or a (4,876,749 files, 50.83% malicious against the release's 51.16%). It is the largest
+  sample that builds with its checks and probes here: the probe step peaks at 611 GiB against the largest node's
+  739 GB, so the whole release does not fit. Prefixes 3 and a sit closest to the median prefix month by month (0.93
+  to 1.14 times it); prefix 1 was not taken, as it shares prefix 0's benign batches.
+- The folder is renamed `sorel_malicious_pe_1m`: every train side now passes the 1M-row budget (2,598,196 /
+  2,994,046 / 3,413,037 files, 53 to 70% of the rows), and the test windows hold 305,132 to 396,553 files, each
+  under the 500,000-row test budget. About 214 to 254 benign test files fall above the metric's 0.1% false positive
+  rate, so the partial ROC AUC is read on more files than before.
+- Marker (Andrej, review issue 8, B): `Selection Bias`, with `ember2024_malware_detection`. Both releases keep only
+  clear cases, dropping the files in a grey detection band (2 to 4 detections here, 1 to 4 in EMBER2024); those
+  files have a true class and reach a deployed detector.
+- Gap (Andrej, review issue 7, A): the 90-day gap stays, its cost now stated in the declared metric (0.010 to 0.033
+  partial ROC AUC) together with the 43.9% of rows an earlier window or a 120-day gap would leave for training.
+- Every count naming the sample is recounted in the definition's notes, the splits comment and the task summary;
+  counts measured on the first sixteenth are labelled as such. `dataset check`: 0 errors, 0 warnings. Leak probe
+  clean (best single feature 0.838, no exact copy across a split); task probe: LightGBM partial ROC AUC 0.923.
+
 ## 2026-12-13, fourteen datasets: second review round (no container built)
 
 A second review of the datasets of this batch, with a fresh panel per dataset; the curator's decisions of 2026-12-12

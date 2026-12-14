@@ -8,6 +8,8 @@ data_foundry_status:
 - 'DF: Yes'
 suggestion: 'Yes'
 priority: 2
+decision_markers:
+- Selection Bias
 tags:
 - AI-Filled (Verify)
 - Non-IID (Temporal)
@@ -27,7 +29,7 @@ original_data_state: Database (or multiple to-be-joined tables)
 source_links:
 - https://github.com/sophos/SOREL-20M
 - https://arxiv.org/abs/2012.07634
-v2_path: datasets/_dev/tabarena-v0pt2/sorel_malicious_pe/dataset.py
+v2_path: datasets/_dev/tabarena-v0pt2/sorel_malicious_pe_1m/dataset.py
 type_adapter_id: curation-record-v1
 ---
 
@@ -68,9 +70,21 @@ CC (2026-12-04, Andrej): the declared split (temporal on `first_seen`, three 30-
 
 CC (2026-12-04, Andrej): the declared metric (partial ROC AUC up to a 0.1% false positive rate, from context) is checked and signed off as declared.
 
+CC (2026-12-12, Andrej): the declared horizon (30-day windows from 2019-01-12, 2019-02-11 and 2019-03-13, a 90-day gap) is checked again and kept: the gap follows the label's delay, not its cost; its cost in the declared metric (training up to the window's start +0.016 to +0.033 partial ROC AUC, a 30-day gap +0.010 to +0.013, measured on the sixteenth) is now stated in the splits comment (review issue 7, ok, as implemented A).
+
+CC (2026-12-12, Andrej): `Selection Bias`, decided with ember2024_malware_detection: the release holds no file with 2 to 4 detections. The excluded files have a true class and reach a deployed detector, unlike rows that have no outcome (review issue 8, change, B: "Selection Bias on sorel and ember2024_malware_detection.").
+
+CC (2026-12-12, Andrej): the sample is two sixteenths of the release, the files whose SHA-256 begins with 0 or 8 (2,460,058 files), shipped as `sorel_malicious_pe_1m`: "We go with the version that is the largest that still can be built on our hardware." (review issue 9, change, B). Measured: the dataset check peaks at 93 GiB and the probes at 312 GiB.
+
+**Assessment (AI, 2026-12-12):** second round applied. Issue 8 evidence (on the sixteenth of prefix 0): no file of the release has 2 to 4 detections (0 / 1 detections: 5,318,591 / 4,443,586 benign; 5-9: 470,997 malicious); 77-97% of the benign files above the threshold at a 0.1% false positive rate have one detection for tree families (59-66% for an MLP) against 43-46% of all benign test files; without them the partial ROC AUC rises 0.003-0.016 (trees) and 0.03-0.07 (MLP) and the order of five families is the same in every window. Issue 9 build: 2,460,058 files (prefix 0 1,251,351, prefix 8 1,208,707), 50.38% malicious; train sides 1,317,104 / 1,515,533 / 1,725,654 (53.5% / 61.6% / 70.1%), test windows 198,421 / 153,190 / 176,213 (oldest first), all under 500k; container 2,253,478 files. Peak memory: preparing the vectors 84 GiB, `dataset check` 93 GiB, leak and task probes 312 GiB. `dataset check`: 0 errors; the one warning it raised (`fit_reason` 71 words) is fixed. Task probe: LightGBM 0.924, random forest 0.905, linear 0.548 partial ROC AUC, flag `solved` (ROC AUC 0.996, as on the sixteenth); leak probe clean. Text fixes of the second-round mediator made in `dataset.py`: the gap's cost in the declared metric and the floor sentence, the metric reason (the paper's size condition, the resolution, the one-detection benign files), `fit_reason` and the label notes for the benign side, the sample note, the first-sighting figures, the January-February 2017 intake, why `pe_metadata` is not used, the unparsed files as proxy missing.
+
+CC (2026-12-13, Andrej): the sample grows to four sixteenths of the release, the files whose SHA-256 begins with 0, 3, 8 or a (4,876,749 files), still as `sorel_malicious_pe_1m`, the largest sample that builds with its checks and probes on our hardware (review issue 9, reply (b): "Four sixteenths").
+
+**Assessment (AI, 2026-12-13):** four sixteenths built and checked. Prefixes 3 and a chosen by the in-band test over meta.db (benign and malicious files a month 0.93 to 1.14 times the median prefix for 3, 8 and a; prefix 1 up to 1.40, prefix 0 up to 4.2). 4,876,749 files, 50.83% malicious (release 51.16%); train sides 2,598,196 / 2,994,046 / 3,413,037 (53.3% / 61.4% / 70.0%), test windows 396,553 / 305,132 / 350,500 (oldest first), 411,527 in no split. Peak memory: prepare 94 GiB, `dataset check` 180 GiB, leak and task probes 611 GiB (largest node 739 GB; leak probe 109 minutes, task probe 34). `dataset check`: 0 errors, 0 warnings. Task probe: LightGBM 0.923, random forest 0.897, linear 0.563 partial ROC AUC, flag `solved` on ROC AUC 0.996; leak probe clean (all features 0.994, best single feature 0.838, no exact copies across the split).
+
 ## Review
 
-**Outcome:** added as `sorel_malicious_pe` (`sorel_20m_malicious_pe_1m` until 2026-12-03, when the 90-day gap brought every train side under the 1M row budget; renamed on 2026-12-04, since the task holds a sixteenth of the release, not its 20 million files). Sophos and ReversingLabs' SOREL-20M Windows executable files (a fixed sixteenth of the release: 1,251,351 files whose SHA-256 begins with 0, first seen from January 2017 to April 2019) with the release's EMBER version 2 vector and the first sighting, tested on three 30-day windows that tile the release's own test set, each training on every file first seen 90 days or more before it (since 2026-12-03; before, on every earlier file); the AI recommends shipping it after the panel's changes, which are made: the sample's description corrected (prefix 0 is 48.9% malicious against 50.5% for the release, about 40,000 extra benign training files from benign batches of July-August 2017 and June-July 2018; the test windows unaffected), the feed rhythm of the first sighting named in `fit_reason`, and the stated 0 and late values of `header_coff_timestamp` noted as kept.
+**Outcome:** added as `sorel_malicious_pe_1m` (`sorel_20m_malicious_pe_1m` until 2026-12-03, `sorel_malicious_pe` from 2026-12-04, when the 90-day gap had brought every train side of the sixteenth under the 1M row budget; `_1m` again since 2026-12-12, when the sample grew and every train side passed the budget). Sophos and ReversingLabs' SOREL-20M Windows executable files (four fixed sixteenths of the release since 2026-12-13: 4,876,749 files whose SHA-256 begins with 0, 3, 8 or a, first seen from January 2017 to April 2019) with the release's EMBER version 2 vector and the first sighting, tested on three 30-day windows that tile the release's own test set, each training on every file first seen 90 days or more before it (since 2026-12-03; before, on every earlier file); the AI recommends shipping it after the panel's changes, which are made: the sample's description corrected (prefix 0 is 48.9% malicious against 50.5% for the release, about 40,000 extra benign training files from benign batches of July-August 2017 and June-July 2018; the test windows unaffected), the feed rhythm of the first sighting named in `fit_reason`, and the stated 0 and late values of `header_coff_timestamp` noted as kept.
 
 ```text
 Verdict: ship after changes (made).
@@ -84,7 +98,7 @@ Record field: original_source `Company` against `Other` in the definition (Sopho
 
 **Priority 2:** from screening; the largest public table for static malware detection, but 97% of the vector is hashed bins or histograms, the labels come from undisclosed internal sources, and the task sits near its ceiling (ROC AUC 0.997). Factors: gap 0, use case 0, source +, shape +, risk -.
 
-**Main points:** Five calls: keep the SHA-256 prefix 0 sample with its corrected text or switch to an in-band prefix; ROC AUC or a partial ROC AUC up to a 0.1% false positive rate; the first sighting to the minute or to the day; the hashed blocks as plain columns; and whether to accept the missing-value-sentinel warning with the builder's text. Since the port onto main (2026-12-01): sign off the test windows (H). Decided: H, a gap is required where some training labels would not yet be known (2026-12-03), and it stays 90 days (D, 2026-12-04). Recheck (2026-12-01, for Andrej): issue 6 (near copies across the windows); a consistency check on issue 2 (the metric under today's weighing rule) and an answer on issue 5 (the -1 values checked on the data). Decided 2026-12-04: the partial ROC AUC up to 0.1% (issue 2, b), the sentinel warning accepted (5, A), the near copies stated as natural with their share (6, C); the sample, the first sighting and the hashed blocks as implemented (1, 3, 4). Nothing open.
+**Main points:** Five calls: keep the SHA-256 prefix 0 sample with its corrected text or switch to an in-band prefix; ROC AUC or a partial ROC AUC up to a 0.1% false positive rate; the first sighting to the minute or to the day; the hashed blocks as plain columns; and whether to accept the missing-value-sentinel warning with the builder's text. Since the port onto main (2026-12-01): sign off the test windows (H). Decided: H, a gap is required where some training labels would not yet be known (2026-12-03), and it stays 90 days (D, 2026-12-04). Recheck (2026-12-01, for Andrej): issue 6 (near copies across the windows); a consistency check on issue 2 (the metric under today's weighing rule) and an answer on issue 5 (the -1 values checked on the data). Decided 2026-12-04: the partial ROC AUC up to 0.1% (issue 2, b), the sentinel warning accepted (5, A), the near copies stated as natural with their share (6, C); the sample, the first sighting and the hashed blocks as implemented (1, 3, 4). Nothing was open before the second round. Second round, decided 2026-12-12: issue 7 (ok, the gap stays 90 days, its cost now stated in the declared metric), 8 (B, `Selection Bias` with ember2024_malware_detection) and 9 (B, two sixteenths, as `sorel_malicious_pe_1m`; on 2026-12-13 reply (b), four sixteenths, prefixes 0, 3, 8 and a). Nothing open.
 
 **Horizon:**
 
@@ -444,7 +458,195 @@ Record field: original_source `Company` against `Other` in the definition (Sopho
 
    **Resolved (2026-12-04, Andrej):** change, C: a note after the exact-copies note in `curation_comments` states the near copies as natural look-alikes (LEAK-42, SPLIT-13) with the measured share (20.0%, 20.8% and 21.3% of the test files within distance 0.5 of a training file, by class 18.3-18.6% benign and 23.8-26.3% malicious, label agreement 99.8%) and untuned LightGBM's ROC AUC and partial ROC AUC with and without them (Experiments of 2026-12-01), the looser distance's 40%, and the comparison with ember2024_malware_detection and naticusdroid_android_permissions_dataset. The record has the CC line.
 
-**Review panel:** ship after changes (mediator). Tier full: claim auditor, column auditor, split auditor, domain practitioner, blind reviewer, task gamer, precedent checker, advocate, critic, mediator; the rebuttal round was skipped under the budget rule, as the advocate's and the critic's briefs agreed on every fact and differed only on the curator's calls. Claim audit: one claim refuted (the sample independent of label and time: prefix 0 is 48.9% malicious against 50.5%; text fixed, the prefix is issue 1); every other tested claim holds. Blind review: would benchmark; main concerns the near-ceiling ROC AUC and the drift of the malicious share. Task gamer: no exploit; every trick within +-0.0002 ROC AUC of a noise column. Debate: agreed on the features, dropping the detection count and the 11 behaviour tags, the split without a gap under ROC AUC and the plain hashed blocks; disputed: the sample prefix (issue 1), the metric (issue 2), the first sighting to the minute (issue 3). Uncontested: the hashed blocks (issue 4) and the sentinel warning (issue 5).
+7. **Keep the 90-day gap before each test window, or shorten it to 60 or 30 days?**
+
+   * **Problem:**
+     - Under the partial ROC AUC the curator chose on 2026-12-04, the gap is the largest lever in the task: training up to the window's start scores 0.016 to 0.033 higher than the 90-day gap, and a 30-day gap 0.010 to 0.013 higher, more than the 0.008 that separates model families, while the only cost measured before the sign-off was 0.00006 to 0.0007 ROC AUC, for no gap against a 30-day gap at equal training size.
+     - The release dates no label, so the 90 days are inferred: EMBER2024's 90-day label pull for the same kind of label supports them, while the published timing of first detections (93% of malware detected by some engine within a month) points to about a month.
+     - The gap is set by the label's delay, not by its cost[^i7-s10], so the question is which delay the evidence supports for a label that is malicious at five or more vendor detections and benign at none or one.
+   * **Reopens:** the windows (H), settled by Andrej on 2026-12-03 (a gap is required where some training labels would not yet be known, option D, 90 days) and on 2026-12-04 (D, the gap stays 90 days)[^i7-h].
+   * **Background:**
+     - A file is benign in this release when at most one vendor flags it, so the benign label is the absence of detections, and it is the one that needs time: a file still undetected at a refit trains as benign even if vendors flag it later.
+     - The labels were set once, in December 2020, by Sophos's unpublished rules; the release's index holds the first sighting only, no label date.
+     - 90 days is also the longest gap at which all three windows keep at least half of the files for training (120 days leaves the oldest window 45.0%), a ceiling from the training floor, not a measured delay[^i7-s14].
+   * **Effect on the task:** a shorter gap lets each refit train on the newest 30 to 60 days of files, which drift month by month, so the scores rise; if the real delay is longer than the gap, the train sides hold benign labels that a refit at the window's start could not yet hold.
+   * **Experiments:** partial ROC AUC up to a 0.1% false positive rate (higher is better), the gain of a shorter gap over the 90-day gap per window; the first round's number is in the ROC AUC, the metric declared then, and for a 30-day gap; the 90-day gap's cost was not measured before the sign-off.
+
+     | Comparison | First round (H) | Second round | Runs | Source |
+     |---|---|---|---|---|
+     | no gap against 30 days, at equal training size | +0.00006 to +0.0007 ROC AUC; +1.3 to +3.0 points of the true positive rate at 0.1% | not re-run | 200k training files, 2 seeds, 3 windows | first round (H) |
+     | no gap against 90 days | not measured | +0.016 / +0.019 / +0.030 (seed 0), +0.033 / +0.026 / +0.028 (seed 1) | LightGBM, 200k training files, 2 seeds, test on 5/16 of the release's files | devil's advocate |
+     | no gap against 90 days | | +0.021 / +0.021 / +0.027 | untuned LightGBM, 200k training files, 1 seed, shipped windows | domain practitioner |
+     | 30 days against 90 days | | +0.010 to +0.013 over the 3 windows | LightGBM (300 trees), shipped windows, against 2 seeds of the 90-day model | task gamer |
+     | spread of the same model across seeds or samples | | 0.002 to 0.011 (devil's advocate); about 0.004 (task gamer); about 0.005 (domain practitioner) | | as named |
+
+     | Source on the delay | What it reports | Points to |
+     |---|---|---|
+     | Damballa (2015), via Miller et al. (2016) | 93% of malware detected by some engine within a month, 7% not | about a month for the first detection; 7% of malware still on the benign side after 30 days |
+     | Zhu et al. (2020) | a threshold of several engines is stable "much sooner" than single engines; ten papers wait four weeks | about a month |
+     | Miller et al. (2016) | labels revealed 1 to 4 weeks after first submission | 1 to 4 weeks |
+     | EMBER2024 (Joyce et al., 2025), ember2024_malware_detection | malicious at five or more engines, benign at none, from detections pulled 90 days or more after submission | 90 days, by that release's construction |
+     | This release | no label date | nothing |
+
+   * **Unknown:** dated detection histories for SOREL's labels would settle the delay; the release has none.
+   * **Consistency:** ember2024_malware_detection waits 90 to 91 days for the same kind of label; A keeps the two malware datasets consistent, while B or C would need a fact that sets SOREL's label apart, and none is known.
+   * **Panel:**
+     - Advocate: the benign label is the absence of detections, a month leaves 7% of eventual malware on that side under a one-engine count and more under a five-vendor count, the rule admits a sibling's protocol as evidence, and no source gives 60 days.
+     - Critic: Damballa, Zhu et al. and Miller et al. point to about a month, EMBER2024's 90 days is a construction and not a measured delay, 90 coincides with the floor's ceiling, and a second curator could take 60 days on the same evidence; asks for the reopening, not for a shorter gap.
+     - Domain practitioner: 90 days is defensible for this label definition and "conservative against a vendor's in-house pipeline"; the task gamer names the delay as the fact that decides whether its 30-day gain is a flaw.
+     - Devil's advocate: the decision stands on unchanged delay evidence; the cost must be restated in the declared metric.
+   * **Reflection:** a weighing the new numbers make visible, not a rule error: the only cost in front of the sign-off was a 30-day gap's, in the ROC AUC, which the same review dropped on 2026-12-04, so the length looked free; the delay evidence itself has not changed.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | 90 days (implemented) | train on files first seen 90 days or more before each window: 677,516 / 776,948 / 882,220 files (54.1 / 62.1 / 70.5%) | covers the benign files still undetected a month on; the delay EMBER2024 uses for the same kind of label; consistent with ember2024_malware_detection | the costliest gap in the declared metric; the only source for 90 days is a sibling's protocol; equals the longest gap the training floor allows |
+     | B | 60 days | train on files first seen 60 days or more before each window: 776,948 / 882,220 / 985,619 files (62.1 / 70.5 / 78.8%) | between the two kinds of evidence; every window above half of the files | no published delay supports 60 days; its cost is not measured (between A and C); departs from ember2024_malware_detection |
+     | C | 30 days | train on files first seen 30 days or more before each window: 882,220 / 985,619 / 1,084,828 files (70.5 / 78.8 / 86.7%) | the four weeks the field waits for detections to settle; each refit learns from two more months of the newest files | about 7% of eventual malware is still undetected after a month and trains as benign; a five-vendor label forms later than the first detection; the newest train side passes the 1M row budget, so the dataset becomes a `_1m` version again; departs from ember2024_malware_detection |
+
+   * **Recommendation:** A: the label at risk is the benign one, and a month leaves 7% of eventual malware on that side under a one-engine count, more under a five-vendor count, while B rests on no source; whatever is chosen, the gap's cost is restated in the declared metric in the splits comment. **Decision:** A, B or C?
+
+   **Notes for the AI:**
+   - B: `TemporalSplits(window=30, unit="days", cutoffs=(...), gap=60)`; every train side stays under the row budget, the dataset ships whole.
+   - C: `gap=30`; the newest train side (1,084,828) passes the 1M budget, so the folder and `unique_name` take `_1m` again (the row-budget check asks for it); the default sampler then sub-samples that side.
+   - Every option: rewrite the gap sentences and the gap's cost in the declared metric (the table above) in `splits_comment`, the train sides in `task_summary.split` and the sample note, the ember2024 note's gap comparison, and a CC line; run `dataset check` and `dataset windows`, and confirm the train shares above.
+
+   [^i7-h]: Andrej, 2026-12-03, on H: "Whenever we can infer that the target for some samples would not yet be known, we should not ship a task without a gap ... Try to infer the right gap based on realistic target delay for the task, whenever the source gives no information about it."; 2026-12-04: D, the gap stays 90 days.
+   [^i7-s10]: **SPLIT-10** (Must): train as deployed; the gap is the target's delay, which holds whatever a measurement shows; where the source gives no delay, infer it from how the target is made and cite the evidence (published timing for the same kind of label, a sibling dataset's protocol, the reporting rules).
+   [^i7-s14]: **SPLIT-14** (Must): every window trains on at least 50% of the data; under 50%, down to 30%, only as the curator's exception. **SPLIT-15** (Must for the newest window): walking back from the newest window needs its reason.
+
+   **Andrej (2026-12-12, ok):** As implemented (A).
+
+   **Resolved (2026-12-12, Andrej):** the ok mark: as implemented (A), the gap stays 90 days. `dataset.py`: the splits comment now gives the gap's cost in the declared metric (no gap against 90 days +0.016 to +0.033 partial ROC AUC, a 30-day gap +0.010 to +0.013, measured on the sixteenth of prefix 0) and that the gap follows the label's delay, not its cost, and the floor sentence (an earlier window or a 120-day gap trains on 44.3% of the two sixteenths). With issue 9's four sixteenths (since 2026-12-13) the train sides are 2,598,196 / 2,994,046 / 3,413,037 files (53.3% / 61.4% / 70.0% of 4,876,749), oldest window first, and an earlier window or a 120-day gap trains on 43.9%; the shares in the options table above are those of the sixteenth.
+
+8. **Mark the missing 2-4-detection files `Selection Bias`, together with ember2024_malware_detection?**
+
+   * **Problem:**
+     - The release holds no file with 2 to 4 vendor detections (benign files have 0 or 1, malicious ones 5 to 28), so the files between the two labels, which a deployed detector meets (adware, potentially unwanted programs, fresh droppers), never reach the task.
+     - The record treats this only as an approximate fit and never asked whether the marker for rows not drawn from the population the use case predicts for applies[^i8-sel]; ember2024_malware_detection, which discards files of 1 to 4 detections, has the same gap and no marker either.
+     - The marker is not set where the selection is how the label comes to exist in every dataset of the task[^i8-no], and the panel splits on whether a threshold label's empty band is such a case.
+   * **Background:**
+     - The marker is a concern flag: it names the gap and leaves the verdict and the approximate fit as they are; `fit_reason` says the test "holds only clear cases", which holds for the malicious side only; with any option it is corrected to say that the benign files the metric reads are mostly files one vendor flags.
+     - Every public release of this task draws the same empty band (EMBER 2017/2018, EMBER2024, SOREL); a vendor's in-house verdict on the excluded files exists but is not published.
+   * **Effect on the task:** the declared metric reads the benign class's edge next to the empty band: most benign files that score above the threshold at a 0.1% false positive rate are files one vendor flags, against under half of all benign files; the order of the model families is the same with and without them, so no comparison depends on it.
+   * **Experiments:** five families on the shipped windows (devil's advocate; 3 windows, test on the shipped sixteenth and on 5/16 of the release's files, one seed); detection counts over the whole release (claim auditor).
+
+     | Measure | Value | Source |
+     |---|---|---|
+     | Files with 0 / 1 / 2-4 / 5-9 detections in the release | 5,318,591 benign / 4,443,586 benign / none / 470,997 malicious | claim auditor |
+     | Benign files above the threshold at 0.1% with one detection, tree families | 77-97% | devil's advocate |
+     | the same, MLP | 59-66% | devil's advocate |
+     | Benign test files with one detection (base) | 43-46% | devil's advocate |
+     | Partial ROC AUC with the one-detection benign files left out, tree families / MLP | +0.003 to +0.016 / +0.03 to +0.07 | devil's advocate |
+     | Order of the five families with and without them | the same in every window | devil's advocate |
+
+   * **Consistency:**
+     - Marked for "only typical or confirmed cases": sarcoma_methylation_classification, superconductivity, eryhemato_squamous_disease; the no-marker cases (only granted loans have a repayment outcome, Andrej 2026-10-15; only patients referred for angiography have its result, heart_disease) have no outcome at all for the excluded rows, while here the excluded files have detections and only the release's threshold drops them.
+     - ember2024_malware_detection's review carries the same question (its issue 7: A no marker, implemented; B the marker); the two are decided once, the same way.
+   * **Panel:**
+     - Critic, for B: the files exist and a deployed detector meets them, so "only typical or confirmed cases" fits; the ember2024 advocate concedes the marker there and its precedent checker recommends it on both records.
+     - Advocate, for C: the band is how the threshold label comes to exist in every public release of the task, and a vendor's in-house verdict on those files is another target; the concern is already named in the fit.
+     - Mediator: sorel does not differ in kind from ember2024; its band is narrower (one-detection files stay as benign), which moves the selection's edge into the benign class the metric reads, not out of the task.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Nothing (implemented) | the question stays unanswered | no change | the question the marker asks is left open on both records |
+     | B | `Selection Bias` on sorel and ember2024_malware_detection | both records take the marker; the evidence (the empty band, the false positives at 0.1%) goes into the record; the fit stays approximate | the files exist and a detector meets them; follows the "only typical or confirmed cases" precedents; one call for both malware datasets | the band is the field's convention in every public release; the marker changes no score |
+     | C | No marker, one line on both | a line in each record and `fit_reason` citing the label-making clause | no tag change; the reason is written | extends a clause whose cases have no outcome for the excluded rows |
+
+   * **Recommendation:** B, decided once for both records and the same as ember2024_malware_detection's: the excluded files have detections and a deployed detector meets them; the marker is a concern flag and changes no verdict, and C is reasonable if the curator reads a threshold label's empty band as the label's making. **Decision:** A, B or C?
+
+   **Notes for the AI:**
+   - B: add `Selection Bias` to the tags of this record and of ember2024_malware_detection, with an Assessment line giving the evidence (the empty 2-4 band, the 77-97% one-detection false positives at 0.1%, the family order unchanged without them) and a CC line; `fit_reason` names the gap (with the one-detection correction of the text fixes); no change to the data.
+   - C: one line in each record (and in each `fit_reason`): no marker, since the 2-4 band is how the threshold label comes to exist in every public release of the task; a CC line.
+   - Either way, apply the same option to ember2024_malware_detection's issue in the same change.
+
+   [^i8-sel]: selection.md, "Selection bias": rows not drawn from the population the use case predicts for (among them only typical or confirmed cases) are marked `Selection Bias`, a concern flag; the fit is approximate when the real setting does not share the bias; the marker stays either way. **USE-8** (Must): write how closely the data mirrors the use case; an approximate fit names its gap.
+   [^i8-no]: selection.md, "Selection bias", No marker when: "the selection is how the label comes to exist, so every dataset of the task has it (only granted loans have a repayment outcome, Andrej 2026-10-15; only patients referred for angiography have its result, `heart_disease`)".
+
+   **Andrej (2026-12-12, change):** Option B: Selection Bias on sorel and ember2024_malware_detection.
+
+   **Resolved (2026-12-12, Andrej):** B, on both records (ember2024_malware_detection's issue 7, B): the record takes `Selection Bias`. The excluded files have a true class and reach a deployed detector, unlike rows that have no outcome. `dataset.py`: `fit_reason`, the label decision and the anomaly note now say the test holds clear cases on the malicious side only, while the benign files the scored region reads are mostly files one vendor flags, and name the marker; no change to the data. The Assessment line gives the evidence (the empty 2-4 band, 77-97% of the benign files above the threshold at 0.1% with one detection, the family order unchanged without them; measured on the sixteenth before issue 9).
+
+9. **Keep the 1-in-16 sample of the release, or build a larger one?**
+
+   * **Problem:**
+     - The definition keeps the files whose SHA-256 begins with 0 (1,251,351 of 19,389,877) before the split, and the curator's ok on issue 1 (2026-12-04) kept it over another prefix and over an eighth of the release (issue 1's C), but that option gave the memory as 50+ GB, not measured, and the gain as twice the training rows, not the test windows' resolution; two days earlier the same curator moved cesnet_quic22_service_classification from a hash sample to its whole release.
+     - The fact that sets sorel apart is memory: the dataset check of the sixteenth peaked at 230 GiB (2,381 columns against cesnet's 134), so the whole release (2.6 to 3.7 TB, scaled linearly) exceeds the largest node of 739 GB, where cesnet's whole release needed 436 GiB.
+     - What the sample costs is the test windows' resolution, not training rows: 54 to 65 false positives bound the scored region in each window, so families closer than about 0.006 are not reliably ordered.
+   * **Reopens:** issue 1, settled by Andrej on 2026-12-04 as option A over C, an eighth from two in-band prefixes (the ok mark: prefix 0 with its corrected text)[^i9-i1].
+   * **Background:**
+     - The definition's stated reason is "the whole release would take 185 GB"; the measured peak at a sixteenth is 230 GiB, and the cost is not stated.
+     - cesnet's scarcity was of another kind: its 1-in-20 sample left 1.4 to 2.6 flows of the rarest service on some test days; here each window keeps 54,072 to 65,345 benign files.
+     - cesnet's issue said "no other v0.2 definition samples before its windows", which this record contradicts; it is corrected once this issue is decided.
+   * **Effect on the task:** the order of model families 0.008 or more apart holds on what ships; pairs within about 0.006 (the record's MLP against untuned LightGBM) swap in many resamples; a larger sample narrows that, and the training sides are large either way.
+   * **Experiments:** partial ROC AUC up to 0.1%, a bootstrap of the benign test files (300 resamples), five families fitted once on 200k training files per window (devil's advocate).
+
+     | Measure | Shipped sixteenth (test as shipped) | 5/16 of the release's test files | Source |
+     |---|---|---|---|
+     | Benign files per window | 54,072-65,345 | 268k-322k | devil's advocate |
+     | Bootstrap SE of the partial ROC AUC, tree families | 0.0024-0.0063 | 0.0010-0.0029 | devil's advocate |
+     | Resamples keeping the five families' order (3 windows) | 100% / 94% / 94% | 100% / 100% / 100% | devil's advocate |
+     | Effect of removing the prefix-0 benign excess (issue 1), LightGBM with 500 trees, 2 seeds x 3 windows | -0.013 to +0.009 (mean +0.002), seed spread up to 0.011 | | devil's advocate |
+
+     | Build | Memory | Source |
+     |---|---|---|
+     | Sixteenth, dataset check (as shipped) | 230 GiB peak | devil's advocate (scheduler accounting) |
+     | Two sixteenths | 460-700 GB, scaled | devil's advocate |
+     | Whole release | 2.6-3.7 TB, scaled; largest node 739 GB | devil's advocate |
+     | cesnet_quic22_service_classification, whole release | 436 GiB peak | devil's advocate |
+
+   * **Consistency:** departs from cesnet_quic22_service_classification (whole release, Andrej 2026-12-02) on the memory fact; A records it as an exception to the row-budget protocol, which keeps every train row and caps only the test side[^i9-rb], and cesnet's sentence is corrected.
+   * **Panel:**
+     - Precedent checker (without the review): the sample departs from cesnet and no curator weighed the pair; a memory test first, then keep it if the whole release is out of reach.
+     - Devil's advocate: the whole release is not buildable; the decision is weakened, since its reason must be the memory fact and its cost the test resolution.
+     - Advocate: the resolution is the inherent cost of the only buildable choice and needs no issue; a 2/16 sample is "a reasonable alternative ... a reopen at most".
+     - Critic: concedes the sample; asks that a larger sample be put to the curator, since the cesnet weighing went the other way.
+   * **Reflection:** evidence missing: issue 1's C put a larger sample with an unmeasured memory estimate (50+ GB) and twice the training rows as its gain, while issue 2 named the 54 to 65 false positives as a cost of the metric, so no option linked a larger sample to the test resolution; cesnet's consistency sentence missed this record.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | A sixteenth, prefix 0 (implemented) | keeps 1,251,351 files; the sample note gives the memory fact and the test resolution; recorded as an exception to the row-budget protocol | builds in 230 GiB; all history since 2017 trains every window; the order of families 0.008 or more apart holds | bootstrap SE about 0.003 per family; pairs within about 0.006 not reliably ordered; departs from cesnet on a stated fact |
+     | B | Two sixteenths | prefix 0 and one in-band prefix (not prefix 1, which shares prefix 0's benign batches, issue 1), about 2.4M files, as a `_1m` version | SE about 1/sqrt(2) of A (not measured); closer to cesnet's choice | 460-700 GB, at the edge of the 739 GB node; every count, note and probe redone; the train sides pass the 1M budget and are sub-sampled by the benchmark |
+     | D | A sixteenth before the test windows, five in them | prefix 0 for files first seen before 12 January 2019, prefixes 0-4 from then on; about 1.85 times the rows | the 5/16 test resolution measured above (SE 0.0010-0.0029, order kept in every resample); train sides unchanged; every window under the 500k test budget | a sampling rate that changes at the test cut, a protocol no definition uses; about 425 GiB, scaled, not measured; every test count redone |
+     | C | Whole release | 19,389,877 files as a `_1m` version | the protocol cesnet follows | 2.6-3.7 TB, not buildable on today's nodes |
+
+     C is listed only to record why it is out.
+   * **Recommendation:** A, with the sample note rewritten (the measured memory, the test resolution, the shares of the shipped rows) and cesnet's sentence corrected; B is the reasonable alternative if the curator weighs the resolution as on cesnet, D if the test resolution alone is the concern. **Decision:** A, B, C or D?
+
+   **Notes for the AI:**
+   - A: rewrite the sample note in `curation_comments`: replace "the whole release would take 185 GB" with the measured fact (the check of the sixteenth peaks at 230 GiB; the whole release, 2.6-3.7 TB, exceeds the largest node, 739 GB), state the cost as test resolution (bootstrap SE about 0.003 per family at 0.1%), and use the shipped rows' shares (49.46% malicious against 51.16%); record the exception to the row-budget protocol; a CC line; correct the consistency sentence of cesnet_quic22_service_classification.
+   - B: let `SAMPLE_PREFIX` take two prefixes (0 and an in-band one such as 8), add `_1m` to the folder and `unique_name`, re-run `_prepare_raw_files` on a high-memory node, `dataset check`, the leak, task and group probes, and recount every number of the notes, the splits comment and the review's issues 1, 2 and 6; the cesnet sentence as in A.
+   - C: not buildable; no change.
+   - D: let the prefix reader take a date-dependent prefix set (prefix 0 before 12 January 2019, prefixes 0-4 from then on); re-run `_prepare_raw_files` on a high-memory node, `dataset check`, `dataset windows` and the leak, task and group probes; recount the test-window numbers of the notes, the splits comment and issues 2, 6, 7 and 8; the cesnet sentence as in A.
+
+   [^i9-i1]: Andrej, 2026-12-04, on issue 1 ("Keep the sample of files whose SHA-256 begins with 0, or switch to a prefix that matches the release?"): "It's a few percent of the training rows, the test windows are clean, so we just keep it."
+   [^i9-rb]: definitions.md, "Larger than the row budget": the test side is capped in the container, the train side keeps every row available to it, and a benchmark sub-samples it. **EV-1** (Must): settle a disputed fact with the decisive experiment before asking the curator. principles.md, "Consistent judgement": a precedent with similar facts decided the other way is followed unless a fact sets the case apart, recorded as an exception.
+
+   **Andrej (2026-12-12, change):** Option B: Two sixteenths.
+
+   We go with the version that is the largest that still can be built on our hardware.
+
+   **Answer (AI, 2026-12-12):** applied as marked, B, two sixteenths: the files whose SHA-256 begins with 0 or 8 (prefix 8 is in band with the release every month; prefix 1, which shares prefix 0's benign batches, is not taken), the same deterministic prefix rule as before. `dataset.py`: `SAMPLE_PREFIXES = ("0", "8")`, one prepared parquet file per prefix, the prefix reader and `release_counts` take both; the folder and `unique_name` are now `sorel_malicious_pe_1m` (every train side passes the 1M budget; the record keeps its name, `v2_path` points to the new folder); the 33 constant bins are still 0 in every file of both prefixes. Recounted: 2,460,058 files (1,251,351 + 1,208,707), 50.38% malicious against 51.16% for the release's files with a vector (prefix 0 49.46%, prefix 8 51.33%); train sides 1,317,104 / 1,515,533 / 1,725,654 (53.5% / 61.6% / 70.1%; oldest 65.0% malicious), test windows 198,421 / 153,190 / 176,213 files with 122,060 / 107,408 / 127,998 benign (oldest first), 206,580 files in no split, 250 unparsed files, 347 files in 123 exact-copy vectors. Measured memory: the dataset check peaks at 93 GiB, the leak and task probes at 312 GiB, against 739 GB on the largest node; the 460-700 GB of the options table was scaled, not measured, and overstated it. `dataset check`: 0 errors, 0 warnings after `fit_reason` was shortened (it ran with one warning, `fit_reason` 71 words, now 62). Task probe: LightGBM partial ROC AUC 0.924, random forest 0.905, linear 0.548 (flag `solved` on ROC AUC 0.996, as before); leak probe: all features 0.994, best single feature 0.842, no exact copies across the split. Every count of the notes, the splits comment, the metric reason and the task summary is rewritten; figures measured only on the sixteenth (near copies, first-sighting effect, gap cost, bootstrap SE, monthly shares) are dated to it. The numbers in issues 1, 2 and 6 are those of the sixteenth.
+
+   **Answer (AI, 2026-12-12):** a fact for your reason ("the largest that still can be built on our hardware"), measured while applying B.
+   * The 460 to 700 GB of the options table were scaled estimates. On the two sixteenths the measured peaks are 84 GiB to prepare the vectors, 93 GiB for `dataset check` and 312 GiB for the leak and task probes; the largest node has 739 GB.
+   * Scaled from these, four sixteenths (about 4.9M files) would fit with the probes (about 620 GiB); the whole release would not (probes about 1.25 TB).
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Two sixteenths (implemented) | prefixes 0 and 8, 2,460,058 files | built and checked; every train side over 1M | half the size the hardware allows |
+     | b | Four sixteenths | four prefixes in band with the release each month; re-prepare, `dataset check`, probes, recount | the largest that can be built, as your note asks | about 620 GiB at the probes, close to the node's limit; a few hours of rebuild |
+
+   * Recommendation: b, as your note states the aim; a if two sixteenths is enough. Decision: a or b?
+
+   **Andrej (2026-12-13, change):** Reply (b): Four sixteenths
+
+   **Resolved (2026-12-13, Andrej):** reply (b), four sixteenths: the files whose SHA-256 begins with 0, 3, 8 or a, by the same deterministic prefix rule. 3 and a are the two prefixes whose benign and malicious counts a month stay closest to the median prefix (meta.db, months with 200 or more files a prefix); prefixes 3, 8 and a stay within 0.93 to 1.14 times the median every month, while prefix 1 reaches 1.40 and prefix 0 4.2 (the benign batches), so 1 is not taken. `dataset.py`: `SAMPLE_PREFIXES = ("0", "3", "8", "a")`; the folder and `unique_name` stay `sorel_malicious_pe_1m`; the 33 constant bins are still 0 in every file of the four prefixes. Recounted: 4,876,749 files (1,251,351 / 1,211,395 / 1,208,707 / 1,205,296), 50.83% malicious against 51.16% for the release's files with a vector; train sides 2,598,196 / 2,994,046 / 3,413,037 (53.3% / 61.4% / 70.0%; the oldest 65.9% malicious), test windows 396,553 / 305,132 / 350,500 files with 243,703 / 214,198 / 253,863 benign (oldest first; about 214 to 254 false positives at 0.1%), all under the 500k test budget; 411,527 files in no split; container 4,465,222 files; 489 unparsed files; 1,110 files in 411 exact-copy vectors. Measured memory: preparing the vectors 94 GiB, `dataset check` 180 GiB, the leak and task probes 611 GiB, against 739 GB on the largest node. `dataset check`: 0 errors, 0 warnings, 3 infos. Task probe: LightGBM partial ROC AUC 0.923, random forest 0.897, linear 0.563, flag `solved` (ROC AUC 0.996, as before); leak probe: all features 0.994, best single feature 0.838, no exact copies across the split. The sample note, the splits comment, the metric reason and the task summary give these counts; the counts of the Answer above are those of the two sixteenths, and the numbers in issues 1, 2 and 6 those of the sixteenth.
+
+**Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: the fresh panel, the devil's advocate and the debate reproduce the split and the recorded counts, find no exploit beyond the seed noise (about 0.004 partial ROC AUC) and leave decisions 2 to 6 standing as choices; the gap's length is reopened as a weighing (issue 7: under the partial ROC AUC the gap costs 0.010 to 0.033, while the sign-off saw only a 30-day gap's 0.0007 ROC AUC), the missing 2-4-detection files get the `Selection Bias` question with ember2024_malware_detection (issue 8), and the sixteenth is put against a larger sample (issue 9, which reopens issue 1's sample: the whole release, 2.6 to 3.7 TB, cannot be built); the rest are text fixes, not yet made (effects restated in the declared metric, the metric's and the sample's reasons, `fit_reason`'s "clear cases" for the benign side, the floor sentence). The Sophos terms forbid sharing derivative works with third parties: a release-checklist item, not a curation issue. ship after changes (mediator). Tier full: claim auditor, column auditor, split auditor, domain practitioner, blind reviewer, task gamer, precedent checker, advocate, critic, mediator; the rebuttal round was skipped under the budget rule, as the advocate's and the critic's briefs agreed on every fact and differed only on the curator's calls. Claim audit: one claim refuted (the sample independent of label and time: prefix 0 is 48.9% malicious against 50.5%; text fixed, the prefix is issue 1); every other tested claim holds. Blind review: would benchmark; main concerns the near-ceiling ROC AUC and the drift of the malicious share. Task gamer: no exploit; every trick within +-0.0002 ROC AUC of a noise column. Debate: agreed on the features, dropping the detection count and the 11 behaviour tags, the split without a gap under ROC AUC and the plain hashed blocks; disputed: the sample prefix (issue 1), the metric (issue 2), the first sighting to the minute (issue 3). Uncontested: the hashed blocks (issue 4) and the sentinel warning (issue 5).
 
 <details><summary>Mediator: sorel_20m_malicious_pe</summary>
 
@@ -956,5 +1158,1442 @@ found (task gamer, column auditor, leak probes), the split matches the use case 
    malicious 0.8%); keep raw, one sentence in the dtype note (column auditor Q1, CLEAN-10). Record original_source Company
    vs definition Other: one record-vocabulary note with ember (PROV-8).
 ```
+
+</details>
+
+<details><summary>Second round 2026-12-12: Mediator</summary>
+
+**Judgment record**
+
+```text
+Verdict: ship after changes (text only; no row, column, split or metric change recommended).
+Validity: SEL-1 holds (defensive detection, creators built it for ML); USE-6/USE-8 hold (every input known at first
+  sighting; fit approximate, grey zone named); LEAK-10 triggered, fixed (detection count and 11 tags out); LEAK-42
+  natural (near copies, share stated); SPLIT-10 holds (90-day gap; its length is a weighing, issue 7); SPLIT-15 holds
+  (54.1/62.1/70.5%).
+Value: MET-7/MET-10/MET-11 partial ROC AUC to FPR 0.001 stands (family order kept in 94-100% of resamples; 5e-3 less
+  stable, 77-87%); test resolution SE about 0.003 per family on the sixteenth.
+Quality: CLEAN-10 sentinel accepted (issue 5); hashed blocks plain (issue 4); 119 unparsed files proxy zeros (note).
+Weighed: size +, source +, sibling ember2024 is a second source (not a duplicate) +, label grey zone -, terms -
+  (release checklist, EV-4).
+For the curator: issue 7 (length of the gap, a weighing), issue 8 (Selection Bias, cross item with ember2024),
+  issue 9 (the 1/16 sample against a larger one).
+```
+
+**Decisions on trial**
+
+| Decision | Ruling | One line |
+|---|---|---|
+| H: 30-day windows, 90-day gap | **reopen** (length only) | gap required (SPLIT-10) and reproduced exactly; the length is inferred from mixed sources and its cost was signed off as 0.0007 ROC AUC, it is 0.010-0.033 partial AUC; issue 7 |
+| 1: prefix-0 sample | **stands** as "which prefix"; **reopen** as "sample or more" | excess benign files immaterial (+0.002, inside seed spread); the 12-04 `ok` never weighed the sample's size, and cesnet went the other way; issue 9 |
+| 2: partial AUC at 1e-3 | **stands** | tried: bootstrap at 1e-3/5e-3/1e-2, false-positive composition; reason text falls short (paper's 3-4M condition, SE, one-detection false positives) -> text fixes |
+| 3: first_seen to the minute | **stands** | tried: hour/minute/density attacks (task gamer) +0.001 to +0.004, within ±0.004 noise |
+| 4: hashed blocks plain | **stands** | nothing new; no other representation exists |
+| 5: sentinel warning | **stands** | -1 traced to signed hashing by two auditors |
+| 6: near copies natural | **stands** | 20.0-21.3% share reproduced; family order same with/without; CC line still in ROC AUC -> text fix |
+
+Not a curation issue: the Sophos terms ("no ... derivative works ... to a third party"). Both sides agree (EV-4, Must):
+a release-checklist item with two options (exclude as `loan_default_prediction_challenge`, or ship the definition
+only, built locally from the public bucket), filed beside `mortgage`, `zillow_prize`, `expresso_churn_prediction_1m`.
+It does not touch the record's `Yes`.
+
+**Changes that need no decision (text, with rule)**
+
+1. Splits comment and the H CC line: the gap's cost in the declared metric (no gap vs 90: +0.016 to +0.033 partial AUC,
+   devil's advocate; +0.021 to +0.027, domain practitioner; 30 vs 90: +0.010 to +0.013, task gamer), replacing
+   "0.00006 to 0.0007 ROC AUC" (EV-8, writing).
+2. Splits comment: the floor sentence, "any earlier 30-day window at a 90-day gap trains on 45.0% or less" (SPLIT-15).
+3. Metric reason (MET-1/MET-2): the paper's condition ("validation sizes on the order of 3 to 4 million"), the
+   measured resolution (bootstrap SE about 0.003; pairs within about 0.006 not reliably ordered), and that 77-97% of
+   benign files above the threshold at 1e-3 have one vendor detection (tree families). `max_fpr` stays 0.001.
+4. `fit_reason` (USE-5/USE-8): "the test holds only clear cases" -> clear cases on the malicious side; the benign
+   files the low-rate region reads are mostly files one vendor flags.
+5. Sample note (issue 1's reason): replace "185 GB for the whole frame" with the measured fact (check peaked at
+   230 GiB at 1/16; the whole release needs 2.6-3.7 TB against 739 GB nodes) and state the cost as test
+   resolution. Sample shares from the shipped rows (49.46% / 51.16%), not meta.db's 48.9% / 50.5%.
+6. First-sighting note and `fit_reason`: hour/weekday effect in partial AUC (-0.0055 to +0.011 one seed, domain
+   practitioner; at most +0.004, task gamer), one figure in both places; "alone ROC AUC" made consistent
+   (0.565-0.626 out of time, claim auditor claim 19).
+7. 12-04 near-copies CC line: add the partial-AUC loss (0.005-0.018) beside "under 0.001 ROC AUC".
+8. Anomaly note: January-February 2017 (9,256 rows, 0.7%; 24-30% malicious, median 8 and 13 detections) is a
+   different intake, too small to move a score.
+9. `download_description`: why `pe_metadata` (515 GB) is not used (nested per-file pefile dumps, variable-length name
+   lists; no detector reads them as columns).
+10. Column note: the 119 unparsed files are NA in the three decoded columns and 0 elsewhere: proxy missing (CLEAN-10),
+    0.01% of rows.
+11. Cross text (cesnet): its sentence "no other v0.2 definition samples before its windows" is false; correct it when
+    issue 9 is decided (cross_dataset_notes.md).
+
+**Issues for the curator (ranked: validity first)**
+
+**7. Keep the 90-day gap, or set it to 60 or 30 days? (SPLIT-10, Must; SPLIT-15) — reopens H**
+
+* **Problem.** SPLIT-10 makes the gap the label's delay; SOREL dates no label, so the delay is inferred. The 12-03/04
+  sign-off saw the cost as 0.0007 ROC AUC; under the declared metric the gap is the largest lever in the task, larger
+  than the 0.008 step between families. Under SPLIT-10 the cost does not set the length ("whatever a measurement
+  shows"); the evidence for the delay does, and it is mixed.
+* **Advocate's best evidence.** The benign label is the absence of detections (0 or 1): Damballa leaves 7% of malware
+  undetected by any engine after 30 days, and SOREL's malicious label needs 5 or more vendors, which accrue later than
+  the first one; EMBER2024 waits 90 days for the same kind of label (SPLIT-10 admits a sibling's protocol); no source
+  gives 60 days.
+* **Critic's best evidence.** Damballa's 93% within a month, Zhu et al. ("a threshold of several engines is stable
+  much sooner"), Miller et al.'s 1-4 weeks; EMBER2024's 90 days is that release's construction, not a measured delay;
+  90 coincides with the floor's ceiling; the domain practitioner calls 90 "conservative against a vendor's in-house
+  pipeline".
+* **What would settle it.** Dated detection histories for SOREL's labels; the release has none.
+
+| Option | Train shares | Partial AUC vs 90 days | Delay evidence |
+|---|---|---|---|
+| A. 90 days (implemented) | 54.1/62.1/70.5% | - | EMBER2024 protocol; Damballa's 7% open after 30 days on the benign side |
+| B. 60 days | 62.1/70.5/78.8% | not measured (between A and C) | none published |
+| C. 30 days | 70.5/78.8/86.7% | +0.010 to +0.013 (task gamer, noise ±0.004) | Damballa 93%, Zhu et al., Miller et al. |
+
+* **Recommendation: A.** The label at risk is the benign one, and a month leaves 7% of eventual malware on that side
+  under a one-engine count, more under a five-vendor count; B rests on no source. Whatever is chosen, text fix 1.
+* **Reflection.** The decision did not go wrong on its evidence; the cost it was weighed against was in the metric the
+  same review later dropped (12-04), so the length looked free. A weighing the new numbers make visible, not a rule
+  error.
+
+**8. Mark the missing 2-4-detection band `Selection Bias`, with ember2024_malware_detection? (selection.md "Selection bias"; USE-8) — overlooked, cross item**
+
+* **Problem.** The release holds no file with 2-4 detections (benign 0-1, malicious 5-28; claim auditor claim 4).
+  The record never asked the marker question; ember2024 (1-4 discarded) has the same gap and no marker.
+* **Effect.** The declared metric reads that margin: 77-97% of benign files above the threshold at 1e-3 have one
+  detection (59-66% MLP), against a base of 43-46%. The family order is the same with and without them (devil's
+  advocate O1), so no comparison depends on it.
+* **Critic (a).** "Only typical or confirmed cases" fits; the files exist and a deployed detector meets them (PUA,
+  adware, fresh droppers: the domain practitioner's "hard cases"). The ember2024 advocate concedes the marker there and
+  its precedent checker recommends it on both records.
+* **Advocate (b), sorel only.** The "No marker when" clause: the band is how the threshold label comes to exist, in every public
+  release of the task (EMBER 2017/2018, EMBER2024, SOREL); a vendor's in-house verdict is another target.
+* **Setting it apart.** The clause's cases (granted loans, angiography) have no outcome at all for the excluded rows;
+  here the excluded files have detections, and only the release's threshold drops them.
+
+| Option | Effect |
+|---|---|
+| a. Add `Selection Bias` on sorel and ember2024; fit stays approximate | both records change tags; evidence (empty band, false-positive composition) goes in the record |
+| b. No marker, one line citing the label-making clause, on both | no tag change; the reason is written |
+| c. Nothing (implemented: never decided) | the question stays unanswered |
+
+* **Cross item.** In the ember2024 debate both the advocate and the critic support the marker (the no-marker clause
+  does not fit: the discarded 1-4-detection files exist and a detector meets them); ember2024 carries the same question as
+  its issue 7, linked to this one, with the same options. Sorel does not differ in kind: its band is narrower (2-4; one-detection
+  files stay as benign), which moves the selection's edge into the benign class the metric reads, not out of the task.
+* **Recommendation: a**, decided once for both records, consistent with ember2024's. The marker is a concern flag;
+  it changes no verdict. (b) is reasonable if the curator reads a threshold label's grey zone as the label's making.
+
+**9. Keep the 1-in-16 sample, or build a larger one? (definitions.md row budget; EV-1; principles "Consistent judgement") — reopens issue 1's scope**
+
+* **Problem.** Issue 1's `ok` (12-04) chose the prefix, not sample against more data; on 12-02 the same curator moved
+  cesnet from a hash sample to its whole release. The fact that sets sorel apart is memory: 230 GiB at 1/16 (2,381
+  columns against cesnet's 134), so the whole release (2.6-3.7 TB) exceeds the largest node (739 GB).
+* **Effect.** The cost is test resolution, not training rows: bootstrap SE 0.0024-0.0063 on what ships against
+  0.0010-0.0029 on 5/16 of the test files; family order kept 94-100% against 100%. Each window keeps 54k-65k benign
+  files (cesnet's scarcity was 1.4-2.6 flows of a class).
+
+| Option | Build | Resolution |
+|---|---|---|
+| A. 1/16, prefix 0 (implemented), recorded as an exception to the row budget on the memory fact | 230 GiB | SE about 0.003; order of families 0.008 apart holds |
+| B. 2/16 (prefixes 0-1) | 460-700 GB, at the 739 GB node's edge; every count redone | SE about 1/sqrt(2) of A |
+| C. Whole release | 2.6-3.7 TB, not buildable | - |
+
+* **Recommendation: A**, with text fix 5 and the cesnet correction (text fix 11). B is the reasonable alternative
+  if the curator weighs resolution as on cesnet; C is listed only to record why it is out.
+
+**Task gamer's exploits**
+
+| Exploit | Rule | Known? | Gain | Issue? |
+|---|---|---|---|---|
+| Arrival density, both sides / past only | LEAK-19, USE-6 (feed rhythm in `fit_reason`) | known (issue 3) | -0.002 to +0.004 | no, within noise and the note |
+| Time of day of `first_seen` | USE-6/USE-8 | known (issue 3) | +0.001 to +0.003 | no; note restated (text fix 6) |
+| Smoothing over test neighbours | LEAK-19 | new, fails | ≤ 0 | no |
+| Row order within a minute | LEAK-19 | new, fails | AUC 0.50 | no |
+| Exact copies across the split | LEAK-42 | known (issue 6) | 1, 1, 0 test rows | no |
+| 30-day gap instead of 90 | SPLIT-10 (not an exploit: honest data the gap leaves out) | known (H) | +0.010 to +0.013 | issue 7 |
+
+The definition has no `Potential leak, kept on purpose:` note; the only accepted warning is the sentinel (issue 5).
+
+**Agreed facts**
+
+* Split reproduced exactly (): train 54.1/62.1/70.5%; test mix 27.0/29.8/38.0% vs release 27.4/29.2/37.8%;
+  labels mature at the release's end (≤8 detections 3.8% April, 5.1% January).
+* 90 days is the longest gap keeping three windows above the 50% floor (120 days: 45.0%).
+* ROC AUC at its ceiling (0.997-0.998); partial AUC to 1e-3 spreads the families (0.88-0.95).
+* Prefix-0 benign excess: +0.002 mean effect (range -0.013 to +0.009), inside seed spread.
+* Near copies 20.0-21.3% of test files, 99.8% label agreement; dropping them costs 0.005-0.018 partial AUC, order same.
+* No exploit beyond ±0.004 partial AUC.
+* The Sophos terms forbid sharing derivative works; EV-4 puts that on the release checklist.
+
+**Consistency with precedent**
+
+* Gap: ember2024_malware_detection waits 90-91 days for the same kind of label; A keeps the pair consistent, B/C
+  would need the fact that sets SOREL's label apart (none is known).
+* Marker: sarcoma, superconductivity, eryhemato_squamous_disease mark "only typical or confirmed cases"; the
+  label-making clause cases (granted loans, heart_disease) have no outcome for the excluded rows. (a) follows the first
+  group; (b) needs the curator to extend the clause. Either way ember2024 moves with sorel.
+* Sample: departs from cesnet (whole release) on the memory fact; recorded as an exception, cesnet's sentence corrected.
+* Near copies: consistent with ember2024 (kept, share stated) and naticusdroid (retired under a random split).
+* Terms: `loan_default_prediction_challenge` was a release exclusion, not a curation verdict; EV-4 examples
+  (`african_credit_scoring_challenge`, `mortgage`) stayed in the working copy.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Devil's advocate</summary>
+
+**Verdict**
+
+Ship as defined. No decision falls. Two decisions are weakened (the sample, issue 1, and the metric's written
+reason, issue 2), and one text pattern needs a fix: three notes still give effects in ROC AUC after the metric moved to
+the partial ROC AUC. A release-level fact the curation rules keep out of the verdict: the Sophos terms forbid sharing
+the content or derivative works with third parties (quoted below), so whether a TabArena container may be published is
+a question for the release maintainers, as `loan_default_prediction_challenge` was excluded from the release on
+2026-11-12.
+
+**Part 1: overlooked problems (confirmed), most fundamental first**
+
+**O1. The false positives the metric scores are mostly files one antivirus vendor flags**
+
+* **Problem.** A benign label means 0 or 1 vendor detections (45% of the release's benign files have 1). Among the
+  benign test files above the threshold at a 0.1% false positive rate, the ones the partial ROC AUC integrates over,
+  77-97% have one detection for the tree families and 59-66% for the MLP, against a base of 43-46% (all 3 windows,
+  both test sizes; `da_posthoc_fp.csv`). So the score at 1e-3 mostly measures how a model ranks the files at the edge of
+  the benign class, next to the 2-4-detection grey zone the release dropped, where label noise sits.
+* **Test.** Partial ROC AUC with the one-detection benign files left out: +0.003 to +0.016 for the tree families
+  (MLP +0.03 to +0.07), and the order of the five families is the same in every window with and without them.
+* **Effect.** The ranking holds, so nothing in the task changes. What changes is what the score means: the fit text
+  says the test "holds only clear cases", which is true of the malicious side but not of the region the metric reads.
+* **Options.** (a) One sentence in `fit_reason`/the metric reason: most false positives at 0.1% are files one vendor
+  detects, the benign class's grey margin (pro: true and measured; con: none). (b) Drop one-detection benign files
+  (con: removes half the benign class and makes the task cleaner than a vendor's). (c) Nothing.
+  **Recommendation: (a).**
+* **Reflection:** a question nobody asked. The metric was weighed on its spread and its noise (issue 2), never on
+  which files fill its region. Rule gap: MET-7/MET-10 say nothing about checking what a low-rate region holds when the
+  label has a threshold margin; a line in metrics.md would help ("for a thresholded label, read who the false
+  positives at the bound are").
+
+**O2. Three notes give effects in ROC AUC after the metric moved to the partial ROC AUC**
+
+* The splits comment says the no-gap train side "added 0.00006 to 0.0007 ROC AUC"; the first-sighting note says the
+  hour and weekday "add -0.00001 to 0.0008 ROC AUC"; the 12-04 CC line on near copies says leaving them out "costs under
+  0.001 ROC AUC" (the note itself does give the partial AUC loss, 0.005-0.018 for the other families).
+* Under the declared metric (my runs, T5, 2 seeds): no gap against the 90-day gap +0.016/+0.019/+0.030 (seed 0) and
+  +0.033/+0.026/+0.028 (seed 1), against a seed/sample spread of the same model of 0.002-0.011. The domain
+  practitioner had +0.021 to +0.027, the task gamer +0.010 to +0.013 for a 30-day gap. The first sighting: -0.0055 to
+  +0.011 (domain practitioner), at most +0.004 (task gamer): small, but not "under 0.001".
+* **Options.** (a) Restate the three effects in the declared metric (recommended; text only). (b) Leave it.
+* **Reflection:** a rule that is missing. Issue 2 changed the metric on 12-04 with "the gap stays the call of H", and
+  nobody re-measured the numbers written under the old metric. The review skill could say: a metric change re-states
+  every effect the notes quantify.
+
+**O3. The sample's cost is in the test windows' resolution, not in the training rows; the whole release is out of reach**
+
+The thread from the precedent checker (cesnet moved to the whole release on 12-02; sorel's 12-04 "ok" answered only
+which prefix).
+* **Memory facts:** the dataset check of the prefix-0 build peaked at 230 GiB, today's prep job at least 162 GiB. Linear in rows, the whole release (16x) needs 2.6-3.7 TB; the
+  largest nodes (`cpuhighmem96mt`) have 739 GB. Cesnet's whole-release check peaked at 436 GiB. So option (b) of the
+  precedent checker is not buildable with today's tooling; this is the fact that sets sorel apart from cesnet (2,381
+  float columns, 230 GiB at 1/16), and the record does not state it (it gives only the 185 GB frame).
+* **Scarcity comparable to cesnet's?** No. Cesnet's 1-in-20 sample left 1.4-2.6 flows of a class on some test days.
+  Here each window keeps 54,072-65,345 benign files and the region rests on 54-65 of them. Measured on 5x the benign
+  files (prefixes 0-4, 268k-322k benign per window, about what the 500k test budget allows on the whole release:
+  311k-363k, `release_windows.csv`):
+
+  | | T0 (ships, 1/16) | T5 (5/16) |
+  |---|---|---|
+  | bootstrap SE of the partial AUC, tree families | 0.0024-0.0063 | 0.0010-0.0029 |
+  | share of resamples keeping the five families' order (T5 order) | 100% / 94% / 94% | 100% / 100% / 100% |
+  | largest change of a family's score, T0 against T5 | 0.013 (lgbm_100, window 1); lgbm_500 0.0007-0.0058 | |
+
+  The order of five families 0.008 or more apart survives on T0; pairs within about 0.006 do not reliably (the
+  record's MLP / untuned LightGBM pair, 58-71%).
+* **Options.** (a) Keep the sixteenth; write the memory fact (230 GiB at 1/16; whole release over the largest node)
+  and the resolution (SE about 0.003 per family at 0.1%) in the sample note (recommended). (b) A larger sample,
+  2/16 or 3/16 (in-band prefixes, `_1m`): SE down by 1.4-1.7x; memory 460-700 GB, at the edge of the cluster, every
+  count redone. (c) A higher sampling rate for the test period only (prefix 0 before 12 Jan 2019, 0-4 after): 5x the
+  test resolution at about 1.85x the frame; con: a sampling rate that changes at the test cut, a protocol nobody has
+  used. (d) Whole release: not buildable.
+* **Reflection:** a question nobody asked: issue 1 asked "which prefix", issue 2 named the 54-65 false positives as a
+  con, but no option linked the two. The cesnet issue's "no other definition samples before its windows" was false
+  and nobody checked it against this record.
+
+**O4. Release-level: the terms of use forbid sharing derivative works**
+
+The Terms and Conditions PDF (s3://sorel-20m, read 12-12): licence "solely for legitimate security research purposes
+in the field of malware detection and analysis"; the licensee may not "republish, upload, post, transmit, resell,
+distribute, or otherwise share or make accessible any Content or any portions thereof or any derivative works created
+based on the Content, to a third party". The curation rules make a licence a note, never a verdict reason (EV-4,
+selection.md), and the record's licence line says it. But publishing a container is sharing a derivative work, and
+`loan_default_prediction_challenge` was excluded from the release for such terms (2026-11-12). Not a curation
+finding; a question for whoever publishes v0.2 (the blind reviewer raised it too).
+
+**Looked at and sound (one line each)**
+
+* The prefix-0 benign excess (issue 1's subject): removing it (35,797 train files of 2017-07/08, 2018-06/07) moves
+  lgbm_500 by -0.013 to +0.009 (mean +0.002) over 2 seeds x 3 windows, inside the seed spread (up to 0.011). No effect.
+* A higher bound (the claim auditor proposed 1e-2; I tested ember2024's 5e-3): the families are closer there, and on T0 the order holds in
+  only 77-87% of resamples (94-100% at 1e-3). A higher bound buys no stability; 1e-3 stands.
+* The `solved` flag of the task probe (ROC AUC 0.996): answered by the metric (partial AUC 0.88-0.95 here); no lookup
+  (shallow tree 0.83-0.86), no gamer exploit.
+* The label's ascertainment depends on the inputs? Vendor detections are themselves static and dynamic scans of the
+  same bytes, so the label is partly what a detector says; this is the field's labelling and USE-5 covers it.
+* Label maturity at the end: flat detection profiles (split and claim auditors); not censored.
+* Rows independent? No (families, same-minute batches); near copies are stated (LEAK-42), batches never span the gap.
+* January-February 2017 differently labelled (split auditor): 0.7% of rows; the default would not even sample them in
+  a `_1m` version. Immaterial.
+* 119 unparsed files with zeros (column auditor): 0.01%; a note line, as it says.
+* `pe_metadata` left out: a reason sentence is missing; the column auditor's (a) is right.
+* Blind reviewer's points: the ceiling and the metric (the reason text does say why ROC AUC ranks on the third
+  decimal); the sixteenth is in `task_summary.row`; label rules unpublished (in `fit_reason`); merged names
+  ("AMD64 / ARM64") are the documented CLEAN-12 decoding.
+* Task gamer: `first_seen` alone reversed (AUC 0.30) is the class-mix trend, cut by the gap; nothing to do.
+
+**Part 2: the decisions**
+
+| Decision | Who, when | Case against | My test | Recorded | Mine | Verdict | Rule |
+|---|---|---|---|---|---|---|---|
+| H: 30-day windows, 90-day gap | Andrej 12-03/04 | the gap was checked under ROC AUC; under the partial AUC it costs as much as a family step; a 30-day gap | no gap vs gap, 2 seeds, T0/T5 | +0.00006-0.0007 ROC AUC | +0.016 to +0.033 partial AUC (seed spread <= 0.011); gamer 30 d: +0.010-0.013 | **stands** (label-delay evidence unchanged; nothing on the data dates a label); text: state the cost (O2) and the 50% floor as the reason for walking back (split auditor) | SPLIT-10, SPLIT-15 |
+| 1: SHA-256 prefix 0 sample | Andrej 12-04, ok | whole release as cesnet; or a larger sample for test resolution | memory from scheduler accounting; excess removed; T0 vs T5 | ~40k extra benign, effect not measured | excess: mean +0.002 (noise); whole release 2.6-3.7 TB vs 739 GB nodes; test SE 2-2.5x T5's | **weakened**: the sample stays, but its reason must be the memory fact and its cost the test resolution (O3) | definitions.md row budget, EV-1 |
+| 2: partial ROC AUC, max_fpr 1e-3 | Andrej 12-04, b | too few false positives (paper's 3-4M caveat); 5e-3 as ember2024; what the region holds | bootstrap T0/T5, 1e-3 vs 5e-3; FP composition | 54-65 FPs; order kept except one close pair | order kept 94-100% at 1e-3, 77-87% at 5e-3; FPs 77-97% one-detection files | **stands** as a choice; reason text **weakened** (paper's size caveat; O1) | MET-7, MET-10, MET-11 |
+| 3: first_seen to the minute | Andrej 12-04, ok | hour carries one feed's rhythm | panel numbers | <= 0.0008 ROC AUC | -0.0055 to +0.011 pAUC (DP), <= +0.004 (gamer); hour+weekday alone 0.565-0.626 (claim auditor) | **stands**; text numbers off (O2) | USE-6, USE-8 |
+| 4: hashed blocks plain | Andrej 12-04, ok | feature groups | none needed | | | **stands** | CLEAN-26 |
+| 5: sentinel warning accepted | Andrej 12-04, A | -1 is a missing code | panel recount | | -1 traced to names (claim/column auditors) | **stands**; 119 zero rows a note | CLEAN-10 |
+| 6: near copies natural, share stated | Andrej 12-04, C | family memorisation flatters scores | not re-run (exact kNN); record's own pAUC numbers | -0.0005..-0.0007 ROC AUC | note has 0.005-0.018 pAUC for other families, order same | **stands**; CC line ROC-only | LEAK-42, SPLIT-13, SPLIT-25 |
+| Rows with a vector only | builder | | | | | stands (USE-7; Table 1 matched) | USE-7 |
+| Grey zone 2-4 absent | builder | | FP composition (O1) | | | stands, fit text to sharpen (O1) | USE-5 |
+| Detection count + 11 tags out | builder | | | | | stands | LEAK-10 |
+| 33 all-zero bins dropped | builder | judged on the sample only | | | | stands (CLEAN-5 over the task's rows, as ember2024) | CLEAN-5 |
+| Three windows tiling the release test set, no `_1m` | builder | | split auditor | | | stands (forced by the floor) | SPLIT-15 |
+| original_source Company vs Other | builder | | | | | stands (schema) | |
+
+**Weakened: issue 1, the sample**
+
+* **Case.** The whole release (cesnet's choice, 12-02) or a larger sample, since the declared metric rests on 54-65
+  false positives a window.
+* **Evidence.** O3: whole release not buildable (230 GiB at 1/16, 739 GB nodes); the sixteenth doubles the test SE
+  but keeps the order of families 0.008+ apart; the prefix-0 excess has no measurable effect.
+* **Options.** (a) keep, with the memory fact and the resolution in the note (recommended); (b) 2/16-3/16 in-band
+  sample as `_1m` (more precision, at the cluster's edge, all counts redone); (c) a denser test-period sample (new
+  protocol); (d) whole release (not buildable).
+* **Reflection:** a question nobody asked (sample against whole, and the sample's effect on the metric), and a precedent
+  (cesnet) whose issue text missed this record.
+
+**Weakened: issue 2's written reason**
+
+* **Case.** The reason quotes the paper's "1 in 1000 or below ... evaluate with confidence" without its condition (3-4
+  million validation files; EMBER's 200k called too small), and says nothing about who the false positives are.
+* **Evidence.** Claim auditor (quote); O1 (77-97% one-detection files); O3 (SE about 0.003).
+* **Options.** (a) Keep max_fpr 1e-3, add the caveat, the measured SE and the false-positive composition to the
+  reason (recommended). (b) max_fpr 5e-3: refuted as a stability gain (above). (c) Nothing.
+* **Reflection:** evidence misread in part: the quote was read for its range, not its condition.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Advocate</summary>
+
+Side: the earlier curator's decisions (issues 1-6 and H of 2026-12-03/04).
+
+Position: **ship as defined; every decision stands as a choice.** I concede three text fixes (the effects still in ROC
+AUC, the sample's reason, the metric's reason) and that the Sophos terms are an open release-checklist item. None of
+them is a reason to change the task.
+
+**Opening brief**
+
+**1. The Sophos terms are noted as the rules ask; publishing a container is a release-checklist question, not a curation verdict**
+
+* **Claim.** The devil's advocate's O4 is a true fact about the terms, and the record already handles it the way the
+  rules prescribe. It does not touch any decision on trial.
+* **Evidence.**
+  * The licence line states the restriction: `dataset.py:336-338` ("for security research on malware detection; no
+    redistribution of the content or of works derived from it. Code: Apache-2.0"), README:165. The screening comment
+    (record line 39) cites the Terms PDF as "noted only, EV-4".
+  * EV-4 (Must) says a no-redistribution rule is "a one-line note in the record ... never the reason for a `No`". It
+    also says terms "that bear on whether a collection may ship the data are items of the release checklist, checked
+    before a release and not in curation". `selection.md`, "Ethics, licence", repeats this. The rule's own examples
+    are still in the working copy under such terms: `african_credit_scoring_challenge` (Zindi "private property of the
+    client") and `mortgage` (Credit Risk Analytics: no commercial use, no redistribution).
+  * `loan_default_prediction_challenge` is not a curation precedent. It was a release decision (Myunghwan, CHANGELOG
+    2026-11-12) that "supersedes ship acceptance without asserting a scientific defect". MET-4's Cases row also logs
+    it as "excluded from release for redistribution restrictions". That is the route EV-4 names, taken at release time.
+  * SEL-1 / P1 (Must, ethics) does not apply:
+    * The creators built the release for ML ("A Large Scale Benchmark Dataset for Malicious PE Detection").
+    * The task is defensive detection.
+    * No binary ships, only the EMBER vectors of the bytes.
+    * Benchmarking a detector falls within the stated purpose ("security research ... in the field of malware
+      detection").
+  * PROV-8/PROV-10 hold: the source is the original Sophos release, and the citation is Harang and Rudd 2020.
+  * The definition redistributes nothing. It downloads `meta.db` and the LMDB from the public bucket with
+    `--no-sign-request` (`download_description`). Only a built container would be a derivative work.
+* **Why it outranks the objection.** EV-4 is a Must that forbids using terms as a verdict reason. The remedy ladder
+  (principles 5) takes the mildest remedy, "keep with a note", and the note is there. Whether the container goes into
+  the published v0.2 is for the release maintainer (the cesnet/Zindi/CRA items sit on the same checklist).
+* **What I concede.** A release-checklist item should be filed for sorel now, with the quoted clause ("derivative
+  works ... to a third party") and two options: exclude it like SuperLender, or ship the definition only, built locally
+  from the public bucket. The licence line could quote the purpose clause verbatim. Neither option changes the record's
+  `Yes`.
+
+**2. H, the 30-day windows with a 90-day gap, stands: the split reproduces exactly and the gap is the longest the floor allows**
+
+* **Evidence.**
+  * The split auditor () reproduced every count. Train shares are 54.1/62.1/70.5%. The test class mix
+    matches the release's (27.0/29.8/38.0% against 27.4/29.2/37.8%). Labels are mature at the end: the detection
+    profile is flat, with ≤8 detections 3.8% in April and 5.1% in January.
+  * 90 days is the longest gap that keeps three windows above the 50% floor. At 120 days the oldest window falls to
+    45.0%.
+  * The gap rests on how the label is made:
+    * vendor detections settle over weeks to months;
+    * Damballa: 7% still undetected after 30 days;
+    * the same-family precedent `ember2024_malware_detection` waits 91 days (precedent checker: consistent).
+  * The task gamer's +0.010-0.013 pAUC for a 30-day gap is the price of that gap. The gamer's own "deciding fact" is
+    the label delay, and that is the evidence H rests on.
+* **Rule.** SPLIT-10 (Must): train as deployed, with the gap equal to the target delay. SPLIT-15 (the floor). SPLIT-19
+  (the windows tile the source's own test set).
+* **What I concede.** The splits comment still gives the gap's cost in ROC AUC (0.00006-0.0007). Under the declared
+  metric it is +0.016 to +0.033 pAUC (devil's advocate O2). Restate it, and add the split auditor's floor sentence ("an
+  earlier window would train on 45.0% or less"). This is an inherent warning of the chosen gap, not a new decision.
+
+**3. Issue 2, the partial ROC AUC at max_fpr 0.001, stands, and the second round makes it stronger**
+
+* **Evidence.**
+  * ROC AUC is at its ceiling. The blind reviewer got 0.997-0.998 on every window, and the temporal split costs only
+    0.001 against a random one. Unprompted, the blind reviewer asked for exactly "the true-positive rate at a
+    false-positive rate of 1e-3".
+  * Under the declared metric the families spread: 0.94-0.95 for tuned LightGBM (task gamer), 0.88-0.95 across the
+    families (devil's advocate).
+  * Stability (devil's advocate bootstrap):
+    * at 1e-3, the five families keep their order in 94-100% of resamples;
+    * at ember2024's 5e-3 the families sit closer and only 77-87% keep their order;
+    * the claim auditor's 1e-2 is closer still.
+    * So a higher bound buys no stability.
+  * The bound is the source's: the paper says "1 in 1000 or below" (MET-11, from context). ember2024 takes its 5e-3 from
+    its own authors, and the precedent checker found the two consistent.
+* **Rule.** MET-7, MET-10, MET-11. EV-4's second bullet does not apply: the evidence is our own splits.
+* **What I concede.** Add to the reason:
+  * the paper's condition (it means validation sets of 3-4M files);
+  * the measured standard error (about 0.003 per family on the shipped sixteenth);
+  * one sentence from O1: most false positives at 0.1% are one-detection files at the benign margin.
+
+  The family order is the same with and without those files, so this is text only.
+
+**4. Issue 1, the sixteenth taken before the split, stands; the cesnet comparison fails on the facts that set them apart**
+
+* **Evidence.**
+  * The whole release is not buildable today. The prefix-0 dataset check peaked at 230 GiB.
+    Scaled linearly, 16x needs 2.6-3.7 TB, and the largest node has 739 GB (devil's advocate O3). Cesnet's
+    whole-release check peaked at 436 GiB, because cesnet has 134 columns and sorel has 2,381.
+  * The precedent checker's own recommendation is "(a) if a whole-release build is out of reach", and it now is out of
+    reach.
+  * The prefix-0 benign excess, issue 1's subject, has no measurable effect. Removing it moves lgbm_500 by a mean of
+    +0.002 (range -0.013 to +0.009) over 2 seeds x 3 windows, inside a seed spread of up to 0.011.
+  * The test windows keep the release's class mix.
+  * Scarcity is not like cesnet's. Each window keeps 54k-65k benign files, against cesnet's 1.4-2.6 flows of a class.
+    At 1e-3 the order of families 0.008 or more apart holds on the shipped sample.
+* **Rule.**
+  * principles.md "Consistent judgement": a precedent decided the other way is followed unless the facts differ, and
+    here the deciding fact, memory, differs.
+  * definitions.md "Larger than the row budget".
+  * EV-1.
+  * The remedy ladder: keep with a note.
+* **What I concede.** The 12-04 `ok` answered "which prefix", not "a sample or the whole release" (precedent checker).
+  The decision stands, but its reason has to become the memory fact and its cost the test resolution (devil's advocate
+  O3 (a)). Record it as an exception to the row-budget protocol so that cesnet's "no other definition samples" is
+  corrected. A larger in-band sample (2/16-3/16) is a reasonable alternative for the second curator, at the cluster's
+  edge. That makes it a reopen at most, not a fall.
+
+**5. No leak: the task gamer could not game it, and issue 3 (first_seen to the minute) stands**
+
+* **Evidence.**
+  * The task gamer found nothing beyond ±0.004 pAUC seed noise:
+    * arrival density, past or both sides: -0.002 to +0.004;
+    * time of day: +0.001 to +0.003;
+    * smoothing over test neighbours: ≤0;
+    * row order within a minute: AUC 0.50.
+  * Dropping `first_seen` changes nothing beyond noise.
+  * Exact copies across the split: 1, 1 and 0 test rows.
+  * The detection count and 11 behaviour tags are out (LEAK-10).
+  * The disarming does not show in the features (task gamer).
+  * Every column is known at first sighting (column auditor: "ship as defined").
+* **Rule.** USE-6, USE-8 (`first_seen` is the prediction point; the feed rhythm is named in `fit_reason`), LEAK-10,
+  LEAK-19.
+* **What I concede.** The first-sighting note's "-0.00001 to 0.0008 ROC AUC" should be restated in pAUC (-0.0055 to
+  +0.011 by the domain practitioner, ≤+0.004 by the task gamer). That is still small, and the decision is unchanged.
+
+**6. Issues 4, 5 and 6 stand: hashed blocks plain, the -1 sentinel accepted, near copies kept as natural**
+
+* **Evidence.**
+  * Issue 6:
+    * 20.0-21.3% of test files have a training file within distance 0.5, with 99.8% label agreement;
+    * leaving them out costs other families 0.005-0.018 pAUC (record note) and leaves the family order unchanged.
+    * The split is temporal, so known-family variants arriving later are the task. Contrast naticusdroid, retired for
+      families on both sides of a random split (precedent checker: consistent).
+  * Issue 5: the claim and column auditors traced the -1 values to EMBER's signed hashing, so they are not a missing
+    code.
+  * Issue 4: 97% of the vector is hashed bins or histograms. No benign binary ships, so no other representation exists.
+    ember2024 does the same.
+* **Rule.** LEAK-42, SPLIT-13, SPLIT-25; CLEAN-10; CLEAN-26/CLEAN-24.
+* **What I concede.** The 12-04 CC line on near copies gives only "under 0.001 ROC AUC". Add the pAUC loss: text.
+
+**7. Value: the largest public static-detection table, and no duplicate of its sibling**
+
+* **Evidence.**
+  * 19.4M dated files in the release, 1.25M shipped. Every independent reviewer would include it:
+    * the blind reviewer: "include with changes", and both of its changes (metric, sample documentation) are done;
+    * the domain practitioner: "fit approximate", agreeing with the record;
+    * the column and split auditors: ship.
+  * The precedent checker found every decision consistent except the sample, which is point 4.
+  * `ember2024_malware_detection` covers the same task with other files (2023-2024) and other labels. It is a second
+    source, not a duplicate.
+* **Rule.** PROV-4; principles "Tensions: same task, another source" (Lennart's 11-08 acceptance of both); USE-5 (fit
+  approximate for unpublished labels; the grey zone is stated).
+* **Why it outranks.** No validity failure (P1-P5) survives the second round. What is left is text and one
+  release-checklist item, and the remedy ladder stops at "keep with a note".
+
+**Summary of concessions (all text, no task change)**
+
+1. Effects still in ROC AUC: the gap, the first sighting and the near copies, restated in pAUC (devil's advocate O2).
+2. The sample's reason becomes the memory fact (230 GiB at 1/16; the whole release is over the largest node). Its cost
+   is the test resolution (SE about 0.003). It is recorded as an exception to the row-budget protocol.
+3. The metric's reason gains the paper's 3-4M condition and the false-positive composition (O1).
+4. The splits comment gains the floor sentence.
+5. A release-checklist item for the Sophos terms (exclude, or ship the definition only), outside the record's verdict
+   (EV-4).
+
+**Rebuttal**
+
+**Disputed**
+
+**Critic 1: reopening H's length (90/60/30) because the gap costs 0.010-0.033 pAUC.** I dispute the reopening, not
+the text fix.
+* SPLIT-10 (Must) sets the gap's length from the target's delay. It holds "whatever a measurement shows": a gap that
+  costs score is the point of the rule, not a sign that the gap is too long. The comparison with the family step
+  (about 0.008) therefore weighs something the rule excludes. A cost in partial AUC is no more a reason to shorten the
+  gap than the old 0.0007 ROC AUC was a reason to keep it.
+* The delay evidence the critic reads as "about a month" does not cover a 0/1-detection benign label:
+  * Damballa leaves 7% of malware undetected after 30 days. Those files sit in a 30-day training side as benign under
+    the release's own rule (0 or 1 detection). The benign label is the one that needs time: it is the absence of
+    detections.
+  * Zhu et al.'s "stable much sooner" is about a five-engine threshold on the malicious side.
+  * SPLIT-10 names "a sibling dataset's protocol" as admissible evidence for an inferred delay. EMBER2024 waits 90 days
+    for the same kind of label.
+  * The labels were final only in December 2020, 20+ months on.
+  * No source gives a 60-day figure, so option 60 would rest on less evidence than 90, not more.
+* The critic says 90 equals the floor's ceiling. That is a coincidence of fact, not a reason. The split auditor found
+  "nothing in the data contradicts it", and the record's 12-03 answer states the floor openly.
+* The critic does not ask for a shorter gap. The new fact is a measured cost, which SPLIT-10 says does not decide the
+  length. That fails the second-round bar ("an issue only where the second curator could reasonably decide
+  otherwise", on the rule's own ground).
+* Conceded: if the mediator still puts the length to the curator, frame the options on delay evidence and show the
+  cost only as information:
+  * 90, implemented;
+  * 60, with no published delay behind it;
+  * 30, with Damballa's 7% open labels on the benign side.
+
+**Critic 3: `Selection Bias` for the missing 2-4-detection band.** I dispute marker (a) and support (b): no marker,
+with one line saying why, decided as a cross item with ember2024 (two datasets, so a cross item fits).
+* selection.md exempts the marker when "the selection is how the label comes to exist, so every dataset of the task
+  has it". Here the band is the label's definition: `is_malware` is defined only outside 2-4 detections. EMBER
+  (2017/2018), EMBER2024 and SOREL all draw the same gap.
+* "A vendor labels them" is a different label, an in-house verdict with other inputs. A dataset that held them would
+  carry another target, not the same target with less selection. The granted-loans case has the same shape: rows
+  without the label's defining evidence are not rows of this task.
+* The concern the marker would flag is already named in the definition (USE-5, fit approximate, the grey zone in
+  `fit_reason`). The marker would add no information the curator needs.
+* Measured: the five families keep their order with and without the one-detection benign files (devil's advocate O1).
+  So no model comparison depends on the selection.
+* Conceded:
+  * The record never answered the question, and it should, with that one line.
+  * `fit_reason` must say that the low-rate region reads mostly one-detection benign files (critic 2, O1).
+  * If the curator reads the band as a release choice rather than the label's making, (a) is a reasonable call.
+    Either way it applies to ember2024 too, and it changes no verdict.
+
+**Critic 4 (b): putting a larger in-band sample (2/16-3/16) to the curator.** I dispute it as a separate issue.
+* The test resolution is the inherent cost of the only buildable choice. Under the round's practice, that cost is an
+  accepted warning, proposed with the decision.
+* The facts:
+  * the order of families 0.008 or more apart holds on what ships (94-100%);
+  * 2/16-3/16 needs 460-700 GB, at the edge of 739 GB nodes, with every count redone;
+  * cesnet's case was 1.4-2.6 flows of a class on a test day, not 54k-65k benign files.
+* Conceded:
+  * the sample's reason and resolution go in the note;
+  * cesnet's false sentence "no other definition samples before its windows" is corrected as a cross item;
+  * the mediator may list 2/16 as a non-recommended row of issue 1.
+
+**Conceded (agree with the critic)**
+
+* Critic 1 (a): the gap's cost restated in partial AUC in the splits comment and the H CC line.
+* Critic 2: the metric's reason gains:
+  * the paper's 3-4M condition;
+  * SE about 0.003 (pairs within about 0.006 not reliably ordered);
+  * the false-positive composition.
+
+  `fit_reason` changes to "clear cases on the malicious side". `max_fpr` stays 0.001.
+* Critic 4 (a): the 185 GB sentence is replaced by the measured memory fact (230 GiB at 1/16; the whole release is over
+  the largest node).
+* Critic 5: every effect restated in the declared metric, with one hour/weekday figure in both places. The sample
+  shares should be the shipped rows' 49.46% / 51.16%, not meta.db's 48.9% / 50.5%.
+* Critic 6, all text:
+  * the floor sentence in the splits comment (SPLIT-15);
+  * January-February 2017 as a note;
+  * the `pe_metadata` reason in `download_description`;
+  * the 119 unparsed files as proxy-missing zeros (CLEAN-10, 0.01%).
+* Critic 7: agreed in full. A release-checklist item, not a curation reason (EV-4). It sits with `zillow_prize`,
+  `mortgage` and `expresso_churn_prediction_1m`.
+
+**Net**
+
+* Every decision stands. Issue 1's and issue 2's reasons are rewritten.
+* One cross item: the marker question for the 2-4 band, with ember2024. I recommend no marker, with the reason stated.
+* No reopen of H.
+* The rest is the text-fix list and one release-checklist item.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Critic</summary>
+
+**Position**
+
+Ship only after changes. No Must fails on the data: the inputs exist at the first sighting, the label is out of the
+inputs, the split is the release's own test set, and the gamer found nothing. But three decisions now rest on reasons
+that are wrong or incomplete under the metric the curator chose on 12-04: the gap's cost, the metric's quote and the
+sample's reason. One of them, the gap's length, is a call a second curator could reasonably take otherwise. One more is overlooked: the
+`Selection Bias` question for the dropped 2-4-detection files. The rest are text.
+
+**Opening brief (most fundamental first)**
+
+**1. The 90-day gap: its length rests on one sibling's protocol, and the cost it was signed off on is wrong (SPLIT-10, Must; SPLIT-14/15)**
+
+* **Problem.** The gap is required (SPLIT-10, Andrej's principle of 12-03); I do not dispute that. Its length is
+  inferred, and the signed-off reasoning quoted its cost as negligible: the splits comment says training up to the
+  window "added 0.00006 to 0.0007 ROC AUC". Under the declared partial ROC AUC at 1e-3 the gap is the largest single
+  lever in the task:
+  | Comparison | Partial AUC gain | Source |
+  |---|---|---|
+  | no gap vs 90 days, untuned LightGBM, 200k train | +0.021 / +0.021 / +0.027 (TPR@1e-3 +2.8 to +4.3 pt) | domain practitioner |
+  | no gap vs 90 days, 2 seeds, T5 | +0.016 to +0.033 (seed spread up to 0.011) | devil's advocate |
+  | 30-day gap vs 90 days | +0.010 to +0.013 (noise ~0.004) | task gamer, `gap30` |
+  The step between model families the metric is meant to rank is 0.008 or more (devil's advocate O3).
+* **Effect on the real task.** The gap now sets a large part of what the score measures. Its length deserves the
+  strongest evidence in the definition; it has the weakest. The record's own evidence table: Damballa (93% of malware
+  detected by some engine within a month) and Zhu et al. ("a threshold of several engines is stable much sooner" than
+  single engines) both point to about a month; Miller et al. use 1 to 4 weeks. Only EMBER2024's 90-day pull supports
+  90 days, and that is a dataset's labelling protocol, not a measured delay. The release dates no label (claim auditor
+  claim 25). And 90 days is exactly the longest gap that keeps all three windows above the 50% floor (split auditor
+  table; the Answer of 12-03 says so), so the number coincides with the floor's ceiling rather than with a measured
+  delay. The domain practitioner (a vendor's view) calls 90 days "conservative against a vendor's in-house pipeline".
+* **Remedy (mildest first).** (a) Restate the gap's cost in the declared metric in the splits comment and the H CC
+  line (text; needed whatever is chosen). (b) Reopen the length for the curator with options 90 (implemented), 60
+  (train sides 62.1/70.5/78.8%, floor kept) and 30 (the four weeks the field waits; 70.5/78.8/86.7%), each with its
+  measured cost. I recommend (a) and (b); I do not ask for a shorter gap myself, only that the length be weighed on
+  evidence that is now known to matter.
+
+**2. The metric's written reason misquotes its source and misdescribes what it scores (MET-1, MET-2, Must; MET-7)**
+
+* **Problem.** The reason says the paper's size "now allows us to evaluate with confidence" at "1 in 1000 or below".
+  The paper ties that to its own size: "validation sizes on the order of 3 to 4 million examples are sufficient ... to
+  assess performance at lower false positive rates", and calls EMBER's 200k test files too small for it (claim auditor,
+  claim 11). Our windows hold 54,072-65,345 benign files, so 54-65 false positives bound the region. Second, the
+  region is not the "clear cases" the fit text promises: 77-97% of the benign files above the threshold at 1e-3 have
+  one vendor detection (tree families; 59-66% MLP), against a base of 43-46% (devil's advocate O1,
+  `da_posthoc_fp.csv`). The metric reads the benign class's grey margin, next to the dropped 2-4-detection files.
+* **Effect.** The choice survives the attack: family order holds in 94-100% of benign resamples at 1e-3; 5e-3 is
+  less stable (77-87%), so a higher bound buys nothing (devil's advocate). But a reader of the reason would believe
+  the source endorses 1e-3 at this size, and the `fit_reason` ("the test holds only clear cases") is false for the
+  region the score is computed on.
+* **Remedy.** Keep `max_fpr` 0.001. Rewrite the reason with the paper's size condition, the measured resolution
+  (bootstrap SE about 0.003 per family; pairs within ~0.006 not reliably ordered) and the false-positive composition;
+  sharpen `fit_reason` to "clear cases on the malicious side; the benign files the low-rate region reads are mostly
+  files one vendor flags" (USE-5). Text only.
+
+**3. The dropped 2-4-detection files: no `Selection Bias` marker and no answer why not (selection.md "Selection bias", the marker table; USE-8)**
+
+* **Fact.** The release holds no file with 2 to 4 detections: benign 0 or 1, malicious 5 to 28 (claim auditor claim
+  4, `release_counts.json`). The record's front matter has no `Selection Bias` tag, and neither the record nor its
+  review asks the marker question: the grey zone is handled only as USE-5/USE-8 (fit approximate, `fit_reason`
+  "the test holds only clear cases"; review lines 457, 480). The same holds for ember2024_malware_detection, which
+  discards files of 1 to 4 engines and also lacks the marker (the coordinator's note from the ember devil's advocate).
+* **Why it fits the pattern.** The marker is for rows "not drawn from the population the use case predicts for ...
+  only typical or confirmed cases" (selection.md). A deployed detector meets the 2-4-detection files (PUA, adware,
+  fresh droppers: the domain practitioner's "my hard cases"); the task never shows them. The effect is measurable: the
+  benign files the declared metric reads at 1e-3 are 77-97% one-detection files, the edge next to the removed band
+  (devil's advocate O1). The rule also says the marker stays when the fit is approximate, and does not by itself
+  change the verdict (eryhemato_squamous_disease, naticusdroid).
+* **The case against the marker.** The "No marker when" list exempts a selection that "is how the label comes to
+  exist, so every dataset of the task has it". A threshold label with a gap is the field's convention (EMBER, EMBER2024,
+  SOREL), so an advocate can read it as the label's making. I think it does not fit: the files exist and a vendor
+  labels them; only the public releases drop them.
+* **Options.** (a) Add `Selection Bias` to the record (fit stays approximate; `fit_reason` already names the gap;
+  the record gives the evidence: the empty 2-4 band and the false-positive composition). (b) No marker, with one line
+  saying why (the exemption above). (c) Nothing (the question stays unanswered). **Recommendation: (a)**, decided
+  together with ember2024 as a cross item, since both records have the same gap.
+
+**4. The sample: issue 1's `ok` never decided sample against whole release, and its written reason is not the real one (definitions.md row budget; principles "Consistent judgement"; EV-1)**
+
+* **Problem.** Issue 1 asked "which prefix"; the `ok` keeps what is implemented and decides nothing else
+  (precedent checker). Two days earlier the same curator moved `cesnet_quic22_service_classification` from a fixed hash
+  sample to the whole release against the same kind of memory argument, and cesnet's issue said "no other v0.2
+  definition samples before its windows", which was false for this record (precedent checker). The definition's stated
+  reason is "185 GB for the whole frame"; cesnet was built at 600-720G on that kind of estimate.
+* **The fact that settles the whole-release option.** The 1/16 build's check peaked at 230 GiB (); linear
+  in rows, the whole release needs 2.6-3.7 TB against 739 GB nodes (devil's advocate O3). So whole release is out, and
+  I concede the sample. The prefix-0 benign excess has no measurable effect (mean +0.002, inside seed spread).
+* **What the sample does cost.** Test resolution, not training rows: bootstrap SE of the partial AUC 0.0024-0.0063 on
+  what ships against 0.0010-0.0029 on 5/16 of the test files; family order kept 94-100% against 100% (devil's
+  advocate table). A 2/16 or 3/16 sample (460-700 GB, at the cluster's edge) or a denser test-period sample are
+  buildable; cesnet shows this curator pays build cost for more data.
+* **Remedy.** (a) Keep the sixteenth; replace the 185 GB sentence with the measured fact (230 GiB at 1/16; the whole
+  release above the largest node) and state the resolution in the sample note. (b) Put to the curator whether a
+  larger in-band sample is worth the build, since the cesnet weighing went the other way; the implemented row is (a).
+  Also correct cesnet's false consistency sentence (a cross item, since two datasets are involved).
+
+**5. Three effects are still given in the metric the curator dropped (EV-8 claims hold on the data; writing)**
+
+* The first-sighting note: hour and weekday "add -0.00001 to 0.0008 ROC AUC"; under the declared metric -0.0055 to
+  +0.011 (domain practitioner, one seed; within model spread) and at most +0.004 (task gamer). `fit_reason` says
+  "alone ROC AUC 0.61 to 0.63", the notes say 0.60-0.63; measured out of time 0.565-0.626, partial AUC 0.500-0.501
+  (claim auditor claim 19).
+* The 12-04 near-copies CC line says "costs under 0.001 ROC AUC"; the note itself gives 0.005-0.018 partial AUC.
+* The sample shares 48.9%/50.5% are meta.db shares including vector-less files; shipped rows give 49.46%/51.16%
+  (claim auditor claim 5).
+* **Remedy.** Restate in the declared metric; one figure for hour/weekday in both places. No decision changes:
+  decision 3 (minute resolution) and 6 (near copies) stand on these numbers too.
+
+**6. Text gaps in the splits comment and the column notes (SPLIT-15, Should; CLEAN-12, CLEAN-10)**
+
+* **Floor reason.** The comment justifies three contiguous windows by "the release's test set" and "the fewest the
+  protocol takes"; the real constraint is that any earlier 30-day window at a 90-day gap trains on 45.0% or less (from
+  2018-12-13; 41.6%, 38.6% further back), so the windows cannot spread (split auditor note 1). SPLIT-15 asks for it.
+* **January-February 2017** (9,256 rows, 0.7%): 24-30% malicious with median 8 and 13 detections, against 74%+ and
+  22-25 from March 2017 (split auditor note 3; the column auditor sees the same break at 2017-03). A different intake,
+  too small to move a score.
+* **`pe_metadata`.** `download_description` says only "Not needed: the 515 GB `pe_metadata` LMDB". It holds the
+  unhashed names EMBER hashes, the one file that could undo the hashing the definition repairs for three fields
+  (column auditor question 1). The reason (nested per-file pefile dumps, variable-length name lists no detector reads
+  as columns, 515 GB) belongs in the text.
+* **119 unparsed files** are NA in the three decoded columns but 0 in every other header, section and import value:
+  proxy missing values (CLEAN-10), 0.01% of rows (column auditor question 2).
+* **Remedy.** One sentence each in the splits comment, the anomaly note and `download_description`, one note line for
+  the 119 files. No data change.
+
+**7. Terms of use: accurately stated, a release-checklist item, not a curation reason (EV-4, Must; selection.md "Ethics, licence")**
+
+* **Fact.** The Sophos terms (read by the devil's advocate, 12-12) restrict use "solely for legitimate security
+  research purposes in the field of malware detection and analysis" and forbid sharing "any Content ... or any
+  derivative works created based on the Content, to a third party". The definition's licence line states both ("for
+  security research on malware detection; no redistribution of the content or of works derived from it"); the record
+  notes the PDF under EV-4. A TabArena container is a derivative work.
+* **Rules.** EV-4 (Must) makes licence terms never a verdict reason and never a curator issue; terms that bear on
+  shipping are release-checklist items. `loan_default_prediction_challenge` was removed on 2026-11-12 (Myunghwan) as
+  "a case-specific release exclusion despite the usual convention", explicitly not a scientific verdict. Other shipped
+  definitions carry no-redistribution terms too (`zillow_prize`, `mortgage`, `expresso_churn_prediction_1m`).
+* **Remedy.** None in the review. The release owner should see this dataset's clause on the release checklist
+  together with those others, since the one precedent went to exclusion; I do not count it against shipping.
+
+**Decisions on trial, my reading**
+
+| Decision | My verdict | Why |
+|---|---|---|
+| H: 30-day windows, 90-day gap | reopen (length) | gap required (SPLIT-10); 90 days rests on EMBER2024's protocol alone and equals the floor's ceiling; its cost was signed off as 0.0007 ROC AUC, it is 0.016-0.033 partial AUC (point 1) |
+| 1: prefix-0 sample | stands, reason text falls | whole release not buildable (230 GiB at 1/16 vs 739 GB nodes); excess immaterial; the cost is test resolution (point 4) |
+| (none): 2-4 band dropped, no marker | open, overlooked | pattern "only typical or confirmed cases"; never asked (point 3) |
+| 2: partial AUC at 1e-3 | stands, reason text weakened | order stable at 1e-3, less at 5e-3; quote missing its size condition; region is one-detection benign files (point 2) |
+| 3: first_seen to the minute | stands | partial-AUC effect within model spread; text numbers off (point 5) |
+| 4: hashed blocks plain | stands | nothing new |
+| 5: sentinel warning | stands | -1 traced to signed names by two auditors |
+| 6: near copies natural | stands | CC line in the old metric only (point 5) |
+
+**Rebuttal (to the advocate's opening brief)**
+
+**Conceded**
+
+* **Advocate 1, terms (my 7).** Agreed in full: EV-4 (Must) puts the terms on the release checklist, not in the
+  review. I support the advocate's checklist item (the "derivative works ... to a third party" clause, options: exclude
+  as SuperLender, or ship the definition only), and quoting the purpose clause verbatim in the licence line.
+* **Advocate 3, metric (my 2).** Agreed: `max_fpr` 0.001 stands. The advocate concedes the three additions I asked
+  for (the paper's 3-4M condition, SE about 0.003, the one-detection false positives), so we differ on nothing. The
+  `fit_reason` sentence "the test holds only clear cases" should change with it (USE-5), since the region the score
+  reads is not clear cases.
+* **Advocate 4, sample (my 4).** Agreed: the sample stays, its reason becomes the 230 GiB fact, its cost the test
+  resolution, it is recorded as an exception to the row-budget protocol, and cesnet's sentence is corrected. The
+  advocate itself calls a 2/16-3/16 sample "a reasonable alternative ... a reopen at most". That is my position: an
+  option for the curator, the implemented row (a).
+* **Advocate 5 and 6, issues 3-6.** Agreed: they stand; the ROC AUC numbers are restated in partial AUC (my 5). No
+  leak; I never argued one.
+* **Advocate 7, value.** Not contested.
+* **Text (my 6).** The advocate concedes the floor sentence; the other lines (Jan-Feb 2017, `pe_metadata`, the 119
+  files) it does not contest.
+
+**Disputed**
+
+**H, the gap's length (advocate 2, my 1).** The advocate's case for 90 days has three legs; none is evidence of the
+delay that SPLIT-10 (Must) makes the gap equal to.
+* "The longest gap that keeps three windows above the floor." That is a ceiling SPLIT-14/15 sets, not a measure of
+  the delay. SPLIT-10 says "the gap is the target's delay" and, where the source gives none, "infer it from how the
+  target is made". A length picked because it is the largest the floor allows inverts that order: the floor may cap the
+  gap (then the exception), it does not choose it.
+* "ember2024 waits 91 days." EMBER2024's label is defined by a pull 90 days after submission; that is how its label
+  is made, so its delay is 90 days by construction. SOREL's label was set once, in December 2020, by Sophos's
+  unpublished rules (README FAQ); the release dates no label (claim auditor claim 25). The sibling's protocol is a
+  citable analogue (SPLIT-10 allows "a sibling dataset's protocol"), but it is the only source in the record's own
+  evidence table that points to 90 days. Damballa (93% detected within a month) and Zhu et al. (several-engine
+  thresholds settle "much sooner" than single engines) point to about a month; the domain practitioner calls 90 days
+  "conservative".
+* "Labels are mature at the end: the detection profile is flat." That shows the release's final labels are not
+  censored at its end (LEAK-24). It says nothing about how long a five-vendor label took to form in 2019, which is
+  the delay.
+* "The 30-day gain is the label-delay cost." Only if the delay is 90 days, which is the open fact. The task gamer
+  names it as the deciding fact, and nobody has measured it.
+* **Why this is more than text.** On 12-03/04 the cost was in front of the curator as 0.0007 ROC AUC, so the length
+  of the gap seemed to change nothing. Under the declared metric 30 against 90 days moves partial AUC by 0.010-0.013,
+  and no gap against 90 days by 0.016-0.033: more than the 0.008 between families. A second curator could reasonably
+  take 60 days (floor kept, 62.1/70.5/78.8%) on the same evidence. My verdict stays **reopen (length)**, options 90
+  (implemented) / 60 / 30, each with its measured cost; restating the cost is needed under every option.
+
+**Not answered: `Selection Bias` (my 3).** The advocate's brief does not take up the marker question. Its point 7
+cites USE-5 ("the grey zone is stated"), but USE-5 covers the fit; the marker is a separate concern flag that "stays
+either way" (selection.md, "Selection bias"), and the record never asks it. The point stands as an open item: (a) add
+`Selection Bias`, decided with ember2024 as a cross item (recommended); (b) no marker, with the "how the label comes
+to exist" exemption written down; (c) nothing.
+
+**Where we end**
+
+| Item | Advocate | Critic after rebuttal |
+|---|---|---|
+| Terms | release checklist | same (conceded) |
+| H: 90-day gap | stands, text fixes | reopen the length (90 / 60 / 30); cost restated in every case |
+| 2: metric | stands, reason text | same (conceded), plus `fit_reason` sentence |
+| 1: sample | stands, reason text, reopen at most | same: (a) implemented, 2/16 an option |
+| `Selection Bias` | not addressed | open: (a) marker with ember2024 as a cross item |
+| 3-6 | stand, text | same (conceded) |
+| Text: ROC AUC effects, floor sentence, Jan-Feb 2017, `pe_metadata`, 119 files | partly conceded | all text fixes |
+
+</details>
+
+<details><summary>Second round 2026-12-12: Claim audit</summary>
+
+**Verdict**
+
+Every count claim I tested holds. The definition matches its own description on the data. Two things need attention.
+
+1. **The metric's reason quotes the source against its own context (MET-1/MET-2, Should-level text fix; the metric choice itself is a curator weighing).** The paper ties "evaluate with confidence" at "1 in 1000 or below" to its size: "validation sizes on the order of 3 to 4 million examples are sufficient to establish a stable rank order between models as well as to assess performance at lower false positive rates". It calls EMBER's 200,000 test files too small for that region "due to variance issues" (Sec. 1). Each of our test windows has 77,057 to 99,209 files, of which 54,072 to 65,345 are benign. That is about 1/48 of the paper's test set and below the EMBER size the paper rejects. The reason text uses the quote as support and leaves out the size condition. The bootstrap figures in the record's own claims (MLP against untuned LightGBM kept in only 58% and 71% of resamples) show the noise the paper warns about.
+2. **Small text inaccuracies.** They are listed below and none of them changes the task.
+
+**Claims table**
+
+| # | Claim | Source | Test | Result | Evidence | Rule |
+|---|---|---|---|---|---|---|
+| 1 | 1,251,351 rows, prefix 0 | README, notes | parquet keys joined to meta.db | holds | 1,251,351 | - |
+| 2 | Files without a vector: 335,120 of 19,724,997; 3.0% of benign, 0.4% of malicious files | notes | meta.db totals against Table 1 | holds | benign 9,762,177 → 9,470,626 (2.99%); malicious 9,962,820 → 9,919,251 (0.44%) | USE-7 |
+| 3 | Table 1 counts matched exactly; the paper's text differs by 21 files | notes | Table 1 sums; paper text | holds for the totals. The per-split match needs the list of missing files, which is not local, so that part is untested | 12,699,013 + 2,495,801 + 4,195,063 = 19,389,877; the paper's text says 2,495,822 / 4,195,042 | PROV |
+| 4 | Detections: benign 0 or 1, malicious 5 to 28, none with 2 to 4 | Decision 1 | `release_counts.json`, by detection count | holds | 0: 5,318,591 benign; 1: 4,443,586 benign; 5-9: 470,997 malicious; nothing at 2 to 4 | LEAK-10 |
+| 5 | Prefix 0 is 48.9% malicious against 50.5% for the release; about 40k extra benign training files | notes | prefix × period × label in meta.db; share in the shipped sample | **imprecise**: the direction holds, but the two figures are meta.db counts that include files without a vector. On the shipped rows the shares are **49.46% against 51.16%**. The excess benign training files are +37,400 (meta.db) | prefix 0 has 364,443 benign training files; the other prefixes average about 327,000 | EV-8 |
+| 6 | Test windows unaffected (benign ratio to the other prefixes 1.00 to 1.08) | notes | prefix 0 benign files in the test period against the other prefixes | holds | 185,643 against 180,086-184,502 | - |
+| 7 | Window sizes 89,466 / 77,057 / 99,209; training sides 882,220 / 776,948 / 677,516; 103,399 rows in no split | README, splits comment | recomputed from the cutoffs | holds | exact match. No file lies exactly on a test cutoff. 2 and 5 files lie exactly on the training cutoff and are excluded (strict <), which does not matter | SPLIT-10 |
+| 8 | The three windows together are the release's test set | splits comment | sample files with first sighting ≥ the release's split time | holds | 265,732 = the sum of the three windows | - |
+| 9 | Malicious share of the training side 63.2% (oldest window, gap), 54.2% (no gap), 55.7% (newest window) | splits comment | recomputed | holds | 0.632 / - / 0.557 | - |
+| 10 | 54 to 65 false positives bound the region at 0.1% | metric reason | benign test files / 1000 | holds | 65.3 / 54.1 / 61.5 | MET-2 |
+| 11 | The paper names "1 in 1000 or below" and says its size "now allows us to evaluate with confidence" | metric reason | read the paper | **quote holds, context left out** | Sec. 1: 3 to 4 million files are needed for a stable rank order and for low false positive rates; EMBER's 200k is too small. Our windows have about 54-65k benign files each | MET-1, MET-2 |
+| 12 | plot.py reads the TPR at false positive rates of 1e-5 to 1e-1 and labels curves by mean AUC | metric reason | GitHub plot.py | holds | `target_fprs = np.array([1e-5, 1e-4, 1e-3, 1e-2, 1e-1])`; the legend shows `mean_auc±std` | MET-5 |
+| 13 | McClish-standardised partial ROC AUC: random 0.5, perfect 1 | metric definition | `data_foundry.metrics.score` | holds | constant prediction 0.500, random 0.4997, perfect 1.000 | MET-2 |
+| 14 | 119 files LIEF could not parse: 35 benign, 84 malicious | notes | magic block = hash of "" | holds | 119 (35 / 84) | CLEAN-12 |
+| 15 | `header_coff_timestamp` is 0 in 1.83% of files and after the first sighting in 2.6% | notes | recomputed | holds | 1.830% / 2.639% | CLEAN-10 |
+| 16 | The five flags take only 0 and 1 | notes | unique values | holds | {0, 1} each | CLEAN-14 |
+| 17 | The 33 dropped bins are 0 in every sampled file | notes | non-zero count | holds | 0 non-zero | CLEAN-5 |
+| 18 | Exact copies: 155 files share 58 vectors, none with both labels; 0, 2 and 1 test files have a copy among earlier files | notes | blake2b hash of the 2,381 float32 values | holds (the window order is oldest first) | 155 / 58 / 0 with mixed labels; earlier files [0, 2, 1]; within the training side after the gap [0, 1, 1] | LEAK-19 |
+| 19 | Hour and weekday alone give ROC AUC 0.61-0.63 (fit_reason) or 0.60-0.63 (notes) | fit_reason, notes | LightGBM on hour + weekday, trained on each training side, scored on its window | **partly refuted (the numbers are smaller)**: 0.626 / 0.587 / 0.565 (newest first). Partial AUC to 0.1% is 0.500-0.501. The two texts also disagree with each other | log at 90 s | EV-8 |
+| 20 | Malicious share by month: 23-29% in Jan-Feb 2017, 74-93% Mar 2017-May 2018, 55% Jun-Jul 2018, 26-40% from Sep 2018 | notes | release-wide month table | mostly holds. Release-wide Jan 2017 is 30.5% (the claim may be sample-based; not rerun). Aug 2018 is 72.6% and is not mentioned. The weekly median rose from about 81k to 387k, which holds | month table in the log | - |
+| 21 | Implied: the falling malicious share at the end (probe 13 flags right-censoring) is collection, not label delay | probe 13 against the notes' "anomaly" | trend of malicious detection counts, the share of malicious files with 5 to 9 detections, and the share of benign files with 1 detection, by week through the test period | **holds**: no sign of censoring. In the test weeks the malicious mean count stays 21.1-23.1 and the 5-9 share 3.2-9.3% (no trend to the end; 2018 months 2-8%). The share of benign files with 1 detection stays 0.42-0.48. The fall comes from benign volume (250-360k a week) against weekly malicious counts | test-period weekly table | LEAK-24 |
+| 22 | The data run to 11 April 2019 | task_summary.row | maximum `rl_fs_t` | holds | 1554955140 = 2019-04-11 03:59 UTC. The paper says "to April 10"; the screening bullet's "10 April" follows the paper | - |
+| 23 | Near copies within distance 0.5: 20.0 / 20.8 / 21.3% of test files; LightGBM scores with and without them | notes | - | **untested** (exact kNN over 2,300 dimensions × 266k test files; the split auditor's or devil's advocate's ground). Note: today's leak probe gives 1-NN agreement 0.913 overall and 0.986 for the closest tenth, against 0.931 / 0.996 quoted from the 12-01 probe. Different subsample, so not a contradiction | leak.log | LEAK-42 |
+| 24 | The authors' LightGBM reproduces our vectors to 1e-16 (ROC AUC 0.982) | notes | - | untested (needs the release baseline model); the column order is otherwise backed by claims 14-17 decoding cleanly | - | - |
+| 25 | 90-day gap ≈ label delay | splits comment | - | untested on data: the release dates no label (meta.db has no last-seen time, although the paper says "first/last seen times"; `pragma table_info` lists only `rl_fs_t`), so this holds as stated | meta.db columns | SPLIT-10 |
+| 26 | Every feature is known at the first sighting | implied | flags, decoded headers and vector are file-derived | holds. 2.6% of compile timestamps fall after the first sighting; that is what the file states, not a leak | - | LEAK-10 |
+
+**Refuted or untested, ranked**
+
+1. **The metric reason leaves out the size condition of its own quote (claim 11; MET-1/MET-2).** The source says reliable low-FPR comparison needs millions of test files. Each window has about 1/48 of that, and the record's resampling shows one pair swapping in 29-42% of resamples. This does not overturn the curator's choice; it was weighed as a con. The written reason, though, reads as if the source endorses scoring at 0.1% on this size.
+   - (a) Keep `max_fpr` 0.001 and rewrite the reason to name the paper's size caveat next to the quote and our 54-65 false positives per window. This is the mildest remedy and the one I recommend: it is a text-only change that makes the trade-off visible.
+   - (b) Raise `max_fpr` to 0.01: 540-650 false positives per window, still the low-rate range of plot.py's reads, and less noisy. It needs a rerun of the five families to show the spread survives.
+   - (c) No change: the decision already lists the con.
+2. **The hour/weekday figure (claim 19).** I measure 0.565-0.626 out of time, and the fit_reason and the notes disagree with each other (0.61-0.63 against 0.60-0.63). Remedy: one figure in both places, with how it was measured (e.g. "0.57 to 0.63 out of time; partial ROC AUC 0.50"). It only makes the feed-rhythm concern smaller.
+3. **The sample-share figures (claim 5).** 48.9% / 50.5% are meta.db shares that include files without a vector; the shipped rows give 49.5% / 51.2%. Remedy: say "of meta.db" or use the shipped figures.
+4. **The month list (claim 20)** leaves out August 2018 (72.6%), and Jan 2017 is 30.5% release-wide. Remedy: optional wording change.
+5. **Untested:** the near-copy shares and score deltas (23), the per-split Table 1 match (3) and the baseline reproduction (24).
+
+**Not a finding**
+
+- Probe 13 flags the newest periods (the Yes rate falls and the row count rises) and reads it as right-censoring. The weekly detection-count test (claim 21) rules out label censoring: the fall is benign volume. The notes' "anomaly: collection" reading stands.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Column audit</summary>
+
+Verdict: **fine — ship as defined.** No column leaks and no cleaning problem. I raise two small text questions.
+
+**Files of the release**
+The S3 listing (2026-12-12) has `Terms and Conditions of Use.pdf`, `baselines/`, `binaries/`, `lightGBM-features/`,
+`processed-data/meta.db`, `processed-data/ember_features/` and `processed-data/pe_metadata/data.mdb` (515 GB) with its
+lock.mdb. `_load_raw` reads meta.db and ember_features. The definition gives a reason for leaving out the binaries
+(malware only) and lightGBM-features (the same values). `baselines/` holds models, not data. For `pe_metadata` it says
+only "Not needed", with no reason. That LMDB holds pefile dumps with the names that EMBER hashes (imports, sections).
+These are more features, not more rows: they could in principle undo the hashing (CLEAN-12). See question 1.
+
+**Column table (by group; 2,321 features + target)**
+| column(s) | meaning | known at prediction? | dtype and cleaning | verdict | rule |
+|---|---|---|---|---|---|
+| is_malicious | Sophos label, final Dec 2020 | target | No/Yes | fine | CLEAN-25 |
+| first_seen | first sighting in RL telemetry, to the minute (no row has seconds ≠ 0) | yes, the prediction point itself | datetime | fine; feed rhythm disclosed (hour: 9.7% of malicious vs 4.9% of benign at 23h; 2.2% vs 3.8% at 14h) | USE-6/USE-8 |
+| byte_histogram_* (256), byte_entropy_histogram_* (256) | normalised histograms of the file's bytes | yes (bytes) | numeric; every row sums to 1.0000 | fine | — |
+| strings_* (104) | string statistics, printable-character shares | yes | numeric; no negatives, all finite | fine | — |
+| general_size/vsize/n_* | file size, virtual size, counts | yes | numeric; size min 98, max 1.28e9 (float32-rounded, disclosed); vsize 0 = 119 unparsed files | fine | CLEAN-14 |
+| general_has_debug/relocations/resources/signature/tls | yes/no flags | yes | categorical; only 0 and 1 in the data (checked) | fine | CLEAN-14 |
+| header_coff_timestamp | compile time the file states | yes (stated in the bytes) | numeric; 0: 2.4% of benign, 1.3% of malicious; after first sighting 4.3% / 0.9%; after 2030 4.1% / 0.55% (hash-valued timestamps of reproducible builds); max 4294967296 = 0xFFFFFFFF rounded to float32 | fine as a number: part of it is a hash, not a date, so a datetime would be lossy | CLEAN-14, CLEAN-10 (0 kept, disclosed) |
+| header_coff_machine, header_optional_subsystem, header_optional_magic | decoded from 3x10 hashed bins | yes | categorical; NA exactly for the 119 unparsed files (35 benign / 84 malicious; missing indicator AUC 0.50); merges as documented | fine | CLEAN-12 |
+| header_characteristics_hash_*, header_dll_characteristics_hash_* | hashed flag names, signed | yes | numeric (signed counts; -1 is no sentinel, accepted) | fine | CLEAN-12 (no words recoverable 1:1), CLEAN-10 |
+| header_optional_* (11) | versions and sizes | yes | numeric | fine (version numbers as numbers, as shipped) | CLEAN-14 |
+| section_* (5 counts + 250 hashed) | sections by hashed name | yes | numeric; 33 always-0 bins dropped | fine | CLEAN-5, CLEAN-8 |
+| imports_library_hash_* (256), imports_function_hash_* (1024), exports_hash_* (128) | hashed import/export names | yes | numeric | fine | — |
+| datadir_*_size / _virtual_address (30) | PE data directories | yes | numeric | fine | — |
+| dropped: sha256, rl_fs_t (→ first_seen), rl_ls_const_positives, 11 tags, 30 hashed header bins, 33 constant bins | — | count and tags are set after the first sighting and define the label | — | drops correct; meta.db has no other column (schema checked) | LEAK-10, CLEAN-3, CLEAN-5 |
+
+**Checks that came back empty (results, not findings)**
+1. **Disarming.** The released malware is disarmed: its machine and subsystem headers are set to 0. The features were
+   computed before that. Machine "UNKNOWN / POWERPC" occurs in 11 benign files and 0 malicious ones. Subsystem
+   UNKNOWN occurs in 2,227 malicious files (0.36%) and 490 benign ones (0.08%). That is a small real difference, not
+   the 100% that disarmed features would show. No leak.
+2. **Impossible values.** No NaN or inf. Columns outside the hashed blocks have no negative values. Both histograms sum
+   to 1 in every row. The flags hold only 0 and 1.
+3. **Same-minute batches of first_seen.** Among minutes with 5 or more files, 37.4% of the rows sit in minutes where
+   every file has one label. With the labels shuffled within each day the share is 12.3% (≥10 files: 31.0% against
+   5.3%). Files therefore arrive in label-homogeneous batches. A batch never spans the 90-day gap, so a model cannot
+   carry it from training to a test window. Only the hour rhythm transfers, and the definition already discloses and
+   measures it (adds ≤0.0008 ROC AUC).
+4. **Recording breaks by period (role step 4).** Only the 3 decoded columns have missing values (the 119 files LIEF
+   could not parse). I computed the share of nonzero values per column, per month and per label. 434 columns jump by
+   ≥0.25 between two adjacent months, all inside the training history:
+   - benign files, 2017-07 (330 columns): the SHA-ordered benign batch the definition already names;
+   - both labels, 2017-03 (byte-entropy e15 and '\' character shares; Jan–Feb 2017 is a different mix in both classes);
+   - benign files, 2018-08/09 (42 + 11 columns: relocations, TLS, security directory).
+   No column starts or stops within the test period (2018-12 to 2019-04) or at a window's edge. One shift does reach
+   the test windows: the share of malicious files with no imports rises from 5–6% to 12–13% from Nov 2018 on. It
+   arrives with the fivefold rise in volume and lasts through all three windows. It is a change of population
+   (packed or loader malware), the drift the windows are meant to test, not a change of recording.
+   `splits_feature_rare_rate_shift` (621 features) has the same causes.
+5. **Exact copies.** 155 files share 58 vectors, too few to matter. Already disclosed.
+
+**Questions (minor, text only)**
+1. **pe_metadata left out without a reason** (role: a left-out file needs its reason). Options:
+   (a) add one sentence to `download_description`: the 515 GB LMDB holds nested pefile dumps (one dict per file, not
+   one table). Its unhashed names would replace about 1,700 hashed bins with variable-length name lists, which no
+   detector of the field reads as columns. **Recommended.**
+   (b) leave the text as it is.
+   (c) build name features from it. This is costly (515 GB), and it departs from the vector the authors and
+   ember2024 use.
+2. **The 119 unparsed files.** EMBER writes 0 into every header, section and import value of a file it cannot parse.
+   Only the three decoded columns become NA, so the other zeros are proxy missing values (CLEAN-10). That is 119 rows
+   (0.01%) and harmless to scores. Options: (a) one note line in `curation_comments` (recommended), (b) set the
+   parse-dependent blocks of those rows to NA, (c) nothing.
+
+**Ranked (principles.md)**
+No Must or Should finding. Two questions about the text (above). The dtype probe answer is pending in
+`column-auditor/dtypes.log`. Read it there when the job ends. I expect no change: the flags are only 0 and 1, the
+counts and sizes are numbers, and the codes are decoded.
+
+**Dtype probe (finished)**
+The probe flags 1 of 2,321 columns, using no codebook: `header_optional_sizeof_code` (float32, 24,021 distinct values,
+0 to 4.29e9). It is flagged only because "code" appears in its name. It is the PE optional header's SizeOfCode, the
+size of the code sections in bytes, so it correctly stays a number (CLEAN-14). No other column is flagged. The dtypes
+are fine.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Split audit</summary>
+
+**Verdict: right, with notes.** The declared split (temporal on `first_seen`, three 30-day windows from 2019-01-12,
+2019-02-11 and 2019-03-13 07:54 UTC, a 90-day gap, expanding train sides) is the leaf the tree reaches, reproduces
+exactly from the data, keeps SPLIT-14's floor, meets SPLIT-15's target, and the newest period is complete. No
+alternative split was fitted: nothing in the checks below made me doubt the choice.
+
+**Tree walk (SPLIT-36)**
+
+Collection type `Dated Event Log` (record tag): each row is one file's first sighting, dated (`rl_fs_t`).
+
+| Question | Answer | From |
+|---|---|---|
+| [LOG.meets] | cases after the data: files a detector meets later | use case (paper Sec. 1, task_summary) |
+| -> Order and windows step, time key: arrival date (`first_seen`) | | |
+| [ORDER.order] | yes, recorded (first-seen time to the minute) | meta.db |
+| [ORDER.windows] | yes: exactly three 30-day windows keep >= 50% training at a 90-day gap (table below) | measurement |
+| [ORDER.small] | no: train sides of 677k-882k rows, far above the small tier | measurement |
+| Leaf | **Temporal · windows on the time key [L-ORDER.windows]** | |
+
+Matches `split_leaf = "L-ORDER.windows"` and the shipped `temporal` declaration. The release's own split (train to
+2018-11-30, validation to 2019-01-12 07:54, test after; config.py) is the source's split for the same use case; the
+three windows tile its test set from its own cut time (SPLIT-19), so source and leaf agree.
+
+**The declared split, recomputed**
+
+| Window (start) | Train rows | Train share | Train malicious | Test rows | Test malicious | Test benign |
+|---|---|---|---|---|---|---|
+| 2019-03-13 07:54 | 882,220 | 70.5% | 55.8% | 89,466 | 27.0% | 65,345 |
+| 2019-02-11 07:54 | 776,948 | 62.1% | 59.0% | 77,057 | 29.8% | 54,072 |
+| 2019-01-12 07:54 | 677,516 | 54.1% | 63.2% | 99,209 | 38.0% | 61,493 |
+
+All numbers of the `splits_comment` and `task_summary` reproduce exactly (gap rows 279,665 / 307,880 / 308,103; 103,399
+rows in no split, the `splits_rows_unused` info). Every window is above the 50% floor; every window has tens of
+thousands of scored units of each class (SPLIT-14's 33). SPLIT-15's target: a 2/3 IID train side holds ~834k rows
+(> 250,000), so SPLIT-33 gives 1 repeat x 3 folds = 3 splits; 3 windows reach it. The sample's test windows match the
+release's class mix (malicious 27.0/29.8/38.0% sample vs 27.4/29.2/37.8% release).
+
+**Horizon, gap and the windows' period**
+
+* Length 30 days: assumed (monthly refit); the source names no refit cadence, only the 88-day test set. Stated as an
+  assumption in the comment. Fine.
+* Gap 90 days: inferred, not stated by the source (no label date in the release). The evidence cited (detection
+  timing, the five-vendor threshold, EMBER2024's 90-day label pull) fits SPLIT-10's "infer it from how the target is
+  made". Alternatives on the same windows:
+
+| Gap | Train shares (newest, middle, oldest) | Windows above the floor |
+|---|---|---|
+| 0 | 92.9 / 86.7 / 78.8% | 3 |
+| 30 | 86.7 / 78.8 / 70.5% | 3 (a 4th and 5th from 2018-12-13 / 11-13 at 62.1 / 54.1%) |
+| 60 | 78.8 / 70.5 / 62.1% | 3 (a 4th from 2018-12-13 at 54.1%) |
+| **90 (declared)** | 70.5 / 62.1 / 54.1% | **3** |
+| 120 | 62.1 / 54.1 / 45.0% | 2 (oldest under the floor) |
+
+  90 days is the longest gap at which three windows keep the floor; nothing in the data contradicts it.
+* Label maturity at the release end: the detection-count profile of the malicious files is flat across the newest
+  months (median 23-24 detections, share with <= 8 detections 3.8% in April 2019 vs 5.1% in January), so the labels
+  of the newest files are as settled as the older ones (labels final December 2020, 20+ months on). No late-label
+  cut at the end of the release.
+* Newest period complete (LEAK-24 check): rows a day in the release, April 2019 44,100 vs March 43,337 and February
+  48,493; weekly sampled rows 19-23k through the last full week (8 April). The newest window's malicious share (27.0%)
+  is lower than the older windows' (29.8%, 38.0%), but the fall runs month by month since January across the whole
+  release (39.6% -> 33.2% -> 29.1% -> 25.7%) with stable detection counts, so it is a trend in the feed, not a scrape
+  cut dropping open outcomes. The last day (11 April, to 03:59) is partial: 8,844 release files, immaterial.
+* Time column = prediction point (USE-3): `first_seen` is the first sighting in ReversingLabs' telemetry; the EMBER
+  vector is computed from the file's bytes, which exist then. No input is issued ahead of the time column
+  (`header_coff_timestamp` is a compile time written into the file). Pass.
+* Recurring entities: no file id recurs (sha256 unique); malware families recur unlabeled. The near-copy share (a fifth
+  of each window) is already measured and documented in the notes; under a temporal split for known-family variants
+  this is part of the task (SPLIT-13). I did not re-measure it.
+
+**Notes (ranked; none changes the verdict)**
+
+1. **The windows cannot be spread over other periods without the floor exception (SPLIT-15).** With the 90-day gap,
+   the earliest window start that keeps 50% training is 2018-12-29 (the sample's median first sighting is 2018-09-30);
+   a fourth window walking back would train on 45.0% (from 2018-12-13), 41.6% (11-13), 38.6% (10-14). So the three
+   newest windows are forced by the floor, and they all fall in one quarter (January-April 2019). The `splits_comment`
+   gives the release's test set and "the fewest the protocol takes" as reasons, and a 120-day gap's 45.0%, but does not
+   say that any earlier window at 90 days falls under the floor, which is the actual reason walking back from the newest
+   is the only choice (SPLIT-15 asks for that reason). Options: (a) keep, add one sentence to the `splits_comment`
+   ("an earlier 30-day window would train on 45.0% or less"); (b) keep as is (the target count is met, so no
+   `splits_dimensions_off_protocol`); (c) curator's floor exception for one more window from 2018-12-13 (45.0%,
+   103,399 test files, 40.9% malicious), which tests the December holiday period but overlaps the release's validation
+   period and adds nothing seasonal a malware detector is known to need. Recommendation: (a), a text fix, inherent to
+   the chosen gap.
+2. **The class mix shifts strongly between train and test, partly through the gap.** Train sides are 55.8-63.2%
+   malicious, test windows 27.0-38.0%: the release's volume rose fivefold from September 2018 and the new volume is
+   mostly benign (monthly malicious share 74-93% from March 2017 to May 2018, 28-40% from September 2018). The gap
+   removes exactly the benign-heavy autumn from the oldest window's train side (63.2% malicious vs 54.2% without the
+   gap). This is a real shift of the collection that a refit detector would also face, and the declared metric
+   (partial ROC AUC) does not depend on the class prior; the comment already states the 63.2% vs 54.2%. Fact for the
+   notes, no remedy needed.
+3. **The oldest training months look differently labelled (observation).** January-February 2017 (9,256 sampled rows,
+   0.7%) have 24-30% malicious files and malicious files with a median of 8 and 13 detections (52% and 38% with <= 8),
+   against 74%+ malicious and a median of 22-25 detections from March 2017 on; the benign files with one detection are
+   also rarer (53% / 31% vs ~70%). It reads as a different intake in the release's first two months. Too small to move
+   a score; the column or domain auditors may want it in the notes. No split change.
+
+**What I did not do**
+
+No model under an alternative split (no doubt about the choice); the gap's measured gain and the near-copy share are
+other panelists' and earlier measurements. No feature drift by window (`dataset windows` needs the full 12 GB frame);
+the candidate statistics above are on rows, shares and the target only.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Domain practitioner</summary>
+
+Role: the ML engineer of a security vendor who owns the static (pre-execution) PE detector: scores each new Windows
+executable when the telemetry first meets it, blocks above a threshold set for a false-positive budget, refits
+regularly.
+
+**Verdict**
+
+**Fit: approximate (agree with the record).** The decision is mirrored closely (a static detector scoring a newly seen
+file from its bytes, refit on newer files, judged at a low false-positive rate), but the label is a vendor consensus
+with the 2-4-detection grey zone removed, so the test holds clear cases only, and the class mix follows the release's
+collection (USE-5, USE-8). **Metric scores the decision: yes** (partial ROC AUC to FPR 1e-3 is what I would pick; see
+below). Ship; one fact for the notes (finding 1).
+
+**The five questions, as the actor**
+
+1. **Inputs at the moment.** Every EMBER v2 value is computed from the file's bytes, which I hold when I first meet the
+   file (USE-3, USE-6). The released binaries are "disarmed" (machine and subsystem set to 0, paper Sec. 1), but the
+   features predate that: the decoded `header_coff_machine` is I386 for 1,152,663 of 1,251,351 files, so the disarming
+   leaves no class mark. `first_seen` is ReversingLabs' sighting time, not mine; its hour and weekday carry their feed
+   rhythm. I would have my own arrival time instead, so it is a fair input (USE-6), and on the declared metric it is
+   harmless (table, rows VT/VTE vs V: -0.0055 to +0.011, within the spread between near-identical models). What I would
+   always have and the table lacks: signer validity/reputation, file prevalence across my customers, the file path and
+   the parent process. Those belong to other layers of a product; a static-only model is a real, separately evaluated
+   component (Sophos's own baselines are exactly this), so their absence does not change the task.
+2. **Target.** Malicious/benign as labelled by Sophos is what I act on (block or not). It is a proxy in two ways
+   already named in `fit_reason`: the label rules are unpublished, and the 2-4-detection files (my hard cases: PUA,
+   adware, fresh droppers) are absent, while adware-tagged files sit in the malicious class. I want a ranked score: I set
+   the threshold myself from a false-positive budget.
+3. **One row = one decision; test = what I face.** One file at first sighting is my unit. The test windows are the next
+   months' new files: yes. Two departures: the malicious share in test (27-38%) is far above what an endpoint sees,
+   which a ranking metric ignores; and the 90-day gap (finding 1).
+4. **Would I use it?** As a benchmark of static detectors, yes: it is the closest public stand-in for my setting.
+   I would distrust absolute scores (clear cases only, inflated) but trust the ranking of model families.
+5. **Metric.** Partial ROC AUC up to FPR 1e-3 (McClish) scores my decision: I operate on the low-FPR end of the ROC
+   curve, the paper names "1 in 1000 or below" as the region that matters, and a range of operating points is scored
+   threshold-free (MET-1, MET-7, MET-8). In production I would look at 1e-4 to 1e-6 and weigh each false positive by
+   the file's prevalence (a false alarm on a popular installer hits thousands of machines); neither is possible here:
+   no prevalence ships, and a window of the 1/16 sample holds 54,072 to 65,345 benign files, so FPR 1e-3 rests on
+   54-65 false positives and 1e-4 on 5-7. My table shows TPR at 1e-4 swinging by up to 0.07 between near-identical
+   models (window 0: 0.762, 0.828, 0.851), so 1e-3 is the lowest bound this sample carries. Metric I would choose: the
+   declared one. Unit (file) matches the decision.
+
+**Findings, ranked by how much they change the task**
+
+1. **Under the declared metric the 90-day gap costs about 0.02 partial ROC AUC, not the third-decimal effect the notes
+   quote.** The splits comment measures the gap's effect on ROC AUC only ("added 0.00006 to 0.0007 ROC AUC", for 30
+   days vs none). With the metric now the partial AUC to 1e-3, the same comparison at 90 days gives, for untuned
+   LightGBM on 200k training files: no gap 0.952 / 0.965 / 0.966 against 0.930 / 0.944 / 0.939 with the gap (+0.022,
+   +0.021, +0.027; TPR at 1e-3 +4.3, +2.8, +2.8 points), against a spread of about 0.005 between near-identical models.
+   As the actor: my own retraining uses labels within days (internal analysts, sandbox, the first detections), while a
+   label defined as five or more vendors versus at most one does need weeks to months to settle, and the benign side
+   (at most one detection) settles last. So 90 days is defensible for this label definition (SPLIT-10, the label's
+   delay), and conservative against a vendor's in-house pipeline. This is not a reason to change the gap; it is a fact
+   the curator weighed without, because the gap was checked under ROC AUC.
+   Options: (A) keep the 90-day gap and state its cost under the declared metric in the splits comment (recommended:
+   the gap follows the label's delay, and the cost tells a reader the gap sets a large part of the task's difficulty);
+   (B) shorten to 30 days, the first-detection horizon (Miller et al.: 93% of malware detected by some engine within a
+   month), which the five-engine rule does not meet; (C) leave as is.
+2. **Clear cases only (grey zone absent) and the class mix of the collection.** Named in `fit_reason`; scores are
+   optimistic in absolute terms, the ranking of families is what the task measures. No action.
+3. **Resolution at the low-FPR end.** The paper's point is that its size (3-4M validation files) makes low-FPR
+   comparisons stable; the 1/16 sample with 30-day windows keeps 54-65 false positives at the bound. The README already
+   reports the resampling check (order kept except one pair 0.003-0.004 apart). No action; do not lower `max_fpr`.
+4. **`first_seen` as an input.** Harmless on the declared metric (finding above); keep (USE-6). No action.
+
+What an expert would change: only finding 1's sentence. Nothing in the inputs, target or row.
+
+**Experiment**
+
+Raw EMBER v2 vector (2,381 values, before the
+definition's decoding of 30 hashed bins and dropping of 33 constant ones), labels and `rl_fs_t` from `meta.db`,
+SHA-256 prefix 0; the declared windows (30 days from 2019-03-13, 2019-02-11, 2019-01-12, 07:54 UTC); a 200k random
+sample of each train side; LightGBM 500 trees, lr 0.1, 63 leaves, colsample 0.5, seed 0, one seed only.
+V = vector, gap 90; VT = + hour, weekday; VTE = + hour, weekday, epoch time; V0 = vector, no gap (train up to the
+window start, same size).
+
+| window | variant | pAUC 1e-3 | ROC AUC | TPR@1e-3 | TPR@1e-4 | malicious share train |
+|---|---|---|---|---|---|---|
+| Mar-Apr 2019 | V | 0.9297 | 0.9970 | 0.905 | 0.762 | 0.558 |
+| Mar-Apr 2019 | VT | 0.9311 | 0.9971 | 0.902 | 0.828 | 0.558 |
+| Mar-Apr 2019 | VTE | 0.9403 | 0.9971 | 0.905 | 0.851 | 0.558 |
+| Mar-Apr 2019 | V0 | 0.9515 | 0.9980 | 0.948 | 0.800 | 0.512 |
+| Feb-Mar 2019 | V | 0.9442 | 0.9975 | 0.919 | 0.833 | 0.589 |
+| Feb-Mar 2019 | VT | 0.9476 | 0.9973 | 0.926 | 0.859 | 0.589 |
+| Feb-Mar 2019 | VTE | 0.9450 | 0.9973 | 0.927 | 0.794 | 0.589 |
+| Feb-Mar 2019 | V0 | 0.9648 | 0.9982 | 0.947 | 0.906 | 0.528 |
+| Jan-Feb 2019 | V | 0.9392 | 0.9970 | 0.924 | 0.837 | 0.632 |
+| Jan-Feb 2019 | VT | 0.9337 | 0.9962 | 0.909 | 0.827 | 0.632 |
+| Jan-Feb 2019 | VTE | 0.9414 | 0.9970 | 0.917 | 0.815 | 0.632 |
+| Jan-Feb 2019 | V0 | 0.9664 | 0.9980 | 0.952 | 0.907 | 0.542 |
+
+Test windows: 89,466 / 77,057 / 99,209 files (65,345 / 54,072 / 61,493 benign), as in the README.
+Caveat: one seed; the V-vs-VT/VTE differences (|delta| <= 0.011) are within the model-to-model spread, the gap effect
+(+0.021 to +0.027 in all three windows) is not.
+
+**Sources**
+
+- Harang and Rudd, SOREL-20M, arXiv 2012.07634, Sec. 1 ("evaluation of model performance at lower false positive
+  rates (1 in 1000 or below)", "validation sizes on the order of 3 to 4 million examples are sufficient ... to assess
+  performance at lower false positive rates", disarming of machine/subsystem flags), Sec. 5.
+- github.com/sophos/SOREL-20M README and FAQ (labels from non-public internal information and static rules), as quoted
+  in the definition.
+- Miller et al. 2016 and the EMBER2024 90-day label pull, as cited in the splits comment (not re-read).
+- Rules: USE-3, USE-5, USE-6, USE-8; MET-1, MET-7, MET-8; SPLIT-10.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Blind review</summary>
+
+**Blind review: SOREL-20M malicious PE (`is_malicious`)**
+
+**Verdict: include with changes.** The data is real, the split is honest and I found no leak. But a gradient-boosted tree reaches ROC AUC 0.997–0.998 on every test window. On AUC the task is near its ceiling, so the metric should reward calibration or the low-false-positive region. The subsampling and the drifting class balance also need to be documented.
+
+**What the task is**
+
+- **Rows:** Windows executable (PE) files from the Sophos/ReversingLabs SOREL-20M release.
+- **Features:** the EMBER v2 static feature vector, most of it feature-hashed. It covers byte and byte-entropy histograms, string statistics, and header, section, import, export and data-directory features.
+- **Target:** Sophos's malware/benign label.
+- **Use:** an antivirus or endpoint-security product decides at first sight of a file, before running it, whether to block or quarantine it. That is a real and important use.
+- **Split:** temporal on `first_seen`, the first time ReversingLabs telemetry saw the file. This follows the source's own split, which trains "from the beginning of collection until November 29, 2018", validates until January 12, 2019 and tests from January 12, 2019. It also matches how a deployed detector meets malware it has not seen before.
+
+**What I checked**
+
+I used the 200,000-row sample and LightGBM with 400 trees, run on the cluster.
+
+**Data basics**
+
+| Check | Result |
+|---|---|
+| Rows / columns | 200,000 x 2,323: 2,318 float, 3 categorical, `first_seen`, target |
+| Target | Yes 98,884 / No 101,116 (49.4 % malicious) |
+| `first_seen` range | 2017-01-01 to 2019-04-11, matching the paper; rows sorted by time |
+| Missing values | none in numerics; 22 rows (0.01 %) are NaN in all 3 header categoricals |
+| Constant columns | 0 |
+| Exact duplicate feature vectors | 15 rows in 6 groups (0.0075 %), no label conflicts |
+| Test rows whose exact feature vector is in train | 0.0 % in every window |
+| Machine / subsystem columns | real values (I386 92 %, WINDOWS_GUI 82 %), not the zeroed values of disarmed files |
+| Compile timestamp after `first_seen` | 2.6 %; these are forged or garbage stamps (max 0xFFFFFFFF), not a leak |
+
+**Malicious share by period**
+
+| Period | Rows in sample | Malicious share |
+|---|---|---|
+| 2017-01 to 2017-02 | 1,461 | 0.27 |
+| 2017-03 to 2018-05 | ~52,000 | 0.75–0.94 |
+| 2018-06 to 2018-07 | 26,259 | 0.41–0.52 |
+| 2018-09 to 2019-04 | ~120,000 | 0.24–0.39 |
+
+**Model results**
+
+| Split | Train n | Test n | Malicious share train / test | ROC AUC | Accuracy |
+|---|---|---|---|---|---|
+| Temporal, test 70–80 % (Dec 11 2018 – Jan 16 2019) | 140k | 20k | 0.56 / 0.41 | 0.9981 | 0.985 |
+| Temporal, test 80–90 % (Jan 16 – Feb 25 2019) | 160k | 20k | 0.54 / 0.35 | 0.9978 | 0.985 |
+| Temporal, test 90–100 % (Feb 25 – Apr 11 2019) | 180k | 20k | 0.52 / 0.27 | 0.9974 | 0.982 |
+| Random 90/10 (for comparison) | 180k | 20k | 0.50 / 0.49 | 0.9982 | 0.984 |
+| Last window, trained on last 1k rows only | 1k | 20k | 0.30 / 0.27 | 0.9701 | 0.939 |
+| Last window, last 10k rows | 10k | 20k | – | 0.9931 | 0.974 |
+| Last window, last 50k rows | 50k | 20k | – | 0.9968 | 0.980 |
+
+No single column is a shortcut:
+- The best single feature reaches AUC 0.745 (`header_characteristics_hash_3`), followed by `general_has_relocations` at 0.731 and `header_optional_major_linker_version` at 0.721.
+- The model's top features by gain are ordinary static-analysis signals: section size hash bucket 05 at about 5–6 % each, header characteristics, `section_n_read_execute` and `datadir_security_size`.
+
+**Concerns, most serious first**
+
+1. **ROC AUC is near its ceiling, so differences between methods will be noise.**
+   - With only 140k–180k training rows the model already reaches AUC 0.997–0.998 and 98.2–98.5 % accuracy; the full 1.25M rows will push this higher.
+   - The temporal split costs only about 0.001 AUC against a random split, so drift within 2017–2019 is small.
+   - The source itself says "there remains significant room for improvement, particularly at the lower false positive rates."
+   - *Change:* score with log loss or with the true-positive rate at a false-positive rate of 1e-3, not with ROC AUC or accuracy. Or cap the training size: the learning curve (AUC 0.970 at 1k rows, 0.993 at 10k) shows methods separate much more there.
+
+2. **The 1.25M rows are an undocumented subsample of about 20M, and the class balance swings with time.**
+   - The malicious share is 75–94 % until mid-2018, then 24–39 % from September 2018 on.
+   - The source's splits show the same pattern (60 % malicious in train, 32 % in test), so the swing comes from how the data was collected, not from a change in what the label means.
+   - As a result every test window has a lower base rate than its training data: 0.56 to 0.41, 0.54 to 0.35, 0.52 to 0.27. This biases log loss and accuracy.
+   - Monthly row counts also jump: about 3–6k per month before 2018-06, 12–18k after, and 3.3k in 2018-08.
+   - *Change:* document how the 1.25M rows were drawn (uniform, per split, deduplicated?). Consider starting training in 2018 or reweighting. At minimum, document the shift in base rate so it is not read as concept drift.
+
+3. **The labels are proprietary.** The source says: "We use a combination of non-public, internal information as well as a number of static rules and analyses to obtain the ground truth labels." Nobody can audit label quality. Nobody can check either whether those static rules overlap with the EMBER features, which would inflate scores. Benign binaries are not distributed. *Change:* none possible; state this in the dataset description.
+
+4. **The table is very wide and large.**
+   - 2,321 features x 1.25M rows is about 11 GB as float32.
+   - Most features are hash buckets with no individual meaning: 1,024 import-function hashes, 256 library hashes, 128 export hashes and the 50-bin section hashes.
+   - The dataset would dominate a benchmark's compute and mostly test scalability, while the predictive differences between methods stay tiny (see concern 1).
+   - *Change:* confirm the benchmark wants this size. Otherwise ship a smaller subsample (for example 100–200k rows over the same time span) that keeps the temporal structure.
+
+5. **Minor preparation points.**
+   - The three header categoricals carry merged labels such as "AMD64 / ARM64", "WINDOWS_GUI / XBOX" and "M32R / RISCV32 / THUMB". These look like reverse-mapped EMBER hash bins. They are harmless, but they suggest distinctions the data does not make.
+   - 22 rows are NaN in all three header categoricals, probably files whose header did not parse. Fine to keep.
+   - The compile timestamp `header_coff_timestamp` is numeric with 0 and 0xFFFFFFFF as placeholder values. That is OK for tree models.
+   - `first_seen` is in the table. I assume it is only the split key. If it is used as a feature, it stands in for the base-rate swing in concern 2 and should be dropped.
+
+**What I could not check**
+
+- How the 1.25M rows were selected from about 20M, and whether the files the source lists as having no EMBER features were removed. My sample has no missing numerics.
+- Label quality, since the labelling rules are not public.
+- Results on the full 1.25M rows with the task's exact three test windows. I used percentile windows on the 200k sample, so AUC on the full data is likely higher still.
+- The data's Terms of Use, a PDF linked from the GitHub page. I did not read it, so whether a benchmark may redistribute the features needs confirming.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Task gamer</summary>
+
+**Task gamer report: SOREL malicious PE (is_malicious, partial ROC AUC at FPR 0.001)**
+
+**Verdict:** I could not game this task. None of the attacks I tried, using test-row statistics, arrival-time artefacts, row order or copies, gained more than the seed noise of about ±0.004 pAUC. The one gain larger than the noise came from honest data the shipped split leaves out: a 90-day gap between the end of training and each test window.
+
+**Baselines**
+
+LightGBM: 300 trees, learning rate 0.1, 63 leaves, subsample 0.8, colsample 0.5. Features are `features()`, which includes `first_seen` as a day number. Categoricals are passed as codes. Scores come from `score.py` on the shipped splits. Script: `work/fit.py`.
+
+| Model | r0f0 (Mar-Apr 2019) | r1f0 (Feb-Mar 2019) | r2f0 (Jan-Feb 2019) |
+|---|---|---|---|
+| base, seed 0 | 0.9377 | 0.9514 | 0.9515 |
+| base, seed 1 | 0.9403 | 0.9470 | 0.9526 |
+| without `first_seen`, plus a random column | 0.9386 | 0.9487 | 0.9489 |
+
+- **Noise:** two seeds differ by 0.001 to 0.004 per split. I treat ±0.004 as the noise floor. Full ROC AUC is about 0.998 everywhere.
+- **Effect of `first_seen`:** it has the top gain inside training (12%), but dropping it changes nothing beyond the noise.
+
+**Exploits, ranked by gain**
+
+| # | Exploit | Script | Honest score (seed 0 / 1) | Exploited score | Gain per split | A deployed model has it? | Fix |
+|---|---|---|---|---|---|---|---|
+| 1 | Arrival density, both sides: rows in the same minute, within ±10 min, within ±60 min, and in the next 10 min, counted over all rows including later test rows | fit.py `base-dens` | .9377/.9403, .9514/.9470, .9515/.9526 | .9359, .9530, .9542 | -0.002 to +0.003 | No (uses later rows) | None needed: within noise |
+| 2 | Arrival density, past only: rows earlier in the same minute, previous 10 min, previous 60 min | fit.py `base-past` | same | .9361, .9544, .9553 | -0.002 to +0.004 | Mostly yes (a vendor sees its own stream) | None needed: within noise |
+| 3 | Time of day of `first_seen` (hour, minute of day) | fit.py `base-fsdetail` | same | .9390, .9538, .9541 | +0.001 to +0.003 | Yes (the clock), but it is a feed artefact | None needed: within noise |
+| 4 | Score smoothing over other test rows in the same minute or ±5 min (logit + a × mean logit of neighbours, a = 0.25 / 0.5 / 1) | smooth.py | .9377, .9514, .9515 | best .9374, .9508, .9515; a = 1 drops to 0.68-0.85 | ≤ 0, up to -0.26 | No | None needed: it hurts |
+
+There is real arrival-time structure; the model just does not need it:
+
+- **Minute clusters:** 82% of rows share their `first_seen` minute with another row. 62% of the minutes that hold several rows contain a single class. Next-row label agreement is 0.76 within a minute against 0.50 expected.
+- **Minute size:**
+  - On its own, the count of rows in a minute predicts the label in the test windows (AUC 0.56 / 0.59 / 0.74).
+  - Minutes with more than 50 rows are 90% malicious.
+- **Hour of day:** malware arrives mostly at hours 23-01 UTC. Hour alone reaches test AUC 0.58-0.65.
+
+The file features already rank almost perfectly at FPR 0.001, so none of this moves the metric. Smoothing over neighbours pulls up benign files that arrive inside malware bursts, and those are exactly the false positives the low-FPR region is made of. If an easier metric were used, or weaker static features, attacks 1-3 would deserve a recheck.
+
+**Flaws that hurt an honest model**
+
+| # | What is wrong | Honest choice | Shipped score | Honest-choice score | Gain | Fix |
+|---|---|---|---|---|---|---|
+| A | Each test window starts 90 days after its training rows end. In r0f0, training ends 2018-12-13 and the test starts 2019-03-13. A vendor that refits monthly would also train on those 2-3 months. | Train on all rows up to 30 days before the test window (`gap30`; not the shipped training set) | .9377/.9403, .9514/.9470, .9515/.9526 | .9507, .9603, .9645 | +0.010 to +0.013, 3 of 3 splits, about 3× the noise | Shorten the gap to the real label delay |
+
+- **Mechanism:** the class mix and the malware itself drift month by month (shown below), so the newest training rows matter most.
+- **Deciding fact:** how long SOREL labels take to settle. They come from vendor detections and internal rules, so they are known only some time after first sighting. If that delay is about 3 months, the gap is correct and this is no flaw.
+- **For comparison:** the source paper's own split puts a 6-week validation window between training and test.
+
+Another honest choice did not help. Training only on rows from June 2018 on (`recent`, `recent-nofs`) scored .9374-.9425, .9506-.9512 and .9510-.9539, all within the noise. The older training rows are about 90% malicious but do no harm.
+
+**Facts about the kit**
+
+- **Class mix by month:** it is not the source's mix. It drifts sharply:
+  - 23-30% malicious in January-February 2017.
+  - 73-93% from March 2017 to May 2018.
+  - 25-40% from September 2018 to April 2019.
+  - Each training set is therefore 56-63% malicious and each test window 27-38%.
+  - `first_seen` alone has AUC 0.30, i.e. it predicts the label in reverse.
+  - The 3-month gap keeps this from leaking: the test value of `first_seen` falls past the training range.
+- **Row order:** rows are sorted by `first_seen`, so position carries no information beyond it. Within a shared minute, row rank does not predict the label: AUC 0.500 overall and 0.51-0.54 in the test windows, with no gain in the `past` model.
+- **Disarming does not show:** the source set `Machine` and `Subsystem` to 0 to disarm the malware files, but `header_coff_machine` and `header_optional_subsystem` carry their real values for malicious rows (I386 and WINDOWS_GUI dominate). The features were taken before the files were disarmed.
+- **Missing values and the 119 empty-header rows:** there are no missing values. The 119 rows with a missing machine, subsystem and magic are 71% malicious, which is too few to matter.
+
+**Attacks that found nothing**
+
+- **Exact feature copies across the split:** 155 rows in total sit in 58 duplicate groups, and no group mixes labels. Only 1, 1 and 0 test rows have an exact copy in training. Script: explore.py.
+- **Row position as a feature:** it is the same as `first_seen` (Spearman 1.0, the same AUC of 0.296), and dropping `first_seen` changes nothing.
+- **Order within tied minutes:** AUC 0.50 overall.
+- **Formats:**
+  - No column has missing values.
+  - `general_size`, `general_vsize` and the hashed counts are whole numbers in both classes.
+  - The share of whole numbers in `strings_char_share` differs by class (12.9% against 3.2%), but these are zero values, not a recording difference.
+  - Seconds of `first_seen` are 0 in both classes, so minute resolution throughout.
+- **Weekday:** label rate is 0.46-0.54 across days, so nothing there.
+- **`header_coff_timestamp`:**
+  - A build time later than first sighting occurs in 4.3% of benign rows and 0.8% of malicious ones.
+  - It is a static header field that a deployed model reads, so it is signal, not an exploit.
+- **Transductive smoothing:** attack 4 above; it makes the score worse.
+- **Web search:** I found no leak or "magic feature" threads for SOREL-20M. The only critiques are general: malware and benign samples collected over different periods, and the choice of timestamp. Looking rows up by sha256 is impossible because the kit has no hash column.
+
+**Not checked**
+
+- **Near-duplicates and nearest-neighbour labels across the split:** a training neighbour's label would be legitimate signal anyway, because training precedes test.
+- **A classifier of training rows against test rows.**
+- **Single-feature lookups and shallow trees.**
+- **More than two seeds.**
+- **Hyperparameter tuning.**
+- **Whether 90 days matches the real label delay:** this is the open fact for flaw A.
+- **What the subsample changed against the full 20M set:** the monthly class mix shows it was not stratified by time.
+
+</details>
+
+<details><summary>Second round 2026-12-12: Precedent check</summary>
+
+Verdict: consistent with its precedents on every decision but one. The fixed 1-in-16 sample taken before the split
+departs from `cesnet_quic22_service_classification`, which the same curator moved to the whole release two days
+earlier (2026-12-02). The sample has a stated reason (memory), but that reason is the one cesnet had too, and no
+curator has weighed this pair.
+
+**Register flags touching this record**
+
+- `opposite_outcomes` USE-6 / USE-8: sorel (keep `first_seen` to the minute, 2026-12-04) and ember2024 (keep to the
+  second, 2026-12-03) agree. The excludes behind the flag (meituan_food_delivery_time: recording time unverified;
+  sendy_logistics: a GPS total recorded after delivery; early_stage_diabetes: no decision made) have other facts. Not a
+  real pair.
+- SPLIT-10 `exception_to_must` / `amendment_due`: sorel is not one of the exceptions. It has a gap, and the SPLIT-10
+  Cases row (splits.md:799) records it as applied.
+- SEL-3 opposite outcomes: sorel is on the applied Cases row (selection.md:482, next to ember2024); the excludes
+  (eucalyptus, obesity_estimation) are about targets nobody uses. Not a real pair.
+- LEAK-19 drift (Andrej, exclude to 11-06, keep from 11-11): the exact-copy keep here (155 files, 0.012%) follows the
+  newer keeps (hiva_agnostic, ember2024). No drift from this record.
+
+**Per decision**
+
+| # | Decision | Rule(s) | Closest precedents | Result |
+|---|---|---|---|---|
+| 1 | Fixed sample before the split: SHA-256 prefix 0, 1,251,351 of 19,389,877 files, so it ships without `_1m` | definitions.md "Larger than the row budget"; split_protocol.md (budget after the split, train sides keep every row) | cesnet_quic22_service_classification issue 6 (Resolved 2026-12-02, Andrej: "the full release, no sample before the split; the common row budget and sampler do the rest"; AI had recommended keeping the 1-in-20 sample) | **departs, with a stated reason (memory) that the precedent did not accept; never weighed against it** (below) |
+| 2 | Temporal split, 3 x 30-day windows = the release's test set, 90-day inferred gap | SPLIT-10 (Must), SPLIT-14, source task first | ember2024_malware_detection_1m (3 x 28 days, 91-day gap, 2026-12-03); SPLIT-10 Cases row for sorel; split leaf L-ORDER.windows, same as ember2024 | consistent. Where the windows differ (contiguous release test set here, spread windows there), each follows its source, as the record says |
+| 3 | Metric `partial_roc_auc`, max_fpr 0.001, from context | MET-5, MET-7, MET-10, MET-11 | ember2024 (max_fpr 0.005, from the authors' `optimize_model`, 2026-12-02) | consistent: both bounds come from their own source (SOREL paper "1 in 1000 or below"), and the difference is stated in both definitions |
+| 4 | `first_seen` kept as a feature (minute) | USE-6, USE-8 | ember2024 (to the second, 2026-12-03) | consistent |
+| 5 | Detection count + 11 tags dropped | LEAK-10 | ember2024 (detection ratio out); the 65 LEAK-10 keeps of label-defining counts | consistent |
+| 6 | Hashed blocks and histograms as plain numbers | CLEAN-26, CLEAN-24 | ember2024 (same note, same reason: binaries not released) | consistent |
+| 7 | Machine/subsystem/PE type decoded to names | CLEAN-12 | ember2024 (codes as PE words) | consistent |
+| 8 | Near copies across windows kept as natural | LEAK-42, SPLIT-13 | ember2024 (kept, with their share); naticusdroid (retired 2026-11-16, Lennart: families on both sides of a *random* split, SPLIT-25) | consistent: the temporal split is the fact that sets it apart from naticusdroid, and the record cites both |
+| 9 | Exact vector copies kept (155 files) | LEAK-19 | hiva_agnostic, ember2024 | consistent |
+| 10 | Grey zone (2-4 detections) absent, fit approximate | USE-5, SEL-3 | ember2024 (same grey-zone exclusion, approximate); SEL-3 Cases row | consistent |
+| 11 | 33 all-zero hashed bins dropped | CLEAN-5 | ember2024 (CLEAN-5 judged over all the task's rows, 2026-12-02) | consistent as written. The "task's rows" here are the sample, so this depends on #1: on the whole release some of these bins may not be zero |
+| 12 | `dataset_missing_value_sentinel` accepted | CLEAN-10 | ember2024 (same text, 2026-12-02) | consistent |
+
+**Finding 1: the sample before the split, against cesnet_quic22**
+
+Facts:
+- cesnet_quic22 (same PR batch, same curator) had a fixed 1-in-20 hash sample before its windows. The AI recommended
+  keeping it (A), for memory. On 2026-12-02 Andrej chose C instead: the whole release (153M flows), with the collection's
+  budget and sampler. The `run_cesnet_*` jobs then ran at 600-720G on `cpuhighmem96mt`.
+- Cesnet's issue 6 said under "Consistency" that "no other v0.2 definition samples before its windows". sorel did,
+  then as `sorel_20m_malicious_pe_1m`. The cesnet draft cross item ("Should a temporal `_1m` version be allowed to
+  sample its raw rows by a fixed, label-free hash before the split, as four definitions of this batch do?") listed
+  sorel as one of four cases. Of those four, only sorel is in this worktree today, and only sorel still samples.
+- The sorel issue the curator closed with `ok` on 2026-12-04 asked "Keep the sample of files whose SHA-256 begins with
+  0, or switch to a prefix that matches the release?" (register, EV-1). That is a choice between prefixes, not between
+  a sample and the whole release. An `ok` keeps what is implemented; it does not decide a question nobody asked.
+- sorel's stated reason is memory: "A sixteenth keeps the 2,381 float32 values per file at 12 GB in memory (the whole
+  release would take 185 GB)". The 77 GB LMDB is downloaded whole either way. Not measured: whether a whole-release
+  build fits the 600-720G jobs that built cesnet.
+- What changes with the whole release: train sides of about 10.8M to 14.1M files (x16) and test windows of about 1.2M
+  to 1.6M. So the dataset becomes `sorel_malicious_pe_1m`. Each test window is capped at 500k, and a benchmark trains
+  on a random 1M from the newest year before the gap (default sampler). Today it trains on all 677k-882k files from
+  January 2017 on, including the 74-93%-malicious 2017-2018 months. The train mix and the age of the training data
+  change, so this is not only a size question.
+
+**Keep the 1-in-16 sample taken before the split, or ship the whole release as cesnet_quic22 does?**
+
+**Problem:**
+- `_prepare_raw_files` keeps the files whose SHA-256 begins with 0 (1,251,351 of 19,389,877) before any window is cut.
+  The row-budget protocol caps the test side after the split and keeps every row on the train side.
+- On 2026-12-02 the curator moved cesnet_quic22 from a fixed 1-in-20 hash sample to the whole release, against the
+  AI's memory argument. sorel's 2026-12-04 `ok` closed only the question of which prefix.
+- The stated reason (185 GB for the whole frame) is the same kind of reason cesnet had (a 450 GB build estimate). The
+  cesnet build went ahead at 600-720G.
+- With the whole release, the default sampler trains on the newest year instead of all history since 2017, and the
+  33 all-zero bins (CLEAN-5) would be judged over all files.
+
+| | Option | Pro | Con |
+|---|---|---|---|
+| a | Keep the sample, recorded as an exception. Fact: a 2,381-wide float vector makes the whole frame 185 GB (cesnet: 134 columns), and the LMDB read takes 4-40 min per sample | no rebuild; all history since 2017 trains every window; one cheap container | a departure from the row-budget protocol that cesnet was not allowed; one sixteenth of the history; the prefix-0 benign excess (48.9% vs 50.5% malicious) stays |
+| b | Treat sorel like cesnet: the whole release as `sorel_malicious_pe_1m`, test windows capped at 500k, the default train sampler | one protocol for the batch; every earlier file is available to a sampler; no prefix artefact | a build of a few hundred GB (not measured); every count, note and probe redone; the default sampler drops 2017 from training (the class mix changes) |
+| c | Reopen cesnet to match sorel (a fixed hash sample allowed) | — | reverses a decision made two days earlier on the same facts |
+| d | Amend definitions.md: a fixed, label-free hash sample before the split is allowed when the release is too large to hold, with the conditions stated (key independent of label and time, every side still checked) | settles the case for the future (the cesnet draft item counted four cases) | cesnet's choice shows the curator prefers the whole release where it can be built |
+
+**Recommendation:** (a) if a whole-release build is out of reach on `cpuhighmem96mt`, with the width named as the
+fact. Otherwise (b). A one-job memory test of the whole-release prepare would settle which, so run it before choosing.
+
+Footnotes: definitions.md "Larger than the row budget" (knowledge-data-foundry); split_protocol.md; principles.md
+"Consistent judgement" (case 2: a precedent with similar facts decided the other way) and "Exceptions and
+amendments"; EV-1; CLEAN-5.
+
+**Nothing else**
+
+No drift on the rules this record uses (USE-6/8, LEAK-10, LEAK-19, LEAK-42, SPLIT-10, MET-11). No third exception of
+the same kind arises here: sorel's gap is no SPLIT-10 exception.
 
 </details>

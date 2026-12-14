@@ -394,7 +394,7 @@ comment and the Decision table, and re-run `dataset check`.
 
    **Notes for the AI:** on A, reword the "Departure:" bullet of `curation_comments`: the row budget's rule (definitions guide, "Larger than the row budget": every train side keeps all earlier rows) instead of the removed "a temporal frame is not sampled" sentence; re-run `dataset check`. On B, set `SAMPLE_ONE_IN = 10`, re-run `_prepare_raw_files` (the whole zip is read again), update every count in `curation_comments`, the splits comment and the Horizon block, re-run `dataset check` and the task and leak probes.
 
-   **Note (AI, 2026-12-12):** the Consistency line's "no other v0.2 definition samples before its windows" no longer holds: sorel_malicious_pe keeps a sample by SHA-256 prefix (two sixteenths of its release since 2026-12-12) before its split. The decision above does not rest on it.
+   **Note (AI, 2026-12-12):** the Consistency line's "no other v0.2 definition samples before its windows" no longer holds: sorel_malicious_pe keeps a sample by SHA-256 prefix (four sixteenths of its release, 4,876,749 of 19,389,877 files, since 2026-12-13) before its split. The decision above does not rest on it.
 
 7. **Keep the whole-flow columns, which exist only once the flow ends?**
 
