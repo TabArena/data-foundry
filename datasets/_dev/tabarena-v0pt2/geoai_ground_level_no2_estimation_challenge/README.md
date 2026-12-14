@@ -2,22 +2,22 @@
 report_format: data-foundry-report-v2
 unique_name: geoai_ground_level_no2_estimation_challenge
 container_format: 2
-checksum: v2:79bbb806dd322f6c3586bb61f7d86fa3d4315d8e2de3c5f1bdb0015e24596f20
+checksum: v2:8fdd6d3c1e3a216ff3495334071c0e331c0a6d8c08192d730e114072d5173588
 build:
-  uuid: 01a1ae48-7d06-76ac-9741-a58d8233b176
-  checksum: v2:79bbb806dd322f6c3586bb61f7d86fa3d4315d8e2de3c5f1bdb0015e24596f20
-  built_at: '2026-11-06T00:35:50+00:00'
-  path: geoai_ground_level_no2_estimation_challenge/01a1ae48-7d06-76ac-9741-a58d8233b176
+  uuid: 01a27693-2031-71b2-b7d6-c19b9054fccf
+  checksum: v2:8fdd6d3c1e3a216ff3495334071c0e331c0a6d8c08192d730e114072d5173588
+  built_at: '2026-12-14T22:01:24+00:00'
+  path: geoai_ground_level_no2_estimation_challenge/01a27693-2031-71b2-b7d6-c19b9054fccf
   data_foundry_version: 0.0.5
-  git_sha: a40b46997a5bb7b08a2bac87187c74c109512466
+  git_sha: 740c5653a0e5519511b944ccd624f89652ce1712
   libraries:
     python: 3.12.3
-    pandas: 3.1.0
-    numpy: 2.5.4
-    pyarrow: 26.0.0
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
     scikit-learn: 1.7.2
-    polars: 2.0.0
-build_stale: true
+    polars: 1.41.1
+build_stale: false
 data:
   n_rows: 82051
   n_features: 11
@@ -54,6 +54,17 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: 'Use the standard grouped protocol on station ID. Whole stations and all
+    their dates stay together.
+
+    Training uses the complete 2019-2021 archive at other stations; testing covers
+    the same dates, as in the source challenge. This measures spatial
+
+    estimation within the observed region and period; it does not estimate forecasting
+    or geographic extrapolation performance.
+
+    The split tree gives Grouped · RetrospectiveFillIn (whole units, areas or groups),
+    L-FILL.whole.'
   n_train:
     min: 54176
     max: 55414
@@ -63,7 +74,8 @@ splits:
 bundle_checks:
   ok: true
   errors: []
-  warnings: []
+  warnings:
+  - definition_summary_long
   infos: []
   accepted: {}
 decisions: []
@@ -75,35 +87,34 @@ decisions: []
 
 Regression of `GT_NO2`, scored with `rmse` on grouped splits by `ID`. 82,051 rows and 11 features. Source: Zindi (2024).
 
-Built as `01a1ae48-7d06-76ac-9741-a58d8233b176` on 2026-11-06. See [Build](#build).
+Built as `01a27693-2031-71b2-b7d6-c19b9054fccf` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
 **Question.** What is the daily ground-level nitrogen dioxide concentration at a monitoring location withheld from training?
 
-**Use case.** An air-quality analyst reconstructs daily pollution at unmonitored locations within the observed region, using the complete 2019-2021 archive from other stations after all daily products are available, to map exposure and identify areas needing monitoring.
+**Use case.** An air-quality analyst reconstructs daily pollution at unmonitored locations within the observed region, using the complete 2019-2021 archive from other stations after all daily products are available, to map daily exposure between monitors.
 
 **One row.** One labeled station-day from 79 northern Italian monitoring stations during 2019-2021; 82,051 rows.
 
 **Predicted.** Daily ground-level nitrogen dioxide concentration in micrograms per cubic metre, measured by a ground station.
 
-**Known at prediction time.** The location and date, precipitation, land-surface temperature, aerosol index, cloud fraction, satellite nitrogen dioxide columns and tropopause pressure for that day.
+**Known at prediction time.** The location and date; that day's CHIRPS precipitation; daytime land-surface temperature, aerosol index, cloud fraction, satellite nitrogen dioxide columns and tropopause pressure from single early-afternoon satellite overpasses on that day.
 
 **What the test data stands for.** Whole stations are held out across all dates. Test locations are unseen, while their observation dates overlap the training period.
 
 **Our changes to the source.** We omit station-days without a measured target, discard the submission identifier, restore training dates and evaluate on new station splits of the labeled release.
 
-> **Use case fit: approximate (a stand-in with a known gap).** The challenge explicitly estimates surface pollution at withheld stations. Monitoring-site coverage approximates unmonitored locations; the release does not establish operational product latency or the ground-truth daily quality-control procedure.
+> **Use case fit: approximate (a stand-in with a known gap).** The challenge explicitly estimates surface pollution at withheld stations. Monitoring sites stand in for unmonitored locations, and no input says how a station is sited (traffic or background). The inputs are satellite-only by the source's design, without meteorology or land use. Inputs arrive within days (satellite) to about seven weeks (CHIRPS final precipitation) after the day, which suits retrospective mapping but not same-day use. The ground-truth daily quality-control procedure is not documented.
 
 ## Files in this folder
 
 | file | what it is |
 |---|---|
 | [`dataset.py`](dataset.py) | The definition, and the only file edited by hand: metadata, reading and cleaning the raw files, feature types and splits. |
-| [`REVIEW.md`](REVIEW.md) | The open questions for the curator, removed once they are settled. Not needed to rebuild. |
 | [`README.md`](README.md) | This page, generated by `dataset check` and `dataset build`. |
 
-- The curation record, with the triage decision and its sources: [`curation/records/geoai_ground_level_no2_estimation_challenge.md`](../../../../curation/records/geoai_ground_level_no2_estimation_challenge.md)
+- The curation record, with the triage decision, its sources and the review: [`curation/records/geoai_ground_level_no2_estimation_challenge.md`](../../../../curation/records/geoai_ground_level_no2_estimation_challenge.md)
 - The original source: <https://zindi.world/competitions/geoai-ground-level-no2-estimation-challenge>
 - The collection this folder belongs to: [`tabarena-v0pt2/README.md`](../README.md) and [`tabarena-v0pt2/CHANGELOG.md`](../CHANGELOG.md)
 
@@ -138,7 +149,7 @@ Only curators run `build`, when the dataset ships.
 | year | 2024 |
 | domain | environmental science & climate |
 | license | CC BY-SA 4.0 |
-| data_tags | Non-IID, Grouped, Spatial |
+| data_tags | Non-IID, Grouped, Spatial, RetrospectiveFillIn |
 | reference | zindi2024geoaino2 |
 | rows x columns | 82,051 x 13 |
 | task.target | GT_NO2 |
@@ -200,22 +211,30 @@ Start from the original challenge archive's Train.csv and its DataDescription.pd
 - Prediction is retrospective daily estimation at an unseen location using the complete 2019-2021 archive from other stations, after the daily satellite and weather products are available. Training includes dates later than individual test days; this is not an as-of-day forecast or real-time service. The exposure-mapping actor is our interpretation of the challenge's spatial-estimation objective.
 - Each prediction uses only the query row from the held-out station. Group context is none: no other rows from that held-out station may be used for feature aggregation or filling. The complete labeled training archive at other stations remains available; same-day spatial signal from those training stations is consistent with the retrospective task.
 - The original Train.csv has 86,584 station-days: 79 stations over 1,096 dates. Drop only the 4,533 missing targets, retaining 82,051 observations and all 79 stations. Labeled coverage is 298-1,093 days per station; two stations lack about 72% of labels. Scores represent observed station-days, not monitor downtime. The seven observed zero targets and the maximum 188.2333333 remain; their magnitude alone does not establish an invalid measurement.
-- The provided DataDescription.pdf identifies ground measurements from ARPA in micrograms per cubic metre. Satellite nitrogen dioxide columns are atmospheric column densities in mol/m2, not alternate measurements of the surface target. The daily aggregation and quality-control details of the ground labels are not supplied.
+- The provided DataDescription.pdf attributes the ground measurements, in micrograms per cubic metre, to "ARPA"; the stations lie in Lombardy and Veneto, whose agencies are ARPA Lombardia and ARPAV, and their daily aggregation rules may differ (not measured, 2026-11-21). Satellite nitrogen dioxide columns are atmospheric column densities in mol/m2, not alternate measurements of the surface target. The daily aggregation and quality-control details of the ground labels are not supplied.
 - Training dates use day/month/year with mixed slash and dash separators. Parse each separator explicitly: the result is 1,096 consecutive days per raw station grid, 2019-01-01 to 2021-12-31. The unlabeled Test.csv uses month/day/year; it is preserved but is not part of this dataset.
 - ID is a station grouping key and is excluded from model features. ID_Zindi is a submission identifier and is dropped. Two submission identifiers repeat across different station-days; these are not duplicate observations and are not deduplicated by identifier.
 - Keep all eight physical predictors, latitude, longitude and the restored date. Preserve missing inputs for the benchmark pipeline; do not impute, smooth, interpolate, add neighboring target values or filter stations by model performance.
 - Retain small negative satellite NO2 retrievals: the linked Sentinel-5P product documentation attributes these to retrieval noise and advises keeping ordinary negatives. No observation is below its extreme-negative threshold of -0.001 mol/m2. The largest cloud fraction exceeds one by only 4.4e-8, a negligible precision artifact.
-- The source's leaderboard metric is RMSE on the original concentration scale. Each retained station-day is scored once per test fold. The source additionally described correlation and MAE for jury assessment; those do not replace its leaderboard metric.
+- The source's leaderboard metric is RMSE on the original concentration scale. Each retained station-day is scored once per test fold; stations hold 298-1,093 labelled days, and how far counting each station once would move the model ranking is not yet measured. The source additionally described correlation and MAE for jury assessment; those do not replace its leaderboard metric.
 - The six unlabeled challenge stations have no station or coordinate overlap with the 79 training stations. Internal station-held-out folds reproduce that spatial-estimation question, but not the exact competition test locations. Overlapping dates are intentional; this does not evaluate future-year or distant-region transfer.
+- The six satellite columns are bands of one Sentinel-5P L3 NO2 overpass (early afternoon): NO2_trop is filtered at QA >= 0.75 (40.7% missing), the other five at QA >= 0.5 (14.8% missing). The TROPOMI NO2 processor changed within the period (v1.4 in December 2020, v2.2 in July 2021); both split sides share all dates, so the grouped split is unaffected. The source calls the land-surface temperature NOAA's, but the 13 values its README shows all lie on a 0.02 K grid, the scaling of MODIS and VIIRS land-surface temperature: the product is unconfirmed until DataDescription.pdf is read.
 - Accepted as implemented by Myunghwan on 2026-10-30: retain the source labels despite undocumented daily aggregation and quality control, with regional same-period station-transfer and uneven observed-label coverage limits. These remain documented uncertainties, not verified source procedures.
+- Split walk (the split decision tree, SPLIT-36, from the record's collection type Panel Data): [PAN.when] the model fills in daily NO2 at places without a monitor in the period the data covers: fill in → Fill-in step → [FILL.later] the labels arrive with their day, not later: no → [FILL.scattered] the places to fill are stations not in the network: whole units → [FILL.key] the station ID is a key: yes → leaf L-FILL.whole, Grouped · `RetrospectiveFillIn`, whole stations held out with all their days. The definition ships station groups, this leaf's split; time basis declared (`RetrospectiveFillIn`).
+- Time basis: RetrospectiveFillIn: daily readings of 79 ground monitors of ARPA Lombardia and ARPAV (Veneto), 2019-01-01 to 2021-12-31, with same-day satellite and precipitation inputs; the use case reconstructs daily NO2 at locations without a monitor in that period, while the other stations of the same days are measured (date and coordinates are features), so their same-day readings are the use, not a leak (copying the nearest same-day station scores worse than the model on 9 of 9 folds). Not tested: a later year, or a region outside the network.
 
 ## Splits
+
+Repeated 3-fold cross-validation keeping each group of `ID` whole (shuffled group k-fold, a new draw per repeat): 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 82,051 rows (SPLIT-33).
 
 Use the standard grouped protocol on station ID. Whole stations and all their dates stay together.
 Training uses the complete 2019-2021 archive at other stations; testing covers the same dates, as in the source challenge. This measures spatial
 estimation within the observed region and period; it does not estimate forecasting or geographic extrapolation performance.
+The split tree gives Grouped · RetrospectiveFillIn (whole units, areas or groups), L-FILL.whole.
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 54,176 to 55,414 rows, test 26,637 to 27,875 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
@@ -251,12 +270,13 @@ One group is one ground monitoring station, identified by ID. Each station has a
 | nearest neighbour in the same group | 34.2% of the rows (chance: 1.3%) |
 | label variance explained by the group | 0.23 (shuffled groups: 0.00) |
 
-The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `.claude/skills/knowledge-data-foundry/scripts/group_probes.py`.
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (27 checks run, plus the dataset's own checks).
+0 error(s), 1 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
+- **warning** `definition_summary_long`: `task_summary` field(s) over 70 words: {'fit_reason': 72}. (hint: Keep each field to one or two plain sentences; the evidence belongs in `curation_comments`.)
 
 ## Data checks
 
@@ -267,18 +287,18 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
-| ID | category | 0 | 0 | 79 | VI04, RO03, X5557, VE03, VI03, X5599, X5611, X5568, X5587, RO02 |
-| Date | datetime64\[ns\] | 0 | 0 | 1096 | 2021-12-14 00:00:00, 2021-04-02 00:00:00, 2021-12-03 00:00:00, 2021-11-26 00:00… |
-| LST | float64 | 37594 | 45.82 | 2491 | 305.18, 307.96, 307.06, 307.54, 307.32, 306.74, 307.82, 306.76, 305.3, 306.88 |
+| ID | category | 0 | 0 | 79 | VI04, RO03, X5557, VI03, X5611, X5599, VE03, X5568, X5587, RO02 |
+| Date | datetime64\[ns\] | 0 | 0 | 1096 | 2021-12-03 00:00:00, 2021-09-05 00:00:00, 2021-11-26 00:00:00, 2021-06-19 00:00… |
+| LST | float64 | 37594 | 45.82 | 2491 | 305.18, 307.96, 307.06, 307.32, 307.54, 306.74, 305.3, 306.88, 307.82, 306.76 |
 | NO2_trop | float64 | 33429 | 40.74 | 1510 | 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001 |
-| AAI | float64 | 12118 | 14.77 | 68127 | -0.2141, -0.7127, -2.0708, -2.0242, -0.8439, -0.9712, -1.651, -1.0672, -0.8358,… |
-| CloudFraction | float64 | 12118 | 14.77 | 60371 | 0.0, 1.0, 0.0002, 0.0001, 0.7989, 0.0007, 0.1967, 0.0076, 0.0002, 0.0008 |
+| AAI | float64 | 12118 | 14.77 | 68127 | -0.2141, -0.8439, -0.9259, -0.9455, -1.9374, 0.1605, -0.2692, -1.4648, -1.651, … |
+| CloudFraction | float64 | 12118 | 14.77 | 60371 | 0.0, 1.0, 0.0002, 0.0007, 0.7989, 0.0001, 0.8674, 0.4075, 0.2328, 0.3381 |
 | NO2_strat | float64 | 12118 | 14.77 | 572 | 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001 |
 | NO2_total | float64 | 12118 | 14.77 | 1429 | 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001 |
-| TropopausePressure | float64 | 12118 | 14.77 | 67391 | 14446.021, 16747.8868, 19356.064, 13066.8581, 22301.1637, 16714.8246, 15596.953… |
-| LAT | float64 | 0 | 0 | 79 | 45.5596, 45.0388, 45.6274, 45.6206, 45.7136, 45.4284, 45.1594, 45.6957, 45.7308… |
-| LON | float64 | 0 | 0 | 79 | 11.5387, 11.7902, 9.0264, 9.6117, 11.3677, 12.3129, 9.6981, 9.6612, 9.1257, 12.… |
-| Precipitation | float64 | 0 | 0 | 13638 | 0.0, 4.1235, 5.4747, 9.1801, 3.0881, 9.1617, 8.9717, 10.4114, 7.4086, 5.0354 |
+| TropopausePressure | float64 | 12118 | 14.77 | 67391 | 14446.021, 16747.8868, 19356.064, 13066.8581, 22301.1637, 16714.8246, 14433.667… |
+| LAT | float64 | 0 | 0 | 79 | 45.5596, 45.6274, 45.0388, 45.6206, 45.7136, 45.1594, 45.4284, 45.6957, 45.7308… |
+| LON | float64 | 0 | 0 | 79 | 11.5387, 9.0264, 11.7902, 9.6117, 11.3677, 9.6981, 12.3129, 9.6612, 9.1257, 12.… |
+| Precipitation | float64 | 0 | 0 | 13638 | 0.0, 5.4747, 4.1235, 9.1801, 3.0881, 5.0354, 7.4086, 23.6079, 7.539, 14.2116 |
 | GT_NO2 | float64 | 0 | 0 | 4245 | 12.0, 13.0, 11.0, 10.0, 9.0, 15.0, 14.0, 16.0, 8.0, 17.0 |
 
 </details>
@@ -314,25 +334,25 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | column | rank | value | count | pct |
 |---|---|---|---|---|
-| Date | 1 | 2021-12-14 00:00:00 | 79 | 0.1 |
-| Date | 2 | 2021-04-02 00:00:00 | 79 | 0.1 |
-| Date | 3 | 2021-12-03 00:00:00 | 79 | 0.1 |
-| Date | 4 | 2021-11-26 00:00:00 | 79 | 0.1 |
-| Date | 5 | 2021-05-21 00:00:00 | 79 | 0.1 |
+| Date | 1 | 2021-12-03 00:00:00 | 79 | 0.1 |
+| Date | 2 | 2021-09-05 00:00:00 | 79 | 0.1 |
+| Date | 3 | 2021-11-26 00:00:00 | 79 | 0.1 |
+| Date | 4 | 2021-06-19 00:00:00 | 79 | 0.1 |
+| Date | 5 | 2021-11-27 00:00:00 | 79 | 0.1 |
 | ID | 1 | VI04 | 1093 | 1.33 |
 | ID | 2 | RO03 | 1090 | 1.33 |
 | ID | 3 | X5557 | 1090 | 1.33 |
-| ID | 4 | VE03 | 1088 | 1.33 |
-| ID | 5 | VI03 | 1088 | 1.33 |
+| ID | 4 | VI03 | 1088 | 1.33 |
+| ID | 5 | X5611 | 1088 | 1.33 |
 
 ## Build
 
 | field | value |
 |---|---|
-| uuid | 01a1ae48-7d06-76ac-9741-a58d8233b176 |
-| checksum | v2:79bbb806dd322f6c3586bb61f7d86fa3d4315d8e2de3c5f1bdb0015e24596f20 |
-| built_at | 2026-11-06T00:35:50+00:00 |
-| path | geoai_ground_level_no2_estimation_challenge/01a1ae48-7d06-76ac-9741-a58d8233b176 |
+| uuid | 01a27693-2031-71b2-b7d6-c19b9054fccf |
+| checksum | v2:8fdd6d3c1e3a216ff3495334071c0e331c0a6d8c08192d730e114072d5173588 |
+| built_at | 2026-12-14T22:01:24+00:00 |
+| path | geoai_ground_level_no2_estimation_challenge/01a27693-2031-71b2-b7d6-c19b9054fccf |
 | data_foundry_version | 0.0.5 |
-| git_sha | a40b46997a5bb7b08a2bac87187c74c109512466 |
-| libraries | {'python': '3.12.3', 'pandas': '3.1.0', 'numpy': '2.5.4', 'pyarrow': '26.0.0', 'scikit-learn': '1.7.2', 'polars': '2.0.0'} |
+| git_sha | 740c5653a0e5519511b944ccd624f89652ce1712 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

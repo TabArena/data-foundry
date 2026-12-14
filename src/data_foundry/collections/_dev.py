@@ -1,6 +1,6 @@
 """Development collections of TabArena v0.2: small sets of format-2 containers that cover its edge cases.
 
-``TabArena-v0.2-dev-tiny`` (16 datasets) is for CI; ``TabArena-v0.2-dev`` (189) holds every dataset of the dev
+``TabArena-v0.2-dev-tiny`` (16 datasets) is for CI; ``TabArena-v0.2-dev`` (193) holds every dataset of the dev
 registry. Each covers split regimes, metrics, weights, special features and row budgets (the catalog of the hub repo,
 ``catalog/datasets.parquet``, says which dataset has which). Every dataset is read from the private hub repo
 :data:`TABARENA_V0PT2_DEV_REPO` at the commit :data:`TABARENA_V0PT2_DEV_REVISION`. A dataset named in
@@ -26,10 +26,10 @@ from data_foundry.schema import DATA_FOUNDRY_WAREHOUSE_ENV
 TABARENA_V0PT2_DEV_REPO = "TabArena/TabArena-v0.2-dev"
 """The private Hub dataset repo of the dev registry, in the v0.2 layout (``data/<name>/``)."""
 
-TABARENA_V0PT2_DEV_TAG = "2026.12.0-rc7"
+TABARENA_V0PT2_DEV_TAG = "2026.12.0-rc8"
 """The release tag of the hub repo at :data:`TABARENA_V0PT2_DEV_REVISION`, for people; the code reads the commit."""
 
-TABARENA_V0PT2_DEV_REVISION = "46085e0cad67f87e6089389133e5594dbebcefd6"
+TABARENA_V0PT2_DEV_REVISION = "753a07858b07587c12601e3c724ec833d79f7ef4"
 """The commit the hub entries are read from (the one :data:`TABARENA_V0PT2_DEV_TAG` names); update it together with
 the tag and the entries."""
 
@@ -80,6 +80,7 @@ TABARENA_V0PT2_DEV_PATHS = (
     "australian_vehicle_insurance_2004_2005/01a2727d-aeb5-7927-89e9-02e9ae9c2408",
     "bad_customer_detection/01a2727d-b493-7086-aea1-f375b230627a",
     "bank_marketing/01a2727d-b31b-7293-a0f7-062a384e170a",
+    "bcsc_risk_estimation/01a27692-fa64-7e5d-9f83-21ce4a147b03",
     "bemtpl97/01a2727d-c06f-77d0-85c1-6e8a65a7dda5",
     "bias_correction_r_bias_correction_r_2/01a2727d-ba29-7fc5-b4e0-50f460dbc386",
     "biogeographical_ancestry_prediction/01a2727d-d7fc-7d18-b719-e199f2bf5bc4",
@@ -103,6 +104,7 @@ TABARENA_V0PT2_DEV_PATHS = (
     "craigslist_used_vehicles_f150/01a2727e-0f60-78b2-882c-b65a71394c6a",
     "credit_approval/01a2727d-ffd1-7f15-9311-5a664809c0e8",
     "credit_card_clients_default/01a2727e-070c-724b-957c-6a1197f9c26f",
+    "danish_ed_triage_30day_mortality/01a27692-e3bc-74cf-92f2-19d66a5ec6a0",
     "deafness_gene_carrier_hearing_loss/01a2727e-20b7-7f3e-9c46-2cd513e79516",
     "delivery_eta_1m/01a27281-56dd-7e61-9b54-ff89fefc104e",
     "dementia_prediction/01a2727e-258c-7621-8374-78e47e788fce",
@@ -130,8 +132,10 @@ TABARENA_V0PT2_DEV_PATHS = (
     "frempl_french_motor_personal_line/01a2727f-9aba-7aaf-aafe-7353ca500147",
     "fugaku_hpc_job_failure_1m/01a2728f-7762-7cb7-a934-e35aee6d4319",
     "g_research_crypto_forecasting_1m/01a27281-4cbf-7741-be02-ecb388030153",
+    "ga_merchandise_store_sessions/01a27692-f6d8-7a98-823f-5360ce71b7d9",
     "gallstone_disease/01a2727f-a9b8-7792-9449-f453608c82e3",
     "genomic_prediction_soy_yield/01a272c1-27e3-70ca-9b5d-424bb31f0114",
+    "geoai_ground_level_no2_estimation_challenge/01a27693-2031-71b2-b7d6-c19b9054fccf",
     "give_me_some_credit/01a2727f-ca2d-7a23-a5df-5c46979e512c",
     "gossis_icu_hospital_mortality/01a2727f-d43c-7b2c-836b-d29c99d616c8",
     "gse40279_methylation_age/01a2742f-09e3-732a-8843-cfd624d000f5",
@@ -276,7 +280,7 @@ TABARENA_V0PT2_DEV_TINY = DatasetCollection.from_relative_paths(
 
 TABARENA_V0PT2_DEV = DatasetCollection.from_relative_paths(
     name="TabArena-v0.2-dev",
-    description="TabArena v0.2 dev registry, every dataset (189).",
+    description="TabArena v0.2 dev registry, every dataset (193).",
     relative_paths=TABARENA_V0PT2_DEV_PATHS,
     source=_dev_source(TABARENA_V0PT2_DEV_PATHS),
     row_budget=TABARENA_V0PT2_ROW_BUDGET,
