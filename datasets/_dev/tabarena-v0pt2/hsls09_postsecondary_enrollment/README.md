@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: hsls09_postsecondary_enrollment
 container_format: 2
-checksum: v2:be31ecb887073fcfb993247c09a7436129780c40ec86e5fc65c910542d0ab503
+checksum: v2:fe993f2956f8ccd4e68e01057916ee98fe40927ece6ce70b078ab7c3747e1138
 build: null
 build_stale: false
 raw_files:
@@ -70,7 +70,7 @@ decisions: []
 
 Binary classification of `attended_college_by_2016`, scored with `roc_auc` on grouped splits by `school`. 16,394 rows and 1,981 features. Source: GOV Website (2018).
 
-Not built yet. The current definition gives checksum `v2:be31ecb887073fcfb993247c09a7436129780c40ec86e5fc65c910542d0ab503`.
+Not built yet. The current definition gives checksum `v2:fe993f2956f8ccd4e68e01057916ee98fe40927ece6ce70b078ab7c3747e1138`.
 
 ## In brief
 
@@ -289,7 +289,9 @@ We start with the student file of the HSLS:09 public-use release of 2018 (`hsls_
 - Rows: 872 students labelled No (20% of the No class) whom the 2013 Update recorded as taking
   postsecondary classes on 1 November 2013 (`X3CLASSES`), inside the label's window, are dropped: their 2016
   answer is a late answer that misses attendance the 2013 Update recorded, and enough rows remain (review
-  issue 6, D). The 2013 record exists only for students who answered the 2013 Update, so the No rows of the
+  issue 6, D). That reading fits the 726 with a high-school credential by then; the other 146 had none,
+  so their classes may have been dual enrolment, which the 2016 question excludes, and their No may be right
+  (put back, they score as ordinary No rows: ROC AUC 0.914 against 0.913). The 2013 record exists only for students who answered the 2013 Update, so the No rows of the
   804 who did not cannot be checked and stay. With the 872, ROC AUC was 0.888, and 0.910 with them left
   out of the test folds only; without them, 0.913 (LightGBM, school-grouped splits).
 - Time basis: ForcedGroupedFromTemporal: one cohort (9th grade in fall 2009) predicted at one point, the end of 11th grade; the use case screens later cohorts, which cannot be tested, so whole schools are held out as the unit a programme meets new. Not tested: a later cohort.

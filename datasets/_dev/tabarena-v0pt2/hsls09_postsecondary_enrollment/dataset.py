@@ -356,7 +356,9 @@ class Hsls09PostsecondaryEnrollment(AbstractCuratedDataset):
         - Rows: 872 students labelled No (20% of the No class) whom the 2013 Update recorded as taking
           postsecondary classes on 1 November 2013 (`X3CLASSES`), inside the label's window, are dropped: their 2016
           answer is a late answer that misses attendance the 2013 Update recorded, and enough rows remain (review
-          issue 6, D). The 2013 record exists only for students who answered the 2013 Update, so the No rows of the
+          issue 6, D). That reading fits the 726 with a high-school credential by then; the other 146 had none,
+          so their classes may have been dual enrolment, which the 2016 question excludes, and their No may be right
+          (put back, they score as ordinary No rows: ROC AUC 0.914 against 0.913). The 2013 record exists only for students who answered the 2013 Update, so the No rows of the
           804 who did not cannot be checked and stay. With the 872, ROC AUC was 0.888, and 0.910 with them left
           out of the test folds only; without them, 0.913 (LightGBM, school-grouped splits).
     """

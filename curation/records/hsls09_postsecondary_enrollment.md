@@ -79,6 +79,8 @@ CC (2026-12-12, Andrej): the 872 students labelled No whom the 2013 Update recor
 
 **Assessment (AI, 2026-12-12):** issue 6 D applied: the 872 rows (all No, 20.4% of the No class; `X3CLASSES` = 1, the count unchanged by issue 5's drop) leave in `_clean` with an assert on the count; the 804 No rows of 2013 Update nonrespondents stay unchecked. 16,394 students, 12,986 Yes (79.2%), 3,408 No, 934 schools (1 to 143 students, median 17), 1,981 features. ROC AUC, LightGBM on the school-grouped splits: 0.888 before, 0.910 with the 872 left out of the test folds only, 0.913 after. `dataset check`: 0 errors, 0 warnings, 0 info, 1 accepted: the pure value `C2AVGACTCOMP` = 27 (the counselor's average ACT composite of 11 schools, 219 students, 99.5% Yes; 26 and 25 nearly as pure; whole schools are held out). Leak probe (3 grouped splits): all features 0.909, best single feature `X3TGPA9TH` 0.797, best missing indicator 0.706 (`S2PUBPRV2013`, `S2INOUTST2013`, 2012 answers), no copies, no shared school across folds. Task probe: LightGBM 0.910, linear 0.835, single feature 0.785, no flags. Group probe (3 x 3): random 0.912 against school-grouped 0.909 (gap 0.003); across groups linear 0.833, random forest 0.899, LightGBM 0.911, kNN 0.751.
 
+**Assessment (AI, 2026-12-13):** third review round: every decision stands, no issue. The gain from 0.888 to 0.913 comes from which rows are tested, not from a channel: every model family gains alike (LightGBM +0.023, random forest +0.022, linear +0.030), rows outside `X3CLASSES` = 1 barely move (0.7995 against 0.8006), and stacking 2013 nonresponse onto the model adds nothing (0.9128 against 0.9131). Of the 872, 146 had no high-school credential on 1 November 2013 (No rate 45% against 6.5%): their classes may have been dual enrolment and their No right; put back they score as ordinary No rows (0.9143 against 0.9131), while putting back the other 726 gives 0.8873, so the note in `curation_comments` now says so. Issue 7: the real credits kept where the GPA is -9 count 39, 54 and 50 on the shipped rows (39, 56 and 52 before issue 6), with Yes rates at or below the base rate; the decided row B means zero credits set to missing.
+
 ## Review
 
 **Outcome:** added. The HSLS:09 public-use student file (NCES, 2018): 17,323 students of the national 9th-grade
@@ -127,7 +129,7 @@ For the curator: issue 1 (shared with ELS's issue 2: inputs, split, race and sex
   June"; He et al. study "a close outcome"; a median of 18 students per school; the school-key note corrected; notes on
   the 263 early starters and on race and sex.
 
-**Main points:** All four issues are decided; race and ethnicity stay as inputs (issue 4, A, 2026-12-01). Second round (2026-12-12): decided the drop of the 57 students who started college in 2011 (issue 5, B), the repair of the transcript grades with a note on their missingness (issue 7, B) and the forced leaf `L-FORCED.groups` (issue 8, B). Then decided the drop of the 872 students labelled No whom the 2013 Update recorded as taking postsecondary classes (issue 6, D): 16,394 students, 79.2% Yes, LightGBM 0.913. Nothing is open.
+**Main points:** All four issues are decided; race and ethnicity stay as inputs (issue 4, A, 2026-12-01). Second round (2026-12-12): decided the drop of the 57 students who started college in 2011 (issue 5, B), the repair of the transcript grades with a note on their missingness (issue 7, B) and the forced leaf `L-FORCED.groups` (issue 8, B). Then decided the drop of the 872 students labelled No whom the 2013 Update recorded as taking postsecondary classes (issue 6, D): 16,394 students, 79.2% Yes, LightGBM 0.913. Nothing is open. Third round (2026-12-13, for Andrej): no issue; every decision stands.
 
 **Issues for Andrej:**
 
@@ -549,7 +551,7 @@ For the curator: issue 1 (shared with ELS's issue 2: inputs, split, race and sex
    [^s8-transfer]: splits.md (UnseenGroup): "The source or the use case names the transfer; a group column alone does not make one."
    [^s8-risk]: split_tree.md, `[FORCED.risk]` (Andrej, 2026-11-19): a person may decline the risk of temporal leakage for a forced split where the domain makes a shift likely; an agent answers no and may flag the question with the facts for and against.
 
-**Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: issues 1 B, 3 B and 4 A stand on reruns; for the mediator, issue 2 falls for the 57 students who started college in 2011, under the amended rule on labels already known (issue 5); new: the 872 No labels the 2013 Update contradicts (issue 6), the transcript block with its zero credits (issue 7) and the split leaf (issue 8); the task gamer and the blind reviewer found no leak. First round: ship after changes (mediator). Claim audit: 30 claims, 24 hold, 2 refuted (the reserve-code masking and the two checklist rows resting on it; fixed), 2 partly wrong in wording (fixed), 2 untested. Blind review: include with changes; main concern the masked negative values (fixed). Task gamer: nothing beyond the noise of ±0.003. Debate: agreed on the masking fix, the wording, the scales and the school split; the grades 9 to 11 settled by the mediator's test (added); disputed: the input policy (issue 1); the split and race and sex differ only from the ELS panel (issue 1); the 263 early starters (issue 2), religion (issue 3).
+**Review panel:** ship as decided (third-round mediator, 2026-12-13): every decision stands; the drops raise ROC AUC by changing which rows are tested, not through a channel, and the 146 of the 872 without a high-school credential score as ordinary No rows when put back (0.9143 against 0.9131). Second round: ship after changes (second-round mediator, 2026-12-12): issues 1 B, 3 B and 4 A stand on reruns; for the mediator, issue 2 falls for the 57 students who started college in 2011, under the amended rule on labels already known (issue 5); new: the 872 No labels the 2013 Update contradicts (issue 6), the transcript block with its zero credits (issue 7) and the split leaf (issue 8); the task gamer and the blind reviewer found no leak. First round: ship after changes (mediator). Claim audit: 30 claims, 24 hold, 2 refuted (the reserve-code masking and the two checklist rows resting on it; fixed), 2 partly wrong in wording (fixed), 2 untested. Blind review: include with changes; main concern the masked negative values (fixed). Task gamer: nothing beyond the noise of ±0.003. Debate: agreed on the masking fix, the wording, the scales and the school split; the grades 9 to 11 settled by the mediator's test (added); disputed: the input policy (issue 1); the split and race and sex differ only from the ELS panel (issue 1); the 263 early starters (issue 2), religion (issue 3).
 
 <details><summary>Mediator</summary>
 
@@ -3110,5 +3112,239 @@ Consistent with ELS and with the tension row (today's law decides; kept where it
 name the law read (Test-Achats; Sex Discrimination Act s41); HSLS states "no law bars them for advising outreach"
 without a source. A question, not a finding: cite what was read (Title VI and the post-SFFA federal guidance on race in
 K-12 support programmes), so the claim can be checked.
+
+</details>
+
+<details><summary>Third round 2026-12-13: Mediator</summary>
+
+**Mediator, third round (light): hsls09_postsecondary_enrollment**
+
+Inputs: the prep (the decisions on trial, the row variants, the probes), the devil's advocate's report,
+the record's issues 5-8 (lines 329-560 of the record), the definition's notes. No debate this round.
+
+**Recommendation: ship as decided.** Every decision stands. No issue is proposed (the record's highest is 8; nothing
+new opens 9). Three text fixes.
+
+**The decisive experiment: the 146 without a credential**
+
+The devil's advocate found that 146 of the 872 dropped rows had no high-school credential at the 2013 Update, and
+that in this group 45.3% of the `X3CLASSES` = 1 students say No in 2016 (6.5% with a credential). Their No may be
+correct: the 2016 item excludes classes taken during high school. Two questions decide what this is worth: does
+dropping the 146 make the task easier, and do they behave like true No rows?
+
+The same frame, the
+same 5 school-grouped folds and the same LightGBM as the devil's advocate. Each variant is trained and tested on its
+own rows.
+
+| Variant | Rows | Yes rate | ROC AUC | outside `X3CLASSES` = 1 | mean OOF P(Yes) of the added rows |
+|---|---|---|---|---|---|
+| B shipped (6 D) | 16,394 | 0.792 | 0.9131 | 0.8006 | n/a (shipped No 0.43, Yes 0.899) |
+| F shipped + the 146 (no credential) | 16,540 | 0.785 | 0.9143 | 0.8005 | 0.373 |
+| G shipped + the 726 (credential) | 17,120 | 0.759 | 0.8873 | 0.7988 | 0.660 |
+
+* With the 146 back, the score goes up a little (+0.0012). They score below the average shipped No row (0.373 against
+  0.43), and within `X3CLASSES` = 1 the model tells them from the Yes rows at AUC 0.962. To the model they are
+  ordinary No rows. So dropping them does not make the task easier.
+* The whole 0.888 -> 0.913 gain comes from the 726 with a credential (mean P(Yes) 0.660, between the classes). That is
+  the group Andrej's "late answer" reading covers, and the devil's advocate's mode effect supports that reading (No in
+  12.4% of phone interviews against 6.7% on the web).
+
+**Verdict on 6 D: stands; a text fix, not a reopen.** The fact moves the *reason* for 146 rows (for them "a late
+answer" is probably wrong) but not the decision:
+* Andrej decided with the 146 in front of him. The issue's Background (record line 385) said "146 of the 872 had no
+  credential by the 2013 Update, so their classes may be dual enrolment, which the 2016 item excludes". The 45%
+  against 6.5% turns "may" into "likely" but adds no new kind of fact.
+* His decision gives a second reason that covers them as well: "since we have enough samples in general we can just
+  drop those". 146 rows are 4% of the No class.
+* The third round's question was whether the drops make the task easier for a non-target reason. For the 146 the
+  answer is no (−0.0012), and for the 726 the gain is label noise removed under his reading.
+* So no second curator would reverse 6 D on this fact. A curator might keep the 146 back for tidiness, but that
+  changes nothing measurable and contradicts no rule (SEL-5's "rows a rule set" paragraph does not govern; the labels
+  are the source's own). That does not meet the bar of an issue.
+
+What stays is an overstatement in the Rows note, which calls all 872 late answers (text fix 1).
+
+**Per decision**
+
+| # | Decision | Verdict | What was tried |
+|---|---|---|---|
+| 6 D | drop the 872 contradicted No | stands | 3 families, A/B/C/D/E variants (devil's advocate); 146/726 split (here): the gain sits on the 726, the 146 are No-like and score-neutral; stacking on P(2013 nonresponse) adds 0.000 |
+| 5 B | drop the 57 of 2011 | stands | the 57 back: −0.0018, mean P(Yes) 0.45; spread over all `X3CLASSES` values |
+| 7 B | repair transcript zeros, mask the 113 | stands | the kept real credits with GPA −9 (39/54/50 rows on the shipped rows) have Yes rates 0.795/0.63/0.70 against 0.792: no channel; text fix 2 |
+| 8 B | `L-FORCED.groups` | stands | 0 shared schools; random 0.912 against grouped 0.909 |
+| 1 B, 3 B, 4 A | inputs, religion, race | stand | nothing that bears on them changed |
+
+**Other points raised**
+
+* **The ~99 of 804 unchecked No rows (2013 nonrespondents).** Not an issue. The Rows note already says they cannot be
+  checked and stay. Dropping all 804 (variant D) gives 0.9134 against 0.9131, and the symmetric variant (C, only 2013
+  respondents) selects on a response the features predict (AUC 0.66/0.74), raising the score while the rest gets
+  harder (outside stratum 0.744). Neither alternative is better, and no curator would reasonably pick one on this
+  evidence.
+* **The 7 B option-row wording.** The decided row says "credits set to missing where that grade's GPA is missing".
+  The Resolved line and the code (`cred.mask(gpa.isna() & (cred == 0))`) set only *zero* credits to missing. The
+  departure is sound and written in the Resolved line, so the row text is stale (text fix 2).
+* **Nonresponse to the 2013 Update.** Its share in the No class rose from 18.8% to 23.6%. The features predict it, but
+  the label model gains nothing from it (stacked 0.9128 against 0.9131). Not an issue.
+* **The two columns the exact-copy fix brought back** (`S2GENS12`, `S2APPHYSIC12`) are 2012 answers. Not an issue.
+* **Task gamer and transductive channels:** none this round (light). No `Potential leak` note is needed for the drops.
+
+**Text fixes**
+
+1. `dataset.py` Rows bullet of issue 6 (and the Resolved line if wanted): after "their 2016 answer is a late answer
+   that misses attendance the 2013 Update recorded", add a clause like "for 726 of them, who held a high-school
+   credential then; the other 146 had none, so their classes may have been dual enrolment, which the 2016 item
+   excludes, and their No may be right (they score like other No rows: ROC AUC 0.914 with them back against 0.913)".
+   Regenerate the README.
+2. Record issue 7, option row B: "credits set to missing where that grade's GPA is missing" -> "zero credits set to
+   missing where that grade's GPA is missing (implemented)".
+3. Record issue 7, Resolved line: "the 39, 56 and 52 students with a GPA coded missing but real credits" counts the
+   rows before the 872 left; on the shipped rows they are 39, 54 and 50.
+
+</details>
+
+<details><summary>Third round 2026-12-13: Devil's advocate</summary>
+
+**Devil's advocate, third round (light): hsls09_postsecondary_enrollment**
+
+Verdict: **ship as decided.** The second round's row drops make the shipped score higher (ROC AUC 0.890 -> 0.913),
+but no test finds a non-target channel. The gain comes from a different evaluation population: the 872 contested No
+rows were the hardest rows, and they are gone. What a model learns is unchanged, the scores outside the 2013
+"taking classes" group stay flat, and the methods rank in the same order. Nothing needs to change. Two small text
+points follow (finding 2, decision 7).
+
+Folds: the prep's 5 school-grouped folds on the 17,266-row frame
+(after issue 5). Each variant is trained and tested on its own rows. LightGBM uses the prep's settings, random forest
+has 200 trees, and the linear model is a scaled logistic regression on the numeric codes (C 0.05).
+
+**Part 1: did the class-specific drops make the task easier for a non-target reason?**
+
+**Finding 1 (tested, no problem): the gain is an evaluation-population effect, not a channel**
+
+Every family scores 0.02-0.03 higher after 6 D. On the rows outside `X3CLASSES` = 1, every family scores the same
+as before.
+
+| Family | A: all rows (before 6 D) | B: shipped (6 D) | gain | outside `X3CLASSES`=1, A / B |
+|---|---|---|---|---|
+| LightGBM | 0.8904 | 0.9131 | +0.023 | 0.7995 / 0.8006 |
+| random forest | 0.8778 | 0.8995 | +0.022 | 0.7829 / 0.7830 |
+| linear | 0.8440 | 0.8735 | +0.030 | 0.7502 / 0.7547 |
+
+* The method ranking is unchanged. LightGBM beats the random forest by 0.013 before and 0.014 after, and beats
+  the linear model by 0.046 before and 0.040 after. The drop narrows the boosted-vs-linear gap a little and does
+  not reorder anything.
+* Training is not distorted. On all 17,323 rows, the shipped-trained model scores 0.8877 against 0.8888 for the
+  all-rows model (prep, `variants/`). A model fitted on the shipped rows ranks the full cohort as well as one fitted
+  with the 872.
+* The 2013 nonresponse channel is not used, although it exists. The No class now holds more 2013 nonrespondents
+  (23.6% against 18.8%; Yes 9.9%). Features predict nonresponse, and P(nonresponse) ranks No at AUC 0.699 before
+  and 0.713 after. But stacking out-of-fold P(nonresponse) onto the label model adds nothing: 0.9131 -> 0.9128
+  shipped, and 0.8904 -> 0.8901 before. The label model already carries that signal, and it is the same engagement
+  signal the target needs.
+* `X3CLASSES` = 1 alone scoring 0.905 does not mean the drop made this possible. That group is pure Yes under any
+  treatment that trusts the 2013 record: recoding the 872 to Yes (option E below, which is issue 6's C) makes it
+  pure too. `X3CLASSES` is no feature, and it records the target's own event (attendance in November 2013).
+
+What this means: after 6 D the benchmark reports about 0.02 more AUC than the full 2016-respondent cohort would give,
+because the No rows that looked most like Yes are no longer in the test set. If the 872 are misreports (Andrej's
+reading), that 0.02 is noise removed from the label, which is a target reason. If they are true No, it is selection.
+The facts below favour misreports for most of them.
+
+**Facts on the 872 that bear on the "late answer" reading (none of them asked before in this form)**
+
+All rows after issue 5.
+
+| Among `X3CLASSES` = 1 (11,423) | n | labelled No in 2016 |
+|---|---|---|
+| 2016 interview: full web | 9,173 | 6.7% |
+| 2016 interview: full phone (CATI) | 1,538 | 12.4% |
+| 2016 interview: abbreviated web / phone | 502 / 210 | 9.4% / 11.0% |
+| 2013 answer by the student / by a parent | 5,641 / 5,782 | 9.1% / 6.2% |
+| no high-school credential by the 2013 Update | 322 | **45.3%** |
+| credential by the 2013 Update | 11,101 | 6.5% |
+
+* The contradictions nearly double in phone interviews (12.4% against 6.7% on the web). That is a mode effect on the
+  2016 answer, which supports "a late answer issue". Parent-proxy 2013 answers contradict the 2016 label less often
+  than students' own answers, so proxy plans do not explain the 872. Together with the second round's finding that
+  the No rate does not depend on whether the 2013 answer came before 1 November (7.2% against 7.0%), this backs
+  Andrej's reading.
+* The exception is the students without a credential in November 2013: 146 of the 872, 45% No. They were most
+  likely dual-enrolled while still in high school. The 2016 item excludes classes taken during high school, so
+  their 2016 No can be correct.
+* No independent check is possible. The public file suppresses the administrative matches (NSLDS, the FAFSA/CPS
+  flags `X4NSLDSSTAT`, `X4CPS1314STAT`..`1617STAT` are all -5), and `X4EVRATNDCLG`/`X4FB16ENRSTAT` only copy the
+  2016 answer.
+
+**Finding 2 (wording, minor): the Rows note calls all 872 late answers**
+
+The `dataset.py` notes say: "their 2016 answer is a late answer that misses attendance the 2013 Update recorded". For
+146 of the 872 (no credential by the 2013 Update, 45% No in that group) the 2016 No may be correct (dual enrolment,
+which the 2016 item excludes). The decision does not change: Andrej dropped all 872 knowing the 146 from issue 6's
+background. Only the sentence overstates.
+* Options: (a) leave as is; (b) add "146 of them had no high-school credential in November 2013, so their classes may
+  have been dual enrolment, which the 2016 item excludes".
+* Recommendation: b, one clause. Reflection: the apply step generalised the curator's reason to every row; the
+  record's background had the 146.
+
+**Residual asymmetry: the unchecked No rows of 2013 nonrespondents**
+
+A model of P(`X3CLASSES`=1 | features) among No-labelled 2013 respondents (OOF AUC 0.707, roughly calibrated by
+quintile) expects **about 99 of the 804** unchecked No rows to be the same kind of contradiction. That is 2.9% of the
+shipped No class (25% among respondents, 12% here, since nonrespondents are less engaged). Taking them out together
+with the other 2013 nonrespondent No rows changes nothing: variant D, 0.9134 against 0.9131.
+
+**SEL-5 as amended 2026-12-12**
+
+The 872 are not rule-made labels. The documented source, the 2016 interview, backs each one, and no rule the source
+names would have set it. So SEL-5's "rows a rule set only part of ... go" paragraph does not govern the drop. 6 D
+rests on Andrej's reading of the label. Read by analogy, its clause "rows that cannot be told apart from them go
+too" would point at the 804 unchecked No rows (variant D). That makes no difference (+0.0003), so nothing turns on
+the rule. The structure has a precedent: `kepler_dr24_tce_vetting` dropped only one class's unbacked rows under
+SEL-5. Leak probe 19 (`probe leak --raw`: rows `_clean` removes against the kept ones, by class) was never run on
+this dataset. It would flag the 872, all No, as "a filter on the outcome", by design, and the notes already say why.
+
+**Options for issue 6 against the shipped state (LightGBM; random forest and linear in the devil's advocate's results)**
+
+| Variant | Rows | Yes rate | AUC | outside `X3CLASSES`=1 | What it does | Pro | Con |
+|---|---|---|---|---|---|---|---|
+| B keep as decided (6 D) | 16,394 | 0.792 | 0.9131 | 0.8006 | as shipped | Andrej's decision; no contested label; method order unchanged | 0.02 above the full cohort; ~99 like cases stay unchecked |
+| A restore the 872 | 17,266 | 0.752 | 0.8904 | 0.7995 | issue 6 A | the released label | keeps ~800 likely misreports (mode effect) as No |
+| E recode the 872 to Yes | 17,266 | 0.803 | 0.8991 | 0.7983 | issue 6 C | keeps the rows | labels 146 probable dual enrolments Yes |
+| C symmetric: only 2013 respondents (every kept No checked) | 14,310 | 0.818 | 0.9201 | 0.7440 | drops all 2,084 nonrespondents of the 2013 Update, both classes | every row checked the same way | selects on a post-point response that features predict (AUC 0.66/0.74); higher score, harder rest; loses 13% |
+| D also drop the 804 unchecked No | 15,590 | 0.833 | 0.9134 | 0.8049 | the SEL-5 "cannot be told apart" reading | removes the ~99 expected misreports | another one-class drop; no gain |
+
+Recommendation: B, with finding 2's clause. The "symmetric" variants are not better. C raises the score further and
+selects on survey response, and D changes nothing.
+
+**Looked, sound**
+* The 57 early starters (5 B): with them back, the shipped model scores 0.9113 against 0.9131, and their mean P(Yes)
+  is 0.45, the level of a No row. They spread over all four `X3CLASSES` values, so there is no channel.
+* The two columns the exact-copy fix brought back (`S2GENS12`, `S2APPHYSIC12`) are 2012 student answers, known at
+  the point. The leak probe's exact-copy count is 0, and the score moved 0.886 -> 0.888 with issue 5 and 7 together.
+  No concern.
+* Group leakage: random 0.912 against grouped 0.909, and 0 shared schools (prep probes).
+
+**Part 2: the decisions on trial**
+
+| # | Decision (Andrej) | Case against | Test | Recorded vs mine | Verdict | Rule |
+|---|---|---|---|---|---|---|
+| 6 D (12-12) | drop the 872 contradicted No | selection on the outcome makes the task easier | three families on A/B, outside-stratum AUC, stacking on nonresponse, 804 hidden estimate, symmetric variants | 0.888 -> 0.913 / 0.8904 -> 0.9131; outside 0.7995 -> 0.8006; stack +0.000; ~99 hidden | **stands** (note clause, finding 2) | LEAK definition ("a selection that depends on the outcome"), probe 19; SEL-5 not governing |
+| 5 B (12-12) | drop the 57 started 2011 | none found | the 57 back | -0.0018 (prep), P(Yes) 0.45 | stands | SEL-7 (11-29) |
+| 7 B (12-12) | repair transcript zeros, mask 113 | the apply step kept real credits where GPA is -9, against the notes | Yes rate of those rows | 39 / 54 / 50 rows in grades 9/10/11 on the shipped rows (Yes 0.795 / 0.63 / 0.70, base 0.792) | stands; text fix | CLEAN-10 |
+| 8 B (12-12) | forced leaf `L-FORCED.groups` | none | prep's leak probe: 0 shared schools | 0.0 | stands | SPLIT-8 |
+| 1 B, 3 B, 4 A | inputs, religion, race | not retested; nothing changed that bears on them | none | none | stand (second round) | |
+
+**7 B, the departure.** The decided option row (record line 480, "credits set to missing where that grade's GPA is
+missing (implemented)") describes what the notes asked for. The Resolved line (491-493) says what was done instead:
+real credits with a GPA of -9 kept. The departure is sound, since only the zeros are the artefact. It covers 143
+values on the shipped rows (the brief's 39/56/52 count the rows before the 872 left), and their Yes rates sit at or
+below the base rate, so they carry no channel. The option row should be adapted to say "zero credits set to missing
+where that grade's GPA is missing". Reflection: the apply step departed from the notes for a reason and wrote it in
+the Resolved line, but left the "(implemented)" option text unchanged.
+
+**Why nothing was missed in the decisions themselves**
+The second round recorded 6 D's con ("selects on the outcome") and measured the 0.910/0.913 gain. What it did not
+show is where the gain sits: on the pooled mixture, nothing within strata, and no learned channel. That evidence was
+missing, and it is now here. It confirms the decision rather than overturning it.
 
 </details>

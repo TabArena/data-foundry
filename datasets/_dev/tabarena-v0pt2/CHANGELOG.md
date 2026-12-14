@@ -1,5 +1,19 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-14, third review of three gap datasets; kepler_dr24_tce_vetting retired (no container built)
+
+- kepler_dr24_tce_vetting (Andrej, issue 17 B): retired with `No Good Target / Scientific Discovery`; the folder is
+  removed and the record's `v2_path` cleared. The label is the vetters' decision, and the drops for labels a rule set,
+  that cannot be told apart from rule-set ones or that no KOI backs came to 10,749 of the source's 15,737 (68%); the
+  source task carries them all. Issues 13 to 16 (window count, the 44 ephemeris-match, 103 centroid-flagged and 30
+  early-unbacked false positives) are closed as moot. The label rule's Cases row names the retirement.
+- hsls09_postsecondary_enrollment (third review, no issue): the rows note limits the late answer to the 726 students
+  with a credential; the 146 without one may be right (dual enrolment), and putting them back moves ROC AUC from 0.913
+  to 0.914. Rows, features and splits unchanged; `dataset check` 0 errors, 0 warnings.
+- slf_avalanche_danger_level (third review, no issue reopened): notes corrected (metric reason, `previous_level` and
+  `datum` figures, the horizon of 136 days, stale counts). Rows, features and splits unchanged; `dataset check`
+  0 errors, 1 warning (`meta_time_horizon_mismatch`, for the curator), 1 info.
+
 ## 2026-12-12, the curator's marks on the second review of the gap datasets (no container built)
 
 A second review of the 13 gap datasets reopened decisions; these are the curator's marks on it. Nothing is open.
