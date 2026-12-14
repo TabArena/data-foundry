@@ -4,6 +4,8 @@ name: Weather, snowpack and danger ratings data for automated avalanche danger l
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
+data_foundry_status:
+- 'DF: Yes'
 suggestion: 'Yes'
 priority: 3
 tags:

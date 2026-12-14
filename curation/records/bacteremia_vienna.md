@@ -4,7 +4,9 @@ name: 'Bacteremia: blood-culture cohort of Vienna General Hospital'
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
-suggestion: TBD -> Yes
+data_foundry_status:
+- 'DF: Yes'
+suggestion: 'Yes'
 priority: 4
 tags:
 - AI-Filled (Verify)

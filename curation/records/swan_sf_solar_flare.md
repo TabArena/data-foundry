@@ -4,7 +4,9 @@ name: 'SWAN-SF: Multivariate time series dataset for space weather data analytic
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
-suggestion: TBD -> Yes
+data_foundry_status:
+- 'DF: Yes'
+suggestion: 'Yes'
 priority: 3
 decision_markers:
 - Needs extensive data wrangling

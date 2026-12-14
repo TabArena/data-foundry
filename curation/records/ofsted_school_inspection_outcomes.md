@@ -4,7 +4,9 @@ name: 'Ofsted state-funded school inspections and outcomes: management informati
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
-suggestion: TBD -> Yes
+data_foundry_status:
+- 'DF: Yes'
+suggestion: 'Yes'
 priority: 4
 decision_markers:
 - Outdated

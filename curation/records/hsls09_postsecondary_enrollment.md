@@ -4,7 +4,9 @@ name: High School Longitudinal Study of 2009 (HSLS:09), base year to second foll
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
-suggestion: TBD -> Yes
+data_foundry_status:
+- 'DF: Yes'
+suggestion: 'Yes'
 priority: 4
 tags:
 - AI-Filled (Verify)

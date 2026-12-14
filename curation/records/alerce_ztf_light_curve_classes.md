@@ -4,7 +4,9 @@ name: 'ALeRCE Light Curve Classifier: labeled set, features and classifications 
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
-suggestion: TBD -> Yes
+data_foundry_status:
+- 'DF: Yes'
+suggestion: 'Yes'
 priority: 4
 decision_markers:
 - Selection Bias

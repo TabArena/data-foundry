@@ -4,7 +4,9 @@ name: London Passenger Mode Choice (LPMC)
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
-suggestion: TBD -> Yes
+data_foundry_status:
+- 'DF: Yes'
+suggestion: 'Yes'
 priority: 5
 tags:
 - AI-Filled (Verify)

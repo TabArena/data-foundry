@@ -4,7 +4,9 @@ name: Education Longitudinal Study of 2002 (ELS:2002), base year to third follow
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
-suggestion: TBD -> Yes
+data_foundry_status:
+- 'DF: Yes'
+suggestion: 'Yes'
 priority: 3
 tags:
 - AI-Filled (Verify)
