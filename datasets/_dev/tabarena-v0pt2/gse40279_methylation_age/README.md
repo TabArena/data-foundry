@@ -3,7 +3,20 @@ report_format: data-foundry-report-v2
 unique_name: gse40279_methylation_age
 container_format: 2
 checksum: v2:0476c798a9e8adba7c4fe9594a422e8eb834598230ce9063387107ab77e7a6b9
-build: null
+build:
+  uuid: 01a2742f-09e3-732a-8843-cfd624d000f5
+  checksum: v2:0476c798a9e8adba7c4fe9594a422e8eb834598230ce9063387107ab77e7a6b9
+  built_at: '2026-12-14T11:08:34+00:00'
+  path: gse40279_methylation_age/01a2742f-09e3-732a-8843-cfd624d000f5
+  data_foundry_version: 0.0.5
+  git_sha: 79cadd8535da539170dbbfbab664a5e2532bfed1
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 data:
   n_rows: 656
@@ -160,7 +173,7 @@ decisions:
 
 Regression of `age`, scored with `mae` on grouped splits by `plate`. 656 rows and 473,035 features. Source: Other (2012).
 
-Not built yet. The current definition gives checksum `v2:0476c798a9e8adba7c4fe9594a422e8eb834598230ce9063387107ab77e7a6b9`.
+Built as `01a2742f-09e3-732a-8843-cfd624d000f5` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -326,6 +339,8 @@ The plates are not nested in the recruitment sites and the sites are not nested 
 Two transfers the use case meets stay untested. The step to another recruitment cohort: 94.5% of test rows keep their own site in training under the shipped folds, 96.9% over all 84 possible three-plate folds, and 100% for UCSD's 46% of the rows, because UCSD has four plates and a fold holds three, so for nearly half the data it is structurally untestable. The step to another laboratory or array generation cannot be tested at all: one laboratory, one platform. Holding out batch and cohort at once is unavailable at any finer key, because the plate-site incidence graph has exactly two components ({UCSD; plates 1, 8, 9, 11} = 304 rows and {Boston, USC, Utah; plates 2, 3, 5, 6, 10} = 352 rows). That two-group split is the bound on what the shipped split cannot test, and its price is known (a ridge 10.15 years with a fold-to-fold sd of 2.20 and the clock 6.30, against 8.71 and 5.81 here); it is not a split protocol, since two groups give one leave-one-out pair and a 304-row test side.
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 389 to 510 rows, test 146 to 267 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 <details>
 <summary>Show all 60 splits</summary>
@@ -622,4 +637,12 @@ Accepted on purpose:
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a2742f-09e3-732a-8843-cfd624d000f5 |
+| checksum | v2:0476c798a9e8adba7c4fe9594a422e8eb834598230ce9063387107ab77e7a6b9 |
+| built_at | 2026-12-14T11:08:34+00:00 |
+| path | gse40279_methylation_age/01a2742f-09e3-732a-8843-cfd624d000f5 |
+| data_foundry_version | 0.0.5 |
+| git_sha | 79cadd8535da539170dbbfbab664a5e2532bfed1 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

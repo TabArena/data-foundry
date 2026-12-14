@@ -2,22 +2,22 @@
 report_format: data-foundry-report-v2
 unique_name: economic_well_being_prediction_challenge
 container_format: 2
-checksum: v2:8be24a0eb9315391e3cc96c101247760752a90b8d880aeb5aea1c533b40f7e81
+checksum: v2:10886e9a13f9f26193846cbc1d82cd4bcad3b20a5d4071ef02ae2f2e809d2851
 build:
-  uuid: 01a1ae48-ee3d-73ae-bf99-a2b037658716
-  checksum: v2:67814a2cb764b9b4774b509d02aeb05b24c17f34e225e371229d3163fcf821f3
-  built_at: '2026-11-06T00:36:18+00:00'
-  path: economic_well_being_prediction_challenge/01a1ae48-ee3d-73ae-bf99-a2b037658716
+  uuid: 01a2742e-fbf3-707f-a8bc-40ff7e7f7ea6
+  checksum: v2:10886e9a13f9f26193846cbc1d82cd4bcad3b20a5d4071ef02ae2f2e809d2851
+  built_at: '2026-12-14T10:52:47+00:00'
+  path: economic_well_being_prediction_challenge/01a2742e-fbf3-707f-a8bc-40ff7e7f7ea6
   data_foundry_version: 0.0.5
-  git_sha: b4ac95ff0f853de54117555ae24bd013c3630fd4
+  git_sha: b92ca7408af2057cbc62e989a861d72ecf747108-dirty
   libraries:
     python: 3.12.3
-    pandas: 3.1.0
-    numpy: 2.5.4
-    pyarrow: 26.0.0
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
     scikit-learn: 1.7.2
-    polars: 2.0.0
-build_stale: true
+    polars: 1.41.1
+build_stale: false
 data:
   n_rows: 28618
   n_features: 16
@@ -54,6 +54,52 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: 'Whole countries held out (Andrej, 2026-11-25): each country is tested once
+    with all its survey years, two or
+
+    three countries per fold, assigned by the framework''s grouped k-fold with shuffled
+    countries and its fixed
+
+    seed. This replaces leave one country out over the 16 countries surveyed in 2014-2016
+    (2026-11-24), which never
+
+    tested 9 countries, Benin, one of the source''s own test countries, among them;
+    under a prediction point of
+
+    today an older survey is as valid a test as a newer one. Folds of several countries
+    were chosen over one
+
+    country per split for larger test sides (about 3,200 rows per fold against 1,150),
+    and one repeat over 3 x 3
+
+    because the repeats of repeated folds share most of their training countries.
+    Measured (2026-11-25, 20 draws
+
+    of the country folds per design, four models, mean RMSE over splits; reference:
+    leave one country out over all
+
+    25): 1 x 9 is off the reference by +0.0010 to +0.0024 and ranks the models as
+    the reference does in 90% of
+
+    draws; 3 x 3, which trains on 16-17 countries, is off by +0.0020 to +0.0044, in
+    85%, and halves the gap
+
+    between LightGBM and a random forest (-0.0021 against -0.0039 on the reference;
+    1 x 9: -0.0034). Its scores
+
+    vary less between draws (SD 0.0008-0.0013 against 0.0010-0.0017), less than its
+    bias. All 7 of the source''s own
+
+    test countries (Test.csv, 1998-2016) are tested, with their recovered labels.
+    The split decision tree reaches
+
+    L-PLACE.groups for this survey (Survey: a country without surveys of its own lies
+    outside what the training
+
+    surveys covered; the place step: several countries). A test country''s clusters
+    of every year are on the test
+
+    side; no later year is tested.'
   n_train:
     min: 24505
     max: 26709
@@ -89,7 +135,7 @@ decisions:
 
 Regression of `Target`, scored with `rmse` on grouped splits by `country`. 28,618 rows and 16 features. Source: Zindi (2021).
 
-Built as `01a1ae48-ee3d-73ae-bf99-a2b037658716` on 2026-11-06, but `dataset.py` has changed since: it now gives checksum `v2:8be24a0eb9315391e3cc96c101247760752a90b8d880aeb5aea1c533b40f7e81`, so the build is stale. See [Build](#build).
+Built as `01a2742e-fbf3-707f-a8bc-40ff7e7f7ea6` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -246,10 +292,11 @@ We start with the curator-provided Train.csv and Test.csv from Zindi's Economic 
 
 ## Splits
 
-Whole countries in 9 folds, one repeat (Andrej, 2026-11-25): each of the 25 countries is held out once with
-all its survey years, two or three countries per fold (seven folds of 3, two of 2), assigned by the framework's
-grouped k-fold with shuffled countries and its fixed seed; each split trains on the other 22 or 23 countries.
-This replaces leave one country out over the 16 countries surveyed in 2014-2016 (2026-11-24), which never
+Custom splits (`_make_splits`): 1 repeat(s) x 9 folds, 9 splits.
+
+Whole countries held out (Andrej, 2026-11-25): each country is tested once with all its survey years, two or
+three countries per fold, assigned by the framework's grouped k-fold with shuffled countries and its fixed
+seed. This replaces leave one country out over the 16 countries surveyed in 2014-2016 (2026-11-24), which never
 tested 9 countries, Benin, one of the source's own test countries, among them; under a prediction point of
 today an older survey is as valid a test as a newer one. Folds of several countries were chosen over one
 country per split for larger test sides (about 3,200 rows per fold against 1,150), and one repeat over 3 x 3
@@ -258,13 +305,15 @@ of the country folds per design, four models, mean RMSE over splits; reference: 
 25): 1 x 9 is off the reference by +0.0010 to +0.0024 and ranks the models as the reference does in 90% of
 draws; 3 x 3, which trains on 16-17 countries, is off by +0.0020 to +0.0044, in 85%, and halves the gap
 between LightGBM and a random forest (-0.0021 against -0.0039 on the reference; 1 x 9: -0.0034). Its scores
-vary less between draws (SD 0.0008-0.0013 against 0.0010-0.0017), less than its bias. All 7 of the source's own test
-countries (Test.csv, 1998-2016) are tested, with their recovered labels. The split decision tree reaches
+vary less between draws (SD 0.0008-0.0013 against 0.0010-0.0017), less than its bias. All 7 of the source's own
+test countries (Test.csv, 1998-2016) are tested, with their recovered labels. The split decision tree reaches
 L-PLACE.groups for this survey (Survey: a country without surveys of its own lies outside what the training
 surveys covered; the place step: several countries). A test country's clusters of every year are on the test
 side; no later year is tested.
 
 1 repeat(s) x 9 fold(s) with seed 4267; train 24,505 to 26,709 rows, test 1,909 to 4,113 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
@@ -300,7 +349,7 @@ One group is a country, held out with all its survey years: a test country stand
 | nearest neighbour in the same group | 84.6% of the rows (chance: 5.4%) |
 | label variance explained by the group | 0.15 (shuffled groups: 0.00) |
 
-The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `.claude/skills/knowledge-data-foundry/scripts/group_probes.py`.
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Decisions
 
@@ -350,7 +399,7 @@ Whole countries in 9 folds of 2 or 3, one repeat: every country is tested once, 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_conflicting_duplicate_rows`: 129 row(s) (0.5%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
 
@@ -437,11 +486,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a1ae48-ee3d-73ae-bf99-a2b037658716 |
-| checksum | v2:67814a2cb764b9b4774b509d02aeb05b24c17f34e225e371229d3163fcf821f3 |
-| built_at | 2026-11-06T00:36:18+00:00 |
-| path | economic_well_being_prediction_challenge/01a1ae48-ee3d-73ae-bf99-a2b037658716 |
+| uuid | 01a2742e-fbf3-707f-a8bc-40ff7e7f7ea6 |
+| checksum | v2:10886e9a13f9f26193846cbc1d82cd4bcad3b20a5d4071ef02ae2f2e809d2851 |
+| built_at | 2026-12-14T10:52:47+00:00 |
+| path | economic_well_being_prediction_challenge/01a2742e-fbf3-707f-a8bc-40ff7e7f7ea6 |
 | data_foundry_version | 0.0.5 |
-| git_sha | b4ac95ff0f853de54117555ae24bd013c3630fd4 |
-| libraries | {'python': '3.12.3', 'pandas': '3.1.0', 'numpy': '2.5.4', 'pyarrow': '26.0.0', 'scikit-learn': '1.7.2', 'polars': '2.0.0'} |
-| stale | yes: the definition now gives checksum `v2:8be24a0eb9315391e3cc96c101247760752a90b8d880aeb5aea1c533b40f7e81` |
+| git_sha | b92ca7408af2057cbc62e989a861d72ecf747108-dirty |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

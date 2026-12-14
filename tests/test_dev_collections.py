@@ -49,11 +49,11 @@ SHA = "a" * 40
 
 
 # --- pinning ---
-def test_dev_collections_pin_sixteen_and_one_hundred_eighty_six_containers():
+def test_dev_collections_pin_sixteen_and_one_hundred_eighty_nine_containers():
     assert len(TABARENA_V0PT2_DEV_TINY) == 16
-    assert len(TABARENA_V0PT2_DEV) == 186
+    assert len(TABARENA_V0PT2_DEV) == 189
     assert set(TABARENA_V0PT2_DEV_TINY.relative_paths) <= set(TABARENA_V0PT2_DEV.relative_paths)
-    assert len(set(TABARENA_V0PT2_DEV.uuids)) == 186
+    assert len(set(TABARENA_V0PT2_DEV.uuids)) == 189
     assert set(TABARENA_V0PT2_DEV.dataset_names) >= TABARENA_V0PT2_DEV_LOCAL_ONLY
     assert CREDIT_G in [p.as_posix() for p in TABARENA_V0PT2_DEV_TINY.relative_paths]
     for coll in (TABARENA_V0PT2_DEV_TINY, TABARENA_V0PT2_DEV):

@@ -1,5 +1,15 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-14, three more containers for the dev registry rc7 (189 containers built)
+
+- Built with the same setup as rc6: economic_well_being_prediction_challenge (raw files from the public copies, all
+  four checksums match), gse40279_methylation_age (loads with the raised footer limit) and
+  sdss_dr17_star_galaxy_quasar_1m (SkyServer answered on the retry). On the Hub as
+  `TabArena/TabArena-v0.2-dev@2026.12.0-rc7`; against rc6, 3 added and 186 the same.
+- Still not built: bcsc_risk_estimation, danish_ed_triage_30day_mortality,
+  geoai_ground_level_no2_estimation_challenge and ga_merchandise_store_sessions (raw files behind logins or a
+  BigQuery project).
+
 ## 2026-12-14, every definition rebuilt from main for the dev registry rc6 (186 containers built)
 
 - All 193 definitions built with `build_all.py` at main `6f5006b8` (pandas 2.3.3, scikit-learn 1.7.2, pyarrow 20.0.0):

@@ -1,6 +1,6 @@
 """Development collections of TabArena v0.2: small sets of format-2 containers that cover its edge cases.
 
-``TabArena-v0.2-dev-tiny`` (16 datasets) is for CI; ``TabArena-v0.2-dev`` (186) holds every dataset of the dev
+``TabArena-v0.2-dev-tiny`` (16 datasets) is for CI; ``TabArena-v0.2-dev`` (189) holds every dataset of the dev
 registry. Each covers split regimes, metrics, weights, special features and row budgets (the catalog of the hub repo,
 ``catalog/datasets.parquet``, says which dataset has which). Every dataset is read from the private hub repo
 :data:`TABARENA_V0PT2_DEV_REPO` at the commit :data:`TABARENA_V0PT2_DEV_REVISION`. A dataset named in
@@ -26,10 +26,10 @@ from data_foundry.schema import DATA_FOUNDRY_WAREHOUSE_ENV
 TABARENA_V0PT2_DEV_REPO = "TabArena/TabArena-v0.2-dev"
 """The private Hub dataset repo of the dev registry, in the v0.2 layout (``data/<name>/``)."""
 
-TABARENA_V0PT2_DEV_TAG = "2026.12.0-rc6"
+TABARENA_V0PT2_DEV_TAG = "2026.12.0-rc7"
 """The release tag of the hub repo at :data:`TABARENA_V0PT2_DEV_REVISION`, for people; the code reads the commit."""
 
-TABARENA_V0PT2_DEV_REVISION = "4f1f152f7f11e82896a455084023260f17bb6cbe"
+TABARENA_V0PT2_DEV_REVISION = "46085e0cad67f87e6089389133e5594dbebcefd6"
 """The commit the hub entries are read from (the one :data:`TABARENA_V0PT2_DEV_TAG` names); update it together with
 the tag and the entries."""
 
@@ -115,6 +115,7 @@ TABARENA_V0PT2_DEV_PATHS = (
     "duolingo_spaced_repetition_recall_1m/01a272c1-af6e-7f13-9752-3629fcf542dc",
     "early_learning_predictors/01a2727e-5cbf-7f81-a8e0-f651ef4f40d9",
     "ecoli_proteins/01a2727e-50a6-7662-aca1-47f2b73f29b4",
+    "economic_well_being_prediction_challenge/01a2742e-fbf3-707f-a8bc-40ff7e7f7ea6",
     "ed_uti_urine_culture_prediction/01a272c1-1ecd-7a1c-8ee7-43f2b2d7e5a3",
     "electric_motor_temperature_prediction/01a2727e-8c70-75b1-abe9-2dda95863715",
     "emscad/01a2727e-6976-7072-9a24-6e04219b47b1",
@@ -133,6 +134,7 @@ TABARENA_V0PT2_DEV_PATHS = (
     "genomic_prediction_soy_yield/01a272c1-27e3-70ca-9b5d-424bb31f0114",
     "give_me_some_credit/01a2727f-ca2d-7a23-a5df-5c46979e512c",
     "gossis_icu_hospital_mortality/01a2727f-d43c-7b2c-836b-d29c99d616c8",
+    "gse40279_methylation_age/01a2742f-09e3-732a-8843-cfd624d000f5",
     "gusto_i_mi_mortality/01a272c1-27cb-713c-9129-2308ae441750",
     "heart_failure_followup_survival/01a2727f-e511-7a6a-b171-6ff909e6e03b",
     "heloc/01a2727f-ec5e-7d20-8693-a08f7839b6c1",
@@ -208,6 +210,7 @@ TABARENA_V0PT2_DEV_PATHS = (
     "santander_transaction_value/01a27286-3baa-752e-9ec7-c33947e62914",
     "sarcoma/01a27285-f4c3-7a38-95f8-897368f45be3",
     "sberbank_housing_market_forecasting/01a27286-0186-7607-8bea-e4122d0f450c",
+    "sdss_dr17_star_galaxy_quasar_1m/01a2743c-94e1-717e-8a4a-093ceab5b66e",
     "seismic_bumps/01a27286-05d3-7fa7-ac96-10c2c1743b3e",
     "sendy_logistics_challenge/01a27286-0ce2-7363-b73a-0b3e844a4660",
     "sepsis_prediction_1m/01a27286-6c37-763a-abdf-66be283d7da2",
@@ -273,7 +276,7 @@ TABARENA_V0PT2_DEV_TINY = DatasetCollection.from_relative_paths(
 
 TABARENA_V0PT2_DEV = DatasetCollection.from_relative_paths(
     name="TabArena-v0.2-dev",
-    description="TabArena v0.2 dev registry, every dataset (186).",
+    description="TabArena v0.2 dev registry, every dataset (189).",
     relative_paths=TABARENA_V0PT2_DEV_PATHS,
     source=_dev_source(TABARENA_V0PT2_DEV_PATHS),
     row_budget=TABARENA_V0PT2_ROW_BUDGET,
