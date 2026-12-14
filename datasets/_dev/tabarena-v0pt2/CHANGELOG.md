@@ -1,5 +1,13 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-14, the last four containers for the dev registry rc8 (193 containers built)
+
+- Built with the same setup from their manual downloads, each file at the checksum its definition states:
+  bcsc_risk_estimation (risk_dataset_v2.zip), danish_ed_triage_30day_mortality (the Dryad zip, its two R files
+  exported to CSV with pyreadr as the download notes say), geoai_ground_level_no2_estimation_challenge (the Zindi
+  archive) and ga_merchandise_store_sessions (ga_sessions_cut.csv from the GA360 query; no pinned hash). On the Hub as
+  `TabArena/TabArena-v0.2-dev@2026.12.0-rc8`; against rc7, 4 added and 189 the same. Every v0.2 definition is built.
+
 ## 2026-12-14, three more containers for the dev registry rc7 (189 containers built)
 
 - Built with the same setup as rc6: economic_well_being_prediction_challenge (raw files from the public copies, all
