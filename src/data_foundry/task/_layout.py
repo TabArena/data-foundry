@@ -25,6 +25,7 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 
+from data_foundry._parquet import WIDE_FOOTER
 from data_foundry.curation_container import restore_categories, restore_dtypes, saved_dtypes
 from data_foundry.row_table import ROWS_FILE
 from data_foundry.task._spec import TaskSpec, plain
@@ -167,7 +168,7 @@ class TaskStorage:
         Raises:
             IndexError: A position is outside the frame.
         """
-        file = pq.ParquetFile(self.data)
+        file = pq.ParquetFile(self.data, **WIDE_FOOTER)
         n_rows = file.metadata.num_rows
         if rows is None:
             table, index = file.read(columns=columns), pd.RangeIndex(n_rows)

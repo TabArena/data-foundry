@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from data_foundry._parquet import WIDE_FOOTER
 from data_foundry.row_table import ROWS_FILE, SPLITS_TABLE_TYPE
 from data_foundry.utils.checksum import sha256_file
 
@@ -436,7 +437,7 @@ def _write_container_folder(src: Path, folder: Path, container: dict) -> None:
     (folder / "dtypes.json").write_text(json.dumps(container["dtypes"]))
     if container["categories"]:
         (folder / "categories.json").write_text(json.dumps(container["categories"]))
-    frames = [pd.read_parquet(src / name) for name in container["data_files"]]
+    frames = [pd.read_parquet(src / name, **WIDE_FOOTER) for name in container["data_files"]]
     df = pd.concat(frames, ignore_index=True) if len(frames) > 1 else frames[0]
     df = CuratedContainer._restore_dtypes(df, folder / "dtypes.json")
     df = CuratedContainer._restore_categories(df, folder / "categories.json")

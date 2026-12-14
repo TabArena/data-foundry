@@ -19,6 +19,7 @@ from pandas.api.types import is_datetime64_any_dtype
 from pydantic import TypeAdapter
 from uuid6 import uuid7
 
+from data_foundry._parquet import WIDE_FOOTER
 from data_foundry.row_table import (
     ROWS_FILE,
     SPLITS_TABLE_TYPE,
@@ -691,7 +692,7 @@ class CuratedContainer:
         """Load the test dataset if it exists."""
         test_dataset_path = path / "test_dataset.parquet"
         if test_dataset_path.exists():
-            df = pd.read_parquet(test_dataset_path)
+            df = pd.read_parquet(test_dataset_path, **WIDE_FOOTER)
             df = CuratedContainer._restore_dtypes(df, path / "test_dtypes.json")
             return CuratedContainer._restore_categories(df, path / "test_categories.json")
         return None
@@ -770,7 +771,7 @@ class CuratedContainer:
         # Load dataset
         if load_dataset:
             dataset_path = path / "dataset.parquet"
-            dataset = pd.read_parquet(dataset_path)
+            dataset = pd.read_parquet(dataset_path, **WIDE_FOOTER)
             dataset = CuratedContainer._restore_dtypes(dataset, path / "dtypes.json")
             dataset = CuratedContainer._restore_categories(dataset, path / "categories.json")
         else:
