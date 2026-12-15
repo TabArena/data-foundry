@@ -1,5 +1,54 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-15, `tcga_pancancer_tumor_type`: third review round (no container built)
+
+A full panel on the definition as it stands, eleven documents. No validity failure: the column audit over all
+457,197,440 cells found 0 duplicate rows, 0 duplicate columns and 0 pure feature values, the leak probe finds 0 exact
+copies among the 155,380 test rows, and the 60 splits reproduce from the definition to the row. No row, feature, fold
+or metric changes. One code line, one record field, one source link and a set of page facts measured before the
+second round's drops are corrected; two weighing calls go to the curator (issues 16 and 17).
+
+- `_decisions` counted the group column as a feature, so the generated decision table printed 2,345 genes dropped and
+  58,315 kept while the same page declares 58,314 features. The count is `df.shape[1] - 2` (the frame also holds the
+  target and the group column).
+- `required_split: [Grouped (NON-IID)]` is added to the record, which both methylation siblings carry and this one
+  did not.
+- The GDC mRNA analysis pipeline, which produced the shipped `tpm_unstranded` values, is named in the source bullet
+  and added to the record's `source_links`. Both links the record and the definition offered for the shipped values
+  pointed at the PanCanAtlas page, which publishes the EB++ batch-adjusted 20,531-gene matrix the definition
+  deliberately does not use.
+- The site-against-random cost sentence read its two numbers in the reverse order of its own subject.
+- The route's localisation was measured with the glioblastomas that were dropped on 2026-12-07. On the rows that
+  ship, the read-layout route is in every gene family (ROC AUC 1.00 from the non-polyadenylated small RNAs alone,
+  1.00 from the 51,569 columns outside them, 0.98 to 0.99 from the protein-coding genes alone), so no gene-set cut
+  removes it. The sentence claiming a cut would is replaced.
+- "Pathology-confirmed" is replaced: the source ships an exclusion file, so a kept row means the review did not
+  reject it.
+- The centre-and-library clause is false for the one total-RNA re-sequenced lung adenocarcinoma, which is a test row
+  in 20 of the 60 splits; it now carries that exception in all three places it appears.
+- The colon-and-rectum cost is the pre-merge task's. Merged, those rows carry 0.0 to 1.8% of a fold's loss.
+- The group key is not simply one institution's submissions to one study: 16 institution-and-type pairs sit on two
+  site codes (738 rows, 9.4%), four of them inside one study, so 7.0% of test instances have a submission batch of
+  their own institution in training. The clause is corrected in five places and in the `GROUP` docstring.
+- The plate pair is the weaker of the two batches (0.70 against the site batch's 0.77), and against a matched control
+  that removes as many random same-class rows it is worth about 0.05 log loss and 1.2 accuracy points, not the 0.016
+  measured without a control. The keep itself stands: plate and site together leave one connected component of 8,191
+  rows, and purging the test plates leaves 201 to 542 training rows with 6 to 10 of the 27 classes empty.
+- TCGA-05-4245's own figures are restored. The route bullet quoted misc_RNA 52%, protein-coding 36% and "about
+  2.6 times lower than its class"; those are the mean of that row and TCGA-21-1070, the second total-RNA row, which
+  the same round dropped. The row alone is misc_RNA 68.4% (0.2% on average in the poly-A lung adenocarcinomas) and
+  about a quarter on protein-coding genes (86%), so about 3.5 times lower than its class.
+- The kidney proportions were inverted, "a TCGA project" was described wrongly, and nine counts were stale.
+- A per-row transform cannot align the two sequencing protocols: the route is in which gene types the library
+  captures, not in a per-sample scale, so no rescaling of a row's values recovers the poly-A composition.
+
+The task gamer's two largest gains read other test rows and are outside the benchmark's protocol, which lets a fit
+read only a split's training rows and each test row's own features: the membership signatures of the 60 splits
+rebuild all 618 sites exactly, every site holds one class, 98.08% of test rows have a same-site sibling in their own
+test fold, and pooling an honest model's probabilities inside the recovered sites takes the log loss from 0.1416 to
+0.0086, while caching each row's label across the 60 splits scores 0.0000. The ruling of 2026-12-12 on the same kind
+of channel stands; both are recorded in the record against the larger measurement.
+
 ## 2026-12-15, `fpa_fod_wildfire_cause_1m`: third review round (no container built)
 
 A full panel on the definition as it stands. No validity failure: three independent attacks (the column audit column
