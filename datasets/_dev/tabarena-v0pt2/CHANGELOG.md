@@ -1,5 +1,93 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-14, `sarcoma_methylation_classification`: third review round (no container built)
+
+A third panel on the definition as it stands. No validity failure: no column leaks, the shipped probe set is GEO's
+408,768 CpG probes minus the authors' two applicable lists exactly, the five centre sets reproduce from the
+definition to the row and reach the analytic ceiling of 711 scored tumours, no exact feature copy crosses the split,
+and no attempt to game the task beat a tuned honest model by more than a fifth of the gap between two model
+families. Nothing in the data, the split, the target or the metric changes; everything below is text, and the README
+is regenerated from it.
+
+- The short-class share is re-measured on the sets that ship: the 13 scored diagnoses of 7 to 9 tumours hold 31 of
+  the 711 scored tumours (4.4%) and carry 16.3% of the best family's log loss, 9.2% of a linear model's and 6.5% of
+  a random forest's, and training without the 23 short diagnoses lowers the other diagnoses' loss from 0.1109 to
+  0.0755. The figures the note carried (40.4% on 11.9%) are the 863-tumour sets' and go, with the clause that
+  claimed the share was larger than the short-class rule's kept cases reach; the recorded exception itself is left
+  as it stands until the curator answers issue 13.
+- Four statements measured on the retired sets are restated on the shipped ones. The never-tested tumours are the
+  harder ones by 0.153 log loss against 0.074 under random folds, with the hardness in the 152 whose diagnosis is
+  thin (0.209) rather than in the 156 of the single-centre diagnoses (0.099); the rank transform is a loss and not a
+  gain (0.475 to 0.651, against 0.480 for dropping the probes with a missing value and 0.478 for the array as a
+  feature); the recurrences score +0.057 log loss (SE 0.080) like the primaries of the 18 diagnoses that hold both,
+  where the note had -0.118; and the random-fold pair of the array-route control, which nothing on file measures on
+  the shipped sets, is struck rather than carried over.
+- The array route's four control numbers are the shipped sets' own: EPIC tumours put 0.121 of their probability on
+  EPIC-only diagnoses and 450k tumours 0.069, while on 450k-only diagnoses the two sides are level (0.045 against
+  0.048), so only the EPIC-only direction shows a gap. The sentence on the array mix now carries it: the EPIC share
+  of the held-out rows is 0.33, 0.75, 0.38, 0.87 and 0.42 against 0.61, 0.51, 0.60, 0.46 and 0.58 in training.
+- The within-diagnosis centre separation is restated with the preprocessing written down: a multinomial logistic
+  regression on 10,000 random probes at C=0.05, missing values filled with the training mean and no scaling, tells
+  one centre's tumours from the others' at a median ROC AUC of 0.78 over the same 46 diagnosis-centre pairs (0.46
+  permuted) and 0.68 within one diagnosis and array type (0.45). The pair counts, the diagnoses and the permuted
+  nulls were already right; the sizes were 0.92 and 0.82. A closing sentence says how every model figure in these
+  notes was fitted and that the probe sample draws no clinical column.
+- The missing-value figure is corrected and the reason the gaps are harmless is stated: the missing pattern alone
+  reaches macro ROC AUC 0.554 on the centre sets, at the level of the array type alone (0.563) and against 0.999 for
+  10,000 betas, where the note said 0.81; the exact 0 and 1 pattern reaches 0.718 and is the stronger of the two.
+  The gaps are GEO's own `NA`, written with the same constant detection p-value as every other value, and a probe's
+  missing rows sit on one chip 27 times as often as chance and on one array date 14 times, against 7 for the
+  diagnosis and 2.9 for the centre.
+- Both shipped clinical columns are described as they ship: `site` leaves 184 places (173 in the kept rows) and 102
+  kept tumours missing, which are the 87 the source leaves blank, the 10 blood controls and the 5 impossible places;
+  `site_tissue` has six levels (soft tissue 479, bone 216, visceral 131, skin 49, intracranial 45, lymph node 2) and
+  97 missing rows, the five impossible places keeping the tissue they name. The task summary's input sentence names
+  the same six levels.
+- The question and the use case stop describing a narrower task and a one-sided validation: the question is a tumour
+  sent for sarcoma typing, of bone or soft tissue and also of skin, viscera, an intracranial site or a lymph node
+  (227 of the 1,019 rows), and the use case adds that 26 of the 59 discrepant cases kept the histological diagnosis
+  and 4 of the classifier's calls were judged misleading beside the 29 revised in its favour.
+- The reasons for the two drops become statements about these cases. The 19 BCOR and CIC rows are dropped because
+  both classes were built from round-cell-NOS and Ewing or Ewing-like histology and the fusion is asserted for the
+  class rather than per case, so for those rows alone the diagnosis carries the class's wording; the 14 "not
+  otherwise specified" are all intracranial tumours sent by neuropathology departments, 13 in one provisional class
+  of the source's own. What the drop costs is written in full: the round cell differential is the commonest reason
+  the array is ordered and is not tested here, and a model trained on these rows will answer Ewing confidently for a
+  CIC- or BCOR-rearranged tumour.
+- The batch control covers the array date as well as the slide, which is the larger route: removing a scored
+  tumour's same-diagnosis training batch-mates and refitting costs 0.013 log loss by slide (SE 0.015) over the 4.1%
+  of scored tumours that have one and 0.009 (SE 0.009) by array date over the 8.9% that do, beyond removing as many
+  training tumours of that diagnosis from other batches — together under 1% of the score, with neither key shipped.
+  The sentence also says that the arrays were not run at the sending centre, and that a few rare diagnoses admit no
+  matched control at all.
+- The split notes say what the headline number is a number about, what the published scoring rule hands everyone and
+  what the score never covers: the same model scores 0.183, 0.137, 0.074, 0.174 and 0.064 on the five splits, the
+  largest sender of a set carries 57% to 83% of its loss and a single scored tumour 5.1%, so the spread is case mix
+  and not an estimate of the error, while the family ranking is the same in all five; moving probability mass off
+  the diagnoses a split cannot score is worth 0.006 log loss (SE 0.0015) to every participant alike; and 4 of the 28
+  control samples are ever scored, all of them blood, as skeletal muscle and reactive tissue are two of the 17
+  diagnoses one centre sent alone.
+- Smaller text: the chordoma class gets the source's own class table beside its name (median age 7, range 1 to 17, a
+  recurrent SMARCB1 deletion and INI-1 loss in every case, the WHO poorly differentiated chordoma rather than the
+  adult dedifferentiated one), the classes whose counts differ by one case are three and not four, the closest pairs
+  of tumours are 0.994 to 0.996 and not 0.98 to 0.99, the plain grouped alternative's seed-dependent figures are
+  given over three seeds (about 12 unseen-class test rows, folds of 29 to 481), and the download recipe adds GEO's
+  two series matrices (65 KB), which carry the per-sample material the clinical note compares with the case list's
+  and which the definition does not read.
+- In the record: the two checks skipped for width are recorded as run on the 1,019 shipped rows and all 405,844
+  feature columns (0 duplicate columns exact and at four decimals, 0 duplicate rows, 0 pure feature values) rather
+  than on the 1,077 cases; `site` and `site_tissue` are rested on this dataset's own measurement instead of on the
+  CNS sibling, which dropped its clinical columns five days earlier; and the record judgment drops the sentence that
+  still read open on the recurrences, which the same day's decision settled.
+
+Open for the curator: whether the exception recorded against the short-class rule is withdrawn, now that the figures
+it was recorded on are known to be the retired sets' (issue 13; 4.4% of the scored tumours and 6.5% of a random
+forest's loss, inside the rule's kept band), whether `material` stays dropped on the reason that holds — the
+material is the sending cohort here, 70 of 84 frozen samples from one trial cohort and 44 of 84 rhabdomyosarcomas —
+or is measured and shipped as the sibling ships it (issue 14), and whether the chordoma class keeps the source's
+value with the clinical reading as a clause or is renamed (issue 15). No container is built: nothing in this round
+changes the data.
+
 ## 2026-12-14, `cns_tumor_methylation_classification`: third review round (no container built)
 
 A third panel on the definition as it stands. No validity failure: no column leaks, the probe set is the array's CpG
