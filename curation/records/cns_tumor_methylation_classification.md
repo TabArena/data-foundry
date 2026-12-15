@@ -101,6 +101,7 @@ CC (2026-12-14, Andrej): the third review round's text repairs, applied to the d
 - Added where the text was silent: why three sets and not five; that the three splits are three populations, not three draws (0.370, 0.706 and 0.610 on the same model); what the score never covers (3 of the 72 control samples ever scored, and the 393 never-scored samples the easier ones, 0.321 against 0.396 under random folds); the free 0.005 to 0.007 the public scoring rule hands every participant; the array laboratory and the central review in the time basis's "Not tested"; the 17 sources that sent both materials (1,933 rows); the tumour-purity column computed from the same betas; and the material bullet renamed to the class-dependent recording convention.
 - Open for the curator: issues 16 (the array batch, 4.1% of the score), 17 (the short classes' 11.1% of the loss on 3.8% of the scored samples) and 18 (the merge criterion the definition states against the one it applies).
 
+CC (2026-12-15, Andrej): review issue 17 merged into `sarcoma_methylation_classification`'s issue 13, which puts the same question to the sibling's short classes and now decides both; the option chosen there applies here. Raising the floor above the source's minimum of eight stays open to this dataset alone. No data, split or metric change.
 **Assessment (AI, 2026-12-14):** review panel (full): ship after the text is repaired (nineteen text repairs, four of them correcting statements that are false of the data that ships; no row, feature, fold or metric changes, and no build); disputed: LEAK-39 (the advocate holds the batch route disposed of by a sentence, the critic that the call has never been made on the shipped data and the rule asks for it; it becomes issue 16), EV-7 and EV-8 (whether the two sentences claiming a route test that was never run on the shipped sets are blocking Musts or conceded text repairs), TP-8 (the split auditor, the advocate and the critic read the short-class test as passing at 11.1% of the loss on 3.8% of the scored samples, the precedent checker asks for the sibling's recorded exception; it becomes issue 17), SEL-4 (the blind reviewer's reading that the target is a relabelling of a clustering of these same arrays, refuted against the case list: one methylation class holds three different diagnoses, 30 of the 74 diagnoses span two or more classes, glioblastoma IDH-wildtype 15) and USE-5 against the definition's own merge criterion (pilomyxoid astrocytoma, 8 samples at 3.8% of the whole score and accuracy 0; it becomes issue 18); for the curator: issues 16-18.
 
 ## Review
@@ -917,6 +918,11 @@ CC (2026-12-14, Andrej): the third review round's text repairs, applied to the d
    * **Recommendation:** a. **Decision:** a, b or c?
 
    **Notes for the AI:** on **a**, one sentence in the Small classes bullet and one `CC` line; the filed cases row of the short-class rule gains this dataset with its number. On **b**, the same plus an exception line in the record, the dataset's notes and the rule's Cases table, naming the fact and the higher principle it serves. On **c**, a target change: a new floor in the definition, every count in the task summary, the notes and the decision tables, a new search of the sets under the floor of five, and the split and task probes re-run.
+
+   **Resolved (2026-12-15, Andrej):** merged into `sarcoma_methylation_classification`'s issue 13, which asks the
+   same question of the sibling's short classes and now decides both. The two were one question answered twice: the
+   short-class rule's test on a pair of methylation datasets, with the same recommendation on each. The chosen option
+   there applies here, and this record takes the `CC` line with it.
 
    [^tp8_17]: **TP-8** (Must; narrows TP-5): a short class in a multiclass task is a question about that class, not
      about the task; `Too Small` applies when the short classes carry a large share of the score, and a rare class of
