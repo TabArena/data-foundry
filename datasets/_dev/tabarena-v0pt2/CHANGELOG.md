@@ -1,5 +1,68 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-14, `cns_tumor_methylation_classification`: third review round (no container built)
+
+A third panel on the definition as it stands. No validity failure: no column leaks, the probe set is the array's CpG
+probes minus the authors' four exclusion lists exactly, the three source sets reproduce from the definition to the
+row, no exact feature copy crosses the split and no missing-indicator or number-format channel shows, and sixteen
+attacks by a participant with the data in hand failed. Nothing in the data, the split, the target or the metric
+changes; everything below is text, and the README is regenerated from it.
+
+- The chip sentence is corrected on the sets that ship: 62% of the tested samples have no training sample on their
+  chip (68%, 60% and 59% per split) and 5 to 9% have a same-diagnosis chip-mate there, where the text said about two
+  thirds and 2 to 9%. The parenthesis that went with it (log loss 0.78 against 1.04 within the diagnosis) is a
+  91-class figure that was never re-run and is struck, and so is the claim that a route test on the processing date
+  shows no pull towards a date-mate's class: that test was run on the retired target and the retired sets.
+- The chip note's label now matches what it measures. The sentences measured before the re-target keep that label;
+  the shipped-split sentences move into a second note, the array batch on the shipped target and sets, with the 240
+  of 541 chips that hold samples of several sources, the corrected figures above, and the 590 of 2,389 tested
+  samples (23%, 26% and 26% per split) that have a training sample of their own diagnosis on their processing date.
+  Neither the chip nor the date is shipped.
+- The record's outcome and record judgment stop describing the retired 91-class task, and the material's
+  justification is re-measured on the shipped target: the material alone scores a log loss of 3.96 against 3.69 for
+  the training-side class shares (the old pair pointed the other way), it is worth 0.0013 (SE 0.0004) beside the
+  betas on the scored samples, and 37 of the 74 diagnoses are FFPE only (634 samples).
+- The accepted few-groups reason counts the sources a set scores, not those it holds out: 7, 20 or 24 of 52, because
+  the commercial supplier's 19 normal-tissue rows are held out in one set and scored in none.
+- The splits comment says what the headline number is a number about: the same model scores 0.370, 0.706 and 0.610
+  on the three splits, one sender carries 73.5% of the third split's scored samples and 83.5% of its loss and
+  another 47.5% and 46.4% of the second's, so the spread between the splits is case mix and not an estimate of the
+  error. It also says why three sets and not five: each split already scores about 796 samples.
+- What the score never covers is written down: 3 of the 72 normal-tissue samples are ever scored, as the commercial
+  supplier's 19 rows (12 of the 13 normal cortex and 7 of the 8 normal cerebellum cortex samples) are scored in no
+  split; the 393 samples that are never scored are the easier ones, not the harder (0.321 against 0.396 for the
+  2,389 scored, under random folds); and the public scoring rule lets any participant move probability mass off the
+  diagnoses a split cannot score, worth 0.005 to 0.007 log loss, under 1% of the score, for everyone alike.
+- The time basis's "Not tested" list names two channels the source hold-out leaves open: an array run in another
+  laboratory, the cohort's arrays having been generated at two core facilities rather than at the sending centre,
+  and the labelling practice, 2,006 of the 2,782 cases having been centrally reviewed at one institution and sitting
+  in all three sets.
+- Four claims the data does not support are repaired: the class description names the alteration for three of the
+  four molecularly defined classes, with the WNT class's monosomy 6 plus CTNNB1 quote added for the fourth; the
+  melanoma sentence becomes the fact that all 12 malignant melanoma rows here are named metastases in the case list,
+  where it claimed melanoma reaches the brain only as a metastasis; the families quote is restored the right way
+  round, the distinction without clinical impact being the one between the classes inside a family; and the material
+  note drops a contrast against random folds that does not reproduce (+0.0013, SE 0.0004, on the source sets against
+  +0.0013, SE 0.0006, under random folds).
+- The use case says what the array settles and who writes the diagnosis: the classification settles the molecular
+  part of the integrated WHO diagnosis and the lab writes that diagnosis with the slide beside the array, which no
+  longer contradicts the fit reason two lines below. The metric reason carries the sign-out threshold sentence
+  again: the source's calibrated score of 0.9 decides whether a case gets a class at all, not which class, so it
+  fixes no threshold metric.
+- Smaller text: the material bullet is renamed to the class-dependent recording convention and records that 35 of
+  the 52 sources sent one material only while the 17 that sent both hold 1,933 of the 2,782 rows, so the column is
+  no coarsening of the group key; and the clinical-fields note adds the case list's tumour-purity column, computed
+  from these same methylation values (the 72 normal-tissue samples, which hold no tumour, get 0.43 to 0.66), left
+  out with the rest.
+
+Open for the curator: whether the array-batch channel is kept with its size on file or closed by re-splitting
+(issue 16; removing a scored sample's same-diagnosis training batch-mates costs 0.093 log loss by processing date
+and 0.121 by chip beyond a matched random removal, 4.1% of the score, and neither key is shipped), whether the short
+classes' share is filed with the keep or the keep recorded as an exception as the sibling's was (issue 17; 11.1% of
+the loss on 3.8% of the scored samples, against the sibling's 40.4% on 11.9%), and whether the merge criterion the
+definition states reaches the WHO 2016 variants that ship as their own diagnosis (issue 18; pilomyxoid astrocytoma,
+8 samples, 3.8% of the whole score at accuracy 0). No container is built: nothing in this round changes the data.
+
 ## 2026-12-14, `sorel_malicious_pe_1m`: third review round (one name list changed, no container built)
 
 A third panel on the definition as it stands. No validity failure: every feature comes from the file's bytes at the
