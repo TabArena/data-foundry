@@ -1,5 +1,44 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-15, `ember2024_malware_detection_1m`: third review round (no container built)
+
+A full panel on the definition as it stands, eleven documents. No Must is breached and no agent asks for a different
+split, metric or window. The two heavy checks the cell budget skips were run at full size and pass (0 duplicate
+column pairs of 2,543; 3, 1 and 1 exact copies among the 539,925 scored rows, all same-label), the authors'
+extractor was read in full and reads no network, clock or trust store, and the split rebuilds to the row. Nothing in
+the rows, the features, the folds or the metric changes; twenty-two corrections are made and three questions go to
+the curator.
+
+The panel's two largest measurements:
+
+- Every collection shortcut and every transductive channel is worth nothing where the task is scored. The DLL bit
+  alone is full ROC AUC 0.829 and 0.503 in the scored region, the signature bit 0.722 and 0.501, the whole
+  submission-clock channel 0.710 and 0.50166. A bound at 0.5% of the benign files cannot be reached by a binary
+  feature that only sorts inside its own block.
+- The one gain that clears the noise trains on rows the fold's own train index withholds. The kit hands out one
+  table with all three folds, so crossing the 91-day gap is worth +0.01449 at 200,000 training rows and +0.01249 at
+  the shipped million, and a model trained only on rows after the test window beats an honest one on two of three
+  folds. The benchmark's protocol already excludes it; whether the notes say so is issue 9.
+
+The corrections, in short: the source citation named a sentence the paper's first section does not contain; the
+benign side discards the grey zone rather than holding "only clear cases" (9, 13 and 40 of a test window's roughly
+90,000 benign files carry any engine detection, against 43% to 46% in the sibling, whose own control moves the
+score +0.003 to +0.016 for tree families and +0.03 to +0.07 for an MLP, with the family order unchanged); 66 parser
+warnings ship, not 87; 59 files carry the extra static analysis in both copies; the time column's separation is
+0.548 to 0.579 on the full curve and 0.4997 to 0.5005 in the scored region, and the recorded +0.003 is the gain
+from *adding* derived calendar features on top of the raw timestamp, which re-measures at +0.00005 (z 0.07); the
+near-copy bullet described the release's twelve test weeks rather than the shipped windows and its AUC pair does
+not reproduce, so it is rewritten on the shipped windows with the nearest-neighbour baseline named; a new bullet
+says what the 0.5% false positive rate averages over, with a carrier-aware drop (-0.0032, -0.0006, -0.0037)
+replacing one that left three carrier columns in the table; the oldest window lies inside the release's own
+training period, so the authors' 14 published models have seen every file of it; the newest window scores above the
+older two because about 12% of its malicious files are one wave of malformed PE droppers; two check warnings gain
+acceptance entries; the sentinel reason named only the section bins and over-stated one group; the metric reason
+was wrong about the sibling, since both papers name the same rate and what differs is what a window resolves (about
+90 false positives bound the region at 0.1% here against 214 to 254 there); the gap's written basis was the
+authors' query date, not when a verdict existed; two week-numbering bases are told apart; and the label filter
+leaves the week of 23 June 2024 at 31.0% malicious against 50.0% elsewhere, at the middle train side's edge.
+
 ## 2026-12-15, `tcga_pancancer_tumor_type`: third review round (no container built)
 
 A full panel on the definition as it stands, eleven documents. No validity failure: the column audit over all
@@ -446,7 +485,8 @@ issue 10 and `smartshark_release_defect_prediction` issue 10; `sorel_malicious_p
 - `ember2024_malware_detection_1m`: each train side keeps only files last analysed before its window's start (34,071 /
   34,004 / 35,039 fewer; train sides 72.3 / 61.3 / 50.3%; issue 5, B); the Capa drop is reasoned as a one-class
   recording, `Class-dependent Recording` (6, B) and `Selection Bias` (7, B) added; metric, sentinel, time and copy
-  notes corrected.
+  notes corrected - the 0.5% bound is the tuning helper's as context only, not a rate the authors tune by (the
+  2026-12-02 entry below says otherwise).
 - `fpa_fod_wildfire_cause_1m`: each training fire enters only once its cause reached the national record (approval
   date, else the InFORM record's creation, InFORM snapshot of 2026-12-04), on top of the 3-month gap (issue 11, b);
   train sides 922,491 / 960,911 / 1,014,087; the short-December warning accepted.
