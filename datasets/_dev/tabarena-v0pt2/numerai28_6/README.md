@@ -4,12 +4,12 @@ unique_name: numerai28_6
 container_format: 2
 checksum: v2:4051ad6af6c6f947428d2615baa57721eca4ae5f27b5e9842e28af7d1c05441c
 build:
-  uuid: 01a21800-530f-7b21-99fd-60594f85c872
+  uuid: 01a27284-3fe3-7513-968b-286b78681ec8
   checksum: v2:4051ad6af6c6f947428d2615baa57721eca4ae5f27b5e9842e28af7d1c05441c
-  built_at: '2026-11-26T13:16:46+00:00'
-  path: numerai28_6/01a21800-530f-7b21-99fd-60594f85c872
+  built_at: '2026-12-14T03:06:41+00:00'
+  path: numerai28_6/01a27284-3fe3-7513-968b-286b78681ec8
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -71,7 +71,7 @@ decisions:
 
 Binary classification of `target`, scored with `log_loss` on IID splits. 96,320 rows and 21 features. Source: Kaggle (2016).
 
-Built as `01a21800-530f-7b21-99fd-60594f85c872` on 2026-11-26. See [Build](#build).
+Built as `01a27284-3fe3-7513-968b-286b78681ec8` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -205,6 +205,8 @@ Forced IID from temporal (SPLIT-8): the release has no era or date, so the weekl
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 64,213 to 64,214 rows, test 32,106 to 32,107 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 64213 | 32107 |
@@ -238,7 +240,7 @@ The release has no era or date. Blocks of the raw file order carry no week struc
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -324,10 +326,10 @@ The release has no era or date. Blocks of the raw file order carry no week struc
 
 | field | value |
 |---|---|
-| uuid | 01a21800-530f-7b21-99fd-60594f85c872 |
+| uuid | 01a27284-3fe3-7513-968b-286b78681ec8 |
 | checksum | v2:4051ad6af6c6f947428d2615baa57721eca4ae5f27b5e9842e28af7d1c05441c |
-| built_at | 2026-11-26T13:16:46+00:00 |
-| path | numerai28_6/01a21800-530f-7b21-99fd-60594f85c872 |
+| built_at | 2026-12-14T03:06:41+00:00 |
+| path | numerai28_6/01a27284-3fe3-7513-968b-286b78681ec8 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

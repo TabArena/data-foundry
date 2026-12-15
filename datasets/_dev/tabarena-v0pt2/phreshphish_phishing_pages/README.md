@@ -2,8 +2,21 @@
 report_format: data-foundry-report-v2
 unique_name: phreshphish_phishing_pages
 container_format: 2
-checksum: v2:eb84395b48f40c5e06b2beef877c1bfa18a7d0d40f46a870db4942b986ec1902
-build: null
+checksum: v2:e4b2fddcc9b57e2132703662fb21ad4fe8e69e5a4f63f462578093e1533626ce
+build:
+  uuid: 01a272cd-231a-74b0-9283-0efbef6894b2
+  checksum: v2:e4b2fddcc9b57e2132703662fb21ad4fe8e69e5a4f63f462578093e1533626ce
+  built_at: '2026-12-14T04:26:26+00:00'
+  path: phreshphish_phishing_pages/01a272cd-231a-74b0-9283-0efbef6894b2
+  data_foundry_version: 0.0.5
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 raw_files:
   data/test-000.parquet: 9ae7908b64cc75669e4be4cbd0fec884ac2b3f4984211eacfbf013a2ada12851
@@ -116,6 +129,61 @@ splits:
   time_horizon_unit: weeks
   time_gap: 1
   time_gap_unit: days
+  reason: 'A filter vendor refits its model on the pages collected so far and scores
+    the next pages. The source states no
+
+    refit cadence; four weeks is our assumption (a person signs it off), close to
+    a monthly refit. Three four-week
+
+    test windows: 11 August to 7 September, 14 July to 10 August and 16 June to 13
+    July 2025 (50,120, 35,257 and 42,194
+
+    pages; 9,899, 13,397 and 5,701 phishing), each trained on every page collected
+    at least one day before it (85.5%,
+
+    74.8% and 63.3% of the rows); the newest window is the deployment period. The
+    gap of one day is the time a refit
+
+    takes to build before it is used, as on fugaku_hpc_job_failure_1m and ga_merchandise_store_sessions;
+    the label
+
+    itself needs none (a phishing page''s label is its feed report, made minutes before
+    the crawl). The data end on
+
+    2025-09-07, the last day of the source''s train split: from 2025-09-08 the source
+    removed pages close to a
+
+    training page, which the earlier days keep (`curation_comments`), so a window
+    after it would be another
+
+    population. The oldest window trains on 2024 and 3,401 pages of 1 to 14 June 2025,
+    little of 2025; a June
+
+    window would train on 2024 alone, after 7.5 months without benign pages, so it
+    is no window. October and
+
+    November 2025 are left out for the changed HTML form. Registered domains stay
+    across the cuts: the sibling
+
+    web_page_phishing_detection groups by registered domain because it has no dates,
+    so its groups stand in for
+
+    time; here the dated cut gives the real mix of known and new domains (SPLIT-13).
+    Three windows against the
+
+    target of 9 for 348,287 rows (SPLIT-33): a fourth four-week window (19 May to
+    15 June 2025) would hold 3,517
+
+    pages and train on 2024 alone, and shorter windows would shorten the assumed refit
+    only to reach the count.
+
+    `dataset check` warns on the count, on the gap on a date that dates the label
+    (the gap stands for the refit,
+
+    not the label) and on 2024-10-31, a day with phishing pages only (the date is
+    no input); the three are
+
+    accepted with the horizon (`accepted_check_warnings`).'
   n_train:
     min: 220600
     max: 297809
@@ -126,16 +194,17 @@ bundle_checks:
   ok: true
   errors: []
   warnings: []
-  infos: []
+  infos:
+  - splits_feature_rare_rate_shift
   accepted:
     dataset_identifier_column: 'The canonical URL is the filter''s input, not an id:
       one value per row by the rule of one row per URL; alone it scores ROC AUC 0.896
       (Andrej, 2026-11-26).'
-    splits_below_target: 'Three of the nine windows an IID split of 348,287 pages
-      would get: a fourth four-week window (19 May to 15 June 2025) would hold 3,517
-      pages and train on 2024 alone, after 7.5 months without benign pages, and shorter
-      windows would shorten the assumed four-week refit only to reach the count (Andrej,
-      2026-11-26).'
+    splits_dimensions_off_protocol: 'Three of the nine windows an IID split of 348,287
+      pages would get: a fourth four-week window (19 May to 15 June 2025) would hold
+      3,517 pages and train on 2024 alone, after 7.5 months without benign pages,
+      and shorter windows would shorten the assumed four-week refit only to reach
+      the count (Andrej, 2026-11-26).'
     task_label_time_gap: 'The one-day gap stands for the time a refit takes to build
       before it is used, not for the label''s delay: a phishing page''s label is its
       feed report, made minutes before the crawl (Andrej, 2026-11-26).'
@@ -151,7 +220,7 @@ decisions: []
 
 Binary classification of `is_phishing`, scored with `average_precision_at_base_rate` on temporal splits by `date`. 348,287 rows and 54 features. Source: HuggingFace (2025).
 
-Not built yet. The current definition gives checksum `v2:eb84395b48f40c5e06b2beef877c1bfa18a7d0d40f46a870db4942b986ec1902`.
+Built as `01a272cd-231a-74b0-9283-0efbef6894b2` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -448,6 +517,8 @@ research" (CC BY 4.0).
 
 ## Splits
 
+Expanding-window temporal splits: 3 test window(s) of 4 weeks, starting at 2025-08-11, 2025-07-14, 2025-06-16, newest first; train is all earlier data up to a gap of 1 days. The test windows by `date`, as listed: 2025-08-11 to 2025-09-07 (50,120 test, 297,809 train rows); 2025-07-14 to 2025-08-10 (35,257 test, 260,440 train rows); 2025-06-16 to 2025-07-13 (42,194 test, 220,600 train rows).
+
 A filter vendor refits its model on the pages collected so far and scores the next pages. The source states no
 refit cadence; four weeks is our assumption (a person signs it off), close to a monthly refit. Three four-week
 test windows: 11 August to 7 September, 14 July to 10 August and 16 June to 13 July 2025 (50,120, 35,257 and 42,194
@@ -470,6 +541,8 @@ accepted with the horizon (`accepted_check_warnings`).
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 220,600 to 297,809 rows, test 35,257 to 50,120 rows. Prediction horizon: 4 weeks. Gap between train and test: 1 days. The time column `date` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 297809 | 50120 | 2024-08-01 00:00:00 | 2025-08-09 00:00:00 | 2025-08-11 00:00:00 | 2025-09-07 00:00:00 |
@@ -479,23 +552,24 @@ accepted with the horizon (`accepted_check_warnings`).
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows phreshphish_phishing_pages`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows phreshphish_phishing_pages`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Aug 2025 - Sep 2025 | 50120 | 0.855 | Yes 20.0% (about 10,019) | Yes 21.2% (about 63,136) | 0.049 | lang (0.05), n_buttons (0.02), n_meta (0.02) | 0 |
-| 1 | Jul 2025 - Aug 2025 | 35257 | 0.748 | Yes 38.1% (about 13,447) | Yes 19.1% (about 49,614) | 0.12 | external_link_share (0.12), n_scripts (0.11), n_stylesheets (0.09) | 0.0001 |
-| 2 | Jun 2025 - Jul 2025 | 42194 | 0.633 | Yes 13.6% (about 5,732) | Yes 20.0% (about 44,098) | 0.055 | n_images (0.06), n_external_links (0.04), n_stylesheets (0.04) | 0.0001 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Aug 2025 - Sep 2025 | 50120 | 0.855 | Yes 20.0% (about 10,019) | Yes 21.2% (about 63,136) | 0.049 | lang (0.05), n_buttons (0.02), n_meta (0.02) | 6: host_digits, host_digit_share, url_at_signs, ... | 0 |
+| 1 | Jul 2025 - Aug 2025 | 35257 | 0.748 | Yes 38.1% (about 13,447) | Yes 19.1% (about 49,614) | 0.12 | external_link_share (0.12), n_scripts (0.11), n_stylesheets (0.09) | 6: host_digits, host_digit_share, url_at_signs, ... | 0.0001 |
+| 2 | Jun 2025 - Jul 2025 | 42194 | 0.633 | Yes 13.6% (about 5,732) | Yes 20.0% (about 44,098) | 0.055 | n_images (0.06), n_external_links (0.04), n_stylesheets (0.04) | 6: host_digits, host_digit_share, url_at_signs, ... | 0.0001 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
+- **info** `splits_feature_rare_rate_shift`: 5 feature(s) mostly one value whose other values become much rarer or more common in a test window: `host_digits` (r1f0 7.59% of the train rows other than 0.0, 16.20% of the test rows); `host_digit_share` (r1f0 7.59% of the train rows other than 0.0, 16.20% of the test rows); `host_is_ip` (r1f0 0.06% of the train rows other than 0, 0.09% of the test rows); `url_tildes` (r1f0 0.09% of the train rows other than 0.0, 0.34% of the test rows); `url_keywords` (r1f0 7.85% of the train rows other than 0.0, 14.41% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
 - `dataset_identifier_column`: The canonical URL is the filter's input, not an id: one value per row by the rule of one row per URL; alone it scores ROC AUC 0.896 (Andrej, 2026-11-26).
-- `splits_below_target`: Three of the nine windows an IID split of 348,287 pages would get: a fourth four-week window (19 May to 15 June 2025) would hold 3,517 pages and train on 2024 alone, after 7.5 months without benign pages, and shorter windows would shorten the assumed four-week refit only to reach the count (Andrej, 2026-11-26).
+- `splits_dimensions_off_protocol`: Three of the nine windows an IID split of 348,287 pages would get: a fourth four-week window (19 May to 15 June 2025) would hold 3,517 pages and train on 2024 alone, after 7.5 months without benign pages, and shorter windows would shorten the assumed four-week refit only to reach the count (Andrej, 2026-11-26).
 - `task_label_time_gap`: The one-day gap stands for the time a refit takes to build before it is used, not for the label's delay: a phishing page's label is its feed report, made minutes before the crawl (Andrej, 2026-11-26).
 - `dataset_pure_feature_value`: 2024-10-31 holds 3,562 phishing pages and no benign one, a day of the collection's schedule; the date orders the split and is no input (Andrej, 2026-11-26).
 
@@ -563,7 +637,7 @@ Accepted on purpose:
 | n_external_links | int64 | 0 | 0 | 1059 | 0, 2, 1, 3, 4, 5, 6, 9, 7, 14 |
 | n_empty_links | int64 | 0 | 0 | 675 | 0, 1, 2, 3, 4, 5, 6, 7, 11, 9 |
 | title | string | 9431 | 2.71 | 275877 | One moment..., Meta for Business - Page Appeal, Meta \| Facebook, Sign in to you… |
-| url | string | 0 | 0 | 348287 | www.propper.com/military-uniforms.html, www.westvalleymall.com/store/Best-Buy/2… |
+| url | string | 0 | 0 | 348287 | www.one.app/atwork, www.propper.com/military-uniforms.html, www.westvalleymall.… |
 
 </details>
 
@@ -665,14 +739,22 @@ Accepted on purpose:
 | title | 3 | Meta for Business - Page Appeal | 1847 | 0.53 |
 | title | 4 | Meta \| Facebook | 1527 | 0.44 |
 | title | 5 | Sign in to your account | 1337 | 0.38 |
-| url | 1 | www.propper.com/military-uniforms.html | 1 | 0 |
-| url | 2 | www.westvalleymall.com/store/Best-Buy/2138964981/ | 1 | 0 |
-| url | 3 | www.usdermatologypartners.com/request-an-appointment/ | 1 | 0 |
-| url | 4 | en.wikipedia.org/wiki/Glossary_of_poker_terms | 1 | 0 |
-| url | 5 | www.maine.gov/revenue/taxes/property-tax/unorganized-territory | 1 | 0 |
+| url | 1 | www.one.app/atwork | 1 | 0 |
+| url | 2 | www.propper.com/military-uniforms.html | 1 | 0 |
+| url | 3 | www.westvalleymall.com/store/Best-Buy/2138964981/ | 1 | 0 |
+| url | 4 | www.usdermatologypartners.com/request-an-appointment/ | 1 | 0 |
+| url | 5 | en.wikipedia.org/wiki/Glossary_of_poker_terms | 1 | 0 |
 
 </details>
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a272cd-231a-74b0-9283-0efbef6894b2 |
+| checksum | v2:e4b2fddcc9b57e2132703662fb21ad4fe8e69e5a4f63f462578093e1533626ce |
+| built_at | 2026-12-14T04:26:26+00:00 |
+| path | phreshphish_phishing_pages/01a272cd-231a-74b0-9283-0efbef6894b2 |
+| data_foundry_version | 0.0.5 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

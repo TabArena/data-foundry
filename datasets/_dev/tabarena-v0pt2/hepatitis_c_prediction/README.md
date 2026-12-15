@@ -4,12 +4,12 @@ unique_name: hepatitis_c_prediction
 container_format: 2
 checksum: v2:5d3d40211663f2d6dc48ff5e84861f874d6d4f027ccdf0cae725eee086a3b3ee
 build:
-  uuid: 01a21800-feb3-7dda-a162-26c3a012eb4d
+  uuid: 01a2727f-f255-776f-a6f1-45379193f6c9
   checksum: v2:5d3d40211663f2d6dc48ff5e84861f874d6d4f027ccdf0cae725eee086a3b3ee
-  built_at: '2026-11-26T13:17:28+00:00'
-  path: hepatitis_c_prediction/01a21800-feb3-7dda-a162-26c3a012eb4d
+  built_at: '2026-12-14T03:01:57+00:00'
+  path: hepatitis_c_prediction/01a2727f-f255-776f-a6f1-45379193f6c9
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -69,7 +69,7 @@ decisions: []
 
 Multiclass classification of `Category`, scored with `log_loss` on IID splits. 601 rows and 10 features. Source: UCI (2020).
 
-Built as `01a21800-feb3-7dda-a162-26c3a012eb4d` on 2026-11-26. See [Build](#build).
+Built as `01a2727f-f255-776f-a6f1-45379193f6c9` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -203,6 +203,8 @@ Repeated 3-fold cross-validation over the rows, stratified on `Category`: 20 rep
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 400 to 401 rows, test 200 to 201 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -273,7 +275,7 @@ Repeated 3-fold cross-validation over the rows, stratified on `Category`: 20 rep
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -337,10 +339,10 @@ Repeated 3-fold cross-validation over the rows, stratified on `Category`: 20 rep
 
 | field | value |
 |---|---|
-| uuid | 01a21800-feb3-7dda-a162-26c3a012eb4d |
+| uuid | 01a2727f-f255-776f-a6f1-45379193f6c9 |
 | checksum | v2:5d3d40211663f2d6dc48ff5e84861f874d6d4f027ccdf0cae725eee086a3b3ee |
-| built_at | 2026-11-26T13:17:28+00:00 |
-| path | hepatitis_c_prediction/01a21800-feb3-7dda-a162-26c3a012eb4d |
+| built_at | 2026-12-14T03:01:57+00:00 |
+| path | hepatitis_c_prediction/01a2727f-f255-776f-a6f1-45379193f6c9 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: wisconsin_local_government_property_insurance_fund
 container_format: 2
-checksum: v2:25fc77e8c2aee918de600ae8b42794f638b42412053119dccdba182297c0ec9e
+checksum: v2:493d3c787548267d4177d653c75f6df2dac0ef2ecc2efb58170c1aa2ded389c3
 build:
-  uuid: 01a21800-ed00-7f7b-bf24-f45fe45a06f1
-  checksum: v2:25fc77e8c2aee918de600ae8b42794f638b42412053119dccdba182297c0ec9e
-  built_at: '2026-11-26T13:17:24+00:00'
-  path: wisconsin_local_government_property_insurance_fund/01a21800-ed00-7f7b-bf24-f45fe45a06f1
+  uuid: 01a27286-958f-7671-8bcb-e10b0eb3a2a5
+  checksum: v2:493d3c787548267d4177d653c75f6df2dac0ef2ecc2efb58170c1aa2ded389c3
+  built_at: '2026-12-14T03:09:13+00:00'
+  path: wisconsin_local_government_property_insurance_fund/01a27286-958f-7671-8bcb-e10b0eb3a2a5
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -163,7 +163,7 @@ decisions:
 
 Regression of `bc_claims`, scored with `ordered_lorenz_gini` on temporal splits by `Year` (one step is a year). 5,639 rows and 9 features. Source: GitHub (2017).
 
-Built as `01a21800-ed00-7f7b-bf24-f45fe45a06f1` on 2026-11-26. See [Build](#build).
+Built as `01a27286-958f-7671-8bcb-e10b0eb3a2a5` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -325,6 +325,7 @@ We start with PropertyFundInsample.csv of the open textbook Loss Data Analytics 
 - CC (2026-11-09, Andrej): `prev_year_claims`, the member's claim count of the year before, is added ("The previous year's claim count"); the year before's amount stays out.
 - CC (2026-11-10, Andrej): the losses stay uncapped in scoring, with each window's one-row swing in the notes, and the first tuned benchmark run decides whether the table tells methods apart ("Uncapped, with notes and a gate").
 - Columns recorded on one side of a window only (Lennart, 2026-11-11): `NoClaimCredit` is missing in 2006 and 2007 by construction (their two years before are not in the file, above), so the 2008 window trains on years without it. Kept.
+- Potential leak, kept on purpose (an evaluation channel, LEAK-9; the later-rows probe, 2026-11-30): a member's next year carries this year's claim count as `prev_year_claims`, which is 0 exactly where the year's claims are 0 and explains 0.96 of the label's variance in bins. In the 2009 and 2008 windows, 98.4% and 96.2% of the test rows have their member's next year in the shipped frame (by `PolicyNum`, after the window); the 2010 window has none. A model fit on a split's two sides and given each test row alone cannot read it, so the score is honest. Protocol: each test row is predicted from the training rows and its own features only; no feature or model step may read rows outside the split's two sides, such as the member's next row.
 
 ## Splits
 
@@ -357,6 +358,8 @@ Three windows, against the 9 an IID split of 5,639 member-years would get: the r
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 2,292 to 4,529 rows, test 1,110 to 1,125 rows. Prediction horizon: 1 years.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 4529 | 1110 | 2006 | 2009 | 2010 | 2010 |
@@ -366,7 +369,7 @@ Three windows, against the 9 an IID split of 5,639 member-years would get: the r
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows wisconsin_local_government_property_insurance_fund`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows wisconsin_local_government_property_insurance_fund`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -414,7 +417,7 @@ The test years are 2008, 2009 and 2010, each trained on every earlier year. The 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -499,10 +502,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-ed00-7f7b-bf24-f45fe45a06f1 |
-| checksum | v2:25fc77e8c2aee918de600ae8b42794f638b42412053119dccdba182297c0ec9e |
-| built_at | 2026-11-26T13:17:24+00:00 |
-| path | wisconsin_local_government_property_insurance_fund/01a21800-ed00-7f7b-bf24-f45fe45a06f1 |
+| uuid | 01a27286-958f-7671-8bcb-e10b0eb3a2a5 |
+| checksum | v2:493d3c787548267d4177d653c75f6df2dac0ef2ecc2efb58170c1aa2ded389c3 |
+| built_at | 2026-12-14T03:09:13+00:00 |
+| path | wisconsin_local_government_property_insurance_fund/01a27286-958f-7671-8bcb-e10b0eb3a2a5 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

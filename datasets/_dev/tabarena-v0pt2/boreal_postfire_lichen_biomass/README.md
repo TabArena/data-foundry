@@ -4,12 +4,12 @@ unique_name: boreal_postfire_lichen_biomass
 container_format: 2
 checksum: v2:931e7a129ef70bfa6b0765523275a33f9b97455b338475ba80817af3b53d3100
 build:
-  uuid: 01a21800-9030-7cab-880c-13e8641965f8
+  uuid: 01a2727d-d559-7cad-8aa7-1312a10bd067
   checksum: v2:931e7a129ef70bfa6b0765523275a33f9b97455b338475ba80817af3b53d3100
-  built_at: '2026-11-26T13:17:00+00:00'
-  path: boreal_postfire_lichen_biomass/01a21800-9030-7cab-880c-13e8641965f8
+  built_at: '2026-12-14T02:59:39+00:00'
+  path: boreal_postfire_lichen_biomass/01a2727d-d559-7cad-8aa7-1312a10bd067
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -104,7 +104,7 @@ decisions:
 
 Regression of `forage_lichen_biomass_kg_ha`, scored with `rmse` on grouped splits by `burn_area`. 2,010 rows and 7 features. Source: Other (2021).
 
-Built as `01a21800-9030-7cab-880c-13e8641965f8` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-d559-7cad-8aa7-1312a10bd067` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -281,6 +281,8 @@ Grouped splits on the burn area: every plot of a burn scar or unburned area of t
 
 10 repeat(s) x 3 fold(s) with seed 4267; train 982 to 1,711 rows, test 299 to 1,028 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 30 splits</summary>
 
@@ -366,7 +368,7 @@ The authors' site sheet gives each NT plot's transect start to 4 to 6 decimals, 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -451,10 +453,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-9030-7cab-880c-13e8641965f8 |
+| uuid | 01a2727d-d559-7cad-8aa7-1312a10bd067 |
 | checksum | v2:931e7a129ef70bfa6b0765523275a33f9b97455b338475ba80817af3b53d3100 |
-| built_at | 2026-11-26T13:17:00+00:00 |
-| path | boreal_postfire_lichen_biomass/01a21800-9030-7cab-880c-13e8641965f8 |
+| built_at | 2026-12-14T02:59:39+00:00 |
+| path | boreal_postfire_lichen_biomass/01a2727d-d559-7cad-8aa7-1312a10bd067 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

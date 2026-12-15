@@ -4,12 +4,12 @@ unique_name: coffee_rating_prediction
 container_format: 2
 checksum: v2:b9e99bf9e49b0ca060d1129bbde87686b98b73aaff0ea184a64cd40b90c01ee1
 build:
-  uuid: 01a21800-bfc1-7d8e-8e8d-68f0b61349d9
+  uuid: 01a2727d-e484-7ff5-9c99-0c3d5d556b1d
   checksum: v2:b9e99bf9e49b0ca060d1129bbde87686b98b73aaff0ea184a64cd40b90c01ee1
-  built_at: '2026-11-26T13:17:13+00:00'
-  path: coffee_rating_prediction/01a21800-bfc1-7d8e-8e8d-68f0b61349d9
+  built_at: '2026-12-14T02:59:44+00:00'
+  path: coffee_rating_prediction/01a2727d-e484-7ff5-9c99-0c3d5d556b1d
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -116,7 +116,7 @@ decisions: []
 
 Regression of `rating`, scored with `rmse` on temporal splits by `review_date`. 2,367 rows and 8 features. Source: Kaggle (2023).
 
-Built as `01a21800-bfc1-7d8e-8e8d-68f0b61349d9` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-e484-7ff5-9c99-0c3d5d556b1d` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -275,6 +275,8 @@ and whole two-month windows keep each month on one side.
 
 12 repeat(s) x 1 fold(s) with seed 4267; train 1,211 to 2,212 rows, test 62 to 137 rows. Prediction horizon: 2 months. Gap between train and test: 1 months. The time column `review_date` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 12 splits</summary>
 
@@ -298,7 +300,7 @@ and whole two-month windows keep each month on one side.
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows coffee_rating_prediction`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows coffee_rating_prediction`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -317,7 +319,7 @@ Each test window against its train side, by statistics of the data, never of a m
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -402,10 +404,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-bfc1-7d8e-8e8d-68f0b61349d9 |
+| uuid | 01a2727d-e484-7ff5-9c99-0c3d5d556b1d |
 | checksum | v2:b9e99bf9e49b0ca060d1129bbde87686b98b73aaff0ea184a64cd40b90c01ee1 |
-| built_at | 2026-11-26T13:17:13+00:00 |
-| path | coffee_rating_prediction/01a21800-bfc1-7d8e-8e8d-68f0b61349d9 |
+| built_at | 2026-12-14T02:59:44+00:00 |
+| path | coffee_rating_prediction/01a2727d-e484-7ff5-9c99-0c3d5d556b1d |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

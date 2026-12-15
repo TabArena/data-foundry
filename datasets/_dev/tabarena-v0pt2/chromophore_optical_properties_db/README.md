@@ -2,22 +2,22 @@
 report_format: data-foundry-report-v2
 unique_name: chromophore_optical_properties_db
 container_format: 2
-checksum: v2:723817f8112324dea0515f03fe8f347ca4ca7f57ac735b0f3e48192888166e5b
+checksum: v2:c89ddeeeeb9f0391728f388741cfb8ca24256655f24e1eff6ad981ca03b3217a
 build:
-  uuid: 01a1c4ae-5ada-74a4-b90e-d5924662a442
-  checksum: v2:97decdfc67653a344bdbc617300599730e279e24d81cdd2d821e68525f89ccb2
-  built_at: '2026-11-10T08:58:44+00:00'
-  path: chromophore_optical_properties_db/01a1c4ae-5ada-74a4-b90e-d5924662a442
+  uuid: 01a272dc-5c9b-7eee-b2b1-756f68fda373
+  checksum: v2:c89ddeeeeb9f0391728f388741cfb8ca24256655f24e1eff6ad981ca03b3217a
+  built_at: '2026-12-14T04:42:56+00:00'
+  path: chromophore_optical_properties_db/01a272dc-5c9b-7eee-b2b1-756f68fda373
   data_foundry_version: 0.0.5
-  git_sha: 8a50be6ccb71d6b8fb77047ba7603028dd37e596
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
-    pandas: 3.1.0
-    numpy: 2.5.4
-    pyarrow: 26.0.0
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
     scikit-learn: 1.7.2
-    polars: 2.0.0
-build_stale: true
+    polars: 1.41.1
+build_stale: false
 data:
   n_rows: 17509
   n_features: 3
@@ -54,6 +54,23 @@ splits:
   time_horizon_unit: years
   time_gap: null
   time_gap_unit: null
+  reason: 'Windows on each dye''s first publication year (`first_year`, no input),
+    leaf L-CAT.entry-date of the split
+
+    tree, with no gap (a published label is final when its paper appears). The one-year
+    length is the
+
+    finest step the year gives, and the curator signed it off (Andrej, 2026-11-24);
+    the use case sets no
+
+    other. SPLIT-33''s target is 9 splits for 17,509 rows; 6 are reached, because
+    the 2014 window would train
+
+    on 44.4% of the rows, under the half-the-rows floor. The 131 undated dyes (194
+    rows) train in every
+
+    window; without them 2015 still trains on 50.5%. All rows of a dye stay in one
+    window.'
   n_train:
     min: 8944
     max: 17212
@@ -66,12 +83,12 @@ bundle_checks:
   warnings: []
   infos:
   - dataset_conflicting_duplicate_rows
-  - meta_time_horizon_unit
+  - splits_feature_rare_rate_shift
   accepted:
-    splits_below_target: 'Accepted by Andrej on 2026-11-24 with the six one-year windows
-      2015-2020: 6 windows against the 9 an IID split of 17,509 rows would get; the
-      2014 window would train on 44.4% of the rows, under the half-the-rows floor,
-      and the one-year length is the curator''s sign-off (splits comment).'
+    splits_dimensions_off_protocol: 'Accepted by Andrej on 2026-11-24 with the six
+      one-year windows 2015-2020: 6 windows against the 9 an IID split of 17,509 rows
+      would get; the 2014 window would train on 44.4% of the rows, under the half-the-rows
+      floor, and the one-year length is the curator''s sign-off (splits comment).'
     dataset_smiles_column: 'Accepted by Myunghwan on 2026-11-10 for the 20 gas rows,
       19 since Andrej dropped the betaine dye''s extrapolated gas row on 2026-11-24:
       the gas-state observations have no solvent molecule. Solvent_SMILES is therefore
@@ -86,7 +103,7 @@ decisions: []
 
 Regression of `Absorption max (nm)`, scored with `rmse` on temporal splits by `first_year` (one step is a year). 17,509 rows and 3 features. Source: Other (2020).
 
-Built as `01a1c4ae-5ada-74a4-b90e-d5924662a442` on 2026-11-10, but `dataset.py` has changed since: it now gives checksum `v2:723817f8112324dea0515f03fe8f347ca4ca7f57ac735b0f3e48192888166e5b`, so the build is stale. See [Build](#build).
+Built as `01a272dc-5c9b-7eee-b2b1-756f68fda373` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -311,21 +328,23 @@ The first 5 of 17,509 rows of the final frame (the oldest rows: the frame is sor
   Grouping does not validate labels. Repair any later demonstrated source error from its original reference.
 - Myunghwan checked the declared fallback RMSE in untransformed nm and accepted the gas/no-solvent warning
   on 2026-11-10. These are scientific review decisions; no model-only gas accuracy claim follows.
+- Scoring per row, kept on purpose (Andrej, 2026-11-24): a dye measured in several media counts once per row, as in the source's RMSE. Under the six windows the dyes with 10 or more rows (5-10% of test dyes) carry 9-38% of a window's score, the 5 largest test dyes 3.4-18.5%, the largest 11-27 rows; Reichardt's betaine dye (334 rows) always trains. The solvent moves the peak little next to the dye (SD 19.9 nm within a dye against 108.7 nm between dyes), so the score measures dye structure either way.
 - Split walk (the split decision tree, SPLIT-36, from the record's collection type Expanding Science Catalogue): [CAT.next-items] the source aims at newly designed chromophores before synthesis, the items the catalogue adds next: yes → [CAT.entry-date] each dye is dated by the earliest Crossref year of its papers (98.0% of dyes), and the record has no `Target: Revised Later`: yes → [CAT.arrival] a forward split by that year leaves clearly fewer close training analogues than a random draw (4.8-8.9% against 58.3-63.1% of test dyes at Tanimoto 0.7): yes → [CAT.windows] one-year windows 2015 to 2020 each train on at least half the rows (51.1-98.3%): yes → leaf L-CAT.entry-date, Temporal · entry date, the split the definition ships (`split_leaf`; Andrej, 2026-11-24, issue 3 B and the Horizon B).
 
 ## Splits
 
-Expanding windows on each dye's first publication year (`first_year`, no input), leaf L-CAT.entry-date of
-the split tree: six one-year test windows, 2020 back to 2015, newest first, no gap (a published label is
-final when its paper appears); training is every dye first published before the test year. Test windows
-(year: rows, dyes, train share): 2020: 297, 97, 98.3%; 2019: 2,040, 784, 86.7%; 2018: 1,959, 709, 75.5%;
-2017: 1,443, 535, 67.2%; 2016: 1,611, 437, 58.0%; 2015: 1,215, 423, 51.1%. The one-year length is the
+Expanding-window temporal splits: 6 test window(s) of 1 time value, starting at 2020, 2019, 2018, 2017, 2016, 2015, newest first; train is all earlier data. The test windows by `first_year`, as listed: 2020 (297 test, 17,212 train rows); 2019 (2,040 test, 15,172 train rows); 2018 (1,959 test, 13,213 train rows); 2017 (1,443 test, 11,770 train rows); 2016 (1,611 test, 10,159 train rows); 2015 (1,215 test, 8,944 train rows).
+
+Windows on each dye's first publication year (`first_year`, no input), leaf L-CAT.entry-date of the split
+tree, with no gap (a published label is final when its paper appears). The one-year length is the
 finest step the year gives, and the curator signed it off (Andrej, 2026-11-24); the use case sets no
 other. SPLIT-33's target is 9 splits for 17,509 rows; 6 are reached, because the 2014 window would train
 on 44.4% of the rows, under the half-the-rows floor. The 131 undated dyes (194 rows) train in every
 window; without them 2015 still trains on 50.5%. All rows of a dye stay in one window.
 
 6 repeat(s) x 1 fold(s) with seed 4267; train 8,944 to 17,212 rows, test 297 to 2,040 rows. Prediction horizon: 1 years. The time column `first_year` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
@@ -339,7 +358,7 @@ window; without them 2015 still trains on 50.5%. All rows of a dye stay in one w
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows chromophore_optical_properties_db`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows chromophore_optical_properties_db`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -352,14 +371,14 @@ Each test window against its train side, by statistics of the data, never of a m
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_conflicting_duplicate_rows`: 63 row(s) (0.4%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
-- **info** `meta_time_horizon_unit`: `time_horizon_unit='years'` implies calendar time, but `time_on='first_year'` has dtype int64, so the horizon cannot be cross-checked. (hint: Fine when the numeric values themselves are calendar units (e.g. a year column); otherwise use `time_horizon_unit='steps'` for a plain numeric time index.)
+- **info** `splits_feature_rare_rate_shift`: 1 feature(s) mostly one value whose other values become much rarer or more common in a test window: `medium_state` (r1f0 2.00% of the train rows other than solvent or host, 3.58% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
-- `splits_below_target`: Accepted by Andrej on 2026-11-24 with the six one-year windows 2015-2020: 6 windows against the 9 an IID split of 17,509 rows would get; the 2014 window would train on 44.4% of the rows, under the half-the-rows floor, and the one-year length is the curator's sign-off (splits comment).
+- `splits_dimensions_off_protocol`: Accepted by Andrej on 2026-11-24 with the six one-year windows 2015-2020: 6 windows against the 9 an IID split of 17,509 rows would get; the 2014 window would train on 44.4% of the rows, under the half-the-rows floor, and the one-year length is the curator's sign-off (splits comment).
 - `dataset_smiles_column`: Accepted by Myunghwan on 2026-11-10 for the 20 gas rows, 19 since Andrej dropped the betaine dye's extrapolated gas row on 2026-11-24: the gas-state observations have no solvent molecule. Solvent_SMILES is therefore absent by definition, with medium_state=gas explicitly retained; these are not rows with an unexplained missing molecular input.
 
 ## Data checks
@@ -414,11 +433,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a1c4ae-5ada-74a4-b90e-d5924662a442 |
-| checksum | v2:97decdfc67653a344bdbc617300599730e279e24d81cdd2d821e68525f89ccb2 |
-| built_at | 2026-11-10T08:58:44+00:00 |
-| path | chromophore_optical_properties_db/01a1c4ae-5ada-74a4-b90e-d5924662a442 |
+| uuid | 01a272dc-5c9b-7eee-b2b1-756f68fda373 |
+| checksum | v2:c89ddeeeeb9f0391728f388741cfb8ca24256655f24e1eff6ad981ca03b3217a |
+| built_at | 2026-12-14T04:42:56+00:00 |
+| path | chromophore_optical_properties_db/01a272dc-5c9b-7eee-b2b1-756f68fda373 |
 | data_foundry_version | 0.0.5 |
-| git_sha | 8a50be6ccb71d6b8fb77047ba7603028dd37e596 |
-| libraries | {'python': '3.12.3', 'pandas': '3.1.0', 'numpy': '2.5.4', 'pyarrow': '26.0.0', 'scikit-learn': '1.7.2', 'polars': '2.0.0'} |
-| stale | yes: the definition now gives checksum `v2:723817f8112324dea0515f03fe8f347ca4ca7f57ac735b0f3e48192888166e5b` |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

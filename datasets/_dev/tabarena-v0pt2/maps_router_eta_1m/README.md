@@ -4,12 +4,12 @@ unique_name: maps_router_eta_1m
 container_format: 2
 checksum: v2:8c716f7f7c75013e47df0651a6ceb90da506065abb09e74c80d1c4bb13c7214e
 build:
-  uuid: 01a217f9-ef72-765d-af6c-5c08d1ed6255
+  uuid: 01a2728b-2c6d-76c4-b851-1bf784570aac
   checksum: v2:8c716f7f7c75013e47df0651a6ceb90da506065abb09e74c80d1c4bb13c7214e
-  built_at: '2026-11-26T13:41:04+00:00'
-  path: maps_router_eta_1m/01a217f9-ef72-765d-af6c-5c08d1ed6255
+  built_at: '2026-12-14T03:45:56+00:00'
+  path: maps_router_eta_1m/01a2728b-2c6d-76c4-b851-1bf784570aac
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -108,7 +108,7 @@ decisions: []
 
 Regression of `target_log_spkm`, scored with `rmse` on temporal splits by `timestamp`. 11,463,937 rows and 988 features. Source: Kaggle (2024).
 
-Built as `01a217f9-ef72-765d-af6c-5c08d1ed6255` on 2026-11-26. See [Build](#build).
+Built as `01a2728b-2c6d-76c4-b851-1bf784570aac` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -234,6 +234,8 @@ Each test window is one week, TabReD's own validation and test length: TabReD tr
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 6,108,934 to 10,902,438 rows, test 500,000 rows. Prediction horizon: 7 days. Gap between train and test: 1 days. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 10902438 | 500000 | 2023-11-01 00:00:13 | 2023-12-02 23:59:58 | 2023-12-04 00:00:29 | 2023-12-10 23:59:52 |
@@ -243,17 +245,17 @@ Each test window is one week, TabReD's own validation and test length: TabReD tr
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows maps_router_eta_1m`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows maps_router_eta_1m`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Dec 2023 | 500000 | 0.951 | mean 4.893, median 4.91, p10 4.412, p90 5.34 | mean 4.858, median 4.874, p10 4.371, p90 5.311 | 0.039 | num_87 (0.04), num_81 (0.04), num_84 (0.04) | 0 |
-| 1 | Nov 2023 - Dec 2023 | 500000 | 0.741 | mean 4.887, median 4.899, p10 4.407, p90 5.339 | mean 4.844, median 4.861, p10 4.35, p90 5.307 | 0.025 | num_427 (0.03), num_537 (0.02), num_428 (0.02) | 0 |
-| 2 | Nov 2023 | 500000 | 0.533 | mean 4.88, median 4.892, p10 4.396, p90 5.337 | mean 4.843, median 4.861, p10 4.351, p90 5.301 | 0.059 | num_427 (0.06), num_428 (0.06), num_100 (0.06) | 0 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Dec 2023 | 500000 | 0.951 | mean 4.893, median 4.91, p10 4.412, p90 5.34 | mean 4.858, median 4.874, p10 4.371, p90 5.311 | 0.039 | num_87 (0.04), num_81 (0.04), num_84 (0.04) | 31: num_14, num_132, num_142, ... | 0 |
+| 1 | Nov 2023 - Dec 2023 | 500000 | 0.741 | mean 4.887, median 4.899, p10 4.407, p90 5.339 | mean 4.844, median 4.861, p10 4.35, p90 5.307 | 0.025 | num_427 (0.03), num_537 (0.02), num_428 (0.02) | 31: num_14, num_132, num_142, ... | 0 |
+| 2 | Nov 2023 | 500000 | 0.533 | mean 4.88, median 4.892, p10 4.396, p90 5.337 | mean 4.843, median 4.861, p10 4.351, p90 5.301 | 0.059 | num_427 (0.06), num_428 (0.06), num_100 (0.06) | 32: num_14, num_132, num_142, ... | 0 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 11,337,833,693 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 
@@ -442,10 +444,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217f9-ef72-765d-af6c-5c08d1ed6255 |
+| uuid | 01a2728b-2c6d-76c4-b851-1bf784570aac |
 | checksum | v2:8c716f7f7c75013e47df0651a6ceb90da506065abb09e74c80d1c4bb13c7214e |
-| built_at | 2026-11-26T13:41:04+00:00 |
-| path | maps_router_eta_1m/01a217f9-ef72-765d-af6c-5c08d1ed6255 |
+| built_at | 2026-12-14T03:45:56+00:00 |
+| path | maps_router_eta_1m/01a2728b-2c6d-76c4-b851-1bf784570aac |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: pkdd_15_taxi_trip_time_prediction_ii_1m
 container_format: 2
-checksum: v2:bb35c17a02f96d5c8cf27db6b561de58426c91e15bf9f30527506e4d1065d0bf
+checksum: v2:76b29515e95dd7356ef24d3d0337d628cef1360d095f34c9b65b23a9306b8ee4
 build:
-  uuid: 01a217fc-2c03-74d9-baff-ea7cc624d41c
-  checksum: v2:bb35c17a02f96d5c8cf27db6b561de58426c91e15bf9f30527506e4d1065d0bf
-  built_at: '2026-11-26T13:12:28+00:00'
-  path: pkdd_15_taxi_trip_time_prediction_ii_1m/01a217fc-2c03-74d9-baff-ea7cc624d41c
+  uuid: 01a27284-e293-7cf9-86e9-d212afb6d3f8
+  checksum: v2:76b29515e95dd7356ef24d3d0337d628cef1360d095f34c9b65b23a9306b8ee4
+  built_at: '2026-12-14T03:07:33+00:00'
+  path: pkdd_15_taxi_trip_time_prediction_ii_1m/01a27284-e293-7cf9-86e9-d212afb6d3f8
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -65,13 +65,16 @@ splits:
     speed 15.6 to 16.0 km/h from October to February, 16.7 to 17.6 from May to August).
     The file covers one year (July 2013 to June 2014), so no other year can be tested,
     and months from January 2014 keep half the trips for training; the three are spread
-    evenly over the six months open. The gap of one day is part of the task: a trip
-    lasts up to 3 hours, so at a refit the last trips before it have no travel time
-    yet; without the gap 47, 7 and 21 train trips (June, April, February) would end
-    after the window start, with it none. The 5,523 trips of 31 May 2014, the newest
-    window''s gap day, lie in no split, so the frame leaves them out. The February
-    window''s train side holds the winter months before it, while April and June have
-    no earlier copy of their month in train.'
+    evenly over the six months open. The gap of one day is part of the task (Andrej,
+    2026-11-27): a monthly refit takes time to collect the trips, fit, check and deploy,
+    so the model is not trained on the last day before the month it serves. It also
+    keeps unfinished trips out of train: without the gap 47, 7 and 21 train trips
+    (June, April, February) would end after the window start (by at most 0.45, 0.18
+    and 0.56 hours), with it none; a gap of a few hours would remove the same trips.
+    The 5,523 trips of 31 May 2014, the newest window''s gap day, lie in no split,
+    so the frame leaves them out. The February window''s train side holds the winter
+    months before it, while April and June have no earlier copy of their month in
+    train.'
   n_train:
     min: 943912
     max: 1484039
@@ -103,7 +106,7 @@ decisions:
 
 Regression of `log1p_travel_time`, scored with `rmsle` on temporal splits by `start_time`. 1,630,753 rows and 8 features. Source: Kaggle (2015).
 
-Built as `01a217fc-2c03-74d9-baff-ea7cc624d41c` on 2026-11-26. See [Build](#build).
+Built as `01a27284-e293-7cf9-86e9-d212afb6d3f8` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -119,7 +122,7 @@ Built as `01a217fc-2c03-74d9-baff-ea7cc624d41c` on 2026-11-26. See [Build](#buil
 
 **What the test data stands for.** June, April and February 2014 are the test periods (calendar months); training is every trip that starts at least one day earlier, of which a benchmark fits on a random million, as for a model trained on the trips so far and used for the next month.
 
-**Our changes to the source.** The challenge asked for the remaining time of a trip under way; we predict the whole trip at pickup with its end point, and drop non-trips, trips that end within 100 m of where they start, GPS jumps, meters left running and the caller's phone number.
+**Our changes to the source.** The challenge scored the total travel time of a trip from a partial trajectory; we predict the whole trip at pickup with its end point, and drop non-trips, trips that end within 100 m of where they start, GPS jumps, meters left running and the caller's phone number.
 
 > **Use case fit: approximate (a stand-in with a known gap).** Everything the model sees is known at pickup except the destination: the realised drop-off (the last GPS point) stands in for a destination named at pickup, which the source's dispatch system did not record. The task is framed without a routing estimate.
 
@@ -242,7 +245,8 @@ We start with train.csv of the ECML/PKDD 2015 Discovery Challenge (UCI id 339): 
 - We drop TRIP_ID (an id, the start second and the taxi), DAY_TYPE (constant "A"; the data page says it "has not been correctly calculated") and MISSING_DATA (erroneous per Lam et al. 2015, arXiv:1509.05257, and it describes the trajectory).
 - We drop ORIGIN_CALL, the anonymised phone number of a dispatch-central customer: an identifier redundant with the destination. With the destination known it changes LightGBM's R^2 by -0.004 to -0.001 (same setup).
 - `call_type` A, B and C become dispatch_central, taxi_stand and street. `origin_stand` is empty unless the taxi was hired at a stand; we set the empty strings missing.
-- `taxi_id` stays a categorical feature, since the taxi is known at pickup; it adds 0.008 to 0.014 to LightGBM's R^2 (same setup) and is its top feature by gain. The fleet is the same in every month (decision table), so the split is temporal and not grouped by taxi.
+- `taxi_id` stays a categorical feature, since the taxi is known at pickup; it adds 0.005 to 0.016 to LightGBM's R^2 on the shipped windows and is its top feature by gain. The fleet is the same in every month (decision table), so the split is temporal and not grouped by taxi.
+- Anomaly (2026-11-27): 1,962 kept trips imply a straight-line speed above 80 km/h (under the 120 km/h filter), probably missing GPS points; not tested, kept.
 - Anomaly: we keep the 1.2% of trips that jump more than 1 km between two GPS points (missing points, Lam et al. 2015), trips with a drive back on the meter, and the 45,171 (2.8%) that end 100 to 500 m from their start: a meter left on or a round trip is unusual, not impossible.
 - The row budget: The cleaned frame holds 1,636,276 trips, above the 1.5M-row budget, and the train side of every window holds more than 1M. Each test window keeps at most 500k of its rows (all of them here), and each train side holds every trip that starts at least one day earlier; the frame keeps every trip a split uses. The 1M train budget is recorded, not applied: a benchmark sub-samples each train side to 1M before a fit with `subsample_train`, by default a random 1M of the newest year before the window, which here is all earlier trips (the file starts on 1 July 2013).
 
@@ -250,9 +254,11 @@ We start with train.csv of the ECML/PKDD 2015 Discovery Challenge (UCI id 339): 
 
 Expanding-window temporal splits: 3 test window(s) of 1 month, starting at 2014-06-01, 2014-04-01, 2014-02-01, newest first; train is all earlier data up to a gap of 1 days. The test windows by `start_time`, as listed: 2014-06-01 to 2014-06-30 (146,714 test, 1,484,039 train rows); 2014-04-01 to 2014-04-30 (130,112 test, 1,200,383 train rows); 2014-02-01 to 2014-02-28 (122,831 test, 943,912 train rows). Each test window keeps at most 500k of its rows, drawn at random; each train side holds every earlier row, and a benchmark sub-samples it to 1M rows (by default rows drawn at random from the newest year before each window, extended back in time until it holds that many rows, `subsample_train`).
 
-A model trained on the trips so far predicts the travel times of the next calendar month's trips: 3 test windows, the calendar months June, April and February 2014 (newest first), and train is the trips that start at least one day before the window. The length (the horizon checked, CC 2026-11-11): no source gives a refit cadence. The challenge scored five snapshots of trips under way (320 trips, 14 August to 21 December 2014; Lam et al. 2015, arXiv:1509.05257) with one model trained on its year (1 July 2013 to 30 June 2014), used 1.5 to 6 months later without a refit, so the only horizon the source shows is months long; calendar months are the longest windows that still leave a choice of seasons (60 days would give exactly three windows that tile the half-year). nyc_taxi_trip_duration_1m predicts the same kind of travel time on one-week windows, a length that rests on its weekdays and an ETA service's refit; its source shows no horizon either. The windows (CC 2026-11-10 and 2026-11-11, the curator's pick): June, the newest, with São João (23-24 June); April, with Easter (18-20 April); and February, in the winter, when Porto's trips are the slowest of the year (median straight-line speed 15.6 to 16.0 km/h from October to February, 16.7 to 17.6 from May to August). The file covers one year (July 2013 to June 2014), so no other year can be tested, and months from January 2014 keep half the trips for training; the three are spread evenly over the six months open. The gap of one day is part of the task: a trip lasts up to 3 hours, so at a refit the last trips before it have no travel time yet; without the gap 47, 7 and 21 train trips (June, April, February) would end after the window start, with it none. The 5,523 trips of 31 May 2014, the newest window's gap day, lie in no split, so the frame leaves them out. The February window's train side holds the winter months before it, while April and June have no earlier copy of their month in train.
+A model trained on the trips so far predicts the travel times of the next calendar month's trips: 3 test windows, the calendar months June, April and February 2014 (newest first), and train is the trips that start at least one day before the window. The length (the horizon checked, CC 2026-11-11): no source gives a refit cadence. The challenge scored five snapshots of trips under way (320 trips, 14 August to 21 December 2014; Lam et al. 2015, arXiv:1509.05257) with one model trained on its year (1 July 2013 to 30 June 2014), used 1.5 to 6 months later without a refit, so the only horizon the source shows is months long; calendar months are the longest windows that still leave a choice of seasons (60 days would give exactly three windows that tile the half-year). nyc_taxi_trip_duration_1m predicts the same kind of travel time on one-week windows, a length that rests on its weekdays and an ETA service's refit; its source shows no horizon either. The windows (CC 2026-11-10 and 2026-11-11, the curator's pick): June, the newest, with São João (23-24 June); April, with Easter (18-20 April); and February, in the winter, when Porto's trips are the slowest of the year (median straight-line speed 15.6 to 16.0 km/h from October to February, 16.7 to 17.6 from May to August). The file covers one year (July 2013 to June 2014), so no other year can be tested, and months from January 2014 keep half the trips for training; the three are spread evenly over the six months open. The gap of one day is part of the task (Andrej, 2026-11-27): a monthly refit takes time to collect the trips, fit, check and deploy, so the model is not trained on the last day before the month it serves. It also keeps unfinished trips out of train: without the gap 47, 7 and 21 train trips (June, April, February) would end after the window start (by at most 0.45, 0.18 and 0.56 hours), with it none; a gap of a few hours would remove the same trips. The 5,523 trips of 31 May 2014, the newest window's gap day, lie in no split, so the frame leaves them out. The February window's train side holds the winter months before it, while April and June have no earlier copy of their month in train.
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 943,912 to 1,484,039 rows, test 122,831 to 146,714 rows. Prediction horizon: 1 months. Gap between train and test: 1 days. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
@@ -263,7 +269,7 @@ A model trained on the trips so far predicts the travel times of the next calend
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows pkdd_15_taxi_trip_time_prediction_ii_1m`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows pkdd_15_taxi_trip_time_prediction_ii_1m`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -309,7 +315,7 @@ TIMESTAMP is Unix time (UTC): the weekday pickup profile moves by one UTC hour a
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -376,10 +382,10 @@ TIMESTAMP is Unix time (UTC): the weekday pickup profile moves by one UTC hour a
 
 | field | value |
 |---|---|
-| uuid | 01a217fc-2c03-74d9-baff-ea7cc624d41c |
-| checksum | v2:bb35c17a02f96d5c8cf27db6b561de58426c91e15bf9f30527506e4d1065d0bf |
-| built_at | 2026-11-26T13:12:28+00:00 |
-| path | pkdd_15_taxi_trip_time_prediction_ii_1m/01a217fc-2c03-74d9-baff-ea7cc624d41c |
+| uuid | 01a27284-e293-7cf9-86e9-d212afb6d3f8 |
+| checksum | v2:76b29515e95dd7356ef24d3d0337d628cef1360d095f34c9b65b23a9306b8ee4 |
+| built_at | 2026-12-14T03:07:33+00:00 |
+| path | pkdd_15_taxi_trip_time_prediction_ii_1m/01a27284-e293-7cf9-86e9-d212afb6d3f8 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

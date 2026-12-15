@@ -4,12 +4,12 @@ unique_name: diamonds
 container_format: 2
 checksum: v2:f225e91f54b679f813445658c67218595900118658e58dbb4de96c4034d77e20
 build:
-  uuid: 01a217fd-5f55-7da8-9d29-66a08df3f299
+  uuid: 01a2727f-a8e6-75a8-ab94-45db84df4b8f
   checksum: v2:f225e91f54b679f813445658c67218595900118658e58dbb4de96c4034d77e20
-  built_at: '2026-11-26T13:13:31+00:00'
-  path: diamonds/01a217fd-5f55-7da8-9d29-66a08df3f299
+  built_at: '2026-12-14T03:01:39+00:00'
+  path: diamonds/01a2727f-a8e6-75a8-ab94-45db84df4b8f
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -80,7 +80,7 @@ decisions: []
 
 Regression of `price`, scored with `rmsle` on grouped splits by `stone_id`. 53,940 rows and 9 features. Source: Other (2007).
 
-Built as `01a217fd-5f55-7da8-9d29-66a08df3f299` on 2026-11-26. See [Build](#build).
+Built as `01a2727f-a8e6-75a8-ab94-45db84df4b8f` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -222,6 +222,8 @@ Grouped splits on the stone: every listing of a stone stays on one side, so a mo
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 35,911 to 35,986 rows, test 17,954 to 18,029 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 35954 | 17986 |
@@ -260,7 +262,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 146 exact duplicate row(s) (0.3% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 199 row(s) (0.4%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
@@ -340,10 +342,10 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | field | value |
 |---|---|
-| uuid | 01a217fd-5f55-7da8-9d29-66a08df3f299 |
+| uuid | 01a2727f-a8e6-75a8-ab94-45db84df4b8f |
 | checksum | v2:f225e91f54b679f813445658c67218595900118658e58dbb4de96c4034d77e20 |
-| built_at | 2026-11-26T13:13:31+00:00 |
-| path | diamonds/01a217fd-5f55-7da8-9d29-66a08df3f299 |
+| built_at | 2026-12-14T03:01:39+00:00 |
+| path | diamonds/01a2727f-a8e6-75a8-ab94-45db84df4b8f |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

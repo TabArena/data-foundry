@@ -4,12 +4,12 @@ unique_name: noaa_afsc_bottom_trawl_survey_cpue
 container_format: 2
 checksum: v2:2d9c79987704eb06f5c467e1c5d87bbac878f111f004c069bbbb8f0246fbb1e6
 build:
-  uuid: 01a21835-3add-7186-961b-e9686c1d730e
+  uuid: 01a27284-3edc-7f51-a1df-a2d51405f7f8
   checksum: v2:2d9c79987704eb06f5c467e1c5d87bbac878f111f004c069bbbb8f0246fbb1e6
-  built_at: '2026-11-26T14:14:36+00:00'
-  path: noaa_afsc_bottom_trawl_survey_cpue/01a21835-3add-7186-961b-e9686c1d730e
+  built_at: '2026-12-14T03:06:44+00:00'
+  path: noaa_afsc_bottom_trawl_survey_cpue/01a27284-3edc-7f51-a1df-a2d51405f7f8
   data_foundry_version: 0.0.5
-  git_sha: c0295a4ec7dcdcc8b1bab070e1c263605df09a69-dirty
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -130,7 +130,7 @@ decisions:
 
 Regression of `log1p_cpue_no_km2`, scored with `mean_group_normalized_rmse` on temporal splits by `date`. 391,044 rows and 9 features. Source: GOV Website (2026).
 
-Built as `01a21835-3add-7186-961b-e9686c1d730e` on 2026-11-26. See [Build](#build).
+Built as `01a27284-3edc-7f51-a1df-a2d51405f7f8` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -337,6 +337,8 @@ survey).
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 211,119 to 373,005 rows, test 11,624 to 25,604 rows. Prediction horizon: 2 years.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 373005 | 18039 | 1982-05-29 00:00:00 | 2024-08-05 00:00:00 | 2025-05-27 00:00:00 | 2026-08-04 00:00:00 |
@@ -352,7 +354,7 @@ survey).
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows noaa_afsc_bottom_trawl_survey_cpue`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows noaa_afsc_bottom_trawl_survey_cpue`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -433,7 +435,7 @@ Short tows (under 0.75 of the median duration of their region and year) against 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -519,10 +521,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21835-3add-7186-961b-e9686c1d730e |
+| uuid | 01a27284-3edc-7f51-a1df-a2d51405f7f8 |
 | checksum | v2:2d9c79987704eb06f5c467e1c5d87bbac878f111f004c069bbbb8f0246fbb1e6 |
-| built_at | 2026-11-26T14:14:36+00:00 |
-| path | noaa_afsc_bottom_trawl_survey_cpue/01a21835-3add-7186-961b-e9686c1d730e |
+| built_at | 2026-12-14T03:06:44+00:00 |
+| path | noaa_afsc_bottom_trawl_survey_cpue/01a27284-3edc-7f51-a1df-a2d51405f7f8 |
 | data_foundry_version | 0.0.5 |
-| git_sha | c0295a4ec7dcdcc8b1bab070e1c263605df09a69-dirty |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

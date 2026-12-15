@@ -3,7 +3,20 @@ report_format: data-foundry-report-v2
 unique_name: pips2_clinician_survival_predictions
 container_format: 2
 checksum: v2:78314b2b6aa07db8a07ae55ca34ea137b546f5777827a57685798b874c91b513
-build: null
+build:
+  uuid: 01a272c1-2782-7350-ba56-be16c7bff725
+  checksum: v2:78314b2b6aa07db8a07ae55ca34ea137b546f5777827a57685798b874c91b513
+  built_at: '2026-12-14T04:13:11+00:00'
+  path: pips2_clinician_survival_predictions/01a272c1-2782-7350-ba56-be16c7bff725
+  data_foundry_version: 0.0.5
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 raw_files:
   PiPS_Secondaryoutcomes_Nov2020_Plos.xls: 6b42d99fe9cb9e5db477e570d0cb8ca10806ec7cf0c84f6a7870965624bff36f
@@ -94,7 +107,7 @@ decisions:
 
 Multiclass classification of `survival_band`, scored with `log_loss` on IID splits. 1,722 rows and 37 features. Source: Other (2021).
 
-Not built yet. The current definition gives checksum `v2:78314b2b6aa07db8a07ae55ca34ea137b546f5777827a57685798b874c91b513`.
+Built as `01a272c1-2782-7350-ba56-be16c7bff725` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -558,4 +571,12 @@ Outcomes, the row number and copies of other columns.
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a272c1-2782-7350-ba56-be16c7bff725 |
+| checksum | v2:78314b2b6aa07db8a07ae55ca34ea137b546f5777827a57685798b874c91b513 |
+| built_at | 2026-12-14T04:13:11+00:00 |
+| path | pips2_clinician_survival_predictions/01a272c1-2782-7350-ba56-be16c7bff725 |
+| data_foundry_version | 0.0.5 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

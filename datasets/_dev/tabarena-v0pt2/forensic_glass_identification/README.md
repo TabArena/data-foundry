@@ -4,12 +4,12 @@ unique_name: forensic_glass_identification
 container_format: 2
 checksum: v2:e4827e14d0d0b3e9814579729dc840caee499ce863d4bba5f3fe3e8bc6d94bdd
 build:
-  uuid: 01a21800-fac3-75ef-8d01-450b489f294e
+  uuid: 01a2727f-3b59-793f-b54f-4b2bca2c6ad9
   checksum: v2:e4827e14d0d0b3e9814579729dc840caee499ce863d4bba5f3fe3e8bc6d94bdd
-  built_at: '2026-11-26T13:17:27+00:00'
-  path: forensic_glass_identification/01a21800-fac3-75ef-8d01-450b489f294e
+  built_at: '2026-12-14T03:01:10+00:00'
+  path: forensic_glass_identification/01a2727f-3b59-793f-b54f-4b2bca2c6ad9
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -89,7 +89,7 @@ decisions: []
 
 Multiclass classification of `Type_of_glass`, scored with `log_loss` on IID splits. 212 rows and 9 features. Source: UCI (1987).
 
-Built as `01a21800-fac3-75ef-8d01-450b489f294e` on 2026-11-26. See [Build](#build).
+Built as `01a2727f-3b59-793f-b54f-4b2bca2c6ad9` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -227,6 +227,8 @@ random split over them matches the use. Holding out the 7 objects cost TabPFN 0.
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 141 to 142 rows, test 70 to 71 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -297,7 +299,7 @@ random split over them matches the use. Holding out the 7 objects cost TabPFN 0.
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -356,10 +358,10 @@ random split over them matches the use. Holding out the 7 objects cost TabPFN 0.
 
 | field | value |
 |---|---|
-| uuid | 01a21800-fac3-75ef-8d01-450b489f294e |
+| uuid | 01a2727f-3b59-793f-b54f-4b2bca2c6ad9 |
 | checksum | v2:e4827e14d0d0b3e9814579729dc840caee499ce863d4bba5f3fe3e8bc6d94bdd |
-| built_at | 2026-11-26T13:17:27+00:00 |
-| path | forensic_glass_identification/01a21800-fac3-75ef-8d01-450b489f294e |
+| built_at | 2026-12-14T03:01:10+00:00 |
+| path | forensic_glass_identification/01a2727f-3b59-793f-b54f-4b2bca2c6ad9 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

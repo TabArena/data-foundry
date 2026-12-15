@@ -2,8 +2,21 @@
 report_format: data-foundry-report-v2
 unique_name: ga_merchandise_store_sessions
 container_format: 2
-checksum: v2:2ca5515682e617a92e7a28752e4bf18ed136e48d6f0a35682ff95dea8dedfcc4
-build: null
+checksum: v2:05ff3cbc4e36e5915ecaa666a5551cf29d5c4966f6585b8292c68970e2fa41f4
+build:
+  uuid: 01a27692-f6d8-7a98-823f-5360ce71b7d9
+  checksum: v2:05ff3cbc4e36e5915ecaa666a5551cf29d5c4966f6585b8292c68970e2fa41f4
+  built_at: '2026-12-14T22:01:18+00:00'
+  path: ga_merchandise_store_sessions/01a27692-f6d8-7a98-823f-5360ce71b7d9
+  data_foundry_version: 0.0.5
+  git_sha: 740c5653a0e5519511b944ccd624f89652ce1712
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 raw_files:
   ga_sessions_cut.csv: 2190a1e885f8b075751c88938bf4792b5dae7e55360415fd1621b4b162fd2a8e
@@ -37,6 +50,67 @@ splits:
   time_horizon_unit: months
   time_gap: 1
   time_gap_unit: days
+  reason: 'Eight test windows, each one calendar month from December 2016 to July
+    2017, each trained on the visits that
+
+    started at least one day before it (an expanding train side). The window is a
+    month because the store is
+
+    assumed to refit its model monthly and score the visits of the month after (the
+    source names no task,
+
+    horizon or refit cadence). Gap (SPLIT-10, Andrej, 2026-11-25, as on fugaku_hpc_job_failure_1m):
+    one day, the
+
+    lag between building a model and applying it; the label alone needs none, as it
+    is known when the visit
+
+    ends, within the day. So each window''s training side lacks the previous month''s
+    last day (424 to 1,320
+
+    visits; later windows train on it). The windows and their train shares of the
+    305,819 visits: July 25,115 test visits (train
+
+    91.5%), June 22,577 (84.1%), May 24,556 (76.2%), April 22,530 (68.8%), March 23,691
+    (61.0%), February
+
+    21,919 (53.8%), January 24,276 (46.0%) and December 30,716 (35.7%). January and
+    December train on less
+
+    than half the visits: the curator''s exception (Andrej, 2026-11-25, SPLIT-14),
+    to test the holiday season,
+
+    December''s buy rate of 4.5% and its most visits of the year, which the newer
+    months lack, and to come
+
+    closer to the target count, as on the earlier exceptions. December trains on four
+    months, before the
+
+    traffic drop from about 950-990 visits a day in November and December 2016 to
+    about 780 from January
+
+    2017, a change of unknown cause (Google''s sampling or real) the windows test
+    across. The buy rate of the
+
+    test months moves from 2.9% (January) to 4.5% (December and May). The target for
+    an IID split of 305,819
+
+    visits is 9 splits (SPLIT-33); November 2016 would train on less than the 30%
+    floor, so the count is 8.
+
+    The sample''s last table, 2017-08-01 (959 visits), is dropped on purpose: one
+    day is no month, and merging
+
+    it into July would bend July''s window. Protocol (LEAK-9): 14.2% to 18.3% of a
+    test month''s visits have a
+
+    later visit by the same visitor in that month, whose features (among them `previous_purchases`)
+    can give
+
+    the earlier visit''s purchase away; each test visit is predicted from the training
+    rows and its own
+
+    features only, and no feature or model step may use other test rows.'
   n_train:
     min: 109119
     max: 279837
@@ -49,15 +123,16 @@ bundle_checks:
   warnings:
   - dataset_pure_feature_value
   - meta_license_unknown
-  infos: []
+  infos:
+  - splits_feature_rare_rate_shift
   accepted:
     splits_train_under_half: 'The curator''s exception for this dataset (Andrej, 2026-11-25):
       January 2017 trains on 46.0% and December 2016 on 35.7% of the visits (one-day
       gap), added to test the holiday season the newer months lack and to come closer
       to the target of 9 windows, as on the earlier exceptions.'
-    splits_below_target: '8 windows against a target of 9 (Andrej, 2026-11-25): November
-      2016 would train on 26.2% of the visits, under the 30% floor, so the eight months
-      December 2016 to July 2017 are all the sample holds.'
+    splits_dimensions_off_protocol: '8 windows against a target of 9 (Andrej, 2026-11-25):
+      November 2016 would train on 26.2% of the visits, under the 30% floor, so the
+      eight months December 2016 to July 2017 are all the sample holds.'
 decisions: []
 ---
 
@@ -67,7 +142,7 @@ decisions: []
 
 Binary classification of `purchase`, scored with `roc_auc` on temporal splits by `visit_start`. 305,819 rows and 34 features. Source: Other (2018).
 
-Not built yet. The current definition gives checksum `v2:2ca5515682e617a92e7a28752e4bf18ed136e48d6f0a35682ff95dea8dedfcc4`.
+Built as `01a27692-f6d8-7a98-823f-5360ce71b7d9` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -391,6 +466,8 @@ from 2016-08-01 to 2017-08-01, 903,653 visit rows of 714,167 visitors; queried 2
 
 ## Splits
 
+Expanding-window temporal splits: 8 test window(s) of 1 month, starting at 2017-07-01, 2017-06-01, 2017-05-01, 2017-04-01, 2017-03-01, 2017-02-01, 2017-01-01, 2016-12-01, newest first; train is all earlier data up to a gap of 1 days. The test windows by `visit_start`, as listed: 2017-07-01 to 2017-07-31 (25,115 test, 279,837 train rows); 2017-06-01 to 2017-06-30 (22,577 test, 257,268 train rows); 2017-05-01 to 2017-05-31 (24,556 test, 233,050 train rows); 2017-04-01 to 2017-04-30 (22,530 test, 210,260 train rows); 2017-03-01 to 2017-03-31 (23,691 test, 186,540 train rows); 2017-02-01 to 2017-02-28 (21,919 test, 164,565 train rows); 2017-01-01 to 2017-01-31 (24,276 test, 140,731 train rows); 2016-12-01 to 2016-12-31 (30,716 test, 109,119 train rows).
+
 Eight test windows, each one calendar month from December 2016 to July 2017, each trained on the visits that
 started at least one day before it (an expanding train side). The window is a month because the store is
 assumed to refit its model monthly and score the visits of the month after (the source names no task,
@@ -415,6 +492,8 @@ features only, and no feature or model step may use other test rows.
 
 8 repeat(s) x 1 fold(s) with seed 4267; train 109,119 to 279,837 rows, test 21,919 to 30,716 rows. Prediction horizon: 1 months. Gap between train and test: 1 days.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 279837 | 25115 | 2016-08-01 00:04:41 | 2017-06-29 23:56:17 | 2017-07-01 00:00:05 | 2017-07-31 23:54:18 |
@@ -429,30 +508,31 @@ features only, and no feature or model step may use other test rows.
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows ga_merchandise_store_sessions`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows ga_merchandise_store_sessions`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Jul 2017 | 25115 | 0.915 | Yes 4.1% (about 1,030) | Yes 4.0% (about 11,193) | 0.357 | source (0.36), medium (0.31), product_pageviews (0.07) | 0.0003 |
-| 1 | Jun 2017 | 22577 | 0.841 | Yes 4.1% (about 931) | Yes 3.9% (about 9,905) | 0.162 | source (0.16), channel (0.09), medium (0.08) | 0.0004 |
-| 2 | May 2017 | 24556 | 0.762 | Yes 4.5% (about 1,096) | Yes 3.4% (about 8,005) | 0.739 | promotion_clicks (0.74), source (0.59), medium (0.45) | 0.0001 |
-| 3 | Apr 2017 | 22530 | 0.688 | Yes 4.0% (about 912) | Yes 3.5% (about 7,370) | 0.818 | promotion_clicks (0.82), source (0.46), medium (0.41) | 0.0021 |
-| 4 | Mar 2017 | 23691 | 0.61 | Yes 3.6% (about 864) | Yes 3.4% (about 6,296) | 0.982 | promotion_clicks (0.98), source (0.83), medium (0.80) | 0.0006 |
-| 5 | Feb 2017 | 21919 | 0.538 | Yes 3.2% (about 698) | Yes 3.6% (about 5,965) | 1.111 | promotion_clicks (1.11), source (0.18), medium (0.13) | 0.0013 |
-| 6 | Jan 2017 | 24276 | 0.46 | Yes 2.9% (about 703) | Yes 3.7% (about 5,158) | 1.337 | promotion_clicks (1.34), source (0.35), medium (0.32) | 0.0003 |
-| 7 | Dec 2016 | 30716 | 0.357 | Yes 4.4% (about 1,358) | Yes 3.4% (about 3,748) | 0.465 | source (0.47), medium (0.43), promotion_clicks (0.09) | 0.0077 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Jul 2017 | 25115 | 0.915 | Yes 4.1% (about 1,030) | Yes 4.0% (about 11,193) | 0.357 | source (0.36), medium (0.31), product_pageviews (0.07) | 7: previous_purchases, promotion_clicks, other_events, ... | 0.0003 |
+| 1 | Jun 2017 | 22577 | 0.841 | Yes 4.1% (about 931) | Yes 3.9% (about 9,905) | 0.162 | source (0.16), channel (0.09), medium (0.08) | 7: previous_purchases, promotion_clicks, other_events, ... | 0.0004 |
+| 2 | May 2017 | 24556 | 0.762 | Yes 4.5% (about 1,096) | Yes 3.4% (about 8,005) | 0.739 | promotion_clicks (0.74), source (0.59), medium (0.45) | 6: previous_purchases, other_events, cart_adds, ... | 0.0001 |
+| 3 | Apr 2017 | 22530 | 0.688 | Yes 4.0% (about 912) | Yes 3.5% (about 7,370) | 0.818 | promotion_clicks (0.82), source (0.46), medium (0.41) | 6: previous_purchases, other_events, cart_adds, ... | 0.0021 |
+| 4 | Mar 2017 | 23691 | 0.61 | Yes 3.6% (about 864) | Yes 3.4% (about 6,296) | 0.982 | promotion_clicks (0.98), source (0.83), medium (0.80) | 6: previous_purchases, other_events, cart_adds, ... | 0.0006 |
+| 5 | Feb 2017 | 21919 | 0.538 | Yes 3.2% (about 698) | Yes 3.6% (about 5,965) | 1.111 | promotion_clicks (1.11), source (0.18), medium (0.13) | 6: previous_purchases, other_events, cart_adds, ... | 0.0013 |
+| 6 | Jan 2017 | 24276 | 0.46 | Yes 2.9% (about 703) | Yes 3.7% (about 5,158) | 1.337 | promotion_clicks (1.34), source (0.35), medium (0.32) | 6: previous_purchases, other_events, cart_adds, ... | 0.0003 |
+| 7 | Dec 2016 | 30716 | 0.357 | Yes 4.4% (about 1,358) | Yes 3.4% (about 3,748) | 0.465 | source (0.47), medium (0.43), promotion_clicks (0.09) | 6: previous_purchases, other_events, cart_adds, ... | 0.0077 |
 
 ## Bundle checks
 
-0 error(s), 2 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 2 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `dataset_pure_feature_value`: 26 feature value(s) determine the class on their own: channel = Social: 26,112 rows, 99.6% purchase=No (overall 96.3%, visit_start 2016-08-01 02:23:05-2017-07-31 23:34:33); channel = Affiliates: 5,002 rows, 99.8% purchase=No (overall 96.3%, visit_start 2016-08-01 05:20:05-2017-07-31 22:27:01); source = youtube.com: 21,864 rows, 99.9% purchase=No (overall 96.3%, visit_start 2016-08-01 02:23:05-2017-07-31 23:34:33); source = Partners: 5,002 rows, 99.8% purchase=No (overall 96.3%, visit_start 2016-08-01 05:20:05-2017-07-31 22:27:01); source = analytics.google.com: 4,692 rows, 100.0% purchase=No (overall 96.3%, visit_start 2016-08-02 23:42:29-2017-07-31 22:50:59); medium = affiliate: 5,002 rows, 99.8% purchase=No (overall 96.3%, visit_start 2016-08-01 05:20:05-2017-07-31 22:27:01); continent = Europe: 44,815 rows, 99.8% purchase=No (overall 96.3%, visit_start 2016-08-01 00:12:01-2017-07-31 23:54:18); continent = Asia: 43,626 rows, 99.7% purchase=No (overall 96.3%, visit_start 2016-08-01 00:18:12-2017-07-31 23:42:43); continent = Oceania: 4,461 rows, 99.7% purchase=No (overall 96.3%, visit_start 2016-08-01 00:50:04-2017-07-31 22:36:03); subcontinent = Western Europe: 14,979 rows, 99.8% purchase=No (overall 96.3%, visit_start 2016-08-01 01:42:49-2017-07-31 18:21:49); ... (16 more). (hint: Often a leak: a column derived from the outcome or recorded after it. Check the column's documentation; drop it if so, otherwise accept the warning with the reason.)
 - **warning** `meta_license_unknown`: The license is None (unknown or missing) for ['Other publication']. (hint: Record the license if one exists — downstream users need it to redistribute the data.)
+- **info** `splits_feature_rare_rate_shift`: 5 feature(s) mostly one value whose other values become much rarer or more common in a test window: `promotion_clicks` (r0f0 8.81% of the train rows other than 0.0, 0.00% of the test rows); `cart_removes` (r0f0 0.09% of the train rows other than 0.0, 0.14% of the test rows); `cart_adds` (r3f0 1.93% of the train rows other than 0.0, 3.05% of the test rows); `previous_purchases` (r7f0 2.33% of the train rows other than 0.0, 3.81% of the test rows); `basket_pageviews` (r7f0 4.99% of the train rows other than 0.0, 8.05% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
 - `splits_train_under_half`: The curator's exception for this dataset (Andrej, 2026-11-25): January 2017 trains on 46.0% and December 2016 on 35.7% of the visits (one-day gap), added to test the holiday season the newer months lack and to come closer to the target of 9 windows, as on the earlier exceptions.
-- `splits_below_target`: 8 windows against a target of 9 (Andrej, 2026-11-25): November 2016 would train on 26.2% of the visits, under the 30% floor, so the eight months December 2016 to July 2017 are all the sample holds.
+- `splits_dimensions_off_protocol`: 8 windows against a target of 9 (Andrej, 2026-11-25): November 2016 would train on 26.2% of the visits, under the 30% floor, so the eight months December 2016 to July 2017 are all the sample holds.
 
 ## Data checks
 
@@ -605,4 +685,12 @@ Accepted on purpose:
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a27692-f6d8-7a98-823f-5360ce71b7d9 |
+| checksum | v2:05ff3cbc4e36e5915ecaa666a5551cf29d5c4966f6585b8292c68970e2fa41f4 |
+| built_at | 2026-12-14T22:01:18+00:00 |
+| path | ga_merchandise_store_sessions/01a27692-f6d8-7a98-823f-5360ce71b7d9 |
+| data_foundry_version | 0.0.5 |
+| git_sha | 740c5653a0e5519511b944ccd624f89652ce1712 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

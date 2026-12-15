@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: aeolus_rebuilt_1m
 container_format: 2
-checksum: v2:24c48215a0de3d796bc086226c56eb69a6f31c7c3c09ef9d3b013f79cad83c46
+checksum: v2:23184ab222d587f7ab1e41fe1b73ac7ff2f188dcf15266da38f72c15538addb0
 build:
-  uuid: 01a21832-1223-7ee0-a649-3f665841eff6
-  checksum: v2:24c48215a0de3d796bc086226c56eb69a6f31c7c3c09ef9d3b013f79cad83c46
-  built_at: '2026-11-26T14:11:47+00:00'
-  path: aeolus_rebuilt_1m/01a21832-1223-7ee0-a649-3f665841eff6
+  uuid: 01a2727e-8d6e-71a8-8bd3-4b3dddf51fdd
+  checksum: v2:23184ab222d587f7ab1e41fe1b73ac7ff2f188dcf15266da38f72c15538addb0
+  built_at: '2026-12-14T03:01:28+00:00'
+  path: aeolus_rebuilt_1m/01a2727e-8d6e-71a8-8bd3-4b3dddf51fdd
   data_foundry_version: 0.0.5
-  git_sha: c0295a4ec7dcdcc8b1bab070e1c263605df09a69-dirty
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -20,12 +20,12 @@ build:
 build_stale: false
 data:
   n_rows: 13690703
-  n_features: 34
+  n_features: 43
   dtypes:
     category: 8
     datetime64[ns]: 1
-    float64: 24
-    int64: 2
+    float64: 28
+    int64: 7
   n_test_dataset_rows: null
 task:
   target: ARR_DEL15
@@ -89,6 +89,7 @@ bundle_checks:
   infos:
   - dataset_duplicates_skipped
   - dataset_pure_feature_value_skipped
+  - splits_feature_rare_rate_shift
   accepted: {}
 decisions:
 - Each airport's weather comes from its nearest observing station
@@ -102,21 +103,21 @@ decisions:
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Binary classification of `ARR_DEL15`, scored with `roc_auc` on temporal splits by `FL_DATE`. 13,690,703 rows and 34 features. Source: GOV Website (2026).
+Binary classification of `ARR_DEL15`, scored with `roc_auc` on temporal splits by `FL_DATE`. 13,690,703 rows and 43 features. Source: GOV Website (2026).
 
-Built as `01a21832-1223-7ee0-a649-3f665841eff6` on 2026-11-26. See [Build](#build).
+Built as `01a2727e-8d6e-71a8-8bd3-4b3dddf51fdd` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
 **Question.** Will a US domestic flight arrive 15 minutes or more late?
 
-**Use case.** Shortly before departure, an airline, an airport or a travel app estimates which of the coming flights will arrive late, from the schedule, where the aircraft is and the current weather at both airports.
+**Use case.** Shortly before departure, an airline, an airport or a travel app estimates which of the coming flights will arrive late, from the schedule, where the aircraft is, the current weather and the traffic at both airports.
 
 **One row.** One US domestic flight of 2023-2024 that operated (left and arrived where scheduled).
 
 **Predicted.** Whether it arrives at least 15 minutes after its scheduled arrival (the US DOT definition); about one flight in five does.
 
-**Known at prediction time.** At the full hour before the scheduled departure: the date, airline, flight number, route, distance, scheduled times, the airports' locations, the weather reported at both airports for that hour, and where the aircraft's previous flight is (not yet left, in the air or landed, with its delays so far).
+**Known at prediction time.** At the full hour before the scheduled departure: the date, airline, flight number, route, distance, scheduled times, the airports' locations and weather for that hour, where the aircraft's previous flight is, and the airports' traffic (flights scheduled in the coming hour, flights that left or landed in the hour before, with their delays).
 
 **What the test data stands for.** Each test window is two weeks of 2024: the holiday peak (18-31 December), the summer peak (3-16 July) and a spring fortnight (13-26 March); training is every flight from 2023 on dated at least two days before the window, of which a benchmark fits on a random million of the newest year.
 
@@ -223,7 +224,7 @@ Only curators run `build`, when the dataset ships.
 | license | BTS on-time data and the NOAA ISD station list: US government works (public domain); Meteostat weather and station data: CC BY 4.0 (https://dev.meteostat.net/license) |
 | data_tags | Non-IID, Temporal, Spatial |
 | reference | bts2026ontime,meteostat2026hourly,xu2025aeolus |
-| rows x columns | 13,690,703 x 35 |
+| rows x columns | 13,690,703 x 44 |
 | task.target | ARR_DEL15 |
 | task.problem_type | binary_classification |
 | task.metric | roc_auc |
@@ -281,15 +282,15 @@ Only curators run `build`, when the dataset ships.
 
 ## Sample rows
 
-The first 5 of 13,690,703 rows of the final frame (the oldest rows: the frame is sorted by `FL_DATE`); 12 of 35 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 13,690,703 rows of the final frame (the oldest rows: the frame is sorted by `FL_DATE`); 12 of 44 columns, the target first. Cells are cut at 40 characters.
 
 | ARR_DEL15 | FL_DATE | OP_CARRIER | OP_CARRIER_FL_NUM | ORIGIN | DEST | CRS_DEP_TIME_MIN | CRS_ARR_TIME_MIN | CRS_ELAPSED_TIME | DISTANCE | O_LATITUDE | O_LONGITUDE |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| No | 2023-01-01 00:00:00 | DL | 1377 | ATL | PBI | 980 | 1085 | 105 | 545 | 33.6367 | -84.4278 |
-| No | 2023-01-01 00:00:00 | WN | 1722 | DAL | LAX | 650 | 740 | 210 | 1246 | 32.8458 | -96.8508 |
-| No | 2023-01-01 00:00:00 | UA | 2305 | ORD | SEA | 1265 | 1432 | 287 | 1721 | 41.9769 | -87.9081 |
-| No | 2023-01-01 00:00:00 | YX | 4384 | DCA | EYW | 519 | 716 | 197 | 1023 | 38.8514 | -77.0378 |
-| No | 2023-01-01 00:00:00 | AA | 2407 | GSP | DFW | 979 | 1090 | 171 | 862 | 34.8956 | -82.2189 |
+| No | 2023-01-01 00:00:00 | WN | 1011 | HOU | JAN | 1310 | 1380 | 70 | 359 | 29.6458 | -95.2772 |
+| No | 2023-01-01 00:00:00 | G4 | 1409 | TYS | EWR | 610 | 725 | 115 | 631 | 35.8111 | -83.9942 |
+| No | 2023-01-01 00:00:00 | YX | 3446 | EWR | MYR | 629 | 745 | 116 | 550 | 40.6925 | -74.1686 |
+| No | 2023-01-01 00:00:00 | OH | 5226 | PHL | BUF | 835 | 917 | 82 | 279 | 39.8719 | -75.2406 |
+| No | 2023-01-01 00:00:00 | WN | 3155 | MIA | BWI | 380 | 540 | 160 | 946 | 25.7953 | -80.29 |
 
 ## Curation notes
 
@@ -305,6 +306,7 @@ We start with the monthly files of the BTS Reporting Carrier On-Time Performance
 - Note: Meteostat fills missing observations with model forecasts for the hour: 0.2% of the origin temperatures, 5.9% of the precipitation, 41% of the cloud cover and 97% of the condition codes (third decision). A forecast for an hour is issued before it, so it is known at the prediction point; the issue times are not in the files. Kept as Meteostat publishes them, as Aeolus did (CC 2026-10-26). Remark for users: part of the weather inputs, most of the condition code and cloud cover, are the output of a weather model, not observations, so a score on these columns depends on that model; a study of the weather's value should read them apart from the observed temperature and precipitation.
 - Impossible weather becomes missing (`MIN_TEMPERATURE_C`, `MAX_WIND_KMH`, a humidity of 0%): 4 readings of -60.6 C at Sarasota, 45 mean winds of 121-232 km/h, most in clear or fair weather, and 11 humidities of 0% at Lihue and Jackson Hole. Precipitation up to 96.5 mm in an hour (Gulf and Florida storms) stays.
 - Aircraft's previous flight: the tail number's flight scheduled to leave just before this one (`INBOUND_*`). Its scheduled times are known; its actual departure and arrival delays only when they happened by the prediction point, else missing, and `INBOUND_STATUS` says how far it had got (`none` when it did not end at this origin). The five columns add 0.15 to 0.17 ROC AUC per window (0.647-0.654 without them, 0.800-0.827 with them; untuned LightGBM, 1M training rows; measured on the windows before 2026-11-10, the newest six weeks of 2024).
+- Airports' state at the prediction point (`AIRPORT_STATE`, nine columns; the row form of the release's flight network, added on 2026-11-27): the flights scheduled to leave and to land at the origin in the hour starting at the prediction point, those scheduled to land at the destination in this flight's scheduled arrival hour, and, for the hour before the prediction point, the departures from the origin and the arrivals at the destination that had happened (a departure by its actual time, an arrival by its actual landing), with their mean delay and their share late (15 minutes or more; missing when none). A cancelled flight counts as scheduled but never departed, a diverted one as departed but not arrived at its destination, and the flight itself is not counted. All times are UTC. Checked against a plain filter of the flight files for 400 random flights (3,600 values, no difference). Gain: 0.0073, 0.0064 and 0.0047 ROC AUC on the windows of 18 December, 3 July and 13 March (mean 0.0061; untuned LightGBM, 1M training rows, 0.834-0.835 without the columns and 0.838-0.842 with them). The gain sits in the four delay and late-share columns (alone 0.62-0.67 ROC AUC, 0.001 to 0.004 each on top of the others); the counts add under 0.001. Leak probe: the same columns read one hour later, with the actual times up to one hour after the prediction point, score higher (all nine 0.840-0.846, the delay columns alone 0.625-0.684 against 0.619-0.668), so the honest version holds nothing from after the prediction point.
 - Potential leak, kept on purpose: BTS records the aircraft that flew. When an aircraft was swapped, the row carries the swap: for 0.9% of the flights the recorded previous flight was scheduled to land after this departure (79-98% late), for 2.1% it ended elsewhere (42% late). Whether a swap was decided before the prediction point is not recorded. On the windows before 2026-11-10 (the newest six weeks of 2024) these rows are 2.6-3.4% of a window; setting their five columns to `none` and missing costs 0.0002 to 0.0013 ROC AUC, and scoring without them gives 0.007 to 0.011 less. Revisit if a source of planned tail assignments turns up.
 - Proxy missing values: scheduled block times below 15 minutes (5 rows) become missing. 52 others that are more than twice or less than half their route's median stay as BTS records them.
 - Coordinates: the BTS master coordinate of the airport sequence id the flight uses (Guam and Pago Pago with their true signs).
@@ -325,6 +327,8 @@ No source states a refit cadence: the authors split 1-15 June 2024 chronological
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 7,987,461 to 13,426,458 rows, test 264,245 to 278,071 rows. Prediction horizon: 14 days. Gap between train and test: 1 days. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 13426458 | 264245 | 2023-01-01 00:00:00 | 2024-12-16 00:00:00 | 2024-12-18 00:00:00 | 2024-12-31 00:00:00 |
@@ -334,13 +338,13 @@ No source states a refit cadence: the authors split 1-15 June 2024 chronological
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows aeolus_rebuilt_1m`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows aeolus_rebuilt_1m`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Dec 2024 | 264245 | 0.981 | Yes 26.5% (about 69,959) | Yes 20.6% (about 2,763,165) | 1.086 | O_TEMP (1.09), D_TEMP (1.08), O_PRES (0.40) | 0.0001 |
-| 1 | Jul 2024 | 278071 | 0.743 | Yes 27.3% (about 75,941) | Yes 20.6% (about 2,097,423) | 2.467 | D_TEMP (2.47), O_TEMP (2.33), D_PRES (0.40) | 0.0004 |
-| 2 | Mar 2024 | 267477 | 0.583 | Yes 20.7% (about 55,461) | Yes 20.3% (about 1,619,857) | 0.318 | O_TEMP (0.32), D_TEMP (0.32), D_WSPD (0.08) | 0.0003 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Dec 2024 | 264245 | 0.981 | Yes 25.9% (about 68,572) | Yes 20.5% (about 2,746,382) | 1.099 | O_TEMP (1.10), D_TEMP (1.08), D_PRES (0.39) | 2: O_PRCP, D_PRCP | 0.0001 |
+| 1 | Jul 2024 | 278071 | 0.743 | Yes 27.0% (about 74,940) | Yes 20.5% (about 2,082,173) | 2.429 | D_TEMP (2.43), O_TEMP (2.40), O_PRES (0.41) | 2: O_PRCP, D_PRCP | 0.0004 |
+| 2 | Mar 2024 | 267477 | 0.583 | Yes 21.7% (about 57,989) | Yes 20.9% (about 1,673,373) | 0.319 | O_TEMP (0.32), D_TEMP (0.32), O_WSPD (0.08) | 2: O_PRCP, D_PRCP | 0.0003 |
 
 ## Decisions
 
@@ -805,30 +809,35 @@ The tail number links each flight to the aircraft's flight scheduled just before
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
-- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 479,174,605 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
-- **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 479,174,605 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
+- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 602,390,932 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
+- **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 602,390,932 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
+- **info** `splits_feature_rare_rate_shift`: 2 feature(s) mostly one value whose other values become much rarer or more common in a test window: `O_PRCP` (r0f0 5.61% of the train rows other than 0.0, 9.83% of the test rows); `D_PRCP` (r0f0 5.54% of the train rows other than 0.0, 9.62% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 
 ### Feature summary
 
 <details>
-<summary>Show the table (35 rows)</summary>
+<summary>Show the table (44 rows)</summary>
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
 | INBOUND_STATUS | category | 281465 | 2.06 | 3 | arrived, in the air, not departed |
 | O_COCO | category | 45256 | 0.33 | 22 | fair, cloudy, clear, overcast, light rain, fog, rain, heavy rain, heavy rain sh… |
 | D_COCO | category | 45395 | 0.33 | 22 | fair, cloudy, clear, overcast, light rain, fog, rain, heavy rain, heavy rain sh… |
-| OP_CARRIER | category | 0 | 0 | 15 | WN, DL, AA, UA, OO, YX, NK, MQ, B6, AS |
-| OP_CARRIER_FL_NUM | category | 1 | 0 | 6919 | 555, 1150, 323, 352, 777, 540, 372, 1168, 392, 374 |
+| OP_CARRIER | category | 0 | 0 | 15 | WN, DL, AA, UA, OO, YX, NK, B6, MQ, AS |
+| OP_CARRIER_FL_NUM | category | 1 | 0 | 6919 | 777, 555, 354, 540, 519, 706, 323, 371, 322, 352 |
 | ORIGIN | category | 0 | 0 | 355 | ATL, DEN, DFW, ORD, CLT, LAX, LAS, PHX, SEA, MCO |
-| DEST | category | 0 | 0 | 355 | ATL, DEN, DFW, ORD, CLT, LAX, LAS, PHX, SEA, MCO |
+| DEST | category | 0 | 0 | 355 | ATL, DFW, DEN, ORD, CLT, LAX, LAS, PHX, SEA, LGA |
 | ARR_DEL15 | category | 0 | 0 | 2 | No, Yes |
 | FL_DATE | datetime64\[ns\] | 0 | 0 | 730 | 2024-10-06 00:00:00, 2024-08-01 00:00:00, 2024-10-21 00:00:00, 2024-11-30 00:00… |
-| INBOUND_ARR_DELAY | float64 | 2.12202e+06 | 15.5 | 1881 | -11.0, -10.0, -13.0, -12.0, -9.0, -14.0, -8.0, -15.0, -7.0, -16.0 |
+| INBOUND_ARR_DELAY | float64 | 2.12202e+06 | 15.5 | 1881 | -11.0, -12.0, -10.0, -13.0, -9.0, -14.0, -8.0, -15.0, -7.0, -16.0 |
+| D_ARR_DELAY_PAST_HOUR | float64 | 1.6611e+06 | 12.13 | 58425 | -9.0, -11.0, -8.0, -10.0, -12.0, -7.0, -13.0, -6.0, -5.0, -14.0 |
+| D_ARR_LATE_PAST_HOUR | float64 | 1.6611e+06 | 12.13 | 1671 | 0.0, 0.3333, 0.25, 0.5, 0.2, 0.1667, 1.0, 0.1429, 0.125, 0.1111 |
+| O_DEP_DELAY_PAST_HOUR | float64 | 887458 | 6.48 | 74660 | -5.0, -4.0, -3.0, -6.0, -2.0, -1.0, -7.0, 0.0, -8.0, 1.0 |
+| O_DEP_LATE_PAST_HOUR | float64 | 887458 | 6.48 | 1847 | 0.0, 0.3333, 0.25, 0.5, 0.2, 0.1667, 0.1429, 0.125, 0.1111, 0.1 |
 | O_PRCP | float64 | 762254 | 5.57 | 323 | 0.0, 0.3, 0.5, 0.8, 1.0, 1.3, 0.2, 1.5, 1.8, 2.0 |
 | D_PRCP | float64 | 763126 | 5.57 | 327 | 0.0, 0.3, 0.5, 0.8, 1.0, 1.3, 0.2, 1.5, 1.8, 2.0 |
 | INBOUND_DEP_DELAY | float64 | 438108 | 3.2 | 1904 | -5.0, -4.0, -3.0, -6.0, -2.0, -1.0, -7.0, 0.0, -8.0, -9.0 |
@@ -836,24 +845,29 @@ The tail number links each flight to the aircraft's flight scheduled just before
 | INBOUND_MIN_SINCE_SCHED_DEP | float64 | 281465 | 2.06 | 16168 | 120.0, 180.0, 150.0, 105.0, 135.0, 165.0, 110.0, 240.0, 115.0, 90.0 |
 | O_CLDC | float64 | 14899 | 0.11 | 9 | 2.0, 8.0, 4.0, 0.0, 6.0, 7.0, 5.0, 3.0, 1.0 |
 | D_CLDC | float64 | 14662 | 0.11 | 9 | 2.0, 8.0, 4.0, 0.0, 6.0, 7.0, 5.0, 3.0, 1.0 |
-| O_WDIR | float64 | 5488 | 0.04 | 361 | 0.0, 170.0, 180.0, 190.0, 200.0, 210.0, 220.0, 160.0, 230.0, 260.0 |
-| D_WDIR | float64 | 5557 | 0.04 | 361 | 0.0, 180.0, 170.0, 190.0, 200.0, 210.0, 220.0, 260.0, 160.0, 230.0 |
-| O_TEMP | float64 | 3820 | 0.03 | 721 | 25.0, 24.4, 22.8, 26.1, 23.3, 23.9, 25.6, 20.0, 21.7, 22.2 |
-| O_RHUM | float64 | 3840 | 0.03 | 100 | 90.0, 93.0, 70.0, 72.0, 84.0, 68.0, 87.0, 82.0, 76.0, 74.0 |
+| O_WDIR | float64 | 5488 | 0.04 | 361 | 0.0, 170.0, 180.0, 190.0, 200.0, 210.0, 160.0, 220.0, 230.0, 260.0 |
+| D_WDIR | float64 | 5557 | 0.04 | 361 | 0.0, 180.0, 170.0, 190.0, 200.0, 210.0, 220.0, 260.0, 230.0, 160.0 |
+| O_TEMP | float64 | 3820 | 0.03 | 721 | 25.0, 24.4, 22.8, 23.3, 26.1, 23.9, 25.6, 20.0, 21.7, 26.7 |
+| O_RHUM | float64 | 3840 | 0.03 | 100 | 90.0, 93.0, 70.0, 72.0, 84.0, 82.0, 68.0, 87.0, 76.0, 74.0 |
 | O_WSPD | float64 | 3947 | 0.03 | 222 | 11.2, 9.4, 13.0, 7.6, 0.0, 14.8, 5.4, 16.6, 18.4, 20.5 |
-| O_PRES | float64 | 4586 | 0.03 | 876 | 1015.0, 1016.0, 1014.0, 1017.0, 1013.0, 1018.0, 1012.0, 1019.0, 1015.2, 1015.8 |
-| D_TEMP | float64 | 3867 | 0.03 | 725 | 25.0, 22.8, 24.4, 23.3, 23.9, 20.0, 21.7, 22.2, 26.1, 25.6 |
-| D_RHUM | float64 | 3899 | 0.03 | 100 | 90.0, 93.0, 70.0, 84.0, 68.0, 82.0, 72.0, 76.0, 87.0, 74.0 |
+| O_PRES | float64 | 4586 | 0.03 | 876 | 1015.0, 1014.0, 1016.0, 1013.0, 1017.0, 1018.0, 1012.0, 1019.0, 1015.2, 1015.4 |
+| D_TEMP | float64 | 3867 | 0.03 | 725 | 25.0, 22.8, 24.4, 23.3, 23.9, 20.0, 25.6, 21.7, 21.1, 22.2 |
+| D_RHUM | float64 | 3899 | 0.03 | 100 | 90.0, 93.0, 70.0, 84.0, 76.0, 68.0, 72.0, 82.0, 87.0, 74.0 |
 | D_WSPD | float64 | 3982 | 0.03 | 220 | 11.2, 9.4, 13.0, 7.6, 0.0, 14.8, 5.4, 16.6, 18.4, 20.5 |
-| D_PRES | float64 | 4601 | 0.03 | 877 | 1015.0, 1016.0, 1014.0, 1013.0, 1017.0, 1018.0, 1012.0, 1019.0, 1015.2, 1015.4 |
+| D_PRES | float64 | 4601 | 0.03 | 877 | 1015.0, 1016.0, 1014.0, 1017.0, 1013.0, 1018.0, 1012.0, 1019.0, 1015.2, 1014.8 |
 | CRS_ELAPSED_TIME | float64 | 3 | 0 | 638 | 90.0, 85.0, 80.0, 75.0, 95.0, 70.0, 110.0, 115.0, 105.0, 120.0 |
-| DISTANCE | float64 | 0 | 0 | 1650 | 337.0, 399.0, 296.0, 594.0, 404.0, 862.0, 391.0, 867.0, 733.0, 328.0 |
+| DISTANCE | float64 | 0 | 0 | 1650 | 337.0, 399.0, 296.0, 594.0, 404.0, 862.0, 867.0, 391.0, 328.0, 733.0 |
 | O_LATITUDE | float64 | 0 | 0 | 358 | 33.6367, 39.8617, 32.8972, 41.9769, 35.2136, 33.9425, 36.08, 33.4342, 47.45, 28… |
 | O_LONGITUDE | float64 | 0 | 0 | 360 | -84.4278, -104.6731, -97.0378, -87.9081, -80.9492, -118.4081, -115.1522, -112.0… |
-| D_LATITUDE | float64 | 0 | 0 | 358 | 33.6367, 39.8617, 32.8972, 41.9769, 35.2136, 33.9425, 36.08, 33.4342, 47.45, 28… |
-| D_LONGITUDE | float64 | 0 | 0 | 360 | -84.4278, -104.6731, -97.0378, -87.9081, -80.9492, -118.4081, -115.1522, -112.0… |
-| CRS_DEP_TIME_MIN | int64 | 0 | 0 | 1397 | 360, 420, 480, 540, 390, 600, 510, 660, 450, 375 |
-| CRS_ARR_TIME_MIN | int64 | 0 | 0 | 1438 | 1439, 1320, 1200, 1090, 1260, 1310, 1135, 1180, 1000, 1030 |
+| D_LATITUDE | float64 | 0 | 0 | 358 | 33.6367, 32.8972, 39.8617, 41.9769, 35.2136, 33.9425, 36.08, 33.4342, 47.45, 40… |
+| D_LONGITUDE | float64 | 0 | 0 | 360 | -84.4278, -97.0378, -104.6731, -87.9081, -80.9492, -118.4081, -115.1522, -112.0… |
+| CRS_DEP_TIME_MIN | int64 | 0 | 0 | 1397 | 360, 420, 480, 540, 390, 600, 450, 510, 660, 375 |
+| CRS_ARR_TIME_MIN | int64 | 0 | 0 | 1438 | 1439, 1320, 1200, 1090, 1310, 1260, 1000, 1030, 1180, 1125 |
+| O_SCHED_DEPS_HOUR | int64 | 0 | 0 | 100 | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 |
+| O_SCHED_ARRS_HOUR | int64 | 0 | 0 | 110 | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 |
+| D_SCHED_ARRS_HOUR | int64 | 0 | 0 | 109 | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 |
+| O_DEPS_PAST_HOUR | int64 | 0 | 0 | 99 | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 |
+| D_ARRS_PAST_HOUR | int64 | 0 | 0 | 97 | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 |
 
 </details>
 
@@ -867,36 +881,45 @@ The tail number links each flight to the aircraft's flight scheduled just before
 ### Numeric features
 
 <details>
-<summary>Show the table (26 rows)</summary>
+<summary>Show the table (35 rows)</summary>
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
-| CRS_DEP_TIME_MIN | 1.36907e+06 | 808.119 | 298.078 | 1 | 1439 |
-| CRS_ARR_TIME_MIN | 1.36907e+06 | 904.932 | 314.026 | 1 | 1439 |
-| CRS_ELAPSED_TIME | 1.36907e+06 | 146.381 | 72.8052 | 20 | 706 |
-| DISTANCE | 1.36907e+06 | 834.281 | 598.592 | 31 | 5095 |
-| O_LATITUDE | 1.36907e+06 | 36.6041 | 6.00547 | -14.33 | 71.2847 |
-| O_LONGITUDE | 1.36907e+06 | -94.8827 | 18.6785 | -176.643 | 145.73 |
-| D_LATITUDE | 1.36907e+06 | 36.5959 | 6.00284 | -14.33 | 71.2847 |
-| D_LONGITUDE | 1.36907e+06 | -94.8954 | 18.6891 | -176.643 | 145.73 |
-| O_TEMP | 1.36871e+06 | 17.9393 | 9.97838 | -44.4 | 48.3 |
-| O_RHUM | 1.36871e+06 | 60.5171 | 22.0657 | 2 | 100 |
-| O_PRCP | 1.29283e+06 | 0.097981 | 0.887447 | 0 | 73.7 |
-| O_WDIR | 1.36851e+06 | 174.14 | 109.199 | 0 | 360 |
-| O_WSPD | 1.36869e+06 | 13.9944 | 8.485 | 0 | 113 |
-| O_PRES | 1.36864e+06 | 1015.75 | 6.65015 | 961.4 | 1059.2 |
-| O_CLDC | 1.36759e+06 | 4.28312 | 2.76141 | 0 | 8 |
-| D_TEMP | 1.3687e+06 | 17.9768 | 9.93894 | -41.1 | 48.9 |
-| D_RHUM | 1.3687e+06 | 60.4105 | 21.979 | 2 | 100 |
-| D_PRCP | 1.29315e+06 | 0.0976539 | 0.873347 | 0 | 73.7 |
-| D_WDIR | 1.36855e+06 | 174.934 | 109.409 | 0 | 360 |
-| D_WSPD | 1.3687e+06 | 13.9887 | 8.4693 | 0 | 118.4 |
-| D_PRES | 1.36862e+06 | 1015.73 | 6.65168 | 962 | 1059.6 |
-| D_CLDC | 1.36762e+06 | 4.25764 | 2.76972 | 0 | 8 |
-| INBOUND_TURN_MIN | 1.34058e+06 | 244.96 | 1208.78 | -358 | 264776 |
-| INBOUND_MIN_SINCE_SCHED_DEP | 1.34058e+06 | 364.216 | 1215.1 | -58 | 264865 |
-| INBOUND_DEP_DELAY | 1.32504e+06 | 9.66189 | 43.9914 | -99 | 2935 |
-| INBOUND_ARR_DELAY | 1.15609e+06 | -0.477567 | 42.7442 | -98 | 2923 |
+| CRS_DEP_TIME_MIN | 1.36907e+06 | 807.756 | 298.04 | 1 | 1439 |
+| CRS_ARR_TIME_MIN | 1.36907e+06 | 904.691 | 313.856 | 1 | 1439 |
+| CRS_ELAPSED_TIME | 1.36907e+06 | 146.175 | 72.6074 | 20 | 710 |
+| DISTANCE | 1.36907e+06 | 832.738 | 597.004 | 11 | 5095 |
+| O_LATITUDE | 1.36907e+06 | 36.5995 | 5.99497 | -14.33 | 71.2847 |
+| O_LONGITUDE | 1.36907e+06 | -94.8587 | 18.6584 | -176.643 | 145.73 |
+| D_LATITUDE | 1.36907e+06 | 36.6011 | 5.99543 | -14.33 | 71.2847 |
+| D_LONGITUDE | 1.36907e+06 | -94.8618 | 18.6683 | -176.643 | 145.73 |
+| O_TEMP | 1.36867e+06 | 17.9426 | 9.98007 | -42.8 | 50.6 |
+| O_RHUM | 1.36867e+06 | 60.5378 | 22.066 | 2 | 100 |
+| O_PRCP | 1.2928e+06 | 0.0966825 | 0.861996 | 0 | 73.2 |
+| O_WDIR | 1.36851e+06 | 174.097 | 109.205 | 0 | 360 |
+| O_WSPD | 1.36866e+06 | 13.9903 | 8.48001 | 0 | 98.3 |
+| O_PRES | 1.36858e+06 | 1015.74 | 6.65083 | 960.3 | 1058.2 |
+| O_CLDC | 1.36761e+06 | 4.28466 | 2.76144 | 0 | 8 |
+| D_TEMP | 1.36866e+06 | 17.9691 | 9.94427 | -44.4 | 48.9 |
+| D_RHUM | 1.36866e+06 | 60.4268 | 21.9718 | 2 | 100 |
+| D_PRCP | 1.29226e+06 | 0.0983359 | 0.892737 | 0 | 96.5 |
+| D_WDIR | 1.36851e+06 | 174.833 | 109.351 | 0 | 360 |
+| D_WSPD | 1.36865e+06 | 13.9653 | 8.46031 | 0 | 111.2 |
+| D_PRES | 1.36859e+06 | 1015.73 | 6.65265 | 960.5 | 1059.5 |
+| D_CLDC | 1.36753e+06 | 4.26194 | 2.77053 | 0 | 8 |
+| INBOUND_TURN_MIN | 1.34082e+06 | 247.241 | 1396.64 | -368 | 365375 |
+| INBOUND_MIN_SINCE_SCHED_DEP | 1.34082e+06 | 366.307 | 1402.17 | -59 | 365395 |
+| INBOUND_DEP_DELAY | 1.32513e+06 | 9.63898 | 43.7877 | -62 | 3250 |
+| INBOUND_ARR_DELAY | 1.15703e+06 | -0.530711 | 42.7095 | -90 | 3208 |
+| O_SCHED_DEPS_HOUR | 1.36907e+06 | 22.3757 | 19.8859 | 0 | 99 |
+| O_SCHED_ARRS_HOUR | 1.36907e+06 | 18.8143 | 18.828 | 0 | 113 |
+| D_SCHED_ARRS_HOUR | 1.36907e+06 | 21.7527 | 20.3906 | 0 | 112 |
+| O_DEPS_PAST_HOUR | 1.36907e+06 | 18.8905 | 17.1144 | 0 | 98 |
+| O_DEP_DELAY_PAST_HOUR | 1.28062e+06 | 10.4571 | 25.9286 | -42 | 1722 |
+| O_DEP_LATE_PAST_HOUR | 1.28062e+06 | 0.189755 | 0.205607 | 0 | 1 |
+| D_ARRS_PAST_HOUR | 1.36907e+06 | 16.3433 | 16.9837 | 0 | 94 |
+| D_ARR_DELAY_PAST_HOUR | 1.20281e+06 | 4.08947 | 35.914 | -74 | 2679 |
+| D_ARR_LATE_PAST_HOUR | 1.20281e+06 | 0.171889 | 0.214062 | 0 | 1 |
 
 </details>
 
@@ -907,47 +930,47 @@ The tail number links each flight to the aircraft's flight scheduled just before
 
 | column | rank | value | count | pct |
 |---|---|---|---|---|
-| ARR_DEL15 | 1 | No | 1084790 | 79.24 |
-| ARR_DEL15 | 2 | Yes | 284280 | 20.76 |
-| DEST | 1 | ATL | 66986 | 4.89 |
-| DEST | 2 | DEN | 58559 | 4.28 |
-| DEST | 3 | DFW | 58367 | 4.26 |
-| DEST | 4 | ORD | 53303 | 3.89 |
-| DEST | 5 | CLT | 40635 | 2.97 |
-| D_COCO | 1 | fair | 442393 | 32.31 |
-| D_COCO | 2 | cloudy | 414418 | 30.27 |
-| D_COCO | 3 | clear | 171358 | 12.52 |
-| D_COCO | 4 | overcast | 152450 | 11.14 |
-| D_COCO | 5 | light rain | 58735 | 4.29 |
+| ARR_DEL15 | 1 | No | 1085288 | 79.27 |
+| ARR_DEL15 | 2 | Yes | 283782 | 20.73 |
+| DEST | 1 | ATL | 67099 | 4.9 |
+| DEST | 2 | DFW | 58908 | 4.3 |
+| DEST | 3 | DEN | 58683 | 4.29 |
+| DEST | 4 | ORD | 53015 | 3.87 |
+| DEST | 5 | CLT | 40822 | 2.98 |
+| D_COCO | 1 | fair | 442385 | 32.31 |
+| D_COCO | 2 | cloudy | 413504 | 30.2 |
+| D_COCO | 3 | clear | 171167 | 12.5 |
+| D_COCO | 4 | overcast | 152916 | 11.17 |
+| D_COCO | 5 | light rain | 58508 | 4.27 |
 | FL_DATE | 1 | 2024-10-06 00:00:00 | 2198 | 0.16 |
 | FL_DATE | 2 | 2024-08-01 00:00:00 | 2191 | 0.16 |
 | FL_DATE | 3 | 2024-10-21 00:00:00 | 2190 | 0.16 |
 | FL_DATE | 4 | 2024-11-30 00:00:00 | 2172 | 0.16 |
 | FL_DATE | 5 | 2024-11-27 00:00:00 | 2172 | 0.16 |
-| INBOUND_STATUS | 1 | arrived | 1156094 | 84.44 |
-| INBOUND_STATUS | 2 | in the air | 168942 | 12.34 |
-| INBOUND_STATUS | 3 | &lt;NA> | 28492 | 2.08 |
-| INBOUND_STATUS | 4 | not departed | 15542 | 1.14 |
-| OP_CARRIER | 1 | WN | 281857 | 20.59 |
-| OP_CARRIER | 2 | DL | 197392 | 14.42 |
-| OP_CARRIER | 3 | AA | 189224 | 13.82 |
-| OP_CARRIER | 4 | UA | 146709 | 10.72 |
-| OP_CARRIER | 5 | OO | 140101 | 10.23 |
-| OP_CARRIER_FL_NUM | 1 | 555 | 650 | 0.05 |
-| OP_CARRIER_FL_NUM | 2 | 1150 | 605 | 0.04 |
-| OP_CARRIER_FL_NUM | 3 | 323 | 597 | 0.04 |
-| OP_CARRIER_FL_NUM | 4 | 352 | 591 | 0.04 |
-| OP_CARRIER_FL_NUM | 5 | 777 | 590 | 0.04 |
-| ORIGIN | 1 | ATL | 66559 | 4.86 |
-| ORIGIN | 2 | DEN | 58865 | 4.3 |
-| ORIGIN | 3 | DFW | 58678 | 4.29 |
-| ORIGIN | 4 | ORD | 53124 | 3.88 |
-| ORIGIN | 5 | CLT | 40560 | 2.96 |
-| O_COCO | 1 | fair | 441534 | 32.25 |
-| O_COCO | 2 | cloudy | 417173 | 30.47 |
-| O_COCO | 3 | clear | 166281 | 12.15 |
-| O_COCO | 4 | overcast | 151514 | 11.07 |
-| O_COCO | 5 | light rain | 58850 | 4.3 |
+| INBOUND_STATUS | 1 | arrived | 1157031 | 84.51 |
+| INBOUND_STATUS | 2 | in the air | 168099 | 12.28 |
+| INBOUND_STATUS | 3 | &lt;NA> | 28254 | 2.06 |
+| INBOUND_STATUS | 4 | not departed | 15686 | 1.15 |
+| OP_CARRIER | 1 | WN | 282755 | 20.65 |
+| OP_CARRIER | 2 | DL | 196772 | 14.37 |
+| OP_CARRIER | 3 | AA | 189917 | 13.87 |
+| OP_CARRIER | 4 | UA | 146255 | 10.68 |
+| OP_CARRIER | 5 | OO | 138809 | 10.14 |
+| OP_CARRIER_FL_NUM | 1 | 777 | 655 | 0.05 |
+| OP_CARRIER_FL_NUM | 2 | 555 | 652 | 0.05 |
+| OP_CARRIER_FL_NUM | 3 | 354 | 599 | 0.04 |
+| OP_CARRIER_FL_NUM | 4 | 540 | 595 | 0.04 |
+| OP_CARRIER_FL_NUM | 5 | 519 | 571 | 0.04 |
+| ORIGIN | 1 | ATL | 67538 | 4.93 |
+| ORIGIN | 2 | DEN | 58831 | 4.3 |
+| ORIGIN | 3 | DFW | 58587 | 4.28 |
+| ORIGIN | 4 | ORD | 52552 | 3.84 |
+| ORIGIN | 5 | CLT | 40702 | 2.97 |
+| O_COCO | 1 | fair | 441306 | 32.23 |
+| O_COCO | 2 | cloudy | 416235 | 30.4 |
+| O_COCO | 3 | clear | 166519 | 12.16 |
+| O_COCO | 4 | overcast | 151725 | 11.08 |
+| O_COCO | 5 | light rain | 59287 | 4.33 |
 
 </details>
 
@@ -955,10 +978,10 @@ The tail number links each flight to the aircraft's flight scheduled just before
 
 | field | value |
 |---|---|
-| uuid | 01a21832-1223-7ee0-a649-3f665841eff6 |
-| checksum | v2:24c48215a0de3d796bc086226c56eb69a6f31c7c3c09ef9d3b013f79cad83c46 |
-| built_at | 2026-11-26T14:11:47+00:00 |
-| path | aeolus_rebuilt_1m/01a21832-1223-7ee0-a649-3f665841eff6 |
+| uuid | 01a2727e-8d6e-71a8-8bd3-4b3dddf51fdd |
+| checksum | v2:23184ab222d587f7ab1e41fe1b73ac7ff2f188dcf15266da38f72c15538addb0 |
+| built_at | 2026-12-14T03:01:28+00:00 |
+| path | aeolus_rebuilt_1m/01a2727e-8d6e-71a8-8bd3-4b3dddf51fdd |
 | data_foundry_version | 0.0.5 |
-| git_sha | c0295a4ec7dcdcc8b1bab070e1c263605df09a69-dirty |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

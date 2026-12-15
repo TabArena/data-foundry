@@ -4,12 +4,12 @@ unique_name: consumer_complaints_1m
 container_format: 2
 checksum: v2:56836ef7f8abe260378a4a10fe3e2c974383d315e689f9c2b5c09341f0c704d9
 build:
-  uuid: 01a217f6-76b0-7b60-b916-08d61cf191cc
+  uuid: 01a2727f-b242-725f-8a9a-725c92e93a85
   checksum: v2:56836ef7f8abe260378a4a10fe3e2c974383d315e689f9c2b5c09341f0c704d9
-  built_at: '2026-11-26T13:07:21+00:00'
-  path: consumer_complaints_1m/01a217f6-76b0-7b60-b916-08d61cf191cc
+  built_at: '2026-12-14T03:03:14+00:00'
+  path: consumer_complaints_1m/01a2727f-b242-725f-8a9a-725c92e93a85
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -114,7 +114,7 @@ decisions: []
 
 Multiclass classification of `Company response to consumer`, scored with `log_loss` on temporal splits by `Date received`. 3,361,291 rows and 12 features. Source: GOV Website (2026).
 
-Built as `01a217f6-76b0-7b60-b916-08d61cf191cc` on 2026-11-26. See [Build](#build).
+Built as `01a2727f-b242-725f-8a9a-725c92e93a85` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -272,6 +272,8 @@ The newest quarter is always tested. The other two are spread evenly over the si
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 1,772,438 to 3,158,152 rows, test 203,139 to 350,790 rows. Prediction horizon: 3 months. Gap between train and test: 1 months. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 3158152 | 203139 | 2017-04-24 00:00:00 | 2025-08-31 00:00:00 | 2025-10-01 00:00:00 | 2025-12-31 00:00:00 |
@@ -281,7 +283,7 @@ The newest quarter is always tested. The other two are spread evenly over the si
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows consumer_complaints_1m`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows consumer_complaints_1m`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -291,7 +293,7 @@ Each test window against its train side, by statistics of the data, never of a m
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -407,10 +409,10 @@ No numeric features to summarize.
 
 | field | value |
 |---|---|
-| uuid | 01a217f6-76b0-7b60-b916-08d61cf191cc |
+| uuid | 01a2727f-b242-725f-8a9a-725c92e93a85 |
 | checksum | v2:56836ef7f8abe260378a4a10fe3e2c974383d315e689f9c2b5c09341f0c704d9 |
-| built_at | 2026-11-26T13:07:21+00:00 |
-| path | consumer_complaints_1m/01a217f6-76b0-7b60-b916-08d61cf191cc |
+| built_at | 2026-12-14T03:03:14+00:00 |
+| path | consumer_complaints_1m/01a2727f-b242-725f-8a9a-725c92e93a85 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

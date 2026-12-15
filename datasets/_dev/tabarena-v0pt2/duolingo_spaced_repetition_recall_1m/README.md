@@ -2,22 +2,22 @@
 report_format: data-foundry-report-v2
 unique_name: duolingo_spaced_repetition_recall_1m
 container_format: 2
-checksum: v2:f591e356a1be2a0a51ca6473dfc103204761f7887af2b54e36fdffc4c0827a3e
+checksum: v2:2cb1c217d8cc9c6464e5580b03d7aefe23841e222ea2c038da5136635174c515
 build:
-  uuid: 01a1e3a8-8cac-768b-9020-b03d7cb94769
-  checksum: v2:8c78ceb1edbf5b54d0dbbe689e14fcc84fc1f0a6bea2db3f488d6135b0d192ab
-  built_at: '2026-11-16T09:20:44+00:00'
-  path: duolingo_spaced_repetition_recall/01a1e3a8-8cac-768b-9020-b03d7cb94769
+  uuid: 01a272c1-af6e-7f13-9752-3629fcf542dc
+  checksum: v2:2cb1c217d8cc9c6464e5580b03d7aefe23841e222ea2c038da5136635174c515
+  built_at: '2026-12-14T04:13:59+00:00'
+  path: duolingo_spaced_repetition_recall_1m/01a272c1-af6e-7f13-9752-3629fcf542dc
   data_foundry_version: 0.0.5
-  git_sha: a6a4ac56259a656b235696d1e74d0a8c36f68f68
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
-    pandas: 3.1.0
-    numpy: 2.5.4
-    pyarrow: 26.0.0
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
     scikit-learn: 1.7.2
-    polars: 2.0.0
-build_stale: true
+    polars: 1.41.1
+build_stale: false
 data:
   n_rows: 12116635
   n_features: 8
@@ -48,6 +48,16 @@ splits:
   time_horizon_unit: days
   time_gap: 1
   time_gap_unit: days
+  reason: All learners are eligible and may recur; no learner holdout. Actual timestamps
+    are sorted, with all training clocks strictly before each test window minus the
+    gap. No learner partition. The current correct count is excluded from predictors;
+    the learner ID is an input. The newest day is partial (ends 16:14:57 UTC) but
+    as full per hour as earlier days. The timestamp marks the lesson's end, so the
+    label exists at the recorded time and the one-day gap is longer than the label's
+    delay; the source names no refit cadence, so the daily windows are our assumption.
+    Fit on the training side only and predict each test row from its own covariates
+    with frozen model state; no other test rows, future histories, test-block statistics
+    or held-out labels from another split may enter a prediction.
   n_train:
     min: 9101009
     max: 11116635
@@ -79,7 +89,7 @@ decisions:
 
 Binary classification of `session_more_than_half_correct`, scored with `roc_auc` on temporal splits by `timestamp`. 12,116,635 rows and 8 features. Source: Other (2016).
 
-Built as `01a1e3a8-8cac-768b-9020-b03d7cb94769` on 2026-11-16, but `dataset.py` has changed since: it now gives checksum `v2:f591e356a1be2a0a51ca6473dfc103204761f7887af2b54e36fdffc4c0827a3e`, so the build is stale. See [Build](#build).
+Built as `01a272c1-af6e-7f13-9752-3629fcf542dc` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -220,9 +230,13 @@ Apply the temporal windows to the full release; each train side holds every earl
 
 ## Splits
 
-Three newest calendar-day test windows, March 12/11/10 2013, with expanding earlier history and a one-day training gap. All learners are eligible and may recur; no learner holdout. Actual timestamps are sorted, with all training clocks strictly before each test window minus the gap. Use the standard temporal windows on the full source: each train side holds every earlier session (70.8% to 86.5% of the rows, before the gap), and a benchmark samples 1M of them, by default at random from the newest year before the window (all 12 days of history); each test window keeps at most 500k of its sessions, drawn at random (the collection's row budget). No learner partition. The current correct count is excluded from predictors; the learner ID is an input. The newest day is partial (ends 16:14:57 UTC) but as full per hour as earlier days. The timestamp marks the lesson's end, so the label exists at the recorded time and the one-day gap is longer than the label's delay; the source names no refit cadence, so the daily windows are our assumption. Fit on the training side only and predict each test row from its own covariates with frozen model state; no other test rows, future histories, test-block statistics or held-out labels from another split may enter a prediction.
+Expanding-window temporal splits: 3 test window(s) of 1 day, walking back from the newest data, newest first; train is all earlier data up to a gap of 1 days. The test windows by `timestamp`, as listed: 2013-03-12 to 2013-03-12 16:14:57 (500,000 test, 11,116,635 train rows); 2013-03-11 00:00:04 to 2013-03-11 23:59:59 (500,000 test, 10,067,081 train rows); 2013-03-10 to 2013-03-10 23:59:58 (500,000 test, 9,101,009 train rows). Each test window keeps at most 500k of its rows, drawn at random; each train side holds every earlier row, and a benchmark sub-samples it to 1M rows (by default rows drawn at random from the newest year before each window, extended back in time until it holds that many rows, `subsample_train`).
+
+All learners are eligible and may recur; no learner holdout. Actual timestamps are sorted, with all training clocks strictly before each test window minus the gap. No learner partition. The current correct count is excluded from predictors; the learner ID is an input. The newest day is partial (ends 16:14:57 UTC) but as full per hour as earlier days. The timestamp marks the lesson's end, so the label exists at the recorded time and the one-day gap is longer than the label's delay; the source names no refit cadence, so the daily windows are our assumption. Fit on the training side only and predict each test row from its own covariates with frozen model state; no other test rows, future histories, test-block statistics or held-out labels from another split may enter a prediction.
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 9,101,009 to 11,116,635 rows, test 500,000 rows. Prediction horizon: 1 days. Gap between train and test: 1 days. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
@@ -233,7 +247,7 @@ Three newest calendar-day test windows, March 12/11/10 2013, with expanding earl
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows duolingo_spaced_repetition_recall_1m`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows duolingo_spaced_repetition_recall_1m`.
 
 | window | period | weekdays | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|---|
@@ -258,9 +272,9 @@ Coarsen observed session accuracy into the source's round(p) event; exclude the 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
-- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 109,049,715 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force them, or rely on `dataset_checks.run_all_checks`.)
+- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 109,049,715 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 109,049,715 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
 
 ## Data checks
@@ -334,11 +348,10 @@ Coarsen observed session accuracy into the source's round(p) event; exclude the 
 
 | field | value |
 |---|---|
-| uuid | 01a1e3a8-8cac-768b-9020-b03d7cb94769 |
-| checksum | v2:8c78ceb1edbf5b54d0dbbe689e14fcc84fc1f0a6bea2db3f488d6135b0d192ab |
-| built_at | 2026-11-16T09:20:44+00:00 |
-| path | duolingo_spaced_repetition_recall/01a1e3a8-8cac-768b-9020-b03d7cb94769 |
+| uuid | 01a272c1-af6e-7f13-9752-3629fcf542dc |
+| checksum | v2:2cb1c217d8cc9c6464e5580b03d7aefe23841e222ea2c038da5136635174c515 |
+| built_at | 2026-12-14T04:13:59+00:00 |
+| path | duolingo_spaced_repetition_recall_1m/01a272c1-af6e-7f13-9752-3629fcf542dc |
 | data_foundry_version | 0.0.5 |
-| git_sha | a6a4ac56259a656b235696d1e74d0a8c36f68f68 |
-| libraries | {'python': '3.12.3', 'pandas': '3.1.0', 'numpy': '2.5.4', 'pyarrow': '26.0.0', 'scikit-learn': '1.7.2', 'polars': '2.0.0'} |
-| stale | yes: the definition now gives checksum `v2:f591e356a1be2a0a51ca6473dfc103204761f7887af2b54e36fdffc4c0827a3e` |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

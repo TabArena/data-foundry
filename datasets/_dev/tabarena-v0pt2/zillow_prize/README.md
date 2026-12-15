@@ -4,12 +4,12 @@ unique_name: zillow_prize
 container_format: 2
 checksum: v2:9a5aef77fb0322a207deb7768a8509821ff57f3add9fea122c3ed5fb1b888e63
 build:
-  uuid: 01a217fe-1b61-724d-862b-cbac83865d6c
+  uuid: 01a27286-a296-70ce-a19e-db4d18e1dfc1
   checksum: v2:9a5aef77fb0322a207deb7768a8509821ff57f3add9fea122c3ed5fb1b888e63
-  built_at: '2026-11-26T13:14:24+00:00'
-  path: zillow_prize/01a217fe-1b61-724d-862b-cbac83865d6c
+  built_at: '2026-12-14T03:09:20+00:00'
+  path: zillow_prize/01a27286-a296-70ce-a19e-db4d18e1dfc1
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -68,6 +68,7 @@ bundle_checks:
   infos:
   - dataset_duplicate_rows
   - dataset_conflicting_duplicate_rows
+  - splits_feature_rare_rate_shift
   accepted:
     meta_time_horizon_mismatch: '`transaction_month` holds the first day of the sale
       month (the prediction point), so each one-month test window holds a single date
@@ -84,7 +85,7 @@ decisions:
 
 Regression of `logerror`, scored with `mae` on temporal splits by `transaction_month`. 153,108 rows and 55 features. Source: Kaggle (2017).
 
-Built as `01a217fe-1b61-724d-862b-cbac83865d6c` on 2026-11-26. See [Build](#build).
+Built as `01a27286-a296-70ce-a19e-db4d18e1dfc1` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -246,6 +247,8 @@ Zillow asks for one prediction per home and month, made before the month starts 
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 81,731 to 132,176 rows, test 1,739 to 11,448 rows. Prediction horizon: 1 months. Gap between train and test: 1 months.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 132176 | 9484 | 2016-01-01 00:00:00 | 2017-05-01 00:00:00 | 2017-07-01 00:00:00 | 2017-07-01 00:00:00 |
@@ -261,19 +264,19 @@ Zillow asks for one prediction per home and month, made before the month starts 
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows zillow_prize`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows zillow_prize`.
 
-| window | period | weekdays | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|---|
-| 0 | Jul 2017 | Sat | 9484 | 0.863 | mean 0.01645, median 0.008, p10 -0.0648, p90 0.091 | mean 0.01212, median 0.006, p10 -0.0736, p90 0.098 | 5.088 | taxdelinquencyflag (5.09), census_tract (0.01), taxdelinquencyyear (0.01) | 0.0049 |
-| 1 | Jun 2017 | Thu | 11448 | 0.795 | mean 0.01309, median 0.00505, p10 -0.0746, p90 0.0928 | mean 0.0126, median 0.006, p10 -0.0726, p90 0.098 | 5.707 | taxdelinquencyflag (5.71), taxvaluedollarcnt (0.01), taxdelinquencyyear (0.01) | 0.005 |
-| 2 | May 2017 | Mon | 10481 | 0.738 | mean 0.01129, median 0.0039, p10 -0.0743, p90 0.0881 | mean 0.01421, median 0.006, p10 -0.0736, p90 0.0971 | 6.299 | taxdelinquencyflag (6.30), taxdelinquencyyear (0.02), propertyzoningdesc (0.01) | 0.0055 |
-| 3 | Apr 2017 | Sat | 8676 | 0.677 | mean 0.01131, median 0.002, p10 -0.07875, p90 0.09455 | mean 0.01449, median 0.006, p10 -0.0726, p90 0.098 | 6.985 | taxdelinquencyflag (6.98), taxdelinquencyyear (0.03), regionidzip (0.01) | 0.0047 |
-| 4 | Mar 2017 | Wed | 9323 | 0.635 | mean 0.01436, median 0.0033, p10 -0.0737, p90 0.1011 | mean 0.01286, median 0.006, p10 -0.0747, p90 0.0953 | 7.651 | taxdelinquencyflag (7.65), taxdelinquencyyear (0.04), census_tract (0.01) | 0.0051 |
-| 5 | Feb 2017 | Wed | 6408 | 0.59 | mean 0.02091, median 0.0076, p10 -0.0656, p90 0.1214 | mean 0.01208, median 0.006, p10 -0.0726, p90 0.0953 | 8.446 | taxdelinquencyflag (8.45), taxdelinquencyyear (0.07), census_tract (0.02) | 0.0064 |
-| 6 | Jan 2017 | Sun | 7015 | 0.578 | mean 0.02215, median 0.0113, p10 -0.0667, p90 0.1119 | mean 0.01044, median 0.005, p10 -0.0747, p90 0.0926 | 8.724 | taxdelinquencyflag (8.72), taxdelinquencyyear (0.09), regionidzip (0.02) | 0.0058 |
-| 7 | Dec 2016 | Thu | 1739 | 0.566 | mean 0.01912, median 0.01, p10 -0.06632, p90 0.1151 | mean 0.01186, median 0.006, p10 -0.0736, p90 0.0935 | 8.963 | taxdelinquencyflag (8.96), taxdelinquencyyear (0.06), census_tract (0.05) | 0.0092 |
-| 8 | Nov 2016 | Tue | 1826 | 0.534 | mean 0.01451, median 0.0119, p10 -0.0619, p90 0.0926 | mean 0.0098, median 0.005, p10 -0.0758, p90 0.0935 | 9.796 | taxdelinquencyflag (9.80), taxdelinquencyyear (0.10), census_tract (0.05) | 0.0038 |
+| window | period | weekdays | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | Jul 2017 | Sat | 9484 | 0.863 | mean 0.01645, median 0.008, p10 -0.0648, p90 0.091 | mean 0.01212, median 0.006, p10 -0.0736, p90 0.098 | 5.088 | taxdelinquencyflag (5.09), census_tract (0.01), taxdelinquencyyear (0.01) | 2: threequarterbathnbr, unitcnt | 0.0049 |
+| 1 | Jun 2017 | Thu | 11448 | 0.795 | mean 0.01309, median 0.00505, p10 -0.0746, p90 0.0928 | mean 0.0126, median 0.006, p10 -0.0726, p90 0.098 | 5.707 | taxdelinquencyflag (5.71), taxvaluedollarcnt (0.01), taxdelinquencyyear (0.01) | 2: threequarterbathnbr, unitcnt | 0.005 |
+| 2 | May 2017 | Mon | 10481 | 0.738 | mean 0.01129, median 0.0039, p10 -0.0743, p90 0.0881 | mean 0.01421, median 0.006, p10 -0.0736, p90 0.0971 | 6.299 | taxdelinquencyflag (6.30), taxdelinquencyyear (0.02), propertyzoningdesc (0.01) | 2: threequarterbathnbr, unitcnt | 0.0055 |
+| 3 | Apr 2017 | Sat | 8676 | 0.677 | mean 0.01131, median 0.002, p10 -0.07875, p90 0.09455 | mean 0.01449, median 0.006, p10 -0.0726, p90 0.098 | 6.985 | taxdelinquencyflag (6.98), taxdelinquencyyear (0.03), regionidzip (0.01) | 2: threequarterbathnbr, unitcnt | 0.0047 |
+| 4 | Mar 2017 | Wed | 9323 | 0.635 | mean 0.01436, median 0.0033, p10 -0.0737, p90 0.1011 | mean 0.01286, median 0.006, p10 -0.0747, p90 0.0953 | 7.651 | taxdelinquencyflag (7.65), taxdelinquencyyear (0.04), census_tract (0.01) | 2: threequarterbathnbr, unitcnt | 0.0051 |
+| 5 | Feb 2017 | Wed | 6408 | 0.59 | mean 0.02091, median 0.0076, p10 -0.0656, p90 0.1214 | mean 0.01208, median 0.006, p10 -0.0726, p90 0.0953 | 8.446 | taxdelinquencyflag (8.45), taxdelinquencyyear (0.07), census_tract (0.02) | 2: threequarterbathnbr, unitcnt | 0.0064 |
+| 6 | Jan 2017 | Sun | 7015 | 0.578 | mean 0.02215, median 0.0113, p10 -0.0667, p90 0.1119 | mean 0.01044, median 0.005, p10 -0.0747, p90 0.0926 | 8.724 | taxdelinquencyflag (8.72), taxdelinquencyyear (0.09), regionidzip (0.02) | 2: threequarterbathnbr, unitcnt | 0.0058 |
+| 7 | Dec 2016 | Thu | 1739 | 0.566 | mean 0.01912, median 0.01, p10 -0.06632, p90 0.1151 | mean 0.01186, median 0.006, p10 -0.0736, p90 0.0935 | 8.963 | taxdelinquencyflag (8.96), taxdelinquencyyear (0.06), census_tract (0.05) | 2: threequarterbathnbr, unitcnt | 0.0092 |
+| 8 | Nov 2016 | Tue | 1826 | 0.534 | mean 0.01451, median 0.0119, p10 -0.0619, p90 0.0926 | mean 0.0098, median 0.005, p10 -0.0758, p90 0.0935 | 9.796 | taxdelinquencyflag (9.80), taxdelinquencyyear (0.10), census_tract (0.05) | 2: threequarterbathnbr, unitcnt | 0.0038 |
 
 ## Decisions
 
@@ -322,10 +325,11 @@ Rows with an absolute logerror above 1 are few but hold half of the squared erro
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 7 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 39 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
+- **info** `splits_feature_rare_rate_shift`: 1 feature(s) mostly one value whose other values become much rarer or more common in a test window: `pooltypeid10` (r5f0 1.29% of the train rows other than False, 0.59% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -523,10 +527,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217fe-1b61-724d-862b-cbac83865d6c |
+| uuid | 01a27286-a296-70ce-a19e-db4d18e1dfc1 |
 | checksum | v2:9a5aef77fb0322a207deb7768a8509821ff57f3add9fea122c3ed5fb1b888e63 |
-| built_at | 2026-11-26T13:14:24+00:00 |
-| path | zillow_prize/01a217fe-1b61-724d-862b-cbac83865d6c |
+| built_at | 2026-12-14T03:09:20+00:00 |
+| path | zillow_prize/01a27286-a296-70ce-a19e-db4d18e1dfc1 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

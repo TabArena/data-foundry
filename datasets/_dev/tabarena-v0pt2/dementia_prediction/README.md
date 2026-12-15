@@ -4,12 +4,12 @@ unique_name: dementia_prediction
 container_format: 2
 checksum: v2:0459ad7518b49a2f53d66fd15ca96a74e28e4dfaf9e8cf6022c39956181f093d
 build:
-  uuid: 01a21800-cad4-7803-8c63-bac16eced55d
+  uuid: 01a2727e-258c-7621-8374-78e47e788fce
   checksum: v2:0459ad7518b49a2f53d66fd15ca96a74e28e4dfaf9e8cf6022c39956181f093d
-  built_at: '2026-11-26T13:17:15+00:00'
-  path: dementia_prediction/01a21800-cad4-7803-8c63-bac16eced55d
+  built_at: '2026-12-14T02:59:59+00:00'
+  path: dementia_prediction/01a2727e-258c-7621-8374-78e47e788fce
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -80,7 +80,7 @@ decisions: []
 
 Multiclass classification of `CDR`, scored with `log_loss` on grouped splits by `Subject ID`. 370 rows and 8 features. Source: Other (2010).
 
-Built as `01a21800-cad4-7803-8c63-bac16eced55d` on 2026-11-26. See [Build](#build).
+Built as `01a2727e-258c-7621-8374-78e47e788fce` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -245,6 +245,8 @@ This puts about 50 subjects (112-138 visits) in each test fold.
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 232 to 258 rows, test 112 to 138 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -339,7 +341,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -405,10 +407,10 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | field | value |
 |---|---|
-| uuid | 01a21800-cad4-7803-8c63-bac16eced55d |
+| uuid | 01a2727e-258c-7621-8374-78e47e788fce |
 | checksum | v2:0459ad7518b49a2f53d66fd15ca96a74e28e4dfaf9e8cf6022c39956181f093d |
-| built_at | 2026-11-26T13:17:15+00:00 |
-| path | dementia_prediction/01a21800-cad4-7803-8c63-bac16eced55d |
+| built_at | 2026-12-14T02:59:59+00:00 |
+| path | dementia_prediction/01a2727e-258c-7621-8374-78e47e788fce |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

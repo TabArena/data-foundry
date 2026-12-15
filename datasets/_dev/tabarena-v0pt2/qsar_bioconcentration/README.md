@@ -4,12 +4,12 @@ unique_name: qsar_bioconcentration
 container_format: 2
 checksum: v2:c5bd6122fd4d61e92e6d876aae685f5afcf667c7c5f57447ccf3a0397ee9fa4d
 build:
-  uuid: 01a21800-59ce-7948-b50c-b0c0a7cd00d3
+  uuid: 01a27285-450f-7317-a399-c6eb3b236fe8
   checksum: v2:c5bd6122fd4d61e92e6d876aae685f5afcf667c7c5f57447ccf3a0397ee9fa4d
-  built_at: '2026-11-26T13:16:49+00:00'
-  path: qsar_bioconcentration/01a21800-59ce-7948-b50c-b0c0a7cd00d3
+  built_at: '2026-12-14T03:07:49+00:00'
+  path: qsar_bioconcentration/01a27285-450f-7317-a399-c6eb3b236fe8
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -85,7 +85,7 @@ decisions:
 
 Multiclass classification of `bioconcentration_mechanism`, scored with `log_loss` on grouped splits by `scaffold`. 776 rows and 2 features. Source: UCI (2016).
 
-Built as `01a21800-59ce-7948-b50c-b0c0a7cd00d3` on 2026-11-26. See [Build](#build).
+Built as `01a27285-450f-7317-a399-c6eb3b236fe8` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -247,6 +247,8 @@ Grouped splits on the Bemis-Murcko scaffold: all chemicals of one series stay on
 
 10 repeat(s) x 3 fold(s) with seed 4267; train 430 to 592 rows, test 184 to 346 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 30 splits</summary>
 
@@ -360,7 +362,7 @@ The 9 descriptors do not tell positional isomers apart; in the recommended encod
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -415,10 +417,10 @@ The 9 descriptors do not tell positional isomers apart; in the recommended encod
 
 | field | value |
 |---|---|
-| uuid | 01a21800-59ce-7948-b50c-b0c0a7cd00d3 |
+| uuid | 01a27285-450f-7317-a399-c6eb3b236fe8 |
 | checksum | v2:c5bd6122fd4d61e92e6d876aae685f5afcf667c7c5f57447ccf3a0397ee9fa4d |
-| built_at | 2026-11-26T13:16:49+00:00 |
-| path | qsar_bioconcentration/01a21800-59ce-7948-b50c-b0c0a7cd00d3 |
+| built_at | 2026-12-14T03:07:49+00:00 |
+| path | qsar_bioconcentration/01a27285-450f-7317-a399-c6eb3b236fe8 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

@@ -4,12 +4,12 @@ unique_name: seismic_bumps
 container_format: 2
 checksum: v2:8d2724f83c0e5016446916f69fd145a713e58233dfb9fbe7c20fee3fd41381d1
 build:
-  uuid: 01a21800-edbf-74c4-a143-77043ae0d364
+  uuid: 01a27286-05d3-7fa7-ac96-10c2c1743b3e
   checksum: v2:8d2724f83c0e5016446916f69fd145a713e58233dfb9fbe7c20fee3fd41381d1
-  built_at: '2026-11-26T13:17:24+00:00'
-  path: seismic_bumps/01a21800-edbf-74c4-a143-77043ae0d364
+  built_at: '2026-12-14T03:08:36+00:00'
+  path: seismic_bumps/01a27286-05d3-7fa7-ac96-10c2c1743b3e
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -140,7 +140,7 @@ decisions: []
 
 Binary classification of `bump_next_shift`, scored with `roc_auc` on temporal splits by `shift_order`. 2,578 rows and 15 features. Source: UCI (2013).
 
-Built as `01a21800-edbf-74c4-a143-77043ae0d364` on 2026-11-26. See [Build](#build).
+Built as `01a27286-05d3-7fa7-ac96-10c2c1743b3e` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -334,6 +334,8 @@ own features only; a method that reads other test rows (whose next row holds a r
 
 15 repeat(s) x 1 fold(s) with seed 4267; train 1,318 to 2,494 rows, test 84 rows. Prediction horizon: 84 steps. The time column `shift_order` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 15 splits</summary>
 
@@ -360,29 +362,29 @@ own features only; a method that reads other test rows (whose next row holds a r
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows seismic_bumps`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows seismic_bumps`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | 2500 - 2583 | 84 | 0.967 | Yes 4.8% (about 4) | Yes 6.7% (about 166) | 3.462 | seismoacoustic (3.46), gpuls (1.95), genergy (1.76) | 0 |
-| 1 | 2416 - 2499 | 84 | 0.935 | Yes 1.2% (about 1) | Yes 6.8% (about 165) | 2.824 | genergy (2.82), gpuls (1.56), nbumps (0.99) | 0 |
-| 2 | 2332 - 2415 | 84 | 0.902 | Yes 2.4% (about 2) | Yes 7.0% (about 163) | 2.341 | genergy (2.34), gpuls (2.09), ghazard (0.68) | 0 |
-| 3 | 2248 - 2331 | 84 | 0.87 | Yes 7.1% (about 6) | Yes 7.0% (about 157) | 1.067 | gpuls (1.07), genergy (1.04), seismic (0.65) | 0 |
-| 4 | 2164 - 2247 | 84 | 0.837 | Yes 3.6% (about 3) | Yes 7.1% (about 154) | 4.267 | gpuls (4.27), seismoacoustic (2.67), genergy (2.37) | 0 |
-| 5 | 2080 - 2163 | 84 | 0.804 | Yes 2.4% (about 2) | Yes 7.3% (about 152) | 3.562 | seismoacoustic (3.56), gpuls (2.38), gdpuls (1.61) | 0 |
-| 6 | 1996 - 2079 | 84 | 0.772 | Yes 2.4% (about 2) | Yes 7.5% (about 150) | 3.364 | gpuls (3.36), genergy (2.61), gdpuls (1.06) | 0 |
-| 7 | 1912 - 1995 | 84 | 0.739 | Yes 3.6% (about 3) | Yes 7.7% (about 147) | 1.641 | gpuls (1.64), genergy (1.49), nbumps (1.16) | 0 |
-| 8 | 1828 - 1911 | 84 | 0.707 | Yes 2.4% (about 2) | Yes 8.0% (about 145) | 1.077 | gpuls (1.08), genergy (0.91), ghazard (0.54) | 0 |
-| 9 | 1744 - 1827 | 84 | 0.674 | Yes 3.6% (about 3) | Yes 8.2% (about 142) | 2.531 | gpuls (2.53), genergy (1.58), seismic (0.54) | 0 |
-| 10 | 1660 - 1743 | 84 | 0.642 | Yes 11.9% (about 10) | Yes 8.0% (about 132) | 2.584 | gpuls (2.58), genergy (2.56), gdpuls (0.79) | 0.0119 |
-| 11 | 1576 - 1659 | 84 | 0.609 | Yes 2.4% (about 2) | Yes 8.3% (about 130) | 1.708 | genergy (1.71), gpuls (1.36), seismic (0.55) | 0 |
-| 12 | 1492 - 1575 | 84 | 0.576 | Yes 7.1% (about 6) | Yes 8.3% (about 124) | 3.771 | seismic (3.77), gpuls (3.67), genergy (3.19) | 0 |
-| 13 | 1408 - 1491 | 84 | 0.544 | Yes 1.2% (about 1) | Yes 8.8% (about 123) | 2.958 | genergy (2.96), gpuls (2.49), seismic (1.86) | 0 |
-| 14 | 1324 - 1407 | 84 | 0.511 | Yes 2.4% (about 2) | Yes 9.2% (about 121) | 6.797 | seismoacoustic (6.80), genergy (4.28), gpuls (3.41) | 0 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2500 - 2583 | 84 | 0.967 | Yes 4.8% (about 4) | Yes 6.7% (about 166) | 3.462 | seismoacoustic (3.46), gpuls (1.95), genergy (1.76) | 2: nbumps4, nbumps5 | 0 |
+| 1 | 2416 - 2499 | 84 | 0.935 | Yes 1.2% (about 1) | Yes 6.8% (about 165) | 2.824 | genergy (2.82), gpuls (1.56), nbumps (0.99) | 2: nbumps4, nbumps5 | 0 |
+| 2 | 2332 - 2415 | 84 | 0.902 | Yes 2.4% (about 2) | Yes 7.0% (about 163) | 2.341 | genergy (2.34), gpuls (2.09), ghazard (0.68) | 2: nbumps4, nbumps5 | 0 |
+| 3 | 2248 - 2331 | 84 | 0.87 | Yes 7.1% (about 6) | Yes 7.0% (about 157) | 1.067 | gpuls (1.07), genergy (1.04), seismic (0.65) | 2: nbumps4, nbumps5 | 0 |
+| 4 | 2164 - 2247 | 84 | 0.837 | Yes 3.6% (about 3) | Yes 7.1% (about 154) | 4.267 | gpuls (4.27), seismoacoustic (2.67), genergy (2.37) | 2: nbumps4, nbumps5 | 0 |
+| 5 | 2080 - 2163 | 84 | 0.804 | Yes 2.4% (about 2) | Yes 7.3% (about 152) | 3.562 | seismoacoustic (3.56), gpuls (2.38), gdpuls (1.61) | 2: nbumps4, nbumps5 | 0 |
+| 6 | 1996 - 2079 | 84 | 0.772 | Yes 2.4% (about 2) | Yes 7.5% (about 150) | 3.364 | gpuls (3.36), genergy (2.61), gdpuls (1.06) | 2: nbumps4, nbumps5 | 0 |
+| 7 | 1912 - 1995 | 84 | 0.739 | Yes 3.6% (about 3) | Yes 7.7% (about 147) | 1.641 | gpuls (1.64), genergy (1.49), nbumps (1.16) | 2: nbumps4, nbumps5 | 0 |
+| 8 | 1828 - 1911 | 84 | 0.707 | Yes 2.4% (about 2) | Yes 8.0% (about 145) | 1.077 | gpuls (1.08), genergy (0.91), ghazard (0.54) | 2: nbumps4, nbumps5 | 0 |
+| 9 | 1744 - 1827 | 84 | 0.674 | Yes 3.6% (about 3) | Yes 8.2% (about 142) | 2.531 | gpuls (2.53), genergy (1.58), seismic (0.54) | 2: nbumps4, nbumps5 | 0 |
+| 10 | 1660 - 1743 | 84 | 0.642 | Yes 11.9% (about 10) | Yes 8.0% (about 132) | 2.584 | gpuls (2.58), genergy (2.56), gdpuls (0.79) | 2: nbumps4, nbumps5 | 0.0119 |
+| 11 | 1576 - 1659 | 84 | 0.609 | Yes 2.4% (about 2) | Yes 8.3% (about 130) | 1.708 | genergy (1.71), gpuls (1.36), seismic (0.55) | 2: nbumps4, nbumps5 | 0 |
+| 12 | 1492 - 1575 | 84 | 0.576 | Yes 7.1% (about 6) | Yes 8.3% (about 124) | 3.771 | seismic (3.77), gpuls (3.67), genergy (3.19) | 2: nbumps4, nbumps5 | 0 |
+| 13 | 1408 - 1491 | 84 | 0.544 | Yes 1.2% (about 1) | Yes 8.8% (about 123) | 2.958 | genergy (2.96), gpuls (2.49), seismic (1.86) | 2: nbumps4, nbumps5 | 0 |
+| 14 | 1324 - 1407 | 84 | 0.511 | Yes 2.4% (about 2) | Yes 9.2% (about 121) | 6.797 | seismoacoustic (6.80), genergy (4.28), gpuls (3.41) | 2: nbumps4, nbumps5 | 0 |
 
 ## Bundle checks
 
-0 error(s), 1 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 1 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `splits_test_minority_few`: 14 of 15 test fold(s) hold fewer than 10 rows of the rarer class (smallest: 1): ['r0f0', 'r1f0', 'r2f0', 'r3f0', 'r4f0']. (hint: The score of such a fold rests on a handful of rows. Widen the test windows, or accept it when the folds together hold enough positives.)
 
@@ -474,10 +476,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-edbf-74c4-a143-77043ae0d364 |
+| uuid | 01a27286-05d3-7fa7-ac96-10c2c1743b3e |
 | checksum | v2:8d2724f83c0e5016446916f69fd145a713e58233dfb9fbe7c20fee3fd41381d1 |
-| built_at | 2026-11-26T13:17:24+00:00 |
-| path | seismic_bumps/01a21800-edbf-74c4-a143-77043ae0d364 |
+| built_at | 2026-12-14T03:08:36+00:00 |
+| path | seismic_bumps/01a27286-05d3-7fa7-ac96-10c2c1743b3e |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

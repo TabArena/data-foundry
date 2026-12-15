@@ -4,12 +4,12 @@ unique_name: bank_marketing
 container_format: 2
 checksum: v2:0094a67a134188dcc95cc71e82a9e94b1dc6626d7563e9ef590e581de82fcb54
 build:
-  uuid: 01a21800-849d-76a4-821b-adf2632843b4
+  uuid: 01a2727d-b31b-7293-a0f7-062a384e170a
   checksum: v2:0094a67a134188dcc95cc71e82a9e94b1dc6626d7563e9ef590e581de82fcb54
-  built_at: '2026-11-26T13:16:58+00:00'
-  path: bank_marketing/01a21800-849d-76a4-821b-adf2632843b4
+  built_at: '2026-12-14T02:59:31+00:00'
+  path: bank_marketing/01a2727d-b31b-7293-a0f7-062a384e170a
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -155,6 +155,7 @@ bundle_checks:
   errors: []
   warnings: []
   infos:
+  - splits_feature_rare_rate_shift
   - meta_time_horizon_unit
   accepted:
     dataset_missing_value_sentinel: 'pdays = -1 is the source''s code for ''client
@@ -170,7 +171,7 @@ decisions: []
 
 Binary classification of `SubscribeTermDeposit`, scored with `roc_auc` on temporal splits by `time_index`. 45,211 rows and 12 features. Source: UCI (2012).
 
-Built as `01a21800-849d-76a4-821b-adf2632843b4` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-b31b-7293-a0f7-062a384e170a` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -353,6 +354,8 @@ own inputs only; no feature or model step may use other test records (curation n
 
 10 repeat(s) x 1 fold(s) with seed 4267; train 24,038 to 44,619 rows, test 592 to 5,575 rows. Prediction horizon: 3 months. The time column `time_index` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 44619 | 592 | 0 | 44618 | 44619 | 45210 |
@@ -369,25 +372,26 @@ own inputs only; no feature or model step may use other test records (curation n
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows bank_marketing`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows bank_marketing`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | 44619 - 45210 | 592 | 0.987 | yes 45.9% (about 272) | yes 11.3% (about 5,053) | 8.347 | calls_that_day (8.35), poutcome (1.17), previous (0.91) | 0 |
-| 1 | 43838 - 44618 | 781 | 0.97 | yes 52.1% (about 407) | yes 10.8% (about 4,737) | 8.305 | calls_that_day (8.31), poutcome (1.24), previous (0.88) | 0 |
-| 2 | 43171 - 43837 | 667 | 0.955 | yes 57.4% (about 383) | yes 9.8% (about 4,229) | 8.291 | calls_that_day (8.29), poutcome (1.44), previous (0.92) | 0 |
-| 3 | 42390 - 43170 | 781 | 0.938 | yes 49.8% (about 389) | yes 9.0% (about 3,819) | 8.31 | calls_that_day (8.31), poutcome (1.40), previous (1.13) | 0 |
-| 4 | 41373 - 42389 | 1017 | 0.915 | yes 44.6% (about 454) | yes 8.3% (about 3,426) | 8.319 | calls_that_day (8.32), poutcome (0.81), job (0.73) | 0 |
-| 5 | 39752 - 41372 | 1621 | 0.879 | yes 35.8% (about 581) | yes 7.1% (about 2,805) | 8.373 | calls_that_day (8.37), housing (0.59), job (0.50) | 0 |
-| 6 | 34177 - 39751 | 5575 | 0.756 | yes 9.6% (about 533) | yes 6.9% (about 2,348) | 3.014 | calls_that_day (3.01), poutcome (0.69), housing (0.51) | 0 |
-| 7 | 32193 - 34176 | 1984 | 0.712 | yes 16.7% (about 332) | yes 5.8% (about 1,882) | 3.816 | calls_that_day (3.82), poutcome (0.62), housing (0.17) | 0 |
-| 8 | 27729 - 32192 | 4464 | 0.613 | yes 12.0% (about 537) | yes 5.0% (about 1,396) | 5.026 | calls_that_day (5.03), poutcome (0.65), job (0.13) | 0 |
-| 9 | 24038 - 27728 | 3691 | 0.532 | yes 7.3% (about 270) | yes 4.8% (about 1,155) | 7.287 | calls_that_day (7.29), poutcome (2.02), balance (0.30) | 0.2493 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 44619 - 45210 | 592 | 0.987 | yes 45.9% (about 272) | yes 11.3% (about 5,053) | 8.347 | calls_that_day (8.35), poutcome (1.17), previous (0.91) |  | 0 |
+| 1 | 43838 - 44618 | 781 | 0.97 | yes 52.1% (about 407) | yes 10.8% (about 4,737) | 8.305 | calls_that_day (8.31), poutcome (1.24), previous (0.88) |  | 0 |
+| 2 | 43171 - 43837 | 667 | 0.955 | yes 57.4% (about 383) | yes 9.8% (about 4,229) | 8.291 | calls_that_day (8.29), poutcome (1.44), previous (0.92) |  | 0 |
+| 3 | 42390 - 43170 | 781 | 0.938 | yes 49.8% (about 389) | yes 9.0% (about 3,819) | 8.31 | calls_that_day (8.31), poutcome (1.40), previous (1.13) |  | 0 |
+| 4 | 41373 - 42389 | 1017 | 0.915 | yes 44.6% (about 454) | yes 8.3% (about 3,426) | 8.319 | calls_that_day (8.32), poutcome (0.81), job (0.73) |  | 0 |
+| 5 | 39752 - 41372 | 1621 | 0.879 | yes 35.8% (about 581) | yes 7.1% (about 2,805) | 8.373 | calls_that_day (8.37), housing (0.59), job (0.50) |  | 0 |
+| 6 | 34177 - 39751 | 5575 | 0.756 | yes 9.6% (about 533) | yes 6.9% (about 2,348) | 3.014 | calls_that_day (3.01), poutcome (0.69), housing (0.51) | 2: pdays, previous | 0 |
+| 7 | 32193 - 34176 | 1984 | 0.712 | yes 16.7% (about 332) | yes 5.8% (about 1,882) | 3.816 | calls_that_day (3.82), poutcome (0.62), housing (0.17) | 2: pdays, previous | 0 |
+| 8 | 27729 - 32192 | 4464 | 0.613 | yes 12.0% (about 537) | yes 5.0% (about 1,396) | 5.026 | calls_that_day (5.03), poutcome (0.65), job (0.13) | 2: pdays, previous | 0 |
+| 9 | 24038 - 27728 | 3691 | 0.532 | yes 7.3% (about 270) | yes 4.8% (about 1,155) | 7.287 | calls_that_day (7.29), poutcome (2.02), balance (0.30) | 2: pdays, previous | 0.2493 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
+- **info** `splits_feature_rare_rate_shift`: 4 feature(s) mostly one value whose other values become much rarer or more common in a test window: `default` (r5f0 2.04% of the train rows other than no, 0.06% of the test rows); `pdays` (r6f0 8.68% of the train rows other than -1.0, 42.12% of the test rows); `previous` (r6f0 8.68% of the train rows other than 0.0, 42.12% of the test rows); `poutcome` (r6f0 8.68% of the train rows other than unknown, 42.12% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 - **info** `meta_time_horizon_unit`: `time_horizon_unit='months'` implies calendar time, but `time_on='time_index'` has dtype int64, so the horizon cannot be cross-checked. (hint: Declare what one step of the time column counts, `Temporal(..., time_unit=...)`, so the horizon can be cross-checked.)
 
 Accepted on purpose:
@@ -476,10 +480,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-849d-76a4-821b-adf2632843b4 |
+| uuid | 01a2727d-b31b-7293-a0f7-062a384e170a |
 | checksum | v2:0094a67a134188dcc95cc71e82a9e94b1dc6626d7563e9ef590e581de82fcb54 |
-| built_at | 2026-11-26T13:16:58+00:00 |
-| path | bank_marketing/01a21800-849d-76a4-821b-adf2632843b4 |
+| built_at | 2026-12-14T02:59:31+00:00 |
+| path | bank_marketing/01a2727d-b31b-7293-a0f7-062a384e170a |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

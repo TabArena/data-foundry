@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: spanish_homeowners_motor_insurance_2010_2014
 container_format: 2
-checksum: v2:d5f07dbf9cb62256cde8c8e3b8673a0325c61d50d5a607e063763204bb21ae37
+checksum: v2:7424e074316f428f7fb084f6573b10ab64a697e1af589867e948abba8636b2c7
 build:
-  uuid: 01a217ff-921d-75ed-b122-876da00f5099
-  checksum: v2:d5f07dbf9cb62256cde8c8e3b8673a0325c61d50d5a607e063763204bb21ae37
-  built_at: '2026-11-26T13:16:04+00:00'
-  path: spanish_homeowners_motor_insurance_2010_2014/01a217ff-921d-75ed-b122-876da00f5099
+  uuid: 01a27286-544c-701e-9e31-b0898e7c1e29
+  checksum: v2:7424e074316f428f7fb084f6573b10ab64a697e1af589867e948abba8636b2c7
+  built_at: '2026-12-14T03:09:06+00:00'
+  path: spanish_homeowners_motor_insurance_2010_2014/01a27286-544c-701e-9e31-b0898e7c1e29
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -109,7 +109,8 @@ bundle_checks:
   ok: true
   errors: []
   warnings: []
-  infos: []
+  infos:
+  - splits_feature_rare_rate_shift
   accepted:
     task_time_on_few_unique: Yearly renewals over five policy years (2010-2014), so
       the three test windows train on two to four earlier years; the panel has no
@@ -132,7 +133,7 @@ decisions:
 
 Regression of `log1p_home_claim_cost`, scored with `normalized_gini` on temporal splits by `policy_year` (one step is a year). 122,935 rows and 19 features. Source: Other (2021).
 
-Built as `01a217ff-921d-75ed-b122-876da00f5099` on 2026-11-26. See [Build](#build).
+Built as `01a27286-544c-701e-9e31-b0898e7c1e29` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -282,6 +283,7 @@ We start with data_ex.csv of Mendeley Data vfchtm5y7j, version 1 (Guillen, Bolan
 - Anomaly: `Car_power_M` holds a few unusual powers (4 to 15 for 103 rows), in the range of licence-free microcars, so not impossible (CLEAN-11); kept as recorded. `metro_code` is "rural" for 84% of the rows, odd for a Spanish bundle book, and barely separates apartments (62% of the rural customers, 69% of the urban); the labels follow both papers and are kept.
 - Note: held for training rows only, not shipped (Andrej, 2026-11-09): the year's own outcomes dropped above, `NClaims2` (4,198 home claims on 3,931 customer-years, 1,742 of these years with no cost), `NClaims1` and `Claims1` (3,660 motor claims on 3,031 customer-years, and their cost), `Types` and `Retention` (29,296 customer-years end in a lapse). The insurer holds them for the years it has closed when it fits, but not for the year it prices at a renewal; the earlier years' claims ship as history (`prev_*`, `past_*`). They would need a training-only role, which the format does not have yet (MET-14, LEAK-41, MET-16), so they stay out for now.
 - CC (2026-11-08, Lennart): `gender` leaves the features, on the stance Lennart set for australian_vehicle_insurance_2004_2005 ("A stance for the family; as if we were to simulate the case in europe always"): sex is no rating factor of any insurance pricing task of this collection, whatever the actor's jurisdiction, as under EU law (Test-Achats, CJEU C-236/09, in force for new contracts from 21 December 2012); the Tensions row on rating factors in principles.md says so. Supersedes Andrej's calls of 2026-11-02: the one that kept all 13 rating fields, `gender` among them, under LEAK-10's later-pull clause, and his ship of that day.
+- Potential leak, kept on purpose (an evaluation channel, LEAK-9; the later-rows probe, 2026-11-30): a customer's next policy year carries this year's home claim cost as `prev_home_claim_cost`, the label exactly (the log of one plus it equals the target in 100.0% and 99.98% of the cases). In the 2013 and 2012 windows, 78% and 76% of the test rows have their next year in the shipped frame (the customer rebuilds from `Insuredcapital_continent_re` and `Client_Seniority`; the next year sits after the window, never in it); the 2014 window has none. A model fit on a split's two sides and given each test row alone cannot read it, so the score is honest. Protocol: each test row is predicted from the training rows and its own features only; no feature or model step may read rows outside the split's two sides, such as a lead of `prev_*` built over the whole frame.
 
 ## Splits
 
@@ -309,6 +311,8 @@ years, and a 2011 window would train on 2010 alone, 32.8% of the rows (Andrej, 2
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 70,102 to 109,651 rows, test 13,284 to 22,505 rows. Prediction horizon: 1 years.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 109651 | 13284 | 2010 | 2013 | 2014 | 2014 |
@@ -318,13 +322,13 @@ years, and a 2011 window would train on 2010 alone, 32.8% of the rows (Andrej, 2
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows spanish_homeowners_motor_insurance_2010_2014`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows spanish_homeowners_motor_insurance_2010_2014`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | 2014 - 2014 (years) | 13284 | 0.892 | mean 0.09661, median 0, p10 0, p90 0 | mean 0.09186, median 0, p10 0, p90 0 | 3.126 | prev_home_claims (3.13), prev_home_claim_cost (3.13), prev_motor_claims (3.13) | 0 |
-| 1 | 2013 - 2013 (years) | 17044 | 0.753 | mean 0.09545, median 0, p10 0, p90 0 | mean 0.09933, median 0, p10 0, p90 0 | 3.88 | prev_home_claims (3.88), prev_home_claim_cost (3.88), prev_motor_claims (3.88) | 0 |
-| 2 | 2012 - 2012 (years) | 22505 | 0.57 | mean 0.1022, median 0, p10 0, p90 0 | mean 0.08761, median 0, p10 0, p90 0 | 5.513 | prev_home_claims (5.51), prev_home_claim_cost (5.51), prev_motor_claims (5.51) | 0 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2014 - 2014 (years) | 13284 | 0.892 | mean 0.09661, median 0, p10 0, p90 0 | mean 0.09186, median 0, p10 0, p90 0 | 0.045 | age_of_car_M (0.04), Age_client (0.03), Policy_PaymentMethodA (0.01) | 6: prev_home_claims, prev_home_claim_cost, prev_motor_claims, ... | 0 |
+| 1 | 2013 - 2013 (years) | 17044 | 0.753 | mean 0.09545, median 0, p10 0, p90 0 | mean 0.09933, median 0, p10 0, p90 0 | 0.047 | age_of_car_M (0.05), Age_client (0.03), Policy_PaymentMethodA (0.01) | 6: prev_home_claims, prev_home_claim_cost, prev_motor_claims, ... | 0 |
+| 2 | 2012 - 2012 (years) | 22505 | 0.57 | mean 0.1022, median 0, p10 0, p90 0 | mean 0.08761, median 0, p10 0, p90 0 | 0.029 | age_of_car_M (0.03), Age_client (0.02), Client_Seniority (0.00) | 6: prev_home_claims, prev_home_claim_cost, prev_motor_claims, ... | 0 |
 
 ## Decisions
 
@@ -370,8 +374,9 @@ A home claim in the previous year raises the year's home claim share about three
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
+- **info** `splits_feature_rare_rate_shift`: 2 feature(s) mostly one value whose other values become much rarer or more common in a test window: `past_home_claims` (r0f0 4.92% of the train rows other than 0.0, 10.12% of the test rows); `past_motor_claims` (r2f0 2.55% of the train rows other than 0.0, 3.96% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -461,10 +466,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217ff-921d-75ed-b122-876da00f5099 |
-| checksum | v2:d5f07dbf9cb62256cde8c8e3b8673a0325c61d50d5a607e063763204bb21ae37 |
-| built_at | 2026-11-26T13:16:04+00:00 |
-| path | spanish_homeowners_motor_insurance_2010_2014/01a217ff-921d-75ed-b122-876da00f5099 |
+| uuid | 01a27286-544c-701e-9e31-b0898e7c1e29 |
+| checksum | v2:7424e074316f428f7fb084f6573b10ab64a697e1af589867e948abba8636b2c7 |
+| built_at | 2026-12-14T03:09:06+00:00 |
+| path | spanish_homeowners_motor_insurance_2010_2014/01a27286-544c-701e-9e31-b0898e7c1e29 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

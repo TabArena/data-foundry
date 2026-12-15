@@ -3,7 +3,20 @@ report_format: data-foundry-report-v2
 unique_name: astrazeneca_chembl_logd74
 container_format: 2
 checksum: v2:11a75b599dc3094dd1bc8b9c70b67a16e8e6f0321aebf19f88bf817f2ab557f3
-build: null
+build:
+  uuid: 01a2727d-b779-7101-bd1b-2a073a560059
+  checksum: v2:11a75b599dc3094dd1bc8b9c70b67a16e8e6f0321aebf19f88bf817f2ab557f3
+  built_at: '2026-12-14T02:59:33+00:00'
+  path: astrazeneca_chembl_logd74/01a2727d-b779-7101-bd1b-2a073a560059
+  data_foundry_version: 0.0.5
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 data:
   n_rows: 4190
@@ -79,7 +92,7 @@ decisions:
 
 Regression of `logd74`, scored with `rmse` on grouped splits by `scaffold`. 4,190 rows and 1 features. Source: Other (2015).
 
-Not built yet. The current definition gives checksum `v2:11a75b599dc3094dd1bc8b9c70b67a16e8e6f0321aebf19f88bf817f2ab557f3`.
+Built as `01a2727d-b779-7101-bd1b-2a073a560059` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -263,6 +276,8 @@ Grouped splits on the Bemis-Murcko scaffold: every compound of one series stays 
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 2,710 to 2,861 rows, test 1,329 to 1,480 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 2777 | 1413 |
@@ -397,4 +412,12 @@ A scaffold that holds more than a tenth of the set is broken into single compoun
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a2727d-b779-7101-bd1b-2a073a560059 |
+| checksum | v2:11a75b599dc3094dd1bc8b9c70b67a16e8e6f0321aebf19f88bf817f2ab557f3 |
+| built_at | 2026-12-14T02:59:33+00:00 |
+| path | astrazeneca_chembl_logd74/01a2727d-b779-7101-bd1b-2a073a560059 |
+| data_foundry_version | 0.0.5 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

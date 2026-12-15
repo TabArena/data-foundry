@@ -4,20 +4,20 @@ unique_name: papyrus_bioactivity
 container_format: 2
 checksum: v2:be1b47ba8f91c1d836e563a9044c4739f9e42cef981ca66bdbd8f4598f7ff5b2
 build:
-  uuid: 01a1c4a3-5dd9-7593-8c3b-19181baab684
-  checksum: v2:08eb2e46164bb6dbb4f13509ecae23b7f124da5557b178805cc24bb11ddaf47c
-  built_at: '2026-11-10T08:47:45+00:00'
-  path: papyrus_bioactivity/01a1c4a3-5dd9-7593-8c3b-19181baab684
+  uuid: 01a27284-daf0-7d8e-872a-0b0ead96e069
+  checksum: v2:be1b47ba8f91c1d836e563a9044c4739f9e42cef981ca66bdbd8f4598f7ff5b2
+  built_at: '2026-12-14T03:08:07+00:00'
+  path: papyrus_bioactivity/01a27284-daf0-7d8e-872a-0b0ead96e069
   data_foundry_version: 0.0.5
-  git_sha: f3f5797fde2b9cd7eeca788bb5bbf35e5f905499
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
-    pandas: 3.1.0
-    numpy: 2.5.4
-    pyarrow: 26.0.0
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
     scikit-learn: 1.7.2
-    polars: 2.0.0
-build_stale: true
+    polars: 1.41.1
+build_stale: false
 data:
   n_rows: 692017
   n_features: 7
@@ -117,7 +117,7 @@ decisions:
 
 Regression of `mean_pchembl`, scored with `rmse` on temporal splits by `entry_year` (one step is a year). 692,017 rows and 7 features. Source: Other (2021).
 
-Built as `01a1c4a3-5dd9-7593-8c3b-19181baab684` on 2026-11-10, but `dataset.py` has changed since: it now gives checksum `v2:be1b47ba8f91c1d836e563a9044c4739f9e42cef981ca66bdbd8f4598f7ff5b2`, so the build is stale. See [Build](#build).
+Built as `01a27284-daf0-7d8e-872a-0b0ead96e069` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -318,6 +318,8 @@ analogue in training.
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 575,866 to 656,250 rows, test 31,892 to 38,422 rows. Prediction horizon: 2 years. The time column `entry_year` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 656250 | 31892 | 1976 | 2021 | 2022 | 2023 |
@@ -429,11 +431,10 @@ Select complete source means with recognized measurement types; retain pooled ta
 
 | field | value |
 |---|---|
-| uuid | 01a1c4a3-5dd9-7593-8c3b-19181baab684 |
-| checksum | v2:08eb2e46164bb6dbb4f13509ecae23b7f124da5557b178805cc24bb11ddaf47c |
-| built_at | 2026-11-10T08:47:45+00:00 |
-| path | papyrus_bioactivity/01a1c4a3-5dd9-7593-8c3b-19181baab684 |
+| uuid | 01a27284-daf0-7d8e-872a-0b0ead96e069 |
+| checksum | v2:be1b47ba8f91c1d836e563a9044c4739f9e42cef981ca66bdbd8f4598f7ff5b2 |
+| built_at | 2026-12-14T03:08:07+00:00 |
+| path | papyrus_bioactivity/01a27284-daf0-7d8e-872a-0b0ead96e069 |
 | data_foundry_version | 0.0.5 |
-| git_sha | f3f5797fde2b9cd7eeca788bb5bbf35e5f905499 |
-| libraries | {'python': '3.12.3', 'pandas': '3.1.0', 'numpy': '2.5.4', 'pyarrow': '26.0.0', 'scikit-learn': '1.7.2', 'polars': '2.0.0'} |
-| stale | yes: the definition now gives checksum `v2:be1b47ba8f91c1d836e563a9044c4739f9e42cef981ca66bdbd8f4598f7ff5b2` |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

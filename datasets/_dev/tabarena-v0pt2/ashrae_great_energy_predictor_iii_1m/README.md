@@ -4,12 +4,12 @@ unique_name: ashrae_great_energy_predictor_iii_1m
 container_format: 2
 checksum: v2:906fb334403c1228bf8885a726a057a06832b83c17ccb985180e3fa81e769742
 build:
-  uuid: 01a217f7-4633-7434-88dd-e6f961ffc4b5
+  uuid: 01a27280-b17c-76fb-bf48-a6778bc4a185
   checksum: v2:906fb334403c1228bf8885a726a057a06832b83c17ccb985180e3fa81e769742
-  built_at: '2026-11-26T13:08:43+00:00'
-  path: ashrae_great_energy_predictor_iii_1m/01a217f7-4633-7434-88dd-e6f961ffc4b5
+  built_at: '2026-12-14T03:04:53+00:00'
+  path: ashrae_great_energy_predictor_iii_1m/01a27280-b17c-76fb-bf48-a6778bc4a185
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -112,7 +112,7 @@ decisions:
 
 Regression of `log1p_meter_reading`, scored with `rmsle` on temporal splits by `timestamp`. 32,926,795 rows and 15 features. Source: Kaggle (2019).
 
-Built as `01a217f7-4633-7434-88dd-e6f961ffc4b5` on 2026-11-26. See [Build](#build).
+Built as `01a27280-b17c-76fb-bf48-a6778bc4a185` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -284,6 +284,8 @@ The oldest window trains on 2016 alone: 50.07% of the hours (8,784 of 17,544) bu
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 19,325,311 to 32,426,795 rows, test 500,000 rows. Prediction horizon: 4 months. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 32426795 | 500000 | 2016-01-01 00:00:00 | 2017-08-31 23:00:00 | 2017-09-01 00:00:00 | 2017-12-31 23:00:00 |
@@ -293,13 +295,13 @@ The oldest window trains on 2016 alone: 50.07% of the hours (8,784 of 17,544) bu
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows ashrae_great_energy_predictor_iii_1m`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows ashrae_great_energy_predictor_iii_1m`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Sep 2017 - Dec 2017 | 500000 | 0.985 | mean 4.572, median 4.443, p10 1.308, p90 7.399 | mean 4.623, median 4.49, p10 1.333, p90 7.486 | 0.065 | air_temperature (0.06), sea_level_pressure (0.05), dew_temperature (0.04) | 0 |
-| 1 | May 2017 - Aug 2017 | 500000 | 0.784 | mean 4.706, median 4.487, p10 1.345, p90 7.822 | mean 4.598, median 4.466, p10 1.335, p90 7.441 | 1.427 | air_temperature (1.43), dew_temperature (0.89), sea_level_pressure (0.48) | 0 |
-| 2 | Jan 2017 - Apr 2017 | 500000 | 0.587 | mean 4.629, median 4.524, p10 1.365, p90 7.361 | mean 4.594, median 4.467, p10 1.276, p90 7.445 | 0.476 | dew_temperature (0.48), air_temperature (0.33), sea_level_pressure (0.08) | 0 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Sep 2017 - Dec 2017 | 500000 | 0.985 | mean 4.572, median 4.443, p10 1.308, p90 7.399 | mean 4.623, median 4.49, p10 1.333, p90 7.486 | 0.065 | air_temperature (0.06), sea_level_pressure (0.05), dew_temperature (0.04) | 1: precip_depth_1_hr | 0 |
+| 1 | May 2017 - Aug 2017 | 500000 | 0.784 | mean 4.706, median 4.487, p10 1.345, p90 7.822 | mean 4.598, median 4.466, p10 1.335, p90 7.441 | 1.427 | air_temperature (1.43), dew_temperature (0.89), sea_level_pressure (0.48) | 1: precip_depth_1_hr | 0 |
+| 2 | Jan 2017 - Apr 2017 | 500000 | 0.587 | mean 4.629, median 4.524, p10 1.365, p90 7.361 | mean 4.594, median 4.467, p10 1.276, p90 7.445 | 0.476 | dew_temperature (0.48), air_temperature (0.33), sea_level_pressure (0.08) | 1: precip_depth_1_hr | 0 |
 
 ## Decisions
 
@@ -372,7 +374,7 @@ Chilled-water zeros peak in winter and steam and hot-water zeros in summer: a pl
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 526,828,720 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 
@@ -473,10 +475,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217f7-4633-7434-88dd-e6f961ffc4b5 |
+| uuid | 01a27280-b17c-76fb-bf48-a6778bc4a185 |
 | checksum | v2:906fb334403c1228bf8885a726a057a06832b83c17ccb985180e3fa81e769742 |
-| built_at | 2026-11-26T13:08:43+00:00 |
-| path | ashrae_great_energy_predictor_iii_1m/01a217f7-4633-7434-88dd-e6f961ffc4b5 |
+| built_at | 2026-12-14T03:04:53+00:00 |
+| path | ashrae_great_energy_predictor_iii_1m/01a27280-b17c-76fb-bf48-a6778bc4a185 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

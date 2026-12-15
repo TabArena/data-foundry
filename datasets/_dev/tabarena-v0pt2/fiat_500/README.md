@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: fiat_500
 container_format: 2
-checksum: v2:9a47991c3c567f940d10ac760797335548808af2b2e15a3b02eeb640b0e11a18
+checksum: v2:eded864105022e873ca13a2335c556002f4b42db3a48856f597c22c30b8aaffc
 build:
-  uuid: 01a13a7d-c2b9-7b23-b0e5-6674aebfe128
-  checksum: v2:fc49148e6879f51937dde279b4bb33c5cd645dbee32afd580bccb977e6b1a6e6
-  built_at: '2026-10-14T12:58:02+00:00'
-  path: fiat_500/01a13a7d-c2b9-7b23-b0e5-6674aebfe128
+  uuid: 01a2727e-8b88-777d-a511-288420660dc5
+  checksum: v2:eded864105022e873ca13a2335c556002f4b42db3a48856f597c22c30b8aaffc
+  built_at: '2026-12-14T03:00:25+00:00'
+  path: fiat_500/01a2727e-8b88-777d-a511-288420660dc5
   data_foundry_version: 0.0.5
-  git_sha: f93df193827f5244586b178fd7199efb86d66359-dirty
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -17,7 +17,7 @@ build:
     pyarrow: 20.0.0
     scikit-learn: 1.7.2
     polars: 1.41.1
-build_stale: true
+build_stale: false
 data:
   n_rows: 1420
   n_features: 7
@@ -54,6 +54,9 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: 'Random splits grouped by car: every listing of a car stays on one side,
+    so a model prices cars it has not seen. The cars are one crawl, so the split fills
+    in prices of the same market and does not test a later one.'
   n_train:
     min: 942
     max: 952
@@ -76,7 +79,7 @@ decisions: []
 
 Regression of `price`, scored with `rmse` on grouped splits by `car_id`. 1,420 rows and 7 features. Source: Kaggle (2020).
 
-Built as `01a13a7d-c2b9-7b23-b0e5-6674aebfe128` on 2026-10-14, but `dataset.py` has changed since: it now gives checksum `v2:9a47991c3c567f940d10ac760797335548808af2b2e15a3b02eeb640b0e11a18`, so the build is stale. See [Build](#build).
+Built as `01a2727e-8b88-777d-a511-288420660dc5` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -205,9 +208,13 @@ We start with automobile_dot_it_used_fiat_500_in_Italy_dataset_filtered.csv from
 
 ## Splits
 
+Repeated 3-fold cross-validation keeping each group of `car_id` whole (shuffled group k-fold, a new draw per repeat): 10 repeat(s) x 3 folds, 30 splits, the repeats set by the 1,420 rows (SPLIT-33).
+
 Random splits grouped by car: every listing of a car stays on one side, so a model prices cars it has not seen. The cars are one crawl, so the split fills in prices of the same market and does not test a later one.
 
 10 repeat(s) x 3 fold(s) with seed 4267; train 942 to 952 rows, test 468 to 478 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 <details>
 <summary>Show all 30 splits</summary>
@@ -269,13 +276,13 @@ One group is a car: the listings that agree in engine power, age in days and mil
 | nearest neighbour in the same group | 0.3% of the rows (chance: 0.0%) |
 | label variance explained by the group | 1.00 (shuffled groups: 0.99) |
 
-The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `.claude/skills/knowledge-data-foundry/scripts/group_probes.py`.
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
-- **info** `groups_not_clustered`: Rows are no closer to their own group than chance (0.3% of nearest neighbours vs 0.0%), and the group explains no more of the label than shuffled groups (1.00 vs 0.99). (hint: The grouping may not be needed: compare IID and grouped scores with `.claude/skills/knowledge-data-foundry/scripts/group_probes.py`.)
+- **info** `groups_not_clustered`: Rows are no closer to their own group than chance (0.3% of nearest neighbours vs 0.0%), and the group explains no more of the label than shuffled groups (1.00 vs 0.99). (hint: The grouping may not be needed: compare IID and grouped scores with `data-foundry probe group`.)
 
 ## Data checks
 
@@ -328,11 +335,10 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | field | value |
 |---|---|
-| uuid | 01a13a7d-c2b9-7b23-b0e5-6674aebfe128 |
-| checksum | v2:fc49148e6879f51937dde279b4bb33c5cd645dbee32afd580bccb977e6b1a6e6 |
-| built_at | 2026-10-14T12:58:02+00:00 |
-| path | fiat_500/01a13a7d-c2b9-7b23-b0e5-6674aebfe128 |
+| uuid | 01a2727e-8b88-777d-a511-288420660dc5 |
+| checksum | v2:eded864105022e873ca13a2335c556002f4b42db3a48856f597c22c30b8aaffc |
+| built_at | 2026-12-14T03:00:25+00:00 |
+| path | fiat_500/01a2727e-8b88-777d-a511-288420660dc5 |
 | data_foundry_version | 0.0.5 |
-| git_sha | f93df193827f5244586b178fd7199efb86d66359-dirty |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |
-| stale | yes: the definition now gives checksum `v2:9a47991c3c567f940d10ac760797335548808af2b2e15a3b02eeb640b0e11a18` |

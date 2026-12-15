@@ -3,7 +3,20 @@ report_format: data-foundry-report-v2
 unique_name: nhamcs_ed_death_after_triage
 container_format: 2
 checksum: v2:a0d69288b9b94880303ef85ee65d797fd6b42148cc4204a0a3deeec5548fa19c
-build: null
+build:
+  uuid: 01a272c1-247d-7d0a-a53d-6df3fc66db81
+  checksum: v2:a0d69288b9b94880303ef85ee65d797fd6b42148cc4204a0a3deeec5548fa19c
+  built_at: '2026-12-14T04:13:13+00:00'
+  path: nhamcs_ed_death_after_triage/01a272c1-247d-7d0a-a53d-6df3fc66db81
+  data_foundry_version: 0.0.5
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 raw_files:
   ED2015-stata.zip: e6022e0811ccc4d9bb1196f60c9f467f8baa1032989822cc8ba24c693eec1184
@@ -142,7 +155,7 @@ decisions: []
 
 Binary classification of `died`, scored with `log_loss` on temporal splits by `year` (one step is a year). 112,603 rows and 27 features. Source: GOV Website (2017).
 
-Not built yet. The current definition gives checksum `v2:a0d69288b9b94880303ef85ee65d797fd6b42148cc4204a0a3deeec5548fa19c`.
+Built as `01a272c1-247d-7d0a-a53d-6df3fc66db81` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -616,4 +629,12 @@ Accepted on purpose:
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a272c1-247d-7d0a-a53d-6df3fc66db81 |
+| checksum | v2:a0d69288b9b94880303ef85ee65d797fd6b42148cc4204a0a3deeec5548fa19c |
+| built_at | 2026-12-14T04:13:13+00:00 |
+| path | nhamcs_ed_death_after_triage/01a272c1-247d-7d0a-a53d-6df3fc66db81 |
+| data_foundry_version | 0.0.5 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

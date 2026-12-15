@@ -4,12 +4,12 @@ unique_name: onlinenewspopularity
 container_format: 2
 checksum: v2:9c9e7f06a61a1007044de6d024091ddaaa850618c55259b73bbe2749643a4f02
 build:
-  uuid: 01a21800-8ef9-7b8a-9e9b-ef8f93bb3656
+  uuid: 01a27284-4bb2-70ed-9149-e09ff55e7740
   checksum: v2:9c9e7f06a61a1007044de6d024091ddaaa850618c55259b73bbe2749643a4f02
-  built_at: '2026-11-26T13:17:01+00:00'
-  path: onlinenewspopularity/01a21800-8ef9-7b8a-9e9b-ef8f93bb3656
+  built_at: '2026-12-14T03:06:46+00:00'
+  path: onlinenewspopularity/01a27284-4bb2-70ed-9149-e09ff55e7740
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -97,7 +97,7 @@ decisions:
 
 Regression of `log_shares`, scored with `rmsle` on temporal splits by `publication_date`. 39,643 rows and 39 features. Source: UCI (2015).
 
-Built as `01a21800-8ef9-7b8a-9e9b-ef8f93bb3656` on 2026-11-26. See [Build](#build).
+Built as `01a27284-4bb2-70ed-9149-e09ff55e7740` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -247,6 +247,8 @@ Expanding-window temporal splits: 9 test windows of two calendar weeks (Sunday t
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 21,234 to 38,385 rows, test 699 to 1,003 rows. Prediction horizon: 2 weeks. Gap between train and test: 1 weeks.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 38385 | 769 | 2013-01-07 00:00:00 | 2014-12-06 00:00:00 | 2014-12-14 00:00:00 | 2014-12-27 00:00:00 |
@@ -262,7 +264,7 @@ Expanding-window temporal splits: 9 test windows of two calendar weeks (Sunday t
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows onlinenewspopularity`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows onlinenewspopularity`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -330,7 +332,7 @@ The paper dropped articles under three weeks old, but the release keeps them; th
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `splits_rows_unused`: 489 row(s) (1.2%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
 
@@ -463,10 +465,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-8ef9-7b8a-9e9b-ef8f93bb3656 |
+| uuid | 01a27284-4bb2-70ed-9149-e09ff55e7740 |
 | checksum | v2:9c9e7f06a61a1007044de6d024091ddaaa850618c55259b73bbe2749643a4f02 |
-| built_at | 2026-11-26T13:17:01+00:00 |
-| path | onlinenewspopularity/01a21800-8ef9-7b8a-9e9b-ef8f93bb3656 |
+| built_at | 2026-12-14T03:06:46+00:00 |
+| path | onlinenewspopularity/01a27284-4bb2-70ed-9149-e09ff55e7740 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

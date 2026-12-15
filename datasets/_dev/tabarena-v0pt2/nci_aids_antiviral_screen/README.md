@@ -4,12 +4,12 @@ unique_name: nci_aids_antiviral_screen
 container_format: 2
 checksum: v2:7d1c5b23202f7d66556164cc4f62ba147a7f31d5fdf0c3e9d3241a6659380e1f
 build:
-  uuid: 01a217fe-2a9e-73e4-bab6-8de4d39f75cc
+  uuid: 01a27284-546c-7e14-bc05-5b4a36611a50
   checksum: v2:7d1c5b23202f7d66556164cc4f62ba147a7f31d5fdf0c3e9d3241a6659380e1f
-  built_at: '2026-11-26T13:14:26+00:00'
-  path: nci_aids_antiviral_screen/01a217fe-2a9e-73e4-bab6-8de4d39f75cc
+  built_at: '2026-12-14T03:06:48+00:00'
+  path: nci_aids_antiviral_screen/01a27284-546c-7e14-bc05-5b4a36611a50
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -150,7 +150,7 @@ decisions:
 
 Binary classification of `active_in_screen`, scored with `roc_auc` on grouped splits by `scaffold`. 41,140 rows and 1 features. Source: GOV Website (2004).
 
-Built as `01a217fe-2a9e-73e4-bab6-8de4d39f75cc` on 2026-11-26. See [Build](#build).
+Built as `01a27284-546c-7e14-bc05-5b4a36611a50` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -333,6 +333,8 @@ A forward split on this order leaves a third of the test compounds a training co
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 25,892 to 28,565 rows, test 12,575 to 15,248 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 27754 | 13386 |
@@ -404,7 +406,7 @@ A salt and its free form, or one compound under two NSC numbers, that the screen
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -454,10 +456,10 @@ No numeric features to summarize.
 
 | field | value |
 |---|---|
-| uuid | 01a217fe-2a9e-73e4-bab6-8de4d39f75cc |
+| uuid | 01a27284-546c-7e14-bc05-5b4a36611a50 |
 | checksum | v2:7d1c5b23202f7d66556164cc4f62ba147a7f31d5fdf0c3e9d3241a6659380e1f |
-| built_at | 2026-11-26T13:14:26+00:00 |
-| path | nci_aids_antiviral_screen/01a217fe-2a9e-73e4-bab6-8de4d39f75cc |
+| built_at | 2026-12-14T03:06:48+00:00 |
+| path | nci_aids_antiviral_screen/01a27284-546c-7e14-bc05-5b4a36611a50 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

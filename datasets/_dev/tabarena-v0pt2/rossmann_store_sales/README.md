@@ -4,12 +4,12 @@ unique_name: rossmann_store_sales
 container_format: 2
 checksum: v2:54f5cc7f58d1b0c58874a8882f7306ce633f906691b9c5cf73117f1916f12a28
 build:
-  uuid: 01a217ff-7973-708e-8684-b139a5343503
+  uuid: 01a27285-9bf2-7dd2-97ea-bbdef805a01f
   checksum: v2:54f5cc7f58d1b0c58874a8882f7306ce633f906691b9c5cf73117f1916f12a28
-  built_at: '2026-11-26T13:16:01+00:00'
-  path: rossmann_store_sales/01a217ff-7973-708e-8684-b139a5343503
+  built_at: '2026-12-14T03:08:21+00:00'
+  path: rossmann_store_sales/01a27285-9bf2-7dd2-97ea-bbdef805a01f
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -78,6 +78,7 @@ bundle_checks:
   warnings: []
   infos:
   - splits_rows_unused
+  - splits_feature_rare_rate_shift
   accepted: {}
 decisions: []
 ---
@@ -88,7 +89,7 @@ decisions: []
 
 Regression of `Sales`, scored with `rmspe` on temporal splits by `Date`. 844,392 rows and 47 features. Source: Kaggle (2015).
 
-Built as `01a217ff-7973-708e-8684-b139a5343503` on 2026-11-26. See [Build](#build).
+Built as `01a27285-9bf2-7dd2-97ea-bbdef805a01f` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -263,6 +264,8 @@ The description says 'Rossmann store managers are tasked with predicting their d
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 443,771 to 802,996 rows, test 31,203 to 40,282 rows. Prediction horizon: 42 days. Gap between train and test: 1 days.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 802996 | 40282 | 2013-01-01 00:00:00 | 2015-06-18 00:00:00 | 2015-06-20 00:00:00 | 2015-07-31 00:00:00 |
@@ -272,7 +275,7 @@ The description says 'Rossmann store managers are tasked with predicting their d
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows rossmann_store_sales`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows rossmann_store_sales`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -282,9 +285,10 @@ Each test window against its train side, by statistics of the data, never of a m
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `splits_rows_unused`: 1,114 row(s) (0.1%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
+- **info** `splits_feature_rare_rate_shift`: 1 feature(s) mostly one value whose other values become much rarer or more common in a test window: `StateHoliday` (r0f0 0.11% of the train rows other than 0, 0.00% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 
@@ -453,10 +457,10 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | field | value |
 |---|---|
-| uuid | 01a217ff-7973-708e-8684-b139a5343503 |
+| uuid | 01a27285-9bf2-7dd2-97ea-bbdef805a01f |
 | checksum | v2:54f5cc7f58d1b0c58874a8882f7306ce633f906691b9c5cf73117f1916f12a28 |
-| built_at | 2026-11-26T13:16:01+00:00 |
-| path | rossmann_store_sales/01a217ff-7973-708e-8684-b139a5343503 |
+| built_at | 2026-12-14T03:08:21+00:00 |
+| path | rossmann_store_sales/01a27285-9bf2-7dd2-97ea-bbdef805a01f |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

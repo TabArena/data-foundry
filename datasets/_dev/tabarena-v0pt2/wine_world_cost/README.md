@@ -4,12 +4,12 @@ unique_name: wine_world_cost
 container_format: 2
 checksum: v2:3972c5f201b51ecdffa8c7e64dea42573b261edd5d03a6a480d0263b2c52ed60
 build:
-  uuid: 01a21800-aaeb-7f45-87b0-57df5a67d53d
+  uuid: 01a27286-93a5-70f9-98e7-cf94a6d29438
   checksum: v2:3972c5f201b51ecdffa8c7e64dea42573b261edd5d03a6a480d0263b2c52ed60
-  built_at: '2026-11-26T13:17:06+00:00'
-  path: wine_world_cost/01a21800-aaeb-7f45-87b0-57df5a67d53d
+  built_at: '2026-12-14T03:09:12+00:00'
+  path: wine_world_cost/01a27286-93a5-70f9-98e7-cf94a6d29438
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -78,7 +78,7 @@ decisions: []
 
 Regression of `Price`, scored with `rmsle` on grouped splits by `Producer`. 1,279 rows and 14 features. Source: Kaggle (2023).
 
-Built as `01a21800-aaeb-7f45-87b0-57df5a67d53d` on 2026-11-26. See [Build](#build).
+Built as `01a27286-93a5-70f9-98e7-cf94a6d29438` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -248,6 +248,8 @@ Grouped splits on the producer: all wines of one producer stay on one side, so a
 
 10 repeat(s) x 3 fold(s) with seed 4267; train 789 to 890 rows, test 389 to 490 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 30 splits</summary>
 
@@ -312,7 +314,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -431,10 +433,10 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | field | value |
 |---|---|
-| uuid | 01a21800-aaeb-7f45-87b0-57df5a67d53d |
+| uuid | 01a27286-93a5-70f9-98e7-cf94a6d29438 |
 | checksum | v2:3972c5f201b51ecdffa8c7e64dea42573b261edd5d03a6a480d0263b2c52ed60 |
-| built_at | 2026-11-26T13:17:06+00:00 |
-| path | wine_world_cost/01a21800-aaeb-7f45-87b0-57df5a67d53d |
+| built_at | 2026-12-14T03:09:12+00:00 |
+| path | wine_world_cost/01a27286-93a5-70f9-98e7-cf94a6d29438 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

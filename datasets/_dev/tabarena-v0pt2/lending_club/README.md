@@ -4,12 +4,12 @@ unique_name: lending_club
 container_format: 2
 checksum: v2:6834bf9264dde5858011572d8b859f0a227bda471005b8f8755ce75826225e4f
 build:
-  uuid: 01a217fd-07e9-7fc8-b8de-4db9313eff79
+  uuid: 01a27282-9b1f-7e27-ae9e-979d89f444ce
   checksum: v2:6834bf9264dde5858011572d8b859f0a227bda471005b8f8755ce75826225e4f
-  built_at: '2026-11-26T13:13:32+00:00'
-  path: lending_club/01a217fd-07e9-7fc8-b8de-4db9313eff79
+  built_at: '2026-12-14T03:05:16+00:00'
+  path: lending_club/01a27282-9b1f-7e27-ae9e-979d89f444ce
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -161,6 +161,7 @@ bundle_checks:
   warnings: []
   infos:
   - splits_rows_unused
+  - splits_feature_rare_rate_shift
   accepted:
     meta_license_unknown: LendingClub published the loans under its terms of use,
       without a licence; the Zenodo cut is CC BY 4.0 and the Kaggle file CC0, set
@@ -178,7 +179,7 @@ decisions: []
 
 Binary classification of `Default`, scored with `roc_auc` on temporal splits by `issue_d`. 609,544 rows and 67 features. Source: Other (2018).
 
-Built as `01a217fd-07e9-7fc8-b8de-4db9313eff79` on 2026-11-26. See [Build](#build).
+Built as `01a27282-9b1f-7e27-ae9e-979d89f444ce` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -380,6 +381,8 @@ against 0.708 (2026-11-23).
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 278,279 to 515,664 rows, test 49,197 to 88,667 rows. Prediction horizon: 3 months.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 515664 | 88667 | 2008-04-01 00:00:00 | 2015-09-01 00:00:00 | 2015-10-01 00:00:00 | 2015-12-01 00:00:00 |
@@ -389,19 +392,20 @@ against 0.708 (2026-11-23).
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows lending_club`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows lending_club`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Oct 2015 - Dec 2015 | 88667 | 0.846 | Fully Paid 85.1% (about 75,496) | Fully Paid 86.5% (about 445,946) | 0.642 | num_bc_tl (0.64), total_rev_hi_lim (0.64), mo_sin_old_rev_tl_op (0.63) | 0.0032 |
-| 1 | Apr 2015 - Jun 2015 | 64222 | 0.623 | Fully Paid 84.8% (about 54,447) | Fully Paid 86.5% (about 328,532) | 0.953 | num_tl_op_past_12m (0.95), num_bc_tl (0.95), total_il_high_credit_limit (0.95) | 0 |
-| 2 | Oct 2014 - Dec 2014 | 49197 | 0.457 | Fully Paid 85.3% (about 41,968) | Fully Paid 87.6% (about 243,675) | 1.307 | num_tl_op_past_12m (1.31), num_bc_tl (1.30), pct_tl_nvr_dlq (1.30) | 0 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Oct 2015 - Dec 2015 | 88667 | 0.846 | Fully Paid 85.1% (about 75,496) | Fully Paid 86.5% (about 445,946) | 0.642 | num_bc_tl (0.64), total_rev_hi_lim (0.64), mo_sin_old_rev_tl_op (0.63) | 8: acc_now_delinq, chargeoff_within_12_mths, collections_12_mths_ex_med, ... | 0.0032 |
+| 1 | Apr 2015 - Jun 2015 | 64222 | 0.623 | Fully Paid 84.8% (about 54,447) | Fully Paid 86.5% (about 328,532) | 0.953 | num_tl_op_past_12m (0.95), num_bc_tl (0.95), total_il_high_credit_limit (0.95) | 8: acc_now_delinq, chargeoff_within_12_mths, collections_12_mths_ex_med, ... | 0 |
+| 2 | Oct 2014 - Dec 2014 | 49197 | 0.457 | Fully Paid 85.3% (about 41,968) | Fully Paid 87.6% (about 243,675) | 1.307 | num_tl_op_past_12m (1.31), num_bc_tl (1.30), pct_tl_nvr_dlq (1.30) | 8: acc_now_delinq, chargeoff_within_12_mths, collections_12_mths_ex_med, ... | 0 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `splits_rows_unused`: 324 row(s) (0.1%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
+- **info** `splits_feature_rare_rate_shift`: 6 feature(s) mostly one value whose other values become much rarer or more common in a test window: `collections_12_mths_ex_med` (r0f0 1.20% of the train rows other than 0.0, 2.16% of the test rows); `delinq_amnt` (r0f0 0.30% of the train rows other than 0.0, 0.45% of the test rows); `acc_now_delinq` (r1f0 0.34% of the train rows other than 0.0, 0.58% of the test rows); `tax_liens` (r1f0 2.41% of the train rows other than 0.0, 4.13% of the test rows); `chargeoff_within_12_mths` (r2f0 0.62% of the train rows other than 0.0, 0.94% of the test rows); and 1 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -622,10 +626,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217fd-07e9-7fc8-b8de-4db9313eff79 |
+| uuid | 01a27282-9b1f-7e27-ae9e-979d89f444ce |
 | checksum | v2:6834bf9264dde5858011572d8b859f0a227bda471005b8f8755ce75826225e4f |
-| built_at | 2026-11-26T13:13:32+00:00 |
-| path | lending_club/01a217fd-07e9-7fc8-b8de-4db9313eff79 |
+| built_at | 2026-12-14T03:05:16+00:00 |
+| path | lending_club/01a27282-9b1f-7e27-ae9e-979d89f444ce |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

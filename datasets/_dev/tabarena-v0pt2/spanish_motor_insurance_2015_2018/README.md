@@ -4,12 +4,12 @@ unique_name: spanish_motor_insurance_2015_2018
 container_format: 2
 checksum: v2:b9c5196c0d08c2da2dca55e91bc31ea8177c11ae015b08127fe9b086ee1fabcb
 build:
-  uuid: 01a21800-9f2e-76ff-a5f8-3f9f9d1f227d
+  uuid: 01a27286-4b1b-74c1-8d13-02c344ffc491
   checksum: v2:b9c5196c0d08c2da2dca55e91bc31ea8177c11ae015b08127fe9b086ee1fabcb
-  built_at: '2026-11-26T13:17:05+00:00'
-  path: spanish_motor_insurance_2015_2018/01a21800-9f2e-76ff-a5f8-3f9f9d1f227d
+  built_at: '2026-12-14T03:08:54+00:00'
+  path: spanish_motor_insurance_2015_2018/01a27286-4b1b-74c1-8d13-02c344ffc491
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -110,6 +110,7 @@ bundle_checks:
   - dataset_duplicate_rows
   - dataset_conflicting_duplicate_rows
   - splits_rows_unused
+  - splits_feature_rare_rate_shift
   accepted:
     task_target_value_dominant: '65% zeros: policy-years without a claim cost (Andrej,
       2026-11-03: zero-inflated targets are natural for these tasks and a core challenge).'
@@ -129,7 +130,7 @@ decisions:
 
 Regression of `log1p_cost_claims_year`, scored with `normalized_gini` on temporal splits by `period_start`. 37,090 rows and 18 features. Source: Other (2023).
 
-Built as `01a21800-9f2e-76ff-a5f8-3f9f9d1f227d` on 2026-11-26. See [Build](#build).
+Built as `01a27286-4b1b-74c1-8d13-02c344ffc491` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -318,6 +319,8 @@ twelve-month gap, July 2017 would train on 45.4% of the rows (Andrej, 2026-11-03
 
 5 repeat(s) x 1 fold(s) with seed 4267; train 19,629 to 27,043 rows, test 763 to 973 rows. Prediction horizon: 1 months. Gap between train and test: 12 months.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 27043 | 973 | 2015-11-02 00:00:00 | 2016-11-30 00:00:00 | 2017-12-01 00:00:00 | 2017-12-31 00:00:00 |
@@ -329,15 +332,15 @@ twelve-month gap, July 2017 would train on 45.4% of the rows (Andrej, 2026-11-03
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows spanish_motor_insurance_2015_2018`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows spanish_motor_insurance_2015_2018`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Dec 2017 | 973 | 0.729 | mean 2.19, median 0, p10 0, p90 6.594 | mean 2.06, median 0, p10 0, p90 6.783 | 5.875 | contract_years (5.88), vehicle_age (0.08), Value_vehicle (0.07) | 0 |
-| 1 | Nov 2017 | 922 | 0.707 | mean 2.085, median 0, p10 0, p90 6.588 | mean 2.043, median 0, p10 0, p90 6.783 | 6.117 | contract_years (6.12), vehicle_age (0.11), Value_vehicle (0.06) | 0 |
-| 2 | Oct 2017 | 938 | 0.644 | mean 1.99, median 0, p10 0, p90 6.581 | mean 2.057, median 0, p10 0, p90 6.783 | 6.049 | contract_years (6.05), vehicle_age (0.10), Premium (0.05) | 0 |
-| 3 | Sep 2017 | 763 | 0.584 | mean 1.993, median 0, p10 0, p90 6.704 | mean 2.05, median 0, p10 0, p90 6.783 | 6.06 | contract_years (6.06), vehicle_age (0.09), years_licensed (0.07) | 0 |
-| 4 | Aug 2017 | 766 | 0.529 | mean 2.077, median 0, p10 0, p90 6.783 | mean 2.064, median 0, p10 0, p90 6.783 | 6.056 | contract_years (6.06), vehicle_age (0.11), Value_vehicle (0.05) | 0 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Dec 2017 | 973 | 0.729 | mean 2.19, median 0, p10 0, p90 6.594 | mean 2.06, median 0, p10 0, p90 6.783 | 5.875 | contract_years (5.88), vehicle_age (0.08), Value_vehicle (0.07) | 1: other_policies_at_start | 0 |
+| 1 | Nov 2017 | 922 | 0.707 | mean 2.085, median 0, p10 0, p90 6.588 | mean 2.043, median 0, p10 0, p90 6.783 | 6.117 | contract_years (6.12), vehicle_age (0.11), Value_vehicle (0.06) | 1: other_policies_at_start | 0 |
+| 2 | Oct 2017 | 938 | 0.644 | mean 1.99, median 0, p10 0, p90 6.581 | mean 2.057, median 0, p10 0, p90 6.783 | 6.049 | contract_years (6.05), vehicle_age (0.10), Premium (0.05) | 1: other_policies_at_start | 0 |
+| 3 | Sep 2017 | 763 | 0.584 | mean 1.993, median 0, p10 0, p90 6.704 | mean 2.05, median 0, p10 0, p90 6.783 | 6.06 | contract_years (6.06), vehicle_age (0.09), years_licensed (0.07) | 1: other_policies_at_start | 0 |
+| 4 | Aug 2017 | 766 | 0.529 | mean 2.077, median 0, p10 0, p90 6.783 | mean 2.064, median 0, p10 0, p90 6.783 | 6.056 | contract_years (6.06), vehicle_age (0.11), Value_vehicle (0.05) | 1: other_policies_at_start | 0 |
 
 ## Decisions
 
@@ -388,11 +391,12 @@ The claims per row grow with the customer's policies in force over the calendar 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 3 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 4 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 2 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 1 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
 - **info** `splits_rows_unused`: 5,685 row(s) (15.3%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
+- **info** `splits_feature_rare_rate_shift`: 1 feature(s) mostly one value whose other values become much rarer or more common in a test window: `other_policies_at_start` (r0f0 4.75% of the train rows other than 0.0, 12.54% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -491,10 +495,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-9f2e-76ff-a5f8-3f9f9d1f227d |
+| uuid | 01a27286-4b1b-74c1-8d13-02c344ffc491 |
 | checksum | v2:b9c5196c0d08c2da2dca55e91bc31ea8177c11ae015b08127fe9b086ee1fabcb |
-| built_at | 2026-11-26T13:17:05+00:00 |
-| path | spanish_motor_insurance_2015_2018/01a21800-9f2e-76ff-a5f8-3f9f9d1f227d |
+| built_at | 2026-12-14T03:08:54+00:00 |
+| path | spanish_motor_insurance_2015_2018/01a27286-4b1b-74c1-8d13-02c344ffc491 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

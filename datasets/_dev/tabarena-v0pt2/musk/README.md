@@ -4,12 +4,12 @@ unique_name: musk
 container_format: 2
 checksum: v2:86f0e68613cc6e8b313924be3a62ceb53d630b5f095f8f0063a691573064077a
 build:
-  uuid: 01a21800-e0ef-7c63-a201-84f1f28a7690
+  uuid: 01a27284-090f-721c-92ea-f9ad8e3e936b
   checksum: v2:86f0e68613cc6e8b313924be3a62ceb53d630b5f095f8f0063a691573064077a
-  built_at: '2026-11-26T13:17:21+00:00'
-  path: musk/01a21800-e0ef-7c63-a201-84f1f28a7690
+  built_at: '2026-12-14T03:06:26+00:00'
+  path: musk/01a27284-090f-721c-92ea-f9ad8e3e936b
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -78,7 +78,7 @@ decisions: []
 
 Binary classification of `class`, scored with `roc_auc` on grouped splits by `molecule_name`, one prediction per group (any). 6,598 rows and 166 features. Source: UCI (1994).
 
-Built as `01a21800-e0ef-7c63-a201-84f1f28a7690` on 2026-11-26. See [Build](#build).
+Built as `01a27284-090f-721c-92ea-f9ad8e3e936b` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -204,6 +204,8 @@ Each test set holds 34 molecules, 675 to 5,046 conformations, as the molecules h
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 1,552 to 5,923 rows, test 675 to 5,046 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -298,7 +300,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 1 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 1 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `dataset_missing_value_sentinel`: 1 numeric column(s) are dominated by a sentinel-looking value: feature_52=-1 (4.9%). (hint: If it encodes 'missing', replace it with `np.nan` (curation guidelines); if it is a real value, ignore this finding.)
 - **info** `dataset_duplicate_rows`: 17 exact duplicate row(s) (0.3% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
@@ -472,10 +474,10 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | field | value |
 |---|---|
-| uuid | 01a21800-e0ef-7c63-a201-84f1f28a7690 |
+| uuid | 01a27284-090f-721c-92ea-f9ad8e3e936b |
 | checksum | v2:86f0e68613cc6e8b313924be3a62ceb53d630b5f095f8f0063a691573064077a |
-| built_at | 2026-11-26T13:17:21+00:00 |
-| path | musk/01a21800-e0ef-7c63-a201-84f1f28a7690 |
+| built_at | 2026-12-14T03:06:26+00:00 |
+| path | musk/01a27284-090f-721c-92ea-f9ad8e3e936b |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

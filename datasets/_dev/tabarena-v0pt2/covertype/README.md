@@ -4,12 +4,12 @@ unique_name: covertype
 container_format: 2
 checksum: v2:a9865ec0c7b7faad8c57440ae50258f05b693ebacff8bbfa3bec30753ca52db4
 build:
-  uuid: 01a21800-48ff-700b-93ca-dc8611913139
+  uuid: 01a2727e-0abe-7c6e-b283-5316c01b73c5
   checksum: v2:a9865ec0c7b7faad8c57440ae50258f05b693ebacff8bbfa3bec30753ca52db4
-  built_at: '2026-11-26T13:16:43+00:00'
-  path: covertype/01a21800-48ff-700b-93ca-dc8611913139
+  built_at: '2026-12-14T02:59:54+00:00'
+  path: covertype/01a2727e-0abe-7c6e-b283-5316c01b73c5
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -68,7 +68,7 @@ decisions: []
 
 Multiclass classification of `Cover_Type`, scored with `log_loss` on IID splits. 581,012 rows and 14 features. Source: UCI (1998).
 
-Built as `01a21800-48ff-700b-93ca-dc8611913139` on 2026-11-26. See [Build](#build).
+Built as `01a2727e-0abe-7c6e-b283-5316c01b73c5` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -223,6 +223,8 @@ Repeated 3-fold cross-validation over the rows, stratified on `Cover_Type`: 1 re
 
 1 repeat(s) x 3 fold(s) with seed 4267; train 387,341 to 387,342 rows, test 193,670 to 193,671 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 387341 | 193671 |
@@ -231,7 +233,7 @@ Repeated 3-fold cross-validation over the rows, stratified on `Cover_Type`: 1 re
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -325,10 +327,10 @@ Repeated 3-fold cross-validation over the rows, stratified on `Cover_Type`: 1 re
 
 | field | value |
 |---|---|
-| uuid | 01a21800-48ff-700b-93ca-dc8611913139 |
+| uuid | 01a2727e-0abe-7c6e-b283-5316c01b73c5 |
 | checksum | v2:a9865ec0c7b7faad8c57440ae50258f05b693ebacff8bbfa3bec30753ca52db4 |
-| built_at | 2026-11-26T13:16:43+00:00 |
-| path | covertype/01a21800-48ff-700b-93ca-dc8611913139 |
+| built_at | 2026-12-14T02:59:54+00:00 |
+| path | covertype/01a2727e-0abe-7c6e-b283-5316c01b73c5 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

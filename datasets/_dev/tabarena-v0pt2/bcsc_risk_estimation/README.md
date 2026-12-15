@@ -2,8 +2,21 @@
 report_format: data-foundry-report-v2
 unique_name: bcsc_risk_estimation
 container_format: 2
-checksum: v2:1fd0c6709619d135933fbd98a008cf5d39b0c3513f4e8672956e11f476ede45b
-build: null
+checksum: v2:32157379164a6d701e1e9d13c2c411d26940e08bd2b3bddb5cb9fffec76d3b24
+build:
+  uuid: 01a27692-fa64-7e5d-9f83-21ce4a147b03
+  checksum: v2:32157379164a6d701e1e9d13c2c411d26940e08bd2b3bddb5cb9fffec76d3b24
+  built_at: '2026-12-14T22:01:19+00:00'
+  path: bcsc_risk_estimation/01a27692-fa64-7e5d-9f83-21ce4a147b03
+  data_foundry_version: 0.0.5
+  git_sha: 740c5653a0e5519511b944ccd624f89652ce1712
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 data:
   n_rows: 1007660
@@ -32,6 +45,7 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: null
   n_train:
     min: 671773
     max: 671774
@@ -63,7 +77,7 @@ decisions:
 
 Binary classification of `cancer_within_one_year`, scored with `roc_auc` on IID splits. 1,007,660 rows and 12 features. Source: GOV Website (2006).
 
-Not built yet. The current definition gives checksum `v2:1fd0c6709619d135933fbd98a008cf5d39b0c3513f4e8672956e11f476ede45b`.
+Built as `01a27692-fa64-7e5d-9f83-21ce4a147b03` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -216,13 +230,15 @@ We start with the BCSC Risk Estimation Dataset, the data of the BCSC's published
 - Codes carry the codebook's words (CLEAN-12); age group, density, BMI group and the number of relatives are ordered (CLEAN-14).
 - Repeated feature vectors: every row of a cell is a copy of the others (181,903 cells for 1,007,660 women), as the twelve features are coarse categories; they are different women with independent outcomes.
 - Size: 3 folds give 671,773 training and 335,887 test rows, under the collection's 1M / 500k row budget, so the dataset ships whole (no `_1m` version).
-- Time basis: ForcedIIDFromTemporal: the screening exams were collected from 1996 to 2002, and the file carries no dates ("do not include any dates"), so the time is lost. A dated release would test exams later than those used for training. Not taken as stationary (Andrej, 2026-11-27): hormone therapy use, the density scale and the imaging changed after 2002, and nothing dated can measure it.
+- Time basis: ForcedIIDFromTemporal (Andrej, 2026-11-27): the screening exams were collected from 1996 to 2002, and the file carries no dates ("do not include any dates"), so the time is lost. A dated release would test exams later than those used for training. Not taken as stationary (Andrej, 2026-11-27): hormone therapy use, the density scale and the imaging changed after 2002, and nothing dated can measure it.
 
 ## Splits
 
-Default splits.
+Repeated 3-fold cross-validation over the rows, stratified on `cancer_within_one_year`: 1 repeat(s) x 3 folds, 3 splits, the repeats set by the 1,007,660 rows (SPLIT-33).
 
 1 repeat(s) x 3 fold(s) with seed 4267; train 671,773 to 671,774 rows, test 335,886 to 335,887 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
@@ -243,7 +259,7 @@ The source ships one row per combination of risk factors and outcome with a `cou
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_conflicting_duplicate_rows`: 4,755 row(s) (0.5%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
 
@@ -350,4 +366,12 @@ No numeric features to summarize.
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a27692-fa64-7e5d-9f83-21ce4a147b03 |
+| checksum | v2:32157379164a6d701e1e9d13c2c411d26940e08bd2b3bddb5cb9fffec76d3b24 |
+| built_at | 2026-12-14T22:01:19+00:00 |
+| path | bcsc_risk_estimation/01a27692-fa64-7e5d-9f83-21ce4a147b03 |
+| data_foundry_version | 0.0.5 |
+| git_sha | 740c5653a0e5519511b944ccd624f89652ce1712 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

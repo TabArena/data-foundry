@@ -4,12 +4,12 @@ unique_name: melbourne_housing_market
 container_format: 2
 checksum: v2:11549215aa4a9e97047a508c660b2a813af8918f228c029fb435e8b4d019f027
 build:
-  uuid: 01a21800-5fec-7f2a-94f1-18673806b025
+  uuid: 01a27283-a24d-70fa-a2ed-331c46fee700
   checksum: v2:11549215aa4a9e97047a508c660b2a813af8918f228c029fb435e8b4d019f027
-  built_at: '2026-11-26T13:16:51+00:00'
-  path: melbourne_housing_market/01a21800-5fec-7f2a-94f1-18673806b025
+  built_at: '2026-12-14T03:06:03+00:00'
+  path: melbourne_housing_market/01a27283-a24d-70fa-a2ed-331c46fee700
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -107,7 +107,7 @@ decisions:
 
 Regression of `log_price`, scored with `rmsle` on temporal splits by `Date`. 21,266 rows and 19 features. Source: Kaggle (2017).
 
-Built as `01a21800-5fec-7f2a-94f1-18673806b025` on 2026-11-26. See [Build](#build).
+Built as `01a27283-a24d-70fa-a2ed-331c46fee700` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -254,6 +254,8 @@ Before the auction, a price model fitted once per window on all earlier sales pr
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 11,753 to 20,147 rows, test 93 to 1,550 rows. Prediction horizon: 3 weeks.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 20147 | 1119 | 2016-01-28 00:00:00 | 2018-02-24 00:00:00 | 2018-03-03 00:00:00 | 2018-03-17 00:00:00 |
@@ -269,7 +271,7 @@ Before the auction, a price model fitted once per window on all earlier sales pr
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows melbourne_housing_market`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows melbourne_housing_market`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -352,7 +354,7 @@ Three sheets lie within an auction campaign of about four weeks, and each of the
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -467,10 +469,10 @@ Three sheets lie within an auction campaign of about four weeks, and each of the
 
 | field | value |
 |---|---|
-| uuid | 01a21800-5fec-7f2a-94f1-18673806b025 |
+| uuid | 01a27283-a24d-70fa-a2ed-331c46fee700 |
 | checksum | v2:11549215aa4a9e97047a508c660b2a813af8918f228c029fb435e8b4d019f027 |
-| built_at | 2026-11-26T13:16:51+00:00 |
-| path | melbourne_housing_market/01a21800-5fec-7f2a-94f1-18673806b025 |
+| built_at | 2026-12-14T03:06:03+00:00 |
+| path | melbourne_housing_market/01a27283-a24d-70fa-a2ed-331c46fee700 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

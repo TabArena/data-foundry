@@ -4,12 +4,12 @@ unique_name: australian_vehicle_insurance_2004_2005
 container_format: 2
 checksum: v2:132aa935c8fe6fca32631c3e4a92a00d8341402fc3ca8d03a533a8504391c47d
 build:
-  uuid: 01a21800-b7e2-7cd9-a96e-8b58a5c433fb
+  uuid: 01a2727d-aeb5-7927-89e9-02e9ae9c2408
   checksum: v2:132aa935c8fe6fca32631c3e4a92a00d8341402fc3ca8d03a533a8504391c47d
-  built_at: '2026-11-26T13:17:10+00:00'
-  path: australian_vehicle_insurance_2004_2005/01a21800-b7e2-7cd9-a96e-8b58a5c433fb
+  built_at: '2026-12-14T02:59:29+00:00'
+  path: australian_vehicle_insurance_2004_2005/01a2727d-aeb5-7927-89e9-02e9ae9c2408
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -86,7 +86,7 @@ decisions:
 
 Regression of `claim_cost_per_year`, scored with `normalized_weighted_gini` on IID splits. 67,856 rows and 6 features. Source: Other (2008).
 
-Built as `01a21800-b7e2-7cd9-a96e-8b58a5c433fb` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-aeb5-7927-89e9-02e9ae9c2408` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -263,6 +263,8 @@ Repeated 3-fold cross-validation over the rows: 3 repeat(s) x 3 folds, 9 splits,
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 45,237 to 45,238 rows, test 22,618 to 22,619 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 45237 | 22619 |
@@ -317,7 +319,7 @@ Each is one claim on a policy observed 1 to 7 days, together 1.26% of the claim 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -390,10 +392,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-b7e2-7cd9-a96e-8b58a5c433fb |
+| uuid | 01a2727d-aeb5-7927-89e9-02e9ae9c2408 |
 | checksum | v2:132aa935c8fe6fca32631c3e4a92a00d8341402fc3ca8d03a533a8504391c47d |
-| built_at | 2026-11-26T13:17:10+00:00 |
-| path | australian_vehicle_insurance_2004_2005/01a21800-b7e2-7cd9-a96e-8b58a5c433fb |
+| built_at | 2026-12-14T02:59:29+00:00 |
+| path | australian_vehicle_insurance_2004_2005/01a2727d-aeb5-7927-89e9-02e9ae9c2408 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

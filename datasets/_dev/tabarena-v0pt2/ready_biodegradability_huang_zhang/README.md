@@ -2,8 +2,21 @@
 report_format: data-foundry-report-v2
 unique_name: ready_biodegradability_huang_zhang
 container_format: 2
-checksum: v2:be6a42d51e8fefd40b8da24f224664ad5647bd5cf8356279aa4e30a283413d45
-build: null
+checksum: v2:4481545413a1c6af72a6343879b3f62192da791fa7983517f1fa505f3eb5ccdb
+build:
+  uuid: 01a272c1-4429-7d28-8a64-6fe8a76664d8
+  checksum: v2:4481545413a1c6af72a6343879b3f62192da791fa7983517f1fa505f3eb5ccdb
+  built_at: '2026-12-14T04:13:23+00:00'
+  path: ready_biodegradability_huang_zhang/01a272c1-4429-7d28-8a64-6fe8a76664d8
+  data_foundry_version: 0.0.5
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 raw_files:
   class_all.csv: 428fb480260301f054fae588e768f3ed33397b5cad4d4bc8ae8dc7459a60b121
@@ -45,6 +58,17 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: 'Grouped splits on the Bemis-Murcko scaffold of the compound (the structure
+    without common salts and solvents): all chemicals of one series stay on one side,
+    so a model predicts chemicals of a series it has not seen; chemicals without a
+    ring (36.1%), and those whose only skeleton is the bare benzene ring (17.2%),
+    are held out one by one, so for those two groups the split is a draw. Chemicals
+    with similar but not identical scaffolds can be on both sides: 19.0% of the test
+    chemicals still have a training chemical at Tanimoto 0.7 or more, against 21.4%
+    under a random split; by part, 6.2% of the chemicals that sit in a series, 16.3%
+    of the bare-benzene ones and 36.9% of the ring-less ones, where a random split
+    of everything leaves 34.7%. What that costs is measured: 0.861 ROC AUC on ring-less
+    test rows with a close training analogue against 0.837 on those without.'
   n_train:
     min: 3613
     max: 3922
@@ -73,7 +97,7 @@ decisions:
 
 Binary classification of `Biodegradable`, scored with `roc_auc` on grouped splits by `scaffold`. 5,714 rows and 1 features. Source: Other (2022).
 
-Not built yet. The current definition gives checksum `v2:be6a42d51e8fefd40b8da24f224664ad5647bd5cf8356279aa4e30a283413d45`.
+Built as `01a272c1-4429-7d28-8a64-6fe8a76664d8` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -252,7 +276,7 @@ We start with class_all.csv from Körner et al.'s repository, which carries Huan
 - The structure ships as `SMILES` (CLEAN-24 as amended, Lennart, 2026-11-01), in RDKit's canonical form
   (`canonical_smiles`; every fragment and the stereochemistry as published), declared in `special_features`, so
   a benchmark encodes it as a structure and never as text; the recommended encoding is
-  `data_foundry.v2.chemistry.encode_smiles` (RDKit's 2D descriptors, the 166 MACCS keys and the ECFP4 counts).
+  `data_foundry.special.chemistry.encode_smiles` (RDKit's 2D descriptors, the 166 MACCS keys and the ECFP4 counts).
   All 6,139 SMILES parse with the pinned RDKit.
 - The `pka_*` and `α_*` columns leave: Körner et al. computed them from the structure with MolGpKa
   (`add_pka_values.py` in their repository), one modelling choice of the structure, as the Dragon descriptors
@@ -364,9 +388,13 @@ We start with class_all.csv from Körner et al.'s repository, which carries Huan
 
 ## Splits
 
+Repeated 3-fold cross-validation keeping each group of `scaffold` whole (shuffled group k-fold, a new draw per repeat), stratified on `Biodegradable`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 5,714 rows (SPLIT-33).
+
 Grouped splits on the Bemis-Murcko scaffold of the compound (the structure without common salts and solvents): all chemicals of one series stay on one side, so a model predicts chemicals of a series it has not seen; chemicals without a ring (36.1%), and those whose only skeleton is the bare benzene ring (17.2%), are held out one by one, so for those two groups the split is a draw. Chemicals with similar but not identical scaffolds can be on both sides: 19.0% of the test chemicals still have a training chemical at Tanimoto 0.7 or more, against 21.4% under a random split; by part, 6.2% of the chemicals that sit in a series, 16.3% of the bare-benzene ones and 36.9% of the ring-less ones, where a random split of everything leaves 34.7%. What that costs is measured: 0.861 ROC AUC on ring-less test rows with a close training analogue against 0.837 on those without.
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 3,613 to 3,922 rows, test 1,792 to 2,101 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
@@ -401,7 +429,7 @@ One group is a chemical series: the chemicals whose structure, without common sa
 | groups of two or more rows with a single label | 69.7% |
 | label variance explained by the group | 0.87 (shuffled groups: 0.76) |
 
-The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `.claude/skills/knowledge-data-foundry/scripts/group_probes.py`.
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Decisions
 
@@ -429,7 +457,7 @@ A chemical appears in several rows as a salt, as a charged or a protonated form,
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -443,7 +471,7 @@ Accepted on purpose:
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
 | Biodegradable | category | 0 | 0 | 2 | No, Yes |
-| SMILES | string | 0 | 0 | 5714 | CCN(CC)c1ccc(/N=N/c2c(Br)cc(\[N+\](=O)\[O-\])cc2C#N)c(NC(C)=O)c1, CCCCC(CC)C(=O)\[O-… |
+| SMILES | string | 0 | 0 | 5714 | O=C(CCc1ccc(O)cc1)Nc1ccccc1C(=O)\[O-\], CCN(CC)c1ccc(/N=N/c2c(Br)cc(\[N+\](=O)\[O-\])… |
 | scaffold | string | 0 | 0 | 4329 | C1CCCCC1, c1ccc(Cc2ccccc2)cc1, c1ccc2ccccc2c1, c1ccncc1, c1ccc(-c2ccccc2)cc1, c… |
 
 ### Target distribution
@@ -466,11 +494,11 @@ No numeric features to summarize.
 |---|---|---|---|---|
 | Biodegradable | 1 | No | 3781 | 66.17 |
 | Biodegradable | 2 | Yes | 1933 | 33.83 |
-| SMILES | 1 | CCN(CC)c1ccc(/N=N/c2c(Br)cc(\[N+\](=O)\[O-\])cc2C#N)c(NC(C)=O)c1 | 1 | 0.02 |
-| SMILES | 2 | CCCCC(CC)C(=O)\[O-\].CCCCC(CC)C(=O)\[O-\].\[Zr+2\] | 1 | 0.02 |
-| SMILES | 3 | O=S(\[O-\])CO.O=S(\[O-\])CO.\[Zn+2\] | 1 | 0.02 |
-| SMILES | 4 | CS(=O)(=O)c1nccc(Cl)n1 | 1 | 0.02 |
-| SMILES | 5 | C=Cc1ccc(Cl)cc1 | 1 | 0.02 |
+| SMILES | 1 | O=C(CCc1ccc(O)cc1)Nc1ccccc1C(=O)\[O-\] | 1 | 0.02 |
+| SMILES | 2 | CCN(CC)c1ccc(/N=N/c2c(Br)cc(\[N+\](=O)\[O-\])cc2C#N)c(NC(C)=O)c1 | 1 | 0.02 |
+| SMILES | 3 | CCCCC(CC)C(=O)\[O-\].CCCCC(CC)C(=O)\[O-\].\[Zr+2\] | 1 | 0.02 |
+| SMILES | 4 | O=S(\[O-\])CO.O=S(\[O-\])CO.\[Zn+2\] | 1 | 0.02 |
+| SMILES | 5 | CS(=O)(=O)c1nccc(Cl)n1 | 1 | 0.02 |
 | scaffold | 1 | C1CCCCC1 | 103 | 1.8 |
 | scaffold | 2 | c1ccc(Cc2ccccc2)cc1 | 62 | 1.09 |
 | scaffold | 3 | c1ccc2ccccc2c1 | 61 | 1.07 |
@@ -481,4 +509,12 @@ No numeric features to summarize.
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a272c1-4429-7d28-8a64-6fe8a76664d8 |
+| checksum | v2:4481545413a1c6af72a6343879b3f62192da791fa7983517f1fa505f3eb5ccdb |
+| built_at | 2026-12-14T04:13:23+00:00 |
+| path | ready_biodegradability_huang_zhang/01a272c1-4429-7d28-8a64-6fe8a76664d8 |
+| data_foundry_version | 0.0.5 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

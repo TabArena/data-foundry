@@ -2,8 +2,21 @@
 report_format: data-foundry-report-v2
 unique_name: american_companies_bankruptcy
 container_format: 2
-checksum: v2:a77c982c8b221b9331fba77644bc247ced7f46761da78900c01742149099af06
-build: null
+checksum: v2:c1cdad1cb6138d890b9acf031aef1c15071ab5388418bc8edbf6ad373b03829e
+build:
+  uuid: 01a272c1-13a1-7f47-b75b-d0baf9eec32d
+  checksum: v2:c1cdad1cb6138d890b9acf031aef1c15071ab5388418bc8edbf6ad373b03829e
+  built_at: '2026-12-14T04:13:12+00:00'
+  path: american_companies_bankruptcy/01a272c1-13a1-7f47-b75b-d0baf9eec32d
+  data_foundry_version: 0.0.5
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 raw_files:
   american_bankruptcy_dataset.csv: d64ed85ae786d75113455ae238feb24015d19716c10ec1de3a90a52eddc7b04a
@@ -38,6 +51,62 @@ splits:
   time_horizon_unit: years
   time_gap: null
   time_gap_unit: null
+  reason: 'Nine one-year test windows, newest first: the fiscal years 2018, 2016,
+    2015, 2014, 2013, 2012, 2011, 2010 and 2008, each trained on every earlier fiscal
+    year, with no gap. They hold 2,723 (2018), 3,191, 3,354, 3,504, 3,484, 3,485,
+    3,513, 3,625 and 3,857 (2008) firm-years with 36, 29, 33, 33, 28, 26, 25, 35 and
+    58 bankruptcies; the training sides hold 96.5% down to 52.3% of the 78,682 rows.
+    The count is the 9 splits an IID split of 78,682 rows would get (SPLIT-33). Eleven
+    years are eligible (2008 to 2018; 2007 would train on 47.3%, under the half-the-rows
+    floor). The curator kept the first and the last eligible year, 2008 (the recession
+    filings) and 2018, and two of the nine years between them leave: the two with
+    the fewest bankruptcies, 2017 (21) and 2009 (23), whose scores are the noisiest;
+    a rule on event counts, not on any model''s score (SPLIT-15). They stay in the
+    training sides of the later windows.
+
+
+    Window length: one fiscal year. The source predicts one year ahead (Section 3:
+    "predict bankruptcy at least one year before it happens") and names no refit cadence;
+    statements are annual, so a lender refits once a year (our assumption, for the
+    curator''s sign-off), as in the other yearly panels (spanish_homeowners_motor_insurance_2010_2014,
+    wisconsin_local_government_property_insurance_fund). Few events in a window (21
+    to 58) are part of the task, not a reason for wider windows (TP-9): SPLIT-14 counts
+    the scored rows, and each window holds over 2,700. The source''s own split (Sections
+    3 and 6: "We used data from 1999 until 2011 for training, data from 2012 until
+    2014 for validation and model comparison, and the remaining years from 2015 to
+    2018 as a test-set") is one temporal cut, not a refit cadence.
+
+
+    No gap (SPLIT-10): the outcome horizon is fixed (a filing in the year after the
+    statement) and every label is final at release, so the newest training year''s
+    labels are known before the statements of the test year are filed, and no training
+    label is selected by its outcome. SPLIT-9''s shortcut through a company''s own
+    label cannot arise: a training Yes is a company''s last year, so that company
+    has no test row. Measured at equal training size (untuned LightGBM, 3 seeds, the
+    no-gap training side subsampled to the gapped size), the newest training year
+    adds +0.007 ROC AUC on average over 2009-2018 (0.912 against 0.905; per window
+    -0.013 to +0.044), no sign of a shortcut. The one residue: fiscal years that do
+    not end in December, whose next-year filings may run past the next statements;
+    the data carry no month, so it cannot be measured. Dropping the gap makes fiscal
+    2008, the recession filings of 2009 (58 events, 1.5%), an ordinary window at 52.3%.
+
+
+    Companies recur: 92% to 98% of each test year''s firm-years, and 301 of the windows''
+    303 bankruptcies, are of companies with earlier years on the training side. The
+    use case scores listed companies a lender has seen before as well as new ones,
+    and the company id ships as an input (`company`), so a method can learn a company''s
+    own level from its earlier years; seen and new companies scored alike on the earlier
+    test period 2015-2018 (ROC AUC 0.910 against 0.908).
+
+
+    Protocol (LEAK-9): a test row''s next fiscal year of the same company is in the
+    file for every test year but 2018, and having one means No (ROC AUC 0.94 to 0.97
+    through the shipped `company` id; recovered in part from the features alone).
+    Inside a split the next year is never present; the channel is open only to a method
+    that reads the whole file. Each test row is predicted from the training rows and
+    its own features only; no feature or model step may use other rows of the file,
+    and a method that reads another row of the same company is called out and not
+    benchmarked.'
   n_train:
     min: 41189
     max: 75959
@@ -48,8 +117,7 @@ bundle_checks:
   ok: true
   errors: []
   warnings: []
-  infos:
-  - meta_time_horizon_unit
+  infos: []
   accepted:
     dataset_pure_feature_value: 'Early fiscal years (1999-2002, 99.6-99.9% No) and
       large sectors (Services and SIC major groups 73, 38, 49, 80 and 50, about 99.5%
@@ -66,7 +134,7 @@ decisions:
 
 Binary classification of `bankruptcy_next_year`, scored with `roc_auc` on temporal splits by `fyear` (one step is a year). 78,682 rows and 21 features. Source: GitHub (2022).
 
-Not built yet. The current definition gives checksum `v2:a77c982c8b221b9331fba77644bc247ced7f46761da78900c01742149099af06`.
+Built as `01a272c1-13a1-7f47-b75b-d0baf9eec32d` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -214,6 +282,8 @@ We start with `american_bankruptcy_dataset.csv` of GitHub sowide/bankruptcy_data
 
 ## Splits
 
+Expanding-window temporal splits: 9 test window(s) of 1 time value, starting at 2018, 2016, 2015, 2014, 2013, 2012, 2011, 2010, 2008, newest first; train is all earlier data. The test windows by `fyear`, as listed: 2018 (2,723 test, 75,959 train rows); 2016 (3,191 test, 69,754 train rows); 2015 (3,354 test, 66,400 train rows); 2014 (3,504 test, 62,896 train rows); 2013 (3,484 test, 59,412 train rows); 2012 (3,485 test, 55,927 train rows); 2011 (3,513 test, 52,414 train rows); 2010 (3,625 test, 48,789 train rows); 2008 (3,857 test, 41,189 train rows).
+
 Nine one-year test windows, newest first: the fiscal years 2018, 2016, 2015, 2014, 2013, 2012, 2011, 2010 and 2008, each trained on every earlier fiscal year, with no gap. They hold 2,723 (2018), 3,191, 3,354, 3,504, 3,484, 3,485, 3,513, 3,625 and 3,857 (2008) firm-years with 36, 29, 33, 33, 28, 26, 25, 35 and 58 bankruptcies; the training sides hold 96.5% down to 52.3% of the 78,682 rows. The count is the 9 splits an IID split of 78,682 rows would get (SPLIT-33). Eleven years are eligible (2008 to 2018; 2007 would train on 47.3%, under the half-the-rows floor). The curator kept the first and the last eligible year, 2008 (the recession filings) and 2018, and two of the nine years between them leave: the two with the fewest bankruptcies, 2017 (21) and 2009 (23), whose scores are the noisiest; a rule on event counts, not on any model's score (SPLIT-15). They stay in the training sides of the later windows.
 
 Window length: one fiscal year. The source predicts one year ahead (Section 3: "predict bankruptcy at least one year before it happens") and names no refit cadence; statements are annual, so a lender refits once a year (our assumption, for the curator's sign-off), as in the other yearly panels (spanish_homeowners_motor_insurance_2010_2014, wisconsin_local_government_property_insurance_fund). Few events in a window (21 to 58) are part of the task, not a reason for wider windows (TP-9): SPLIT-14 counts the scored rows, and each window holds over 2,700. The source's own split (Sections 3 and 6: "We used data from 1999 until 2011 for training, data from 2012 until 2014 for validation and model comparison, and the remaining years from 2015 to 2018 as a test-set") is one temporal cut, not a refit cadence.
@@ -225,6 +295,8 @@ Companies recur: 92% to 98% of each test year's firm-years, and 301 of the windo
 Protocol (LEAK-9): a test row's next fiscal year of the same company is in the file for every test year but 2018, and having one means No (ROC AUC 0.94 to 0.97 through the shipped `company` id; recovered in part from the features alone). Inside a split the next year is never present; the channel is open only to a method that reads the whole file. Each test row is predicted from the training rows and its own features only; no feature or model step may use other rows of the file, and a method that reads another row of the same company is called out and not benchmarked.
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 41,189 to 75,959 rows, test 2,723 to 3,857 rows. Prediction horizon: 1 years.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
@@ -241,7 +313,7 @@ Protocol (LEAK-9): a test row's next fiscal year of the same company is in the f
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows american_companies_bankruptcy`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows american_companies_bankruptcy`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -311,9 +383,8 @@ The CSV marks every year of a failed company; the source labels the year before 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
-- **info** `meta_time_horizon_unit`: `time_horizon_unit='years'` implies calendar time, but `time_on='fyear'` has dtype int64, so the horizon cannot be cross-checked. (hint: Fine when the numeric values themselves are calendar units (e.g. a year column); otherwise use `time_horizon_unit='steps'` for a plain numeric time index.)
 
 Accepted on purpose:
 
@@ -417,4 +488,12 @@ Accepted on purpose:
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a272c1-13a1-7f47-b75b-d0baf9eec32d |
+| checksum | v2:c1cdad1cb6138d890b9acf031aef1c15071ab5388418bc8edbf6ad373b03829e |
+| built_at | 2026-12-14T04:13:12+00:00 |
+| path | american_companies_bankruptcy/01a272c1-13a1-7f47-b75b-d0baf9eec32d |
+| data_foundry_version | 0.0.5 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

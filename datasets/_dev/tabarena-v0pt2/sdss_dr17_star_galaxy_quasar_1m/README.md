@@ -2,8 +2,21 @@
 report_format: data-foundry-report-v2
 unique_name: sdss_dr17_star_galaxy_quasar_1m
 container_format: 2
-checksum: v2:08d3d4a963e4ad8eba5be68a36c1f17f07feb5629286ff6d432ef47c33afc3d9
-build: null
+checksum: v2:313fc6cf390180f8120df605f60d160163935be6609a5b55097bfb2054ec566f
+build:
+  uuid: 01a2743c-94e1-717e-8a4a-093ceab5b66e
+  checksum: v2:313fc6cf390180f8120df605f60d160163935be6609a5b55097bfb2054ec566f
+  built_at: '2026-12-14T11:07:54+00:00'
+  path: sdss_dr17_star_galaxy_quasar_1m/01a2743c-94e1-717e-8a4a-093ceab5b66e
+  data_foundry_version: 0.0.5
+  git_sha: 79cadd8535da539170dbbfbab664a5e2532bfed1
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 data:
   n_rows: 4249921
@@ -35,6 +48,65 @@ splits:
   time_horizon_unit: years
   time_gap: null
   time_gap_unit: null
+  reason: 'Three windows, newest first, one per targeting era: 1 January 2019 to 24
+    March 2020 (the end of eBOSS on 1
+
+    March 2019, then eFEDS), the calendar year 2016 (eBOSS) and the calendar year
+    2013 (BOSS) (2026-11-25,
+
+    Andrej). Each trains on every spectrum taken before it, as the survey team would
+    refit its classifier at the
+
+    start of a window: it has each spectrum''s class within days, so no label waits,
+    and a yearly window already
+
+    ages each prediction by up to a year (Review issue 4, a, 2026-11-29, Lennart).
+    A public user, who waits for
+
+    the next data release (DR8, January 2011, to DR16, December 2019), would train
+    on older spectra. Three is the target for this size: SPLIT-15 aims the number
+    of
+
+    windows at the splits an IID split would get, SPLIT-33''s count for two thirds
+    of the 4,249,921 objects, one
+
+    repeat of 3 folds. The eight yearly windows of `sdss_17` (2012 to 2018, 2019-2020)
+    came from its 100,000 rows,
+
+    whose target is 9. The windows are spread over the eras because the targeting
+    programme sets the class mix:
+
+    BOSS used all the dark time until June 2014, eBOSS half of it until 1 March 2019,
+    and quasars are 15.6% of
+
+    the 2013 spectra, 42.4% of 2016''s and 50.3% of 2019-2020''s.
+
+
+    No gap: the user is the survey team, which has its reduced spectra, and so the
+    classes, within days and
+
+    plans the next plates from them. A public user waits for the next release, whose
+    newest spectra are 0.5 to
+
+    3.5 years old at a window''s start; a window''s length is not that gap. Measured
+    on the eight yearly windows
+
+    before the flagged spectra were dropped (LightGBM, mean log loss): no gap 0.450,
+    a 6-month gap 0.495, 18
+
+    months 0.590, the public release at each window''s start 0.635 (release cutoffs
+    from the release papers, not
+
+    checked).
+
+
+    2020 holds only 8 plates (4,265 spectra kept, 5 nights) of one programme (eFEDS),
+    observed before the
+
+    observatory closed for COVID-19 on 24 March 2020: an atypical newest window, so
+    it is merged with 2019 (48,261
+
+    spectra kept, 72 plates), as in `sdss_17` (2026-11-12, Andrej).'
   n_train:
     min: 2769428
     max: 4197395
@@ -51,7 +123,8 @@ splits:
 bundle_checks:
   ok: true
   errors: []
-  warnings: []
+  warnings:
+  - definition_summary_long
   infos:
   - dataset_duplicates_skipped
   - dataset_pure_feature_value_skipped
@@ -65,7 +138,7 @@ decisions: []
 
 Multiclass classification of `ObjectType`, scored with `log_loss` on temporal splits by `date`. 4,249,921 rows and 19 features. Source: Other (2021).
 
-Not built yet. The current definition gives checksum `v2:08d3d4a963e4ad8eba5be68a36c1f17f07feb5629286ff6d432ef47c33afc3d9`.
+Built as `01a2743c-94e1-717e-8a4a-093ceab5b66e` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -79,7 +152,7 @@ Not built yet. The current definition gives checksum `v2:08d3d4a963e4ad8eba5be68
 
 **Known at prediction time.** The sky position, the brightness in five colour bands (u, g, r, i, z) from the survey's images, fitted to the object's shape and as a point source (PSF magnitudes), the imaging pipeline's call of extended or point source, the dust extinction in each band and the camera column. The date of the spectrum orders the split but is no model input: it arrives with the class.
 
-**What the test data stands for.** Later spectra: three periods, one in each targeting programme, are each predicted by a model trained on every spectrum taken before it, as the survey's classifier would be refit at a data release and used on the objects observed next: January 2019 to March 2020 (the end of eBOSS, then eFEDS), the year 2016 (eBOSS) and the year 2013 (BOSS).
+**What the test data stands for.** Later spectra: three periods, one in each targeting programme, are each predicted by a model trained on every spectrum taken before it, as the survey team, which has each night's classes within days, would refit its classifier at the start of the period and use it on the objects observed next: January 2019 to March 2020 (the end of eBOSS, then eFEDS), the year 2016 (eBOSS) and the year 2013 (BOSS).
 
 **Our changes to the source.** We drop the redshift, fitted with the class, the plate and fibre, which record how the object was chosen, and the spectra the pipeline flags as unreliable. We add the PSF magnitudes, the imaging's object type and the dust extinction. We split by the date of the spectrum, testing on three periods, 2019 and 2020 together, 2016 and 2013.
 
@@ -298,21 +371,19 @@ join's count per night.
 
 ## Splits
 
+Expanding-window temporal splits: 3 test window(s) (2019-01-01 to the end of the data, 2016-01-01 to 2017-01-01, 2013-01-01 to 2014-01-01), newest first; train is all earlier data. The test windows by `date`, as listed: 2019-01-01 to 2020-03-24 (52,526 test, 4,197,395 train rows); 2016-01-02 to 2016-12-29 (179,009 test, 3,564,868 train rows); 2013-01-03 to 2013-12-31 (447,141 test, 2,769,428 train rows). Each test window keeps at most 500k of its rows, drawn at random; each train side holds every earlier row, and a benchmark sub-samples it to 1M rows (by default rows drawn at random from the newest year before each window, extended back in time until it holds that many rows, `subsample_train`).
+
 Three windows, newest first, one per targeting era: 1 January 2019 to 24 March 2020 (the end of eBOSS on 1
 March 2019, then eFEDS), the calendar year 2016 (eBOSS) and the calendar year 2013 (BOSS) (2026-11-25,
-Andrej). Each trains on every spectrum taken before it, as a classifier refit at a yearly data release (DR8,
-January 2011, to DR16, December 2019) would. Three is the target for this size: SPLIT-15 aims the number of
+Andrej). Each trains on every spectrum taken before it, as the survey team would refit its classifier at the
+start of a window: it has each spectrum's class within days, so no label waits, and a yearly window already
+ages each prediction by up to a year (Review issue 4, a, 2026-11-29, Lennart). A public user, who waits for
+the next data release (DR8, January 2011, to DR16, December 2019), would train on older spectra. Three is the target for this size: SPLIT-15 aims the number of
 windows at the splits an IID split would get, SPLIT-33's count for two thirds of the 4,249,921 objects, one
 repeat of 3 folds. The eight yearly windows of `sdss_17` (2012 to 2018, 2019-2020) came from its 100,000 rows,
 whose target is 9. The windows are spread over the eras because the targeting programme sets the class mix:
 BOSS used all the dark time until June 2014, eBOSS half of it until 1 March 2019, and quasars are 15.6% of
 the 2013 spectra, 42.4% of 2016's and 50.3% of 2019-2020's.
-
-The windows hold 52,526 (2019-2020), 179,009 (2016) and 447,141 (2013) spectra, all scored (a test window
-keeps at most 500,000, drawn at random within the classes). Each train side holds every earlier spectrum:
-4,197,395 (98.8% of the 4,249,921 objects, 2019-2020), 3,564,868 (83.9%, 2016) and 2,769,428 (65.2%, 2013),
-and a benchmark sub-samples it to 1M rows (by default rows drawn at random from the newest year before each
-window, extended back in time until it holds that many rows, `subsample_train`).
 
 No gap: the user is the survey team, which has its reduced spectra, and so the classes, within days and
 plans the next plates from them. A public user waits for the next release, whose newest spectra are 0.5 to
@@ -327,6 +398,8 @@ spectra kept, 72 plates), as in `sdss_17` (2026-11-12, Andrej).
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 2,769,428 to 4,197,395 rows, test 52,526 to 447,141 rows. Prediction horizon: 1 years. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows. The time column `date` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 4197395 | 52526 | 2000-02-04 00:00:00 | 2018-12-20 00:00:00 | 2019-01-01 00:00:00 | 2020-03-24 00:00:00 |
@@ -336,7 +409,7 @@ spectra kept, 72 plates), as in `sdss_17` (2026-11-12, Andrej).
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows sdss_dr17_star_galaxy_quasar_1m`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows sdss_dr17_star_galaxy_quasar_1m`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -346,9 +419,10 @@ Each test window against its train side, by statistics of the data, never of a m
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 1 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
-- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 89,248,341 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force them, or rely on `dataset_checks.run_all_checks`.)
+- **warning** `definition_summary_long`: `task_summary` field(s) over 70 words: {'split': 71}. (hint: Keep each field to one or two plain sentences; the evidence belongs in `curation_comments`.)
+- **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 89,248,341 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 89,248,341 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
 
 ## Data checks
@@ -364,8 +438,8 @@ Each test window against its train side, by statistics of the data, never of a m
 | cam_col | category | 0 | 0 | 6 | 4, 3, 2, 5, 1, 6 |
 | ObjectType | category | 0 | 0 | 3 | GALAXY, STAR, QSO |
 | date | datetime64\[ns\] | 0 | 0 | 2242 | 2013-10-02 00:00:00, 2012-03-17 00:00:00, 2012-03-23 00:00:00, 2012-12-08 00:00… |
-| alpha | float64 | 0 | 0 | 4.24992e+06 | 187.7207, 233.2977, 176.2792, 231.4393, 153.6349, 255.337, 192.8755, 342.3448, … |
-| delta | float64 | 0 | 0 | 4.24992e+06 | 35.3786, 22.118, 23.974, 5.1363, 27.0603, 27.3297, 3.9677, -8.2884, 7.1342, 1.0… |
+| alpha | float64 | 0 | 0 | 4.24992e+06 | 220.5462, 218.8828, 181.7524, 215.5618, 119.6333, 16.4628, 329.6022, 143.544, 2… |
+| delta | float64 | 0 | 0 | 4.24992e+06 | 10.4578, 36.1554, 47.9614, 49.9581, 40.4849, 1.1722, 27.006, 30.115, 66.0167, 3… |
 | u | float64 | 135 | 0 | 958126 | 24.6347, 24.6347, 24.6347, 24.6347, 24.6346, 24.6347, 24.6347, 24.6346, 24.6346… |
 | g | float64 | 129 | 0 | 860703 | 25.1144, 25.1144, 25.1144, 21.4728, 22.0039, 22.0472, 21.856, 21.992, 21.04, 21… |
 | r | float64 | 99 | 0 | 768743 | 24.802, 24.802, 24.802, 20.969, 21.9405, 20.4437, 20.5416, 20.2427, 20.7347, 20… |
@@ -447,4 +521,12 @@ Each test window against its train side, by statistics of the data, never of a m
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a2743c-94e1-717e-8a4a-093ceab5b66e |
+| checksum | v2:313fc6cf390180f8120df605f60d160163935be6609a5b55097bfb2054ec566f |
+| built_at | 2026-12-14T11:07:54+00:00 |
+| path | sdss_dr17_star_galaxy_quasar_1m/01a2743c-94e1-717e-8a4a-093ceab5b66e |
+| data_foundry_version | 0.0.5 |
+| git_sha | 79cadd8535da539170dbbfbab664a5e2532bfed1 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

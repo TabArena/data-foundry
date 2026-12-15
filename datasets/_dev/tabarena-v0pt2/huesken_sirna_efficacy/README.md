@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: huesken_sirna_efficacy
 container_format: 2
-checksum: v2:22be358c0291645e65caaa3fd6f3c0dc7ac5bef6244855f90666f8cdaac88b89
+checksum: v2:5e9f81a034e909804b9fddc5c46d456ac1a8bf84aee4881eb4c3a83f3335a697
 build:
-  uuid: 01a21800-7fb7-71ec-9b3c-90404560e2cf
-  checksum: v2:22be358c0291645e65caaa3fd6f3c0dc7ac5bef6244855f90666f8cdaac88b89
-  built_at: '2026-11-26T13:16:56+00:00'
-  path: huesken_sirna_efficacy/01a21800-7fb7-71ec-9b3c-90404560e2cf
+  uuid: 01a27280-ac3b-7da1-ac1a-1590b5459cd0
+  checksum: v2:5e9f81a034e909804b9fddc5c46d456ac1a8bf84aee4881eb4c3a83f3335a697
+  built_at: '2026-12-14T03:02:45+00:00'
+  path: huesken_sirna_efficacy/01a27280-ac3b-7da1-ac1a-1590b5459cd0
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -91,7 +91,7 @@ decisions:
 
 Regression of `normalized_inhibitory_activity`, scored with `mean_group_pearsonr` on grouped splits by `target_gene`. 2,431 rows and 247 features. Source: Other (2005).
 
-Built as `01a21800-7fb7-71ec-9b3c-90404560e2cf` on 2026-11-26. See [Build](#build).
+Built as `01a27280-ac3b-7da1-ac1a-1590b5459cd0` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -169,7 +169,7 @@ Only curators run `build`, when the dataset ships.
 |---|---|
 | name | `mean_group_pearsonr` (custom; takes value; higher is better) |
 | origin | context: obvious from the task: the source defines no metric |
-| definition | mean over groups of the Pearson correlation within the group; method='numerai_corr' transforms first as Numerai's CORR |
+| definition | mean over groups of the Pearson correlation within the group; an optional method first ranks and gaussianizes the predictions and powers both sides, as a tournament's correlation does |
 | reason | The decision is which guides to synthesize for a new gene, a ranking inside the gene. The later papers (OligoFormer, siDPT; Li et al. 2025) report pooled correlation, MAE or AUC without one unique selection criterion (MET-5), and Huesken's full methods could not be retrieved. Pooled RMSE still rewards a gene's mean (giving LightGBM each test gene's true mean cuts RMSE from 0.1608 to 0.1405, panel re-run); the per-gene correlation scores the ranking. LightGBM beats ridge in 30 of 30 splits by RMSE and 29 of 30 by the per-gene correlation. Exception to MET-5 (Lennart, 2026-11-04). |
 | inputs | group: `target_gene` |
 
@@ -235,6 +235,8 @@ Repeated 3-fold cross-validation keeping each group of `target_gene` whole (shuf
 Default repeated three-fold group protocol on whole species/gene labels; 30 genes provide 10 unseen genes per test fold. Individual siRNAs are prediction units. This replaces the original random training/test allocation and keeps the two Mmp7 inserts together. Genes weigh equally in the score. Repeats reuse the same thirty genes; split variation and standard errors are descriptive, not thirty independent biological experiments.
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 1,422 to 1,783 rows, test 648 to 1,009 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 <details>
 <summary>Show all 60 splits</summary>
@@ -379,7 +381,7 @@ N/R are source uncertainty and X marks insert boundaries; none is inferred from 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `task_metric_input_is_model_input`: The metric reads the task's group or time column(s) ['target_gene'] where they are; they are not scoring columns.
 
@@ -615,10 +617,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-7fb7-71ec-9b3c-90404560e2cf |
-| checksum | v2:22be358c0291645e65caaa3fd6f3c0dc7ac5bef6244855f90666f8cdaac88b89 |
-| built_at | 2026-11-26T13:16:56+00:00 |
-| path | huesken_sirna_efficacy/01a21800-7fb7-71ec-9b3c-90404560e2cf |
+| uuid | 01a27280-ac3b-7da1-ac1a-1590b5459cd0 |
+| checksum | v2:5e9f81a034e909804b9fddc5c46d456ac1a8bf84aee4881eb4c3a83f3335a697 |
+| built_at | 2026-12-14T03:02:45+00:00 |
+| path | huesken_sirna_efficacy/01a27280-ac3b-7da1-ac1a-1590b5459cd0 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

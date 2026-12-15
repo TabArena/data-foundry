@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: medical_facility_operational_data
 container_format: 2
-checksum: v2:6061cc826bf26f14891666e0b993afb24cfc1de3a8b835795732afa0dda46190
+checksum: v2:429deb9b32435897a5a40767ed318aab8242c1e552118a5fbd17ebbf11bdf8a6
 build:
-  uuid: 01a217ff-8cb4-77c3-aa81-5fb6fd8e54d2
-  checksum: v2:6061cc826bf26f14891666e0b993afb24cfc1de3a8b835795732afa0dda46190
-  built_at: '2026-11-26T13:15:56+00:00'
-  path: medical_facility_operational_data/01a217ff-8cb4-77c3-aa81-5fb6fd8e54d2
+  uuid: 01a27283-7b9a-746a-94c6-85bfeedf6160
+  checksum: v2:429deb9b32435897a5a40767ed318aab8242c1e552118a5fbd17ebbf11bdf8a6
+  built_at: '2026-12-14T03:05:53+00:00'
+  path: medical_facility_operational_data/01a27283-7b9a-746a-94c6-85bfeedf6160
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -53,44 +53,85 @@ splits:
     and tests on "a further consecutive two weeks" (Crowley et al. 2020), so each
     test window is 14 whole days.
 
-    The nine windows start on the first whole day at or after nine points that divide
+    Eight windows start on the first whole day at or after eight points that divide
     the distinct arrival instants
 
     after the training floor into equal parts; before the first, at least half of
     all visits have arrived and begun
 
-    their exams. They start 44 to 53 days apart and do not tile the period: 12,408
-    test visits in all, 1,140 to
+    their exams. The newest window is anchored to the end of the data (Andrej, 2026-11-27):
+    it covers the last 14
 
-    1,540 per window, and the 2,921 visits after the newest window are in no split.
-    Each window trains on every
+    days, ending at the last arrival day, so the newest visits, which a deployed model
+    would serve, are tested. Until
 
-    visit that arrived and began its exam before its first day: 41,048 to 77,557 of
-    82,001 (50.1% to 94.6%). No
+    then it started at the ninth equal-count point and the last 28 days were in no
+    split. The first eight
 
-    exam begins on a later day than its arrival, and no visit arrives between 22:00
-    and 07:00, so a day boundary
+    windows start 43 to 51 days apart, the newest 72 days after the eighth, and they
+    do not tile the period: 12,435
 
-    cuts no visit. Every window has training visits of each facility (at least 24,478
-    of F1, 8,339 of F2 and 8,231
+    test visits in all, 1,140 to 1,550 per window, and no visit is left out of every
+    split, since every visit before the newest window is in
 
-    of F3) and 217 to 688 test visits of each. The timestamps are one shift of the
-    real clock for all facilities,
+    its training side. Each window trains on every visit that arrived and began its
+    exam before its first day: 41,048
 
-    so the order is real time. F3 starts later than F1 and F2: about eight months
-    and 8,231 visits of F3 history
+    to 80,451 of 82,001 (50.1% to 98.1%). No exam begins on a later day than its arrival,
+    and no visit arrives
 
-    precede the oldest window. Each test visit is predicted from the training rows
-    and its own features only; no
+    between 22:00 and 07:00, so a day boundary cuts no visit. Every window has training
+    visits of each facility (at
 
-    feature or model step may use other test rows. No held-out-facility or new-patient
-    guarantee is asserted.'
+    least 24,478 of F1, 8,339 of F2 and 8,231 of F3) and 217 to 688 test visits of
+    each. The timestamps are one shift
+
+    of the real clock for all facilities, so the order is real time. F3 starts later
+    than F1 and F2: about eight
+
+    months and 8,231 visits of F3 history precede the oldest window. Each test visit
+    is predicted from the training
+
+    rows and its own features only; no feature or model step may use other test rows.
+    No held-out-facility or
+
+    new-patient guarantee is asserted.
+
+    The waiting time falls across the windows (Andrej, 2026-11-27): the mean `Wait`
+    of the test visits is 10.01
+
+    minutes in the oldest window and 1.32 in the newest. `Wait` is the time from arrival
+    to the start of the exam
+
+    minus how early the patient checked in; the time from arrival to start stays flat
+    (36.9 minutes in the oldest
+
+    window, 36.4 in the newest) and patients check in about eight minutes earlier
+    (26.9 to 35.1), mostly at two of
+
+    the three facilities. The fall is a change in behaviour and not in how arrivals
+    were recorded (the monthly
+
+    series shows it, and a fixed facility mix does not remove it). The level a model
+    must hit moves from about ten
+
+    minutes to about one while the score stayed flat on the earlier newest window
+    (LightGBM MAE 14.47 in the
+
+    oldest window, 13.49 in the newest; mean bias -0.75, range -2.1 to +0.5), so the
+    windows'' scores are not on
+
+    one level of target. The MAE and bias figures were measured before 2026-11-27,
+    when the newest window ended 28
+
+    days before the last arrival; they were not measured again on the window that
+    now ends at the last arrival.'
   n_train:
     min: 41048
-    max: 77557
+    max: 80451
   n_test:
     min: 1140
-    max: 1540
+    max: 1550
 bundle_checks:
   ok: true
   errors: []
@@ -98,7 +139,7 @@ bundle_checks:
   infos:
   - dataset_duplicate_rows
   - dataset_conflicting_duplicate_rows
-  - splits_rows_unused
+  - splits_feature_rare_rate_shift
   - meta_time_horizon_unit
   accepted: {}
 decisions:
@@ -112,7 +153,7 @@ decisions:
 
 Regression of `Wait`, scored with `mae` on temporal splits by `arrival_order`. 82,001 rows and 88 features. Source: Other (2020).
 
-Built as `01a217ff-8cb4-77c3-aa81-5fb6fd8e54d2` on 2026-11-26. See [Build](#build).
+Built as `01a27283-7b9a-746a-94c6-85bfeedf6160` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -126,7 +167,7 @@ Built as `01a217ff-8cb4-77c3-aa81-5fb6fd8e54d2` on 2026-11-26. See [Build](#buil
 
 **Known at prediction time.** Facility, how many minutes before or after the appointment this patient arrived, the current queue and resource state, histories of completed exams, the source's time features, counts of booked visits from the schedule and the source's per-exam-type delay and duration estimates, whose making is not documented. This patient's exam type is not an input.
 
-**What the test data stands for.** Nine two-week windows of later visits in time order, as the source tests two weeks after six months of training; each window trains on all visits whose exam had begun before it. The anonymised timestamps are one shift of the real clock for all facilities, and every window has thousands of training visits of each facility.
+**What the test data stands for.** Nine two-week windows of later visits in time order, the newest ending at the last arrival day, as the source tests two weeks after six months of training; each window trains on all visits whose exam had begun before it. The anonymised timestamps are one shift of the real clock for all facilities, and every window has thousands of training visits of each facility.
 
 **Our changes to the source.** Only the scheduled facilities: the walk-in facility F4 measures another quantity (the wait from arrival) and is left out. The raw timestamps are dropped; their arrival rank is the time column and an input. How many minutes before the appointment this patient arrived, which the source's features lack, is derived from them and added as an input. Summaries of an empty set, 0 in the source, are missing.
 
@@ -270,32 +311,48 @@ We start with worksheets F1-F3 of the authenticated author workbook WaitData.Pub
   - Effect: untuned LightGBM (L1 loss, 500 trees) on this frame and the nine 14-day windows scores MAE 13.681 with the source's values and 13.698 with the missing values (+0.017, mean of 9 windows and 2 seeds, lower in 6 of 18 fits; a window's MAE differs by 0.05 between seeds on average; on the earlier windows 13.565 and 13.577): no measurable change. The flags stay as inputs.
 - Source MAE is deliberate in the author challenge (its goal is an MAE reduction against the intercept model) and in the paper's comparisons, which evaluate it per facility (author code WTModel.m; Crowley et al. 2020, Tables 2 and 6). We score per-visit MAE in each window and the equal mean of the nine window scores (Myunghwan, 2026-10-28), not an official source aggregation. The author code labels an RMSE calculation MSE; our RMSE uses the standard definition.
 - CC (2026-11-05, Lennart): the declared metric (the source's MAE in minutes, per window, the equal mean of the nine windows) is checked and stays as declared.
-- CC (2026-11-05, Lennart): the source's two-week test windows (SPLIT-12, SPLIT-19): nine 14-day windows, each from the first whole day at or after the start of one of the nine equal-count windows shipped before (42 to 53 days long), so the folds stay nine and the test visits go from 40,995 to 12,408. The training side stays expanding (the source trained on six months; here 50.1% to 94.6% of the visits, so SPLIT-14's floor and its three windows hold). The day comes from the arrival timestamp in `_clean`, since the time column is the arrival rank, and leaves with the timestamps in `_make_splits`. The planned exception to SPLIT-19 is dropped: the split follows the source. The longer windows had cost nothing measurable (two-week windows 14.40 against 14.42 on the same weeks). The MAE figures in these notes are re-measured on the new windows, with the earlier figures beside them.
+- CC (2026-11-05, Lennart): the source's two-week test windows (SPLIT-12, SPLIT-19): nine 14-day windows, each from the first whole day at or after the start of one of the nine equal-count windows shipped before (42 to 53 days long), so the folds stay nine and the test visits go from 40,995 to 12,408 (12,435 since 2026-11-27, when the newest window moved to the last 14 days). The training side stays expanding (the source trained on six months; here 50.1% to 94.6% of the visits, so SPLIT-14's floor and its three windows hold). The day comes from the arrival timestamp in `_clean`, since the time column is the arrival rank, and leaves with the timestamps in `_make_splits`. The planned exception to SPLIT-19 is dropped: the split follows the source. The longer windows had cost nothing measurable (two-week windows 14.40 against 14.42 on the same weeks). The MAE figures in these notes were re-measured on the new windows, with the earlier figures beside them; they were measured with the newest window ending 28 days before the last arrival, as shipped until 2026-11-27, and were not measured again on the window that now ends at the last arrival.
 - All source negatives, repeated operational states and missing values remain.
 
 ## Splits
 
-Custom temporal splits (`_make_splits`): 9 test window(s), each with its own train side. The test windows by `arrival_order`, as listed: 77069 to 78577 (1,523 test, 77,557 train rows); 72530 to 74062 (1,540 test, 72,990 train rows); 67944 to 69403 (1,465 test, 68,369 train rows); 63477 to 64697 (1,230 test, 63,880 train rows); 58909 to 60043 (1,140 test, 59,285 train rows); 54449 to 55807 (1,367 test, 54,797 train rows); 49886 to 51282 (1,403 test, 50,194 train rows); 45301 to 46637 (1,346 test, 45,576 train rows); 40812 to 42189 (1,394 test, 41,048 train rows).
+Custom temporal splits (`_make_splits`): 9 test window(s), each with its own train side. The test windows by `arrival_order`, as listed: 79941 to 81483 (1,550 test, 80,451 train rows); 72530 to 74062 (1,540 test, 72,990 train rows); 67944 to 69403 (1,465 test, 68,369 train rows); 63477 to 64697 (1,230 test, 63,880 train rows); 58909 to 60043 (1,140 test, 59,285 train rows); 54449 to 55807 (1,367 test, 54,797 train rows); 49886 to 51282 (1,403 test, 50,194 train rows); 45301 to 46637 (1,346 test, 45,576 train rows); 40812 to 42189 (1,394 test, 41,048 train rows).
 
 Expanding windows in the common arrival order of F1-F3, newest window first. The source trains on six months
 and tests on "a further consecutive two weeks" (Crowley et al. 2020), so each test window is 14 whole days.
-The nine windows start on the first whole day at or after nine points that divide the distinct arrival instants
+Eight windows start on the first whole day at or after eight points that divide the distinct arrival instants
 after the training floor into equal parts; before the first, at least half of all visits have arrived and begun
-their exams. They start 44 to 53 days apart and do not tile the period: 12,408 test visits in all, 1,140 to
-1,540 per window, and the 2,921 visits after the newest window are in no split. Each window trains on every
-visit that arrived and began its exam before its first day: 41,048 to 77,557 of 82,001 (50.1% to 94.6%). No
-exam begins on a later day than its arrival, and no visit arrives between 22:00 and 07:00, so a day boundary
-cuts no visit. Every window has training visits of each facility (at least 24,478 of F1, 8,339 of F2 and 8,231
-of F3) and 217 to 688 test visits of each. The timestamps are one shift of the real clock for all facilities,
-so the order is real time. F3 starts later than F1 and F2: about eight months and 8,231 visits of F3 history
-precede the oldest window. Each test visit is predicted from the training rows and its own features only; no
-feature or model step may use other test rows. No held-out-facility or new-patient guarantee is asserted.
+their exams. The newest window is anchored to the end of the data (Andrej, 2026-11-27): it covers the last 14
+days, ending at the last arrival day, so the newest visits, which a deployed model would serve, are tested. Until
+then it started at the ninth equal-count point and the last 28 days were in no split. The first eight
+windows start 43 to 51 days apart, the newest 72 days after the eighth, and they do not tile the period: 12,435
+test visits in all, 1,140 to 1,550 per window, and no visit is left out of every split, since every visit before the newest window is in
+its training side. Each window trains on every visit that arrived and began its exam before its first day: 41,048
+to 80,451 of 82,001 (50.1% to 98.1%). No exam begins on a later day than its arrival, and no visit arrives
+between 22:00 and 07:00, so a day boundary cuts no visit. Every window has training visits of each facility (at
+least 24,478 of F1, 8,339 of F2 and 8,231 of F3) and 217 to 688 test visits of each. The timestamps are one shift
+of the real clock for all facilities, so the order is real time. F3 starts later than F1 and F2: about eight
+months and 8,231 visits of F3 history precede the oldest window. Each test visit is predicted from the training
+rows and its own features only; no feature or model step may use other test rows. No held-out-facility or
+new-patient guarantee is asserted.
+The waiting time falls across the windows (Andrej, 2026-11-27): the mean `Wait` of the test visits is 10.01
+minutes in the oldest window and 1.32 in the newest. `Wait` is the time from arrival to the start of the exam
+minus how early the patient checked in; the time from arrival to start stays flat (36.9 minutes in the oldest
+window, 36.4 in the newest) and patients check in about eight minutes earlier (26.9 to 35.1), mostly at two of
+the three facilities. The fall is a change in behaviour and not in how arrivals were recorded (the monthly
+series shows it, and a fixed facility mix does not remove it). The level a model must hit moves from about ten
+minutes to about one while the score stayed flat on the earlier newest window (LightGBM MAE 14.47 in the
+oldest window, 13.49 in the newest; mean bias -0.75, range -2.1 to +0.5), so the windows' scores are not on
+one level of target. The MAE and bias figures were measured before 2026-11-27, when the newest window ended 28
+days before the last arrival; they were not measured again on the window that now ends at the last arrival.
 
-9 repeat(s) x 1 fold(s) with seed 4267; train 41,048 to 77,557 rows, test 1,140 to 1,540 rows. Prediction horizon: 14 days.
+9 repeat(s) x 1 fold(s) with seed 4267; train 41,048 to 80,451 rows, test 1,140 to 1,550 rows. Prediction horizon: 14 days.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
-| 0 | 0 | 77557 | 1523 | 0 | 77068 | 77069 | 78577 |
+| 0 | 0 | 80451 | 1550 | 0 | 79940 | 79941 | 81483 |
 | 1 | 0 | 72990 | 1540 | 0 | 72529 | 72530 | 74062 |
 | 2 | 0 | 68369 | 1465 | 0 | 67943 | 67944 | 69403 |
 | 3 | 0 | 63880 | 1230 | 0 | 63476 | 63477 | 64697 |
@@ -308,19 +365,19 @@ feature or model step may use other test rows. No held-out-facility or new-patie
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows medical_facility_operational_data`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows medical_facility_operational_data`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | 77069 - 78577 | 1523 | 0.946 | mean 2.991, median 4, p10 -24, p90 33.8 | mean 7.427, median 6, p10 -20, p90 40 | 8.233 | DayOfYear (8.23), Month (6.96), AvgDelayForDay (0.24) | 0 |
-| 1 | 72530 - 74062 | 1540 | 0.89 | mean 0.7123, median 4, p10 -28, p90 31 | mean 7.856, median 7, p10 -20, p90 41 | 8.908 | Month (8.91), DayOfYear (8.22), AvgDelayForDay (0.36) | 0 |
-| 2 | 67944 - 69403 | 1465 | 0.834 | mean 2.452, median 4, p10 -24.6, p90 31 | mean 8.339, median 7, p10 -19, p90 42 | 7.545 | Month (7.55), DayOfYear (6.91), AvgDelayForDay (0.33) | 0 |
-| 3 | 63477 - 64697 | 1230 | 0.779 | mean 4.46, median 4, p10 -25, p90 37 | mean 8.469, median 7, p10 -19, p90 41 | 8.301 | DayOfYear (8.30), Month (7.17), AvgWaitByTaskTypeLine (0.16) | 0 |
-| 4 | 58909 - 60043 | 1140 | 0.723 | mean 5.846, median 5, p10 -23, p90 38 | mean 8.61, median 7, p10 -19, p90 42 | 8.296 | Month (8.30), DayOfYear (8.22), AvgDelayForDay (0.14) | 0 |
-| 5 | 54449 - 55807 | 1367 | 0.668 | mean 5.981, median 6, p10 -25, p90 43 | mean 8.695, median 7, p10 -18, p90 41 | 8.256 | DayOfYear (8.26), Month (6.25), AvgWaitLastW3 (0.18) | 0 |
-| 6 | 49886 - 51282 | 1403 | 0.612 | mean 5.6, median 7, p10 -23, p90 38 | mean 9.053, median 7, p10 -18, p90 42 | 8.31 | DayOfYear (8.31), Month (7.42), AvgWaitLastW3 (0.19) | 0 |
-| 7 | 45301 - 46637 | 1346 | 0.556 | mean 6.147, median 6, p10 -25, p90 42 | mean 9.828, median 7, p10 -17, p90 42 | 8.292 | DayOfYear (8.29), Month (7.83), AvgDelayForDay (0.15) | 0 |
-| 8 | 40812 - 42189 | 1394 | 0.501 | mean 10.01, median 9, p10 -21.7, p90 49 | mean 9.738, median 7, p10 -17, p90 41.1 | 8.217 | DayOfYear (8.22), Month (7.23), AvgWaitLastW3 (0.38) | 0 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 79941 - 81483 | 1550 | 0.981 | mean 1.324, median 2, p10 -28, p90 34 | mean 6.875, median 6, p10 -21, p90 39 | 8.26 | DayOfYear (8.26), Month (7.55), AvgDelayForDay (0.40) | 2: PediatricCount, CardiacCount | 0 |
+| 1 | 72530 - 74062 | 1540 | 0.89 | mean 0.7123, median 4, p10 -28, p90 31 | mean 7.856, median 7, p10 -20, p90 41 | 8.908 | Month (8.91), DayOfYear (8.22), AvgDelayForDay (0.36) | 2: PediatricCount, CardiacCount | 0 |
+| 2 | 67944 - 69403 | 1465 | 0.834 | mean 2.452, median 4, p10 -24.6, p90 31 | mean 8.339, median 7, p10 -19, p90 42 | 7.545 | Month (7.55), DayOfYear (6.91), AvgDelayForDay (0.33) | 2: PediatricCount, CardiacCount | 0 |
+| 3 | 63477 - 64697 | 1230 | 0.779 | mean 4.46, median 4, p10 -25, p90 37 | mean 8.469, median 7, p10 -19, p90 41 | 8.301 | DayOfYear (8.30), Month (7.17), AvgWaitByTaskTypeLine (0.16) | 2: PediatricCount, CardiacCount | 0 |
+| 4 | 58909 - 60043 | 1140 | 0.723 | mean 5.846, median 5, p10 -23, p90 38 | mean 8.61, median 7, p10 -19, p90 42 | 8.296 | Month (8.30), DayOfYear (8.22), AvgDelayForDay (0.14) | 2: PediatricCount, CardiacCount | 0 |
+| 5 | 54449 - 55807 | 1367 | 0.668 | mean 5.981, median 6, p10 -25, p90 43 | mean 8.695, median 7, p10 -18, p90 41 | 8.256 | DayOfYear (8.26), Month (6.25), AvgWaitLastW3 (0.18) | 2: PediatricCount, CardiacCount | 0 |
+| 6 | 49886 - 51282 | 1403 | 0.612 | mean 5.6, median 7, p10 -23, p90 38 | mean 9.053, median 7, p10 -18, p90 42 | 8.31 | DayOfYear (8.31), Month (7.42), AvgWaitLastW3 (0.19) | 2: PediatricCount, CardiacCount | 0 |
+| 7 | 45301 - 46637 | 1346 | 0.556 | mean 6.147, median 6, p10 -25, p90 42 | mean 9.828, median 7, p10 -17, p90 42 | 8.292 | DayOfYear (8.29), Month (7.83), AvgDelayForDay (0.15) | 2: PediatricCount, CardiacCount | 0 |
+| 8 | 40812 - 42189 | 1394 | 0.501 | mean 10.01, median 9, p10 -21.7, p90 49 | mean 9.738, median 7, p10 -17, p90 41.1 | 8.217 | DayOfYear (8.22), Month (7.23), AvgWaitLastW3 (0.38) | 2: PediatricCount, CardiacCount | 0 |
 
 ## Decisions
 
@@ -360,11 +417,11 @@ The source writes 0 for an average, median or recent delay over an empty set, an
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 4 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 4 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 6 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 108 row(s) (0.1%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
-- **info** `splits_rows_unused`: 2,921 row(s) (3.6%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
+- **info** `splits_feature_rare_rate_shift`: 1 feature(s) mostly one value whose other values become much rarer or more common in a test window: `CardiacCount` (r0f0 2.94% of the train rows other than 0.0, 5.16% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 - **info** `meta_time_horizon_unit`: `time_horizon_unit='days'` implies calendar time, but `time_on='arrival_order'` has dtype int64, so the horizon cannot be cross-checked. (hint: Declare what one step of the time column counts, `Temporal(..., time_unit=...)`, so the horizon can be cross-checked.)
 
 ## Data checks
@@ -546,10 +603,10 @@ The source writes 0 for an average, median or recent delay over an empty set, an
 
 | field | value |
 |---|---|
-| uuid | 01a217ff-8cb4-77c3-aa81-5fb6fd8e54d2 |
-| checksum | v2:6061cc826bf26f14891666e0b993afb24cfc1de3a8b835795732afa0dda46190 |
-| built_at | 2026-11-26T13:15:56+00:00 |
-| path | medical_facility_operational_data/01a217ff-8cb4-77c3-aa81-5fb6fd8e54d2 |
+| uuid | 01a27283-7b9a-746a-94c6-85bfeedf6160 |
+| checksum | v2:429deb9b32435897a5a40767ed318aab8242c1e552118a5fbd17ebbf11bdf8a6 |
+| built_at | 2026-12-14T03:05:53+00:00 |
+| path | medical_facility_operational_data/01a27283-7b9a-746a-94c6-85bfeedf6160 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

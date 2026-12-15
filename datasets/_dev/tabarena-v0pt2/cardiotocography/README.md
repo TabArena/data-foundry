@@ -4,12 +4,12 @@ unique_name: cardiotocography
 container_format: 2
 checksum: v2:a19ea6742bd71fbebaeee7798ca2868e1967494c5337c801d9838c74e316bff6
 build:
-  uuid: 01a21800-baf9-7135-a993-95aca4df3986
+  uuid: 01a2727d-cc9e-7b6f-b74d-793c2432b510
   checksum: v2:a19ea6742bd71fbebaeee7798ca2868e1967494c5337c801d9838c74e316bff6
-  built_at: '2026-11-26T13:17:12+00:00'
-  path: cardiotocography/01a21800-baf9-7135-a993-95aca4df3986
+  built_at: '2026-12-14T02:59:37+00:00'
+  path: cardiotocography/01a2727d-cc9e-7b6f-b74d-793c2432b510
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -109,7 +109,7 @@ decisions: []
 
 Multiclass classification of `NSP`, scored with `log_loss` on temporal splits by `exam_date`. 2,070 rows and 22 features. Source: UCI (2010).
 
-Built as `01a21800-baf9-7135-a993-95aca4df3986` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-cc9e-7b6f-b74d-793c2432b510` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -251,6 +251,8 @@ Three of the thirty windows an IID split of this size would get: the exams fall 
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 1,234 to 1,846 rows, test 224 to 307 rows. Prediction horizon: 9 months.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 1846 | 224 | 1995-01-08 00:00:00 | 1998-03-23 00:00:00 | 1998-04-06 00:00:00 | 1998-06-06 00:00:00 |
@@ -260,17 +262,17 @@ Three of the thirty windows an IID split of this size would get: the exams fall 
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows cardiotocography`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows cardiotocography`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Apr 1998 - Jun 1998 | 224 | 0.892 | normal 81.2%, pathologic 16.5%, suspect 2.2% | normal 77.5%, pathologic 7.3%, suspect 15.2% | 3.712 | ASTV (3.71), LB (2.36), MLTV (1.26) | 0 |
-| 1 | Sep 1997 - Mar 1998 | 305 | 0.744 | normal 83.6%, pathologic 16.4%, suspect 0.0% | normal 76.3%, pathologic 5.5%, suspect 18.2% | 5.04 | ASTV (5.04), ALTV (2.31), LB (1.52) | 0 |
-| 2 | Oct 1996 - Mar 1997 | 307 | 0.596 | normal 82.1%, pathologic 2.9%, suspect 15.0% | normal 74.9%, pathologic 6.2%, suspect 19.0% | 0.889 | LB (0.89), UC (0.70), Mode (0.47) | 0 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Apr 1998 - Jun 1998 | 224 | 0.892 | normal 81.2%, pathologic 16.5%, suspect 2.2% | normal 77.5%, pathologic 7.3%, suspect 15.2% | 3.712 | ASTV (3.71), LB (2.36), MLTV (1.26) | 2: DS, DP | 0 |
+| 1 | Sep 1997 - Mar 1998 | 305 | 0.744 | normal 83.6%, pathologic 16.4%, suspect 0.0% | normal 76.3%, pathologic 5.5%, suspect 18.2% | 5.04 | ASTV (5.04), ALTV (2.31), LB (1.52) | 2: DS, DP | 0 |
+| 2 | Oct 1996 - Mar 1997 | 307 | 0.596 | normal 82.1%, pathologic 2.9%, suspect 15.0% | normal 74.9%, pathologic 6.2%, suspect 19.0% | 0.889 | LB (0.89), UC (0.70), Mode (0.47) | 2: DS, DP | 0 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 14 exact duplicate row(s) (0.7% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 2 row(s) (0.1%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
@@ -379,10 +381,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-baf9-7135-a993-95aca4df3986 |
+| uuid | 01a2727d-cc9e-7b6f-b74d-793c2432b510 |
 | checksum | v2:a19ea6742bd71fbebaeee7798ca2868e1967494c5337c801d9838c74e316bff6 |
-| built_at | 2026-11-26T13:17:12+00:00 |
-| path | cardiotocography/01a21800-baf9-7135-a993-95aca4df3986 |
+| built_at | 2026-12-14T02:59:37+00:00 |
+| path | cardiotocography/01a2727d-cc9e-7b6f-b74d-793c2432b510 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

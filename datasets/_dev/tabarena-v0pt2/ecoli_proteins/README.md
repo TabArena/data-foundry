@@ -4,12 +4,12 @@ unique_name: ecoli_proteins
 container_format: 2
 checksum: v2:5ee41b6a0a8392f1c7301ddd6d9b0b738f2446d954fa1973d149c1768788e7e7
 build:
-  uuid: 01a21800-cbd8-7f18-9e37-aa5b1da29dc1
+  uuid: 01a2727e-50a6-7662-aca1-47f2b73f29b4
   checksum: v2:5ee41b6a0a8392f1c7301ddd6d9b0b738f2446d954fa1973d149c1768788e7e7
-  built_at: '2026-11-26T13:17:15+00:00'
-  path: ecoli_proteins/01a21800-cbd8-7f18-9e37-aa5b1da29dc1
+  built_at: '2026-12-14T03:00:10+00:00'
+  path: ecoli_proteins/01a2727e-50a6-7662-aca1-47f2b73f29b4
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -89,7 +89,7 @@ decisions: []
 
 Multiclass classification of `class`, scored with `log_loss` on grouped splits by `protein_family`. 327 rows and 5 features. Source: UCI (1996).
 
-Built as `01a21800-cbd8-7f18-9e37-aa5b1da29dc1` on 2026-11-26. See [Build](#build).
+Built as `01a2727e-50a6-7662-aca1-47f2b73f29b4` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -229,6 +229,8 @@ Grouped 20 x 3 folds on the protein family (219 families, at most 12 proteins; 1
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 192 to 243 rows, test 84 to 135 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -323,7 +325,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `groups_not_clustered`: Rows are no closer to their own group than chance (1.5% of nearest neighbours vs 0.6%), and the group explains no more of the label than shuffled groups (0.92 vs 0.67). (hint: The grouping may not be needed: compare IID and grouped scores with `data-foundry probe group`.)
 
@@ -390,10 +392,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-cbd8-7f18-9e37-aa5b1da29dc1 |
+| uuid | 01a2727e-50a6-7662-aca1-47f2b73f29b4 |
 | checksum | v2:5ee41b6a0a8392f1c7301ddd6d9b0b738f2446d954fa1973d149c1768788e7e7 |
-| built_at | 2026-11-26T13:17:15+00:00 |
-| path | ecoli_proteins/01a21800-cbd8-7f18-9e37-aa5b1da29dc1 |
+| built_at | 2026-12-14T03:00:10+00:00 |
+| path | ecoli_proteins/01a2727e-50a6-7662-aca1-47f2b73f29b4 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

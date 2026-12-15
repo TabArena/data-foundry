@@ -2,8 +2,21 @@
 report_format: data-foundry-report-v2
 unique_name: genomic_prediction_soy_yield
 container_format: 2
-checksum: v2:e3074a7e0af386ccc37df8294f8ab8bb6fad92e923a17b5fb97abfd3b1912d8a
-build: null
+checksum: v2:4b5f042cf1090f3ccdb6a3aec48ed75f091817b5690ec2bcdac5ff5a07b73c8f
+build:
+  uuid: 01a272c1-27e3-70ca-9b5d-424bb31f0114
+  checksum: v2:4b5f042cf1090f3ccdb6a3aec48ed75f091817b5690ec2bcdac5ff5a07b73c8f
+  built_at: '2026-12-14T04:13:25+00:00'
+  path: genomic_prediction_soy_yield/01a272c1-27e3-70ca-9b5d-424bb31f0114
+  data_foundry_version: 0.0.5
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 raw_files:
   data.line.qa.csv: ade35f885d05cbf7d4be05149c4ff274117e8463209e5a87c146cea06311b111
@@ -47,6 +60,46 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: 'The split on whole families replaces the split the work on this population
+    uses,
+
+    "an 80/20 training/testing approach ... where 20% of the lines were held out"
+    over 10 replicates (Azodi et
+
+    al. 2019, Methods), which was designed for their own question, benchmarking algorithms
+    inside a population
+
+    that is already phenotyped, and is a habit rather than a choice for ours (SPLIT-5):
+    a random split puts the
+
+    siblings of every test line in the training data, which a breeder ranking a new
+    cross does not have. On a
+
+    pooled R^2 that buys a lot (LightGBM 0.579 +- 0.010 over random lines against
+    0.270 +- 0.055 over held-out
+
+    families, 3 x 3 folds), but nearly all of it is the family mean, which the declared
+    metric does not score:
+
+    on that metric the departure costs 0.036 (ridge) to 0.117 (LightGBM); those three
+    figures were measured
+
+    before IN_2014 joined the correction, and ridge''s departure measures 0.030 on
+    the values that ship. A test
+
+    family''s own feature rows are
+
+    all on the test side and may be read (`context="all_rows"`, the grouping definition):
+    centring the markers
+
+    within the row''s own family is worth +0.078 on the declared metric, so a model
+    that ignores the grouping
+
+    spends its fit on variance the metric discards. Leaf L-EXP.kind of the split tree.
+    The repeats reuse the
+
+    same 39 families, so the spread over repeats is descriptive, not 39 independent
+    crosses.'
   n_train:
     min: 3367
     max: 3501
@@ -82,7 +135,7 @@ decisions:
 
 Regression of `yield_kg_ha`, scored with `mean_group_pearsonr` on grouped splits by `family`. 5,143 rows and 4,312 features. Source: Other (2015).
 
-Not built yet. The current definition gives checksum `v2:e3074a7e0af386ccc37df8294f8ab8bb6fad92e923a17b5fb97abfd3b1912d8a`.
+Built as `01a272c1-27e3-70ca-9b5d-424bb31f0114` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -189,8 +242,8 @@ Only curators run `build`, when the dataset ships.
 |---|---|
 | name | `mean_group_pearsonr` (custom; takes value; higher is better) |
 | origin | context: obvious from the task: the source defines no metric |
-| definition | mean over groups of the Pearson correlation within the group; method='numerai_corr' transforms first as Numerai's CORR |
-| reason | The decision is which lines of one new cross to advance, a ranking inside the cross, and the split holds out whole crosses. The field's own criterion, which the papers on this population report (Xavier et al. 2016, 'predictive ability'; Azodi et al. 2019 rank by Pearson's r 'as it is the standard metric for GP performance'), is the correlation pooled over the held-out lines; it is the original here. 55.7% of the variance of the line values lies between the 39 families (Diers et al. 2018 publish 0.57 from their own trials), and a pooled correlation scores that ranking of the crosses, which a breeder reads off the parents, more than the ranking inside a cross that genomic selection is bought for: on the first 6 shipped splits, giving every test line the true mean of its own cross and nothing else scores a pooled r of 0.69 (RMSE 234 kg/ha) against 0.23 (360 kg/ha) for ridge on the markers, while the same blind predictor scores 0 within the family. The breeder reads that ranking for free: the non-recurrent parent's own yield in the same trials predicts its family's mean at r = 0.94 over the 38 families. Pooled, the markers themselves are worth almost nothing (R^2 +0.0016 over 3 grouped folds, -0.0245 over 5) while the mask of unscored calls alone is worth +0.1629, so a pooled score would rank models by their handling of missing values; within a family the mask is worth r -0.028 against the calls' +0.213. Ridge itself scores 0.236 pooled and 0.239 per family, so the declared metric does not flatter it. The models the oracle is compared against, and how their capacity was set: ridge by eigendecomposition over the shipped splits, whose penalty is not chosen by inner cross-validation but whose score is flat across it (0.2180 at the penalty used, 0.2255 at ten times it), and an untuned LightGBM at 0.1996. The oracle's margin is six times the whole range the penalty spans, so no choice of it would change the comparison.The mask and ridge figures of the last two sentences were measured before IN_2014 joined the correction, on line values the shipped ones follow at a within-family r of 0.970; the variance share, the oracle and the parent fact are measured on what ships. |
+| definition | mean over groups of the Pearson correlation within the group; an optional method first ranks and gaussianizes the predictions and powers both sides, as a tournament's correlation does |
+| reason | The decision is which lines of one new cross to advance, a ranking inside the cross, and the split holds out whole crosses. The field's own criterion, which the papers on this population report (Xavier et al. 2016, 'predictive ability'; Azodi et al. 2019 rank by Pearson's r 'as it is the standard metric for GP performance'), is the correlation pooled over the held-out lines; it is the original here. 55.7% of the variance of the line values lies between the 39 families (Diers et al. 2018 publish 0.57 from their own trials), and a pooled correlation scores that ranking of the crosses, which a breeder reads off the parents, more than the ranking inside a cross that genomic selection is bought for: on the first 6 shipped splits, giving every test line the true mean of its own cross and nothing else scores a pooled r of 0.69 (RMSE 234 kg/ha) against 0.23 (360 kg/ha) for ridge on the markers, while the same blind predictor scores 0 within the family. The breeder reads that ranking for free: the non-recurrent parent's own yield in the same trials predicts its family's mean at r = 0.94 over the 38 families. Pooled, the markers themselves are worth almost nothing (R^2 +0.0016 over 3 grouped folds, -0.0245 over 5) while the mask of unscored calls alone is worth +0.1629, so a pooled score would rank models by their handling of missing values; within a family the mask is worth r -0.028 against the calls' +0.213. Ridge itself scores 0.236 pooled and 0.239 per family, so the declared metric does not flatter it. The models the oracle is compared against, and how their capacity was set: ridge by eigendecomposition over the shipped splits, whose penalty is not chosen by inner cross-validation but whose score is flat across it (0.2180 at the penalty used, 0.2255 at ten times it), and an untuned LightGBM at 0.1996. The oracle's margin is about sixty times the whole range the penalty spans, so no choice of it would change the comparison.The mask and ridge figures of the last two sentences were measured before IN_2014 joined the correction, on line values the shipped ones follow at a within-family r of 0.970; the variance share, the oracle and the parent fact are measured on what ships. |
 | inputs | group: `family` |
 
 <details>
@@ -466,8 +519,9 @@ IN_2013, IN_2014 and IN_2015) and `data.check.in` (1,650 check plots) contribute
 
 ## Splits
 
-The default repeated grouped protocol on the 39 families, 20 repeats of 3 folds: each test fold holds 13
-whole families and about a third of the 5,143 lines. It replaces the split the work on this population uses,
+Repeated 3-fold cross-validation keeping each group of `family` whole (shuffled group k-fold, a new draw per repeat): 20 repeat(s) x 3 folds, 60 splits, the repeats set by the 39 scored units (SPLIT-33).
+
+The split on whole families replaces the split the work on this population uses,
 "an 80/20 training/testing approach ... where 20% of the lines were held out" over 10 replicates (Azodi et
 al. 2019, Methods), which was designed for their own question, benchmarking algorithms inside a population
 that is already phenotyped, and is a habit rather than a choice for ours (SPLIT-5): a random split puts the
@@ -483,6 +537,8 @@ spends its fit on variance the metric discards. Leaf L-EXP.kind of the split tre
 same 39 families, so the spread over repeats is descriptive, not 39 independent crosses.
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 3,367 to 3,501 rows, test 1,642 to 1,776 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 <details>
 <summary>Show all 60 splits</summary>
@@ -587,7 +643,7 @@ families at adjusted Rand 1.0000), so the gain is open to every participant, wit
 | nearest neighbour in the same group | 21.8% of the rows (chance: 2.6%) |
 | label variance explained by the group | 0.56 (shuffled groups: 0.01) |
 
-The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `.claude/skills/knowledge-data-foundry/scripts/group_probes.py`.
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Decisions
 
@@ -619,7 +675,7 @@ A marker is blank exactly where the family's cross does not segregate for it, so
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `task_metric_input_is_model_input`: The metric reads the task's group or time column(s) ['family'] where they are; they are not scoring columns.
 
@@ -785,4 +841,12 @@ No categorical/object features to summarize.
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a272c1-27e3-70ca-9b5d-424bb31f0114 |
+| checksum | v2:4b5f042cf1090f3ccdb6a3aec48ed75f091817b5690ec2bcdac5ff5a07b73c8f |
+| built_at | 2026-12-14T04:13:25+00:00 |
+| path | genomic_prediction_soy_yield/01a272c1-27e3-70ca-9b5d-424bb31f0114 |
+| data_foundry_version | 0.0.5 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

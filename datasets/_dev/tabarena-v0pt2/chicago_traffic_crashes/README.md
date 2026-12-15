@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: chicago_traffic_crashes
 container_format: 2
-checksum: v2:e54f9570c1debb30e834661f8ca7a7160541103afc3b536ec130ed513dd7cc71
+checksum: v2:eb09e32e75b4afa926fa5fb2ac4662aa717136dedad6cb24862e535e18fd5538
 build:
-  uuid: 01a217fd-5b06-7d55-841f-8e0d110f9174
-  checksum: v2:e54f9570c1debb30e834661f8ca7a7160541103afc3b536ec130ed513dd7cc71
-  built_at: '2026-11-26T13:13:40+00:00'
-  path: chicago_traffic_crashes/01a217fd-5b06-7d55-841f-8e0d110f9174
+  uuid: 01a2727f-604a-77a5-8d03-bfaeeb1063dc
+  checksum: v2:eb09e32e75b4afa926fa5fb2ac4662aa717136dedad6cb24862e535e18fd5538
+  built_at: '2026-12-14T03:01:36+00:00'
+  path: chicago_traffic_crashes/01a2727f-604a-77a5-8d03-bfaeeb1063dc
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -202,7 +202,7 @@ decisions:
 
 Multiclass classification of `most_severe_injury`, scored with `log_loss` on temporal splits by `crash_date`. 998,117 rows and 15 features. Source: GOV Website (2026).
 
-Built as `01a217fd-5b06-7d55-841f-8e0d110f9174` on 2026-11-26. See [Build](#build).
+Built as `01a2727f-604a-77a5-8d03-bfaeeb1063dc` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -220,7 +220,7 @@ Built as `01a217fd-5b06-7d55-841f-8e0d110f9174` on 2026-11-26. See [Build](#buil
 
 **Our changes to the source.** We exclude reporting activity, injury/damage outcomes, investigation judgments, identifiers, the road and condition fields whose recording follows the injury and the door-opening flag; start at September 2017; floor crash time to whole hours.
 
-> **Use case fit: approximate (a stand-in with a known gap).** The police injury level stands in for the serious injuries the analyst counts: trauma-registry linkage finds police reports catch about half of them (Traffic Injury Prevention 2024), and the share of 'reported, not evident' injuries steps up in late 2023. Lane count, alignment, road defects, weather, lighting, surface and traffic control are dropped because injury reports record them more completely, though an analyst could take them from road inventories.
+> **Use case fit: approximate (a stand-in with a known gap).** Police reports catch about half of the serious injuries the analyst counts (Traffic Injury Prevention 2024), and the share of 'reported, not evident' injuries steps up in late 2023. One coded field carries most of the skill: the first collision type alone earns 85% of the log-loss gain over the prior, the other inputs without it 21%. Road facts that injury reports record more completely are dropped.
 
 ## Files in this folder
 
@@ -280,7 +280,7 @@ Only curators run `build`, when the dataset ships.
 | name | `log_loss` (standard; takes proba; lower is better) |
 | origin | fallback: the default for the problem type: the source defines no metric the task would use in practice |
 | definition | mean of -log p(true class) |
-| reason | The original City portal, field dictionary and linked SR1050 manual define a crash-report release, not a scored prediction competition or a single defining model-selection metric. Use multiclass log loss for the accepted five-class probability task. On July-September 2026 about 35% of the loss is in the 'reported, not evident' class and about 10% in incapacitating plus fatal; skill over the class prior is 18.0% on all rows against 11.8% on on-scene reports alone (one quick LightGBM on most of the shipped inputs, 2026-11-05). |
+| reason | The original City portal, field dictionary and linked SR1050 manual define a crash-report release, not a scored prediction competition or a single defining model-selection metric. Use multiclass log loss for the accepted five-class probability task. On July-September 2026 about 35% of the loss is in the 'reported, not evident' class and about 10% in incapacitating plus fatal; skill over the class prior is 18.0% on all rows against 11.8% on on-scene reports alone (one quick LightGBM on most of the shipped inputs, 2026-11-05). For the use case's site ranking the score is a thin proxy: on 86 street corridors with at least 100 test crashes, pooled over four test windows, a model ranking corridors by expected killed or seriously injured crashes agrees with the observed ranking at 0.691 against 0.663 for the crash count alone, with the same top-twenty overlap with the observed ranking (11 each), so most of what site ranking needs is already in the crash count. |
 
 <details>
 <summary>Feature types: 9 categorical, 1 ordinal, 0 string, 1 datetime</summary>
@@ -340,6 +340,8 @@ We start with the original City's 2026-11-04 bulk CSV export, not a Kaggle re-up
 - Training starts on 2017-09-01, when citywide coverage starts (SPLIT-20; Lennart, 2026-11-04): before it, 7.3% of crashes have any injury against 15.3% after, with 4,000-7,000 crashes a month against 9,000-10,000. It leaves the score unchanged (0.49609 against 0.49600 from 2013, on the 16 inputs of 2026-11-04; 0.49620 against 0.49610 on the shipped 15 inputs, 2026-11-05) and costs about 99,100 rows per training side. No training side then exceeds one million rows, so the task ships unsampled, not as a `_1m` version.
 - Remove exact source copies using every original field except CRASH_RECORD_ID, IDOT_CONTROL_NO and REPORT_TYPE; keep the first source-order representative. The full export has 63 extra copies on that key (both exports); on the 2026-10-29 export 36 already matched even with the control number included, and the broader key removed 26 additional rows from the labeled pre-October cohort; raw rows remain preserved. Distinct administrative IDs alone do not establish independent events. Do not deduplicate on the reduced or hour-rounded predictor vector: some source-distinct crashes coincide after context is removed, and conflicting reduced profiles can be genuine label ambiguity. The remaining reused control number with different time/location is not collapsed. Missing labels and the unfinished October cohort are excluded; classes are not merged. Partial early coverage does not establish citywide incident rates.
 - CRASH_HOUR, CRASH_DAY_OF_WEEK and CRASH_MONTH are redundant components of CRASH_DATE. LOCATION repeats latitude/longitude; report identifiers are not predictors. Coordinate zeros are made missing because they cannot identify a Chicago crash location. Unknown/unreported categorical codes become missing; no outcome-based imputation is used.
+- One coded field carries most of the skill (Andrej, 2026-11-27): LightGBM on four of the nine windows, the newest 500,000 training rows, one seed: the prior only 0.6087 log loss, the first collision type alone 0.5204 (85% of the gain over the prior), all 15 inputs 0.5053 and all but the collision type 0.5868 (21%). The data has no per-field timestamp, so whether the type is written before or after the injuries cannot be shown or refuted; the field reads physically (87.9% of pedestrian crashes injure someone, against 3.9% of crashes into a parked car) and the analyst works from finalised reports, so it stays.
+- Site ranking (Andrej, 2026-11-27): on 86 street corridors with at least 100 test crashes, pooled over four test windows, ranked by predicted killed or seriously injured crashes, rank agreement with the observed is 0.663 for the crash count alone, 0.691 for all 15 inputs and 0.698 for the collision type only, with a top-twenty overlap of 11 for each; the predicted totals (observed 604) are 677, 645 and 700, 7 to 16% high because the killed-or-seriously-injured share falls from 2.0% in 2022-23 to 1.4% in 2026. The metric's reason says so.
 - CC (2026-11-05, Lennart): the declared metric (the fallback multiclass log loss over the five police injury classes) is checked and stays as declared.
 - Retrospective officer judgments, outcome-dependent reporting completeness and historical label amendments remain limitations. The source permits more complete forms for injury/towing and amendment after later deaths (SR1050 manual, printed pages 2-3 and 9). The approximate fit does not waive feature-specific leakage checks or establish deployment validity.
 
@@ -395,6 +397,8 @@ sides. Its cause (a change in recording practice?) is not known.
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 574,344 to 978,937 rows, test 8,091 to 10,120 rows. Prediction horizon: 1 months. Gap between train and test: 1 months.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 978937 | 9641 | 2017-09-01 00:00:00 | 2026-07-31 23:00:00 | 2026-09-01 00:00:00 | 2026-09-30 23:00:00 |
@@ -410,19 +414,19 @@ sides. Its cause (a change in recording practice?) is not known.
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows chicago_traffic_crashes`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows chicago_traffic_crashes`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Sep 2026 | 9641 | 0.981 | FATAL 0.1%, INCAPACITATING INJURY 1.5%, NO INDICATION OF INJURY 81.7%, NONINCAP… | FATAL 0.1%, INCAPACITATING INJURY 1.8%, NO INDICATION OF INJURY 84.8%, NONINCAP… | 0.022 | trafficway_type (0.02), first_crash_type (0.02), beat_of_occurrence (0.01) | 0 |
-| 1 | Apr 2026 | 8961 | 0.933 | FATAL 0.1%, INCAPACITATING INJURY 1.2%, NO INDICATION OF INJURY 84.2%, NONINCAP… | FATAL 0.1%, INCAPACITATING INJURY 1.7%, NO INDICATION OF INJURY 84.7%, NONINCAP… | 0.02 | first_crash_type (0.02), trafficway_type (0.02), beat_of_occurrence (0.01) | 0.0008 |
-| 2 | Oct 2025 | 9031 | 0.881 | FATAL 0.1%, INCAPACITATING INJURY 1.5%, NO INDICATION OF INJURY 82.6%, NONINCAP… | FATAL 0.1%, INCAPACITATING INJURY 1.8%, NO INDICATION OF INJURY 84.8%, NONINCAP… | 0.029 | trafficway_type (0.03), first_crash_type (0.02), street_name (0.01) | 0.0001 |
-| 3 | May 2025 | 10079 | 0.832 | FATAL 0.1%, INCAPACITATING INJURY 1.1%, NO INDICATION OF INJURY 84.2%, NONINCAP… | FATAL 0.1%, INCAPACITATING INJURY 1.7%, NO INDICATION OF INJURY 85.6%, NONINCAP… | 0.03 | trafficway_type (0.03), first_crash_type (0.02), beat_of_occurrence (0.01) | 0.0002 |
-| 4 | Nov 2024 | 8924 | 0.779 | FATAL 0.1%, INCAPACITATING INJURY 1.5%, NO INDICATION OF INJURY 84.4%, NONINCAP… | FATAL 0.1%, INCAPACITATING INJURY 1.9%, NO INDICATION OF INJURY 85.4%, NONINCAP… | 0.048 | trafficway_type (0.05), first_crash_type (0.01), beat_of_occurrence (0.01) | 0.0001 |
-| 5 | Jun 2024 | 10120 | 0.729 | FATAL 0.1%, INCAPACITATING INJURY 1.6%, NO INDICATION OF INJURY 82.7%, NONINCAP… | FATAL 0.1%, INCAPACITATING INJURY 1.9%, NO INDICATION OF INJURY 85.1%, NONINCAP… | 0.058 | trafficway_type (0.06), first_crash_type (0.02), beat_of_occurrence (0.01) | 0.0001 |
-| 6 | Dec 2023 | 9095 | 0.677 | FATAL 0.1%, INCAPACITATING INJURY 1.4%, NO INDICATION OF INJURY 84.7%, NONINCAP… | FATAL 0.1%, INCAPACITATING INJURY 1.9%, NO INDICATION OF INJURY 85.7%, NONINCAP… | 0.082 | trafficway_type (0.08), first_crash_type (0.02), street_name (0.01) | 0.0002 |
-| 7 | Jul 2023 | 9499 | 0.629 | FATAL 0.1%, INCAPACITATING INJURY 2.0%, NO INDICATION OF INJURY 83.5%, NONINCAP… | FATAL 0.1%, INCAPACITATING INJURY 1.8%, NO INDICATION OF INJURY 85.2%, NONINCAP… | 0.062 | trafficway_type (0.06), first_crash_type (0.02), street_name (0.01) | 0.0001 |
-| 8 | Jan 2023 | 8091 | 0.575 | FATAL 0.2%, INCAPACITATING INJURY 1.6%, NO INDICATION OF INJURY 86.4%, NONINCAP… | FATAL 0.1%, INCAPACITATING INJURY 1.7%, NO INDICATION OF INJURY 85.4%, NONINCAP… | 0.062 | trafficway_type (0.06), first_crash_type (0.03), street_name (0.01) | 0.0006 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Sep 2026 | 9641 | 0.981 | FATAL 0.1%, INCAPACITATING INJURY 1.5%, NO INDICATION OF INJURY 81.7%, NONINCAP… | FATAL 0.1%, INCAPACITATING INJURY 1.8%, NO INDICATION OF INJURY 84.8%, NONINCAP… | 0.022 | trafficway_type (0.02), first_crash_type (0.02), beat_of_occurrence (0.01) | 1: num_units | 0 |
+| 1 | Apr 2026 | 8961 | 0.933 | FATAL 0.1%, INCAPACITATING INJURY 1.2%, NO INDICATION OF INJURY 84.2%, NONINCAP… | FATAL 0.1%, INCAPACITATING INJURY 1.7%, NO INDICATION OF INJURY 84.7%, NONINCAP… | 0.02 | first_crash_type (0.02), trafficway_type (0.02), beat_of_occurrence (0.01) | 1: num_units | 0.0008 |
+| 2 | Oct 2025 | 9031 | 0.881 | FATAL 0.1%, INCAPACITATING INJURY 1.5%, NO INDICATION OF INJURY 82.6%, NONINCAP… | FATAL 0.1%, INCAPACITATING INJURY 1.8%, NO INDICATION OF INJURY 84.8%, NONINCAP… | 0.029 | trafficway_type (0.03), first_crash_type (0.02), street_name (0.01) | 1: num_units | 0.0001 |
+| 3 | May 2025 | 10079 | 0.832 | FATAL 0.1%, INCAPACITATING INJURY 1.1%, NO INDICATION OF INJURY 84.2%, NONINCAP… | FATAL 0.1%, INCAPACITATING INJURY 1.7%, NO INDICATION OF INJURY 85.6%, NONINCAP… | 0.03 | trafficway_type (0.03), first_crash_type (0.02), beat_of_occurrence (0.01) | 1: num_units | 0.0002 |
+| 4 | Nov 2024 | 8924 | 0.779 | FATAL 0.1%, INCAPACITATING INJURY 1.5%, NO INDICATION OF INJURY 84.4%, NONINCAP… | FATAL 0.1%, INCAPACITATING INJURY 1.9%, NO INDICATION OF INJURY 85.4%, NONINCAP… | 0.048 | trafficway_type (0.05), first_crash_type (0.01), beat_of_occurrence (0.01) | 1: num_units | 0.0001 |
+| 5 | Jun 2024 | 10120 | 0.729 | FATAL 0.1%, INCAPACITATING INJURY 1.6%, NO INDICATION OF INJURY 82.7%, NONINCAP… | FATAL 0.1%, INCAPACITATING INJURY 1.9%, NO INDICATION OF INJURY 85.1%, NONINCAP… | 0.058 | trafficway_type (0.06), first_crash_type (0.02), beat_of_occurrence (0.01) | 1: num_units | 0.0001 |
+| 6 | Dec 2023 | 9095 | 0.677 | FATAL 0.1%, INCAPACITATING INJURY 1.4%, NO INDICATION OF INJURY 84.7%, NONINCAP… | FATAL 0.1%, INCAPACITATING INJURY 1.9%, NO INDICATION OF INJURY 85.7%, NONINCAP… | 0.082 | trafficway_type (0.08), first_crash_type (0.02), street_name (0.01) | 1: num_units | 0.0002 |
+| 7 | Jul 2023 | 9499 | 0.629 | FATAL 0.1%, INCAPACITATING INJURY 2.0%, NO INDICATION OF INJURY 83.5%, NONINCAP… | FATAL 0.1%, INCAPACITATING INJURY 1.8%, NO INDICATION OF INJURY 85.2%, NONINCAP… | 0.062 | trafficway_type (0.06), first_crash_type (0.02), street_name (0.01) | 1: num_units | 0.0001 |
+| 8 | Jan 2023 | 8091 | 0.575 | FATAL 0.2%, INCAPACITATING INJURY 1.6%, NO INDICATION OF INJURY 86.4%, NONINCAP… | FATAL 0.1%, INCAPACITATING INJURY 1.7%, NO INDICATION OF INJURY 85.4%, NONINCAP… | 0.062 | trafficway_type (0.06), first_crash_type (0.03), street_name (0.01) | 1: num_units | 0.0006 |
 
 ## Decisions
 
@@ -457,7 +461,7 @@ Notification must precede refit and cannot precede its recorded event. It is eli
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 3 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 397 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 49 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
@@ -573,10 +577,10 @@ Notification must precede refit and cannot precede its recorded event. It is eli
 
 | field | value |
 |---|---|
-| uuid | 01a217fd-5b06-7d55-841f-8e0d110f9174 |
-| checksum | v2:e54f9570c1debb30e834661f8ca7a7160541103afc3b536ec130ed513dd7cc71 |
-| built_at | 2026-11-26T13:13:40+00:00 |
-| path | chicago_traffic_crashes/01a217fd-5b06-7d55-841f-8e0d110f9174 |
+| uuid | 01a2727f-604a-77a5-8d03-bfaeeb1063dc |
+| checksum | v2:eb09e32e75b4afa926fa5fb2ac4662aa717136dedad6cb24862e535e18fd5538 |
+| built_at | 2026-12-14T03:01:36+00:00 |
+| path | chicago_traffic_crashes/01a2727f-604a-77a5-8d03-bfaeeb1063dc |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

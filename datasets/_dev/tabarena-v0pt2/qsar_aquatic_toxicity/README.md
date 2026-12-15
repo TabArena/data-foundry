@@ -4,12 +4,12 @@ unique_name: qsar_aquatic_toxicity
 container_format: 2
 checksum: v2:b2acd520f412763f1829bb0b0421c61fcd928d457d00ba2f5c45bd27c5d64e66
 build:
-  uuid: 01a21800-ed3b-74ff-858b-2e05a2fc8290
+  uuid: 01a27285-425f-7b2d-a9c3-5200532ff431
   checksum: v2:b2acd520f412763f1829bb0b0421c61fcd928d457d00ba2f5c45bd27c5d64e66
-  built_at: '2026-11-26T13:17:23+00:00'
-  path: qsar_aquatic_toxicity/01a21800-ed3b-74ff-858b-2e05a2fc8290
+  built_at: '2026-12-14T03:07:45+00:00'
+  path: qsar_aquatic_toxicity/01a27285-425f-7b2d-a9c3-5200532ff431
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -80,7 +80,7 @@ decisions: []
 
 Regression of `LC50`, scored with `rmse` on grouped splits by `scaffold`. 546 rows and 1 features. Source: UCI (2014).
 
-Built as `01a21800-ed3b-74ff-858b-2e05a2fc8290` on 2026-11-26. See [Build](#build).
+Built as `01a27285-425f-7b2d-a9c3-5200532ff431` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -234,6 +234,8 @@ Grouped splits on the Bemis-Murcko scaffold: all chemicals of one series stay on
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 337 to 385 rows, test 161 to 209 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -327,7 +329,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -371,10 +373,10 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | field | value |
 |---|---|
-| uuid | 01a21800-ed3b-74ff-858b-2e05a2fc8290 |
+| uuid | 01a27285-425f-7b2d-a9c3-5200532ff431 |
 | checksum | v2:b2acd520f412763f1829bb0b0421c61fcd928d457d00ba2f5c45bd27c5d64e66 |
-| built_at | 2026-11-26T13:17:23+00:00 |
-| path | qsar_aquatic_toxicity/01a21800-ed3b-74ff-858b-2e05a2fc8290 |
+| built_at | 2026-12-14T03:07:45+00:00 |
+| path | qsar_aquatic_toxicity/01a27285-425f-7b2d-a9c3-5200532ff431 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

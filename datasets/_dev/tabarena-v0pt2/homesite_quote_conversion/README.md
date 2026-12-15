@@ -4,12 +4,12 @@ unique_name: homesite_quote_conversion
 container_format: 2
 checksum: v2:3af421334f2a9b7b3f7bcd6dfb2029faaa8934e7137ab833c920f29edac06d0a
 build:
-  uuid: 01a217ff-7257-7179-ab45-56034704e10e
+  uuid: 01a27280-2910-78ed-bb7c-acad8272be38
   checksum: v2:3af421334f2a9b7b3f7bcd6dfb2029faaa8934e7137ab833c920f29edac06d0a
-  built_at: '2026-11-26T13:15:52+00:00'
-  path: homesite_quote_conversion/01a217ff-7257-7179-ab45-56034704e10e
+  built_at: '2026-12-14T03:02:26+00:00'
+  path: homesite_quote_conversion/01a27280-2910-78ed-bb7c-acad8272be38
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -62,6 +62,7 @@ bundle_checks:
   infos:
   - dataset_duplicates_skipped
   - dataset_pure_feature_value_skipped
+  - splits_feature_rare_rate_shift
   accepted:
     dataset_constant_column: 'Twelve presence flags: 25 or missing (the source''s
       -1, set to missing), filled in about 2.5% of the quotes; the buyers'' share
@@ -75,7 +76,7 @@ decisions: []
 
 Binary classification of `QuoteConversion_Flag`, scored with `roc_auc` on temporal splits by `Original_Quote_Date`. 260,753 rows and 287 features. Source: Kaggle (2015).
 
-Built as `01a217ff-7257-7179-ab45-56034704e10e` on 2026-11-26. See [Build](#build).
+Built as `01a27280-2910-78ed-bb7c-acad8272be38` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -214,6 +215,8 @@ Expanding-window temporal splits: 9 test window(s) of 1 month, walking back from
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 184,261 to 254,663 rows, test 6,090 to 12,241 rows. Prediction horizon: 1 months.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 254663 | 6090 | 2013-01-01 00:00:00 | 2015-04-30 00:00:00 | 2015-05-01 00:00:00 | 2015-05-18 00:00:00 |
@@ -229,26 +232,27 @@ Expanding-window temporal splits: 9 test window(s) of 1 month, walking back from
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows homesite_quote_conversion`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows homesite_quote_conversion`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | May 2015 | 6090 | 0.977 | Yes 18.3% (about 1,114) | Yes 18.9% (about 48,119) | 5.325 | Field8 (5.33), PersonalField28 (4.54), PersonalField46 (4.38) | 0 |
-| 1 | Apr 2015 | 10205 | 0.938 | Yes 19.9% (about 2,034) | Yes 18.7% (about 45,714) | 5.477 | Field8 (5.48), Field6 (3.05), Field7 (2.69) | 0 |
-| 2 | Mar 2015 | 12241 | 0.891 | Yes 17.4% (about 2,136) | Yes 18.9% (about 43,924) | 3.761 | Field8 (3.76), Field6 (3.29), Field10 (3.19) | 0.0001 |
-| 3 | Feb 2015 | 7897 | 0.86 | Yes 16.0% (about 1,261) | Yes 18.7% (about 42,015) | 4.919 | Field8 (4.92), Field6 (4.23), Field10 (3.29) | 0 |
-| 4 | Jan 2015 | 9755 | 0.823 | Yes 15.3% (about 1,497) | Yes 19.8% (about 42,548) | 3.681 | Field8 (3.68), Field10 (3.50), PersonalField45 (3.15) | 0 |
-| 5 | Dec 2014 | 6945 | 0.796 | Yes 17.9% (about 1,246) | Yes 18.8% (about 39,126) | 4.469 | Field8 (4.47), Field10 (3.60), PersonalField45 (3.27) | 0.0001 |
-| 6 | Nov 2014 | 7432 | 0.768 | Yes 18.9% (about 1,407) | Yes 19.1% (about 38,226) | 4.552 | Field8 (4.55), Field10 (3.78), PersonalField45 (3.36) | 0 |
-| 7 | Oct 2014 | 7860 | 0.738 | Yes 17.2% (about 1,348) | Yes 19.1% (about 36,735) | 4.676 | Field8 (4.68), Field10 (3.98), PersonalField45 (3.52) | 0.0003 |
-| 8 | Sep 2014 | 8067 | 0.707 | Yes 16.2% (about 1,310) | Yes 19.2% (about 35,452) | 5.078 | Field8 (5.08), Field10 (4.15), PersonalField45 (3.69) | 0.0001 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | May 2015 | 6090 | 0.977 | Yes 18.3% (about 1,114) | Yes 18.9% (about 48,119) | 5.325 | Field8 (5.33), PersonalField28 (4.54), PersonalField46 (4.38) | 71: SalesField13, SalesField14, SalesField15, ... | 0 |
+| 1 | Apr 2015 | 10205 | 0.938 | Yes 19.9% (about 2,034) | Yes 18.7% (about 45,714) | 5.477 | Field8 (5.48), Field6 (3.05), Field7 (2.69) | 71: SalesField13, SalesField14, SalesField15, ... | 0 |
+| 2 | Mar 2015 | 12241 | 0.891 | Yes 17.4% (about 2,136) | Yes 18.9% (about 43,924) | 3.761 | Field8 (3.76), Field6 (3.29), Field10 (3.19) | 71: SalesField13, SalesField14, SalesField15, ... | 0.0001 |
+| 3 | Feb 2015 | 7897 | 0.86 | Yes 16.0% (about 1,261) | Yes 18.7% (about 42,015) | 4.919 | Field8 (4.92), Field6 (4.23), Field10 (3.29) | 71: SalesField13, SalesField14, SalesField15, ... | 0 |
+| 4 | Jan 2015 | 9755 | 0.823 | Yes 15.3% (about 1,497) | Yes 19.8% (about 42,548) | 3.681 | Field8 (3.68), Field10 (3.50), PersonalField45 (3.15) | 71: SalesField13, SalesField14, SalesField15, ... | 0 |
+| 5 | Dec 2014 | 6945 | 0.796 | Yes 17.9% (about 1,246) | Yes 18.8% (about 39,126) | 4.469 | Field8 (4.47), Field10 (3.60), PersonalField45 (3.27) | 71: SalesField13, SalesField14, SalesField15, ... | 0.0001 |
+| 6 | Nov 2014 | 7432 | 0.768 | Yes 18.9% (about 1,407) | Yes 19.1% (about 38,226) | 4.552 | Field8 (4.55), Field10 (3.78), PersonalField45 (3.36) | 71: SalesField13, SalesField14, SalesField15, ... | 0 |
+| 7 | Oct 2014 | 7860 | 0.738 | Yes 17.2% (about 1,348) | Yes 19.1% (about 36,735) | 4.676 | Field8 (4.68), Field10 (3.98), PersonalField45 (3.52) | 71: SalesField13, SalesField14, SalesField15, ... | 0.0003 |
+| 8 | Sep 2014 | 8067 | 0.707 | Yes 16.2% (about 1,310) | Yes 19.2% (about 35,452) | 5.078 | Field8 (5.08), Field10 (4.15), PersonalField45 (3.69) | 71: SalesField13, SalesField14, SalesField15, ... | 0.0001 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 75,096,864 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 75,096,864 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
+- **info** `splits_feature_rare_rate_shift`: 37 feature(s) mostly one value whose other values become much rarer or more common in a test window: `Field12` (r0f0 6.40% of the train rows other than N, 42.27% of the test rows); `PersonalField7` (r0f0 0.49% of the train rows other than N, 0.97% of the test rows); `PersonalField22` (r0f0 2.48% of the train rows other than 1.0, 0.00% of the test rows); `PersonalField23` (r0f0 1.82% of the train rows other than 0.0, 0.00% of the test rows); `PersonalField24` (r0f0 2.16% of the train rows other than 0.0, 0.00% of the test rows); and 32 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -483,10 +487,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217ff-7257-7179-ab45-56034704e10e |
+| uuid | 01a27280-2910-78ed-bb7c-acad8272be38 |
 | checksum | v2:3af421334f2a9b7b3f7bcd6dfb2029faaa8934e7137ab833c920f29edac06d0a |
-| built_at | 2026-11-26T13:15:52+00:00 |
-| path | homesite_quote_conversion/01a217ff-7257-7179-ab45-56034704e10e |
+| built_at | 2026-12-14T03:02:26+00:00 |
+| path | homesite_quote_conversion/01a27280-2910-78ed-bb7c-acad8272be38 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

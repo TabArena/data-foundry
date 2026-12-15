@@ -4,12 +4,12 @@ unique_name: blood_transfusion
 container_format: 2
 checksum: v2:c5f3cf5941a09ad9e8c81ac6cbb6125045cffb7cabf6299550dfdc257726946d
 build:
-  uuid: 01a21800-b86c-7f87-bedc-29f47fb6d9df
+  uuid: 01a2727d-c0d8-7c8c-9afb-acc17c217f60
   checksum: v2:c5f3cf5941a09ad9e8c81ac6cbb6125045cffb7cabf6299550dfdc257726946d
-  built_at: '2026-11-26T13:17:10+00:00'
-  path: blood_transfusion/01a21800-b86c-7f87-bedc-29f47fb6d9df
+  built_at: '2026-12-14T02:59:33+00:00'
+  path: blood_transfusion/01a2727d-c0d8-7c8c-9afb-acc17c217f60
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -70,7 +70,7 @@ decisions: []
 
 Binary classification of `DonatedBloodInMarch2007`, scored with `roc_auc` on IID splits. 748 rows and 3 features. Source: UCI (2008).
 
-Built as `01a21800-b86c-7f87-bedc-29f47fb6d9df` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-c0d8-7c8c-9afb-acc17c217f60` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -201,6 +201,8 @@ Repeated 3-fold cross-validation over the rows, stratified on `DonatedBloodInMar
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 498 to 499 rows, test 249 to 250 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -271,7 +273,7 @@ Repeated 3-fold cross-validation over the rows, stratified on `DonatedBloodInMar
 
 ## Bundle checks
 
-0 error(s), 2 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 2 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `dataset_duplicate_rows`: 215 exact duplicate row(s) (28.7% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **warning** `dataset_conflicting_duplicate_rows`: 31 row(s) (4.1%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
@@ -313,10 +315,10 @@ Repeated 3-fold cross-validation over the rows, stratified on `DonatedBloodInMar
 
 | field | value |
 |---|---|
-| uuid | 01a21800-b86c-7f87-bedc-29f47fb6d9df |
+| uuid | 01a2727d-c0d8-7c8c-9afb-acc17c217f60 |
 | checksum | v2:c5f3cf5941a09ad9e8c81ac6cbb6125045cffb7cabf6299550dfdc257726946d |
-| built_at | 2026-11-26T13:17:10+00:00 |
-| path | blood_transfusion/01a21800-b86c-7f87-bedc-29f47fb6d9df |
+| built_at | 2026-12-14T02:59:33+00:00 |
+| path | blood_transfusion/01a2727d-c0d8-7c8c-9afb-acc17c217f60 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

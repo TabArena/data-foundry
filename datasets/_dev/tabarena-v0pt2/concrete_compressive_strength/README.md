@@ -4,12 +4,12 @@ unique_name: concrete_compressive_strength
 container_format: 2
 checksum: v2:5998f89d622bd1f1de806f34dad06c11b57e23f562c50a79cdd4c9f694a3b1a4
 build:
-  uuid: 01a21800-c50d-7a6f-a42b-6ea69d12ee05
+  uuid: 01a2727d-efd8-70ca-9082-0ac8c4011f93
   checksum: v2:5998f89d622bd1f1de806f34dad06c11b57e23f562c50a79cdd4c9f694a3b1a4
-  built_at: '2026-11-26T13:17:13+00:00'
-  path: concrete_compressive_strength/01a21800-c50d-7a6f-a42b-6ea69d12ee05
+  built_at: '2026-12-14T02:59:46+00:00'
+  path: concrete_compressive_strength/01a2727d-efd8-70ca-9082-0ac8c4011f93
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -80,7 +80,7 @@ decisions: []
 
 Regression of `ConcreteCompressiveStrength`, scored with `rmse` on grouped splits by `mix`. 938 rows and 8 features. Source: UCI (2007).
 
-Built as `01a21800-c50d-7a6f-a42b-6ea69d12ee05` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-efd8-70ca-9082-0ac8c4011f93` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -214,6 +214,8 @@ Grouped splits on the mix: all tests of one mix stay on one side, so a model pre
 
 10 repeat(s) x 3 fold(s) with seed 4267; train 589 to 670 rows, test 268 to 349 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 30 splits</summary>
 
@@ -278,7 +280,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 1 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 1 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `dataset_duplicate_rows`: 25 exact duplicate row(s) (2.7% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 9 row(s) (1.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
@@ -334,10 +336,10 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | field | value |
 |---|---|
-| uuid | 01a21800-c50d-7a6f-a42b-6ea69d12ee05 |
+| uuid | 01a2727d-efd8-70ca-9082-0ac8c4011f93 |
 | checksum | v2:5998f89d622bd1f1de806f34dad06c11b57e23f562c50a79cdd4c9f694a3b1a4 |
-| built_at | 2026-11-26T13:17:13+00:00 |
-| path | concrete_compressive_strength/01a21800-c50d-7a6f-a42b-6ea69d12ee05 |
+| built_at | 2026-12-14T02:59:46+00:00 |
+| path | concrete_compressive_strength/01a2727d-efd8-70ca-9082-0ac8c4011f93 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

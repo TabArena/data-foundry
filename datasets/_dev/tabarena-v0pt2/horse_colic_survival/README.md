@@ -4,12 +4,12 @@ unique_name: horse_colic_survival
 container_format: 2
 checksum: v2:be95fa8bc78a0abaa7c739c792019f1d96b9334cce417e10fc28066264b24ebf
 build:
-  uuid: 01a21800-7a89-77f5-895b-ad08f5808339
+  uuid: 01a27280-3d53-7d91-a7e6-243ab7716532
   checksum: v2:be95fa8bc78a0abaa7c739c792019f1d96b9334cce417e10fc28066264b24ebf
-  built_at: '2026-11-26T13:16:54+00:00'
-  path: horse_colic_survival/01a21800-7a89-77f5-895b-ad08f5808339
+  built_at: '2026-12-14T03:02:17+00:00'
+  path: horse_colic_survival/01a27280-3d53-7d91-a7e6-243ab7716532
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -93,7 +93,7 @@ decisions: []
 
 Binary classification of `did_not_survive`, scored with `roc_auc` on grouped splits by `case_number`. 344 rows and 20 features. Source: UCI (1989).
 
-Built as `01a21800-7a89-77f5-895b-ad08f5808339` on 2026-11-26. See [Build](#build).
+Built as `01a27280-3d53-7d91-a7e6-243ab7716532` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -282,6 +282,8 @@ admissions; the grouping by case is part of that basis (Andrej, 2026-11-20). Not
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 226 to 232 rows, test 112 to 118 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -376,7 +378,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `groups_not_clustered`: Rows are no closer to their own group than chance (0.0% of nearest neighbours vs 0.0%), and the group explains no more of the label than shuffled groups (0.96 vs 0.97). (hint: The grouping may not be needed: compare IID and grouped scores with `data-foundry probe group`.)
 
@@ -507,10 +509,10 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | field | value |
 |---|---|
-| uuid | 01a21800-7a89-77f5-895b-ad08f5808339 |
+| uuid | 01a27280-3d53-7d91-a7e6-243ab7716532 |
 | checksum | v2:be95fa8bc78a0abaa7c739c792019f1d96b9334cce417e10fc28066264b24ebf |
-| built_at | 2026-11-26T13:16:54+00:00 |
-| path | horse_colic_survival/01a21800-7a89-77f5-895b-ad08f5808339 |
+| built_at | 2026-12-14T03:02:17+00:00 |
+| path | horse_colic_survival/01a27280-3d53-7d91-a7e6-243ab7716532 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

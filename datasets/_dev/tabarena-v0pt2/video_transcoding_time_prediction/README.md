@@ -4,12 +4,12 @@ unique_name: video_transcoding_time_prediction
 container_format: 2
 checksum: v2:d40a07f6b706e0273ab93f0d798376651fdd4ff5a210636fdb5236e062d80ba0
 build:
-  uuid: 01a21800-6d54-7d25-985a-6d4e5ee65524
+  uuid: 01a27286-909b-7290-8727-d07920d848fb
   checksum: v2:d40a07f6b706e0273ab93f0d798376651fdd4ff5a210636fdb5236e062d80ba0
-  built_at: '2026-11-26T13:16:51+00:00'
-  path: video_transcoding_time_prediction/01a21800-6d54-7d25-985a-6d4e5ee65524
+  built_at: '2026-12-14T03:09:12+00:00'
+  path: video_transcoding_time_prediction/01a27286-909b-7290-8727-d07920d848fb
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -77,7 +77,7 @@ decisions: []
 
 Regression of `log_transcoding_time`, scored with `rmsle` on grouped splits by `video_id`. 68,784 rows and 18 features. Source: UCI (2015).
 
-Built as `01a21800-6d54-7d25-985a-6d4e5ee65524` on 2026-11-26. See [Build](#build).
+Built as `01a27286-909b-7290-8727-d07920d848fb` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -220,6 +220,8 @@ Repeated 3-fold cross-validation keeping each group of `video_id` whole (shuffle
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 42,377 to 49,098 rows, test 19,686 to 26,407 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 44897 | 23887 |
@@ -258,7 +260,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_conflicting_duplicate_rows`: 81 row(s) (0.1%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
 
@@ -354,10 +356,10 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | field | value |
 |---|---|
-| uuid | 01a21800-6d54-7d25-985a-6d4e5ee65524 |
+| uuid | 01a27286-909b-7290-8727-d07920d848fb |
 | checksum | v2:d40a07f6b706e0273ab93f0d798376651fdd4ff5a210636fdb5236e062d80ba0 |
-| built_at | 2026-11-26T13:16:51+00:00 |
-| path | video_transcoding_time_prediction/01a21800-6d54-7d25-985a-6d4e5ee65524 |
+| built_at | 2026-12-14T03:09:12+00:00 |
+| path | video_transcoding_time_prediction/01a27286-909b-7290-8727-d07920d848fb |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

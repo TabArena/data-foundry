@@ -4,12 +4,12 @@ unique_name: huntprohibited_1m
 container_format: 2
 checksum: v2:24997fbe5a90fd4cfc587a2b3ce26225577c51b5b317e0e13f836582368b816d
 build:
-  uuid: 01a217f5-ffa5-7b99-803b-1854bf7c3176
+  uuid: 01a27281-fc48-72d9-a346-330c2cc50c4b
   checksum: v2:24997fbe5a90fd4cfc587a2b3ce26225577c51b5b317e0e13f836582368b816d
-  built_at: '2026-11-26T13:08:03+00:00'
-  path: huntprohibited_1m/01a217f5-ffa5-7b99-803b-1854bf7c3176
+  built_at: '2026-12-14T03:06:32+00:00'
+  path: huntprohibited_1m/01a27281-fc48-72d9-a346-330c2cc50c4b
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -84,7 +84,7 @@ decisions:
 
 Binary classification of `is_blocked`, scored with `average_precision_at_k` on IID splits. 3,963,488 rows and 9 features. Source: Kaggle (2014).
 
-Built as `01a217f5-ffa5-7b99-803b-1854bf7c3176` on 2026-11-26. See [Build](#build).
+Built as `01a27281-fc48-72d9-a346-330c2cc50c4b` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -229,6 +229,8 @@ Repeated 3-fold cross-validation over the rows, stratified on `is_blocked`: 1 re
 
 1 repeat(s) x 3 fold(s) with seed 4267; train 3,463,488 rows, test 500,000 rows. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from at random, as rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 3463488 | 500000 |
@@ -281,7 +283,7 @@ Ads that repeat another ad's features and label would sit on both sides of a ran
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -362,10 +364,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217f5-ffa5-7b99-803b-1854bf7c3176 |
+| uuid | 01a27281-fc48-72d9-a346-330c2cc50c4b |
 | checksum | v2:24997fbe5a90fd4cfc587a2b3ce26225577c51b5b317e0e13f836582368b816d |
-| built_at | 2026-11-26T13:08:03+00:00 |
-| path | huntprohibited_1m/01a217f5-ffa5-7b99-803b-1854bf7c3176 |
+| built_at | 2026-12-14T03:06:32+00:00 |
+| path | huntprohibited_1m/01a27281-fc48-72d9-a346-330c2cc50c4b |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

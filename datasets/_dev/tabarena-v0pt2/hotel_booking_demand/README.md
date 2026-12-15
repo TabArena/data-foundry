@@ -4,12 +4,12 @@ unique_name: hotel_booking_demand
 container_format: 2
 checksum: v2:df1b6121610bd34bb016333e9f6dd0b459b9bdee0c770ca378a4e304d829d83c
 build:
-  uuid: 01a21800-2df6-7792-a9da-1dce6793979d
+  uuid: 01a27280-4c64-723c-8bf9-ba0b5baa839f
   checksum: v2:df1b6121610bd34bb016333e9f6dd0b459b9bdee0c770ca378a4e304d829d83c
-  built_at: '2026-11-26T13:16:36+00:00'
-  path: hotel_booking_demand/01a21800-2df6-7792-a9da-1dce6793979d
+  built_at: '2026-12-14T03:02:22+00:00'
+  path: hotel_booking_demand/01a27280-4c64-723c-8bf9-ba0b5baa839f
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -111,6 +111,7 @@ bundle_checks:
   infos:
   - dataset_conflicting_duplicate_rows
   - splits_rows_unused
+  - splits_feature_rare_rate_shift
   accepted:
     dataset_duplicate_rows: Rows identical after dropping the post-outcome columns
       are separate bookings with the same attributes (e.g. several rooms of one group);
@@ -128,7 +129,7 @@ decisions: []
 
 Binary classification of `IsCanceled`, scored with `roc_auc` on temporal splits by `arrival_date`. 81,418 rows and 27 features. Source: Other (2018).
 
-Built as `01a21800-2df6-7792-a9da-1dce6793979d` on 2026-11-26. See [Build](#build).
+Built as `01a27280-4c64-723c-8bf9-ba0b5baa839f` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -296,6 +297,8 @@ To define train/test splits, we define 9 points in time, the first of each month
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 39,297 to 64,524 rows, test 2,474 to 6,511 rows. Prediction horizon: 3 months.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 64524 | 6511 | 2015-07-01 00:00:00 | 2017-05-31 00:00:00 | 2017-06-02 00:00:00 | 2017-08-31 00:00:00 |
@@ -311,26 +314,27 @@ To define train/test splits, we define 9 points in time, the first of each month
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows hotel_booking_demand`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows hotel_booking_demand`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Jun 2017 - Aug 2017 | 6511 | 0.793 | Yes 10.9% (about 708) | Yes 22.8% (about 14,731) | 7.363 | ArrivalDateYear (7.36), ArrivalDateMonth (6.60), ArrivalDateWeekNumber (5.69) | 0.0069 |
-| 1 | May 2017 - Jul 2017 | 6390 | 0.745 | Yes 12.5% (about 800) | Yes 22.9% (about 13,926) | 8.027 | ArrivalDateYear (8.03), ArrivalDateMonth (6.90), ArrivalDateWeekNumber (5.77) | 0.0272 |
-| 2 | Apr 2017 - Jun 2017 | 6015 | 0.701 | Yes 13.0% (about 779) | Yes 22.7% (about 12,964) | 8.836 | ArrivalDateYear (8.84), ArrivalDateMonth (7.08), ArrivalDateWeekNumber (5.94) | 0.0291 |
-| 3 | Mar 2017 - May 2017 | 5768 | 0.661 | Yes 14.0% (about 806) | Yes 22.6% (about 12,159) | 6.9 | ArrivalDateMonth (6.90), ArrivalDateWeekNumber (5.65), ArrivalDateYear (1.72) | 0.0205 |
-| 4 | Feb 2017 - Apr 2017 | 4578 | 0.626 | Yes 15.6% (about 712) | Yes 22.4% (about 11,420) | 7.001 | ArrivalDateMonth (7.00), ArrivalDateWeekNumber (5.80), ArrivalDateYear (1.87) | 0.0212 |
-| 5 | Jan 2017 - Mar 2017 | 2500 | 0.597 | Yes 18.0% (about 450) | Yes 22.2% (about 10,817) | 7.523 | ArrivalDateMonth (7.52), ArrivalDateWeekNumber (7.19), ArrivalDateYear (1.91) | 0.0168 |
-| 6 | Dec 2016 - Feb 2017 | 2474 | 0.564 | Yes 17.1% (about 423) | Yes 21.8% (about 10,023) | 8.137 | ArrivalDateMonth (8.14), ArrivalDateWeekNumber (6.69), ArrivalDateYear (2.02) | 0.0028 |
-| 7 | Nov 2016 - Jan 2017 | 3228 | 0.527 | Yes 14.8% (about 478) | Yes 21.8% (about 9,344) | 8.422 | ArrivalDateMonth (8.42), ArrivalDateWeekNumber (7.23), ArrivalDateYear (2.20) | 0.0186 |
-| 8 | Oct 2016 - Dec 2016 | 4314 | 0.483 | Yes 15.0% (about 647) | Yes 21.9% (about 8,586) | 7.711 | ArrivalDateMonth (7.71), ArrivalDateWeekNumber (6.55), ArrivalDateYear (2.47) | 0.0232 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Jun 2017 - Aug 2017 | 6511 | 0.793 | Yes 10.9% (about 708) | Yes 22.8% (about 14,731) | 7.363 | ArrivalDateYear (7.36), ArrivalDateMonth (6.60), ArrivalDateWeekNumber (5.69) | 5: Children, Babies, PreviousCancellations, ... | 0.0069 |
+| 1 | May 2017 - Jul 2017 | 6390 | 0.745 | Yes 12.5% (about 800) | Yes 22.9% (about 13,926) | 8.027 | ArrivalDateYear (8.03), ArrivalDateMonth (6.90), ArrivalDateWeekNumber (5.77) | 5: Children, Babies, PreviousCancellations, ... | 0.0272 |
+| 2 | Apr 2017 - Jun 2017 | 6015 | 0.701 | Yes 13.0% (about 779) | Yes 22.7% (about 12,964) | 8.836 | ArrivalDateYear (8.84), ArrivalDateMonth (7.08), ArrivalDateWeekNumber (5.94) | 5: Children, Babies, PreviousCancellations, ... | 0.0291 |
+| 3 | Mar 2017 - May 2017 | 5768 | 0.661 | Yes 14.0% (about 806) | Yes 22.6% (about 12,159) | 6.9 | ArrivalDateMonth (6.90), ArrivalDateWeekNumber (5.65), ArrivalDateYear (1.72) | 5: Children, Babies, PreviousCancellations, ... | 0.0205 |
+| 4 | Feb 2017 - Apr 2017 | 4578 | 0.626 | Yes 15.6% (about 712) | Yes 22.4% (about 11,420) | 7.001 | ArrivalDateMonth (7.00), ArrivalDateWeekNumber (5.80), ArrivalDateYear (1.87) | 5: Children, Babies, PreviousCancellations, ... | 0.0212 |
+| 5 | Jan 2017 - Mar 2017 | 2500 | 0.597 | Yes 18.0% (about 450) | Yes 22.2% (about 10,817) | 7.523 | ArrivalDateMonth (7.52), ArrivalDateWeekNumber (7.19), ArrivalDateYear (1.91) | 5: Children, Babies, PreviousCancellations, ... | 0.0168 |
+| 6 | Dec 2016 - Feb 2017 | 2474 | 0.564 | Yes 17.1% (about 423) | Yes 21.8% (about 10,023) | 8.137 | ArrivalDateMonth (8.14), ArrivalDateWeekNumber (6.69), ArrivalDateYear (2.02) | 5: Children, Babies, PreviousCancellations, ... | 0.0028 |
+| 7 | Nov 2016 - Jan 2017 | 3228 | 0.527 | Yes 14.8% (about 478) | Yes 21.8% (about 9,344) | 8.422 | ArrivalDateMonth (8.42), ArrivalDateWeekNumber (7.23), ArrivalDateYear (2.20) | 5: Children, Babies, PreviousCancellations, ... | 0.0186 |
+| 8 | Oct 2016 - Dec 2016 | 4314 | 0.483 | Yes 15.0% (about 647) | Yes 21.9% (about 8,586) | 7.711 | ArrivalDateMonth (7.71), ArrivalDateWeekNumber (6.55), ArrivalDateYear (2.47) | 5: Children, Babies, PreviousCancellations, ... | 0.0232 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_conflicting_duplicate_rows`: 296 row(s) (0.4%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
 - **info** `splits_rows_unused`: 9,906 row(s) (12.2%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
+- **info** `splits_feature_rare_rate_shift`: 5 feature(s) mostly one value whose other values become much rarer or more common in a test window: `Children` (r0f0 8.70% of the train rows other than 0.0, 14.53% of the test rows); `PreviousCancellations` (r0f0 1.79% of the train rows other than 0.0, 0.29% of the test rows); `DaysInWaitingList` (r0f0 1.11% of the train rows other than 0.0, 0.05% of the test rows); `PreviousBookingsNotCanceled` (r1f0 3.66% of the train rows other than 0.0, 1.82% of the test rows); `IsRepeatedGuest` (r2f0 3.00% of the train rows other than 0, 1.33% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -481,10 +485,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-2df6-7792-a9da-1dce6793979d |
+| uuid | 01a27280-4c64-723c-8bf9-ba0b5baa839f |
 | checksum | v2:df1b6121610bd34bb016333e9f6dd0b459b9bdee0c770ca378a4e304d829d83c |
-| built_at | 2026-11-26T13:16:36+00:00 |
-| path | hotel_booking_demand/01a21800-2df6-7792-a9da-1dce6793979d |
+| built_at | 2026-12-14T03:02:22+00:00 |
+| path | hotel_booking_demand/01a27280-4c64-723c-8bf9-ba0b5baa839f |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |
