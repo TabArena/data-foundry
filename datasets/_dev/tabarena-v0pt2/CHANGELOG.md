@@ -1,5 +1,58 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-15, `fpa_fod_wildfire_cause_1m`: third review round (no container built)
+
+A full panel on the definition as it stands. No validity failure: three independent attacks (the column audit column
+by column with the codebook open, the split audit, and a task gamer told to win with no rules) found no leak, no test
+fire has a feature copy on its own training side, the split reproduces from the definition to the row, and the task
+probe's `one_feature` flag clears on measurement (a tuned honest baseline beats the single best column by 0.166 log
+loss). Nothing in the data, the split, the target or the metric changes here; everything below is text, and three
+questions go to the curator (the prediction point, the `Class-dependent Recording` marker, and whether the
+whitespace and case variants of the two unit codes and `state` are normalised before the first container is built).
+
+- The row count is corrected to 1,094,292. The known-cause filter leaves 450 fires of 2020-2021 in no window (38 of
+  2020 and 412 of 2021, whose cause reached the national record in 2024, 2025 or 2026; Nebraska 248 and North Dakota
+  110, debris burning 230 and natural 91), and a row no split uses is not kept. The train-side shares (84.3%, 87.8%,
+  92.6%) are the same on either count, and the clause claiming the train sides keep every fire since 2005 up to the
+  gap goes with it.
+- The noise floor is re-measured with the configuration behind the quoted scores (300 rounds, learning rate 0.08, 63
+  leaves, 0.8 row and column sampling), over 5 seeds on the whole shipped train sides: 0.031 (2022), 0.101 (2023, one
+  seed at 1.5054) and 0.016 (2024), standard deviations 0.012, 0.042 and 0.006. The band the record carried
+  (0.009-0.027) was measured on 300,000-row training samples and is 3 to 10 times too small; two seeds give
+  0.0002-0.0088 and miss the tail entirely. Every comparison that leaned on the floor now carries the band and its
+  configuration, the single-seed triples whose configuration is not recorded are struck, and the differences the
+  start-year and recent-history sentences rest on are stated as inside the spread. The decisions do not move: they
+  rest on the collection break, not on the scores.
+- The interagency shares are restated from the shipped splits: the training sides are 2.7% (2022), 6.5% (2023) and
+  11.4% (2024) interagency, not "5.3% to 14%", and 88.6% to 97.3% of the training fires come from the older systems,
+  not 86-95%. The correction runs the way the two sentences warn: the known-cause filter removed the newest
+  interagency rows, so the reporting shift from training to test is larger after it, not smaller.
+- The domain practitioner's nine wording corrections are applied: what the undetermined value holds (418,586 fires
+  the release classifies `Human` with no general cause and 270,796 with no cause information at all, none `Natural`);
+  why "Other causes" is near-empty before 2021 (the legacy residual was crosswalked into the undetermined pool, so
+  leaving the class out is what keeps the training and test populations comparable across the break); the standard's
+  12 named general causes, with `Natural` rather than a lightning class; the target as the cause the record carries
+  at the edition's extraction rather than a value fixed once; `source_system` as the compilation's field rather than
+  the fire report's; the pool as the fires whose record names none rather than those whose cause is never found; the
+  land owner dropped as a reason for the 2005 start, which the hour and the collection break carry; and the note that
+  every row is a closed report, since a fire enters the release only with a discovery date, a final size and a
+  survey-precise point.
+- The protocol line now covers training on rows the fold withholds, measured at -0.0367 log loss on the 3-split mean,
+  and its own figure is restated at the third round's 0.0115 for the same channel. The known-cause filter is named as
+  a selection on who reports (state and local reports take 93-96% of every window's removals against 75% of the
+  eligible rows; Indiana loses 59.7% of its 2024-window training fires), and a clause at the head of the split
+  comment says which use the windows, the gap and the filter serve.
+- Nine counts measured wrong are replaced: the hour's post-change range (2020 is 35.3%, the 4-16% holds from 2021);
+  the land owner's range over the kept fires (16.7-43.2%, against 37-64% over the raw records); Florida's coordinate
+  precision, whose example was wrong and is struck; the number format's leak-probe score (0.506); "Other causes" read
+  off the state and the date, re-measured per window and stronger than written (0.805 / 0.767 / 0.799 against 0.807 /
+  0.790 / 0.668); the three states' never-coded causes ("never" holds for firearms in all three and throughout for
+  Georgia only); the states reporting without a time (5 of 55 have none, the median state 3.1%); the 2020-start
+  counterfactual (57,500 of 229,751, 25.0%); and the logistic regression that prefers keeping the reporting fields,
+  marked as measured before the train filter of 2026-12-12. Two notes are added: the three-month fallback decides for
+  5,108 of the 36,876 fires in the 2024 window's last nine months, and the 2022 window ends on 30 December because
+  the release holds no record dated 2022-12-31.
+
 ## 2026-12-14, `sarcoma_methylation_classification`: third review round (no container built)
 
 A third panel on the definition as it stands. No validity failure: no column leaks, the shipped probe set is GEO's

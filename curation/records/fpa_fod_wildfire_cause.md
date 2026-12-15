@@ -104,13 +104,15 @@ CC (2026-12-12, Andrej): each training fire enters a window's training side only
 CC (2026-12-12, Andrej): the declared split (temporal on `discovery_date`, three one-year windows 2022, 2023 and 2024, training on the fires since 2005 discovered by 30 September of the year before and known to the national record before the window, of review issues 10 and 11) is checked, as changed by review issue 11.
 
 **Assessment (AI, 2026-12-12):** issue 11 b applied with the InFORM snapshot of 2026-12-04 (616,403 wildfire records of 2019-2025) joined by fire identifier: against the 3-month gap alone the known-date filter removes 25,097 / 34,150 / 25,893 fires (2022 / 2023 / 2024), 64% / 71% / 47% of each train side's last nine months, more debris burning (42-49% against 38-43%) and arson (11-14% against 9-10%) and less lightning (9-11% against 17-18%); train sides 922,491 / 960,911 / 1,014,087. On InFORM alone, as the option reads, the sides are 746 / 738 / 51 fires smaller than the issue's counts, which also took the earlier IRWIN (WFIGS) creation date of a few IRWIN-era fires. `dataset check`: 0 errors; the one warning (`time_newest_period_short`) now accepted. Text fixes applied: the reporting-field, unit-code, copies, protocol, land-owner, "Other causes" and drift notes, the seed spread beside the quoted scores, the history start's reason (SPLIT-20, scores supporting only), the interagency shares (5.3%, 86-95%), and prevention planning named as the primary use. The county note now gives the measured reason the keep stands (the gap is training-only, 11-13% of each train side; filling it gains a mean -0.005 log loss, -0.017 to +0.000 over 3 windows and 2 seeds, within the seed spread), as an assessment, not a CC line. Not applied (not decided this round): the `Class-dependent Recording` marker the mediator proposed.
+**Assessment (AI, 2026-12-15):** review panel (full, third round): ship after changes; no leak found by three independent attacks, no re-split, no dropped column and no excluded dataset asked for. Disputed: which of the two named uses leads (issue 12); both debaters converged on everything else. For the curator: issues 12-14 (the prediction point, the `Class-dependent Recording` marker, the whitespace and case variants in the two unit codes and `state`). Applied without a decision: the row count (1,094,292, with the 450 fires of 2020-2021 the known-cause filter leaves in no window); the interagency shares of the training sides measured on the shipped splits (2.7% / 6.5% / 11.4%, and 88.6% to 97.3% from the older systems, against 5.3-14% and 86-95%); the noise floor, re-measured over 5 seeds on the whole shipped train sides with the configuration behind the quoted scores (0.031 / 0.101 / 0.016 log loss, standard deviations 0.012 / 0.042 / 0.006, one 2023 seed at 1.5054), which is 3 to 10 times the sub-sampled band the record quoted, so every comparison that leaned on it now carries the band and its configuration and the unreproducible single-seed triples are gone; the practitioner's nine wording corrections (what the undetermined pool holds, why 'Other causes' is near-empty before 2021, the 12 named causes of the standard, the target as a snapshot, `source_system` as the compilation's field, the pool wider than 'never found', the land owner not carrying the 2005 start, every row a closed report); the protocol line extended to the rows a fold withholds (-0.0367 log loss on the 3-split mean) with its own figure restated at 0.0115; the known-cause filter named as a selection on who reports; a clause saying which use the windows, the gap and the filter serve; and nine stale counts. Priority 3 unchanged: gap +, use case 0, source +, shape +, risk - (the labelled population is about half of each test year and the training history spans the 2020-2021 reporting break).
+
 
 ## Review
 
 **Outcome:** added as `fpa_fod_wildfire_cause_1m`. The general cause of a US wildfire (11 named causes of the NWCG
 standard) from what the first fire report holds: date and hour, point of origin, state, county, land owner and the
-reporting agency, unit and system. Built from the 7th edition of the FPA FOD (Short 2026, 1992-2024): the 1,094,742 fires
-of 2005-2024 with a named cause; test windows 2022, 2023 and 2024, each trained on the earlier fires since 2005 discovered by 30 September of the year before and known to the national record before the window (issues 10 and 11), of which a benchmark fits on at most a million; fallback
+reporting agency, unit and system. Built from the 7th edition of the FPA FOD (Short 2026, 1992-2024): the 1,094,292 fires
+of 2005-2024 with a named cause that some window uses; test windows 2022, 2023 and 2024, each trained on the earlier fires since 2005 discovered by 30 September of the year before and known to the national record before the window (issues 10 and 11), of which a benchmark fits on at most a million; fallback
 log loss. The AI recommends shipping it. The panel's changes are made, all to the text: the population sentence now gives the share left out (25-35% of labelled test fires coded "Other causes"; undetermined fires 15.0% in 2021 to 28.8% in 2023); per-column notes on missingness that differs by cause; the undetermined shares by year and quarter in the censoring note; the missing lightning and weather inputs in the fit reason; the recent-history scores in the split comment; and the record name (7th edition, 1992-2024).
 Verdict: ship after changes (made); issues 1-3 stay at option (a) unless you choose otherwise.
 Validity: SEL-1 holds. USE-1 holds, fit approximate: labels only from determined fires, no lightning or weather
@@ -127,7 +129,9 @@ from 2005 (issue 1, d), "Other causes" out (2, a), the reporting fields (3, a) a
 the newest million as the train sample (5, b), 2022-2024 as test windows (6, a), the protocol line kept (7, a), the hour
 and county kept with their gaps (8, a; 9, a), issues 1-9 on 2026-12-03; and a 3-month gap (issue 10, b, 2026-12-04). Decided 2026-12-12 (second round): issue 11, b, each fire trains only once
 its cause is in the national record (its approval, else its InFORM record's creation), with the short-December warning
-accepted. Nothing open.
+accepted. Open after the third round (2026-12-15): issue 12 (which of the two named uses is the prediction point),
+issue 13 (the `Class-dependent Recording` marker, listed in the first round as a change needing no decision and never
+applied), issue 14 (the whitespace and case variants of one level in the two unit codes and `state`).
 
 **Horizon:**
 
@@ -789,6 +793,108 @@ accepted. Nothing open.
    **Andrej (2026-12-12, change):** Option b: Each fire's own known date.
 
    **Resolved (2026-12-12, Andrej):** change, b: each training fire enters a window's training side only when its own arrival in the national record precedes the window's start; the 3-month gap stays. `dataset.py`: NIFC's InFORM layer (snapshot of 2026-12-04, 616,403 wildfire records of 2019-2025) is part of the download and of `_prepare_raw_files` (the earliest approval and record creation per fire identifier); `_load_raw` joins it on `fpa_id` without its "IRW-"/"INF-" prefix; `_clean` builds `cause_known_date` (the approval where certified, else the InFORM creation, else the discovery plus 3 months), and `Temporal(..., label_known_on="cause_known_date")` filters the train sides (one filled column in place of a function, so no fire is dropped for a missing date and the split drops the column from the inputs). Train sides 922,491 / 960,911 / 1,014,087 (84.3% / 87.8% / 92.6%) for 2022 / 2023 / 2024, removing 25,097 / 34,150 / 25,893 fires against the gap alone; on InFORM alone, as the option reads, 746 / 738 / 51 fewer than the issue's counts, which also took IRWIN's (WFIGS) earlier creation dates. The check's `time_newest_period_short` warning is accepted, as this issue proposed: December 2024 holds 48.6 kept fires a day against a median of 48.5 over the Decembers of 2005-2023 (19.2 to 127.3). The task summary's split, the splits comment's gap sentences, the row-budget note and the download description follow. `dataset check`: 0 errors, the accepted warning only. The record has the CC line.
+
+12. **Which of the two named uses is the prediction point?**
+
+   * **Problem:**
+     - The question, the block of columns dropped as known only after discovery, the temporal column and the declared split leaf all put the prediction point at the fire's discovery, while the use-case sentence names retrospective attribution of closed records first and the discovery-time estimate second.
+     - Walking the collection-type tree from each use reaches two different leaves: the discovery-time use reaches the windows leaf the definition declares, the retrospective use a random fill-in split[^i12-tree].
+     - The domain practitioner, playing the actor, would not use the model for the investigator-dispatch decision the second use names, and the source records that decision for 19,032 of the live system's 321,611 wildfire records of 2022-2024 (5.9%).
+   * **Effect on the task:** under the retrospective reading the final fire size and its class are known when the prediction is made and are legitimate inputs that this task withholds (the published comparator fits about 270 post-hoc covariates on exactly these fires); under the discovery-time reading they are not, and the windows, the 3-month gap and the known-cause filter are built for the right moment. A participant reading the page cannot tell which of the two is being benchmarked.
+   * **Background:** the practitioner's prevention use applies the model to the fires whose record names no cause, which are closed records, and what he acts on is a rate by unit and season, the sum of calibrated per-fire probabilities. The smaller remedy keeps the discovery-time point and names the actor and moment as the reporting unit's prevention staff when the first report arrives, with the dispatch decision demoted to an example, because the practitioner's objection is to the dispatch decision and not to estimating a cause at discovery.
+   * **Unknown:** no report in this round establishes that prevention staff make a cause estimate at discovery; the source records no such estimate, and the practitioner's own prevention use is applied to closed records. Under b the discovery-time point is a restriction we impose on the inputs, which is what makes the split stricter than the application rather than looser.
+   * **Experiments:** the blind reviewer, which saw only the data and the web and invented its own folds on a 200,000-row sample, measured what the split choice is worth; untuned LightGBM, log loss lower is better.
+
+     | Split (the blind reviewer's own folds) | Accuracy | Log loss |
+     |---|---|---|
+     | temporal, newest window | 0.504 | 1.711 |
+     | random 80/20 on the same rows | 0.580 | 1.330 |
+
+     A random split would flatter every model by about 0.38 log loss. That is a reason to prefer the stricter split only while the application has a delay; the split follows what the task does in reality, not the size of the gap[^i12-use].
+   * **Consistency:** the precedent checker found no comparable case on this question; it confirmed the leaf, the windows and the gap as consistent with the sibling datasets of the same batch.
+   * **Panel:** the advocate holds that the prediction point is already named consistently everywhere the definition acts on it, so what names two uses is one sentence; the critic holds that the page names the retrospective use first and that the second round's assessment made it primary, so a reader cannot cite the question to settle which question is asked. Both ask for one issue and no re-split.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Keep both uses as written (implemented) | nothing changes | no work; the order set on 2026-12-12 stands | the page leads with the use the split does not test; a reader cannot tell which prediction point is benchmarked |
+     | b | Discovery time leads; the retrospective use named as the same model applied later | rewrites the use-case sentence to name the actor and the moment as the reporting unit's prevention staff when the first report arrives, keeps the dispatch decision as an example, and adds a clause at the head of the split comment saying which use the windows, the gap and the filter serve | matches the feature set, the split and the declared leaf; text only, no data change, no re-split | reverses the order set on 2026-12-12; no source records a cause estimate made at discovery |
+     | c | Retrospective attribution leads | the final size and its class return as inputs; the split leaf is re-derived; the windows, the gap and the known-cause filter lose the use they were built for | matches the published comparator's framing and the use the practitioner actually has | a task change with a new build and three settled issues reopened; the practitioner asks for discovery-time inputs (fuel type, acres at discovery), not the final perimeter |
+
+     c needs a new build, a re-derived split and its own review items; that is effort, not a con.
+   * **Recommendation:** b. It is the only option that makes the page true of the container without changing what ships, it is the remedy both debaters converged on, and it keeps the split on the safe side under either reading. **Decision:** a, b or c?
+
+   **Notes for the AI:** on b, rewrite `task_summary.use_case` to lead with the discovery-time use (the reporting unit's prevention staff, when the first report arrives, estimate the likely cause), name the retrospective attribution of the fires whose record names no cause as the same per-fire model applied to the unlabelled pool, which the split does not test, and keep the investigator-dispatch decision as an example. The use-serving clause is already at the head of `splits_comment` and holds under a and b. On c, open separate issues for the feature set, the windows, the gap and the known-cause filter, and put the change in its own branch: it is a task change, not a text fix.
+
+   [^i12-tree]: **SPLIT-36** (Should): the split regime is read from the collection type and the use case; a declared leaf that two uses answer differently is named in the splits comment.
+   [^i12-use]: **USE-1** (Must): the use case names an actor, a moment and a decision, and the prediction point is identified. The tension "the right split against the score" was settled on `forest_fires`: the split follows what the task does in reality, not the size of the gap.
+
+13. **Mark the record `Class-dependent Recording`?**
+
+   * **Problem:**
+     - The class removed in cleaning ("Other causes") was removed because its presence is a few states' reporting habit, and the hour's, the county's and the owner's gaps that differ by cause are kept with notes, while the record carries no decision marker at all.
+     - The marker rule covers a dataset where that rule applies whether the artefact was fixed, is kept with a note or is still open, and asks for one note saying what was recorded differently, how much the recording alone gives away and what was done[^i13-rule].
+     - The hour's missingness by cause sits in the test windows, so "training only" does not cover it: per window it runs 0.0% (firearms) to 30.6% (power generation) in 2022 and 0.0% to 27.9% (fireworks) in 2024, against the 2.8% to 21.5% the note quotes from the three windows pooled.
+   * **Effect on the task:** none on the data, the split or the score. The marker is how the dashboard finds this dataset the next time a question of this kind is asked, and the single note puts three per-column facts and the measurement that answers them in one place instead of three.
+   * **Experiments:** the task gamer, which knew none of our rules and was told to win, measured whether the recording predicts the class once the reporting unit is known (2022-2024 rows, the 59 largest units, weighted Cramér's V), and fitted a model on format and missingness features alone (3 splits, log loss, lower is better).
+
+     | Measurement | Value |
+     |---|---|
+     | Cramér's V of the coordinates' decimals with the class, conditioned on the unit | 0.083 |
+     | the same for the hour's missingness | 0.090 |
+     | the same for the owner's missingness | 0.057 |
+     | a model on format and missingness features alone | 1.85973 |
+     | the train-prior-only reference | 1.83804 |
+     | format features added to the honest baseline | -0.0005 |
+
+     The recording does not give the cause away once the unit is in the model. That is what the note records; it is not a reason to leave the marker off, since the marker records what was handled.
+   * **Consistency:** four comparable datasets carry the marker, two of them decided this month: a malware dataset on 2026-12-12 where the artefact was fixed by a drop and the data did not change, and a bronchial-airway dataset on 2026-12-02 ("follows the rule and the sister datasets"); a police crash log, the nearest collection type, carries it on a kept dataset, and an emergency-department dataset carries it on missingness kept as recorded. Over the family since November, 11 datasets faced this question and 10 took the marker, 4 of them although the artefact was dropped; the one refusal ruled that its artefact was not a recording that varies by class at all, so it is not a precedent for declining the marker where the rule does apply.
+   * **Panel:** both debaters recommend adding the marker, and agreed in their rebuttals that the gamer's reassuring numbers belong inside the required note as the "how much it gives away" measurement rather than against the marker.
+   * **Reflection:** this dataset's first panel listed the marker under the changes that need no decision, with both debaters agreeing and the police crash log as the precedent, and it was never applied: no comment line, no open issue, empty markers. The second round then recorded it as "not decided this round" while the summary said nothing was open. Two rounds were lost to the same failure mode, which is why the summary line is corrected whichever option is taken.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | No marker (implemented) | the record and the definition stay as they are | no edit | needs a fact that sets this case apart from the 10 of 11 datasets that took the marker since November, 4 of them after the artefact was dropped; none was found |
+     | b | Add the marker with the one note the rule asks for | sets `Class-dependent Recording` in the record's decision markers; one curation note giving what differs by cause (the hour, the county, the owner, the removed class), the per-window range 0% to 30.6% rather than the pooled 2.8-21.5%, the unit-conditioned measurements above, and what was done | follows the rule and 10 of the 11 recent decisions; no data change and no rebuild | one record field and one note |
+
+   * **Recommendation:** b. It costs one record field and one note, no data change and no rebuild; the measurements that make a tempting are what the note is for; and the one family decision that went the other way turned on the artefact not being of this kind. **Decision:** a or b?
+
+   **Notes for the AI:** on b, set `decision_markers` on the record and write a single `curation_comments` bullet in the marker's form, opening ``Class-dependent recording (record marker `Class-dependent Recording`):``; use the per-window range (0% to 30.6% in 2022, 0% to 27.9% in 2024) from the column auditor and the task gamer's unit-conditioned Cramér's V and format-only score as the "how much it gives away" measurement; say what was done (the residual class removed; the hour, the county and the owner kept as recorded with their notes).
+
+   [^i13-rule]: **LEAK-13** (Must) and the marker paragraph under **LEAK-40**: the marker is for a dataset where the class-dependent recording rules apply, whether the artefact was fixed, is kept with a note or is still open, and whether the dataset is kept or retired; the definitions reference asks for one `curation_comments` bullet in the marker's form.
+
+14. **Normalise the whitespace and case variants in the two unit codes and `state`?**
+
+   * **Problem:**
+     - `source_reporting_unit`, `nwcg_reporting_unit_id` and `state` ship the same level under several spellings: `'VAVAS '` (3,800 rows) and `'VAVAS'` (7,597) are both the Virginia Department of Forestry, `USMAMAS` is written six ways, and one Oklahoma row is `'ok'`.
+     - 4,718 rows (0.43%) sit in a non-canonical spelling and 189 of them are in a test window, where 530 and 532 test fires of the 2022 and 2023 windows carry a unit whose training history is split across two spellings with a median 3,800 rows under the other one.
+     - Over the raw table from 2005 on (1,691,740 records, a superset of the shipped frame) 21 groups collapse under a strip-and-upper-case and none of them carries more than one unit name, so the fix reunites a unit with itself and merges nothing that was separate.
+   * **Effect on the task:** the defect costs signal on the scored side and gives none away, so it is a cleaning gap and not a leak[^i14-clean]. 49 Maine test fires are coded `Memes` (21 in the 2023 window, 28 in 2024): in 2023 that spelling has no training row at all, and in 2024 it has 20 against 5,906 under `MEMES`. In all, 35 test fires (34 in the 2023 window, 1 in 2024) sit in a spelling with no training row.
+   * **Background:** the definition already makes this exact fix by hand for the land owner (`Private` to `PRIVATE`), and the source's own metadata gives one code per unit, so "as published" has no principle behind it here: the variants are typing, not data.
+   * **Experiments:** the safety check, on the raw table from 2005 on; the shipped frame gives 5,356 to 5,349, 1,812 to 1,797 and 55 to 54 levels for the same three columns.
+
+     | Column | Levels | After the fix | Groups collapsing more than one spelling | Of those, groups carrying more than one unit name |
+     |---|---|---|---|---|
+     | `source_reporting_unit` | 5,959 | 5,947 | 11 | 0 |
+     | `nwcg_reporting_unit_id` | 2,093 | 2,076 | 10 | 0 |
+     | `state` | 55 | 54 | 1 | — |
+
+   * **Consistency:** the same defect in the same definition was fixed by hand for one column; the blind reviewer, which saw only the data, found the `'ok'` row independently and asked for the same change.
+   * **Panel:** both debaters recommend the fix. The critic adds the reason it belongs in the first container rather than a later one: it changes the values a model is scored on, so once a container is built and benchmarked, fixing it means a new container and every score run against the old one becomes incomparable. The advocate withdrew keeping it with a note once the safety check came back clean.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | a | Keep the spellings as published (implemented) | nothing changes | no rebuild | 1,062 scored fires are judged by a model that cannot pool their own unit's history, and 35 by one with no history of their spelling at all; it is inconsistent with the one such fix the definition already makes |
+     | b | Strip and upper-case the three columns in cleaning | 22 levels collapse; 0.43% of rows change value; no row, column, split, target or feature is added or removed | the fix is measured safe (no collapsed group mixes two units); it costs signal to leave and leaks none to fix; it is consistent with the owner fix already in the definition | a rebuild and a re-run of the checks and probes |
+
+     The rebuild is effort, not a con, and the README is regenerated for the row-count correction in any case, so one build carries both.
+   * **Recommendation:** b, before the first container is built. **Decision:** a or b?
+
+   **Notes for the AI:** on b, add `df[c] = df[c].str.strip().str.upper()` for `source_reporting_unit`, `nwcg_reporting_unit_id` and `state` in `_clean`, beside the existing owner fix, with one sentence in the curation notes giving the counts (22 levels collapse; 4,718 rows, 0.43%, in a non-canonical spelling, 189 of them in a test window); then rebuild and re-run `dataset check` and the probes. The level counts in any note that quotes them (5,356 and 1,812) change with the fix.
+
+   [^i14-clean]: **CLEAN-1** (Should): clean to the state an expert would ship. A quality problem is fixed when the fix is cheap and safe, and otherwise kept with a note (the remedy ladder).
 
 **Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: the fresh panel, the devil's advocate and the debate reproduce the recorded counts and leave every decision standing but the 3-month gap: the state and local reports it took as known at filing reach the national record a median 8 to 16 months after discovery, so issue 10 is reopened (issue 11); the `Class-dependent Recording` marker and the text fixes (seed spread, the reasons of issues 3 and 9, the protocol line, the unit-code and copy notes) need no decision and are not yet applied; accepting the short-December warning, left unaccepted by the horizon's resolution of 2026-12-02, goes with issue 11; the 2,030 exact copies are separate fires (93% of the groups differ in size, name or local report id).
 Ship after changes (mediator). Ten agents; the rebuttal round was skipped under the budget rule, since
