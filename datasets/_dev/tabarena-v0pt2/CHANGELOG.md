@@ -1,5 +1,63 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-15, `cesnet_quic22_service_classification_1m`: third review round (no container built)
+
+A full panel on the definition as it stands, eleven documents. No defect, no leak, and nothing in the rows, the
+features, the folds or the metric changes; the round is text. Nineteen corrections are made and three questions go
+to the curator.
+
+The round was convened on the task probe's `few_minority` flag. Four panelists counted the shipped folds
+independently: all 102 services are present in every 500,000-row test window, the rarest holding 9, 18 and 6 flows,
+and no class is under 5 in any window. The flag describes the probe's own unstratified 200,000-row test-side cap,
+not the folds.
+
+The two heavy bundle checks, which the cell budget has always skipped here, were run outside the bundle on all
+18,350,075,070 cells of the shipped frame and come back empty: no duplicate column, no column all missing, no
+duplicate row over the 135 columns or over the 134 features. Both answers are now recorded in
+`accepted_check_warnings` with the frame they were measured on, as `gse40279_methylation_age` does. A sample would
+have answered the column question wrongly: on the first 2,097,152 rows `psize_bin1` and `psize_bin1_rev` read as an
+exact copy pair, because their 16 and 79 non-zero flows are spread over the month.
+
+- The overrunning flows are 133 of the 140,473,648 service flows and 131 of the shipped frame, not 112, which is
+  the count on no frame; the millisecond rounding explains the 30.5% that exceed `duration` by at most a
+  millisecond, not these.
+- The whole-flow gain is 0.013 to 0.018 by its own numbers, which excluded their own middle window, and 0.018 to
+  0.020 on a fresh 200-tree fit. The first-30-packets arm is named as a lower bound rather than the cost of a
+  pre-close prediction point: `ppi_len` is min(`packets` + `packets_rev`, 30) on every test flow and the missing
+  pattern of the 88 per-packet columns repeats the counts, so such a frame cannot be built by dropping columns.
+- The copies across the split are restated with their frames and the equality relation each belongs to: 635 pairs
+  of the frame's rows and 785 of the release's are equal without `time_first`, compared bit for bit and then read
+  value by value, and 826 under a hash that treats a stored -0.0 in `duration` or `ppi_duration` as 0.0. At most 6
+  of a window's 500,000 test flows have such a copy anywhere in its train side, and none once the start time
+  counts. The range of 20 to 64 that stood here counts the whole test day before the stratified draw, and "at most
+  0.001%" was wrong on its own terms (64 of 500,000 is 0.013%).
+- The pure-value sentence is re-run on the shipped frame: eight values, not seven, the eighth `ppi_size_03` = 114
+  bytes on 1,403,074 `apple-privaterelay` flows. Both the level counts (19,046 addresses and 1,250 networks on the
+  release, 18,859 and 1,230 in the frame) now name their frame.
+- The difficulty note is rewritten. The probe's linear model and its default LightGBM are saturated rather than
+  weak: with 102 classes the multiclass hessian is about 0.02 a row, so an unbounded leaf runs the margins away
+  within a few rounds and the default fit reaches 19% accuracy on its own training rows; the same model and tree
+  count give macro ROC AUC 0.504 as released and 0.9957 with a hessian floor. Reference points are given so a
+  diverged run can be told from a bad one.
+- `time_first` is named as a model input, which it is at the export point. Handed to a tree as a raw epoch second
+  it costs 0.0006 to 0.0024 log loss on the three windows, reversing the sign the first round recorded, because
+  under a temporal split every test value lies beyond the training range.
+- Where the unlisted flows would land is measured: 63.7% of the release's 12,752,625 background flows go to a
+  server address that also serves a listed service, so the misattribution is concentrated. Scaled to the network,
+  it raises the reported byte volume of `google-services` by 150% and of `google-play` by 44%, against +5.0% over
+  all 102.
+- The fold spread is a spread across kinds of day, and the three 1M training draws share 62% to 84% of their rows
+  because the sampler permutes the frame once with one fixed seed for every fold.
+- The comparison the field rule asks for is on the page, quoted from the source's own Table I: its best model
+  reaches 80.87% accuracy against 97.5% here, and the difference is the four identity columns the paper leaves out
+  and a one-day horizon against its three test weeks, not a better model.
+- Smaller: the gap's export counts (3,387 / 3,318 / 2,012, mapped to the right windows), the rounding behind "21 of
+  the 102 services", the statistic behind "about 1.7 times" that no natural measure reaches, the capture end as a
+  start time, the row budget's train-side ground, the score's per-flow weight against the report's per-byte weight,
+  and the nearest opposite precedent named.
+
+The stale figures this dataset's row carries in the use-case rule file are corrected in the same change.
+
 ## 2026-12-15, `ember2024_malware_detection_1m`: third review round (no container built)
 
 A full panel on the definition as it stands, eleven documents. No Must is breached and no agent asks for a different

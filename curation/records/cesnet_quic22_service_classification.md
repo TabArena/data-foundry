@@ -81,9 +81,11 @@ CC (2026-12-12, Andrej): the whole-flow columns (the flow's counters, `flow_end_
 
 **Assessment (AI, 2026-12-12):** second round applied. `dataset check`: 0 errors, 135,926,482 rows x 135 columns, no stratify warning (the check skips the target); its one warning (task summary fields over 70 words, from this round's text) fixed and the definition check clean. Task probe with the directions as categories: random forest 0.614 (macro ROC AUC 0.962), class shares 3.537, the linear model and the default LightGBM collapse (24.9, 22.5) as before the change; leak probe stopped after three hours (all features 0.504, unchanged). Text fixes in `dataset.py` from the second-round panel: model figures on the shipped frame with a random 1M training draw (stabilised LightGBM 0.078 / 0.104 / 0.074, without the address 0.253 / 0.294 / 0.235, address lookup 0.81-0.87, unseen addresses 0.17-0.29% against the 1M draw), the LightGBM default collapse and its fix, the closed world's size (one QUIC flow in seven) and the Encrypted Client Hello caveat in the fit, the gap as a refit lag, two weekend-like windows, the capture end, the test-side reason for the whole release and its memory cost, and the stale counts (1,304 negative gaps, 9 services, 112 flows, 135.9M rows shipped, copies only through the start time, Apple's network).
 
+**Assessment (AI, 2026-12-15):** third-round review panel (full, eleven documents): ship after changes, text only. No agent found a leak and nothing reopens issues 1 to 10. Applied without a decision, nineteen corrections: the overrunning flows, 133 of the service flows and 131 of the shipped frame, not 112, with the millisecond rounding separated from them; the whole-flow gain, 0.013 to 0.018 by its own numbers and 0.018 to 0.020 on a fresh 200-tree fit, and the first-30-packets arm named as a lower bound, since `ppi_len` is min(`packets` + `packets_rev`, 30) on every test flow and the missing pattern of the 88 per-packet columns repeats it, so a pre-close frame cannot be built by dropping columns; the copies across the split, now 635 pairs on the frame and 785 on the release compared value by value, with 826 named as the count under a hash that treats a stored -0.0 as 0.0, and the copies stated as at most 6 of a window's 500,000 test flows, none once the start time counts, where the page had 20 to 64 "at most 0.001%" (64 of 500,000 is 0.013%); the pure-value sentence, re-run on the shipped frame, which has eight values, not seven, the eighth `ppi_size_03` = 114 bytes on 1,403,074 `apple-privaterelay` flows; the release-frame level counts 19,046 and 1,250 beside the shipped frame's 18,859 and 1,230; the difficulty note, where the probe's linear model and default LightGBM are saturated rather than weak and reference points are given so a diverged run can be told from a bad one; `time_first` as a model input, which costs 0.0006 to 0.0024 log loss handed to a tree as a raw epoch second, reversing the sign the first round recorded; where the unlisted flows would land (63.7% of the background flows go to an address that also serves a listed service, raising `google-services` by 150% in a byte report); the fold spread as a spread across kinds of day, with the three 1M draws sharing 62% to 84% of their rows because the sampler permutes once with one seed for every fold; acceptance entries for the two heavy checks, with what was run instead and on which frame; the gap's export counts, 3,387 / 3,318 / 2,012 and mapped to the right windows; the rounding behind "21 of the 102 services"; the statistic behind "about 1.7 times", which no natural measure reaches; the capture end as a start time; the row budget's train-side ground; the comparison with the field, quoted from the source's Table I at 80.87% accuracy; the score's per-flow weight against the report's per-byte weight; and the nearest opposite precedent named. The rule file's stale figures for this dataset are corrected in the same change. For the curator: issues 11 to 13. Priority unchanged.
+
 ## Review
 
-**Outcome:** added as `cesnet_quic22_service_classification_1m`. QUIC flow records of four weeks on the CESNET2 backbone (31 October to 27 November 2022), labelled with one of 102 web services from the server name, which is not an input; every flow of the release (140.47M of the 102 services), tested on three one-day windows (Thursday 17 November, a public holiday; Tuesday 22 November; Sunday 27 November; 500k flows each) after a one-day gap, with every flow before the gap on each train side (a benchmark fits on a random million); the AI recommends shipping it after the panel's changes, which are made. Second round (2026-12-12): all three issues decided and applied; nothing open.
+**Outcome:** added as `cesnet_quic22_service_classification_1m`. QUIC flow records of four weeks on the CESNET2 backbone (31 October to 27 November 2022), labelled with one of 102 web services from the server name, which is not an input; every flow of the release (140.47M of the 102 services), tested on three one-day windows (Thursday 17 November, a public holiday; Tuesday 22 November; Sunday 27 November; 500k flows each) after a one-day gap, with every flow before the gap on each train side (a benchmark fits on a random million); the AI recommends shipping it after the panel's changes, which are made. Second round (2026-12-12): all three issues decided and applied. Third round (2026-12-15): issues 11 to 13 open.
 
 ```text
 Verdict: ship after changes (made).
@@ -98,7 +100,7 @@ For the curator: nothing open; 1 to 7 and H decided (2026-12-02): plain log loss
 
 The smallest size bins of both histograms, once dropped as constant with `ember2024_malware_detection`'s issue 3, ship since 2026-12-02 (issue 5, B): on the full release `psize_bin1_rev` is non-zero in 79 flows and `psize_bin1` in 16.
 
-**Main points:** Decided 2026-12-02/03: issues 1 to 7 and H (the server's address and network kept, the closed world of 102 services, plain log loss, the stratify warning left open, both smallest size bins shipped, the whole release shipped, the whole-flow columns kept, three one-day test windows after a one-day gap on 17, 22 and 27 November). Second round decided 2026-12-12: the stratify warning on the target accepted in substance and no longer raised (8, A), `ppi_dir_02` to `ppi_dir_30` shipped as categories in words (9, B), the whole-flow columns kept for the task of visibility on exported flow records (10, A). Nothing is open.
+**Main points:** Decided 2026-12-02/03: issues 1 to 7 and H (the server's address and network kept, the closed world of 102 services, plain log loss, the stratify warning left open, both smallest size bins shipped, the whole release shipped, the whole-flow columns kept, three one-day test windows after a one-day gap on 17, 22 and 27 November). Second round decided 2026-12-12: the stratify warning on the target accepted in substance and no longer raised (8, A), `ppi_dir_02` to `ppi_dir_30` shipped as categories in words (9, B), the whole-flow columns kept for the task of visibility on exported flow records (10, A). Third round (2026-12-15): three open, issue 11 (the target's 102 categories ship in first-appearance order while the score reads them sorted, so a participant who fits on `y.cat.codes` is scored through a permutation: 0.565 becomes 32.8), issue 12 (`fit_reason` is 66 of its 70 words, so the closed world's measured direction cannot enter it without dropping a clause the curator approved) and issue 13 (a `Selection Bias` marker, against the row added for the two malware datasets).
 
 **Horizon:**
 
@@ -552,7 +554,173 @@ comment and the Decision table, and re-run `dataset check`.
    [^r10a]: **USE-3** (Must): name the prediction point; a value that did not exist at that point is a leak (with **LEAK-10**, Must: a feature holds only what existed at the prediction point).
    [^r10b]: review practice: every `Potential leak, kept on purpose:` note gets its own curator issue; one whose measured size changes goes back to the curator.
 
-**Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: decisions 1, 2, 3, 5, 7 and H stand, 6 on another reason (one-day test windows from a 1-in-20 sample would hold 1 to 3 flows of the rarest service); decision 4 falls (issue 8, the stratify warning on the target); the `ppi_dir` exception was never signed off (issue 9); the whole-flow columns' potential-leak note quotes a size measured on the earlier frame (issue 10); text fixes that need no decision, still to be made in `dataset.py` (model figures re-measured on the shipped frame with the 1M draw, the LightGBM default collapse, the 15% of the network's QUIC flows outside the 102 services and the ECH caveat in the fit, the gap as a refit lag). Second-round task gamer (reported after the issues were written; nothing reopens): no exploit within the benchmark's protocol. Its gains (up to 0.029 log loss against the honest model) all train on labelled rows outside a split's training side (the test day's other flows, the gap day, the labels of neighbouring flows at the same `dst_ip`), which the protocol does not allow. Training on the most recent rows of the training side instead of a random draw scores 0.010-0.017 better, a participant's choice. ship after changes (mediator). Tier full: claim auditor, column auditor, split auditor, domain practitioner, blind reviewer, task gamer, precedent checker, advocate, critic, mediator; the rebuttal round was skipped, as the advocate's and the critic's briefs converged on ship after changes. The mediator ran no new experiment. Final leak-stability run: did not finish; its first lines match the builder's run (all features 0.984). Claim audit: no claim that bears on validity refuted; negative gaps, the QUIC version attribution and the feature count corrected. Blind review: would benchmark; main concern the server address. Task gamer: the whole-flow columns gain 0.034-0.045 log loss over a first-30-packets point (the use case reworded to exported records, the number in the notes). Debate: agreed on the split, the dropped server name and the export point; disputed: the address (issue 1), the closed world (issue 2), class weighting (issue 3).
+11. **Sort the target's 102 categories, or name the order they ship in?**
+
+   * **Problem:**
+     - `service` ships as a category whose 102 values run in first-appearance order (`discord`, `instagram`,
+       `facebook-graph`, `facebook-media`, `google-www`, ...), while the scorer reads a probability array in the
+       sorted order of the classes.
+     - A participant who takes the cheap path on a 136M-row frame — fit on `y.cat.codes`, hand back `predict_proba`
+       in code order — is scored through a permutation of 102 classes.
+     - Neither the generated page nor the task description a participant receives names the order.
+
+   * **Background:** the contract is documented (the sorted order of the classes, or a frame whose columns are the
+     class names, which the scorer matches by name), so this is not a scorer defect; it is a shipped frame whose own
+     order differs from the order the score reads. Sorting in `_clean` changes the stored frame, so it takes effect
+     only when the container is next built, and this frame costs about 450 GB to build.
+
+   * **Effect on the task:** none on rows, features, folds or the metric. It decides whether an accurate model can be
+     scored at 32.8 by a mistake the frame invites, and read that as a property of the task.
+
+   * **Experiments:** the blind reviewer, who did not know the stored order was unsorted, found it from the kit and
+     measured the cost on fold r0f0:
+
+     | prediction | scored | log loss |
+     |---|---|---|
+     | random forest, fold r0f0 | as intended, by class name | 0.565 |
+     | the same prediction | through the stored category order | 32.8 |
+
+   * **Consistency:** one definition in the collection touches category order at all
+     (`allstate_claim_prediction_challenge_1m`), and none sorts a target's categories at build time, so there is no
+     practice to follow either way; the mismatch exists wherever a multiclass target's categories are not sorted. Here
+     it runs over 102 classes and 136M rows, where `cat.codes` is the cheap way to fit[^met2].
+
+   * **Panel:** the critic recommends sorting at the next rebuild with a sentence until then; the advocate concedes
+     the finding, would not hold the dataset for it, and asks that the free fix not wait on a contested rebuild. Both
+     agree a note alone is enough protection today, that no rebuild should be triggered for this alone, and that the
+     question also belongs to the collection.
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Name the order, sort nothing | one sentence in the curation notes, which the generated page carries | free, today; the contract already protects a participant who returns class names | the shipped frame's order still disagrees with the order the score reads |
+     | B | Name it now and sort at the next rebuild | A, plus `service` reordered to sorted categories in `_clean`, with a note that the shipped container predates it | the mismatch disappears whenever the container is next built, at no cost of its own | until then the definition and the shipped frame differ, which the note must say |
+     | C | Sort and rebuild now | `_clean` reordered and the container rebuilt | the mismatch is gone immediately | about 450 GB of memory for a category order |
+     | D | Leave the order as it is and say nothing (implemented) | nothing changes | no work | an accurate model can be scored at 32.8 and read it as the task |
+
+   * **Recommendation:** B. The sentence costs nothing and protects a participant today; the sort is tidiness that
+     should ride on the next build rather than call one. **Decision:** A, B, C or D?
+
+   **Notes for the AI:** on A, add to `curation_comments` after the target's description: "`service` ships as a
+     category in the order the services first appear in the release, not in sorted order, while the score reads the
+     sorted order of the classes (or a frame whose columns are the class names): a model fitted on the category codes
+     must map its columns back by name." On B, the same sentence plus, at the end of `_clean`,
+     `df["service"] = df["service"].cat.reorder_categories(sorted(df["service"].cat.categories))` with a comment, and
+     a clause in the same sentence saying the shipped container was built before the sort. On C, B plus a rebuild and
+     a dated entry in the working copy's `CHANGELOG.md`. On D, nothing.
+
+12. **What the fit line says, now that it is 66 words of its 70**
+
+   * **Problem:**
+     - `task_summary.fit_reason` names the closed world's size (one QUIC flow in seven belongs to no listed service)
+       but not where those flows land, which this round measured.
+     - The field is 66 words against the check's cap of 70, so the shortest form of that fact puts it at 83 and the
+       drafted form at 99: it can only go in by taking a clause out.
+     - Two further gaps measured this round are unnamed there as well: a faked server name maps through the authors'
+       list to the service it names, so such a flow carries that label here, and the QUIC version mix is caught
+       mid-migration (draft 29 at 3.4%, Meta's mvfst codes at 6.6%), both of which the use case's own motivation
+       raises.
+
+   * **Background:** the fit is `approximate`, and an approximate fit names its gap[^use8]. All three facts are going
+     into the curation notes in this round's changes (the closed world's direction as a measured paragraph); the
+     question is only what the one-paragraph fit line a reader sees carries.
+
+   * **Effect on the task:** none on the data, the split or the metric.
+
+   * **Experiments:** measured by the domain practitioner over all 153,226,273 release flows, and the word counts of
+     the field as it stands:
+
+     | | measured |
+     |---|---|
+     | background flows whose address also serves a listed service | 63.7% (`default-background` 27.5%, `google-background` 96.0%, `facebook-background` 99.9%) |
+     | byte report, inflation from unlisted traffic | `google-services` +150%, `google-play` +44%, all 102 +5.0%, the three largest services at most +1.8% |
+     | `fit_reason` as it stands | 66 words (cap 70) |
+     | the drafted clause / its shorter half / a rewrite that drops two clauses | 99 / 83 / 65 words |
+
+   * **Consistency:** the four other closed-world datasets in the collection (`sarcoma_methylation_classification`,
+     `tcga_pancancer_tumor_type`, `treehouse_pediatric_tumor_type`, `cns_tumor_methylation_classification`) each name
+     their closed set in one clause of `fit_reason`; this is the only one that quantifies the excluded share, and
+     none of the five names where the excluded cases land.
+
+   * **Panel:** the domain practitioner ranks the mechanism second of its six text items and drafted the clause; the
+     critic asks for it and the advocate concedes it. Neither checked the field's word budget, which is why the choice
+     comes here rather than being applied.
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave the fit line as it is (implemented) | the line keeps its four gaps and the closed world's size; the direction, the missing reject stage, the faked name and the version mix live in the curation notes | inside the cap; every measured fact is written somewhere | the fit a reader skims gives the gap's size and not its direction |
+     | B | Swap one clause | "labels and test flows have readable server names" is replaced by "most of them to addresses that also serve a listed one" | the direction is in the fit line, inside the cap | the premise of the Encrypted Client Hello clause that follows it goes |
+     | C | Rewrite to 65 words | keeps the direction and the missing reject stage, drops "no unknown service is tested" and the readable-names clause | both new facts in the fit line | two clauses the curator approved on 2026-12-02 go, for two that the notes already carry |
+     | D | Raise the cap for this field | a change to the shared check | nothing is lost | a shared check changed for one dataset; it belongs to the collection, not here |
+
+   * **Recommendation:** A. The gap's size is the fit line's job and the mechanism is the notes' job; B and C both pay
+     for a sentence with a sentence. **Decision:** A, B, C or D?
+
+   **Notes for the AI:** on A, nothing (the notes change is already applied). On B, in `fit_reason` replace "labels
+     and test flows have readable server names, while flows Encrypted Client Hello hides sit behind shared CDN
+     addresses" by "most of them to addresses that also serve a listed one; flows Encrypted Client Hello hides sit
+     behind shared CDN addresses", then re-run the definition check and confirm the field is at most 70 words (it
+     lands at 68). On C, replace the whole field with this 65-word version and re-run the definition check: "The flow
+     records, features and server-name labels are what such a monitor exports. Gaps: a closed world (one QUIC flow in
+     seven belongs to no listed service, most of them to addresses that also serve one, and no row here sets a reject
+     threshold); flows Encrypted Client Hello hides sit behind shared CDN addresses; the class mix is the release's
+     sampling; one network, four weeks." On D, leave this dataset alone and raise it as a collection item.
+
+13. **A `Selection Bias` marker, against the row added for the two malware datasets?**
+
+   * **Problem:**
+     - The monitor sees one QUIC flow in seven that belongs to no listed service and those flows are dropped, while
+       the release also sampled the listed services at their own rates (the top 5% one in fifteen, the bottom 60% not
+       at all).
+     - Eleven days ago the same question on `ember2024_malware_detection` and `sorel_malicious_pe` produced a
+       `Selection Bias` marker and a Cases row, on the ground that the excluded files have a true class and reach a
+       deployed detector.
+     - This record carries no marker and the question has never been put.
+
+   * **Background:** the fact that sets this case apart is evident from the data but is written nowhere: the excluded
+     flows have no class in the 102-class label space, where the excluded malware files are malicious or benign, both
+     in the label space. That makes this a closed-world case, and the within-label-space part of the sampling is the
+     no-marker clause of the selection guide (one class sampled differently from the same population, which changes
+     only the class shares).
+
+   * **Effect on the task:** none on the data. A marker is a label on the record that a later reader filters and
+     compares by.
+
+   * **Experiments:** no model; counts only.
+
+     | | measured |
+     |---|---|
+     | QUIC flows the monitor received that belong to no listed service | 202,463,811 of 1,330,112,175 (15.22%) |
+     | service flows per day before sampling | 84.2% to 85.1% |
+     | listed services whose sampling ratio moves across days | 22 of 102 (ratios to one decimal) |
+
+   * **Consistency:** none of the four other closed-world datasets carries the marker either, so adding it here would
+     make five records answer one question two ways; the two malware datasets that carry it exclude cases that do have
+     a class the model predicts.
+
+   * **Panel:** the precedent checker raised it as one of its four departures, recommends against the marker, and
+     notes that the distinguishing fact is recorded nowhere; neither seat disputes that reading.
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | No marker, one sentence | the curation notes name the malware pair and the distinction (their excluded files have a class we predict; our excluded flows do not) | a later reader who finds the malware row sees why this case is not it | one more sentence |
+     | B | Add the marker | `Selection Bias` on the record, and a Cases row | the same answer as the malware pair eleven days ago | the four closed-world siblings would then be inconsistent with this one |
+     | C | No marker and nothing written (implemented) | nothing changes | no work | one question, two answers, eleven days apart, with no fact recorded between them |
+
+   * **Recommendation:** A. **Decision:** A, B or C?
+
+   **Notes for the AI:** on A, append to the `Rows:` bullet of `curation_comments`: "The flows left out have no
+     class in the 102-service label space, which is why no `Selection Bias` marker is set here, unlike the two malware
+     releases that drop files whose true class is one the model predicts; the per-service sampling of the listed
+     services changes only the class shares." On B, add `Selection Bias` to the record's tags, write the same sentence
+     with the opposite conclusion, and add a Cases row to the use-case guide. On C, nothing.
+
+**Review panel:** ship after changes, text only (third-round mediator, 2026-12-15). Third round: no defect, no leak, and no row, feature, fold or metric changes. The round was convened on the task probe's `few_minority` flag; four panelists counted the shipped folds and all 102 services are in every 500,000-row window (rarest 9, 18 and 6), so the flag is the probe's own unstratified 200,000-row test-side cap. The two heavy bundle checks were run outside the bundle on all 18,350,075,070 cells and come back empty: no duplicate column, no duplicate row over the 135 columns or the 134 features, and at most 6 of a window's 500,000 test flows have a feature copy anywhere in its train side, none once the start time is counted. The address stays the strongest input by the curator's decision, and the page now makes the comparison the field rule asks for: the evaluation paper's own best model reaches 80.87% accuracy against 97.5% here, the difference being the four identity columns the paper leaves out and the one-day horizon against its three test weeks. Nineteen corrections needed no decision and are made, among them three counted statements the second round left wrong. Three questions go to the curator (issues 11 to 13). **Review panel:** ship after changes (second-round mediator, 2026-12-12). Second round: decisions 1, 2, 3, 5, 7 and H stand, 6 on another reason (one-day test windows from a 1-in-20 sample would hold 1 to 3 flows of the rarest service); decision 4 falls (issue 8, the stratify warning on the target); the `ppi_dir` exception was never signed off (issue 9); the whole-flow columns' potential-leak note quotes a size measured on the earlier frame (issue 10); text fixes that need no decision, still to be made in `dataset.py` (model figures re-measured on the shipped frame with the 1M draw, the LightGBM default collapse, the 15% of the network's QUIC flows outside the 102 services and the ECH caveat in the fit, the gap as a refit lag). Second-round task gamer (reported after the issues were written; nothing reopens): no exploit within the benchmark's protocol. Its gains (up to 0.029 log loss against the honest model) all train on labelled rows outside a split's training side (the test day's other flows, the gap day, the labels of neighbouring flows at the same `dst_ip`), which the protocol does not allow. Training on the most recent rows of the training side instead of a random draw scores 0.010-0.017 better, a participant's choice. ship after changes (mediator). Tier full: claim auditor, column auditor, split auditor, domain practitioner, blind reviewer, task gamer, precedent checker, advocate, critic, mediator; the rebuttal round was skipped, as the advocate's and the critic's briefs converged on ship after changes. The mediator ran no new experiment. Final leak-stability run: did not finish; its first lines match the builder's run (all features 0.984). Claim audit: no claim that bears on validity refuted; negative gaps, the QUIC version attribution and the feature count corrected. Blind review: would benchmark; main concern the server address. Task gamer: the whole-flow columns gain 0.034-0.045 log loss over a first-30-packets point (the use case reworded to exported records, the number in the notes). Debate: agreed on the split, the dropped server name and the export point; disputed: the address (issue 1), the closed world (issue 2), class weighting (issue 3).
 
 <details><summary>Mediator: cesnet_quic22_service_classification</summary>
 
