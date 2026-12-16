@@ -83,6 +83,7 @@ CC (2026-12-13, Andrej): the sample grows to four sixteenths of the release, the
 **Assessment (AI, 2026-12-13):** four sixteenths built and checked. Prefixes 3 and a chosen by the in-band test over meta.db (benign and malicious files a month 0.93 to 1.14 times the median prefix for 3, 8 and a; prefix 1 up to 1.40, prefix 0 up to 4.2). 4,876,749 files, 50.83% malicious (release 51.16%); train sides 2,598,196 / 2,994,046 / 3,413,037 (53.3% / 61.4% / 70.0%), test windows 396,553 / 305,132 / 350,500 (oldest first), 411,527 in no split. Peak memory: prepare 94 GiB, `dataset check` 180 GiB, leak and task probes 611 GiB (leak probe 109 minutes, task probe 34). `dataset check`: 0 errors, 0 warnings. Task probe: LightGBM 0.923, random forest 0.897, linear 0.563 partial ROC AUC, flag `solved` on ROC AUC 0.996; leak probe (all features 0.994, best single feature 0.838; the exact copies across the split are 6, 15 and 4 test files, newest window first, 25 of 1,052,185 test rows, which the probe reports as 0.0%).
 
 CC (2026-12-14, Andrej): a third review panel on the definition as it stands. No validity failure, and nothing in the data, the split, the target or the metric changes; the panel's list is text plus one name list.
+CC (2026-12-16, Andrej): review issues 10, 11 and 12 decided. 10 (ok as implemented, A): the three windows stay, and the reason in the splits comment and the Horizon block is now the release's own test set, with the note that at this sample size the training floor bounds nothing (every candidate down to 37.4% still holds more than the 1,000,000 rows a benchmark fits on). 12 (change, B): the ten hashed bins that hold one flag name each ship as named yes/no categories, under the sibling's names, the other bins stay numeric and no value changes; the hashed-block note is rewritten, with the cancelling bins corrected against LIEF 0.9.0's lists. 11 (change, C): the three windows now carry a measured resolution, file-level and over near-copy groups of our own key, in place of the sixteenth's estimate; the group bootstrap comes out the same size as the file one, so the near-copies do not widen the interval. The ten of issue 12 are a change to what a method gets, so the container is rebuilt before it ships.
 - Every figure the definition quoted from the earlier sixteenth is re-measured on the shipped four sixteenths or labelled as the sixteenth's: the near-copy shares, the gap's cost, the worth of the first sighting, the exact copies across the split (6, 15 and 4 test files, newest first, 25 of 1,052,185 test rows), the prepared files against the rows, the table's malicious share and the January-February 2017 intake.
 - The rows the split withholds get the protocol line, with what reading them is worth: the gap rows +0.0315, +0.0165 and +0.0147 partial ROC AUC at equal training size (newest window first) and the rows after the window another +0.0171 and +0.0236, against a refit noise of 0.0041.
 - The sampler is described as it ships (a million of each side, drawn at random from the newest year before the window, stratified on the target), the metric reason says what has and has not been bootstrapped, the window length's two bounds are given, and the in-house hardware reference leaves the sample bullet.
@@ -129,6 +130,9 @@ Third round (2026-12-14, for Andrej): issues 10, 11 and 12 (a fourth test window
 * **Time frame:** 1 January 2017 to 11 April 2019, the release's span (four fixed sixteenths of its files,
   4,876,749); the windows walk
   back from the newest, which the newest-window rule allows with a reason: here the release's own test set[^h-split15].
+  They stop at three because that test set does: a fourth window would test files the release puts in its validation
+  and training periods. The training floor no longer decides anything at this sample size, since every candidate down
+  to 37.4% of the files still holds more than the 1,000,000 rows a benchmark fits on (review issue 10, A).
 * **Options:**
 
   | | Option | What it does | Test windows | Pro | Con |
@@ -700,6 +704,10 @@ Third round (2026-12-14, for Andrej): issues 10, 11 and 12 (a fourth test window
    [^i10-s19]: **SPLIT-19** (Should): where the source splits its own data, test its split first and prefer it when it
      is valid.
 
+   **Andrej (2026-12-16, ok):** as implemented, option A.
+
+   **Resolved (2026-12-16, Andrej):** A: the three windows stay, and both the splits comment and the record's Horizon block now give the reason that holds whatever we sample — the three windows are the release's own test set, and a fourth would test files the release puts in its validation and training periods — with the note that at this sample size the training floor bounds nothing, since every candidate down to 37.4% of the files still holds more than the 1,000,000 rows a benchmark fits on. The scored region stays at 214 to 254 false positives a window and the 411,527 files between the oldest train side and its window stay in no table. No rebuild.
+
 11. **What resolution does the metric reason state, and measured on what unit?**
 
    * **Problem:**
@@ -739,6 +747,21 @@ Third round (2026-12-14, for Andrej): issues 10, 11 and 12 (a fourth test window
      the test fold holds what the metric reads.
    [^i11-met10]: **MET-10** (Weigh): factors on the metric call, among them the resolution on our folds, where a score
      on few test units moves in steps.
+
+   **Andrej (2026-12-16, change):** Option C: B plus a group bootstrap, both stated.
+
+   **Resolved (2026-12-16, Andrej):** change, C: the three families of the task probe were fitted on each shipped
+   window and the partial ROC AUC resampled 500 times, the malicious rows fixed, both at file level and over the
+   near-copy groups, and the metric reason now states what was measured instead of the sixteenth's estimate alone.
+   Per family the file-level SE is 0.0012 to 0.0015 for a random forest, 0.0019 to 0.0022 for LightGBM and 0.0061 to
+   0.0079 for a linear model, so the two tree families are ordered from about 0.004 apart and any pair holding the
+   linear model from about 0.015. The grouping key is named as ours (equal `general_size`, `general_vsize`,
+   `header_coff_timestamp`, `section_count` and `strings_count`), with the clause that the release labels no family:
+   it leaves 234,366, 197,397 and 228,746 groups over the benign test files, 19,693 to 25,229 of which sit in a group
+   of more than one. One finding goes against what the issue expected: resampling those groups does not widen the
+   interval (0.0012 to 0.0024 per family, the tree pair 0.0038 to 0.0046), because the groups larger than the
+   false-positive budget hold a small share of the benign side. The sample note's "no bootstrap of any kind" sentence
+   is replaced by the same figure. Text only; no rebuild for this issue.
 
 12. **Name and type the ten hashed columns that are single PE flags, or correct the note only?**
 
@@ -780,6 +803,10 @@ Third round (2026-12-14, for Andrej): issues 10, 11 and 12 (a fourth test window
 
    [^i12-clean]: **CLEAN-12** (Should): restore the meaning the source destroyed where it can be restored.
      **CLEAN-14** (Should): a yes/no flag is a category; the type follows what the value is.
+
+   **Andrej (2026-12-16, change):** Option B: A plus name and type the ten.
+
+   **Resolved (2026-12-16, Andrej):** change, B: the ten hashed bins that hold one flag name each become named yes/no categories, under the names the sibling `ember2024_malware_detection` ships the same flags under (`header_characteristic_dll`, `header_characteristic_32bit_machine`, `header_characteristic_line_nums_stripped`, `header_characteristic_bytes_reversed_hi`, `header_characteristic_removable_run_from_swap`, `header_dll_characteristic_guard_cf`, `header_dll_characteristic_force_integrity`, `header_dll_characteristic_no_bind`, `header_dll_characteristic_appcontainer`, `header_dll_characteristic_no_seh`); the flag is set where the bin is not 0, the other bins of both blocks stay numeric, and no value and no column count changes. The hashed-block note is rewritten for both parts of the option, with one correction to the issue's reading, checked by hashing LIEF 0.9.0's lists again: the bins whose names cancel are COFF bin 3 (`RELOCS_STRIPPED` against `EXECUTABLE_IMAGE`, `LARGE_ADDRESS_AWARE` and `BYTES_REVERSED_LO`), bin 6 (`AGGRESSIVE_WS_TRIM` against `DEBUG_STRIPPED`) and bin 8 (`NET_RUN_FROM_SWAP` against `SYSTEM`), and in the DLL block bin 1 (`HIGH_ENTROPY_VA` and `DYNAMIC_BASE` against `NO_ISOLATION`) and bin 3 (`TERMINAL_SERVER_AWARE` against `NX_COMPAT` and `WDM_DRIVER`); `LOCAL_SYMS_STRIPPED` and `UP_SYSTEM_ONLY` share COFF bin 4 at one sign, so there the two add rather than cancel. It is a change to what a method gets, so the container is rebuilt by the curator, with the checks and probes, before it ships.
 
 **Review panel:** ship after changes (third-round mediator, 2026-12-14). Third round: a fresh panel on the four-sixteenth build reproduces the split to the row, finds no training row at or after its window, no Must failure and no exploit inside a fold beyond the refit noise, and leaves the data, the target, the features, the split and the metric standing; what it changes is text (the protocol line for the rows the split withholds and what they are worth, the gap's cost and the first sighting's worth re-measured at the shipped size, the sampler's pool, the prepared files against the rows, the table's malicious share, the exact-copy counts, the label delay's "about 20 months", the volume and intake anomaly, the limit stated as a property of the build, Berlin and Saxe for the gap, the two datasets' different benign sides, `baselines/` and two data-directory names) plus the machine field's name list and the note on the unparsed files' flags; and it puts three questions to the curator: a fourth test window (issue 10), the resolution the metric reason states (11) and the ten hashed columns that are single PE flags (12). Second round: the fresh panel, the devil's advocate and the debate reproduce the split and the recorded counts, find no exploit beyond the seed noise (about 0.004 partial ROC AUC) and leave decisions 2 to 6 standing as choices; the gap's length is reopened as a weighing (issue 7: under the partial ROC AUC the gap costs 0.010 to 0.033, while the sign-off saw only a 30-day gap's 0.0007 ROC AUC), the missing 2-4-detection files get the `Selection Bias` question with ember2024_malware_detection (issue 8), and the sixteenth is put against a larger sample (issue 9, which reopens issue 1's sample: the whole release, 2.6 to 3.7 TB, cannot be built); the rest are text fixes, not yet made (effects restated in the declared metric, the metric's and the sample's reasons, `fit_reason`'s "clear cases" for the benign side, the floor sentence). The Sophos terms forbid sharing derivative works with third parties: a release-checklist item, not a curation issue. ship after changes (mediator). Tier full: claim auditor, column auditor, split auditor, domain practitioner, blind reviewer, task gamer, precedent checker, advocate, critic, mediator; the rebuttal round was skipped under the budget rule, as the advocate's and the critic's briefs agreed on every fact and differed only on the curator's calls. Claim audit: one claim refuted (the sample independent of label and time: prefix 0 is 48.9% malicious against 50.5%; text fixed, the prefix is issue 1); every other tested claim holds. Blind review: would benchmark; main concerns the near-ceiling ROC AUC and the drift of the malicious share. Task gamer: no exploit; every trick within +-0.0002 ROC AUC of a noise column. Debate: agreed on the features, dropping the detection count and the 11 behaviour tags, the split without a gap under ROC AUC and the plain hashed blocks; disputed: the sample prefix (issue 1), the metric (issue 2), the first sighting to the minute (issue 3). Uncontested: the hashed blocks (issue 4) and the sentinel warning (issue 5).
 
